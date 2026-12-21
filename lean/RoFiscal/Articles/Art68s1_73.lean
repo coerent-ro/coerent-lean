@@ -102,17 +102,19 @@ theorem art68s1_73_cites_verified :
 ## 2. Shared Identifiers & Helpers
 -/
 
--- Missing-evidence FactKeys (wired cleanly in clarify.py)
-def factKeyArt68s1CassApplicability  : FactKey := .transitionalAct 68010001
-def factKeyArt68s3PrevBankDayBnrRate : FactKey := .transitionalAct 68030001
-def factKeyArt68s3BnrRateDay         : FactKey := .transitionalAct 68030002
-def factKeyArt69PriorYearBnrAvgRate  : FactKey := .transitionalAct 69000001
-def factKeyArt69NormsQ4Published     : FactKey := .transitionalAct 69000002
-def factKeyArt72AnnualSourceTotals   : FactKey := .transitionalAct 72010001
-def factKeyArt73PriorOptionValid     : FactKey := .transitionalAct 73030002
-def factKeyArt73OptionFilingDay      : FactKey := .transitionalAct 73030001
-def factKeyArt73RevertFilingDay      : FactKey := .transitionalAct 73020001
-def factKeyArt73RevertYear           : FactKey := .transitionalAct 73020002
+-- Missing-evidence FactKeys (catalog-derived public input paths)
+def factKeyArt68s1CassApplicability  : FactKey := .inputFact "inp_cass_applicable_art153_2" []
+def factKeyArt68s3PrevBankDayBnrRate (idx : Nat) : FactKey :=
+  .inputFact "inp_receipts_foreign_currency_bnr_prev_bank_day_rate4" [idx]
+def factKeyArt68s3BnrRateDay (idx : Nat) : FactKey :=
+  .inputFact "inp_receipts_foreign_currency_bnr_rate_date" [idx]
+def factKeyArt69PriorYearBnrAvgRate  : FactKey := .inputFact "inp_prior_year_bnr_annual_avg_rate4" []
+def factKeyArt69NormsQ4Published     : FactKey := .inputFact "inp_norms_published_in_prior_q4_confirmed" []
+def factKeyArt72AnnualSourceTotals   : FactKey := .inputFact "inp_annual_source_totals_art72s1_confirmed" []
+def factKeyArt73PriorOptionValid     : FactKey := .inputFact "inp_pre2025_option_valid_art133_30" []
+def factKeyArt73OptionFilingDay      : FactKey := .inputFact "inp_option_d212_filed_date" []
+def factKeyArt73RevertFilingDay      : FactKey := .inputFact "inp_revert_d212_filed_date" []
+def factKeyArt73RevertYear           : FactKey := .inputFact "inp_requested_revert_year" []
 
 -- Out-of-scope IDs
 def scopeIdArt68s1NotSportsContract      : Nat := 6801001
@@ -385,7 +387,7 @@ structure Art68s3AccommodationResult where
   concurrentOtherActivityRegimeArt68_3_11 : Art68s3ConcurrentRegime
 deriving DecidableEq, Repr
 
-private def evalArt68s3SingleReceipt (fiscalYear : Nat) (r : Art68s3ReceiptKind) :
+private def evalArt68s3SingleReceipt (fiscalYear : Nat) (idx : Nat) (r : Art68s3ReceiptKind) :
     Verdict (Rat × Rat × Rat × Nat × Nat) :=
   -- Returns: (netStatutoryGrossBani, excludedCommissionBani, excludedArt68_3Bani, exclArt68_3Count, fxConvertedCount)
   match r with
@@ -411,13 +413,13 @@ private def evalArt68s3SingleReceipt (fiscalYear : Nat) (r : Art68s3ReceiptKind)
         else
           Core.Verdict.bind (evalPrevWorkingDayVerdict (recDay - 1)) fun expectedBnrDay =>
           match rateDayOpt with
-          | none => .blocked (.missing [factKeyArt68s3BnrRateDay])
+          | none => .blocked (.missing [factKeyArt68s3BnrRateDay idx])
           | some suppliedRateDay =>
               if suppliedRateDay != expectedBnrDay then
                 .blocked (.conflict clauseIdArt68s3InvalidBnrRateDay clauseIdArt68s3InvalidBnrRateDay)
               else
                 match rateOpt with
-                | none => .blocked (.missing [factKeyArt68s3PrevBankDayBnrRate])
+                | none => .blocked (.missing [factKeyArt68s3PrevBankDayBnrRate idx])
                 | some rate4 =>
                     if rate4 == 0 then
                       .blocked (.outOfScope scopeIdArt68s3InvalidBnrRate)
@@ -477,12 +479,12 @@ def evalArt68s3Accommodation (inp : Art68s3AccommodationFacts) : Verdict Art68s3
       }
     else
       let accV : Verdict (Rat × Rat × Rat × Nat × Nat) :=
-        inp.receipts.foldl
-          (fun acc r =>
+        (inp.receipts.zipIdx.foldl
+          (fun acc (r, idx) =>
             Core.Verdict.bind acc fun (gSum, cSum, exAmtSum, exCnt, fxCnt) =>
-            Core.Verdict.bind (evalArt68s3SingleReceipt inp.fiscalYear r) fun (g, c, exAmt, ex, fx) =>
+            Core.Verdict.bind (evalArt68s3SingleReceipt inp.fiscalYear idx r) fun (g, c, exAmt, ex, fx) =>
             .value (gSum + g, cSum + c, exAmtSum + exAmt, exCnt + ex, fxCnt + fx))
-          (.value (0, 0, 0, 0, 0))
+          (.value (0, 0, 0, 0, 0)))
       Core.Verdict.bind accV fun (gross, comm, exAmt, exCnt, fxCnt) =>
       let ded30 : Rat := (gross * 3) / 10
       let net : Rat := gross - ded30

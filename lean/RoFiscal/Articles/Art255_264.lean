@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T07
 import RoFiscal.Resolve.Resolve
@@ -363,7 +364,45 @@ structure Art258_263EntityAndAssociationResult where
   associatedCompaniesArt258_b : Art255BoolStatus
   twoYearHoldingMetAtPaymentArt255_10 : Art255BoolStatus
   postPaymentDenkavitRefundEligibleHg17_2 : Art255BoolStatus
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
+
+private def art258MissingFacts
+    (f : Art258_263EntityAndAssociationFacts)
+    (st : Art258QualificationStatus)
+    (twoYr denk : Art255BoolStatus) : List FactKey :=
+  if st != .pendingEvidence && denk != .pendingEvidence then []
+  else
+    let base : List FactKey :=
+      (if f.payerCompanyFormListedInArt263.isNone then [.inputFact "f_payer_company_form_listed_in_art263" []] else []) ++
+      (if f.payerTaxResidentWithoutThirdStateTieBreak.isNone then [.inputFact "f_payer_tax_resident_without_third_state_tie_break" []] else []) ++
+      (if f.payerSubjectToListedCorporateTaxWithoutExemption.isNone then [.inputFact "f_payer_subject_to_listed_corporate_tax_without_exemption" []] else []) ++
+      (if f.beneficiaryCompanyFormListedInArt263.isNone then [.inputFact "f_beneficiary_company_form_listed_in_art263" []] else []) ++
+      (if f.beneficiaryTaxResidentWithoutThirdStateTieBreak.isNone then [.inputFact "f_beneficiary_tax_resident_without_third_state_tie_break" []] else []) ++
+      (if f.beneficiarySubjectToListedCorporateTaxWithoutExemption.isNone then [.inputFact "f_beneficiary_subject_to_listed_corporate_tax_without_exemption" []] else []) ++
+      (if f.beneficiaryEntityKind == .permanentEstablishmentOfEuCompany then
+        (if f.beneficiaryPermanentEstablishmentJurisdiction.isNone then [.inputFact "f_beneficiary_permanent_establishment_jurisdiction" []] else []) ++
+        (if f.beneficiaryPermanentEstablishmentFixedPlaceOfBusiness.isNone then [.inputFact "f_beneficiary_permanent_establishment_fixed_place_of_business" []] else []) ++
+        (if f.beneficiaryPermanentEstablishmentSubjectToQualifyingTax.isNone then [.inputFact "f_beneficiary_permanent_establishment_subject_to_qualifying_tax" []] else [])
+       else []) ++
+      (match f.associationStructure with
+       | .commonThirdCompanyHoldsDirectInBoth =>
+           (if f.commonParentJurisdiction.isNone then [.inputFact "f_common_parent_jurisdiction" []] else []) ++
+           (if f.commonParentQualifiesArt258_a.isNone then [.inputFact "f_common_parent_qualifies_art258_a" []] else []) ++
+           (if f.directHoldingLeg1Percent.isNone then [.inputFact "f_direct_holding_leg1_percent" []] else []) ++
+           (if f.directHoldingLeg2Percent.isNone then [.inputFact "f_direct_holding_leg2_percent" []] else []) ++
+           (if f.holdingLeg1StartDay.isNone then [.inputFact "f_holding_leg1_start_date" []] else []) ++
+           (if f.holdingLeg2StartDay.isNone then [.inputFact "f_holding_leg2_start_date" []] else []) ++
+           (if f.holdingUninterruptedThroughoutPeriod.isNone then [.inputFact "f_holding_uninterrupted_throughout_period" []] else [])
+       | .payerHoldsDirectInBeneficiary | .beneficiaryHoldsDirectInPayer =>
+           (if f.directHoldingLeg1Percent.isNone then [.inputFact "f_direct_holding_leg1_percent" []] else []) ++
+           (if f.holdingLeg1StartDay.isNone then [.inputFact "f_holding_leg1_start_date" []] else []) ++
+           (if f.holdingUninterruptedThroughoutPeriod.isNone then [.inputFact "f_holding_uninterrupted_throughout_period" []] else [])
+       | .sameSingleCompanyOrIndirectOnly => [])
+    if twoYr == .no && base.isEmpty && f.holdingCompletedTwoYearsPostPayment.isNone then
+      [.inputFact "f_holding_completed_two_years_post_payment" []]
+    else
+      base
 
 private def companyQualifiesArt258_a
     (jur : Art263Jurisdiction)
@@ -405,7 +444,8 @@ def evalArt258To263EuCompanyAndAssociation
     , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .notApplicable
     , associatedCompaniesArt258_b := .notApplicable
     , twoYearHoldingMetAtPaymentArt255_10 := .notApplicable
-    , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable }
+    , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable
+    , missingFacts := [] }
   else
     let payerCompanyOkOpt :=
       companyQualifiesArt258_a f.payerCompanyJurisdiction f.payerCompanyFormListedInArt263
@@ -488,7 +528,8 @@ def evalArt258To263EuCompanyAndAssociation
       , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
-      , postPaymentDenkavitRefundEligibleHg17_2 := .no }
+      , postPaymentDenkavitRefundEligibleHg17_2 := .no
+      , missingFacts := [] }
     else if assocOkOpt == some false then
       { overallQualificationStatus := .failsAssociation25PctOrEuParentRule
       , payerArt263Letter := payerLetter
@@ -497,7 +538,8 @@ def evalArt258To263EuCompanyAndAssociation
       , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
-      , postPaymentDenkavitRefundEligibleHg17_2 := .no }
+      , postPaymentDenkavitRefundEligibleHg17_2 := .no
+      , missingFacts := [] }
     else if twoYearAtPaymentOpt == some false then
       if f.holdingUninterruptedThroughoutPeriod == some false then
         { overallQualificationStatus := .failsUninterruptedTwoYearHolding
@@ -507,7 +549,8 @@ def evalArt258To263EuCompanyAndAssociation
         , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
         , associatedCompaniesArt258_b := assocOut
         , twoYearHoldingMetAtPaymentArt255_10 := .no
-        , postPaymentDenkavitRefundEligibleHg17_2 := .no }
+        , postPaymentDenkavitRefundEligibleHg17_2 := .no
+        , missingFacts := [] }
       else
         let coreAllTrue : Bool :=
           payerOkOpt == some true && benOkOpt == some true && assocOkOpt == some true
@@ -523,7 +566,8 @@ def evalArt258To263EuCompanyAndAssociation
           , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
           , associatedCompaniesArt258_b := assocOut
           , twoYearHoldingMetAtPaymentArt255_10 := .no
-          , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence }
+          , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence
+          , missingFacts := art258MissingFacts f .pendingEvidence .no .pendingEvidence }
         else
           match f.holdingCompletedTwoYearsPostPayment with
           | some true =>
@@ -534,7 +578,8 @@ def evalArt258To263EuCompanyAndAssociation
               , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
-              , postPaymentDenkavitRefundEligibleHg17_2 := .yes }
+              , postPaymentDenkavitRefundEligibleHg17_2 := .yes
+              , missingFacts := [] }
           | some false =>
               { overallQualificationStatus := .failsUninterruptedTwoYearHolding
               , payerArt263Letter := payerLetter
@@ -543,7 +588,8 @@ def evalArt258To263EuCompanyAndAssociation
               , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
-              , postPaymentDenkavitRefundEligibleHg17_2 := .no }
+              , postPaymentDenkavitRefundEligibleHg17_2 := .no
+              , missingFacts := [] }
           | none =>
               { overallQualificationStatus := .pendingEvidence
               , payerArt263Letter := payerLetter
@@ -552,7 +598,8 @@ def evalArt258To263EuCompanyAndAssociation
               , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
-              , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence }
+              , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence
+              , missingFacts := art258MissingFacts f .pendingEvidence .no .pendingEvidence }
     else if payerOkOpt == some true && benOkOpt == some true &&
             assocOkOpt == some true && twoYearAtPaymentOpt == some true then
       { overallQualificationStatus := .qualifiesForChapterVAtPayment
@@ -562,8 +609,10 @@ def evalArt258To263EuCompanyAndAssociation
       , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
       , associatedCompaniesArt258_b := .yes
       , twoYearHoldingMetAtPaymentArt255_10 := .yes
-      , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable }
+      , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable
+      , missingFacts := [] }
     else
+      let denkOut := if twoYearAtPaymentOpt.isNone then .pendingEvidence else .notApplicable
       { overallQualificationStatus := .pendingEvidence
       , payerArt263Letter := payerLetter
       , beneficiaryArt263Letter := benLetter
@@ -571,8 +620,8 @@ def evalArt258To263EuCompanyAndAssociation
       , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
-      , postPaymentDenkavitRefundEligibleHg17_2 :=
-          if twoYearAtPaymentOpt.isNone then .pendingEvidence else .notApplicable }
+      , postPaymentDenkavitRefundEligibleHg17_2 := denkOut
+      , missingFacts := art258MissingFacts f .pendingEvidence twoYrOut denkOut }
 
 /-!
 ## 5. Rule 3: PE Deductibility Attribution, Exclusivity, Third-State PE & Romanian CIT Preservation
@@ -613,7 +662,29 @@ structure Art255PermanentEstablishmentAttributionResult where
   otherCompanyPartsExcludedArt255_6 : Art255BoolStatus
   thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 : Art255BoolStatus
   romanianCitInclusionPreservedArt255_9 : Art255BoolStatus
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
+
+private def art255PermanentEstablishmentAttributionMissingFacts
+    (f : Art255PermanentEstablishmentAttributionFacts)
+    (peStatus : Art255PermanentEstablishmentPayerStatus)
+    (otherParts thirdState : Art255BoolStatus) : List FactKey :=
+  if thirdState == .pendingEvidence then
+    if f.paidByOrToThirdStatePermanentEstablishmentOfEuCompany.isNone then
+      [.inputFact "f_paid_by_or_to_third_state_permanent_establishment_of_eu_company" []]
+    else if f.paidByOrToThirdStatePermanentEstablishmentOfEuCompany == some true &&
+            f.companyActivityCarriedThroughThirdStatePermanentEstablishment.isNone then
+      [.inputFact "f_company_activity_carried_through_third_state_permanent_establishment" []]
+    else []
+  else if thirdState == .no then
+    if f.payerIsRomanianPermanentEstablishment && peStatus == .pendingEvidence &&
+       f.romanianPermanentEstablishmentDeductibleExpenseAmountLei.isNone then
+      [.inputFact "f_romanian_permanent_establishment_deductible_expense_amount_lei" []]
+    else if otherParts == .pendingEvidence &&
+            f.permanentEstablishmentTreatedAsPayerOrBeneficialOwner.isNone then
+      [.inputFact "f_permanent_establishment_treated_as_payer_or_beneficial_owner" []]
+    else []
+  else []
 
 /--
 Evaluates Fiscal Code Art. 255(3), (6), (8), and (9):
@@ -634,7 +705,8 @@ def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
     , nonDeductibleUnattributedAmountLei := .notApplicable
     , otherCompanyPartsExcludedArt255_6 := .notApplicable
     , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .notApplicable
-    , romanianCitInclusionPreservedArt255_9 := .notApplicable }
+    , romanianCitInclusionPreservedArt255_9 := .notApplicable
+    , missingFacts := [] }
   else
     let thirdStateExcl : Art255BoolStatus :=
       toBoolOutcome (optAnd f.paidByOrToThirdStatePermanentEstablishmentOfEuCompany f.companyActivityCarriedThroughThirdStatePermanentEstablishment)
@@ -652,14 +724,16 @@ def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
         , nonDeductibleUnattributedAmountLei := .notApplicable
         , otherCompanyPartsExcludedArt255_6 := .notApplicable
         , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .yes
-        , romanianCitInclusionPreservedArt255_9 := citPreserved }
+        , romanianCitInclusionPreservedArt255_9 := citPreserved
+        , missingFacts := [] }
     | .pendingEvidence =>
         { romanianPermanentEstablishmentPayerStatusArt255_3 := .pendingEvidence
         , permanentEstablishmentAttributedPayerAmountLei := .pendingEvidence
         , nonDeductibleUnattributedAmountLei := .pendingEvidence
         , otherCompanyPartsExcludedArt255_6 := .pendingEvidence
         , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .pendingEvidence
-        , romanianCitInclusionPreservedArt255_9 := citPreserved }
+        , romanianCitInclusionPreservedArt255_9 := citPreserved
+        , missingFacts := art255PermanentEstablishmentAttributionMissingFacts f .pendingEvidence .pendingEvidence .pendingEvidence }
     | _ =>
         let otherPartsExcluded : Art255BoolStatus :=
           -- Art. 258(c) PE of an EU company. Positive attribution under (3)
@@ -689,7 +763,8 @@ def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
         , nonDeductibleUnattributedAmountLei := unattAmt
         , otherCompanyPartsExcludedArt255_6 := otherPartsExcluded
         , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .no
-        , romanianCitInclusionPreservedArt255_9 := citPreserved }
+        , romanianCitInclusionPreservedArt255_9 := citPreserved
+        , missingFacts := art255PermanentEstablishmentAttributionMissingFacts f peStatus otherPartsExcluded .no }
 
 /-!
 ## 6. Rule 4: Attestation at Payment, Cessation Notice & Refund / CPF Interest
@@ -757,7 +832,55 @@ structure Art255ProcedureResult where
   prescriptionLastDayCpf219 : Art255DateStatus
   oneYearRefundDeadlineArt255_15 : Art255DateStatus
   recipientEntitledToCpfInterestArt255_15 : Art255BoolStatus
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
+
+private def art255ProcedureMissingFacts
+    (f : Art255ProcedureFacts) (st : Art255ProcedureStatus) : List FactKey :=
+  if st != .pendingEvidence then []
+  else
+    match f.procedureStage with
+    | .attestationAtPaymentArt255_11_12 =>
+        (if f.paymentDay.isNone then [.inputFact "f_payment_date" []] else []) ++
+        (if f.attestationIssueDay.isNone then [.inputFact "f_attestation_issue_date" []] else []) ++
+        (if f.attestationPresentedForThisContract.isNone then [.inputFact "f_attestation_presented_for_this_contract" []] else []) ++
+        (if f.hasTaxResidenceProofArt255_12_a.isNone then [.inputFact "f_has_tax_residence_proof_art255_12_a" []] else []) ++
+        (if f.hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b.isNone then [.inputFact "f_has_beneficial_owner_or_permanent_establishment_conditions_art255_12_b" []] else []) ++
+        (if f.hasTaxSubjectionProofArt255_12_c.isNone then [.inputFact "f_has_tax_subjection_proof_art255_12_c" []] else []) ++
+        (if f.hasMinimumHoldingProofArt255_12_d.isNone then [.inputFact "f_has_minimum_holding_proof_art255_12_d" []] else []) ++
+        (if f.hasHoldingDurationProofArt255_12_e.isNone then [.inputFact "f_has_holding_duration_proof_art255_12_e" []] else []) ++
+        (if f.hasPermanentEstablishmentExistenceProofArt255_12_a != some true then
+           if f.beneficiaryIsPermanentEstablishment == some true then
+             if f.hasPermanentEstablishmentExistenceProofArt255_12_a.isNone then
+               [.inputFact "f_has_permanent_establishment_existence_proof_art255_12_a" []]
+             else []
+           else if f.beneficiaryIsPermanentEstablishment.isNone then
+             [.inputFact "f_beneficiary_is_permanent_establishment" []]
+           else []
+         else [])
+    | .cessationNoticeArt255_13 =>
+        if f.exemptionRequirementsCeased.isNone then
+          [.inputFact "f_exemption_requirements_ceased" []]
+        else if f.exemptionRequirementsCeased == some true && f.immediateNoticeSentToPayer.isNone then
+          [.inputFact "f_immediate_notice_sent_to_payer" []]
+        else []
+    | .refundApplicationAndInterestArt255_14_15 =>
+        let missingBase : List FactKey :=
+          (if f.withholdingWithheldOnExemptIncome.isNone then [.inputFact "f_withholding_withheld_on_exempt_income" []] else []) ++
+          (if f.refundApplicantKind.isNone then [.inputFact "f_refund_applicant_kind" []] else []) ++
+          (if f.refundIncludesArt255_12Info.isNone then [.inputFact "f_refund_includes_art255_12_info" []] else []) ++
+          (if f.supportingInfoReasonablyRequestedProvided.isNone then [.inputFact "f_supporting_info_reasonably_requested_provided" []] else [])
+        if !missingBase.isEmpty then missingBase
+        else
+          let missingDates : List FactKey :=
+            (if f.entitlementYear.isNone then [.inputFact "f_entitlement_year" []] else []) ++
+            (if f.refundClaimFiledDay.isNone then [.inputFact "f_refund_claim_filed_date" []] else []) ++
+            (if f.completeRequestAndProofReceivedDay.isNone then [.inputFact "f_complete_request_and_proof_received_date" []] else [])
+          if !missingDates.isEmpty then missingDates
+          else if f.refundPaidByOneYearDeadline == some true then []
+          else if f.asOfDay.isNone then [.inputFact "f_as_of_date" []]
+          else if f.refundPaidByOneYearDeadline.isNone then [.inputFact "f_refund_paid_by_one_year_deadline" []]
+          else []
 
 private def invalidProcedureDates : Art255ProcedureResult :=
   { procedureStatus := .invalidInput
@@ -766,7 +889,8 @@ private def invalidProcedureDates : Art255ProcedureResult :=
   , immediateNotificationRequiredArt255_13 := .notApplicable
   , prescriptionLastDayCpf219 := .notApplicable
   , oneYearRefundDeadlineArt255_15 := .notApplicable
-  , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+  , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+  , missingFacts := [] }
 
 /--
 Evaluates Fiscal Code Art. 255(11)-(15), HG 1/2016 Title VI pct. 17(2), and CPF Arts. 75 & 219(1):
@@ -817,7 +941,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .notApplicable
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := [] }
       | some false =>
           { procedureStatus := .invalidOrExpiredAttestationWithholdingApplies
           , withholdingAppliesAtPaymentArt255_11 := .yes
@@ -825,7 +950,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .notApplicable
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := [] }
       | none =>
           { procedureStatus := .pendingEvidence
           , withholdingAppliesAtPaymentArt255_11 := .pendingEvidence
@@ -833,7 +959,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .notApplicable
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := art255ProcedureMissingFacts f .pendingEvidence }
   | .cessationNoticeArt255_13 =>
       match f.exemptionRequirementsCeased with
       | some false =>
@@ -843,7 +970,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .no
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := [] }
       | some true =>
           let st : Art255ProcedureStatus :=
             match f.immediateNoticeSentToPayer with
@@ -856,7 +984,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .yes
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := art255ProcedureMissingFacts f st }
       | none =>
           { procedureStatus := .pendingEvidence
           , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -864,7 +993,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .pendingEvidence
           , prescriptionLastDayCpf219 := .notApplicable
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+          , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+          , missingFacts := art255ProcedureMissingFacts f .pendingEvidence }
   | .refundApplicationAndInterestArt255_14_15 =>
       -- CPF Art. 219(1): 5 years starting 1 January of (entitlementYear + 1) -> ends 31 Dec (entitlementYear + 5)
       -- Compare each supplied date even when another step is undocumented.
@@ -925,7 +1055,8 @@ def evalArt255AttestationNoticeAndRefund
         , immediateNotificationRequiredArt255_13 := .notApplicable
         , prescriptionLastDayCpf219 := .notApplicable
         , oneYearRefundDeadlineArt255_15 := .notApplicable
-        , recipientEntitledToCpfInterestArt255_15 := .no }
+        , recipientEntitledToCpfInterestArt255_15 := .no
+        , missingFacts := [] }
       else if prescOut == .outside2025_2032HolidayTable && f.refundClaimFiledDay.isSome then
         { procedureStatus := .outsideHolidayCalendar2025_2032
         , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -933,7 +1064,8 @@ def evalArt255AttestationNoticeAndRefund
         , immediateNotificationRequiredArt255_13 := .notApplicable
         , prescriptionLastDayCpf219 := .outside2025_2032HolidayTable
         , oneYearRefundDeadlineArt255_15 := .pendingEvidence
-        , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+        , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+        , missingFacts := [] }
       else
         let filedInTimeOpt : Option Bool :=
           match f.refundClaimFiledDay, prescOut with
@@ -946,7 +1078,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .notApplicable
           , prescriptionLastDayCpf219 := prescOut
           , oneYearRefundDeadlineArt255_15 := .notApplicable
-          , recipientEntitledToCpfInterestArt255_15 := .no }
+          , recipientEntitledToCpfInterestArt255_15 := .no
+          , missingFacts := [] }
         else if baseEligibility == some true && filedInTimeOpt == some true then
           if oneYrOut == .outside2025_2032HolidayTable then
             { procedureStatus := .outsideHolidayCalendar2025_2032
@@ -955,7 +1088,8 @@ def evalArt255AttestationNoticeAndRefund
             , immediateNotificationRequiredArt255_13 := .notApplicable
             , prescriptionLastDayCpf219 := prescOut
             , oneYearRefundDeadlineArt255_15 := .outside2025_2032HolidayTable
-            , recipientEntitledToCpfInterestArt255_15 := .notApplicable }
+            , recipientEntitledToCpfInterestArt255_15 := .notApplicable
+            , missingFacts := [] }
           else
             match oneYrOut, f.asOfDay, f.refundPaidByOneYearDeadline with
             | .determined deadline, _, some true =>
@@ -965,7 +1099,8 @@ def evalArt255AttestationNoticeAndRefund
                 , immediateNotificationRequiredArt255_13 := .notApplicable
                 , prescriptionLastDayCpf219 := prescOut
                 , oneYearRefundDeadlineArt255_15 := .determined deadline
-                , recipientEntitledToCpfInterestArt255_15 := .no }
+                , recipientEntitledToCpfInterestArt255_15 := .no
+                , missingFacts := [] }
             | .determined deadline, some today, some false =>
                 if today > deadline then
                   { procedureStatus := .refundOverdueRecipientEntitledToCpfInterest
@@ -974,7 +1109,8 @@ def evalArt255AttestationNoticeAndRefund
                   , immediateNotificationRequiredArt255_13 := .notApplicable
                   , prescriptionLastDayCpf219 := prescOut
                   , oneYearRefundDeadlineArt255_15 := .determined deadline
-                  , recipientEntitledToCpfInterestArt255_15 := .yes }
+                  , recipientEntitledToCpfInterestArt255_15 := .yes
+                  , missingFacts := [] }
                 else
                   { procedureStatus := .refundEligibleWithinOneYearWindow
                   , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -982,7 +1118,8 @@ def evalArt255AttestationNoticeAndRefund
                   , immediateNotificationRequiredArt255_13 := .notApplicable
                   , prescriptionLastDayCpf219 := prescOut
                   , oneYearRefundDeadlineArt255_15 := .determined deadline
-                  , recipientEntitledToCpfInterestArt255_15 := .no }
+                  , recipientEntitledToCpfInterestArt255_15 := .no
+                  , missingFacts := [] }
             | .determined deadline, some today, none =>
                 if today ≤ deadline then
                   { procedureStatus := .refundEligibleWithinOneYearWindow
@@ -991,7 +1128,8 @@ def evalArt255AttestationNoticeAndRefund
                   , immediateNotificationRequiredArt255_13 := .notApplicable
                   , prescriptionLastDayCpf219 := prescOut
                   , oneYearRefundDeadlineArt255_15 := .determined deadline
-                  , recipientEntitledToCpfInterestArt255_15 := .no }
+                  , recipientEntitledToCpfInterestArt255_15 := .no
+                  , missingFacts := [] }
                 else
                   { procedureStatus := .pendingEvidence
                   , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -999,7 +1137,8 @@ def evalArt255AttestationNoticeAndRefund
                   , immediateNotificationRequiredArt255_13 := .notApplicable
                   , prescriptionLastDayCpf219 := prescOut
                   , oneYearRefundDeadlineArt255_15 := .determined deadline
-                  , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence }
+                  , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence
+                  , missingFacts := art255ProcedureMissingFacts f .pendingEvidence }
             | _, _, _ =>
                 { procedureStatus := .pendingEvidence
                 , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -1007,7 +1146,8 @@ def evalArt255AttestationNoticeAndRefund
                 , immediateNotificationRequiredArt255_13 := .notApplicable
                 , prescriptionLastDayCpf219 := prescOut
                 , oneYearRefundDeadlineArt255_15 := oneYrOut
-                , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence }
+                , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence
+                , missingFacts := art255ProcedureMissingFacts f .pendingEvidence }
         else
           { procedureStatus := .pendingEvidence
           , withholdingAppliesAtPaymentArt255_11 := .notApplicable
@@ -1015,7 +1155,8 @@ def evalArt255AttestationNoticeAndRefund
           , immediateNotificationRequiredArt255_13 := .notApplicable
           , prescriptionLastDayCpf219 := prescOut
           , oneYearRefundDeadlineArt255_15 := .pendingEvidence
-          , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence }
+          , recipientEntitledToCpfInterestArt255_15 := .pendingEvidence
+          , missingFacts := art255ProcedureMissingFacts f .pendingEvidence }
 
 /-!
 ## 7. Rule 5: Chapter V Exclusions, Arm's-Length Excess, Anti-Abuse & Delimitation
@@ -1054,7 +1195,27 @@ structure Art259_261ExclusionsResult where
   taxableExcessOrExcludedAmountLei : Art255AmountStatus
   domesticAndTreatyAntiAbusePreservedArt260_1 : Art255BoolStatus
   domesticAndTreatyDoubleTaxReliefPreservedArt261 : Art255BoolStatus
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
+
+private def art259ExclusionsMissingFacts
+    (f : Art259_261ExclusionsFacts) (st : Art259_261BenefitStatus) : List FactKey :=
+  if st != .pendingEvidence then []
+  else
+    (if f.legallyEstablishedFraudEvasionOrAbuseArt260_2.isNone then [.inputFact "f_legally_established_fraud_evasion_or_abuse_art260_2" []] else []) ++
+    (if f.treatedAsProfitDistributionOrCapitalRepaymentArt259_1_a.isNone then [.inputFact "f_treated_as_profit_distribution_or_capital_repayment_art259_1_a" []] else []) ++
+    (if f.isDebtClaimPayment then
+       (if f.debtGivesProfitParticipationRightArt259_1_b.isNone then [.inputFact "f_debt_gives_profit_participation_right_art259_1_b" []] else []) ++
+       (if f.debtConvertibleToProfitParticipationArt259_1_c.isNone then [.inputFact "f_debt_convertible_to_profit_participation_art259_1_c" []] else []) ++
+       (if f.hasPrincipalRepaymentProvisionArt259_1_d.isNone then [.inputFact "f_has_principal_repayment_provision_art259_1_d" []] else []) ++
+       (if f.hasPrincipalRepaymentProvisionArt259_1_d == some true && f.principalRepaymentTermYearsArt259_1_d.isNone then
+          [.inputFact "f_principal_repayment_term_years_art259_1_d" []]
+        else [])
+     else []) ++
+    (if f.specialRelationshipExistsArt259_2.isNone then [.inputFact "f_special_relationship_exists_art259_2" []] else []) ++
+    (if f.specialRelationshipExistsArt259_2 == some true && f.armsLengthAmountLeiArt259_2.isNone then
+       [.inputFact "f_arms_length_amount_lei_art259_2_lei" []]
+     else [])
 
 /--
 Evaluates Fiscal Code Title VI Chapter V Arts. 259(1)(a)-(d), 259(2), 260(1)-(2), and 261:
@@ -1137,7 +1298,8 @@ def evalArt259To261ExclusionsArmsLengthAndDelimitation
   , exemptEligibleAmountLei := exemptAmt
   , taxableExcessOrExcludedAmountLei := excessAmt
   , domesticAndTreatyAntiAbusePreservedArt260_1 := .yes
-  , domesticAndTreatyDoubleTaxReliefPreservedArt261 := .yes }
+  , domesticAndTreatyDoubleTaxReliefPreservedArt261 := .yes
+  , missingFacts := art259ExclusionsMissingFacts f st }
 
 /-!
 ## 8. Universal Kernel-Checked Lean Proofs
@@ -1371,6 +1533,106 @@ example :
     ts.permanentEstablishmentAttributedPayerAmountLei = .notApplicable ∧
     ts.otherCompanyPartsExcludedArt255_6 = .notApplicable ∧
     badDebt.chapterVBenefitStatus = .invalidInput := by
+  decide +kernel
+
+example :
+    let r258 := evalArt258To263EuCompanyAndAssociation {
+      payerEntityKind := .company
+      payerCompanyJurisdiction := .romania
+      payerCompanyFormListedInArt263 := some true
+      payerTaxResidentWithoutThirdStateTieBreak := some true
+      payerSubjectToListedCorporateTaxWithoutExemption := some true
+      beneficiaryEntityKind := .company
+      beneficiaryCompanyJurisdiction := .france
+      beneficiaryCompanyFormListedInArt263 := some true
+      beneficiaryTaxResidentWithoutThirdStateTieBreak := some true
+      beneficiarySubjectToListedCorporateTaxWithoutExemption := some true
+      beneficiaryPermanentEstablishmentJurisdiction := none
+      beneficiaryPermanentEstablishmentFixedPlaceOfBusiness := none
+      beneficiaryPermanentEstablishmentSubjectToQualifyingTax := none
+      associationStructure := .beneficiaryHoldsDirectInPayer
+      commonParentJurisdiction := none
+      commonParentQualifiesArt258_a := none
+      directHoldingLeg1Percent := some 100
+      directHoldingLeg2Percent := none
+      holdingLeg1StartDay := some (ymd 2025 1 1)
+      holdingLeg2StartDay := none
+      holdingUninterruptedThroughoutPeriod := some true
+      paymentDay := ymd 2026 6 1
+      holdingCompletedTwoYearsPostPayment := none
+    }
+    let rPe := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries {
+      payerIsRomanianPermanentEstablishment := true
+      grossPaymentAmountLei := 10000
+      romanianPermanentEstablishmentDeductibleExpenseAmountLei := none
+      permanentEstablishmentTreatedAsPayerOrBeneficialOwner := none
+      paidByOrToThirdStatePermanentEstablishmentOfEuCompany := none
+      companyActivityCarriedThroughThirdStatePermanentEstablishment := none
+      recipientForCitPreservationCheck := .foreignCompanyWithoutRomanianPermanentEstablishment
+    }
+    let rProc := evalArt255AttestationNoticeAndRefund {
+      procedureStage := .cessationNoticeArt255_13
+      paymentDay := none
+      attestationIssueDay := none
+      attestationPresentedForThisContract := none
+      beneficiaryIsPermanentEstablishment := none
+      hasTaxResidenceProofArt255_12_a := none
+      hasPermanentEstablishmentExistenceProofArt255_12_a := none
+      hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b := none
+      hasTaxSubjectionProofArt255_12_c := none
+      hasMinimumHoldingProofArt255_12_d := none
+      hasHoldingDurationProofArt255_12_e := none
+      exemptionRequirementsCeased := some true
+      immediateNoticeSentToPayer := none
+      withholdingWithheldOnExemptIncome := none
+      refundApplicantKind := none
+      refundIncludesArt255_12Info := none
+      supportingInfoReasonablyRequestedProvided := none
+      entitlementYear := none
+      refundClaimFiledDay := none
+      completeRequestAndProofReceivedDay := none
+      asOfDay := none
+      refundPaidByOneYearDeadline := none
+    }
+    let rExcl := evalArt259To261ExclusionsArmsLengthAndDelimitation {
+      grossPaymentAmountLei := 50000
+      isDebtClaimPayment := false
+      treatedAsProfitDistributionOrCapitalRepaymentArt259_1_a := some false
+      debtGivesProfitParticipationRightArt259_1_b := none
+      debtConvertibleToProfitParticipationArt259_1_c := none
+      hasPrincipalRepaymentProvisionArt259_1_d := none
+      principalRepaymentTermYearsArt259_1_d := none
+      specialRelationshipExistsArt259_2 := some true
+      armsLengthAmountLeiArt259_2 := none
+      legallyEstablishedFraudEvasionOrAbuseArt260_2 := some false
+    }
+    r258.missingFacts = [.inputFact "f_holding_completed_two_years_post_payment" []] ∧
+    rPe.missingFacts = [.inputFact "f_paid_by_or_to_third_state_permanent_establishment_of_eu_company" []] ∧
+    rProc.missingFacts = [.inputFact "f_immediate_notice_sent_to_payer" []] ∧
+    rExcl.missingFacts = [.inputFact "f_arms_length_amount_lei_art259_2_lei" []] := by
+  decide +kernel
+
+theorem art255_permanent_establishment_role_deferred_until_deductibility_known :
+    let base : Art255PermanentEstablishmentAttributionFacts := {
+      payerIsRomanianPermanentEstablishment := true
+      grossPaymentAmountLei := 10000
+      romanianPermanentEstablishmentDeductibleExpenseAmountLei := none
+      permanentEstablishmentTreatedAsPayerOrBeneficialOwner := none
+      paidByOrToThirdStatePermanentEstablishmentOfEuCompany := some false
+      companyActivityCarriedThroughThirdStatePermanentEstablishment := none
+      recipientForCitPreservationCheck := .foreignCompanyWithoutRomanianPermanentEstablishment
+    }
+    let rMissingDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries base
+    let rPositiveDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries {
+      base with romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 5000
+    }
+    let rZeroDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries {
+      base with romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 0
+    }
+    rMissingDed.missingFacts = [.inputFact "f_romanian_permanent_establishment_deductible_expense_amount_lei" []] ∧
+    rPositiveDed.otherCompanyPartsExcludedArt255_6 = .yes ∧
+    rPositiveDed.missingFacts = [] ∧
+    rZeroDed.missingFacts = [.inputFact "f_permanent_establishment_treated_as_payer_or_beneficial_owner" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art255_264

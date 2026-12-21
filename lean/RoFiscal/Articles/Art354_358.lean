@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
@@ -169,6 +170,9 @@ structure Art354TobaccoFacts where
   listFiledDay : Option Day
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art354TobaccoResult where
   status : Art354Status
   tobaccoCategory : Option Art354TobaccoCategory
@@ -177,6 +181,7 @@ structure Art354TobaccoResult where
   monthlyReleaseListRequired : Option Bool
   monthlyReleaseListDeadline : Option Day
   monthlyReleaseListTimely : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def cigarEligible (f : Art354TobaccoFacts) : Option Bool :=
@@ -219,9 +224,43 @@ private def tobaccoCategory (f : Art354TobaccoFacts) : Option Art354TobaccoCateg
 
 /-- Art. 354(1)-(8): classification, cigarette equivalents and the HG pt. 13(1)
     online list for releases in the month before the reporting month. -/
+private def art354MissingFacts (f : Art354TobaccoFacts) (inScope : Option Bool)
+    (cat : Option Art354TobaccoCategory) (listReq : Option Bool) : List FactKey :=
+  if !f.containsTobacco && f.exclusiveMedicalUse.isNone then
+    [.inputFact "f_exclusive_medical_use" []]
+  else if !f.containsTobacco && f.exclusiveMedicalUse == some true && f.medicalCategoryHgPct13.isNone then
+    [.inputFact "f_medical_category_hg_pct13" []]
+  else if inScope == some true then
+    (if cat == some .cigarettesArt354_1_a then
+      missingIfNone (.inputFact "f_roll_length_cm_excl_filter" []) f.rollLengthCmExclFilter
+    else []) ++
+    (if listReq == some true then
+      missingIfNone (.inputFact "f_release_month_year" []) f.releaseMonthYear ++
+      missingIfNone (.inputFact "f_release_month" []) f.releaseMonth
+    else if f.releaseMonthYear.isSome || f.releaseMonth.isSome || f.listFiledDay.isSome then
+      missingIfNone (.inputFact "f_operator_role" []) f.operatorRole
+    else [])
+  else if f.productForm == .rollSmokableAsIs then
+    match f.cigarOuterWrapperKind with
+    | some .reconstitutedTobaccoCigarColorFullCover =>
+        missingIfNone (.inputFact "f_has_threshed_blend_filler" []) f.hasThreshedBlendFiller ++
+        missingIfNone (.inputFact "f_unit_weight_grams_excl_filter" []) f.unitWeightGramsExclFilter ++
+        missingIfNone (.inputFact "f_circumference_third_length_mm" []) f.circumferenceThirdLengthMm ++
+        missingIfNone (.inputFact "f_cigar_properties_and_expectations_met" []) f.cigarPropertiesAndExpectationsMet
+    | some .naturalTobaccoOuterWrapper =>
+        missingIfNone (.inputFact "f_cigar_properties_and_expectations_met" []) f.cigarPropertiesAndExpectationsMet
+    | _ =>
+        missingIfNone (.inputFact "f_cigar_outer_wrapper_kind" []) f.cigarOuterWrapperKind
+  else if f.smokableWithoutIndustrialProcessing.isNone then
+    [.inputFact "f_smokable_without_industrial_processing" []]
+  else if f.fineCutParticlesUnder1_5MmWeightPct.isNone && f.coarseParticles1_5MmOrMoreWeightPct.isNone then
+    [.inputFact "f_fine_cut_particles_under1_5_mm_weight_pct" []]
+  else
+    missingIfNone (.inputFact "f_sold_or_intended_for_rolling_cigarettes" []) f.soldOrIntendedForRollingCigarettes
+
 def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult :=
-  let empty (status : Art354Status) : Art354TobaccoResult :=
-    ⟨status, none, none, none, none, none, none⟩
+  let empty (status : Art354Status) (mf : List FactKey := []) : Art354TobaccoResult :=
+    ⟨status, none, none, none, none, none, none, mf⟩
   let fine := f.fineCutParticlesUnder1_5MmWeightPct
   let coarse := f.coarseParticles1_5MmOrMoreWeightPct
   if f.unitWeightGramsExclFilter.any (· ≤ 0) || f.circumferenceThirdLengthMm.any (· ≤ 0) ||
@@ -233,7 +272,7 @@ def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult
       f.releaseMonthYear.any (fun y => outsideCalendar (ymd y 1 1)) ||
       f.listFiledDay.any outsideCalendar then empty .invalidInput
   else match tobaccoCategory f with
-  | none => empty .needsEvidence
+  | none => empty .needsEvidence (art354MissingFacts f none none none)
   | some cat =>
       let inScope := cat != .excludedNonTobaccoMedicalArt354_6 && cat != .outsideArt354
       let cigarette := cat == .cigarettesArt354_1_a
@@ -255,7 +294,8 @@ def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult
           cigaretteEquivalentsPerRoll := if cigarette then f.rollLengthCmExclFilter.map cigaretteEquivFromCm else none
           monthlyReleaseListRequired := required
           monthlyReleaseListDeadline := due
-          monthlyReleaseListTimely := due.bind fun d => f.listFiledDay.map (fun day => decide (day ≤ d)) }
+          monthlyReleaseListTimely := due.bind fun d => f.listFiledDay.map (fun day => decide (day ≤ d))
+          missingFacts := if missing then art354MissingFacts f (some inScope) (some cat) required else [] }
 
 /-!
 ## 4. Section 6 — Energy Products Scope, Sections 9/16 & Equivalent-Fuel Taxation (`Art. 355(1)–(7)` + HG 1/2016 pct. 14(1)–(6))
@@ -354,6 +394,7 @@ structure Art355EnergyResult where
   exciseBasis : Option Art355ExciseBasis
   applicableRateReference : Option Art355RateReference
   resolvedUnitExciseRateLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def isFuelUse : Art355UseIntent → Bool
@@ -404,7 +445,8 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
       exciseDue := none
       exciseBasis := none
       applicableRateReference := none
-      resolvedUnitExciseRateLei := none }
+      resolvedUnitExciseRateLei := none
+      missingFacts := [] }
   else
     let fuelIntended := isFuelUse f.useIntent
     let energyOpt : Option Bool :=
@@ -436,6 +478,15 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
         f.bulkMovementMode.map isBulkCommercial
       else
         sec9Opt
+    let energyMissing : List FactKey :=
+      if f.cnBucket == .cn2905_11_00Methanol && f.isSyntheticOrigin.isNone then
+        [.inputFact "f_is_synthetic_origin" []]
+      else if f.cnBucket == .cn2710_11_21_25Or19_29Special && f.bulkMovementMode.isNone then
+        [.inputFact "f_bulk_movement_mode" []]
+      else if motor && f.assimilatedToHeavyFuelOilArt355_5.isNone then
+        [.inputFact "f_assimilated_to_heavy_fuel_oil_art355_5" []]
+      else
+        missingIfNone (.inputFact "f_has_official_assimilation_opinion" []) f.hasOfficialAssimilationOpinion
     let missing : Art355EnergyResult :=
       { status := .needsEvidence
         isEnergyProductArt355_1 := energyOpt
@@ -444,7 +495,8 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
         exciseDue := none
         exciseBasis := none
         applicableRateReference := none
-        resolvedUnitExciseRateLei := none }
+        resolvedUnitExciseRateLei := none
+        missingFacts := energyMissing }
     let finish (due : Bool) (basis : Art355ExciseBasis) (ref : Art355RateReference) :=
       { missing with
         status := .evaluated
@@ -453,7 +505,8 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
         applicableRateReference := some ref
         -- Only an evidenced equivalent fuel can carry the supplied unit rate.
         -- Annex 1 and default references require separate pricing by date and unit.
-        resolvedUnitExciseRateLei := if ref == .equivalentFuelRate then f.equivalentExciseRateLei else none }
+        resolvedUnitExciseRateLei := if ref == .equivalentFuelRate then f.equivalentExciseRateLei else none
+        missingFacts := [] }
     let equivalent (basis : Art355ExciseBasis) :=
       match f.hasOfficialAssimilationOpinion with
       | none => missing
@@ -524,6 +577,7 @@ structure Art355_8Result where
   siteScopeHg14_7 : Art355_8SiteScope
   selfInvoiceRequiredHg : Option Bool
   selfInvoiceDeadline : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def siteScopeForKind : Art355_8ProductKind → Art355_8SiteScope
@@ -535,23 +589,26 @@ private def siteScopeForKind : Art355_8ProductKind → Art355_8SiteScope
     ICA or import must be assessed separately under Arts. 356-357. -/
 def evalArt355Para8OnsiteEnergyConsumption (f : Art355_8Facts) : Art355_8Result :=
   let scope := siteScopeForKind f.productKind
-  let unresolved (status : Art355_8Status) : Art355_8Result :=
-    ⟨status, none, scope, none, none⟩
+  let unresolved (status : Art355_8Status) (mf : List FactKey := []) : Art355_8Result :=
+    ⟨status, none, scope, none, none, mf⟩
   if f.consumptionDay.any outsideCalendar then unresolved .invalidInput
   else match f.producedAtSameProductionSite, f.consumedInsideProductionSite with
   | some false, _ | _, some false => unresolved .outsideArt355_8
   | some true, some true =>
       if f.consumptionPurpose == .energyProductionProcess then
-        ⟨.notChargeableOnsiteProductionUse, some false, scope, some false, none⟩
+        ⟨.notChargeableOnsiteProductionUse, some false, scope, some false, none, []⟩
       else if f.productKind == .naturalGasArt355_3_f || f.productKind == .coalOrCokeArt355_3_h then
         match f.consumptionDay with
-        | none => ⟨.needsEvidence, some true, scope, some true, none⟩
+        | none => ⟨.needsEvidence, some true, scope, some true, none, [.inputFact "f_consumption_date" []]⟩
         | some day =>
             match invoiceDeadline day with
             | none => unresolved .invalidInput
-            | some due => ⟨.chargeableEvent, some true, scope, some true, some due⟩
-      else ⟨.chargeableEvent, some true, scope, some false, none⟩
-  | _, _ => unresolved .needsEvidence
+            | some due => ⟨.chargeableEvent, some true, scope, some true, some due, []⟩
+      else ⟨.chargeableEvent, some true, scope, some false, none, []⟩
+  | _, _ =>
+      unresolved .needsEvidence
+        (missingIfNone (.inputFact "f_produced_at_same_production_site" []) f.producedAtSameProductionSite ++
+         missingIfNone (.inputFact "f_consumed_inside_production_site" []) f.consumedInsideProductionSite)
 
 /-!
 ## 6. Sections 6–7 — Natural Gas (`Art. 356`), Coal/Coke/Lignite (`Art. 357`) & Electricity (`Art. 358`) + HG 1/2016 pct. 15–17
@@ -642,6 +699,7 @@ structure Arts356_358Result where
   designatedCompanyCompliant : Option Bool := none
   taxableExcessOverLimitQty : Option Rat := none
   selfInvoiceDeadline : Option Day := none
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def supplierRole : Arts356_358EnergyKind → Arts356_358ActorRole
@@ -663,19 +721,20 @@ private def maintenanceExcess (qty limit : Rat) : Rat := RatUtil.clampNonneg (qt
 
 /-- Arts. 356-358 and HG pts. 15-17. Establish the taxable operation separately
     from registration compliance. An irregular supply requires separate assessment. -/
-def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Result :=
+private def evalArts356_358NetworkAndSolidFuelsCore (f : Arts356_358Facts) : Arts356_358Result :=
   let coal := f.energyKind == .coalCokeLigniteArt357
   let electricity := f.energyKind == .electricityArt358
   let supplier := f.actorRole == some (supplierRole f.energyKind)
-  let invalid : Arts356_358Result := { status := .invalidInput }
-  let missing : Arts356_358Result := { status := .needsEvidence }
-  let separate : Arts356_358Result := { status := .requiresSeparateAssessment }
+  let invalid : Arts356_358Result := { status := .invalidInput, missingFacts := [] }
+  let missing : Arts356_358Result := { status := .needsEvidence, missingFacts := [] }
+  let separate : Arts356_358Result := { status := .requiresSeparateAssessment, missingFacts := [] }
   let noEvent : Arts356_358Result :=
     { status := .notChargeableOutsideScope
       isChargeableEvent := some false
       chargeabilityMoment := some .notChargeable
       excisePayer := some .noneNoTaxDue
-      deemedBothProducerAndFinalConsumer := some false }
+      deemedBothProducerAndFinalConsumer := some false
+      missingFacts := [] }
   let registration (required : Bool) (r : Arts356_358Result) :=
     if !required then r
     else { r with
@@ -687,7 +746,8 @@ def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Resu
       isChargeableEvent := some true
       chargeabilityMoment := some (if coal then .uponDeliveryInRomania else .uponSupplyToFinalConsumer)
       excisePayer := some (if coal then .coalProducerIcaOrImporter else .authorizedSupplierOrProducer)
-      deemedBothProducerAndFinalConsumer := some false }
+      deemedBothProducerAndFinalConsumer := some false
+      missingFacts := [] }
   let own (payer : Arts356_358Payer) (dual : Bool) (excess : Option Rat := none) : Arts356_358Result :=
     let due := f.eventDay.bind invoiceDeadline
     if f.eventDay.isSome && due.isNone then invalid
@@ -699,7 +759,8 @@ def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Resu
         excisePayer := some payer
         deemedBothProducerAndFinalConsumer := some dual
         taxableExcessOverLimitQty := excess
-        selfInvoiceDeadline := due }
+        selfInvoiceDeadline := due
+        missingFacts := [] }
   if f.maintenanceConsumptionQty.any (· < 0) || f.regulatorApprovedLimitQty.any (· < 0) ||
       f.eventDay.any outsideCalendar ||
       (coal && (f.operationKind == .supplyByForeignDistributorInRO ||
@@ -765,6 +826,48 @@ def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Resu
                            taxableExcessOverLimitQty := some 0 }
           else own .networkOperatorOnExcessOverLimit false (some excess)
       | _, _ => missing
+
+def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Result :=
+  let res := evalArts356_358NetworkAndSolidFuelsCore f
+  if res.status != .needsEvidence then res
+  else
+    let mf : List FactKey :=
+      if f.energyKind == .electricityArt358 && f.cnCodeIsCn2716.isNone then
+        [.inputFact "f_cn_code_is_cn2716" []]
+      else
+        let primary :=
+          (if res.priorRegistrationRequired == some true then
+            missingIfNone (.inputFact "f_registered_before_activity_start" []) f.registeredBeforeActivityStart
+          else []) ++
+          (if res.chargeabilityMoment == some .uponOwnConsumption then
+            missingIfNone (.inputFact "f_event_date" []) f.eventDay
+          else []) ++
+          (if f.operationKind == .selfProductionForOwnUse && f.energyKind != .electricityArt358 then
+            missingIfNone (.inputFact "f_consumption_purpose" []) f.consumptionPurpose ++
+            (if f.consumptionPurpose == some .energyProductionProcess then
+              missingIfNone (.inputFact "f_consumed_inside_production_site" []) f.consumedInsideProductionSite
+            else [])
+          else [])
+        if !primary.isEmpty then primary
+        else if f.operationKind == .supplyOutsideROOrNonFinalWholesale then
+          missingIfNone (.inputFact "f_actor_role" []) f.actorRole ++
+          missingIfNone (.inputFact "f_delivery_in_romania" []) f.deliveryInRomania
+        else if f.actorRole.isNone then
+          [.inputFact "f_actor_role" []]
+        else if f.operationKind == .supplyByForeignDistributorInRO then
+          if res.excisePayer == some .designatedRoCompany then
+            missingIfNone (.inputFact "f_designated_company_registered_in_ro" []) f.designatedCompanyRegisteredInRO
+          else if f.energyKind == .naturalGasArt356 then
+            missingIfNone (.inputFact "f_distributor_has_fixed_establishment_in_ro" [])
+              f.distributorHasFixedEstablishmentInRO
+          else
+            missingIfNone (.inputFact "f_distributor_from_other_member_state" [])
+              f.distributorFromOtherMemberState ++
+            missingIfNone (.inputFact "f_distributor_registered_in_ro" []) f.distributorRegisteredInRO
+        else
+          missingIfNone (.inputFact "f_maintenance_consumption_qty" []) f.maintenanceConsumptionQty ++
+          missingIfNone (.inputFact "f_regulator_approved_limit_qty" []) f.regulatorApprovedLimitQty
+    { res with missingFacts := mf }
 
 /-!
 ## 7. Kernel-Verified Boundary Theorems
@@ -894,6 +997,16 @@ theorem art358_1_non_cn2716_excluded_and_356_4_excess_taxed :
       regulatorApprovedLimitQty := some 100
       eventDay := some (ymd 2026 3 20)
     }).taxableExcessOverLimitQty = some 25 := by
+  decide +kernel
+
+theorem art354_358_missing_facts_branches :
+    (evalArt355Para8OnsiteEnergyConsumption {
+      productKind := .naturalGasArt355_3_f
+      producedAtSameProductionSite := some true
+      consumedInsideProductionSite := some true
+      consumptionPurpose := .vehiclePropulsion
+      consumptionDay := none
+    }).missingFacts = [.inputFact "f_consumption_date" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art354_358

@@ -852,6 +852,17 @@ From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that b
 
 From 2023-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2023-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
 
+### Minimum fiscal entry value for a depreciable fixed asset of art. 28(2)(b), indexed annually by Government Decision / Valoarea fiscală minimă de intrare a mijlocului fix amortizabil de la art. 28 alin. (2) lit. b), actualizată anual prin hotărâre a Guvernului
+
+`fixedAssetEntryThreshold`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 2500 lei | Legea nr. 227/2015 | art. 28 alin. (2) lit. b); HG nr. 276/2013 | `fiscal_code_official` |
+| 2026-01-01 | 5000 lei | OUG nr. 8/2026 | art. 6 pct. 7, art. 10 alin. (2) | `oug_8_2026` |
+
+No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+
 ## Vat
 
 ### Standard VAT rate / Cota standard de TVA

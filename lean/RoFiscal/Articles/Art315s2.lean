@@ -177,10 +177,62 @@ structure IossScopeMsid315_2Result where
   preCommencementDeclarationsComplete : Option Bool
   /-- `Art. 315^2(6)` cessation / `(10)` change electronic notification compliance, evaluated separately from pre-commencement filings. -/
   subsequentNotificationCompliantArt315_2_10 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyScopeMsid315_2 (st : IossScopeMsid315_2Status) : IossScopeMsid315_2Result :=
-  ⟨st, none, none, none, none, none, none, none⟩
+private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
+  if o.isNone then [fk] else []
+
+private def emptyScopeMsid315_2 (st : IossScopeMsid315_2Status) (mf : List FactKey := []) : IossScopeMsid315_2Result :=
+  ⟨st, none, none, none, none, none, none, none, mf⟩
+
+private def missingScope315_2 (f : IossScopeMsid315_2Facts) : List FactKey :=
+  let isIntermediaryRoute : Bool := f.supplierRoute == .representedBySingleEuIntermediaryArt315_2b
+  let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
+  let needsChoiceLockYear : Bool :=
+    f.msidBasis == .directNonEuWithRoFeChoosesRoPct2 ||
+    f.msidBasis == .intermediaryNonEuWithRoFeChoosesRoPct5
+  optMissing f.isExcisableGood (.inputFact "f_is_excisable_good" []) ++
+  optMissing f.consignmentIntrinsicValueEurCents (.inputFact "f_consignment_intrinsic_value_eur" []) ++
+  (match f.supplierRoute with
+   | .euEstablishedDirectArt315_2a =>
+       optMissing f.supplierEstablishedInEu (.inputFact "f_supplier_established_in_eu" [])
+   | .representedBySingleEuIntermediaryArt315_2b =>
+       optMissing f.intermediaryCount (.inputFact "f_intermediary_count" []) ++
+       optMissing f.intermediaryEstablishedInEu (.inputFact "f_intermediary_established_in_eu" [])
+   | .thirdCountryMutualAssistanceDirectArt315_2c =>
+       optMissing f.supplierEstablishedInEu (.inputFact "f_supplier_established_in_eu" []) ++
+       optMissing f.establishedInSameMutualAssistanceCountry (.inputFact "f_established_in_same_mutual_assistance_country" []) ++
+       optMissing f.dispatchedFromMutualAssistanceCountry (.inputFact "f_dispatched_from_mutual_assistance_country" [])) ++
+  (if needsChoiceLockYear then optMissing f.msidChoiceYear (.inputFact "f_msid_choice_year" []) else []) ++
+  optMissing f.appliesToAllQualifyingSalesArt315_2_3 (.inputFact "f_applies_to_all_qualifying_sales_art315_2_3" []) ++
+  optMissing f.codeUsedExclusivelyForIossArt315_2_14 (.inputFact "f_code_used_exclusively_for_ioss_art315_2_14" []) ++
+  (if isRoMsid then
+     optMissing f.commencementNotificationElectronicArt315_2_6 (.inputFact "f_commencement_notification_electronic_art315_2_6" []) ++
+     optMissing f.taxpayerNameAndPostalAddressSupplied (.inputFact "f_taxpayer_name_and_postal_address_supplied" []) ++
+     optMissing f.taxpayerEmailAndWebsitesSupplied (.inputFact "f_taxpayer_email_and_websites_supplied" []) ++
+     (if f.taxpayerVatCodeSupplied != some true then
+        match f.taxpayerRegisteredArt316 with
+        | none =>
+            [.inputFact "f_taxpayer_registered_art316" []] ++
+            optMissing f.taxpayerVatCodeSupplied (.inputFact "f_taxpayer_vat_code_supplied" [])
+        | some true =>
+            optMissing f.taxpayerVatCodeSupplied (.inputFact "f_taxpayer_vat_code_supplied" [])
+        | some false =>
+            optMissing f.taxpayerVatCodeSupplied (.inputFact "f_taxpayer_vat_code_supplied" []) ++
+            optMissing f.taxpayerFallbackNationalTinSupplied (.inputFact "f_taxpayer_fallback_national_tin_supplied" [])
+      else []) ++
+     (if isIntermediaryRoute then
+        optMissing f.intermediaryNamePostalEmailSuppliedArt315_2_8 (.inputFact "f_intermediary_name_postal_email_supplied_art315_2_8" []) ++
+        optMissing f.intermediaryArt316VatCodeSuppliedArt315_2_8d (.inputFact "f_intermediary_art316_vat_code_supplied_art315_2_8d" []) ++
+        optMissing f.representedClientIntermediaryCodeArt315_2_12SuppliedArt315_2_9e (.inputFact "f_represented_client_intermediary_code_art315_2_12_supplied_art315_2_9e" [])
+      else []) ++
+     optMissing f.subsequentNotificationEvent (.inputFact "f_subsequent_notification_event" []) ++
+     (if f.subsequentNotificationEvent == some .cessationOfIossActivityArt315_2_6 ||
+         f.subsequentNotificationEvent == some .changeOfDetailsOrEligibilityArt315_2_6_10 then
+        optMissing f.subsequentEventNotifiedElectronically (.inputFact "f_subsequent_event_notified_electronically" [])
+      else [])
+   else [])
 
 /-- Evaluates `Art. 315^2(7)(d)` / `(9)(d)`: VAT registration code if registered under `Art. 316`,
     or VAT code / fallback national TIN when not registered under `Art. 316`. -/
@@ -231,20 +283,20 @@ def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossSc
     if routeMsidConflict then
       .value (emptyScopeMsid315_2 .conflictingScopeOrMsidFacts)
     else if f.isExcisableGood == some true then
-      .value ⟨.excludedExcisableGoodsArt315_2_1, some false, some isRoMsid, none, none, none, none, none⟩
+      .value ⟨.excludedExcisableGoodsArt315_2_1, some false, some isRoMsid, none, none, none, none, none, []⟩
     else if (match f.consignmentIntrinsicValueEurCents with
               | some v => decide (RoFiscal.Articles.VatSpecial.iossConsignmentCapEurCents < v)
               | none => false) then
-      .value ⟨.excludedOverEur150CeilingArt315_2_1, some false, some isRoMsid, none, none, none, none, none⟩
+      .value ⟨.excludedOverEur150CeilingArt315_2_1, some false, some isRoMsid, none, none, none, none, none, []⟩
     else if isIntermediaryRoute &&
             (match f.intermediaryCount with | some n => n != 1 | none => false) then
-      .value ⟨.ineligibleMultipleOrMissingIntermediaryArt315_2_4, some false, some isRoMsid, none, none, none, none, none⟩
+      .value ⟨.ineligibleMultipleOrMissingIntermediaryArt315_2_4, some false, some isRoMsid, none, none, none, none, none, []⟩
     else if isIntermediaryRoute && f.intermediaryEstablishedInEu == some false then
-      .value ⟨.ineligibleRouteRequirementsNotMetArt315_2_2, some false, some isRoMsid, none, none, none, none, none⟩
+      .value ⟨.ineligibleRouteRequirementsNotMetArt315_2_2, some false, some isRoMsid, none, none, none, none, none, []⟩
     else if f.supplierRoute == .thirdCountryMutualAssistanceDirectArt315_2c &&
             (f.establishedInSameMutualAssistanceCountry == some false ||
              f.dispatchedFromMutualAssistanceCountry == some false) then
-      .value ⟨.ineligibleRouteRequirementsNotMetArt315_2_2, some false, some isRoMsid, none, none, none, none, none⟩
+      .value ⟨.ineligibleRouteRequirementsNotMetArt315_2_2, some false, some isRoMsid, none, none, none, none, none, []⟩
     else
       let routeFactMissing : Bool :=
         match f.supplierRoute with
@@ -296,34 +348,35 @@ def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossSc
               f.subsequentEventNotifiedElectronically
       if f.appliesToAllQualifyingSalesArt315_2_3 == some false then
         .value ⟨.violatesAllInRuleArt315_2_3, underlyingEligible, some isRoMsid, bindsThrough,
-                some false, f.codeUsedExclusivelyForIossArt315_2_14, preDeclComplete, subNotifCompliant⟩
+                some false, f.codeUsedExclusivelyForIossArt315_2_14, preDeclComplete, subNotifCompliant, []⟩
       else if f.codeUsedExclusivelyForIossArt315_2_14 == some false then
         .value ⟨.violatesCodeExclusiveUseArt315_2_14, underlyingEligible, some isRoMsid, bindsThrough,
-                f.appliesToAllQualifyingSalesArt315_2_3, some false, preDeclComplete, subNotifCompliant⟩
+                f.appliesToAllQualifyingSalesArt315_2_3, some false, preDeclComplete, subNotifCompliant, []⟩
       else if underlyingMissing ||
               f.appliesToAllQualifyingSalesArt315_2_3.isNone ||
               f.codeUsedExclusivelyForIossArt315_2_14.isNone then
         .value ⟨.missingScopeOrMsidEvidence, underlyingEligible, some isRoMsid, bindsThrough,
                 f.appliesToAllQualifyingSalesArt315_2_3, f.codeUsedExclusivelyForIossArt315_2_14,
-                preDeclComplete, subNotifCompliant⟩
+                preDeclComplete, subNotifCompliant, missingScope315_2 f⟩
       else if !isRoMsid then
-        .value ⟨.eligibleOtherEuMsid, some true, some false, none, some true, some true, none, none⟩
+        .value ⟨.eligibleOtherEuMsid, some true, some false, none, some true, some true, none, none, []⟩
       else if preDeclComplete == some false then
         .value ⟨.eligibleRoMsidDeclarationIncomplete, some true, some true, bindsThrough,
-                some true, some true, some false, subNotifCompliant⟩
+                some true, some true, some false, subNotifCompliant, []⟩
       else if subNotifCompliant == some false then
         -- Distinct status when pre-commencement is unresolved vs verified complete (never overclaim initial completeness!).
         let st :=
           if preDeclComplete == some true then .eligibleRoMsidSubsequentNotificationMissingArt315_2_10
           else .eligibleRoMsidSubsequentMissingPreCommencementUnverified
+        let mf := if st == .eligibleRoMsidSubsequentMissingPreCommencementUnverified then missingScope315_2 f else []
         .value ⟨st, some true, some true, bindsThrough,
-                some true, some true, preDeclComplete, some false⟩
+                some true, some true, preDeclComplete, some false, mf⟩
       else if preDeclComplete.isNone || subNotifCompliant.isNone then
         .value ⟨.missingScopeOrMsidEvidence, some true, some true, bindsThrough,
-                some true, some true, preDeclComplete, subNotifCompliant⟩
+                some true, some true, preDeclComplete, subNotifCompliant, missingScope315_2 f⟩
       else
         .value ⟨.eligibleAndCompliantRoMsid, some true, some true, bindsThrough,
-                some true, some true, some true, some true⟩
+                some true, some true, some true, some true, []⟩
 
 /-!
 ## 2. IOSS Register Removal Grounds & EU Exclusion Consequences
@@ -392,23 +445,25 @@ structure IossExclusion315_2Result where
   intermediaryTwoYearActingRestrictionArt58b_1 : IossExclusionConsequence315_2
   /-- `Reg. 282/2011 Art. 58b(1)` first & second subparagraphs: upon exclusion for persistent non-compliance, taxpayer enters two-year EU cross-scheme quarantine unless the intermediary-fault exception applies. -/
   personalTaxpayerCrossSchemeQuarantineArt58b_1 : IossExclusionConsequence315_2
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossExclusion315_2Result :=
   match f.romaniaIsMsid with
   | some false =>
       ⟨.outsideRoMsidExclusionAuthority, none, none,
-       .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction⟩
+       .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, []⟩
   | none =>
+      let fkMsid := [FactKey.inputFact "f_romania_is_msid" []]
       match f.role with
       | .intermediaryArt315_2_16 =>
           ⟨.missingExclusionEvidence, none, none,
            .pendingMissingMsidJurisdictionEvidence, .pendingMissingMsidJurisdictionEvidence,
-           .notApplicableToRoleOrJurisdiction⟩
+           .notApplicableToRoleOrJurisdiction, fkMsid⟩
       | .unrepresentedTaxpayerArt315_2_15 | .representedTaxpayerArt315_2_17 =>
           ⟨.missingExclusionEvidence, none, none,
            .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction,
-           .pendingMissingMsidJurisdictionEvidence⟩
+           .pendingMissingMsidJurisdictionEvidence, fkMsid⟩
   | some true =>
       match f.role with
       | .unrepresentedTaxpayerArt315_2_15 =>
@@ -418,21 +473,27 @@ def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossE
             | _ => .pendingMissingPersistenceOrFaultEvidence
           if f.persistentNonCompliance == some true then
             ⟨.removalGroundPersistentNonComplianceTaxpayer, some true, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .appliesUponExclusion⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .appliesUponExclusion, []⟩
           else if f.notifiedCessationOfImportedSales == some true ||
                   f.cessationDeducedByOtherMeans == some true ||
                   f.lostEligibilityConditions == some true then
             ⟨.removalGroundOtherStatutoryReason, some true, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, pncQuarantine⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, pncQuarantine,
+             optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" [])⟩
           else if f.notifiedCessationOfImportedSales == some false &&
                   f.cessationDeducedByOtherMeans == some false &&
                   f.lostEligibilityConditions == some false &&
                   f.persistentNonCompliance == some false then
             ⟨.noStatutoryRemovalGroundRemainsEligible, some false, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .doesNotApply⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .doesNotApply, []⟩
           else
+            let mf :=
+              optMissing f.notifiedCessationOfImportedSales (.inputFact "f_notified_cessation_of_imported_sales" []) ++
+              optMissing f.cessationDeducedByOtherMeans (.inputFact "f_cessation_deduced_by_other_means" []) ++
+              optMissing f.lostEligibilityConditions (.inputFact "f_lost_eligibility_conditions" []) ++
+              optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" [])
             ⟨.missingExclusionEvidence, none, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, pncQuarantine⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, pncQuarantine, mf⟩
       | .intermediaryArt315_2_16 =>
           let inactive2QOpt : Option Bool :=
             match f.intermediaryQuarterlyActivityHistory with
@@ -447,23 +508,28 @@ def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossE
             | _ => .pendingMissingPersistenceOrFaultEvidence
           if f.persistentNonCompliance == some true then
             ⟨.removalGroundPersistentNonComplianceIntermediary, some true, inactive2QOpt,
-             .appliesUponExclusion, .appliesUponExclusion, .notApplicableToRoleOrJurisdiction⟩
+             .appliesUponExclusion, .appliesUponExclusion, .notApplicableToRoleOrJurisdiction, []⟩
           else if inactive2QOpt == some true || f.lostEligibilityConditions == some true then
             ⟨.removalGroundOtherStatutoryReason, some true, inactive2QOpt,
-             .appliesUponExclusion, actRestr, .notApplicableToRoleOrJurisdiction⟩
+             .appliesUponExclusion, actRestr, .notApplicableToRoleOrJurisdiction,
+             optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" [])⟩
           else if inactive2QOpt == some false &&
                   f.lostEligibilityConditions == some false &&
                   f.persistentNonCompliance == some false then
             ⟨.noStatutoryRemovalGroundRemainsEligible, some false, some false,
-             .doesNotApply, .doesNotApply, .notApplicableToRoleOrJurisdiction⟩
+             .doesNotApply, .doesNotApply, .notApplicableToRoleOrJurisdiction, []⟩
           else
             let clientsExcl : IossExclusionConsequence315_2 :=
               if inactive2QOpt == some false && f.lostEligibilityConditions == some false then
                 .pendingMissingPersistenceOrFaultEvidence
               else
                 .pendingMissingOtherRemovalGroundEvidence
+            let mf :=
+              (if inactive2QOpt.isNone then [.inputFact "f_intermediary_quarterly_activity_history" []] else []) ++
+              optMissing f.lostEligibilityConditions (.inputFact "f_lost_eligibility_conditions" []) ++
+              optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" [])
             ⟨.missingExclusionEvidence, none, inactive2QOpt,
-             clientsExcl, actRestr, .notApplicableToRoleOrJurisdiction⟩
+             clientsExcl, actRestr, .notApplicableToRoleOrJurisdiction, mf⟩
       | .representedTaxpayerArt315_2_17 =>
           let personalQuarNonPnc : IossExclusionConsequence315_2 :=
             if f.persistentNonCompliance == some false || f.nonComplianceCausedByIntermediaryFault == some true then
@@ -478,23 +544,31 @@ def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossE
               | some false => .appliesUponExclusion
               | none => .pendingMissingPersistenceOrFaultEvidence
             ⟨.removalGroundPersistentNonComplianceTaxpayer, some true, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuar⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuar,
+             optMissing f.nonComplianceCausedByIntermediaryFault (.inputFact "f_non_compliance_caused_by_intermediary_fault" [])⟩
           else if f.notifiedCessationOfImportedSales == some true ||
                   f.cessationDeducedByOtherMeans == some true ||
                   f.lostEligibilityConditions == some true ||
                   f.intermediaryNotifiedRepresentationEnded == some true then
             ⟨.removalGroundOtherStatutoryReason, some true, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuarNonPnc⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuarNonPnc,
+             optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" [])⟩
           else if f.notifiedCessationOfImportedSales == some false &&
                   f.cessationDeducedByOtherMeans == some false &&
                   f.lostEligibilityConditions == some false &&
                   f.persistentNonCompliance == some false &&
                   f.intermediaryNotifiedRepresentationEnded == some false then
             ⟨.noStatutoryRemovalGroundRemainsEligible, some false, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .doesNotApply⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, .doesNotApply, []⟩
           else
+            let mf :=
+              optMissing f.notifiedCessationOfImportedSales (.inputFact "f_notified_cessation_of_imported_sales" []) ++
+              optMissing f.cessationDeducedByOtherMeans (.inputFact "f_cessation_deduced_by_other_means" []) ++
+              optMissing f.lostEligibilityConditions (.inputFact "f_lost_eligibility_conditions" []) ++
+              optMissing f.persistentNonCompliance (.inputFact "f_persistent_non_compliance" []) ++
+              optMissing f.intermediaryNotifiedRepresentationEnded (.inputFact "f_intermediary_notified_representation_ended" [])
             ⟨.missingExclusionEvidence, none, none,
-             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuarNonPnc⟩
+             .notApplicableToRoleOrJurisdiction, .notApplicableToRoleOrJurisdiction, personalQuarNonPnc, mf⟩
 
 /-!
 ## 3. Subsequent-Return Corrections & Open Question on 29 February / Working-Day 3-Year Boundary
@@ -558,14 +632,15 @@ structure IossCorrection315_2Result where
   reading1MarExpiryInTime : Option Bool
   /-- `Art. 315^2(21)`: indicates whether the submitted VAT correction delta is negative (permitted by `(21)`). -/
   isNegativeCorrectionDelta : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkCorrRes
     (st : IossCorrection315_2Status) (adm : IossCorrectionAdmissibility315_2)
     (origDue : Option Core.Date)
     (nomExp : Option Core.Date := none) (extExp : Option Day := none)
-    (r28 r01 neg : Option Bool := none) : IossCorrection315_2Result :=
-  ⟨st, adm, origDue, nomExp, extExp, r28, r01, neg⟩
+    (r28 r01 neg : Option Bool := none) (mf : List FactKey := []) : IossCorrection315_2Result :=
+  ⟨st, adm, origDue, nomExp, extExp, r28, r01, neg, mf⟩
 
 def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCorrection315_2Result :=
   if !f.subsequentReturnSubmittedOn.isValid then .blocked (.outOfScope RoFiscal.Articles.VatSpecial.BlockId.invalidDate)
@@ -624,7 +699,16 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
               if orderMissing || f.afterFinalIossReturnSubmitted.isNone ||
                  f.identifiesConsumptionMs.isNone || f.identifiesOriginalTaxPeriod.isNone ||
                  f.correctionVatDeltaEurCents.isNone then
-                mkCorrRes .missingCorrectionEvidence .undeterminedMissingOrConflictingEvidence (some origDue) nomExp extExp r28 r01 negDelta
+                let corrMf : List FactKey :=
+                  optMissing f.originalReturnFiledOn (.inputFact "f_original_return_filed_on_date" []) ++
+                  optMissing f.afterFinalIossReturnSubmitted (.inputFact "f_after_final_ioss_return_submitted" []) ++
+                  (if f.originalReturnFiledOn == some f.subsequentReturnSubmittedOn then
+                     optMissing f.sameDaySubsequentAfterOriginal (.inputFact "f_same_day_subsequent_after_original" [])
+                   else []) ++
+                  optMissing f.identifiesConsumptionMs (.inputFact "f_identifies_consumption_ms" []) ++
+                  optMissing f.identifiesOriginalTaxPeriod (.inputFact "f_identifies_original_tax_period" []) ++
+                  optMissing f.correctionVatDeltaEurCents (.inputFact "f_correction_vat_delta_eur" [])
+                mkCorrRes .missingCorrectionEvidence .undeterminedMissingOrConflictingEvidence (some origDue) nomExp extExp r28 r01 negDelta corrMf
               else if windowKind == 1 then
                 mkCorrRes .disputedLeapDay29FebExpiryArt315_2_21 .unresolvedLeapDay29FebDisputeArt315_2_21
                   (some origDue) nomExp extExp (some false) (some true) negDelta
@@ -799,7 +883,42 @@ structure IossReturn315_2Result where
   stateRateBreakdown : List IossRateBreakdown315_2
   /-- `Art. 315^2(20)` & `(21)`: per-consumption-Member-State summary combining current-period VAT and signed prior-period corrections. -/
   consumptionStateSummary : List IossStateSummary315_2
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def missingReturn315_2 (f : IossReturn315_2Facts) : List FactKey :=
+  let actualLines : List IossReturnLine315_2 := f.lines.getD []
+  let actualCorrectionLines : List IossCorrectionLine315_2 := f.correctionLines.getD []
+  let fxMissing :=
+    actualLines.zipIdx.foldl (fun acc (l, idx) =>
+      if !l.currencyIsEur then
+        acc ++
+        optMissing l.ecbFxRateMicroPerEur (.inputFact "f_lines_ecb_fx_rate_micro_per_eur" [idx]) ++
+        optMissing l.ecbRateTiming (.inputFact "f_lines_ecb_rate_timing" [idx])
+      else acc) []
+  let linesMissing :=
+    if actualLines.isEmpty then
+      match f.hasTaxableIossSuppliesInPeriod with
+      | none => [.inputFact "f_has_taxable_ioss_supplies_in_period" []]
+      | some true => [.inputFact "f_lines" []]
+      | some false => []
+    else []
+  let corrMissing :=
+    if actualCorrectionLines.isEmpty then
+      match f.hasPriorPeriodCorrectionsInReturn with
+      | none => [.inputFact "f_has_prior_period_corrections_in_return" []]
+      | some true => [.inputFact "f_correction_lines" []]
+      | some false => []
+    else
+      optMissing f.returnFilingDate (.inputFact "f_return_filing_date" []) ++
+      optMissing f.afterFinalIossReturnSubmitted (.inputFact "f_after_final_ioss_return_submitted" []) ++
+      actualCorrectionLines.zipIdx.foldl (fun acc (c, idx) =>
+        acc ++
+        optMissing c.originalReturnFiledOn (.inputFact "f_correction_lines_original_return_filed_on_date" [idx]) ++
+        (if f.returnFilingDate.isSome && c.originalReturnFiledOn == f.returnFilingDate then
+           optMissing c.sameDaySubsequentAfterOriginal (.inputFact "f_correction_lines_same_day_subsequent_after_original" [idx])
+         else [])) []
+  fxMissing ++ linesMissing ++ corrMissing
 
 /-- Standard half-up rounding of a nonnegative exact `Rat` already expressed in EUR cents to whole EUR cents.
     Applied once on the total positive net VAT payable (`< 0.5` cent down, `≥ 0.5` cent up). -/
@@ -972,10 +1091,10 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
         match f.romaniaIsMsid with
         | some false =>
             .value ⟨.outsideRoMsidReturnObligation, none, some dl, none, f.validIossIdPresentedAtCustoms,
-                    none, none, none, none, none, none, none, none, [], []⟩
+                    none, none, none, none, none, none, none, none, [], [], []⟩
         | none =>
             .value ⟨.missingReturnOrFxEvidence, none, some dl, none, f.validIossIdPresentedAtCustoms,
-                    none, none, none, none, none, none, none, none, [], []⟩
+                    none, none, none, none, none, none, none, none, [], [], [.inputFact "f_romania_is_msid" []]⟩
         | some true =>
             let periodEndDay : Day :=
               ymd f.reportingYear f.reportingMonth (daysInMonth f.reportingYear f.reportingMonth)
@@ -1015,16 +1134,16 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
             let importExempt293 : Option Bool := f.validIossIdPresentedAtCustoms
             if badConsumptionMs then
               .value ⟨.conflictingInvalidConsumptionMemberState, none, some dl, importBar19, importExempt293,
-                      none, none, none, none, none, none, none, none, [], []⟩
+                      none, none, none, none, none, none, none, none, [], [], []⟩
             else if corrPeriodDateConflict then
               .value ⟨.conflictingOriginalFilingAcrossCorrectionLines, none, some dl, importBar19, importExempt293,
-                      none, none, none, none, none, none, none, none, [], []⟩
+                      none, none, none, none, none, none, none, none, [], [], []⟩
             else if filingBeforePeriodEnd || paymentChronologyConflict then
               .value ⟨.conflictingFilingOrPaymentChronology, none, some dl, importBar19, importExempt293,
-                      none, none, none, none, none, none, none, none, [], []⟩
+                      none, none, none, none, none, none, none, none, [], [], []⟩
             else if otherReturnConflict then
               .value ⟨.conflictingReturnFacts, none, some dl, importBar19, importExempt293,
-                      none, none, none, none, none, none, none, none, [], []⟩
+                      none, none, none, none, none, none, none, none, [], [], []⟩
             else
               let invalidLine : Bool := actualLines.any (fun l =>
                 decide (10000 < l.vatRateHundredths) ||
@@ -1036,10 +1155,10 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                 !l.currencyIsEur && (l.ecbFxRateMicroPerEur.isNone || l.ecbRateTiming.isNone))
               if invalidLine then
                 .value ⟨.invalidRateOrEcbFxArt315_2_22, none, some dl, importBar19, importExempt293,
-                        none, none, none, none, none, none, none, none, [], []⟩
+                        none, none, none, none, none, none, none, none, [], [], []⟩
               else if missingFx then
                 .value ⟨.missingReturnOrFxEvidence, none, some dl, importBar19, importExempt293,
-                        none, none, none, none, none, none, none, none, [], []⟩
+                        none, none, none, none, none, none, none, none, [], [], missingReturn315_2 f⟩
               else
                 let suppliesMissing : Bool :=
                   (actualLines.isEmpty && f.hasTaxableIossSuppliesInPeriod != some false)
@@ -1047,7 +1166,7 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                   (actualCorrectionLines.isEmpty && f.hasPriorPeriodCorrectionsInReturn != some false)
                 if suppliesMissing || correctionsMissing then
                   .value ⟨.missingReturnOrFxEvidence, none, some dl, importBar19, importExempt293,
-                          none, none, none, none, none, none, none, none, [], []⟩
+                          none, none, none, none, none, none, none, none, [], [], missingReturn315_2 f⟩
                 else
                   -- Enforce Art. 315^2(21) typed admissibility + Art. 61a for every correction line BEFORE certifying totals/payment!
                   bindV315s2 (evalCorrectionLinesBatch f.reportingYear f.reportingMonth periodEndDay
@@ -1055,16 +1174,16 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                     match corrBatch with
                     | .conflictingFacts =>
                         .value ⟨.conflictingReturnFacts, none, some dl, importBar19, importExempt293,
-                                none, none, none, none, none, none, none, none, [], []⟩
+                                none, none, none, none, none, none, none, none, [], [], []⟩
                     | .rejectedInadmissible =>
                         .value ⟨.correctionInadmissibleArt315_2_21, some false, some dl, importBar19, importExempt293,
-                                none, some false, none, none, none, none, none, none, [], []⟩
+                                none, some false, none, none, none, none, none, none, [], [], []⟩
                     | .disputedBoundary =>
                         .value ⟨.correctionWindowDisputedArt315_2_21, some false, some dl, importBar19, importExempt293,
-                                none, none, none, none, none, none, none, none, [], []⟩
+                                none, none, none, none, none, none, none, none, [], [], []⟩
                     | .missingEvidence =>
                         .value ⟨.missingReturnOrFxEvidence, some false, some dl, importBar19, importExempt293,
-                                none, none, none, none, none, none, none, none, [], []⟩
+                                none, none, none, none, none, none, none, none, [], [], missingReturn315_2 f⟩
                     | .allAllowed =>
                         let isNil : Bool := actualLines.isEmpty && actualCorrectionLines.isEmpty
                         let (totBase, totCurrVat, rateRows, stateRows0) :=
@@ -1127,26 +1246,26 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                           .value ⟨.nonCompliantReturnFilingIdOrPayment, some isNil, some dl, importBar19, importExempt293,
                                   some paymentRequired, some false,
                                   some totBase, some totCurrVat, some totCorr, some totalPayable, some payableRoundedCents,
-                                  some totalNegCredits, rateRows, stateRows⟩
+                                  some totalNegCredits, rateRows, stateRows, []⟩
                         else if isNil then
                           if filingVerified then
                             .value ⟨.nilReturnMandatoryArt315_2_18, some true, some dl, importBar19, importExempt293,
                                     some false, some true,
-                                    some 0, some 0, some 0, some 0, some 0, some 0, [], []⟩
+                                    some 0, some 0, some 0, some 0, some 0, some 0, [], [], []⟩
                           else
                             .value ⟨.nilReturnMandatoryArt315_2_18, some true, some dl, importBar19, importExempt293,
                                     some false, none,
-                                    some 0, some 0, some 0, some 0, some 0, some 0, [], []⟩
+                                    some 0, some 0, some 0, some 0, some 0, some 0, [], [], []⟩
                         else if filingVerified && paymentVerified then
                           .value ⟨.returnComputedAndFilingPaymentVerified, some false, some dl, importBar19, importExempt293,
                                   some paymentRequired, some true,
                                   some totBase, some totCurrVat, some totCorr, some totalPayable, some payableRoundedCents,
-                                  some totalNegCredits, rateRows, stateRows⟩
+                                  some totalNegCredits, rateRows, stateRows, []⟩
                         else
                           .value ⟨.returnComputedArithmeticOnlyUnverifiedFilingOrPayment, some false, some dl,
                                   importBar19, importExempt293, some paymentRequired, none,
                                   some totBase, some totCurrVat, some totCorr, some totalPayable, some payableRoundedCents,
-                                  some totalNegCredits, rateRows, stateRows⟩
+                                  some totalNegCredits, rateRows, stateRows, []⟩
 
 /-!
 ## 5. Input VAT Recovery in Romania (`Art. 315^2(24)`, `Art. 302(1)(a)/(b)`, `HG 1/2016 Titlul VII pct. 72 & pct. 74(5)`)
@@ -1224,10 +1343,56 @@ structure IossRecoveryRecords315_2Result where
   /-- Whether the 10-year retention & electronic production duty is still active in `currentCheckYear`. -/
   retentionObligationActiveInCheckYear : Option Bool
   recordsCompliant : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyRecRec315_2 (st : IossRecoveryRecords315_2Status) : IossRecoveryRecords315_2Result :=
-  ⟨st, none, none, none, none, none, none, none⟩
+private def emptyRecRec315_2 (st : IossRecoveryRecords315_2Status) (mf : List FactKey := []) : IossRecoveryRecords315_2Result :=
+  ⟨st, none, none, none, none, none, none, none, mf⟩
+
+private def missingRecovery315_2 (f : IossRecoveryRecords315_2Facts) : List FactKey :=
+  optMissing f.romaniaIsConsumptionMs (.inputFact "f_romania_is_consumption_ms" []) ++
+  optMissing f.supplierEstablishedInRomania (.inputFact "f_supplier_established_in_romania" []) ++
+  optMissing f.hasOtherRoActivitiesRequiringArt316 (.inputFact "f_has_other_ro_activities_requiring_art316" []) ++
+  (if f.hasOtherRoActivitiesRequiringArt316 == some false then
+     optMissing f.supplierActuallyRegisteredArt316InRo (.inputFact "f_supplier_actually_registered_art316_in_ro" []) ++
+     (if f.supplierActuallyRegisteredArt316InRo != some true then
+        optMissing f.supplierEstablishedInEu (.inputFact "f_supplier_established_in_eu" [])
+      else [])
+   else [])
+
+private def missingRecords315_2 (f : IossRecoveryRecords315_2Facts) : List FactKey :=
+  let pastRetention : Bool :=
+    match f.operationYear, f.currentCheckYear with
+    | some opYr, some cy => decide (opYr + 10 < cy)
+    | _, _ => false
+  optMissing f.operationYear (.inputFact "f_operation_year" []) ++
+  optMissing f.isIntermediary (.inputFact "f_is_intermediary" []) ++
+  optMissing f.maintainsIossOperationRegisterArt315_2_25 (.inputFact "f_maintains_ioss_operation_register_art315_2_25" []) ++
+  (if f.isIntermediary == some true then
+     optMissing f.separateRegisterPerRepresentedTaxpayerArt315_2_25 (.inputFact "f_separate_register_per_represented_taxpayer_art315_2_25" [])
+   else []) ++
+  optMissing f.coreSupplyTaxPaymentAndDispatchParticularsArt63c_2 (.inputFact "f_core_supply_tax_payment_and_dispatch_particulars_art63c_2" []) ++
+  optMissing f.invoiceIssuedForSupply (.inputFact "f_invoice_issued_for_supply" []) ++
+  (if f.invoiceIssuedForSupply == some true then
+     optMissing f.invoiceParticularsRecordedIfIssuedArt63c_2 (.inputFact "f_invoice_particulars_recorded_if_issued_art63c_2" [])
+   else []) ++
+  optMissing f.hasReturnedGoods (.inputFact "f_has_returned_goods" []) ++
+  (if f.hasReturnedGoods == some true then
+     optMissing f.returnOfGoodsEvidenceRecordedArt63c_2 (.inputFact "f_return_of_goods_evidence_recorded_art63c_2" [])
+   else []) ++
+  optMissing f.orderOrUniqueTransactionIdRecordedArt63c_2 (.inputFact "f_order_or_unique_transaction_id_recorded_art63c_2" []) ++
+  optMissing f.directlyInvolvedInDelivery (.inputFact "f_directly_involved_in_delivery" []) ++
+  (if f.directlyInvolvedInDelivery == some true then
+     optMissing f.uniqueConsignmentNumberRecordedArt63c_2 (.inputFact "f_unique_consignment_number_recorded_art63c_2" [])
+   else []) ++
+  (if !pastRetention then
+     optMissing f.availableElectronicallyOnRequestArt315_2_26 (.inputFact "f_available_electronically_on_request_art315_2_26" []) ++
+     optMissing f.recordsStillRetained (.inputFact "f_records_still_retained" []) ++
+     (if f.currentCheckYear.isNone &&
+         (f.recordsStillRetained != some true || f.availableElectronicallyOnRequestArt315_2_26 != some true) then
+        [.inputFact "f_current_check_year" []]
+      else [])
+   else [])
 
 private def evalCondParticular (triggerFlag recordedFlag : Option Bool) : Option Bool :=
   match triggerFlag with
@@ -1242,34 +1407,34 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
         .value (emptyRecRec315_2 .conflictingRecoveryOrRecordsFacts)
       else if f.romaniaIsConsumptionMs == some false || f.supplierEstablishedInRomania == some true then
         .value ⟨.outsideArt315_2_24RecoveryScope, some .outsideArt315_2_24Scope, some false, some false,
-                none, none, none, none⟩
+                none, none, none, none, []⟩
       else match f.romaniaIsConsumptionMs, f.supplierEstablishedInRomania, f.hasOtherRoActivitiesRequiringArt316 with
         | some true, some false, some true =>
             .value ⟨.recoveryRouteDeterminedArt315_2_24, some .deductionViaArt323ReturnWhenArt316Required,
-                    some false, some false, none, none, none, none⟩
+                    some false, some false, none, none, none, none, []⟩
         | some true, some false, some false =>
             match f.supplierActuallyRegisteredArt316InRo with
             | some true =>
                 .value ⟨.recoveryRouteDeterminedArt315_2_24, some .ineligibleForArt302RefundWhileArt316Registered,
-                        some false, some false, none, none, none, none⟩
+                        some false, some false, none, none, none, none, []⟩
             | none =>
-                .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
+                .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence (missingRecovery315_2 f))
             | some false =>
                 match f.supplierEstablishedInEu with
                 | some true =>
                     .value ⟨.recoveryRouteDeterminedArt315_2_24, some .refundArt302_1aEuSupplier,
-                            some false, some false, none, none, none, none⟩
+                            some false, some false, none, none, none, none, []⟩
                 | some false =>
                     -- HG 1/2016 Titlul VII pct. 74(5) expressly waives the Romanian fiscal representative for Art. 315^2(24) claimants!
                     .value ⟨.recoveryRouteDeterminedArt315_2_24, some .refundArt302_1bNonEuReciprocityAndFiscalRepWaived,
-                            some true, some false, none, none, none, none⟩
+                            some true, some false, none, none, none, none, []⟩
                 | none =>
-                    .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
+                    .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence (missingRecovery315_2 f))
         | _, _, _ =>
-            .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
+            .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence (missingRecovery315_2 f))
   | .recordKeepingAndProductionArt315_2_25To27 =>
       match f.operationYear with
-      | none => .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
+      | none => .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence (missingRecords315_2 f))
       | some opYr =>
           if opYr < RoFiscal.Articles.VatSpecial.firstCoveredYear then
             .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
@@ -1307,37 +1472,37 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
                 | some cy => some (decide (cy ≤ retainUntil))
               if histStatus == some false then
                 .value ⟨.recordsNonCompliantArt315_2_25To27, none, none, none, some retainUntil,
-                        some false, activeInCheckYear, some false⟩
+                        some false, activeInCheckYear, some false, []⟩
               else
                 match activeInCheckYear with
                 | some false =>
                     if histStatus == some true then
                       .value ⟨.recordsPastTenYearRetentionPeriod, none, none, none, some retainUntil,
-                              some true, some false, none⟩
+                              some true, some false, none, []⟩
                     else
                       .value ⟨.missingRecoveryOrRecordsEvidence, none, none, none, some retainUntil,
-                              none, some false, none⟩
+                              none, some false, none, missingRecords315_2 f⟩
                 | some true =>
                     if f.recordsStillRetained == some false || f.availableElectronicallyOnRequestArt315_2_26 == some false then
                       .value ⟨.recordsNonCompliantArt315_2_25To27, none, none, none, some retainUntil,
-                              histStatus, some true, some false⟩
+                              histStatus, some true, some false, []⟩
                     else if histStatus == some true &&
                             f.recordsStillRetained == some true &&
                             f.availableElectronicallyOnRequestArt315_2_26 == some true then
                       .value ⟨.recordsCompliantArt315_2_25To27, none, none, none, some retainUntil,
-                              some true, some true, some true⟩
+                              some true, some true, some true, []⟩
                     else
                       .value ⟨.missingRecoveryOrRecordsEvidence, none, none, none, some retainUntil,
-                              histStatus, some true, none⟩
+                              histStatus, some true, none, missingRecords315_2 f⟩
                 | none =>
                     if histStatus == some true &&
                        f.recordsStillRetained == some true &&
                        f.availableElectronicallyOnRequestArt315_2_26 == some true then
                       .value ⟨.recordsCompliantArt315_2_25To27, none, none, none, some retainUntil,
-                              some true, none, some true⟩
+                              some true, none, some true, []⟩
                     else
                       .value ⟨.missingRecoveryOrRecordsEvidence, none, none, none, some retainUntil,
-                              histStatus, none, none⟩
+                              histStatus, none, none, missingRecords315_2 f⟩
 
 /-!
 ## 6. Kernel-Verified Invariants for Fiscal Code `Art. 315^2`
@@ -1544,7 +1709,7 @@ theorem art315s2_statutory_boundaries_verified :
         hasOtherRoActivitiesRequiringArt316 := some false,
         supplierActuallyRegisteredArt316InRo := some false } =
       .value ⟨.recoveryRouteDeterminedArt315_2_24, some .refundArt302_1bNonEuReciprocityAndFiscalRepWaived,
-              some true, some false, none, none, none, none⟩) ∧
+              some true, some false, none, none, none, none, []⟩) ∧
     -- 5. Item 5: Missing taxpayerEmailAndWebsitesSupplied + failed (10) notice returns unverified-pre status
     (match evalArt315s2ScopeMsidAndAllIn
       { operationDate := { year := 2026, month := 5, day := 15 },
@@ -1562,7 +1727,8 @@ theorem art315s2_statutory_boundaries_verified :
         subsequentEventNotifiedElectronically := some false } with
      | .value r => r.status == .eligibleRoMsidSubsequentMissingPreCommencementUnverified &&
                    r.preCommencementDeclarationsComplete == none &&
-                   r.subsequentNotificationCompliantArt315_2_10 == some false
+                   r.subsequentNotificationCompliantArt315_2_10 == some false &&
+                   r.missingFacts == [.inputFact "f_taxpayer_email_and_websites_supplied" []]
      | _ => false) = true ∧
     -- 6. Item 6: Omitted persistence on inactive intermediary returns pendingMissingPersistenceOrFaultEvidence
     (evalArt315s2DeregistrationAndExclusion
@@ -1570,7 +1736,8 @@ theorem art315s2_statutory_boundaries_verified :
         intermediaryQuarterlyActivityHistory := some [true, false, false],
         lostEligibilityConditions := some false, persistentNonCompliance := none } =
       ⟨.removalGroundOtherStatutoryReason, some true, some true,
-       .appliesUponExclusion, .pendingMissingPersistenceOrFaultEvidence, .notApplicableToRoleOrJurisdiction⟩) ∧
+       .appliesUponExclusion, .pendingMissingPersistenceOrFaultEvidence, .notApplicableToRoleOrJurisdiction,
+       [.inputFact "f_persistent_non_compliance" []]⟩) ∧
     -- 7. Final-3 Item 1: Greek aliases EL +24 and GR -24 canonicalize into ONE EL balance (0 payable, 0 credit, verified!)
     (match evalArt315s2ReturnComputationFxAndImport
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
@@ -1621,13 +1788,15 @@ theorem art315s2_statutory_boundaries_verified :
       { role := .intermediaryArt315_2_16, romaniaIsMsid := some true,
         persistentNonCompliance := some false } =
       ⟨.missingExclusionEvidence, none, none,
-       .pendingMissingOtherRemovalGroundEvidence, .doesNotApply, .notApplicableToRoleOrJurisdiction⟩) ∧
+       .pendingMissingOtherRemovalGroundEvidence, .doesNotApply, .notApplicableToRoleOrJurisdiction,
+       [.inputFact "f_intermediary_quarterly_activity_history" [],
+        .inputFact "f_lost_eligibility_conditions" []]⟩) ∧
     (evalArt315s2DeregistrationAndExclusion
       { role := .intermediaryArt315_2_16, romaniaIsMsid := none,
         persistentNonCompliance := some true } =
       ⟨.missingExclusionEvidence, none, none,
        .pendingMissingMsidJurisdictionEvidence, .pendingMissingMsidJurisdictionEvidence,
-       .notApplicableToRoleOrJurisdiction⟩) ∧
+       .notApplicableToRoleOrJurisdiction, [.inputFact "f_romania_is_msid" []]⟩) ∧
     -- 10. Opus P2-1: Whole-cent rounded payable matches real EUR cent remittance (DE 10.33@19%=1.96, DE+RO=4.13, RO 100 RON@5.0321=4.17; 4.16 fails)
     (match evalArt315s2ReturnComputationFxAndImport
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
@@ -1686,5 +1855,59 @@ theorem art315s2_statutory_boundaries_verified :
                    r.totalNetVatPayableRoundedEurCents == some 417
      | _ => false) = true := by
   decide +kernel
+
+-- Missing-fact reporting regressions (row-indexed FX & correction lines + correction & records)
+example :
+    (match evalArt315s2ReturnComputationFxAndImport
+      { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
+        hasTaxableIossSuppliesInPeriod := some true,
+        hasPriorPeriodCorrectionsInReturn := some true,
+        lines := some [{ consumptionMemberState := "RO", vatRateHundredths := 2100,
+                         currencyIsEur := false, taxableBaseMinorUnits := 10000 }],
+        correctionLines := some [{ consumptionMemberState := "DE",
+                                   correctedReportingYear := 2026, correctedReportingMonth := 1,
+                                   vatCorrectionDeltaEurCents := 500 }] } with
+     | .value r =>
+         r.status == .missingReturnOrFxEvidence &&
+         r.missingFacts == [.inputFact "f_lines_ecb_fx_rate_micro_per_eur" [0],
+                            .inputFact "f_lines_ecb_rate_timing" [0],
+                            .inputFact "f_return_filing_date" [],
+                            .inputFact "f_after_final_ioss_return_submitted" [],
+                            .inputFact "f_correction_lines_original_return_filed_on_date" [0]]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315s2ReturnCorrection
+      { originalReportingYear := 2026, originalReportingMonth := 1,
+        originalReturnFiledOn := some { year := 2026, month := 3, day := 5 },
+        subsequentReportingYear := 2026, subsequentReportingMonth := 2,
+        subsequentReturnSubmittedOn := { year := 2026, month := 3, day := 5 },
+        afterFinalIossReturnSubmitted := some false,
+        identifiesConsumptionMs := some true,
+        identifiesOriginalTaxPeriod := some true,
+        correctionVatDeltaEurCents := some 100 } with
+     | .value r =>
+         r.status == .missingCorrectionEvidence &&
+         r.missingFacts == [.inputFact "f_same_day_subsequent_after_original" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315s2VatRecoveryAndRecords
+      { mode := .recordKeepingAndProductionArt315_2_25To27,
+        operationYear := some 2026,
+        isIntermediary := some true,
+        maintainsIossOperationRegisterArt315_2_25 := some true,
+        separateRegisterPerRepresentedTaxpayerArt315_2_25 := none,
+        coreSupplyTaxPaymentAndDispatchParticularsArt63c_2 := some true,
+        invoiceIssuedForSupply := some false,
+        hasReturnedGoods := some false,
+        orderOrUniqueTransactionIdRecordedArt63c_2 := some true,
+        directlyInvolvedInDelivery := some false,
+        availableElectronicallyOnRequestArt315_2_26 := some true,
+        recordsStillRetained := some true } with
+     | .value r =>
+         r.status == .missingRecoveryOrRecordsEvidence &&
+         r.missingFacts == [.inputFact "f_separate_register_per_represented_taxpayer_art315_2_25" []]
+     | _ => false) = true := by decide +kernel
 
 end RoFiscal.Articles.Art315s2

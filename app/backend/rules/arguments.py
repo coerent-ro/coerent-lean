@@ -51,33 +51,73 @@ from .contract import (
     inputs,
     parts,
     public_enum_tag,
-    to_snake_case,
 )
 
-DEFAULTS = json.loads((HERE / "defaults.json").read_text())
+_ALL_DEFAULTS = json.loads((HERE / "defaults.json").read_text())
+DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k in TERMS}
+RULE_DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k not in TERMS}
 RESERVED_SELECTORS = frozenset({"rule"})
-# Only a portfolio needs distinct country and income groups. Chat proposes one group
-# for a single credit, leaving the public proof contract and portfolio keys intact.
-SINGLE_CREDIT_GROUPS = {
-    "f_country_id": 1,
-    "f_income_kind_id": 1,
+_INPUT_RULES = json.loads((HERE / "input_rules.json").read_text(encoding="utf-8"))
+REPEATED: dict[str, tuple[str, str]] = {
+    k: (v[0], v[1]) for k, v in _INPUT_RULES.get("repeated", {}).items()
 }
+_DISABLE_DEFAULT_WHEN_POSITIVE: dict[str, str] = _INPUT_RULES.get("disable_default_when_positive", {})
+_MISSING_PRIORITY: dict[str, list[dict]] = _INPUT_RULES.get("missing_priority", {})
+_CONFLICTS: dict[str, list[dict]] = _INPUT_RULES.get("conflicts", {})
+_STRING_FORMATS: dict[str, list[str]] = _INPUT_RULES.get("string_formats", {})
+_SCALAR_CONSTRAINTS: dict[str, object] = _INPUT_RULES.get("scalar_constraints", {})
+_SCALAR_BY_PATH: dict[str, dict] = _SCALAR_CONSTRAINTS.get("by_path", {})
+_SCALAR_BY_REF: dict[str, dict] = _SCALAR_CONSTRAINTS.get("by_ref", {})
+_SCALAR_BY_MODULE_FIELD: tuple[tuple[str, frozenset[str], dict], ...] = tuple(
+    (item["module_prefix"], frozenset(item["fields"]), item["constraint"])
+    for item in _SCALAR_CONSTRAINTS.get("by_module_field", ())
+)
+_DATE_BOUNDS_BY_PATH_PREFIX: tuple[tuple[str, dict], ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("date_bounds_by_path_prefix", {}).items()
+)
+_LOCKED_DEFAULT_PATHS: frozenset[str] = frozenset(_SCALAR_CONSTRAINTS.get("locked_default_paths", ()))
+_HUNDREDTHS_POSITIVE_SUFFIXES: tuple[str, ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("hundredths_positive_ref_suffixes", ())
+)
+_POSITIVE_INT_SUFFIXES: tuple[str, ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("positive_int_ref_suffixes", ())
+)
+_LIST_LENGTHS: dict[str, dict] = _INPUT_RULES.get("list_lengths", {})
+_FUNCTION_ARGUMENTS: dict[str, str] = _INPUT_RULES.get("function_arguments", {})
+_RECORD_CONFLICTS: dict[str, dict] = _INPUT_RULES.get("record_conflicts", {})
+
+
+def _raw_default(field: Position):
+    if field.scoped_ref and field.scoped_ref in RULE_DEFAULTS:
+        return RULE_DEFAULTS[field.scoped_ref]
+    return DEFAULTS.get(field.ref)
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 SHA256_OR_EMPTY = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{64})?$")]
 TEXT_STRING = Annotated[str, Field(min_length=1, max_length=256)]
-COUNTRY_STRING_FIELDS = frozenset({
-    "iso2",
-    "partnerIso2",
-    "isoCode",
-    "consumptionMs",
-    "consumptionMemberState",
-    "serviceMemberState",
-    "otherMemberState",
-    "payeeLocatorCountry",
-    "payeeProviderCountry",
-    "payerLocatorCountry",
-    "payerProviderCountry",
-})
+COUNTRY_STRING_FIELDS = frozenset(_STRING_FORMATS.get("country_fields", ()))
+_SHA256_STRING_FIELDS = frozenset(_STRING_FORMATS.get("sha256_or_empty_fields", ()))
+
+
+def _scalar_annotation(spec: dict):
+    kind = spec["type"]
+    kwargs: dict[str, object] = {}
+    if kind == "date":
+        for bound in ("ge", "le", "gt", "lt"):
+            if bound in spec:
+                kwargs[bound] = date.fromisoformat(spec[bound])
+        return Annotated[date, Field(**kwargs)]
+    if kind == "decimal":
+        for opt in ("ge", "le", "gt", "lt", "decimal_places", "multiple_of"):
+            if opt in spec:
+                kwargs[opt] = spec[opt]
+        if "decimal_places" in kwargs:
+            kwargs["allow_inf_nan"] = False
+        return Annotated[Decimal, Field(**kwargs)]
+    base = StrictInt if kind == "strict_int" else int
+    for bound in ("ge", "le", "gt", "lt"):
+        if bound in spec:
+            kwargs[bound] = spec[bound]
+    return Annotated[base, Field(**kwargs)]
 MONTH = "RoFiscal.OtherActs.Compliance.CivilMonth"
 CALENDAR = "RoFiscal.Procedure.ProcSanctions.roWorkCal2025_2032"
 _RAT_FRACTION_RE = re.compile(r"^[+-]?\d+/[1-9]\d*$")
@@ -125,24 +165,6 @@ for name, signature in RULES.items():
         if term == HOLIDAYS:
             FIXED_ARGUMENTS[ref] = term
 
-# A single fact supplies both tests. The tax point and the supply date can differ.
-REPEATED = {
-    "evalPersonLiable_f_domesticRC_" + name: (
-        "evalPersonLiable_f_" + name,
-        "f_" + to_snake_case(name),
-    )
-    for name in (
-        "placeInRomania",
-        "isTaxableOp",
-        "supplierRegisteredArt316",
-        "buyerRegisteredArt316",
-    )
-}
-REPEATED["evalTitleVIRouted_s_beneficiary"] = (
-    "evalTitleVIRouted_f_beneficiaryKind",
-    "f_beneficiary_kind",
-)
-
 
 class RuleSelection(FactInput):
     rule: Literal[tuple(NAMES)]
@@ -157,47 +179,16 @@ def _scalar(f: Position):
 
 def _value_type(f: Position):
     ty = f.ty
-    if f.path in {
-        "evalArt332PreAccessionBuildingSaleAdjustment_f_postModernizationBuildingExclLandValueBani",
-        "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani",
-    }:
-        return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=2, allow_inf_nan=False)]
-    # A paid dividend can move D207 back to the year of distribution.
-    # D100 uses either the month after payment or the start of the next fiscal year.
-    if f.path in {
-        "evalTitleVIRouted_f_paymentDate",
-        "evalTitleVIRouted_f_dividendTiming_distributionDay",
-    }:
-        return Annotated[date, Field(le=date(2031, 12, 31))]
-    if f.path == "evalAnnualD207Disclosure_incomeYear":
-        return Annotated[int, Field(ge=2024, le=2031)]
-    if f.path == "evalUnpaidDividendYearEnd_nextFiscalYearStart":
-        return Annotated[date, Field(le=date(2032, 12, 31))]
-    if f.path in {"evalDeliverySettlementVat_advDay", "evalRegularizationDelta_advDay"}:
-        return Annotated[date, Field(ge=date(2025, 1, 1))]
-    if f.path == "evalIncomeNormD212Verdict_ageReductionPct":
-        return Annotated[StrictInt, Field(ge=0, le=100)]
-    if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
-        return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if f.ref.startswith("RoFiscal.Articles.Art46s1_57_Micro.") and f.ref.rsplit(".", 1)[-1] in {
-        "calendarYear",
-        "fiscalYear",
-        "assessedFiscalYear",
-        "distributionYear",
-    }:
-        return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.ref.startswith("RoFiscal.Articles.Art311_315s6_SpecialVat.") and f.ref.rsplit(".", 1)[-1] in {
-        "applicableYear",
-        "settlementYear",
-    }:
-        return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.path in {"evalD212Bonus_filingDay", "isAnafBonus3PctEligibleOn_filingDay"}:
-        return Annotated[date, Field(ge=date(2026, 1, 1))]
-    if (f.ty == BNR and f.ref in DEFAULTS) or f.path in {
-        "evalIncomeNormD212Verdict_minimumWage",
-        "evalDividendCassBase_minimumWage",
-    }:
-        statutory_value = Decimal(str(DEFAULTS[f.ref]))
+    path_spec = _SCALAR_BY_PATH.get(f.path)
+    if path_spec is not None:
+        return _scalar_annotation(path_spec)
+    field_name = f.ref.rsplit(".", 1)[-1]
+    for mod_prefix, mod_fields, mod_spec in _SCALAR_BY_MODULE_FIELD:
+        if f.ref.startswith(mod_prefix) and field_name in mod_fields:
+            return _scalar_annotation(mod_spec)
+    raw_default = _raw_default(f)
+    if (f.ty == BNR and raw_default is not None) or f.path in _LOCKED_DEFAULT_PATHS:
+        statutory_value = Decimal(str(raw_default))
         return Annotated[Decimal, Field(ge=statutory_value, le=statutory_value)]
     if f.ref in ISO_FIELDS:
         return Literal[tuple(CURRENCIES)]
@@ -206,40 +197,30 @@ def _value_type(f: Position):
     if ty == "Char":
         return Annotated[str, Field(pattern=r"^[a-z]$")]
     if ty == "String":
-        field_name = f.ref.rsplit(".", 1)[-1]
         if field_name in COUNTRY_STRING_FIELDS:
             return COUNTRY
-        if field_name == "scheduleSha256":
+        if field_name in _SHA256_STRING_FIELDS:
             return SHA256_OR_EMPTY
         return TEXT_STRING
     if ty == DAY or ty.rsplit(".", 1)[-1] in DATES:
-        if f.path.startswith("evalArt494Para12InformationOffence_"):
-            # This evaluator accepts a Boolean callback. WorkCalendar itself enforces these bounds elsewhere.
-            return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
+        for prefix, bounds in _DATE_BOUNDS_BY_PATH_PREFIX:
+            if f.path.startswith(prefix):
+                return _scalar_annotation({"type": "date", **bounds})
         return date
     if ty == MONTH:
         return Annotated[str, Field(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")]
-    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.abvPercent":
-        return Annotated[Decimal, Field(gt=0, le=100, decimal_places=8, allow_inf_nan=False)]
-    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.containerLitres":
-        return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=8, allow_inf_nan=False)]
+    ref_spec = _SCALAR_BY_REF.get(f.ref)
+    if ref_spec is not None:
+        return _scalar_annotation(ref_spec)
     if ty in ("Nat", "Int", "Rat", ENTITY, MEMBER, BANI, BNR, RATIO):
         if f.unit == "hundredths":
-            lower = Decimal("0.01") if f.ref.endswith(".hundredthsHl") else 0
+            lower = Decimal("0.01") if f.ref.endswith(_HUNDREDTHS_POSITIVE_SUFFIXES) else 0
             return Annotated[Decimal, Field(ge=lower, le=10**13, decimal_places=2)]
         signed = TERMS[f.ref][2].startswith("signed") or (
             ty in ("Int", BANI) and f.unit in ("plain", "year")
         )
         lower = -(10**13) if signed and ty != "Nat" else 0
-        if f.ref.endswith(
-            (
-                ".HoldingLeg.shareDen",
-                ".BnrFixing.units",
-                ".EntityControlEdge.shareDen",
-                ".HighValueBuilding.shareDen",
-                ".partTimeEmploymentContract.fullNormHours",
-            )
-        ):
+        if f.ref.endswith(_POSITIVE_INT_SUFFIXES):
             lower = 1
         if ty == BNR:
             return Annotated[Decimal, Field(gt=0, le=50, decimal_places=4)]
@@ -298,21 +279,13 @@ def _fields_with_context(f, *, optional_records: tuple[str, ...] = (), parent_la
             model = create_model(
                 f.path + "_item", __base__=StrictModel, **_schema_fields([item])
             )
-        if f.path == "evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani":
-            yield f, Annotated[list[model], Field(min_length=4, max_length=4)], (optional_records, parent_label, variant)
-            return
-        required = f.path in {
-            "evalArt84s1CompanyEur_payments",
-            "evalWeightedPlatoForReleases_batches",
-            "evalStandardLateCostForTranches_tranches",
-            "evalInterestDueForTranches_tranches",
-            "evalReverseChargeInvoice_lines",
-        }
+        len_spec = _LIST_LENGTHS.get(f.path, {})
+        len_kwargs: dict[str, int] = {"min_length": len_spec.get("min_length", 0)}
+        if "max_length" in len_spec:
+            len_kwargs["max_length"] = len_spec["max_length"]
         yield (
             f,
-            Annotated[
-                list[model], Field(min_length=1 if required else 0)
-            ],
+            Annotated[list[model], Field(**len_kwargs)],
             (optional_records, parent_label, variant),
         )
         return
@@ -379,8 +352,9 @@ def _schema_fields(roots):
                 desc = f"{parent_label} · {desc}"
             if variant is not None:
                 desc = f"[Only when {variant[0]} = {variant[1]}] {desc}"
-        if field.ref in DEFAULTS:
-            value = json.dumps(DEFAULTS[field.ref])
+        raw_default = _raw_default(field)
+        if raw_default is not None:
+            value = json.dumps(raw_default)
             desc += f". Standard value if unstated is {value}."
             desc_ro += f". Valoarea implicită este {value}."
         if field.key in RESERVED_SELECTORS:
@@ -396,8 +370,8 @@ def _schema_fields(roots):
                     "x-label-ro": field.label["ro"],
                     "x-description-ro": desc_ro,
                     **(
-                        {"x-confirmation-default": DEFAULTS[field.ref]}
-                        if field.ref in DEFAULTS
+                        {"x-confirmation-default": raw_default}
+                        if raw_default is not None
                         else {}
                     ),
                 },
@@ -408,7 +382,7 @@ def _schema_fields(roots):
 
 @cache
 def _default(field):
-    value = DEFAULTS.get(field.ref)
+    value = _raw_default(field)
     if value is not None and _scalar(field) is not None:
         return TypeAdapter(_scalar(field)).validate_python(value)
     return value
@@ -449,45 +423,6 @@ def _literal(field, value):
     return f"({n.numerator})"
 
 
-def review_assumptions(params: dict, requested_output: str | None) -> dict:
-    """Only for editable chat proposals. A ceiling uses a baseline with no payments or allocation."""
-    rule = params["rule"]
-    if rule == "art317_special_registration_and_scope":
-        op = "supply_eu_b2b_service_art278_2"
-        applicant = "a_"
-        service = "op_" + op + "_"
-        if params.get("op") != op or params.get(service + "is_taxable_person_applicant") is not True:
-            return {}
-        values = {applicant + "is_ro_non_taxable_legal_person": False, applicant + "already_requested_art317": False}
-        if params.get(applicant + "has_business_seat_in_ro") is True:
-            values.update({applicant + "applies_inbound_small_enterprise_art310_2": False,
-                           applicant + "applies_farmer_scheme_art315_1": False,
-                           applicant + "has_ro_fixed_establishment": False,
-                           service + "supplied_from_ro_fixed_establishment": False})
-        return values
-    if requested_output != "ceiling":
-        return {}
-    if rule == "art76_fringe_order_and_cap" and not params.get("ordered_items"):
-        return {"ordered_items": [], "receives_meal_vouchers": False,
-                "receives_holiday_vouchers": False}
-    if rule == "art76_travel_allowances":
-        prefix = "f_"
-        category = params.get(prefix + "category")
-        values = {prefix + "allowance_paid_lei": "0", prefix + "transport_and_lodging_lei": "0",
-                  prefix + "filing_regime": "domestic_employer_monthly_art80_1"}
-        event = {
-            "employee_delegation_art76_2k_6": "settlement_statement_approval",
-            "employee_secondment_or_mobile_art76_2k_7": "payment",
-            "director_or_manager_travel_art76_2m_7": "payment",
-        }.get(category)
-        if event:
-            for part in ("year", "month"):
-                if value := params.get(prefix + "travel_" + part):
-                    values[prefix + "category_" + category + "_" + event + "_" + part] = value
-        return values
-    return {}
-
-
 class Arguments:
     """Collect all missing facts together while constructing the closed evaluator application."""
 
@@ -503,8 +438,8 @@ class Arguments:
     def _value(self, f):
         value = self.values.get(f.key)
         default = _default(f)
-        if (f.ref == "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani"
-                and _safe_pos_decimal(self.values.get("f_sports_contract_gross_lei"))):
+        pos_trigger = _DISABLE_DEFAULT_WHEN_POSITIVE.get(f.ref)
+        if pos_trigger is not None and _safe_pos_decimal(self.values.get(pos_trigger)):
             default = None
         if value is None:
             value = default
@@ -527,12 +462,10 @@ class Arguments:
         if head == WORK_CALENDAR:
             return CALENDAR
         if head == "Function":
-            if (
-                f.ref
-                != "RoFiscal.Articles.TitleIX_Exemptions.evalArt494Para12InformationOffence.isWorkingDay"
-            ):
+            fn_expr = _FUNCTION_ARGUMENTS.get(f.ref)
+            if fn_expr is None:
                 raise ValueError("Unsupported function argument")
-            return "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan))"
+            return fn_expr
         if head == VERDICT:
             return f"(.value {self.literal(f.inner())})"
         if head == "Option":
@@ -571,9 +504,10 @@ class Arguments:
         if len(variants) == 1:
             ctor = next(iter(variants))
         else:
-            if self.values.get(f.key) is None and f.ref in DEFAULTS:
+            raw_default = _raw_default(f)
+            if self.values.get(f.key) is None and raw_default is not None:
                 for option in variants:
-                    if public_enum_tag(option) == DEFAULTS[f.ref]:
+                    if public_enum_tag(option) == raw_default:
                         continue
                     if any(
                         self.values.get(n.key) is not None
@@ -587,20 +521,12 @@ class Arguments:
                 return ""
             ctor = next(c for c in variants if public_enum_tag(c) == tag)
         args = [self.literal(child) for child in f.children(ctor)]
-        if (
-            f.ty
-            in {
-                "RoFiscal.Articles.TitleIIs1_Xs1.HighValueBuilding",
-                "RoFiscal.Articles.TitleVI.HoldingLeg",
-                "RoFiscal.Articles.TitleII_III.EntityControlEdge",
-            }
-            and not self.missing
-        ):
-            if self.active[f.public_path + "_share_num"] > self.active[f.public_path + "_share_den"]:
-                raise fact_conflict(
-                    "The ownership share cannot exceed 100%.",
-                    "Cota de proprietate nu poate depăși 100%.",
-                )
+        rec_conflict = _RECORD_CONFLICTS.get(f.ty)
+        if rec_conflict is not None and not self.missing:
+            lhs = self.active[f.public_path + rec_conflict["field_suffix"]]
+            rhs = self.active[f.public_path + rec_conflict["limit_suffix"]]
+            if lhs > rhs:
+                raise fact_conflict(rec_conflict["en"], rec_conflict["ro"])
 
         return "(" + " ".join([ctor, *args]) + ")"
 
@@ -620,6 +546,32 @@ class Arguments:
             )
 
 
+def _apply_input_conflicts(rule: str, active: dict) -> None:
+    for spec in _CONFLICTS.get(rule, ()):
+        when = spec.get("when")
+        if when is not None and active.get(when["field"]) != when["eq"]:
+            continue
+        kind = spec["kind"]
+        violated = False
+        if kind == "ordered_dates":
+            days = [active[k] for k in spec["fields"] if k in active and active[k] is not None]
+            violated = days != sorted(days)
+        elif kind == "exact_value":
+            violated = active.get(spec["field"]) != spec["value"]
+        elif kind == "max_field":
+            val = active.get(spec["field"])
+            limit = active.get(spec["limit_field"])
+            violated = val is not None and limit is not None and val > limit
+        elif kind == "max_scaled":
+            raw = active.get(spec["field"])
+            factor = active.get(spec["factor_field"])
+            if raw is not None and factor is not None:
+                total = sum(raw) if spec.get("sum_list") else raw
+                violated = total > spec["scale"] * factor
+        if violated:
+            raise fact_conflict(spec["en"], spec["ro"])
+
+
 class RuleArguments(FactInput):
     rule: str
 
@@ -629,88 +581,15 @@ class RuleArguments(FactInput):
         args = Arguments({k: v for k, v in self if k != "rule"}, missing, rule=self.rule)
         literals = [args.literal(f) for f in inputs(self.rule)]
         if missing:
-            if (self.rule == "art317_special_registration_and_scope"
-                    and args.active.get("op") == "supply_eu_b2b_service_art278_2"):
-                # The business seat and registration status determine which establishment facts matter.
-                profile = {"a_" + key for key in (
-                    "actually_registered_under_art316", "obliged_to_register_under_art316",
-                    "already_registered_under_art317", "has_business_seat_in_ro",
-                )}
-                missing = [key for key in missing if key in profile] or missing
+            for spec in _MISSING_PRIORITY.get(self.rule, ()):
+                when = spec["when"]
+                if args.active.get(when["field"]) == when["eq"]:
+                    priority = set(spec["fields"])
+                    missing = [key for key in missing if key in priority] or missing
+                    break
             raise fact_missing(*dict.fromkeys(missing))
         args.reject_unused()
-        if self.rule == "art424_marking_issuance_and_return":
-            days = [
-                args.active["f_" + key]
-                for key in (
-                    "complete_order_note_date",
-                    "printer_order_receipt_date",
-                    "printer_release_date",
-                    "markings_acquisition_date",
-                    "unused_markings_check_date",
-                )
-                if "f_" + key in args.active
-            ]
-            if days != sorted(days):
-                raise fact_conflict(
-                    "Enter filing, printer receipt, release, acquisition and stock check dates in chronological order for one lot.",
-                    "Introdu in ordine cronologica datele depunerii, primirii la tipografie, eliberarii, achizitiei si verificarii aceluiasi lot.",
-                )
-        if self.rule in {"d212_bonus", "is_anaf_bonus3_pct_eligible_on"}:
-            if args.active["income_year"] != 2025:
-                raise fact_conflict(
-                    "The D212 discount under Art. 8 of OUG 8/2026 covers income earned in 2025.",
-                    "Bonificația D212 din art. 8 al OUG 8/2026 privește veniturile din 2025.",
-                )
-        if self.rule in {"delivery_settlement_vat", "regularization_delta"}:
-            if args.active["adv_date"] > args.active["delivery_date"]:
-                raise fact_conflict(
-                    "The advance cannot follow delivery.",
-                    "Data avansului nu poate fi după data livrării.",
-                )
-            if (
-                self.rule == "delivery_settlement_vat"
-                and self.adv_base_lei > self.total_base_lei
-            ):
-                raise fact_conflict(
-                    "The advance exceeds the total price before VAT.",
-                    "Avansul depășește prețul total fără TVA.",
-                )
-        if (
-            self.rule == "dividend_cass_base"
-            and self.withheld_lei is not None
-            and self.withheld_lei > self.gross_lei
-        ):
-            raise fact_conflict(
-                "Withheld tax exceeds the gross dividend.",
-                "Impozitul reținut depășește dividendul brut.",
-            )
-        if self.rule in {
-            "anaf_micro_rate",
-            "anaf_micro_tax_rat",
-            "anaf_micro_tax_quarterly_schedule_rat",
-        }:
-            if self.rule == "anaf_micro_tax_quarterly_schedule_rat":
-                turnover = sum(self.quarterly_bases_lei)
-            else:
-                turnover = args.active["ytd_rev_lei"]
-            if turnover > 250000 * args.active["rate"]:
-                raise fact_conflict(
-                    "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
-                    "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit.",
-                )
-        if self.rule == "art111_transfer_tax_rate":
-            first, last = (
-                ("acq_date", "transfer_date")
-                if self.a == "inter_vivos"
-                else ("death_date", "finalization_date")
-            )
-            prefix = "a_" + self.a + "_"
-            if args.active[prefix + first] > args.active[prefix + last]:
-                raise fact_conflict(
-                    "The transfer cannot precede acquisition or death.",
-                    "Transferul nu poate preceda dobândirea sau decesul.",
-                )
+        _apply_input_conflicts(self.rule, args.active)
         self._omitted = tuple(args.omitted)
         self._matching_defaults = args.matching_defaults
         self._application = " ".join([NAMES[self.rule], *literals])
@@ -724,10 +603,6 @@ class RuleArguments(FactInput):
 
     @property
     def matching_defaults(self):
-        if self.rule == "art131_foreign_relief":
-            return self._matching_defaults | {
-                key for key, value in SINGLE_CREDIT_GROUPS.items() if getattr(self, key) == value
-            }
         return self._matching_defaults
 
     @property

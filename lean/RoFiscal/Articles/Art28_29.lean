@@ -8,6 +8,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.Articles.ProfitDeep
 
@@ -392,6 +393,7 @@ structure Art28QualificationResult where
   effectiveFiscalBasisLei : Option Rat
   applicableEntryThresholdLei : Option Rat
   immediateDeductionAllowedLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 28(1)`, `(2)`, `(3)(a)-(i)`, `(4)(a)-(h)`, `(13)`, `(20)`, `(21)`, `(25)`,
@@ -408,14 +410,6 @@ deriving DecidableEq, Repr
     - Separates `Art. 28(2)` qualification from expense recovery (`lifeM ≤ 12` fails `(2)(c)` with
       `immediateDeductionAllowedLei = none`; `Art. 28(4)` carve-outs and non-applied `Art. 28(20)` elections
       return only the exclusion/election outcome with `isDepreciableAsset = none` pending `(2)` tests). -/
-private def fixedAssetEntryThresholdSchedule28 : Core.Schedule Rat :=
-  { name := "fixedAssetEntryThreshold"
-    earliest := { first := Core.ymd 2025 1 1, value := 2500, source := ⟨"Legea nr. 227/2015", "art. 28 alin. (2) lit. b); HG nr. 276/2013"⟩ }
-    later := [
-      { first := Core.ymd 2026 1 1, value := 5000, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 7, art. 10 alin. (2)"⟩ }
-    ]
-    publishedBefore := some (Core.ymd 2027 1 1) }
-
 def evalArt28AssetQualificationAndBasis (c : Art28AssetQualificationScenario) :
     Art28QualificationResult :=
   match c with
@@ -423,90 +417,108 @@ def evalArt28AssetQualificationAndBasis (c : Art28AssetQualificationScenario) :
       let basis := grossV + ndVat - grantDed
       if !credibleYear28 fyStartY || grossV ≤ 0 || ndVat < 0 || grantDed < 0 ||
          basis ≤ 0 || lifeM == 0 then
-        ⟨.invalidInput, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, []⟩
       else
         let badIdx : Bool :=
-          (match fixedAssetEntryThresholdSchedule28.on (ymd (fyStartY : Int) 1 1) with | .pendingAct _ => true | _ => false) &&
+          (match RoFiscal.Parameters.Profit.fixedAssetEntryThreshold.on (ymd (fyStartY : Int) 1 1) with | .pendingAct _ => true | _ => false) &&
           match idxThr with | some t => decide (t ≤ 0) | none => false
         if badIdx then
-          ⟨.invalidInput, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, []⟩
         else if isPreExisting45s21s3 then
           -- OUG 8/2026 Art. 6 / Art. 45(21^3): applies ONLY from FY 2026 onward to existing qualifying
           -- depreciable fixed assets (business use + original useful life > 12 months) whose net entry
           -- value fell in the 2,500..5,000 lei band before the 2026 threshold increase.
           if fyStartY < 2026 || basis < 2500 || 5000 ≤ basis || lifeM ≤ 12 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14, Art. 10(2) (Art. 45(21^3))
-            ⟨.invalidInput, none, none, none, none⟩
+            ⟨.invalidInput, none, none, none, none, []⟩
           else match bizUse with
-            | none => ⟨.needsEvidence, none, some basis, none, none⟩
-            | some false => ⟨.invalidInput, none, none, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, some basis, none, none,
+                  [.inputFact "c_para2_and_21_ordinary_tangible_used_for_business_or_admin" []]⟩
+            | some false => ⟨.invalidInput, none, none, none, none, []⟩
             | some true =>
-                ⟨.continuingPreExistingBalanceUnderArt45s21s3, some true, some basis, none, some 0⟩
+                ⟨.continuingPreExistingBalanceUnderArt45s21s3, some true, some basis, none, some 0, []⟩
         else if fyStartY < 2016 then
           -- Pre-Law 227/2015 / pre-HG 276/2013 historical threshold windows (e.g. 1,800 lei before 1 July 2013)
           -- are outside this Law 227/2015 + OUG 8/2026 threshold schedule.
-          ⟨.unsupportedHistoricalThresholdPeriod, none, some basis, none, none⟩
+          ⟨.unsupportedHistoricalThresholdPeriod, none, some basis, none, none, []⟩
         else
           let thrOpt : Option Rat :=
-            match fixedAssetEntryThresholdSchedule28.on (Core.ymd (fyStartY : Int) 1 1) with
+            match RoFiscal.Parameters.Profit.fixedAssetEntryThreshold.on (Core.ymd (fyStartY : Int) 1 1) with
             | .beforeCoverage _ => some 2500
-            | .inForce scheduled _ => some scheduled
+            | .inForce scheduledBani _ => some ((scheduledBani : Rat) / 100)
             | .pendingAct _ =>
                 match idxThr with
                 | some t => if 0 < t then some t else none
                 | none => none
           match bizUse with
-          | none => ⟨.needsEvidence, none, some basis, thrOpt, none⟩
-          | some false => ⟨.nonDepreciableOutsideArt28s2, some false, some basis, thrOpt, some 0⟩
+          | none =>
+              ⟨.needsEvidence, none, some basis, thrOpt, none,
+                [.inputFact "c_para2_and_21_ordinary_tangible_used_for_business_or_admin" []]⟩
+          | some false => ⟨.nonDepreciableOutsideArt28s2, some false, some basis, thrOpt, some 0, []⟩
           | some true =>
               if lifeM ≤ 12 then
                 -- Art. 28(2)(c) requires normal useful life strictly > 1 year (> 12 months).
                 -- Fails Art. 28(2) qualification; expense recovery is governed outside Art. 28(2).
-                ⟨.nonDepreciableOutsideArt28s2, some false, some basis, thrOpt, none⟩
+                ⟨.nonDepreciableOutsideArt28s2, some false, some basis, thrOpt, none, []⟩
               else match thrOpt with
-                | none => ⟨.needsEvidence, none, some basis, none, none⟩
+                | none =>
+                    ⟨.needsEvidence, none, some basis, none, none,
+                      [.inputFact "c_para2_and_21_ordinary_tangible_post2026_indexed_threshold_lei" []]⟩
                 | some thr =>
                     if thr ≤ basis then
-                      ⟨.depreciableFixedAsset, some true, some basis, some thr, some 0⟩
+                      ⟨.depreciableFixedAsset, some true, some basis, some thr, some 0, []⟩
                     else match electBelow with
-                      | none => ⟨.needsEvidence, none, some basis, some thr, none⟩
+                      | none =>
+                          ⟨.needsEvidence, none, some basis, some thr, none,
+                            [.inputFact "c_para2_and_21_ordinary_tangible_elects_depreciation_below_threshold" []]⟩
                       | some true =>
-                          ⟨.electiveDepreciationBelowThresholdArt28s21, some true, some basis, some thr, some 0⟩
+                          ⟨.electiveDepreciationBelowThresholdArt28s21, some true, some basis, some thr, some 0, []⟩
                       | some false =>
-                          ⟨.immediateDeductionAtCommissioning, some false, some basis, some thr, some basis⟩
+                          ⟨.immediateDeductionAtCommissioning, some false, some basis, some thr, some basis, []⟩
   | .para3_deemedDepreciableAsset _ basis meets =>
-      if basis ≤ 0 then ⟨.invalidInput, none, none, none, none⟩
+      if basis ≤ 0 then ⟨.invalidInput, none, none, none, none, []⟩
       else match meets with
-        | none => ⟨.needsEvidence, none, some basis, none, none⟩
-        | some false => ⟨.notDeemedUnderArt28s3VerifyArt28s2, none, some basis, none, none⟩
-        | some true => ⟨.deemedDepreciableUnderArt28s3, some true, some basis, none, some 0⟩
+        | none =>
+            ⟨.needsEvidence, none, some basis, none, none,
+              [.inputFact "c_para3_deemed_depreciable_asset_meets_statutory_category_conditions" []]⟩
+        | some false => ⟨.notDeemedUnderArt28s3VerifyArt28s2, none, some basis, none, none, []⟩
+        | some true => ⟨.deemedDepreciableUnderArt28s3, some true, some basis, none, some 0, []⟩
   | .para4_exclusionCheck kind invOrBiz =>
       match kind with
       | .litD_lakesPondsAndMarshes | .litG_restHomesProtocolYachtsAircraft =>
           match invOrBiz with
-          | none => ⟨.needsEvidence, none, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, none, none, none, none,
+                [.inputFact "c_para4_exclusion_check_result_of_investment_or_economic_use" []]⟩
           | some true =>
               -- Lakes built via investment (lit. d) or vessels/aircraft/rest homes used in economic activity (lit. g)
               -- are NOT excluded by Art. 28(4), but Art. 28(2) value/life/business-use tests remain separate.
-              ⟨.notExcludedByArt28s4VerifyArt28s2Qualification, none, none, none, none⟩
+              ⟨.notExcludedByArt28s4VerifyArt28s2Qualification, none, none, none, none, []⟩
           | some false =>
-              ⟨.nonDepreciableExcludedUnderArt28s4, some false, none, none, none⟩
+              ⟨.nonDepreciableExcludedUnderArt28s4, some false, none, none, none, []⟩
       | _ =>
-          ⟨.nonDepreciableExcludedUnderArt28s4, some false, none, none, none⟩
+          ⟨.nonDepreciableExcludedUnderArt28s4, some false, none, none, none, []⟩
   | .para20_safetyOrMedicalOfficeElection qualifies val electImm =>
-      if val ≤ 0 then ⟨.invalidInput, none, none, none, none⟩
+      if val ≤ 0 then ⟨.invalidInput, none, none, none, none, []⟩
       else match qualifies with
-        | none => ⟨.needsEvidence, none, some val, none, none⟩
-        | some false => ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some val, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, some val, none, none,
+              [.inputFact "c_para20_safety_or_medical_office_election_is_safety_or_medical_office_investment" []]⟩
+        | some false => ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some val, none, none, []⟩
         | some true =>
             match electImm with
-            | none => ⟨.needsEvidence, none, some val, none, none⟩
-            | some true => ⟨.immediateDeductionAtCommissioning, some false, some val, none, some val⟩
-            | some false => ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some val, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, some val, none, none,
+                  [.inputFact "c_para20_safety_or_medical_office_election_elects_immediate_deduction_at_commissioning" []]⟩
+            | some true => ⟨.immediateDeductionAtCommissioning, some false, some val, none, some val, []⟩
+            | some false => ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some val, none, none, []⟩
   | .para25_law15_1994Applicability art8 =>
       match art8 with
-      | none => ⟨.needsEvidence, none, none, none, none⟩
-      | some true => ⟨.law15Art8ExceptionApplicable, none, none, none, none⟩
-      | some false => ⟨.law15ExcludedExceptArt8, none, none, none, none⟩
+      | none =>
+          ⟨.needsEvidence, none, none, none, none,
+            [.inputFact "c_para25_law15_1994_applicability_invokes_law15_art8_exception" []]⟩
+      | some true => ⟨.law15Art8ExceptionApplicable, none, none, none, none, []⟩
+      | some false => ⟨.law15ExcludedExceptArt8, none, none, none, none, []⟩
 
 /-! ## 3. Depreciation Methods & 2026 Superaccelerated 65% with WIP & Modified FY (`Art. 28(5)-(8^3)` & `HG pct. 25`) -/
 
@@ -561,6 +573,7 @@ structure Art28MethodResult where
   monthlyLinearEquivalentLei : Option Rat
   degressiveCoefficient : Option Rat
   degressiveSwitchToLinearYear : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Exact nominal 12-month modified fiscal year starting on the 1st of month `m ∈ 2..12` in 2026
@@ -600,38 +613,40 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
   match c with
   | .para5_to_8_standardMethod grp method basis lifeY electedY1Opt =>
       if basis ≤ 0 || lifeY < 2 then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else if method == .superAccelerated2026 then
-        ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none⟩
+        ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none, []⟩
       else if !isDepreciationMethodPermitted (toProfitDeepCat grp) method false then
-        ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none⟩
+        ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none, []⟩
       else match method with
         | .linear =>
             let ann := basis / (lifeY : Rat)
             let mon := basis / ((lifeY * 12 : Nat) : Rat)
-            ⟨.scheduleCalculated, some ann, some ann, some mon, none, none⟩
+            ⟨.scheduleCalculated, some ann, some ann, some mon, none, none, []⟩
         | .decliningBalance =>
             match decliningBalanceCoeff lifeY with
-            | none => ⟨.invalidInput, none, none, none, none, none⟩
+            | none => ⟨.invalidInput, none, none, none, none, none, []⟩
             | some k =>
                 let declRate := k / (lifeY : Rat)
                 let y1 := basis * declRate
                 let swYr := degressiveSwitchYearAux declRate 1 lifeY basis
                 let sched := decliningSchedule basis lifeY
                 let lastLin := sched.getLast?
-                ⟨.scheduleCalculated, some y1, lastLin, none, some k, some swYr⟩
+                ⟨.scheduleCalculated, some y1, lastLin, none, some k, some swYr, []⟩
         | .accelerated =>
             match electedY1Opt with
-            | none => ⟨.needsEvidence, none, none, none, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, none, none, none, none,
+                  [.inputFact "c_para5_to_8_standard_method_elected_year1_pct" []]⟩
             | some pct =>
                 if pct ≤ 0 || 50 < pct then
-                  ⟨.invalidInput, none, none, none, none, none⟩
+                  ⟨.invalidInput, none, none, none, none, none, []⟩
                 else
                   let y1 := basis * (pct / 100)
                   let subAnn := (basis - y1) / ((lifeY - 1 : Nat) : Rat)
-                  ⟨.scheduleCalculated, some y1, some subAnn, some (subAnn / 12), none, none⟩
+                  ⟨.scheduleCalculated, some y1, some subAnn, some (subAnn / 12), none, none, []⟩
         | .superAccelerated2026 =>
-            ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none⟩
+            ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none, []⟩
   | .para8s1_to_8s3_superAccelerated2026 grp reg isNew claimsArt22 isWip acqOrWipStart commDay basis lifeY pct =>
       let badRegime : Bool := match reg with
         | .existingModifiedFiscalYearStarting2026 s e | .enteringFirstModifiedFiscalYearIn2026Art28s8s3a s e =>
@@ -640,13 +655,15 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
       if basis ≤ 0 || lifeY < 2 || pct ≤ 0 || 65 < pct ||
          !credibleDay28 acqOrWipStart || !credibleDay28 commDay || commDay < acqOrWipStart ||
          badRegime then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else if grp != .techEquipmentSub21Art28s5b && grp != .animalsPlantationsSub24Art28s8s1 then
-        ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none⟩
+        ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none, []⟩
       else match isNew with
-        | none => ⟨.needsEvidence, none, none, none, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, none, none,
+              [.inputFact "c_para8s1_to_8s3_super_accelerated2026_is_new_asset" []]⟩
         | some false =>
-            ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none⟩
+            ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none, []⟩
         | some true =>
             let (winStart, winEnd, wipMaxStart) : Day × Day × Day := match reg with
               | .calendarYear2026 | .revertingToCalendarIn2026Art28s8s3b =>
@@ -658,17 +675,19 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
               if isWip then decide (acqOrWipStart ≤ wipMaxStart)
               else decide (winStart ≤ acqOrWipStart ∧ acqOrWipStart ≤ winEnd)
             if !commInWin || !startOk then
-              ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none⟩
+              ⟨.superAcceleratedIneligibleOutsideWindowOrAsset, none, none, none, none, none, []⟩
             else match claimsArt22 with
-              | none => ⟨.needsEvidence, none, none, none, none, none⟩
+              | none =>
+                  ⟨.needsEvidence, none, none, none, none, none,
+                    [.inputFact "c_para8s1_to_8s3_super_accelerated2026_claims_art22_reinvested_profit_relief" []]⟩
               | some true =>
                   -- Art. 22(9): taxpayers applying reinvested-profit relief cannot use 65% superaccelerated
                   -- depreciation (the 2026 exception allows ordinary acceleration only on specified classes).
-                  ⟨.superAcceleratedIneligibleArt22s9ReliefConflict, none, none, none, none, none⟩
+                  ⟨.superAcceleratedIneligibleArt22s9ReliefConflict, none, none, none, none, none, []⟩
               | some false =>
                   let y1 := basis * (pct / 100)
                   let subAnn := (basis - y1) / ((lifeY - 1 : Nat) : Rat)
-                  ⟨.scheduleCalculated, some y1, some subAnn, some (subAnn / 12), none, none⟩
+                  ⟨.scheduleCalculated, some y1, some subAnn, some (subAnn / 12), none, none, []⟩
 
 /-- Kernel verification of the official `HG 1/2016 Titlul II pct. 25` degressive example
     (`350,000 lei`, `10 years`, coeff `2.0`, switch to linear in year 6 at `22,937.60 lei/yr`). -/
@@ -679,7 +698,7 @@ theorem art28_7_hg_pct25_exact_schedule :
     sumRatList (decliningSchedule 350000 10) = 350000 ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para5_to_8_standardMethod .techEquipmentSub21Art28s5b .decliningBalance 350000 10 none)) =
-      ⟨.scheduleCalculated, some 70000, some (114688 / 5), none, some 2, some 6⟩ := by
+      ⟨.scheduleCalculated, some 70000, some (114688 / 5), none, some 2, some 6, []⟩ := by
   decide +kernel
 
 /-! ## 4. Intangibles, Subsequent Intangible Costs & Formation Expenses (`Art. 28(9)`, `(10)`, `(11)`) -/
@@ -725,6 +744,7 @@ structure Art28IntangibleResult where
   recoveryMonths : Option Nat
   monthlyAmortizationLei : Option Rat
   year1AmortizationLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 28(9)`, `(10)`, and `(11)`:
@@ -739,87 +759,99 @@ def evalArt28IntangiblesAndFormation (c : Art28IntangibleScenario) : Art28Intang
   match c with
   | .para9_intangibleAmortization kind recOpt method basis lifeM patPctOpt =>
       if basis ≤ 0 then
-        ⟨.invalidInput, none, none, none⟩
+        ⟨.invalidInput, none, none, none, []⟩
       else if kind == .goodwillOrIndefiniteLifeExcluded then
-        ⟨.excludedFromTaxAmortization, none, some 0, some 0⟩
+        ⟨.excludedFromTaxAmortization, none, some 0, some 0, []⟩
       else match recOpt with
-        | none => ⟨.needsEvidence, none, none, none⟩
-        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none,
+              [.inputFact "c_para9_intangible_amortization_recognized_in_accounting" []]⟩
+        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0, []⟩
         | some true =>
             if method == .superAccelerated2026 then
-              ⟨.methodNotPermittedForIntangible, none, none, none⟩
+              ⟨.methodNotPermittedForIntangible, none, none, none, []⟩
             else match kind with
               | .softwareAcquiredOrProduced3Years =>
                   match method with
                   | .linear =>
-                      ⟨.amortizationCalculated, some 36, some (basis / 36), some (basis / 3)⟩
+                      ⟨.amortizationCalculated, some 36, some (basis / 36), some (basis / 3), []⟩
                   | .decliningBalance =>
                       -- 3-year software: coeff 1.5 -> 50% Year 1 (1.5 / 3 = 1/2), remaining 50% over years 2-3.
-                      ⟨.amortizationCalculated, some 36, none, some (basis / 2)⟩
-                  | _ => ⟨.methodNotPermittedForIntangible, none, none, none⟩
+                      ⟨.amortizationCalculated, some 36, none, some (basis / 2), []⟩
+                  | _ => ⟨.methodNotPermittedForIntangible, none, none, none, []⟩
               | .inventionPatent =>
-                  if lifeM == 0 then ⟨.invalidInput, none, none, none⟩
+                  if lifeM == 0 then ⟨.invalidInput, none, none, none, []⟩
                   else match method with
                     | .linear =>
                         let mon := basis / (lifeM : Rat)
                         let y1 := if lifeM < 12 then basis else mon * 12
-                        ⟨.amortizationCalculated, some lifeM, some mon, some y1⟩
+                        ⟨.amortizationCalculated, some lifeM, some mon, some y1, []⟩
                     | .decliningBalance =>
-                        if lifeM < 24 || lifeM % 12 != 0 then ⟨.invalidInput, none, none, none⟩
+                        if lifeM < 24 || lifeM % 12 != 0 then ⟨.invalidInput, none, none, none, []⟩
                         else
                           let lifeY := lifeM / 12
                           match decliningBalanceCoeff lifeY with
-                          | none => ⟨.invalidInput, none, none, none⟩
+                          | none => ⟨.invalidInput, none, none, none, []⟩
                           | some k =>
-                              ⟨.amortizationCalculated, some lifeM, none, some (basis * (k / (lifeY : Rat)))⟩
+                              ⟨.amortizationCalculated, some lifeM, none, some (basis * (k / (lifeY : Rat))), []⟩
                     | .accelerated =>
-                        if lifeM < 24 then ⟨.invalidInput, none, none, none⟩
+                        if lifeM < 24 then ⟨.invalidInput, none, none, none, []⟩
                         else match patPctOpt with
-                          | none => ⟨.needsEvidence, some lifeM, none, none⟩
+                          | none =>
+                              ⟨.needsEvidence, some lifeM, none, none,
+                                [.inputFact "c_para9_intangible_amortization_elected_patent_accel_y1_pct" []]⟩
                           | some pct =>
-                              if pct ≤ 0 || 50 < pct then ⟨.invalidInput, none, none, none⟩
-                              else ⟨.amortizationCalculated, some lifeM, none, some (basis * (pct / 100))⟩
-                    | .superAccelerated2026 => ⟨.methodNotPermittedForIntangible, none, none, none⟩
+                              if pct ≤ 0 || 50 < pct then ⟨.invalidInput, none, none, none, []⟩
+                              else ⟨.amortizationCalculated, some lifeM, none, some (basis * (pct / 100)), []⟩
+                    | .superAccelerated2026 => ⟨.methodNotPermittedForIntangible, none, none, none, []⟩
               | .generalRecognizedIntangibleOrDevelopment | .acquiredCustomerContracts =>
-                  if lifeM == 0 then ⟨.invalidInput, none, none, none⟩
-                  else if method != .linear then ⟨.methodNotPermittedForIntangible, none, none, none⟩
+                  if lifeM == 0 then ⟨.invalidInput, none, none, none, []⟩
+                  else if method != .linear then ⟨.methodNotPermittedForIntangible, none, none, none, []⟩
                   else
                     let mon := basis / (lifeM : Rat)
                     let y1 := if lifeM < 12 then basis else mon * 12
-                    ⟨.amortizationCalculated, some lifeM, some mon, some y1⟩
+                    ⟨.amortizationCalculated, some lifeM, some mon, some y1, []⟩
               | .goodwillOrIndefiniteLifeExcluded =>
-                  ⟨.excludedFromTaxAmortization, none, some 0, some 0⟩
+                  ⟨.excludedFromTaxAmortization, none, some 0, some 0, []⟩
   | .para10_subsequentIntangibleCost recOpt cost expired remOpt techOpt =>
-      if cost ≤ 0 then ⟨.invalidInput, none, none, none⟩
+      if cost ≤ 0 then ⟨.invalidInput, none, none, none, []⟩
       else match recOpt with
-        | none => ⟨.needsEvidence, none, none, none⟩
-        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none,
+              [.inputFact "c_para10_subsequent_intangible_cost_recognized_in_carrying_value" []]⟩
+        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0, []⟩
         | some true =>
             if !expired then
               match remOpt with
-              | none => ⟨.needsEvidence, none, none, none⟩
+              | none =>
+                  ⟨.needsEvidence, none, none, none,
+                    [.inputFact "c_para10_subsequent_intangible_cost_remaining_contract_or_life_months" []]⟩
               | some remM =>
-                  if remM == 0 then ⟨.invalidInput, none, none, none⟩
+                  if remM == 0 then ⟨.invalidInput, none, none, none, []⟩
                   else
                     let mon := cost / (remM : Rat)
-                    ⟨.amortizationCalculated, some remM, some mon, some (if remM < 12 then cost else mon * 12)⟩
+                    ⟨.amortizationCalculated, some remM, some mon, some (if remM < 12 then cost else mon * 12), []⟩
             else
               match techOpt with
-              | none => ⟨.needsEvidence, none, none, none⟩
+              | none =>
+                  ⟨.needsEvidence, none, none, none,
+                    [.inputFact "c_para10_subsequent_intangible_cost_technical_appraisal_life_months" []]⟩
               | some techM =>
-                  if techM == 0 then ⟨.invalidInput, none, none, none⟩
+                  if techM == 0 then ⟨.invalidInput, none, none, none, []⟩
                   else
                     let mon := cost / (techM : Rat)
-                    ⟨.amortizationCalculated, some techM, some mon, some (if techM < 12 then cost else mon * 12)⟩
+                    ⟨.amortizationCalculated, some techM, some mon, some (if techM < 12 then cost else mon * 12), []⟩
   | .para11_formationExpenses recOpt cost months =>
       if cost ≤ 0 || months == 0 || 60 < months then
-        ⟨.invalidInput, none, none, none⟩
+        ⟨.invalidInput, none, none, none, []⟩
       else match recOpt with
-        | none => ⟨.needsEvidence, none, none, none⟩
-        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none,
+              [.inputFact "c_para11_formation_expenses_recorded_as_intangible_in_accounting" []]⟩
+        | some false => ⟨.excludedFromTaxAmortization, none, some 0, some 0, []⟩
         | some true =>
             let mon := cost / (months : Rat)
-            ⟨.amortizationCalculated, some months, some mon, some (if months < 12 then cost else mon * 12)⟩
+            ⟨.amortizationCalculated, some months, some mon, some (if months < 12 then cost else mon * 12), []⟩
 
 /-! ## 5. Special Depreciation Rules, Start Month, Conservation, Housing/Office & Containers (`Art. 28(12)(a)-(n)`, `(22)`) -/
 
@@ -912,6 +944,7 @@ structure Art28SpecialRuleResult where
   adjustedFiscalBasisLei : Option Rat
   startOrRestartYear : Option Int
   startOrRestartMonth : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 28(12)(a)-(i^1),(k)-(n)`, `Art. 28(22)` & `HG pct. 26`:
@@ -924,109 +957,123 @@ def evalArt28SpecialRulesAndConservation (c : Art28SpecialRuleScenario) : Art28S
   match c with
   | .litA_and_L_startMonth y m isReorg =>
       if y < 1990 || 2100 < y || m < 1 || 12 < m then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
         let (sy, sm) := depreciationStartYearMonth y m isReorg
-        ⟨.calculated, none, none, none, some sy, some sm⟩
+        ⟨.calculated, none, none, none, some sy, some sm, []⟩
   | .litB_and_C_publicOrLeasedInvestment basis rule =>
       let months : Nat := match rule with
         | .initialContractPeriodHgPct26a m => m
         | .extendedContractPeriodHgPct26b m => m
         | .catalogUsefulLifeOptionHgPct26c m => m
       if basis ≤ 0 || months == 0 then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
-        ⟨.calculated, some (basis / (months : Rat)), some 0, some basis, none, none⟩
+        ⟨.calculated, some (basis / (months : Rat)), some 0, some basis, none, none, []⟩
   | .litD_subsequentTangibleUpgrade remVal upg expired remOpt techOpt methodOpt =>
       if remVal < 0 || upg ≤ 0 || (expired && 0 < remVal) then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
         let newBasis := remVal + upg
         let lifeOpt := if expired then techOpt else remOpt
         match lifeOpt with
-        | none => ⟨.needsEvidence, none, none, some newBasis, none, none⟩
+        | none =>
+            let key :=
+              if expired then "c_lit_d_subsequent_tangible_upgrade_technical_appraisal_life_months"
+              else "c_lit_d_subsequent_tangible_upgrade_remaining_useful_life_months"
+            ⟨.needsEvidence, none, none, some newBasis, none, none, [.inputFact key []]⟩
         | some m =>
-            if m == 0 then ⟨.invalidInput, none, none, none, none, none⟩
+            if m == 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
             else match methodOpt with
-              | none => ⟨.needsEvidence, none, none, some newBasis, none, none⟩
+              | none =>
+                  ⟨.needsEvidence, none, none, some newBasis, none, none,
+                    [.inputFact "c_lit_d_subsequent_tangible_upgrade_applicable_depreciation_method" []]⟩
               | some .linear =>
-                  ⟨.calculated, some (newBasis / (m : Rat)), some 0, some newBasis, none, none⟩
+                  ⟨.calculated, some (newBasis / (m : Rat)), some 0, some newBasis, none, none, []⟩
               | some _ =>
                   -- Art. 28(12)(d): unexpired upgrades continue the prior method, and expired upgrades
                   -- use the method appropriate to the improved asset (never defaulting to straight-line).
-                  ⟨.requiresPriorNonLinearMethodSchedule, none, none, some newBasis, none, none⟩
+                  ⟨.requiresPriorNonLinearMethodSchedule, none, none, some newBasis, none, none, []⟩
   | .litE_landImprovements10YrLinear cost =>
-      if cost ≤ 0 then ⟨.invalidInput, none, none, none, none, none⟩
-      else ⟨.calculated, some (cost / 120), some 0, some cost, none, none⟩
+      if cost ≤ 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
+      else ⟨.calculated, some (cost / 120), some 0, some cost, none, none, []⟩
   | .litF_extractiveUnitOfProduction fac basis extracted reserves yrsSince =>
       if basis ≤ 0 || extracted < 0 || reserves ≤ 0 || reserves < extracted then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
         let maxYrs : Nat := match fac with
           | .mineQuarryOilOrOverburden5YrMaxRecalc => 5
           | .saltMineSolution10YrMaxRecalc => 10
         if maxYrs < yrsSince then
           -- Withhold deductible amount until reserves are recalculated within the statutory 5/10-year limit.
-          ⟨.recalculationIntervalExceededMustRecalculate, none, none, some basis, none, none⟩
+          ⟨.recalculationIntervalExceededMustRecalculate, none, none, some basis, none, none, []⟩
         else
           let dep := basis * (extracted / reserves)
-          ⟨.calculated, some dep, some 0, some basis, none, none⟩
+          ⟨.calculated, some dep, some 0, some basis, none, none, []⟩
   | .litG_ifrsExtractiveScrappedOrRestated ifrsOpt remVal remM priorMethodOpt =>
-      if remVal < 0 || remM == 0 then ⟨.invalidInput, none, none, none, none, none⟩
+      if remVal < 0 || remM == 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
       else match ifrsOpt with
-        | none => ⟨.needsEvidence, none, none, some remVal, none, none⟩
-        | some false => ⟨.excludedOutsideRuleScope, none, none, some remVal, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, some remVal, none, none,
+              [.inputFact "c_lit_g_ifrs_extractive_scrapped_or_restated_applies_ifrs_extractive_policy" []]⟩
+        | some false => ⟨.excludedOutsideRuleScope, none, none, some remVal, none, none, []⟩
         | some true =>
             match priorMethodOpt with
-            | none => ⟨.needsEvidence, none, none, some remVal, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, none, some remVal, none, none,
+                  [.inputFact "c_lit_g_ifrs_extractive_scrapped_or_restated_prior_depreciation_method" []]⟩
             | some .linear =>
-                ⟨.calculated, some (remVal / (remM : Rat)), some 0, some remVal, none, none⟩
+                ⟨.calculated, some (remVal / (remM : Rat)), some 0, some remVal, none, none, []⟩
             | some _ =>
                 -- Art. 28(12)(g): continues the prior depreciation method over the remaining useful life.
-                ⟨.requiresPriorNonLinearMethodSchedule, none, none, some remVal, none, none⟩
+                ⟨.requiresPriorNonLinearMethodSchedule, none, none, some remVal, none, none, []⟩
   | .litH_transportKmOrHours isM1 basis used total =>
       if basis ≤ 0 || used < 0 || total ≤ 0 || total < used then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else if isM1 then
         -- Art. 28(14): lit. h) km/hours method does NOT apply to M1 passenger cars (<= 9 seats)!
-        ⟨.methodProhibitedForM1PassengerCarArt28s14, none, none, some basis, none, none⟩
+        ⟨.methodProhibitedForM1PassengerCarArt28s14, none, none, some basis, none, none, []⟩
       else
-        ⟨.calculated, some (basis * (used / total)), some 0, some basis, none, none⟩
+        ⟨.calculated, some (basis * (used / total)), some 0, some basis, none, none, []⟩
   | .litI_serviceHousingLaw114Cap rawDep actualSqm maxSqm =>
       if rawDep < 0 || actualSqm ≤ 0 || maxSqm ≤ 0 then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
         let ded := rawDep * (RatUtil.minRat actualSqm maxSqm / actualSqm)
-        ⟨.calculated, some ded, some (rawDep - ded), none, none, none⟩
+        ⟨.calculated, some ded, some (rawDep - ded), none, none, none, []⟩
   | .litI1_residentialRegisteredOffice rawDep useKind =>
-      if rawDep < 0 then ⟨.invalidInput, none, none, none, none, none⟩
+      if rawDep < 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
       else match useKind with
-        | .exclusiveBusinessUse => ⟨.calculated, some rawDep, some 0, none, none, none⟩
+        | .exclusiveBusinessUse => ⟨.calculated, some rawDep, some 0, none, none, none, []⟩
         | .mixedBusinessAndResidentialUse =>
             let half := rawDep / 2
-            ⟨.calculated, some half, some (rawDep - half), none, none, none⟩
+            ⟨.calculated, some half, some (rawDep - half), none, none, none, []⟩
         | .personalUseByShareholdersOrAssociates =>
-            ⟨.calculated, some 0, some rawDep, none, none, none⟩
+            ⟨.calculated, some 0, some rawDep, none, none, none, []⟩
   | .litK_conservationRecalculation remVal remM exitY exitM priorMethodOpt =>
       if remVal < 0 || remM == 0 || exitY < 1990 || 2100 < exitY || exitM < 1 || 12 < exitM then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
         let (sy, sm) := nextMonthYm exitY exitM
         match priorMethodOpt with
-        | none => ⟨.needsEvidence, none, none, some remVal, some sy, some sm⟩
+        | none =>
+            ⟨.needsEvidence, none, none, some remVal, some sy, some sm,
+              [.inputFact "c_lit_k_conservation_recalculation_prior_depreciation_method" []]⟩
         | some .linear =>
-            ⟨.calculated, some (remVal / (remM : Rat)), some 0, some remVal, some sy, some sm⟩
+            ⟨.calculated, some (remVal / (remM : Rat)), some 0, some remVal, some sy, some sm, []⟩
         | some _ =>
-            ⟨.requiresPriorNonLinearMethodSchedule, none, none, some remVal, some sy, some sm⟩
+            ⟨.requiresPriorNonLinearMethodSchedule, none, none, some remVal, some sy, some sm, []⟩
   | .litM_and_N_lotOrComponentLinear basis lifeM =>
-      if basis ≤ 0 || lifeM == 0 then ⟨.invalidInput, none, none, none, none, none⟩
-      else ⟨.calculated, some (basis / (lifeM : Rat)), some 0, some basis, none, none⟩
+      if basis ≤ 0 || lifeM == 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
+      else ⟨.calculated, some (basis / (lifeM : Rat)), some 0, some basis, none, none, []⟩
   | .para22_circulatingContainersLinear ownsOpt basis lifeM =>
-      if basis ≤ 0 || lifeM == 0 then ⟨.invalidInput, none, none, none, none, none⟩
+      if basis ≤ 0 || lifeM == 0 then ⟨.invalidInput, none, none, none, none, none, []⟩
       else match ownsOpt with
-        | none => ⟨.needsEvidence, none, none, some basis, none, none⟩
-        | some false => ⟨.excludedOutsideRuleScope, none, none, some basis, none, none⟩
-        | some true => ⟨.calculated, some (basis / (lifeM : Rat)), some 0, some basis, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, some basis, none, none,
+              [.inputFact "c_para22_circulating_containers_linear_taxpayer_retains_ownership" []]⟩
+        | some false => ⟨.excludedOutsideRuleScope, none, none, some basis, none, none, []⟩
+        | some true => ⟨.calculated, some (basis / (lifeM : Rat)), some 0, some basis, none, none, []⟩
 
 /-! ## 6. M1 Cars, Disposals/Scrapping, Component Replacement & IFRS Held-for-Sale Return (`Art. 28(12)(j)`, `(14)`, `(17)`, `(18)`, `(26)`) -/
 
@@ -1091,6 +1138,7 @@ structure Art28DisposalAndIfrsResult where
   remainingUsefulLifeMonths : Option Nat
   restartYear : Option Int
   restartMonth : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 28(12)(j)`, `(14)`, `(17)`, `(18)`, `(26)` & `HG pct. 27, 29, 30`:
@@ -1107,67 +1155,75 @@ def evalArt28M1CarDisposalComponentsAndIfrs (c : Art28DisposalAndIfrsScenario) :
   match c with
   | .para14_m1MonthlyCapAndKmProhibition rawDep isM1 seats usesKm act extraMgr exclOpt =>
       if rawDep < 0 || seats == 0 then
-        ⟨.invalidInput, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
       else if isM1 && seats ≤ 9 && usesKm then
-        ⟨.methodProhibitedForM1PassengerCarArt28s14, none, none, none, none, none, none, none⟩
+        ⟨.methodProhibitedForM1PassengerCarArt28s14, none, none, none, none, none, none, none, []⟩
       else
         match evalM1CarDepreciation rawDep isM1 seats act extraMgr exclOpt with
         | .value r =>
-            ⟨.calculated, some r.deductible, some r.nonDeductible, none, none, none, none, none⟩
+            ⟨.calculated, some r.deductible, some r.nonDeductible, none, none, none, none, none, []⟩
         | _ =>
-            ⟨.needsEvidence, none, none, none, none, none, none, none⟩
+            ⟨.needsEvidence, none, none, none, none, none, none, none,
+              [.inputFact "c_para14_m1_monthly_cap_and_km_prohibition_exclusive_business_use" []]⟩
   | .para17_disposalScrappingOrWipWriteOff ev entryV cumFiscalDep proceeds =>
       if entryV < 0 || cumFiscalDep < 0 || entryV < cumFiscalDep || proceeds < 0 then
-        ⟨.invalidInput, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
       else
         let remFiscal := entryV - cumFiscalDep
         match ev with
         | .ordinarySaleOrDecommissioning =>
-            ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none⟩
+            ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none, []⟩
         | .m1CarDisposalArt28s14And17 seats act extraMgr exclOpt remM =>
             if seats == 0 then
-              ⟨.invalidInput, none, none, none, none, none, none, none⟩
+              ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
             else match m1CarDisposalDeductible remFiscal remM true seats act extraMgr exclOpt with
             | .value ded =>
                 let nonDed := remFiscal - ded
                 -- Fiscal gain/loss incorporates only the deductible portion of remaining fiscal value!
-                ⟨.calculated, some ded, some nonDed, some (proceeds - ded), some 0, some remM, none, none⟩
+                ⟨.calculated, some ded, some nonDed, some (proceeds - ded), some 0, some remM, none, none, []⟩
             | _ =>
-                ⟨.needsEvidence, none, none, none, none, some remM, none, none⟩
+                ⟨.needsEvidence, none, none, none, none, some remM, none, none,
+                  [.inputFact "c_para17_disposal_scrapping_or_wip_write_off_event_m1_car_disposal_art28s14_and17_exclusive_business_use" []]⟩
         | .scrappingWithDismantlingHgPct29 dismantledOpt =>
             match dismantledOpt with
-            | none => ⟨.needsEvidence, none, none, none, some remFiscal, none, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, none, none, some remFiscal, none, none, none,
+                  [.inputFact "c_para17_disposal_scrapping_or_wip_write_off_event_scrapping_with_dismantling_hg_pct29_dismantled_and_components_valorized" []]⟩
             | some true =>
-                ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none⟩
+                ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none, []⟩
             | some false =>
-                ⟨.nonDeductibleUnderHgPct29, some 0, some remFiscal, some proceeds, some 0, none, none, none⟩
+                ⟨.nonDeductibleUnderHgPct29, some 0, some remFiscal, some proceeds, some 0, none, none, none, []⟩
         | .abortedWipOrEarlyLeaseTerminationHgPct30 valOpt =>
             match valOpt with
-            | none => ⟨.needsEvidence, none, none, none, some remFiscal, none, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, none, none, some remFiscal, none, none, none,
+                  [.inputFact "c_para17_disposal_scrapping_or_wip_write_off_event_aborted_wip_or_early_lease_termination_hg_pct30_valorized_by_sale_or_scrapping" []]⟩
             | some true =>
-                ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none⟩
+                ⟨.calculated, some remFiscal, some 0, some (proceeds - remFiscal), some 0, none, none, none, []⟩
             | some false =>
-                ⟨.nonDeductibleUnderHgPct30, some 0, some remFiscal, some proceeds, some 0, none, none, none⟩
+                ⟨.nonDeductibleUnderHgPct30, some 0, some remFiscal, some proceeds, some 0, none, none, none, []⟩
   | .para18_componentReplacementWithinLife assetRem replRem newComp remM =>
       if assetRem < 0 || replRem < 0 || newComp < 0 || assetRem < replRem || remM == 0 then
-        ⟨.invalidInput, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
       else
         let newBasis := assetRem - replRem + newComp
-        ⟨.calculated, some replRem, some 0, none, some newBasis, some remM, none, none⟩
+        ⟨.calculated, some replRem, some 0, none, some newBasis, some remM, none, none, []⟩
   | .para26_ifrsHeldForSaleReturnToOwnUse ifrsOpt preHfsVal initM usedM hfsM recY recM =>
       if preHfsVal < 0 || initM == 0 || initM < usedM ||
          recY < 1990 || 2100 < recY || recM < 1 || 12 < recM then
-        ⟨.invalidInput, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
       else match ifrsOpt with
-        | none => ⟨.needsEvidence, none, none, none, some preHfsVal, none, none, none⟩
-        | some false => ⟨.excludedNotIfrs, none, none, none, none, none, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, some preHfsVal, none, none, none,
+              [.inputFact "c_para26_ifrs_held_for_sale_return_to_own_use_applies_ifrs" []]⟩
+        | some false => ⟨.excludedNotIfrs, none, none, none, none, none, none, none, []⟩
         | some true =>
             let (sy, sm) := nextMonthYm recY recM
             if initM ≤ usedM + hfsM then
-              ⟨.usefulLifeExhaustedDuringHfs, some 0, some 0, none, some preHfsVal, some 0, some sy, some sm⟩
+              ⟨.usefulLifeExhaustedDuringHfs, some 0, some 0, none, some preHfsVal, some 0, some sy, some sm, []⟩
             else
               let remM := initM - usedM - hfsM
-              ⟨.calculated, some (preHfsVal / (remM : Rat)), some 0, none, some preHfsVal, some remM, some sy, some sm⟩
+              ⟨.calculated, some (preHfsVal / (remM : Rat)), some 0, none, some preHfsVal, some remM, some sy, some sm, []⟩
 
 /-! ## 7. Natural Resources & Deep-Water Offshore Petroleum (`Art. 28(15)`, `(16)`, `(24)`) -/
 
@@ -1215,6 +1271,7 @@ structure Art28NaturalResourceResult where
   revaluationDeltaLei : Option Rat
   startYear : Option Int
   startMonth : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 28(15)`, `(16)`, and `(24)`:
@@ -1229,36 +1286,42 @@ def evalArt28NaturalResourcesAndDeepWater (c : Art28NaturalResourceScenario) :
   match c with
   | .para15_preparatoryExplorationCosts mode cost y m recOpt totOpt =>
       if cost ≤ 0 || y < 1990 || 2100 < y || m < 1 || 12 < m then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else match mode with
         | .expensedDirectlyInPnl =>
             -- Art. 28(15): equal installments over 5 years (60 months) starting IN THE MONTH incurred!
-            ⟨.calculated, some (cost / 60), some cost, none, some y, some m⟩
+            ⟨.calculated, some (cost / 60), some cost, none, some y, some m, []⟩
         | .capitalizedNoResourcesOrAbandonedWell =>
-            ⟨.calculated, some (cost / 60), some cost, none, none, none⟩
+            ⟨.calculated, some (cost / 60), some cost, none, none, none, []⟩
         | .capitalizedResourcesExploited =>
             match recOpt, totOpt with
             | some recV, some totV =>
                 if recV < 0 || totV ≤ 0 || totV < recV then
-                  ⟨.invalidInput, none, none, none, none, none⟩
+                  ⟨.invalidInput, none, none, none, none, none, []⟩
                 else
-                  ⟨.calculated, some (cost * (recV / totV)), some cost, none, none, none⟩
-            | _, _ => ⟨.needsEvidence, none, some cost, none, none, none⟩
+                  ⟨.calculated, some (cost * (recV / totV)), some cost, none, none, none, []⟩
+            | _, _ =>
+                let missing : List FactKey :=
+                  (if recOpt.isNone then [.inputFact "c_para15_preparatory_exploration_costs_recovered_resource_value_lei" []] else []) ++
+                  (if totOpt.isNone then [.inputFact "c_para15_preparatory_exploration_costs_total_estimated_resource_value_lei" []] else [])
+                ⟨.needsEvidence, none, some cost, none, none, none, missing⟩
   | .para16_exploitationRightsAcquisition cost recV totV =>
       if cost ≤ 0 || recV < 0 || totV ≤ 0 || totV < recV then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else
-        ⟨.calculated, some (cost * (recV / totV)), some cost, none, none, none⟩
+        ⟨.calculated, some (cost * (recV / totV)), some cost, none, none, none, []⟩
   | .para24_deepWaterOffshorePetroleum holderOpt commResOpt depth eurCost priorLei bnrRate extractedOpt reservesOpt =>
       if depth < 0 || eurCost ≤ 0 || priorLei < 0 || bnrRate ≤ 0 then
-        ⟨.invalidInput, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, []⟩
       else match holderOpt with
-        | none => ⟨.needsEvidence, none, none, none, none, none⟩
-        | some false => ⟨.outsideDeepWaterOffshoreScope, none, none, none, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, none, none,
+              [.inputFact "c_para24_deep_water_offshore_petroleum_is_holder_or_subcontractor" []]⟩
+        | some false => ⟨.outsideDeepWaterOffshoreScope, none, none, none, none, none, []⟩
         | some true =>
             if depth ≤ 100 then
               -- Art. 28(24) requires marine perimeter including zones with water depth strictly > 100 m!
-              ⟨.outsideDeepWaterOffshoreScope, none, none, none, none, none⟩
+              ⟨.outsideDeepWaterOffshoreScope, none, none, none, none, none, []⟩
             else
               let revaluedLei := eurCost * bnrRate
               let deltaLei := revaluedLei - priorLei
@@ -1266,21 +1329,25 @@ def evalArt28NaturalResourcesAndDeepWater (c : Art28NaturalResourceScenario) :
               | none =>
                   -- Revaluation applies to EUR-recorded offshore investments (including WIP), while UoP
                   -- depreciation requires commissioned reserve-limited asset and agreement-period evidence.
-                  ⟨.needsEvidence, none, some revaluedLei, some deltaLei, none, none⟩
+                  ⟨.needsEvidence, none, some revaluedLei, some deltaLei, none, none,
+                    [.inputFact "c_para24_deep_water_offshore_petroleum_is_commissioned_reserve_limited_asset_within_agreement_period" []]⟩
               | some false =>
                   -- Art. 28(24) second sentence: WIP or non-reserve-limited assets get EUR-to-RON revaluation
                   -- without requiring production or reserve volumes!
-                  ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some revaluedLei, some deltaLei, none, none⟩
+                  ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some revaluedLei, some deltaLei, none, none, []⟩
               | some true =>
                   match extractedOpt, reservesOpt with
                   | some extracted, some reserves =>
                       if extracted < 0 || reserves ≤ 0 || reserves < extracted then
-                        ⟨.invalidInput, none, none, none, none, none⟩
+                        ⟨.invalidInput, none, none, none, none, none, []⟩
                       else
                         let uopDep := revaluedLei * (extracted / reserves)
-                        ⟨.calculated, some uopDep, some revaluedLei, some deltaLei, none, none⟩
+                        ⟨.calculated, some uopDep, some revaluedLei, some deltaLei, none, none, []⟩
                   | _, _ =>
-                      ⟨.needsEvidence, none, some revaluedLei, some deltaLei, none, none⟩
+                      let missing : List FactKey :=
+                        (if extractedOpt.isNone then [.inputFact "c_para24_deep_water_offshore_petroleum_extracted_units_in_period" []] else []) ++
+                        (if reservesOpt.isNone then [.inputFact "c_para24_deep_water_offshore_petroleum_total_exploitable_reserves_units" []] else [])
+                      ⟨.needsEvidence, none, some revaluedLei, some deltaLei, none, none, missing⟩
 
 /-! ## 8. Financial, Operational & IFRS 16 Leasing Tax Treatment (`Art. 29(1)-(5)` & `Art. 45(5)`) -/
 
@@ -1346,6 +1413,7 @@ structure Art29LeasingResult where
   interestSubjectToArt40s2Lei : Option Rat
   fxRule : Option Art29FxRule
   art22ReinvestedProfitOnRouEligible : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 29(1)-(5)` aligned with protected `CitResidual.evalLeasing` and `Art. 45(5)`:
@@ -1371,12 +1439,13 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
     f.isMotorVehicleArt25s3LitL == some false &&
     (f.isMotorVehicleMixedUseArt25s3LitL == some true || f.isM1CarSubjectToArt28s14Cap == some true)
   if f.monthlyDepreciationOrRentLei < 0 || f.monthlyInterestLei < 0 || badEffDay || badContractDay || badVehicleCombo then
-    ⟨.invalidInput, none, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
   else match f.leaseType with
   | .nonIfrsFinancialLeasing =>
       match f.isUnderlyingArt28s4ExcludedNonGoodwill with
       | none =>
-          ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions, none, none, none, none, none⟩
+          ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions, none, none, none, none, none,
+            [.inputFact "f_is_underlying_art28s4_excluded_non_goodwill" []]⟩
       | some true =>
           let fxOpt : Option Art29FxRule := match f.isMotorVehicleArt25s3LitL with
             | some true => some .motorVehicleArt25s3LitLRule
@@ -1384,50 +1453,56 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
             | none => none
           ⟨.underlyingAssetExcludedUnderArt28s4NoDepreciation, some .lesseeFinancialOwner,
             some .art28UnderlyingLifeAndConditions, some 0, some f.monthlyDepreciationOrRentLei,
-            some f.monthlyInterestLei, fxOpt, none⟩
+            some f.monthlyInterestLei, fxOpt, none, []⟩
       | some false =>
           match f.isMotorVehicleArt25s3LitL with
           | none =>
-              ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions, none, none, none, none, none⟩
+              ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions, none, none, none, none, none,
+                [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
           | some false =>
               ⟨.nonIfrsFinancialLesseeOwner, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions,
                 some f.monthlyDepreciationOrRentLei, some 0, some f.monthlyInterestLei,
-                some .generalArt40s2BorrowingCostRule, none⟩
+                some .generalArt40s2BorrowingCostRule, none, []⟩
           | some true =>
               match f.isM1CarSubjectToArt28s14Cap with
               | none =>
                   ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions,
-                    none, none, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
+                    none, none, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none,
+                    [.inputFact "f_is_m1_car_subject_to_art28s14_cap" []]⟩
               | some isM1Cap =>
                   let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                   let nonDed := f.monthlyDepreciationOrRentLei - ded
                   ⟨.nonIfrsFinancialLesseeOwner, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions,
-                    some ded, some nonDed, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
+                    some ded, some nonDed, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none, []⟩
   | .nonIfrsOperatingLeasing =>
       match f.isMotorVehicleArt25s3LitL with
       | none =>
           ⟨.needsEvidence, some .lessorOperatingOwner, some .lesseeRentOverLeaseTermLessorArt28Depreciation,
-            none, none, none, none, none⟩
+            none, none, none, none, none,
+            [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
       | some false =>
           ⟨.nonIfrsOperatingLessorOwner, some .lessorOperatingOwner, some .lesseeRentOverLeaseTermLessorArt28Depreciation,
-            some f.monthlyDepreciationOrRentLei, some 0, some 0, some .generalArt40s2BorrowingCostRule, none⟩
+            some f.monthlyDepreciationOrRentLei, some 0, some 0, some .generalArt40s2BorrowingCostRule, none, []⟩
       | some true =>
           match f.isMotorVehicleMixedUseArt25s3LitL with
           | none =>
               ⟨.needsEvidence, some .lessorOperatingOwner, some .lesseeRentOverLeaseTermLessorArt28Depreciation,
-                none, none, some 0, some .motorVehicleArt25s3LitLRule, none⟩
+                none, none, some 0, some .motorVehicleArt25s3LitLRule, none,
+                [.inputFact "f_is_motor_vehicle_mixed_use_art25s3_lit_l" []]⟩
           | some mixedVeh =>
               let ded := if mixedVeh then f.monthlyDepreciationOrRentLei / 2 else f.monthlyDepreciationOrRentLei
               let nonDed := f.monthlyDepreciationOrRentLei - ded
               ⟨.nonIfrsOperatingLessorOwner, some .lessorOperatingOwner, some .lesseeRentOverLeaseTermLessorArt28Depreciation,
-                some ded, some nonDed, some 0, some .motorVehicleArt25s3LitLRule, none⟩
+                some ded, some nonDed, some 0, some .motorVehicleArt25s3LitLRule, none, []⟩
   | .ifrsTransferOrPurchaseOptionArt29s4a | .ifrsNonTransferLeaseTermAmortArt29s4b1 |
     .ifrsNonTransferUnderlyingLifeAmortArt29s4b2 | .ifrsShortTermOrLowValueNonRecognitionArt29s5 =>
       match f.contractConcludedDay with
-      | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
+      | none =>
+          ⟨.needsEvidence, none, none, none, none, none, none, none,
+            [.inputFact "f_contract_concluded_date" []]⟩
       | some cd =>
           if cd < ymd 2020 12 24 then
-            ⟨.ifrsExcludedPreLaw296UseNonIfrsRules, none, none, none, none, none, none, none⟩
+            ⟨.ifrsExcludedPreLaw296UseNonIfrsRules, none, none, none, none, none, none, none, []⟩
           else
             let inWindow := decide (cd < ymd 2021 1 1)
             let effApplies : Option Bool :=
@@ -1436,15 +1511,16 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                 | none => none
                 | some effD => some (decide (effD ≤ cd))
             match effApplies with
-            | none => ⟨.ifrsDisputedArt45s5Window2020Dec24To31, none, none, none, none, none, none, none⟩
-            | some false => ⟨.ifrsExcludedPreLaw296UseNonIfrsRules, none, none, none, none, none, none, none⟩
+            | none => ⟨.ifrsDisputedArt45s5Window2020Dec24To31, none, none, none, none, none, none, none, []⟩
+            | some false => ⟨.ifrsExcludedPreLaw296UseNonIfrsRules, none, none, none, none, none, none, none, []⟩
             | some true =>
                 match f.leaseType with
                 | .ifrsTransferOrPurchaseOptionArt29s4a =>
                     match f.isUnderlyingArt28s4ExcludedNonGoodwill with
                     | none =>
                         ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
-                          some .art28UnderlyingLifeAndConditions, none, none, none, none, none⟩
+                          some .art28UnderlyingLifeAndConditions, none, none, none, none, none,
+                          [.inputFact "f_is_underlying_art28s4_excluded_non_goodwill" []]⟩
                     | some true =>
                         let fxOpt : Option Art29FxRule := match f.isMotorVehicleArt25s3LitL with
                           | some true => some .motorVehicleArt25s3LitLRule
@@ -1452,122 +1528,133 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                           | none => none
                         ⟨.underlyingAssetExcludedUnderArt28s4NoDepreciation, some .ifrsLesseeRouAssetNoArt7Classification,
                           some .art28UnderlyingLifeAndConditions, some 0, some f.monthlyDepreciationOrRentLei,
-                          some f.monthlyInterestLei, fxOpt, some false⟩
+                          some f.monthlyInterestLei, fxOpt, some false, []⟩
                     | some false =>
                         match f.isMotorVehicleArt25s3LitL with
                         | none =>
                             ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
-                              some .art28UnderlyingLifeAndConditions, none, none, none, none, none⟩
+                              some .art28UnderlyingLifeAndConditions, none, none, none, none, none,
+                              [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
                         | some false =>
                             ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                               some .art28UnderlyingLifeAndConditions, some f.monthlyDepreciationOrRentLei, some 0,
                               some f.monthlyInterestLei, some .generalArt40s2BorrowingCostRule,
-                              f.isUnderlyingArt22s1ReinvestedAsset⟩
+                              f.isUnderlyingArt22s1ReinvestedAsset, []⟩
                         | some true =>
                             match f.isM1CarSubjectToArt28s14Cap with
                             | none =>
                                 ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .art28UnderlyingLifeAndConditions, none, none,
-                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
+                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none,
+                                  [.inputFact "f_is_m1_car_subject_to_art28s14_cap" []]⟩
                             | some isM1Cap =>
                                 let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                 let nonDed := f.monthlyDepreciationOrRentLei - ded
                                 ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .art28UnderlyingLifeAndConditions, some ded, some nonDed,
                                   some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule,
-                                  f.isUnderlyingArt22s1ReinvestedAsset⟩
+                                  f.isUnderlyingArt22s1ReinvestedAsset, []⟩
                 | .ifrsNonTransferLeaseTermAmortArt29s4b1 =>
                     match f.isMotorVehicleArt25s3LitL with
                     | none =>
                         ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
-                          some .leaseContractDuration, none, none, none, none, none⟩
+                          some .leaseContractDuration, none, none, none, none, none,
+                          [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
                     | some false =>
                         ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                           some .leaseContractDuration, some f.monthlyDepreciationOrRentLei, some 0,
-                          some f.monthlyInterestLei, some .generalArt40s2BorrowingCostRule, some false⟩
+                          some f.monthlyInterestLei, some .generalArt40s2BorrowingCostRule, some false, []⟩
                     | some true =>
                         match f.isMotorVehicleMixedUseArt25s3LitL with
                         | none =>
                             ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
                               some .leaseContractDuration, none, none,
-                              some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                              some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false,
+                              [.inputFact "f_is_motor_vehicle_mixed_use_art25s3_lit_l" []]⟩
                         | some true =>
                             -- Defer ROU depreciation deduction under Art. 29(4)(e) ("as applicable") vs
                             -- Art. 25(3)(l) express depreciation exclusion rather than automatically halving.
                             ⟨.ifrsRouMotorVehicleArt29s4eVsArt25s3LitLDeferred, some .ifrsLesseeRouAssetNoArt7Classification,
                               some .leaseContractDuration, none, none,
-                              some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                              some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false, []⟩
                         | some false =>
                             match f.isM1CarSubjectToArt28s14Cap with
                             | none =>
                                 ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .leaseContractDuration, none, none,
-                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false,
+                                  [.inputFact "f_is_m1_car_subject_to_art28s14_cap" []]⟩
                             | some isM1Cap =>
                                 let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                 let nonDed := f.monthlyDepreciationOrRentLei - ded
                                 ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .leaseContractDuration, some ded, some nonDed,
-                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false, []⟩
                 | .ifrsNonTransferUnderlyingLifeAmortArt29s4b2 =>
                     match f.isUnderlyingArt28s4ExcludedNonGoodwill with
                     | none =>
-                        ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification, none, none, none, none, none, none⟩
+                        ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification, none, none, none, none, none, none,
+                          [.inputFact "f_is_underlying_art28s4_excluded_non_goodwill" []]⟩
                     | some isExcl =>
                         let baseRule := if isExcl then Art29DepreciationBaseRule.leaseContractDuration
                                         else Art29DepreciationBaseRule.art28UnderlyingLifeAndConditions
                         match f.isMotorVehicleArt25s3LitL with
                         | none =>
                             ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
-                              some baseRule, none, none, none, none, none⟩
+                              some baseRule, none, none, none, none, none,
+                              [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
                         | some false =>
                             ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                               some baseRule, some f.monthlyDepreciationOrRentLei, some 0,
-                              some f.monthlyInterestLei, some .generalArt40s2BorrowingCostRule, some false⟩
+                              some f.monthlyInterestLei, some .generalArt40s2BorrowingCostRule, some false, []⟩
                         | some true =>
                             match f.isMotorVehicleMixedUseArt25s3LitL with
                             | none =>
                                 ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some baseRule, none, none,
-                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false,
+                                  [.inputFact "f_is_motor_vehicle_mixed_use_art25s3_lit_l" []]⟩
                             | some true =>
                                 ⟨.ifrsRouMotorVehicleArt29s4eVsArt25s3LitLDeferred, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some baseRule, none, none,
-                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                  some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false, []⟩
                             | some false =>
                                 match f.isM1CarSubjectToArt28s14Cap with
                                 | none =>
                                     ⟨.needsEvidence, some .ifrsLesseeRouAssetNoArt7Classification,
                                       some baseRule, none, none,
-                                      some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                      some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false,
+                                      [.inputFact "f_is_m1_car_subject_to_art28s14_cap" []]⟩
                                 | some isM1Cap =>
                                     let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                     let nonDed := f.monthlyDepreciationOrRentLei - ded
                                     ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                       some baseRule, some ded, some nonDed,
-                                      some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
+                                      some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false, []⟩
                 | .ifrsShortTermOrLowValueNonRecognitionArt29s5 =>
                     match f.isMotorVehicleArt25s3LitL with
                     | none =>
                         ⟨.needsEvidence, some .ifrsLesseeNoRouAssetRecognizedArt29s5,
-                          some .directLeaseExpenseArt29s5, none, none, none, none, some false⟩
+                          some .directLeaseExpenseArt29s5, none, none, none, none, some false,
+                          [.inputFact "f_is_motor_vehicle_art25s3_lit_l" []]⟩
                     | some false =>
                         ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeNoRouAssetRecognizedArt29s5,
                           some .directLeaseExpenseArt29s5, some f.monthlyDepreciationOrRentLei, some 0,
-                          some 0, some .generalArt40s2BorrowingCostRule, some false⟩
+                          some 0, some .generalArt40s2BorrowingCostRule, some false, []⟩
                     | some true =>
                         match f.isMotorVehicleMixedUseArt25s3LitL with
                         | none =>
                             ⟨.needsEvidence, some .ifrsLesseeNoRouAssetRecognizedArt29s5,
                               some .directLeaseExpenseArt29s5, none, none,
-                              some 0, some .motorVehicleArt25s3LitLRule, some false⟩
+                              some 0, some .motorVehicleArt25s3LitLRule, some false,
+                              [.inputFact "f_is_motor_vehicle_mixed_use_art25s3_lit_l" []]⟩
                         | some mixedVeh =>
                             let ded := if mixedVeh then f.monthlyDepreciationOrRentLei / 2 else f.monthlyDepreciationOrRentLei
                             let nonDed := f.monthlyDepreciationOrRentLei - ded
                             ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeNoRouAssetRecognizedArt29s5,
                               some .directLeaseExpenseArt29s5, some ded, some nonDed,
-                              some 0, some .motorVehicleArt25s3LitLRule, some false⟩
-                | _ => ⟨.invalidInput, none, none, none, none, none, none, none⟩
+                              some 0, some .motorVehicleArt25s3LitLRule, some false, []⟩
+                | _ => ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
 
 /-! ## 9. Universal Invariants & Kernel-Verified Worked Examples -/
 
@@ -1671,30 +1758,30 @@ theorem art28_29_worked_examples :
     --    Early (2012): unsupported historical threshold period; BigShort (12m): no immediate deduction certified!
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2026 false (some true) 6000 1000 2000 36 none none)) =
-      ⟨.depreciableFixedAsset, some true, some 5000, some 5000, some 0⟩ ∧
+      ⟨.depreciableFixedAsset, some true, some 5000, some 5000, some 0, []⟩ ∧
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2025 false (some true) 3000 0 0 36 none none)) =
-      ⟨.depreciableFixedAsset, some true, some 3000, some 2500, some 0⟩ ∧
+      ⟨.depreciableFixedAsset, some true, some 3000, some 2500, some 0, []⟩ ∧
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2012 false (some true) 3000 0 0 36 none none)).status =
       .unsupportedHistoricalThresholdPeriod ∧
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2026 false (some true) 9000 0 0 12 none none)) =
-      ⟨.nonDepreciableOutsideArt28s2, some false, some 9000, some 5000, none⟩ ∧
+      ⟨.nonDepreciableOutsideArt28s2, some false, some 9000, some 5000, none, []⟩ ∧
     -- 1b. Excl3True, SafetyFalse, OldMatch: carve-out/election outcomes stay separate; 1-year standard linear rejected.
     (evalArt28AssetQualificationAndBasis
       (.para4_exclusionCheck .litD_lakesPondsAndMarshes (some true))) =
-      ⟨.notExcludedByArt28s4VerifyArt28s2Qualification, none, none, none, none⟩ ∧
+      ⟨.notExcludedByArt28s4VerifyArt28s2Qualification, none, none, none, none, []⟩ ∧
     (evalArt28AssetQualificationAndBasis
       (.para20_safetyOrMedicalOfficeElection (some false) 300 none)) =
-      ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some 300, none, none⟩ ∧
+      ⟨.art28s20ImmediateDeductionNotAppliedVerifyArt28s2, none, some 300, none, none, []⟩ ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para5_to_8_standardMethod .techEquipmentSub21Art28s5b .linear 350000 1 none)).status =
       .invalidInput ∧
     -- 1c. Art. 45(21^3) carry limits: valid 3,000 in FY 2026 passes; Carry2012True, CarryAt2499.99, CarryAt65000, CarryShort rejected!
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2026 true (some true) 3000 0 0 36 none none)) =
-      ⟨.continuingPreExistingBalanceUnderArt45s21s3, some true, some 3000, none, some 0⟩ ∧
+      ⟨.continuingPreExistingBalanceUnderArt45s21s3, some true, some 3000, none, some 0, []⟩ ∧
     (evalArt28AssetQualificationAndBasis
       (.para2_and_21_ordinaryTangible 2012 true (some true) 3000 0 0 36 none none)).status = .invalidInput ∧
     (evalArt28AssetQualificationAndBasis
@@ -1728,54 +1815,55 @@ theorem art28_29_worked_examples :
       (.para8s1_to_8s3_superAccelerated2026 .techEquipmentSub21Art28s5b
         (.enteringFirstModifiedFiscalYearIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2027 6 30))
         (some true) (some false) true (ymd 2026 6 30) (ymd 2026 9 1) 100000 5 65)) =
-      ⟨.scheduleCalculated, some 65000, some 8750, some (8750 / 12), none, none⟩ ∧
+      ⟨.scheduleCalculated, some 65000, some 8750, some (8750 / 12), none, none, []⟩ ∧
     -- 3. Art. 28(9)-(11): 3y software linear = 1,000/yr; formation > 60m invalid; 60m valid!
     (evalArt28IntangiblesAndFormation
       (.para9_intangibleAmortization .softwareAcquiredOrProduced3Years (some true) .linear 3000 99 none)) =
-      ⟨.amortizationCalculated, some 36, some (3000 / 36), some 1000⟩ ∧
+      ⟨.amortizationCalculated, some 36, some (3000 / 36), some 1000, []⟩ ∧
     (evalArt28IntangiblesAndFormation
       (.para11_formationExpenses (some true) 6000 61)).status = .invalidInput ∧
     -- 4. Art. 28(12)(d),(e),(f),(g),(i^1),(k): non-linear Upgrade/Oil/ExpiredDeclining preserve method; ExpiredDefault asks; Mine6 withholds stale amount
     (evalArt28SpecialRulesAndConservation
       (.litD_subsequentTangibleUpgrade 280000 20000 false (some 108) none (some .decliningBalance))) =
-      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 300000, none, none⟩ ∧
+      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 300000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation
       (.litD_subsequentTangibleUpgrade 0 120000 true none (some 120) none)) =
-      ⟨.needsEvidence, none, none, some 120000, none, none⟩ ∧
+      ⟨.needsEvidence, none, none, some 120000, none, none,
+        [.inputFact "c_lit_d_subsequent_tangible_upgrade_applicable_depreciation_method" []]⟩ ∧
     (evalArt28SpecialRulesAndConservation
       (.litD_subsequentTangibleUpgrade 0 120000 true none (some 120) (some .decliningBalance))) =
-      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 120000, none, none⟩ ∧
+      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 120000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation
       (.litD_subsequentTangibleUpgrade 0 120000 true none (some 120) (some .linear))) =
-      ⟨.calculated, some 1000, some 0, some 120000, none, none⟩ ∧
+      ⟨.calculated, some 1000, some 0, some 120000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation
       (.litG_ifrsExtractiveScrappedOrRestated (some true) 280000 108 (some .decliningBalance))) =
-      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 280000, none, none⟩ ∧
+      ⟨.requiresPriorNonLinearMethodSchedule, none, none, some 280000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation
       (.litF_extractiveUnitOfProduction .mineQuarryOilOrOverburden5YrMaxRecalc 60000 10 100 6)) =
-      ⟨.recalculationIntervalExceededMustRecalculate, none, none, some 60000, none, none⟩ ∧
+      ⟨.recalculationIntervalExceededMustRecalculate, none, none, some 60000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation (.litE_landImprovements10YrLinear 120000)) =
-      ⟨.calculated, some 1000, some 0, some 120000, none, none⟩ ∧
+      ⟨.calculated, some 1000, some 0, some 120000, none, none, []⟩ ∧
     (evalArt28SpecialRulesAndConservation (.litI1_residentialRegisteredOffice 2000 .mixedBusinessAndResidentialUse)) =
-      ⟨.calculated, some 1000, some 1000, none, none, none⟩ ∧
+      ⟨.calculated, some 1000, some 1000, none, none, none, []⟩ ∧
     -- 5. Art. 28(17), (18) & (26): failed scrapping uses HG pct. 29; component replacement & IFRS HFS return
     (evalArt28M1CarDisposalComponentsAndIfrs
       (.para17_disposalScrappingOrWipWriteOff (.scrappingWithDismantlingHgPct29 (some false)) 10000 4000 0)).status =
       .nonDeductibleUnderHgPct29 ∧
     (evalArt28M1CarDisposalComponentsAndIfrs (.para18_componentReplacementWithinLife 50000 10000 15000 24)) =
-      ⟨.calculated, some 10000, some 0, none, some 55000, some 24, none, none⟩ ∧
+      ⟨.calculated, some 10000, some 0, none, some 55000, some 24, none, none, []⟩ ∧
     (evalArt28M1CarDisposalComponentsAndIfrs (.para26_ifrsHeldForSaleReturnToOwnUse (some true) 36000 60 12 12 2026 12)) =
-      ⟨.calculated, some 1000, some 0, none, some 36000, some 36, some 2027, some 1⟩ ∧
+      ⟨.calculated, some 1000, some 0, none, some 36000, some 36, some 2027, some 1, []⟩ ∧
     -- 6. Art. 28(24): deep-water >100m petroleum WIP revalues without volumes (WipNoQuant & WipNoRes); eligible asset gives 510
     (evalArt28NaturalResourcesAndDeepWater
       (.para24_deepWaterOffshorePetroleum (some true) (some false) (201 / 2) 1000 5200 (51 / 10) none none)) =
-      ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some 5100, some (-100), none, none⟩ ∧
+      ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some 5100, some (-100), none, none, []⟩ ∧
     (evalArt28NaturalResourcesAndDeepWater
       (.para24_deepWaterOffshorePetroleum (some true) (some false) (201 / 2) 1000 5200 (51 / 10) (some 0) (some 0))) =
-      ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some 5100, some (-100), none, none⟩ ∧
+      ⟨.offshoreRevaluationOnlyNoUopDepreciation, none, some 5100, some (-100), none, none, []⟩ ∧
     (evalArt28NaturalResourcesAndDeepWater
       (.para24_deepWaterOffshorePetroleum (some true) (some true) (201 / 2) 1000 5200 (51 / 10) (some 10) (some 100))) =
-      ⟨.calculated, some 510, some 5100, some (-100), none, none⟩ ∧
+      ⟨.calculated, some 510, some 5100, some (-100), none, none, []⟩ ∧
     -- 7. Art. 29: LandFinance/LandBuy denied; ExclusiveM1 routes FX to 25(3)(l); Motor3 deferred; Plain5 no ROU;
     --    (4)(b)(2) Art. 28(4) fallback preserved; Dec 28 2020 disputed!
     (evalArt29LeasingFullTaxTreatment {
@@ -1791,7 +1879,7 @@ theorem art28_29_worked_examples :
       monthlyInterestLei := 500
     }) = ⟨.underlyingAssetExcludedUnderArt28s4NoDepreciation, some .lesseeFinancialOwner,
           some .art28UnderlyingLifeAndConditions, some 0, some 4000, some 500,
-          some .generalArt40s2BorrowingCostRule, none⟩ ∧
+          some .generalArt40s2BorrowingCostRule, none, []⟩ ∧
     (evalArt29LeasingFullTaxTreatment {
       leaseType := .ifrsTransferOrPurchaseOptionArt29s4a
       contractConcludedDay := some (ymd 2026 3 1)
@@ -1805,7 +1893,7 @@ theorem art28_29_worked_examples :
       monthlyInterestLei := 500
     }) = ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
           some .art28UnderlyingLifeAndConditions, some 1500, some 2500, some 500,
-          some .motorVehicleArt25s3LitLRule, none⟩ ∧
+          some .motorVehicleArt25s3LitLRule, none, []⟩ ∧
     (evalArt29LeasingFullTaxTreatment {
       leaseType := .ifrsNonTransferLeaseTermAmortArt29s4b1
       contractConcludedDay := some (ymd 2026 3 1)
@@ -1819,7 +1907,7 @@ theorem art28_29_worked_examples :
       monthlyInterestLei := 500
     }) = ⟨.ifrsRouMotorVehicleArt29s4eVsArt25s3LitLDeferred, some .ifrsLesseeRouAssetNoArt7Classification,
           some .leaseContractDuration, none, none, some 500,
-          some .motorVehicleArt25s3LitLRule, some false⟩ ∧
+          some .motorVehicleArt25s3LitLRule, some false, []⟩ ∧
     (evalArt29LeasingFullTaxTreatment {
       leaseType := .ifrsShortTermOrLowValueNonRecognitionArt29s5
       contractConcludedDay := some (ymd 2026 3 1)
@@ -1833,7 +1921,7 @@ theorem art28_29_worked_examples :
       monthlyInterestLei := 0
     }) = ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeNoRouAssetRecognizedArt29s5,
           some .directLeaseExpenseArt29s5, some 4000, some 0, some 0,
-          some .generalArt40s2BorrowingCostRule, some false⟩ ∧
+          some .generalArt40s2BorrowingCostRule, some false, []⟩ ∧
     (evalArt29LeasingFullTaxTreatment {
       leaseType := .ifrsNonTransferUnderlyingLifeAmortArt29s4b2
       contractConcludedDay := some (ymd 2026 3 1)
@@ -1846,7 +1934,7 @@ theorem art28_29_worked_examples :
       monthlyDepreciationOrRentLei := 4000
       monthlyInterestLei := 500
     }) = ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
-          some .leaseContractDuration, some 4000, some 0, some 500, some .generalArt40s2BorrowingCostRule, some false⟩ ∧
+          some .leaseContractDuration, some 4000, some 0, some 500, some .generalArt40s2BorrowingCostRule, some false, []⟩ ∧
     (evalArt29LeasingFullTaxTreatment {
       leaseType := .ifrsTransferOrPurchaseOptionArt29s4a
       contractConcludedDay := some (ymd 2020 12 28)
@@ -1858,7 +1946,23 @@ theorem art28_29_worked_examples :
       isM1CarSubjectToArt28s14Cap := none
       monthlyDepreciationOrRentLei := 4000
       monthlyInterestLei := 500
-    }).status = .ifrsDisputedArt45s5Window2020Dec24To31 := by
+    }).status = .ifrsDisputedArt45s5Window2020Dec24To31 ∧
+    -- 8. Missing-fact reporting checks across Art. 28 & Art. 29
+    (evalArt28AssetQualificationAndBasis
+      (.para2_and_21_ordinaryTangible 2027 false (some true) 4000 0 0 36 none none)).missingFacts =
+      [.inputFact "c_para2_and_21_ordinary_tangible_post2026_indexed_threshold_lei" []] ∧
+    (evalArt29LeasingFullTaxTreatment {
+      leaseType := .ifrsTransferOrPurchaseOptionArt29s4a
+      contractConcludedDay := none
+      confirmedLaw296ArtVIIEffectiveDay := none
+      isUnderlyingArt28s4ExcludedNonGoodwill := none
+      isUnderlyingArt22s1ReinvestedAsset := none
+      isMotorVehicleArt25s3LitL := none
+      isMotorVehicleMixedUseArt25s3LitL := none
+      isM1CarSubjectToArt28s14Cap := none
+      monthlyDepreciationOrRentLei := 4000
+      monthlyInterestLei := 500
+    }).missingFacts = [.inputFact "f_contract_concluded_date" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art28_29

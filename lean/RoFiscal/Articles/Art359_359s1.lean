@@ -1,12 +1,14 @@
 -- ABOUTME: Implements Fiscal Code Arts. 359 and 359^1 (Titlul VIII: general authorization competence of the ANAF Commission vs territorial customs authority, Commission mandatory seats and secretariat, and information/document/meeting powers under Arts. 359-359^1 and HG 1/2016 Title VIII pct. 17^1-17^2).
 -- ABOUTME: Pins all 10 active statutory leaves against RoFiscal.Generated.CF.T09.tree with explicit pendingEvidence vs notApplicable outcomes, pure-delegation boundaries (Arts. 359(2) and 359^1(6)), and universal kernel-checked Lean proofs.
 
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
 
 namespace RoFiscal.Articles.Art359_359s1
 
+open RoFiscal.Core
 open RoFiscal.Corpus
 
 /-!
@@ -137,6 +139,9 @@ structure Art359CompetentAuthorityFacts where
   holdsValidAuthorization : Option Bool
   deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art359CompetentAuthorityResult where
   authorizingAuthority : Art359AuthorizingAuthority
   art359_4ExceptionStatus : Art359s4ExceptionStatus
@@ -145,6 +150,7 @@ structure Art359CompetentAuthorityResult where
   operationAuthorizationStatus : Art359OperationStatus
   taxCertificateAndFiscalRecordChannel : Art359RecordLookupChannel
   governingProcedureOrder : Art359ProcedureOrderRef
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
 
 /--
@@ -178,7 +184,8 @@ def evalArt359CompetentAuthorizingAuthority
       , filingComplianceStatus := filingStatus
       , operationAuthorizationStatus := .notApplicable
       , taxCertificateAndFiscalRecordChannel := .territorialCustomsAndAnafCommissionSecretariat
-      , governingProcedureOrder := .mfOrderProposedByAnafPresidentArt359_2 }
+      , governingProcedureOrder := .mfOrderProposedByAnafPresidentArt359_2
+      , missingFacts := [] }
   | .taxWarehouse =>
       let opStatus : Art359OperationStatus :=
         match f.holdsValidAuthorization with
@@ -248,13 +255,27 @@ def evalArt359CompetentAuthorizingAuthority
                 , .pendingEvidence
                 , .pendingEvidence
                 , .pendingEvidence )
+      let missingFacts : List FactKey :=
+        if auth != .pendingEvidence then []
+        else match f.warehouseProfile with
+        | none => [.inputFact "f_warehouse_profile" []]
+        | some .exclusiveWineProduction =>
+            missingIfNone (.inputFact "f_taxpayer_size_category" []) f.taxpayerSizeCategory
+        | some .smallDistilleryArt353 =>
+            missingIfNone (.inputFact "f_meets_art353_small_distillery_criteria" [])
+              f.meetsArt353SmallDistilleryCriteria
+        | some .smallIndependentBreweryArt349 =>
+            missingIfNone (.inputFact "f_meets_art349_small_brewery_criteria" [])
+              f.meetsArt349SmallBreweryCriteria
+        | some .otherTaxWarehouse => []
       { authorizingAuthority := auth
       , art359_4ExceptionStatus := excStatus
       , applicationFilingChannel := .territorialCustomsAuthority
       , filingComplianceStatus := filingStatus
       , operationAuthorizationStatus := opStatus
       , taxCertificateAndFiscalRecordChannel := lookup
-      , governingProcedureOrder := procOrder }
+      , governingProcedureOrder := procOrder
+      , missingFacts := missingFacts }
 
 /-!
 ## 4. Rule 2: Commission Mandatory Statutory Composition & Secretariat
@@ -304,6 +325,7 @@ structure Art359CommissionCompositionResult where
   statutorySecretariatOwner : Art359SecretariatOwner
   currentActivityCompliance : Art359ComplianceStatus
   fullCompositionAndOperatingRulesAct : Art359DelegatedRulesRef
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
 
 /--
@@ -339,10 +361,18 @@ def evalArt359CommissionCompositionAndSecretariat
     | some .anafSpecializedDirectorateSecretariat => .compliant
     | some .otherBodyOrChannel => .nonCompliant
     | none => .pendingEvidence
+  let missingFacts : List FactKey :=
+    if seatsStatus == .pendingEvidence then
+      missingIfNone (.inputFact "f_has_onpcsb_representative" []) f.hasOnpcsbRepresentative ++
+      missingIfNone (.inputFact "f_avr_representative_level" []) f.avrRepresentativeLevel
+    else if seatsStatus == .mandatoryStatutorySeatsPresent && activityCompliance == .pendingEvidence then
+      missingIfNone (.inputFact "f_current_activity_channel" []) f.currentActivityChannel
+    else []
   { statutoryMandatorySeatsStatus := seatsStatus
   , statutorySecretariatOwner := .anafSpecializedDirectorateSecretariat
   , currentActivityCompliance := activityCompliance
-  , fullCompositionAndOperatingRulesAct := .anafPresidentOrderArt359s1_6 }
+  , fullCompositionAndOperatingRulesAct := .anafPresidentOrderArt359s1_6
+  , missingFacts := missingFacts }
 
 /-!
 ## 5. Rule 3: Commission & Specialized Directorate Information, Document & Meeting Powers
@@ -425,6 +455,7 @@ structure Art359s1PowersResult where
   infoRequestPowerStatus : Art359s1InfoRequestStatus
   art359s1_2MandatoryCharacter : Art359s1MandatoryCharacter
   meetingSummonsAuthority : Art359s1MeetingSummonsStatus
+  missingFacts : List FactKey
   deriving DecidableEq, Repr
 
 private def isCoreFourAuthority : Art359s1InfoAddressee → Bool
@@ -472,7 +503,11 @@ def evalArt359s1CommissionInfoAndMeetingPowers
             .notAuthorizedOnlyCommissionMayRequest
       { infoRequestPowerStatus := .notApplicable
       , art359s1_2MandatoryCharacter := .notApplicable
-      , meetingSummonsAuthority := summons }
+      , meetingSummonsAuthority := summons
+      , missingFacts :=
+          if summons == .pendingEvidence then
+            missingIfNone (.inputFact "f_meeting_participant" []) f.meetingParticipant
+          else [] }
   | .informationAndDocuments =>
       let missingCoreCondition : Bool :=
         f.registeredApplicationPending == some false || f.deemedNecessaryForResolution == some false
@@ -542,9 +577,20 @@ def evalArt359s1CommissionInfoAndMeetingPowers
             | .authorizingTerritorialCustoms =>
                 -- Art. 359^1(1) & (5) empower the Commission / ANAF directorate, not territorial customs
                 (.notAuthorizedForAddressee, .notApplicable)
+      let missingFacts : List FactKey :=
+        if powerStatus != .pendingEvidence then []
+        else match f.informationAddressee with
+        | none => [.inputFact "f_information_addressee" []]
+        | some .proposedAuthorizedWarehousekeeper =>
+            missingIfNone (.inputFact "f_within_hg17s2_warehouse_scope" []) f.withinHg17s2WarehouseScope ++
+            missingIfNone (.inputFact "f_deemed_necessary_for_resolution" []) f.deemedNecessaryForResolution
+        | some _ =>
+            missingIfNone (.inputFact "f_registered_application_pending" []) f.registeredApplicationPending ++
+            missingIfNone (.inputFact "f_deemed_necessary_for_resolution" []) f.deemedNecessaryForResolution
       { infoRequestPowerStatus := powerStatus
       , art359s1_2MandatoryCharacter := mandatoryStatus
-      , meetingSummonsAuthority := .notApplicable }
+      , meetingSummonsAuthority := .notApplicable
+      , missingFacts := missingFacts }
 
 /-!
 ## 6. Universal Kernel-Checked Lean Proofs
@@ -805,6 +851,27 @@ example :
       , withinHg17s2WarehouseScope := none
       , meetingParticipant := some .inspectingAuthorityAuthorOfControlActs }).meetingSummonsAuthority =
     .authorizedDiscretionaryUnderArt359s1_3 := by
+  decide +kernel
+
+theorem art359_359s1_missing_facts_branches :
+    (evalArt359CompetentAuthorizingAuthority {
+      operatorCategory := .taxWarehouse
+      warehouseProfile := none
+      taxpayerSizeCategory := none
+      meetsArt353SmallDistilleryCriteria := none
+      meetsArt349SmallBreweryCriteria := none
+      applicationFiledAtTerritorialCustoms := none
+      holdsValidAuthorization := none
+    }).missingFacts = [.inputFact "f_warehouse_profile" []] ∧
+    (evalArt359s1CommissionInfoAndMeetingPowers {
+      requestType := .meetingParticipation
+      requestingBody := .authorizationCommission
+      informationAddressee := none
+      registeredApplicationPending := none
+      deemedNecessaryForResolution := none
+      withinHg17s2WarehouseScope := none
+      meetingParticipant := none
+    }).missingFacts = [.inputFact "f_meeting_participant" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art359_359s1

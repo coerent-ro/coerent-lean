@@ -181,6 +181,175 @@ class ModelInputTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             treaty_model.model_validate({**base_treaty, "f_iso2": valid_sha})
 
+    def test_input_rules_json_valid_and_enforced(self):
+        import json
+        from pathlib import Path
+
+        from app.backend.rules.contract import CTORS, RULES
+
+        rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
+        cfg = json.loads((rules_dir / "input_rules.json").read_text(encoding="utf-8"))
+        all_paths = {pos.path for rule in NAMES for pos in words(rule)}
+        all_refs = {pos.ref for rule in NAMES for pos in words(rule)}
+        all_field_names = {
+            fname
+            for ctor_map in CTORS.values()
+            for fields in ctor_map.values()
+            for fname, _ in fields
+        } | {
+            aname
+            for rsig in RULES.values()
+            for aname, _ in rsig.get("args", ())
+        }
+
+        for ref in cfg["iso_fields"]:
+            self.assertIn(ref, all_refs, ref)
+        for fmt_list in cfg["string_formats"].values():
+            for fname in fmt_list:
+                self.assertIn(fname, all_field_names, fname)
+        sc = cfg["scalar_constraints"]
+        for path in sc["by_path"]:
+            self.assertIn(path, all_paths, path)
+        for ref in sc["by_ref"]:
+            self.assertIn(ref, all_refs, ref)
+        for item in sc["by_module_field"]:
+            prefix = item["module_prefix"]
+            for fname in item["fields"]:
+                self.assertTrue(
+                    any(r.startswith(prefix) and r.rsplit(".", 1)[-1] == fname for r in all_refs),
+                    (prefix, fname),
+                )
+        for prefix in sc["date_bounds_by_path_prefix"]:
+            self.assertTrue(any(p.startswith(prefix) for p in all_paths), prefix)
+        for path in sc["locked_default_paths"]:
+            self.assertIn(path, all_paths, path)
+        for suffix in (*sc["hundredths_positive_ref_suffixes"], *sc["positive_int_ref_suffixes"]):
+            self.assertTrue(any(r.endswith(suffix) for r in all_refs), suffix)
+        for path in cfg["list_lengths"]:
+            self.assertIn(path, all_paths, path)
+        for ref in cfg["function_arguments"]:
+            rule_name, param = ref.rsplit(".", 1)
+            self.assertIn(rule_name, RULES, ref)
+            self.assertIn(param, {p for p, _ in RULES[rule_name]["args"]}, ref)
+        for ty, spec in cfg["record_conflicts"].items():
+            self.assertIn(ty, CTORS, ty)
+            self.assertTrue(spec["en"].strip() and spec["ro"].strip(), (ty, spec))
+            self.assertNotIn("\u2014", spec["en"] + spec["ro"], (ty, spec))
+        for rule, specs in cfg["missing_priority"].items():
+            self.assertIn(rule, NAMES, rule)
+            mfields = set(model_for(rule).model_fields)
+            for spec in specs:
+                self.assertIn(spec["when"]["field"], mfields, (rule, spec))
+                for fld in spec["fields"]:
+                    self.assertIn(fld, mfields, (rule, fld))
+        for rule, specs in cfg["conflicts"].items():
+            self.assertIn(rule, NAMES, rule)
+            mfields = set(model_for(rule).model_fields)
+            for spec in specs:
+                self.assertTrue(spec["en"].strip() and spec["ro"].strip(), (rule, spec))
+                self.assertNotIn("\u2014", spec["en"] + spec["ro"], (rule, spec))
+                if "when" in spec:
+                    self.assertIn(spec["when"]["field"], mfields, (rule, spec))
+                for key in ("field", "limit_field", "factor_field"):
+                    if key in spec:
+                        self.assertIn(spec[key], mfields, (rule, key, spec))
+                for fld in spec.get("fields", ()):
+                    self.assertIn(fld, mfields, (rule, fld))
+        # Spot-check real constraint enforcement through model_for:
+        with self.assertRaises(ValidationError):
+            model_for("dividend_cass_base").model_validate({
+                "rule": "dividend_cass_base",
+                "gross_lei": "10000",
+                "withheld_lei": "15000",
+                "is_paid": True,
+            })
+        with self.assertRaises(ValidationError):
+            model_for("d212_bonus").model_validate({
+                "rule": "d212_bonus",
+                "income_year": 2026,
+                "annual_income_tax_rounded_lei": "1000",
+                "filing_date": "2026-04-01",
+                "payment_date": "2026-04-01",
+                "all_obligations_incl_art180_paid": True,
+            })
+        with self.assertRaises(ValidationError):
+            model_for("anaf_micro_tax_quarterly_schedule_rat").model_validate({
+                "rule": "anaf_micro_tax_quarterly_schedule_rat",
+                "quarterly_bases_lei": ["1000", "2000", "3000"],
+                "has_listed_caen": False,
+                "rate": "4.9770",
+            })
+        with self.assertRaises(ValidationError):
+            model_for("has_holding_years_met").model_validate({
+                "rule": "has_holding_years_met",
+                "leg_share_num": 3,
+                "leg_share_den": 2,
+                "leg_held_since_date": "2024-01-01",
+                "at_date": "2026-01-01",
+                "years": 1,
+            })
+
+    def test_rules_python_modules_contain_zero_fiscal_literals(self):
+        import ast
+        from pathlib import Path
+
+        from app.backend.rules.contract import CTORS, ENTITY, RULES
+
+        rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
+        generic_protocol = frozenset({
+            "answer", "bani", "cents", "date", "declaration", "evidence", "facts",
+            "field", "fields", "first", "items", "keys", "kind", "lei", "pct",
+            "purpose", "rate", "ref", "required", "ron4", "source", "sources",
+            "status", "value", "year",
+        })
+        allowed_lean_prefixes = frozenset({ENTITY, "eval"})
+        allowed_ref_suffixes = frozenset({".title", ".answer", ".mk"})
+        calc_ids = set(NAMES)
+        field_keys = {pos.key for rule in NAMES for pos in words(rule)} - generic_protocol
+        lean_paths = {pos.path for rule in NAMES for pos in words(rule)}
+        lean_refs = {pos.ref for rule in NAMES for pos in words(rule)}
+        lean_field_names = (
+            {
+                fname
+                for ctor_map in CTORS.values()
+                for fields in ctor_map.values()
+                for fname, _ in fields
+            }
+            | {
+                aname
+                for rsig in RULES.values()
+                for aname, _ in rsig.get("args", ())
+            }
+        ) - generic_protocol
+        for fname in ("contract.py", "cards.py", "arguments.py", "blockers.py"):
+            tree = ast.parse((rules_dir / fname).read_text(encoding="utf-8"))
+            calc_hits = []
+            field_hits = []
+            lean_hits = []
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    val = node.value
+                    if val in calc_ids:
+                        calc_hits.append((node.lineno, val))
+                    if val in field_keys:
+                        field_hits.append((node.lineno, val))
+                    if val in lean_paths or val in lean_refs or val in lean_field_names:
+                        lean_hits.append((node.lineno, val))
+                    elif val not in allowed_lean_prefixes and (
+                        val.startswith(("RoFiscal.Articles.", "RoFiscal.Calculations.", "eval"))
+                        or (
+                            val.startswith(".")
+                            and val not in allowed_ref_suffixes
+                            and any(r.endswith(val) for r in lean_refs)
+                        )
+                    ):
+                        lean_hits.append((node.lineno, val))
+                elif isinstance(node, ast.Attribute) and node.attr in field_keys:
+                    field_hits.append((node.lineno, f".{node.attr}"))
+            self.assertEqual(calc_hits, [], f"{fname} contains calculation ID literals: {calc_hits}")
+            self.assertEqual(field_hits, [], f"{fname} contains fiscal field key literals: {field_hits}")
+            self.assertEqual(lean_hits, [], f"{fname} contains Lean field/path literals: {lean_hits}")
+
 
 if __name__ == "__main__":
     unittest.main()

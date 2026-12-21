@@ -56,9 +56,64 @@ structure SecuritiesAcquisition where
   statementComplete : Option Bool
 deriving DecidableEq, Repr
 
-/-- Evaluate `Art. 78(2)(a)(vi)` securities/ETF deduction (active from `2026-03-01` for trades BOTH paid
-    and settled on/after `2026-03-01`, excluding transaction fees, up to `400 EUR/yr`). -/
-def evalSecuritiesDeduction
+/-- Catalog-key mapping for employee `Art. 78(2)(a)(ii)-(vii)` deductions so `art78_monthly_tax`,
+    `art82_foreign_and_mission_salary` (monthly & row-indexed retrospective), and `payslip` each emit
+    their exact catalog `snake_case` input paths. -/
+structure EmployeeArt78FactKeys where
+  unionDuesDoc : FactKey
+  priorEmployerCert : FactKey
+  bnrEurRon4 : FactKey
+  voluntaryPensionDocs : FactKey
+  voluntaryPensionPrior : FactKey
+  privateHealthDocs : FactKey
+  privateHealthPrior : FactKey
+  sportsDocs : FactKey
+  sportsPrior : FactKey
+  occupationalPensionPayDay : FactKey
+  occupationalPensionDocs : FactKey
+  occupationalPensionPrior : FactKey
+  peppPayDay : FactKey
+  peppDocs : FactKey
+  peppPrior : FactKey
+  securitiesIntermediary : FactKey
+  securitiesStatement : FactKey
+  securitiesDocs : FactKey
+  securitiesPrior : FactKey
+  ceiPayDay : FactKey
+  ceiHolderMay : FactKey
+  ceiDocs : FactKey
+  ceiFormerEmployer : FactKey
+
+/-- Legacy key set preserving historical `factKey*` values for internal callers. -/
+def employeeArt78LegacyKeys : EmployeeArt78FactKeys := {
+  unionDuesDoc := .transitionalAct 78020101
+  priorEmployerCert := .transitionalAct 78020102
+  bnrEurRon4 := .bnrFixingCloseFiscalYear
+  voluntaryPensionDocs := factKeyAnnualEurDocumentation
+  voluntaryPensionPrior := factKeyAnnualEurPriorLedger
+  privateHealthDocs := factKeyAnnualEurDocumentation
+  privateHealthPrior := factKeyAnnualEurPriorLedger
+  sportsDocs := factKeyAnnualEurDocumentation
+  sportsPrior := factKeyAnnualEurPriorLedger
+  occupationalPensionPayDay := factKeyOug8PaymentDay
+  occupationalPensionDocs := factKeyAnnualEurDocumentation
+  occupationalPensionPrior := factKeyAnnualEurPriorLedger
+  peppPayDay := factKeyOug8PaymentDay
+  peppDocs := factKeyAnnualEurDocumentation
+  peppPrior := factKeyAnnualEurPriorLedger
+  securitiesIntermediary := factKeySecuritiesIntermediary
+  securitiesStatement := factKeySecuritiesStatement
+  securitiesDocs := factKeyAnnualEurDocumentation
+  securitiesPrior := factKeyAnnualEurPriorLedger
+  ceiPayDay := factKeyCeiEmployeePaymentDay
+  ceiHolderMay := factKeyCeiHolderMayContribute
+  ceiDocs := factKeyCeiContributionDocumentation
+  ceiFormerEmployer := factKeyCeiFormerEmployerDeduction
+}
+
+/-- Evaluate `OUG 8/2026` securities acquisition deduction with caller-supplied missing-evidence keys. -/
+def evalSecuritiesDeductionWith
+    (keys : EmployeeArt78FactKeys)
     (incomeMonthDay : Day)
     (bnrEurRon4 : Option Nat)
     (s : SecuritiesAcquisition) : Verdict Rat :=
@@ -71,13 +126,19 @@ def evalSecuritiesDeduction
     .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
   else
     match s.intermediaryArt96_1, s.statementComplete with
-    | none, _ => .blocked (.missing [factKeySecuritiesIntermediary])
-    | _, none => .blocked (.missing [factKeySecuritiesStatement])
+    | none, _ => .blocked (.missing [keys.securitiesIntermediary])
+    | _, none => .blocked (.missing [keys.securitiesStatement])
     | some false, _ | _, some false => .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
     | some true, some true =>
         let netClaim : AnnualEurClaim :=
           { s.debitClaim with paidBani := s.debitClaim.paidBani - s.transactionFeesBani }
-        evalAnnualEurAllowance 400 bnrEurRon4 netClaim
+        evalAnnualEurAllowanceWith keys.securitiesDocs keys.securitiesPrior keys.bnrEurRon4 400 bnrEurRon4 netClaim
+
+def evalSecuritiesDeduction
+    (incomeMonthDay : Day)
+    (bnrEurRon4 : Option Nat)
+    (s : SecuritiesAcquisition) : Verdict Rat :=
+  evalSecuritiesDeductionWith employeeArt78LegacyKeys incomeMonthDay bnrEurRon4 s
 
 /-- Employee-paid contributions to CEI-D accounts (`Art. 78(2) lit. a) pct. (vii)`), deducted in the month
     of payment on documents from the account administrators. -/
@@ -107,25 +168,29 @@ def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
     The provision sets no yearly limit. The deduction is the part of the contribution that a former
     employer has not already deducted for the same month. A former employer cannot have deducted more
     than the employee paid, so such facts contradict each other. -/
-def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
+def evalArt78CeiDeductionWith (keys : EmployeeArt78FactKeys) (incomeMonthDay : Day) (c : CeiContributionClaim) :
+    Verdict Rat :=
   if c.paidBani == 0 then .value 0
   else if incomeMonthDay < dayCeiStart then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else if c.isRefused then .value 0
   else
-    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
+    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay keys.ceiPayDay c.paymentDay) fun _ =>
       match c.holderMayContribute, c.qualifyingDocumentation with
-      | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+      | none, _ => .blocked (.missing [keys.ceiHolderMay])
       | some false, _ => .value 0
-      | some true, none => .blocked (.missing [factKeyCeiContributionDocumentation])
+      | some true, none => .blocked (.missing [keys.ceiDocs])
       | some true, some false => .value 0
       | some true, some true =>
           match c.deductedByFormerEmployerBani with
-          | none => .blocked (.missing [factKeyCeiFormerEmployerDeduction])
+          | none => .blocked (.missing [keys.ceiFormerEmployer])
           | some deducted =>
               if deducted > c.paidBani then
                 .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
                   clauseCeiFormerEmployerDeductionAbovePaid)
               else .value ((c.paidBani - deducted : Nat) : Rat)
+
+def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
+  evalArt78CeiDeductionWith employeeArt78LegacyKeys incomeMonthDay c
 
 /-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
 structure EmployeeArt78Facts where
@@ -143,6 +208,36 @@ structure EmployeeArt78Facts where
       deductedByFormerEmployerBani := none }
 deriving DecidableEq, Repr
 
+/-- Evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)` deductions with caller-supplied keys. -/
+def evalEmployeeArt78With
+    (keys : EmployeeArt78FactKeys)
+    (incomeMonthDay : Day)
+    (isBaseFunction : Bool)
+    (grossForUnionCapRat : Rat)
+    (bnrEurRon4 : Option Nat)
+    (e : EmployeeArt78Facts) : Verdict Rat :=
+  if !isBaseFunction then .value 0
+  else
+    let unionCap : Rat := grossForUnionCapRat * unionDuesCapRate.toRat
+    let unionDed : Rat := RatUtil.minRat (e.unionDuesPaidBani : Rat) unionCap
+    Core.Verdict.bind
+      (evalAnnualEurAllowanceWith keys.voluntaryPensionDocs keys.voluntaryPensionPrior keys.bnrEurRon4 400 bnrEurRon4 e.voluntaryPension) fun volPen =>
+    Core.Verdict.bind
+      (evalAnnualEurAllowanceWith keys.privateHealthDocs keys.privateHealthPrior keys.bnrEurRon4 400 bnrEurRon4 e.privateHealth) fun health =>
+    Core.Verdict.bind
+      (evalAnnualEurAllowanceWith keys.sportsDocs keys.sportsPrior keys.bnrEurRon4 100 bnrEurRon4 e.sports) fun sport =>
+    Core.Verdict.bind
+      (evalOug8PensionAllowanceWith keys.occupationalPensionPayDay keys.occupationalPensionDocs keys.occupationalPensionPrior keys.bnrEurRon4 incomeMonthDay bnrEurRon4 e.occupationalPension) fun occPen =>
+    Core.Verdict.bind
+      (evalOug8PensionAllowanceWith keys.peppPayDay keys.peppDocs keys.peppPrior keys.bnrEurRon4 incomeMonthDay bnrEurRon4 e.pepp) fun peppDed =>
+    let secVerdict :=
+      match e.securities with
+      | none => .value 0
+      | some s => evalSecuritiesDeductionWith keys incomeMonthDay bnrEurRon4 s
+    Core.Verdict.bind secVerdict fun secDed =>
+    Core.Verdict.bind (evalArt78CeiDeductionWith keys incomeMonthDay e.ceiDeductibleAccount) fun ceiDed =>
+      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed + ceiDed)
+
 /-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)`
     deductions (exact `Rat` in bani). Caps union dues at `1% * gross` (`Legea 367/2022 Art. 25`),
     enforces `OUG 8/2026 Art. 10(8),(10)` payment-date gate (`≥ 2026-03-01`) on occupational pension & PEPP,
@@ -154,22 +249,7 @@ def evalEmployeeArt78
     (grossForUnionCapRat : Rat)
     (bnrEurRon4 : Option Nat)
     (e : EmployeeArt78Facts) : Verdict Rat :=
-  if !isBaseFunction then .value 0
-  else
-    let unionCap : Rat := grossForUnionCapRat * unionDuesCapRate.toRat
-    let unionDed : Rat := RatUtil.minRat (e.unionDuesPaidBani : Rat) unionCap
-    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.voluntaryPension) fun volPen =>
-    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.privateHealth) fun health =>
-    Core.Verdict.bind (evalAnnualEurAllowance 100 bnrEurRon4 e.sports) fun sport =>
-    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.occupationalPension) fun occPen =>
-    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.pepp) fun peppDed =>
-    let secVerdict :=
-      match e.securities with
-      | none => .value 0
-      | some s => evalSecuritiesDeduction incomeMonthDay bnrEurRon4 s
-    Core.Verdict.bind secVerdict fun secDed =>
-    Core.Verdict.bind (evalArt78CeiDeduction incomeMonthDay e.ceiDeductibleAccount) fun ceiDed =>
-      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed + ceiDed)
+  evalEmployeeArt78With employeeArt78LegacyKeys incomeMonthDay isBaseFunction grossForUnionCapRat bnrEurRon4 e
 
 end RoFiscal.Calculations.Payslip
 
@@ -235,18 +315,109 @@ theorem art78_82_cites_verified :
 
 /-! ## 2. Blocker Keys, Scope IDs & Shared Calendar/Tax Helpers -/
 
-def factKeyArt78UnionDuesDoc        : FactKey := .transitionalAct 78020101
-def factKeyArt78PriorEmployerCert   : FactKey := .transitionalAct 78020102
-def factKeyArt78ThirdPartyCadence   : FactKey := .transitionalAct 78020103
-def factKeyArt78PriorCas            : FactKey := .transitionalAct 78030101
-def factKeyArt80BnrEurRonRate       : FactKey := .transitionalAct 80020101
-def factKeyArt80NewEntityEstimate   : FactKey := .transitionalAct 80020102
-def factKeyArt80PriorReturns        : FactKey := .transitionalAct 80020103
-def factKeyArt82RoTaxability        : FactKey := .transitionalAct 82010101
-def factKeyArt82EmployerOptIn       : FactKey := .transitionalAct 82020201
-def factKeyArt82PayerCadence       : FactKey := .transitionalAct 82020202
-def factKeyArt82TreatyExceedDay     : FactKey := .transitionalAct 82030101
-def factKeyArt82OptInCommunicated   : FactKey := .transitionalAct 82040101
+def factKeyArt78UnionDuesDoc        : FactKey := .inputFact "inp_union_dues_doc_provided" []
+def factKeyArt78PriorEmployerCert   : FactKey := .inputFact "inp_prior_employer_deduction_cert_provided" []
+def factKeyArt78ThirdPartyCadence   : FactKey := .inputFact "inp_third_party_benefit_third_party_quarterly_cadence" []
+def factKeyArt78EmployerCadence     : FactKey := .inputFact "inp_third_party_benefit_employer_quarterly_cadence" []
+def factKeyArt78ArrearsPriorCas     : FactKey := .inputFact "inp_prior_period_salary_arrears_prior_months_cas_due" []
+def factKeyArt78CourtPriorCas       : FactKey := .inputFact "inp_court_awarded_salary_payment_prior_months_cas_due" []
+def factKeyArt78ThirdPartyRoTaxable : FactKey :=
+  .inputFact "inp_third_party_benefit_taxable_in_romania_under_title_iv_and_treaty" []
+def factKeyArt78ThirdPartyOptIn     : FactKey := .inputFact "inp_third_party_benefit_resident_employer_opt_in_art82_2s2" []
+def factKeyArt80BnrEurRonRate       : FactKey :=
+  .inputFact "inp_employer_category_profit_tax_legal_person_revenue_from_financial_statements_ron_bnr_eur_ron4" []
+def factKeyArt80ProfitNewEntityEst  : FactKey :=
+  .inputFact "inp_employer_category_profit_tax_legal_person_headcount_newly_founded_in_current_year_declared_estimate_at_fiscal_reg" []
+def factKeyArt80MicroNewEntityEst   : FactKey :=
+  .inputFact "inp_employer_category_micro_enterprise_legal_person_headcount_newly_founded_in_current_year_declared_estimate_at_fiscal_reg" []
+def factKeyArt80PriorReturns        : FactKey := .inputFact "inp_earlier_quarter_returns_filed" []
+def factKeyArt82RoTaxability        : FactKey := .inputFact "inp_taxable_in_romania_under_title_iv_and_treaty" []
+def factKeyArt82EmployerOptIn       : FactKey :=
+  .inputFact "inp_scenario_foreign_third_party_benefit_resident_employer_opt_in" []
+def factKeyArt82PayerCadence        : FactKey :=
+  .inputFact "inp_scenario_foreign_third_party_benefit_resident_employer_quarterly_cadence" []
+def factKeyArt82TreatyExceedDay     : FactKey :=
+  .inputFact "inp_scenario_treaty_stay_overrun_threshold_exceeded_date" []
+def factKeyArt82OptInCommunicated   : FactKey := .inputFact "inp_institution_opt_in_communicated_to_anaf" []
+def factKeyArt82HostOptInComm       : FactKey := .inputFact "inp_host_opt_in_communicated_to_anaf" []
+
+private def art78MonthlyKeys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys := {
+  unionDuesDoc := factKeyArt78UnionDuesDoc
+  priorEmployerCert := factKeyArt78PriorEmployerCert
+  bnrEurRon4 := .inputFact "inp_bnr_eur_ron4" []
+  voluntaryPensionDocs := .inputFact "inp_emp_art78_deductions_voluntary_pension_qualifying_documentation" []
+  voluntaryPensionPrior := .inputFact "inp_emp_art78_deductions_voluntary_pension_prior_used_eur" []
+  privateHealthDocs := .inputFact "inp_emp_art78_deductions_private_health_qualifying_documentation" []
+  privateHealthPrior := .inputFact "inp_emp_art78_deductions_private_health_prior_used_eur" []
+  sportsDocs := .inputFact "inp_emp_art78_deductions_sports_qualifying_documentation" []
+  sportsPrior := .inputFact "inp_emp_art78_deductions_sports_prior_used_eur" []
+  occupationalPensionPayDay := .inputFact "inp_emp_art78_deductions_occupational_pension_payment_date" []
+  occupationalPensionDocs := .inputFact "inp_emp_art78_deductions_occupational_pension_qualifying_documentation" []
+  occupationalPensionPrior := .inputFact "inp_emp_art78_deductions_occupational_pension_prior_used_eur" []
+  peppPayDay := .inputFact "inp_emp_art78_deductions_pepp_payment_date" []
+  peppDocs := .inputFact "inp_emp_art78_deductions_pepp_qualifying_documentation" []
+  peppPrior := .inputFact "inp_emp_art78_deductions_pepp_prior_used_eur" []
+  securitiesIntermediary := .inputFact "inp_emp_art78_deductions_securities_intermediary_art96_1" []
+  securitiesStatement := .inputFact "inp_emp_art78_deductions_securities_statement_complete" []
+  securitiesDocs := .inputFact "inp_emp_art78_deductions_securities_debit_claim_qualifying_documentation" []
+  securitiesPrior := .inputFact "inp_emp_art78_deductions_securities_debit_claim_prior_used_eur" []
+  ceiPayDay := .inputFact "inp_emp_art78_deductions_cei_deductible_account_payment_date" []
+  ceiHolderMay := .inputFact "inp_emp_art78_deductions_cei_deductible_account_holder_may_contribute" []
+  ceiDocs := .inputFact "inp_emp_art78_deductions_cei_deductible_account_qualifying_documentation" []
+  ceiFormerEmployer := .inputFact "inp_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" []
+}
+
+private def art82MonthlyKeys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys := {
+  unionDuesDoc := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_union_dues_doc_provided" []
+  priorEmployerCert := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_prior_employer_deduction_cert_provided" []
+  bnrEurRon4 := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_bnr_eur_ron4" []
+  voluntaryPensionDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_voluntary_pension_qualifying_documentation" []
+  voluntaryPensionPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_voluntary_pension_prior_used_eur" []
+  privateHealthDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_private_health_qualifying_documentation" []
+  privateHealthPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_private_health_prior_used_eur" []
+  sportsDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_sports_qualifying_documentation" []
+  sportsPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_sports_prior_used_eur" []
+  occupationalPensionPayDay := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_occupational_pension_payment_date" []
+  occupationalPensionDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_occupational_pension_qualifying_documentation" []
+  occupationalPensionPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_occupational_pension_prior_used_eur" []
+  peppPayDay := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_pepp_payment_date" []
+  peppDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_pepp_qualifying_documentation" []
+  peppPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_pepp_prior_used_eur" []
+  securitiesIntermediary := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_securities_intermediary_art96_1" []
+  securitiesStatement := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_securities_statement_complete" []
+  securitiesDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_securities_debit_claim_qualifying_documentation" []
+  securitiesPrior := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_securities_debit_claim_prior_used_eur" []
+  ceiPayDay := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_cei_deductible_account_payment_date" []
+  ceiHolderMay := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_cei_deductible_account_holder_may_contribute" []
+  ceiDocs := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_cei_deductible_account_qualifying_documentation" []
+  ceiFormerEmployer := .inputFact "inp_scenario_monthly_salary_or_mission_deductions_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" []
+}
+
+private def art82RetroKeys (idx : Nat) : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys := {
+  unionDuesDoc := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_union_dues_doc_provided" [idx]
+  priorEmployerCert := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_prior_employer_deduction_cert_provided" [idx]
+  bnrEurRon4 := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_bnr_eur_ron4" [idx]
+  voluntaryPensionDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_voluntary_pension_qualifying_documentation" [idx]
+  voluntaryPensionPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_voluntary_pension_prior_used_eur" [idx]
+  privateHealthDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_private_health_qualifying_documentation" [idx]
+  privateHealthPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_private_health_prior_used_eur" [idx]
+  sportsDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_sports_qualifying_documentation" [idx]
+  sportsPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_sports_prior_used_eur" [idx]
+  occupationalPensionPayDay := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_occupational_pension_payment_date" [idx]
+  occupationalPensionDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_occupational_pension_qualifying_documentation" [idx]
+  occupationalPensionPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_occupational_pension_prior_used_eur" [idx]
+  peppPayDay := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_pepp_payment_date" [idx]
+  peppDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_pepp_qualifying_documentation" [idx]
+  peppPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_pepp_prior_used_eur" [idx]
+  securitiesIntermediary := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_securities_intermediary_art96_1" [idx]
+  securitiesStatement := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_securities_statement_complete" [idx]
+  securitiesDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_securities_debit_claim_qualifying_documentation" [idx]
+  securitiesPrior := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_securities_debit_claim_prior_used_eur" [idx]
+  ceiPayDay := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_cei_deductible_account_payment_date" [idx]
+  ceiHolderMay := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_cei_deductible_account_holder_may_contribute" [idx]
+  ceiDocs := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_cei_deductible_account_qualifying_documentation" [idx]
+  ceiFormerEmployer := .inputFact "inp_scenario_treaty_stay_overrun_retrospective_months_deductions_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" [idx]
+}
 
 def scopeIdArt78InvalidMonth            : Nat := 780001
 def scopeIdArt78ExcessContributions     : Nat := 780003
@@ -427,7 +598,8 @@ deriving DecidableEq, Repr
     job-change personal-deduction exclusion, mid-year prior-employer certificate check, and
     intermediate-payment withholding reconciliation. The tax rate is the one in force on the first day
     of the income month. -/
-def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
+private def evalArt78MonthlyTaxWith (keys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys)
+    (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
   if inp.incomeMonth < 1 || inp.incomeMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
   else
@@ -475,7 +647,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxRe
       let unionGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
         if inp.empArt78Deductions.unionDuesPaidBani > 0 && inp.unionDuesPaidDirectlyByEmployee then
           match inp.unionDuesDocProvided with
-          | none => .blocked (.missing [factKeyArt78UnionDuesDoc])
+          | none => .blocked (.missing [keys.unionDuesDoc])
           | some false => .value (zeroUnionDues inp.empArt78Deductions)
           | some true => .value inp.empArt78Deductions
         else
@@ -488,7 +660,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxRe
       let priorCertGateVerdict : Verdict (RoFiscal.Calculations.Payslip.EmployeeArt78Facts × Bool) :=
         if isMidYearChange && hasPositiveEurClaim empAfterUnion then
           match inp.priorEmployerDeductionCertProvided with
-          | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
+          | none => .blocked (.missing [keys.priorEmployerCert])
           | some false => .value (zeroEurClaims empAfterUnion, true)
           | some true => .value (empAfterUnion, false)
         else
@@ -503,7 +675,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxRe
         else if empAfterCert.ceiDeductibleAccount.paidBani > 0 &&
             !empAfterCert.ceiDeductibleAccount.isRefused then
           match inp.priorEmployerDeductionCertProvided with
-          | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
+          | none => .blocked (.missing [keys.priorEmployerCert])
           | some false => .value (zeroCeiClaim empAfterCert)
           | some true => .value empAfterCert
         else
@@ -512,8 +684,12 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxRe
       let grossRat : Rat := (inp.grossMonthlyBani : Rat)
       let unionCap : Rat := grossRat * RoFiscal.Calculations.Payslip.unionDuesCapRate.toRat
       let appliedUnion : Rat := RatUtil.minRat (empReady.unionDuesPaidBani : Rat) unionCap
-      Core.Verdict.bind (RoFiscal.Calculations.Payslip.evalEmployeeArt78 incomeMonthDay true grossRat inp.bnrEurRon4 (zeroUnionDues empReady)) fun appliedEur =>
+      Core.Verdict.bind
+        (RoFiscal.Calculations.Payslip.evalEmployeeArt78With keys incomeMonthDay true grossRat inp.bnrEurRon4 (zeroUnionDues empReady)) fun appliedEur =>
       assess appliedUnion appliedEur disallowedNoPriorCert
+
+def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
+  evalArt78MonthlyTaxWith art78MonthlyKeys inp
 
 /-!
 ## 4. Entrypoint 2 — `evalArt78SpecialPayments` (`Arts. 78(2^1), 78(3), 78(4)` + `Arts. 82(2^1)-(2^2)`)
@@ -586,8 +762,8 @@ structure Art78SpecialPaymentResult where
   paymentDueDay : Day
 deriving DecidableEq, Repr
 
-/-- Shared statutory classification of third-party benefits across `Art. 78(2^1)(a)-(b)` and `Art. 82(2^1)-(2^2)`. -/
-def evalThirdPartyBenefitDuty
+def evalThirdPartyBenefitDutyWith
+    (optInKey : FactKey)
     (employerIsRoTaxResident thirdPartyIsRoTaxResident paidThroughEmployer : Bool)
     (residentEmployerOptIn : Option Bool) : Verdict (Art78SpecialLegalBasis × Art78DutyHolder) :=
   if !employerIsRoTaxResident then
@@ -602,19 +778,26 @@ def evalThirdPartyBenefitDuty
   else
     -- Foreign third-party direct benefit with RO resident employer -> Art. 82(2^1) vs Art. 82(2^2) opt-in
     match residentEmployerOptIn with
-    | none => .blocked (.missing [factKeyArt82EmployerOptIn])
+    | none => .blocked (.missing [optInKey])
     | some true => .value (.art82_2s2_foreignThirdPartyEmployerOptIn, .roResidentEmployer)
     | some false => .value (.art82_2s1_foreignThirdPartyTaxpayer, .taxpayerUnderArt82)
 
+/-- Shared statutory classification of third-party benefits across `Art. 78(2^1)(a)-(b)` and `Art. 82(2^1)-(2^2)`. -/
+def evalThirdPartyBenefitDuty
+    (employerIsRoTaxResident thirdPartyIsRoTaxResident paidThroughEmployer : Bool)
+    (residentEmployerOptIn : Option Bool) : Verdict (Art78SpecialLegalBasis × Art78DutyHolder) :=
+  evalThirdPartyBenefitDutyWith factKeyArt82EmployerOptIn employerIsRoTaxResident thirdPartyIsRoTaxResident
+    paidThroughEmployer residentEmployerOptIn
+
 -- Art. 147(3)-(3^1) concerns CAS on salary principal allocated to earlier months.
 -- A combined contribution total alone cannot identify CAS.
-private def salaryPayment (basis : Art78SpecialLegalBasis) (payDay : Day) (taxRate : Rate)
+private def salaryPayment (priorCasKey : FactKey) (basis : Art78SpecialLegalBasis) (payDay : Day) (taxRate : Rate)
     (principal gross contributions : Nat) (priorCas : Option Bool) : Verdict Art78SpecialPaymentResult :=
   Core.Verdict.bind (checkedSalaryBase gross contributions) fun base =>
   if priorCas == some true && (principal == 0 || contributions == 0) then
     .blocked (.conflict clauseIdArt78PriorCas clauseIdArt78PriorCas)
   else if principal > 0 && contributions > 0 && priorCas.isNone then
-    .blocked (.missing [factKeyArt78PriorCas])
+    .blocked (.missing [priorCasKey])
   else
     let (py, pm) := yearMonthOfDay payDay
     Core.Verdict.bind (due25FollowingMonthVerdict py pm) fun dueDay =>
@@ -643,10 +826,10 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
       if !workRo || taxable == some false then
         .blocked (.outOfScope scopeIdArt78ForeignBenefitScope)
       else if taxable.isNone then
-        .blocked (.missing [factKeyArt82RoTaxability])
+        .blocked (.missing [factKeyArt78ThirdPartyRoTaxable])
       else
         Core.Verdict.bind (checkedSalaryBase valBani contribBani) fun baseBani =>
-        Core.Verdict.bind (evalThirdPartyBenefitDuty empRo tpRo paidThrough empOptIn) fun (basis, holder) =>
+        Core.Verdict.bind (evalThirdPartyBenefitDutyWith factKeyArt78ThirdPartyOptIn empRo tpRo paidThrough empOptIn) fun (basis, holder) =>
         let (ry, rm) := yearMonthOfDay receiptDay
         let cadence : Verdict Bool :=
           match holder with
@@ -656,7 +839,7 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
               | some quarterly => .value quarterly
           | .roResidentEmployer =>
               match empQuarterly with
-              | none => .blocked (.missing [factKeyArt82PayerCadence])
+              | none => .blocked (.missing [factKeyArt78EmployerCadence])
               | some quarterly => .value quarterly
           | _ => .value false
         Core.Verdict.bind cadence fun useQuarterly =>
@@ -680,7 +863,7 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
       if priorEndDay ≥ payDay || yearMonthOfDay priorEndDay == yearMonthOfDay payDay then
         .blocked (.conflict clauseIdArt78ArrearsChronology clauseIdArt78ArrearsChronology)
       else
-        salaryPayment .art78_3_priorPeriodArrears payDay taxRate grossBani grossBani contribBani priorCas
+        salaryPayment factKeyArt78ArrearsPriorCas .art78_3_priorPeriodArrears payDay taxRate grossBani grossBani contribBani priorCas
   | .courtAwardedSalaryPayment jStatus jDay payDay principalBani interestBani inflationBani contribBani priorCas =>
       Core.Verdict.bind (evalSalaryTaxRate payDay) fun taxRate =>
       if jStatus == .nonEnforceablePending then
@@ -688,7 +871,7 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
       else if payDay < jDay then
         .blocked (.conflict clauseIdArt78JudgmentChronology clauseIdArt78JudgmentChronology)
       else
-        salaryPayment .art78_4_courtAwardedSalaries payDay taxRate principalBani
+        salaryPayment factKeyArt78CourtPriorCas .art78_4_courtAwardedSalaries payDay taxRate principalBani
           (principalBani + interestBani + inflationBani) contribBani priorCas
 
 /-!
@@ -923,7 +1106,7 @@ private def evalArt80RevenueWithin100k : Art80RevenueMeasurement → Verdict Boo
           -- 100,000 EUR * (rate4 / 10,000 RON/EUR) * 100 bani/RON = 1,000 * rate4 bani
           .value (revBani ≤ 1000 * rate4)
 
-private def evalArt80Headcount (needsRevCheck : Bool) (revOkOpt : Option Bool) :
+private def evalArt80Headcount (newEntKey : FactKey) (needsRevCheck : Bool) (revOkOpt : Option Bool) :
     Art80PriorHeadcountSource → Verdict (Bool × Option Rat × Option Bool × Option Bool)
   | .priorYearD112MonthlyCounts counts =>
       if counts.isEmpty || counts.length > 12 then
@@ -938,7 +1121,7 @@ private def evalArt80Headcount (needsRevCheck : Bool) (revOkOpt : Option Bool) :
       .value (revPass, some 0, some true, revOkOpt)
   | .newlyFoundedInCurrentYear declOpt estUnder3 estRevOk =>
       match declOpt with
-      | none => .blocked (.missing [factKeyArt80NewEntityEstimate])
+      | none => .blocked (.missing [newEntKey])
       | some false =>
           .value (false, none, some estUnder3, if needsRevCheck then some estRevOk else none)
       | some true =>
@@ -996,14 +1179,14 @@ def evalArt80PaymentAndD112Cadence (inp : Art80CadenceFacts) : Verdict Art80Cade
               match hc with
               | .newlyFoundedInCurrentYear .. =>
                   match rev with
-                  | .noPriorFinancialStatements => evalArt80Headcount true none hc
+                  | .noPriorFinancialStatements => evalArt80Headcount factKeyArt80ProfitNewEntityEst true none hc
                   | .fromFinancialStatementsRon _ (some 0) => .blocked (.outOfScope scopeIdArt80InvalidBnrRate)
                   | _ => .blocked (.outOfScope scopeIdArt80RevenueSource)
               | _ =>
                   Core.Verdict.bind (evalArt80RevenueWithin100k rev) fun revOk =>
-                    evalArt80Headcount true (some revOk) hc
+                    evalArt80Headcount factKeyArt80ProfitNewEntityEst true (some revOk) hc
           | .microEnterpriseLegalPerson hc =>
-              evalArt80Headcount false none hc
+              evalArt80Headcount factKeyArt80MicroNewEntityEst false none hc
           | .pfaIndividualEnterpriseLiberalProfOrNaturalEmployer false =>
               .value (false, none, none, none)
         Core.Verdict.bind qualVerdict fun (qualifiesQuarterly, avgRatOpt, under3Opt, revOkOpt) =>
@@ -1158,9 +1341,10 @@ private def retroMonthsValidAndUnique (ms : List Art82RetroMonthEntry) : Bool ×
   (allValid, noDup (ms.map fun e => (e.year, e.month)) [])
 
 -- Art. 82(2) imports the full Art. 78 formula, including documentary and annual cap gates.
-private def art82MonthlyTax (e : Art82RetroMonthEntry) : Verdict Art78MonthlyTaxResult :=
+private def art82MonthlyTax (keys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys)
+    (e : Art82RetroMonthEntry) : Verdict Art78MonthlyTaxResult :=
   let d := e.deductions.getD {}
-  evalArt78MonthlyTax {
+  evalArt78MonthlyTaxWith keys {
     incomeYear := e.year
     incomeMonth := e.month
     payerRegime := .foreignEmployerWorkInRo
@@ -1183,9 +1367,9 @@ private def art82MonthlyTax (e : Art82RetroMonthEntry) : Verdict Art78MonthlyTax
   }
 
 private def retroPeriodBalance (months : List Art82RetroMonthEntry) : Verdict (Rat × Bani) :=
-  months.foldl (fun acc e =>
+  months.zipIdx.foldl (fun acc (e, idx) =>
     Core.Verdict.bind acc fun (base, balance) =>
-    Core.Verdict.bind (art82MonthlyTax e) fun r =>
+    Core.Verdict.bind (art82MonthlyTax (art82RetroKeys idx) e) fun r =>
     .value (base + r.taxableBaseExactBani,
       balance + r.monthlyTaxDueBani - (e.taxAlreadyDeclaredPaidBani : Int))) (.value (0, 0))
 
@@ -1205,11 +1389,11 @@ private def outsideArt82 (reason : Art82ScopeStatus) : Verdict Art82ForeignSalar
     dueDay := none
   }
 
-private def institutionalElection (kind : Art82EmployerInstitutionKind)
+private def institutionalElection (optInKey : FactKey) (kind : Art82EmployerInstitutionKind)
     (formulated : Bool) (communicated : Option Bool) : Verdict Bool :=
   if kind.qualifiesForArt82_4OptIn && formulated then
     match communicated with
-    | none => .blocked (.missing [factKeyArt82OptInCommunicated])
+    | none => .blocked (.missing [optInKey])
     | some comm => .value comm
   else .value false
 
@@ -1229,7 +1413,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
     | none => .blocked (.missing [factKeyArt82RoTaxability])
     | some false => outsideArt82 .outsideArt82NotTaxableInRo
     | some true =>
-        Core.Verdict.bind (institutionalElection inp.employerInstitution inp.institutionOptInFormulated
+        Core.Verdict.bind (institutionalElection factKeyArt82OptInCommunicated inp.employerInstitution inp.institutionOptInFormulated
           inp.institutionOptInCommunicatedToAnaf) fun elected =>
         let salary : Art82ForeignSalaryResult := {
           scopeOutcome := if mission then .withinArt82RomanianMissionEmployee else .withinArt82ForeignSalaryWorkInRo
@@ -1273,7 +1457,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
                   taxDueBani := some (salaryTaxArt66 taxRate (base : Rat))
                   dueDay := some dueDay }
         | .monthlySalaryOrMission y m gross ro intl state isMain personal deductions =>
-            Core.Verdict.bind (art82MonthlyTax ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions⟩) fun r =>
+            Core.Verdict.bind (art82MonthlyTax art82MonthlyKeys ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions⟩) fun r =>
             Core.Verdict.bind (due25FollowingMonthVerdict y m) fun dueDay =>
             .value { salary with
               taxableBaseBani := some r.taxableBaseExactBani
@@ -1376,7 +1560,7 @@ def evalArt82HostNotification (inp : Art82HostNotificationFacts) : Verdict Art82
           match inp.taxableInRomaniaUnderTitleIVAndTreaty with
           | none => .blocked (.missing [factKeyArt82RoTaxability])
           | some false => .value false
-          | some true => institutionalElection inp.hostInstitutionKind true inp.hostOptInCommunicatedToAnaf
+          | some true => institutionalElection factKeyArt82HostOptInComm inp.hostInstitutionKind true inp.hostOptInCommunicatedToAnaf
         else .value false
       Core.Verdict.bind exemption fun exempt =>
       if exempt then
@@ -1427,7 +1611,7 @@ theorem art78_secondary_ignores_main_deductions
       r.appliedPersonalDeductionBani = 0 ∧
       r.appliedUnionDuesExactBani = 0 ∧
       r.appliedEurCappedDeductionsExactBani = 0 := by
-  unfold evalArt78MonthlyTax
+  unfold evalArt78MonthlyTax evalArt78MonthlyTaxWith
   have hm1 : ¬(inp.incomeMonth < 1) := by omega
   have hm2 : ¬(inp.incomeMonth > 12) := by omega
   have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.dayCoverageStart) := Int.not_lt.mpr hCovered
@@ -1457,7 +1641,7 @@ theorem art78_before_coverage :
   refine ⟨fun inp hm1 hm2 hbefore => ?_, fun inp hbefore => ?_, ?_, ?_, ?_⟩
   · have h1 : ¬(inp.incomeMonth < 1) := by omega
     have h2 : ¬(inp.incomeMonth > 12) := by omega
-    simp [evalArt78MonthlyTax, h1, h2, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
+    simp [evalArt78MonthlyTax, evalArt78MonthlyTaxWith, h1, h2, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
   · simp [evalArt78AnnualTaxAndCertificate, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
   · intro _ _ _ _ _ _ _ _ _ _ receiptDay hbefore
     simp [evalArt78SpecialPayments, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
@@ -1473,7 +1657,7 @@ theorem art78_third_party_nonresident_employer_routes_art82
     (tpRo paidThrough : Bool) (optIn : Option Bool) :
     evalThirdPartyBenefitDuty false tpRo paidThrough optIn =
       .value (.art82_nonResidentEmployerException, .taxpayerUnderArt82) := by
-  simp [evalThirdPartyBenefitDuty]
+  simp [evalThirdPartyBenefitDuty, evalThirdPartyBenefitDutyWith]
 
 /-- Universal `Art. 80(3)` / `Art. 147(6)` exact fractional employee threshold:
     `avgEmployeesUnderThree counts = true` iff `sum(counts) < 3 * counts.length`. -/
@@ -1637,7 +1821,7 @@ theorem art78_cei_deduction_check :
       .value 50000 ∧
     evalArt78MonthlyTax
         (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) none) =
-      .blocked (.missing [RoFiscal.Calculations.Payslip.factKeyCeiFormerEmployerDeduction]) ∧
+      .blocked (.missing [.inputFact "inp_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" []]) ∧
     evalArt78MonthlyTax
         (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 50001)) =
       .blocked (.conflict RoFiscal.Calculations.Payslip.clauseCeiFormerEmployerDeductionAbovePaid

@@ -9,7 +9,9 @@ import json
 import re
 import sys
 import time
-from collections.abc import Set as AbstractSet
+import typing
+from collections import defaultdict
+from collections.abc import Callable, Set as AbstractSet
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -18,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RULE_AREAS = ("Articles", "Calculations", "Procedure", "OtherActs")
 NON_RUNTIME_AREAS = ("CrossCheck", "Corpus")
 EM_DASH = "\u2014"
-MAX_LEGACY_STRUCT_DEFAULTS = 204
+MAX_LEGACY_STRUCT_DEFAULTS = 172
 ALLOWLIST_REL_PATH = Path("scripts/law_lint_allowlist.txt")
 ALL_CHECKS = (
     "time-discipline",
@@ -64,9 +66,14 @@ _BASE_KNOWN_ACTS: frozenset[tuple[str, str]] = frozenset(
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
 BLOCK_TOK_RE = re.compile(r"/-|-/")
 TOP_DECL_RE = re.compile(
-    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped)\s+)*"
+    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped|partial)\s+)*"
     r"(theorem|lemma|example|def|abbrev|structure|inductive|instance|class|section|namespace|end|open|variable|universe|set_option)\b"
 )
+_DECL_NAME_RE = re.compile(
+    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped|partial)\s+)*"
+    r"(?:def|abbrev|instance)\s+([A-Za-z_][A-Za-z0-9_.']*)\b"
+)
+_IDENT_TOK_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_.']*\b")
 _CMP_OP = r"(?:==|!=|≠|<=|>=|≤|≥|(?<![-:=!<>])=(?![=>])|(?<![-=<|>])<(?![-=>|<])|(?<![-=<|>])>(?![-=>|<]))"
 _YEAR_LIT = r"\b(?:202[4-9]|203\d)\b"
 TIME_SMELL_RE = re.compile(
@@ -103,6 +110,8 @@ BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
 FACTKEY_0_RE = re.compile(r"\.(bnrFixingCloseFiscalYear|dividendPaidStatus|dividendWithholdingEvidence)\b")
 FACTKEY_1_RE = re.compile(rf"\.transitionalAct\s+{BLOCKER_ARG}")
 FACTKEY_2_RE = re.compile(rf"\.historicalText\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
+FACTKEY_INPUT_RE = re.compile(r'(?:\.inputFact|requireInputFact)\s*(?:\(\s*)?"([^"]*)"')
+SNAKE_CASE_PATH_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 
 
 def strip_lean(text: str) -> str:
@@ -131,6 +140,388 @@ def strip_lean(text: str) -> str:
             out.append("\n" * tok.count("\n") + " ")
             pos = m.end()
     return "".join(out)
+
+
+def _strip_lean_comments_keep_strings(text: str) -> str:
+    """Strip Lean line/nested-block comments while preserving string literals and newlines."""
+    out: list[str] = []
+    pos, n = 0, len(text)
+    while pos < n:
+        m = OUTER_TOK_RE.search(text, pos)
+        if not m:
+            out.append(text[pos:])
+            break
+        out.append(text[pos : m.start()])
+        tok = m.group(0)
+        if tok == "/-":
+            depth, pos = 1, m.end()
+            out.append("  ")
+            while depth > 0 and pos < n:
+                bm = BLOCK_TOK_RE.search(text, pos)
+                if not bm:
+                    out.append("\n" * text[pos:].count("\n"))
+                    return "".join(out)
+                out.append("\n" * text[pos : bm.start()].count("\n") + "  ")
+                depth += 1 if bm.group(0) == "/-" else -1
+                pos = bm.end()
+        elif tok.startswith('"'):
+            out.append(tok)
+            pos = m.end()
+        else:
+            out.append("\n" * tok.count("\n") + " ")
+            pos = m.end()
+    return "".join(out)
+
+
+def _is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
+    qlen = len(qualifier)
+    return (
+        pos == 0
+        or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
+        or (
+            pos >= qlen
+            and body[pos - qlen : pos] == qualifier
+            and (pos == qlen or body[pos - qlen - 1] not in _IDENT_CHARS)
+        )
+    )
+
+
+def _model_leaf_keys(model: type) -> set[str]:
+    from pydantic import BaseModel
+
+    keys: set[str] = set()
+    for field_name, field_info in model.model_fields.items():
+        if field_name == "rule":
+            continue
+        keys.add(field_name)
+        stack = [field_info.annotation]
+        while stack:
+            ann = stack.pop()
+            if isinstance(ann, type) and issubclass(ann, BaseModel):
+                keys.update(_model_leaf_keys(ann))
+            else:
+                stack.extend(typing.get_args(ann))
+    return keys
+
+
+def _scan_module_decls(
+    files: list[tuple[str, list[str], list[str]]]
+) -> tuple[
+    dict[str, tuple[str, str]],
+    dict[str, dict[str, set[str]]],
+    list[tuple[str, str, str | None, list[tuple[int, str]]]],
+]:
+    """Parse runtime Lean files into declaration bodies, intra-module name maps, and per-decl code lines."""
+    decl_clean_bodies: dict[str, tuple[str, str]] = {}
+    short_to_full: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    per_decl_code: list[tuple[str, str, str | None, list[tuple[int, str]]]] = []
+
+    for rel, raw_lines, clean_lines in files:
+        if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
+            continue
+        module_name = "RoFiscal." + rel.removesuffix(".lean").replace("/", ".")
+        code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
+        ns_stack: list[tuple[str, str]] = []
+        cur_decl: str | None = None
+        in_proof = False
+        file_bodies: dict[str, list[str]] = defaultdict(list)
+        file_code: dict[str | None, list[tuple[int, str]]] = defaultdict(list)
+
+        for idx, clean in enumerate(clean_lines, 1):
+            stripped = clean.lstrip(" \t")
+            if m := NAMESPACE_RE.match(stripped):
+                ns_stack.append(("ns", m.group(1)))
+                cur_decl = None
+                in_proof = False
+            elif m := SECTION_RE.match(stripped):
+                ns_stack.append(("sec", m.group(1) or ""))
+            elif END_SCOPE_RE.match(stripped):
+                if ns_stack:
+                    ns_stack.pop()
+                cur_decl = None
+                in_proof = False
+            elif stripped and (m := TOP_DECL_RE.match(stripped)):
+                kind = m.group(1)
+                in_proof = kind in ("theorem", "lemma", "example")
+                if not in_proof and (dm := _DECL_NAME_RE.match(stripped)):
+                    name = dm.group(1)
+                    prefix = ".".join(v for k, v in ns_stack if k == "ns")
+                    cur_decl = f"{prefix}.{name}" if prefix else f"{module_name}.{name}"
+                    short_to_full[module_name][name].add(cur_decl)
+                    if "." in name:
+                        short_to_full[module_name][name.rsplit(".", 1)[-1]].add(cur_decl)
+                    file_bodies[cur_decl].append(stripped[dm.end() :])
+                else:
+                    cur_decl = None
+            elif not in_proof and cur_decl is not None:
+                file_bodies[cur_decl].append(clean)
+
+            if not in_proof and idx - 1 < len(code_lines):
+                line = code_lines[idx - 1]
+                if "=>" in line and line.lstrip().startswith("|"):
+                    line = line.split("=>", 1)[1]
+                file_code[cur_decl].append((idx, line))
+
+        for decl, parts in file_bodies.items():
+            decl_clean_bodies[decl] = (module_name, "\n".join(parts))
+        for decl, lines in file_code.items():
+            per_decl_code.append((rel, module_name, decl, lines))
+
+    return decl_clean_bodies, short_to_full, per_decl_code
+
+
+def _load_decl_input_keys(
+    root: Path,
+    files: list[tuple[str, list[str], list[str]]],
+    decl_clean_bodies: dict[str, tuple[str, str]],
+    short_to_full: dict[str, dict[str, set[str]]],
+) -> Callable[[str, str | None], set[str]] | None:
+    """Return a lazy `(module_name, enclosing_decl) -> public_input_leaf_keys` lookup."""
+    rules_dir = root / "app" / "backend" / "rules"
+    types_path = rules_dir / "types.json"
+    if not types_path.is_file():
+        return None
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from app.backend.rules import contract
+
+    types_data = json.loads(types_path.read_text(encoding="utf-8"))
+    rules: dict[str, dict[str, Any]] = types_data.get("rules", {})
+    ctors: dict[str, dict[str, list[list[str]]]] = types_data.get("constructors", {})
+    raw_modules: dict[str, str] = types_data.get("modules", {})
+    terms_path = rules_dir / "terms.json"
+    terms_data: dict[str, Any] = json.loads(terms_path.read_text(encoding="utf-8")) if terms_path.is_file() else {}
+    lean_mods = {"RoFiscal." + rel.removesuffix(".lean").replace("/", ".") for rel, _, _ in files}
+
+    def decl_to_module(decl: str) -> str:
+        if decl in raw_modules:
+            return raw_modules[decl]
+        parts = decl.split(".")
+        for end in range(len(parts) - 1, 0, -1):
+            cand = ".".join(parts[:end])
+            if cand in lean_mods:
+                return cand
+        return ".".join(parts[:3])
+
+    mod_calcs: dict[str, set[str]] = defaultdict(set)
+    for decl in rules:
+        mod_calcs[decl_to_module(decl)].add(decl)
+
+    dep_to_calcs: dict[str, set[str]] = defaultdict(set)
+    reverse_edges: dict[str, set[str]] = defaultdict(set)
+    dep_path = rules_dir / "dependencies.tsv"
+    if dep_path.is_file():
+        with dep_path.open(encoding="utf-8", newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                calc = row.get("calculation", "")
+                caller = row.get("caller", "")
+                decl = row.get("declaration", "")
+                if calc in rules and decl:
+                    dep_to_calcs[decl].add(calc)
+                    reverse_edges[decl].add(calc)
+                    if caller:
+                        reverse_edges[decl].add(caller)
+
+    for caller_decl, (mod_name, body) in decl_clean_bodies.items():
+        mod_shorts = short_to_full.get(mod_name)
+        if not mod_shorts:
+            continue
+        for tok in set(_IDENT_TOK_RE.findall(body)):
+            if tok in mod_shorts:
+                for target in mod_shorts[tok]:
+                    if target != caller_decl:
+                        reverse_edges[target].add(caller_decl)
+            elif "." in tok:
+                tail = tok.rsplit(".", 1)[-1]
+                if tail in mod_shorts:
+                    for target in mod_shorts[tail]:
+                        if target != caller_decl and target.endswith("." + tok):
+                            reverse_edges[target].add(caller_decl)
+
+    use_live_models = root.resolve() == ROOT.resolve()
+    decl_to_rule_id = {decl: rule_id for rule_id, decl in contract.NAMES.items()} if use_live_models else {}
+    arguments_mod = None
+    if use_live_models:
+        from app.backend.rules import arguments as arguments_mod
+
+    scalar_types = frozenset(
+        {"Bool", "Char", "String", "Nat", "Int", "Rat", contract.DAY, contract.ENTITY, contract.MEMBER, contract.BANI, contract.BNR, contract.RATIO}
+    )
+
+    def is_scalar_ty(ty: str) -> bool:
+        return ty in scalar_types or ty.rsplit(".", 1)[-1] in contract.DATES or ty.endswith(".CivilMonth")
+
+    def choices_for(ty: str) -> dict[str, list[list[str]]]:
+        head, *args = contract.parts(ty)
+        if head == "Prod":
+            return {"Prod.mk": [["first", args[0]], ["second", args[1]]]}
+        if head == "Sum":
+            return {"Sum.inl": [["left", args[0]]], "Sum.inr": [["right", args[1]]]}
+        return ctors.get(ty, {})
+
+    def field_key(ref: str, ty: str, public_path: str) -> str:
+        inner = contract._unwrapped_type(ty)
+        head = contract.parts(inner)[0]
+        if head == contract.DAY or head.rsplit(".", 1)[-1] in contract.DATES:
+            suffix: str | None = "date"
+        elif inner == contract.BANI:
+            suffix = "lei"
+        elif inner == contract.RATIO:
+            suffix = "pct"
+        else:
+            if ty == contract.BANI:
+                unit = "bani"
+            elif ty == contract.BNR:
+                unit = "ron4"
+            elif ty == contract.RATIO:
+                unit = "rate"
+            else:
+                entry = terms_data.get(ref)
+                unit = entry[2].removeprefix("signed_") if isinstance(entry, list) and len(entry) >= 3 and isinstance(entry[2], str) else "plain"
+            suffix = contract.UNITS.get(unit)
+        return contract.normalize_field_key(public_path, suffix)
+
+    rule_keys_cache: dict[str, set[str]] = {}
+
+    def input_keys_for_rule(rule_decl: str) -> set[str]:
+        if rule_decl in rule_keys_cache:
+            return rule_keys_cache[rule_decl]
+        if use_live_models and arguments_mod is not None and rule_decl in decl_to_rule_id:
+            keys = _model_leaf_keys(arguments_mod.model_for(decl_to_rule_id[rule_decl]))
+            rule_keys_cache[rule_decl] = keys
+            return keys
+        keys: set[str] = set()
+
+        def walk(ref: str, ty: str, public_path: str) -> None:
+            head = contract.parts(ty)[0]
+            if head in ("Proof", "Function", contract.WORK_CALENDAR):
+                return
+            if head in ("Option", contract.VERDICT):
+                walk(ref, contract.parts(ty)[1], public_path)
+                return
+            if head == "List":
+                keys.add(field_key(ref, ty, public_path))
+                item_ty = contract.parts(ty)[1]
+                if not is_scalar_ty(item_ty):
+                    item_variants = {
+                        c: flds for c, flds in choices_for(item_ty).items() if all(fty != item_ty for _, fty in flds)
+                    }
+                    if not (item_variants and not any(item_variants.values())):
+                        walk(ref, item_ty, public_path)
+                return
+            if is_scalar_ty(ty):
+                keys.add(field_key(ref, ty, public_path))
+                return
+            variants = {
+                c: flds for c, flds in choices_for(ty).items() if all(fty != ty for _, fty in flds)
+            }
+            if len(variants) > 1:
+                keys.add(field_key(ref, ty, public_path))
+            for ctor, fields in variants.items():
+                parent, tag = ctor.rsplit(".", 1)
+                owner = parent if tag == "mk" else ctor
+                pub_prefix = public_path if tag == "mk" else public_path + "_" + contract.to_snake_case(tag)
+                for fname, fty in fields:
+                    cref = ref if parent == "Sum" else (ref if parent == "Prod" else owner) + "." + fname
+                    walk(cref, fty, pub_prefix + "_" + contract.to_snake_case(fname))
+
+        for arg_name, arg_ty in rules[rule_decl].get("args", ()):
+            walk(rule_decl + "." + arg_name, arg_ty, contract.to_snake_case(arg_name))
+        rule_keys_cache[rule_decl] = keys
+        return keys
+
+    owner_rules_cache: dict[str, set[str]] = {}
+
+    def owner_rules_for_decl(decl: str) -> set[str]:
+        if decl in owner_rules_cache:
+            return owner_rules_cache[decl]
+        if decl in rules:
+            owner_rules_cache[decl] = {decl}
+            return owner_rules_cache[decl]
+        visited: set[str] = set()
+        stack = [decl]
+        owners: set[str] = set()
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            if cur in rules:
+                owners.add(cur)
+                continue
+            if cur in dep_to_calcs:
+                owners.update(dep_to_calcs[cur])
+            for parent in reverse_edges.get(cur, ()):
+                if parent not in visited:
+                    stack.append(parent)
+        owner_rules_cache[decl] = owners
+        return owners
+
+    decl_keys_cache: dict[tuple[str, str | None], set[str]] = {}
+
+    def keys_for_decl(module_name: str, decl: str | None) -> set[str]:
+        cache_key = (module_name, decl)
+        if cache_key in decl_keys_cache:
+            return decl_keys_cache[cache_key]
+        owners = owner_rules_for_decl(decl) if decl is not None else set()
+        if not owners:
+            single = mod_calcs.get(module_name, set())
+            if len(single) == 1:
+                owners = set(single)
+        allowed: set[str] = set()
+        if owners:
+            it = iter(owners)
+            allowed = set(input_keys_for_rule(next(it)))
+            for calc in it:
+                allowed.intersection_update(input_keys_for_rule(calc))
+        decl_keys_cache[cache_key] = allowed
+        return allowed
+
+    return keys_for_decl
+
+
+def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[str]]]) -> list[str]:
+    findings: list[str] = []
+    lookup_loaded = False
+    keys_for_decl: Callable[[str, str | None], set[str]] | None = None
+    decl_clean_bodies, short_to_full, per_decl_code = _scan_module_decls(files)
+
+    for rel, module_name, enclosing_decl, line_items in per_decl_code:
+        # Reconstruct contiguous non-proof blocks within the same declaration so multiline `.inputFact\n  "path"` calls are scanned.
+        blocks: list[tuple[list[int], str]] = []
+        cur_lns: list[int] = []
+        cur_parts: list[str] = []
+        for ln, text in line_items:
+            if cur_lns and ln != cur_lns[-1] + 1:
+                blocks.append((cur_lns, "\n".join(cur_parts)))
+                cur_lns, cur_parts = [], []
+            cur_lns.append(ln)
+            cur_parts.append(text)
+        if cur_lns:
+            blocks.append((cur_lns, "\n".join(cur_parts)))
+        for block_lns, block_text in blocks:
+            for m in FACTKEY_INPUT_RE.finditer(block_text):
+                if block_text[m.start()] == "." and not _is_ctor_dot(block_text, m.start(), "FactKey"):
+                    continue
+                if block_text[m.start()] != "." and m.start() > 0 and block_text[m.start() - 1] in _IDENT_CHARS:
+                    continue
+                lineno = block_lns[block_text.count("\n", 0, m.start())]
+                path_lit = m.group(1)
+                if not SNAKE_CASE_PATH_RE.fullmatch(path_lit):
+                    findings.append(
+                        f"{rel}:{lineno}: invalid FactKey.inputFact path {path_lit!r} (expected non-empty snake_case)"
+                    )
+                    continue
+                if not lookup_loaded:
+                    keys_for_decl = _load_decl_input_keys(root, files, decl_clean_bodies, short_to_full)
+                    lookup_loaded = True
+                if keys_for_decl is not None and path_lit not in keys_for_decl(module_name, enclosing_decl):
+                    target_label = enclosing_decl or module_name
+                    findings.append(
+                        f"{rel}:{lineno}: unknown FactKey.inputFact path {path_lit!r} for {target_label} "
+                        f"(not a public input key of the owning catalog calculation)"
+                    )
+    return findings
 
 
 def _load_lean_files(root: Path) -> list[tuple[str, list[str], list[str]]]:
@@ -405,38 +796,33 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
         if val := parse_fk(expr):
             fk_c[name] = fk_c[name.rsplit(".", 1)[-1]] = val
 
-    def is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
-        qlen = len(qualifier)
-        return (
-            pos == 0
-            or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
-            or (
-                pos >= qlen
-                and body[pos - qlen : pos] == qualifier
-                and (pos == qlen or body[pos - qlen - 1] not in _IDENT_CHARS)
-            )
-        )
-
     ids: set[str] = set()
     for body in bodies:
         for kind, pat in BLOCKER_1_RES:
-            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (v := rnat(m.group(1))) is not None)
-        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
-        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") for item in m.group(1).split(",") if (fk := parse_fk(item)))
-        ids.update(m.group(1) for m in FACTKEY_0_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey"))
-        ids.update(f"transitionalAct:{v}" for m in FACTKEY_1_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (v := rnat(m.group(1))) is not None)
-        ids.update(f"historicalText:{a}:{b}" for m in FACTKEY_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") for item in m.group(1).split(",") if (fk := parse_fk(item)))
+        ids.update(m.group(1) for m in FACTKEY_0_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey"))
+        ids.update(f"transitionalAct:{v}" for m in FACTKEY_1_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"historicalText:{a}:{b}" for m in FACTKEY_2_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
     return ids
 
 
 def check_blocker_coverage(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
-    ids = _collect_static_blockers(_load_lean_files(root) if lean_files is None else lean_files)
+    files = _load_lean_files(root) if lean_files is None else lean_files
+    ids = _collect_static_blockers(files)
+    input_fact_findings = _check_input_fact_paths(root, files)
     bpath = root / "app" / "backend" / "rules" / "blockers.json"
     if not bpath.is_file():
-        return {"status": "pending blockers.json", "count": 0, "static_blocker_count": len(ids), "findings": []}
+        return {
+            "status": "findings" if input_fact_findings else "pending blockers.json",
+            "count": len(input_fact_findings),
+            "static_blocker_count": len(ids),
+            "findings": input_fact_findings,
+        }
 
     data, dups = load_json_checked(bpath)
-    findings = [f"blockers.json: duplicate key {k!r}" for k in dups]
+    findings = input_fact_findings + [f"blockers.json: duplicate key {k!r}" for k in dups]
     covered: set[str] = set()
 
     def check_entry(key: str, val: Any) -> None:
@@ -482,6 +868,43 @@ def _find_json_em_dashes(node: Any, prefix: str) -> list[str]:
         for idx, v in enumerate(node):
             hits.extend(_find_json_em_dashes(v, f"{prefix}[{idx}]"))
     return hits
+
+
+def _is_valid_rule_scoped_default(
+    key: str,
+    rules: dict[str, dict[str, Any]],
+    ctors: dict[str, dict[str, list[list[str]]]],
+) -> bool:
+    for r, sig in rules.items():
+        prefix = r + "."
+        if not key.startswith(prefix):
+            continue
+        rest = key[len(prefix) :].split(".")
+        if len(rest) < 2:
+            continue
+        arg_name, *tail = rest
+        arg_ty = next((ty for a, ty in sig.get("args", ()) if a == arg_name), None)
+        if arg_ty is None:
+            continue
+        ty, idx = arg_ty, 0
+        while idx < len(tail):
+            while ty.startswith(("Option[", "List[", "RoFiscal.Core.Verdict[")) and ty.endswith("]"):
+                ty = ty[ty.index("[") + 1 : -1]
+            c_map = ctors.get(ty, {})
+            seg = tail[idx]
+            mk = c_map.get(f"{ty}.mk")
+            if mk is not None and any(fn == seg for fn, _ in mk):
+                ty = next(fty for fn, fty in mk if fn == seg)
+                idx += 1
+                continue
+            ctor_fields = c_map.get(f"{ty}.{seg}")
+            if ctor_fields is not None and idx + 1 < len(tail) and any(fn == tail[idx + 1] for fn, _ in ctor_fields):
+                ty = next(fty for fn, fty in ctor_fields if fn == tail[idx + 1])
+                idx += 2
+                continue
+            return False
+        return True
+    return False
 
 
 def check_catalog_metadata(root: Path) -> dict[str, Any]:
@@ -548,7 +971,12 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
         findings += [
             f"defaults.json: orphan key {k}"
             for k in sorted(defaults)
-            if (valid_keys is not None and k not in valid_keys) or (valid_keys is None and k.rsplit(".", 1)[0] not in catalog_decls)
+            if (
+                valid_keys is not None
+                and k not in valid_keys
+                and not _is_valid_rule_scoped_default(k, types.get("rules", {}), types.get("constructors", {}))
+            )
+            or (valid_keys is None and k.rsplit(".", 1)[0] not in catalog_decls)
         ]
 
     for opt_name in ("sources.json", "summaries.json"):

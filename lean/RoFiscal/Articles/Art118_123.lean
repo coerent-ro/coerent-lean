@@ -147,10 +147,11 @@ theorem art118_123_cites_verified :
 
 /-! ## 2. Typed Blocker Keys, Scope IDs & Conflict Codes -/
 
-def factKeyArt118ForeignSscCoverage      : FactKey := .transitionalAct 11802001
-def factKeyArt118ForeignCassCoverage     : FactKey := .transitionalAct 11802002
-def factKeyArt122TitleVSscStatus         : FactKey := .transitionalAct 12207001
-def factKeyArt122VoluntaryElectionDay    : FactKey := .transitionalAct 12207002
+def factKeyArt118ForeignSscCoverage (idx : Nat) : FactKey :=
+  .inputFact "inp_sources_jurisdiction_foreign_subject_to_romanian_social_security" [idx]
+def factKeyArt122TitleVSscStatus         : FactKey := .inputFact "inp_owes_title_v_cas_or_cass" []
+def factKeyArt122VoluntaryElectionDay    : FactKey := .inputFact "inp_voluntary_ssc_election_date" []
+def factKeyArt122ProrationCert           : FactKey := .inputFact "inp_proration_has_justifying_certificate" []
 
 def scopeIdArt122InvalidNormActiveDays   : Nat := 1220201
 def scopeIdArt123FinalWithholdingRental  : Nat := 1230201
@@ -465,9 +466,23 @@ def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableFacts) : Verdict Art
     let cassSensitive : Bool :=
       unkForIndepNet > 0 && dedCassIndepMin != dedCassIndepMax
     if casSensitive then
-      .blocked (.missing [factKeyArt118ForeignSscCoverage])
+      let missingCas :=
+        inp.sources.zipIdx.filterMap fun (s, idx) =>
+          match s.category, s.jurisdiction, s.annualResult with
+          | .independentActivityRealArt61_a, .foreign _ none, .netProfit p =>
+              if 0 < p then some (factKeyArt118ForeignSscCoverage idx) else none
+          | .intellectualPropertyRealArt61_a1, .foreign _ none, .netProfit p =>
+              if 0 < p then some (factKeyArt118ForeignSscCoverage idx) else none
+          | _, _, _ => none
+      .blocked (.missing missingCas)
     else if cassSensitive then
-      .blocked (.missing [factKeyArt118ForeignCassCoverage])
+      let missingCass :=
+        inp.sources.zipIdx.filterMap fun (s, idx) =>
+          match s.category, s.jurisdiction, s.annualResult with
+          | .independentActivityRealArt61_a, .foreign _ none, .netProfit p =>
+              if 0 < p then some (factKeyArt118ForeignSscCoverage idx) else none
+          | _, _, _ => none
+      .blocked (.missing missingCass)
     else
       let dedCasIndep : Rat := dedCasIndepMin
       let dedCassIndep : Rat := dedCassIndepMin
@@ -757,7 +772,12 @@ deriving DecidableEq, Repr
     year after the certificate was obtained). -/
 def evalArt122DisabilityProrationAndDeadline (inp : Art122DisabilityDeadlineFacts) :
     Verdict Art122DisabilityDeadlineResult :=
-  Core.Verdict.bind (evalArt60DisabilityAnnualProration inp.proration) fun pr =>
+  let prorationVerdict : Verdict Art60AnnualProrationResult :=
+    match evalArt60DisabilityAnnualProration inp.proration with
+    | .blocked (.missing [.inputFact "inp_has_justifying_certificate" []]) =>
+        .blocked (.missing [factKeyArt122ProrationCert])
+    | other => other
+  Core.Verdict.bind prorationVerdict fun pr =>
   if !pr.categoryEligible then
     .value {
       categoryEligible := false
@@ -1369,7 +1389,7 @@ theorem art118_123_checks :
       totalCasOwedArt151_1Bani := 1215000, otherCumulatedCasIncomeArt148_3Bani := 0
       totalCassOwedArt174_1Bani := 0, cassTopUpDifferenceArt174_6Bani := 0, otherCumulatedCassIncomeArt170_1Bani := 0
     } with | .value r => r.deductibleCasIndepExactBani == 1000000 && r.taxableIndepIncomeExactBani == 0 | _ => false) = true ∧
-    -- 12. P2 CASS-only emits factKeyArt118ForeignCassCoverage (11802002)
+    -- 12. P2 CASS-only emits row-indexed foreign SSC coverage only for independent-activity row [1], skipping IP row [2]
     evalArt118AnnualTaxableIncome {
       fiscalYear := 2025
       sources := [
@@ -1385,7 +1405,7 @@ theorem art118_123_checks :
       ]
       totalCasOwedArt151_1Bani := 0, otherCumulatedCasIncomeArt148_3Bani := 0
       totalCassOwedArt174_1Bani := 243000, cassTopUpDifferenceArt174_6Bani := 0, otherCumulatedCassIncomeArt170_1Bani := 0
-    } = .blocked (.missing [factKeyArt118ForeignCassCoverage]) ∧
+    } = .blocked (.missing [factKeyArt118ForeignSscCoverage 1]) ∧
     -- 13. P2 tour-pair-off rejects contradictory Art. 133(34) flags within one source
     evalArt118AnnualTaxableIncome {
       fiscalYear := 2025

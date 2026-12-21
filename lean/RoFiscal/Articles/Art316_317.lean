@@ -262,7 +262,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
           requested, !requested, some false⟩
       else if opt315 then
         match seatOutEuOpt with
-        | none => .blocked (.disputed 316021)
+        | none => .blocked (.missing [.inputFact "profile_foreign_with_ro_fixed_establishment_business_seat_outside_eu" []])
         | some false => .blocked (.conflict 316021 316022)
         | some true =>
             -- Art. 316(8) lists strictly compulsory (1), (2), (4) and (6); Art. 316(2^1) OSS request is NOT an Art. 316(8) duty.
@@ -542,17 +542,17 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
             if !anyAssoc then .value noCancelResult316
             else
               match sharePctOpt with
-              | none => .blocked (.disputed 316113)
+              | none => .blocked (.missing [.inputFact "scenario_cancel_fiscal_record_art316_11_c_offending_associate_share_pct" []])
               | some pct =>
                   if pct < 0 || pct > 100 then .blocked (.conflict 316113 316113)
                   else if pct ≥ 50 then buildCancelResult316 commDay none (some commDay) entryOpt false false true estRo courtSusp
                   else .value noCancelResult316
   | .cancelNonFilingArt316_11_d inactiveOpt inactDayOpt period missed dueDay commOpt entryOpt estRo courtSusp =>
       match inactiveOpt with
-      | none => .blocked (.disputed 316111)  -- Ask inactivity status FIRST before date (missNone)
+      | none => .blocked (.missing [.inputFact "scenario_cancel_non_filing_art316_11_d_declared_inactive_art316_11_a" []])  -- Ask inactivity status FIRST before date (missNone)
       | some true =>
           match inactDayOpt with
-          | none => .blocked (.disputed 316112)
+          | none => .blocked (.missing [.inputFact "scenario_cancel_non_filing_art316_11_d_inactivity_declaration_day_if_inactive_date" []])
           | some inactDay => buildCancelResult316 inactDay (some inactDay) commOpt entryOpt true true true estRo courtSusp
       | some false =>
           let triggered :=
@@ -584,14 +584,14 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
       else if !isLaw31 then .value noCancelResult316
       else
         match riskOpt with
-        | none => .blocked (.disputed 316118)
+        | none => .blocked (.missing [.inputFact "scenario_cancel_high_fiscal_risk_art316_11_h_high_fiscal_risk_assessed_under_annex6" []])
         | some true => buildCancelResult316 commDay none (some commDay) entryOpt false false true estRo courtSusp
         | some false => .value noCancelResult316
   | .cancelCrossBorderSmallEnterpriseArt316_11_i effDay =>
       .value ⟨true, false, some effDay, none, none, false, false, false, .notApplicableOutsideArt11_6_9, none, none, none, none⟩
   | .restoreAfterInactivityArt316_12_a ceasedOpt commDay estRo courtSusp =>
       match ceasedOpt with
-      | none => .blocked (.disputed 31612)
+      | none => .blocked (.missing [.inputFact "scenario_restore_after_inactivity_art316_12_a_inactivity_ceased" []])
       | some true => .value (buildRestoreResult316 true commDay true estRo courtSusp)
       | some false => .value (buildRestoreResult316 false commDay true estRo courtSusp)
   | .restoreAfterFiscalRecordArt316_12_b cleared isLaw31 assocOnlyOpt sharePctOpt commDay estRo courtSusp =>
@@ -603,11 +603,11 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
         .value (buildRestoreResult316 false commDay false estRo courtSusp)
       else
         match assocOnlyOpt with
-        | none => .blocked (.disputed 3161221)
+        | none => .blocked (.missing [.inputFact "scenario_restore_after_fiscal_record_art316_12_b_remaining_offence_confined_to_associates_only" []])
         | some false => .value (buildRestoreResult316 false commDay false estRo courtSusp)
         | some true =>
             match sharePctOpt with
-            | none => .blocked (.disputed 316122)
+            | none => .blocked (.missing [.inputFact "scenario_restore_after_fiscal_record_art316_12_b_offending_associate_share_pct_at_request_pct" []])
             | some pct =>
                 if pct < 0 || pct > 100 then .blocked (.conflict 316122 316122)
                 else if pct < 50 then .value (buildRestoreResult316 true commDay false estRo courtSusp)
@@ -620,7 +620,7 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
       if !estRo then .blocked (.conflict 316118 316118)
       else
         match riskCeasedOpt with
-        | none => .blocked (.disputed 316125)
+        | none => .blocked (.missing [.inputFact "scenario_restore_after_high_risk_art316_12_e_high_fiscal_risk_ceased_under_annex5_6" []])
         | some b => .value (buildRestoreResult316 b commDay false estRo courtSusp)
 
 /-!
@@ -742,7 +742,7 @@ def evalArt316ChangeAndCessationNotice (event : Art316NoticeEvent) : Verdict Art
       Core.Verdict.bind (freeDaysDeadline docDay 15) fun effDay =>
         if estRo then
           match actCessOpt with
-          | none => .blocked (.disputed 316201)
+          | none => .blocked (.missing [.inputFact "event_cessation_of_economic_activity_art316_20_actual_cessation_date" []])
           | some actDay =>
               let (cy, cm, _) := civilFromDays actDay
               Core.Verdict.bind (centralD300DueDay cy cm) fun finalDue =>
@@ -1028,7 +1028,7 @@ def evalArt317DeemedElectionCancellationAndInactivity (scenario : Art317ExitOrIn
                 -- noYear: supplied post-lockout total without specifying which year!
                 .blocked (.conflict 31707 31707)
               else if usedPostOpt == some true then
-                .blocked (.disputed 317073)
+                .blocked (.missing [.inputFact "scenario_cancellation_or_deemed_election_post_lockout_ica_using_art317_year" []])
               else
                 match baseExitOpt with
                 | none => .value (false, false, none)
@@ -1038,7 +1038,7 @@ def evalArt317DeemedElectionCancellationAndInactivity (scenario : Art317ExitOrIn
                       decide (reqYear ≥ bExit) &&
                       !(reqYear == bExit && (priorIca > icaCeilingLei || reqIca > icaCeilingLei || reqIca == 0))
                     if needsPostUseEvidence then
-                      .blocked (.disputed 317072)
+                      .blocked (.missing [.inputFact "scenario_cancellation_or_deemed_election_used_art317_code_for_ica_after_lockout" []])
                     else
                       .value (false, false, compulsoryExitOpt)
           | some pYear =>
@@ -1063,7 +1063,7 @@ def evalArt317DeemedElectionCancellationAndInactivity (scenario : Art317ExitOrIn
                       if pTotal < 0 then .blocked (.conflict 31707 31707)
                       else .value pTotal
                   | none, some dTotal => .value dTotal
-                  | none, none => .blocked (.disputed 31707)
+                  | none, none => .blocked (.missing [.inputFact "scenario_cancellation_or_deemed_election_post_lockout_ica_year_total_lei" []])
                 Core.Verdict.bind pTotalV fun pTotal =>
                   -- Reconcile duplicate prior-year breach evidence in BOTH directions when pYear == reqYear (dupPriorTrue)!
                   let prevMismatch : Bool :=
@@ -1096,7 +1096,7 @@ def evalArt317DeemedElectionCancellationAndInactivity (scenario : Art317ExitOrIn
                               .value (decide (priorIca > icaCeilingLei))
                             else
                               match prevBreachOpt with
-                              | none => .blocked (.disputed 317071)
+                              | none => .blocked (.missing [.inputFact "scenario_cancellation_or_deemed_election_year_before_post_lockout_exceeded_ica_ceiling" []])
                               | some b => .value b
                           Core.Verdict.bind prevBreachV fun prevBreach =>
                             if prevBreach then
@@ -1119,7 +1119,7 @@ def evalArt317DeemedElectionCancellationAndInactivity (scenario : Art317ExitOrIn
       .value ⟨false, false, none, false, true, true, some commDay, none, none⟩
   | .restoreAfterInactivityArt317_11 ceasedOpt commDay =>
       match ceasedOpt with
-      | none => .blocked (.disputed 31711)
+      | none => .blocked (.missing [.inputFact "scenario_restore_after_inactivity_art317_11_inactivity_ceased" []])
       | some true =>
           .value ⟨false, false, none, false, false, false, none, some true, some commDay⟩
       | some false =>
@@ -1460,7 +1460,7 @@ theorem art316_317_suite_T4_art317_hg90_3_farmer_and_compulsory_holds :
       .value ⟨false, true, some 2028, true, true, true, some (ymd 2028 1 1), none, none⟩) ∧
     (evalArt317DeemedElectionCancellationAndInactivity
       (.cancellationOrDeemedElection .thresholdIcaArt317_1_a 2024 2028 0 0 (some true) (some 2026) (some 34000) none false false true) =
-      .blocked (.disputed 317071)) := by
+      .blocked (.missing [.inputFact "scenario_cancellation_or_deemed_election_year_before_post_lockout_exceeded_ica_ceiling" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art316_317

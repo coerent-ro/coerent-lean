@@ -3912,18 +3912,26 @@ def evalConsultingTreaty (f : ConsultingTreatyFacts) : Verdict RoFiscal.Articles
         let source : RoFiscal.Articles.TitleVI.SourceFacts := {
           kind := .managementConsultancy, payer := .romanianResident, beneficiary := .legalPerson
           performedInRomania := f.performedInRomania
-          attributableToRecipientROPE := f.romanianPermanentEstablishment == .attributable }
+          isInternationalTransportOrAccessory := false
+          attributableToRecipientROPE := f.romanianPermanentEstablishment == .attributable
+          payerIsInForeignState := false
+          isFiduciaryReturnToSettlor := false
+          isTransparentPartnerAllocation := false }
         let claim : RoFiscal.Articles.TitleVI.TreatyClaim :=
           if businessProfitsExemption f.romanianPermanentEstablishment f.certificateValidAtPayment f.businessProfits f.antiAbusePassed
             then .verifiedCap 0
           else if f.businessProfits == .unknown then .termsUnknown
           else .noApplicableBenefit
         RoFiscal.Articles.TitleVI.evalTitleVIRouted source {
+          txnId := 1
           incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson
           residencyZone := treaty.residencyZone, hasTreatyWithRomania := true
+          chapterVInterest := false, isNegativeInterest := false
           paymentDate := f.paymentDate, agreedAmountMinor := f.grossBani
+          payerBearsTax := false
           isArtificialTxn := some false, treatyClaim := claim
-          taxResidencyCert := if f.certificateValidAtPayment then .confirmedFor f.paymentDate.serial else .absent }
+          taxResidencyCert := if f.certificateValidAtPayment then .confirmedFor f.paymentDate.serial else .absent
+          directiveClaim := .none, specificExemption := .none } .atSource
 
 theorem consulting_exemption_requires_evidence (p : ConsultingPermanentEstablishment) (cert : Bool)
     (t : ConsultingTreatment) (passed : Bool) :

@@ -446,7 +446,9 @@ def evalInterest (f : InterestFacts) : Verdict InterestTaxResult :=
   if f.exemption.isExempt || f.grossInterestBani ≤ 0 then .value untaxed
   else
   (if f.kind == .foreignMarketRoCorpBond then
-    ceiHoldingExempt (interestTaxEventDay f) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania
+    ceiHoldingExemptWith (.inputFact "f_cei_income_during_holding" [])
+      (.inputFact "f_cei_administrator_in_romania" [])
+      (interestTaxEventDay f) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania
    else .value false).map fun cei =>
   if cei then untaxed
   else
@@ -523,7 +525,8 @@ deriving DecidableEq, Repr
     From income of 2027 a distribution exempt under `ceiHoldingExempt` bears no tax, and CEI facts that
     establish the exemption answer before the contribution is asked. A distribution without an excess over the
     contribution (`Art. 94(11)`) bears no tax without the CEI question. -/
-def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
+def evalLiquidationWith (contribKey ceiKey adminKey : FactKey) (incomeYear : Nat)
+    (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
   (RoFiscal.Parameters.Investment.liquidationIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
   let untaxed : LiquidationTaxResult :=
     { taxableBaseBani := 0
@@ -537,12 +540,13 @@ def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict Liquidat
     | none =>
         match ceiHoldingAnswer (ymd incomeYear 1 1) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
         | .ok true => .value untaxed
-        | _ => .blocked (.missing [fkLiquidationContribution])
+        | _ => .blocked (.missing [contribKey])
     | some contrib =>
         let base := intMaxZero (f.distributionBani - contrib)
         if base ≤ 0 then .value untaxed
         else
-          (ceiHoldingExempt (ymd incomeYear 1 1) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
+          (ceiHoldingExemptWith ceiKey adminKey (ymd incomeYear 1 1)
+            f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
           if cei then .value untaxed
           else
           let tax := rate.exactBani base
@@ -552,6 +556,9 @@ def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict Liquidat
             taxExactBani := tax
             taxArt66RoundedBani := roundArt66HalfDownRat tax
             channel := if f.isCapitalReduction then .withholdingMonthly25 else .withholdingLiquidationOnrc }
+
+def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
+  evalLiquidationWith fkLiquidationContribution fkCeiIncomeDuringHolding fkCeiAdministratorInRomania incomeYear f
 
 /-- Input facts for dividend & collective-investment distributions (`Art. 97(7)`, `OUG 156/2024 Art. LXV`,
     `Legea 141/2025 Art. VII(1)(c),(2)`). Zero defaults. -/
@@ -605,7 +612,9 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
       netExactBani := 0
       channel := .exemptZero }
   else
-    (ceiHoldingExempt f.distDay f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
+    (ceiHoldingExemptWith (.inputFact "f_cei_income_during_holding" [])
+      (.inputFact "f_cei_administrator_in_romania" [])
+      f.distDay f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
     if cei then
       .value {
         rateRat := 0
@@ -615,7 +624,7 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
         channel := .exemptZero }
     else
     match f.paidByYearEnd with
-    | none => .blocked (.missing [.dividendPaidStatus])
+    | none => .blocked (.missing [.inputFact "f_paid_by_year_end" []])
     | some paid =>
         (evalDividendWithholdingRate f).bind fun r =>
         let tax := r.exactBani f.grossDividendBani
@@ -688,7 +697,8 @@ deriving DecidableEq, Repr
       (`Art. 96^1(1)`), so the administrator test of `ceiHoldingExempt` holds for it.
     - Uses exact `Rat` pooled symbol WAC cost (`soldCost = pooledCost * qtySold / l.qty`) so
       `soldCost + remainingLedger.pooledCostExactBani = l.pooledCostExactBani` ALWAYS holds! -/
-def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSaleResult :=
+def evalBrokerSaleWith (ceiKey : FactKey) (l : BrokerLedger) (s : BrokerSaleFacts) :
+    Verdict BrokerSaleResult :=
   (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval s.saleDay).bind fun rLong =>
   (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval s.saleDay).bind fun rShort =>
   if s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty then
@@ -701,7 +711,7 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
     let gain : Rat := netProceeds - soldCost
     match (if s.isPublicDebtTitle || gain == 0 then some false
            else realizedInCeiAccount s.saleDay s.ceiIncomeDuringHolding) with
-    | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+    | none => .blocked (.missing [ceiKey])
     | some inCei =>
     let exempt := s.isPublicDebtTitle || inCei
     let sortedLots := sortBrokerLotsByDay l.lots
@@ -729,6 +739,9 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
       definitiveLossExactBani := defLoss
       remainingLedger := remLedger
       channel := if exempt || tax == 0 then .exemptZero else .withholdingMonthly25 }
+
+def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSaleResult :=
+  evalBrokerSaleWith fkCeiIncomeDuringHolding l s
 
 /-! ### 3.2 Direct / Foreign-Broker Capital Gains & Investment Gold (`Arts. 94, 96, 119, 123(1^2)`) — Div 7 Fixed -/
 
@@ -1039,10 +1052,16 @@ def pensionMonthlyNetExactBani (monthDay : Day) (allowanceBani : Int) (rate : Ra
   (grossPensionBani : Rat) - pensionMonthlyCassExactBani monthDay grossPensionBani -
     pensionMonthlyPitExactBani monthDay allowanceBani rate grossPensionBani
 
+private def remapNonContribKey (newKey : FactKey) : Verdict α → Verdict α
+  | .blocked (.missing keys) =>
+      .blocked (.missing (keys.map fun k => if k == fkPensionNonContributoryPart then newKey else k))
+  | v => v
+
 /-- Monthly net pension after CASS and PIT for one pension right, exact in bani, at the allowance and
     the rate in force on `monthDay`. A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
 def evalPensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int)
     (nonContributoryPart : Option Bool := none) : Verdict Rat :=
+  remapNonContribKey (.inputFact "non_contributory_part" []) <|
   (evalPensionAllowanceAndRate monthDay).bind fun (allowanceBani, rate) =>
     (pensionRegimeFor monthDay ((grossPensionBani : Rat) - pensionMonthlyCassExactBani monthDay grossPensionBani)
       nonContributoryPart).map fun _ =>
@@ -1253,10 +1272,11 @@ def evalPensionArrears (paymentDay : Option Day) (entitlements : List PensionEnt
             (pAcc + r.pitExactBani)
             (nAcc + r.netExactBani)
   if paymentDay.any (· < pensionCoveredFrom) then .blocked (.beforeCoverage pensionCoveredFrom)
-  else if lawDays.any (·.1.isNone) then .blocked (.missing [fkPensionArrearsPaymentDay])
+  else if lawDays.any (·.1.isNone) then .blocked (.missing [.inputFact "payment_date" []])
   else if lawDays.any (fun (d, _) => d.any (· < pensionCoveredFrom)) then
     .blocked (.beforeCoverage pensionCoveredFrom)
-  else go (lawDays.map fun (d, g) => (d.getD pensionCoveredFrom, g)) 0 0 0 0 0
+  else remapNonContribKey (.inputFact "non_contributory_part" []) <|
+    go (lawDays.map fun (d, g) => (d.getD pensionCoveredFrom, g)) 0 0 0 0 0
 
 /-- Input facts for Pillar II / Pillar III / Occupational private pension payout
     (`Art. 60 pct. 1(c)`, `Art. 99(2), 100(2)-(5), 157^6`). Zero defaults. -/
@@ -1827,7 +1847,7 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
         match letter with
         | .g =>
             match f.hasLitGAffidavit with
-            | none => .blocked (.missing [fkLitGAffidavit])
+            | none => .blocked (.missing [.inputFact "f_has_lit_g_affidavit" []])
             | some true =>
                 .value {
                   taxableBaseExactBani := (f.grossBani : Rat)
@@ -1844,7 +1864,7 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
                   channel := .withholdingMonthly25 }
         | .e | .f =>
             match f.isQualifyingOwnForestTimberReceipt with
-            | none => .blocked (.missing [fkOwnForestTimberQualifying])
+            | none => .blocked (.missing [.inputFact "f_is_qualifying_own_forest_timber_receipt" []])
             | some false =>
                 let tax := rate10Pct.exactBani f.grossBani
                 .value {
@@ -1853,9 +1873,12 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
                   channel := .withholdingMonthly25 }
             | some true =>
                 match f.ownForestTimberMc with
-                | none => .blocked (.missing [fkOwnForestTimberMc])
+                | none => .blocked (.missing [.inputFact "f_own_forest_timber_mc" []])
                 | some vol =>
-                    match timberTaxableReceipt f.grossBani.toNat (vol * 10)
+                    match timberTaxableReceiptWith
+                        (.inputFact "f_prior_timber_volume_tenths_mc" [])
+                        (.inputFact "f_timber_excess_value_lei" [])
+                        f.grossBani.toNat (vol * 10)
                         f.priorTimberVolumeTenthsMc f.timberExcessValueBani with
                     | .error b => .blocked b
                     | .ok base =>
@@ -1876,7 +1899,7 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
               channel := .withholdingMonthly25 }
         | .k1 =>
             match f.hasDocumentedNetAssessment with
-            | none => .blocked (.missing [fkAnrpNetAssessmentStatus])
+            | none => .blocked (.missing [.inputFact "f_has_documented_net_assessment" []])
             | some isDocNet =>
                 let tax := rate10Pct.exactBani f.grossBani
                 .value {
@@ -1886,7 +1909,7 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
                   channel := if isDocNet then .withholdingAdvanceD212 else .withholdingMonthly25 }
         | .l =>
             match f.documentedExpensesBani with
-            | none => .blocked (.missing [fkDocumentedExpenses])
+            | none => .blocked (.missing [.inputFact "f_documented_expenses_lei" []])
             | some exp =>
                 if !f.isPaidInInstalments then
                   -- Art. 114(2)(l) & Art. 116(2)(b),(3): outright completed sale/assignment
@@ -1903,7 +1926,7 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
                 else
                   -- Art. 116(3^2): staggered/instalment receipts prorate cost by receipt / totalClaim.
                   match f.totalClaimEntitlementBani with
-                  | none => .blocked (.missing [fkTotalClaimEntitlement])
+                  | none => .blocked (.missing [.inputFact "f_total_claim_entitlement_lei" []])
                   | some totClaim =>
                       if totClaim ≤ 0 || totClaim < f.grossBani then
                         .blocked (.outOfScope scopeAnrpInvalidClaim)
@@ -2013,7 +2036,7 @@ theorem broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSaleFac
     r.remainingLedger.qty + s.qtySold = l.qty ∧
     0 ≤ r.taxWithheldExactBani ∧
     0 ≤ r.definitiveLossExactBani := by
-  unfold evalBrokerSale at heq
+  unfold evalBrokerSale evalBrokerSaleWith at heq
   cases hL : RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval s.saleDay with
   | blocked b => rw [hL] at heq; simp [Verdict.bind] at heq
   | ask q y n => rw [hL] at heq; simp [Verdict.bind] at heq
@@ -2096,7 +2119,7 @@ theorem broker_oversell_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
     (hcov : ymd 2025 1 1 ≤ s.saleDay) (hover : l.qty < s.qtySold) :
     evalBrokerSale l s = .blocked (.outOfScope scopeBrokerSaleInvalid) := by
   obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered s.saleDay hcov
-  unfold evalBrokerSale
+  unfold evalBrokerSale evalBrokerSaleWith
   rw [hL, hS]
   have hcond : (s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty) = true := by
     simp [hover]
@@ -2111,7 +2134,7 @@ theorem broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
     (lot : BrokerLot) (hmem : lot ∈ l.lots) (hfut : s.saleDay < lot.acquiredDay) :
     evalBrokerSale l s = .blocked (.conflict clauseBrokerFifoChronology clauseBrokerWacPool) := by
   obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered s.saleDay hcov
-  unfold evalBrokerSale
+  unfold evalBrokerSale evalBrokerSaleWith
   rw [hL, hS]
   have hvalid : (s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty) = false := by
     have h1 : (s.qtySold == 0) = false := beq_false_of_ne hpos
@@ -2895,11 +2918,11 @@ theorem cei_income_during_holding :
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) =
-        .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+        .blocked (.missing [.inputFact "f_cei_income_during_holding" []]) ∧
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true }).map
-        (·.taxExactBani) = .blocked (.missing [fkCeiAdministratorInRomania]) ∧
+        (·.taxExactBani) = .blocked (.missing [.inputFact "f_cei_administrator_in_romania" []]) ∧
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true
@@ -2935,7 +2958,8 @@ theorem cei_income_during_holding :
       distDay := ymd 2027 6 1, grossDividendBani := 100000, is2024InterimProtected := false
       is2025InterimProtected := false, paidByYearEnd := some true
       ceiIncomeDuringHolding := some false }).map (·.taxExactBani) = .value 16000 ∧
-    evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 none = .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 none =
+      .blocked (.missing [.inputFact "cei_income_during_holding" []]) ∧
     evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 (some true) = .value 0 ∧
     evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 (some false) = .value 3000 ∧
     (evalBrokerSale (BrokerLedger.empty.buy (ymd 2026 1 5) 100 1000000) {
@@ -3009,7 +3033,7 @@ theorem div02_dividends_and_art93 :
     evalDividend {
       distDay := ymd 2026 2 1, grossDividendBani := 1000000
       is2024InterimProtected := false, is2025InterimProtected := false
-      paidByYearEnd := none } = .blocked (.missing [.dividendPaidStatus]) ∧
+      paidByYearEnd := none } = .blocked (.missing [.inputFact "f_paid_by_year_end" []]) ∧
     (evalInterest {
       issuerPaymentDay := ymd 2026 6 1, accountCreditDay := ymd 2026 6 1
       kind := .sightOrTermDeposit, grossInterestBani := 1000000
@@ -3252,7 +3276,7 @@ theorem div13_other_sources_and_anrp :
       documentedExpensesBani := none, isPaidInInstalments := false, totalClaimEntitlementBani := none
       hasLitGAffidavit := none, isQualifyingOwnForestTimberReceipt := none
       ownForestTimberMc := none, hasDocumentedNetAssessment := none } =
-        .blocked (.missing [fkLitGAffidavit]) ∧
+        .blocked (.missing [.inputFact "f_has_lit_g_affidavit" []]) ∧
     (match evalOtherSource {
         grantDay := ymd 2026 3 1, letter := .g, grossBani := 1000000
         documentedExpensesBani := none, isPaidInInstalments := false, totalClaimEntitlementBani := none
@@ -3554,7 +3578,7 @@ theorem check_D10_to_D12 :
       documentedExpensesBani := none, isPaidInInstalments := false, totalClaimEntitlementBani := none
       hasLitGAffidavit := none, isQualifyingOwnForestTimberReceipt := none
       ownForestTimberMc := none, hasDocumentedNetAssessment := none } =
-        .blocked (.missing [fkAnrpNetAssessmentStatus]) ∧
+        .blocked (.missing [.inputFact "f_has_documented_net_assessment" []]) ∧
     (match evalOtherSource {
         grantDay := ymd 2026 3 1, letter := .k1, grossBani := 50000
         documentedExpensesBani := none, isPaidInInstalments := false, totalClaimEntitlementBani := none
@@ -3747,7 +3771,7 @@ theorem case2_B3_B5_D5D7_D6_D12_closed :
     (match evalOtherSource (mkClaimL true (some 100000)) with
      | .value r => r.taxableBaseExactBani == 30000 && r.taxExactBani == 3000 && r.channel == .selfAssessmentD212
      | _ => false) = true ∧
-    evalOtherSource (mkClaimL true none) = .blocked (.missing [fkTotalClaimEntitlement]) := by
+    evalOtherSource (mkClaimL true none) = .blocked (.missing [.inputFact "f_total_claim_entitlement_lei" []]) := by
   decide +kernel
 
 /-- Regression (`Art. 100(1)`, `Art. 101(2),(4)`, `OUG nr. 11/2025 Art. I pct. 1`): the pension rules
@@ -3779,7 +3803,8 @@ theorem pension_coverage_boundaries :
     evalSurvivorPensionPerHeir (ymd 2025 3 12) 360001 2 false false (some false) =
       .blocked (.outOfScope scopeSurvivorSplit) ∧
     evalPensionMonthlyNetExact (ymd 2025 1 2) 400000 (some false) = .value 390000 ∧
-    evalPensionMonthlyNetExact (ymd 2025 3 12) 400000 = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    evalPensionMonthlyNetExact (ymd 2025 3 12) 400000 =
+      .blocked (.missing [.inputFact "non_contributory_part" []]) ∧
     evalMonthlyPension (ymd 2025 3 13) 400000 false =
       .value {
         grossPensionBani := 400000, cassActive := false, cassExactBani := 0, cassArt66RoundedBani := 0
@@ -3797,13 +3822,13 @@ theorem pension_coverage_boundaries :
     evalMonthlyPension (ymd 2025 2 14) 300000 false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
     (evalMonthlyPension (ymd 2025 3 13) 300000 false).map (·.pitExactBani) = .value 0 ∧
     evalPensionArrears (some (ymd 2025 4 20)) [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }]
-      false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+      false = .blocked (.missing [.inputFact "non_contributory_part" []]) ∧
     (match evalPensionArrears (some (ymd 2025 4 20))
         [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }] false (some false) with
      | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
     evalPensionArrears none [{ entitlementMonthDay := ymd 2025 2 20, grossForMonthBani := 400000 }] false =
-      .blocked (.missing [fkPensionNonContributoryPart]) ∧
+      .blocked (.missing [.inputFact "non_contributory_part" []]) ∧
     (match evalPensionArrears none [{ entitlementMonthDay := ymd 2025 4 20, grossForMonthBani := 400000 }] false with
      | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
@@ -3816,13 +3841,13 @@ theorem pension_coverage_boundaries :
       { entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 400000 }] false =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalPensionArrears none [{ entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 100000 }] false =
-      .blocked (.missing [fkPensionArrearsPaymentDay]) ∧
+      .blocked (.missing [.inputFact "payment_date" []]) ∧
     (match evalPensionArrears (some (ymd 2025 1 20))
         [{ entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 100000 }] false with
      | .value r => r.totalPitExactBani == 0 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
     evalPensionArrears (some (ymd 2025 3 10)) [{ entitlementMonthDay := ymd 2025 3 1, grossForMonthBani := 400000 }]
-      false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+      false = .blocked (.missing [.inputFact "non_contributory_part" []]) ∧
     evalPensionArrears (some (ymd 2024 12 20)) [] false = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
@@ -3904,7 +3929,7 @@ def evalBrokerSaleFromLots (facts : BrokerSaleFromLotsFacts) : Verdict BrokerSal
   else
     let ledger := facts.acquisitionLots.foldl
       (fun acc lot => acc.buy lot.acquiredDay lot.qty lot.totalCostBani) BrokerLedger.empty
-    evalBrokerSale ledger facts.sale
+    evalBrokerSaleWith (.inputFact "facts_sale_cei_income_during_holding" []) ledger facts.sale
 
 private def evalPensionExemptions (monthDay : Day) (allowanceBani largestGrossBani : Int)
     (recipientAgeYears : Option Nat)
@@ -3928,8 +3953,8 @@ private def evalPensionExemptions (monthDay : Day) (allowanceBani largestGrossBa
         decide (allowanceBani < largestGrossBani) &&
         pensionCassAppliesOn monthDay && !isMinor && personalCassExempt.isNone
       let missingKeys : List FactKey :=
-        (if needsDisability then [.transitionalAct 6001003] else []) ++
-        (if needsCassAnswer then [.transitionalAct 15706001] else [])
+        (if needsDisability then [.inputFact "facts_has_severe_or_pronounced_disability" []] else []) ++
+        (if needsCassAnswer then [.inputFact "facts_personal_cass_exempt" []] else [])
       if !missingKeys.isEmpty then
         .blocked (.missing missingKeys)
       else
@@ -3964,8 +3989,9 @@ def evalSurvivorPensionWithExemption (facts : SurvivorPensionFacts) : Verdict Pe
       (evalPensionExemptions facts.monthDay thr perHeir facts.recipientAgeYears
         facts.hasSevereOrPronouncedDisability facts.personalCassExempt facts.nonContributoryPart).bind
         fun (disab, cassEx) =>
-          evalSurvivorPensionPerHeir facts.monthDay facts.totalSurvivorPensionBani facts.survivorCount
-            disab cassEx facts.nonContributoryPart
+          remapNonContribKey (.inputFact "facts_non_contributory_part" []) <|
+            evalSurvivorPensionPerHeir facts.monthDay facts.totalSurvivorPensionBani facts.survivorCount
+              disab cassEx facts.nonContributoryPart
 
 /-- Single-record catalog facts for multiple separate pension rights combining `evalMultiRightPensions`
     with `pensionCassExemptArt154`. -/
@@ -3997,7 +4023,8 @@ def evalMultiRightPensionsWithExemption (facts : MultiRightPensionFacts) : Verdi
       (evalPensionExemptions facts.monthDay thr largest facts.recipientAgeYears
         facts.hasSevereOrPronouncedDisability facts.personalCassExempt facts.nonContributoryPart).bind
         fun (disab, cassEx) =>
-          (evalMultiRightPensions facts.monthDay facts.rightsGrossBani disab cassEx facts.nonContributoryPart).map
+          (remapNonContribKey (.inputFact "facts_non_contributory_part" []) <|
+            evalMultiRightPensions facts.monthDay facts.rightsGrossBani disab cassEx facts.nonContributoryPart).map
             fun (totCass, totPit, totNet) =>
               { totalCassExactBani := totCass, totalPitExactBani := totPit, totalNetExactBani := totNet }
 
@@ -4022,7 +4049,8 @@ def evalPublicMonthlyPension (facts : PublicMonthlyPensionFacts) : Verdict Pensi
       (evalPensionExemptions facts.monthDay thr facts.grossPensionBani facts.recipientAgeYears
         facts.hasSevereOrPronouncedDisability facts.personalCassExempt facts.nonContributoryPart).bind
         fun (disab, cassEx) =>
-          evalMonthlyPension facts.monthDay facts.grossPensionBani disab cassEx facts.nonContributoryPart
+          remapNonContribKey (.inputFact "facts_non_contributory_part" []) <|
+            evalMonthlyPension facts.monthDay facts.grossPensionBani disab cassEx facts.nonContributoryPart
 
 /-- Single virtual-currency trade (`Art. 116(2^1)`): either signed net gain or non-negative
     gross sale price, acquisition price, and direct fees. -/
@@ -4060,10 +4088,10 @@ def evalVirtualCurrencyAnnualSummary (facts : VirtualCurrencyAnnualFacts) :
       .blocked (.conflict 116022 116022)
     else
       match facts.transactions with
-      | none | some [] => .blocked (.missing [fkVirtualCurrencyTransactions])
+      | none | some [] => .blocked (.missing [.inputFact "facts_transactions" []])
       | some txs =>
           if facts.expectedTransactionCount.any (· != txs.length) then
-            .blocked (.missing [fkVirtualCurrencyTransactions])
+            .blocked (.missing [.inputFact "facts_transactions" []])
           else
             let sales := txs.map VirtualCurrencyTrade.toSale
             (evalVirtualCurrencyAnnualInForce facts.incomeYear (some sales)).map fun r =>
@@ -4119,7 +4147,11 @@ def evalLiquidationAnnual (facts : LiquidationAnnualFacts) : Verdict Liquidation
         facts.liquidation.contributionOrFiscalValueBani.any (· < facts.liquidation.distributionBani) then
       .blocked (.conflict 9411 9411)
     else
-      evalLiquidation facts.incomeYear facts.liquidation
+      evalLiquidationWith
+        (.inputFact "facts_liquidation_contribution_or_fiscal_value_lei" [])
+        (.inputFact "facts_liquidation_cei_income_during_holding" [])
+        (.inputFact "facts_liquidation_cei_administrator_in_romania" [])
+        facts.incomeYear facts.liquidation
 
 /-- Single-record catalog entrypoint for `Art. 111` real-estate transfers enforcing non-negative values,
     that a suspensive right must be a dismemberment (`Art. 111(6^1)`), and that non-suspensive transfers
@@ -4137,7 +4169,17 @@ def evalRealEstateTransfer (facts : RealEstateFacts) : Verdict RealEstateTaxResu
       (facts.suspensiveRecipient.isSome || facts.payerKeepsAccounts.isSome) then
     .blocked (.conflict 111601 111602)
   else
-    evalRealEstate facts
+    match evalRealEstate facts with
+    | .blocked (.missing keys) =>
+        let remap (k : FactKey) : FactKey :=
+          if k == fkSuspensiveRecipient then .inputFact "facts_suspensive_recipient" []
+          else if k == fkSuspensivePayerAccounts then .inputFact "facts_payer_keeps_accounts" []
+          else if k == fkNotaryMarketGrid then .inputFact "facts_notary_grid_min_lei" []
+          else if k == fkDationInPaymentRegistryCert then .inputFact "facts_has_registry_cert" []
+          else if k == fkDationInPayment90DayApp then .inputFact "facts_timely90_day_application" []
+          else k
+        .blocked (.missing (keys.map remap))
+    | v => v
 
 /-- Sanity and regression properties for the combined catalog entrypoints in `CapitalGains`:
     broker lots + sale (including zero-qty and negative-amount guards), Feb 2025 non-contributory
@@ -4239,7 +4281,7 @@ theorem capital_gains_combined_catalog_sanity :
       incomeYear := 2026
       expectedTransactionCount := some 2
       transactions := some [.grossComponents 100000 20000 0]
-    } = .blocked (.missing [fkVirtualCurrencyTransactions]) ∧
+    } = .blocked (.missing [.inputFact "facts_transactions" []]) ∧
     evalAgriculturalNormSummary {
       incomeYear := 2026
       plants := [{ category := .fodderCrops, heldAres := 300, normPerHaBani := 100000,

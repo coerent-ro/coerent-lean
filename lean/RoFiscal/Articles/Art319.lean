@@ -147,7 +147,7 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
         match pos with
         | .outsideEu =>
             match supRoOpt with
-            | none => .blocked (.disputed 31905)
+            | none => .blocked (.missing [.inputFact "scenario_governing_invoicing_law_art319_5_supplier_established_in_ro" []])
             | some true => .value (mkGovLawResult .romanianLawArt319 false)
             | some false => .value (mkGovLawResult .outsideEuNotGovernedByArt319 false)
         | .otherEuMemberState =>
@@ -157,12 +157,16 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
               .value (mkGovLawResult .memberStateOfSupply false)
             else
               match supRoOpt with
-              | none => .blocked (.disputed 31905)
+              | none => .blocked (.missing [.inputFact "scenario_governing_invoicing_law_art319_5_supplier_established_in_ro" []])
               | some false => .value (mkGovLawResult .memberStateOfSupply false)
               | some true =>
                   match supSupplyMsOpt, custLiableOpt with
                   | some true, _ | _, some false => .value (mkGovLawResult .memberStateOfSupply false)
-                  | none, _ | _, none => .blocked (.disputed 31905)
+                  | none, _ | _, none =>
+                      let miss : List FactKey :=
+                        (if supSupplyMsOpt.isNone then [.inputFact "scenario_governing_invoicing_law_art319_5_supplier_established_in_supply_ms" []] else []) ++
+                        (if custLiableOpt.isNone then [.inputFact "scenario_governing_invoicing_law_art319_5_customer_liable_for_vat" []] else [])
+                      .blocked (.missing miss)
                   | some false, some true => .value (mkGovLawResult .romanianLawArt319 true)
         | .inRomania =>
             -- Art. 319(5)(a) & (5)(b) final sentence: customer self-billing in Romania always settles Romanian law.
@@ -170,12 +174,16 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
               .value (mkGovLawResult .romanianLawArt319 false)
             else
               match supRoOpt with
-              | none => .blocked (.disputed 31905)
+              | none => .blocked (.missing [.inputFact "scenario_governing_invoicing_law_art319_5_supplier_established_in_ro" []])
               | some true => .value (mkGovLawResult .romanianLawArt319 false)
               | some false =>
                   match supEuOpt, custLiableOpt with
                   | some false, _ | _, some false => .value (mkGovLawResult .romanianLawArt319 false)
-                  | none, _ | _, none => .blocked (.disputed 31905)
+                  | none, _ | _, none =>
+                      let miss : List FactKey :=
+                        (if supEuOpt.isNone then [.inputFact "scenario_governing_invoicing_law_art319_5_supplier_established_in_eu" []] else []) ++
+                        (if custLiableOpt.isNone then [.inputFact "scenario_governing_invoicing_law_art319_5_customer_liable_for_vat" []] else [])
+                      .blocked (.missing miss)
                   | some true, some true => .value (mkGovLawResult .memberStateOfSupplierEstablishment true)
   | .documentAndElectronicStatusArt319_1_to_4_24_to_29
       isAmend refOrigOpt hasInfoOpt issuedElec recvElec posRo supRoOpt supEuOpt buyRoOpt bothTaxOpt
@@ -184,11 +192,11 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
         if !isAmend then .value true
         else
           match refOrigOpt with
-          | none => .blocked (.disputed 31902)
+          | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_refers_specifically_unambiguously_to_original" []])
           | some b => .value b
       Core.Verdict.bind amendOkV fun amendOk =>
         match hasInfoOpt with
-        | none => .blocked (.disputed 31904)
+        | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_contains_required_art319_info" []])
         | some hasInfo =>
             -- Art. 319(1^1), (4), HG pct. 98(1)-(2) & OUG 120/2021 Arts. 2(1)(a), 4(6):
             -- An original RO e-Factura XML compliant with OUG 120/2021 MUST be issued AND received electronically.
@@ -210,7 +218,7 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                       .value (false, true, comp120Opt)
                   | some true, some true, some true =>
                       match withinOug120Opt with
-                      | none => .blocked (.disputed 319011)
+                      | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_within_oug120_2021_mandatory_transmission_scope" []])
                       | some false => .value (false, true, comp120Opt)
                       | some true =>
                           if !issuedElec || !recvElec then
@@ -218,9 +226,14 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                             .value (true, false, some false)
                           else
                             match comp120Opt with
-                            | none => .blocked (.disputed 319012)
+                            | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_complies_with_oug120_2021_ro_e_factura" []])
                             | some c => .value (true, c, some c)
-                  | _, _, _ => .blocked (.disputed 31901)
+                  | _, _, _ =>
+                      let miss : List FactKey :=
+                        (if supRoOpt.isNone then [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_supplier_established_in_ro" []] else []) ++
+                        (if buyRoOpt.isNone then [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_buyer_established_in_ro" []] else []) ++
+                        (if bothTaxOpt.isNone then [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_both_parties_taxable" []] else [])
+                      .blocked (.missing miss)
             Core.Verdict.bind oug120GateV fun (gateApplies, domB2BOk, isOug120Opt) =>
               let acceptOkV : Verdict Bool :=
                 if !isElecInv then .value true
@@ -232,8 +245,8 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                       match isOug120Opt with
                       | some false => .value false
                       | some true => .value true
-                      | none => .blocked (.disputed 319241)  -- Decisive Art. 319(24) OUG 120/2021 exception unknown
-                  | none => .blocked (.disputed 31924)
+                      | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_complies_with_oug120_2021_ro_e_factura" []])
+                  | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_recipient_accepted_electronic_explicit_or_tacit" []])
               Core.Verdict.bind acceptOkV fun acceptOk =>
                 let techMand27V : Verdict Bool :=
                   if !isElecInv || !posRo then .value false
@@ -244,11 +257,15 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                     match mutAssistOpt with
                     | some true => .value false
                     | some false => .value true
-                    | none => .blocked (.disputed 31927)
+                    | none =>
+                        let miss : List FactKey :=
+                          (if supEuOpt.isNone then [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_supplier_established_in_eu" []] else []) ++
+                          [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_supplier_country_has_mutual_assistance" []]
+                        .blocked (.missing miss)
                 Core.Verdict.bind techMand27V fun techMand27 =>
                   let authOkV : Verdict Bool :=
                     match authMethodOpt with
-                    | none => .blocked (.disputed 31926)  -- Unspecified safeguard method is missing evidence, not failure
+                    | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_auth_integrity_method" []])
                     | some method =>
                         if techMand27 then
                           -- Art. 319(27): non-mutual-assistance third-country electronic invoice for RO supply
@@ -263,7 +280,7 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                       -- HG pct. 98(6): independent human legibility required from issue to end of storage
                       -- (not satisfied by e-signature or EDI alone).
                       match legibOpt with
-                      | none => .blocked (.disputed 31925)
+                      | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_legibility_ensured_from_issue_to_end_of_storage_hg98_6" []])
                       | some b => .value b
                     Core.Verdict.bind legibOkV fun legibOk =>
                       let batchV : Verdict (Option Bool) :=
@@ -271,7 +288,7 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                         else if !isElecInv then .value (some false)
                         else
                           match batchAccessOpt with
-                          | none => .blocked (.disputed 31928)
+                          | none => .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_batch_common_info_accessible_per_invoice" []])
                           | some b => .value (some b)
                       Core.Verdict.bind batchV fun batchOkOpt =>
                         let batchOk := batchOkOpt.getD true
@@ -417,12 +434,12 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                 -- HG pct. 93: once voluntary invoicing is elected (opt11 = true), periodic summary waiver
                 -- turns strictly on whether qualifying Art. 319(12)(a) simplified invoices are elected;
                 -- when opt11 = false, simplified opt-in would conflict so summary document is directly required.
-                if opt11 then .blocked (.disputed 319104)
+                if opt11 then .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_opted_to_issue_qualifying_simplified_invoices_art319_12_a_hg93" []])
                 else .value true
         Core.Verdict.bind summaryReqV fun summaryReq =>
           if opt11 then
             match inScopeOpt with
-            | none => .blocked (.disputed 31911)
+            | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_operation_within_vat_scope_hg94_1" []])
             | some inScope =>
                 .value ⟨false, false, true, inScope, summaryReq, false, .notApplicable, .optionalInvoiceElectedArt319_11, none, none⟩
           else
@@ -443,7 +460,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
           makeMandatory false
       | .distanceSaleTaxableInRoArt319_6_b ossOpt =>
           match ossOpt with
-          | none => .blocked (.disputed 31906)
+          | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_category_distance_sale_taxable_in_ro_art319_6_b_uses_art315_oss_scheme" []])
           | some true => makeExempt .exemptNoObligationArt319_6_bArt315Oss false
           | some false => makeMandatory false
       | .advanceForOrdinaryOrDistanceSaleArt319_6_d linkedOss =>
@@ -451,12 +468,12 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
             makeExempt .exemptNoObligationArt319_6_bArt315Oss false
           else
             match ex292Opt with
-            | none => .blocked (.disputed 31907)
+            | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_exempt_art292_1_or_2_without_deduction" []])
             | some true => makeExempt .exemptNoObligationArt319_7ExemptWithoutDeduction false
             | some false => makeMandatory false
       | .ordinarySupplyArt319_6_a =>
           match ex292Opt with
-          | none => .blocked (.disputed 31907)
+          | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_exempt_art292_1_or_2_without_deduction" []])
           | some true => makeExempt .exemptNoObligationArt319_7ExemptWithoutDeduction false
           | some false =>
               -- Validate negative prosumer kW input conflict before short-circuiting.
@@ -478,30 +495,30 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                   | .retailFiscalReceiptOrCardVendingArt319_10_a => .value (true, false)
                   | .b2cApprovedDocumentNoBuyerNameArt319_10_b indivOpt =>
                       match indivOpt with
-                      | none => .blocked (.disputed 319102)
+                      | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_exemption_art319_10_b2c_approved_document_no_buyer_name_art319_10_b_buyer_is_non_taxable_individual" []])
                       | some b => .value (b, false)
                   | .b2cAnonymousNatureArt319_10_c indivOpt =>
                       match indivOpt with
-                      | none => .blocked (.disputed 319103)
+                      | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_exemption_art319_10_b2c_anonymous_nature_art319_10_c_buyer_is_non_taxable_individual" []])
                       | some b => .value (b, b)
                   | .prosumerElectricityIndividualArt319_10_d isOug44 kw contractedSupOpt =>
                       if isOug44 || decide (prosumerPowerCapKwArt319_10_d < kw) then
                         .value (false, false)
                       else
                         match contractedSupOpt with
-                        | none => .blocked (.disputed 319101)
+                        | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_exemption_art319_10_prosumer_electricity_individual_art319_10_d_sold_to_contracted_electricity_supplier_art319_10_d" []])
                         | some contracted => .value (contracted, false)
                 Core.Verdict.bind ex10StatusV fun (qualifiesEx10, needsHG93) =>
                   if !qualifiesEx10 then
                     makeMandatory true
                   else
                     match reqOpt with
-                    | none => .blocked (.disputed 31910)
+                    | none => .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_beneficiary_requests_invoice" []])
                     | some true => makeMandatory true
                     | some false => makeExempt .exemptNoObligationArt319_10UnlessRequested needsHG93
   | .adjustmentSelfInvoiceArt319_3 evOpt isIndirectDiscount supCorrOpt corrDayOpt y m eventDayOpt priorSameOpt =>
       match evOpt with
-      | none => .blocked (.disputed 31903)
+      | none => .blocked (.missing [.inputFact "scenario_adjustment_self_invoice_art319_3_art287_event_a_b_c_or_e_occurred" []])
       | some false =>
           .value ⟨false, false, false, false, false, false, .notApplicable, .exemptNoObligationNotApplicable, none, none⟩
       | some true =>
@@ -523,7 +540,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                       .exemptNoObligationArt330_2_1IndirectDiscountSummaryDoc, none, none⟩
             else
               match supCorrOpt with
-              | none => .blocked (.disputed 319032)
+              | none => .blocked (.missing [.inputFact "scenario_adjustment_self_invoice_art319_3_supplier_issued_correction_invoice_art330_2" []])
               | some false =>
                   if corrDayOpt.isSome || priorSameOpt == some true then
                     .blocked (.conflict 31903 31903)
@@ -533,7 +550,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                               .mandatorySelfInvoiceAdjustmentArt319_3, some stat, some eff⟩
               | some true =>
                   match corrDayOpt with
-                  | none => .blocked (.disputed 319031)  -- HG pct. 92(1): timeliness of supplier correction must be verified
+                  | none => .blocked (.missing [.inputFact "scenario_adjustment_self_invoice_art319_3_supplier_correction_issued_date" []])  -- HG pct. 92(1): timeliness of supplier correction must be verified
                   | some corrDay =>
                       let chronoV : Verdict Unit :=
                         match eventDayOpt with
@@ -546,7 +563,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                               .blocked (.conflict 319033 319033)
                             else if corrDay < nextMonthStart - 1 then
                               -- Same-month correction strictly before month-end requires exact event/discount benefit day to rule out pre-event issuance.
-                              .blocked (.disputed 319033)
+                              .blocked (.missing [.inputFact "scenario_adjustment_self_invoice_art319_3_event_or_discount_benefit_date" []])
                             else
                               .value ()
                       Core.Verdict.bind chronoV fun () =>
@@ -569,7 +586,11 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
       match reg316Opt, taxableOpt with
       | some false, _ | _, some false =>
           .value ⟨false, false, false, false, false, false, .notApplicable, .exemptNoObligationNotApplicable, none, none⟩
-      | none, _ | _, none => .blocked (.disputed 31908)
+      | none, _ | _, none =>
+          let miss : List FactKey :=
+            (if reg316Opt.isNone then [.inputFact "scenario_self_supply_self_invoice_art319_8_registered_art316" []] else []) ++
+            (if taxableOpt.isNone then [.inputFact "scenario_self_supply_self_invoice_art319_8_is_taxable_self_supply_hg92_3" []] else [])
+          .blocked (.missing miss)
       | some true, some true =>
           Core.Verdict.bind (nextMonth15thDeadlines y m) fun (stat, eff) =>
             .value ⟨true, true, false, false, false, false, .notApplicable, .mandatorySelfInvoiceSelfSupplyArt319_8, some stat, some eff⟩
@@ -578,7 +599,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
         .value ⟨false, false, false, false, false, false, .notApplicable, .exemptNoObligationNotApplicable, none, none⟩
       else
         match regOrObligOpt with
-        | none => .blocked (.disputed 31909)
+        | none => .blocked (.missing [.inputFact "scenario_transfer_or_assimilated_ica_self_invoice_art319_9_registered_or_obligated_to_register_art316_hg92_6_7" []])
         | some false =>
             -- HG pct. 92(6)-(7): applies to persons registered or obligated to register under Art. 316
             .value ⟨false, false, false, false, false, false, .notApplicable, .exemptNoObligationNotApplicable, none, none⟩
@@ -591,7 +612,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
               -- Assimilated ICA in Romania (Art. 273(2)(a)): HG pct. 92(7) recognizes an existing qualifying
               -- foreign transfer document as the self-invoice without requiring a fresh Romanian self-invoice.
               match foreignDocOpt with
-              | none => .blocked (.disputed 319091)
+              | none => .blocked (.missing [.inputFact "scenario_transfer_or_assimilated_ica_self_invoice_art319_9_has_qualifying_foreign_transfer_document_hg92_7" []])
               | some true =>
                   .value ⟨false, false, false, false, false, false, .notApplicable,
                           .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHg92_7, none, none⟩
@@ -681,7 +702,7 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
         .value ⟨true, .simplifiedAllowedArt319_13_bOrderExtremeDifficulty, none, none, false, false⟩
       else
         match fxOpt with
-        | none => .blocked (.disputed 319120)  -- Dedicated Art. 290 EUR/RON rate blocker
+        | none => .blocked (.missing [.inputFact "scenario_simplified_invoice_eligibility_art319_12_14_art290_eur_ron_rate" []])  -- Dedicated Art. 290 EUR/RON rate blocker
         | some fx =>
             if fx ≤ 0 then
               .blocked (.conflict 31912 31912)
@@ -699,16 +720,21 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
       | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false =>
           .value ⟨false, .selfBillingNotPermittedMissingHg96_1Conditions, none, none, true, false⟩
       | none, _, _, _ | _, none, _, _ | _, _, none, _ | _, _, _, none =>
-          .blocked (.disputed 31918)
+          let miss : List FactKey :=
+            (if priorOpt.isNone then [.inputFact "scenario_customer_self_billing_art319_18_prior_agreement_concluded" []] else []) ++
+            (if accOpt.isNone then [.inputFact "scenario_customer_self_billing_art319_18_acceptance_procedure_for_each_invoice" []] else []) ++
+            (if nameOpt.isNone then [.inputFact "scenario_customer_self_billing_art319_18_issued_in_supplier_name_and_sent_to_supplier" []] else []) ++
+            (if elemOpt.isNone then [.inputFact "scenario_customer_self_billing_art319_18_contains_art319_20_or21_elements" []] else [])
+          .blocked (.missing miss)
       | some true, some true, some true, some true =>
           match reg316Opt with
-          | none => .blocked (.disputed 31918)
+          | none => .blocked (.missing [.inputFact "scenario_customer_self_billing_art319_18_supplier_registered_art316" []])
           | some false =>
               -- HG pct. 96(1)(e): sales journal registration required only if supplier is registered under Art. 316
               .value ⟨true, .selfBillingPermittedArt319_18Hg96_1, none, none, true, false⟩
           | some true =>
               match journalOpt with
-              | none => .blocked (.disputed 31918)
+              | none => .blocked (.missing [.inputFact "scenario_customer_self_billing_art319_18_recorded_in_supplier_sales_journal" []])
               | some true => .value ⟨true, .selfBillingPermittedArt319_18Hg96_1, none, none, true, false⟩
               | some false => .value ⟨false, .selfBillingNotPermittedMissingHg96_1Conditions, none, none, true, false⟩
   | .thirdPartyBillingArt319_19 forcedExec mutOpt noticeOpt nameOpt elemOpt availOpt forcedNotationOpt full20Opt =>
@@ -718,7 +744,7 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
       else
         -- Art. 319(19) territorial mutual-assistance prohibition applies before any third-party permission.
         match mutOpt with
-        | none => .blocked (.disputed 31919)
+        | none => .blocked (.missing [.inputFact "scenario_third_party_billing_art319_19_third_party_country_has_mutual_assistance" []])
         | some false =>
             .value ⟨false, .thirdPartyBillingProhibitedNoMutualAssistanceArt319_19, none, none, false, forcedExec⟩
         | some true =>
@@ -732,7 +758,11 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
                 | some false, _, _ | _, some false, _ | _, _, some false =>
                     .value ⟨false, .thirdPartyBillingNotPermittedMissingForcedExecutionHg96_5_10, none, none, false, true⟩
                 | none, _, _ | _, none, _ | _, _, none =>
-                    .blocked (.disputed 319191)
+                    let miss : List FactKey :=
+                      (if nameOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_issued_in_supplier_name_and_behalf" []] else []) ++
+                      (if full20Opt.isNone then [.inputFact "scenario_third_party_billing_art319_19_contains_full_art319_20_elements_hg96_10" []] else []) ++
+                      (if forcedNotationOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_has_forced_execution_notation_and_body_id_hg96_5_10" []] else [])
+                    .blocked (.missing miss)
                 | some true, some true, some true =>
                     .value ⟨true, .thirdPartyBillingPermittedForcedExecutionHg96_5, none, none, false, true⟩
             else
@@ -740,7 +770,12 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
               | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false =>
                   .value ⟨false, .thirdPartyBillingNotPermittedMissingHg96_4Conditions, none, none, false, false⟩
               | none, _, _, _ | _, none, _, _ | _, _, none, _ | _, _, _, none =>
-                  .blocked (.disputed 319192)
+                  let miss : List FactKey :=
+                    (if noticeOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_notified_anaf_registered_mail_one_month_prior" []] else []) ++
+                    (if nameOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_issued_in_supplier_name_and_behalf" []] else []) ++
+                    (if elemOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_contains_art319_20_or21_elements" []] else []) ++
+                    (if availOpt.isNone then [.inputFact "scenario_third_party_billing_art319_19_available_to_tax_authorities_without_delay" []] else [])
+                  .blocked (.missing miss)
               | some true, some true, some true, some true =>
                   .value ⟨true, .thirdPartyBillingPermittedArt319_19Hg96_4, none, none, false, false⟩
 
@@ -967,7 +1002,7 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
           | some true => mkFull false
           | none =>
               if !otherOk then mkFull false
-              else .blocked (.disputed 319201)
+              else .blocked (.missing [.inputFact "scenario_full_invoice_art319_20_and_22_c_has_vat_collected_shown_on_restricted_lines" []])
   | .simplifiedInvoiceArt319_21 c =>
       let hasNoTaxTreatment :=
         c.isSmallEnterpriseExemptionArt310_10_b || c.isCustomerLiableReverseCharge || c.isExemptSupply
@@ -998,9 +1033,9 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
         else if isMixed && c.hasVatCollectedShownOnRestrictedLines == some true then
           mkSimp false
         else if c.isCustomerLiableReverseCharge && c.hasMentionReverseCharge == none then
-          .blocked (.disputed 319211)
+          .blocked (.missing [.inputFact "scenario_simplified_invoice_art319_21_c_has_mention_reverse_charge" []])
         else if isMixed && c.hasVatCollectedShownOnRestrictedLines == none then
-          .blocked (.disputed 319212)
+          .blocked (.missing [.inputFact "scenario_simplified_invoice_art319_21_c_has_vat_collected_shown_on_restricted_lines" []])
         else
           mkSimp true
   | .currencyAndVatInLeiArt319_23 isFx vatAmt vatInLei fxOpt taxableNoRcOpt =>
@@ -1037,7 +1072,7 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
           | some fx => mkCur vatInLei (some (vatAmt * fx))
           | none =>
               if !vatInLei then mkCur false none
-              else .blocked (.disputed 319230)
+              else .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_art290_exchange_rate_to_ron" []])
       else
         match taxableNoRcOpt with
         | some false =>
@@ -1050,16 +1085,16 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
             else
               match fxOpt with
               | some _ => mkCur true (some 0)
-              | none => .blocked (.disputed 319230)
+              | none => .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_art290_exchange_rate_to_ron" []])
         | none =>
             if !vatInLei then
-              .blocked (.disputed 319232)
+              .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_is_taxable_without_reverse_charge_hg97_6" []])
             else if !isFx then
               mkCur true (some 0)
             else
               match fxOpt with
               | some _ => mkCur true (some 0)
-              | none => .blocked (.disputed 319232)
+              | none => .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_is_taxable_without_reverse_charge_hg97_6" []])
 
 /-! ## 6. Rule 5 — Invoice Storage, Territoriality, ANAF Notice & Electronic Access (`Art. 319(30)-(35), (37)`, `Art. 266(2)(c)`, `HG pct. 99`) -/
 
@@ -1131,47 +1166,47 @@ def evalArt319StorageAccessAndNotification (inp : Art319StorageFacts) :
             .value (false, false, false)
           else
             match taxRoOpt with
-            | none => .blocked (.disputed 31937)
+            | none => .blocked (.missing [.inputFact "inp_establishment_fixed_establishment_in_romania_operation_taxable_in_romania" []])
             | some taxRo => .value (false, false, taxRo)
     | .nonEstablishedInRomania taxRo =>
         .value (false, false, isElec && taxRo)
   Core.Verdict.bind estV fun (roTerritorialDuty, mustNotify34, anafAccessDuty37) =>
     match inp.retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 with
-    | none => .blocked (.disputed 31931)
+    | none => .blocked (.missing [.inputFact "inp_retains_all_issued_self_billed_third_party_and_received_art319_31" []])
     | some retainsAll =>
         match inp.ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 with
-        | none => .blocked (.disputed 319351)
+        | none => .blocked (.missing [.inputFact "inp_ensures_authenticity_integrity_and_legibility_through_storage_hg99_2" []])
         | some hg99LegibOk =>
             let elecDataOkV : Verdict Bool :=
               if !isElec then .value true
               else
                 match inp.electronicStorageIncludesAuthIntegrityDataHg99_2 with
-                | none => .blocked (.disputed 31935)
+                | none => .blocked (.missing [.inputFact "inp_electronic_storage_includes_auth_integrity_data_hg99_2" []])
                 | some b => .value b
             Core.Verdict.bind elecDataOkV fun elecDataOk =>
               match inp.availableWithoutDelayToAuthoritiesArt319_32 with
-              | none => .blocked (.disputed 31932)
+              | none => .blocked (.missing [.inputFact "inp_available_without_delay_to_authorities_art319_32" []])
               | some availImmediate =>
                   let onlineAccessNeeded := isElec && ((roTerritorialDuty && !inp.storedInRomania) || anafAccessDuty37)
                   let onlineAccessV : Verdict Bool :=
                     if !onlineAccessNeeded then .value true
                     else
                       match inp.guaranteesOnlineAccessToAnafArt319_33_37 with
-                      | none => .blocked (.disputed 31933)
+                      | none => .blocked (.missing [.inputFact "inp_guarantees_online_access_to_anaf_art319_33_37" []])
                       | some b => .value b
                   Core.Verdict.bind onlineAccessV fun onlineAccess =>
                     let foreignCountryOkV : Verdict Bool :=
                       if inp.storedInRomania then .value true
                       else
                         match inp.storageCountryHasMutualAssistanceOrArt319_37Access with
-                        | none => .blocked (.disputed 319321)
+                        | none => .blocked (.missing [.inputFact "inp_storage_country_has_mutual_assistance_or_art319_37_access" []])
                         | some b => .value b
                     Core.Verdict.bind foreignCountryOkV fun foreignCountryOk =>
                       let notifyOkV : Verdict Bool :=
                         if !mustNotify34 then .value true
                         else
                           match inp.notifiedAnafOfForeignStorageLocationArt319_34 with
-                          | none => .blocked (.disputed 31934)
+                          | none => .blocked (.missing [.inputFact "inp_notified_anaf_of_foreign_storage_location_art319_34" []])
                           | some b => .value b
                       Core.Verdict.bind notifyOkV fun notifyOk =>
                         let territorialOk :=
@@ -1389,7 +1424,10 @@ theorem art319_governing_law_and_recognition_verified :
         (.documentAndElectronicStatusArt319_1_to_4_24_to_29 false none (some true) false false true
           none none none none (some false) none none none
           (some .managementControlsAuditTrailArt319_25) (some true)) with
-     | .value rAbroad, .value rAccT, .value rAccF, .blocked (.disputed 319241), .value rRoNoAid, .value rEdiNoLeg, .blocked (.disputed 31926),
+     | .value rAbroad, .value rAccT, .value rAccF,
+       .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_complies_with_oug120_2021_ro_e_factura" []]),
+       .value rRoNoAid, .value rEdiNoLeg,
+       .blocked (.missing [.inputFact "scenario_document_and_electronic_status_art319_1_to_4_24_to_29_auth_integrity_method" []]),
        .blocked (.conflict 319013 319013), .value rAllOut =>
          rAbroad.roEFacturaRecognitionGateAppliesArt319_1_1 == some false && rAbroad.qualifiesAsInvoiceLegalRegime == some true &&
          rAccT.electronicAcceptanceRequirementMetArt319_24 == some true && rAccT.qualifiesAsInvoiceLegalRegime == some true &&
@@ -1439,8 +1477,11 @@ theorem art319_issuance_and_deadlines_verified :
       -- ActiveSummaryFull: opt11=true, already=true, optedSimpl=none -> asks 319104 specifically!
       evalArt319IssuanceObligationAndDeadlines
         (.supplyOrAdvanceArt319_6_7_10_11 .ordinarySupplyArt319_6_a (some false) (.b2cAnonymousNatureArt319_10_c (some true)) (some false) true (some true) 2026 7 true none false) with
-     | .value rIcsAdv, .value rAnonVol, .blocked (.disputed 319104), .value rNoOptIssued, .value rAnonReq, .value rKwOther, .value rKwSup, .value rRech,
-       .value rFullOnly, .value rSimpleOk, .blocked (.conflict 319104 319104), .blocked (.disputed 319104) =>
+     | .value rIcsAdv, .value rAnonVol,
+       .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_opted_to_issue_qualifying_simplified_invoices_art319_12_a_hg93" []]),
+       .value rNoOptIssued, .value rAnonReq, .value rKwOther, .value rKwSup, .value rRech,
+       .value rFullOnly, .value rSimpleOk, .blocked (.conflict 319104 319104),
+       .blocked (.missing [.inputFact "scenario_supply_or_advance_art319_6_7_10_11_opted_to_issue_qualifying_simplified_invoices_art319_12_a_hg93" []]) =>
          rIcsAdv.invoiceMandatory == false && rIcsAdv.basis == .exemptNoObligationHg95_1AdvanceForIcs &&
          rAnonVol.basis == .optionalInvoiceElectedArt319_11 && rAnonVol.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == true &&
          rNoOptIssued.basis == .exemptNoObligationArt319_10UnlessRequested && rNoOptIssued.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == true &&
@@ -1475,7 +1516,8 @@ theorem art319_issuance_and_deadlines_verified :
         (.transferOrAssimilatedIcaSelfInvoiceArt319_9 false true (some true) (some true) 2026 7),
       evalArt319IssuanceObligationAndDeadlines
         (.transferOrAssimilatedIcaSelfInvoiceArt319_9 false true (some true) (some false) 2026 7) with
-     | .value rLateUnest, .value rLateConfirmed, .value rTimely, .value rTimelyDup, .value rJan31, .blocked (.conflict 319033 319033), .blocked (.disputed 319033),
+     | .value rLateUnest, .value rLateConfirmed, .value rTimely, .value rTimelyDup, .value rJan31, .blocked (.conflict 319033 319033),
+       .blocked (.missing [.inputFact "scenario_adjustment_self_invoice_art319_3_event_or_discount_benefit_date" []]),
        .value rIndir, .value rForDoc, .value rAssimFresh =>
          rLateUnest.invoiceMandatory == true &&
          rLateUnest.duplicateInputVatAdjustmentStatusHg92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
@@ -1517,7 +1559,7 @@ theorem art319_simplified_delegated_and_content_verified :
       evalArt319SimplifiedAndDelegatedBilling
         (.thirdPartyBillingArt319_19 true (some false) none (some true) (some true) none (some true) (some true)) with
      | .value rNegAmend, .value rNegBar, .value rSelfOk, .value rEnfF1, .value rEnfF2,
-       .blocked (.disputed 319191), .value rEnfSimpOnly, .value rEnfFullOk, .value rForcedNoMut =>
+       .blocked (.missing [.inputFact "scenario_third_party_billing_art319_19_contains_full_art319_20_elements_hg96_10" []]), .value rEnfSimpOnly, .value rEnfFullOk, .value rForcedNoMut =>
          rNegAmend.permitted == true && rNegAmend.basis == .simplifiedAllowedArt319_12_bAmendingDoc &&
          rNegBar.permitted == false && rNegBar.basis == .simplifiedProhibitedArt319_14Exclusion &&
          rSelfOk.permitted == true && rSelfOk.supplierRetainsOwnInvoicingRightHg96_2 == true &&
@@ -1591,9 +1633,17 @@ theorem art319_simplified_delegated_and_content_verified :
        evalArt319InvoiceContentAndCurrency (.currencyAndVatInLeiArt319_23 true 20 true none none) with
      | .value rRcOk, .value rRcBad, .value rTravOk, .value rMargOk, .value rSmeOk,
        .blocked (.conflict 31922 31922), .blocked (.conflict 31922 31922), .value rNonSelfOk,
-       .value rSumDate, .value rMixRcOk, .value rMixRcBothVat, .blocked (.disputed 319201), .value rMix22Fail, .value rMixRcNoTax, .value rMixExOk,
-       .value rRcRateNoTax, .value rSimpSme, .value rSimpRc011, .value rSl001x0, .value rSimpRcNoMention, .blocked (.disputed 319211), .value rSimpRcNoCalcDecisive, .value rSimpRc111, .value rSimpNormFail, .value rSl10101, .value rSl11101, .value rSimpMixBad, .blocked (.disputed 319212),
-       .value rFx0Rc, .value rMoney503, .value rMoneyNone, .blocked (.disputed 319232), .blocked (.conflict 319231 319231), .value rNegFx, .blocked (.disputed 319230) =>
+       .value rSumDate, .value rMixRcOk, .value rMixRcBothVat,
+       .blocked (.missing [.inputFact "scenario_full_invoice_art319_20_and_22_c_has_vat_collected_shown_on_restricted_lines" []]),
+       .value rMix22Fail, .value rMixRcNoTax, .value rMixExOk,
+       .value rRcRateNoTax, .value rSimpSme, .value rSimpRc011, .value rSl001x0, .value rSimpRcNoMention,
+       .blocked (.missing [.inputFact "scenario_simplified_invoice_art319_21_c_has_mention_reverse_charge" []]),
+       .value rSimpRcNoCalcDecisive, .value rSimpRc111, .value rSimpNormFail, .value rSl10101, .value rSl11101, .value rSimpMixBad,
+       .blocked (.missing [.inputFact "scenario_simplified_invoice_art319_21_c_has_vat_collected_shown_on_restricted_lines" []]),
+       .value rFx0Rc, .value rMoney503, .value rMoneyNone,
+       .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_is_taxable_without_reverse_charge_hg97_6" []]),
+       .blocked (.conflict 319231 319231), .value rNegFx,
+       .blocked (.missing [.inputFact "scenario_currency_and_vat_in_lei_art319_23_art290_exchange_rate_to_ron" []]) =>
          rRcOk.compliant == true && rRcBad.compliant == false &&
          rTravOk.compliant == true && rMargOk.compliant == true && rSmeOk.compliant == true &&
          rNonSelfOk.compliant == true && rNonSelfOk.art319_22OmissionApplied == true &&
@@ -1672,7 +1722,7 @@ theorem art319_storage_and_access_verified :
         guaranteesOnlineAccessToAnafArt319_33_37 := none
         notifiedAnafOfForeignStorageLocationArt319_34 := none
       } with
-     | .value rFeNonPart, .value rNonFalse, .blocked (.disputed 31932), .value rNoLeg =>
+     | .value rFeNonPart, .value rNonFalse, .blocked (.missing [.inputFact "inp_available_without_delay_to_authorities_art319_32" []]), .value rNoLeg =>
          rFeNonPart.storageCompliant == false && rFeNonPart.mustNotifyAnafOfForeignLocationArt319_34 == false &&
          rFeNonPart.anafElectronicAccessDownloadUseMandatoryArt319_37 == true &&
          rNonFalse.storageCompliant == true && rNonFalse.anafElectronicAccessDownloadUseMandatoryArt319_37 == false &&

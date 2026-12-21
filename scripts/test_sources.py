@@ -61,12 +61,6 @@ class RuleSourcesTests(unittest.TestCase):
             contract.DEADLINE_SOURCES,
             (("cpf", "75"), ("cpc_134_2010", "181"), ("codul_muncii", "139")),
         )
-        for group_name in ("EXCISE_SOURCES", "CONSIGNEE_SOURCES", "CONSIGNOR_SOURCES", "EXPORTER_SOURCES"):
-            group = getattr(contract, group_name)
-            self.assertTrue(group, group_name)
-            for rule, refs in group.items():
-                self.assertIn(rule, contract.RULE_SOURCES, (group_name, rule))
-                self.assertEqual(refs, contract.RULE_SOURCES[rule], (group_name, rule))
 
     def test_every_source_ref_resolves_in_processed_law_corpus(self) -> None:
         fc = json.loads((PROCESSED_DIR / "fiscal_code_official.json").read_text(encoding="utf-8"))

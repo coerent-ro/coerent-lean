@@ -149,7 +149,7 @@ structure Building457Facts where
   rank             : LocalityRank
   refYear          : Nat := 2026
   effectiveYear    : Nat
-  relief           : BuildingRelief456 := .none
+  relief           : BuildingRelief456
   disabilityTiming : Option DisabilityTiming := none
   exemptionDocuments : ExemptionDocuments := {}
 deriving DecidableEq, Repr
@@ -210,9 +210,20 @@ def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) 
 def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
     (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
     (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
-  Core.Verdict.bind
-    (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents)
-    fun exact => .value (roundHalfUpLei exact : Rat)
+  match evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents with
+  | .blocked (.missing [.transitionalAct 45628]) =>
+      .blocked (.missing [FactKey.inputFact "disability_timing" []])
+  | .blocked (.disputed 45611) =>
+      let m : List FactKey :=
+        (if documents.issued.isNone then [FactKey.inputFact "documents_issued_date" []] else []) ++
+        (if documents.lodged.isNone then [FactKey.inputFact "documents_lodged_date" []] else [])
+      .blocked (.missing m)
+  | .blocked (.disputed 4571) =>
+      let m : List FactKey :=
+        if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]
+        else [FactKey.inputFact "c_prior2025_rate_pct" []]
+      .blocked (.missing m)
+  | v => Core.Verdict.bind v fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`.
     An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
@@ -227,8 +238,20 @@ def evalBuildingTaxResPFExact (b : Building457Facts) (c : CouncilRate)
 /-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`. -/
 def evalBuildingTaxResPF (b : Building457Facts) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxResPFExact b c councilSupplement) fun exact =>
-    .value (roundHalfUpLei exact : Rat)
+  match evalBuildingTaxResPFExact b c councilSupplement with
+  | .blocked (.missing [.transitionalAct 45628]) =>
+      .blocked (.missing [FactKey.inputFact "b_disability_timing" []])
+  | .blocked (.disputed 45611) =>
+      let m : List FactKey :=
+        (if b.exemptionDocuments.issued.isNone then [FactKey.inputFact "b_exemption_documents_issued_date" []] else []) ++
+        (if b.exemptionDocuments.lodged.isNone then [FactKey.inputFact "b_exemption_documents_lodged_date" []] else [])
+      .blocked (.missing m)
+  | .blocked (.disputed 4571) =>
+      let m : List FactKey :=
+        if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]
+        else [FactKey.inputFact "c_prior2025_rate_pct" []]
+      .blocked (.missing m)
+  | v => Core.Verdict.bind v fun exact => .value (roundHalfUpLei exact : Rat)
 
 end RoFiscal.Articles.TitleIX_X
 
@@ -347,9 +370,9 @@ private def addMaterialShare (acc : List (Art457WallMaterial × Rat))
       if m0 == m then (m0, w0 + w) :: rest
       else (m0, w0) :: addMaterialShare rest m w
 
-private def aggregateWallShares :
+private def aggregateWallShares (wallKey : FactKey) :
     List Art457WallMaterialEntry → Verdict (List (Art457WallMaterial × Rat) × Rat)
-  | [] => .blocked (.disputed 4573)
+  | [] => .blocked (.missing [wallKey])
   | entries =>
       let rec go (xs : List Art457WallMaterialEntry)
           (acc : List (Art457WallMaterial × Rat)) (tot : Rat) :
@@ -371,22 +394,15 @@ private def fabricForCategoryAndClass (cat : Art457BuildingCategory)
   | .annexBuilding, .treatedOrConcrete           => .typeC
   | .annexBuilding, .untreatedNatural            => .typeD
 
-/-- `Art. 457(2)-(3)` & `HG 1/2016 Titlul IX pct. 32`:
-    - First checks the independent reinforced concrete frame alternative ("cu cadre din beton armat
-      sau cu pereti exteriori..."), which immediately classifies main residential buildings as Type A
-      and annexes as Type C regardless of exterior-wall infill material shares.
-    - Otherwise identifies the single exterior-wall material with the largest share ("materialului cu
-      ponderea cea mai mare"), preserving material identity via `materialId` on open-ended categories,
-      aggregating identical materials, enforcing `HG pct. 32` permit-project precedence, resolving
-      same-class ties, and blocking cross-class exact ties with `.disputed 4573`. -/
-def evalArt457PredominantBuildingFabric
+private def evalArt457PredominantBuildingFabricWithKeys
+    (srcKey wallKey : FactKey)
     (buildingCategory : Art457BuildingCategory)
     (hasReinforcedConcreteFrame : Bool)
     (evidenceSource : Art457WallEvidenceSource)
     (wallMaterials : List Art457WallMaterialEntry) : Verdict Art457PredominantFabricResult :=
   match evidenceSource with
   | .selfDeclarationDespiteProject => .blocked (.conflict 4573 4573)
-  | .unknown => .blocked (.disputed 4573)
+  | .unknown => .blocked (.missing [srcKey])
   | .permitDesignProject | .selfDeclarationNoProject =>
       if hasReinforcedConcreteFrame then
         let fab := fabricForCategoryAndClass buildingCategory .treatedOrConcrete
@@ -395,7 +411,7 @@ def evalArt457PredominantBuildingFabric
             .value ⟨fab, none, true, 0, 0, 0,
               RoFiscal.Articles.TitleIX_X.unitValue457 fab true, RoFiscal.Articles.TitleIX_X.unitValue457 fab false⟩
         | _ =>
-            Core.Verdict.bind (aggregateWallShares wallMaterials) fun (grouped, totalW) =>
+            Core.Verdict.bind (aggregateWallShares wallKey wallMaterials) fun (grouped, totalW) =>
               match grouped with
               | [] =>
                   .value ⟨fab, none, true, 0, 0, 0,
@@ -413,9 +429,9 @@ def evalArt457PredominantBuildingFabric
                   .value ⟨fab, wallClassOpt, true, maxW, totalW, maxW / totalW,
                     RoFiscal.Articles.TitleIX_X.unitValue457 fab true, RoFiscal.Articles.TitleIX_X.unitValue457 fab false⟩
       else
-        Core.Verdict.bind (aggregateWallShares wallMaterials) fun (grouped, totalW) =>
+        Core.Verdict.bind (aggregateWallShares wallKey wallMaterials) fun (grouped, totalW) =>
           match grouped with
-          | [] => .blocked (.disputed 4573)
+          | [] => .blocked (.missing [wallKey])
           | (_, w0) :: _ =>
               let maxW : Rat := grouped.foldl (fun best (_, w) => if best < w then w else best) w0
               let hasTreatedMax : Bool :=
@@ -438,6 +454,24 @@ def evalArt457PredominantBuildingFabric
                   RoFiscal.Articles.TitleIX_X.unitValue457 fab true,
                   RoFiscal.Articles.TitleIX_X.unitValue457 fab false
                 ⟩
+
+/-- `Art. 457(2)-(3)` & `HG 1/2016 Titlul IX pct. 32`:
+    - First checks the independent reinforced concrete frame alternative ("cu cadre din beton armat
+      sau cu pereti exteriori..."), which immediately classifies main residential buildings as Type A
+      and annexes as Type C regardless of exterior-wall infill material shares.
+    - Otherwise identifies the single exterior-wall material with the largest share ("materialului cu
+      ponderea cea mai mare"), preserving material identity via `materialId` on open-ended categories,
+      aggregating identical materials, enforcing `HG pct. 32` permit-project precedence, resolving
+      same-class ties, and blocking cross-class exact ties with `.disputed 4573`. -/
+def evalArt457PredominantBuildingFabric
+    (buildingCategory : Art457BuildingCategory)
+    (hasReinforcedConcreteFrame : Bool)
+    (evidenceSource : Art457WallEvidenceSource)
+    (wallMaterials : List Art457WallMaterialEntry) : Verdict Art457PredominantFabricResult :=
+  evalArt457PredominantBuildingFabricWithKeys
+    (FactKey.inputFact "evidence_source" [])
+    (FactKey.inputFact "wall_materials" [])
+    buildingCategory hasReinforcedConcreteFrame evidenceSource wallMaterials
 
 /-!
 ## 3. Gross Floor Area Summation, Exclusions, `1.4` Conversion & Same-Address Rows E/F
@@ -507,44 +541,50 @@ structure Art457AreaResult where
   conversionFactorApplied : Rat
 deriving DecidableEq, Repr
 
-private def splitSameAddressBuckets (ord eRaw fRaw : Rat) (sameAddrOpt : Option Bool) :
+private def splitSameAddressBuckets (sameAddrKey : FactKey) (ord eRaw fRaw : Rat) (sameAddrOpt : Option Bool) :
     Verdict (Rat × Rat × Rat) :=
   if eRaw == 0 && fRaw == 0 then
     .value (ord, 0, 0)
   else
     match sameAddrOpt with
-    | none => .blocked (.disputed 4572)
+    | none => .blocked (.missing [sameAddrKey])
     | some true => .value (ord, eRaw, fRaw)
     | some false => .value (ord + eRaw + fRaw, 0, 0)
 
 private def sumSections457 :
-    List Art457BuildingSection → Rat → Rat → Rat → Rat → Verdict (Rat × Rat × Rat × Rat)
-  | [], ord, eSqm, fSqm, excl => .value (ord, eSqm, fSqm, excl)
-  | s :: rest, ord, eSqm, fSqm, excl =>
+    List Art457BuildingSection → Nat → Rat → Rat → Rat → Rat → List FactKey → Verdict (Rat × Rat × Rat × Rat)
+  | [], _, ord, eSqm, fSqm, excl, missing =>
+      if missing.isEmpty then .value (ord, eSqm, fSqm, excl)
+      else .blocked (.missing missing)
+  | s :: rest, idx, ord, eSqm, fSqm, excl, missing =>
       if s.areaSqm < 0 then
         .blocked (.conflict 4574 4574)
       else
         match s.kind with
         | .storeySection | .balcony | .loggia | .loftUsedAsDwelling | .coveredStairs | .coveredTerrace =>
-            sumSections457 rest (ord + s.areaSqm) eSqm fSqm excl
+            sumSections457 rest (idx + 1) (ord + s.areaSqm) eSqm fSqm excl missing
         | .uninhabitedLoft | .uncoveredStairs | .uncoveredTerrace =>
-            sumSections457 rest ord eSqm fSqm (excl + s.areaSqm)
+            sumSections457 rest (idx + 1) ord eSqm fSqm (excl + s.areaSqm) missing
         | .basementOrSemiBasementDwelling | .mansardDwelling =>
             if s.areaSqm == 0 then
-              sumSections457 rest ord eSqm fSqm excl
+              sumSections457 rest (idx + 1) ord eSqm fSqm excl missing
             else
               match s.heldAtSameAddress with
-              | none => .blocked (.disputed 4572)
-              | some true => sumSections457 rest ord (eSqm + s.areaSqm) fSqm excl
-              | some false => sumSections457 rest (ord + s.areaSqm) eSqm fSqm excl
+              | none =>
+                  sumSections457 rest (idx + 1) ord eSqm fSqm excl
+                    (missing ++ [FactKey.inputFact "area_input_measured_sections_art457_4_sections_held_at_same_address" [idx]])
+              | some true => sumSections457 rest (idx + 1) ord (eSqm + s.areaSqm) fSqm excl missing
+              | some false => sumSections457 rest (idx + 1) (ord + s.areaSqm) eSqm fSqm excl missing
         | .basementOrSemiBasementOther | .mansardOther =>
             if s.areaSqm == 0 then
-              sumSections457 rest ord eSqm fSqm excl
+              sumSections457 rest (idx + 1) ord eSqm fSqm excl missing
             else
               match s.heldAtSameAddress with
-              | none => .blocked (.disputed 4572)
-              | some true => sumSections457 rest ord eSqm (fSqm + s.areaSqm) excl
-              | some false => sumSections457 rest (ord + s.areaSqm) eSqm fSqm excl
+              | none =>
+                  sumSections457 rest (idx + 1) ord eSqm fSqm excl
+                    (missing ++ [FactKey.inputFact "area_input_measured_sections_art457_4_sections_held_at_same_address" [idx]])
+              | some true => sumSections457 rest (idx + 1) ord eSqm (fSqm + s.areaSqm) excl missing
+              | some false => sumSections457 rest (idx + 1) (ord + s.areaSqm) eSqm fSqm excl missing
 
 /-- Determine gross floor area under `Art. 457(4)-(5)`, `Art. 457(2)` rows E-F, and
     `HG 1/2016 Titlul IX pct. 34(1)-(2)`:
@@ -567,34 +607,39 @@ def evalArt457GrossFloorArea (areaInput : Art457AreaFacts) : Verdict Art457AreaR
       if usableBad || ord < 0 || eRaw < 0 || fRaw < 0 || ord + eRaw + fRaw ≤ 0 then
         .blocked (.conflict 4575 4575)
       else
-        Core.Verdict.bind (splitSameAddressBuckets ord eRaw fRaw sameAddrOpt) fun (o, e, f) =>
+        Core.Verdict.bind
+          (splitSameAddressBuckets
+            (FactKey.inputFact "area_input_documented_gross_area_subgrade_or_mansard_at_same_address" [])
+            ord eRaw fRaw sameAddrOpt) fun (o, e, f) =>
           .value ⟨.documentedGrossHg34, o, e, f, 0, o + e + f, 1⟩
   | .measuredSectionsArt457_4 sections =>
       match sections with
-      | [] => .blocked (.disputed 4574)
+      | [] => .blocked (.missing [FactKey.inputFact "area_input_measured_sections_art457_4_sections" []])
       | _ =>
-          Core.Verdict.bind (sumSections457 sections 0 0 0 0) fun (o, e, f, excl) =>
+          Core.Verdict.bind (sumSections457 sections 0 0 0 0 0 []) fun (o, e, f, excl) =>
             let tot := o + e + f
             if tot ≤ 0 then .blocked (.conflict 4574 4574)
             else .value ⟨.summedSectionsArt457_4, o, e, f, excl, tot, 1⟩
   | .usableAreaFallbackArt457_5 ordU eU fU sameAddrOpt grossInDocsOpt extMeasurableOpt =>
       if ordU < 0 || eU < 0 || fU < 0 || ordU + eU + fU ≤ 0 then
         .blocked (.conflict 4575 4575)
+      else if grossInDocsOpt == some true || extMeasurableOpt == some true then
+        .blocked (.conflict 4575 4575)
+      else if grossInDocsOpt.isNone || extMeasurableOpt.isNone then
+        let mf :=
+          (if grossInDocsOpt.isNone then [FactKey.inputFact "area_input_usable_area_fallback_art457_5_gross_area_in_documents" []] else []) ++
+          (if extMeasurableOpt.isNone then [FactKey.inputFact "area_input_usable_area_fallback_art457_5_exterior_can_be_measured" []] else [])
+        .blocked (.missing mf)
       else
-        match grossInDocsOpt with
-        | none => .blocked (.disputed 4575)
-        | some true => .blocked (.conflict 4575 4575)
-        | some false =>
-            match extMeasurableOpt with
-            | none => .blocked (.disputed 4575)
-            | some true => .blocked (.conflict 4575 4575)
-            | some false =>
-                Core.Verdict.bind (splitSameAddressBuckets ordU eU fU sameAddrOpt) fun (oU, eUse, fUse) =>
-                  let factor : Rat := 14 / 10
-                  let o := oU * factor
-                  let e := eUse * factor
-                  let f := fUse * factor
-                  .value ⟨.usableTimes14Art457_5, o, e, f, 0, o + e + f, factor⟩
+        Core.Verdict.bind
+          (splitSameAddressBuckets
+            (FactKey.inputFact "area_input_usable_area_fallback_art457_5_subgrade_or_mansard_at_same_address" [])
+            ordU eU fU sameAddrOpt) fun (oU, eUse, fUse) =>
+          let factor : Rat := 14 / 10
+          let o := oU * factor
+          let e := eUse * factor
+          let f := fUse * factor
+          .value ⟨.usableTimes14Art457_5, o, e, f, 0, o + e + f, factor⟩
 
 /-!
 ## 4. Building Age Reductions & Major Structural Renovations (`Art. 457(6^1)-(6^2)`, `OUG 9/2026 Art. VII pct. 3`)
@@ -646,12 +691,16 @@ structure Art457EffectiveAgeResult where
 deriving DecidableEq, Repr
 
 private def foldRenovationsArt457 (refYear origYear : Nat)
-    (effRef estNext maxUnresolvedNext qualCount : Nat) :
+    (idx effRef estNext maxUnresolvedNext qualCount : Nat)
+    (missing : List FactKey) (zeroStartDispute : Bool) :
     List Art457RenovationRecord → Verdict (Nat × Option Nat × Nat)
   | [] =>
-      -- Withhold nextYearEffectiveCompletionYear ONLY when an unresolved candidate could exceed estNext.
-      let effNextOpt : Option Nat := if maxUnresolvedNext ≤ estNext then some estNext else none
-      .value (effRef, effNextOpt, qualCount)
+      if zeroStartDispute then .blocked (.disputed 45762)
+      else if !missing.isEmpty then .blocked (.missing missing)
+      else
+        -- Withhold nextYearEffectiveCompletionYear ONLY when an unresolved candidate could exceed estNext.
+        let effNextOpt : Option Nat := if maxUnresolvedNext ≤ estNext then some estNext else none
+        .value (effRef, effNextOpt, qualCount)
   | r :: rest =>
       let refJan1 : Day := ymd (refYear : Int) 1 1
       let refDec31 : Day := ymd (refYear : Int) 12 31
@@ -682,7 +731,7 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
            r.structuralAction == .nonStructuralOnly ||
            r.acceptance == .notYetAccepted ||
            decisivelyBelow50Pct then
-          foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
+          foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount missing zeroStartDispute rest
         else
           -- HG 1/2016 Titlul IX pct. 13 takes the situation of 31 December before `refYear`, so a renovation
           -- accepted on or after 1 January of `refYear` counts only from the next year.
@@ -703,33 +752,51 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
             | some true, action, .acceptedOn accDay, some vStart, some vComp =>
                 if action == .unknown || vStart == 0 then
                   -- Unknown statutory action or zero starting value cannot certify qualification
-                  foldRenovationsArt457 refYear origYear effRef estNext (max maxUnresolvedNext candYear) qualCount rest
+                  foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext (max maxUnresolvedNext candYear) qualCount missing zeroStartDispute rest
                 else if 2 * vComp ≥ 3 * vStart then
                   let accYear : Nat := (Core.dayToYmd accDay).1.toNat
-                  foldRenovationsArt457 refYear origYear effRef (max estNext accYear) maxUnresolvedNext qualCount rest
+                  foldRenovationsArt457 refYear origYear (idx + 1) effRef (max estNext accYear) maxUnresolvedNext qualCount missing zeroStartDispute rest
                 else
-                  foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
+                  foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount missing zeroStartDispute rest
             | _, _, _, _, _ =>
                 -- Unresolved post-Jan-1 renovation leaves FY 2027 undetermined only if it can exceed estNext
-                foldRenovationsArt457 refYear origYear effRef estNext (max maxUnresolvedNext candYear) qualCount rest
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext (max maxUnresolvedNext candYear) qualCount missing zeroStartDispute rest
           else
             match r.hasLoadBearingStructureWorks, r.structuralAction, r.acceptance with
-            | none, _, _ | _, .unknown, _ | _, _, .unknown =>
-                .blocked (.disputed 45762)
+            | none, _, _ =>
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                  (missing ++ [FactKey.inputFact "renovations_has_load_bearing_structure_works" [idx]]) zeroStartDispute rest
+            | some true, .unknown, .unknown =>
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                  (missing ++ [FactKey.inputFact "renovations_structural_action" [idx], FactKey.inputFact "renovations_acceptance" [idx]]) zeroStartDispute rest
+            | some true, .unknown, _ =>
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                  (missing ++ [FactKey.inputFact "renovations_structural_action" [idx]]) zeroStartDispute rest
+            | some true, _, .unknown =>
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                  (missing ++ [FactKey.inputFact "renovations_acceptance" [idx]]) zeroStartDispute rest
             | some true, _, .acceptedOn accDay =>
                 match r.valueAtStartLei, r.valueAtCompletionLei with
-                | none, _ | _, none => .blocked (.disputed 45762)
+                | none, none =>
+                    foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                      (missing ++ [FactKey.inputFact "renovations_value_at_start_lei" [idx], FactKey.inputFact "renovations_value_at_completion_lei" [idx]]) zeroStartDispute rest
+                | none, some _ =>
+                    foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                      (missing ++ [FactKey.inputFact "renovations_value_at_start_lei" [idx]]) zeroStartDispute rest
+                | some _, none =>
+                    foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount
+                      (missing ++ [FactKey.inputFact "renovations_value_at_completion_lei" [idx]]) zeroStartDispute rest
                 | some vStart, some vComp =>
                     if vStart == 0 then
-                      .blocked (.disputed 45762)
+                      foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount missing true rest
                     else if 2 * vComp ≥ 3 * vStart then
                       let accYear : Nat := (Core.dayToYmd accDay).1.toNat
-                      foldRenovationsArt457 refYear origYear (max effRef accYear)
-                        (max estNext accYear) maxUnresolvedNext (qualCount + 1) rest
+                      foldRenovationsArt457 refYear origYear (idx + 1) (max effRef accYear)
+                        (max estNext accYear) maxUnresolvedNext (qualCount + 1) missing zeroStartDispute rest
                     else
-                      foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
+                      foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount missing zeroStartDispute rest
             | _, _, _ =>
-                foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
+                foldRenovationsArt457 refYear origYear (idx + 1) effRef estNext maxUnresolvedNext qualCount missing zeroStartDispute rest
 
 /-- Evaluate building age and the `Art. 457(6^1)-(6^2)` reduction of fiscal year `refYear`:
     - Every year from `firstCoveredTaxYear` (`OUG 9/2026 Art. VII pct. 3` brackets: 15% for 50-100 years
@@ -754,7 +821,7 @@ def evalArt457EffectiveAge
   else if originalCompletionYear == refYear then
     .blocked (.conflict 457 461)
   else
-    Core.Verdict.bind (foldRenovationsArt457 refYear originalCompletionYear originalCompletionYear originalCompletionYear 0 0 renovations)
+    Core.Verdict.bind (foldRenovationsArt457 refYear originalCompletionYear 0 originalCompletionYear originalCompletionYear 0 0 [] false renovations)
       fun (effRef, effNextOpt, qualCount) =>
         let age := refYear - effRef
         let red : Rat :=
@@ -879,7 +946,8 @@ private def classifyResolutionValidity (authOk : Option Bool) (adopted : Option 
     - Validates `0.08% ≤ rate ≤ 0.20%` and checks the `Art. 457(1^1)` 2025 minimum-rate comparison,
       honestly surfacing the omitted target year whenever `adoptedRate < prior2025Rate` under
       `surfaceOmissionBothReadings`. -/
-def evalArt457RateAuthority
+private def evalArt457RateAuthorityWithKeys
+    (adoptedKey priorKey : FactKey)
     (refYear : Nat)
     (territory : Art457BuildingTerritory)
     (enactingAuthority : Option Art457EnactingAuthority)
@@ -939,14 +1007,14 @@ def evalArt457RateAuthority
               .blocked (.conflict 45711 floorYear)
           else
           match adoptedRateOpt with
-          | none => .blocked (.disputed 45702)
+          | none => .blocked (.missing [adoptedKey])
           | some r =>
               if !floorApplies then
                 .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity, some true, some r,
                   if resValidity == .validlyAdoptedByCompetentAuthority then some r else none, none, none⟩
               else
               match prior2025RateOpt with
-              | none => .blocked (.disputed 45711)
+              | none => .blocked (.missing [priorKey])
               | some old =>
                   let effRate : Option Rat :=
                     if resValidity == .validlyAdoptedByCompetentAuthority then some r else none
@@ -961,6 +1029,20 @@ def evalArt457RateAuthority
                           some (.ambiguousBelow2025RateDueToOmittedYear false true)⟩
                     | .apply2025FloorTo2026 =>
                         .blocked (.conflict 45711 2025)
+
+def evalArt457RateAuthority
+    (refYear : Nat)
+    (territory : Art457BuildingTerritory)
+    (enactingAuthority : Option Art457EnactingAuthority)
+    (councilDecisionAdopted : Option Bool)
+    (adoptedRateOpt : Option Rat)
+    (prior2025RateOpt : Option Rat)
+    (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings) :
+    Verdict Art457RateAuthorityResult :=
+  evalArt457RateAuthorityWithKeys
+    (FactKey.inputFact "adopted_rate_opt_pct" [])
+    (FactKey.inputFact "prior2025_rate_opt_pct" [])
+    refYear territory enactingAuthority councilDecisionAdopted adoptedRateOpt prior2025RateOpt floorPolicy
 
 /-!
 ## 6. Cumulative Utilities (`HG pct. 29 & pct. 31`) & Full End-to-End FY 2026 Residential Building Tax
@@ -1011,7 +1093,13 @@ private def evalCumulativeUtilities457 (u : Art457UtilitiesStatus) : Verdict Boo
   else
     match u.hasWater, u.hasSeweragePublicNetwork, u.hasElectricity, u.hasCentralHeating with
     | some true, some true, some true, some true => .value true
-    | _, _, _, _ => .blocked (.disputed 4572)
+    | _, _, _, _ =>
+        let mf :=
+          (if u.hasWater.isNone then [FactKey.inputFact "utilities_has_water" []] else []) ++
+          (if u.hasSeweragePublicNetwork.isNone then [FactKey.inputFact "utilities_has_sewerage_public_network" []] else []) ++
+          (if u.hasElectricity.isNone then [FactKey.inputFact "utilities_has_electricity" []] else []) ++
+          (if u.hasCentralHeating.isNone then [FactKey.inputFact "utilities_has_central_heating" []] else [])
+        .blocked (.missing mf)
 
 private def evalFabricForUse (use : Art457BuildingUse) (fi : Art457FabricFacts) :
     Verdict RoFiscal.Articles.TitleIX_X.BuildingFabric :=
@@ -1025,10 +1113,18 @@ private def evalFabricForUse (use : Art457BuildingUse) (fi : Art457FabricFacts) 
       | .typeC | .typeD => .value f
       | .typeA | .typeB => .blocked (.conflict 4572 4572)
   | .residential, .mixedExteriorWalls hasFrame src mats =>
-      Core.Verdict.bind (evalArt457PredominantBuildingFabric .mainResidentialBuilding hasFrame src mats) fun res =>
+      Core.Verdict.bind
+        (evalArt457PredominantBuildingFabricWithKeys
+          (FactKey.inputFact "fabric_input_mixed_exterior_walls_evidence_source" [])
+          (FactKey.inputFact "fabric_input_mixed_exterior_walls_wall_materials" [])
+          .mainResidentialBuilding hasFrame src mats) fun res =>
         .value res.buildingFabric
   | .annex, .mixedExteriorWalls hasFrame src mats =>
-      Core.Verdict.bind (evalArt457PredominantBuildingFabric .annexBuilding hasFrame src mats) fun res =>
+      Core.Verdict.bind
+        (evalArt457PredominantBuildingFabricWithKeys
+          (FactKey.inputFact "fabric_input_mixed_exterior_walls_evidence_source" [])
+          (FactKey.inputFact "fabric_input_mixed_exterior_walls_wall_materials" [])
+          .annexBuilding hasFrame src mats) fun res =>
         .value res.buildingFabric
   | _, _ => .blocked (.conflict 4572 4572)
 
@@ -1147,11 +1243,11 @@ def evalArt457ResidentialTax
     .blocked (.conflict 4576 4576)
   else
     match ownerKind with
-    | .unknown => .blocked (.disputed 45701)
+    | .unknown => .blocked (.missing [FactKey.inputFact "owner_kind" []])
     | .legalPerson => .blocked (.outOfScope 460)
     | .naturalPerson =>
         match buildingUse with
-        | .unknown => .blocked (.disputed 45701)
+        | .unknown => .blocked (.missing [FactKey.inputFact "building_use" []])
         | .nonResidential => .blocked (.outOfScope 458)
         | .mixedUse => .blocked (.outOfScope 459)
         | .residential | .annex =>
@@ -1162,7 +1258,12 @@ def evalArt457ResidentialTax
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
-                      Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
+                      let relMultV :=
+                        match RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming with
+                        | .blocked (.missing [.transitionalAct 45628]) =>
+                            .blocked (.missing [FactKey.inputFact "disability_timing" []])
+                        | v => v
+                      Core.Verdict.bind relMultV fun relMult =>
                         let uVal := RoFiscal.Articles.TitleIX_X.unitValue457 fab allUtil
                         let zc := RoFiscal.Articles.TitleIX_X.zoneCoeff457 zone rank
                         let ordVal := areaRes.ordinaryGrossSqm * uVal * zc * ageRes.ageTaxableMultiplier
@@ -1193,10 +1294,18 @@ def evalArt457ResidentialTax
                             | some .bucharestSectorCouncil | some .otherInvalidAuthority => some false
                           match authOk, councilDecisionAdopted with
                           | some false, _ | _, some false => .blocked (.conflict 4571 4571)
-                          | none, _ | _, none => .blocked (.disputed 45701)
+                          | none, _ | _, none =>
+                              let mf :=
+                                (if enactingAuthority.isNone then [FactKey.inputFact "enacting_authority" []] else []) ++
+                                (if councilDecisionAdopted.isNone then [FactKey.inputFact "council_decision_adopted" []] else [])
+                              .blocked (.missing mf)
                           | some true, some true =>
-                              Core.Verdict.bind (evalArt457RateAuthority refYear territory enactingAuthority
-                                      councilDecisionAdopted adoptedRate prior2025Rate floorPolicy) fun rateRes =>
+                              Core.Verdict.bind
+                                (evalArt457RateAuthorityWithKeys
+                                  (FactKey.inputFact "adopted_rate_pct" [])
+                                  (FactKey.inputFact "prior2025_rate_pct" [])
+                                  refYear territory enactingAuthority
+                                  councilDecisionAdopted adoptedRate prior2025Rate floorPolicy) fun rateRes =>
                                 match rateRes.effectiveAdoptedRate, rateRes.prior2025Rate, rateRes.rateFloorStatus with
                                 | some r, some old, some floorSt =>
                                   Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.evalCouncilSupplement refYear councilSupplement) fun supplement =>
@@ -1305,12 +1414,12 @@ theorem art457_4_5_area_and_hg34_verified :
     evalArt457GrossFloorArea (.usableAreaFallbackArt457_5 70 0 0 none (some false) (some true)) =
       .blocked (.conflict 4575 4575) ∧
     evalArt457GrossFloorArea (.usableAreaFallbackArt457_5 70 0 0 none (some false) none) =
-      .blocked (.disputed 4575) ∧
+      .blocked (.missing [FactKey.inputFact "area_input_usable_area_fallback_art457_5_exterior_can_be_measured" []]) ∧
     (match evalArt457GrossFloorArea (.usableAreaFallbackArt457_5 70 0 0 none (some false) (some false)) with
      | .value r => r.ordinaryGrossSqm == 98 && r.conversionFactorApplied == 14 / 10
      | _ => false) = true ∧
     evalArt457GrossFloorArea (.measuredSectionsArt457_4 [⟨.basementOrSemiBasementDwelling, 20, none⟩]) =
-      .blocked (.disputed 4572) := by
+      .blocked (.missing [FactKey.inputFact "area_input_measured_sections_art457_4_sections_held_at_same_address" [0]]) := by
   decide +kernel
 
 /-- Art. 457(6^1)-(6^2): age boundaries (49 / 50 / 100 / 101), non-structural renovation ignored,
@@ -1515,6 +1624,48 @@ theorem art457_1_authority_open_question_and_tax_verified :
      tax2027 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
      tax2027 2028 none = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
      tax2027 2025 none = .blocked (.beforeCoverage RoFiscal.Articles.TitleIX_X.firstCoveredDay)) := by
+  decide +kernel
+
+theorem art457_missing_facts_checks :
+    evalArt457GrossFloorArea (.measuredSectionsArt457_4 [
+      ⟨.storeySection, 80, none⟩,
+      ⟨.basementOrSemiBasementDwelling, 20, none⟩,
+      ⟨.mansardOther, 15, none⟩
+    ]) = .blocked (.missing [
+      FactKey.inputFact "area_input_measured_sections_art457_4_sections_held_at_same_address" [1],
+      FactKey.inputFact "area_input_measured_sections_art457_4_sections_held_at_same_address" [2]
+    ]) ∧
+    evalArt457EffectiveAge 2026 1925 [
+      { hasLoadBearingStructureWorks := some false, structuralAction := .nonStructuralOnly,
+        acceptance := .acceptedOn (ymd 2024 6 1), valueAtStartLei := none, valueAtCompletionLei := none },
+      { hasLoadBearingStructureWorks := none, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2024 6 1), valueAtStartLei := none, valueAtCompletionLei := none },
+      { hasLoadBearingStructureWorks := some true, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2025 6 1), valueAtStartLei := some 100000, valueAtCompletionLei := none }
+    ] = .blocked (.missing [
+      FactKey.inputFact "renovations_has_load_bearing_structure_works" [1],
+      FactKey.inputFact "renovations_value_at_completion_lei" [2]
+    ]) ∧
+    evalArt457EffectiveAge 2026 1925 [
+      { hasLoadBearingStructureWorks := some true, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2024 6 1), valueAtStartLei := some 0, valueAtCompletionLei := some 100000 },
+      { hasLoadBearingStructureWorks := none, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2025 6 1), valueAtStartLei := none, valueAtCompletionLei := none }
+    ] = .blocked (.disputed 45762) ∧
+    evalArt457RateAuthority 2026 .municipality (some .localCouncil) (some true) none none =
+      .blocked (.missing [FactKey.inputFact "adopted_rate_opt_pct" []]) ∧
+    evalArt457ResidentialTax 2026 .naturalPerson .residential .municipality
+      (some .localCouncil) (some true) (some (10 / 10000)) none
+      (.directFabric .typeA) ⟨some true, some true, some true, some true, false⟩
+      (.documentedGrossArea 100 0 0 none none) .zoneA .rankI 2010 [] .domicileSevereDisability none 0 0
+      .surfaceOmissionBothReadings =
+      .blocked (.missing [FactKey.inputFact "disability_timing" []]) ∧
+    evalArt457ResidentialTax 2026 .naturalPerson .residential .municipality
+      (some .localCouncil) (some true) (some (10 / 10000)) none
+      (.directFabric .typeA) ⟨some true, none, some true, some true, false⟩
+      (.documentedGrossArea 100 0 0 none none) .zoneA .rankI 2010 [] .none none 0 0
+      .surfaceOmissionBothReadings =
+      .blocked (.missing [FactKey.inputFact "utilities_has_sewerage_public_network" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.Art457

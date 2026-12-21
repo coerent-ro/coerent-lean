@@ -316,15 +316,10 @@ def specialRate5 : Rat := 5 / 100
 /-- 3% compliance bonification rate (`OUG 8/2026 Art. 7(1)` / `OMF 540/2025`). -/
 def bonusRate3Pct : Rat := 3 / 100
 
-/-- Require a Fiscal Code fact; `none` blocks with `.missing [.historicalText art para]`. -/
-def needCode {α : Type} (art para : Nat) : Option α → Verdict α
+/-- Require a public input fact; `none` blocks with `.missing [.inputFact path []]`. -/
+private def needInput {α : Type} (path : String) : Option α → Verdict α
   | some x => .value x
-  | none => .blocked (.missing [.historicalText art para])
-
-/-- Require a companion-act fact; `none` blocks with `.missing [.transitionalAct code]`. -/
-def needAct {α : Type} (code : Nat) : Option α → Verdict α
-  | some x => .value x
-  | none => .blocked (.missing [.transitionalAct code])
+  | none => .blocked (.missing [.inputFact path []])
 
 /-- Every verdict in a list is `true`; short-circuits on the first known `false`. -/
 def vAll : List (Verdict Bool) → Verdict Bool
@@ -438,7 +433,7 @@ def evalFixedPlacePermanentEstablishment : FixedPlaceMode → Verdict Bool
   | .combination us whole =>
       Core.Verdict.bind (vAll (us.map ExcludedUseArt8.applies)) fun ok =>
         if !ok then .value true
-        else Core.Verdict.bind (needCode 800 400 whole) fun w => .value (!w)
+        else Core.Verdict.bind (needInput "inp_fixed_place_combination_whole_prep_aux" whole) fun w => .value (!w)
 
 /-- Contract category for `Art. 8(5)(a)` & `Legea 213/2026` (`(i)-(iii)`). -/
 inductive AgentContractScope where
@@ -478,8 +473,16 @@ def evalAgentIndependent (a : PermanentEstablishmentAgentFacts) : Verdict Bool :
     | some true, some true =>
         match a.whollyOrAlmostWhollyForNonresident, a.nonArmsLengthConditions with
         | some false, _ | _, some false => .value true
-        | _, _ => .blocked (.missing [.historicalText 800 600])
-    | _, _ => .blocked (.missing [.historicalText 800 600])
+        | _, _ =>
+            let missing : List FactKey :=
+              (if a.whollyOrAlmostWhollyForNonresident.isNone then [.inputFact "inp_agent_wholly_or_almost_wholly_for_nonresident" []] else []) ++
+              (if a.nonArmsLengthConditions.isNone then [.inputFact "inp_agent_non_arms_length_conditions" []] else [])
+            .blocked (.missing missing)
+    | _, _ =>
+        let missing : List FactKey :=
+          (if a.hasIndependentStatus.isNone then [.inputFact "inp_agent_has_independent_status" []] else []) ++
+          (if a.inOrdinaryCourseOfBusiness.isNone then [.inputFact "inp_agent_in_ordinary_course_of_business" []] else [])
+        .blocked (.missing missing)
 
 /-- `Art. 8(5)(a)` contract limb with `Legea 213/2026` `2027-01-01` temporal gate (**D3**, **U7**):
     - Strictly before `2027-01-01`: requires `concludesContracts` AND `inNameOfNonResident` AND `!limitedToArt8_4`.
@@ -615,9 +618,9 @@ deriving DecidableEq, Repr
 def evalPoemCore (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
   match inp.notificationDate with
   | some d => if !(CDate.valid) d then .blocked (.conflict 801 400) else
-      Core.Verdict.bind (needCode 801 100 inp.dualResidentUnderTreaty) fun dual =>
+      Core.Verdict.bind (needInput "inp_dual_resident_under_treaty" inp.dualResidentUnderTreaty) fun dual =>
         if dual then
-          Core.Verdict.bind (needCode 801 100 inp.treatyTieBreakToRomania) fun dttRo =>
+          Core.Verdict.bind (needInput "inp_treaty_tie_break_to_romania" inp.treatyTieBreakToRomania) fun dttRo =>
             if !dttRo then
               .value
                 { residentInRomania := false
@@ -642,7 +645,7 @@ def evalPoemCore (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
                       shareholderChangeNoticeDays := 45
                       minResidencyFiscalYears := 1 }
         else
-          Core.Verdict.bind (needCode 801 300 inp.anafNotifiedResident) fun isRo =>
+          Core.Verdict.bind (needInput "inp_anaf_notified_resident" inp.anafNotifiedResident) fun isRo =>
             .value
               { residentInRomania := isRo
                 subjectToTitleIICit := isRo
@@ -650,9 +653,9 @@ def evalPoemCore (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
                 shareholderChangeNoticeDays := 45
                 minResidencyFiscalYears := 1 }
   | none =>
-      Core.Verdict.bind (needCode 801 100 inp.dualResidentUnderTreaty) fun dual =>
+      Core.Verdict.bind (needInput "inp_dual_resident_under_treaty" inp.dualResidentUnderTreaty) fun dual =>
         if dual then
-          Core.Verdict.bind (needCode 801 100 inp.treatyTieBreakToRomania) fun dttRo =>
+          Core.Verdict.bind (needInput "inp_treaty_tie_break_to_romania" inp.treatyTieBreakToRomania) fun dttRo =>
             if dttRo && inp.anafNotifiedResident == some false then
               .blocked (.conflict 801 300)
             else
@@ -663,7 +666,7 @@ def evalPoemCore (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
                   shareholderChangeNoticeDays := 45
                   minResidencyFiscalYears := 1 }
         else
-          Core.Verdict.bind (needCode 801 300 inp.anafNotifiedResident) fun isRo =>
+          Core.Verdict.bind (needInput "inp_anaf_notified_resident" inp.anafNotifiedResident) fun isRo =>
             .value
               { residentInRomania := isRo
                 subjectToTitleIICit := isRo
@@ -691,15 +694,20 @@ deriving DecidableEq, Repr
 
 /-- `Art. 9(1)-(4)` exact foreign-currency conversion to RON (`amount * rate`). -/
 def evalFxToRon (basis : FxRateBasis) (foreignAmount : Rat) (bnrRate : Option Rat) : Verdict Rat :=
-  let para := match basis with | .foreignBooksAverageRate => 300 | .transactionDateBnrRate => 400
-  Core.Verdict.bind (needCode 900 para bnrRate) fun r =>
+  let _ := basis
+  Core.Verdict.bind (needInput "bnr_rate" bnrRate) fun r =>
     if r ≤ 0 then .blocked (.conflict 900 400) else .value (foreignAmount * r)
 
 /-- `Art. 10(1)-(2)` in-kind income valuation (`quantity * marketPrice`). -/
 def evalInKind (quantity : Option Rat) (marketPrice : Option Rat) : Verdict Rat :=
-  Core.Verdict.bind (needCode 1000 200 quantity) fun q =>
-  Core.Verdict.bind (needCode 1000 200 marketPrice) fun p =>
-    if q < 0 || p < 0 then .blocked (.conflict 1000 200) else .value (q * p)
+  match quantity, marketPrice with
+  | some q, some p =>
+      if q < 0 || p < 0 then .blocked (.conflict 1000 200) else .value (q * p)
+  | _, _ =>
+      let missing : List FactKey :=
+        (if quantity.isNone then [.inputFact "quantity" []] else []) ++
+        (if marketPrice.isNone then [.inputFact "market_price_lei" []] else [])
+      .blocked (.missing missing)
 
 /-- `Art. 12` non-resident Romanian-source income catalogue (`lit. a)-s-comma)` plus `notListed`). -/
 inductive Art12Income where
@@ -770,7 +778,7 @@ def evalCitTaxpayer : CitEntity → Verdict Bool
   | .foundationFromLegacy | .transparentEntityNotReverseHybrid => .value false
   | .publicInstitution econ | .romanianAcademyOrFoundation econ => .value econ
   | .homeownersAssociation common => .value common
-  | .localCultUnit used => Core.Verdict.bind (needCode 1300 200 used) fun u => .value (!u)
+  | .localCultUnit used => Core.Verdict.bind (needInput "a_local_cult_unit_all_income_used_for_cult_purposes" used) fun u => .value (!u)
 
 /-- `Art. 15(3)` & `Art. 18` NGO / trade-union / employers' organization input (in lei as exact `Rat`),
     splitting ordinary taxable other income (`Art. 17`) from `Art. 18` special-activity revenue (**B3**, **U21**). -/
@@ -804,7 +812,7 @@ deriving DecidableEq, Repr
     - When either taxable pool is zero, returns `0` immediately on `none` and rejects an inconsistent
       strictly positive attributable profit with `.conflict 1500 300` (**U21**). -/
 def evalNonprofitArt15 (inp : NonprofitFacts) : Verdict NonprofitResult :=
-  Core.Verdict.bind (needCode 1500 300 inp.leiPerEur) fun rate =>
+  Core.Verdict.bind (needInput "inp_lei_per_eur" inp.leiPerEur) fun rate =>
     if rate ≤ 0 || inp.listedExemptIncome < 0 || inp.otherIncome < 0 ||
         inp.taxableSpecialActivityRevenue < 0 then
       .blocked (.conflict 1500 300)
@@ -825,7 +833,7 @@ def evalNonprofitArt15 (inp : NonprofitFacts) : Verdict NonprofitResult :=
             | some p => if 0 < p then .blocked (.conflict 1500 300) else .value 0
             | none => .value 0
           else
-            Core.Verdict.bind (needCode 1500 300 inp.ordinaryTaxableProfit) fun p =>
+            Core.Verdict.bind (needInput "inp_ordinary_taxable_profit_lei" inp.ordinaryTaxableProfit) fun p =>
               .value (citRate16 * RatUtil.clampNonneg p)
         Core.Verdict.bind ordCitV fun citOrd =>
           let specCitV : Verdict Rat :=
@@ -834,7 +842,7 @@ def evalNonprofitArt15 (inp : NonprofitFacts) : Verdict NonprofitResult :=
               | some p => if 0 < p then .blocked (.conflict 1500 300) else .value 0
               | none => .value 0
             else
-              Core.Verdict.bind (needCode 1800 0 inp.specialActivityTaxableProfit) fun p =>
+              Core.Verdict.bind (needInput "inp_special_activity_taxable_profit_lei" inp.specialActivityTaxableProfit) fun p =>
                 .value (RatUtil.maxRat (citRate16 * RatUtil.clampNonneg p) (specialRate5 * txSpec))
           Core.Verdict.bind specCitV fun citSpec =>
             .value
@@ -972,8 +980,13 @@ def evalRdProjectEligibleBase (p : RdProjectFacts) : Verdict (Bool × Rat) :=
         .value (false, 0)
     | some true, some true, some true, some true =>
         .value (true, RatUtil.clampNonneg p.eligibleExpenses)
-    | _, _, _, none => .blocked (.missing [.historicalText 2000 300])
-    | _, _, _, _ => .blocked (.missing [.historicalText 2000 200])
+    | _, _, _, _ =>
+        let missing : List FactKey :=
+          (if p.inRomaniaEuOrEea.isNone then [.inputFact "p_in_romania_eu_or_eea" []] else []) ++
+          (if p.stateAidCompliant.isNone then [.inputFact "p_state_aid_compliant" []] else []) ++
+          (if p.forExploitableResults.isNone then [.inputFact "p_for_exploitable_results" []] else []) ++
+          (if p.relevantToActivity.isNone then [.inputFact "p_relevant_to_activity" []] else [])
+        .blocked (.missing missing)
 
 /-- Aggregate project-level eligible bases across an annual portfolio (`Art. 20(4)`). -/
 def aggregateRdProjects : List RdProjectFacts → Verdict (Bool × Rat)
@@ -1072,7 +1085,7 @@ def evalArt21Ifrs : IfrsItem → Verdict Art21IfrsTreatment
   | .inflationOtherAssets | .inflationLiabilities => .value .taxNeutral
   | .reversalOfDeductedExpense => .value .similarToIncome
   | .incomeNature ex => .value (if ex then .taxNeutral else .similarToIncome)
-  | .expenseNature ded => Core.Verdict.bind (needCode 2100 0 ded) fun d => .value (if d then .similarToExpenses else .taxNeutral)
+  | .expenseNature ded => Core.Verdict.bind (needInput "a_expense_nature_deductible_art25_or26" ded) fun d => .value (if d then .similarToExpenses else .taxNeutral)
   | .reversalOfNonDeductedExpense | .reversalOfNonTaxableIncome => .value .taxNeutral
   | .reversalOfTaxableIncome => .value .similarToExpenses
   | .reversalOfNonDeductibleProvision | .provisionSetUp => .value .taxNeutral
@@ -1086,7 +1099,11 @@ def evalArt22s1Innovation (activityStart fiscalYearFirst fiscalYearLast : Core.D
   else
     match exclusive, stateAidOk with
     | some false, _ | _, some false => .value false
-    | none, _ | _, none => .blocked (.missing [.historicalText 2201 0])
+    | none, _ | _, none =>
+        let missing : List FactKey :=
+          (if exclusive.isNone then [.inputFact "exclusive" []] else []) ++
+          (if stateAidOk.isNone then [.inputFact "state_aid_ok" []] else [])
+        .blocked (.missing missing)
     | some true, some true =>
         if fiscalYearLast.serial < activityStart.serial then .value false
         else if fiscalYearFirst.serial < activityStart.serial then .blocked (.disputed 2201)
@@ -1222,10 +1239,6 @@ def evalArt24ParentSub (inp : ParentSubsidiaryFacts) : Verdict ParentSubStatus :
   else
     match inp.liquidationDistribution, inp.deductibleAtSubsidiary,
           inp.recipientQualifies, inp.subsidiaryQualifies with
-    | none, _, _, _ => .blocked (.missing [.historicalText 2400 300])
-    | _, none, _, _ => .blocked (.missing [.historicalText 2400 400])
-    | _, _, none, _ => .blocked (.missing [.historicalText 2400 100])
-    | _, _, _, none => .blocked (.missing [.historicalText 2400 500])
     | some false, some false, some true, some true =>
         Core.Verdict.bind (heldOneYear inp.holding.acquired inp.registered) fun held =>
           let origStart := inp.originalTaxedFiscalYearFirst.year.toNat
@@ -1253,7 +1266,14 @@ def evalArt24ParentSub (inp : ParentSubsidiaryFacts) : Verdict ParentSubStatus :
             if inp.nonGenuineArrangementFlag then
               .ask (.artificialTransaction inp.txnId) (.value (.noArt24Relief false)) (.value base)
             else .value base
-    | _, _, _, _ => .value (.noArt24Relief false)
+    | _, _, _, _ =>
+        let missing : List FactKey :=
+          (if inp.liquidationDistribution.isNone then [.inputFact "inp_liquidation_distribution" []] else []) ++
+          (if inp.deductibleAtSubsidiary.isNone then [.inputFact "inp_deductible_at_subsidiary" []] else []) ++
+          (if inp.recipientQualifies.isNone then [.inputFact "inp_recipient_qualifies" []] else []) ++
+          (if inp.subsidiaryQualifies.isNone then [.inputFact "inp_subsidiary_qualifies" []] else [])
+        if missing.isEmpty then .value (.noArt24Relief false)
+        else .blocked (.missing missing)
 
 theorem art25_shareholder_exclusion_fresh :
     verifyLaneLCite { art := 2500, para := 400, textSha :=
@@ -1284,19 +1304,23 @@ deriving DecidableEq, Repr
 
 /-- Art. 25(4)(d) and HG 1/2016 Title II point 17(4). The exception removes
     this exclusion only. Article 25(1)-(3) and other exclusions still apply. -/
-def evalArt25Shareholder (f : ShareholderFacts) : ShareholderStatus :=
+def evalArt25Shareholder (f : ShareholderFacts) : Verdict ShareholderStatus :=
   match f.role with
-  | .unknown => .needsEvidence
-  | .remuneration => .payrollRules
-  | .ordinarySupplier => .ordinaryExpenseRules
+  | .unknown => .value .needsEvidence
+  | .remuneration => .value .payrollRules
+  | .ordinarySupplier => .value .ordinaryExpenseRules
   | .ownerBenefit =>
     match f.goodsOrServicesReceived, f.atMarketPrice with
-    | some false, _ | _, some false => .ownerBenefitExcluded
-    | some true, some true => .marketPriceException
-    | _, _ => .needsEvidence
+    | some false, _ | _, some false => .value .ownerBenefitExcluded
+    | some true, some true => .value .marketPriceException
+    | _, _ =>
+      let missing : List FactKey :=
+        (if f.goodsOrServicesReceived.isNone then [.inputFact "f_goods_or_services_received" []] else []) ++
+        (if f.atMarketPrice.isNone then [.inputFact "f_at_market_price" []] else [])
+      .blocked (.missing missing)
 
 theorem art25_market_exception_iff (f : ShareholderFacts) :
-    evalArt25Shareholder f = .marketPriceException ↔
+    evalArt25Shareholder f = .value .marketPriceException ↔
       f.role = .ownerBenefit ∧ f.goodsOrServicesReceived = some true ∧
       f.atMarketPrice = some true := by
   unfold evalArt25Shareholder
@@ -1456,7 +1480,7 @@ def evalTransferredLossShare (totalLoss transferredAssets totalAssets : Rat) : V
     requires at least 2 domestic members (`"doua sau mai multe persoane juridice romane"`),
     non-negative contractual proportions, and exact sum `= 1`. -/
 def evalAssociationAllocation (total : Rat) (shares : List Rat) : Verdict (List Rat) :=
-  if shares.isEmpty then .blocked (.missing [.historicalText 3400 100])
+  if shares.isEmpty then .blocked (.missing [.inputFact "shares_pct" []])
   else if shares.length < 2 then .blocked (.conflict 3400 100)
   else if shares.any (fun s => decide (s < 0)) then .blocked (.conflict 3400 100)
   else if shares.foldl (· + ·) 0 != 1 then .blocked (.conflict 3400 100)
@@ -1522,7 +1546,7 @@ def evalForeignPermanentEstablishmentLoss (s : ForeignPermanentEstablishmentFact
 /-- `Art. 40^6(1)` ATAD2 double-deduction denial (`pos(dup - dualInclusion)` when other state deducts). -/
 def evalArt40s6DoubleDeduction (otherJurisdictionDeducts : Option Bool) (duplicated dualInclusion : Rat) :
     Verdict (Rat × Rat) :=
-  Core.Verdict.bind (needCode 4006 100 otherJurisdictionDeducts) fun otherDed =>
+  Core.Verdict.bind (needInput "other_jurisdiction_deducts" otherJurisdictionDeducts) fun otherDed =>
     if !otherDed then .value (0, RatUtil.clampNonneg duplicated)
     else
       let dup := RatUtil.clampNonneg duplicated
@@ -1556,7 +1580,7 @@ def evalArt40s6DeductionWithoutInclusion (role : HybridDeductionWithoutInclusion
       | .payer => .value (amt, 0)
       | .payee origOpt =>
           if excluded4a then .value (0, 0)
-          else Core.Verdict.bind (needCode 4006 200 origOpt) fun origDed =>
+          else Core.Verdict.bind (needInput "role_payee_origin_deducted" origOpt) fun origDed =>
             if origDed then .value (0, amt) else .value (0, 0)
 
 /-- `Art. 40^6(6)` disregarded PE inclusion (0 if DTT exempts). -/
@@ -1581,7 +1605,12 @@ def evalCivException (c : CivException) : Verdict Bool :=
   match c.widelyHeld, c.diversifiedPortfolio, c.investorProtectionRegulated with
   | some false, _, _ | _, some false, _ | _, _, some false => .value false
   | some true, some true, some true => .value true
-  | _, _, _ => .blocked (.missing [.historicalText 4007 200])
+  | _, _, _ =>
+      let missing : List FactKey :=
+        (if c.widelyHeld.isNone then [.inputFact "civ_widely_held" []] else []) ++
+        (if c.diversifiedPortfolio.isNone then [.inputFact "civ_diversified_portfolio" []] else []) ++
+        (if c.investorProtectionRegulated.isNone then [.inputFact "civ_investor_protection_regulated" []] else [])
+      .blocked (.missing missing)
 
 /-- `Art. 40^7(1)-(2)` reverse-hybrid deemed Romanian CIT residency (`≥ 50%` associated, full CIV excluded, **U14**, **V09**):
     short-circuits immediately to `.value (false, 0)` on ANY known defeater (`pct < 50`, negative jurisdictional
@@ -1601,14 +1630,18 @@ def evalArt40s7ReverseHybrid (associatedNonresPct : Option Rat)
         | none =>
             match evalCivException civ with
             | .value true => .value (false, 0)
-            | _ => .blocked (.missing [.historicalText 4007 100])
+            | _ => .blocked (.missing [.inputFact "jurisdiction_treats_as_taxpayer" []])
   | none =>
       match jurisdictionTreatsAsTaxpayer with
       | some false => .value (false, 0)
       | _ =>
           match evalCivException civ with
           | .value true => .value (false, 0)
-          | _ => .blocked (.missing [.historicalText 4007 100])
+          | _ =>
+              let missing : List FactKey :=
+                [.inputFact "associated_nonres_pct" []] ++
+                (if jurisdictionTreatsAsTaxpayer.isNone then [.inputFact "jurisdiction_treats_as_taxpayer" []] else [])
+              .blocked (.missing missing)
 
 /-- Authoritative `Art. 40^8` dual-residence deduction denial (**D10**):
     Both Sentence 1 (other jurisdiction allows non-dual-inclusion offset) and Sentence 2 (EU DTT
@@ -1624,9 +1657,13 @@ def evalArt40s8DualResidence (dualResidentRoAndOther deductibleInBoth : Bool)
       match treatyTieBreakAwayFromRo, otherOffsetsNonDual with
       | some true, _ | _, some true => .value amt
       | some false, some false => .value 0
-      | none, _ | _, none => .blocked (.missing [.historicalText 4008 0])
+      | none, _ | _, none =>
+          let missing : List FactKey :=
+            (if treatyTieBreakAwayFromRo.isNone then [.inputFact "treaty_tie_break_away_from_ro" []] else []) ++
+            (if otherOffsetsNonDual.isNone then [.inputFact "other_offsets_non_dual" []] else [])
+          .blocked (.missing missing)
     else
-      Core.Verdict.bind (needCode 4008 0 otherOffsetsNonDual) fun off =>
+      Core.Verdict.bind (needInput "other_offsets_non_dual" otherOffsetsNonDual) fun off =>
         .value (if off then amt else 0)
 
 /-!
@@ -1714,7 +1751,7 @@ def evalCitSystem (cls : Art41PayerClass) (optedAnnual secondMandatoryYear : Boo
           if disqualAcd then .value .quarterlyActual
           else if p.lossOrZeroAnnualCit then
             if !p.noTaxBecauseExemptPriorYear then .value .quarterlyActual
-            else Core.Verdict.bind (needCode 4100 1100 p.priorExemptionEndedThisYear) fun ended =>
+            else Core.Verdict.bind (needInput "p_prior_exemption_ended_this_year" p.priorExemptionEndedThisYear) fun ended =>
               if ended then .value .annualWithAnticipated else .value .quarterlyActual
           else .value .annualWithAnticipated
 
@@ -1755,15 +1792,15 @@ def evalPrepayment (inp : PrepaymentFacts) : Verdict Rat :=
     | .annualWithAccountingProfitQ1ToQ3 =>
         if inp.isFirstModFiscalYearStubQuarter then
           if inp.stubMonths == 0 || 2 < inp.stubMonths then .blocked (.conflict 4100 1500)
-          else Core.Verdict.bind (needCode 4100 1500 inp.priorYearAnnualCit) fun base =>
+          else Core.Verdict.bind (needInput "f_prepayment_prior_year_annual_cit_lei" inp.priorYearAnnualCit) fun base =>
             .value (RatUtil.clampNonneg base * (inp.stubMonths : Rat) / 12)
         else if inp.quarter == 4 then .value 0
-        else Core.Verdict.bind (needCode 4100 700 inp.periodAccountingProfit) fun prof =>
+        else Core.Verdict.bind (needInput "f_prepayment_period_accounting_profit_lei" inp.periodAccountingProfit) fun prof =>
           .value (citRate16 * RatUtil.clampNonneg prof)
     | .annualWithAnticipated =>
         if inp.isFirstModFiscalYearStubQuarter then
           if inp.stubMonths == 0 || 2 < inp.stubMonths then .blocked (.conflict 4100 1500)
-          else Core.Verdict.bind (needCode 4100 1500 inp.priorYearAnnualCit) fun base =>
+          else Core.Verdict.bind (needInput "f_prepayment_prior_year_annual_cit_lei" inp.priorYearAnnualCit) fun base =>
             .value (RatUtil.clampNonneg base * (inp.stubMonths : Rat) / 12)
         else
           let q1AccProfit : Bool :=
@@ -1771,16 +1808,21 @@ def evalPrepayment (inp : PrepaymentFacts) : Verdict Rat :=
             (decide (2026 ≤ inp.fiscalYearStartYear) || -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 11, Art. 10(2) (Art. 41(10^1))
              (inp.appliesOug153_2020 && decide (2022 ≤ inp.fiscalYearStartYear ∧ inp.fiscalYearStartYear ≤ 2026))) -- statutory-date: OUG nr. 153/2020 Art. I, Codul fiscal Art. 45(8)
           if q1AccProfit then
-            Core.Verdict.bind (needCode 4100 1001 inp.periodAccountingProfit) fun prof =>
+            Core.Verdict.bind (needInput "f_prepayment_period_accounting_profit_lei" inp.periodAccountingProfit) fun prof =>
               .value (citRate16 * RatUtil.clampNonneg prof)
           else
-            Core.Verdict.bind (needCode 4100 800 inp.priorYearAnnualCit) fun raw =>
-            Core.Verdict.bind (needCode 4100 2000 inp.cpiFactor) fun cpi =>
-              if cpi ≤ 0 then .blocked (.conflict 4100 2000)
-              else
-                let adj := RatUtil.clampNonneg (raw + RatUtil.clampNonneg inp.priorYearExpiredExemptCit -
-                  (if inp.usesIfrsArt41_9 then inp.priorYearArt21IfrsImpact else 0))
-                .value (adj / 4 * cpi)
+            match inp.priorYearAnnualCit, inp.cpiFactor with
+            | some raw, some cpi =>
+                if cpi ≤ 0 then .blocked (.conflict 4100 2000)
+                else
+                  let adj := RatUtil.clampNonneg (raw + RatUtil.clampNonneg inp.priorYearExpiredExemptCit -
+                    (if inp.usesIfrsArt41_9 then inp.priorYearArt21IfrsImpact else 0))
+                  .value (adj / 4 * cpi)
+            | _, _ =>
+                let missing : List FactKey :=
+                  (if inp.priorYearAnnualCit.isNone then [.inputFact "f_prepayment_prior_year_annual_cit_lei" []] else []) ++
+                  (if inp.cpiFactor.isNone then [.inputFact "f_prepayment_cpi_factor" []] else [])
+                .blocked (.missing missing)
 
 /-- `Art. 41(15)(a)-(b)` first-modified-year stub-quarter due date (**B4**):
     when a modified FY begins in the 2nd or 3rd month of a calendar quarter (e.g. `1 Feb` or `1 Mar`),
@@ -1994,24 +2036,24 @@ private def nominalDividendWithholding (inp : DividendFacts) : Verdict DividendS
           let closeDl : Core.Date := CDate.dayOfMonthAfter inp.approvalFiscalYearLastDay.year inp.approvalFiscalYearLastDay.month 1 25
           match inp.paid with
           | none =>
-              Core.Verdict.bind (needCode 4300 300 inp.atClose) fun closeSnap =>
+              Core.Verdict.bind (needInput "inp_at_close" inp.atClose) fun closeSnap =>
               Core.Verdict.bind (evalDividendWithholdingExemptAt closeSnap inp.approvalFiscalYearLastDay) fun exAtClose =>
                 if exAtClose then .value .noJan25TaxDeferredToPayment
                 else .value (.taxDue pct tax closeDl)
           | some p =>
               if !(CDate.valid) p || p.serial < inp.approved.serial then .blocked (.conflict 4300 200)
               else if p.serial ≤ inp.approvalFiscalYearLastDay.serial then
-                Core.Verdict.bind (needCode 4300 400 inp.atPayment) fun paySnap =>
+                Core.Verdict.bind (needInput "inp_at_payment" inp.atPayment) fun paySnap =>
                 Core.Verdict.bind (evalDividendWithholdingExemptAt paySnap p) fun exAtPay =>
                   if exAtPay then .value .exemptAtPayment
                   else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.year p.month 1 25))
               else
                 -- Paid AFTER approval FY close: test unpaid year-end Art. 43(3) liability FIRST!
-                Core.Verdict.bind (needCode 4300 300 inp.atClose) fun closeSnap =>
+                Core.Verdict.bind (needInput "inp_at_close" inp.atClose) fun closeSnap =>
                 Core.Verdict.bind (evalDividendWithholdingExemptAt closeSnap inp.approvalFiscalYearLastDay) fun exAtClose =>
                   if exAtClose then
                     -- Art. 43(3) sentence 2 deferred taxability to payment; require payment snapshot.
-                    Core.Verdict.bind (needCode 4300 400 inp.atPayment) fun paySnap =>
+                    Core.Verdict.bind (needInput "inp_at_payment" inp.atPayment) fun paySnap =>
                     Core.Verdict.bind (evalDividendWithholdingExemptAt paySnap p) fun exAtPay =>
                       if exAtPay then .value .exemptAtPayment
                       else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.year p.month 1 25))
@@ -2078,7 +2120,7 @@ def evalArt45Para1InstalmentExpense (electionDate : Option Core.Date)
     (totalExpense instalment contractTotal : Rat) : Verdict Rat :=
   if contractTotal ≤ 0 then .blocked (.conflict 4500 100)
   else match electionDate with
-    | none => .blocked (.outOfScope 4501)
+    | none => .blocked (.missing [.inputFact "election_date" []])
     | some dt =>
         if !(CDate.valid) dt then .blocked (.conflict 4500 100)
         else if art45_1_ElectionCutoff.serial < dt.serial then .blocked (.outOfScope 4501)
@@ -2121,7 +2163,7 @@ def evalArt45Para21s3LowValueMonthly (heldAtCutoff2025OrModFiscalYear2026 : Opti
   if entryValueLei < 2500 || 5000 < entryValueLei then .blocked (.outOfScope 452103)
   else match heldAtCutoff2025OrModFiscalYear2026 with
     | some false => .blocked (.outOfScope 452103)
-    | none => .blocked (.missing [.historicalText 4500 2103])
+    | none => .blocked (.missing [.inputFact "held_at_cutoff2025_or_mod_fiscal_year2026" []])
     | some true =>
         if remainingMonths == 0 then .blocked (.conflict 4500 2103)
         else .value (RatUtil.clampNonneg remainingValue / (remainingMonths : Rat))
@@ -2268,8 +2310,8 @@ def evalBonusVectorFiling (c : BonusEligibilityConditions) : Verdict Bool :=
   | some true, _ => .value true
   | _, some true => .value true
   | some false, some false => .value false
-  | some false, none => .blocked (.missing [.transitionalAct 9872026])
-  | none, _ => .blocked (.missing [.transitionalAct 82026])
+  | some false, none => .blocked (.missing [.inputFact "f_conditions_omitted_returns_covered_by_assessment" []])
+  | none, _ => .blocked (.missing [.inputFact "f_conditions_all_vector_returns_filed" []])
 
 /-- `OUG 8/2026 Art. 7(7)-(8)` settlement channel (offset under CPF Art. 167; refund under Art. 168 only at Art. 219 lapse). -/
 inductive BonusSettlementMethod where
@@ -2302,12 +2344,26 @@ def evalBonus3Pct (fiscalYearStartYear : Nat) (payer : BonusPayerProfile)
       | .value true =>
           match c2025.paidInFullOnTime, c2025.noOtherArrearsAtDeadline with
           | some true, some true => .value (bonusRate3Pct * eligibleBonusBase payer)
-          | _, _ => .blocked (.missing [.transitionalAct 82026])
+          | _, _ =>
+              let missing : List FactKey :=
+                (if c2025.paidInFullOnTime.isNone then [.inputFact "f_conditions_paid_in_full_on_time" []] else []) ++
+                (if c2025.noOtherArrearsAtDeadline.isNone then [.inputFact "f_conditions_no_other_arrears_at_deadline" []] else [])
+              .blocked (.missing missing)
   else if fiscalYearStartYear == 2024 then -- statutory-date: OUG nr. 107/2024 Art. XVII, OMF nr. 540/2025 Art. 1
     match fiscalYear2024ConditionsMet with
     | some false => .value 0
     | some true => .value (bonusRate3Pct * eligibleBonusBase payer)
-    | none => .blocked (.missing [.transitionalAct 1072024])
+    | none =>
+        let filingMissing : List FactKey :=
+          match evalBonusVectorFiling c2025 with
+          | .blocked (.missing ks) => ks
+          | _ => []
+        let payMissing : List FactKey :=
+          (if c2025.paidInFullOnTime.isNone then [.inputFact "f_conditions_paid_in_full_on_time" []] else []) ++
+          (if c2025.noOtherArrearsAtDeadline.isNone then [.inputFact "f_conditions_no_other_arrears_at_deadline" []] else [])
+        let missing := filingMissing ++ payMissing
+        if missing.isEmpty then .blocked (.missing [.transitionalAct 1072024])
+        else .blocked (.missing missing)
   else .blocked (.outOfScope 70001)
 
 /-- Post-decision revision instrument (`OUG 8/2026 Art. 7(6)` vs `OMF 5/2026 pct. 8^1`, **U1**). -/
@@ -2378,7 +2434,7 @@ def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionActi
         else if inp.revisedGrossObligation == inp.initialGrossObligation then
           .value (.keepGranted inp.grantedBonus)
         else
-          Core.Verdict.bind (needAct 52026 inp.conditionsStillMet2024) fun ok =>
+          Core.Verdict.bind (needInput "inp_conditions_still_met2024" inp.conditionsStillMet2024) fun ok =>
             if ok then .value (.keepGranted inp.grantedBonus)
             else .value (.cancelCompletely inp.grantedBonus)
     | .rectifyingReturn =>
@@ -2390,7 +2446,7 @@ def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionActi
         else if inp.revisedGrossObligation == inp.initialGrossObligation then
           .value (.keepGranted inp.grantedBonus)
         else
-          Core.Verdict.bind (needAct 5402025 inp.conditionsStillMet2024) fun ok =>
+          Core.Verdict.bind (needInput "inp_conditions_still_met2024" inp.conditionsStillMet2024) fun ok =>
             if ok then .value (.keepGranted inp.grantedBonus)
             else .value (.cancelCompletely inp.grantedBonus)
   else .blocked (.outOfScope 70001)
@@ -2460,9 +2516,9 @@ theorem check_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : Nonp
     (r.taxableOtherIncome = 0 → r.citDue = 0) := by
   unfold evalNonprofitArt15 at h
   cases hr : inp.leiPerEur with
-  | none => simp [hr, needCode, Core.Verdict.bind] at h
+  | none => simp [hr, needInput, Core.Verdict.bind] at h
   | some rate =>
-      simp only [hr, needCode, Core.Verdict.bind] at h
+      simp only [hr, needInput, Core.Verdict.bind] at h
       split at h
       · simp at h
       · rename_i hneg
@@ -2493,7 +2549,7 @@ theorem check_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : Nonp
                     match inp.specialActivityTaxableProfit with
                     | some p => if 0 < p then Verdict.blocked (Blocker.conflict 1500 300) else Verdict.value (0 : Rat)
                     | none => Verdict.value (0 : Rat)
-                  else Core.Verdict.bind (needCode 1800 0 inp.specialActivityTaxableProfit) fun p =>
+                  else Core.Verdict.bind (needInput "inp_special_activity_taxable_profit_lei" inp.specialActivityTaxableProfit) fun p =>
                     Verdict.value (RatUtil.maxRat (citRate16 * RatUtil.clampNonneg p) (specialRate5 * inp.taxableSpecialActivityRevenue)))
                   (fun citSpec => Verdict.value
                     { eur15kCap := 15000 * rate
@@ -2536,9 +2592,9 @@ theorem check_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : Nonp
               · rename_i hsne
                 have hsne' : inp.taxableSpecialActivityRevenue ≠ 0 := by simpa [beq_iff_eq] using hsne
                 cases hp : inp.specialActivityTaxableProfit with
-                | none => simp [hp, needCode, Core.Verdict.bind] at hs
+                | none => simp [hp, needInput, Core.Verdict.bind] at hs
                 | some p =>
-                    simp only [hp, needCode, Core.Verdict.bind, Verdict.value.injEq] at hs
+                    simp only [hp, needInput, Core.Verdict.bind, Verdict.value.injEq] at hs
                     refine ⟨RatUtil.maxRat (citRate16 * RatUtil.clampNonneg p) (specialRate5 * inp.taxableSpecialActivityRevenue), hs.symm, ?_, fun hz => False.elim (hsne' hz)⟩
                     unfold RatUtil.maxRat; split <;> grind
             split at h
@@ -2792,8 +2848,8 @@ theorem bonus_downward_revision_conservation (inp : BonusRevisionFacts) (newB cl
             · split at h
               · simp at h
               · cases hc : inp.conditionsStillMet2024 with
-                | none => simp [hc, needAct, Core.Verdict.bind] at h
-                | some b => cases b <;> simp [hc, needAct, Core.Verdict.bind] at h
+                | none => simp [hc, needInput, Core.Verdict.bind] at h
+                | some b => cases b <;> simp [hc, needInput, Core.Verdict.bind] at h
         | rectifyingReturn =>
             simp only [hi] at h
             split at h
@@ -2807,8 +2863,8 @@ theorem bonus_downward_revision_conservation (inp : BonusRevisionFacts) (newB cl
               · split at h
                 · simp at h
                 · cases hc : inp.conditionsStillMet2024 with
-                  | none => simp [hc, needAct, Core.Verdict.bind] at h
-                  | some b => cases b <;> simp [hc, needAct, Core.Verdict.bind] at h
+                  | none => simp [hc, needInput, Core.Verdict.bind] at h
+                  | some b => cases b <;> simp [hc, needInput, Core.Verdict.bind] at h
       · simp at h
 
 /-!
@@ -2975,7 +3031,7 @@ theorem check_B1_to_B6_and_U1_to_U21_closed :
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 100000, 101000, 100000, 101000, 3000, some true⟩ =
       .value (.keepGranted 3000) ∧
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 100000, 101000, 100000, 101000, 3000, none⟩ =
-      .blocked (.missing [.transitionalAct 5402025]) ∧
+      .blocked (.missing [.inputFact "inp_conditions_still_met2024" []]) ∧
     -- U2: R&D 10% credit FY>=2026 gate, purpose/relevance check, multi-project + group roll-up spending 120 once
     evalRdAnnualPortfolio 2025 .taxCredit10PctArt20s1 [rdProj] [] (.annualCit 120 0 0 0 0 0) =
       .blocked (.outOfScope 2001) ∧
@@ -2993,7 +3049,7 @@ theorem check_B1_to_B6_and_U1_to_U21_closed :
     evalCitSystem .ordinary false true .none false ⟨false, false, false, true, false, none, false, false⟩ =
       .value .annualWithAccountingProfitQ1ToQ3 ∧
     evalCitSystem .ordinary true false .none false ⟨false, false, false, true, true, none, false, false⟩ =
-      .blocked (.missing [.historicalText 4100 1100]) ∧
+      .blocked (.missing [.inputFact "p_prior_exemption_ended_this_year" []]) ∧
     evalCitSystem .ordinary true false .none false ⟨false, false, false, true, true, some true, false, false⟩ =
       .value .annualWithAnticipated ∧
     evalCitSystem .creditInstitution false false .none false ⟨true, false, true, false, false, none, false, false⟩ =
@@ -3130,7 +3186,7 @@ theorem recheck_case01_to_case11_closed :
     evalBonus3Pct 2025 (.profitTaxOrImca 10000 0) ⟨some false, some false, some true, some true⟩ none = .value 0 ∧
     evalBonus3Pct 2025 (.micro [1000, 2000, 3000, 4000]) ⟨some false, some false, some true, some true⟩ none = .value 0 ∧
     evalBonus3Pct 2025 (.profitTaxOrImca 10000 0) ⟨some false, none, some true, some true⟩ none =
-      .blocked (.missing [.transitionalAct 9872026]) ∧
+      .blocked (.missing [.inputFact "f_conditions_omitted_returns_covered_by_assessment" []]) ∧
     evalBonus3Pct 2025 (.profitTaxOrImca 10000 0) ⟨some true, none, some true, some true⟩ none = .value 300 ∧
     evalBonus3Pct 2025 (.profitTaxOrImca 10000 0) ⟨some false, none, some false, none⟩ none = .value 0 ∧
     evalBonus3Pct 2025 (.profitTaxOrImca 10000 0) ⟨none, none, none, some false⟩ none = .value 0 ∧
@@ -3154,7 +3210,7 @@ theorem recheck_case01_to_case11_closed :
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 1000, 1001, 1000, 1001, 30, some false⟩ =
       .value (.cancelCompletely 30) ∧
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 1000, 1001, 1000, 1001, 30, none⟩ =
-      .blocked (.missing [.transitionalAct 5402025]) ∧
+      .blocked (.missing [.inputFact "inp_conditions_still_met2024" []]) ∧
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 1000, 0, 1000, 0, 30, none⟩ =
       .value (.cancelCompletely 30) ∧
     -- V05: HG 1/2016 Title II pct. 41(1) newly formed ordinary company uses quarterly actuals; new bank control intact!
@@ -3347,6 +3403,7 @@ structure CitPrepaymentAndD101Result where
   prepaymentBlocker : Option Blocker
   d101Status : Option D101Status
   d101Blocker : Option Blocker
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Combined `Art. 41` quarterly prepayment and `Art. 42` annual D101 deadline calculation.
@@ -3365,19 +3422,22 @@ def evalCitPrepaymentAndD101 (f : CitPrepaymentAndD101Facts) : Verdict CitPrepay
       else
         evalPrepayment f.prepayment
     let d101V := evalD101Deadline f.fiscalYearFirst f.fiscalYearLast false f.isExitTaxOnly f.yearEnding
+    let blockerMissing : Blocker → List FactKey
+      | .missing ks => ks
+      | _ => []
     match prepV, d101V with
     | .value p, .value d =>
-        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none }
+        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none, missingFacts := [] }
     | .blocked pb, .value d =>
-        .value { prepaymentDue := none, prepaymentBlocker := some pb, d101Status := some d, d101Blocker := none }
+        .value { prepaymentDue := none, prepaymentBlocker := some pb, d101Status := some d, d101Blocker := none, missingFacts := blockerMissing pb }
     | .value p, .blocked db =>
-        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := none, d101Blocker := some db }
+        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := none, d101Blocker := some db, missingFacts := blockerMissing db }
     | .blocked pb, .blocked _ =>
         .blocked pb
     | _, _ =>
         Core.Verdict.bind prepV fun p =>
           Core.Verdict.bind d101V fun d =>
-            .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none }
+            .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none, missingFacts := [] }
 
 /-- Input record for the unified `3%` compliance bonus calculation (`OUG 8/2026 Art. 7` / `OUG 107/2024 Art. XVII`). -/
 structure ComplianceBonus3PctFacts where
@@ -3433,7 +3493,7 @@ theorem citResidual_combined_wrappers_sanity :
       conditions := {
         allVectorReturnsFiled := some true, omittedReturnsCoveredByAssessment := none,
         paidInFullOnTime := some true, noOtherArrearsAtDeadline := none }
-    } = .blocked (.missing [.transitionalAct 1072024]) := by
+    } = .blocked (.missing [.inputFact "f_conditions_no_other_arrears_at_deadline" []]) := by
   decide +kernel
 
 /-- Regression (`Art. 41(8),(10^1)`, `Art. 42(1)`):
@@ -3468,18 +3528,46 @@ theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
     }
     evalCitPrepaymentAndD101 fy2025Q1 = .value {
       prepaymentDue := none
-      prepaymentBlocker := some (.missing [.historicalText 4100 800])
+      prepaymentBlocker := some (.missing [.inputFact "f_prepayment_prior_year_annual_cit_lei" [], .inputFact "f_prepayment_cpi_factor" []])
       d101Status := some (.dueOnDate ⟨2026, 3, 25⟩)
-      d101Blocker := none } ∧
+      d101Blocker := none
+      missingFacts := [.inputFact "f_prepayment_prior_year_annual_cit_lei" [], .inputFact "f_prepayment_cpi_factor" []] } ∧
     evalCitPrepaymentAndD101 fy2024 = .value {
       prepaymentDue := none
       prepaymentBlocker := some (.beforeCoverage (ymd 2025 1 1))
       d101Status := some (.dueOnDate ⟨2025, 3, 25⟩)
-      d101Blocker := none } ∧
+      d101Blocker := none
+      missingFacts := [] } ∧
     evalCitPrepaymentAndD101 fy2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalCitPrepaymentAndD101 { fy2025Q1 with
       prepayment := { fy2025Q1.prepayment with appliesOug153_2020 := true } } =
       .blocked (.outOfScope 1532020) := by
+  decide +kernel
+
+theorem cit_residual_missing_facts_examples :
+    evalFxToRon .transactionDateBnrRate 100 none =
+      .blocked (.missing [.inputFact "bnr_rate" []]) ∧
+    evalFxToRon .foreignBooksAverageRate 100 (some 5) = .value 500 ∧
+    evalPoem ⟨none, none, none, none, false, 1⟩ =
+      .blocked (.missing [.inputFact "inp_dual_resident_under_treaty" []]) ∧
+    evalInKind none none =
+      .blocked (.missing [.inputFact "quantity" [], .inputFact "market_price_lei" []]) ∧
+    evalArt22s1Innovation ⟨2026, 1, 1⟩ ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ none none =
+      .blocked (.missing [.inputFact "exclusive" [], .inputFact "state_aid_ok" []]) ∧
+    evalArt25Shareholder ⟨.unknown, none, none⟩ =
+      .value .needsEvidence ∧
+    evalArt25Shareholder ⟨.ownerBenefit, none, some true⟩ =
+      .blocked (.missing [.inputFact "f_goods_or_services_received" []]) ∧
+    evalArt25Shareholder ⟨.ownerBenefit, none, none⟩ =
+      .blocked (.missing [.inputFact "f_goods_or_services_received" [], .inputFact "f_at_market_price" []]) ∧
+    evalArt40s7ReverseHybrid none none ⟨none, none, none⟩ 100 0 =
+      .blocked (.missing [.inputFact "associated_nonres_pct" [], .inputFact "jurisdiction_treats_as_taxpayer" []]) ∧
+    evalArt40s7ReverseHybrid (some 60) (some true) ⟨some true, none, none⟩ 100 0 =
+      .blocked (.missing [.inputFact "civ_diversified_portfolio" [], .inputFact "civ_investor_protection_regulated" []]) ∧
+    evalArt45Para1InstalmentExpense none 100 20 100 =
+      .blocked (.missing [.inputFact "election_date" []]) ∧
+    evalArt45Para21s3LowValueMonthly none 3000 1200 12 =
+      .blocked (.missing [.inputFact "held_at_cutoff2025_or_mod_fiscal_year2026" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.CitResidual

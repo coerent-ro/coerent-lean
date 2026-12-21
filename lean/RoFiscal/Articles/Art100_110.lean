@@ -336,15 +336,16 @@ theorem art100_110_cites_verified :
 def scopeIdArt105IneligibleTaxpayer : Nat := 1050101
 def scopeIdArt105Lease : Nat := 1050301
 def scopeIdArt106UnconfirmedNorms : Nat := 1060301
-def factKeyArt106Publication : FactKey := .transitionalAct 10603001
-def factKeyArt107Allocation : FactKey := .transitionalAct 10703001
+def factKeyArt106Publication : FactKey := .inputFact "inp_norms_published_by_feb5_dgrfp_confirmed" []
+def factKeyArt107Allocation (idx : Nat) : FactKey := .inputFact "inp_sources_allocated_exempt_units" [idx]
 def clauseIdArt106EmptySources : Nat := 1060101
 def clauseIdArt107DisabilityDays : Nat := 1070101
 def clauseIdArt107Allocation : Nat := 1070302
 def clauseIdArt107AssociationCoop : Nat := 1070902
 
-def factKeyArt105FodderMethodology : FactKey := .transitionalAct 10505001
-def factKeyArt107CoopReductionPct  : FactKey := .transitionalAct 10709001
+def factKeyArt105FodderMethodology : FactKey :=
+  .inputFact "inp_source_fodder_for_own_livestock_art105_4_madr_methodology_order_complied" []
+def factKeyArt107CoopReductionPct  : FactKey := .inputFact "inp_cooperative_norm_reduction_pct" []
 
 def scopeIdArt100IneligibleBeneficiary  : Nat := 1000201
 def scopeIdArt101NonFinalJudgment       : Nat := 1010601
@@ -1025,6 +1026,7 @@ private def assocFebEndDeadlineVerdict (incomeYear : Nat) : Verdict Day :=
   evalNextWorkingDayVerdict (ymd nextY 2 lastFebDay)
 
 private structure NormRow where
+  idx : Nat
   category : RoFiscal.Articles.CapitalGains.PlantCategory ⊕ RoFiscal.Articles.CapitalGains.AnimalCategory
   units : Nat
   limit : Nat
@@ -1033,14 +1035,14 @@ private structure NormRow where
   elected : Bool
   allocated : Option Nat
 
-private def normRow (s : Art106AgriculturalSourceEntry) : NormRow :=
+private def normRow (idx : Nat) (s : Art106AgriculturalSourceEntry) : NormRow :=
   let damage := (calamityQualifiesAndPct s.calamity).2
   match s.holding with
   | .plant cat ares norm fodder =>
-      ⟨.inl cat, if fodder then 0 else ares, RoFiscal.Articles.CapitalGains.plantExemptLimitAres cat, (norm : Rat) / 100,
+      ⟨idx, .inl cat, if fodder then 0 else ares, RoFiscal.Articles.CapitalGains.plantExemptLimitAres cat, (norm : Rat) / 100,
        damage, s.electedCountyForArt105_2Limit, s.allocatedExemptUnits⟩
   | .animal cat heads norm =>
-      ⟨.inr cat, heads, RoFiscal.Articles.CapitalGains.animalExemptLimitCount cat, norm, damage,
+      ⟨idx, .inr cat, heads, RoFiscal.Articles.CapitalGains.animalExemptLimitCount cat, norm, damage,
        s.electedCountyForArt105_2Limit, s.allocatedExemptUnits⟩
 
 -- The allowance belongs to the category. A split between elected holdings with
@@ -1062,7 +1064,10 @@ private def exemptUnits (rows : List NormRow) (r : NormRow) : Verdict Nat :=
   else if selected.length == 1 || selectedUnits == r.limit then
     let used := min r.units r.limit
     if r.allocated.getD used != used then .blocked invalid else .value used
-  else if selected.any (·.allocated.isNone) then .blocked (.missing [factKeyArt107Allocation])
+  else if selected.any (·.allocated.isNone) then
+    let missingRows := selected.filterMap fun x =>
+      if x.allocated.isNone then some (factKeyArt107Allocation x.idx) else none
+    .blocked (.missing missingRows)
   else if selected.any (fun x => x.allocated.getD 0 > x.units) ||
       (selected.map fun x => x.allocated.getD 0).sum != r.limit then .blocked invalid
   else .value (r.allocated.getD 0)
@@ -1074,18 +1079,33 @@ private structure NormTotals where
   exceeded : Bool := false
 
 private def normTotals (sources : List Art106AgriculturalSourceEntry) : Verdict NormTotals :=
-  let rows := sources.map normRow
-  rows.foldl (fun v r =>
-    Core.Verdict.bind v fun a =>
-    Core.Verdict.bind (exemptUnits rows r) fun exempt =>
-    let units := r.units - exempt
-    let gross := (units : Rat) * r.unitNorm
-    .value {
-      gross := a.gross + gross
-      reduction := a.reduction + gross * (1 - RoFiscal.Articles.CapitalGains.agriculturalCalamityMultiplier r.damage)
-      affected := a.affected + (if units > 0 && r.damage > 0 then 1 else 0)
-      exceeded := a.exceeded || units > 0
-    }) (.value {})
+  let rows := sources.zipIdx.map fun (s, idx) => normRow idx s
+  let allMissingAlloc :=
+    rows.filterMap fun r =>
+      let group := rows.filter fun x => x.category == r.category && x.units > 0
+      let total := (group.map (·.units)).sum
+      let selected := group.filter (·.elected)
+      let selectedUnits := (selected.map (·.units)).sum
+      if r.units > 0 && total > r.limit && group.length > 1 && selectedUnits > r.limit &&
+          r.elected && selected.length > 1 && r.allocated.isNone then
+        some (factKeyArt107Allocation r.idx)
+      else none
+  let folded :=
+    rows.foldl (fun v r =>
+      Core.Verdict.bind v fun a =>
+      Core.Verdict.bind (exemptUnits rows r) fun exempt =>
+      let units := r.units - exempt
+      let gross := (units : Rat) * r.unitNorm
+      .value {
+        gross := a.gross + gross
+        reduction := a.reduction + gross * (1 - RoFiscal.Articles.CapitalGains.agriculturalCalamityMultiplier r.damage)
+        affected := a.affected + (if units > 0 && r.damage > 0 then 1 else 0)
+        exceeded := a.exceeded || units > 0
+      }) (.value {})
+  match folded with
+  | .blocked (.missing _) =>
+      if allMissingAlloc.isEmpty then folded else .blocked (.missing allMissingAlloc)
+  | other => other
 
 private def validateAgricultural (inp : Art106_107AgriculturalFacts) (days : Nat) : Verdict Nat :=
   let assoc := inp.inAssociationWithoutLegalPersonality

@@ -4014,7 +4014,9 @@
   ],
   "art68_attire": [
     ["fiscal_code", "68"],
-    ["hg_norme", "Titlul IV | pct. 7"]
+    ["hg_norme", "Titlul IV | pct. 7"],
+    ["legea_51_1995", "46"],
+    ["legea_36_1995", "72"]
   ],
   "art68_category_expense": [
     ["fiscal_code", "68"],

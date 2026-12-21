@@ -86,10 +86,11 @@ theorem art58_72s1_cites_verified :
 
 /-! ## 2. Shared Blocker IDs & Helpers -/
 
-def factKeyArt67LiberalSpecialLaw : FactKey := .transitionalAct 67020001
-def factKeyArt69s1OptionFiledDay  : FactKey := .transitionalAct 69010001
-def factKeyArt69s1RevertFiledDay  : FactKey := .transitionalAct 69010002
-def factKeyArt69s1OptionStartYear : FactKey := .transitionalAct 69010003
+def factKeyArt67LiberalSpecialLaw : FactKey :=
+  .inputFact "inp_activity_kind_liberal_profession_has_special_profession_legislation" []
+def factKeyArt69s1OptionFiledDay  : FactKey := .inputFact "inp_option_d212_filed_date" []
+def factKeyArt69s1RevertFiledDay  : FactKey := .inputFact "inp_reversion_d212_filed_date" []
+def factKeyArt69s1OptionStartYear : FactKey := .inputFact "inp_option_start_year" []
 
 def scopeIdArt63NonTitleIVFiduciary : Nat := 630201
 
@@ -261,7 +262,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
           -- Art. 59(3) names (2) only. Presence under (2^1) needs separate treaty review.
           let treaty := active && certValidEval && inp.foreignCert.targetStateHasRoTreaty
           if treaty && inp.vitalInterestsBasisArt59_2.isNone then
-            .blocked (.missing [.transitionalAct 59020001])
+            .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" []])
           else
             .value {
               isTitleIVTaxpayerArt58 := true
@@ -563,7 +564,7 @@ def evalArt61To66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Res
   if !to111 && !isArt64CategoryRateYearValid inp.category inp.rateRule inp.taxYear then
     .blocked (.conflict clauseIdArt64InvalidCategoryRateYear clauseIdArt64InvalidCategoryRateYear)
   else if prizeOrGambling && inp.isGamblingArt108.isNone then
-    .blocked (.missing [.transitionalAct 10802001])
+    .blocked (.missing [.inputFact "inp_is_gambling_art108" []])
   else if prizeOrGambling && inp.isGamblingArt108 == some true then
     .blocked (.outOfScope 110201)
   -- Art. 117 is dated by the assessment decision, which can follow the income year.
@@ -748,7 +749,7 @@ def evalArt67And67s1IndependentDefAndSource (inp : Art67_67s1Facts) : Verdict Ar
       else if wordingOf2025 && inp.roomLimitPassedEarlier == some true then
         .blocked (.outOfScope RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeArt83_5RoomLimitPassedEarlier)
       else if wordingOf2025 && inp.roomLimitPassedEarlier.isNone then
-        .blocked (.missing [RoFiscal.Articles.PitSscResidual.factKeyArt83RoomLimitPassedEarlier])
+        .blocked (.missing [.inputFact "inp_room_limit_passed_earlier" []])
       else
         let aboveRentalMaximum : Bool := !wordingOf2025 && decide (maxRooms < rooms)
         let roSrc : Bool := aboveRentalMaximum && inp.activityCarriedOnInRomaniaUnderLaw
@@ -794,7 +795,7 @@ theorem art67_income_of_2025_follows_its_wording :
      | .value r => !r.isIndependentActivityArt67 && r.regimeRoute == .chapterIVRentalArt85ShortTerm
      | _ => false) = true ∧
     evalArt67And67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) =
-      .blocked (.missing [RoFiscal.Articles.PitSscResidual.factKeyArt83RoomLimitPassedEarlier]) ∧
+      .blocked (.missing [.inputFact "inp_room_limit_passed_earlier" []]) ∧
     evalArt67And67s1IndependentDefAndSource
         { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some true } =
       .blocked (.outOfScope RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeArt83_5RoomLimitPassedEarlier) ∧
@@ -1152,7 +1153,7 @@ def evalArt70To72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_
   if inp.incomeYear < firstCoveredTaxYear58 then
     .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1))
   else if isIp && inp.recipientResidentInRomania.isNone then
-    .blocked (.missing [.transitionalAct 71000001])
+    .blocked (.missing [.inputFact "inp_recipient_resident_in_romania" []])
   else if isIp && inp.recipientResidentInRomania == some false then
     .blocked (.outOfScope (if inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPermanentEstablishment then 710001 else 710002))
   else
@@ -1414,17 +1415,28 @@ theorem art58_72s1_checks :
      | _ => false) = true := by
   decide +kernel
 
-/-- A treaty certificate changes the scope without cancelling a departure form under Art. 59(4). -/
+/-- A treaty certificate changes the scope without cancelling a departure form under Art. 59(4),
+    and omitting the Art. 59(2) vital-interests basis on an active treaty resident requests that input. -/
 theorem art59_treaty_and_departure :
-    (match evalArt58And59TaxpayerAndResidenceScope {
+    let base : Art58_59Facts := {
       evaluatedDay := ymd 2026 6 1
       taxpayerCategory := .residentOtherArt58a_59_1b (ymd 2026 2 1)
       vitalInterestsBasisArt59_2 := some true
       foreignCert := ⟨.foreignTaxAuthority, 2026, 2026, true⟩
       departure := .departingForeignResidentArt59_4 (ymd 2026 6 30) 184
-    } with
+    }
+    (match evalArt58And59TaxpayerAndResidenceScope base with
     | .value r => r.taxScope == .treatyGovernsArt59_3 && r.worldwideTaxableOnEvaluatedDay.isNone &&
         r.departureFormDueDay == some (ymd 2026 5 31)
+    | _ => false) = true ∧
+    evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := none } =
+      .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" []]) ∧
+    (match evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := some false } with
+    | .value r => r.taxScope == .presenceTreatyReviewArt59_2s1 && r.worldwideTaxableOnEvaluatedDay.isNone
+    | _ => false) = true ∧
+    (match evalArt58And59TaxpayerAndResidenceScope
+      { base with foreignCert := ⟨.foreignTaxAuthority, 2026, 2026, false⟩, vitalInterestsBasisArt59_2 := none } with
+    | .value r => r.taxScope == .worldwideUntilDateThenNonResident && r.worldwideTaxableOnEvaluatedDay == some true
     | _ => false) = true := by
   decide +kernel
 

@@ -163,10 +163,82 @@ structure GoldQualificationResult313 where
   /-- `HG 1/2016 pct. 86(2)(b)`: qualifying investment gold is excluded from the `Art. 312(1)(d)` second-hand
       goods category. -/
   excludedFromArt312SecondHandCategoryHg86_2b : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option Int) :
-    GoldQualificationResult313 :=
+private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
+  if o.isNone then [fk] else []
+
+private structure GoldAsset313MissingKeys where
+  purity : FactKey
+  weight : FactKey
+  accepted : FactKey
+  assessYr : Option FactKey
+  mint : FactKey
+  tender : FactKey
+  price : FactKey
+  market : FactKey
+  euList : FactKey
+
+private def flatGoldAsset313MissingKeys : GoldAsset313MissingKeys where
+  purity := FactKey.inputFact "f_purity_per_thousand" []
+  weight := FactKey.inputFact "f_weight_mg" []
+  accepted := FactKey.inputFact "f_accepted_on_bullion_markets" []
+  assessYr := some (FactKey.inputFact "f_assessment_year" [])
+  mint := FactKey.inputFact "f_mint_year" []
+  tender := FactKey.inputFact "f_was_or_is_legal_tender" []
+  price := FactKey.inputFact "f_normal_sale_price_lei" []
+  market := FactKey.inputFact "f_open_market_gold_value_lei" []
+  euList := FactKey.inputFact "f_on_annual_eu_investment_gold_coin_list_for_year" []
+
+private def nestedGoldAsset313MissingKeys : GoldAsset313MissingKeys where
+  purity := FactKey.inputFact "f_gold_asset_purity_per_thousand" []
+  weight := FactKey.inputFact "f_gold_asset_weight_mg" []
+  accepted := FactKey.inputFact "f_gold_asset_accepted_on_bullion_markets" []
+  assessYr := none
+  mint := FactKey.inputFact "f_gold_asset_mint_year" []
+  tender := FactKey.inputFact "f_gold_asset_was_or_is_legal_tender" []
+  price := FactKey.inputFact "f_gold_asset_normal_sale_price_lei" []
+  market := FactKey.inputFact "f_gold_asset_open_market_gold_value_lei" []
+  euList := FactKey.inputFact "f_gold_asset_on_annual_eu_investment_gold_coin_list_for_year" []
+
+private def missingGoldAsset313 (f : GoldAsset313Facts) (keys : GoldAsset313MissingKeys) : List FactKey :=
+  match f.form with
+  | .otherNonInvestmentGold => []
+  | .barOrWafer =>
+      let onTable : Bool :=
+        f.standardNonMetricWeightHg87_1.isSome ||
+        (match f.weightMg with | some w => isStatutoryMetricWeightMgHg87_1 w | none => false)
+      optMissing f.purityPerThousand keys.purity ++
+      (if !onTable then
+         optMissing f.weightMg keys.weight ++
+         (if f.weightMg.isSome then optMissing f.acceptedOnBullionMarkets keys.accepted else [])
+       else [])
+  | .goldCoin =>
+      if f.onAnnualEuInvestmentGoldCoinListForYear == some true then
+        optMissing f.purityPerThousand keys.purity ++
+        (match keys.assessYr with | some fk => optMissing f.assessmentYear fk | none => [])
+      else
+        let failedMint := match f.mintYear with
+          | some y => decide (y ≤ RoFiscal.Articles.VatSpecial.goldCoinMinMintYearExcl)
+          | none => false
+        let failedTender := f.wasOrIsLegalTender == some false
+        let failedMarkup := match f.normalSalePriceBani, f.openMarketGoldValueBani with
+          | some pr, some mv => decide (9 * mv < 5 * pr)
+          | _, _ => false
+        if f.onAnnualEuInvestmentGoldCoinListForYear.isNone &&
+           (failedMint || failedTender || failedMarkup) then
+          optMissing f.purityPerThousand keys.purity ++ [keys.euList]
+        else
+          optMissing f.purityPerThousand keys.purity ++
+          optMissing f.mintYear keys.mint ++
+          optMissing f.wasOrIsLegalTender keys.tender ++
+          optMissing f.normalSalePriceBani keys.price ++
+          optMissing f.openMarketGoldValueBani keys.market ++
+          optMissing f.onAnnualEuInvestmentGoldCoinListForYear keys.euList
+
+private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option Int)
+    (keys : GoldAsset313MissingKeys) : GoldQualificationResult313 :=
   -- Guard impossible purity (< 0 or > 1000‰) across all forms
   let badPurityRange : Bool := match f.purityPerThousand with
     | some p => decide (p < (0 : Rat) || (1000 : Rat) < p)
@@ -180,11 +252,11 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
     | none, some ay => some (ay : Int)
     | none, none => none
   if badPurityRange || yearMismatch then
-    ⟨.invalidImpossibleAssetFacts, none, none, none, none⟩
+    ⟨.invalidImpossibleAssetFacts, none, none, none, none, []⟩
   else
     match f.form with
     | .otherNonInvestmentGold =>
-        ⟨.disqualifiedOtherGoldForm, some false, none, none, some false⟩
+        ⟨.disqualifiedOtherGoldForm, some false, none, none, some false, []⟩
     | .barOrWafer =>
         -- Check consistency between weightMg and standardNonMetricWeightHg87_1 when both supplied
         let weightPairConflict : Bool := match f.standardNonMetricWeightHg87_1, f.weightMg with
@@ -205,7 +277,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
         let contradictsWeightFloor : Bool :=
           onStatutoryTable && f.acceptedOnBullionMarkets == some false
         if weightPairConflict || contradictsWeightFloor then
-          ⟨.invalidImpossibleAssetFacts, none, weightFloorOpt, none, none⟩
+          ⟨.invalidImpossibleAssetFacts, none, weightFloorOpt, none, none, []⟩
         else
           let failedWeight : Bool := match f.weightMg, f.standardNonMetricWeightHg87_1 with
             | some w, none => decide (w ≤ RoFiscal.Articles.VatSpecial.goldBarMinWeightExclMg)
@@ -217,7 +289,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           let failedOffTableMarket : Bool :=
             !onStatutoryTable && f.acceptedOnBullionMarkets == some false
           if failedWeight || failedPurity || failedItemAcceptance || failedOffTableMarket then
-            ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, weightFloorOpt, none, some false⟩
+            ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, weightFloorOpt, none, some false, []⟩
           else
             let hasValidWeight : Bool :=
               onStatutoryTable ||
@@ -225,9 +297,10 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
             let weightMarketResolved : Bool :=
               onStatutoryTable || f.acceptedOnBullionMarkets == some true
             if hasValidWeight && weightMarketResolved && f.purityPerThousand.isSome then
-              ⟨.qualifyingBarOrWaferArt313_1a, some true, weightFloorOpt, none, some true⟩
+              ⟨.qualifyingBarOrWaferArt313_1a, some true, weightFloorOpt, none, some true, []⟩
             else
-              ⟨.missingQualificationEvidence, none, weightFloorOpt, none, none⟩
+              ⟨.missingQualificationEvidence, none, weightFloorOpt, none, none,
+               missingGoldAsset313 f keys⟩
     | .goldCoin =>
         let futureMint : Bool := match f.mintYear, effYearOpt with
           | some my, some ey => decide (ey < (my : Int))
@@ -236,17 +309,17 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           | some p => decide (p < (RoFiscal.Articles.VatSpecial.goldCoinMinPurityPerThousand : Rat))
           | none => false
         if f.openMarketGoldValueBani == some 0 then
-          ⟨.invalidZeroMarketGoldValue, none, none, none, none⟩
+          ⟨.invalidZeroMarketGoldValue, none, none, none, none, []⟩
         else if futureMint || (f.onAnnualEuInvestmentGoldCoinListForYear == some true && failedPurity) then
-          ⟨.invalidImpossibleAssetFacts, none, none, none, none⟩
+          ⟨.invalidImpossibleAssetFacts, none, none, none, none, []⟩
         else if failedPurity then
           -- Sub-900‰ purity is ALWAYS excluded under Art. 313(1)(b) pct. 1 and Directive Art. 345 / Commission list note (c)
-          ⟨.disqualifiedCoinCriteriaNotMet, some false, none, some false, some false⟩
+          ⟨.disqualifiedCoinCriteriaNotMet, some false, none, some false, some false, []⟩
         else if f.onAnnualEuInvestmentGoldCoinListForYear == some true &&
                 effYearOpt.isSome && f.purityPerThousand.isSome then
           -- Directive 2006/112/EC Art. 345 (e.g. 2026 Commission list C/2025/5923, note (c)):
           -- requires an applicable calendar year AND verified >=900‰ issue purity
-          ⟨.qualifyingGoldCoinAnnualEuListArt345, some true, none, some true, some true⟩
+          ⟨.qualifyingGoldCoinAnnualEuListArt345, some true, none, some true, some true, []⟩
         else
           let failedMint := match f.mintYear with
             | some y => decide (y ≤ RoFiscal.Articles.VatSpecial.goldCoinMinMintYearExcl)
@@ -258,23 +331,25 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           if failedMint || failedTender || failedMarkup then
             match f.onAnnualEuInvestmentGoldCoinListForYear with
             | some false =>
-                ⟨.disqualifiedCoinCriteriaNotMet, some false, none, some false, some false⟩
+                ⟨.disqualifiedCoinCriteriaNotMet, some false, none, some false, some false, []⟩
             | _ =>
                 -- Do NOT categorically exclude a >=900‰ coin while annual EU coin list, applicable year,
                 -- or issue purity under note (c) remains unresolved!
-                ⟨.missingQualificationEvidence, none, none, none, none⟩
+                ⟨.missingQualificationEvidence, none, none, none, none,
+                 missingGoldAsset313 f keys⟩
           else match f.purityPerThousand, f.mintYear, f.wasOrIsLegalTender,
                      f.normalSalePriceBani, f.openMarketGoldValueBani with
             | some _, some _, some true, some _, some _ =>
-                ⟨.qualifyingGoldCoinNonNumismaticArt313_1b_2, some true, none, some true, some true⟩
+                ⟨.qualifyingGoldCoinNonNumismaticArt313_1b_2, some true, none, some true, some true, []⟩
             | _, _, _, _, _ =>
-                ⟨.missingQualificationEvidence, none, none, none, none⟩
+                ⟨.missingQualificationEvidence, none, none, none, none,
+                 missingGoldAsset313 f keys⟩
 
 /-- Evaluates `Art. 313(1)(a)-(b)`, `Art. 313(2)` non-numismatic deeming, `HG 1/2016 pct. 86(2)(b)`
     (second-hand goods category exclusion), `HG 1/2016 pct. 87(1)-(2)` / `Reg. 282/2011 Art. 56 & Annex III`
     statutory bar weight floor, and `Directive 2006/112/EC Art. 345` annual EU coin list deeming. -/
 def evalArt313QualificationAndNonNumismatic (f : GoldAsset313Facts) : GoldQualificationResult313 :=
-  evalGoldAssetWithOpYear f none
+  evalGoldAssetWithOpYear f none flatGoldAsset313MissingKeys
 
 /-!
 ## 2. Full `Art. 313(3)(a)-(b)` Exemption Scope (Supplies, ICAs, Imports, Securities, Gold Accounts, Derivatives & Agency)
@@ -324,6 +399,7 @@ structure GoldExemption313Result where
   exemptUnderArt313_3 : Option Bool
   qualificationStatus : GoldQualificationStatus313
   deemedNonNumismaticArt313_2 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 313(3)(a)-(b)` across all eight statutory transaction forms:
@@ -336,53 +412,68 @@ def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption
   if f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys
+    let baseMissing : List FactKey :=
+      optMissing f.placeInRomania (.inputFact "f_place_in_romania" []) ++ q.missingFacts
     let optionOnIcaOrImport : Bool :=
       (f.operationKind == .ica || f.operationKind == .importOfGoods) &&
       f.effectiveTaxationOptionApplies == some true
     if optionOnIcaOrImport ||
        q.status == .invalidZeroMarketGoldValue ||
        q.status == .invalidImpossibleAssetFacts then
-      .value ⟨.conflictingExemptionFacts, none, q.status, q.deemedNonNumismaticArt313_2⟩
+      .value ⟨.conflictingExemptionFacts, none, q.status, q.deemedNonNumismaticArt313_2, []⟩
     else if f.placeInRomania == some false then
-      .value ⟨.outsideRomanianVatScope, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+      .value ⟨.outsideRomanianVatScope, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
     else if q.isInvestmentGold == some false then
-      .value ⟨.excludedNonInvestmentGold, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+      .value ⟨.excludedNonInvestmentGold, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
     else match f.operationKind with
       | .goldLoanOrSwap | .goldFuturesOrForward =>
           if f.confersOwnershipOrClaimOverInvestmentGold == some false then
-            .value ⟨.excludedDerivativeNoOwnershipOrClaimArt313_3a, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.excludedDerivativeNoOwnershipOrClaimArt313_3a, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
           else if f.placeInRomania.isNone || q.isInvestmentGold.isNone ||
                   f.confersOwnershipOrClaimOverInvestmentGold.isNone ||
                   f.effectiveTaxationOptionApplies.isNone then
-            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2⟩
+            let mf := baseMissing ++
+              optMissing f.confersOwnershipOrClaimOverInvestmentGold
+                (.inputFact "f_confers_ownership_or_claim_over_investment_gold" []) ++
+              optMissing f.effectiveTaxationOptionApplies
+                (.inputFact "f_effective_taxation_option_applies" [])
+            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2, mf⟩
           else if f.effectiveTaxationOptionApplies == some true then
-            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
           else
-            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2, []⟩
       | .intermediaryServiceDisclosedAgency =>
           if f.actsInNameAndOnBehalfOfPrincipal == some false then
-            .value ⟨.excludedUndisclosedAgencyNotArt313_3b, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.excludedUndisclosedAgencyNotArt313_3b, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
           else if f.placeInRomania.isNone || q.isInvestmentGold.isNone ||
                   f.actsInNameAndOnBehalfOfPrincipal.isNone ||
                   f.effectiveTaxationOptionApplies.isNone then
-            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2⟩
+            let mf := baseMissing ++
+              optMissing f.actsInNameAndOnBehalfOfPrincipal
+                (.inputFact "f_acts_in_name_and_on_behalf_of_principal" []) ++
+              optMissing f.effectiveTaxationOptionApplies
+                (.inputFact "f_effective_taxation_option_applies" [])
+            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2, mf⟩
           else if f.effectiveTaxationOptionApplies == some true then
-            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
           else
-            .value ⟨.exemptUnderArt313_3bDisclosedAgency, some true, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.exemptUnderArt313_3bDisclosedAgency, some true, q.status, q.deemedNonNumismaticArt313_2, []⟩
       | .ica | .importOfGoods =>
           if f.placeInRomania.isNone || q.isInvestmentGold.isNone then
-            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2, baseMissing⟩
           else
-            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2, []⟩
       | .supplyOfPhysicalGold | .investmentGoldSecurities | .goldAccountAllocatedOrUnallocated =>
           if f.placeInRomania.isNone || q.isInvestmentGold.isNone || f.effectiveTaxationOptionApplies.isNone then
-            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2⟩
+            let mf := baseMissing ++
+              optMissing f.effectiveTaxationOptionApplies
+                (.inputFact "f_effective_taxation_option_applies" [])
+            .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2, mf⟩
           else if f.effectiveTaxationOptionApplies == some true then
-            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2, []⟩
           else
-            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2⟩
+            .value ⟨.exemptUnderArt313_3a, some true, q.status, q.deemedNonNumismaticArt313_2, []⟩
 
 /-!
 ## 3. Taxation Option, `HG pct. 87(3)` Notice Mechanics, `Art. 313(6)-(7)` Open Questions & `Art. 331(2)(h)` Reverse Charge
@@ -529,6 +620,7 @@ structure OptionNotice313Result where
   /-- Open Question #2 flag: `some true` when literal domestic `Art. 313(6)`/`(7)` and integrated Directive readings
       diverge on continuing scope for the same principal. -/
   continuingAllServicesCoverageDisputed : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 313(7)` filing method and `HG 1/2016 pct. 87(3)` timing/content validity, checking ALL definite
@@ -556,8 +648,37 @@ private def checkNoticeValidity313 (opDay : Day) (method : NoticeFilingMethod313
             else
               none
 
-private def emptyOption313 (st : OptionNoticeStatus313) : OptionNotice313Result :=
-  ⟨st, none, none, none, none, none, none, none, none, none⟩
+private def emptyOption313 (st : OptionNoticeStatus313) (mf : List FactKey := []) : OptionNotice313Result :=
+  ⟨st, none, none, none, none, none, none, none, none, none, mf⟩
+
+private def missingOptionNotice313 (f : OptionNotice313Facts) (qMissing : List FactKey) : List FactKey :=
+  let noticeValidMethod : Bool :=
+    f.noticeFilingMethod == .registeredAtAnaf || f.noticeFilingMethod == .postedRegisteredMailWithReceipt
+  let sameDay : Bool :=
+    noticeValidMethod && f.noticeEffectiveDay == some f.operationDay
+  let sameDayPrincipal : Bool :=
+    noticeValidMethod && f.noticeEffectiveDay.isSome &&
+    f.noticeEffectiveDay == f.principalOptionEffectiveDay
+  let noticeKeys : List FactKey :=
+    if noticeValidMethod then
+      optMissing f.noticeEffectiveDay (.inputFact "f_notice_effective_date" []) ++
+      (if sameDay then optMissing f.sameDayNoticePriorToOperation (.inputFact "f_same_day_notice_prior_to_operation" []) else []) ++
+      (if sameDayPrincipal then optMissing f.sameDayAgentNoticeAfterPrincipalOption (.inputFact "f_same_day_agent_notice_after_principal_option" []) else []) ++
+      optMissing f.noticeStatesLegalBasisAndRoleHg87_3a (.inputFact "f_notice_states_legal_basis_and_role_hg87_3a" []) ++
+      optMissing f.noticeStatesBeneficiaryVatCodeAndBaseHg87_3b (.inputFact "f_notice_states_beneficiary_vat_code_and_base_hg87_3b" [])
+    else []
+  let base := optMissing f.placeInRomania (.inputFact "f_place_in_romania" []) ++ qMissing
+  match f.partyRole with
+  | .supplierProducerOrTransformerArt313_4 | .supplierIndustrialGoldRegularArt313_5 =>
+      base ++ optMissing f.buyerIsTaxablePerson (.inputFact "f_buyer_is_taxable_person" []) ++ noticeKeys
+  | .intermediaryDisclosedAgentArt313_6 =>
+      base ++
+      optMissing f.principalOptionEffectiveForUnderlyingSupply (.inputFact "f_principal_option_effective_for_underlying_supply" []) ++
+      optMissing f.principalOptionEffectiveDay (.inputFact "f_principal_option_effective_date" []) ++
+      optMissing f.samePrincipalAsNotified (.inputFact "f_same_principal_as_notified" []) ++
+      optMissing f.intermediaryServiceNoticeScope (.inputFact "f_intermediary_service_notice_scope" []) ++
+      noticeKeys
+  | .supplierOrdinaryDealer => base
 
 /-- Resolves the VAT taxation mechanism and `Art. 282(6)` supplier cash-VAT status once a supplier's
     `Art. 313(4)` or `(5)` option is effective and irrevocable:
@@ -570,50 +691,57 @@ private def emptyOption313 (st : OptionNoticeStatus313) : OptionNotice313Result 
 private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : OptionNotice313Result :=
   match f.isExemptExportOrIcsArt294 with
   | none =>
-      ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+      ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+       [.inputFact "f_is_exempt_export_or_ics_art294" []]⟩
   | some true =>
       ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-       some .exemptExportOrIcsArt294, some .excludedArt282_6bExemptArt294, none, none, none, none, none⟩
+       some .exemptExportOrIcsArt294, some .excludedArt282_6bExemptArt294, none, none, none, none, none, []⟩
   | some false =>
       match f.supplierRegisteredArt316 with
       | none =>
-          ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+          ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+           [.inputFact "f_supplier_registered_art316" []] ++
+           optMissing f.buyerRegisteredArt316 (.inputFact "f_buyer_registered_art316" [])⟩
       | some true =>
           match f.buyerRegisteredArt316 with
           | some true =>
               ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-               some .reverseChargeArt331_2h, some .excludedArt282_6aReverseCharge, none, none, none, none, none⟩
+               some .reverseChargeArt331_2h, some .excludedArt282_6aReverseCharge, none, none, none, none, none, []⟩
           | some false =>
               ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-               some .normalVatBySupplier, some .disputedArt282_6cOptedOutToNormalRegime, none, none, none, none, none⟩
+               some .normalVatBySupplier, some .disputedArt282_6cOptedOutToNormalRegime, none, none, none, none, none, []⟩
           | none =>
-              ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+              ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+               [.inputFact "f_buyer_registered_art316" []]⟩
       | some false =>
           match f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 with
           | some true =>
               ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-               some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none, none, none, none, none, none⟩
+               some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none, none, none, none, none, none, []⟩
           | none =>
-              ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+              ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+               [.inputFact "f_supplier_applies_small_enterprise_exemption_art310_or310_2" []]⟩
           | some false =>
               match f.supplierEstablishedInRomania with
               | none =>
-                  ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+                  ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+                   [.inputFact "f_supplier_established_in_romania" []]⟩
               | some true =>
                   ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                    some .normalVatBySupplier, some .disputedArt282_6cOptedOutToNormalRegime,
-                   none, none, none, none, none⟩
+                   none, none, none, none, none, []⟩
               | some false =>
                   match f.buyerRegisteredArt316 with
                   | some true =>
                       ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                        some .reverseChargeBeneficiaryArt307_6, some .excludedArt282_6aReverseCharge,
-                       none, none, none, none, none⟩
+                       none, none, none, none, none, []⟩
                   | some false =>
                       ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-                       some .nonEstablishedSupplierCheckArt307_6, none, none, none, none, none, none⟩
+                       some .nonEstablishedSupplierCheckArt307_6, none, none, none, none, none, none, []⟩
                   | none =>
-                      ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
+                      ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none,
+                       [.inputFact "f_buyer_registered_art316" []]⟩
 
 /-- Evaluates `Art. 313(4)-(7)`, `HG 1/2016 pct. 87(3)`, `Directive 2006/112/EC Arts. 347-351`, and
     `Art. 331(1),(2)(h)` reverse-charge interaction:
@@ -630,7 +758,8 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
   if f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys
+    let optMissingList := missingOptionNotice313 f q.missingFacts
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
     let principalChronologyConflict : Bool := match f.principalOptionEffectiveDay with
       | some pd => decide (f.operationDay < pd) && f.principalOptionEffectiveForUnderlyingSupply == some true
@@ -647,11 +776,11 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
     if roleBasisConflict then
       .value (emptyOption313 .conflictingOptionFacts)
     else if f.placeInRomania == some false then
-      .value ⟨.outsideRomanianVatScope, some false, none, none, none, none, none, none, none, none⟩
+      .value ⟨.outsideRomanianVatScope, some false, none, none, none, none, none, none, none, none, []⟩
     else if q.isInvestmentGold == some false then
-      .value ⟨.ineligibleNonInvestmentGold, some false, some false, none, none, none, none, none, none, none⟩
+      .value ⟨.ineligibleNonInvestmentGold, some false, some false, none, none, none, none, none, none, none, []⟩
     else if f.placeInRomania.isNone then
-      .value (emptyOption313 .missingOptionOrNoticeEvidence)
+      .value (emptyOption313 .missingOptionOrNoticeEvidence optMissingList)
     else
       let noticeRes := checkNoticeValidity313 f.operationDay f.noticeFilingMethod f.noticeEffectiveDay
         f.sameDayNoticePriorToOperation f.noticeStatesLegalBasisAndRoleHg87_3a
@@ -663,31 +792,31 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
         | _ => none
       match f.partyRole with
       | .supplierOrdinaryDealer =>
-          .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none, none, none, none, none, none⟩
+          .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none, none, none, none, none, none, []⟩
       | .supplierIndustrialGoldRegularArt313_5 =>
           if f.goldAsset.form != .barOrWafer then
-            .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none, none, none, none, none, none⟩
+            .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none, none, none, none, none, none, []⟩
           else if f.buyerIsTaxablePerson == some false then
-            .value ⟨.ineligibleNonTaxableBuyer, some false, some false, none, none, none, none, none, none, none⟩
+            .value ⟨.ineligibleNonTaxableBuyer, some false, some false, none, none, none, none, none, none, none, []⟩
           else match conclusiveNoticeDefect with
             | some errSt =>
-                .value ⟨errSt, some false, some false, none, none, none, none, none, none, none⟩
+                .value ⟨errSt, some false, some false, none, none, none, none, none, none, none, []⟩
             | none =>
                 if q.isInvestmentGold.isNone || f.buyerIsTaxablePerson.isNone ||
                    noticeRes == some .missingOptionOrNoticeEvidence then
-                  .value (emptyOption313 .missingOptionOrNoticeEvidence)
+                  .value (emptyOption313 .missingOptionOrNoticeEvidence optMissingList)
                 else
                   .value (resolveSupplierOptedMechanism313 f)
       | .supplierProducerOrTransformerArt313_4 =>
           if f.buyerIsTaxablePerson == some false then
-            .value ⟨.ineligibleNonTaxableBuyer, some false, some false, none, none, none, none, none, none, none⟩
+            .value ⟨.ineligibleNonTaxableBuyer, some false, some false, none, none, none, none, none, none, none, []⟩
           else match conclusiveNoticeDefect with
             | some errSt =>
-                .value ⟨errSt, some false, some false, none, none, none, none, none, none, none⟩
+                .value ⟨errSt, some false, some false, none, none, none, none, none, none, none, []⟩
             | none =>
                 if q.isInvestmentGold.isNone || f.buyerIsTaxablePerson.isNone ||
                    noticeRes == some .missingOptionOrNoticeEvidence then
-                  .value (emptyOption313 .missingOptionOrNoticeEvidence)
+                  .value (emptyOption313 .missingOptionOrNoticeEvidence optMissingList)
                 else
                   .value (resolveSupplierOptedMechanism313 f)
       | .intermediaryDisclosedAgentArt313_6 =>
@@ -700,11 +829,11 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
                   f.principalOptionEffectiveForUnderlyingSupply == some false ||
                   principalNotYetInForce then
             .value ⟨.ineligiblePrincipalDidNotOpt, some false, some false, none, none,
-                    some false, some false, some false, some false, some false⟩
+                    some false, some false, some false, some false, some false, []⟩
           else if f.principalOptionBasis == .principalOptedArt313_5 && f.goldAsset.form != .barOrWafer then
             -- Art. 313(5) covers ONLY (1)(a) bars/wafers; a (5)-only principal cannot have an effective option on a coin!
             .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none,
-                    some false, some false, some false, some false, some false⟩
+                    some false, some false, some false, some false, some false, []⟩
           else
             -- Art. 313(5) covers bars/wafers ONLY; a dual-status principal supplying a coin relies strictly on Art. 313(4).
             let effectiveBasis : PrincipalOptionBasis313 :=
@@ -718,12 +847,12 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
             match conclusiveNoticeDefect with
             | some errSt =>
                 .value ⟨errSt, some false, some false, none, none,
-                        some litPerm, some integPerm, some false, some false, some false⟩
+                        some litPerm, some integPerm, some false, some false, some false, []⟩
             | none =>
                 -- Different principal: service falls outside this notice, WITHOUT marking an existing election revocable!
                 if f.samePrincipalAsNotified == some false then
                   .value ⟨.outsideNoticeDifferentPrincipalArt313_7, some false, none, none, none,
-                          some litPerm, some integPerm, some false, some false, some false⟩
+                          some litPerm, some integPerm, some false, some false, some false, []⟩
                 else if (match f.noticeEffectiveDay, f.principalOptionEffectiveDay with
                          | some nd, some pd =>
                              decide (nd < pd) ||
@@ -732,7 +861,7 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
                   -- Art. 313(6): principal must have opted when the intermediary elects; withhold unconditional result
                   -- when agent notice precedes principal's effective option (including same-day reverse order).
                   .value ⟨.intermediaryNoticePrecededPrincipalOptionArt313_6, none, none, none, none,
-                          some litPerm, some integPerm, none, none, none⟩
+                          some litPerm, some integPerm, none, none, none, []⟩
                 else if q.isInvestmentGold.isNone ||
                         noticeRes == some .missingOptionOrNoticeEvidence ||
                         f.principalOptionEffectiveForUnderlyingSupply.isNone ||
@@ -743,31 +872,31 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
                         f.samePrincipalAsNotified.isNone ||
                         f.intermediaryServiceNoticeScope.isNone then
                   .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
-                          some litPerm, some integPerm, none, none, none⟩
+                          some litPerm, some integPerm, none, none, none, optMissingList⟩
                 else match effectiveBasis, f.intermediaryServiceNoticeScope with
                   | .principalOptedBothArt313_4And5, some _ =>
                       -- Both (4) and (5) grounds apply to this bar/wafer supply: literal and integrated readings AGREE!
                       .value ⟨.intermediaryOptionEffectiveAgreedArt313_6_7, some true, some true,
                               some .normalVatOnIntermediaryService, none,
-                              some true, some true, some true, some true, some false⟩
+                              some true, some true, some true, some true, some false, []⟩
                   | .principalOptedArt313_4, some .specificallyCoveredByNotice =>
                       -- Art. 313(6) permits option for an (4) principal; this specifically notified service is covered
                       -- under both readings, while future continuing services to that (4) principal remain disputed.
                       .value ⟨.intermediaryOptionEffectiveSpecificallyNotifiedArt313_6, some true, some true,
                               some .normalVatOnIntermediaryService, none,
-                              some true, some true, some true, some true, some true⟩
+                              some true, some true, some true, some true, some true, []⟩
                   | .principalOptedArt313_4, some .continuingSubsequentServiceArt313_7 =>
                       -- Open Question #2: literal Art. 313(7) sentence 3 names ONLY alin. (5) (silent on alin. (4)),
                       -- while Directive Arts. 347-351 reads (6) and (7) together -> withhold unconditional mechanism!
                       .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
-                              some true, some true, some false, some true, some true⟩
+                              some true, some true, some false, some true, some true, []⟩
                   | .principalOptedArt313_5, some _ =>
                       -- Open Question #1 & #2: literal Art. 313(6) names ONLY alin. (4), while Art. 313(7) sentence 3
                       -- and Directive Arts. 347-351 point to alin. (5) -> withhold unconditional mechanism!
                       .value ⟨.disputedPrincipalPara5Art313_6Vs7, none, none, none, none,
-                              some false, some true, some false, some true, some true⟩
+                              some false, some true, some false, some true, some true, []⟩
                   | _, _ =>
-                      .value (emptyOption313 .missingOptionOrNoticeEvidence)
+                      .value (emptyOption313 .missingOptionOrNoticeEvidence optMissingList)
 
 /-!
 ## 4. Specific Input-VAT Deduction Rights (`Art. 313(8)(a)-(c)`, `Art. 313(9)`, `Art. 297(6)`, `Art. 301(1)`)
@@ -845,21 +974,22 @@ structure SpecificDeduction313Result where
   /-- `Art. 301(1)` & `Art. 297(6)`: whether the right can be exercised in the current `Art. 316` VAT return
       (`some false` if unregistered under `Art. 316`, even where pre-registration `Art. 297(6)` entitlement exists). -/
   canExerciseNowUnderArt301_1 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def applyExercise301 (reg316 : Bool) (st : SpecificDeductionStatus313)
     (specAllowed gen297 : Option Bool) : SpecificDeduction313Result :=
   if specAllowed == some true then
-    if reg316 then ⟨st, some true, gen297, some true⟩
-    else ⟨.entitledArt313ExerciseRequiresArt316OrArt297_6, some true, gen297, some false⟩
+    if reg316 then ⟨st, some true, gen297, some true, []⟩
+    else ⟨.entitledArt313ExerciseRequiresArt316OrArt297_6, some true, gen297, some false, []⟩
   else if gen297 == some true then
     -- Referral to general Art. 297 rules does NOT establish Arts. 297-300 substantive entitlement or return period:
     -- leave current Art. 301(1) exercise undetermined when registered (and false when unregistered).
-    ⟨st, specAllowed, some true, if reg316 then none else some false⟩
+    ⟨st, specAllowed, some true, if reg316 then none else some false, []⟩
   else if specAllowed == some false && gen297 == some false then
-    ⟨st, some false, some false, some false⟩
+    ⟨st, some false, some false, some false, []⟩
   else
-    ⟨st, specAllowed, gen297, if reg316 then none else some false⟩
+    ⟨st, specAllowed, gen297, if reg316 then none else some false, []⟩
 
 /-- Evaluates `Art. 313(8)(a)-(c)` and `Art. 313(9)` (`Directive 2006/112/EC Arts. 354-355`), aligned with
     `VatSpecial.evalArt313SpecificInputDeduction`:
@@ -871,29 +1001,35 @@ private def applyExercise301 (reg316 : Bool) (st : SpecificDeductionStatus313)
     - Separates substantive entitlement (`Art. 313(8)-(9)`) from current return exercise (`Art. 301(1)`) and leaves
       current `Art. 301(1)` exercise undetermined when merely referring to general `Art. 297` rules. -/
 def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict SpecificDeduction313Result :=
+  let fkLink := FactKey.inputFact "f_linked_to_gold_production_or_transformation" []
+  let fkDownstream := FactKey.inputFact "f_downstream_supply_exempt_art313" []
+  let downstreamMissing : List FactKey :=
+    (if f.isProducerOrTransformer && f.purchaseCategory != .generalOverheadOrOtherInput &&
+        f.linkedToGoldProductionOrTransformation.isNone then [fkLink] else []) ++ [fkDownstream]
   if f.acquisitionDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else if f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
-    .value ⟨.conflictingDeductionFacts, none, none, none⟩
+    .value ⟨.conflictingDeductionFacts, none, none, none, []⟩
   else if !f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
-    .value ⟨.deniedNotTaxablePerson, some false, some false, some false⟩
+    .value ⟨.deniedNotTaxablePerson, some false, some false, some false, []⟩
   else if !f.taxpayerRegisteredArt316 && f.isTaxablePerson.isNone then
-    .value ⟨.missingDeductionEvidence, none, none, some false⟩
+    .value ⟨.missingDeductionEvidence, none, none, some false, [.inputFact "f_is_taxable_person" []]⟩
   else if f.purchaseCategory == .generalOverheadOrOtherInput &&
           f.linkedToGoldProductionOrTransformation == some true then
-    .value ⟨.conflictingDeductionFacts, none, none, none⟩
+    .value ⟨.conflictingDeductionFacts, none, none, none, []⟩
   else if f.purchaseCategory == .goldForTransformationArt313_8b &&
           f.isProducerOrTransformer &&
           f.linkedToGoldProductionOrTransformation == some false &&
           f.subsequentlyTransformedIntoInvestmentGold == some true &&
           f.transformedByTaxpayerOrThirdPartyOnBehalf == some true then
-    .value ⟨.conflictingDeductionFacts, none, none, none⟩
+    .value ⟨.conflictingDeductionFacts, none, none, none, []⟩
   else if f.purchaseCategory == .goldForTransformationArt313_8b &&
           f.isProducerOrTransformer &&
           f.linkedToGoldProductionOrTransformation == some false &&
           f.subsequentlyTransformedIntoInvestmentGold == some true &&
           f.transformedByTaxpayerOrThirdPartyOnBehalf.isNone then
-    .value ⟨.missingDeductionEvidence, none, none, if f.taxpayerRegisteredArt316 then none else some false⟩
+    .value ⟨.missingDeductionEvidence, none, none, if f.taxpayerRegisteredArt316 then none else some false,
+            [.inputFact "f_transformed_by_taxpayer_or_third_party_on_behalf" []]⟩
   else
     let reg := f.taxpayerRegisteredArt316
     -- Art. 313(9) / Directive Art. 355: producer/transformer linked inputs qualify independently of Art. 313(8)
@@ -908,24 +1044,24 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
           | some false =>
               .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
           | some true =>
-              .value ⟨.deniedNotProducerOrTransformerArt313_9, some false, some false, some false⟩
+              .value ⟨.deniedNotProducerOrTransformerArt313_9, some false, some false, some false, []⟩
           | none =>
-              .value ⟨.deniedNotProducerOrTransformerArt313_9, some false, none, if reg then none else some false⟩
+              .value ⟨.deniedNotProducerOrTransformerArt313_9, some false, none, if reg then none else some false, []⟩
         else match f.linkedToGoldProductionOrTransformation with
           | some true =>
               .value (applyExercise301 reg .allowedArt313_9ProducerOrTransformerInput (some true) (some false))
           | none =>
               .value ⟨.missingDeductionEvidence, none,
                       if f.downstreamSupplyExemptArt313 == some true then some false else none,
-                      if reg then none else some false⟩
+                      if reg then none else some false, [fkLink]⟩
           | some false =>
               match f.downstreamSupplyExemptArt313 with
               | some false =>
                   .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
               | some true =>
-                  .value ⟨.deniedOverheadOnExemptInvestmentGold, some false, some false, some false⟩
+                  .value ⟨.deniedOverheadOnExemptInvestmentGold, some false, some false, some false, []⟩
               | none =>
-                  .value ⟨.missingDeductionEvidence, some false, none, if reg then none else some false⟩
+                  .value ⟨.missingDeductionEvidence, some false, none, if reg then none else some false, [fkDownstream]⟩
     | .goldForTransformationArt313_8b =>
         if f.isProducerOrTransformer &&
            f.subsequentlyTransformedIntoInvestmentGold == some true &&
@@ -937,75 +1073,86 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
           .value (applyExercise301 reg .allowedArt313_9ProducerOrTransformerInput (some true) (some false))
         else match f.downstreamSupplyExemptArt313 with
           | none =>
-              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, downstreamMissing⟩
           | some false =>
               if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-                .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+                .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, [fkLink]⟩
               else
                 .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
           | some true =>
               -- Domestic non-producer NEVER satisfies Art. 313(8)(b) even if transformation facts are missing!
               if f.acquisitionRoute == some .domesticPurchase && !f.isProducerOrTransformer then
-                .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false⟩
+                .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false, []⟩
               else if f.acquisitionRoute == some .domesticPurchase && f.isProducerOrTransformer &&
                       f.linkedToGoldProductionOrTransformation == some false then
-                .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false⟩
+                .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false, []⟩
               else if f.subsequentlyTransformedIntoInvestmentGold == some false ||
                       f.transformedByTaxpayerOrThirdPartyOnBehalf == some false then
                 if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, [fkLink]⟩
                 else
-                  .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false⟩
+                  .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false, []⟩
               else match f.acquisitionRoute, f.subsequentlyTransformedIntoInvestmentGold,
                          f.transformedByTaxpayerOrThirdPartyOnBehalf with
                 | some .icaOrImport, some true, some true =>
                     .value (applyExercise301 reg .allowedArt313_8bIcaOrImportTransformed (some true) (some false))
                 | _, _, _ =>
-                    .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+                    let bMissing :=
+                      optMissing f.acquisitionRoute (.inputFact "f_acquisition_route" []) ++
+                      optMissing f.subsequentlyTransformedIntoInvestmentGold (.inputFact "f_subsequently_transformed_into_investment_gold" []) ++
+                      optMissing f.transformedByTaxpayerOrThirdPartyOnBehalf (.inputFact "f_transformed_by_taxpayer_or_third_party_on_behalf" [])
+                    let mf := if bMissing.isEmpty && f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone
+                              then [fkLink] else bMissing
+                    .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, mf⟩
     | .purchaseInvestmentGoldArt313_8a =>
         match f.downstreamSupplyExemptArt313 with
-        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, downstreamMissing⟩
         | some false =>
             if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, [fkLink]⟩
             else
               .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
         | some true =>
             match f.supplierOptedToTaxGold with
-            | none => .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+            | none =>
+                .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false,
+                        [.inputFact "f_supplier_opted_to_tax_gold" []]⟩
             | some false =>
                 if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, [fkLink]⟩
                 else
-                  .value ⟨.deniedSupplierDidNotOptArt313_8a, some false, some false, some false⟩
+                  .value ⟨.deniedSupplierDidNotOptArt313_8a, some false, some false, some false, []⟩
             | some true => .value (applyExercise301 reg .allowedArt313_8aOptedSupplierGold (some true) (some false))
     | .formWeightPurityServicesArt313_8c =>
         match f.downstreamSupplyExemptArt313 with
-        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, downstreamMissing⟩
         | some false =>
             if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+              .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, [fkLink]⟩
             else
               .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
         | some true =>
             if f.servicesRenderedForTaxpayerBenefit == some false ||
                f.servicesChangeFormWeightOrPurity == some false then
               if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
-                .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+                .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, [fkLink]⟩
               else
-                .value ⟨.deniedServiceConditionsNotMetArt313_8c, some false, some false, some false⟩
+                .value ⟨.deniedServiceConditionsNotMetArt313_8c, some false, some false, some false, []⟩
             else match f.servicesRenderedForTaxpayerBenefit, f.servicesChangeFormWeightOrPurity with
               | some true, some true =>
                   .value (applyExercise301 reg .allowedArt313_8cFormWeightPurityServices (some true) (some false))
               | _, _ =>
-                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
+                  let cMissing :=
+                    optMissing f.servicesRenderedForTaxpayerBenefit (.inputFact "f_services_rendered_for_taxpayer_benefit" []) ++
+                    optMissing f.servicesChangeFormWeightOrPurity (.inputFact "f_services_change_form_weight_or_purity" [])
+                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, cMissing⟩
     | .generalOverheadOrOtherInput =>
         match f.downstreamSupplyExemptArt313 with
-        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false⟩
+        | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, [fkDownstream]⟩
         | some false =>
             .value (applyExercise301 reg .governedByGeneralDeductionArt297TaxedOutput (some false) (some true))
         | some true =>
-            .value ⟨.deniedOverheadOnExemptInvestmentGold, some false, some false, some false⟩
+            .value ⟨.deniedOverheadOnExemptInvestmentGold, some false, some false, some false, []⟩
 
 /-!
 ## 5. Transaction Records, Customer Identification & 5-Year Retention (`Art. 313(10)`)
@@ -1046,6 +1193,7 @@ structure RecordKeeping313Result where
   retainThroughYear : Option Nat
   withinMinimumRetentionPeriod : Option Bool
   compliant : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates all `Art. 313(10)` obligations without conflating expiry of the 5-year minimum period with proof of
@@ -1061,9 +1209,12 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
   if f.operationYear < RoFiscal.Articles.VatSpecial.firstCoveredYear then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else if !f.isTaxablePersonTradingInvestmentGold then
-    .value ⟨.notSubjectNotTradingInvestmentGold, false, none, none, none⟩
+    .value ⟨.notSubjectNotTradingInvestmentGold, false, none, none, none, []⟩
   else
     let endYr := RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear
+    let baseRecMissing : List FactKey :=
+      optMissing f.maintainsAllInvestmentGoldTxnRecords (.inputFact "f_maintains_all_investment_gold_txn_records" []) ++
+      optMissing f.retainsCustomerIdentificationDocs (.inputFact "f_retains_customer_identification_docs" [])
     let badCheckYr : Bool := match f.checkYear with
       | some cy => decide (cy < f.operationYear)
       | none => false
@@ -1087,11 +1238,11 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
     let inWindowOpt : Option Bool := f.checkYear.map (fun cy => decide (cy ≤ endYr))
     if badCheckYr || badDisposalYr || disposalAfterCheckWhileNotRetained ||
        disposalConflictWithRetained || endFlagConflict || endFlagCheckConflict then
-      .value ⟨.invalidCheckOrDisposalYear, true, some endYr, none, none⟩
+      .value ⟨.invalidCheckOrDisposalYear, true, some endYr, none, none, []⟩
     else if f.maintainsAllInvestmentGoldTxnRecords == some false then
-      .value ⟨.nonCompliantMissingTransactionRecords, true, some endYr, inWindowOpt, some false⟩
+      .value ⟨.nonCompliantMissingTransactionRecords, true, some endYr, inWindowOpt, some false, []⟩
     else if f.retainsCustomerIdentificationDocs == some false then
-      .value ⟨.nonCompliantMissingCustomerIdDocs, true, some endYr, inWindowOpt, some false⟩
+      .value ⟨.nonCompliantMissingCustomerIdDocs, true, some endYr, inWindowOpt, some false, []⟩
     else
       let prematureDisposal : Bool :=
         f.retainedThroughMinimumEndYear == some false ||
@@ -1100,7 +1251,7 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
          | some cy => decide (cy ≤ endYr) && f.recordsStillRetained == some false
          | none => false)
       if prematureDisposal then
-        .value ⟨.nonCompliantPrematureDisposalBefore5Years, true, some endYr, inWindowOpt, some false⟩
+        .value ⟨.nonCompliantPrematureDisposalBefore5Years, true, some endYr, inWindowOpt, some false, []⟩
       else match f.checkYear with
         | some cy =>
             if endYr < cy then
@@ -1112,17 +1263,23 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
               if f.maintainsAllInvestmentGoldTxnRecords == some true &&
                  f.retainsCustomerIdentificationDocs == some true &&
                  pastRetentionProven then
-                .value ⟨.retentionPeriodExpiredPastDutiesCompliant, true, some endYr, some false, some true⟩
+                .value ⟨.retentionPeriodExpiredPastDutiesCompliant, true, some endYr, some false, some true, []⟩
               else
-                .value ⟨.retentionPeriodExpiredPastComplianceUnverified, true, some endYr, some false, none⟩
+                let mf := baseRecMissing ++
+                  (if f.recordsStillRetained != some true then
+                     optMissing f.retainedThroughMinimumEndYear (.inputFact "f_retained_through_minimum_end_year" []) ++
+                     optMissing f.disposalYear (.inputFact "f_disposal_year" [])
+                   else [])
+                .value ⟨.retentionPeriodExpiredPastComplianceUnverified, true, some endYr, some false, none, mf⟩
             else
               -- Within the mandatory 5-year period (`operationYear ≤ cy ≤ endYr`)
               match f.maintainsAllInvestmentGoldTxnRecords, f.retainsCustomerIdentificationDocs,
                     f.recordsStillRetained with
               | some true, some true, some true =>
-                  .value ⟨.compliantRecordsAndRetentionArt313_10, true, some endYr, some true, some true⟩
+                  .value ⟨.compliantRecordsAndRetentionArt313_10, true, some endYr, some true, some true, []⟩
               | _, _, _ =>
-                  .value ⟨.missingRecordKeepingEvidence, true, some endYr, some true, none⟩
+                  let mf := baseRecMissing ++ optMissing f.recordsStillRetained (.inputFact "f_records_still_retained" [])
+                  .value ⟨.missingRecordKeepingEvidence, true, some endYr, some true, none, mf⟩
         | none =>
             -- No checkYear supplied: can confirm compliance if all duties held & still retained (or retained past endYr);
             -- never falsely certify premature disposal from recordsStillRetained = some false alone!
@@ -1134,11 +1291,18 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
                f.retainsCustomerIdentificationDocs == some true &&
                retentionProven then
               if f.recordsStillRetained == some true then
-                .value ⟨.compliantRecordsAndRetentionArt313_10, true, some endYr, none, some true⟩
+                .value ⟨.compliantRecordsAndRetentionArt313_10, true, some endYr, none, some true, []⟩
               else
-                .value ⟨.retentionPeriodExpiredPastDutiesCompliant, true, some endYr, some false, some true⟩
+                .value ⟨.retentionPeriodExpiredPastDutiesCompliant, true, some endYr, some false, some true, []⟩
             else
-              .value ⟨.missingRecordKeepingEvidence, true, some endYr, none, none⟩
+              let mf := baseRecMissing ++
+                (if f.recordsStillRetained == some false then
+                   [.inputFact "f_check_year" []] ++
+                   optMissing f.disposalYear (.inputFact "f_disposal_year" []) ++
+                   optMissing f.retainedThroughMinimumEndYear (.inputFact "f_retained_through_minimum_end_year" [])
+                 else
+                   optMissing f.recordsStillRetained (.inputFact "f_records_still_retained" []))
+              .value ⟨.missingRecordKeepingEvidence, true, some endYr, none, none, mf⟩
 
 /-!
 ## 6. Kernel-Verified Universal Theorems & Statutory Boundary Proofs
@@ -1218,15 +1382,15 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     (hDate : ¬ f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidImpossibleAssetFacts)
     (hNoClaim : f.confersOwnershipOrClaimOverInvestmentGold = some false) :
     ∃ r, evalArt313ExemptionScope f = .value r ∧
       r.status = .excludedDerivativeNoOwnershipOrClaimArt313_3a ∧
       r.exemptUnderArt313_3 = some false := by
   have hQneF :
-      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold == some false) = false := by
+      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold == some false) = false := by
     simp [hQual]
   unfold evalArt313ExemptionScope
   rcases hKind with hk | hk <;>
@@ -1245,9 +1409,9 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
     (hNoPday : f.principalOptionEffectiveDay = none)
     (hNoSme : f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 ≠ some true)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidImpossibleAssetFacts)
     (hBuyerTax : f.buyerIsTaxablePerson = some true)
     (hMethod : f.noticeFilingMethod = .registeredAtAnaf ∨ f.noticeFilingMethod = .postedRegisteredMailWithReceipt)
     (hNoticeDay : f.noticeEffectiveDay = some nd)
@@ -1259,7 +1423,7 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hBuy316 : f.buyerRegisteredArt316 = some true) :
     evalArt313OptionAndNotice f =
       .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-              some .reverseChargeArt331_2h, some .excludedArt282_6aReverseCharge, none, none, none, none, none⟩ := by
+              some .reverseChargeArt331_2h, some .excludedArt282_6aReverseCharge, none, none, none, none, none, []⟩ := by
   have hNotLt : ¬ f.operationDay < nd := by
     dsimp [Day] at hPrior ⊢; omega
   have hNeEq : (f.operationDay == nd) = false := by
@@ -1287,7 +1451,7 @@ theorem art313_9_producer_entitlement_independent_of_downstream_exempt
       isProducerOrTransformer := true,
       purchaseCategory := cat,
       linkedToGoldProductionOrTransformation := some true
-    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true⟩ := by
+    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true, []⟩ := by
   unfold evalArt313SpecificDeduction applyExercise301
   cases cat <;> simp_all
 
@@ -1398,45 +1562,46 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
     (yearOfDay (ymd 2026 6 15) = 2026 ∧ yearOfDay (ymd 2024 2 29) = 2024 ∧
      yearOfDay (ymd 2026 12 31) = 2026 ∧ yearOfDay (ymd 2027 1 1) = 2027) ∧
     (evalArt313QualificationAndNonNumismatic validBar2g =
-      ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true⟩) ∧
+      ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true, []⟩) ∧
     (evalArt313QualificationAndNonNumismatic validBarOffTable =
-      ⟨.qualifyingBarOrWaferArt313_1a, some true, some false, none, some true⟩) ∧
+      ⟨.qualifyingBarOrWaferArt313_1a, some true, some false, none, some true, []⟩) ∧
     (evalArt313QualificationAndNonNumismatic { validBar2g with acceptedOnBullionMarkets := some false } =
-      ⟨.invalidImpossibleAssetFacts, none, some true, none, none⟩) ∧
+      ⟨.invalidImpossibleAssetFacts, none, some true, none, none, []⟩) ∧
     (evalArt313QualificationAndNonNumismatic { validBar2g with barItemAcceptedOnBullionMarkets := some false } =
-      ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, some true, none, some false⟩) ∧
+      ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, some true, none, some false, []⟩) ∧
     (evalArt313QualificationAndNonNumismatic listedCoinOver180 =
-      ⟨.qualifyingGoldCoinAnnualEuListArt345, some true, none, some true, some true⟩) ∧
+      ⟨.qualifyingGoldCoinAnnualEuListArt345, some true, none, some true, some true, []⟩) ∧
     -- euQ-noYear & euE-noPurity: annual list without year OR without purity MUST withhold deeming!
     (evalArt313QualificationAndNonNumismatic { listedCoinOver180 with assessmentYear := none } =
-      ⟨.missingQualificationEvidence, none, none, none, none⟩) ∧
+      ⟨.missingQualificationEvidence, none, none, none, none, [.inputFact "f_assessment_year" []]⟩) ∧
     (evalArt313QualificationAndNonNumismatic { listedCoinOver180 with purityPerThousand := none } =
-      ⟨.missingQualificationEvidence, none, none, none, none⟩) ∧
+      ⟨.missingQualificationEvidence, none, none, none, none, [.inputFact "f_purity_per_thousand" []]⟩) ∧
     (evalArt313QualificationAndNonNumismatic { listedCoinOver180 with onAnnualEuInvestmentGoldCoinListForYear := none } =
-      ⟨.missingQualificationEvidence, none, none, none, none⟩) ∧
+      ⟨.missingQualificationEvidence, none, none, none, none,
+       [.inputFact "f_on_annual_eu_investment_gold_coin_list_for_year" []]⟩) ∧
     (evalArt313ExemptionScope {
       operationDay := d2026, placeInRomania := some true, operationKind := .supplyOfPhysicalGold,
       goldAsset := { validCoinUnlisted with mintYear := some 2027 },
       effectiveTaxationOptionApplies := some false
-    } = .value ⟨.conflictingExemptionFacts, none, .invalidImpossibleAssetFacts, none⟩) ∧
+    } = .value ⟨.conflictingExemptionFacts, none, .invalidImpossibleAssetFacts, none, []⟩) ∧
     -- Item 3: physical sale/swap/agency without spurious conflicts
     (evalArt313ExemptionScope {
       operationDay := d2026, placeInRomania := some true, operationKind := .supplyOfPhysicalGold,
       goldAsset := validBar2g, actsInNameAndOnBehalfOfPrincipal := some false,
       effectiveTaxationOptionApplies := some false
-    } = .value ⟨.exemptUnderArt313_3a, some true, .qualifyingBarOrWaferArt313_1a, none⟩) ∧
+    } = .value ⟨.exemptUnderArt313_3a, some true, .qualifyingBarOrWaferArt313_1a, none, []⟩) ∧
     (evalArt313ExemptionScope {
       operationDay := d2026, placeInRomania := some true, operationKind := .goldLoanOrSwap,
       goldAsset := validBar2g, confersOwnershipOrClaimOverInvestmentGold := some false,
       actsInNameAndOnBehalfOfPrincipal := some false
-    } = .value ⟨.excludedDerivativeNoOwnershipOrClaimArt313_3a, some false, .qualifyingBarOrWaferArt313_1a, none⟩) ∧
+    } = .value ⟨.excludedDerivativeNoOwnershipOrClaimArt313_3a, some false, .qualifyingBarOrWaferArt313_1a, none, []⟩) ∧
     (evalArt313ExemptionScope {
       operationDay := d2026, placeInRomania := some true,
       operationKind := .intermediaryServiceDisclosedAgency, goldAsset := validBar2g,
       actsInNameAndOnBehalfOfPrincipal := some true,
       confersOwnershipOrClaimOverInvestmentGold := some false,
       effectiveTaxationOptionApplies := some false
-    } = .value ⟨.exemptUnderArt313_3bDisclosedAgency, some true, .qualifyingBarOrWaferArt313_1a, none⟩) ∧
+    } = .value ⟨.exemptUnderArt313_3bDisclosedAgency, some true, .qualifyingBarOrWaferArt313_1a, none, []⟩) ∧
     -- Item 1 & 2: (5) notice defect fails BOTH readings; (5) coin fails; (4) continuing service withholds mechanism
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
@@ -1447,7 +1612,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       intermediaryServiceNoticeScope := some .specificallyCoveredByNotice,
       noticeFilingMethod := .notFiled
     } = .value ⟨.noticeNotFiledOrUnverifiedMethod, some false, some false, none, none,
-                some false, some true, some false, some false, some false⟩) ∧
+                some false, some true, some false, some false, some false, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validCoinUnlisted,
       partyRole := .intermediaryDisclosedAgentArt313_6,
@@ -1459,7 +1624,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none,
-                some false, some false, some false, some false, some false⟩) ∧
+                some false, some false, some false, some false, some false, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .intermediaryDisclosedAgentArt313_6,
@@ -1472,14 +1637,14 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
-                some true, some true, some false, some true, some true⟩) ∧
+                some true, some true, some false, some true, some true, []⟩) ∧
     -- Item 4: domestic non-producer denied immediately without transformation facts; producer contradiction rejected
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some true, isProducerOrTransformer := false,
       purchaseCategory := .goldForTransformationArt313_8b,
       acquisitionRoute := some .domesticPurchase
-    } = .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false⟩) ∧
+    } = .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false, []⟩) ∧
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some true, isProducerOrTransformer := true,
@@ -1488,7 +1653,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := some true,
       linkedToGoldProductionOrTransformation := some false
-    } = .value ⟨.conflictingDeductionFacts, none, none, none⟩) ∧
+    } = .value ⟨.conflictingDeductionFacts, none, none, none, []⟩) ∧
     -- Item 1 & 2 re-review regressions: n4I-princAfterAgent, n45C-coin, s4unknownBuyerMissing, n5I-unknownGoldNoNotice
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
@@ -1502,7 +1667,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.intermediaryNoticePrecededPrincipalOptionArt313_6, none, none, none, none,
-                some true, some true, none, none, none⟩) ∧
+                some true, some true, none, none, none, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validCoinUnlisted,
       partyRole := .intermediaryDisclosedAgentArt313_6,
@@ -1515,7 +1680,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
-                some true, some true, some false, some true, some true⟩) ∧
+                some true, some true, some false, some true, some true, []⟩) ∧
     -- Final 2-item approval regressions: n4I-princOmit, n45C-princOmit, link-linked-storageNoneFalse, metal-b-False-noLink
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
@@ -1529,7 +1694,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
-                some true, some true, none, none, none⟩) ∧
+                some true, some true, none, none, none, [.inputFact "f_principal_option_effective_date" []]⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .intermediaryDisclosedAgentArt313_6,
@@ -1542,7 +1707,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
-                some true, some true, none, none, none⟩) ∧
+                some true, some true, none, none, none, [.inputFact "f_principal_option_effective_date" []]⟩) ∧
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
@@ -1550,7 +1715,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       servicesRenderedForTaxpayerBenefit := some true,
       servicesChangeFormWeightOrPurity := some false,
       linkedToGoldProductionOrTransformation := none
-    } = .value ⟨.missingDeductionEvidence, none, none, none⟩) ∧
+    } = .value ⟨.missingDeductionEvidence, none, none, none,
+                [.inputFact "f_linked_to_gold_production_or_transformation" []]⟩) ∧
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
@@ -1559,13 +1725,13 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := some true,
       linkedToGoldProductionOrTransformation := some false
-    } = .value ⟨.conflictingDeductionFacts, none, none, none⟩) ∧
+    } = .value ⟨.conflictingDeductionFacts, none, none, none, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4,
       noticeFilingMethod := .notFiled
     } = .value ⟨.noticeNotFiledOrUnverifiedMethod, some false, some false, none, none,
-                none, none, none, none, none⟩) ∧
+                none, none, none, none, none, []⟩) ∧
     -- Item 4 re-review regressions: metal-b-False-linked, linked-storage, and general-Art-297 leaves Art. 301(1) exercise undetermined
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
@@ -1575,7 +1741,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := some true,
       linkedToGoldProductionOrTransformation := some true
-    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true⟩) ∧
+    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true, []⟩) ∧
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some true, isProducerOrTransformer := true,
@@ -1583,21 +1749,30 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       servicesRenderedForTaxpayerBenefit := some true,
       servicesChangeFormWeightOrPurity := some false,
       linkedToGoldProductionOrTransformation := some true
-    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true⟩) ∧
+    } = .value ⟨.allowedArt313_9ProducerOrTransformerInput, some true, some false, some true, []⟩) ∧
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := false,
       purchaseCategory := .generalOverheadOrOtherInput
-    } = .value ⟨.governedByGeneralDeductionArt297TaxedOutput, some false, some true, none⟩) ∧
+    } = .value ⟨.governedByGeneralDeductionArt297TaxedOutput, some false, some true, none, []⟩) ∧
     -- Item 5: 2032 omitted facts -> unverified (NOT compliant); 2025 not retained without year -> missing (NOT premature)
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2026,
       checkYear := some 2032
-    } = .value ⟨.retentionPeriodExpiredPastComplianceUnverified, true, some 2031, some false, none⟩) ∧
+    } = .value ⟨.retentionPeriodExpiredPastComplianceUnverified, true, some 2031, some false, none,
+                [.inputFact "f_maintains_all_investment_gold_txn_records" [],
+                 .inputFact "f_retains_customer_identification_docs" [],
+                 .inputFact "f_retained_through_minimum_end_year" [],
+                 .inputFact "f_disposal_year" []]⟩) ∧
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2025,
       recordsStillRetained := some false
-    } = .value ⟨.missingRecordKeepingEvidence, true, some 2030, none, none⟩) ∧
+    } = .value ⟨.missingRecordKeepingEvidence, true, some 2030, none, none,
+                [.inputFact "f_maintains_all_investment_gold_txn_records" [],
+                 .inputFact "f_retains_customer_identification_docs" [],
+                 .inputFact "f_check_year" [],
+                 .inputFact "f_disposal_year" [],
+                 .inputFact "f_retained_through_minimum_end_year" []]⟩) ∧
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2024,
       recordsStillRetained := some false
@@ -1612,7 +1787,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       isExemptExportOrIcsArt294 := some false,
       supplierRegisteredArt316 := some false, buyerRegisteredArt316 := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none,
-                none, none, none, none, none⟩) ∧
+                none, none, none, none, none,
+                [.inputFact "f_supplier_applies_small_enterprise_exemption_art310_or310_2" []]⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
@@ -1625,7 +1801,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       supplierEstablishedInRomania := some false, buyerRegisteredArt316 := some true
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                 some .reverseChargeBeneficiaryArt307_6, some .excludedArt282_6aReverseCharge,
-                none, none, none, none, none⟩) ∧
+                none, none, none, none, none, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
@@ -1637,7 +1813,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       supplierAppliesSmallEnterpriseExemptionArt310Or310_2 := some true, buyerRegisteredArt316 := some true
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                 some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none,
-                none, none, none, none, none⟩) ∧
+                none, none, none, none, none, []⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
@@ -1648,7 +1824,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       supplierRegisteredArt316 := some true, buyerRegisteredArt316 := some false
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                 some .normalVatBySupplier, some .disputedArt282_6cOptedOutToNormalRegime,
-                none, none, none, none, none⟩) ∧
+                none, none, none, none, none, []⟩) ∧
     -- Opus P1-2: omitted transforming party returns missingDeductionEvidence (NOT false conflict!)
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
@@ -1658,25 +1834,27 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := none,
       linkedToGoldProductionOrTransformation := some false
-    } = .value ⟨.missingDeductionEvidence, none, none, none⟩) ∧
+    } = .value ⟨.missingDeductionEvidence, none, none, none,
+                [.inputFact "f_transformed_by_taxpayer_or_third_party_on_behalf" []]⟩) ∧
     -- Opus P2-1: category (9) with unknown link leaves generalArt297RulesApplyInstead = none on taxed/omitted output
     (evalArt313SpecificDeduction {
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
       purchaseCategory := .productionOrTransformationInputArt313_9,
       linkedToGoldProductionOrTransformation := none
-    } = .value ⟨.missingDeductionEvidence, none, none, none⟩) ∧
+    } = .value ⟨.missingDeductionEvidence, none, none, none,
+                [.inputFact "f_linked_to_gold_production_or_transformation" []]⟩) ∧
     -- Opus P2-3: contradictory checkYear / recordsStillRetained / retainedThroughMinimumEndYear -> invalidCheckOrDisposalYear
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2026,
       checkYear := some 2032, recordsStillRetained := some true,
       retainedThroughMinimumEndYear := some false
-    } = .value ⟨.invalidCheckOrDisposalYear, true, some 2031, none, none⟩) ∧
+    } = .value ⟨.invalidCheckOrDisposalYear, true, some 2031, none, none, []⟩) ∧
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2026,
       checkYear := some 2027, recordsStillRetained := some false,
       retainedThroughMinimumEndYear := some true
-    } = .value ⟨.invalidCheckOrDisposalYear, true, some 2031, none, none⟩) ∧
+    } = .value ⟨.invalidCheckOrDisposalYear, true, some 2031, none, none, []⟩) ∧
     -- Opus Minor #1 (same-day principal option & agent notice) & Minor #2 (exact rational purity 999.9 / 994.9)
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
@@ -1690,13 +1868,14 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeStatesLegalBasisAndRoleHg87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
-                some true, some true, none, none, none⟩) ∧
+                some true, some true, none, none, none,
+                [.inputFact "f_same_day_agent_notice_after_principal_option" []]⟩) ∧
     (evalArt313QualificationAndNonNumismatic {
       validBar2g with purityPerThousand := some (mkRat 9999 10)
-    } = ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true⟩) ∧
+    } = ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true, []⟩) ∧
     (evalArt313QualificationAndNonNumismatic {
       validBar2g with purityPerThousand := some (mkRat 9949 10)
-    } = ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, some true, none, some false⟩) := by
+    } = ⟨.disqualifiedBarWeightOrPurityOrMarket, some false, some true, none, some false, []⟩) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
           by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
           by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,

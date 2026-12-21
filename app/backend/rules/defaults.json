@@ -31,6 +31,8 @@
   "RoFiscal.Articles.PitSscResidual.Art68RealFacts.vehicles": [],
   "RoFiscal.Articles.PitSscResidual.Art68RealFacts.voluntaryHealthBani": 0,
   "RoFiscal.Articles.PitSscResidual.Art68RealFacts.voluntaryPensionBani": 0,
+  "RoFiscal.Articles.PitSscResidual.evalArt131ForeignRelief.f.countryId": 1,
+  "RoFiscal.Articles.PitSscResidual.evalArt131ForeignRelief.f.incomeKindId": 1,
   "RoFiscal.Articles.ProfitDeep.ReorganizationAssetFacts.txnId": 1,
   "RoFiscal.Articles.ProfitDeep.evalDepreciationStartYearMonth.isReorganizationContinuation": false,
   "RoFiscal.Articles.ProfitDeep.evalShareExchange.txnId": 1,

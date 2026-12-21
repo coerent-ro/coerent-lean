@@ -1,4 +1,46 @@
 {
+  "administrative_appeal": {
+    "fields": [
+      "appeal_deadline_date",
+      "timely_filed",
+      "competent_organ",
+      "suspension_guarantee_lei"
+    ]
+  },
+  "advertising_contract": {
+    "fields": [
+      "monthly_deadline_date",
+      "filing_obligor",
+      "exact_tax_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "agricultural_norm_summary": {
+    "fields": [
+      "total_norm_income_lei",
+      "taxable_norm_income_lei",
+      "calamity_reduction_lei",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "d212_required",
+      "channel"
+    ]
+  },
+  "amef_offence": {
+    "fields": [
+      "fine_range",
+      "confiscation",
+      "suspend_until_equipped_and_paid",
+      "suspended_by_moratorium"
+    ]
+  },
+  "apuseni_delta_relief_amount": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
   "art100_private_pension_fund": {
     "fields": [
       "total_pit_art66_lei",
@@ -40,11 +82,23 @@
   },
   "art10_cash_and_in_kind_income": {
     "fields": [
-      "total_taxable_income_lei",
       "status",
       "included_in_taxable_income_art10_1",
-      "in_kind_market_value_lei",
-      "cash_component_lei"
+      "total_taxable_income_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "valued_taxable_income_art10_1_2"
+        },
+        "fields": [
+          "total_taxable_income_lei",
+          "included_in_taxable_income_art10_1",
+          "in_kind_market_value_lei",
+          "cash_component_lei"
+        ]
+      }
     ]
   },
   "art110_prize_and_gambling_withholding": {
@@ -64,6 +118,24 @@
       "judicial90_day_forfeiture_deadline_date",
       "rnneadp_transmission_deadline_date",
       "rnneadp_transmission_status"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "rnneadp_transmission_status",
+          "in": [
+            "non_compliant_late_or_incomplete",
+            "needs_evidence"
+          ]
+        },
+        "fields": [
+          "exemption_status",
+          "rnneadp_transmission_status",
+          "tax_exempt",
+          "judicial90_day_forfeiture_deadline_date",
+          "rnneadp_transmission_deadline_date"
+        ]
+      }
     ]
   },
   "art111_market_floor_and_budget": {
@@ -73,6 +145,21 @@
       "state_share_of_payable_tax_lei",
       "uat_share_of_payable_tax_lei",
       "market_study_compliance"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "market_study_compliance",
+          "eq": "needs_evidence"
+        },
+        "fields": [
+          "market_study_compliance",
+          "taxable_base_lei",
+          "tax_art66_rounded_lei",
+          "state_share_of_payable_tax_lei",
+          "uat_share_of_payable_tax_lei"
+        ]
+      }
     ]
   },
   "art111_ordinary_deadlines": {
@@ -83,6 +170,9 @@
       "taxpayer_declaration10_day_deadline_date",
       "taxpayer_payment60_day_deadline_date",
       "court_notice30_day_deadline_date"
+    ],
+    "exclude_values": [
+      "not_applicable_non_notarial"
     ]
   },
   "art111_succession_tax": {
@@ -113,6 +203,42 @@
       "notary_personal_liability_engaged_art112",
       "monthly_return_due_day_art113_date",
       "monthly_return_complete_art113"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "overcollection_refund_procedure_applies_art112",
+          "eq": true
+        },
+        "fields": [
+          "overcollected_tax_difference_lei",
+          "overcollection_refund_procedure_applies_art112",
+          "notary_must_notify_anaf_with_reasoning_art112",
+          "anaf_must_issue_corrective_assessment_art112",
+          "undercollected_tax_difference_lei",
+          "intent_evidence_pending",
+          "notary_personal_liability_engaged_art112",
+          "monthly_return_due_day_art113_date",
+          "monthly_return_complete_art113"
+        ]
+      },
+      {
+        "when": {
+          "field": "intent_evidence_pending",
+          "eq": true
+        },
+        "fields": [
+          "intent_evidence_pending",
+          "notary_must_notify_anaf_with_reasoning_art112",
+          "anaf_must_issue_corrective_assessment_art112",
+          "undercollected_tax_difference_lei",
+          "overcollected_tax_difference_lei",
+          "overcollection_refund_procedure_applies_art112",
+          "notary_personal_liability_engaged_art112",
+          "monthly_return_due_day_art113_date",
+          "monthly_return_complete_art113"
+        ]
+      }
     ]
   },
   "art114_and115_other_source_scope_and_withholding": {
@@ -158,6 +284,15 @@
       "total_loss_offset_used_lei"
     ]
   },
+  "art118_loss_carryforward_validated": {
+    "fields": [
+      "annual_cap70_lei",
+      "loss_offset_used_lei",
+      "recalculated_net_lei",
+      "remaining_vintages",
+      "expired_definitive_loss_lei"
+    ]
+  },
   "art119_annual_net_capital_gain": {
     "fields": [
       "annual_pit_art66_lei",
@@ -178,12 +313,71 @@
   "art11_inactive_and_cancelled_vat_consequences": {
     "fields": [
       "consequence_status",
-      "expense_restoration_timing_on_reactivation",
-      "post_reregistration_vat_deduction_allowed_in_art323_return",
-      "art323_collected_vat_difference_lei_hg5s1_3_lei",
-      "post_reregistration_output_invoice_mode_hg5s1",
       "expense_deduction_allowed_during_period",
-      "vat_deduction_allowed_during_period"
+      "vat_deduction_allowed_during_period",
+      "expense_restoration_timing_on_reactivation"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "expense_restoration_timing_on_reactivation",
+            "in": [
+              "from_quarter_of_reactivation_same_year",
+              "prior_years_rectifying_return_per_year_plus_reactivation_quarter"
+            ]
+          },
+          {
+            "field": "art323_collected_vat_difference_lei_hg5s1_3_lei",
+            "present": true
+          }
+        ],
+        "fields": [
+          "consequence_status",
+          "expense_restoration_timing_on_reactivation",
+          "art323_collected_vat_difference_lei_hg5s1_3_lei",
+          "post_reregistration_vat_deduction_allowed_in_art323_return"
+        ]
+      },
+      {
+        "when": {
+          "field": "expense_restoration_timing_on_reactivation",
+          "in": [
+            "from_quarter_of_reactivation_same_year",
+            "prior_years_rectifying_return_per_year_plus_reactivation_quarter"
+          ]
+        },
+        "fields": [
+          "consequence_status",
+          "expense_restoration_timing_on_reactivation",
+          "post_reregistration_vat_deduction_allowed_in_art323_return",
+          "post_reregistration_output_invoice_mode_hg5s1"
+        ]
+      },
+      {
+        "when": {
+          "field": "art323_collected_vat_difference_lei_hg5s1_3_lei",
+          "present": true
+        },
+        "fields": [
+          "consequence_status",
+          "art323_collected_vat_difference_lei_hg5s1_3_lei",
+          "post_reregistration_output_invoice_mode_hg5s1",
+          "post_reregistration_vat_deduction_allowed_in_art323_return"
+        ]
+      },
+      {
+        "when": {
+          "field": "consequence_status",
+          "eq": "post_reregistration_recovery_available"
+        },
+        "fields": [
+          "consequence_status",
+          "post_reregistration_vat_deduction_allowed_in_art323_return",
+          "post_reregistration_output_invoice_mode_hg5s1",
+          "expense_restoration_timing_on_reactivation"
+        ]
+      }
     ]
   },
   "art121_to124_bonus_co_ownership_and_finalization": {
@@ -209,6 +403,33 @@
       "pit_exempt_under_art122_6",
       "requires_separate_art83_5_lease_registration_check",
       "constitutes_fiscal_claim_title_cpf_art122_9"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "voluntary_ssc_election_in_current_year_art180_or182_1",
+            "eq": true
+          },
+          {
+            "field": "d212_filing_required",
+            "eq": false
+          }
+        ],
+        "fields": [
+          "voluntary_ssc_election_in_current_year_art180_or182_1",
+          "voluntary_ssc_payment_schedule",
+          "voluntary_ssc_payment_due_date",
+          "d212_filing_required",
+          "filing_due_date",
+          "d212_required_for_pit",
+          "d212_required_for_ssc_art122_7",
+          "other_title_v_ssc_filing_outside_art122_7",
+          "pit_exempt_under_art122_6",
+          "requires_separate_art83_5_lease_registration_check",
+          "constitutes_fiscal_claim_title_cpf_art122_9"
+        ]
+      }
     ]
   },
   "art122_disability_proration_and_deadline": {
@@ -227,6 +448,16 @@
       "excess_refundable_under_cpf_lei",
       "payment_due_date",
       "payment_destination"
+    ]
+  },
+  "art123s1_redirection": {
+    "fields": [
+      "permitted",
+      "scholarship_reimbursed_lei",
+      "nonprofit_redirected_lei",
+      "redirected_amount_lei",
+      "must_refuse_unregistered",
+      "forfeited_late_filing"
     ]
   },
   "art123s1_redirection_full": {
@@ -264,6 +495,52 @@
       "requires_self_declaration_and_payment",
       "has_non_notary_real_estate10_day_declaration_art111_6",
       "d212_due_day_if_self_declared_date"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "has_court_communication30_days_art111_6",
+          "eq": true
+        },
+        "fields": [
+          "has_court_communication30_days_art111_6",
+          "status",
+          "total_final_pit_art66_lei",
+          "taxable_base_lei",
+          "permanent_establishment_annual_fiscal_loss_lei",
+          "permanent_establishment_attributable_net_lei",
+          "self_payment_deadline_art82_date",
+          "allowed_eu_eea_deduction_lei",
+          "requires_self_declaration_and_payment",
+          "has_non_notary_real_estate10_day_declaration_art111_6",
+          "d212_due_day_if_self_declared_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "has_non_notary_real_estate10_day_declaration_art111_6",
+          "eq": true
+        },
+        "fields": [
+          "has_non_notary_real_estate10_day_declaration_art111_6",
+          "status",
+          "total_final_pit_art66_lei",
+          "taxable_base_lei",
+          "permanent_establishment_annual_fiscal_loss_lei",
+          "permanent_establishment_attributable_net_lei",
+          "self_payment_deadline_art82_date",
+          "has_court_communication30_days_art111_6",
+          "allowed_eu_eea_deduction_lei",
+          "requires_self_declaration_and_payment",
+          "d212_due_day_if_self_declared_date"
+        ]
+      }
+    ]
+  },
+  "art129_other_non_resident": {
+    "fields": [
+      "final_pit_lei",
+      "must_self_declare_and_pay"
     ]
   },
   "art12_non_resident_romanian_source": {
@@ -404,6 +681,20 @@
       "employer_total_cas_base_art140_lei",
       "employer_cas_due_lei",
       "status"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when_input": {
+          "field": "f_employer_entries_art140",
+          "present": false
+        },
+        "fields": [
+          "individual_monthly_cas_base_lei",
+          "individual_cas_due25_lei",
+          "status"
+        ]
+      }
     ]
   },
   "art139s1_and147s1_foreign_board_cas_and_d212": {
@@ -413,6 +704,21 @@
       "nominal_d212_due_date",
       "d212_filing_required_art147_1",
       "status"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "adjusted_d212_due_date",
+          "present": true
+        },
+        "fields": [
+          "annual_cas_due_lei",
+          "adjusted_d212_due_date",
+          "d212_filing_required_art147_1",
+          "status"
+        ]
+      }
     ]
   },
   "art13_and14_cit_taxpayer_and_territorial_scope": {
@@ -436,6 +742,40 @@
       "capped_cas_base_lei",
       "withheld_from_benefit_lei",
       "bearer"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "excluded_occupational_accident",
+            "excluded_occupational_disease"
+          ]
+        },
+        "fields": [
+          "status",
+          "bearer",
+          "withheld_from_benefit_lei"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_average_gross_salary",
+            "needs_average_gross_salary",
+            "needs_leave_cause",
+            "needs_sickness_benefit_amount",
+            "outside_scope_not_unemployed",
+            "shared_ceiling_allocation_unresolved"
+          ]
+        },
+        "fields": [
+          "status",
+          "bearer",
+          "cas_rate_pct"
+        ]
+      }
     ]
   },
   "art143_unemployment_cas": {
@@ -444,6 +784,27 @@
       "capped_cas_base_lei",
       "cas_due_lei",
       "bearer"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_average_gross_salary",
+            "needs_average_gross_salary",
+            "needs_monthly_entitlement_amount",
+            "needs_statutory_departure_check",
+            "outside_art136d_scope",
+            "separate_legal_provision_applies",
+            "shared_ceiling_allocation_unresolved"
+          ]
+        },
+        "fields": [
+          "status",
+          "bearer",
+          "cas_rate_pct"
+        ]
+      }
     ]
   },
   "art144_and145_special_institutional_cas_base": {
@@ -452,7 +813,8 @@
       "cas_due_lei",
       "withheld_from_benefit_lei",
       "status"
-    ]
+    ],
+    "limit": 4
   },
   "art146_cas_duty_and_deadline": {
     "fields": [
@@ -495,9 +857,39 @@
     "fields": [
       "status",
       "liable_filer",
-      "employer_must_notify_agreement_art147_14",
-      "adjusted_due_date",
-      "nominal_due_date"
+      "nominal_due_date",
+      "payer_withholds_contributions"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "status",
+            "eq": "determined"
+          },
+          {
+            "field": "employer_must_notify_agreement_art147_14",
+            "eq": "yes"
+          }
+        ],
+        "fields": [
+          "liable_filer",
+          "employer_must_notify_agreement_art147_14",
+          "adjusted_due_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "determined"
+        },
+        "fields": [
+          "liable_filer",
+          "adjusted_due_date",
+          "payer_withholds_contributions",
+          "payer_pays_contributions"
+        ]
+      }
     ]
   },
   "art147_quarterly_mid_quarter_event": {
@@ -508,15 +900,72 @@
       "remaining_quarter_returns_count",
       "quarter_end_adjusted_due_date",
       "quarter_end_nominal_due_date"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "no_event_normal_quarterly_filing",
+            "no_event_nominal_only_outside_calendar_range"
+          ]
+        },
+        "fields": [
+          "status",
+          "remaining_quarter_returns_count",
+          "quarter_end_adjusted_due_date",
+          "quarter_end_nominal_due_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "coincides_with_quarter_end",
+            "coincides_with_quarter_end_nominal_only"
+          ]
+        },
+        "fields": [
+          "status",
+          "accelerated_returns_count",
+          "quarter_end_adjusted_due_date",
+          "quarter_end_nominal_due_date"
+        ]
+      }
     ]
   },
   "art147_quarterly_regime_and_options": {
     "fields": [
       "status",
       "effective_cadence",
-      "declarations_per_filing_cycle",
       "adjusted_d112_due_date",
-      "nominal_d112_due_date"
+      "nominal_d112_due_date",
+      "qualifies_for_quarterly_by_law"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "determined"
+        },
+        "fields": [
+          "effective_cadence",
+          "declarations_per_filing_cycle",
+          "adjusted_d112_due_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "option_filed_after_jan31_deadline_remains_quarterly"
+        },
+        "fields": [
+          "status",
+          "effective_cadence",
+          "adjusted_d112_due_date",
+          "adjusted_option_deadline_date"
+        ]
+      }
     ]
   },
   "art147_record_content_and_compliance": {
@@ -525,6 +974,19 @@
       "d112_minimum_content_complete",
       "missing_mandatory_d112_content_count",
       "employer_cif_record_status_art147_18"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "missing_employer_cif_record_art147_18"
+        },
+        "fields": [
+          "status",
+          "employer_cif_record_status_art147_18",
+          "d112_minimum_content_complete"
+        ]
+      }
     ]
   },
   "art147_rectifying_returns": {
@@ -575,6 +1037,27 @@
       "taxpayer_must_file_d212",
       "d212_filing_basis",
       "d212_adjusted_due_date"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "missing_contractual_clause_prospective_art151_7",
+            "needs_contract_clause_confirmation",
+            "needs_contract_chosen_base",
+            "invalid_contract_base_below_floor",
+            "excess_prior_withholding_exceeds_target",
+            "no_withholding_in_month_cap_reached_or_zero_instalment"
+          ]
+        },
+        "caveats": [
+          {
+            "en": "Source withholding is prospective and subject to realizing the 12 minimum-wage threshold.",
+            "ro": "Reținerea la sursă este prospectivă și condiționată de realizarea plafonului de 12 salarii minime."
+          }
+        ]
+      }
     ]
   },
   "art153_cass_taxpayer_and_payer_status": {
@@ -609,11 +1092,33 @@
   "art15_special_nonprofit_rules_and_art18_night_venues": {
     "fields": [
       "status",
-      "revenue_exempt_under_art15",
-      "exempt_other_income_cap_art15_3_lei",
-      "taxable_other_income_excess_art15_3_lei",
-      "art18_tax_due_lei",
-      "art18_five_pct_floor_binding"
+      "revenue_exempt_under_art15"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "art18_tax_due_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "art18_tax_due_lei",
+          "art18_five_pct_floor_binding"
+        ]
+      },
+      {
+        "when": {
+          "field": "exempt_other_income_cap_art15_3_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "exempt_other_income_applied_art15_3_lei",
+          "taxable_profit_art15_3_lei",
+          "taxable_other_income_excess_art15_3_lei",
+          "exempt_other_income_cap_art15_3_lei"
+        ]
+      }
     ]
   },
   "art168_cass_duty_and_deadline": {
@@ -667,6 +1172,38 @@
       "adjusted_due_date",
       "nominal_due_date",
       "declaration_mode"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "determined"
+        },
+        "fields": [
+          "liable_d112_filer",
+          "declaration_mode",
+          "adjusted_due_date",
+          "status"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "determined_nominal_only_outside_calendar_range"
+        },
+        "fields": [
+          "status",
+          "liable_d112_filer",
+          "nominal_due_date",
+          "declaration_mode"
+        ],
+        "caveats": [
+          {
+            "en": "Adjusted due date falls outside the 2025-2032 working-day calendar; nominal deadline shown.",
+            "ro": "Termenul ajustat depășește calendarul zilelor lucrătoare 2025-2032; este afișat termenul nominal."
+          }
+        ]
+      }
     ]
   },
   "art169s1_to182s1_cass_declarations_and_dependant_option": {
@@ -757,14 +1294,92 @@
       "assessment_reduction_on_death_lei",
       "remaining_payable_after_death_and_payments_lei",
       "excess_paid_before_cpf_offsets_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "calculated"
+        },
+        "fields": [
+          "effective_cass_due_lei",
+          "tranche1_due_at_filing25_pct_lei",
+          "tranche2_adjusted_due_date",
+          "tranche2_due_by_may25_next_year75_pct_lei"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "calculated_nominal_only_outside_calendar_range"
+        },
+        "fields": [
+          "status",
+          "effective_cass_due_lei",
+          "tranche2_nominal_due_date",
+          "tranche1_due_at_filing25_pct_lei"
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "status",
+            "eq": "prorated_on_death_ex_officio_art183"
+          },
+          {
+            "field": "remaining_payable_after_death_and_payments_lei",
+            "present": false
+          }
+        ],
+        "fields": [
+          "effective_cass_due_lei",
+          "assessment_reduction_on_death_lei",
+          "tranche2_adjusted_due_date",
+          "tranche2_nominal_due_date"
+        ],
+        "caveats": [
+          {
+            "en": "Remaining payable and excess paid before CPF Art. 167/168 offsets/refunds require actual payment evidence.",
+            "ro": "Restul de plată și suma plătită în plus înainte de compensările/restituirile CPF art. 167/168 necesită dovada sumelor plătite."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "prorated_on_death_ex_officio_art183"
+        },
+        "fields": [
+          "effective_cass_due_lei",
+          "remaining_payable_after_death_and_payments_lei",
+          "excess_paid_before_cpf_offsets_lei",
+          "tranche2_adjusted_due_date",
+          "tranche2_nominal_due_date"
+        ]
+      }
     ]
   },
   "art18s1_anre_exclusion_and_asset_retention": {
     "fields": [
       "status",
-      "anre_energy_share_pct",
-      "required_minimum_retention_months_art18s1_15",
-      "imca_recalculation_and_rectifying_return_required"
+      "anre_energy_share_pct"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "imca_recalculation_and_rectifying_return_required",
+          "in": [
+            "yes",
+            "no",
+            "pending_evidence"
+          ]
+        },
+        "fields": [
+          "status",
+          "required_minimum_retention_months_art18s1_15",
+          "imca_recalculation_and_rectifying_return_required"
+        ]
+      }
     ]
   },
   "art18s1_imca_rate_scope_credits_and_group": {
@@ -821,9 +1436,25 @@
     "fields": [
       "status",
       "fiscal_result_or_recycled_adjustment_lei",
-      "applicable_adjustment_year_art19_3",
-      "cpf_rectifying_return_required_art19_3_a",
+      "adjustment_year_art19_6",
+      "prior_loss_applied_art31_lei",
       "method_or_register_compliant"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "cpf_rectifying_return_required_art19_3_a",
+          "in": [
+            "yes",
+            "no"
+          ]
+        },
+        "fields": [
+          "status",
+          "applicable_adjustment_year_art19_3",
+          "cpf_rectifying_return_required_art19_3_a"
+        ]
+      }
     ]
   },
   "art1_and2_scope_treaty_priority_and_tax_catalogue": {
@@ -881,10 +1512,21 @@
   },
   "art21_ifrs_and_art30_fiducie": {
     "fields": [
-      "treatment",
-      "trustee_carryover_tax_value_lei_art30_1_c",
-      "art28_depreciation_continuity_applies_art30_1_d",
-      "separate_accounting_and_quarterly_statement_compliant_art30_1_b"
+      "treatment"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "treatment",
+          "eq": "fiducie_neutral_carryover_with_quarterly_statement_and_art28_continuity_art30_1"
+        },
+        "fields": [
+          "treatment",
+          "trustee_carryover_tax_value_lei_art30_1_c",
+          "art28_depreciation_continuity_applies_art30_1_d",
+          "separate_accounting_and_quarterly_statement_compliant_art30_1_b"
+        ]
+      }
     ]
   },
   "art220s1_and220s2_cam_taxpayer_and_scope": {
@@ -967,11 +1609,22 @@
   "art226_and227_net_regularization_and_performers": {
     "fields": [
       "regularization_status",
-      "regularized_annual_tax_lei",
-      "net_balance_payable_or_negative_refund_lei",
       "statutory_gross_withholding_rate_percent",
-      "withholding_filing_and_payment_deadline",
-      "regularization_target_title"
+      "withholding_filing_and_payment_deadline"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "regularization_status",
+          "eq": "eligible_for_net_regularization"
+        },
+        "fields": [
+          "regularized_annual_tax_lei",
+          "net_balance_payable_or_negative_refund_lei",
+          "withholding_filing_and_payment_deadline",
+          "regularization_status"
+        ]
+      }
     ]
   },
   "art228_non_taxable_incomes": {
@@ -989,14 +1642,54 @@
       "post_payment_two_year_refund_eligible_hg17"
     ]
   },
+  "art22_reinvested_profit": {
+    "fields": [
+      "remaining_cit_due_lei",
+      "qualifying_relieved_profit_base_lei",
+      "exempt_cit_lei"
+    ]
+  },
   "art22_reinvested_profit_and_art22s1_innovation": {
     "fields": [
       "status",
-      "exempt_or_recaptured_cit_lei",
-      "exempt_profit_or_reserve_lei",
-      "required_minimum_retention_months_art22_8",
-      "accessories_from_original_relief_date_and_rectifying_required",
-      "accelerated_dep2026_exception_applies_art22_9"
+      "exempt_profit_or_reserve_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "early_disposal_recapture_accessories_from_relief_date_and_rectifying_art22_8"
+        },
+        "fields": [
+          "status",
+          "exempt_or_recaptured_cit_lei",
+          "required_minimum_retention_months_art22_8",
+          "accessories_from_original_relief_date_and_rectifying_required"
+        ]
+      },
+      {
+        "when": {
+          "field": "required_minimum_retention_months_art22_8",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "required_minimum_retention_months_art22_8",
+          "accessories_from_original_relief_date_and_rectifying_required"
+        ]
+      },
+      {
+        "when": {
+          "field": "exempt_or_recaptured_cit_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "exempt_or_recaptured_cit_lei",
+          "exempt_profit_or_reserve_lei",
+          "accelerated_dep2026_exception_applies_art22_9"
+        ]
+      }
     ]
   },
   "art230_broker_residence_and_templates": {
@@ -1018,7 +1711,6 @@
   "art231_and232_annual_d207_and_tax_certificate": {
     "fields": [
       "outcome",
-      "d207_filing_required",
       "d207_deadline",
       "d207_legal_basis",
       "competent_office_must_issue_certificate_art232_2"
@@ -1028,28 +1720,81 @@
     "fields": [
       "tax_treatment",
       "withholding_obligor",
-      "designated_associate_compliance_art233_2",
       "withholding_filing_and_payment_deadline_art233_3",
+      "designated_associate_compliance_art233_2",
       "treaty_relief_available_art234_5"
     ]
   },
   "art235_to237_representative_office_tax_and_compliance": {
     "fields": [
       "office_tax_status",
-      "rep_office_tax_payable_lei",
-      "declaration_and_payment_deadline",
       "romanian_accounting_required_art237_4"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "office_tax_status",
+          "eq": "liable_for_annual_or_proportional_rep_office_tax"
+        },
+        "fields": [
+          "rep_office_tax_payable_lei",
+          "declaration_and_payment_deadline",
+          "accounting_compliance_art237_4",
+          "romanian_accounting_required_art237_4",
+          "office_tax_status"
+        ]
+      }
     ]
   },
   "art23_non_taxable_and_art24_eu_dividends": {
     "fields": [
       "status",
       "is_non_taxable",
-      "exempt_amount_lei_art23_o",
-      "retroactive_rectifying_return_and_refund_lei_art24_2",
-      "one_year_holding_completion_day",
-      "subsidiary_qualifies_art24_5"
+      "subsidiary_qualifies_art24_5",
+      "one_year_holding_completion_day"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "initially_taxable_retroactive_exempt_on1_yr_completion_art24_2"
+        },
+        "fields": [
+          "status",
+          "retroactive_rectifying_return_and_refund_lei_art24_2",
+          "one_year_holding_completion_day",
+          "is_non_taxable"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "partially_non_taxable_up_to_cost_art23_o_hg12_6"
+        },
+        "fields": [
+          "status",
+          "exempt_amount_lei_art23_o",
+          "is_non_taxable"
+        ]
+      }
     ]
+  },
+  "art24_parent_sub": {
+    "status_field": "answer",
+    "fields": [
+      "answer"
+    ],
+    "by_status": {
+      "taxed_then_retro_exempt": [
+        "answer",
+        "taxed_then_retro_exempt_original_taxed_fiscal_year",
+        "taxed_then_retro_exempt_completion_fiscal_year"
+      ],
+      "no_art24_relief": [
+        "answer",
+        "no_art24_relief_route_to_art23j_liquidation"
+      ]
+    }
   },
   "art255_attestation_notice_and_refund": {
     "fields": [
@@ -1060,6 +1805,10 @@
       "prescription_last_day_cpf219",
       "one_year_refund_deadline_art255_15",
       "recipient_entitled_to_cpf_interest_art255_15"
+    ],
+    "limit": 7,
+    "exclude_values": [
+      "not_applicable"
     ]
   },
   "art255_permanent_establishment_attribution_and_scope_boundaries": {
@@ -1070,6 +1819,10 @@
       "other_company_parts_excluded_art255_6",
       "third_state_permanent_establishment_exclusion_triggered_art255_8",
       "romanian_cit_inclusion_preserved_art255_9"
+    ],
+    "limit": 6,
+    "exclude_values": [
+      "not_applicable"
     ]
   },
   "art256_and257_interest_and_royalty_classification": {
@@ -1079,7 +1832,8 @@
       "is_royalty_art257",
       "triggers_art259_1_b_warning",
       "eligible_for_chapter_v_scope"
-    ]
+    ],
+    "limit": 5
   },
   "art258_to263_eu_company_and_association": {
     "fields": [
@@ -1089,6 +1843,10 @@
       "associated_companies_art258_b",
       "two_year_holding_met_at_payment_art255_10",
       "post_payment_denkavit_refund_eligible_hg17_2"
+    ],
+    "limit": 6,
+    "exclude_values": [
+      "not_applicable"
     ]
   },
   "art259_to261_exclusions_arms_length_and_delimitation": {
@@ -1098,6 +1856,10 @@
       "taxable_excess_or_excluded_amount_lei",
       "domestic_and_treaty_anti_abuse_preserved_art260_1",
       "domestic_and_treaty_double_tax_relief_preserved_art261"
+    ],
+    "limit": 5,
+    "exclude_values": [
+      "not_applicable"
     ]
   },
   "art25_receivable_assignment": {
@@ -1193,6 +1955,14 @@
       "deductible_lei",
       "alt_narrow_lit_c_reading_lei",
       "alt_residual_para11_reading_lei"
+    ]
+  },
+  "art26_revaluation_reserve_taxation": {
+    "fields": [
+      "decision",
+      "taxable_depreciation_component_lei",
+      "taxable_disposal_component_lei",
+      "taxable_concurrent_inclusion_lei"
     ]
   },
   "art26_romatsa_provision": {
@@ -1303,10 +2073,79 @@
     "fields": [
       "chargeable_event_date",
       "tax_chargeability_date",
-      "chargeability_trigger",
-      "final_regime_reference_date",
-      "regime_regularization",
-      "payment_chargeability_effective_date"
+      "payment_chargeability_effective_date",
+      "payment_period_basis"
+    ],
+    "limit": 4,
+    "variants": [
+      {
+        "when": {
+          "field": "chargeability_trigger",
+          "eq": "outside_special_art281_rule_fallback"
+        },
+        "fields": [
+          "chargeability_trigger",
+          "applies_special_rule"
+        ]
+      },
+      {
+        "when": {
+          "field": "chargeability_trigger",
+          "eq": "pending_cash_collection_art282_3"
+        },
+        "fields": [
+          "chargeability_trigger",
+          "chargeable_event_date"
+        ],
+        "caveats": [
+          {
+            "en": "Tax chargeability and payment chargeability dates are pending cash collection (Art. 282(3)).",
+            "ro": "Datele exigibilității și plății TVA sunt în așteptarea încasării (art. 282 alin. (3))."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "chargeability_trigger",
+          "eq": "advance_immediate_remainder_pending_cash_art282_2b_3"
+        },
+        "fields": [
+          "tax_chargeability_date",
+          "payment_chargeability_effective_date",
+          "chargeability_trigger"
+        ],
+        "caveats": [
+          {
+            "en": "Remainder chargeability and payment dates are pending cash collection (Art. 282(3)).",
+            "ro": "Datele exigibilității și plății pentru diferență sunt în așteptarea încasării (art. 282 alin. (3))."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "chargeability_trigger",
+          "eq": "advance_immediate_remainder_collected_cash_art282_2b_3"
+        },
+        "fields": [
+          "tax_chargeability_date",
+          "payment_chargeability_effective_date",
+          "remainder_cash_chargeability_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "chargeability_trigger",
+          "in": [
+            "ics_invoice_or_self_invoice_art283_1",
+            "ics_fifteenth_next_month_art283_1"
+          ]
+        },
+        "fields": [
+          "chargeable_event_date",
+          "tax_chargeability_date",
+          "payment_period_basis"
+        ]
+      }
     ]
   },
   "art282_cash_accounting_lifecycle_and_adjustments": {
@@ -1319,14 +2158,70 @@
       "immediate_chargeable_adjustment_vat_lei"
     ]
   },
+  "art282_cash_vat_reduction": {
+    "fields": [
+      "refundable_collected_lei",
+      "remaining_deferred_lei"
+    ]
+  },
   "art286_to289_taxable_base_and_adjustments": {
     "fields": [
       "taxable_base_rat_lei",
-      "market_value_override_applied",
-      "excluded_amounts_total_lei",
-      "adjustment_eligible_art287",
-      "reopens_subsequent_verification",
-      "reversal_required_base_lei"
+      "excluded_amounts_total_lei"
+    ],
+    "limit": 4,
+    "variants": [
+      {
+        "when": {
+          "field": "adjustment_eligible_art287",
+          "present": true
+        },
+        "fields": [
+          "adjustment_eligible_art287",
+          "reopens_subsequent_verification",
+          "reversal_required_base_lei"
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "market_value_override_applied",
+            "eq": true
+          },
+          {
+            "field": "requires_fixed_asset_norms_procedure",
+            "eq": true
+          }
+        ],
+        "fields": [
+          "taxable_base_rat_lei",
+          "excluded_amounts_total_lei",
+          "market_value_override_applied",
+          "requires_fixed_asset_norms_procedure"
+        ]
+      },
+      {
+        "when": {
+          "field": "market_value_override_applied",
+          "eq": true
+        },
+        "fields": [
+          "taxable_base_rat_lei",
+          "excluded_amounts_total_lei",
+          "market_value_override_applied"
+        ]
+      },
+      {
+        "when": {
+          "field": "requires_fixed_asset_norms_procedure",
+          "eq": true
+        },
+        "fields": [
+          "taxable_base_rat_lei",
+          "excluded_amounts_total_lei",
+          "requires_fixed_asset_norms_procedure"
+        ]
+      }
     ]
   },
   "art28_asset_qualification_and_basis": {
@@ -1336,6 +2231,17 @@
       "applicable_entry_threshold_lei",
       "immediate_deduction_allowed_lei",
       "is_depreciable_asset"
+    ]
+  },
+  "art28_depreciation": {
+    "fields": [
+      "is_depreciable_fixed_asset",
+      "entry_threshold_lei",
+      "recovery_years",
+      "method_permitted",
+      "full_year_schedule_lei",
+      "year_one_depreciation_lei",
+      "subsequent_annual_lei"
     ]
   },
   "art28_intangibles_and_formation": {
@@ -1388,6 +2294,12 @@
       "start_or_restart_month"
     ]
   },
+  "art28_vehicle_depreciation": {
+    "fields": [
+      "deductible_lei",
+      "non_deductible_lei"
+    ]
+  },
   "art290_foreign_currency_conversion": {
     "fields": [
       "converted_base_lei",
@@ -1396,14 +2308,45 @@
       "reference_rate_date"
     ]
   },
+  "art291_vat_quote": {
+    "fields": [
+      "vat_rate_pct",
+      "vat_lei",
+      "vat_rounded_lei",
+      "gross_rounded_lei"
+    ]
+  },
   "art291_vat_rate_and_regularization": {
     "fields": [
       "final_rate_pct",
       "final_vat_lei",
-      "requires_rate_regularization_art291_6",
-      "regularization_delta_vat_lei",
-      "net_base_lei",
-      "notary_must_apply_standard_rate_fallback"
+      "net_base_lei"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "notary_register_decision",
+          "present": true
+        },
+        "fields": [
+          "notary_register_decision",
+          "notary_must_apply_standard_rate_fallback"
+        ]
+      },
+      {
+        "when": {
+          "field": "requires_rate_regularization_art291_6",
+          "eq": true
+        },
+        "fields": [
+          "initial_rate_pct",
+          "final_rate_pct",
+          "initial_vat_lei",
+          "final_vat_lei",
+          "regularization_delta_vat_lei"
+        ]
+      }
     ]
   },
   "art292_and292_1_domestic_and_platform_vat_exemptions": {
@@ -1441,6 +2384,26 @@
       "status",
       "cap_applies",
       "logbook_required"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "missing_usage_evidence",
+            "missing_emergency_use_evidence",
+            "missing_logbook_evidence",
+            "missing_agent_employee_primary_duty_evidence",
+            "missing_agent_single_vehicle_evidence",
+            "missing_paid_service_essentiality_evidence",
+            "conflicting_usage_evidence"
+          ]
+        },
+        "fields": [
+          "status",
+          "cap_applies"
+        ]
+      }
     ]
   },
   "art298_vehicle_deduction": {
@@ -1503,6 +2466,37 @@
       "decision_ops_pct",
       "sector_ops_pct",
       "requires_recalculation_from_year_start"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "outcome",
+          "in": [
+            "statutory_defect_omitted_art300_17a",
+            "statutory_defect_collision_art300_17b"
+          ]
+        },
+        "fields": [
+          "outcome",
+          "decision_ops_pct",
+          "sector_ops_pct",
+          "requires_recalculation_from_year_start"
+        ]
+      },
+      {
+        "when": {
+          "field": "outcome",
+          "in": [
+            "computed_from_ministry_decision_ops_art300_18a",
+            "computed_from_sector_ops_art300_18b"
+          ]
+        },
+        "fields": [
+          "outcome",
+          "special_pro_rata_pct",
+          "requires_recalculation_from_year_start"
+        ]
+      }
     ]
   },
   "art300_taxpayer_status": {
@@ -1519,6 +2513,20 @@
       "pro_rata_excluding_capital_real_estate_pct",
       "pro_rata_including_non_incidental_capital_real_estate_pct",
       "calculation_method_attachment_required"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "disputed_non_incidental_capital_real_estate300_7a_vs7c"
+        },
+        "fields": [
+          "status",
+          "pro_rata_excluding_capital_real_estate_pct",
+          "pro_rata_including_non_incidental_capital_real_estate_pct",
+          "calculation_method_attachment_required"
+        ]
+      }
     ]
   },
   "art300_year_end_and_pool_regularization": {
@@ -1549,6 +2557,14 @@
       "allocated_payable_transfer_lei",
       "allocated_unrequested_negative_transfer_lei",
       "allocated_pending_refund_transfer_lei"
+    ]
+  },
+  "art303_d300_settlement": {
+    "fields": [
+      "refund_lei",
+      "amend_prior_refund_lei",
+      "due_lei",
+      "carry_lei"
     ]
   },
   "art304_non_capital_adjustment": {
@@ -1626,6 +2642,65 @@
       "vat_payable_regularization_lei",
       "negative_vat_regularization_lei",
       "return_reporting_placement"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "action",
+          "in": [
+            "ex_officio_registration_from_crossing_day_art310_6s1a",
+            "ex_officio_date_amendment_to_crossing_day_art310_6s1a",
+            "taxpayer_must_request_reg_from_crossing_day_art310_6s2a",
+            "taxpayer_must_request_date_amendment_art310_6s2a",
+            "ex_officio_registration_og22_art_iii_1_sep10",
+            "ex_officio_date_amendment_og22_art_iii_1_sep10",
+            "taxpayer_must_request_reg_og22_art_iii_1_sep10",
+            "taxpayer_must_request_date_amendment_og22_art_iii_1_sep10"
+          ]
+        },
+        "fields": [
+          "action",
+          "effective_registration_or_cancellation_date",
+          "vat_payable_regularization_lei",
+          "negative_vat_regularization_lei"
+        ],
+        "limit": 4
+      },
+      {
+        "when": [
+          {
+            "field": "action",
+            "eq": "deregistration_request_eligible_art310_7"
+          },
+          {
+            "field": "effective_registration_or_cancellation_date",
+            "present": false
+          }
+        ],
+        "fields": [
+          "action",
+          "anaf_decision_effective_deadline_date"
+        ],
+        "template": {
+          "en": "{answer_action} · ANAF resolution deadline {answer_anaf_decision_effective_deadline_date} · Cancellation date and final D300 deadline pending ANAF decision communication",
+          "ro": "{answer_action} · Termen soluționare ANAF {answer_anaf_decision_effective_deadline_date} · Data anulării și termenul ultimului D300 în așteptarea comunicării deciziei ANAF"
+        }
+      },
+      {
+        "when": {
+          "field": "action",
+          "eq": "deregistration_request_eligible_art310_7"
+        },
+        "fields": [
+          "action",
+          "effective_registration_or_cancellation_date",
+          "final_d300_effective_deadline_date"
+        ],
+        "template": {
+          "en": "{answer_action} · Cancellation effective {answer_effective_registration_or_cancellation_date} · Final D300 deadline {answer_final_d300_effective_deadline_date}",
+          "ro": "{answer_action} · Anulare efectivă {answer_effective_registration_or_cancellation_date} · Termen ultim D300 {answer_final_d300_effective_deadline_date}"
+        }
+      }
     ]
   },
   "art310s1_outbound_eu_small_enterprise_scheme": {
@@ -1639,6 +2714,191 @@
       "removes_ex_suffix_immediately",
       "annual_eu_turnover_current_year_eur",
       "quarter_total_eu_turnover_eur"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "decision",
+          "in": [
+            "ex_code_pending_standard35_working_days",
+            "ex_code_deadline_extended_for_fraud_checks_art310_1_12"
+          ]
+        },
+        "template": {
+          "en": "{answer_decision} · 35-working-day ANAF deadline {answer_standard35_working_day_deadline_date} · Exemption commencement pending EX communication",
+          "ro": "{answer_decision} · Termen ANAF 35 zile lucrătoare {answer_standard35_working_day_deadline_date} · Începerea scutirii în așteptarea comunicării codului EX"
+        }
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "ex_code_commencement_confirmed"
+        },
+        "template": {
+          "en": "{answer_decision} · Commencement {answer_exemption_commencement_date} · 35-working-day reference {answer_standard35_working_day_deadline_date}",
+          "ro": "{answer_decision} · Începere {answer_exemption_commencement_date} · Referință 35 zile lucrătoare {answer_standard35_working_day_deadline_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "decision",
+          "in": [
+            "eu_breach_requires15_working_day_notice_and_quarter_report",
+            "eu_breach_notice_incomplete_missing_quarter_to_breach_report_art310_1_16"
+          ]
+        },
+        "template": {
+          "en": "{answer_decision} · 15-working-day notice deadline {answer_eu_breach15_working_day_deadline_date} · Immediate EX removal upon receipt/detection: Yes",
+          "ro": "{answer_decision} · Termen notificare 15 zile lucrătoare {answer_eu_breach15_working_day_deadline_date} · Eliminare imediată sufix EX la primire/constatare: Da"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "voluntary_withdrawal_remove_ex_immediately_quarterly_cessation_art310_1_8_17c",
+              "retain_ex_code_and_adapt_ms_info_art310_1_17"
+            ]
+          },
+          {
+            "field": "voluntary_cessation_effective_date",
+            "present": true
+          },
+          {
+            "field": "removes_ex_suffix_immediately",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Exemption ends {answer_voluntary_cessation_effective_date} · Immediate EX removal: Yes (OPANAF 2509/2025 pt. 29)",
+          "ro": "{answer_decision} · Scutirea încetează la {answer_voluntary_cessation_effective_date} · Eliminare imediată EX: Da (OPANAF 2509/2025 pct. 29)"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "voluntary_withdrawal_remove_ex_immediately_quarterly_cessation_art310_1_8_17c",
+              "retain_ex_code_and_adapt_ms_info_art310_1_17"
+            ]
+          },
+          {
+            "field": "voluntary_cessation_effective_date",
+            "present": true
+          },
+          {
+            "field": "removes_ex_suffix_immediately",
+            "eq": false
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Exemption ends {answer_voluntary_cessation_effective_date} · Immediate EX removal: No (EX retained for remaining Member States)",
+          "ro": "{answer_decision} · Scutirea încetează la {answer_voluntary_cessation_effective_date} · Eliminare imediată EX: Nu (cod EX păstrat pentru celelalte state membre)"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "ineligible_not_established_or_eu100k_exceeded",
+              "ineligible_destination_ms_national_ceiling_exceeded_art310_1_1b"
+            ]
+          },
+          {
+            "field": "annual_eu_turnover_current_year_eur",
+            "present": false
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Current-year EU turnover total pending ECB exchange rate",
+          "ro": "{answer_decision} · Totalul anual UE din anul curent în așteptarea cursului BCE"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "quarterly_report_signals_eu100k_breach_final_report_art310_1_16",
+              "reported_annual_eu100k_breach_art310_1_16"
+            ]
+          },
+          {
+            "field": "quarter_total_eu_turnover_eur",
+            "present": true
+          },
+          {
+            "field": "eu_breach15_working_day_deadline_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Quarter total {answer_quarter_total_eu_turnover_eur} EUR · 15-working-day breach notice and final report deadline {answer_eu_breach15_working_day_deadline_date}",
+          "ro": "{answer_decision} · Total trimestru {answer_quarter_total_eu_turnover_eur} EUR · Termen notificare depășire și raport final 15 zile lucrătoare {answer_eu_breach15_working_day_deadline_date}"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "quarterly_report_signals_eu100k_breach_final_report_art310_1_16",
+              "reported_annual_eu100k_breach_art310_1_16"
+            ]
+          },
+          {
+            "field": "quarter_total_eu_turnover_eur",
+            "present": true
+          },
+          {
+            "field": "eu_breach15_working_day_deadline_date",
+            "present": false
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Quarter total {answer_quarter_total_eu_turnover_eur} EUR · 15-working-day final breach report deadline pending crossing date (OPANAF 2509/2025 pt. 31)",
+          "ro": "{answer_decision} · Total trimestru {answer_quarter_total_eu_turnover_eur} EUR · Termen raport final depășire 15 zile lucrătoare în așteptarea datei depășirii (OPANAF 2509/2025 pct. 31)"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "decision",
+            "in": [
+              "quarterly_report_signals_eu100k_breach_final_report_art310_1_16",
+              "reported_annual_eu100k_breach_art310_1_16"
+            ]
+          },
+          {
+            "field": "quarter_total_eu_turnover_eur",
+            "present": false
+          },
+          {
+            "field": "eu_breach15_working_day_deadline_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "{answer_decision} · Quarter total pending ECB exchange rate · 15-working-day breach notice and final report deadline {answer_eu_breach15_working_day_deadline_date}",
+          "ro": "{answer_decision} · Total trimestru în așteptarea cursului BCE · Termen notificare depășire și raport final 15 zile lucrătoare {answer_eu_breach15_working_day_deadline_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "decision",
+          "in": [
+            "quarterly_report_signals_eu100k_breach_final_report_art310_1_16",
+            "reported_annual_eu100k_breach_art310_1_16"
+          ]
+        },
+        "template": {
+          "en": "{answer_decision} · Quarter total pending ECB exchange rate · 15-working-day final breach report deadline pending crossing date (OPANAF 2509/2025 pt. 31)",
+          "ro": "{answer_decision} · Total trimestru în așteptarea cursului BCE · Termen raport final depășire 15 zile lucrătoare în așteptarea datei depășirii (OPANAF 2509/2025 pct. 31)"
+        }
+      }
     ]
   },
   "art310s2_inbound_eu_small_enterprise_in_romania": {
@@ -1649,7 +2909,33 @@
       "waives_art316_registration",
       "input_vat_deduction_permitted_art310_2_6a",
       "showing_vat_on_invoices_permitted_art310_2_6b"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "pending_ex_code_communication_or_confirmation_art310_2_2"
+        },
+        "template": {
+          "en": "{answer_status} · Exemption commencement pending EX communication · Waives Art. 316/317/323: No",
+          "ro": "{answer_status} · Începerea scutirii în așteptarea comunicării codului EX · Dispensă art. 316/317/323: Nu"
+        }
+      }
     ]
+  },
+  "art311_toms": {
+    "status_field": "answer",
+    "fields": [
+      "answer"
+    ],
+    "by_status": {
+      "toms_applied": [
+        "answer",
+        "toms_applied_tax",
+        "toms_applied_input_vat_deductible",
+        "toms_applied_may_show_vat_separately"
+      ]
+    }
   },
   "art311_travel_agency_scope_margin_invoicing_and_records": {
     "fields": [
@@ -1675,7 +2961,32 @@
       "taxable_margin_ex_vat_lei",
       "output_vat_lei",
       "computed_price_or_effective_purchase_lei"
-    ]
+    ],
+    "limit": 4
+  },
+  "art312_second_hand_margin": {
+    "status_field": "answer",
+    "fields": [
+      "answer"
+    ],
+    "by_status": {
+      "normal_regime_by_option": [
+        "answer",
+        "normal_regime_by_option_reseller_deducts_art312_8_vat"
+      ],
+      "margin_scheme_exempt_export_art312_5": [
+        "answer",
+        "margin_scheme_exempt_export_art312_5_gross_margin_lei",
+        "margin_scheme_exempt_export_art312_5_vat_due_lei"
+      ],
+      "margin_scheme_taxed": [
+        "answer",
+        "margin_scheme_taxed_tax",
+        "margin_scheme_taxed_reseller_can_deduct_input_vat",
+        "margin_scheme_taxed_buyer_can_deduct_vat",
+        "margin_scheme_taxed_may_show_vat_separately"
+      ]
+    }
   },
   "art313_exemption_scope": {
     "fields": [
@@ -1684,6 +2995,46 @@
       "qualification_status",
       "deemed_non_numismatic_art313_2"
     ]
+  },
+  "art313_investment_gold": {
+    "status_field": "answer",
+    "fields": [
+      "answer"
+    ],
+    "by_status": {
+      "exempt_investment_gold": [
+        "answer",
+        "exempt_investment_gold_general_deduction_allowed"
+      ],
+      "taxed_opted_exempt_export_or_ics_art294": [
+        "answer",
+        "taxed_opted_exempt_export_or_ics_art294_option_irrevocable"
+      ],
+      "taxed_reverse_charge_art331_2h": [
+        "answer",
+        "taxed_reverse_charge_art331_2h_supplier_vat_lei",
+        "taxed_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
+        "taxed_reverse_charge_art331_2h_rate_pct",
+        "taxed_reverse_charge_art331_2h_option_irrevocable"
+      ],
+      "taxed_normal_by_supplier": [
+        "answer",
+        "taxed_normal_by_supplier_supplier_vat_lei",
+        "taxed_normal_by_supplier_rate_pct",
+        "taxed_normal_by_supplier_option_irrevocable"
+      ],
+      "non_investment_raw_reverse_charge_art331_2h": [
+        "answer",
+        "non_investment_raw_reverse_charge_art331_2h_supplier_vat_lei",
+        "non_investment_raw_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
+        "non_investment_raw_reverse_charge_art331_2h_rate_pct"
+      ],
+      "non_investment_normal_tax": [
+        "answer",
+        "non_investment_normal_tax_supplier_vat_lei",
+        "non_investment_normal_tax_rate_pct"
+      ]
+    }
   },
   "art313_option_and_notice": {
     "fields": [
@@ -1839,6 +3190,28 @@
       "represented_clients_excluded_from_intermediary_ioss",
       "intermediary_two_year_acting_restriction_art58b_1",
       "personal_taxpayer_cross_scheme_quarantine_art58b_1"
+    ],
+    "exclude_values": [
+      "not_applicable_to_role_or_jurisdiction"
+    ],
+    "variants": [
+      {
+        "when_input": {
+          "field": "f_role",
+          "in": [
+            "unrepresented_taxpayer_art315_2_15",
+            "represented_taxpayer_art315_2_17"
+          ]
+        },
+        "fields": [
+          "status",
+          "personal_taxpayer_cross_scheme_quarantine_art58b_1",
+          "removal_ground_triggered",
+          "intermediary_two_quarter_inactivity_triggered",
+          "represented_clients_excluded_from_intermediary_ioss",
+          "intermediary_two_year_acting_restriction_art58b_1"
+        ]
+      }
     ]
   },
   "art315s2_return_computation_fx_and_import": {
@@ -1988,6 +3361,30 @@
       "vat_converted_to_lei_art319_23_lei",
       "art319_22_omission_applied",
       "signature_or_stamp_mandatory_art319_29"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "vat_converted_to_lei_art319_23_lei",
+          "present": false
+        },
+        "when_input": [
+          {
+            "field": "scenario",
+            "eq": "currency_and_vat_in_lei_art319_23"
+          },
+          {
+            "field": "scenario_currency_and_vat_in_lei_art319_23_invoice_in_foreign_currency",
+            "eq": true
+          }
+        ],
+        "caveats": [
+          {
+            "en": "VAT converted to lei is unresolved because the Art. 290 exchange rate was not supplied.",
+            "ro": "TVA convertit în lei este nedeterminat deoarece cursul de schimb conform art. 290 nu a fost furnizat."
+          }
+        ]
+      }
     ]
   },
   "art319_issuance_obligation_and_deadlines": {
@@ -2022,10 +3419,33 @@
     "fields": [
       "status",
       "recovered_or_beneficiary_loss_lei",
-      "max_recoverable_at70_pct_cap_lei",
-      "surviving_transferor_retained_loss_lei_art31_2",
-      "statutory_horizon_years",
-      "effective_elapsed_recovery_years"
+      "max_recoverable_at70_pct_cap_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "surviving_transferor_retained_loss_lei_art31_2",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "recovered_or_beneficiary_loss_lei",
+          "surviving_transferor_retained_loss_lei_art31_2"
+        ]
+      },
+      {
+        "when": {
+          "field": "statutory_horizon_years",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "recovered_or_beneficiary_loss_lei",
+          "effective_elapsed_recovery_years",
+          "statutory_horizon_years",
+          "max_recoverable_at70_pct_cap_lei"
+        ]
+      }
     ]
   },
   "art320_self_invoicing_and_adjustment_deadlines": {
@@ -2062,7 +3482,8 @@
       "recordable_payments",
       "count_across_member_states",
       "recordable_payments_across_member_states"
-    ]
+    ],
+    "limit": 5
   },
   "art321s2_retention_and_reporting": {
     "fields": [
@@ -2072,6 +3493,109 @@
       "retain_through_date"
     ]
   },
+  "art322_ica_monthly_switch_and_reversion": {
+    "fields": [
+      "switch_triggered",
+      "effective_monthly_start_year",
+      "effective_monthly_start_month",
+      "mandatory_monthly_through_end_of_year",
+      "five_working_day_notice_deadline_date",
+      "distinct_two_month_return_effective_due_date",
+      "reversion_status"
+    ],
+    "flatten": true,
+    "limit": 6,
+    "variants": [
+      {
+        "when": {
+          "field": "switch_triggered",
+          "eq": false
+        },
+        "fields": [
+          "switch_triggered"
+        ],
+        "template": {
+          "en": "No Art. 322(7) switch",
+          "ro": "Perioada fiscală nu se schimbă potrivit art. 322 alin. (7)"
+        }
+      }
+    ]
+  },
+  "art322_vat_fiscal_period_and_declarations": {
+    "fields": [
+      "frequency",
+      "jan25_effective_deadline_date",
+      "prior_year_turnover_to_declare_lei"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "declaration_at_registration_required",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "Declare turnover at registration.",
+            "ro": "Declară cifra de afaceri la înregistrare."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "jan25_declaration_required",
+          "eq": true
+        },
+        "fields": [
+          "frequency",
+          "jan25_effective_deadline_date",
+          "prior_year_turnover_to_declare_lei"
+        ],
+        "caveats": [
+          {
+            "en": "Confirm no prior-year intra-Community acquisitions of goods.",
+            "ro": "Confirmă lipsa achizițiilor intracomunitare de bunuri în anul anterior."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "deregistration_exception_art322_6_applied",
+          "eq": true
+        },
+        "fields": [
+          "frequency"
+        ],
+        "caveats": [
+          {
+            "en": "Art. 310 deregistration request waives the January filing.",
+            "ro": "Solicitarea trecerii la art. 310 scutește de declarația din ianuarie."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "jan25_declaration_required",
+            "eq": false
+          },
+          {
+            "field": "deregistration_exception_art322_6_applied",
+            "eq": false
+          }
+        ],
+        "fields": [
+          "frequency"
+        ],
+        "caveats": [
+          {
+            "en": "No Art. 322(6) filing required.",
+            "ro": "Fără declarație conform art. 322 alin. (6)."
+          }
+        ]
+      }
+    ]
+  },
   "art323_vat_return_filing_deadline_contents_and_correction": {
     "fields": [
       "outcome_status",
@@ -2079,11 +3603,148 @@
       "d300_filing_deadline_status"
     ]
   },
+  "art324_cash_accounting_notifications_and_register": {
+    "fields": [
+      "supplier_regime",
+      "supplier_general_rule_from_date",
+      "notification_effective_deadline_date",
+      "notification_timely",
+      "register_effective_or_correction_date",
+      "customer_deduction_rule"
+    ],
+    "flatten": true,
+    "limit": 6,
+    "variants": [
+      {
+        "when": {
+          "field": "tacit_continuation_applies",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "Tacit continuation without notice.",
+            "ro": "Continuare tacită fără notificare."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "tacit_continuation_applies",
+            "eq": false
+          },
+          {
+            "field": "notification_required",
+            "eq": false
+          }
+        ],
+        "caveats": [
+          {
+            "en": "No notice required.",
+            "ro": "Fără obligație de notificare."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "ex_officio_removal_triggered",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "Ex officio removal triggered.",
+            "ro": "Radiere din oficiu declanșată."
+          }
+        ]
+      }
+    ]
+  },
+  "art324_special_return_and_event_filings": {
+    "fields": [
+      "declaration_kind",
+      "filing_authority",
+      "effective_deadline_date"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "filing_required",
+          "eq": false
+        },
+        "fields": [
+          "declaration_kind"
+        ]
+      },
+      {
+        "when": {
+          "field": "must_file_before_vehicle_registration",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "File before Romanian vehicle registration.",
+            "ro": "Depune înainte de înmatricularea în România."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "payment_shifted_to_enforcement_officer_or_buyer_hg104_2",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "Enforcement authority or buyer pays VAT.",
+            "ro": "Organul de executare sau cumpărătorul plătește TVA."
+          }
+        ]
+      }
+    ]
+  },
   "art325_d390_recapitulative_statement_scope_uk_rule_and_deadline": {
     "fields": [
       "outcome_status",
       "d390_filing_deadline_date",
       "d390_filing_deadline_status"
+    ]
+  },
+  "art326_vat_payment_and_import_settlement": {
+    "fields": [
+      "settlement_mode",
+      "net_cash_vat_due_lei",
+      "effective_payment_deadline_date"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "settlement_mode",
+          "in": [
+            "d300_reverse_charge_book_entry_art326_2",
+            "deferred_import_d300_book_entry_art326_5"
+          ]
+        },
+        "fields": [
+          "settlement_mode",
+          "collected_vat_in_d300_lei",
+          "deductible_vat_in_d300_lei",
+          "net_d300_impact_lei",
+          "d300_effective_deadline_date"
+        ]
+      },
+      {
+        "when": {
+          "field": "must_send_decision_copy_with_invoice_hg91_4",
+          "eq": true
+        },
+        "caveats": [
+          {
+            "en": "Send the invoice and a copy of the decision to the customer.",
+            "ro": "Trimite beneficiarului factura și copia deciziei."
+          }
+        ]
+      }
     ]
   },
   "art327_taxpayer_responsibility": {
@@ -2504,6 +4165,9 @@
       "wap_per1000_lei",
       "declaration_and_lead_time_compliant_art343_8",
       "ad_valorem_pct"
+    ],
+    "exclude_values": [
+      "price_check_not_requested"
     ]
   },
   "art345_advance_payment_and_fuel_density": {
@@ -2589,6 +4253,33 @@
       "monthly_release_list_required",
       "monthly_release_list_deadline_date",
       "monthly_release_list_timely"
+    ],
+    "limit": 4,
+    "variants": [
+      {
+        "when": {
+          "field": "tobacco_category",
+          "eq": "excluded_non_tobacco_medical_art354_6"
+        },
+        "caveats": [
+          {
+            "en": "HG 1/2016 pt. 13(4) refers to Law 491/2003, Law 95/2006 and Health Order 372/2015.",
+            "ro": "HG 1/2016 pct. 13 alin. (4) trimite la Legea 491/2003, Legea 95/2006 și Ordinul MS 372/2015."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "monthly_release_list_required",
+          "eq": true
+        },
+        "fields": [
+          "status",
+          "tobacco_category",
+          "monthly_release_list_deadline_date",
+          "monthly_release_list_timely"
+        ]
+      }
     ]
   },
   "art355_energy_product_scope_and_excise": {
@@ -2601,6 +4292,32 @@
       "is_energy_product_art355_1",
       "subject_to_section9_warehousing",
       "subject_to_section16_movement"
+    ],
+    "limit": 4,
+    "variants": [
+      {
+        "when_input": {
+          "field": "f_bulk_movement_mode",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "subject_to_section9_warehousing",
+          "subject_to_section16_movement",
+          "excise_due"
+        ]
+      },
+      {
+        "when": {
+          "field": "excise_due",
+          "eq": false
+        },
+        "fields": [
+          "status",
+          "excise_due",
+          "excise_basis"
+        ]
+      }
     ]
   },
   "art355_para8_onsite_energy_consumption": {
@@ -2610,7 +4327,8 @@
       "self_invoice_deadline_date",
       "site_scope_hg14_7",
       "is_chargeable_event"
-    ]
+    ],
+    "limit": 4
   },
   "art359_commission_composition_and_secretariat": {
     "fields": [
@@ -2625,6 +4343,34 @@
       "art359_4_exception_status",
       "application_filing_channel",
       "tax_certificate_and_fiscal_record_channel"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "operation_authorization_status",
+          "eq": "cannot_operate_without_valid_authorization"
+        },
+        "fields": [
+          "operation_authorization_status",
+          "authorizing_authority",
+          "art359_4_exception_status",
+          "application_filing_channel",
+          "tax_certificate_and_fiscal_record_channel"
+        ]
+      },
+      {
+        "when": {
+          "field": "filing_compliance_status",
+          "eq": "non_compliant"
+        },
+        "fields": [
+          "filing_compliance_status",
+          "authorizing_authority",
+          "art359_4_exception_status",
+          "application_filing_channel",
+          "tax_certificate_and_fiscal_record_channel"
+        ]
+      }
     ]
   },
   "art359s1_commission_info_and_meeting_powers": {
@@ -2688,6 +4434,23 @@
       "exempt_from_guarantee_art367_1_a",
       "exempt_from_monthly_report_art367_1_l",
       "breach_excluded_from_art369_2_c_revocation"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      }
     ]
   },
   "art367_corporate_and_asset_disposal": {
@@ -2696,6 +4459,23 @@
       "voidable_at_tax_authority_request_art367_6",
       "latest_notification_day_art367_4",
       "disposal_condition_met_art367_5"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      }
     ]
   },
   "art367_high_risk_and_cessation": {
@@ -2707,6 +4487,34 @@
       "any_art367_1_3_criterion_triggered",
       "notifying_authority_art367_1_4",
       "high_risk_ceased_art367_1_5"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "before_high_risk_regime",
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "high_risk_ceased_after36_months"
+        },
+        "fields": [
+          "status",
+          "cessation_eligible_from_day_art367_1_5"
+        ]
+      }
     ]
   },
   "art367_small_producer_excess_obligations": {
@@ -2716,6 +4524,34 @@
       "standard_excise_on_excess_lei",
       "notification_timely",
       "excess_quantity_hl"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "excess_duty_basis_review"
+        },
+        "fields": [
+          "status",
+          "notification_deadline60_days",
+          "notification_timely"
+        ]
+      }
     ]
   },
   "art368_authorization_non_transferability": {
@@ -2732,6 +4568,35 @@
       "effective_from_day_art369_6",
       "communication_channel_valid",
       "appeal_suspends_effects_art369_7"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_input",
+            "no_statutory_ground_triggered"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      },
+      {
+        "when": {
+          "field": "status",
+          "eq": "invalid_communication"
+        },
+        "fields": [
+          "status",
+          "applicable_measure",
+          "communication_channel_valid"
+        ]
+      }
     ]
   },
   "art369_surrender_reauthorization_and_stock": {
@@ -2743,6 +4608,23 @@
       "waiting_period_waived_art369_11_or_hg40_12",
       "reauthorization_or_action_permitted",
       "customs_stock_check_within48_hours_hg40_3"
+    ],
+    "limit": 3,
+    "exclude_values": [
+      "not_applicable"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "status"
+        ]
+      }
     ]
   },
   "art36_and37_romanian_permanent_establishment_cit": {
@@ -2845,6 +4727,12 @@
       "unlimited_validity_period_hg50_2",
       "tacit_approval_applies_art381_2",
       "refusal_appeal_forum_art382_2"
+    ],
+    "caveats": [
+      {
+        "en": "CPF Art. 281 cross-references Administrative Litigation Law 554/2004.",
+        "ro": "Art. 281 CPF face trimitere la Legea contenciosului administrativ nr. 554/2004."
+      }
     ]
   },
   "art383_consignor_obligations_and_reporting": {
@@ -2869,6 +4757,12 @@
       "effective_from_day_art385_3",
       "surrender_notice_latest_day_art385_2",
       "appeal_suspends_effects_art385_5"
+    ],
+    "caveats": [
+      {
+        "en": "CPF Art. 281 cross-references Administrative Litigation Law 554/2004.",
+        "ro": "Art. 281 CPF face trimitere la Legea contenciosului administrativ nr. 554/2004."
+      }
     ]
   },
   "art385s1_385s2_exporter_scope_and_activity": {
@@ -2895,6 +4789,20 @@
       "validity_expiry_day12_months_from_issuance_art385s4_4",
       "tacit_approval_applies_art385s4_2",
       "refusal_appeal_forum_art385s5_2"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "refusal_appeal_forum_art385s5_2",
+          "eq": "mf_central_appeals_structure_admin_litigation_art385s5_2"
+        },
+        "caveats": [
+          {
+            "en": "External reference: Administrative Litigation Law 554/2004.",
+            "ro": "Referință externă: Legea contenciosului administrativ nr. 554/2004."
+          }
+        ]
+      }
     ]
   },
   "art385s6_exporter_obligations_and_reporting": {
@@ -2920,6 +4828,20 @@
       "surrender_notice_latest_day_art385s8_2",
       "communication_channel_valid_art385s8_3",
       "appeal_suspends_effects_art385s8_5"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "appeal_forum_art385s8_4",
+          "eq": "mf_central_appeals_structure_admin_litigation_art385s5_2"
+        },
+        "caveats": [
+          {
+            "en": "External reference: Administrative Litigation Law 554/2004.",
+            "ro": "Referință externă: Legea contenciosului administrativ nr. 554/2004."
+          }
+        ]
+      }
     ]
   },
   "art386_and387_importer_scope_exemption_and_marking": {
@@ -3102,7 +5024,9 @@
       "direct_delivery_status",
       "receipt_report_deadline",
       "art404_obligations_status"
-    ]
+    ],
+    "limit": 3,
+    "flatten": true
   },
   "art401_suspensive_route_and_lifecycle": {
     "fields": [
@@ -3126,7 +5050,9 @@
       "authority_forwarding_path",
       "transport_document_duty",
       "in_transit_inspection_duty"
-    ]
+    ],
+    "limit": 4,
+    "flatten": true
   },
   "art402_uncertain_consignee_waterway": {
     "fields": [
@@ -3220,6 +5146,19 @@
       "qualifies_as_hybrid_mismatch"
     ]
   },
+  "art40s2_atad_borrowing": {
+    "fields": [
+      "pool_total_lei",
+      "total_deductible_lei",
+      "carryforward_total_lei",
+      "eu_public_infra_deductible_lei",
+      "safe_harbor_deductible_lei",
+      "ebitda_deductible_lei",
+      "tax_ebitda_lei",
+      "carryforward_affiliated_lei",
+      "carryforward_other_lei"
+    ]
+  },
   "art40s2_borrowing_limits_and_carryforward": {
     "fields": [
       "status",
@@ -3228,6 +5167,18 @@
       "closing_carryforward_total_lei",
       "reorganization_transferred_carryforward_lei",
       "adjusted_asset_fiscal_value_art40s2_8_lei"
+    ]
+  },
+  "art40s3_exit_tax": {
+    "fields": [
+      "exit_tax_due_lei",
+      "taxable_gain_lei",
+      "exit_loss_recoverable_art31_lei",
+      "cpf_art167_offset_lei",
+      "due_now_lei",
+      "instalment5_yr_granted",
+      "guarantee_required",
+      "instalment_schedule_lei"
     ]
   },
   "art40s3_exit_tax_instalments_and_inbound": {
@@ -3240,6 +5191,32 @@
       "guarantee_required_art40s3_4_1",
       "inbound_romanian_fiscal_value_lei",
       "adjusted_declaration_due_date"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "inbound_romanian_fiscal_value_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "inbound_romanian_fiscal_value_lei",
+          "taxable_exit_event"
+        ]
+      },
+      {
+        "when": {
+          "field": "instalment_validity_lost",
+          "eq": true
+        },
+        "fields": [
+          "status",
+          "instalment_validity_lost",
+          "due_immediately_lei",
+          "exit_tax_due_lei",
+          "adjusted_declaration_due_date"
+        ]
+      }
     ]
   },
   "art40s4_gaar_disregard_and_recomputation": {
@@ -3250,6 +5227,21 @@
       "final_cit_due_lei",
       "additional_cit_adjustment_lei"
     ]
+  },
+  "art40s5_cfc": {
+    "fields": [
+      "is_cfc",
+      "included_passive_base_lei",
+      "exempt_under_eu_substance",
+      "gross_ro_cit_on_cfc_lei",
+      "foreign_tax_credit_art39_lei",
+      "net_additional_ro_cit_lei",
+      "double_tax_relief_deduction_lei"
+    ],
+    "question_text": {
+      "en": "Does the controlled foreign company carry on a significant economic activity, supported by staff, equipment, assets and premises? (Art. 40^5(4))",
+      "ro": "Desfășoară societatea străină controlată o activitate economică semnificativă, susținută de personal, echipamente, active și spații? (Art. 40^5 alin. (4))"
+    }
   },
   "art40s5_cfc_control_period_and_relief": {
     "fields": [
@@ -3271,6 +5263,30 @@
       "carryforward_for_future_dual_inclusion_lei",
       "included_taxable_income_lei",
       "allowed_withholding_relief_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "allowed_withholding_relief_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "allowed_withholding_relief_lei"
+        ]
+      },
+      {
+        "when": {
+          "field": "included_taxable_income_lei",
+          "present": true
+        },
+        "fields": [
+          "status",
+          "included_taxable_income_lei",
+          "exclusion4a_applied",
+          "exclusion4b_banking_applied"
+        ]
+      }
     ]
   },
   "art40s7_9_10_reverse_hybrid_and_atad_framework": {
@@ -3281,6 +5297,19 @@
       "estimated_romanian_cit_lei",
       "oecd_action2_interpretive_norms_apply",
       "transposes_atad_directives2016_1164_and2017_952"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "deemed_romanian_tax_resident",
+          "present": false
+        },
+        "fields": [
+          "status",
+          "oecd_action2_interpretive_norms_apply",
+          "transposes_atad_directives2016_1164_and2017_952"
+        ]
+      }
     ]
   },
   "art410_simplified_procedures_scope": {
@@ -3300,26 +5329,34 @@
       "chargeability_moment",
       "inter_authority_notice",
       "refund_remission_status"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art413_private_individual_excise": {
     "fields": [
       "status",
       "guide_limit_status"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art414_duty_paid_movement": {
     "fields": [
       "status",
       "debtor_scope",
       "chargeability_and_rate_date"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art414_para7_origin_refund": {
     "fields": [
       "status",
       "procedural_timeline"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art414s10_revocation_notice_and_service": {
     "fields": [
@@ -3401,7 +5438,9 @@
       "applied_reduction_tier",
       "guarantee_provider_status",
       "guarantee_eu_validity_status"
-    ]
+    ],
+    "limit": 3,
+    "flatten": true
   },
   "art416_esad_submission_and_redirection": {
     "fields": [
@@ -3448,7 +5487,9 @@
       "liable_party_and_authority",
       "excise_payment_deadline",
       "monthly_statement_deadline"
-    ]
+    ],
+    "limit": 5,
+    "flatten": true
   },
   "art417_outbound_distance_sale_refund": {
     "fields": [
@@ -3456,14 +5497,18 @@
       "refund_eligibility_status",
       "maximum_refundable_lei",
       "quarterly_claim_deadline"
-    ]
+    ],
+    "limit": 4,
+    "flatten": true
   },
   "art418_transit_destruction_and_loss": {
     "fields": [
       "chargeability_status",
       "proof_authority",
       "guarantee_release_status"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art419_duty_paid_irregularity": {
     "fields": [
@@ -3472,7 +5517,9 @@
       "debtor_liability",
       "origin_refund_status",
       "destination_guarantee_release"
-    ]
+    ],
+    "flatten": true,
+    "limit": 3
   },
   "art41_reorganization_advance_bases": {
     "fields": [
@@ -3540,7 +5587,12 @@
       "compliance_status",
       "trader_registration_deadline2_working_days_date",
       "registration_clock"
-    ]
+    ],
+    "exclude_values": [
+      "no_application_date",
+      "deadline_determined"
+    ],
+    "limit": 3
   },
   "art42_annual_return_sponsorship_and_redirection": {
     "fields": [
@@ -3609,8 +5661,14 @@
       "compliance_status",
       "allocation_rule",
       "pickup_deadline30_working_days_date",
-      "destruction_deadline30_working_days_date"
-    ]
+      "pickup_deadline_status",
+      "destruction_deadline30_working_days_date",
+      "destruction_deadline_status"
+    ],
+    "exclude_values": [
+      "deadline_determined"
+    ],
+    "limit": 4
   },
   "art432_to434_controls_suspension_and_fuel_import": {
     "fields": [
@@ -3620,21 +5678,27 @@
   "art435_alcohol_and_marking_restrictions": {
     "fields": [
       "compliance_outcome"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_energy_residues_and_discrepancies": {
     "fields": [
       "outcome",
       "inventory_notice",
       "discrepancy_payment"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_high_risk_revocation_and_appeal": {
     "fields": [
       "revocation_outcome",
       "communication_status",
       "appeal_and_suspension_effect"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_high_risk_wholesaler_regime": {
     "fields": [
@@ -3643,27 +5707,35 @@
       "guarantee120_pct",
       "exhaustion_notice_art435_3_3",
       "extension_and_release"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_raw_tobacco_trading_and_sanction": {
     "fields": [
       "compliance_status",
       "sanction_excise_art435_10"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_wholesale_guarantees_and_assets": {
     "fields": [
       "guarantee_band",
       "replenishment_status",
       "fixed_asset_requirement"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art435_wholesale_retail_registration_and_exemptions": {
     "fields": [
       "attestation_status",
       "buyer_restriction_art435_3_16",
       "change_notice_status"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art436_excise_bank_settlement": {
     "fields": [
@@ -3703,7 +5775,8 @@
     "fields": [
       "taxable_event_status",
       "chargeability_moment"
-    ]
+    ],
+    "flatten": true
   },
   "art442_mixed_refill_excise": {
     "fields": [
@@ -3741,7 +5814,8 @@
       "fiscal_representative_requirement",
       "monthly_declaration_status",
       "monthly_declaration_deadline_date"
-    ]
+    ],
+    "limit": 20
   },
   "art444s1_non_harmonized_stamp_marking": {
     "fields": [
@@ -3753,6 +5827,10 @@
       "supplier_dispatch_deadline15_working_days_date",
       "unused_usage_deadline6_months_date",
       "unused_return_deadline6_months_date"
+    ],
+    "limit": 20,
+    "exclude_values": [
+      "not_applicable_not_subject_or_exempt"
     ]
   },
   "art445_and447_obligations_and_deadlines": {
@@ -3761,7 +5839,9 @@
       "payment_deadline",
       "annual_return_deadline",
       "invoice_disclosure_art445_d"
-    ]
+    ],
+    "flatten": true,
+    "limit": 20
   },
   "art448_and451_enforcement_sanctions_and_register": {
     "fields": [
@@ -3773,6 +5853,11 @@
       "warehouse_regime",
       "discontinuation_notice_art448_1_5",
       "ancillary_activity_status"
+    ],
+    "flatten": true,
+    "limit": 20,
+    "exclude_values": [
+      "not_applicable_outside_art448_1_warehouse"
     ]
   },
   "art448s3_private_individual_tobacco": {
@@ -3791,6 +5876,18 @@
       "production_sealing",
       "excise_difference",
       "permit_measure"
+    ],
+    "flatten": true,
+    "limit": 20,
+    "exclude_values": [
+      "no_product_or_proceeds_confiscation",
+      "no_transport_confiscation",
+      "no_trading_suspension",
+      "no_production_sealing",
+      "no_excise_difference_sanction",
+      "no_permit_measure_for_offence_or_instrument",
+      "not_applicable_criminal_offence",
+      "undetermined_needs_evidence"
     ]
   },
   "art44_exempt_loss_and_art46_bank_ifrs": {
@@ -3884,6 +5981,66 @@
       "resolution_validity",
       "effective_adopted_rate_pct",
       "rate_floor_status"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "rate_floor_status",
+          "eq": "ambiguous_below2025_rate_due_to_omitted_year"
+        },
+        "template": {
+          "en": "Art. 457(1^1) omitted target year: {answer_supplied_rate_pct} is below 2025 rate {answer_prior2025_rate_pct} (rejected under contextual 2026 floor reading; literal sentence omits bound year)",
+          "ro": "An fiscal omis la art. 457 alin. (1^1): {answer_supplied_rate_pct} este sub cota din 2025 de {answer_prior2025_rate_pct} (respinsă sub interpretarea sistematică pentru 2026; textul literal omite anul)"
+        }
+      },
+      {
+        "when": {
+          "field": "resolution_validity",
+          "eq": "invalid_enacting_authority"
+        },
+        "caveats": [
+          {
+            "en": "Invalid enacting authority (Art. 457(1)).",
+            "ro": "Autoritate emitentă necompetentă (art. 457 alin. (1))."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "resolution_validity",
+          "eq": "council_decision_not_adopted"
+        },
+        "caveats": [
+          {
+            "en": "No effective annual council decision adopted (Art. 457(1)).",
+            "ro": "Fără hotărâre anuală efectivă a consiliului (art. 457 alin. (1))."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "resolution_validity",
+          "eq": "invalid_authority_and_not_adopted"
+        },
+        "caveats": [
+          {
+            "en": "Invalid enacting authority and no effective annual decision adopted (Art. 457(1)).",
+            "ro": "Autoritate necompetentă și lipsa hotărârii anuale efective (art. 457 alin. (1))."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "resolution_validity",
+          "eq": "missing_authority_or_adoption_evidence"
+        },
+        "caveats": [
+          {
+            "en": "Undetermined resolution validity (missing enacting authority or adoption confirmation).",
+            "ro": "Validitate nedeterminată a hotărârii (lipsesc autoritatea emitentă sau confirmarea adoptării)."
+          }
+        ]
+      }
     ]
   },
   "art457_residential_tax": {
@@ -3892,6 +6049,28 @@
       "total_taxable_value_lei",
       "resolved_fabric",
       "effective_completion_year_for_ref_year"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "determinate"
+        },
+        "template": {
+          "en": "Residential building tax (Art. 457): annual tax {answer_outcome_determinate_annual_tax_lei} lei",
+          "ro": "Impozit clădire rezidențială (art. 457): impozit anual {answer_outcome_determinate_annual_tax_lei} lei"
+        }
+      },
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "ambiguous_rate_floor_art457_1_1"
+        },
+        "template": {
+          "en": "Art. 457(1^1) omitted target year (both readings): supplied rate yields {answer_outcome_ambiguous_rate_floor_art457_1_1_tax_under_supplied_rate_lei} lei vs 2025-floor minimum {answer_outcome_ambiguous_rate_floor_art457_1_1_minimum_tax_at2025_rate_floor_lei} lei (contextual 2026 reading)",
+          "ro": "An omis la art. 457 alin. (1^1) (ambele interpretări): cota furnizată dă {answer_outcome_ambiguous_rate_floor_art457_1_1_tax_under_supplied_rate_lei} lei vs minimul la cota din 2025 de {answer_outcome_ambiguous_rate_floor_art457_1_1_minimum_tax_at2025_rate_floor_lei} lei (interpretare sistematică 2026)"
+        }
+      }
     ]
   },
   "art458_and459_individual_non_res_and_mixed_building": {
@@ -3911,7 +6090,8 @@
       "remaining_eur1_m_ceiling_headroom_lei",
       "eur1_m_ceiling_lei",
       "art40s2_statutory_reference"
-    ]
+    ],
+    "limit": 4
   },
   "art45_filing_and_payment_deadlines": {
     "fields": [
@@ -3969,6 +6149,28 @@
       "applied_regime",
       "outcome",
       "notice_valid_and_timely"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "determined"
+        },
+        "template": {
+          "en": "Corporate building tax (Art. 460): total payable {answer_outcome_determined_total_payable_lei} lei",
+          "ro": "Impozit clădiri persoane juridice (art. 460): total de plată {answer_outcome_determined_total_payable_lei} lei"
+        }
+      },
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "disputed_art460_8_agricultural_omission"
+        },
+        "template": {
+          "en": "Art. 460(8) agricultural omission (both readings): Art. 460(3) 0.4% total {answer_outcome_disputed_art460_8_agricultural_omission_teleological_total_payable_lei} lei vs Art. 460(2) nonresidential total {answer_outcome_disputed_art460_8_agricultural_omission_literal_total_payable_lei} lei",
+          "ro": "Omisiune agricolă art. 460 alin. (8) (ambele interpretări): total art. 460 alin. (3) 0,4% {answer_outcome_disputed_art460_8_agricultural_omission_teleological_total_payable_lei} lei vs total art. 460 alin. (2) nerezidențial {answer_outcome_disputed_art460_8_agricultural_omission_literal_total_payable_lei} lei"
+        }
+      }
     ]
   },
   "art460_owner_tax_difference": {
@@ -3977,6 +6179,90 @@
       "owner_tax_difference_lei",
       "holder_ordinary_charge",
       "total_applicable_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "holder_ordinary_charge",
+          "eq": "not_applicable_tax"
+        },
+        "template": {
+          "en": "Art. 460(9) owner difference does not apply (private building tax impozit): total corporate building tax {answer_total_applicable_lei} lei · owner difference 0.00 lei",
+          "ro": "Diferența proprietar art. 460 alin. (9) nu se aplică (impozit pe clădiri): impozit total pe clădiri {answer_total_applicable_lei} lei · diferență proprietar 0.00 lei"
+        }
+      },
+      {
+        "when": {
+          "field": "holder_ordinary_charge",
+          "eq": "not_applicable_tax_disputed_art460_8"
+        },
+        "template": {
+          "en": "Art. 460(9) owner difference does not apply (private impozit, 0.00 lei increment) · Total corporate tax disputed under Art. 460(8): {answer_holder_ordinary_charge_not_applicable_tax_disputed_art460_8_teleological_para3_lei} lei (0.4%) vs {answer_holder_ordinary_charge_not_applicable_tax_disputed_art460_8_literal_para2_lei} lei (Art. 460(2))",
+          "ro": "Diferența proprietar art. 460 alin. (9) nu se aplică (impozit privat, diferență 0.00 lei) · Impozitul total PJ disputat la art. 460 alin. (8): {answer_holder_ordinary_charge_not_applicable_tax_disputed_art460_8_teleological_para3_lei} lei (0,4%) vs {answer_holder_ordinary_charge_not_applicable_tax_disputed_art460_8_literal_para2_lei} lei (art. 460 alin. (2))"
+        }
+      },
+      {
+        "when": {
+          "field": "holder_ordinary_charge",
+          "eq": "not_applicable_tax_unresolved_rate"
+        },
+        "template": {
+          "en": "Art. 460(9) owner difference does not apply (private impozit, 0.00 lei) · Total corporate tax unresolved ({answer_holder_ordinary_charge_not_applicable_tax_unresolved_rate_rate_issue})",
+          "ro": "Diferența proprietar art. 460 alin. (9) nu se aplică (impozit privat, 0.00 lei) · Impozitul total PJ nu poate fi determinat ({answer_holder_ordinary_charge_not_applicable_tax_unresolved_rate_rate_issue})"
+        }
+      },
+      {
+        "when": {
+          "field": "holder_ordinary_charge",
+          "eq": "disputed_art460_8_agricultural_omission"
+        },
+        "template": {
+          "en": "Art. 460(9) owner tax difference: 0.00 lei (unnotified) · Holder charge disputed under Art. 460(8): {answer_holder_ordinary_charge_disputed_art460_8_agricultural_omission_teleological_para3_lei} lei (0.4%) vs {answer_holder_ordinary_charge_disputed_art460_8_agricultural_omission_literal_para2_lei} lei (Art. 460(2))",
+          "ro": "Diferența impozit proprietar art. 460 alin. (9): 0.00 lei (nenotificat) · Taxa titular disputată la art. 460 alin. (8): {answer_holder_ordinary_charge_disputed_art460_8_agricultural_omission_teleological_para3_lei} lei (0,4%) vs {answer_holder_ordinary_charge_disputed_art460_8_agricultural_omission_literal_para2_lei} lei (art. 460 alin. (2))"
+        }
+      },
+      {
+        "when": {
+          "field": "holder_ordinary_charge",
+          "eq": "unresolved_holder_rate"
+        },
+        "template": {
+          "en": "Art. 460(9) owner tax difference: 0.00 lei · Holder ordinary charge unresolved ({answer_holder_ordinary_charge_unresolved_holder_rate_rate_issue})",
+          "ro": "Diferența impozit proprietar art. 460 alin. (9): 0.00 lei · Taxa obișnuită a titularului nu poate fi determinată ({answer_holder_ordinary_charge_unresolved_holder_rate_rate_issue})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "holder_ordinary_charge",
+            "eq": "determined"
+          },
+          {
+            "field": "owner_difference_applies",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Art. 460(9) building charge: holder {answer_holder_ordinary_charge_determined_rounded_lei} lei · owner difference {answer_owner_tax_difference_lei} lei (reference 5% assessment {answer_total_applicable_lei} lei)",
+          "ro": "Taxa pe clădiri art. 460 alin. (9): deținător {answer_holder_ordinary_charge_determined_rounded_lei} lei · diferență proprietar {answer_owner_tax_difference_lei} lei (impunere de referință 5%: {answer_total_applicable_lei} lei)"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "holder_ordinary_charge",
+            "eq": "determined"
+          },
+          {
+            "field": "owner_difference_applies",
+            "eq": false
+          }
+        ],
+        "template": {
+          "en": "Art. 460(9) building charge: holder {answer_holder_ordinary_charge_determined_rounded_lei} lei · owner difference 0.00 lei",
+          "ro": "Taxa pe clădiri art. 460 alin. (9): deținător {answer_holder_ordinary_charge_determined_rounded_lei} lei · diferență proprietar 0.00 lei"
+        }
+      }
     ]
   },
   "art460_rate_authority": {
@@ -4014,6 +6300,106 @@
       "effective_declaration_deadline_date",
       "tax_start_or_change_date",
       "tax_cessation_date"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "effective_declaration_deadline_date",
+            "present": true
+          },
+          {
+            "field": "tax_cessation_date",
+            "present": true
+          },
+          {
+            "field": "both_lessor_and_lessee_must_declare",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) from both lessor and lessee · building tax ceases from {answer_tax_cessation_date}",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) de locator și de locatar · impozitul pe clădiri încetează de la {answer_tax_cessation_date}"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "effective_declaration_deadline_date",
+            "present": true
+          },
+          {
+            "field": "tax_cessation_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) · building tax ceases from {answer_tax_cessation_date}",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) · impozitul pe clădiri încetează de la {answer_tax_cessation_date}"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "effective_declaration_deadline_date",
+            "present": true
+          },
+          {
+            "field": "non_declaration_surcharge",
+            "present": true
+          },
+          {
+            "field": "both_lessor_and_lessee_must_declare",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) from both lessor and lessee · new tax situation applies from {answer_tax_start_or_change_date} · non-declaration surcharge {answer_non_declaration_surcharge_surcharge_rate_pct} (Art. 461(4)), tax with surcharge {answer_non_declaration_surcharge_total_tax_with_surcharge_rounded_lei} lei",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) de locator și de locatar · noua situație fiscală se aplică de la {answer_tax_start_or_change_date} · majorare pentru nedeclarare {answer_non_declaration_surcharge_surcharge_rate_pct} (art. 461 alin. (4)), impozit cu majorare {answer_non_declaration_surcharge_total_tax_with_surcharge_rounded_lei} lei"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "effective_declaration_deadline_date",
+            "present": true
+          },
+          {
+            "field": "non_declaration_surcharge",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) · new tax situation applies from {answer_tax_start_or_change_date} · non-declaration surcharge {answer_non_declaration_surcharge_surcharge_rate_pct} (Art. 461(4)), tax with surcharge {answer_non_declaration_surcharge_total_tax_with_surcharge_rounded_lei} lei",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) · noua situație fiscală se aplică de la {answer_tax_start_or_change_date} · majorare pentru nedeclarare {answer_non_declaration_surcharge_surcharge_rate_pct} (art. 461 alin. (4)), impozit cu majorare {answer_non_declaration_surcharge_total_tax_with_surcharge_rounded_lei} lei"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "effective_declaration_deadline_date",
+            "present": true
+          },
+          {
+            "field": "both_lessor_and_lessee_must_declare",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) from both lessor and lessee · new tax situation applies from {answer_tax_start_or_change_date}",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) de locator și de locatar · noua situație fiscală se aplică de la {answer_tax_start_or_change_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "effective_declaration_deadline_date",
+          "present": true
+        },
+        "template": {
+          "en": "Building declaration due by {answer_effective_declaration_deadline_date} (Art. 461) · new tax situation applies from {answer_tax_start_or_change_date}",
+          "ro": "Declarația pentru clădire se depune până la {answer_effective_declaration_deadline_date} (art. 461) · noua situație fiscală se aplică de la {answer_tax_start_or_change_date}"
+        }
+      }
     ]
   },
   "art461_ownership_and_event_liability": {
@@ -4022,6 +6408,34 @@
       "liable_party",
       "effective_tax_start_or_change_date",
       "effective_taxable_area_sqm"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "effective_taxable_area_sqm",
+            "present": true
+          },
+          {
+            "field": "effective_tax_start_or_change_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Taxable building area for {answer_fiscal_year} (Art. 461(9)): {answer_effective_taxable_area_sqm} sqm · cadastral area applies from {answer_effective_tax_start_or_change_date}",
+          "ro": "Suprafața impozabilă a clădirii pentru {answer_fiscal_year} (art. 461 alin. (9)): {answer_effective_taxable_area_sqm} mp · suprafața cadastrală se aplică de la {answer_effective_tax_start_or_change_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "effective_taxable_area_sqm",
+          "present": true
+        },
+        "template": {
+          "en": "Taxable building area for {answer_fiscal_year} (Art. 461(9)): {answer_effective_taxable_area_sqm} sqm",
+          "ro": "Suprafața impozabilă a clădirii pentru {answer_fiscal_year} (art. 461 alin. (9)): {answer_effective_taxable_area_sqm} mp"
+        }
+      }
     ]
   },
   "art462_building_fee_contract_schedule": {
@@ -4030,6 +6444,54 @@
       "payer_role",
       "total_payable_lei",
       "schedule"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "annual_two_instalments_para4s1"
+        },
+        "template": {
+          "en": "Building fee > 1 year (Art. 462(4^1)): total {answer_total_payable_lei} lei · two instalments {answer_schedule_annual_two_instalments_para4s1_first_lei} lei by {answer_schedule_annual_two_instalments_para4s1_first_effective_due_date} and {answer_schedule_annual_two_instalments_para4s1_second_lei} lei by {answer_schedule_annual_two_instalments_para4s1_second_effective_due_date}",
+          "ro": "Taxa pe clădiri > 1 an (art. 462 alin. (4^1)): total {answer_total_payable_lei} lei · două rate {answer_schedule_annual_two_instalments_para4s1_first_lei} lei până la {answer_schedule_annual_two_instalments_para4s1_first_effective_due_date} și {answer_schedule_annual_two_instalments_para4s1_second_lei} lei până la {answer_schedule_annual_two_instalments_para4s1_second_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "annual_advance_payment"
+        },
+        "template": {
+          "en": "Building fee advance payment for the full year (Art. 462(2)): bonus {answer_bonus_amount_lei} lei · net payable {answer_schedule_annual_advance_payment_net_payable_lei} lei by {answer_schedule_annual_advance_payment_effective_due_date}",
+          "ro": "Taxa pe clădiri plată cu anticipație pentru întregul an (art. 462 alin. (2)): bonificație {answer_bonus_amount_lei} lei · net de plată {answer_schedule_annual_advance_payment_net_payable_lei} lei până la {answer_schedule_annual_advance_payment_effective_due_date}"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "schedule",
+            "eq": "monthly_by25th"
+          },
+          {
+            "field": "public_entity_must_collect_and_remit",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Building fee for under 1 month or repeated short intervals (Art. 462(6)): public grantor collects and remits monthly by 25th · total {answer_total_payable_lei} lei",
+          "ro": "Taxa pe clădiri sub 1 lună sau pe intervale scurte repetate (art. 462 alin. (6)): persoana publică colectează și varsă lunar până pe 25 · total {answer_total_payable_lei} lei"
+        }
+      },
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "monthly_by25th"
+        },
+        "template": {
+          "en": "Building fee > 1 month (Art. 462(5)): holder pays monthly by 25th · total {answer_total_payable_lei} lei",
+          "ro": "Taxa pe clădiri > 1 lună (art. 462 alin. (5)): titularul plătește lunar până pe 25 · total {answer_total_payable_lei} lei"
+        }
+      }
     ]
   },
   "art462_building_tax_schedule": {
@@ -4038,6 +6500,48 @@
       "included_building_count",
       "schedule",
       "target_budget"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "two_instalments"
+        },
+        "template": {
+          "en": "Building tax (Art. 462(1), (4)): total {answer_total_payable_lei} lei · two instalments {answer_schedule_two_instalments_first_lei} lei by {answer_schedule_two_instalments_first_effective_due_date} and {answer_schedule_two_instalments_second_lei} lei by {answer_schedule_two_instalments_second_effective_due_date}",
+          "ro": "Impozit pe clădiri (art. 462 alin. (1), (4)): total {answer_total_payable_lei} lei · două rate {answer_schedule_two_instalments_first_lei} lei până la {answer_schedule_two_instalments_first_effective_due_date} și {answer_schedule_two_instalments_second_lei} lei până la {answer_schedule_two_instalments_second_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "single_payment_up_to50_lei"
+        },
+        "template": {
+          "en": "Building tax <= 50 lei (Art. 462(3)-(4)): single payment {answer_schedule_single_payment_up_to50_lei_amount_lei} lei by {answer_schedule_single_payment_up_to50_lei_effective_due_date}",
+          "ro": "Impozit pe clădiri <= 50 lei (art. 462 alin. (3)-(4)): plată integrală {answer_schedule_single_payment_up_to50_lei_amount_lei} lei până la {answer_schedule_single_payment_up_to50_lei_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "advance_single_payment"
+        },
+        "template": {
+          "en": "Building tax advance payment (Art. 462(2), (4)): bonus {answer_bonus_amount_lei} lei · net payable {answer_schedule_advance_single_payment_net_payable_lei} lei by {answer_schedule_advance_single_payment_effective_due_date}",
+          "ro": "Impozit pe clădiri plată cu anticipație (art. 462 alin. (2), (4)): bonificație {answer_bonus_amount_lei} lei · net de plată {answer_schedule_advance_single_payment_net_payable_lei} lei până la {answer_schedule_advance_single_payment_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "schedule",
+          "eq": "none_due"
+        },
+        "template": {
+          "en": "Building tax (Art. 462): 0.00 lei due in the target local budget",
+          "ro": "Impozit pe clădiri (art. 462): 0.00 lei datorat către bugetul local țintă"
+        }
+      }
     ]
   },
   "art464_land_optional_exemptions_and_procedure": {
@@ -4063,7 +6567,8 @@
       "declarant",
       "effective_deadline_date",
       "fee_commencement_or_change_date"
-    ]
+    ],
+    "limit": 4
   },
   "art466_land_ownership_and_event_liability": {
     "fields": [
@@ -4072,7 +6577,8 @@
       "effective_taxable_area_sqm",
       "effective_tax_start_or_change_date",
       "new_situation_applies_in_fiscal_year"
-    ]
+    ],
+    "limit": 4
   },
   "art466_land_tax_declaration": {
     "fields": [
@@ -4080,7 +6586,8 @@
       "effective_declaration_deadline_date",
       "tax_start_or_change_date",
       "both_lessor_and_lessee_must_declare"
-    ]
+    ],
+    "limit": 4
   },
   "art468_to472_vehicle_tax_liability_budget_and_payment": {
     "fields": [
@@ -4106,6 +6613,19 @@
       "h1_2025_tax_delta_at2_pct_lei",
       "signed_turnover_or_delta_lei",
       "quarterly_declaration_and_payment_deadline_date"
+    ]
+  },
+  "art46s1_bank_turnover_tax": {
+    "fields": [
+      "tax_due_lei",
+      "cit_deductible",
+      "applied_rate_pct",
+      "taxable_base_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "cumulative_tax_lei",
+      "imca_exempt_art45_21",
+      "administration"
     ]
   },
   "art46s2_ancillary_exemption_and_entry": {
@@ -4134,6 +6654,19 @@
       "effective_working_day_deadline_date",
       "nominal_statutory_deadline_date",
       "declaration_model_set_by_opanaf_order"
+    ]
+  },
+  "art46s2_icas_turnover_tax": {
+    "fields": [
+      "regime",
+      "tax_due_lei",
+      "cit_deductible",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "cumulative_tax_lei",
+      "imca_exempt_art45_21",
+      "covered_by_double_tax_treaty",
+      "administration"
     ]
   },
   "art46s2_non_resident_rep_guarantee_and_sanctions": {
@@ -4188,7 +6721,8 @@
       "single_transfer_payment_amount_lei",
       "single_transfer_payment_due_date",
       "effective_tax_start_date"
-    ]
+    ],
+    "limit": 4
   },
   "art471_vehicle_declaration": {
     "fields": [
@@ -4197,7 +6731,8 @@
       "tax_start_or_change_date",
       "tax_cessation_date",
       "voluntary_deregistration_blocked_by_unpaid_debts"
-    ]
+    ],
+    "limit": 4
   },
   "art473_to476_permits_drilling_horeca_and_governance": {
     "fields": [
@@ -4334,6 +6869,24 @@
       "cit_start_quarter",
       "alt30_day_outcome",
       "alt90_day_outcome"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "transitional_dispute30vs90_days_oug8"
+        },
+        "fields": [
+          "status",
+          "alt30_day_outcome",
+          "alt30_day_deadline_date",
+          "alt90_day_outcome",
+          "alt90_day_deadline_date",
+          "alt90_day_cit_start_quarter",
+          "alt90_day_cit_start_year"
+        ],
+        "limit": 7
+      }
     ]
   },
   "art48_temporary_inactivity_and_resumption": {
@@ -4379,7 +6932,8 @@
       "bonus_amount_lei",
       "net_payable_after_bonus_lei",
       "statutory_deadline_date"
-    ]
+    ],
+    "limit": 20
   },
   "art496_and497_construction_scope_and_asset_eligibility": {
     "fields": [
@@ -4411,6 +6965,114 @@
       "declaration_effective_due_date",
       "payment_plan",
       "recipient_budget"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "two_equal_instalments"
+        },
+        "template": {
+          "en": "Construction tax (Art. 499, state budget / ANAF): declare by {answer_declaration_effective_due_date} · two equal instalments {answer_payment_plan_two_equal_instalments_first_amount_lei} lei by {answer_payment_plan_two_equal_instalments_first_effective_due_date} and {answer_payment_plan_two_equal_instalments_second_amount_lei} lei by {answer_payment_plan_two_equal_instalments_second_effective_due_date}",
+          "ro": "Impozit pe construcții (art. 499, buget de stat / ANAF): declarare până la {answer_declaration_effective_due_date} · două rate egale {answer_payment_plan_two_equal_instalments_first_amount_lei} lei până la {answer_payment_plan_two_equal_instalments_first_effective_due_date} și {answer_payment_plan_two_equal_instalments_second_amount_lei} lei până la {answer_payment_plan_two_equal_instalments_second_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "single_early_payment_with10_pct_bonus"
+        },
+        "template": {
+          "en": "Construction tax (Art. 499(4^1), state budget / ANAF): 10% bonus {answer_payment_plan_single_early_payment_with10_pct_bonus_discount_lei} lei · net payable {answer_payment_plan_single_early_payment_with10_pct_bonus_net_payable_lei} lei (declare by {answer_payment_plan_single_early_payment_with10_pct_bonus_effective_declaration_cutoff_date}, pay in full by {answer_payment_plan_single_early_payment_with10_pct_bonus_effective_payment_cutoff_date}; ordinary deadline {answer_declaration_effective_due_date})",
+          "ro": "Impozit pe construcții (art. 499 alin. (4^1), buget de stat / ANAF): bonificație 10% {answer_payment_plan_single_early_payment_with10_pct_bonus_discount_lei} lei · net de plată {answer_payment_plan_single_early_payment_with10_pct_bonus_net_payable_lei} lei (declarare până la {answer_payment_plan_single_early_payment_with10_pct_bonus_effective_declaration_cutoff_date}, plată integrală până la {answer_payment_plan_single_early_payment_with10_pct_bonus_effective_payment_cutoff_date}; termen ordinar {answer_declaration_effective_due_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "payment_plan",
+            "eq": "single_special_deadline_payment"
+          },
+          {
+            "field": "rectifying_declaration_required",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax (Art. 499(3)/(4), state budget / ANAF): net payable {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (discount {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · file rectifying declaration and pay by {answer_payment_plan_single_special_deadline_payment_effective_due_date}",
+          "ro": "Impozit pe construcții (art. 499 alin. (3)/(4), buget de stat / ANAF): net de plată {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (bonificație {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · depunere declarație rectificativă și plată până la {answer_payment_plan_single_special_deadline_payment_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "single_special_deadline_payment"
+        },
+        "when_input": {
+          "field": "lifecycle",
+          "eq": "ceasing"
+        },
+        "template": {
+          "en": "Construction tax (Art. 499(3)/(4), state budget / ANAF): net payable {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (discount {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · file cessation declaration and pay by {answer_payment_plan_single_special_deadline_payment_effective_due_date}",
+          "ro": "Impozit pe construcții (art. 499 alin. (3)/(4), buget de stat / ANAF): net de plată {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (bonificație {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · depunere declarație de încetare și plată până la {answer_payment_plan_single_special_deadline_payment_effective_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "single_special_deadline_payment"
+        },
+        "template": {
+          "en": "Construction tax (Art. 499(3)/(4), state budget / ANAF): net payable {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (discount {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · declare and pay by {answer_payment_plan_single_special_deadline_payment_effective_due_date}",
+          "ro": "Impozit pe construcții (art. 499 alin. (3)/(4), buget de stat / ANAF): net de plată {answer_payment_plan_single_special_deadline_payment_net_payable_lei} lei (bonificație {answer_payment_plan_single_special_deadline_payment_discount_lei} lei) · declarare și plată până la {answer_payment_plan_single_special_deadline_payment_effective_due_date}"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "payment_plan",
+            "eq": "cessation_recalculated_after_prior_bonus499_4_2"
+          },
+          {
+            "field": "rectifying_declaration_required",
+            "eq": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax cessation recalculation (Art. 499(3) and (4^2), state budget / ANAF): revised net liability {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_revised_net_liability_lei} lei (recalculated 10% bonus {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_discount_lei} lei on {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_gross_tax_lei} lei prorated tax); separate from cash payable (do not pay again if prior annual early settlement of {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_prior_annual_net_at10_pct_lei} lei was already credited; indicative excess {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_indicative_overpayment_if_annual_net_paid_lei} lei, subject to actual treasury allocation); file rectifying declaration by {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_effective_cessation_due_date}",
+          "ro": "Recalculare impozit pe construcții la încetare (art. 499 alin. (3) și (4^2), buget de stat / ANAF): obligație netă revizuită {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_revised_net_liability_lei} lei (bonificație 10% recalculată {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_discount_lei} lei la impozit proporțional {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_gross_tax_lei} lei); distinct de numerarul de plată (nu se plătește din nou dacă plata anticipată anuală de {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_prior_annual_net_at10_pct_lei} lei a fost deja achitată; surplus indicativ {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_indicative_overpayment_if_annual_net_paid_lei} lei, sub rezerva alocării efective în trezorerie); depunere declarație rectificativă până la {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_effective_cessation_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "cessation_recalculated_after_prior_bonus499_4_2"
+        },
+        "template": {
+          "en": "Construction tax cessation recalculation (Art. 499(3) and (4^2), state budget / ANAF): revised net liability {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_revised_net_liability_lei} lei (recalculated 10% bonus {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_discount_lei} lei on {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_gross_tax_lei} lei prorated tax); separate from cash payable (do not pay again if prior annual early settlement of {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_prior_annual_net_at10_pct_lei} lei was already credited; indicative excess {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_indicative_overpayment_if_annual_net_paid_lei} lei, subject to actual treasury allocation); file cessation declaration by {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_effective_cessation_due_date}",
+          "ro": "Recalculare impozit pe construcții la încetare (art. 499 alin. (3) și (4^2), buget de stat / ANAF): obligație netă revizuită {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_revised_net_liability_lei} lei (bonificație 10% recalculată {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_discount_lei} lei la impozit proporțional {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_recalculated_gross_tax_lei} lei); distinct de numerarul de plată (nu se plătește din nou dacă plata anticipată anuală de {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_prior_annual_net_at10_pct_lei} lei a fost deja achitată; surplus indicativ {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_indicative_overpayment_if_annual_net_paid_lei} lei, sub rezerva alocării efective în trezorerie); depunere declarație de încetare până la {answer_payment_plan_cessation_recalculated_after_prior_bonus499_4_2_effective_cessation_due_date}"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "zero_tax_new_entity_final29_days_filing_term_preserved"
+        },
+        "template": {
+          "en": "Construction tax (Art. 498(2^2) and Art. 499(4)): 0.00 lei tax due for incorporation year because 30th-day observation date ({answer_payment_plan_zero_tax_new_entity_final29_days_filing_term_preserved_observation_date}) exceeds year-end · Art. 499(4) filing deadline ({answer_payment_plan_zero_tax_new_entity_final29_days_filing_term_preserved_declaration_effective_due_date}) is preserved separately because no express statutory filing waiver applies (CPF Art. 101(3)(c))",
+          "ro": "Impozit pe construcții (art. 498 alin. (2^2) și art. 499 alin. (4)): impozit 0.00 lei pentru anul înființării deoarece ziua a 30-a ({answer_payment_plan_zero_tax_new_entity_final29_days_filing_term_preserved_observation_date}) depășește finalul anului · termenul de declarare art. 499 alin. (4) ({answer_payment_plan_zero_tax_new_entity_final29_days_filing_term_preserved_declaration_effective_due_date}) este păstrat separat întrucât nu există o derogare expresă de la declarare (CPF art. 101 alin. (3) lit. c))"
+        }
+      },
+      {
+        "when": {
+          "field": "payment_plan",
+          "eq": "ambiguous_pre_observation_bonus498_2_2"
+        },
+        "template": {
+          "en": "Construction tax (Art. 499(4^1) open question, {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_trigger} vs observation {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_observation_date}): {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_net_payable_if_qualifies_lei} lei if qualifying for 10% bonus under Art. 499(4^1) (early cutoff {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_early_bonus_effective_cutoff_date}) vs {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_net_payable_if_observation_required_lei} lei full tax under Art. 499(4) (ordinary new-entity deadline {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_ordinary_new_entity_effective_deadline_date})",
+          "ro": "Impozit pe construcții (întrebare deschisă art. 499 alin. (4^1), {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_trigger} față de observarea {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_observation_date}): {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_net_payable_if_qualifies_lei} lei dacă se califică la bonificația de 10% art. 499 alin. (4^1) (termen anticipat {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_early_bonus_effective_cutoff_date}) vs {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_net_payable_if_observation_required_lei} lei integral conform art. 499 alin. (4) (termen nou-înființați {answer_payment_plan_ambiguous_pre_observation_bonus498_2_2_ordinary_new_entity_effective_deadline_date})"
+        }
+      }
     ]
   },
   "art499_early_payment_bonus": {
@@ -4419,6 +7081,156 @@
       "declaration_effective_cutoff_date",
       "voluntary_payment_effective_cutoff_date",
       "outcome"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_cessation_recalculated_art499_4_2"
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus recalculated on cessation (Art. 499(4^2)): recalculated discount {answer_outcome_determinate_discount_lei} lei · revised net liability {answer_outcome_determinate_net_payable_lei} lei (distinct from outstanding cash)",
+          "ro": "Bonificație 10% impozit pe construcții recalculată la încetare (art. 499 alin. (4^2)): reducere recalculată {answer_outcome_determinate_discount_lei} lei · obligație netă revizuită {answer_outcome_determinate_net_payable_lei} lei (distinctă de numerarul rămas de plată)"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_under_literal_pre_observation_reading"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          },
+          {
+            "field": "declaration_effective_cutoff_date",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei (declare by {answer_declaration_effective_cutoff_date}, pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei (declarare până la {answer_declaration_effective_cutoff_date}, plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_under_literal_pre_observation_reading"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei (declare and pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei (declarare și plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): {answer_outcome_determinate_status} · discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): {answer_outcome_determinate_status} · reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_standard_art499_4_1"
+          },
+          {
+            "field": "declaration_effective_cutoff_date",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1)): discount {answer_outcome_determinate_discount_lei} lei · net payable {answer_outcome_determinate_net_payable_lei} lei (declare by {answer_declaration_effective_cutoff_date}, pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1)): reducere {answer_outcome_determinate_discount_lei} lei · net de plată {answer_outcome_determinate_net_payable_lei} lei (declarare până la {answer_declaration_effective_cutoff_date}, plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_standard_art499_4_1"
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1)): discount {answer_outcome_determinate_discount_lei} lei · net payable {answer_outcome_determinate_net_payable_lei} lei (declare and pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1)): reducere {answer_outcome_determinate_discount_lei} lei · net de plată {answer_outcome_determinate_net_payable_lei} lei (declarare și plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "determinate"
+        },
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1)-(4^2)): {answer_outcome_determinate_status} · discount {answer_outcome_determinate_discount_lei} lei · net payable {answer_outcome_determinate_net_payable_lei} lei",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1)-(4^2)): {answer_outcome_determinate_status} · reducere {answer_outcome_determinate_discount_lei} lei · net de plată {answer_outcome_determinate_net_payable_lei} lei"
+        }
+      },
+      {
+        "when": {
+          "field": "outcome",
+          "eq": "ambiguous_pre_observation_art498_2_2"
+        },
+        "template": {
+          "en": "Art. 499(4^1) vs Art. 498(2^2) open question ({answer_outcome_ambiguous_pre_observation_art498_2_2_trigger}, observation date {answer_outcome_ambiguous_pre_observation_art498_2_2_observation_date}): if pre-observation act qualifies, 10% discount {answer_outcome_ambiguous_pre_observation_art498_2_2_discount_if_pre_observation_qualifies_lei} lei (net {answer_outcome_ambiguous_pre_observation_art498_2_2_net_payable_if_qualifies_lei} lei); if observation date must precede the act, 0.00 lei discount (net {answer_outcome_ambiguous_pre_observation_art498_2_2_net_payable_if_observation_required_lei} lei)",
+          "ro": "Întrebare deschisă art. 499 alin. (4^1) vs art. 498 alin. (2^2) ({answer_outcome_ambiguous_pre_observation_art498_2_2_trigger}, data de referință {answer_outcome_ambiguous_pre_observation_art498_2_2_observation_date}): dacă actul anterior observării se califică, bonificație 10% {answer_outcome_ambiguous_pre_observation_art498_2_2_discount_if_pre_observation_qualifies_lei} lei (net {answer_outcome_ambiguous_pre_observation_art498_2_2_net_payable_if_qualifies_lei} lei); dacă data de referință trebuie să preceadă actul, bonificație 0.00 lei (net {answer_outcome_ambiguous_pre_observation_art498_2_2_net_payable_if_observation_required_lei} lei)"
+        }
+      }
     ]
   },
   "art499_modified_fiscal_year_eligibility": {
@@ -4443,6 +7255,10 @@
       "commencement_status",
       "earliest_law6_month_date",
       "earliest_ordinance15_day_date"
+    ],
+    "flatten": true,
+    "exclude_values": [
+      "not_applicable_on_this_path"
     ]
   },
   "art500_special_high_value_asset_tax": {
@@ -4451,6 +7267,39 @@
       "special_tax_due_lei",
       "excess_base_lei",
       "filing_and_payment_effective_deadline_date"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "hypothetical_share_first_tax_lei",
+          "present": true
+        },
+        "template": {
+          "en": "Form 216 statutory special tax due (Art. 500^2(a), OPANAF 3738/2024 and 917/2026) {answer_special_tax_due_lei} lei · Filing/payment deadline {answer_filing_and_payment_effective_deadline_date} · Hypothetical share-first sensitivity (non-Form-216) {answer_hypothetical_share_first_tax_lei} lei",
+          "ro": "Impozit special legal Formular 216 (art. 500^2 lit. a), OPANAF 3738/2024 și 917/2026) {answer_special_tax_due_lei} lei · Termen declarare/plată {answer_filing_and_payment_effective_deadline_date} · Sensibilitate ipotetică prag pe cotă (fără efect asupra Formularului 216) {answer_hypothetical_share_first_tax_lei} lei"
+        }
+      }
+    ]
+  },
+  "art500s1_building_tax": {
+    "fields": [
+      "tax_due_lei",
+      "applied_rate_pct",
+      "threshold_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "administration"
+    ]
+  },
+  "art500s1_car_tax": {
+    "fields": [
+      "within_five_year_window",
+      "tax_due_lei",
+      "applied_rate_pct",
+      "threshold_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "administration"
     ]
   },
   "art501_and502_entry_into_force_and_repeals": {
@@ -4494,6 +7343,23 @@
       "foreign_certificate_valid_art59_6",
       "worldwide_end_date",
       "is_title_iv_taxpayer_art58"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "tax_scope",
+          "in": [
+            "treaty_governs_art59_3",
+            "presence_treaty_review_art59_2s1"
+          ]
+        },
+        "caveats": [
+          {
+            "en": "Worldwide taxation and worldwide end date are subject to double-taxation treaty review.",
+            "ro": "Impozitarea veniturilor mondiale și data încetării acesteia depind de analiza convenției de evitare a dublei impuneri."
+          }
+        ]
+      }
     ]
   },
   "art5_and6_implementing_norms_and_competence": {
@@ -4557,8 +7423,192 @@
     "fields": [
       "decision",
       "duty",
-      "deductible_lei",
       "amount_status"
+    ],
+    "source_variants": [
+      {
+        "when_input": {
+          "field": "f_context",
+          "eq": "notary"
+        },
+        "sources": [
+          [
+            "fiscal_code",
+            "68"
+          ],
+          [
+            "hg_norme",
+            "Titlul IV | pct. 7"
+          ],
+          [
+            "legea_36_1995",
+            "72"
+          ]
+        ]
+      },
+      {
+        "when_input": {
+          "field": "f_context",
+          "in": [
+            "lawyer_before_court",
+            "lawyer_delegated_representation",
+            "lawyer_outside_without_exception",
+            "lawyer_other"
+          ]
+        },
+        "sources": [
+          [
+            "fiscal_code",
+            "68"
+          ],
+          [
+            "hg_norme",
+            "Titlul IV | pct. 7"
+          ],
+          [
+            "legea_51_1995",
+            "46"
+          ]
+        ]
+      },
+      {
+        "when_input": {
+          "field": "f_context",
+          "eq": "other_or_unknown"
+        },
+        "sources": [
+          [
+            "fiscal_code",
+            "68"
+          ],
+          [
+            "hg_norme",
+            "Titlul IV | pct. 7"
+          ]
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "amount_status",
+          "eq": "conflicting_share"
+        },
+        "fields": [
+          "amount_status",
+          "duty"
+        ],
+        "template": {
+          "en": "{answer_amount_status}.",
+          "ro": "{answer_amount_status}."
+        },
+        "caveats": [
+          {
+            "en": "Correct the use or percentage. No deductible amount has been established.",
+            "ro": "Corectează utilizarea sau procentul. Nu s-a stabilit nicio sumă deductibilă."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "amount_status",
+          "eq": "determined"
+        },
+        "fields": [
+          "decision",
+          "duty",
+          "deductible_lei",
+          "amount_status"
+        ],
+        "template": {
+          "en": "{answer_decision}. Deductible amount {answer_deductible_lei} lei.",
+          "ro": "{answer_decision}. Sumă deductibilă {answer_deductible_lei} lei."
+        }
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "personal_excluded"
+        },
+        "caveats": [
+          {
+            "en": "Personal or family use falls outside the activity. A business invoice cannot establish professional use on its own.",
+            "ro": "Uzul personal sau familial înseamnă că achiziția nu servește activității. Factura singură nu dovedește utilizarea profesională."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "full_expense"
+        },
+        "caveats": [
+          {
+            "en": "You confirmed exclusive business use, documents linking the purchase to the activity, payment in the year and no separate restriction.",
+            "ro": "Ai confirmat utilizarea exclusiv profesională, documentele care dovedesc legătura cu activitatea, plata în anul analizat și lipsa unei restricții separate."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "business_share_only"
+        },
+        "caveats": [
+          {
+            "en": "The purchase also serves a personal purpose. The allocation must be supported by records that distinguish the business use from the private use.",
+            "ro": "Achiziția are și un scop personal. Repartizarea trebuie susținută prin evidențe care separă utilizarea profesională de cea personală."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "undocumented"
+        },
+        "caveats": [
+          {
+            "en": "The records need to establish both the purchase and its connection to the independent activity.",
+            "ro": "Documentele trebuie să dovedească atât achiziția, cât și legătura cu activitatea independentă."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "wrong_payment_year"
+        },
+        "caveats": [
+          {
+            "en": "For this current expense the year of payment matters. The invoice date alone cannot establish that year.",
+            "ro": "Pentru această cheltuială curentă contează anul plății. Data facturii nu stabilește singură anul plății."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "needs_evidence"
+        },
+        "caveats": [
+          {
+            "en": "The confirmed facts do not establish all the conditions. No deduction is established by the general rule.",
+            "ro": "Datele confirmate nu dovedesc toate condițiile. Regula generală nu stabilește o deducere."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "decision",
+          "eq": "separate_rule"
+        },
+        "caveats": [
+          {
+            "en": "This purchase needs separate review before the general expense test can establish a deduction.",
+            "ro": "Achiziția necesită o verificare separată înainte de a aplica regula generală de deducere."
+          }
+        ]
+      }
     ]
   },
   "art68_category_expense": {
@@ -4590,6 +7640,98 @@
       "excluded_non_gross_lei"
     ]
   },
+  "art68_purchase": {
+    "fields": [
+      "answer"
+    ],
+    "status_field": "answer",
+    "variants": [
+      {
+        "when": {
+          "field": "answer",
+          "eq": "personal_excluded"
+        },
+        "caveats": [
+          {
+            "en": "Personal or family use falls outside the activity. A business invoice cannot establish professional use on its own.",
+            "ro": "Uzul personal sau familial înseamnă că achiziția nu servește activității. Factura singură nu dovedește utilizarea profesională."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "full_expense"
+        },
+        "caveats": [
+          {
+            "en": "You confirmed exclusive business use, documents linking the purchase to the activity, payment in the year and no separate restriction.",
+            "ro": "Ai confirmat utilizarea exclusiv profesională, documentele care dovedesc legătura cu activitatea, plata în anul analizat și lipsa unei restricții separate."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "business_share_only"
+        },
+        "caveats": [
+          {
+            "en": "The purchase also serves a personal purpose. The allocation must be supported by records that distinguish the business use from the private use.",
+            "ro": "Achiziția are și un scop personal. Repartizarea trebuie susținută prin evidențe care separă utilizarea profesională de cea personală."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "undocumented"
+        },
+        "caveats": [
+          {
+            "en": "The records need to establish both the purchase and its connection to the independent activity.",
+            "ro": "Documentele trebuie să dovedească atât achiziția, cât și legătura cu activitatea independentă."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "wrong_payment_year"
+        },
+        "caveats": [
+          {
+            "en": "For this current expense the year of payment matters. The invoice date alone cannot establish that year.",
+            "ro": "Pentru această cheltuială curentă contează anul plății. Data facturii nu stabilește singură anul plății."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "needs_evidence"
+        },
+        "caveats": [
+          {
+            "en": "The confirmed facts do not establish all the conditions. No deduction is established by the general rule.",
+            "ro": "Datele confirmate nu dovedesc toate condițiile. Regula generală nu stabilește o deducere."
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "answer",
+          "eq": "separate_rule"
+        },
+        "caveats": [
+          {
+            "en": "This purchase needs separate review before the general expense test can establish a deduction.",
+            "ro": "Achiziția necesită o verificare separată înainte de a aplica regula generală de deducere."
+          }
+        ]
+      }
+    ]
+  },
   "art68_real_system": {
     "fields": [
       "total_deductible_lei",
@@ -4613,6 +7755,27 @@
       "individual_self_assessment_d212_required",
       "each_associate_taxes_own_income_art68_1_5",
       "exempt_from_fiscal_register_art68_1_6"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "withholding_timing_status",
+          "in": [
+            "non_compliant_not_withheld_at_payment",
+            "unverified_payment_timing"
+          ]
+        },
+        "fields": [
+          "withholding_timing_status",
+          "final_pit_art66_lei",
+          "cass_withheld_lei",
+          "remittance_due_date",
+          "payer_obliged_to_compute_withhold_and_pay",
+          "individual_self_assessment_d212_required",
+          "each_associate_taxes_own_income_art68_1_5",
+          "exempt_from_fiscal_register_art68_1_6"
+        ]
+      }
     ]
   },
   "art68s2_anrp_independent_advance": {
@@ -4625,6 +7788,20 @@
       "criteria_met_count"
     ]
   },
+  "art68s2_anrp_settlement": {
+    "fields": [
+      "is_final_withholding_only",
+      "total_annual_pit_lei",
+      "final_withholding_tax_lei",
+      "annual_assessment_pit_due_lei",
+      "route",
+      "qualified_as_independent_activity",
+      "annual_assessment_pending",
+      "advance_withheld_by_cec_bank_lei",
+      "annual_settlement_diff_lei",
+      "remittance_day_of_next_month"
+    ]
+  },
   "art68s3_accommodation": {
     "fields": [
       "art68_3_regime_applies",
@@ -4633,6 +7810,15 @@
       "net_annual_income_lei",
       "payment_destination_art68_3_10",
       "concurrent_other_activity_regime_art68_3_11"
+    ]
+  },
+  "art69_income_norm": {
+    "fields": [
+      "regime",
+      "norm_available",
+      "schedule_sha256s",
+      "schedule_pages",
+      "tax"
     ]
   },
   "art69_income_norms": {
@@ -4671,6 +7857,26 @@
       "net_income_lei",
       "payer_obliged_to_withhold_and_pay",
       "each_associate_taxes_own_income_art72_6"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "withholding_timing_status",
+          "in": [
+            "non_compliant_not_withheld_at_payment",
+            "unverified_payment_timing"
+          ]
+        },
+        "fields": [
+          "withholding_timing_status",
+          "tax_route",
+          "pit_art66_lei",
+          "remittance_due_date",
+          "net_income_lei",
+          "payer_obliged_to_withhold_and_pay",
+          "each_associate_taxes_own_income_art72_6"
+        ]
+      }
     ]
   },
   "art73_ip_real_system_option": {
@@ -4819,6 +8025,18 @@
       "remittance_due_date",
       "initial_council_decision_timely",
       "initial_dgrfp_transmission_timely"
+    ],
+    "limit": 7,
+    "variants": [
+      {
+        "when": {
+          "field": "in_kind_price_source",
+          "eq": "undetermined"
+        },
+        "fields": [
+          "status"
+        ]
+      }
     ]
   },
   "art84_ordinary_rental_annual": {
@@ -4828,7 +8046,8 @@
       "taxpayer_net_income_lei",
       "pit_due_art66_lei",
       "d212_deadline_date"
-    ]
+    ],
+    "limit": 5
   },
   "art84_rental_records_and_filing": {
     "fields": [
@@ -4839,7 +8058,8 @@
       "landlord_d212_due_date",
       "payer_annual_art132s2_due_date",
       "payer_must_issue_certificate_on_request"
-    ]
+    ],
+    "limit": 7
   },
   "art84s1_company_eur": {
     "fields": [
@@ -4856,7 +8076,8 @@
       "landlord_d212_due_date",
       "payer_annual_art132s2_due_date",
       "net_payable_after_withholding_lei"
-    ]
+    ],
+    "limit": 6
   },
   "art85_short_term_rooms_annual": {
     "fields": [
@@ -4864,6 +8085,14 @@
       "final_annual_pit_art66_lei",
       "d212_and_payment_due_date",
       "annual_net_income_lei"
+    ]
+  },
+  "art85_short_term_rooms_validated": {
+    "fields": [
+      "statutory_gross_lei",
+      "flat_deduction30_lei",
+      "net_annual_income_lei",
+      "final_annual_pit_lei"
     ]
   },
   "art8_agent_permanent_establishment": {
@@ -4907,6 +8136,10 @@
       "procedure_status",
       "registration_deadline30_days",
       "ownership_change_notice_deadline45_days"
+    ],
+    "flatten": true,
+    "exclude_values": [
+      "not_applicable_on_this_path"
     ]
   },
   "art91_to93_investment_scope_and_exemptions": {
@@ -4924,6 +8157,23 @@
       "determination_trigger",
       "responsible_party",
       "determination_date"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "needs_art32_or33_fiscal_basis",
+            "needs_art96s1_intermediary_status",
+            "needs_cost_documentation"
+          ]
+        },
+        "fields": [
+          "status"
+        ],
+        "limit": 1
+      }
     ]
   },
   "art95_derivatives_gain_loss": {
@@ -4966,6 +8216,50 @@
       "remittance_due_date",
       "realized_gain_or_loss_lei",
       "annual_art132s2_statement_due_date"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "eq": "definitive_loss_art97_8s5"
+        },
+        "fields": [
+          "status",
+          "definitive_loss_lei",
+          "tax_art66_rounded_lei",
+          "annual_art132s2_statement_due_date"
+        ],
+        "limit": 4
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "break_even_zero_tax",
+            "exempt_public_debt_art93_1a"
+          ]
+        },
+        "fields": [
+          "status",
+          "tax_art66_rounded_lei"
+        ],
+        "limit": 2
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "exempt_cei_income_during_holding",
+            "needs_cei_income_during_holding_evidence",
+            "needs_intermediary_eligibility_evidence"
+          ]
+        },
+        "fields": [
+          "status"
+        ],
+        "limit": 1
+      }
     ]
   },
   "art97_dividend_and_liquidation": {
@@ -4975,6 +8269,41 @@
       "remittance_due_date",
       "rate_rat_pct",
       "responsible_payer"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "exempt_no_taxable_excess"
+          ]
+        },
+        "fields": [
+          "status",
+          "tax_art66_rounded_lei"
+        ],
+        "limit": 2
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "exempt_cei_income_during_holding",
+            "needs_cei_administrator_evidence",
+            "needs_cei_income_during_holding_evidence",
+            "needs_contributed_capital_evidence",
+            "needs_distribution_date",
+            "needs_onrc_filing_date",
+            "needs_paid_by_year_end_status",
+            "needs_payment_date"
+          ]
+        },
+        "fields": [
+          "status"
+        ],
+        "limit": 1
+      }
     ]
   },
   "art97_interest_and_regularization": {
@@ -4984,6 +8313,52 @@
       "remittance_due_date",
       "rate_rat_pct",
       "trigger"
+    ],
+    "limit": 5,
+    "variants": [
+      {
+        "when": {
+          "field": "trigger",
+          "eq": "at_discovery_month_regularization_art97_4"
+        },
+        "fields": [
+          "tax_difference_signed_lei",
+          "regularization_start_year",
+          "regularization_start_month",
+          "trigger"
+        ],
+        "limit": 4
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "exempt_public_debt"
+          ]
+        },
+        "fields": [
+          "status",
+          "tax_art66_rounded_lei"
+        ],
+        "limit": 2
+      },
+      {
+        "when": {
+          "field": "status",
+          "in": [
+            "exempt_cei_income_during_holding",
+            "needs_cei_administrator_evidence",
+            "needs_cei_income_during_holding_evidence",
+            "needs_distribution_approval_day",
+            "needs_payer_initial_calc_evidence",
+            "needs_payment_before_return_evidence"
+          ]
+        },
+        "fields": [
+          "status"
+        ],
+        "limit": 1
+      }
     ]
   },
   "art97s1_foreign_market_bond_interest": {
@@ -5018,15 +8393,109 @@
       "requires_real_system_art68_and_fiscal_register",
       "reclassified_to_independent_activity_art104s2",
       "association_distribution_art125_applies"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "check_exemption_art105",
+          "eq": true
+        },
+        "fields": [
+          "regime_route",
+          "check_exemption_art105",
+          "is_taxable_under_chapter",
+          "requires_real_system_art68_and_fiscal_register",
+          "reclassified_to_independent_activity_art104s2",
+          "association_distribution_art125_applies"
+        ]
+      }
     ]
   },
   "art9_currency_and_fx_conversion": {
     "fields": [
-      "converted_amount_lei",
-      "fx_conversion_basis_art9_3_4",
       "payment_currency_compliant_art9_1",
       "declaration_currency_compliant_art9_2",
-      "rate_source_compliant_art9_4"
+      "fx_conversion_basis_art9_3_4"
+    ],
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "rate_source_compliant_art9_4",
+            "eq": "pending_evidence"
+          },
+          {
+            "field": "payment_currency_compliant_art9_1",
+            "eq": "pending_evidence"
+          }
+        ],
+        "fields": [
+          "payment_currency_compliant_art9_1",
+          "declaration_currency_compliant_art9_2",
+          "converted_amount_lei"
+        ]
+      },
+      {
+        "when": {
+          "field": "converted_amount_lei",
+          "present": true
+        },
+        "fields": [
+          "converted_amount_lei",
+          "fx_conversion_basis_art9_3_4",
+          "applied_rate_source_art9_4",
+          "payment_currency_compliant_art9_1",
+          "declaration_currency_compliant_art9_2"
+        ]
+      },
+      {
+        "when": {
+          "field": "fx_conversion_basis_art9_3_4",
+          "eq": "refer_ecb_last_day_period_rate_oss_ioss_art314_315_315s2"
+        },
+        "fields": [
+          "fx_conversion_basis_art9_3_4",
+          "rate_source_compliant_art9_4",
+          "applied_rate_source_art9_4",
+          "payment_currency_compliant_art9_1",
+          "declaration_currency_compliant_art9_2"
+        ]
+      },
+      {
+        "when": {
+          "field": "rate_source_compliant_art9_4",
+          "in": [
+            "no",
+            "pending_evidence",
+            "invalid_input"
+          ]
+        },
+        "fields": [
+          "rate_source_compliant_art9_4",
+          "applied_rate_source_art9_4",
+          "fx_conversion_basis_art9_3_4",
+          "converted_amount_lei",
+          "payment_currency_compliant_art9_1",
+          "declaration_currency_compliant_art9_2"
+        ]
+      },
+      {
+        "when": {
+          "field": "fx_conversion_basis_art9_3_4",
+          "in": [
+            "pending_evidence",
+            "invalid_input",
+            "fallback_to_receipt_or_payment_date_art9_3_b"
+          ]
+        },
+        "fields": [
+          "fx_conversion_basis_art9_3_4",
+          "rate_source_compliant_art9_4",
+          "converted_amount_lei",
+          "payment_currency_compliant_art9_1",
+          "declaration_currency_compliant_art9_2"
+        ]
+      }
     ]
   },
   "arts335s1_and337_territories_and_ucc": {
@@ -5036,6 +8505,20 @@
       "excluded_from_art348_and_sections9_to11_and16_to17",
       "ucc_entry_formalities_mutatis_mutandis",
       "ucc_exit_formalities_mutatis_mutandis"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "ucc_exit_formalities_mutatis_mutandis",
+          "eq": true
+        },
+        "fields": [
+          "territory_class",
+          "deemed_country_art337_3",
+          "excluded_from_art348_and_sections9_to11_and16_to17",
+          "ucc_exit_formalities_mutatis_mutandis"
+        ]
+      }
     ]
   },
   "arts336_338_339_chargeable_event_and_chargeability": {
@@ -5066,6 +8549,55 @@
       "deemed_both_producer_and_final_consumer",
       "taxable_excess_over_limit_qty",
       "is_chargeable_event"
+    ],
+    "limit": 4,
+    "variants": [
+      {
+        "when_input": {
+          "field": "f_operation_kind",
+          "eq": "grid_or_capacity_maintenance_consumption"
+        },
+        "fields": [
+          "status",
+          "taxable_excess_over_limit_qty",
+          "self_invoice_deadline_date"
+        ]
+      },
+      {
+        "when_input": {
+          "field": "f_operation_kind",
+          "eq": "supply_by_foreign_distributor_in_ro"
+        },
+        "fields": [
+          "status",
+          "excise_payer",
+          "designated_company_compliant"
+        ]
+      },
+      {
+        "when_input": {
+          "field": "f_operation_kind",
+          "eq": "self_production_for_own_use"
+        },
+        "fields": [
+          "status",
+          "deemed_both_producer_and_final_consumer",
+          "prior_registration_compliant",
+          "self_invoice_deadline_date"
+        ]
+      },
+      {
+        "when_input": {
+          "field": "f_operation_kind",
+          "eq": "ica_or_import_for_own_use"
+        },
+        "fields": [
+          "status",
+          "excise_payer",
+          "prior_registration_compliant",
+          "self_invoice_deadline_date"
+        ]
+      }
     ]
   },
   "asset_reorganization": {
@@ -5076,432 +8608,6 @@
       "cancellation_gain_exempt",
       "loss_transferred_to_beneficiary_lei",
       "loss_retained_by_cedent_lei"
-    ]
-  },
-  "consulting_treaty": {
-    "fields": [
-      "tax_ron_lei",
-      "applied_regime",
-      "effective_rate_pct"
-    ]
-  },
-  "elected_fiscal_group": {
-    "fields": [
-      "algebraic_consolidated_result_lei",
-      "net_consolidated_cit_due_lei",
-      "credits_applied_lei"
-    ]
-  },
-  "income_norm_d212_verdict": {
-    "fields": [
-      "total_after_bonus_lei",
-      "income_tax_after_bonus_lei",
-      "bonus_rounded_lei"
-    ]
-  },
-  "ip_income": {
-    "fields": [
-      "pit_due_lei",
-      "final_withholding_by_payer",
-      "net_income_lei"
-    ]
-  },
-  "micro_exit_settlement": {
-    "fields": [
-      "outstanding_lei",
-      "micro_tax_lei",
-      "profit_tax_lei"
-    ]
-  },
-  "reverse_charge_invoice": {
-    "fields": [
-      "reverse_charge_triggered",
-      "reverse_charge_base_lei",
-      "normal_tax_base_lei"
-    ]
-  },
-  "section4_alcohol_classification": {
-    "fields": [
-      "status",
-      "alcohol_class",
-      "fermented_annex1_position",
-      "in_art335_para2_lit_a",
-      "pressure20_c_verified"
-    ]
-  },
-  "section4_small_producer_annual_obligations": {
-    "fields": [
-      "status",
-      "statutory_ceiling_qty",
-      "clawback_amount_lei",
-      "annual_declaration_deadline"
-    ],
-    "by_status": {
-      "clawback_due_for_excess": [
-        "status",
-        "clawback_amount_lei",
-        "clawback_payment_deadline",
-        "clawback_assessment_day"
-      ],
-      "disqualified_prior_year_excess": [
-        "status",
-        "statutory_ceiling_qty",
-        "startup_declaration_valid",
-        "disqualified_next_year_by_prior_excess"
-      ],
-      "disqualified_startup_declaration_not_below_ceiling": [
-        "status",
-        "statutory_ceiling_qty",
-        "startup_declaration_valid",
-        "disqualified_next_year_by_prior_excess"
-      ],
-      "refer_contradictory_over_ceiling_forecast": [
-        "status",
-        "excess_over_ceiling_qty",
-        "annual_declaration_content_complete",
-        "statutory_ceiling_qty"
-      ],
-      "substantive_annual_gates_met_filing_defect_detected": [
-        "status",
-        "annual_declaration_timely",
-        "annual_declaration_authority_valid",
-        "annual_declaration_content_complete"
-      ]
-    }
-  },
-  "title_vi_routed": {
-    "fields": [
-      "tax_ron_lei"
-    ]
-  },
-  "treaty_and_eu_a1": {
-    "fields": [
-      "ro_social_obligations_applicable_state",
-      "withholding_result_effective_rate_pct",
-      "ro_social_obligations_ro_cas_applicable",
-      "ro_social_obligations_ro_cass_applicable"
-    ]
-  },
-  "administrative_appeal": {
-    "fields": [
-      "appeal_deadline_date",
-      "timely_filed",
-      "competent_organ",
-      "suspension_guarantee_lei"
-    ]
-  },
-  "advertising_contract": {
-    "fields": [
-      "monthly_deadline_date",
-      "filing_obligor",
-      "exact_tax_lei",
-      "payable_whole_lei"
-    ]
-  },
-  "agricultural_norm_summary": {
-    "fields": [
-      "total_norm_income_lei",
-      "taxable_norm_income_lei",
-      "calamity_reduction_lei",
-      "tax_lei",
-      "tax_art66_rounded_lei",
-      "d212_required",
-      "channel"
-    ]
-  },
-  "amef_offence": {
-    "fields": [
-      "fine_range",
-      "confiscation",
-      "suspend_until_equipped_and_paid",
-      "suspended_by_moratorium"
-    ]
-  },
-  "apuseni_delta_relief_amount": {
-    "fields": [
-      "taxable_multiplier",
-      "exempt_amount_lei",
-      "net_tax_lei"
-    ]
-  },
-  "art118_loss_carryforward_validated": {
-    "fields": [
-      "annual_cap70_lei",
-      "loss_offset_used_lei",
-      "recalculated_net_lei",
-      "remaining_vintages",
-      "expired_definitive_loss_lei"
-    ]
-  },
-  "art123s1_redirection": {
-    "fields": [
-      "permitted",
-      "scholarship_reimbursed_lei",
-      "nonprofit_redirected_lei",
-      "redirected_amount_lei",
-      "must_refuse_unregistered",
-      "forfeited_late_filing"
-    ]
-  },
-  "art129_other_non_resident": {
-    "fields": [
-      "final_pit_lei",
-      "must_self_declare_and_pay"
-    ]
-  },
-  "art22_reinvested_profit": {
-    "fields": [
-      "remaining_cit_due_lei",
-      "qualifying_relieved_profit_base_lei",
-      "exempt_cit_lei"
-    ]
-  },
-  "art24_parent_sub": {
-    "status_field": "answer",
-    "fields": [
-      "answer"
-    ],
-    "by_status": {
-      "taxed_then_retro_exempt": [
-        "answer",
-        "taxed_then_retro_exempt_original_taxed_fiscal_year",
-        "taxed_then_retro_exempt_completion_fiscal_year"
-      ],
-      "no_art24_relief": [
-        "answer",
-        "no_art24_relief_route_to_art23j_liquidation"
-      ]
-    }
-  },
-  "art282_cash_vat_reduction": {
-    "fields": [
-      "refundable_collected_lei",
-      "remaining_deferred_lei"
-    ]
-  },
-  "art28_depreciation": {
-    "fields": [
-      "is_depreciable_fixed_asset",
-      "entry_threshold_lei",
-      "recovery_years",
-      "method_permitted",
-      "full_year_schedule_lei",
-      "year_one_depreciation_lei",
-      "subsequent_annual_lei"
-    ]
-  },
-  "art28_vehicle_depreciation": {
-    "fields": [
-      "deductible_lei",
-      "non_deductible_lei"
-    ]
-  },
-  "art291_vat_quote": {
-    "fields": [
-      "vat_rate_pct",
-      "vat_lei",
-      "vat_rounded_lei",
-      "gross_rounded_lei"
-    ]
-  },
-  "art303_d300_settlement": {
-    "fields": [
-      "refund_lei",
-      "amend_prior_refund_lei",
-      "due_lei",
-      "carry_lei"
-    ]
-  },
-  "art311_toms": {
-    "status_field": "answer",
-    "fields": [
-      "answer"
-    ],
-    "by_status": {
-      "toms_applied": [
-        "answer",
-        "toms_applied_tax",
-        "toms_applied_input_vat_deductible",
-        "toms_applied_may_show_vat_separately"
-      ]
-    }
-  },
-  "art312_second_hand_margin": {
-    "status_field": "answer",
-    "fields": [
-      "answer"
-    ],
-    "by_status": {
-      "normal_regime_by_option": [
-        "answer",
-        "normal_regime_by_option_reseller_deducts_art312_8_vat"
-      ],
-      "margin_scheme_exempt_export_art312_5": [
-        "answer",
-        "margin_scheme_exempt_export_art312_5_gross_margin_lei",
-        "margin_scheme_exempt_export_art312_5_vat_due_lei"
-      ],
-      "margin_scheme_taxed": [
-        "answer",
-        "margin_scheme_taxed_tax",
-        "margin_scheme_taxed_reseller_can_deduct_input_vat",
-        "margin_scheme_taxed_buyer_can_deduct_vat",
-        "margin_scheme_taxed_may_show_vat_separately"
-      ]
-    }
-  },
-  "art313_investment_gold": {
-    "status_field": "answer",
-    "fields": [
-      "answer"
-    ],
-    "by_status": {
-      "exempt_investment_gold": [
-        "answer",
-        "exempt_investment_gold_general_deduction_allowed"
-      ],
-      "taxed_opted_exempt_export_or_ics_art294": [
-        "answer",
-        "taxed_opted_exempt_export_or_ics_art294_option_irrevocable"
-      ],
-      "taxed_reverse_charge_art331_2h": [
-        "answer",
-        "taxed_reverse_charge_art331_2h_supplier_vat_lei",
-        "taxed_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
-        "taxed_reverse_charge_art331_2h_rate_pct",
-        "taxed_reverse_charge_art331_2h_option_irrevocable"
-      ],
-      "taxed_normal_by_supplier": [
-        "answer",
-        "taxed_normal_by_supplier_supplier_vat_lei",
-        "taxed_normal_by_supplier_rate_pct",
-        "taxed_normal_by_supplier_option_irrevocable"
-      ],
-      "non_investment_raw_reverse_charge_art331_2h": [
-        "answer",
-        "non_investment_raw_reverse_charge_art331_2h_supplier_vat_lei",
-        "non_investment_raw_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
-        "non_investment_raw_reverse_charge_art331_2h_rate_pct"
-      ],
-      "non_investment_normal_tax": [
-        "answer",
-        "non_investment_normal_tax_supplier_vat_lei",
-        "non_investment_normal_tax_rate_pct"
-      ]
-    }
-  },
-  "art40s2_atad_borrowing": {
-    "fields": [
-      "pool_total_lei",
-      "total_deductible_lei",
-      "carryforward_total_lei",
-      "eu_public_infra_deductible_lei",
-      "safe_harbor_deductible_lei",
-      "ebitda_deductible_lei",
-      "tax_ebitda_lei",
-      "carryforward_affiliated_lei",
-      "carryforward_other_lei"
-    ]
-  },
-  "art40s3_exit_tax": {
-    "fields": [
-      "exit_tax_due_lei",
-      "taxable_gain_lei",
-      "exit_loss_recoverable_art31_lei",
-      "cpf_art167_offset_lei",
-      "due_now_lei",
-      "instalment5_yr_granted",
-      "guarantee_required",
-      "instalment_schedule_lei"
-    ]
-  },
-  "art40s5_cfc": {
-    "fields": [
-      "is_cfc",
-      "included_passive_base_lei",
-      "exempt_under_eu_substance",
-      "gross_ro_cit_on_cfc_lei",
-      "foreign_tax_credit_art39_lei",
-      "net_additional_ro_cit_lei",
-      "double_tax_relief_deduction_lei"
-    ]
-  },
-  "art46s1_bank_turnover_tax": {
-    "fields": [
-      "tax_due_lei",
-      "cit_deductible",
-      "applied_rate_pct",
-      "taxable_base_lei",
-      "nominal_deadline_date",
-      "effective_deadline_date",
-      "cumulative_tax_lei",
-      "imca_exempt_art45_21",
-      "administration"
-    ]
-  },
-  "art46s2_icas_turnover_tax": {
-    "fields": [
-      "regime",
-      "tax_due_lei",
-      "cit_deductible",
-      "nominal_deadline_date",
-      "effective_deadline_date",
-      "cumulative_tax_lei",
-      "imca_exempt_art45_21",
-      "covered_by_double_tax_treaty",
-      "administration"
-    ]
-  },
-  "art500s1_building_tax": {
-    "fields": [
-      "tax_due_lei",
-      "applied_rate_pct",
-      "threshold_lei",
-      "nominal_deadline_date",
-      "effective_deadline_date",
-      "administration"
-    ]
-  },
-  "art500s1_car_tax": {
-    "fields": [
-      "within_five_year_window",
-      "tax_due_lei",
-      "applied_rate_pct",
-      "threshold_lei",
-      "nominal_deadline_date",
-      "effective_deadline_date",
-      "administration"
-    ]
-  },
-  "art68s2_anrp_settlement": {
-    "fields": [
-      "is_final_withholding_only",
-      "total_annual_pit_lei",
-      "final_withholding_tax_lei",
-      "annual_assessment_pit_due_lei",
-      "route",
-      "qualified_as_independent_activity",
-      "annual_assessment_pending",
-      "advance_withheld_by_cec_bank_lei",
-      "annual_settlement_diff_lei",
-      "remittance_day_of_next_month"
-    ]
-  },
-  "art69_income_norm": {
-    "fields": [
-      "regime",
-      "norm_available",
-      "schedule_sha256s",
-      "schedule_pages",
-      "tax"
-    ]
-  },
-  "art85_short_term_rooms_validated": {
-    "fields": [
-      "statutory_gross_lei",
-      "flat_deduction30_lei",
-      "net_annual_income_lei",
-      "final_annual_pit_lei"
     ]
   },
   "broker_sale_from_lots": {
@@ -5610,6 +8716,13 @@
       "declare_by_date",
       "payments",
       "rectifies"
+    ]
+  },
+  "consulting_treaty": {
+    "fields": [
+      "tax_ron_lei",
+      "applied_regime",
+      "effective_rate_pct"
     ]
   },
   "cpf_deadline_and_accessories": {
@@ -5763,6 +8876,13 @@
       ]
     }
   },
+  "elected_fiscal_group": {
+    "fields": [
+      "algebraic_consolidated_result_lei",
+      "net_consolidated_cit_due_lei",
+      "credits_applied_lei"
+    ]
+  },
   "energy_excise_unit_rate": {
     "fields": [
       "is_cpi_frozen",
@@ -5834,6 +8954,13 @@
       "payable_whole_lei"
     ]
   },
+  "income_norm_d212_verdict": {
+    "fields": [
+      "total_after_bonus_lei",
+      "income_tax_after_bonus_lei",
+      "bonus_rounded_lei"
+    ]
+  },
   "interest": {
     "fields": [
       "rate_rat_pct",
@@ -5859,6 +8986,25 @@
         "ioss_applied_record_retention_years"
       ]
     }
+  },
+  "ip_income": {
+    "fields": [
+      "pit_due_lei",
+      "final_withholding_by_payer",
+      "net_income_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "uses_real_system_art68",
+          "eq": true
+        },
+        "template": {
+          "en": "The actual-income system applies. Calculate tax separately under Art. 68 using actual expenses. The flat-rate calculation does not establish a tax amount.",
+          "ro": "Se aplică sistemul real. Calculează separat impozitul conform art. 68 pe baza cheltuielilor efective. Calculul cu deducere forfetară nu stabilește impozitul datorat."
+        }
+      }
+    ]
   },
   "land_mandatory_exemption": {
     "fields": [
@@ -5921,6 +9067,13 @@
       "cumulated_turnover_one_hop_lei",
       "annual_entry_ceiling_lei",
       "tax_year"
+    ]
+  },
+  "micro_exit_settlement": {
+    "fields": [
+      "outstanding_lei",
+      "micro_tax_lei",
+      "profit_tax_lei"
     ]
   },
   "mixed_building_tax": {
@@ -6122,6 +9275,13 @@
       "law161_2026_municipality_window_active"
     ]
   },
+  "reverse_charge_invoice": {
+    "fields": [
+      "reverse_charge_triggered",
+      "reverse_charge_base_lei",
+      "normal_tax_base_lei"
+    ]
+  },
   "saft_summary": {
     "fields": [
       "fine_range_lei",
@@ -6139,6 +9299,55 @@
       "nominal_due_day",
       "covers_whole_activity_period"
     ]
+  },
+  "section4_alcohol_classification": {
+    "fields": [
+      "status",
+      "alcohol_class",
+      "fermented_annex1_position",
+      "in_art335_para2_lit_a",
+      "pressure20_c_verified"
+    ]
+  },
+  "section4_small_producer_annual_obligations": {
+    "fields": [
+      "status",
+      "statutory_ceiling_qty",
+      "clawback_amount_lei",
+      "annual_declaration_deadline"
+    ],
+    "by_status": {
+      "clawback_due_for_excess": [
+        "status",
+        "clawback_amount_lei",
+        "clawback_payment_deadline",
+        "clawback_assessment_day"
+      ],
+      "disqualified_prior_year_excess": [
+        "status",
+        "statutory_ceiling_qty",
+        "startup_declaration_valid",
+        "disqualified_next_year_by_prior_excess"
+      ],
+      "disqualified_startup_declaration_not_below_ceiling": [
+        "status",
+        "statutory_ceiling_qty",
+        "startup_declaration_valid",
+        "disqualified_next_year_by_prior_excess"
+      ],
+      "refer_contradictory_over_ceiling_forecast": [
+        "status",
+        "excess_over_ceiling_qty",
+        "annual_declaration_content_complete",
+        "statutory_ceiling_qty"
+      ],
+      "substantive_annual_gates_met_filing_defect_detected": [
+        "status",
+        "annual_declaration_timely",
+        "annual_declaration_authority_valid",
+        "annual_declaration_content_complete"
+      ]
+    }
   },
   "service_place": {
     "status_field": "answer",
@@ -6225,6 +9434,11 @@
       "double_termination_days"
     ]
   },
+  "title_vi_routed": {
+    "fields": [
+      "tax_ron_lei"
+    ]
+  },
   "title_vi_withholding": {
     "fields": [
       "applied_regime",
@@ -6245,6 +9459,15 @@
       "counterparty_corresponding_delta_lei",
       "economic_double_taxation_risk"
     ]
+  },
+  "treaty_and_eu_a1": {
+    "fields": [
+      "ro_social_obligations_applicable_state",
+      "withholding_result_effective_rate_pct",
+      "ro_social_obligations_ro_cas_applicable",
+      "ro_social_obligations_ro_cass_applicable"
+    ],
+    "flatten": true
   },
   "treaty_withholding_quote": {
     "fields": [

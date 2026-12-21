@@ -306,7 +306,7 @@ private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option 
   | .tangibleGoodsArt281_6 transfer handoverOpt instOrFinalTitle isLease =>
       if instOrFinalTitle && !isLease then
         match handoverOpt with
-        | none => .blocked (.disputed 281101)
+        | none => .blocked (.missing [.inputFact "supply_kind_tangible_goods_art281_6_handover_date" []])
         | some h => .value (some h, none, false, false, true, none)
       else
         .value (some transfer, none, false, false, true, none)
@@ -315,11 +315,11 @@ private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option 
   | .callOffStockArt281_4 d => .value (some d, none, false, false, true, none)
   | .successiveSettlementServicesArt281_7 rep reqAccOpt accOpt =>
       match reqAccOpt with
-      | none => .blocked (.disputed 281102)
+      | none => .blocked (.missing [.inputFact "supply_kind_successive_settlement_services_art281_7_contract_requires_acceptance" []])
       | some false => .value (some rep, none, false, false, true, none)
       | some true =>
           match accOpt with
-          | none => .blocked (.disputed 281103)
+          | none => .blocked (.missing [.inputFact "supply_kind_successive_settlement_services_art281_7_beneficiary_acceptance_date" []])
           | some acc =>
               if acc < rep then .blocked (.conflict 281103 281103)
               else .value (some acc, none, false, false, true, none)
@@ -329,7 +329,11 @@ private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option 
         let startDay := ymd sy sm sd
         let capDay := addOneYearClamped sy sm sd
         match payOpt, invOpt with
-        | none, none => .blocked (.disputed 281104)
+        | none, none =>
+            .blocked (.missing [
+              .inputFact "supply_kind_continuous_supplies_art281_8_contractual_payment_date" [],
+              .inputFact "supply_kind_continuous_supplies_art281_8_invoice_issue_date" []
+            ])
         | some p, _ =>
             if p < startDay then .blocked (.conflict 281104 281104)
             else .value (some (min capDay p), none, false, false, true, none)
@@ -349,7 +353,12 @@ private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option 
             | some c =>
                 if c < yrStart || yrEnd < c then .blocked (.conflict 281105 281105)
                 else .value (some c, none, false, false, true, none)
-        | _, _, _ => .blocked (.disputed 281105)
+        | _, _, _ =>
+            let miss : List FactKey :=
+              (if liabOpt.isNone then [.inputFact "supply_kind_continuous_reverse_charge_services_art281_10_is_customer_liable_art307_2" []] else []) ++
+              (if durOpt.isNone then [.inputFact "supply_kind_continuous_reverse_charge_services_art281_10_duration_exceeds_one_year" []] else []) ++
+              (if interimOpt.isNone then [.inputFact "supply_kind_continuous_reverse_charge_services_art281_10_has_interim_settlements_or_payments" []] else [])
+            .blocked (.missing miss)
   | .continuousExemptIntraEuGoodsArt281_11 exclOpt durOpt exemptOpt cy cm cessOpt inv283Opt =>
       if exclOpt == some true || durOpt == some false || exemptOpt == some false then
         .value (none, none, false, false, false, none)
@@ -364,10 +373,15 @@ private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option 
             | some c =>
                 if c < mStart || mEnd < c then .blocked (.conflict 281106 281106)
                 else .value (some c, none, false, true, true, inv283Opt)
-        | _, _, _ => .blocked (.disputed 281106)
+        | _, _, _ =>
+            let miss : List FactKey :=
+              (if exclOpt.isNone then [.inputFact "supply_kind_continuous_exempt_intra_eu_goods_art281_11_is_excluded_gas_elec_heat_art275_1ef" []] else []) ++
+              (if durOpt.isNone then [.inputFact "supply_kind_continuous_exempt_intra_eu_goods_art281_11_duration_exceeds_one_month" []] else []) ++
+              (if exemptOpt.isNone then [.inputFact "supply_kind_continuous_exempt_intra_eu_goods_art281_11_dispatched_exempt_art294_2" []] else [])
+            .blocked (.missing miss)
   | .residualServicesArt281_12 outOpt comp =>
       match outOpt with
-      | none => .blocked (.disputed 281107)
+      | none => .blocked (.missing [.inputFact "supply_kind_residual_services_art281_12_outside_paragraphs7_to10" []])
       | some false => .value (none, none, false, false, false, none)
       | some true => .value (some comp, none, false, false, true, none)
   | .icaArt284_1_2 ey em ed invOpt =>
@@ -502,7 +516,7 @@ def evalArt280And281ChargeableEventAndRegime
             .blocked (.conflict 282110 282110)
           else
             match vendingCashExtractionDay with
-            | none => .blocked (.disputed 282101)
+            | none => .blocked (.missing [.inputFact "vending_cash_extraction_date" []])
             | some extDay =>
                 if extDay < evDay then .blocked (.conflict 282101 282101)
                 else
@@ -541,7 +555,7 @@ def evalArt280And281ChargeableEventAndRegime
                     advanceQualifiesAsConsideration == some false then .blocked (.conflict 282112 282112)
                 else if ad < evDay then
                   match advanceQualifiesAsConsideration with
-                  | none => .blocked (.disputed 282102)
+                  | none => .blocked (.missing [.inputFact "advance_qualifies_as_consideration" []])
                   | some false => .value none
                   | some true => .value (some ad)
                 else .value none
@@ -586,17 +600,17 @@ def evalArt280And281ChargeableEventAndRegime
               else
                 match regimeChangedBeforeSupply with
                 | some false => .value (initRegimeDay, .notNeededNoRegimeChange)
-                | none => .blocked (.disputed 280101)
+                | none => .blocked (.missing [.inputFact "regime_changed_before_supply" []])
                 | some true =>
                     match accrualTrig with
                     | .earlyInvoiceArt282_2a =>
                         match earlyInvoiceIsPartial with
-                        | none => .blocked (.disputed 280102)
+                        | none => .blocked (.missing [.inputFact "early_invoice_is_partial" []])
                         | some true => .value (evDay, .requiredPartialEarlyTriggerArt280_6)
                         | some false => .value (initRegimeDay, .notNeededFullEarlyInvoiceOrAdvance)
                     | .advancePaymentArt282_2b =>
                         match advanceIsPartial with
-                        | none => .blocked (.disputed 280103)
+                        | none => .blocked (.missing [.inputFact "advance_is_partial" []])
                         | some true => .value (evDay, .requiredPartialEarlyTriggerArt280_6)
                         | some false => .value (initRegimeDay, .notNeededFullEarlyInvoiceOrAdvance)
                     | _ => .value (initRegimeDay, .notNeededFullEarlyInvoiceOrAdvance)
@@ -606,7 +620,7 @@ def evalArt280And281ChargeableEventAndRegime
                 match qualAdvOpt with
                 | some advD =>
                     match advanceIsPartial with
-                    | none => .blocked (.disputed 280103)
+                    | none => .blocked (.missing [.inputFact "advance_is_partial" []])
                     | some partialAdvance =>
                         let remaining := if partialAdvance then collectionOpt else none
                         let inconsistent := match collectionOpt with
@@ -885,7 +899,11 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                           preservedVatRatePct := none
                           preservedFxRateRon := none
                         }
-                  | _, _ => .blocked (.disputed 282104)
+                  | _, _ =>
+                      let miss : List FactKey :=
+                        (if crossYOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_year" []] else []) ++
+                        (if crossMOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_month" []] else [])
+                      .blocked (.missing miss)
                 else if curValidCodeBani > curCap then
                   match crossYOpt, crossMOpt with
                   | some cy, some cm =>
@@ -912,7 +930,11 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                           preservedVatRatePct := none
                           preservedFxRateRon := none
                         }
-                  | _, _ => .blocked (.disputed 282104)
+                  | _, _ =>
+                      let miss : List FactKey :=
+                        (if crossYOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_year" []] else []) ++
+                        (if crossMOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_month" []] else [])
+                      .blocked (.missing miss)
                 else if crossYOpt.isSome || crossMOpt.isSome then
                   .blocked (.conflict 282104 282104)
                 else
@@ -934,7 +956,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                   | some nd =>
                       if nd < 1 || nd > ed then .blocked (.conflict 282105 282105)
                       else match firstYrOpt with
-                      | none => .blocked (.disputed 282105)
+                      | none => .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_is_first_year_of_application" []])
                       | some true =>
                           .value {
                             decision := .voluntaryWithdrawalBlockedFirstYearLockIn
@@ -1011,7 +1033,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                   }
                 else
                   match electBy20Opt with
-                  | none => .blocked (.disputed 282110)
+                  | none => .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_by_day20_art324_12" []])
                   | some false =>
                       .value {
                         decision := .eligiblePendingTimelyNoticeByDay20Art324_12
@@ -1059,7 +1081,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                 else if kind == .inYearNewRegistrantAtRegArt282_3s1b then
                   -- The registration-date notification is separate from the day-20 election.
                   match atRegOpt with
-                  | none => .blocked (.disputed 282112)
+                  | none => .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_at_registration_art324_12" []])
                   | some filed => .value {
                     decision := if filed then .eligibleEffectiveAtRegistrationDate
                                 else .noEntryAtRegistrationWithoutNoticeArt324_12
@@ -1076,7 +1098,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                   }
                 else
                   match electBy20Opt with
-                  | none => .blocked (.disputed 282110)
+                  | none => .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_by_day20_art324_12" []])
                   | some false =>
                       .value {
                         decision := .eligiblePendingTimelyNoticeByDay20Art324_12
@@ -1170,7 +1192,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
             evKind == .refusalOrPostCancelArt287_b ||
             evKind == .returnedPackagingArt287_e
           if needsTotalFlag && isTotalOpt.isNone then
-            .blocked (.disputed 282107)
+            .blocked (.missing [.inputFact "sc_adjustment_event_art282_9_10_is_total_cancellation" []])
           else if needsTotalFlag && isTotalOpt == some true && redBani < deferredBani then
             -- Total (a),(b),(e) cancellation must cancel the ENTIRE deferred VAT balance (remaining = 0)!
             .blocked (.conflict 282108 282108)
@@ -1198,7 +1220,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
       if (earlierOptDay (earlierOptDay confOpt authOpt) commOpt).any (· < firstCoveredDay) then
         .blocked (.beforeCoverage firstCoveredDay)
       else match isPlatOpt with
-      | none => .blocked (.disputed 282108)
+      | none => .blocked (.missing [.inputFact "sc_platform_deemed_supplies_art282_11_is_deemed_platform_supply_art270_15_16" []])
       | some false =>
           .value {
             decision := .platformRuleNotApplicable
@@ -1215,7 +1237,12 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
           }
       | some true =>
           match earlierOptDay (earlierOptDay confOpt authOpt) commOpt with
-          | none => .blocked (.disputed 282109)
+          | none =>
+              .blocked (.missing [
+                .inputFact "sc_platform_deemed_supplies_art282_11_payment_confirmation_date" [],
+                .inputFact "sc_platform_deemed_supplies_art282_11_payment_authorization_date" [],
+                .inputFact "sc_platform_deemed_supplies_art282_11_payment_commitment_date" []
+              ])
           | some acceptDay =>
               .value {
                 decision := .platformBothDeemedSuppliesAtPaymentAcceptance
@@ -1342,7 +1369,7 @@ structure Art286_289Result where
   requiresFixedAssetNormsProcedure : Bool
 deriving DecidableEq, Repr
 
-private def evalArt286BaseElements (basis : Art286ValuationBasis)
+private def evalArt286BaseElements (isIca : Bool) (basis : Art286ValuationBasis)
     (adj : Art286InclusionsAndExclusions) : Verdict (Rat × Int × Bool) :=
   -- returns (baseRatBani, verifiedExclusionsBani, requiresFixedAssetNorms)
   if adj.taxesAndDutiesExclVatBani < 0 || adj.incidentalExpensesBani < 0 ||
@@ -1367,7 +1394,17 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
             | some book, some dep =>
                 if book < 0 || dep < 0 || dep > book then .blocked (.conflict 286101 286101)
                 else .value (((book - dep : Int) : Rat), true)
-            | _, _ => .blocked (.disputed 286106)
+            | _, _ =>
+                let miss : List FactKey :=
+                  (if bookOpt.isNone then
+                    [if isIca then .inputFact "sc_ica_base_art288_basis_self_supply_or_transfer_goods_art286_1c_fixed_asset_book_value_lei" []
+                     else .inputFact "sc_domestic_supply_base_art286_basis_self_supply_or_transfer_goods_art286_1c_fixed_asset_book_value_lei" []]
+                   else []) ++
+                  (if depOpt.isNone then
+                    [if isIca then .inputFact "sc_ica_base_art288_basis_self_supply_or_transfer_goods_art286_1c_fixed_asset_accounting_depreciation_lei" []
+                     else .inputFact "sc_domestic_supply_base_art286_basis_self_supply_or_transfer_goods_art286_1c_fixed_asset_accounting_depreciation_lei" []]
+                   else [])
+                .blocked (.missing miss)
           else
             match purchOpt, costOpt with
             | some p, _ =>
@@ -1376,7 +1413,13 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
             | none, some c =>
                 if c < 0 then .blocked (.conflict 286101 286101)
                 else .value ((c : Rat), false)
-            | none, none => .blocked (.disputed 286101)
+            | none, none =>
+                .blocked (.missing [
+                  if isIca then .inputFact "sc_ica_base_art288_basis_self_supply_or_transfer_goods_art286_1c_purchase_price_or_similar_lei" []
+                  else .inputFact "sc_domestic_supply_base_art286_basis_self_supply_or_transfer_goods_art286_1c_purchase_price_or_similar_lei" [],
+                  if isIca then .inputFact "sc_ica_base_art288_basis_self_supply_or_transfer_goods_art286_1c_cost_price_at_supply_lei" []
+                  else .inputFact "sc_domestic_supply_base_art286_basis_self_supply_or_transfer_goods_art286_1c_cost_price_at_supply_lei" []
+                ])
       | .deemedFreeServicesArt286_1d exp =>
           if exp < 0 then .blocked (.conflict 286101 286101)
           else .value ((exp : Rat), false)
@@ -1389,7 +1432,13 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
           | none, some f =>
               if f < 0 then .blocked (.conflict 286102 286102)
               else .value (exactNetFromGross (f : Rat) pct + (addNet : Rat), false)
-          | none, none => .blocked (.disputed 286102)
+          | none, none =>
+              .blocked (.missing [
+                if isIca then .inputFact "sc_ica_base_art288_basis_multi_purpose_voucher_art286_1f_voucher_amount_paid_lei" []
+                else .inputFact "sc_domestic_supply_base_art286_basis_multi_purpose_voucher_art286_1f_voucher_amount_paid_lei" [],
+                if isIca then .inputFact "sc_ica_base_art288_basis_multi_purpose_voucher_art286_1f_voucher_face_value_lei" []
+                else .inputFact "sc_domestic_supply_base_art286_basis_multi_purpose_voucher_art286_1f_voucher_face_value_lei" []
+              ])
     Core.Verdict.bind coreRes fun (coreBase, isFixed) =>
       let incTaxes : Int := if adj.taxesExcludedBySpecialLaw then 0 else adj.taxesAndDutiesExclVatBani
       let incTotal : Int := incTaxes + adj.incidentalExpensesBani + adj.separateContractLinkedExpensesBani
@@ -1413,7 +1462,7 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
       if rawBase < 0 then .blocked (.conflict 286104 286104)
       else .value (rawBase, verifiedExcluded, isFixed)
 
-private def evalArt286_2AffiliatedOverride (rawBase : Rat)
+private def evalArt286_2AffiliatedOverride (isIca : Bool) (rawBase : Rat)
     (affOpt : Option Art286_2MarketValueFacts) : Verdict (Rat × Bool × Option Int) :=
   match affOpt with
   | none => .value (rawBase, false, none)
@@ -1435,19 +1484,37 @@ private def evalArt286_2AffiliatedOverride (rawBase : Rat)
                 | none, some c =>
                     if c < 0 then .blocked (.conflict 286103 286103)
                     else .value (c, some c)
-                | none, none => .blocked (.disputed 286103)
+                | none, none =>
+                    .blocked (.missing [
+                      if isIca then .inputFact "sc_ica_base_art288_affiliated_comparable_independent_price_lei" []
+                      else .inputFact "sc_domestic_supply_base_art286_affiliated_comparable_independent_price_lei" [],
+                      if isIca then .inputFact "sc_ica_base_art288_affiliated_goods_purchase_price_lei" []
+                      else .inputFact "sc_domestic_supply_base_art286_affiliated_goods_purchase_price_lei" [],
+                      if isIca then .inputFact "sc_ica_base_art288_affiliated_goods_cost_price_lei" []
+                      else .inputFact "sc_domestic_supply_base_art286_affiliated_goods_cost_price_lei" []
+                    ])
               else
                 match aff.serviceFullCostBani with
                 | some scost =>
                     if scost < 0 then .blocked (.conflict 286103 286103)
                     else .value (scost, some scost)
-                | none => .blocked (.disputed 286104)
+                | none =>
+                    .blocked (.missing [
+                      if isIca then .inputFact "sc_ica_base_art288_affiliated_comparable_independent_price_lei" []
+                      else .inputFact "sc_domestic_supply_base_art286_affiliated_comparable_independent_price_lei" [],
+                      if isIca then .inputFact "sc_ica_base_art288_affiliated_service_full_cost_lei" []
+                      else .inputFact "sc_domestic_supply_base_art286_affiliated_service_full_cost_lei" []
+                    ])
         Core.Verdict.bind mvRes fun (mvBani, floorUsed) =>
           let mvRat : Rat := (mvBani : Rat)
           if mvRat < rawBase then
             -- Overvaluation (Art. 286(2)(c)): ONLY supplierHasFullDeductionRight is decisive!
             match aff.supplierHasFullDeductionRight with
-            | none => .blocked (.disputed 286108)
+            | none =>
+                .blocked (.missing [
+                  if isIca then .inputFact "sc_ica_base_art288_affiliated_supplier_has_full_deduction_right" []
+                  else .inputFact "sc_domestic_supply_base_art286_affiliated_supplier_has_full_deduction_right" []
+                ])
             | some false => .value (mvRat, true, floorUsed)
             | some true => .value (rawBase, false, floorUsed)
           else if rawBase < mvRat then
@@ -1460,11 +1527,20 @@ private def evalArt286_2AffiliatedOverride (rawBase : Rat)
                     (aff.supplierHasFullDeductionRight == some true || aff.supplyIsExemptArt292 == some false) then
               .value (rawBase, false, floorUsed)
             else if aff.buyerHasFullDeductionRight.isNone then
-              .blocked (.disputed 286105)
+              .blocked (.missing [
+                if isIca then .inputFact "sc_ica_base_art288_affiliated_buyer_has_full_deduction_right" []
+                else .inputFact "sc_domestic_supply_base_art286_affiliated_buyer_has_full_deduction_right" []
+              ])
             else if aff.supplyIsExemptArt292.isNone then
-              .blocked (.disputed 286109)
+              .blocked (.missing [
+                if isIca then .inputFact "sc_ica_base_art288_affiliated_supply_is_exempt_art292" []
+                else .inputFact "sc_domestic_supply_base_art286_affiliated_supply_is_exempt_art292" []
+              ])
             else
-              .blocked (.disputed 286108)
+              .blocked (.missing [
+                if isIca then .inputFact "sc_ica_base_art288_affiliated_supplier_has_full_deduction_right" []
+                else .inputFact "sc_domestic_supply_base_art286_affiliated_supplier_has_full_deduction_right" []
+              ])
           else
             .value (rawBase, false, floorUsed)
 
@@ -1474,11 +1550,11 @@ private def evalNetRecoveryReversalArt287 (priorAdjBani subCollBani : Int)
     .value 0
   else
     match incVatOpt with
-    | none => .blocked (.disputed 287105)
+    | none => .blocked (.missing [.inputFact "sc_base_adjustment_art287_subsequent_collection_includes_vat" []])
     | some false => .value (min (priorAdjBani : Rat) (subCollBani : Rat))
     | some true =>
         match origPctOpt with
-        | none => .blocked (.disputed 287106)
+        | none => .blocked (.missing [.inputFact "sc_base_adjustment_art287_original_invoice_vat_rate_pct" []])
         | some pct =>
             let netRec := exactNetFromGross (subCollBani : Rat) pct
             .value (min (priorAdjBani : Rat) netRec)
@@ -1492,8 +1568,8 @@ private def evalNetRecoveryReversalArt287 (priorAdjBani subCollBani : Int)
 def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict Art286_289Result :=
   match sc with
   | .domesticSupplyBaseArt286 basis adj affOpt =>
-      Core.Verdict.bind (evalArt286BaseElements basis adj) fun (rawBase, exclTotal, isFixed) =>
-        Core.Verdict.bind (evalArt286_2AffiliatedOverride rawBase affOpt) fun (finalBase, mvApplied, floorUsed) =>
+      Core.Verdict.bind (evalArt286BaseElements false basis adj) fun (rawBase, exclTotal, isFixed) =>
+        Core.Verdict.bind (evalArt286_2AffiliatedOverride false rawBase affOpt) fun (finalBase, mvApplied, floorUsed) =>
           .value {
             taxableBaseRatBani := some finalBase
             marketValueOverrideApplied := mvApplied
@@ -1515,7 +1591,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
         let adjRes : Verdict Art286InclusionsAndExclusions :=
           if !hasAncillary then .value adj
           else match sellerBorneHg33Opt with
-          | none => .blocked (.disputed 288101)
+          | none => .blocked (.missing [.inputFact "sc_ica_base_art288_ancillary_expenses_borne_by_seller_hg33" []])
           | some true => .value adj
           | some false =>
               .value { adj with incidentalExpensesBani := 0, separateContractLinkedExpensesBani := 0 }
@@ -1524,7 +1600,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
             -- Art. 288(1) sentence 2: Art. 273(2)(a) transfer uses Art. 286(1)(c) + Art. 286(3)
             match basis with
             | .selfSupplyOrTransferGoodsArt286_1c _ _ _ _ _ =>
-                Core.Verdict.bind (evalArt286BaseElements basis effAdj) fun (base286, exclTotal, isFixed) =>
+                Core.Verdict.bind (evalArt286BaseElements true basis effAdj) fun (base286, exclTotal, isFixed) =>
                   let icaBase := base286 + (roExcise : Rat) - (refExcise : Rat)
                   if icaBase < 0 then .blocked (.conflict 288101 288101)
                   else
@@ -1540,8 +1616,8 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                     }
             | _ => .blocked (.conflict 288101 288101)
           else
-            Core.Verdict.bind (evalArt286BaseElements basis effAdj) fun (base286, exclTotal, isFixed) =>
-              Core.Verdict.bind (evalArt286_2AffiliatedOverride base286 affOpt) fun (mvBase, mvApplied, floorUsed) =>
+            Core.Verdict.bind (evalArt286BaseElements true basis effAdj) fun (base286, exclTotal, isFixed) =>
+              Core.Verdict.bind (evalArt286_2AffiliatedOverride true base286 affOpt) fun (mvBase, mvApplied, floorUsed) =>
                 let icaBase := mvBase + (roExcise : Rat) - (refExcise : Rat)
                 if icaBase < 0 then .blocked (.conflict 288101 288101)
                 else
@@ -1586,7 +1662,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
             -- HG pct. 34(1)-(2): Art. 286(4)(a)-(d) excluded ONLY if known at import chargeability (Art. 285),
             -- and never subtracted twice if already netted out of customs value!
             match knownHg34Opt with
-            | none => .blocked (.disputed 289101)
+            | none => .blocked (.missing [.inputFact "sc_import_base_art289_exclusions_known_at_import_chargeability_hg34" []])
             | some false =>
                 .value {
                   taxableBaseRatBani := some (grossBase : Rat)
@@ -1600,7 +1676,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                 }
             | some true =>
                 match alreadyNettedOpt with
-                | none => .blocked (.disputed 289102)
+                | none => .blocked (.missing [.inputFact "sc_import_base_art289_exclusions_already_netted_in_customs_value" []])
                 | some true =>
                     .value {
                       taxableBaseRatBani := some (grossBase : Rat)
@@ -1649,7 +1725,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
         | .insolvencyOrBadDebtArt287_d =>
             Core.Verdict.bind (evalNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt) fun revRat =>
               match bankOrPlanOpt with
-              | none => .blocked (.disputed 287107)
+              | none => .blocked (.missing [.inputFact "sc_base_adjustment_art287_bankruptcy_or_confirmed_plan_affecting_claim_art287_d" []])
               | some false =>
                   .value {
                     taxableBaseRatBani := none
@@ -1673,7 +1749,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                         let eligRes : Verdict Bool :=
                           if jDay < ymd 2019 1 1 then
                             match pre2019UnclosedOpt with
-                            | none => .blocked (.disputed 287102)
+                            | none => .blocked (.missing [.inputFact "sc_base_adjustment_art287_is_bankruptcy_before2019_unclosed" []])
                             | some true => .value (opened && decide (adjDay < specialEnd))
                             | some false => .value (opened && decide (adjDay < normalEnd))
                           else .value (opened && decide (adjDay < normalEnd))
@@ -1688,7 +1764,12 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                             reversalRequiredBaseBani := some revRat
                             requiresFixedAssetNormsProcedure := false
                           }
-                  | _, _, _ => .blocked (.disputed 287101)
+                  | _, _, _ =>
+                      let miss : List FactKey :=
+                        (if ryOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_year" []] else []) ++
+                        (if rmOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_month" []] else []) ++
+                        (if rdOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_day" []] else [])
+                      .blocked (.missing miss)
         | .unpaidIndividualArt287_f =>
             -- Art. 287(f) requires a strictly positive unpaid claim balance!
             if claimBani == 0 then .blocked (.conflict 287101 287101)
@@ -1710,7 +1791,7 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                     let revRes : Verdict Rat :=
                       if claimBani > 100000 && priorAdjBani > 0 then
                         match abandJudOpt with
-                        | none => .blocked (.disputed 287104)
+                        | none => .blocked (.missing [.inputFact "sc_base_adjustment_art287_abandoned_judicial_before_final_ruling" []])
                         | some true => .value (priorAdjBani : Rat)
                         | some false =>
                             evalNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt
@@ -1732,10 +1813,12 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                           requiresFixedAssetNormsProcedure := false
                         }
                       else if affOpt.isNone then
-                        .blocked (.disputed 287103)
+                        .blocked (.missing [.inputFact "sc_base_adjustment_art287_is_affiliated_art7_pct26" []])
                       else if proofOpt.isNone then
-                        if claimBani ≤ 100000 then .blocked (.disputed 287108)
-                        else .blocked (.disputed 287109)
+                        if claimBani ≤ 100000 then
+                          .blocked (.missing [.inputFact "sc_base_adjustment_art287_has_commercial_recovery_measures" []])
+                        else
+                          .blocked (.missing [.inputFact "sc_base_adjustment_art287_has_active_judicial_proceedings" []])
                       else
                         .value {
                           taxableBaseRatBani := none
@@ -1747,7 +1830,12 @@ def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict
                           reversalRequiredBaseBani := some revRat
                           requiresFixedAssetNormsProcedure := false
                         }
-            | _, _, _ => .blocked (.disputed 287101)
+            | _, _, _ =>
+                let miss : List FactKey :=
+                  (if ryOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_year" []] else []) ++
+                  (if rmOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_month" []] else []) ++
+                  (if rdOpt.isNone then [.inputFact "sc_base_adjustment_art287_reference_day" []] else [])
+                .blocked (.missing miss)
 
 /-! ## 6. Rule 4 — Foreign Currency Conversion (`Art. 290(1)–(2)`, `HG pct. 35`) -/
 
@@ -1833,7 +1921,7 @@ def evalArt290ForeignCurrencyConversion
           | .cashAccountingArt290_2 => .value (generalChargeabilityDay, true, false)
           | .baseAdjustmentArt287LockArt282_9_10 =>
               match originalBaseChargeDay with
-              | none => .blocked (.disputed 290101)
+              | none => .blocked (.missing [.inputFact "original_base_charge_date" []])
               | some od =>
                   if od > generalChargeabilityDay then .blocked (.conflict 290105 290105)
                   else .value (od, false, true)
@@ -1851,13 +1939,17 @@ def evalArt290ForeignCurrencyConversion
                   | some ronEur, some forEur =>
                       if ronEur ≤ 0 || forEur ≤ 0 then .blocked (.conflict 290104 290104)
                       else .value (.ecbOfficialRate, ronEur / forEur, false)
-                  | _, _ => .blocked (.disputed 290102)
+                  | _, _ =>
+                      let miss : List FactKey :=
+                        (if ecbRonPerEur.isNone then [.inputFact "ecb_ron_per_eur" []] else []) ++
+                        (if ecbForeignPerEur.isNone then [.inputFact "ecb_foreign_per_eur" []] else [])
+                      .blocked (.missing miss)
                 else
                   if primaryRateRonPerUnit ≤ 0 then .blocked (.conflict 290103 290103)
                   else .value (.ecbOfficialRate, primaryRateRonPerUnit, false)
             | .commercialSettlementBankRate =>
                 match bankRateSpecifiedInContract with
-                | none => .blocked (.disputed 290103)
+                | none => .blocked (.missing [.inputFact "bank_rate_specified_in_contract" []])
                 | some true =>
                     if primaryRateRonPerUnit ≤ 0 then .blocked (.conflict 290103 290103)
                     else .value (.commercialSettlementBankRate, primaryRateRonPerUnit, false)
@@ -1865,10 +1957,10 @@ def evalArt290ForeignCurrencyConversion
                     -- Art. 290(2) last sentence: if bank rate not stated in contract, require typed BNR or ECB fallback
                     -- and apply the ECB EUR cross-conversion rule when ECB + non-EUR is selected!
                     match fallbackSourceIfBankNotInContract with
-                    | none => .blocked (.disputed 290106)
+                    | none => .blocked (.missing [.inputFact "fallback_source_if_bank_not_in_contract" []])
                     | some .bnrOfficialRate =>
                         match fallbackBnrOrEcbRate with
-                        | none => .blocked (.disputed 290104)
+                        | none => .blocked (.missing [.inputFact "fallback_bnr_or_ecb_rate" []])
                         | some fb =>
                             if fb ≤ 0 then .blocked (.conflict 290103 290103)
                             else .value (.bnrOfficialRate, fb, true)
@@ -1878,10 +1970,14 @@ def evalArt290ForeignCurrencyConversion
                           | some ronEur, some forEur =>
                               if ronEur ≤ 0 || forEur ≤ 0 then .blocked (.conflict 290104 290104)
                               else .value (.ecbOfficialRate, ronEur / forEur, true)
-                          | _, _ => .blocked (.disputed 290102)
+                          | _, _ =>
+                              let miss : List FactKey :=
+                                (if ecbRonPerEur.isNone then [.inputFact "ecb_ron_per_eur" []] else []) ++
+                                (if ecbForeignPerEur.isNone then [.inputFact "ecb_foreign_per_eur" []] else [])
+                              .blocked (.missing miss)
                         else
                           match fallbackBnrOrEcbRate with
-                          | none => .blocked (.disputed 290104)
+                          | none => .blocked (.missing [.inputFact "fallback_bnr_or_ecb_rate" []])
                           | some fb =>
                               if fb ≤ 0 then .blocked (.conflict 290103 290103)
                               else .value (.ecbOfficialRate, fb, true)
@@ -1890,7 +1986,7 @@ def evalArt290ForeignCurrencyConversion
             -- Enforce HG pct. 35 advance FX lock across ALL non-import routes whenever advanceForeignAmount > 0!
             if opKind == .multiTrancheAdvanceAndDeliveryHg35 || advanceForeignAmount > 0 then
               match advanceRateRonPerUnit with
-              | none => .blocked (.disputed 290105)
+              | none => .blocked (.missing [.inputFact "advance_rate_ron_per_unit" []])
               | some advRate =>
                   if advRate ≤ 0 then .blocked (.conflict 290103 290103)
                   else
@@ -2026,11 +2122,11 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
       if !listed || alc || nc2202 || supp || (addedSug && !decide (sugarMg < 10000) && !infant) then
         .value false
       else match isDualUseOpt with
-      | none => .blocked (.disputed 291103)
+      | none => .blocked (.missing [.inputFact "item_category_food_or_live_animals_art291_2b_is_hg37_5_dual_use_cn_code" []])
       | some false => .value true
       | some true =>
           match hasProofOpt with
-          | none => .blocked (.disputed 291104)
+          | none => .blocked (.missing [.inputFact "item_category_food_or_live_animals_art291_2b_has_hg37_6_to8_food_use_or_annex4_proof" []])
           | some false => .value false
           | some true => .value true
   | .waterAndSewerageArt291_2c => .value true
@@ -2040,7 +2136,7 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
   | .booksNewspapersMagazinesArt291_2g vidMus adsHalf hasIdOpt =>
       if vidMus || adsHalf then .value false
       else match hasIdOpt with
-      | none => .blocked (.disputed 291105)
+      | none => .blocked (.missing [.inputFact "item_category_books_newspapers_magazines_art291_2g_has_isbn_ismn_or_issn_hg38" []])
       | some false => .value false
       | some true => .value true
   | .culturalSitesZoosBotanicalArt291_2h => .value true
@@ -2049,7 +2145,7 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
   | .districtHeatingArt291_2k qual => .value (qual && (decide (month ≥ 11) || decide (month ≤ 3)))
   | .socialHousingElderlyOrChildrenArt291_2l hasNotarizedOpt =>
       match hasNotarizedOpt with
-      | none => .blocked (.disputed 291106)
+      | none => .blocked (.missing [.inputFact "item_category_social_housing_elderly_or_children_art291_2l_has_notarized_social_use_declaration_hg37_20" []])
       | some false => .value false
       | some true => .value true
   | .hotelAccommodationOrCampingArt291_2m => .value true
@@ -2172,7 +2268,12 @@ def evalArt291VatRateAndRegularization
                     else
                       if chDay > evDay then .blocked (.conflict 291104 291104)
                       else .value (chDay, initPct, true)
-              | _, _, _ => .blocked (.disputed 291101)
+              | _, _, _ =>
+                  let miss : List FactKey :=
+                    (if cyOpt.isNone then [.inputFact "route_domestic_accrual_art291_4_early_charge_year" []] else []) ++
+                    (if cmOpt.isNone then [.inputFact "route_domestic_accrual_art291_4_early_charge_month" []] else []) ++
+                    (if cdOpt.isNone then [.inputFact "route_domestic_accrual_art291_4_early_charge_day" []] else [])
+                  .blocked (.missing miss)
           | .generalChargeableEventArt282_1 =>
               match cyOpt, cmOpt, cdOpt with
               | none, none, none => .value (evDay, finalPct, false)
@@ -2292,7 +2393,7 @@ def evalArt291VatRateAndRegularization
           notaryRegisterDecision := some .exceeded600kCeilingMustApplyApplicableStandardRate
         }
       else match regConfirmsOpt with
-      | none => .blocked (.disputed 291102)
+      | none => .blocked (.missing [.inputFact "route_notary_housing_register_gate_art291_3s5_3s8_register_confirms_single_reduced_dwelling" []])
       | some false =>
           .value {
             initialRateReferenceDay := none
@@ -2579,7 +2680,9 @@ theorem art280_291_kernel_checks :
       evalArt282CashAccountingLifecycleAndAdjustments
         (.eligibilityAndExitArt282_3_to_5 2026 3 15 .existingRegistrantArt282_3s1a
           true true false 450000000 100000000 .monthly none none none none (some true)) with
-      | .value oDec, .blocked (.conflict 282104 282104), .blocked (.disputed 282110), .value oEq =>
+      | .value oDec, .blocked (.conflict 282104 282104),
+        .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_by_day20_art324_12" []]),
+        .value oEq =>
           oDec.decision == .activeUntilMandatoryExitAfterFollowingPeriod &&
           oDec.effectiveOrEventDay == some (ymd 2027 2 1) &&
           oEq.decision == .eligibleDisputedPriorYearExactCeilingArt282_3s1a_vs_324_12
@@ -2715,7 +2818,7 @@ theorem art282_registration_notice :
        (.eligibilityAndExitArt282_3_to_5 2026 3 27 .inYearNewRegistrantAtRegArt282_3s1b
          true true false 0 0 .monthly none none none none none notice)
      match apply none, apply (some false), apply (some true) with
-     | .blocked (.disputed 282112), .value denied, .value granted =>
+     | .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_at_registration_art324_12" []]), .value denied, .value granted =>
        denied.effectiveOrEventDay.isNone && granted.effectiveOrEventDay == some (ymd 2026 3 27)
      | _, _, _ => false) = true := by
   decide +kernel

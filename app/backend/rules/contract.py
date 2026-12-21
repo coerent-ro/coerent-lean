@@ -44,54 +44,7 @@ RULE_SOURCES: dict[str, tuple[tuple[str, str], ...]] = {
     for rule, refs in json.loads((HERE / "sources.json").read_text(encoding="utf-8")).items()
 }
 DEADLINE_SOURCES = (("cpf", "75"), ("cpc_134_2010", "181"), ("codul_muncii", "139"))
-EXCISE_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "arts335s1_and337_territories_and_ucc",
-        "arts336_338_339_chargeable_event_and_chargeability",
-        "arts341_and344_excise_payers_and_obligations",
-        "art342s1_special_fuel_indexation",
-        "art343_cigarette_wap_and_retail_pricing",
-    )
-}
-CONSIGNEE_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art370_and371_consignee_scope_and_activity",
-        "art372_consignee_authorization_conditions",
-        "art373_and374_issuance_amendment_and_refusal",
-        "art375_core_obligations_and_locations",
-        "art375_high_risk_consignee_and_cessation",
-        "art376_consignee_non_transferability",
-        "art377_consignee_revocation_and_appeals",
-    )
-}
-CONSIGNOR_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art378_and379_consignor_scope_and_activity",
-        "art380_consignor_authorization_conditions",
-        "art381_and382_consignor_issuance_amendment_and_refusal",
-        "art383_consignor_obligations_and_reporting",
-        "art384_consignor_non_transferability",
-        "art385_consignor_revocation_and_appeals",
-    )
-}
-EXPORTER_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art385s1_385s2_exporter_scope_and_activity",
-        "art385s3_exporter_registration_conditions",
-        "art385s4_385s5_exporter_issuance_amendment_and_refusal",
-        "art385s6_exporter_obligations_and_reporting",
-        "art385s7_exporter_non_transferability",
-        "art385s8_exporter_revocation_and_appeals",
-    )
-}
 VERDICT = "RoFiscal.Core.Verdict"
-CERTIFIED_CONSIGNEE_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art414s2_414s10.")
-)
 DAY = "RoFiscal.Core.Day"
 BANI = "RoFiscal.Core.Bani"
 BNR = "RoFiscal.Core.BnrRate"
@@ -99,10 +52,8 @@ RATIO = "RoFiscal.Core.Rate"
 ENTITY = "RoFiscal.Articles.TitleII_III.EntityId"
 # ISO 4217 list one (SIX, 2026-09-17). Title VI computes hundredths of the payment unit even for JPY.
 CURRENCIES = json.loads((HERE / "currencies.json").read_text())
-ISO_FIELDS = {
-    "RoFiscal.Articles.TitleVI.PaymentCurrency.FCY.isoCode",
-    "RoFiscal.Articles.TitleVI.BnrFixing.currencyIso",
-}
+_INPUT_RULES = json.loads((HERE / "input_rules.json").read_text(encoding="utf-8"))
+ISO_FIELDS = frozenset(_INPUT_RULES.get("iso_fields", ()))
 MEMBER = "RoFiscal.Procedure.ProcSanctions.MemberStateId"
 WORK_CALENDAR = "RoFiscal.Procedure.ProcSanctions.WorkCalendar"
 DATES = frozenset({"CivilDate", "CDate", "CalDate", "Date"})
@@ -148,11 +99,6 @@ def _unwrapped_type(ty: str) -> str:
     return ty
 
 
-EVIDENCE_LISTING_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art321s2_331.")
-)
-
-
 @cache
 def parts(ty: str) -> tuple[str, ...]:
     """Type head and its direct arguments, including nested products and lists."""
@@ -189,6 +135,7 @@ class Position:
     path: str
     ty: str
     public_path: str = ""
+    scoped_ref: str = ""
 
     @property
     def unit(self):
@@ -224,7 +171,7 @@ class Position:
         return {"en": en + suffix, "ro": ro + suffix}
 
     def inner(self):
-        return Position(self.ref, self.path, parts(self.ty)[1], self.public_path)
+        return Position(self.ref, self.path, parts(self.ty)[1], self.public_path, self.scoped_ref)
 
     def children(self, ctor: str):
         parent, tag = ctor.rsplit(".", 1)
@@ -234,6 +181,11 @@ class Position:
             self.public_path
             if tag == "mk"
             else self.public_path + "_" + to_snake_case(tag)
+        )
+        scoped_prefix = (
+            self.scoped_ref
+            if tag == "mk"
+            else (f"{self.scoped_ref}.{tag}" if self.scoped_ref else "")
         )
         for name, ty in choices(self.ty)[ctor]:
             ref = (
@@ -246,6 +198,7 @@ class Position:
                 prefix + "_" + name,
                 ty,
                 pub_prefix + "_" + to_snake_case(name),
+                f"{scoped_prefix}.{name}" if scoped_prefix else "",
             )
 
 
@@ -253,7 +206,8 @@ def inputs(rule):
     name = NAMES[rule]
     lean_rule = name.rsplit(".", 1)[1]
     for key, ty in RULES[name]["args"]:
-        yield Position(name + "." + key, lean_rule + "_" + key, ty, to_snake_case(key))
+        ref = name + "." + key
+        yield Position(ref, lean_rule + "_" + key, ty, to_snake_case(key), ref)
 
 
 def output(rule):

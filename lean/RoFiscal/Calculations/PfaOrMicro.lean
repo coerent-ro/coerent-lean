@@ -315,7 +315,64 @@ structure PfaVsMicroResult where
   comparisonStatus : ComparisonStatus
   winner : Option RegimeWinnerKind
   d212TotalOwedExactBani : Rat
+  assumptions : List Core.Assumption := []
 deriving DecidableEq, Repr
+
+private def fmtBaniAsLei (bani : Nat) : String :=
+  let lei := bani / 100
+  let rem := bani % 100
+  if rem == 0 then toString lei
+  else if rem < 10 then toString lei ++ ".0" ++ toString rem
+  else toString lei ++ "." ++ toString rem
+
+private def pfaVsMicroAssumptions (statutoryMinimumWage eurRon4 : Nat)
+    (outsideSalaryBani : Option Nat) : List Core.Assumption := [
+  { key := "pfa_vs_micro_jan1_minimum_wage_applied"
+    field := some "facts_given_january_wage_lei"
+    value := some (fmtBaniAsLei statutoryMinimumWage) },
+  { key := "pfa_vs_micro_bnr_prev_year_end_eur_rate"
+    field := some "facts_given_previous_year_end_eur_ron4"
+    value := some (toString eurRon4) },
+  match outsideSalaryBani with
+  | some sal =>
+      { key := "pfa_vs_micro_outside_salary_affects_pfa_cass_floor_only"
+        field := some "facts_outside_salary_lei"
+        value := some (fmtBaniAsLei sal) }
+  | none =>
+      { key := "pfa_vs_micro_outside_salary_immaterial_at_profit_level" },
+  { key := "pfa_vs_micro_single_real_system_pfa_baseline" },
+  { key := "pfa_vs_micro_micro_srl_eligibility_conditions_assumed" },
+  { key := "pfa_vs_micro_revenue_equals_turnover_and_tax_base" },
+  { key := "pfa_vs_micro_owner_administrator_mandate_at_minimum_wage" },
+  { key := "pfa_vs_micro_full_profit_distributed_exact_arithmetic" }
+]
+
+private def remapPfaVsMicroTaxBlocker (facts : PfaVsMicroFacts) : Verdict Rat → Verdict Rat
+  | .blocked (.missing keys) =>
+      let expandKey (k : FactKey) : List FactKey :=
+        if k == RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalActivityStatus then
+          [.inputFact "facts_micro_transitional_has_listed_caen" []]
+        else if k == RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalQuarterlySplit then
+          let missingRev :=
+            if facts.microTransitionalQuarterlyRevenuesBani.isSome then []
+            else [
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+            ]
+          let missingCaen :=
+            if facts.microTransitionalQuarterlyListedCaen.isSome || facts.microTransitionalHasListedCaen.isSome then []
+            else [
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_second" []
+            ]
+          missingRev ++ missingCaen
+        else [k]
+      .blocked (.missing (keys.flatMap expandKey))
+  | v => v
 
 private def regimeWinnerForDiff (diffExactBani : Rat) : RegimeWinnerKind :=
   if 0 < diffExactBani then .pfa
@@ -365,15 +422,16 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
                 let expInt : Bani := (facts.annualExpensesBani : Int)
                 let profit : Bani := revInt - expInt
                 if facts.outsideSalaryBani.isNone && 0 < profit && profit < 6 * minimumWageInt then
-                  .blocked (.missing [.transitionalAct 17407001])
+                  .blocked (.missing [.inputFact "facts_outside_salary_lei" []])
                 else
                   Core.Verdict.bind
-                    (RoFiscal.Calculations.CompanyPayout.evalMicroTurnoverTax
-                      (RoFiscal.Calculations.CompanyPayout.microHigherRateTier facts.taxYear eurRon4)
-                      facts.annualRevenueBani
-                      facts.microTransitionalHasListedCaen
-                      facts.microTransitionalQuarterlyRevenuesBani
-                      facts.microTransitionalQuarterlyListedCaen) fun microTax =>
+                    (remapPfaVsMicroTaxBlocker facts <|
+                      RoFiscal.Calculations.CompanyPayout.evalMicroTurnoverTax
+                        (RoFiscal.Calculations.CompanyPayout.microHigherRateTier facts.taxYear eurRon4)
+                        facts.annualRevenueBani
+                        facts.microTransitionalHasListedCaen
+                        facts.microTransitionalQuarterlyRevenuesBani
+                        facts.microTransitionalQuarterlyListedCaen) fun microTax =>
                     let salaryWaivesOpt : Option Bool :=
                       facts.outsideSalaryBani.map fun sal => pfaFloorExempt minimumWageInt (sal : Int)
                     let floorExempt : Bool := salaryWaivesOpt.getD false
@@ -408,6 +466,7 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
                       comparisonStatus := status
                       winner := winnerOpt
                       d212TotalOwedExactBani := d212Res.totalD212OwedExactBani
+                      assumptions := pfaVsMicroAssumptions statutoryMinimumWage eurRon4 facts.outsideSalaryBani
                     }
 
 /-- Winner/tie symmetry for `regimeWinnerForDiff`: positive favors PFA, negative favors Micro-SRL, zero ties. -/
@@ -425,7 +484,9 @@ theorem pfa_vs_micro_winner_and_guards :
     (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 36009539, annualExpensesBani := 0 } with
      | .value r =>
          r.winner == some .microSrl && r.comparisonStatus == .comparable &&
-         r.differenceExactBani == (-81 : Rat) / 2500 && r.pfaSalaryWaivesCassFloor == none
+         r.differenceExactBani == (-81 : Rat) / 2500 && r.pfaSalaryWaivesCassFloor == none &&
+         r.assumptions.length == 8 &&
+         r.assumptions.any (fun a => a.key == "pfa_vs_micro_outside_salary_immaterial_at_profit_level")
      | _ => false) = true ∧
     (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 36009540, annualExpensesBani := 0 } with
      | .value r =>
@@ -450,11 +511,45 @@ theorem pfa_vs_micro_winner_and_guards :
       microTransitionalQuarterlyListedCaen := some (true, true, true, true)
     } = .blocked (.conflict 5101 5102) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 2000000, annualExpensesBani := 0 } =
-      .blocked (.missing [.transitionalAct 17407001]) ∧
+      .blocked (.missing [.inputFact "facts_outside_salary_lei" []]) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 10000000, annualExpensesBani := 0, givenPreviousYearEndEurRon4 := some 50000 } =
       .blocked (.conflict 520501 520502) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 10000000, annualExpensesBani := 0, givenJanuaryWageBani := some 432500 } =
-      .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage) := by
+      .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage) ∧
+    evalPfaVsMicro {
+      taxYear := 2025, annualRevenueBani := 40000000, annualExpensesBani := 0
+      microTransitionalHasListedCaen := some false
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) ∧
+    evalPfaVsMicro {
+      taxYear := 2025, annualRevenueBani := 10000000, annualExpensesBani := 0
+      microTransitionalQuarterlyListedCaen := some (true, false, false, false)
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) ∧
+    (match evalPfaVsMicro {
+        taxYear := 2026, annualRevenueBani := 2000000, annualExpensesBani := 0
+        outsideSalaryBani := some 123456 } with
+     | .value r =>
+         r.assumptions.any fun a =>
+           a.key == "pfa_vs_micro_outside_salary_affects_pfa_cass_floor_only" &&
+           a.value == some "1234.56"
+     | _ => false) = true ∧
+    (match evalPfaVsMicro {
+        taxYear := 2026, annualRevenueBani := 2000000, annualExpensesBani := 0
+        outsideSalaryBani := some 123405 } with
+     | .value r =>
+         r.assumptions.any fun a =>
+           a.key == "pfa_vs_micro_outside_salary_affects_pfa_cass_floor_only" &&
+           a.value == some "1234.05"
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Calculations.PfaOrMicro

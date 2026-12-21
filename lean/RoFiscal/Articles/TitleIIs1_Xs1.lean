@@ -541,6 +541,7 @@ def evalBankTurnoverTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (ref
   else if !entity.inScope then .value 0
   else match bankTaxRateForFiscalYear fiscalYear refDay priorYearObs with
     | .value r => .value (bankTurnoverTax r c)
+    | .blocked (.missing [.transitionalAct 4601]) => .blocked (.missing [.inputFact "prior_year_obs" []])
     | .blocked b => .blocked b
     | .ask _ _ _ => .blocked (.outOfScope 4601)
 
@@ -1011,11 +1012,28 @@ def icasQuarterlyDue (cumCurrentExactBani cumPriorExactBani : Rat) : Rat :=
       with `.blocked (.missing [.transitionalAct 460208])` instead of silently taxing ANRE revenues!
     - D5 fix: on the `OG 3/2025 Art. IV` `priorArt18s3Og3` branch, blocks with `.missing [.historicalText 1803 0]`
       (repealed historical `Art. 18^3` text unpinned) while computing `Art. 46^2` cleanly on the `no` branch! -/
+private def mapIcasLiabilityMissing (st : IcasEntityStatus) (prof : IcasQuarterProfile)
+    (v : Verdict (Option IcasRegime)) : Verdict (Option IcasRegime) :=
+  match v with
+  | .blocked (.missing [.transitionalAct 460201]) =>
+      match st with
+      | .foreignWithPermanentEstablishment none =>
+          .blocked (.missing [.inputFact "st_foreign_with_permanent_establishment_supplies_in_or_from_romania" []])
+      | .foreignWithoutPermanentEstablishment _ none =>
+          .blocked (.missing [.inputFact "st_foreign_without_permanent_establishment_supplies_in_or_from_romania" []])
+      | _ => v
+  | .blocked (.missing [.transitionalAct 460215]) =>
+      let key :=
+        if prof.priorQuarterActivity.isNone then "prof_prior_quarter_activity"
+        else "prof_ceased_during_prior_quarter"
+      .blocked (.missing [.inputFact key []])
+  | other => other
+
 def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fiscalYear : FiscalYear)
     (ind : IcasIndicators) (anreCarveOut : Option IcasIndicators := none)
     (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
-  Core.Verdict.bind (evalIcasLiability st prof fiscalYear mixedPolicy) fun regOpt =>
+  Core.Verdict.bind (mapIcasLiabilityMissing st prof (evalIcasLiability st prof fiscalYear mixedPolicy)) fun regOpt =>
     match regOpt with
     | none => .value 0
     | some .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
@@ -1023,13 +1041,25 @@ def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (f
         match prof.anreStatus with
         | .mixedRegulated =>
             match anreCarveOut with
-            | none => .blocked (.missing [.transitionalAct 460208])
+            | none =>
+                .blocked (.missing [
+                  .inputFact "anre_carve_out_vt_lei" [],
+                  .inputFact "anre_carve_out_vs_non_taxable_art23_24_lei" [],
+                  .inputFact "anre_carve_out_vs_product_inventory_cost_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_wip_services_cost_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_self_constructed_asset_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_subsidy_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_insurance_indemnity_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_excise_offset_rev_lei" [],
+                  .inputFact "anre_carve_out_i_assets_in_progress_lei" [],
+                  .inputFact "anre_carve_out_a_depreciation_post2025_lei" []
+                ])
             | some carve => icasFromRawBase (icasRawBaseBani (applyAnreCarveOut ind carve)) negPolicy
         | _ => icasFromRawBase (icasRawBaseBani ind) negPolicy
 
 /-- End-to-end itemised ICAS evaluator enforcing `Art. 46^2(1^1), (2), (7), (8)` in-engine (Div 5, B4, D3–D5):
     - A quarter that ends before `icasFirstCoveredDay` is before coverage, whatever the other facts say.
-    - Requires `foreignSupplies = some _` for `.foreignWithoutPermanentEstablishment` (blocks `.missing [.transitionalAct 460201]` on `none`, B4!).
+    - Requires `foreignSupplies = some _` for `.foreignWithoutPermanentEstablishment` (blocks `.missing [.inputFact "foreign_supplies" []]` on `none`, B4!).
     - Excludes ANRE-regulated foreign supplies (`!s.isAnreRegulated`, D3) and line-level `energyRegulated` items.
     - Filters assets by `[cutoff, quarterEnd]`, `eligibleByOmfOrder`, and mutually exclusive `includedInIndicatorI` (D4).
     - On `OG 3/2025 Art. IV` straddling FY: `yes` blocks `.missing [.historicalText 1803 0]`; `no` applies `Art. 46^2`
@@ -1042,19 +1072,21 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fisca
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
   let periodEndDay := (fiscalYearQuarterBounds fiscalYear q).2
   if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
-  Core.Verdict.bind (evalIcasLiability st prof fiscalYear mixedPolicy) fun regOpt =>
+  Core.Verdict.bind (mapIcasLiabilityMissing st prof (evalIcasLiability st prof fiscalYear mixedPolicy)) fun regOpt =>
     match regOpt with
     | none => .value 0
     | some .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
     | some regime =>
         match icasIaCutoffDay fiscalYear modFiscalYear2025StartDay with
+          | .blocked (.missing [.transitionalAct 460202]) =>
+              .blocked (.missing [.inputFact "mod_fiscal_year2025_start_date" []])
           | .blocked b => .blocked b
           | .ask _ _ _ => .blocked (.outOfScope 4602)
           | .value cutoff =>
               match regime with
               | .foreignWithoutPermanentEstablishment =>
                   match foreignSupplies with
-                  | none => .blocked (.missing [.transitionalAct 460201])
+                  | none => .blocked (.missing [.inputFact "foreign_supplies" []])
                   | some supplies =>
                       let vt := foreignNonPermanentEstablishmentVtBani supplies
                       let vs := sumVsLines vsLines
@@ -1792,7 +1824,7 @@ theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (p
     evalIcasCumulativeTax st prof (mkCalendarFiscalYear 2024) ind = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   refine ⟨by decide +kernel, by decide +kernel, ?_⟩
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability mkCalendarFiscalYear
-  simp [Core.Verdict.bind, icasFirstCoveredDay]
+  simp [mapIcasLiabilityMissing, Core.Verdict.bind, icasFirstCoveredDay]
 
 /-- A bank or ICAS quarter that ends before 1 January 2025 has no deadline the stored law sets: the fourth
     quarter of 2024 is before coverage, while the first quarter of 2025 and a 2025 quarter of a modified fiscal
@@ -1878,7 +1910,7 @@ theorem icas_calendar_fiscal_year_2027_plus_blocked (st : IcasEntityStatus) (pro
     icasApplicability Applicability.matches mkCalendarFiscalYear
   have hnot : ¬(y ≤ 2026) := by omega
   have hcovered : ¬(y < 2025) := by omega
-  simp [hnot, hcovered, Core.Verdict.bind]
+  simp [hnot, hcovered, mapIcasLiabilityMissing, Core.Verdict.bind]
 
 /-- Universal `Art. 46^2(2)` mutual exclusion (D4): no single asset record can contribute to BOTH
     indicator `I` and indicator `A`! -/
@@ -2043,7 +2075,7 @@ theorem check_div_01_bank_nonneg_and_split :
     evalBankTurnoverTax .roCreditInstitution (mkCalendarFiscalYear 2026) (ymd 2026 12 31) largeObs negC = .value 0 ∧
     bankSplitBaseAnnualTax negC posC = (8 : Rat) ∧
     evalBankTurnoverTax .roCreditInstitution (mkCalendarFiscalYear 2026) (ymd 2026 12 31) [] posC =
-      .blocked (.missing [.transitionalAct 4601]) := by
+      .blocked (.missing [.inputFact "prior_year_obs" []]) := by
   decide +kernel
 
 /-- **Regression Div 2**: Negative ICAS base (`VT - Vs - I - A < 0`) yields `0` under `.floorAtZero`
@@ -2068,7 +2100,7 @@ theorem check_div_03_icas_foreign_nexus :
     let ind : IcasIndicators := { zeroIcasIndicators with vtBani := 100000 }
     evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some false)) prof (mkCalendarFiscalYear 2026) ind = .value 0 ∧
     evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false none) prof (mkCalendarFiscalYear 2026) ind =
-      .blocked (.missing [.transitionalAct 460201]) ∧
+      .blocked (.missing [.inputFact "st_foreign_without_permanent_establishment_supplies_in_or_from_romania" []]) ∧
     evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some true)) prof (mkCalendarFiscalYear 2026) ind = .value (500 : Rat) := by
   decide +kernel
 
@@ -2084,7 +2116,18 @@ theorem check_div_04_anre_carveout_and_para1_3 :
         anreStatus := .unregulated, para1_sup3_Sales := .mixedListedAndMotorFuelRevenue }
     let supOnlyAnc : IcasQuarterProfile := { supMixed with para1_sup3_Sales := .onlyListedAncillaryRevenue }
     evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind none =
-      .blocked (.missing [.transitionalAct 460208]) ∧
+      .blocked (.missing [
+        .inputFact "anre_carve_out_vt_lei" [],
+        .inputFact "anre_carve_out_vs_non_taxable_art23_24_lei" [],
+        .inputFact "anre_carve_out_vs_product_inventory_cost_rev_lei" [],
+        .inputFact "anre_carve_out_vs_wip_services_cost_rev_lei" [],
+        .inputFact "anre_carve_out_vs_self_constructed_asset_rev_lei" [],
+        .inputFact "anre_carve_out_vs_subsidy_rev_lei" [],
+        .inputFact "anre_carve_out_vs_insurance_indemnity_rev_lei" [],
+        .inputFact "anre_carve_out_vs_excise_offset_rev_lei" [],
+        .inputFact "anre_carve_out_i_assets_in_progress_lei" [],
+        .inputFact "anre_carve_out_a_depreciation_post2025_lei" []
+      ]) ∧
     evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind (some ind) = .value 0 ∧
     evalIcasCumulativeTax (.roLegalPerson false) supMixed (mkCalendarFiscalYear 2026) ind none none =
       .blocked (.disputed 460213) ∧
@@ -2400,13 +2443,13 @@ theorem check_D2_mid_quarter_cessation_no_extra_quarter :
     evalIcasCumulativeTax (.roLegalPerson false) q3AfterMidQ2Stop (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 0 ∧
     evalIcasCumulativeTax (.roLegalPerson false) q3DirectOmitted (mkCalendarFiscalYear 2026)
-      ⟨100000, zeroIcasVs, 0, 0⟩ = .blocked (.missing [.transitionalAct 460215]) ∧
+      ⟨100000, zeroIcasVs, 0, 0⟩ = .blocked (.missing [.inputFact "prof_ceased_during_prior_quarter" []]) ∧
     evalIcasCumulativeTax (.roLegalPerson false) q3DirectMidStop (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 0 ∧
     evalIcasCumulativeTax (.roLegalPerson false) q3DirectStillActiveThroughPrior (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 500 ∧
     evalIcasFromItems (.roLegalPerson false) q3DirectOmitted (mkCalendarFiscalYear 2026) .q3
-      [⟨100000, false⟩] [] [] = .blocked (.missing [.transitionalAct 460215]) ∧
+      [⟨100000, false⟩] [] [] = .blocked (.missing [.inputFact "prof_ceased_during_prior_quarter" []]) ∧
     evalIcasFromItems (.roLegalPerson false) q3DirectMidStop (mkCalendarFiscalYear 2026) .q3
       [⟨100000, false⟩] [] [] = .value 0 ∧
     evalIcasFromItems (.roLegalPerson false) q3DirectStillActiveThroughPrior (mkCalendarFiscalYear 2026) .q3
@@ -2805,12 +2848,53 @@ def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQ
       .blocked (.conflict 4601 4601)
     else if f.secondHalfSplitTurnover.isSome && !isSplitPeriod then
       .blocked (.conflict 4601 460141)
-    else if needsMarketShare && f.completePriorYearMean != some true then
+    else if needsMarketShare && f.completePriorYearMean.isNone then
+      let missing : List FactKey :=
+        (if f.priorYearObservations.isEmpty then [.inputFact "f_prior_year_observations" []] else []) ++
+        [.inputFact "f_complete_prior_year_mean" []]
+      .blocked (.missing missing)
+    else if needsMarketShare && f.completePriorYearMean == some false then
       .blocked (.missing [.transitionalAct 4601])
     else
-      evalBankTurnoverTaxQuote f.entity f.fiscalYear f.quarter f.referenceDay f.priorYearObservations
+      match evalBankTurnoverTaxQuote f.entity f.fiscalYear f.quarter f.referenceDay f.priorYearObservations
         f.turnover f.secondHalfSplitTurnover f.priorQuartersTaxExactBani f.followingYearTurnover
-        f.priorCalendarYearObservations
+        f.priorCalendarYearObservations with
+      | .blocked (.missing [.transitionalAct 4601]) =>
+          let key :=
+            if f.priorYearObservations.isEmpty then "f_prior_year_observations"
+            else "f_prior_calendar_year_observations"
+          .blocked (.missing [.inputFact key []])
+      | .blocked (.missing [.transitionalAct 460104]) =>
+          .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []])
+      | .blocked (.missing [.transitionalAct 460101]) =>
+          .blocked (.missing [
+            .inputFact "f_following_year_turnover_interest_income_lei" [],
+            .inputFact "f_following_year_turnover_dividend_income_lei" [],
+            .inputFact "f_following_year_turnover_fee_commission_income_lei" [],
+            .inputFact "f_following_year_turnover_derecognition_non_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_held_for_trading_net_lei" [],
+            .inputFact "f_following_year_turnover_mandatorily_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_designated_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_hedge_accounting_net_lei" [],
+            .inputFact "f_following_year_turnover_fx_differences_net_lei" [],
+            .inputFact "f_following_year_turnover_non_financial_derecognition_net_lei" [],
+            .inputFact "f_following_year_turnover_other_operating_income_lei" []
+          ])
+      | .blocked (.missing [.transitionalAct 460141]) =>
+          .blocked (.missing [
+            .inputFact "f_second_half_split_turnover_interest_income_lei" [],
+            .inputFact "f_second_half_split_turnover_dividend_income_lei" [],
+            .inputFact "f_second_half_split_turnover_fee_commission_income_lei" [],
+            .inputFact "f_second_half_split_turnover_derecognition_non_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_held_for_trading_net_lei" [],
+            .inputFact "f_second_half_split_turnover_mandatorily_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_designated_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_hedge_accounting_net_lei" [],
+            .inputFact "f_second_half_split_turnover_fx_differences_net_lei" [],
+            .inputFact "f_second_half_split_turnover_non_financial_derecognition_net_lei" [],
+            .inputFact "f_second_half_split_turnover_other_operating_income_lei" []
+          ])
+      | other => other
 
 /-- Input record for `Art. 46^2` ICAS oil & gas turnover tax calculation (zero defaults). -/
 structure Art46s2IcasTurnoverFacts where
@@ -2863,9 +2947,30 @@ def evalArt46s2IcasTurnoverTax (f : Art46s2IcasTurnoverFacts) : Verdict IcasTaxQ
     else if badVsExceedsVt then
       .blocked (.conflict 4602 46022)
     else
-      evalIcasTurnoverTaxQuote f.entityStatus f.profile f.fiscalYear f.quarter
+      match evalIcasTurnoverTaxQuote f.entityStatus f.profile f.fiscalYear f.quarter
         f.vtLines f.vsLines f.assets f.foreignSupplies f.priorQuartersTaxExactBani
-        f.annualCitReturnDay f.modifiedFiscalYearStartDay f.mixedPolicy f.negativeBasePolicy
+        f.annualCitReturnDay f.modifiedFiscalYearStartDay f.mixedPolicy f.negativeBasePolicy with
+      | .blocked (.missing [.transitionalAct 460201]) =>
+          let key :=
+            match f.entityStatus with
+            | .foreignWithPermanentEstablishment none =>
+                "f_entity_status_foreign_with_permanent_establishment_supplies_in_or_from_romania"
+            | .foreignWithoutPermanentEstablishment _ none =>
+                "f_entity_status_foreign_without_permanent_establishment_supplies_in_or_from_romania"
+            | _ => "f_foreign_supplies"
+          .blocked (.missing [.inputFact key []])
+      | .blocked (.missing [.transitionalAct 460215]) =>
+          let key :=
+            if f.profile.priorQuarterActivity.isNone then "f_profile_prior_quarter_activity"
+            else "f_profile_ceased_during_prior_quarter"
+          .blocked (.missing [.inputFact key []])
+      | .blocked (.missing [.transitionalAct 460202]) =>
+          .blocked (.missing [.inputFact "f_modified_fiscal_year_start_date" []])
+      | .blocked (.missing [.transitionalAct 460204]) =>
+          .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []])
+      | .blocked (.missing [.transitionalAct 4202]) =>
+          .blocked (.missing [.inputFact "f_annual_cit_return_date" []])
+      | other => other
 
 /-- Input record for `Arts. 500^1-500^3` high-value residential building special tax (no proof fields, zero defaults). -/
 structure Art500s1BuildingTaxFacts where
@@ -2931,7 +3036,7 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
           f.communicatedTaxableValueBani.any (fun v => decide (buildingLuxuryThresholdBani < v))
         let noticeConflict : Option Blocker :=
           match f.noticeValid, f.communicatedTaxableValueBani with
-          | some true, none => some (.missing [.transitionalAct 50002])
+          | some true, none => some (.missing [.inputFact "f_communicated_taxable_value_lei" []])
           | some true, some commVal =>
               if f.taxableValueArt457Bani > 0 && f.taxableValueArt457Bani != commVal then
                 some (.conflict 50001 50002)
@@ -2940,11 +3045,11 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
               if f.taxableValueArt457Bani > 0 && f.taxableValueArt457Bani != commVal then
                 some (.conflict 50001 50002)
               else if inScopeCandidate && aboveThresholdHint then
-                some (.missing [.transitionalAct 50001])
+                some (.missing [.inputFact "f_notice_valid" []])
               else none
           | none, none =>
               if inScopeCandidate && aboveThresholdHint then
-                some (.missing [.transitionalAct 50002])
+                some (.missing [.inputFact "f_communicated_taxable_value_lei" [], .inputFact "f_notice_valid" []])
               else none
           | some false, _ => none
         match noticeConflict with
@@ -2966,13 +3071,17 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
               shareDen_pos := hShare.1
               share_le_one := hShare.2
               localNotificationInvalid := f.noticeValid == some false }
-            (evalBuildingSpecialTaxQuote f.taxYear b).map fun q =>
-              { appliedRate := rateOpt
-                thresholdBani := buildingLuxuryThresholdBani
-                taxDueExactBani := q.taxDueExactBani
-                nominalDeadline := q.nominalDeadline
-                effectiveDeadline := q.effectiveDeadline
-                administration := q.administration }
+            match evalBuildingSpecialTaxQuote f.taxYear b with
+            | .blocked (.missing [.transitionalAct 50002]) =>
+                .blocked (.missing [.inputFact "f_communicated_taxable_value_lei" []])
+            | v =>
+                v.map fun q =>
+                  { appliedRate := rateOpt
+                    thresholdBani := buildingLuxuryThresholdBani
+                    taxDueExactBani := q.taxDueExactBani
+                    nominalDeadline := q.nominalDeadline
+                    effectiveDeadline := q.effectiveDeadline
+                    administration := q.administration }
   else
     .blocked (.conflict 50001 50003)
 
@@ -3031,7 +3140,7 @@ theorem banks_icas_luxury_wrappers_sanity :
       noticeValid := none } = .blocked (.conflict 50001 50002) ∧
     evalArt500s1BuildingTax { bldgBase with
       taxableValueArt457Bani := 0, communicatedTaxableValueBani := some 350000000,
-      noticeValid := none } = .blocked (.missing [.transitionalAct 50001]) ∧
+      noticeValid := none } = .blocked (.missing [.inputFact "f_notice_valid" []]) ∧
     (evalArt500s1BuildingTax bldgBase).map (fun r => (r.thresholdBani, r.taxDueExactBani)) =
       .value (250000000, 450000) ∧
     (evalArt500s1CarTax {
@@ -3060,6 +3169,42 @@ theorem banks_icas_luxury_wrappers_sanity :
       annualCitReturnDay := none, modifiedFiscalYearStartDay := none
       mixedPolicy := none, negativeBasePolicy := .floorAtZero
     } = .blocked (.conflict 4602 46022) := by
+  decide +kernel
+
+theorem title_iis1_xs1_missing_facts_examples :
+    let bankBase : Art46s1BankTurnoverFacts := {
+      entity := .roCreditInstitution, fiscalYear := mkCalendarFiscalYear 2026,
+      quarter := .q2, referenceDay := ymd 2026 6 30,
+      priorYearObservations := [{ bankNetAssetsBani := 100, sectorTotalNetAssetsBani := 1000 }],
+      completePriorYearMean := none, turnover := zeroBankTurnover,
+      secondHalfSplitTurnover := none, priorQuartersTaxExactBani := none,
+      followingYearTurnover := none, priorCalendarYearObservations := none }
+    let icasProf : IcasQuarterProfile := {
+      principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
+      anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue,
+      priorQuarterActivity := some .conductedQualifyingActivityInPriorQuarter }
+    let bldgBase : Art500s1BuildingTaxFacts := {
+      taxYear := 2026, ownerKind := .individual, locatedInRomania := true, isResidentialArt453f := true,
+      ownedOnDec31PriorYear := true, taxableValueArt457Bani := 300000000,
+      communicatedTaxableValueBani := none, noticeValid := none, shareNum := 1, shareDen := 1 }
+    evalArt46s1BankTurnoverTax bankBase =
+      .blocked (.missing [.inputFact "f_complete_prior_year_mean" []]) ∧
+    evalArt46s1BankTurnoverTax { bankBase with priorYearObservations := [] } =
+      .blocked (.missing [.inputFact "f_prior_year_observations" [], .inputFact "f_complete_prior_year_mean" []]) ∧
+    evalArt46s1BankTurnoverTax { bankBase with completePriorYearMean := some false } =
+      .blocked (.missing [.transitionalAct 4601]) ∧
+    evalArt46s1BankTurnoverTax { bankBase with completePriorYearMean := some true } =
+      .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []]) ∧
+    evalArt46s2IcasTurnoverTax {
+      entityStatus := .roLegalPerson false, profile := icasProf,
+      fiscalYear := mkCalendarFiscalYear 2026, quarter := .q2,
+      vtLines := [{ amountBani := 100000, energyRegulated := false }], vsLines := [],
+      assets := [], foreignSupplies := none, priorQuartersTaxExactBani := none,
+      annualCitReturnDay := none, modifiedFiscalYearStartDay := none,
+      mixedPolicy := none, negativeBasePolicy := .floorAtZero
+    } = .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []]) ∧
+    evalArt500s1BuildingTax bldgBase =
+      .blocked (.missing [.inputFact "f_communicated_taxable_value_lei" [], .inputFact "f_notice_valid" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIIs1_Xs1

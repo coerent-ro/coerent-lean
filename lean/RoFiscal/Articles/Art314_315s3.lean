@@ -185,7 +185,11 @@ structure NonUnionOssReg314Result where
   electronicNotificationArt314_5Compliant : Option Bool
   mustRemoveFromRegisterArt314_6 : Option Bool
   quarantineTriggeredArt314_6d : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
+  if o.isNone then [fk] else []
 
 def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
     Verdict NonUnionOssReg314Result :=
@@ -197,32 +201,44 @@ def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
     match f.stage with
     | .registrationAndEligibilityArt314_1To4 =>
         if f.hasEuEconomicSeat == some true || f.hasEuFixedEstablishment == some true then
-          .value ⟨.ineligibleEstablishedInEuArt314_1a, some false, none, none, none, none⟩
+          .value ⟨.ineligibleEstablishedInEuArt314_1a, some false, none, none, none, none, []⟩
         else if f.suppliesB2cServicesPlaceInEuArt278 == some false then
-          .value ⟨.ineligibleNotCoveredEuB2cServiceArt314_2, some false, none, none, none, none⟩
+          .value ⟨.ineligibleNotCoveredEuB2cServiceArt314_2, some false, none, none, none, none, []⟩
         else if f.appliesSingleMsRegistrationToAllEuB2cServices == some false then
-          .value ⟨.violatesAllInSingleMsRuleArt314_2, some false, none, none, none, none⟩
+          .value ⟨.violatesAllInSingleMsRuleArt314_2, some false, none, none, none, none, []⟩
         else match f.hasEuEconomicSeat, f.hasEuFixedEstablishment,
                    f.suppliesB2cServicesPlaceInEuArt278,
                    f.appliesSingleMsRegistrationToAllEuB2cServices, f.romaniaIsMsid with
           | some false, some false, some true, some true, some false =>
-              .value ⟨.eligibleOtherEuMsidArt314, some true, some false, none, none, none⟩
+              .value ⟨.eligibleOtherEuMsidArt314, some true, some false, none, none, none, []⟩
           | some false, some false, some true, some true, some true =>
               match f.electronicCommencementDeclarationCompleteArt314_3 with
               | some true =>
-                  .value ⟨.eligibleAndCompliantRoMsidArt314, some true, some false, none, none, none⟩
+                  .value ⟨.eligibleAndCompliantRoMsidArt314, some true, some false, none, none, none, []⟩
               | some false =>
-                  .value ⟨.eligibleRoMsidDeclarationIncompleteArt314_3, some true, some false, none, none, none⟩
+                  .value ⟨.eligibleRoMsidDeclarationIncompleteArt314_3, some true, some false, none, none, none, []⟩
               | none =>
-                  .value ⟨.missingRegistrationOrExclusionEvidence, some true, some false, none, none, none⟩
+                  .value ⟨.missingRegistrationOrExclusionEvidence, some true, some false, none, none, none,
+                    [.inputFact "f_electronic_commencement_declaration_complete_art314_3" []]⟩
           | _, _, _, _, _ =>
-              .value ⟨.missingRegistrationOrExclusionEvidence, none, none, none, none, none⟩
+              let mf :=
+                optMissing f.hasEuEconomicSeat (.inputFact "f_has_eu_economic_seat" []) ++
+                optMissing f.hasEuFixedEstablishment (.inputFact "f_has_eu_fixed_establishment" []) ++
+                optMissing f.suppliesB2cServicesPlaceInEuArt278 (.inputFact "f_supplies_b2c_services_place_in_eu_art278" []) ++
+                optMissing f.appliesSingleMsRegistrationToAllEuB2cServices (.inputFact "f_applies_single_ms_registration_to_all_eu_b2c_services" []) ++
+                optMissing f.romaniaIsMsid (.inputFact "f_romania_is_msid" []) ++
+                (if f.romaniaIsMsid == some true then
+                   optMissing f.electronicCommencementDeclarationCompleteArt314_3
+                     (.inputFact "f_electronic_commencement_declaration_complete_art314_3" [])
+                 else [])
+              .value ⟨.missingRegistrationOrExclusionEvidence, none, none, none, none, none, mf⟩
     | .cessationOrExclusionCheckArt314_5To6 =>
         match f.romaniaIsMsid with
         | some false =>
-            .value ⟨.outsideRoMsidExclusionAuthority, none, none, none, none, none⟩
+            .value ⟨.outsideRoMsidExclusionAuthority, none, none, none, none, none, []⟩
         | none =>
-            .value ⟨.missingRegistrationOrExclusionEvidence, none, none, none, none, none⟩
+            .value ⟨.missingRegistrationOrExclusionEvidence, none, none, none, none, none,
+              [.inputFact "f_romania_is_msid" []]⟩
         | some true =>
             -- Informing the authority under (6)(a) does not establish the electronic channel under (5).
             let ended := f.notifiedCessationOfServicesArt314_6a == some true ||
@@ -232,20 +248,30 @@ def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
             if f.electronicCessationOrChangeNotifiedArt314_5 == some true &&
                f.notifiedCessationOfServicesArt314_6a == some false &&
                f.lostEligibilityConditionsArt314_6c == some false then
-              .value ⟨.conflictingNonUnionOssRegFacts, none, none, none, none, none⟩
+              .value ⟨.conflictingNonUnionOssRegFacts, none, none, none, none, none, []⟩
             else if ended || repeated == some true then
               let notification := if ended then f.electronicCessationOrChangeNotifiedArt314_5 else none
               let st : NonUnionOssReg314Status :=
                 if repeated == some true then .removedFromNonUnionOssRepeatedNonComplianceArt314_6d
                 else .removedFromNonUnionOssOtherGroundArt314_6abc
-              .value ⟨st, some false, none, notification, some true, repeated⟩
+              let mf :=
+                if ended then
+                  optMissing f.electronicCessationOrChangeNotifiedArt314_5
+                    (.inputFact "f_electronic_cessation_or_change_notified_art314_5" [])
+                else []
+              .value ⟨st, some false, none, notification, some true, repeated, mf⟩
             else if f.notifiedCessationOfServicesArt314_6a == some false &&
                     f.authorityFoundOperationsEndedArt314_6b == some false &&
                     f.lostEligibilityConditionsArt314_6c == some false &&
                     f.repeatedNonComplianceArt314_6d == some false then
-              .value ⟨.remainsRegisteredInNonUnionOss, some true, some false, none, some false, some false⟩
+              .value ⟨.remainsRegisteredInNonUnionOss, some true, some false, none, some false, some false, []⟩
             else
-              .value ⟨.missingRegistrationOrExclusionEvidence, none, some false, none, none, none⟩
+              let mf :=
+                optMissing f.notifiedCessationOfServicesArt314_6a (.inputFact "f_notified_cessation_of_services_art314_6a" []) ++
+                optMissing f.authorityFoundOperationsEndedArt314_6b (.inputFact "f_authority_found_operations_ended_art314_6b" []) ++
+                optMissing f.lostEligibilityConditionsArt314_6c (.inputFact "f_lost_eligibility_conditions_art314_6c" []) ++
+                optMissing f.repeatedNonComplianceArt314_6d (.inputFact "f_repeated_non_compliance_art314_6d" [])
+              .value ⟨.missingRegistrationOrExclusionEvidence, none, some false, none, none, none, mf⟩
 
 /-!
 ## 2. Non-Union OSS Quarterly Return, FX, 3-Year Correction, Refund & 10-Year Records (`Art. 314(7)-(14)`)
@@ -348,10 +374,40 @@ structure NonUnionOssOps314Result where
   reciprocityWaivedArt314_12 : Option Bool
   retainThroughYearArt314_13 : Option Nat
   recordsCompliantArt314_13_14 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyNonUnionOps314 (st : NonUnionOssOps314Status) : NonUnionOssOps314Result :=
-  ⟨st, none, none, none, none, none, none, none, none, none, none, none, none⟩
+private def emptyNonUnionOps314 (st : NonUnionOssOps314Status) (mf : List FactKey := []) : NonUnionOssOps314Result :=
+  ⟨st, none, none, none, none, none, none, none, none, none, none, none, none, mf⟩
+
+private def missingNonUnionLines314 (ls : List NonUnionOssServiceLine314) : List FactKey :=
+  ls.zipIdx.foldl (fun acc (l, idx) =>
+    if !l.currencyIsEur then
+      acc ++
+      optMissing l.ecbFxRateMicroPerEur (.inputFact "f_lines_ecb_fx_rate_micro_per_eur" [idx]) ++
+      optMissing l.ecbRateTiming (.inputFact "f_lines_ecb_rate_timing" [idx])
+    else acc) []
+
+private def missingOssCorrection (oy sy : Option Int) (oq sq : Option Nat)
+    (origFiled subDt : Option Core.Date) (sameDay idMs idPer : Option Bool)
+    (delta : Option Int) : List FactKey :=
+  let core :=
+    optMissing oy (.inputFact "f_original_reporting_year" []) ++
+    optMissing oq (.inputFact "f_original_reporting_quarter" []) ++
+    optMissing sy (.inputFact "f_subsequent_reporting_year" []) ++
+    optMissing sq (.inputFact "f_subsequent_reporting_quarter" []) ++
+    optMissing subDt (.inputFact "f_subsequent_return_submitted_on_date" []) ++
+    optMissing origFiled (.inputFact "f_original_return_filed_on_date" []) ++
+    (if origFiled.isSome && origFiled == subDt then
+       optMissing sameDay (.inputFact "f_same_day_subsequent_after_original" [])
+     else [])
+  if !core.isEmpty then core
+  else
+    optMissing idMs (.inputFact "f_identifies_consumption_ms" []) ++
+    optMissing idPer (.inputFact "f_identifies_original_tax_period" []) ++
+    (if idMs != some false && idPer != some false then
+       optMissing delta (.inputFact "f_correction_vat_delta_eur" [])
+     else [])
 
 private def convertLineEur314 (currencyIsEur : Bool) (baseMinor : Nat) (rateHundredths : Nat)
     (fxMicro : Option Nat) (timing : Option OssEcbRateTiming) : Option (Option (Rat × Rat)) :=
@@ -441,31 +497,45 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
     match f.mode with
     | .quarterlyReturnAndPaymentArt314_7_8_10_11 =>
         match f.reportingYear, f.reportingQuarter with
-        | none, _ | _, none => .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
+        | none, _ | _, none =>
+            .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence
+              (optMissing f.reportingYear (.inputFact "f_reporting_year" []) ++
+               optMissing f.reportingQuarter (.inputFact "f_reporting_quarter" [])))
         | some ry, some rq =>
             match quarterDueDate314 ry rq with
               | none => .blocked (.outOfScope RoFiscal.Articles.VatSpecial.BlockId.invalidQuarter)
               | some dl =>
                   if periodBeforeCoverage ry rq then .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay) else
                   match f.romaniaIsMsid with
-                  | none => .value ⟨.missingNonUnionOssOpsEvidence, some dl, none, none, none, none, none, none, none, none, none, none, none⟩
-                  | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none, none, none, none, none, none, none, none⟩
+                  | none =>
+                      .value ⟨.missingNonUnionOssOpsEvidence, some dl, none, none, none, none, none, none,
+                              none, none, none, none, none, [.inputFact "f_romania_is_msid" []]⟩
+                  | some false =>
+                      .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none, none, none,
+                              none, none, none, none, none, []⟩
                   | some true =>
                       let ls := f.lines.getD []
-                      let missing := { emptyNonUnionOps314 .missingNonUnionOssOpsEvidence with
+                      let missingWith (mf : List FactKey) := { emptyNonUnionOps314 .missingNonUnionOssOpsEvidence mf with
                         filingAndPaymentDeadline := some dl }
                       let conflict := emptyNonUnionOps314 .conflictingNonUnionOssOpsFacts
                       if (f.hasCoveredServicesInQuarter == some false && !ls.isEmpty) ||
                          (f.hasCoveredServicesInQuarter == some true && f.lines == some []) then
                         .value conflict
-                      else if ls.isEmpty && f.hasCoveredServicesInQuarter != some false then .value missing
+                      else if ls.isEmpty && f.hasCoveredServicesInQuarter != some false then
+                        .value (missingWith
+                          [if f.hasCoveredServicesInQuarter == some true then .inputFact "f_lines" []
+                           else .inputFact "f_has_covered_services_in_quarter" []])
                       else match (ls.map evalNonUnionLine314).foldr combineOssLines (.ok 0 []) with
                         | .conflict | .badOtherMsId => .value conflict
-                        | .badFx => .value { missing with status := .invalidFxRateOrTimingArt314_10 }
-                        | .missingEvidence => .value missing
+                        | .badFx => .value { missingWith [] with status := .invalidFxRateOrTimingArt314_10 }
+                        | .missingEvidence =>
+                            .value (missingWith
+                              (missingNonUnionLines314 ls ++
+                               optMissing f.correctionsByConsumptionMs (.inputFact "f_corrections_by_consumption_ms" [])))
                         | .ok base byMs =>
                             match f.correctionsByConsumptionMs with
-                            | none => .value missing
+                            | none =>
+                                .value (missingWith [.inputFact "f_corrections_by_consumption_ms" []])
                             | some changes =>
                               if changes.any (fun c => !ossStateValid c.consumptionMs false) then .value conflict
                               else
@@ -477,9 +547,24 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
                                   | none => .missingNonUnionOssOpsEvidence
                                   | some false => .returnNonCompliantParticularsOrPaymentArt314
                                   | some true => if nil then .nilReturnMandatoryCompliantArt314_7 else .returnComputedCompliantArt314
+                                let mf :=
+                                  if st == .missingNonUnionOssOpsEvidence then
+                                    optMissing f.returnIncludesSpecialVatIdArt314_8a (.inputFact "f_return_includes_special_vat_id_art314_8a" []) ++
+                                    optMissing f.filedOnTimeWithBreakdowns (.inputFact "f_filed_on_time_with_breakdowns" []) ++
+                                    (if due > 0 then
+                                       optMissing f.paidTotalEuVatInEurToSpecialAccountWithRefArt314_11
+                                         (.inputFact "f_paid_total_eu_vat_in_eur_to_special_account_with_ref_art314_11" [])
+                                     else [])
+                                  else []
                                 .value ⟨st, some dl, some nil, some base, some due, none, none, none,
-                                        some false, none, none, none, none⟩
+                                        some false, none, none, none, none, mf⟩
     | .returnCorrectionArt314_9 =>
+        let corrMissing :=
+          missingOssCorrection f.originalReportingYear f.subsequentReportingYear
+            f.originalReportingQuarter f.subsequentReportingQuarter
+            f.originalReturnFiledOn f.subsequentReturnSubmittedOn
+            f.sameDaySubsequentAfterOriginal f.identifiesConsumptionMs
+            f.identifiesOriginalTaxPeriod f.correctionVatDeltaEurCents
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
@@ -490,45 +575,63 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
                   let isNegOpt := f.correctionVatDeltaEurCents.map (fun x => decide (x < 0))
                   if quarterSeq sy sq ≤ quarterSeq oy oq then
                     .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt314_9, some origDue, none, none, none,
-                            some limitDt, some false, isNegOpt, none, none, none, none, none⟩
+                            some limitDt, some false, isNegOpt, none, none, none, none, none, []⟩
                   else if limitDt.serial < subDt.serial then
                     .value ⟨.rejectedOutsideThreeYearWindowArt314_9, some origDue, none, none, none,
-                            some limitDt, some false, isNegOpt, none, none, none, none, none⟩
+                            some limitDt, some false, isNegOpt, none, none, none, none, none, []⟩
                   else
                     match f.originalReturnFiledOn with
                     | none =>
                         .value ⟨.missingNonUnionOssOpsEvidence, some origDue, none, none, none,
-                                some limitDt, none, isNegOpt, none, none, none, none, none⟩
+                                some limitDt, none, isNegOpt, none, none, none, none, none, corrMissing⟩
                     | some origFiled =>
                         if !quarterClosed oy oq origFiled || !quarterClosed sy sq subDt then
                           .value (emptyNonUnionOps314 .conflictingNonUnionOssOpsFacts)
                         else if subDt.serial < origFiled.serial ||
                                 (subDt.serial == origFiled.serial && f.sameDaySubsequentAfterOriginal == some false) then
                           .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt314_9, some origDue, none, none, none,
-                                  some limitDt, some false, isNegOpt, none, none, none, none, none⟩
+                                  some limitDt, some false, isNegOpt, none, none, none, none, none, []⟩
                         else if subDt.serial == origFiled.serial && f.sameDaySubsequentAfterOriginal.isNone then
                           .value ⟨.missingNonUnionOssOpsEvidence, some origDue, none, none, none,
-                                  some limitDt, none, isNegOpt, none, none, none, none, none⟩
+                                  some limitDt, none, isNegOpt, none, none, none, none, none, corrMissing⟩
                         else if f.identifiesConsumptionMs == some false ||
                                 f.identifiesOriginalTaxPeriod == some false then
                           .value ⟨.rejectedMissingCorrectionParticularsArt314_9, some origDue, none, none, none,
-                                  some limitDt, some false, isNegOpt, none, none, none, none, none⟩
+                                  some limitDt, some false, isNegOpt, none, none, none, none, none, []⟩
                         else match f.identifiesConsumptionMs, f.identifiesOriginalTaxPeriod, f.correctionVatDeltaEurCents with
                           | some true, some true, some _ =>
                               .value ⟨.correctionValidInSubsequentReturnArt314_9, some origDue, none, none, none,
-                                      some limitDt, some true, isNegOpt, none, none, none, none, none⟩
+                                      some limitDt, some true, isNegOpt, none, none, none, none, none, []⟩
                           | _, _, _ =>
                               .value ⟨.missingNonUnionOssOpsEvidence, some origDue, none, none, none,
-                                      some limitDt, none, isNegOpt, none, none, none, none, none⟩
+                                      some limitDt, none, isNegOpt, none, none, none, none, none, corrMissing⟩
         | _, _, _, _, _ =>
-            .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
+            .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence corrMissing)
     | .inputVatRecoveryAndRecordsArt314_12To14 =>
+        let checks := [f.maintainsSufficientRecordsArt314_13,
+                       f.availableElectronicallyOnRequestArt314_13,
+                       f.containsReg282_2011Art63c_1ParticularsArt314_14,
+                       f.recordsStillRetained]
+        let recMissing : List FactKey :=
+          optMissing f.operationYear (.inputFact "f_operation_year" []) ++
+          (if f.registeredUnderArt316 != some true then
+             optMissing f.hasOtherRoActivitiesRequiringArt316 (.inputFact "f_has_other_ro_activities_requiring_art316" []) ++
+             (if f.hasOtherRoActivitiesRequiringArt316 == some false then
+                optMissing f.registeredUnderArt316 (.inputFact "f_registered_under_art316" [])
+              else [])
+           else []) ++
+          (if !checks.any (· == some false) then
+             optMissing f.maintainsSufficientRecordsArt314_13 (.inputFact "f_maintains_sufficient_records_art314_13" []) ++
+             optMissing f.availableElectronicallyOnRequestArt314_13 (.inputFact "f_available_electronically_on_request_art314_13" []) ++
+             optMissing f.containsReg282_2011Art63c_1ParticularsArt314_14 (.inputFact "f_contains_reg282_2011_art63c_1_particulars_art314_14" []) ++
+             optMissing f.recordsStillRetained (.inputFact "f_records_still_retained" [])
+           else [])
         match f.operationYear with
         | some opYr =>
           if opYr < RoFiscal.Articles.VatSpecial.firstCoveredYear then .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
           else if f.hasOtherRoActivitiesRequiringArt316 != some true && f.registeredUnderArt316 != some true &&
                   (f.registeredUnderArt316.isNone || f.hasOtherRoActivitiesRequiringArt316.isNone) then
-            .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
+            .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence recMissing)
           else
             let route : NonUnionOssRecoveryRoute314 :=
               if f.hasOtherRoActivitiesRequiringArt316 == some true then
@@ -537,20 +640,16 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
               else .refundArt302_1bReciprocityWaivedArt314_12
             let recipWaived := if route == .refundArt302_1bReciprocityWaivedArt314_12 then some true else none
             let retainUntil := opYr + 10
-            let checks := [f.maintainsSufficientRecordsArt314_13,
-                           f.availableElectronicallyOnRequestArt314_13,
-                           f.containsReg282_2011Art63c_1ParticularsArt314_14,
-                           f.recordsStillRetained]
             if checks.any (· == some false) then
               .value ⟨.recoveryRouteDeterminedRecordsNonCompliantArt314_13To14, none, none, none, none, none, none, none,
-                      some false, some route, recipWaived, some retainUntil, some false⟩
+                      some false, some route, recipWaived, some retainUntil, some false, []⟩
             else if checks.any (·.isNone) then
               .value ⟨.missingNonUnionOssOpsEvidence, none, none, none, none, none, none, none,
-                      some false, some route, recipWaived, some retainUntil, none⟩
+                      some false, some route, recipWaived, some retainUntil, none, recMissing⟩
             else
               .value ⟨.recoveryAndRecordsCompliantArt314_12To14, none, none, none, none, none, none, none,
-                      some false, some route, recipWaived, some retainUntil, some true⟩
-        | none => .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
+                      some false, some route, recipWaived, some retainUntil, some true, []⟩
+        | none => .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence recMissing)
 
 /-!
 ## 3. Union OSS Eligibility, MSID Derivation, All-In & Art. 310^1 Exclusion, Exclusive ID & Exclusion
@@ -638,6 +737,7 @@ structure UnionOssElig315Result where
   msidChoiceBindsThroughYear : Option Nat
   mustExcludeArt315_5 : Option Bool
   quarantineTriggeredArt315_5d : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
@@ -657,46 +757,53 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
     match f.stage with
     | .exclusionCheckArt315_5 =>
         if !isRoMsid then
-          .value ⟨.outsideRoMsidExclusionAuthority, none, some false, none, none, none⟩
+          .value ⟨.outsideRoMsidExclusionAuthority, none, some false, none, none, none, []⟩
         else if f.repeatedNonComplianceArt315_5d == some true then
-          .value ⟨.excludedFromUnionOssRepeatedNonComplianceArt315_5d, some false, some true, none, some true, some true⟩
+          .value ⟨.excludedFromUnionOssRepeatedNonComplianceArt315_5d, some false, some true, none, some true, some true, []⟩
         else if f.notifiedCessationArt315_5a == some true ||
                 f.authorityFoundOperationsEndedArt315_5b == some true ||
                 f.lostEligibilityConditionsArt315_5c == some true then
-          .value ⟨.excludedFromUnionOssOtherGroundArt315_5abc, some false, some true, none, some true, f.repeatedNonComplianceArt315_5d⟩
+          .value ⟨.excludedFromUnionOssOtherGroundArt315_5abc, some false, some true, none, some true, f.repeatedNonComplianceArt315_5d, []⟩
         else if f.notifiedCessationArt315_5a == some false &&
                 f.authorityFoundOperationsEndedArt315_5b == some false &&
                 f.lostEligibilityConditionsArt315_5c == some false &&
                 f.repeatedNonComplianceArt315_5d == some false then
-          .value ⟨.remainsInUnionOss, some true, some true, none, some false, some false⟩
+          .value ⟨.remainsInUnionOss, some true, some true, none, some false, some false, []⟩
         else
-          .value ⟨.missingUnionOssEvidence, none, some true, none, none, none⟩
+          let mf :=
+            optMissing f.notifiedCessationArt315_5a (.inputFact "f_notified_cessation_art315_5a" []) ++
+            optMissing f.authorityFoundOperationsEndedArt315_5b (.inputFact "f_authority_found_operations_ended_art315_5b" []) ++
+            optMissing f.lostEligibilityConditionsArt315_5c (.inputFact "f_lost_eligibility_conditions_art315_5c" []) ++
+            optMissing f.repeatedNonComplianceArt315_5d (.inputFact "f_repeated_non_compliance_art315_5d" [])
+          .value ⟨.missingUnionOssEvidence, none, some true, none, none, none, mf⟩
     | .eligibilityMsidAndNotificationsArt315_1To4 =>
         let hasRoSeat := f.msidBasis == .economicSeatInRo
         if (match f.msidChoiceYear with
             | some cy => decide (cy < 2021) || decide ((cy : Int) > f.operationDate.year)
             | none => false) ||
            (isRoMsid && !hasRoSeat && f.exemptArt310_1InConsumptionMs == some true) then
-          .value ⟨.conflictingUnionOssFacts, none, none, none, none, none⟩
+          .value ⟨.conflictingUnionOssFacts, none, none, none, none, none, []⟩
         else if f.operationDate.serial < RoFiscal.Articles.VatSpecial.art315_2_1SmallEnterpriseStartDay then
           .blocked (.missing [.historicalText 315 201])
         else match f.operationType with
-          | none => .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none⟩
+          | none =>
+              .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none,
+                [.inputFact "f_operation_type" []]⟩
           | some opType =>
               let services := opType == .b2cServicesNonEstInConsumptionMsArt315_2c
               let hasEuEstablishment := if isRoMsid then some (!isNonEuNoFe) else f.supplierHasEuSeatOrFe
               if isRoMsid && f.supplierHasEuSeatOrFe.isSome && f.supplierHasEuSeatOrFe != hasEuEstablishment then
-                .value ⟨.conflictingUnionOssFacts, none, none, none, none, none⟩
+                .value ⟨.conflictingUnionOssFacts, none, none, none, none, none, []⟩
               else if services && hasEuEstablishment == some false then
-                .value ⟨.ineligibleNonEuNoFeForServicesArt315_1a_2c, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.ineligibleNonEuNoFeForServicesArt315_1a_2c, some false, some isRoMsid, none, none, none, []⟩
               else if services && f.establishedInConsumptionMs == some true then
-                .value ⟨.ineligibleServicesEstablishedInConsumptionMsArt315_2c, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.ineligibleServicesEstablishedInConsumptionMsArt315_2c, some false, some isRoMsid, none, none, none, []⟩
               else if f.exemptArt310_1InConsumptionMs == some true then
-                .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some isRoMsid, none, none, none, []⟩
               else if f.appliesToAllOtherCoveredOpsArt315_2_1 == some false then
-                .value ⟨.violatesAllInRuleArt315_2_1, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.violatesAllInRuleArt315_2_1, some false, some isRoMsid, none, none, none, []⟩
               else if f.usesExclusiveMsidVatIdArt315_4 == some false then
-                .value ⟨.violatesExclusiveVatIdArt315_4, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.violatesExclusiveVatIdArt315_4, some false, some isRoMsid, none, none, none, []⟩
               else
                 let svcEstMissing := services && (hasEuEstablishment.isNone || f.establishedInConsumptionMs.isNone)
                 let choiceMissing := needsChoiceLock && f.msidChoiceYear.isNone
@@ -706,11 +813,20 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
                 if svcEstMissing || choiceMissing || smeMissing ||
                    f.appliesToAllOtherCoveredOpsArt315_2_1.isNone ||
                    f.usesExclusiveMsidVatIdArt315_4.isNone then
-                  .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none⟩
+                  let mf :=
+                    (if services then
+                       (if !isRoMsid then optMissing f.supplierHasEuSeatOrFe (.inputFact "f_supplier_has_eu_seat_or_fe" []) else []) ++
+                       optMissing f.establishedInConsumptionMs (.inputFact "f_established_in_consumption_ms" [])
+                     else []) ++
+                    (if needsChoiceLock then optMissing f.msidChoiceYear (.inputFact "f_msid_choice_year" []) else []) ++
+                    (if hasRoSeat || !isRoMsid then optMissing f.exemptArt310_1InConsumptionMs (.inputFact "f_exempt_art310_1_in_consumption_ms" []) else []) ++
+                    optMissing f.appliesToAllOtherCoveredOpsArt315_2_1 (.inputFact "f_applies_to_all_other_covered_ops_art315_2_1" []) ++
+                    optMissing f.usesExclusiveMsidVatIdArt315_4 (.inputFact "f_uses_exclusive_msid_vat_id_art315_4" [])
+                  .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none, mf⟩
                 else
                   let bindsThrough := if needsChoiceLock then f.msidChoiceYear.map (· + 2) else none
                   if !isRoMsid then
-                    .value ⟨.eligibleOtherEuMsidArt315, some true, some false, none, none, none⟩
+                    .value ⟨.eligibleOtherEuMsidArt315, some true, some false, none, none, none, []⟩
                   else
                     let declChecks : List (Option Bool) :=
                       if isNonEuNoFe then
@@ -718,11 +834,16 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
                       else
                         [f.electronicDeclarationCompliantArt315_3]
                     if declChecks.any (· == some false) then
-                      .value ⟨.eligibleRoMsidDeclarationIncompleteArt315_3, some true, some true, bindsThrough, none, none⟩
+                      .value ⟨.eligibleRoMsidDeclarationIncompleteArt315_3, some true, some true, bindsThrough, none, none, []⟩
                     else if declChecks.any (·.isNone) then
-                      .value ⟨.missingUnionOssEvidence, some true, some true, bindsThrough, none, none⟩
+                      let mf :=
+                        optMissing f.electronicDeclarationCompliantArt315_3 (.inputFact "f_electronic_declaration_compliant_art315_3" []) ++
+                        (if isNonEuNoFe then
+                           optMissing f.nonEuNoEstDeclarationFiledArt315_3 (.inputFact "f_non_eu_no_est_declaration_filed_art315_3" [])
+                         else [])
+                      .value ⟨.missingUnionOssEvidence, some true, some true, bindsThrough, none, none, mf⟩
                     else
-                      .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, bindsThrough, none, none⟩
+                      .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, bindsThrough, none, none, []⟩
 
 /-!
 ## 4. Union OSS Quarterly Return, Dispatch-MS & Foreign-FE Breakdown, Prior-Period Amendments, ECB FX & Payment
@@ -788,7 +909,28 @@ structure UnionOssReturn315Result where
   totalCurrentPeriodBaseEurCents : Option Rat
   totalCurrentPeriodVatEurCents : Option Rat
   totalNetVatPayableEurCents : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def missingUnionLines315 (ls : List UnionOssReturnLine315) : List FactKey :=
+  ls.zipIdx.foldl (fun acc (l, idx) =>
+    let fx :=
+      if !l.currencyIsEur then
+        optMissing l.ecbFxRateMicroPerEur (.inputFact "f_lines_ecb_fx_rate_micro_per_eur" [idx]) ++
+        optMissing l.ecbRateTiming (.inputFact "f_lines_ecb_rate_timing" [idx])
+      else []
+    let idKeys :=
+      if l.fromOtherEuMsDispatchOrForeignFe && l.otherMsVatOrTaxIdIncluded != some true then
+        if l.lineKind == .electronicInterfaceArt270_16Supply then
+          if l.otherMsVatIdAvailableForDeemedSupplier.isNone then
+            [.inputFact "f_lines_other_ms_vat_id_available_for_deemed_supplier" [idx]]
+          else if l.otherMsVatIdAvailableForDeemedSupplier == some true then
+            optMissing l.otherMsVatOrTaxIdIncluded (.inputFact "f_lines_other_ms_vat_or_tax_id_included" [idx])
+          else []
+        else
+          optMissing l.otherMsVatOrTaxIdIncluded (.inputFact "f_lines_other_ms_vat_or_tax_id_included" [idx])
+      else []
+    acc ++ fx ++ idKeys) []
 
 private def evalUnionLine315 (l : UnionOssReturnLine315) : OssLineCheck :=
   let deemed := l.lineKind == .electronicInterfaceArt270_16Supply
@@ -809,25 +951,33 @@ def evalArt315UnionOssReturnAndPayment (f : UnionOssReturn315Facts) : Verdict Un
     | some dl =>
         if periodBeforeCoverage f.reportingYear f.reportingQuarter then .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay) else
         match f.romaniaIsMsid with
-        | none => .value ⟨.missingUnionOssReturnEvidence, some dl, none, none, none, none⟩
-        | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none⟩
+        | none =>
+            .value ⟨.missingUnionOssReturnEvidence, some dl, none, none, none, none,
+              [.inputFact "f_romania_is_msid" []]⟩
+        | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none, []⟩
         | some true =>
             let ls := f.lines.getD []
-            let incomplete (st : UnionOssReturn315Status) : Verdict UnionOssReturn315Result :=
-              .value ⟨st, some dl, none, none, none, none⟩
+            let incomplete (st : UnionOssReturn315Status) (mf : List FactKey := []) : Verdict UnionOssReturn315Result :=
+              .value ⟨st, some dl, none, none, none, none, mf⟩
             if (f.hasCoveredOperationsInQuarter == some false && !ls.isEmpty) ||
                (f.hasCoveredOperationsInQuarter == some true && f.lines == some []) then
               incomplete .conflictingUnionOssReturnFacts
             else if ls.isEmpty && f.hasCoveredOperationsInQuarter != some false then
               incomplete .missingUnionOssReturnEvidence
+                [if f.hasCoveredOperationsInQuarter == some true then .inputFact "f_lines" []
+                 else .inputFact "f_has_covered_operations_in_quarter" []]
             else match (ls.map evalUnionLine315).foldr combineOssLines (.ok 0 []) with
               | .conflict => incomplete .conflictingUnionOssReturnFacts
               | .badFx => incomplete .invalidFxRateOrTimingArt315_12
               | .badOtherMsId => incomplete .returnMissingDispatchMsOrForeignFeIdArt315_9_10
-              | .missingEvidence => incomplete .missingUnionOssReturnEvidence
+              | .missingEvidence =>
+                  incomplete .missingUnionOssReturnEvidence
+                    (missingUnionLines315 ls ++
+                     optMissing f.correctionsByConsumptionMs (.inputFact "f_corrections_by_consumption_ms" []))
               | .ok base byMs =>
                   match f.correctionsByConsumptionMs with
-                  | none => incomplete .missingUnionOssReturnEvidence
+                  | none =>
+                      incomplete .missingUnionOssReturnEvidence [.inputFact "f_corrections_by_consumption_ms" []]
                   | some changes =>
                     let delta := changes.foldl (fun acc c => acc + c.vatDeltaEurCents) 0
                     if changes.any (fun c => !ossStateValid c.consumptionMs true) ||
@@ -843,7 +993,16 @@ def evalArt315UnionOssReturnAndPayment (f : UnionOssReturn315Facts) : Verdict Un
                         | none => .missingUnionOssReturnEvidence
                         | some false => .returnNonCompliantParticularsOrPaymentArt315
                         | some true => if nil then .nilReturnMandatoryCompliantArt315_6 else .returnComputedCompliantArt315
-                      .value ⟨st, some dl, some nil, some base, some vat, some due⟩
+                      let mf :=
+                        if st == .missingUnionOssReturnEvidence then
+                          optMissing f.returnIncludesArt316Or317VatIdArt315_7a (.inputFact "f_return_includes_art316_or317_vat_id_art315_7a" []) ++
+                          optMissing f.filedOnTimeWithBreakdowns (.inputFact "f_filed_on_time_with_breakdowns" []) ++
+                          (if due > 0 then
+                             optMissing f.paidTotalEuVatInEurToSpecialAccountWithRefArt315_13
+                               (.inputFact "f_paid_total_eu_vat_in_eur_to_special_account_with_ref_art315_13" [])
+                           else [])
+                        else []
+                      .value ⟨st, some dl, some nil, some base, some vat, some due, mf⟩
 
 /-!
 ## 5. Union OSS 3-Year Correction Window, Input VAT Recovery & 10-Year Records (`Art. 315(11),(14)-(16)`)
@@ -913,10 +1072,11 @@ structure UnionOssPost315Result where
   recoveryRouteArt315_14 : Option UnionOssRecoveryRoute315
   retainThroughYearArt315_15 : Option Nat
   recordsCompliantArt315_15_16 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyUnionPost315 (st : UnionOssPost315Status) : UnionOssPost315Result :=
-  ⟨st, none, none, none, none, none, none, none, none⟩
+private def emptyUnionPost315 (st : UnionOssPost315Status) (mf : List FactKey := []) : UnionOssPost315Result :=
+  ⟨st, none, none, none, none, none, none, none, none, mf⟩
 
 def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Verdict UnionOssPost315Result :=
   -- Art. 315(11): a correction is tested on its own date, the day the later return is submitted, before any
@@ -932,6 +1092,12 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
   else
     match f.mode with
     | .returnCorrectionArt315_11 =>
+        let corrMissing :=
+          missingOssCorrection f.originalReportingYear f.subsequentReportingYear
+            f.originalReportingQuarter f.subsequentReportingQuarter
+            f.originalReturnFiledOn f.subsequentReturnSubmittedOn
+            f.sameDaySubsequentAfterOriginal f.identifiesConsumptionMs
+            f.identifiesOriginalTaxPeriod f.correctionVatDeltaEurCents
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
@@ -942,40 +1108,54 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
                   let isNegOpt := f.correctionVatDeltaEurCents.map (fun x => decide (x < 0))
                   if quarterSeq sy sq ≤ quarterSeq oy oq then
                     .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt315_11, some origDue, some limitDt,
-                            some false, isNegOpt, none, none, none, none⟩
+                            some false, isNegOpt, none, none, none, none, []⟩
                   else if limitDt.serial < subDt.serial then
                     .value ⟨.rejectedOutsideThreeYearWindowArt315_11, some origDue, some limitDt,
-                            some false, isNegOpt, none, none, none, none⟩
+                            some false, isNegOpt, none, none, none, none, []⟩
                   else match f.originalReturnFiledOn with
                     | none =>
                         .value ⟨.missingUnionOssPostEvidence, some origDue, some limitDt,
-                                none, isNegOpt, none, none, none, none⟩
+                                none, isNegOpt, none, none, none, none, corrMissing⟩
                     | some origFiled =>
                         if !quarterClosed oy oq origFiled || !quarterClosed sy sq subDt then
                           .value (emptyUnionPost315 .conflictingUnionOssPostFacts)
                         else if subDt.serial < origFiled.serial ||
                                 (subDt.serial == origFiled.serial && f.sameDaySubsequentAfterOriginal == some false) then
                           .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt315_11, some origDue, some limitDt,
-                                  some false, isNegOpt, none, none, none, none⟩
+                                  some false, isNegOpt, none, none, none, none, []⟩
                         else if subDt.serial == origFiled.serial && f.sameDaySubsequentAfterOriginal.isNone then
                           .value ⟨.missingUnionOssPostEvidence, some origDue, some limitDt,
-                                  none, isNegOpt, none, none, none, none⟩
+                                  none, isNegOpt, none, none, none, none, corrMissing⟩
                         else if f.identifiesConsumptionMs == some false ||
                                 f.identifiesOriginalTaxPeriod == some false then
                           .value ⟨.rejectedMissingCorrectionParticularsArt315_11, some origDue, some limitDt,
-                                  some false, isNegOpt, none, none, none, none⟩
+                                  some false, isNegOpt, none, none, none, none, []⟩
                         else match f.identifiesConsumptionMs, f.identifiesOriginalTaxPeriod, f.correctionVatDeltaEurCents with
                           | some true, some true, some _ =>
                               .value ⟨.correctionValidInSubsequentReturnArt315_11, some origDue, some limitDt,
-                                      some true, isNegOpt, none, none, none, none⟩
+                                      some true, isNegOpt, none, none, none, none, []⟩
                           | _, _, _ =>
                               .value ⟨.missingUnionOssPostEvidence, some origDue, some limitDt,
-                                      none, isNegOpt, none, none, none, none⟩
+                                      none, isNegOpt, none, none, none, none, corrMissing⟩
         | _, _, _, _, _ =>
-            .value (emptyUnionPost315 .missingUnionOssPostEvidence)
+            .value (emptyUnionPost315 .missingUnionOssPostEvidence corrMissing)
     | .inputVatRecoveryArt315_14 =>
         let route (r : UnionOssRecoveryRoute315) : Verdict UnionOssPost315Result :=
-          .value ⟨.recoveryRouteDeterminedArt315_14, none, none, none, none, some false, some r, none, none⟩
+          .value ⟨.recoveryRouteDeterminedArt315_14, none, none, none, none, some false, some r, none, none, []⟩
+        let recovMissing : List FactKey :=
+          optMissing f.romaniaIsConsumptionMs (.inputFact "f_romania_is_consumption_ms" []) ++
+          (if f.romaniaIsConsumptionMs == some true then
+             optMissing f.supplierEstablishedInRomania (.inputFact "f_supplier_established_in_romania" []) ++
+             (if f.supplierEstablishedInRomania == some false then
+                optMissing f.hasOtherRoActivitiesRequiringArt316 (.inputFact "f_has_other_ro_activities_requiring_art316" []) ++
+                (if f.hasOtherRoActivitiesRequiringArt316 == some false then
+                   optMissing f.registeredUnderArt316 (.inputFact "f_registered_under_art316" []) ++
+                   (if f.registeredUnderArt316 == some false then
+                      optMissing f.supplierEstablishedInOtherEuMs (.inputFact "f_supplier_established_in_other_eu_ms" [])
+                    else [])
+                 else [])
+              else [])
+           else [])
         match f.romaniaIsConsumptionMs, f.supplierEstablishedInRomania with
         | some false, _ => route .outsideRoConsumptionMsRecoveryScope
         | some true, some true => route .outsideArt315_14RoEstablished
@@ -987,12 +1167,18 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
             -- Art. 315(14) refers to 302(1)(a), whose HG VII point 72 requires another EU establishment.
             -- It does not grant a 302(1)(b) refund to a non-EU distance seller.
             | some false, some false, some false =>
-                .value ⟨.nonEuRefundRequiresReviewArt315_14, none, none, none, none, some false, none, none, none⟩
-            | _, _, _ => .value (emptyUnionPost315 .missingUnionOssPostEvidence)
-        | _, _ => .value (emptyUnionPost315 .missingUnionOssPostEvidence)
+                .value ⟨.nonEuRefundRequiresReviewArt315_14, none, none, none, none, some false, none, none, none, []⟩
+            | _, _, _ => .value (emptyUnionPost315 .missingUnionOssPostEvidence recovMissing)
+        | _, _ => .value (emptyUnionPost315 .missingUnionOssPostEvidence recovMissing)
     | .recordKeepingArt315_15_16 =>
+        let recMissing : List FactKey :=
+          optMissing f.operationYear (.inputFact "f_operation_year" []) ++
+          optMissing f.maintainsSufficientRecordsArt315_15 (.inputFact "f_maintains_sufficient_records_art315_15" []) ++
+          optMissing f.availableElectronicallyOnRequestArt315_15 (.inputFact "f_available_electronically_on_request_art315_15" []) ++
+          optMissing f.containsReg282_2011Art63c_1ParticularsArt315_16 (.inputFact "f_contains_reg282_2011_art63c_1_particulars_art315_16" []) ++
+          optMissing f.recordsStillRetained (.inputFact "f_records_still_retained" [])
         match f.operationYear with
-        | none => .value (emptyUnionPost315 .missingUnionOssPostEvidence)
+        | none => .value (emptyUnionPost315 .missingUnionOssPostEvidence recMissing)
         | some opYr =>
           if opYr < RoFiscal.Articles.VatSpecial.firstCoveredYear then .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
           else
@@ -1003,13 +1189,13 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
                            f.recordsStillRetained]
             if checks.any (· == some false) then
               .value ⟨.recordsNonCompliantArt315_15_16, none, none, none, none, none, none,
-                      some retainUntil, some false⟩
+                      some retainUntil, some false, []⟩
             else if checks.any (·.isNone) then
               .value ⟨.missingUnionOssPostEvidence, none, none, none, none, none, none,
-                      some retainUntil, none⟩
+                      some retainUntil, none, recMissing⟩
             else
               .value ⟨.recordsCompliantArt315_15_16, none, none, none, none, none, none,
-                      some retainUntil, some true⟩
+                      some retainUntil, some true, []⟩
 
 /-!
 ## 6. Special Mechanism for Import VAT Declaration & Payment (`Art. 315^3(1)-(7)`)
@@ -1073,10 +1259,25 @@ structure SpecialImportVat315_3Result where
   filingAndPaymentDeadline16th : Option Core.Date
   /-- `Art. 315^3(7)`: latest register retention year across the supplied import operations. -/
   retainRegistersThroughYearArt315_3_7 : Option Int
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyImport315_3 (st : SpecialImportVat315_3Status) : SpecialImportVat315_3Result :=
-  ⟨st, none, none, none, none, none, none⟩
+private def emptyImport315_3 (st : SpecialImportVat315_3Status) (mf : List FactKey := []) : SpecialImportVat315_3Result :=
+  ⟨st, none, none, none, none, none, none, mf⟩
+
+private def missingConsignments315_3 (ry : Int) (rm : Nat) (cs : List ImportDeferralConsignment315_3) : List FactKey :=
+  cs.zipIdx.foldl (fun acc (c, idx) =>
+    match c.cashCollectedOn, c.cashCollectedBani with
+    | none, none =>
+        acc ++ [.inputFact "f_consignments_cash_collected_lei" [idx]]
+    | none, some amt =>
+        if amt > 0 then acc ++ [.inputFact "f_consignments_cash_collected_on_date" [idx]]
+        else acc
+    | some collDt, none =>
+        if collDt.year == ry && collDt.month == rm then
+          acc ++ [.inputFact "f_consignments_cash_collected_lei" [idx]]
+        else acc
+    | some _, some _ => acc) []
 
 private inductive ConsignmentAgg315_3 where
   | ok (totLiab totCollected : Rat) (rates : List Nat)
@@ -1140,18 +1341,22 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
       if ymd f.reportingYear f.reportingMonth 1 < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
         .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
       else
-        let missing := emptyImport315_3 .missingImportMechanismEvidence
+        let authMissing : List FactKey :=
+          optMissing f.customsAuthorizedWithGuaranteeArt315_3_1 (.inputFact "f_customs_authorized_with_guarantee_art315_3_1" []) ++
+          optMissing f.declaredIntentToUseAndCollectVatArt315_3_3 (.inputFact "f_declared_intent_to_use_and_collect_vat_art315_3_3" [])
         let ineligible (st : SpecialImportVat315_3Status) : Verdict SpecialImportVat315_3Result :=
           .value { emptyImport315_3 st with mechanismEligible := some false }
         match f.romaniaIsImportState with
         | some false => ineligible .outsideRoImportStateScope
-        | none => .value missing
+        | none => .value (emptyImport315_3 .missingImportMechanismEvidence [.inputFact "f_romania_is_import_state" []])
         | some true =>
             if f.customsAuthorizedWithGuaranteeArt315_3_1 == some false ||
                f.declaredIntentToUseAndCollectVatArt315_3_3 == some false then
               ineligible .ineligibleUnauthorizedOrNoDeclaredIntentArt315_3_1_3
             else match f.consignments with
-              | none => .value missing
+              | none =>
+                  let mf := if !authMissing.isEmpty then authMissing else [.inputFact "f_consignments" []]
+                  .value (emptyImport315_3 .missingImportMechanismEvidence mf)
               | some cs =>
                 let retainYr := (cs.map (fun c => c.importDate.year + 10)).max?
                 match aggConsignments315_3 f.reportingYear f.reportingMonth cs with
@@ -1161,7 +1366,8 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
                 | .ineligible => ineligible .ineligibleConsignmentOverEur150OrExciseOrIossOrDest
                 | agg =>
                   if f.customsAuthorizedWithGuaranteeArt315_3_1.isNone ||
-                     f.declaredIntentToUseAndCollectVatArt315_3_3.isNone then .value missing
+                     f.declaredIntentToUseAndCollectVatArt315_3_3.isNone then
+                    .value (emptyImport315_3 .missingImportMechanismEvidence authMissing)
                   else match agg with
                     | .ok totLiab totColl rates =>
                       let checks := [
@@ -1174,8 +1380,19 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
                         if checks.contains (some false) then .mechanismAppliedComplianceDeficiencyArt315_3
                         else if checks.contains none then .missingImportMechanismEvidence
                         else .mechanismAppliedCompliantArt315_3
-                      .value ⟨st, some true, uniformNat rates, some totLiab, some totColl, some dl, retainYr⟩
-                    | _ => .value ⟨.missingImportMechanismEvidence, some true, none, none, none, some dl, retainYr⟩
+                      let mf :=
+                        if st == .missingImportMechanismEvidence then
+                          optMissing f.electronicCustomsNotificationsCompliantArt315_3_3 (.inputFact "f_electronic_customs_notifications_compliant_art315_3_3" []) ++
+                          optMissing f.monthlyElectronicDeclarationFiledArt315_3_5 (.inputFact "f_monthly_electronic_declaration_filed_art315_3_5" []) ++
+                          optMissing f.registersCompliantAndElectronicallyAvailableArt315_3_7 (.inputFact "f_registers_compliant_and_electronically_available_art315_3_7" []) ++
+                          (if totColl > 0 then
+                             optMissing f.paidCollectedVatByDeadlineArt315_3_6 (.inputFact "f_paid_collected_vat_by_deadline_art315_3_6" [])
+                           else [])
+                        else []
+                      .value ⟨st, some true, uniformNat rates, some totLiab, some totColl, some dl, retainYr, mf⟩
+                    | _ =>
+                      .value ⟨.missingImportMechanismEvidence, some true, none, none, none, some dl, retainYr,
+                        missingConsignments315_3 f.reportingYear f.reportingMonth cs⟩
 
 /-!
 ## 7. Universal Kernel-Verified Invariants & Statutory Boundary Proofs (`Arts. 314, 315, 315^3`)
@@ -1195,7 +1412,7 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
       romaniaIsMsid := some true,
       electronicCommencementDeclarationCompleteArt314_3 := some decl
     }) = .value ⟨if decl then .eligibleAndCompliantRoMsidArt314 else .eligibleRoMsidDeclarationIncompleteArt314_3,
-                 some true, some false, none, none, none⟩ := by
+                 some true, some false, none, none, none, []⟩ := by
   have hV : Core.Date.isValid { year := 2026, month := 6, day := 15 } = true := by decide
   have hD : ¬ ({ year := 2026, month := 6, day := 15 } : Core.Date).serial < RoFiscal.Articles.VatSpecial.vatRateMinValidDay := by decide
   unfold evalArt314NonUnionOssRegistrationAndExclusion
@@ -1216,7 +1433,7 @@ theorem art314_12_reciprocity_always_waived_without_art316 (opYr : Nat) (hYear :
       recordsStillRetained := some true
     } = .value ⟨.recoveryAndRecordsCompliantArt314_12To14, none, none, none, none, none, none, none,
                 some false, some .refundArt302_1bReciprocityWaivedArt314_12, some true,
-                some (opYr + 10), some true⟩ := by
+                some (opYr + 10), some true, []⟩ := by
   unfold evalArt314NonUnionOssReturnCorrectionRecoveryRecords optDateValid314
   simp [Nat.not_lt.mpr hYear]
 
@@ -1233,7 +1450,7 @@ theorem art315_1b_msid_choice_binds_through_plus_2 (cy : Nat) (hCyLo : 2021 ≤ 
       appliesToAllOtherCoveredOpsArt315_2_1 := some true,
       electronicDeclarationCompliantArt315_3 := some true,
       usesExclusiveMsidVatIdArt315_4 := some true
-    } = .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, some (cy + 2), none, none⟩ := by
+    } = .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, some (cy + 2), none, none, []⟩ := by
   have hV : Core.Date.isValid { year := 2026, month := 6, day := 15 } = true := by decide
   have hD : ¬ ({ year := 2026, month := 6, day := 15 } : Core.Date).serial < RoFiscal.Articles.VatSpecial.vatRateMinValidDay := by decide
   have hNotLt : ¬ (cy < 2021) := by omega
@@ -1280,7 +1497,7 @@ theorem art314_315s3_statutory_boundaries_verified :
           ecbFxRateMicroPerEur := some 5000000, ecbRateTiming := some .lastDayOfReportingPeriodPublished
         }]
       } = .value ⟨.returnComputedCompliantArt314, some { year := 2026, month := 4, day := 30 }, some false,
-                  some (10000 : Rat), some (2100 : Rat), none, none, none, some false, none, none, none, none⟩) ∧
+                  some (10000 : Rat), some (2100 : Rat), none, none, none, some false, none, none, none, none, []⟩) ∧
     -- 2. Art. 314(9) 3-year correction window (2024-04-30 -> 2027-04-30)
     (evalArt314NonUnionOssReturnCorrectionRecoveryRecords {
         mode := .returnCorrectionArt314_9,
@@ -1291,7 +1508,7 @@ theorem art314_315s3_statutory_boundaries_verified :
         identifiesConsumptionMs := some true, identifiesOriginalTaxPeriod := some true,
         correctionVatDeltaEurCents := some (-1500)
       } = .value ⟨.correctionValidInSubsequentReturnArt314_9, some { year := 2024, month := 4, day := 30 }, none,
-                  none, none, some { year := 2027, month := 4, day := 30 }, some true, some true, none, none, none, none, none⟩) ∧
+                  none, none, some { year := 2027, month := 4, day := 30 }, some true, some true, none, none, none, none, none, []⟩) ∧
     -- 3. Art. 315(2^1) SME exclusion on 2025-09-01 vs historical block on 2025-08-31
     (evalArt315UnionOssEligibilityMsidAndExclusion {
         operationDate := { year := 2025, month := 9, day := 1 },
@@ -1299,7 +1516,7 @@ theorem art314_315s3_statutory_boundaries_verified :
         operationType := some .intraEuDistanceSalesArt315_2a,
         msidBasis := .economicSeatInRo,
         exemptArt310_1InConsumptionMs := some true
-      } = .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some true, none, none, none⟩) ∧
+      } = .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some true, none, none, none, []⟩) ∧
     (evalArt315UnionOssEligibilityMsidAndExclusion {
         operationDate := { year := 2025, month := 8, day := 31 },
         stage := .eligibilityMsidAndNotificationsArt315_1To4,
@@ -1323,7 +1540,7 @@ theorem art314_315s3_statutory_boundaries_verified :
           vatRateHundredths := 2000, currencyIsEur := true, taxableBaseMinorUnits := 10000
         }]
       } = .value ⟨.returnComputedCompliantArt315, some { year := 2026, month := 7, day := 31 }, some false,
-                  some (10000 : Rat), some (2000 : Rat), some (1000 : Rat)⟩) ∧
+                  some (10000 : Rat), some (2000 : Rat), some (1000 : Rat), []⟩) ∧
     -- 5. Art. 315^3(1)-(7): multi-consignment monthly aggregation (2026-03, 21%, 16 April 2026 deadline, retain 2036)
     (evalArt315s3SpecialImportVatMechanism {
         reportingYear := 2026, reportingMonth := 3,
@@ -1345,7 +1562,56 @@ theorem art314_315s3_statutory_boundaries_verified :
             cashCollectedOn := some { year := 2026, month := 4, day := 2 } }
         ]
       } = .value ⟨.mechanismAppliedCompliantArt315_3, some true, some 21,
-                  some (16800 : Rat), some (10500 : Rat), some { year := 2026, month := 4, day := 16 }, some 2036⟩) := by
+                  some (16800 : Rat), some (10500 : Rat), some { year := 2026, month := 4, day := 16 }, some 2036, []⟩) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+-- Missing-fact reporting regressions (including settled removal + row-indexed lines/consignments)
+example :
+    (match evalArt314NonUnionOssRegistrationAndExclusion {
+        operationDate := { year := 2026, month := 6, day := 15 },
+        stage := .cessationOrExclusionCheckArt314_5To6,
+        romaniaIsMsid := some true,
+        notifiedCessationOfServicesArt314_6a := some true
+      } with
+     | .value r =>
+         r.mustRemoveFromRegisterArt314_6 == some true &&
+         r.missingFacts == [.inputFact "f_electronic_cessation_or_change_notified_art314_5" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315UnionOssReturnAndPayment {
+        reportingYear := 2026, reportingQuarter := 2, romaniaIsMsid := some true,
+        hasCoveredOperationsInQuarter := some true,
+        correctionsByConsumptionMs := some [],
+        lines := some [{
+          consumptionMs := "FR",
+          lineKind := .intraEuDistanceSaleDirect,
+          fromOtherEuMsDispatchOrForeignFe := true,
+          vatRateHundredths := 2000, currencyIsEur := false, taxableBaseMinorUnits := 10000
+        }]
+      } with
+     | .value r =>
+         r.status == .missingUnionOssReturnEvidence &&
+         r.missingFacts == [.inputFact "f_lines_ecb_fx_rate_micro_per_eur" [0],
+                            .inputFact "f_lines_ecb_rate_timing" [0],
+                            .inputFact "f_lines_other_ms_vat_or_tax_id_included" [0]]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315s3SpecialImportVatMechanism {
+        reportingYear := 2026, reportingMonth := 3,
+        romaniaIsImportState := some true,
+        customsAuthorizedWithGuaranteeArt315_3_1 := some true,
+        declaredIntentToUseAndCollectVatArt315_3_3 := some true,
+        consignments := some [
+          { importDate := { year := 2026, month := 3, day := 5 }, intrinsicValueEurCents := 10000,
+            isExcisableGood := false, iossUsedArt315_2 := false, transportEndsInRomania := true,
+            customsTaxableBaseBani := 50000, cashCollectedBani := some 10500, cashCollectedOn := none }
+        ]
+      } with
+     | .value r =>
+         r.status == .missingImportMechanismEvidence &&
+         r.missingFacts == [.inputFact "f_consignments_cash_collected_on_date" [0]]
+     | _ => false) = true := by decide +kernel
 
 end RoFiscal.Articles.Art314_315s3

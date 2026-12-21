@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
@@ -185,6 +186,9 @@ structure Art362WarehouseRegimeFacts where
   warehouseExclusiveForWineOrBeerProduction : Option Bool
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art362WarehouseRegimeResult where
   status : Art362RegimeStatus
   section9Applies : Art362BoolStatus
@@ -193,20 +197,22 @@ structure Art362WarehouseRegimeResult where
   retailSalePermittedArt362_6 : Art362BoolStatus
   smallWineRegistrationRequiredArt362_3 : Art362BoolStatus
   eu2018_273NotificationRequiredArt362_4_5 : Art362BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Builds an `Art. 362` result for goods inside Section 9. Omitted rows default to the values for an
     operation that is neither a retail sale nor a small-wine movement. -/
 private def art362Result (status : Art362RegimeStatus) (warehouse excise : Art362BoolStatus)
     (retail : Art362BoolStatus := .notApplicable) (registration : Art362BoolStatus := .no)
-    (euNotice : Art362BoolStatus := .no) : Art362WarehouseRegimeResult :=
+    (euNotice : Art362BoolStatus := .no) (missing : List FactKey := []) : Art362WarehouseRegimeResult :=
   { status := status
     section9Applies := .yes
     taxWarehouseRequiredArt362_1_8 := warehouse
     excisePaymentTriggeredArt362_7 := excise
     retailSalePermittedArt362_6 := retail
     smallWineRegistrationRequiredArt362_3 := registration
-    eu2018_273NotificationRequiredArt362_4_5 := euNotice }
+    eu2018_273NotificationRequiredArt362_4_5 := euNotice
+    missingFacts := missing }
 
 /-- Whether the claimed `Art. 362(6)` exception can cover the product. Letters `(a)` and `(c)` cover energy
     products only, `(d)` bottled wine and `(e)` beer. Letter `(b)` covers any product. -/
@@ -242,7 +248,7 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
       { art362Result .excludedCustomsSuspensionArt362_9 .no .no with section9Applies := .no }
   | none =>
       { art362Result .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
-          .pendingEvidence with section9Applies := .pendingEvidence }
+          .pendingEvidence [.inputFact "f_under_customs_suspension_procedure" []] with section9Applies := .pendingEvidence }
   | some false =>
   match f.operationKind with
   | .smallWineIntraEuSupplyFromRomaniaArt362_4 =>
@@ -254,7 +260,13 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
           | some true => .permittedCompliant
           | some false => .nonCompliantSmallWineNoticeOrRegistration
           | none => .needsEvidence
-        art362Result st .no .no (registration := .yes) (euNotice := .yes)
+        let mf :=
+          if st == .needsEvidence then
+            missingIfNone (.inputFact "f_small_wine_producer_registered_art362_3" []) f.smallWineProducerRegisteredArt362_3 ++
+            missingIfNone (.inputFact "f_eu2018_273_notice_and_document_compliant_art362_4_5" [])
+              f.eu2018_273NoticeAndDocumentCompliantArt362_4_5
+          else []
+        art362Result st .no .no (registration := .yes) (euNotice := .yes) (missing := mf)
   | .receiptInRomaniaFromExemptEuSmallWineProducerArt362_5 =>
       if f.productCategory != .smallIndependentStillWine then
         art362Result .invalidInput .notApplicable .notApplicable .notApplicable .notApplicable .notApplicable
@@ -264,7 +276,12 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
           | some true => .permittedCompliant
           | some false => .nonCompliantSmallWineNoticeOrRegistration
           | none => .needsEvidence
-        art362Result st .notApplicable .notApplicable (registration := .notApplicable) (euNotice := .yes)
+        let mf :=
+          if st == .needsEvidence then
+            missingIfNone (.inputFact "f_eu2018_273_notice_and_document_compliant_art362_4_5" [])
+              f.eu2018_273NoticeAndDocumentCompliantArt362_4_5
+          else []
+        art362Result st .notApplicable .notApplicable (registration := .notApplicable) (euNotice := .yes) (missing := mf)
   | .retailSaleInsideWarehouse =>
       let permitted : Option Bool :=
         if !retailExceptionCoversProduct f.retailException f.productCategory then some false
@@ -277,7 +294,12 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
         | some true => .permittedCompliant
         | some false => .prohibitedRetailInWarehouseArt362_6
         | none => .needsEvidence
-      art362Result st .notApplicable .notApplicable (toBoolOut permitted) .notApplicable .notApplicable
+      let mf :=
+        if st == .needsEvidence then
+          missingIfNone (.inputFact "f_warehouse_exclusive_for_wine_or_beer_production" [])
+            f.warehouseExclusiveForWineOrBeerProduction
+        else []
+      art362Result st .notApplicable .notApplicable (toBoolOut permitted) .notApplicable .notApplicable mf
   | .mixingDutyPaidProductsOutsideWarehouseHg21_4 =>
       if f.productCategory == .electricityGasCoalLigniteCoke then
         art362Result .exemptFromWarehouseMandateArt362_2 .no .no
@@ -285,7 +307,12 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
         match optAnd f.exciseCollectedAndProved f.excisePaidCoversMixtureExciseHg21_4 with
         | some true => art362Result .permittedCompliant .no .no
         | some false => art362Result .prohibitedOutsideWarehouseArt362_7_8 .yes .yes
-        | none => art362Result .needsEvidence .pendingEvidence .pendingEvidence
+        | none =>
+            art362Result .needsEvidence .pendingEvidence .pendingEvidence
+              (missing :=
+                missingIfNone (.inputFact "f_excise_collected_and_proved" []) f.exciseCollectedAndProved ++
+                missingIfNone (.inputFact "f_excise_paid_covers_mixture_excise_hg21_4" [])
+                  f.excisePaidCoversMixtureExciseHg21_4)
   | .productionOrStorageInsideWarehouse
   | .productionOrProcessingOutsideWarehouse
   | .holdingOrStorageOutsideWarehouse =>
@@ -303,10 +330,18 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
               | some true => .exemptFromWarehouseMandateArt362_2
               | some false => .nonCompliantSmallWineNoticeOrRegistration
               | none => .needsEvidence
-            art362Result st .no .no (registration := .yes)
+            let mf :=
+              if st == .needsEvidence then
+                missingIfNone (.inputFact "f_small_wine_producer_registered_art362_3" [])
+                  f.smallWineProducerRegisteredArt362_3
+              else []
+            art362Result st .no .no (registration := .yes) (missing := mf)
           else art362Result .exemptFromWarehouseMandateArt362_2 .no .no
       | none =>
           art362Result .needsEvidence .pendingEvidence (if inside then .no else .pendingEvidence)
+            (missing :=
+              missingIfNone (.inputFact "f_consumed_only_by_self_family_or_guests_no_sale" [])
+                f.consumedOnlyBySelfFamilyOrGuestsNoSale)
       | some false =>
           if inside then art362Result .permittedCompliant .yes .no
           else if f.operationKind == .productionOrProcessingOutsideWarehouse then
@@ -315,7 +350,9 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
           else match f.exciseCollectedAndProved with
           | some true => art362Result .permittedCompliant .no .no
           | some false => art362Result .prohibitedOutsideWarehouseArt362_7_8 .yes .yes
-          | none => art362Result .needsEvidence .pendingEvidence .pendingEvidence
+          | none =>
+              art362Result .needsEvidence .pendingEvidence .pendingEvidence
+                (missing := [.inputFact "f_excise_collected_and_proved" []])
 
 /-!
 ## 4. Tax Warehouse Application Modes & Cooperating Small Producers (`Art. 363(1)-(3^2)` + `HG pct. 22`)
@@ -363,6 +400,7 @@ structure Art363ApplicationResult where
   requiredFilingMode : Art363FilingMode
   singleApplicationPermitted : Art362BoolStatus
   warehouseRulesExtendToAllAssociationMembersAndSites : Art362BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 363(1), (2), (3), (3^1), (3^2)` and `HG pct. 22(1)`:
@@ -397,7 +435,8 @@ def evalArt363WarehouseApplicationMode (f : Art363ApplicationFacts) : Art363Appl
     { status := .invalidInput
       requiredFilingMode := mode
       singleApplicationPermitted := .notApplicable
-      warehouseRulesExtendToAllAssociationMembersAndSites := .notApplicable }
+      warehouseRulesExtendToAllAssociationMembersAndSites := .notApplicable
+      missingFacts := [] }
   else
     let manualOk : Option Bool :=
       if cooperating then f.procedureManualAttachedIfProduction
@@ -422,10 +461,39 @@ def evalArt363WarehouseApplicationMode (f : Art363ApplicationFacts) : Art363Appl
       | some true => .applicationStructureCompliant
       | some false => .applicationStructureNonCompliant
       | none => .needsEvidence
+    let mf : List FactKey :=
+      if st != .needsEvidence then []
+      else
+        (if !cooperating then missingIfNone (.inputFact "f_is_production_activity" []) f.isProductionActivity else []) ++
+        missingIfNone (.inputFact "f_hg_required_info_and_docs_attached" []) f.hgRequiredInfoAndDocsAttached ++
+        (if cooperating || f.isProductionActivity == some true then
+          missingIfNone (.inputFact "f_procedure_manual_attached_if_production" [])
+            f.procedureManualAttachedIfProduction
+        else []) ++
+        (match f.applicantStructure with
+         | .singleApplicantMultipleWarehousesArt363_3 =>
+             missingIfNone (.inputFact "f_express_multi_warehouse_intent_declared" [])
+               f.expressMultiWarehouseIntentDeclared ++
+             missingIfNone (.inputFact "f_documents_attached_for_each_location" [])
+               f.documentsAttachedForEachLocation
+         | .cooperatingSmallProducersWithAssociationArt363_3_1 =>
+             missingIfNone (.inputFact "f_designated_representative_files_single_app" [])
+               f.designatedRepresentativeFilesSingleApp ++
+             missingIfNone (.inputFact "f_cooperation_disclosed_with_partner_ids" [])
+               f.cooperationDisclosedWithPartnerIds ++
+             missingIfNone (.inputFact "f_association_constitutive_docs_attached" [])
+               f.associationConstitutiveDocsAttached
+         | .cooperatingSmallProducersWithoutAssociationArt363_3_2 =>
+             missingIfNone (.inputFact "f_each_cooperating_producer_files_separately" [])
+               f.eachCooperatingProducerFilesSeparately ++
+             missingIfNone (.inputFact "f_cooperation_disclosed_with_partner_ids" [])
+               f.cooperationDisclosedWithPartnerIds
+         | .singleWarehouseApplicantArt363_1_2 => [])
     { status := st
       requiredFilingMode := mode
       singleApplicationPermitted := single
-      warehouseRulesExtendToAllAssociationMembersAndSites := extends_ }
+      warehouseRulesExtendToAllAssociationMembersAndSites := extends_
+      missingFacts := mf }
 
 /-!
 ## 5. Substantive Authorization Conditions, Secondary Production & Reserve Assimilation (`Art. 364(1), (2), (4)` + `HG pct. 30, 31`)
@@ -483,6 +551,7 @@ structure Art364ConditionsResult where
   secondaryProductionPermittedArt364_2 : Art362BoolStatus
   criminalOrCapacityGatePassedArt364_1_de : Art362BoolStatus
   zeroAnafArrearsGatePassedArt364_1_f : Art362BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 364(1), (2), (4)` and `HG pct. 30–31`:
@@ -506,14 +575,16 @@ def evalArt364AuthorizationConditions (f : Art364ConditionsFacts) : Art364Condit
       assimilatedToStorageWarehouseArt364_4 := .notApplicable
       secondaryProductionPermittedArt364_2 := .notApplicable
       criminalOrCapacityGatePassedArt364_1_de := .notApplicable
-      zeroAnafArrearsGatePassedArt364_1_f := .notApplicable }
+      zeroAnafArrearsGatePassedArt364_1_f := .notApplicable
+      missingFacts := [] }
   else if f.warehouseKind == .stateOrMobilizationOrEmergencyReserveArt364_4 then
     { status := .assimilatedStorageWarehouseArt364_4
       authorizationEligibleArt364_1 := .notApplicable
       assimilatedToStorageWarehouseArt364_4 := .yes
       secondaryProductionPermittedArt364_2 := if f.secondaryActivity == .none then .notApplicable else .no
       criminalOrCapacityGatePassedArt364_1_de := .notApplicable
-      zeroAnafArrearsGatePassedArt364_1_f := .notApplicable }
+      zeroAnafArrearsGatePassedArt364_1_f := .notApplicable
+      missingFacts := [] }
   else
     let storageOutflowOk : Option Bool :=
       if f.warehouseKind == .storageOnlyTaxWarehouse then f.storageQuarterlyOutflowAboveHgLimitArt364_1_a
@@ -548,6 +619,29 @@ def evalArt364AuthorizationConditions (f : Art364ConditionsFacts) : Art364Condit
     let secOut : Art362BoolStatus :=
       if f.secondaryActivity == .none then .notApplicable
       else toBoolOut secPermOpt
+    let art364Missing : List FactKey :=
+      missingIfNone (.inputFact "f_intended_suspended_excise_use_art364_1_a" []) f.intendedSuspendedExciseUseArt364_1_a ++
+      (if f.warehouseKind == .storageOnlyTaxWarehouse then
+        missingIfNone (.inputFact "f_storage_quarterly_outflow_above_hg_limit_art364_1_a" [])
+          f.storageQuarterlyOutflowAboveHgLimitArt364_1_a
+      else []) ++
+      missingIfNone (.inputFact "f_premises_prevent_untaxed_removal_art364_1_b" []) f.premisesPreventUntaxedRemovalArt364_1_b ++
+      missingIfNone (.inputFact "f_no_prohibited_retail_use_art364_1_c" []) f.noProhibitedRetailUseArt364_1_c ++
+      missingIfNone (.inputFact "f_applicant_incapacitated_art364_1_d_e" []) f.applicantIncapacitatedArt364_1_d_e ++
+      missingIfNone (.inputFact "f_applicant_convicted_or_sentence_deferred_art364_1_d_e" [])
+        f.applicantConvictedOrSentenceDeferredArt364_1_d_e ++
+      (if f.applicantLegalForm == .legalPersonArt364_1_e then
+        missingIfNone (.inputFact "f_any_administrator_incapacitated_art364_1_e" [])
+          f.anyAdministratorIncapacitatedArt364_1_e ++
+        missingIfNone (.inputFact "f_any_administrator_convicted_or_sentence_deferred_art364_1_e" [])
+          f.anyAdministratorConvictedOrSentenceDeferredArt364_1_e
+      else []) ++
+      missingIfNone (.inputFact "f_anaf_tax_arrears_lei_art364_1_f_lei" []) f.anafTaxArrearsLeiArt364_1_f ++
+      (if f.warehouseKind == .productionTaxWarehouse &&
+          f.secondaryActivity == .nonHarmonizedTobaccoArt439_2_cInTobaccoWarehouseHg30_3_1 then
+        missingIfNone (.inputFact "f_is_manufactured_tobacco_production_warehouse" [])
+          f.isManufacturedTobaccoProductionWarehouse
+      else [])
     match art364_1Ok with
     | some false =>
         { status := .disqualifiedByArt364_1Condition
@@ -555,7 +649,8 @@ def evalArt364AuthorizationConditions (f : Art364ConditionsFacts) : Art364Condit
           assimilatedToStorageWarehouseArt364_4 := .no
           secondaryProductionPermittedArt364_2 := secOut
           criminalOrCapacityGatePassedArt364_1_de := toBoolOut crimCapOk
-          zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk }
+          zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk
+          missingFacts := [] }
     | some true =>
         match secPermOpt with
         | some true =>
@@ -564,28 +659,32 @@ def evalArt364AuthorizationConditions (f : Art364ConditionsFacts) : Art364Condit
               assimilatedToStorageWarehouseArt364_4 := .no
               secondaryProductionPermittedArt364_2 := secOut
               criminalOrCapacityGatePassedArt364_1_de := toBoolOut crimCapOk
-              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk }
+              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk
+              missingFacts := [] }
         | some false =>
             { status := .secondaryProductionNotPermitted
               authorizationEligibleArt364_1 := .yes
               assimilatedToStorageWarehouseArt364_4 := .no
               secondaryProductionPermittedArt364_2 := .no
               criminalOrCapacityGatePassedArt364_1_de := toBoolOut crimCapOk
-              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk }
+              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk
+              missingFacts := [] }
         | none =>
             { status := .needsEvidence
               authorizationEligibleArt364_1 := .yes
               assimilatedToStorageWarehouseArt364_4 := .no
               secondaryProductionPermittedArt364_2 := .pendingEvidence
               criminalOrCapacityGatePassedArt364_1_de := toBoolOut crimCapOk
-              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk }
+              zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk
+              missingFacts := art364Missing }
     | none =>
         { status := .needsEvidence
           authorizationEligibleArt364_1 := .pendingEvidence
           assimilatedToStorageWarehouseArt364_4 := .no
           secondaryProductionPermittedArt364_2 := secOut
           criminalOrCapacityGatePassedArt364_1_de := toBoolOut crimCapOk
-          zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk }
+          zeroAnafArrearsGatePassedArt364_1_f := toBoolOut arrearsOk
+          missingFacts := art364Missing }
 
 /-!
 ## 6. Authorization Issuance, 5-Year Validity, Amendments, Renewals, Pre-2016 Extension & Refusal (`Art. 365(1)-(9), 366(1)-(3)`)
@@ -646,11 +745,12 @@ structure Art365_366LifecycleResult where
   tacitApprovalAppliesArt365_6 : Art362BoolStatus
   validityExtendedPendingRenewalArt365_8 : Art362BoolStatus
   refusalAppealForumArt366_3 : Art366AppealForum
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Result rows that apply to every stage. Tacit approval is excluded throughout (`Art. 365(6)`) and each stage
     replaces only the rows it decides. -/
-private def art365_366Result (status : Art365_366Status) : Art365_366LifecycleResult :=
+private def art365_366Result (status : Art365_366Status) (missing : List FactKey := []) : Art365_366LifecycleResult :=
   { status := status
     issuanceDeadline60DaysArt365_1 := .notApplicable
     validityStartDayHg32_2 := .notApplicable
@@ -658,7 +758,33 @@ private def art365_366Result (status : Art365_366Status) : Art365_366LifecycleRe
     latestRenewalFilingDayArt365_7 := .notApplicable
     tacitApprovalAppliesArt365_6 := .no
     validityExtendedPendingRenewalArt365_8 := .notApplicable
-    refusalAppealForumArt366_3 := .notApplicable }
+    refusalAppealForumArt366_3 := .notApplicable
+    missingFacts := missing }
+
+private def art365_366MissingFacts (f : Art365_366LifecycleFacts) : List FactKey :=
+  match f.operationKind with
+  | .initialIssuanceArt365_1_2_6 =>
+      missingIfNone (.inputFact "f_complete_dossier_submitted_date" []) f.completeDossierSubmittedDay ++
+      missingIfNone (.inputFact "f_authorization_approval_date" []) f.authorizationApprovalDay ++
+      missingIfNone (.inputFact "f_all_mandatory_art365_2_elements_included" [])
+        f.allMandatoryArt365_2ElementsIncluded
+  | .exOfficioAmendmentArt365_3_4 =>
+      missingIfNone (.inputFact "f_prior_notice_and_reasons_given_before_ex_officio_amendment" [])
+        f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment
+  | .amendmentOnRequestArt365_3_5 =>
+      missingIfNone (.inputFact "f_written_amendment_request_compliant_with_hg33" [])
+        f.writtenAmendmentRequestCompliantWithHg33
+  | .renewalReauthorizationArt365_7_8 =>
+      missingIfNone (.inputFact "f_current_authorization_expiry_date" []) f.currentAuthorizationExpiryDay ++
+      missingIfNone (.inputFact "f_renewal_request_submitted_date" []) f.renewalRequestSubmittedDay ++
+      missingIfNone (.inputFact "f_renewal_submitted_in_writing" []) f.renewalSubmittedInWriting
+  | .pre2016TransitionalExtensionArt365_9 =>
+      missingIfNone (.inputFact "f_pre2016_issue_date" []) f.pre2016IssueDay ++
+      missingIfNone (.inputFact "f_pre2016_validity_start_date" []) f.pre2016ValidityStartDay ++
+      missingIfNone (.inputFact "f_valid_on2016_jan1" []) f.validOn2016Jan1
+  | .authorizationRefusalAndAppealArt366_1_3 =>
+      missingIfNone (.inputFact "f_refusal_communicated_in_writing_with_reasons" [])
+        f.refusalCommunicatedInWritingWithReasons
 
 private def complianceStatus : Option Bool → Art365_366Status
   | some true => .compliantOrValid
@@ -679,7 +805,8 @@ private def complianceStatus : Option Bool → Art365_366Status
       validity start. A 5-year period that does not contain `2016-01-01` contradicts that validity.
     - `Art. 366(1)-(3)`: the refusal is written and reasoned, and is challenged before the MF central structure. -/
 def evalArt365And366IssuanceAmendmentRenewalAndRefusal (f : Art365_366LifecycleFacts) : Art365_366LifecycleResult :=
-  match f.operationKind with
+  let res : Art365_366LifecycleResult :=
+    match f.operationKind with
   | .initialIssuanceArt365_1_2_6 =>
       match f.completeDossierSubmittedDay with
       | none =>
@@ -756,6 +883,7 @@ def evalArt365And366IssuanceAmendmentRenewalAndRefusal (f : Art365_366LifecycleF
         refusalAppealForumArt366_3 :=
           if f.refusalCommunicatedInWritingWithReasons.isNone then .pendingEvidence
           else .mfCentralAppealsStructureArt366_3 }
+  { res with missingFacts := if res.status == .needsEvidence then art365_366MissingFacts f else [] }
 
 /-!
 ## 7. Non-Transferability of Tax Warehouse Authorization (`Art. 368(1), (2)`)
@@ -785,6 +913,7 @@ structure Art368TransferResult where
   authorizationTransferableArt368_1 : Art362BoolStatus
   transfersToNewOwnerOnPremisesSaleArt368_2 : Art362BoolStatus
   newOwnerMustFileAuthorizationApplicationArt368_2 : Art362BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 368(1)` and `Art. 368(2)`:
@@ -800,7 +929,8 @@ def evalArt368AuthorizationNonTransferability (f : Art368TransferFacts) : Art368
         issuedExclusivelyToNamedWarehousekeeperArt368_1 := .yes
         authorizationTransferableArt368_1 := .no
         transfersToNewOwnerOnPremisesSaleArt368_2 := .no
-        newOwnerMustFileAuthorizationApplicationArt368_2 := .no }
+        newOwnerMustFileAuthorizationApplicationArt368_2 := .no
+        missingFacts := [] }
   | .attemptedTransferToAnotherPersonArt368_1
   | .saleOfWarehousePremisesToNewOwnerArt368_2 =>
       { status :=
@@ -811,7 +941,11 @@ def evalArt368AuthorizationNonTransferability (f : Art368TransferFacts) : Art368
         issuedExclusivelyToNamedWarehousekeeperArt368_1 := .yes
         authorizationTransferableArt368_1 := .no
         transfersToNewOwnerOnPremisesSaleArt368_2 := .no
-        newOwnerMustFileAuthorizationApplicationArt368_2 := toBoolOut f.newOwnerIntendsToOperateWarehouse }
+        newOwnerMustFileAuthorizationApplicationArt368_2 := toBoolOut f.newOwnerIntendsToOperateWarehouse
+        missingFacts :=
+          if f.newOwnerIntendsToOperateWarehouse.isNone then
+            [.inputFact "f_new_owner_intends_to_operate_warehouse" []]
+          else [] }
 
 /-!
 ## 8. Universal Kernel-Checked Statutory Invariants & Boundary Proofs
@@ -1061,6 +1195,13 @@ theorem art365_9_pre2016_boundaries :
     endsOnEve.status = .invalidInput ∧
     leapStart.fiveYearExpiryDayArt365_2_9 = .determined (ymd 2017 2 28) ∧
     issuedIn2016.status = .notCoveredByArt365_9 := by
+  decide +kernel
+
+theorem art362_368_missing_facts_branches :
+    (evalArt368AuthorizationNonTransferability {
+      scenario := .saleOfWarehousePremisesToNewOwnerArt368_2
+      newOwnerIntendsToOperateWarehouse := none
+    }).missingFacts = [.inputFact "f_new_owner_intends_to_operate_warehouse" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art362_368

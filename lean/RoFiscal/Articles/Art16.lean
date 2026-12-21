@@ -117,6 +117,7 @@ deriving DecidableEq, Repr
 structure PeriodStartResult where
   decision : PeriodStartStatus
   taxablePeriodStartDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 16(3) lit. a)–d)`: selects the exact start date of the taxable period from Trade Register
@@ -125,23 +126,29 @@ deriving DecidableEq, Repr
     (`lit. c)`), or central tax authority registration for foreign POEM entities (`lit. d)`). -/
 def evalArt16PeriodStart (c : PeriodStartCase) : PeriodStartResult :=
   match c with
-  | .litA_tradeRegisterObligation dayOpt
-  | .litB_courtOrAuthorityRegisterObligation dayOpt
+  | .litA_tradeRegisterObligation dayOpt =>
+      match dayOpt with
+      | none => ⟨.needsEvidence, none, [.inputFact "c_lit_a_trade_register_obligation_trade_register_date" []]⟩
+      | some d => ⟨.determined, some d, []⟩
+  | .litB_courtOrAuthorityRegisterObligation dayOpt =>
+      match dayOpt with
+      | none => ⟨.needsEvidence, none, [.inputFact "c_lit_b_court_or_authority_register_obligation_authority_register_date" []]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litD_foreignEntityPoemInRomania dayOpt =>
       match dayOpt with
-      | none => ⟨.needsEvidence, none⟩
-      | some d => ⟨.determined, some d⟩
+      | none => ⟨.needsEvidence, none, [.inputFact "c_lit_d_foreign_entity_poem_in_romania_central_tax_authority_reg_date" []]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litC_permanentEstablishment reqRegOpt actDayOpt trDayOpt =>
       match reqRegOpt with
-      | none => ⟨.needsEvidence, none⟩
+      | none => ⟨.needsEvidence, none, [.inputFact "c_lit_c_permanent_establishment_required_in_trade_register" []]⟩
       | some true =>
           match trDayOpt with
-          | none => ⟨.needsEvidence, none⟩
-          | some d => ⟨.determined, some d⟩
+          | none => ⟨.needsEvidence, none, [.inputFact "c_lit_c_permanent_establishment_trade_register_date" []]⟩
+          | some d => ⟨.determined, some d, []⟩
       | some false =>
           match actDayOpt with
-          | none => ⟨.needsEvidence, none⟩
-          | some d => ⟨.determined, some d⟩
+          | none => ⟨.needsEvidence, none, [.inputFact "c_lit_c_permanent_establishment_activity_start_day_in_romania_date" []]⟩
+          | some d => ⟨.determined, some d, []⟩
 
 /-! ## 4. End of Taxable Period on Cessation (`Art. 16(4) lit. a) pct. 1–3, b), c)`) -/
 
@@ -180,6 +187,7 @@ deriving DecidableEq, Repr
 structure PeriodEndResult where
   decision : PeriodEndStatus
   taxablePeriodEndDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 16(4) lit. a) pct. 1–3, b), c)` and `Law 31/1990 Art. 249(b)`:
@@ -194,38 +202,70 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
   match c with
   | .litA1_mergerOrDivisionNewEntities dissOpt days =>
       match dissOpt with
-      | some false => ⟨.outsideArt16Para4SurvivingEntity, none⟩
-      | none => ⟨.needsEvidence, none⟩
+      | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a1_merger_or_division_new_entities_dissolves_without_liquidation" []]⟩
       | some true =>
           match latestDayOpt days with
-          | none => ⟨.needsEvidence, none⟩
-          | some d => ⟨.determined, some d⟩
+          | none =>
+              ⟨.needsEvidence, none,
+                [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" []]⟩
+          | some d => ⟨.determined, some d, []⟩
   | .litA2_mergerOrDivisionResolutionOrAgreedDate dissOpt resDayOpt agreedDayOpt lastFsOpt acqCloseOpt =>
       match dissOpt with
-      | some false => ⟨.outsideArt16Para4SurvivingEntity, none⟩
-      | none => ⟨.needsEvidence, none⟩
+      | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_dissolves_without_liquidation" []]⟩
       | some true =>
           match agreedDayOpt, resDayOpt with
           | some agreed, _ =>
               match lastFsOpt, acqCloseOpt with
               | some lastFs, some acqClose =>
                   if agreed < lastFs || acqClose < agreed then
-                    ⟨.invalidMergerEffectiveDateOutsideLaw31Bounds, none⟩
+                    ⟨.invalidMergerEffectiveDateOutsideLaw31Bounds, none, []⟩
                   else
-                    ⟨.determined, some agreed⟩
-              | _, _ => ⟨.needsEvidence, none⟩
-          | none, some regDay => ⟨.determined, some regDay⟩
-          | none, none => ⟨.needsEvidence, none⟩
-  | .litA3_mergerFormingEuropeanEntity dayOpt
+                    ⟨.determined, some agreed, []⟩
+              | _, _ =>
+                  let missing : List FactKey :=
+                    (if lastFsOpt.isNone then
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" []]
+                    else []) ++
+                    (if acqCloseOpt.isNone then
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_acquirer_next_fs_close_date" []]
+                    else [])
+                  ⟨.needsEvidence, none, missing⟩
+          | none, some regDay => ⟨.determined, some regDay, []⟩
+          | none, none =>
+              ⟨.needsEvidence, none,
+                [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" [],
+                 .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" []]⟩
+  | .litA3_mergerFormingEuropeanEntity dayOpt =>
+      match dayOpt with
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a3_merger_forming_european_entity_eu_entity_incorporation_date" []]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litC_permanentEstablishmentCessation dayOpt =>
       match dayOpt with
-      | none => ⟨.needsEvidence, none⟩
-      | some d => ⟨.determined, some d⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_c_permanent_establishment_cessation_tax_deregistration_date" []]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litB_dissolutionWithLiquidation closeOpt filingOpt =>
       match closeOpt, filingOpt with
       | some closed, some filed =>
-          ⟨.determined, some (if closed ≤ filed then closed else filed)⟩
-      | _, _ => ⟨.needsEvidence, none⟩
+          ⟨.determined, some (if closed ≤ filed then closed else filed), []⟩
+      | _, _ =>
+          let missing : List FactKey :=
+            (if closeOpt.isNone then
+              [.inputFact "c_lit_b_dissolution_with_liquidation_liquidation_close_date" []]
+            else []) ++
+            (if filingOpt.isNone then
+              [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" []]
+            else [])
+          ⟨.needsEvidence, none, missing⟩
 
 /-! ## 5. Modified Fiscal Year Option, First-Year Aggregation & 15-Clear-Day Notice (`Art. 16(5)`) -/
 
@@ -268,6 +308,7 @@ structure ModifiedFiscalYearOptionResult where
   aggregatedPrePeriodDays : Option Nat
   rawClear15DayExpiry : Option Day
   effectiveNoticeDeadlineDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 16(5)`, `Law 82/1991 Art. 27(2)–(5)`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`,
@@ -282,34 +323,41 @@ deriving DecidableEq, Repr
       Romanian public holidays (`roHolidaysFullSpan`). -/
 def evalArt16ModifiedFiscalYearOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFiscalYearOptionResult :=
   if f.isExcludedFromModifiedFiscalYearUnderLaw82Art27 == some true then
-    ⟨.ineligibleExcludedEntityClassLaw82, none, none, none, none, none⟩
+    ⟨.ineligibleExcludedEntityClassLaw82, none, none, none, none, none, []⟩
   else if f.optedAccountingDifferentFiscalYear == some false then
-    ⟨.ineligibleNoAccountingOption, none, none, none, none, none⟩
+    ⟨.ineligibleNoAccountingOption, none, none, none, none, none, []⟩
   else if f.isExcludedFromModifiedFiscalYearUnderLaw82Art27 == none ||
           f.optedAccountingDifferentFiscalYear == none then
-    ⟨.needsEvidence, none, none, none, none, none⟩
+    let missing : List FactKey :=
+      (if f.optedAccountingDifferentFiscalYear.isNone then
+        [.inputFact "f_opted_accounting_different_fiscal_year" []] else []) ++
+      (if f.isExcludedFromModifiedFiscalYearUnderLaw82Art27.isNone then
+        [.inputFact "f_is_excluded_from_modified_fiscal_year_under_law82_art27" []] else []) ++
+      (if f.isNewlyRegisteredTaxpayer && f.registrationDay.isNone then
+        [.inputFact "f_registration_date" []] else [])
+    ⟨.needsEvidence, none, none, none, none, none, missing⟩
   else
     let (sy, sm, sd) := Core.dayToYmd f.modifiedFiscalYearStartDay
     if sm == 1 && sd == 1 then
-      ⟨.invalidNotDifferentFromCalendarYear, none, none, none, none, none⟩
+      ⟨.invalidNotDifferentFromCalendarYear, none, none, none, none, none, []⟩
     else if f.modifiedFiscalYearEndDay != expected12MonthEndDay f.modifiedFiscalYearStartDay then
-      ⟨.invalidNot12MonthNominalCycle, none, none, none, none, none⟩
+      ⟨.invalidNot12MonthNominalCycle, none, none, none, none, none, []⟩
     else
       if f.isNewlyRegisteredTaxpayer then
         match f.registrationDay with
-        | none => ⟨.needsEvidence, none, none, none, none, none⟩
+        | none => ⟨.needsEvidence, none, none, none, none, none, [.inputFact "f_registration_date" []]⟩
         | some regDay =>
             if regDay < f.modifiedFiscalYearStartDay || f.modifiedFiscalYearEndDay < regDay then
-              ⟨.invalidDates, none, none, none, none, none⟩
+              ⟨.invalidDates, none, none, none, none, none, []⟩
             else
               let rawExpiry : Day := regDay + 16
               match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
               | .value effectiveDue =>
                   ⟨.eligibleOption, some regDay, some f.modifiedFiscalYearEndDay,
-                    some 0, some rawExpiry, some effectiveDue⟩
+                    some 0, some rawExpiry, some effectiveDue, []⟩
               | _ =>
                   ⟨.holidayTableOutOfRange, some regDay, some f.modifiedFiscalYearEndDay,
-                    some 0, some rawExpiry, none⟩
+                    some 0, some rawExpiry, none, []⟩
       else
         let jan1 := ymd sy 1 1
         let startCheck : Option Day :=
@@ -319,17 +367,17 @@ def evalArt16ModifiedFiscalYearOption (f : ModifiedFiscalYearOptionFacts) : Modi
               if f.modifiedFiscalYearStartDay < regDay then none
               else some (if jan1 ≤ regDay then regDay else jan1)
         match startCheck with
-        | none => ⟨.invalidDates, none, none, none, none, none⟩
+        | none => ⟨.invalidDates, none, none, none, none, none, []⟩
         | some firstStart =>
             let preDays := (f.modifiedFiscalYearStartDay - firstStart).toNat
             let rawExpiry : Day := f.modifiedFiscalYearStartDay + 16
             match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
             | .value effectiveDue =>
                 ⟨.eligibleOption, some firstStart, some f.modifiedFiscalYearEndDay,
-                  some preDays, some rawExpiry, some effectiveDue⟩
+                  some preDays, some rawExpiry, some effectiveDue, []⟩
             | _ =>
                 ⟨.holidayTableOutOfRange, some firstStart, some f.modifiedFiscalYearEndDay,
-                  some preDays, some rawExpiry, none⟩
+                  some preDays, some rawExpiry, none, []⟩
 
 theorem art16_5_clear_15_days_rolls_over_orthodox_easter_2026 :
     -- Start 2026-03-27 + 16 clear days = 2026-04-12 (Orthodox Easter Sunday),
@@ -342,7 +390,7 @@ theorem art16_5_clear_15_days_rolls_over_orthodox_easter_2026 :
       modifiedFiscalYearEndDay := ymd 2027 3 26
       registrationDay := none
     }) = ⟨.eligibleOption, some (ymd 2026 1 1), some (ymd 2027 3 26),
-      some 85, some (ymd 2026 4 12), some (ymd 2026 4 14)⟩ := by
+      some 85, some (ymd 2026 4 12), some (ymd 2026 4 14), []⟩ := by
   decide +kernel
 
 /-! ## 6. Changing a Modified Fiscal Year (`Art. 16(5^1) lit. a) & b)`) -/
@@ -380,6 +428,7 @@ structure ModifiedFiscalYearChangeResult where
   transitionalPeriodEndDay : Option Day
   noticeDeadlineDay : Option Day
   annualCitReturnDeadlineDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 16(5^1) lit. a) & b)`, `Law 82/1991 Art. 27(7)`, `OMF 899/2025 Art. 3`, `CPF Art. 75`,
@@ -397,13 +446,18 @@ def evalArt16ModifiedFiscalYearChange (c : ModifiedFiscalYearChangeCase) : Modif
   match c with
   | .litA_revertToCalendarYear optOpt groundOpt lastStart wouldClose actualStartOpt =>
       if optOpt == some false || groundOpt == some false then
-        ⟨.ineligibleNoAccountingChange, none, none, none, none⟩
+        ⟨.ineligibleNoAccountingChange, none, none, none, none, []⟩
       else if optOpt == none || groundOpt == none then
-        ⟨.needsEvidence, none, none, none, none⟩
+        let missing : List FactKey :=
+          (if optOpt.isNone then
+            [.inputFact "c_lit_a_revert_to_calendar_year_opted_accounting_change" []] else []) ++
+          (if groundOpt.isNone then
+            [.inputFact "c_lit_a_revert_to_calendar_year_law82_art27_para7_ground_met" []] else [])
+        ⟨.needsEvidence, none, none, none, none, missing⟩
       else
         let (_, lsm, lsd) := Core.dayToYmd lastStart
         if (lsm == 1 && lsd == 1) || wouldClose != expected12MonthEndDay lastStart then
-          ⟨.invalidDates, none, none, none, none⟩
+          ⟨.invalidDates, none, none, none, none, []⟩
         else
           let effStartOpt : Option Day :=
             match actualStartOpt with
@@ -416,7 +470,7 @@ def evalArt16ModifiedFiscalYearChange (c : ModifiedFiscalYearChangeCase) : Modif
                 else
                   none
           match effStartOpt with
-          | none => ⟨.invalidDates, none, none, none, none⟩
+          | none => ⟨.invalidDates, none, none, none, none, []⟩
           | some effStart =>
               let (cy, cm, _) := Core.dayToYmd wouldClose
               let dec31 := ymd cy 12 31
@@ -434,35 +488,40 @@ def evalArt16ModifiedFiscalYearChange (c : ModifiedFiscalYearChangeCase) : Modif
               match noticeOpt, returnOpt with
               | some noticeDue, some returnDue =>
                   ⟨.calculatedRevertToCalendar, some effStart, some dec31,
-                    some noticeDue, some returnDue⟩
+                    some noticeDue, some returnDue, []⟩
               | _, _ =>
                   -- Preserve whichever deadline IS within 2025-2032 (e.g. Sept 2032 notice when Mar 2033 is out of range)!
-                  ⟨.holidayTableOutOfRange, some effStart, some dec31, noticeOpt, returnOpt⟩
+                  ⟨.holidayTableOutOfRange, some effStart, some dec31, noticeOpt, returnOpt, []⟩
   | .litB_changeToNewModifiedFiscalYear optOpt groundOpt oldEnd newStart newEnd =>
       if optOpt == some false || groundOpt == some false then
-        ⟨.ineligibleNoAccountingChange, none, none, none, none⟩
+        ⟨.ineligibleNoAccountingChange, none, none, none, none, []⟩
       else if optOpt == none || groundOpt == none then
-        ⟨.needsEvidence, none, none, none, none⟩
+        let missing : List FactKey :=
+          (if optOpt.isNone then
+            [.inputFact "c_lit_b_change_to_new_modified_fiscal_year_opted_accounting_change" []] else []) ++
+          (if groundOpt.isNone then
+            [.inputFact "c_lit_b_change_to_new_modified_fiscal_year_law82_art27_para7_ground_met" []] else [])
+        ⟨.needsEvidence, none, none, none, none, missing⟩
       else
         let oldNextStart := oldEnd + 1
         let (_, osm, osd) := Core.dayToYmd oldNextStart
         let (_, nsm, nsd) := Core.dayToYmd newStart
         if nsm == 1 && nsd == 1 then
-          ⟨.invalidUseLitARevertToCalendar, none, none, none, none⟩
+          ⟨.invalidUseLitARevertToCalendar, none, none, none, none, []⟩
         else if (osm == 1 && osd == 1) || newStart ≤ oldEnd || newEnd != expected12MonthEndDay newStart then
-          ⟨.invalidDates, none, none, none, none⟩
+          ⟨.invalidDates, none, none, none, none, []⟩
         else if osm == nsm && osd == nsd then
-          ⟨.invalidUnchangedModifiedFiscalYearCycle, none, none, none, none⟩
+          ⟨.invalidUnchangedModifiedFiscalYearCycle, none, none, none, none, []⟩
         else if expected12MonthEndDay oldNextStart < newStart then
-          ⟨.invalidSkippedPriorCycle, none, none, none, none⟩
+          ⟨.invalidSkippedPriorCycle, none, none, none, none, []⟩
         else
           let transStart := oldNextStart
           let rawNotice := newStart + 16
           match evalNextWorkingDayVerdict rawNotice roHolidaysFullSpan with
           | .value noticeDue =>
-              ⟨.calculatedNewModifiedFiscalYear, some transStart, some newEnd, some noticeDue, none⟩
+              ⟨.calculatedNewModifiedFiscalYear, some transStart, some newEnd, some noticeDue, none, []⟩
           | _ =>
-              ⟨.holidayTableOutOfRange, some transStart, some newEnd, none, none⟩
+              ⟨.holidayTableOutOfRange, some transStart, some newEnd, none, none, []⟩
 
 /-! ## 7. Modified-FY Taxpayer Switching to Microenterprise Regime (`Art. 16(5^2)`) -/
 
@@ -485,6 +544,7 @@ structure ModifiedToMicroResult where
   shortenedPeriodStartDay : Option Day
   shortenedPeriodEndDay : Option Day
   citReturnDeadlineDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 16(5^2)`, `Arts. 47–48`, `CPF Art. 75`, and `CPC Art. 181(2)`: distinguishes microenterprise
@@ -496,20 +556,24 @@ def evalArt16ModifiedFiscalYearToMicro (f : ModifiedToMicroFacts) : ModifiedToMi
      f.hasModifiedFiscalYear == some false ||
      f.meetsArt47MicroConditions == some false ||
      f.electedMicroRegimeUnderArt48 == some false then
-    ⟨.outsideArt16Para5s2, none, none, none⟩
+    ⟨.outsideArt16Para5s2, none, none, none, []⟩
   else if f.hasModifiedFiscalYear == none ||
           f.meetsArt47MicroConditions == none ||
           f.electedMicroRegimeUnderArt48 == none then
-    ⟨.needsEvidence, none, none, none⟩
+    let missing : List FactKey :=
+      (if f.hasModifiedFiscalYear.isNone then [.inputFact "f_has_modified_fiscal_year" []] else []) ++
+      (if f.meetsArt47MicroConditions.isNone then [.inputFact "f_meets_art47_micro_conditions" []] else []) ++
+      (if f.electedMicroRegimeUnderArt48.isNone then [.inputFact "f_elected_micro_regime_under_art48" []] else [])
+    ⟨.needsEvidence, none, none, none, missing⟩
   else
     let dec31 := ymd y 12 31
     let rawDue := ymd (y + 1) 3 25
     match evalNextWorkingDayVerdict rawDue roHolidaysFullSpan with
     | .value dueDay =>
         ⟨.applicableShortenedPeriodAndMarch25Return, some f.modifiedFiscalYearStartDay,
-          some dec31, some dueDay⟩
+          some dec31, some dueDay, []⟩
     | _ =>
-        ⟨.holidayTableOutOfRange, some f.modifiedFiscalYearStartDay, some dec31, none⟩
+        ⟨.holidayTableOutOfRange, some f.modifiedFiscalYearStartDay, some dec31, none, []⟩
 
 /-! ## 8. Dissolution with Liquidation Single Collapsed Fiscal Year (`Art. 16(6)`) -/
 
@@ -534,6 +598,7 @@ structure LiquidationSingleFiscalYearResult where
   collapsedFiscalYearEndDay : Option Day
   collapsedFiscalYearCount : Option Nat
   inclusiveDaysCount : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 16(6)`: by exception from `Art. 16(1)` and `(5)`, for taxpayers dissolving with
@@ -542,19 +607,19 @@ deriving DecidableEq, Repr
     fiscal year. -/
 def evalArt16LiquidationSingleFiscalYear (f : LiquidationSingleFiscalYearFacts) : LiquidationSingleFiscalYearResult :=
   match f.isDissolutionWithLiquidation with
-  | none => ⟨.needsEvidence, none, none, none, none⟩
-  | some false => ⟨.outsideArt16Para6NoLiquidation, none, none, none, none⟩
+  | none => ⟨.needsEvidence, none, none, none, none, [.inputFact "f_is_dissolution_with_liquidation" []]⟩
+  | some false => ⟨.outsideArt16Para6NoLiquidation, none, none, none, none, []⟩
   | some true =>
       if f.liquidationClosedDay < f.liquidationOpenedDay ||
          f.openingFiscalYearEndDay < f.liquidationOpenedDay then
-        ⟨.invalidDates, none, none, none, none⟩
+        ⟨.invalidDates, none, none, none, none, []⟩
       else if f.liquidationClosedDay ≤ f.openingFiscalYearEndDay then
-        ⟨.closedWithinOpeningFiscalYear, none, none, some 0, some 0⟩
+        ⟨.closedWithinOpeningFiscalYear, none, none, some 0, some 0, []⟩
       else
         let startDay := f.openingFiscalYearEndDay + 1
         let days := (f.liquidationClosedDay - startDay + 1).toNat
         ⟨.singleCollapsedLiquidationFiscalYear, some startDay, some f.liquidationClosedDay,
-          some 1, some days⟩
+          some 1, some days, []⟩
 
 /-! ## 9. Kernel-Verified Boundary & Worked-Example Theorems -/
 
@@ -564,28 +629,51 @@ theorem art16_worked_examples :
       ⟨.partialCalendarYear, some (ymd 2026 6 1), some (ymd 2026 12 31), some 214⟩ ∧
     -- Art. 16(3)(c): PE required in Trade Register uses Trade Register date, not activity start
     (evalArt16PeriodStart (.litC_permanentEstablishment (some true) (some (ymd 2026 2 1)) (some (ymd 2026 2 10)))) =
-      ⟨.determined, some (ymd 2026 2 10)⟩ ∧
+      ⟨.determined, some (ymd 2026 2 10), []⟩ ∧
+    -- Art. 16(3)(c) missing-fact reporting: only asks registration requirement first, then the active branch date
+    (evalArt16PeriodStart (.litC_permanentEstablishment none none none)).missingFacts =
+      [.inputFact "c_lit_c_permanent_establishment_required_in_trade_register" []] ∧
+    (evalArt16PeriodStart (.litC_permanentEstablishment (some true) none none)).missingFacts =
+      [.inputFact "c_lit_c_permanent_establishment_trade_register_date" []] ∧
+    (evalArt16PeriodStart (.litC_permanentEstablishment (some false) none none)).missingFacts =
+      [.inputFact "c_lit_c_permanent_establishment_activity_start_day_in_romania_date" []] ∧
     -- Art. 16(4)(a)(1): division forming 2 new entities uses the LATEST registration date
     (evalArt16PeriodEnd (.litA1_mergerOrDivisionNewEntities (some true) [ymd 2026 5 10, ymd 2026 5 22])) =
-      ⟨.determined, some (ymd 2026 5 22)⟩ ∧
+      ⟨.determined, some (ymd 2026 5 22), []⟩ ∧
     -- Art. 16(4)(a)(2) Law 31/1990 Art. 249(b) inclusive bounds: 2025-12-31 & 2026-12-31 pass; 2025-12-30 rejected!
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) (some (ymd 2026 6 19)) (some (ymd 2025 12 31)) (some (ymd 2025 12 31)) (some (ymd 2026 12 31)))) =
-      ⟨.determined, some (ymd 2025 12 31)⟩ ∧
+      ⟨.determined, some (ymd 2025 12 31), []⟩ ∧
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) (some (ymd 2026 6 19)) (some (ymd 2025 12 30)) (some (ymd 2025 12 31)) (some (ymd 2026 12 31)))).decision =
       .invalidMergerEffectiveDateOutsideLaw31Bounds ∧
+    -- Art. 16(4) missing-fact reporting: empty registration list, conditional Law 31 bounds, and liquidation dates
+    (evalArt16PeriodEnd (.litA1_mergerOrDivisionNewEntities (some true) [])).missingFacts =
+      [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" []] ∧
+    (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none none none none)).missingFacts =
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" [],
+       .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" []] ∧
+    (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none (some (ymd 2026 6 1)) none (some (ymd 2026 12 31)))).missingFacts =
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" []] ∧
+    (evalArt16PeriodEnd (.litB_dissolutionWithLiquidation (some (ymd 2026 9 10)) none)).missingFacts =
+      [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" []] ∧
     -- Art. 16(5): 2026-07-01..2026-07-02 rejected as non-12-month cycle; March 2 reg gives 121 pre-days (not 181)!
     (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2026 7 2, none⟩).status =
       .invalidNot12MonthNominalCycle ∧
     (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2027 6 30, some (ymd 2026 3 2)⟩) =
-      ⟨.eligibleOption, some (ymd 2026 3 2), some (ymd 2027 6 30), some 121, some (ymd 2026 7 17), some (ymd 2026 7 17)⟩ ∧
+      ⟨.eligibleOption, some (ymd 2026 3 2), some (ymd 2027 6 30), some 121, some (ymd 2026 7 17), some (ymd 2026 7 17), []⟩ ∧
+    (evalArt16ModifiedFiscalYearOption ⟨none, some false, false, ymd 2026 7 1, ymd 2027 6 30, none⟩).missingFacts =
+      [.inputFact "f_opted_accounting_different_fiscal_year" []] ∧
+    (evalArt16ModifiedFiscalYearOption ⟨some true, some false, true, ymd 2026 7 1, ymd 2027 6 30, none⟩).missingFacts =
+      [.inputFact "f_registration_date" []] ∧
     -- Art. 16(5^1)(a): XFirstRevert preserves actual Jan 1 2026 start through Dec 31 2027; XPartial preserves Mar 25 2026 start!
     (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2026 7 1) (ymd 2027 6 30) (some (ymd 2026 1 1)))) =
-      ⟨.calculatedRevertToCalendar, some (ymd 2026 1 1), some (ymd 2027 12 31), some (ymd 2027 9 27), some (ymd 2028 3 27)⟩ ∧
+      ⟨.calculatedRevertToCalendar, some (ymd 2026 1 1), some (ymd 2027 12 31), some (ymd 2027 9 27), some (ymd 2028 3 27), []⟩ ∧
     (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2025 7 1) (ymd 2026 6 30) (some (ymd 2026 3 25)))) =
-      ⟨.calculatedRevertToCalendar, some (ymd 2026 3 25), some (ymd 2026 12 31), some (ymd 2026 9 25), some (ymd 2027 3 25)⟩ ∧
+      ⟨.calculatedRevertToCalendar, some (ymd 2026 3 25), some (ymd 2026 12 31), some (ymd 2026 9 25), some (ymd 2027 3 25), []⟩ ∧
+    (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear none (some true) (ymd 2026 7 1) (ymd 2027 6 30) none)).missingFacts =
+      [.inputFact "c_lit_a_revert_to_calendar_year_opted_accounting_change" []] ∧
     -- Art. 16(5^1)(a): June 30, 2032 close preserves Sept 27, 2032 notice even when Mar 2033 return is out of range!
     (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2031 7 1) (ymd 2032 6 30) none)) =
-      ⟨.holidayTableOutOfRange, some (ymd 2031 7 1), some (ymd 2032 12 31), some (ymd 2032 9 27), none⟩ ∧
+      ⟨.holidayTableOutOfRange, some (ymd 2031 7 1), some (ymd 2032 12 31), some (ymd 2032 9 27), none, []⟩ ∧
     -- Art. 16(5^1)(b): XSkip (unchanged July-June skipped 1 year) and YAfterOneCycle (Oct start skipped 1 year) rejected!
     (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 7 1) (ymd 2028 6 30))).status =
       .invalidUnchangedModifiedFiscalYearCycle ∧
@@ -595,15 +683,19 @@ theorem art16_worked_examples :
     (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 1 1) (ymd 2027 12 31))).status =
       .invalidUseLitARevertToCalendar ∧
     (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2026 10 1) (ymd 2027 9 30))) =
-      ⟨.calculatedNewModifiedFiscalYear, some (ymd 2026 7 1), some (ymd 2027 9 30), some (ymd 2026 10 19), none⟩ ∧
+      ⟨.calculatedNewModifiedFiscalYear, some (ymd 2026 7 1), some (ymd 2027 9 30), some (ymd 2026 10 19), none, []⟩ ∧
     -- Art. 16(5^2): qualified company NOT electing micro stays outside Art. 16(5^2); electing micro switches!
     (evalArt16ModifiedFiscalYearToMicro ⟨some true, some true, some false, ymd 2026 7 1⟩).status =
       .outsideArt16Para5s2 ∧
     (evalArt16ModifiedFiscalYearToMicro ⟨some true, some true, some true, ymd 2026 4 1⟩) =
-      ⟨.applicableShortenedPeriodAndMarch25Return, some (ymd 2026 4 1), some (ymd 2026 12 31), some (ymd 2027 3 25)⟩ ∧
+      ⟨.applicableShortenedPeriodAndMarch25Return, some (ymd 2026 4 1), some (ymd 2026 12 31), some (ymd 2027 3 25), []⟩ ∧
+    (evalArt16ModifiedFiscalYearToMicro ⟨none, some true, none, ymd 2026 4 1⟩).missingFacts =
+      [.inputFact "f_has_modified_fiscal_year" [], .inputFact "f_elected_micro_regime_under_art48" []] ∧
     -- Art. 16(6): liquidation opened 2026-05-01 (opening FY ends 2026-12-31), closed 2029-03-15 -> 1 single FY 2027-01-01..2029-03-15
     (evalArt16LiquidationSingleFiscalYear ⟨some true, ymd 2026 12 31, ymd 2026 5 1, ymd 2029 3 15⟩) =
-      ⟨.singleCollapsedLiquidationFiscalYear, some (ymd 2027 1 1), some (ymd 2029 3 15), some 1, some 805⟩ := by
+      ⟨.singleCollapsedLiquidationFiscalYear, some (ymd 2027 1 1), some (ymd 2029 3 15), some 1, some 805, []⟩ ∧
+    (evalArt16LiquidationSingleFiscalYear ⟨none, ymd 2026 12 31, ymd 2026 5 1, ymd 2029 3 15⟩).missingFacts =
+      [.inputFact "f_is_dissolution_with_liquidation" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art16

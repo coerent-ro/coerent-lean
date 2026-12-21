@@ -7,6 +7,11 @@ import RoFiscal.Corpus.CF.T09
 
 namespace RoFiscal.Articles.Art394_400
 
+open RoFiscal.Core (FactKey)
+
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-!
 # Fiscal Code Title VIII Section 15 — Articles 394 & 396–400
 
@@ -147,6 +152,7 @@ structure Art394ExceptionResult where
   notificationProcedurePt72 : Art394NotificationProcedure
   notificationRegistrationWorkingDays : Option Nat
   notificationValidityYears : Option Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def isArt394Electricity : Art394ProductKind → Bool
@@ -195,44 +201,62 @@ def evalArt394EnergyException (f : Art394ExceptionFacts) : Art394ExceptionResult
   let excluded : Art394ExceptionResult :=
     let ctrl := deriveArt394ControlRegime f.productKind f.isCommercialBulkMovement
     let (proc, regDays, valYrs) := derivePt72Procedure f.productKind f.ownImportOrIca
-    ⟨.excludedFromExciseRegime, ctrl, proc, regDays, valYrs⟩
-  match f.useClaim with
-  | .cn4401_4402OrDownstreamHeat =>
-      match f.productKind with
-      | .woodOrCharcoalCn4401_4402 | .downstreamHeatFromCn4401_4402 => excluded
-      | _ => ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-  | _ =>
-  if f.divertedFromDeclaredPurpose = some true then
-    ⟨.chargeableDivertedFromDeclaredUseArt340_4, .notApplicable, .notApplicable, none, none⟩
-  else
-    let okRes : Art394ExceptionResult :=
-      if f.divertedFromDeclaredPurpose = some false then excluded
-      else ⟨.needsEvidence, .notApplicable, .notApplicable, none, none⟩
+    ⟨.excludedFromExciseRegime, ctrl, proc, regDays, valYrs, []⟩
+  let res : Art394ExceptionResult :=
     match f.useClaim with
-    | .nonMotorNonHeatingUse | .dualUseHeatingPlusNonFuelOrChemElecMet =>
-        if isArt394EnergyFuelOrHydrocarbon f.productKind then okRes
-        else ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-    | .electricityChemicalElectrolyticMetallurgical princ =>
-        if !isArt394Electricity f.productKind then
-          ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-        else match princ with
-        | some true => okRes
-        | some false => ⟨.notExcludedSubjectToExciseRegime, .notApplicable, .notApplicable, none, none⟩
-        | none => ⟨.needsEvidence, .notApplicable, .notApplicable, none, none⟩
-    | .electricityOver50PctProductCost elecCost totalCost =>
-        if !isArt394Electricity f.productKind then
-          ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-        else if elecCost < 0 ∨ totalCost ≤ 0 ∨ elecCost > totalCost then
-          ⟨.invalidCostInputs, .notApplicable, .notApplicable, none, none⟩
-        else if totalCost < 2 * elecCost then
-          okRes
-        else
-          ⟨.electricityCostNotOver50Pct, .notApplicable, .notApplicable, none, none⟩
-    | .mineralogicalProcessesCaenDiv23 =>
-        if isArt394EnergyFuelOrHydrocarbon f.productKind ∨ isArt394Electricity f.productKind then okRes
-        else ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-    | .ordinaryMotorOrHeatingOrOtherUse | .cn4401_4402OrDownstreamHeat =>
-        ⟨.notExcludedSubjectToExciseRegime, .notApplicable, .notApplicable, none, none⟩
+    | .cn4401_4402OrDownstreamHeat =>
+        match f.productKind with
+        | .woodOrCharcoalCn4401_4402 | .downstreamHeatFromCn4401_4402 => excluded
+        | _ => ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none, []⟩
+    | _ =>
+    if f.divertedFromDeclaredPurpose = some true then
+      ⟨.chargeableDivertedFromDeclaredUseArt340_4, .notApplicable, .notApplicable, none, none, []⟩
+    else
+      let okRes : Art394ExceptionResult :=
+        if f.divertedFromDeclaredPurpose = some false then excluded
+        else ⟨.needsEvidence, .notApplicable, .notApplicable, none, none, []⟩
+      match f.useClaim with
+      | .nonMotorNonHeatingUse | .dualUseHeatingPlusNonFuelOrChemElecMet =>
+          if isArt394EnergyFuelOrHydrocarbon f.productKind then okRes
+          else ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none, []⟩
+      | .electricityChemicalElectrolyticMetallurgical princ =>
+          if !isArt394Electricity f.productKind then
+            ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none, []⟩
+          else match princ with
+          | some true => okRes
+          | some false => ⟨.notExcludedSubjectToExciseRegime, .notApplicable, .notApplicable, none, none, []⟩
+          | none => ⟨.needsEvidence, .notApplicable, .notApplicable, none, none, []⟩
+      | .electricityOver50PctProductCost elecCost totalCost =>
+          if !isArt394Electricity f.productKind then
+            ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none, []⟩
+          else if elecCost < 0 ∨ totalCost ≤ 0 ∨ elecCost > totalCost then
+            ⟨.invalidCostInputs, .notApplicable, .notApplicable, none, none, []⟩
+          else if totalCost < 2 * elecCost then
+            okRes
+          else
+            ⟨.electricityCostNotOver50Pct, .notApplicable, .notApplicable, none, none, []⟩
+      | .mineralogicalProcessesCaenDiv23 =>
+          if isArt394EnergyFuelOrHydrocarbon f.productKind ∨ isArt394Electricity f.productKind then okRes
+          else ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none, []⟩
+      | .ordinaryMotorOrHeatingOrOtherUse | .cn4401_4402OrDownstreamHeat =>
+          ⟨.notExcludedSubjectToExciseRegime, .notApplicable, .notApplicable, none, none, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence ||
+         res.art355_2ControlRegime == .needsEvidence ||
+         res.notificationProcedurePt72 == .annex23NotifyCheckSupplierCopyPt72 then
+        (match f.useClaim with
+         | .electricityChemicalElectrolyticMetallurgical princ =>
+             missingIfNone (.inputFact "f_use_claim_electricity_chemical_electrolytic_metallurgical_used_principally_in_process" []) princ
+         | _ => []) ++
+        missingIfNone (.inputFact "f_diverted_from_declared_purpose" []) f.divertedFromDeclaredPurpose ++
+        (if f.productKind == .energyProductArt355_2_2710_11_21_25_or_19_29 then
+          missingIfNone (.inputFact "f_is_commercial_bulk_movement" []) f.isCommercialBulkMovement
+        else []) ++
+        (if f.productKind == .coalCokeOrNaturalGasArt355_3 || f.productKind == .electricity then
+          missingIfNone (.inputFact "f_own_import_or_ica" []) f.ownImportOrIca
+        else [])
+      else [] }
 
 /-! ## 2. Art. 394(3)–(4) — Operations Not Considered Energy-Product Production -/
 
@@ -263,6 +287,7 @@ structure Art394NonProductionResult where
   status : Art394NonProductionStatus
   art394_4PriorPaymentWaiverApplied : Option Bool
   exciseShortfallLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 394(3)(a)-(c) and Art. 394(4).
@@ -271,38 +296,50 @@ deriving DecidableEq, Repr
     Art. 394(3)(c)(1) for a mixture exempt for a specific use. No excise applies to that mixture, so
     the Art. 394(3)(c)(2) comparison is met by any amount paid. -/
 def evalArt394EnergyNonProduction (op : Art394NonProductionOperation) : Art394NonProductionResult :=
-  match op with
-  | .accidentalOutputArt394_3_a =>
-      ⟨.notProductionOfEnergyProducts, none, none⟩
-  | .internalEnterpriseReuseArt394_3_b paid hyp =>
-      if paid < 0 ∨ hyp < 0 then
-        ⟨.invalidNegativeExciseAmount, none, none⟩
-      else if paid ≥ hyp then
-        ⟨.notProductionOfEnergyProducts, none, some 0⟩
-      else
-        ⟨.treatedAsProductionExciseShortfall, none, some (hyp - paid)⟩
-  | .outsideSiteMixingArt394_3_c outsideSite exemptSpec paidPrev paidSum hypMix =>
-      if paidSum < 0 ∨ hypMix < 0 then
-        ⟨.invalidNegativeExciseAmount, none, none⟩
-      else match outsideSite with
-      | some false => ⟨.outsideArt394_3_cInsideWarehouseOrProductionPlace, none, none⟩
-      | none => ⟨.needsEvidence, none, none⟩
-      | some true =>
-          match exemptSpec, paidPrev with
-          | some true, _ => ⟨.notProductionSpecificUseWaiverArt394_4, some true, some 0⟩
-          | some false, some false => ⟨.treatedAsProductionComponentExciseUnpaid, some false, none⟩
-          | some false, none => ⟨.needsEvidence, none, none⟩
-          | some false, some true =>
-              if paidSum ≥ hypMix then
-                ⟨.notProductionOfEnergyProducts, some false, some 0⟩
-              else
-                ⟨.treatedAsProductionExciseShortfall, some false, some (hypMix - paidSum)⟩
-          | none, _ =>
-              -- With both Art. 394(3)(c) conditions met, the waiver is not needed.
-              if paidPrev = some true ∧ paidSum ≥ hypMix then
-                ⟨.notProductionOfEnergyProducts, some false, some 0⟩
-              else
-                ⟨.needsEvidence, none, none⟩
+  let res : Art394NonProductionResult :=
+    match op with
+    | .accidentalOutputArt394_3_a =>
+        ⟨.notProductionOfEnergyProducts, none, none, []⟩
+    | .internalEnterpriseReuseArt394_3_b paid hyp =>
+        if paid < 0 ∨ hyp < 0 then
+          ⟨.invalidNegativeExciseAmount, none, none, []⟩
+        else if paid ≥ hyp then
+          ⟨.notProductionOfEnergyProducts, none, some 0, []⟩
+        else
+          ⟨.treatedAsProductionExciseShortfall, none, some (hyp - paid), []⟩
+    | .outsideSiteMixingArt394_3_c outsideSite exemptSpec paidPrev paidSum hypMix =>
+        if paidSum < 0 ∨ hypMix < 0 then
+          ⟨.invalidNegativeExciseAmount, none, none, []⟩
+        else match outsideSite with
+        | some false => ⟨.outsideArt394_3_cInsideWarehouseOrProductionPlace, none, none, []⟩
+        | none => ⟨.needsEvidence, none, none, []⟩
+        | some true =>
+            match exemptSpec, paidPrev with
+            | some true, _ => ⟨.notProductionSpecificUseWaiverArt394_4, some true, some 0, []⟩
+            | some false, some false => ⟨.treatedAsProductionComponentExciseUnpaid, some false, none, []⟩
+            | some false, none => ⟨.needsEvidence, none, none, []⟩
+            | some false, some true =>
+                if paidSum ≥ hypMix then
+                  ⟨.notProductionOfEnergyProducts, some false, some 0, []⟩
+                else
+                  ⟨.treatedAsProductionExciseShortfall, some false, some (hypMix - paidSum), []⟩
+            | none, _ =>
+                -- With both Art. 394(3)(c) conditions met, the waiver is not needed.
+                if paidPrev = some true ∧ paidSum ≥ hypMix then
+                  ⟨.notProductionOfEnergyProducts, some false, some 0, []⟩
+                else
+                  ⟨.needsEvidence, none, none, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        match op with
+        | .outsideSiteMixingArt394_3_c outsideSite exemptSpec paidPrev _ _ =>
+            missingIfNone (.inputFact "op_outside_site_mixing_art394_3_c_outside_production_place_and_warehouse" []) outsideSite ++
+            missingIfNone (.inputFact "op_outside_site_mixing_art394_3_c_mixture_exempt_for_specific_use" []) exemptSpec ++
+            (if exemptSpec == some true then []
+             else missingIfNone (.inputFact "op_outside_site_mixing_art394_3_c_component_excises_paid_previously" []) paidPrev)
+        | _ => []
+      else [] }
 
 /-! ## 3. Art. 396(1)–(5) & Art. 337 — Duty-Free & Onboard Exemptions for Third-Country/Territory Travellers -/
 
@@ -364,56 +401,71 @@ structure Art396DutyFreeResult where
   status : Art396Status
   applicableParagraph : Art396Paragraph
   externalNormsNote : Art396ExternalNormsNote
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 396(1)–(4) (with Art. 337 third-territory boundaries
     and explicit Art. 396(5) external-norms notice, as HG 1/2016 contains no active Art. 396 point). -/
 def evalArt396TravellerDutyFreeExemption (f : Art396DutyFreeFacts) : Art396DutyFreeResult :=
-  if f.isExcisableProduct = some false then
-    ⟨.notExemptNotExcisable, .notApplicable, .notApplicable⟩
-  else if f.channel = .otherRetailChannel then
-    ⟨.notExemptNonQualifyingChannel, .notApplicable, .notApplicable⟩
-  else if f.transportMode = some .landOrRailOrOther then
-    ⟨.notExemptNotAirOrSeaTransport, .notApplicable, .notApplicable⟩
-  else if f.destinationTerritory = some .euMemberState ∨
-          f.destinationTerritory = some .deemedEuMemberStateRouteArt337_3 then
-    ⟨.notExemptEuOrDeemedEuDestination, .notApplicable, .notApplicable⟩
-  else if f.holdsAirOrSeaTransportDocToFinalAirportOrPort = some false then
-    ⟨.notExemptMissingFinalAirportOrPortTransportDoc, .notApplicable, .notApplicable⟩
-  else if f.channel = .offAirportOrOffPortDutyFreeShopInRo ∧
-          f.offSiteShopAuthorizedInRomania = some false then
-    ⟨.notExemptOffSiteShopNotAuthorizedInRomania, .notApplicable, .notApplicable⟩
-  else if (f.channel = .airportOrPortDutyFreeShop ∨ f.channel = .offAirportOrOffPortDutyFreeShopInRo) ∧
-          f.carriedInPersonalLuggage = some false then
-    ⟨.notExemptNotInPersonalLuggage, .notApplicable, .notApplicable⟩
-  else
-    let baseKnown : Bool :=
-      f.isExcisableProduct = some true ∧
-      (f.transportMode = some .air ∨ f.transportMode = some .sea) ∧
-      (f.destinationTerritory = some .thirdCountryOutsideEu ∨
-       f.destinationTerritory = some .thirdTerritoryArt337_1_or_2) ∧
-      f.holdsAirOrSeaTransportDocToFinalAirportOrPort = some true
-    match f.channel with
-    | .airportOrPortDutyFreeShop =>
-        if baseKnown ∧ f.carriedInPersonalLuggage = some true then
-          ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_1AirportOrPortDutyFree,
-           .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point⟩
-        else
-          ⟨.needsEvidence, .notApplicable, .notApplicable⟩
-    | .onboardAircraftOrShipDuringJourney =>
-        if baseKnown then
-          ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_2OnboardAircraftOrShip,
-           .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point⟩
-        else
-          ⟨.needsEvidence, .notApplicable, .notApplicable⟩
-    | .offAirportOrOffPortDutyFreeShopInRo =>
-        if baseKnown ∧ f.carriedInPersonalLuggage = some true ∧ f.offSiteShopAuthorizedInRomania = some true then
-          ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_3OffSiteAuthorizedRoDutyFree,
-           .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point⟩
-        else
-          ⟨.needsEvidence, .notApplicable, .notApplicable⟩
-    | .otherRetailChannel =>
-        ⟨.notExemptNonQualifyingChannel, .notApplicable, .notApplicable⟩
+  let res : Art396DutyFreeResult :=
+    if f.isExcisableProduct = some false then
+      ⟨.notExemptNotExcisable, .notApplicable, .notApplicable, []⟩
+    else if f.channel = .otherRetailChannel then
+      ⟨.notExemptNonQualifyingChannel, .notApplicable, .notApplicable, []⟩
+    else if f.transportMode = some .landOrRailOrOther then
+      ⟨.notExemptNotAirOrSeaTransport, .notApplicable, .notApplicable, []⟩
+    else if f.destinationTerritory = some .euMemberState ∨
+            f.destinationTerritory = some .deemedEuMemberStateRouteArt337_3 then
+      ⟨.notExemptEuOrDeemedEuDestination, .notApplicable, .notApplicable, []⟩
+    else if f.holdsAirOrSeaTransportDocToFinalAirportOrPort = some false then
+      ⟨.notExemptMissingFinalAirportOrPortTransportDoc, .notApplicable, .notApplicable, []⟩
+    else if f.channel = .offAirportOrOffPortDutyFreeShopInRo ∧
+            f.offSiteShopAuthorizedInRomania = some false then
+      ⟨.notExemptOffSiteShopNotAuthorizedInRomania, .notApplicable, .notApplicable, []⟩
+    else if (f.channel = .airportOrPortDutyFreeShop ∨ f.channel = .offAirportOrOffPortDutyFreeShopInRo) ∧
+            f.carriedInPersonalLuggage = some false then
+      ⟨.notExemptNotInPersonalLuggage, .notApplicable, .notApplicable, []⟩
+    else
+      let baseKnown : Bool :=
+        f.isExcisableProduct = some true ∧
+        (f.transportMode = some .air ∨ f.transportMode = some .sea) ∧
+        (f.destinationTerritory = some .thirdCountryOutsideEu ∨
+         f.destinationTerritory = some .thirdTerritoryArt337_1_or_2) ∧
+        f.holdsAirOrSeaTransportDocToFinalAirportOrPort = some true
+      match f.channel with
+      | .airportOrPortDutyFreeShop =>
+          if baseKnown ∧ f.carriedInPersonalLuggage = some true then
+            ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_1AirportOrPortDutyFree,
+             .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point, []⟩
+          else
+            ⟨.needsEvidence, .notApplicable, .notApplicable, []⟩
+      | .onboardAircraftOrShipDuringJourney =>
+          if baseKnown then
+            ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_2OnboardAircraftOrShip,
+             .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point, []⟩
+          else
+            ⟨.needsEvidence, .notApplicable, .notApplicable, []⟩
+      | .offAirportOrOffPortDutyFreeShopInRo =>
+          if baseKnown ∧ f.carriedInPersonalLuggage = some true ∧ f.offSiteShopAuthorizedInRomania = some true then
+            ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_3OffSiteAuthorizedRoDutyFree,
+             .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point, []⟩
+          else
+            ⟨.needsEvidence, .notApplicable, .notApplicable, []⟩
+      | .otherRetailChannel =>
+          ⟨.notExemptNonQualifyingChannel, .notApplicable, .notApplicable, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        missingIfNone (.inputFact "f_is_excisable_product" []) f.isExcisableProduct ++
+        missingIfNone (.inputFact "f_transport_mode" []) f.transportMode ++
+        missingIfNone (.inputFact "f_destination_territory" []) f.destinationTerritory ++
+        missingIfNone (.inputFact "f_holds_air_or_sea_transport_doc_to_final_airport_or_port" []) f.holdsAirOrSeaTransportDocToFinalAirportOrPort ++
+        (if f.channel == .onboardAircraftOrShipDuringJourney then []
+         else missingIfNone (.inputFact "f_carried_in_personal_luggage" []) f.carriedInPersonalLuggage) ++
+        (if f.channel == .offAirportOrOffPortDutyFreeShopInRo then
+          missingIfNone (.inputFact "f_off_site_shop_authorized_in_romania" []) f.offSiteShopAuthorizedInRomania
+         else [])
+      else [] }
 
 /-! ## 4. Art. 397(1), (4) & HG 1/2016 pts. 78–83, 89–90 — Ethyl Alcohol & Alcoholic Products Exemptions -/
 
@@ -498,20 +550,21 @@ structure Art397ExemptionResult where
   grantingModePt82_90 : Art397GrantingMode
   endUserAuthValidityYears : Option Nat
   endUserAuthIssuanceDays : Option Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def directArt397Result : Art397ExemptionResult :=
-  ⟨.exemptDirectChannel, .directWithEndUserAuthPt82, some 1, some 30⟩
+  ⟨.exemptDirectChannel, .directWithEndUserAuthPt82, some 1, some 30, []⟩
 
 def indirectArt397Result : Art397ExemptionResult :=
-  ⟨.exemptIndirectRefundChannel, .indirectByRefundPt90, none, none⟩
+  ⟨.exemptIndirectRefundChannel, .indirectByRefundPt90, none, none, []⟩
 
 def channelPendingArt397Result : Art397ExemptionResult :=
-  ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, none, none⟩
+  ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, none, none, []⟩
 
 /-- The Art. 397(1) conditions are met, but neither pt. 82 nor pt. 90 grants the exemption. -/
 def noChannelArt397Result : Art397ExemptionResult :=
-  ⟨.groundMetNoGrantingChannelInNorms, .noGrantingChannelInNorms, none, none⟩
+  ⟨.groundMetNoGrantingChannelInNorms, .noGrantingChannelInNorms, none, none, []⟩
 
 /-- Pt. 81(1): direct exemption needs supply from a fiscal warehouse, an own intra-EU acquisition or
     an own import. Pt. 90(3) adds pharmaceutical warehouses for hospitals and pharmacies. -/
@@ -535,103 +588,153 @@ def indirectBySupplyRoutePt81_2 : Option Art397SupplyRoute → Art397ExemptionRe
     HG 1/2016 Title VIII pts. 81–83, 89–90 direct vs indirect exemption channels. The norms give no
     channel for letter (j), nor for letter (a) or sanitary alcohol outside pt. 82(1^1). -/
 def evalArt397AlcoholExemption (f : Art397ExemptionFacts) : Art397ExemptionResult :=
-  let refused (s : Art397ExemptionStatus) : Art397ExemptionResult := ⟨s, .notApplicable, none, none⟩
-  if f.isArt335_2_aAlcoholProduct = some false then
-    refused .notExemptOutsideArt335_2_a
-  else if f.divertedToNonExemptPurpose = some true then
-    refused .prohibitedDivertedToNonExemptPurposeArt397_3
-  else
-    let byUserRefund := indirectBySupplyRoutePt81_2 f.supplyRoute
-    let warehousekeeperOnlyPt82_1_1 : Art397ExemptionResult :=
-      match f.suppliedByAlcoholProdWarehouseNoFurtherMod with
-      | some true => directArt397Result
-      | some false => noChannelArt397Result
-      | none => channelPendingArt397Result
-    let evalSubstantive : Art397ExemptionResult :=
-      match f.ground with
-      | .completelyDenaturedLitA denOk =>
-          match denOk with
-          | some false => refused .notExemptDenaturationNotCompliant
-          | none => refused .needsEvidence
-          | some true => warehousekeeperOnlyPt82_1_1
-      | .nonHumanConsumptionDenaturedLitB denOk incOrClean sanitar =>
-          if denOk = some false then
-            refused .notExemptDenaturationNotCompliant
-          else if incOrClean = some false then
-            refused .notExemptNotIncorporatedOrEquipmentCleaning
-          else if denOk = some true ∧ incOrClean = some true then
-            match sanitar with
+  let refused (s : Art397ExemptionStatus) : Art397ExemptionResult := ⟨s, .notApplicable, none, none, []⟩
+  let res : Art397ExemptionResult :=
+    if f.isArt335_2_aAlcoholProduct = some false then
+      refused .notExemptOutsideArt335_2_a
+    else if f.divertedToNonExemptPurpose = some true then
+      refused .prohibitedDivertedToNonExemptPurposeArt397_3
+    else
+      let byUserRefund := indirectBySupplyRoutePt81_2 f.supplyRoute
+      let warehousekeeperOnlyPt82_1_1 : Art397ExemptionResult :=
+        match f.suppliedByAlcoholProdWarehouseNoFurtherMod with
+        | some true => directArt397Result
+        | some false => noChannelArt397Result
+        | none => channelPendingArt397Result
+      let evalSubstantive : Art397ExemptionResult :=
+        match f.ground with
+        | .completelyDenaturedLitA denOk =>
+            match denOk with
+            | some false => refused .notExemptDenaturationNotCompliant
+            | none => refused .needsEvidence
             | some true => warehousekeeperOnlyPt82_1_1
+        | .nonHumanConsumptionDenaturedLitB denOk incOrClean sanitar =>
+            if denOk = some false then
+              refused .notExemptDenaturationNotCompliant
+            else if incOrClean = some false then
+              refused .notExemptNotIncorporatedOrEquipmentCleaning
+            else if denOk = some true ∧ incOrClean = some true then
+              match sanitar with
+              | some true => warehousekeeperOnlyPt82_1_1
+              | some false => byUserRefund
+              | none => channelPendingArt397Result
+            else
+              refused .needsEvidence
+        | .vinegarCn2209LitC integrated =>
+            match integrated with
+            | some true => directArt397Result
             | some false => byUserRefund
             | none => channelPendingArt397Result
+        | .medicinesDirectives2001_82_83LitD =>
+            directBySupplyRoutePt81_1 false f.supplyRoute
+        | .foodAromasLitE abvPct forFoodBev toAuthEndUser =>
+            if abvPct < 0 then
+              refused .invalidNegativeMeasure
+            else if forFoodBev = some false then
+              refused .notExemptAromaNotForFoodOrNonAlcoholicBev
+            else if abvPct > (12 : Rat) / 10 then
+              refused .notExemptAromaAbvExceeds1_2Pct
+            else if forFoodBev = none then
+              refused .needsEvidence
+            else
+              match f.suppliedByAlcoholProdWarehouseNoFurtherMod, toAuthEndUser with
+              | some true, some true => directArt397Result
+              | some false, _ => byUserRefund
+              | _, some false => byUserRefund
+              | _, _ => channelPendingArt397Result
+        | .medicalHospitalsPharmaciesLitF =>
+            directBySupplyRoutePt81_1 true f.supplyRoute
+        | .foodstuffsLitG isChoc litresPer100Kg =>
+            if litresPer100Kg < 0 then
+              refused .invalidNegativeMeasure
+            else match isChoc with
+            | none =>
+                if litresPer100Kg ≤ 5 then byUserRefund
+                else if litresPer100Kg ≤ (85 : Rat) / 10 then refused .needsEvidence
+                else refused .notExemptFoodAlcoholExceedsLimit
+            | some true =>
+                if litresPer100Kg ≤ (85 : Rat) / 10 then byUserRefund
+                else refused .notExemptFoodAlcoholExceedsLimit
+            | some false =>
+                if litresPer100Kg ≤ 5 then byUserRefund
+                else refused .notExemptFoodAlcoholExceedsLimit
+        | .manufacturingZeroAlcoholFinishedLitH containsAlc =>
+            match containsAlc with
+            | some true => refused .notExemptFinishedProductContainsAlcohol
+            | some false => byUserRefund
+            | none => refused .needsEvidence
+        | .samplesAnalysisTestsScientificLitI => byUserRefund
+        | .foodSupplementsLitJ isSupplement underArt10 packLitres =>
+            if packLitres ≤ 0 then
+              refused .invalidSupplementPackVolume
+            else if isSupplement = some false then
+              refused .notExemptNotDirective2002_46Supplement
+            else if packLitres > (15 : Rat) / 100 then
+              refused .notExemptSupplementPackExceeds0_15L
+            else if underArt10 = some false then
+              refused .notExemptSupplementNotMarketedUnderArt10
+            else if isSupplement = some true ∧ underArt10 = some true then
+              noChannelArt397Result
+            else
+              refused .needsEvidence
+        | .otherNonQualifyingUse => refused .notExemptNonQualifyingUse
+      match evalSubstantive.status with
+      | .exemptDirectChannel | .exemptIndirectRefundChannel | .exemptChannelNeedsEvidence
+      | .groundMetNoGrantingChannelInNorms =>
+          if f.isArt335_2_aAlcoholProduct = some true ∧ f.divertedToNonExemptPurpose = some false then
+            evalSubstantive
           else
             refused .needsEvidence
-      | .vinegarCn2209LitC integrated =>
-          match integrated with
-          | some true => directArt397Result
-          | some false => byUserRefund
-          | none => channelPendingArt397Result
-      | .medicinesDirectives2001_82_83LitD =>
-          directBySupplyRoutePt81_1 false f.supplyRoute
-      | .foodAromasLitE abvPct forFoodBev toAuthEndUser =>
-          if abvPct < 0 then
-            refused .invalidNegativeMeasure
-          else if forFoodBev = some false then
-            refused .notExemptAromaNotForFoodOrNonAlcoholicBev
-          else if abvPct > (12 : Rat) / 10 then
-            refused .notExemptAromaAbvExceeds1_2Pct
-          else if forFoodBev = none then
-            refused .needsEvidence
-          else
-            match f.suppliedByAlcoholProdWarehouseNoFurtherMod, toAuthEndUser with
-            | some true, some true => directArt397Result
-            | some false, _ => byUserRefund
-            | _, some false => byUserRefund
-            | _, _ => channelPendingArt397Result
-      | .medicalHospitalsPharmaciesLitF =>
-          directBySupplyRoutePt81_1 true f.supplyRoute
-      | .foodstuffsLitG isChoc litresPer100Kg =>
-          if litresPer100Kg < 0 then
-            refused .invalidNegativeMeasure
-          else match isChoc with
-          | none =>
-              if litresPer100Kg ≤ 5 then byUserRefund
-              else if litresPer100Kg ≤ (85 : Rat) / 10 then refused .needsEvidence
-              else refused .notExemptFoodAlcoholExceedsLimit
-          | some true =>
-              if litresPer100Kg ≤ (85 : Rat) / 10 then byUserRefund
-              else refused .notExemptFoodAlcoholExceedsLimit
-          | some false =>
-              if litresPer100Kg ≤ 5 then byUserRefund
-              else refused .notExemptFoodAlcoholExceedsLimit
-      | .manufacturingZeroAlcoholFinishedLitH containsAlc =>
-          match containsAlc with
-          | some true => refused .notExemptFinishedProductContainsAlcohol
-          | some false => byUserRefund
-          | none => refused .needsEvidence
-      | .samplesAnalysisTestsScientificLitI => byUserRefund
-      | .foodSupplementsLitJ isSupplement underArt10 packLitres =>
-          if packLitres ≤ 0 then
-            refused .invalidSupplementPackVolume
-          else if isSupplement = some false then
-            refused .notExemptNotDirective2002_46Supplement
-          else if packLitres > (15 : Rat) / 100 then
-            refused .notExemptSupplementPackExceeds0_15L
-          else if underArt10 = some false then
-            refused .notExemptSupplementNotMarketedUnderArt10
-          else if isSupplement = some true ∧ underArt10 = some true then
-            noChannelArt397Result
-          else
-            refused .needsEvidence
-      | .otherNonQualifyingUse => refused .notExemptNonQualifyingUse
-    match evalSubstantive.status with
-    | .exemptDirectChannel | .exemptIndirectRefundChannel | .exemptChannelNeedsEvidence
-    | .groundMetNoGrantingChannelInNorms =>
-        if f.isArt335_2_aAlcoholProduct = some true ∧ f.divertedToNonExemptPurpose = some false then
-          evalSubstantive
-        else
-          refused .needsEvidence
-    | _ => evalSubstantive
+      | _ => evalSubstantive
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence || res.status == .exemptChannelNeedsEvidence then
+        let needFromProd : Bool :=
+          match f.ground with
+          | .completelyDenaturedLitA _ | .foodAromasLitE _ _ _ => true
+          | .nonHumanConsumptionDenaturedLitB _ _ (some true) => true
+          | _ => false
+        let needSupplyRoute : Bool :=
+          match f.ground with
+          | .medicinesDirectives2001_82_83LitD | .medicalHospitalsPharmaciesLitF
+          | .foodstuffsLitG _ _ | .manufacturingZeroAlcoholFinishedLitH _
+          | .samplesAnalysisTestsScientificLitI => true
+          | .nonHumanConsumptionDenaturedLitB _ _ (some false) => true
+          | .vinegarCn2209LitC (some false) => true
+          | .foodAromasLitE _ _ toAuth =>
+              f.suppliedByAlcoholProdWarehouseNoFurtherMod == some false || toAuth == some false
+          | _ => false
+        let groundMissing : List FactKey :=
+          match f.ground with
+          | .completelyDenaturedLitA denOk =>
+              missingIfNone (.inputFact "f_ground_completely_denatured_lit_a_denatured_per_eu_reg2018_1880" []) denOk
+          | .nonHumanConsumptionDenaturedLitB denOk incOrClean sanitar =>
+              missingIfNone (.inputFact "f_ground_non_human_consumption_denatured_lit_b_denatured_per_ms_or_ro_norms" []) denOk ++
+              missingIfNone (.inputFact "f_ground_non_human_consumption_denatured_lit_b_incorporated_or_equipment_cleaning" []) incOrClean ++
+              missingIfNone (.inputFact "f_ground_non_human_consumption_denatured_lit_b_is_rubbing_alcohol_sanitar" []) sanitar
+          | .vinegarCn2209LitC integrated =>
+              missingIfNone (.inputFact "f_ground_vinegar_cn2209_lit_c_integrated_system_warehouse" []) integrated
+          | .foodAromasLitE _ forFoodBev toAuthEndUser =>
+              missingIfNone (.inputFact "f_ground_food_aromas_lit_e_for_food_or_non_alcoholic_bev" []) forFoodBev ++
+              missingIfNone (.inputFact "f_ground_food_aromas_lit_e_delivered_to_authorized_food_or_bev_end_user" []) toAuthEndUser
+          | .foodstuffsLitG isChoc _ =>
+              missingIfNone (.inputFact "f_ground_foodstuffs_lit_g_is_chocolate_product" []) isChoc
+          | .manufacturingZeroAlcoholFinishedLitH containsAlc =>
+              missingIfNone (.inputFact "f_ground_manufacturing_zero_alcohol_finished_lit_h_finished_product_contains_alcohol" []) containsAlc
+          | .foodSupplementsLitJ isSupplement underArt10 _ =>
+              missingIfNone (.inputFact "f_ground_food_supplements_lit_j_is_directive2002_46_supplement" []) isSupplement ++
+              missingIfNone (.inputFact "f_ground_food_supplements_lit_j_marketed_under_directive_art10" []) underArt10
+          | _ => []
+        missingIfNone (.inputFact "f_is_art335_2_a_alcohol_product" []) f.isArt335_2_aAlcoholProduct ++
+        missingIfNone (.inputFact "f_diverted_to_non_exempt_purpose" []) f.divertedToNonExemptPurpose ++
+        (if needFromProd then
+          missingIfNone (.inputFact "f_supplied_by_alcohol_prod_warehouse_no_further_mod" []) f.suppliedByAlcoholProdWarehouseNoFurtherMod
+        else []) ++
+        (if needSupplyRoute then
+          missingIfNone (.inputFact "f_supply_route" []) f.supplyRoute
+        else []) ++
+        groundMissing
+      else [] }
 
 /-! ## 5. Art. 397(2), (3), (5), (6) & HG 1/2016 pt. 79 — Operations, Denaturation & Movement Regimes -/
 
@@ -674,43 +777,62 @@ deriving DecidableEq, Repr
 structure Art397OpsResult where
   status : Art397OpsStatus
   movementRegime : Art397MovementRegime
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 397(2), (3), (5), (6) and HG 1/2016 Title VIII pt. 79. -/
 def evalArt397AlcoholOperationsAndMovement (op : Art397OperationKind) : Art397OpsResult :=
-  match op with
-  | .denaturationOperation inWh =>
-      match inWh with
-      | some true => ⟨.permittedDenaturationInFiscalWarehousePt79, .notApplicable⟩
-      | some false => ⟨.prohibitedOutsideWarehouseDenaturationArt397_3, .notApplicable⟩
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .processingOrUseOutsideWarehouse forExempt collected diverted =>
-      if diverted = some true then
-        ⟨.prohibitedDiversionFromExemptPurposeArt397_3, .notApplicable⟩
-      else if forExempt = some false then
-        ⟨.outsideArt397_2NotExemptPurpose, .notApplicable⟩
-      else if collected = some false then
-        ⟨.prohibitedOutsideWarehouseExciseNotCollectedArt397_2, .notApplicable⟩
-      else if forExempt = some true ∧ collected = some true ∧ diverted = some false then
-        ⟨.permittedOutsideWarehouseExciseCollectedArt397_2, .notApplicable⟩
-      else
-        ⟨.needsEvidence, .notApplicable⟩
-  | .movementCompletelyDenaturedArt397_1_a denOk =>
-      match denOk with
-      | some true => ⟨.dutyPaidMovementAndReceiptRegimeArt397_5, .dutyPaidMovementAndReceiptRules⟩
-      | some false => ⟨.denaturationNotCompliant, .outsideArt397SpecialMovementRules⟩
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .movementDenaturedArt397_1_b denOk incorporated forCleaning =>
-      if denOk = some false then
-        ⟨.denaturationNotCompliant, .outsideArt397SpecialMovementRules⟩
-      else if denOk = none then
-        ⟨.needsEvidence, .notApplicable⟩
-      else if forCleaning = some true ∨ incorporated = some false then
-        ⟨.section16DutySuspensionRegimeArt397_6, .section16DutySuspensionRules⟩
-      else if incorporated = some true ∧ forCleaning = some false then
-        ⟨.outsideArt397_6AlreadyIncorporatedNotCleaning, .outsideArt397SpecialMovementRules⟩
-      else
-        ⟨.needsEvidence, .notApplicable⟩
+  let res : Art397OpsResult :=
+    match op with
+    | .denaturationOperation inWh =>
+        match inWh with
+        | some true => ⟨.permittedDenaturationInFiscalWarehousePt79, .notApplicable, []⟩
+        | some false => ⟨.prohibitedOutsideWarehouseDenaturationArt397_3, .notApplicable, []⟩
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .processingOrUseOutsideWarehouse forExempt collected diverted =>
+        if diverted = some true then
+          ⟨.prohibitedDiversionFromExemptPurposeArt397_3, .notApplicable, []⟩
+        else if forExempt = some false then
+          ⟨.outsideArt397_2NotExemptPurpose, .notApplicable, []⟩
+        else if collected = some false then
+          ⟨.prohibitedOutsideWarehouseExciseNotCollectedArt397_2, .notApplicable, []⟩
+        else if forExempt = some true ∧ collected = some true ∧ diverted = some false then
+          ⟨.permittedOutsideWarehouseExciseCollectedArt397_2, .notApplicable, []⟩
+        else
+          ⟨.needsEvidence, .notApplicable, []⟩
+    | .movementCompletelyDenaturedArt397_1_a denOk =>
+        match denOk with
+        | some true => ⟨.dutyPaidMovementAndReceiptRegimeArt397_5, .dutyPaidMovementAndReceiptRules, []⟩
+        | some false => ⟨.denaturationNotCompliant, .outsideArt397SpecialMovementRules, []⟩
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .movementDenaturedArt397_1_b denOk incorporated forCleaning =>
+        if denOk = some false then
+          ⟨.denaturationNotCompliant, .outsideArt397SpecialMovementRules, []⟩
+        else if denOk = none then
+          ⟨.needsEvidence, .notApplicable, []⟩
+        else if forCleaning = some true ∨ incorporated = some false then
+          ⟨.section16DutySuspensionRegimeArt397_6, .section16DutySuspensionRules, []⟩
+        else if incorporated = some true ∧ forCleaning = some false then
+          ⟨.outsideArt397_6AlreadyIncorporatedNotCleaning, .outsideArt397SpecialMovementRules, []⟩
+        else
+          ⟨.needsEvidence, .notApplicable, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        match op with
+        | .denaturationOperation inWh =>
+            missingIfNone (.inputFact "op_denaturation_operation_inside_authorized_production_warehouse" []) inWh
+        | .processingOrUseOutsideWarehouse forExempt collected diverted =>
+            missingIfNone (.inputFact "op_processing_or_use_outside_warehouse_for_art397_1_exempt_purpose" []) forExempt ++
+            missingIfNone (.inputFact "op_processing_or_use_outside_warehouse_excise_previously_collected" []) collected ++
+            missingIfNone (.inputFact "op_processing_or_use_outside_warehouse_diverted_from_exempt_purpose" []) diverted
+        | .movementCompletelyDenaturedArt397_1_a denOk =>
+            missingIfNone (.inputFact "op_movement_completely_denatured_art397_1_a_denatured_per_eu_reg2018_1880" []) denOk
+        | .movementDenaturedArt397_1_b denOk incorporated forCleaning =>
+            missingIfNone (.inputFact "op_movement_denatured_art397_1_b_denatured_per_ms_or_ro_norms" []) denOk ++
+            missingIfNone (.inputFact "op_movement_denatured_art397_1_b_already_incorporated_in_non_human_product" []) incorporated ++
+            missingIfNone (.inputFact "op_movement_denatured_art397_1_b_intended_for_production_equipment_cleaning" []) forCleaning
+      else [] }
 
 /-! ## 6. Art. 398(1)–(2) & HG 1/2016 pt. 91 — Manufactured Tobacco Scientific & Quality Testing -/
 
@@ -768,6 +890,7 @@ structure Art398TobaccoResult where
   exemptCigarettesCount : Option Nat
   excessTaxableCigarettesCount : Option Nat
   accompanyingDocPt91_4 : Art398AccompanyingDoc
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def cigarettesSemesterCapPt91_2 : Nat := 200000
@@ -776,12 +899,12 @@ def cigarettesSemesterCapPt91_2 : Nat := 200000
     above the ceiling leave nothing for the batch and are reported as their own status. -/
 def semesterCapResultPt91_2 (prior batch : Nat) (doc : Art398AccompanyingDoc) : Art398TobaccoResult :=
   if prior > cigarettesSemesterCapPt91_2 then
-    ⟨.priorSemesterUseAlreadyExceeds200kCapPt91_2, some 0, some batch, doc⟩
+    ⟨.priorSemesterUseAlreadyExceeds200kCapPt91_2, some 0, some batch, doc, []⟩
   else if prior + batch ≤ cigarettesSemesterCapPt91_2 then
-    ⟨.exemptCigarettesWithin200kSemesterCap, some batch, some 0, doc⟩
+    ⟨.exemptCigarettesWithin200kSemesterCap, some batch, some 0, doc, []⟩
   else
     ⟨.partiallyOrFullyExceeds200kSemesterCapPt91_2, some (cigarettesSemesterCapPt91_2 - prior),
-     some (prior + batch - cigarettesSemesterCapPt91_2), doc⟩
+     some (prior + batch - cigarettesSemesterCapPt91_2), doc, []⟩
 
 /-- Public evaluator for Fiscal Code Art. 398(1)–(2) and HG 1/2016 Title VIII pt. 91.
     Enforces exclusivity for scientific/quality testing, excludes market-promotion tests and
@@ -789,38 +912,52 @@ def semesterCapResultPt91_2 (prior batch : Nat) (doc : Art398AccompanyingDoc) : 
     for cigarettes tested by authorized production warehousekeepers. Pt. 91(1)-(2) covers cigarettes
     only. For other tobacco a commercial sale still breaks the exclusive purpose of Art. 398(1). -/
 def evalArt398TobaccoTestingExemption (f : Art398TobaccoFacts) : Art398TobaccoResult :=
-  let without (s : Art398Status) : Art398TobaccoResult := ⟨s, none, none, .notApplicable⟩
-  if f.isManufacturedTobaccoArt354 = some false then
-    without .notExemptNotManufacturedTobacco
-  else match f.testingPurpose with
-  | some .marketTestingForPromotion => without .notExemptMarketPromotionTestingPt91_3
-  | some .mixedCommercialAndTesting | some .otherPurpose =>
-      without .notExemptNotExclusiveScientificOrQualityTesting
-  | none => without .needsEvidence
-  | some .scientificOrProductQualityTestingOnly =>
-      match f.tobaccoKind with
-      | .otherManufacturedTobacco =>
-          if f.testedViaCommercialSale = some true then
-            without .notExemptNotExclusiveScientificOrQualityTesting
-          else if f.isManufacturedTobaccoArt354 = none ∨ f.testedViaCommercialSale = none then
-            without .needsEvidence
-          else without .exemptArt398_1
-      | .cigarettes =>
-          if f.testedViaCommercialSale = some true then
-            without .notExemptTestedByCommercialSalePt91_1
-          else if f.isAuthorizedCigaretteProductionWarehousekeeper = some false then
-            without .notExemptNotAuthorizedCigaretteWarehousekeeperPt91_2
-          else if f.testingPerformer = some .otherThirdParty then
-            without .notExemptNonQualifyingTesterPt91_2
-          else if f.isManufacturedTobaccoArt354 = none ∨ f.testedViaCommercialSale = none ∨
-                  f.isAuthorizedCigaretteProductionWarehousekeeper = none then
-            without .needsEvidence
-          else match f.testingPerformer, f.priorSemesterExemptCigarettes, f.currentBatchCigarettes with
-          | some .directByProducerWarehousekeeper, some prior, some batch =>
-              semesterCapResultPt91_2 prior batch .noExternalTransferDocumentRequired
-          | some .specializedTestingCompany, some prior, some batch =>
-              semesterCapResultPt91_2 prior batch .deliveryNoteRequiredPt91_4
-          | _, _, _ => without .needsEvidence
+  let without (s : Art398Status) : Art398TobaccoResult := ⟨s, none, none, .notApplicable, []⟩
+  let res : Art398TobaccoResult :=
+    if f.isManufacturedTobaccoArt354 = some false then
+      without .notExemptNotManufacturedTobacco
+    else match f.testingPurpose with
+    | some .marketTestingForPromotion => without .notExemptMarketPromotionTestingPt91_3
+    | some .mixedCommercialAndTesting | some .otherPurpose =>
+        without .notExemptNotExclusiveScientificOrQualityTesting
+    | none => without .needsEvidence
+    | some .scientificOrProductQualityTestingOnly =>
+        match f.tobaccoKind with
+        | .otherManufacturedTobacco =>
+            if f.testedViaCommercialSale = some true then
+              without .notExemptNotExclusiveScientificOrQualityTesting
+            else if f.isManufacturedTobaccoArt354 = none ∨ f.testedViaCommercialSale = none then
+              without .needsEvidence
+            else without .exemptArt398_1
+        | .cigarettes =>
+            if f.testedViaCommercialSale = some true then
+              without .notExemptTestedByCommercialSalePt91_1
+            else if f.isAuthorizedCigaretteProductionWarehousekeeper = some false then
+              without .notExemptNotAuthorizedCigaretteWarehousekeeperPt91_2
+            else if f.testingPerformer = some .otherThirdParty then
+              without .notExemptNonQualifyingTesterPt91_2
+            else if f.isManufacturedTobaccoArt354 = none ∨ f.testedViaCommercialSale = none ∨
+                    f.isAuthorizedCigaretteProductionWarehousekeeper = none then
+              without .needsEvidence
+            else match f.testingPerformer, f.priorSemesterExemptCigarettes, f.currentBatchCigarettes with
+            | some .directByProducerWarehousekeeper, some prior, some batch =>
+                semesterCapResultPt91_2 prior batch .noExternalTransferDocumentRequired
+            | some .specializedTestingCompany, some prior, some batch =>
+                semesterCapResultPt91_2 prior batch .deliveryNoteRequiredPt91_4
+            | _, _, _ => without .needsEvidence
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        missingIfNone (.inputFact "f_is_manufactured_tobacco_art354" []) f.isManufacturedTobaccoArt354 ++
+        missingIfNone (.inputFact "f_testing_purpose" []) f.testingPurpose ++
+        missingIfNone (.inputFact "f_tested_via_commercial_sale" []) f.testedViaCommercialSale ++
+        (if f.tobaccoKind == .otherManufacturedTobacco then []
+         else
+          missingIfNone (.inputFact "f_testing_performer" []) f.testingPerformer ++
+          missingIfNone (.inputFact "f_is_authorized_cigarette_production_warehousekeeper" []) f.isAuthorizedCigaretteProductionWarehousekeeper ++
+          missingIfNone (.inputFact "f_prior_semester_exempt_cigarettes" []) f.priorSemesterExemptCigarettes ++
+          missingIfNone (.inputFact "f_current_batch_cigarettes" []) f.currentBatchCigarettes)
+      else [] }
 
 /-! ## 7. Art. 399(1)(a)–(n), (2) & HG 1/2016 pts. 92–115 — Energy Products & Electricity Exemptions -/
 
@@ -938,6 +1075,7 @@ deriving DecidableEq, Repr
 structure Art399ExemptionResult where
   status : Art399Status
   grantingMode : Art399GrantingMode
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def isArt399Electricity : Art399ProductKind → Bool
@@ -957,163 +1095,214 @@ def isArt399TankFuel : Art399ProductKind → Bool
   | _ => true
 
 def supplyRouteOutsideNormsArt399 : Art399ExemptionResult :=
-  ⟨.groundMetSupplyRouteOutsideNorms, .notApplicable⟩
+  ⟨.groundMetSupplyRouteOutsideNorms, .notApplicable, []⟩
 
 /-- Direct vs indirect route for Art. 399(1)(c), (d) and (h) under HG 1/2016 pt. 94. Electricity and
     natural gas are notified (pt. 94(3)), other products need an end-user authorization (pt. 94(2)),
     and only coal and coke have a refund route when bought elsewhere (pt. 94(1^1)). -/
 def pt94Route (p : Art399ProductKind) (authorizedSupplier : Option Bool) : Art399ExemptionResult :=
   match p, authorizedSupplier with
-  | .otherEnergyProductOutsideArt355_2, _ => ⟨.exemptDirect, .directWithAnnex23Notification⟩
+  | .otherEnergyProductOutsideArt355_2, _ => ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
   | .electricity, some true | .naturalGasArt355_3_f, some true =>
-      ⟨.exemptDirect, .directWithAnnex23Notification⟩
-  | _, some true => ⟨.exemptDirect, .directWithEndUserAuth⟩
-  | .coalCokeSolidFuelArt355_3_h, some false => ⟨.exemptIndirectRefund, .indirectRefund⟩
-  | .coalCokeSolidFuelArt355_3_h, none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence⟩
+      ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
+  | _, some true => ⟨.exemptDirect, .directWithEndUserAuth, []⟩
+  | .coalCokeSolidFuelArt355_3_h, some false => ⟨.exemptIndirectRefund, .indirectRefund, []⟩
+  | .coalCokeSolidFuelArt355_3_h, none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, []⟩
   | _, some false => supplyRouteOutsideNormsArt399
-  | _, none => ⟨.needsEvidence, .notApplicable⟩
+  | _, none => ⟨.needsEvidence, .notApplicable, []⟩
 
 /-- Quarterly refund for Art. 399(1)(f)-(g), only for fuel from a fiscal warehouse, an own intra-EU
     operation or an own import (HG 1/2016 pt. 103(1)). -/
 def pt103Route : Option Bool → Art399ExemptionResult
-  | some true => ⟨.exemptIndirectQuarterlyRefundPt103, .indirectRefundQuarterly25thPt103⟩
+  | some true => ⟨.exemptIndirectQuarterlyRefundPt103, .indirectRefundQuarterly25thPt103, []⟩
   | some false => supplyRouteOutsideNormsArt399
-  | none => ⟨.needsEvidence, .notApplicable⟩
+  | none => ⟨.needsEvidence, .notApplicable, []⟩
 
 /-- Public evaluator for Fiscal Code Art. 399(1)(a)–(n) and HG 1/2016 Title VIII pts. 92–115.
     Enforces product-category compatibility, commercial-vs-private aviation/navigation rules,
     Art. 428 diesel marking, bioethanol denaturation, renewable direct-supply & household rules,
     all six Art. 399(1)(n) electricity sources, and direct vs indirect refund channels. -/
 def evalArt399EnergyAndElectricityExemption (f : Art399ExemptionFacts) : Art399ExemptionResult :=
-  match f.claim with
-  | .aviationFuelLitA isPrivate suppliedPt92 =>
-      if !isArt399TankFuel f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if isPrivate = some true then
-        ⟨.notExemptPrivatePleasureAviation, .notApplicable⟩
-      else if isPrivate = none then
-        ⟨.needsEvidence, .notApplicable⟩
-      else match suppliedPt92 with
-      | some true => ⟨.exemptDirect, .directExemption⟩
-      | some false => supplyRouteOutsideNormsArt399
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .navigationFuelLitB isPrivate inWaters marked suppliedPt93 =>
-      if isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if isPrivate = some true then
-        ⟨.notExemptPrivatePleasureCraft, .notApplicable⟩
-      else if inWaters = some false then
-        ⟨.notExemptOutsideCommunityOrInlandNavigation, .notApplicable⟩
-      else if f.productKind = .motorFuelDiesel ∧ marked = some false then
-        ⟨.notExemptDieselNotMarkedArt428, .notApplicable⟩
-      else if isPrivate = none ∨ inWaters = none ∨
-              (f.productKind = .motorFuelDiesel ∧ marked = none) then
-        ⟨.needsEvidence, .notApplicable⟩
-      else match suppliedPt93 with
-      | some true => ⟨.exemptDirect, .directExemption⟩
-      | some false => supplyRouteOutsideNormsArt399
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .onboardVesselElectricityLitB =>
-      if isArt399Electricity f.productKind then
-        ⟨.exemptDirect, .directExemption⟩
-      else
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-  | .electricityGenerationOrMaintenanceLitC authSup
-  | .combinedHeatAndPowerChpLitD authSup =>
-      pt94Route f.productKind authSup
-  | .householdOrCharityGasCoalSolidLitE isCharity =>
-      match f.productKind, isCharity with
-      | .naturalGasArt355_3_f, some true => ⟨.exemptDirect, .directWithAnnex23Notification⟩
-      | .coalCokeSolidFuelArt355_3_h, some true => ⟨.exemptDirect, .directWithEndUserAuth⟩
-      | .naturalGasArt355_3_f, some false | .coalCokeSolidFuelArt355_3_h, some false =>
-          ⟨.exemptDirect, .directExemption⟩
-      | .naturalGasArt355_3_f, none | .coalCokeSolidFuelArt355_3_h, none =>
-          ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence⟩
-      | _, _ => ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-  | .aircraftVesselMfgDevTestMaintLitF roundTrip suppliedPt103 =>
-      if !isArt399MotorFuel f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else match roundTrip with
-      | some true => ⟨.notExemptRoundTripToMaintenanceCentrePt103_8, .notApplicable⟩
-      | some false => pt103Route suppliedPt103
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .waterwayOrPortDredgingLitG suppliedPt103 =>
-      if isArt399MotorFuel f.productKind then pt103Route suppliedPt103
-      else ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-  | .furnaceChemicalReductionAdditiveLitH authSup =>
-      if isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else pt94Route f.productKind authSup
-  | .standardVehicleTankOrSpecialContainerLitI entering inStdTank =>
-      if !isArt399TankFuel f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if entering = some false ∨ inStdTank = some false then
-        ⟨.notExemptNotEnteringInStandardTank, .notApplicable⟩
-      else if entering = some true ∧ inStdTank = some true then
-        ⟨.exemptDirect, .directExemption⟩
-      else
-        ⟨.needsEvidence, .notApplicable⟩
-  | .stateOrMobilizationReserveHumanitarianAidLitJ freeAid =>
-      if isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else match freeAid with
-      | some true => ⟨.exemptDirect, .directExemption⟩
-      | some false => ⟨.notExemptNotFreeHumanitarianReserve, .notApplicable⟩
-      | none => ⟨.needsEvidence, .notApplicable⟩
-  | .hospitalSchoolSocialCareWorshipHeatingLitK isHeating fromWh =>
-      if isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if isHeating = some false then
-        ⟨.notExemptNotHeatingFuel, .notApplicable⟩
-      else if isHeating = none then
-        ⟨.needsEvidence, .notApplicable⟩
-      else if f.productKind = .naturalGasArt355_3_f then
-        ⟨.exemptDirect, .directWithAnnex23Notification⟩
-      else match fromWh with
-      | some true => ⟨.exemptDirect, .directWithEndUserAuth⟩
-      | some false => ⟨.exemptIndirectRefund, .indirectRefund⟩
-      | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence⟩
-  | .biomassOriginEnergyProductLitL ncGroup retailer =>
-      if isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if ncGroup = .syntheticOrNonBiomass then
-        ⟨.notExemptSyntheticOrNonBiomass, .notApplicable⟩
-      else match f.productKind with
-      | .biofuelBiomassEnergyProduct true (some false) =>
-          ⟨.notExemptBioethanolNotDenaturedPt78, .notApplicable⟩
-      | .biofuelBiomassEnergyProduct true none =>
-          ⟨.needsEvidence, .notApplicable⟩
-      | .biofuelBiomassEnergyProduct _ _ =>
-          match retailer with
-          | some true => ⟨.exemptDirect, .directWithOwnDeclarationPt113_15⟩
-          | some false => ⟨.exemptDirect, .directWithAnnex23Notification⟩
-          | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence⟩
-      | _ =>
-          ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-  | .renewableElectricityLitM directToFinal isHousehold =>
-      if !isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else if directToFinal = some false then
-        ⟨.notExemptNotDirectlySuppliedToFinalConsumerPt114, .notApplicable⟩
-      else if directToFinal = none then
-        ⟨.needsEvidence, .notApplicable⟩
-      else match isHousehold with
-      | some true => ⟨.exemptDirect, .directNoNotificationHouseholdPt114⟩
-      | some false => ⟨.exemptDirect, .directWithAnnex23Notification⟩
-      | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence⟩
-  | .offGridOrSmallElectricityLitN src =>
-      if !isArt399Electricity f.productKind then
-        ⟨.notExemptProductCategoryMismatch, .notApplicable⟩
-      else match src with
-      | .electricAccumulators | .mobileGeneratorSets | .vehicleElectricalInstallations
-      | .stationaryDcSources | .offGridTerritorialSeaInstallations =>
-          ⟨.exemptDirect, .directExemption⟩
-      | .installedActivePowerKw kw =>
-          if kw < 0 then ⟨.invalidNegativePower, .notApplicable⟩
-          else if kw < 250 then ⟨.exemptDirect, .directExemption⟩
-          else ⟨.notExemptInstalledPowerAtLeast250Kw, .notApplicable⟩
-  | .otherNonQualifyingUse =>
-      ⟨.notExemptNonQualifyingUse, .notApplicable⟩
+  let res : Art399ExemptionResult :=
+    match f.claim with
+    | .aviationFuelLitA isPrivate suppliedPt92 =>
+        if !isArt399TankFuel f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if isPrivate = some true then
+          ⟨.notExemptPrivatePleasureAviation, .notApplicable, []⟩
+        else if isPrivate = none then
+          ⟨.needsEvidence, .notApplicable, []⟩
+        else match suppliedPt92 with
+        | some true => ⟨.exemptDirect, .directExemption, []⟩
+        | some false => supplyRouteOutsideNormsArt399
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .navigationFuelLitB isPrivate inWaters marked suppliedPt93 =>
+        if isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if isPrivate = some true then
+          ⟨.notExemptPrivatePleasureCraft, .notApplicable, []⟩
+        else if inWaters = some false then
+          ⟨.notExemptOutsideCommunityOrInlandNavigation, .notApplicable, []⟩
+        else if f.productKind = .motorFuelDiesel ∧ marked = some false then
+          ⟨.notExemptDieselNotMarkedArt428, .notApplicable, []⟩
+        else if isPrivate = none ∨ inWaters = none ∨
+                (f.productKind = .motorFuelDiesel ∧ marked = none) then
+          ⟨.needsEvidence, .notApplicable, []⟩
+        else match suppliedPt93 with
+        | some true => ⟨.exemptDirect, .directExemption, []⟩
+        | some false => supplyRouteOutsideNormsArt399
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .onboardVesselElectricityLitB =>
+        if isArt399Electricity f.productKind then
+          ⟨.exemptDirect, .directExemption, []⟩
+        else
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+    | .electricityGenerationOrMaintenanceLitC authSup
+    | .combinedHeatAndPowerChpLitD authSup =>
+        pt94Route f.productKind authSup
+    | .householdOrCharityGasCoalSolidLitE isCharity =>
+        match f.productKind, isCharity with
+        | .naturalGasArt355_3_f, some true => ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
+        | .coalCokeSolidFuelArt355_3_h, some true => ⟨.exemptDirect, .directWithEndUserAuth, []⟩
+        | .naturalGasArt355_3_f, some false | .coalCokeSolidFuelArt355_3_h, some false =>
+            ⟨.exemptDirect, .directExemption, []⟩
+        | .naturalGasArt355_3_f, none | .coalCokeSolidFuelArt355_3_h, none =>
+            ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, []⟩
+        | _, _ => ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+    | .aircraftVesselMfgDevTestMaintLitF roundTrip suppliedPt103 =>
+        if !isArt399MotorFuel f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else match roundTrip with
+        | some true => ⟨.notExemptRoundTripToMaintenanceCentrePt103_8, .notApplicable, []⟩
+        | some false => pt103Route suppliedPt103
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .waterwayOrPortDredgingLitG suppliedPt103 =>
+        if isArt399MotorFuel f.productKind then pt103Route suppliedPt103
+        else ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+    | .furnaceChemicalReductionAdditiveLitH authSup =>
+        if isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else pt94Route f.productKind authSup
+    | .standardVehicleTankOrSpecialContainerLitI entering inStdTank =>
+        if !isArt399TankFuel f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if entering = some false ∨ inStdTank = some false then
+          ⟨.notExemptNotEnteringInStandardTank, .notApplicable, []⟩
+        else if entering = some true ∧ inStdTank = some true then
+          ⟨.exemptDirect, .directExemption, []⟩
+        else
+          ⟨.needsEvidence, .notApplicable, []⟩
+    | .stateOrMobilizationReserveHumanitarianAidLitJ freeAid =>
+        if isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else match freeAid with
+        | some true => ⟨.exemptDirect, .directExemption, []⟩
+        | some false => ⟨.notExemptNotFreeHumanitarianReserve, .notApplicable, []⟩
+        | none => ⟨.needsEvidence, .notApplicable, []⟩
+    | .hospitalSchoolSocialCareWorshipHeatingLitK isHeating fromWh =>
+        if isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if isHeating = some false then
+          ⟨.notExemptNotHeatingFuel, .notApplicable, []⟩
+        else if isHeating = none then
+          ⟨.needsEvidence, .notApplicable, []⟩
+        else if f.productKind = .naturalGasArt355_3_f then
+          ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
+        else match fromWh with
+        | some true => ⟨.exemptDirect, .directWithEndUserAuth, []⟩
+        | some false => ⟨.exemptIndirectRefund, .indirectRefund, []⟩
+        | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, []⟩
+    | .biomassOriginEnergyProductLitL ncGroup retailer =>
+        if isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if ncGroup = .syntheticOrNonBiomass then
+          ⟨.notExemptSyntheticOrNonBiomass, .notApplicable, []⟩
+        else match f.productKind with
+        | .biofuelBiomassEnergyProduct true (some false) =>
+            ⟨.notExemptBioethanolNotDenaturedPt78, .notApplicable, []⟩
+        | .biofuelBiomassEnergyProduct true none =>
+            ⟨.needsEvidence, .notApplicable, []⟩
+        | .biofuelBiomassEnergyProduct _ _ =>
+            match retailer with
+            | some true => ⟨.exemptDirect, .directWithOwnDeclarationPt113_15, []⟩
+            | some false => ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
+            | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, []⟩
+        | _ =>
+            ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+    | .renewableElectricityLitM directToFinal isHousehold =>
+        if !isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else if directToFinal = some false then
+          ⟨.notExemptNotDirectlySuppliedToFinalConsumerPt114, .notApplicable, []⟩
+        else if directToFinal = none then
+          ⟨.needsEvidence, .notApplicable, []⟩
+        else match isHousehold with
+        | some true => ⟨.exemptDirect, .directNoNotificationHouseholdPt114, []⟩
+        | some false => ⟨.exemptDirect, .directWithAnnex23Notification, []⟩
+        | none => ⟨.exemptChannelNeedsEvidence, .channelNeedsEvidence, []⟩
+    | .offGridOrSmallElectricityLitN src =>
+        if !isArt399Electricity f.productKind then
+          ⟨.notExemptProductCategoryMismatch, .notApplicable, []⟩
+        else match src with
+        | .electricAccumulators | .mobileGeneratorSets | .vehicleElectricalInstallations
+        | .stationaryDcSources | .offGridTerritorialSeaInstallations =>
+            ⟨.exemptDirect, .directExemption, []⟩
+        | .installedActivePowerKw kw =>
+            if kw < 0 then ⟨.invalidNegativePower, .notApplicable, []⟩
+            else if kw < 250 then ⟨.exemptDirect, .directExemption, []⟩
+            else ⟨.notExemptInstalledPowerAtLeast250Kw, .notApplicable, []⟩
+    | .otherNonQualifyingUse =>
+        ⟨.notExemptNonQualifyingUse, .notApplicable, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence || res.status == .exemptChannelNeedsEvidence then
+        let prodMissing : List FactKey :=
+          match f.productKind, f.claim with
+          | .biofuelBiomassEnergyProduct true den, .biomassOriginEnergyProductLitL _ _ =>
+              missingIfNone (.inputFact "f_product_kind_biofuel_biomass_energy_product_bioethanol_denatured_pt78" []) den
+          | _, _ => []
+        let claimMissing : List FactKey :=
+          match f.claim with
+          | .aviationFuelLitA isPriv sup =>
+              missingIfNone (.inputFact "f_claim_aviation_fuel_lit_a_is_private_pleasure_flying" []) isPriv ++
+              missingIfNone (.inputFact "f_claim_aviation_fuel_lit_a_supplied_via_pt92_route" []) sup
+          | .navigationFuelLitB isPriv inW marked sup =>
+              missingIfNone (.inputFact "f_claim_navigation_fuel_lit_b_is_private_pleasure_craft" []) isPriv ++
+              missingIfNone (.inputFact "f_claim_navigation_fuel_lit_b_in_community_or_inland_waters_or_fishing" []) inW ++
+              (if f.productKind == .motorFuelDiesel then
+                missingIfNone (.inputFact "f_claim_navigation_fuel_lit_b_diesel_marked_and_colored_art428" []) marked
+              else []) ++
+              missingIfNone (.inputFact "f_claim_navigation_fuel_lit_b_supplied_via_pt93_route" []) sup
+          | .electricityGenerationOrMaintenanceLitC authSup =>
+              missingIfNone (.inputFact "f_claim_electricity_generation_or_maintenance_lit_c_from_anre_or_authorized_supplier" []) authSup
+          | .combinedHeatAndPowerChpLitD authSup =>
+              missingIfNone (.inputFact "f_claim_combined_heat_and_power_chp_lit_d_from_anre_or_authorized_supplier" []) authSup
+          | .householdOrCharityGasCoalSolidLitE isCh =>
+              missingIfNone (.inputFact "f_claim_household_or_charity_gas_coal_solid_lit_e_is_charitable_organization" []) isCh
+          | .aircraftVesselMfgDevTestMaintLitF rt sup =>
+              missingIfNone (.inputFact "f_claim_aircraft_vessel_mfg_dev_test_maint_lit_f_round_trip_to_maintenance_centre" []) rt ++
+              missingIfNone (.inputFact "f_claim_aircraft_vessel_mfg_dev_test_maint_lit_f_supplied_via_pt103_route" []) sup
+          | .waterwayOrPortDredgingLitG sup =>
+              missingIfNone (.inputFact "f_claim_waterway_or_port_dredging_lit_g_supplied_via_pt103_route" []) sup
+          | .furnaceChemicalReductionAdditiveLitH authSup =>
+              missingIfNone (.inputFact "f_claim_furnace_chemical_reduction_additive_lit_h_from_anre_or_authorized_supplier" []) authSup
+          | .standardVehicleTankOrSpecialContainerLitI ent std =>
+              missingIfNone (.inputFact "f_claim_standard_vehicle_tank_or_special_container_lit_i_entering_ro_from_ms_or_third_country" []) ent ++
+              missingIfNone (.inputFact "f_claim_standard_vehicle_tank_or_special_container_lit_i_in_standard_manufacturer_tank_or_special_container" []) std
+          | .stateOrMobilizationReserveHumanitarianAidLitJ free =>
+              missingIfNone (.inputFact "f_claim_state_or_mobilization_reserve_humanitarian_aid_lit_j_granted_free_for_humanitarian_aid" []) free
+          | .hospitalSchoolSocialCareWorshipHeatingLitK heat wh =>
+              missingIfNone (.inputFact "f_claim_hospital_school_social_care_worship_heating_lit_k_used_as_heating_fuel" []) heat ++
+              (if f.productKind == .naturalGasArt355_3_f then []
+               else missingIfNone (.inputFact "f_claim_hospital_school_social_care_worship_heating_lit_k_supplied_from_fiscal_warehouse" []) wh)
+          | .biomassOriginEnergyProductLitL _ ret =>
+              missingIfNone (.inputFact "f_claim_biomass_origin_energy_product_lit_l_is_art435_4_registered_retailer" []) ret
+          | .renewableElectricityLitM dir hh =>
+              missingIfNone (.inputFact "f_claim_renewable_electricity_lit_m_supplied_directly_to_final_consumer" []) dir ++
+              missingIfNone (.inputFact "f_claim_renewable_electricity_lit_m_is_household_producer_consumer" []) hh
+          | _ => []
+        prodMissing ++ claimMissing
+      else [] }
 
 /-! ## 8. Art. 400(1)–(5), (7) & HG 1/2016 pts. 119–123 — Excise Refunds & Remissions -/
 
@@ -1199,6 +1388,7 @@ structure Art400RefundResult where
   requiredPriorCustomsNoticeWorkingDays : Option Nat
   stampRemovalMinutesRequired : Option Bool
   customsViewpointDeadlineWorkingDays : Option Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def allowsRemissionArt400_7 : Art400Scenario → Bool
@@ -1312,31 +1502,67 @@ def evalArt400ExciseRefundOrRemission (f : Art400RefundFacts) : Art400RefundResu
   let minutes := stampRemovalMinutesRequiredArt400 f.scenario
   let claimed := f.claimedExciseLei
   let paid := f.actuallyPaidToStateBudgetLei
-  let without (s : Art400Status) : Art400RefundResult := ⟨s, none, none, notice, minutes, none⟩
-  if claimed ≤ 0 ∨ paid < 0 then without .invalidClaimOrPaidAmount
-  else if f.reliefRequest = .remission ∧ allowsRemissionArt400_7 f.scenario = false then
-    without .remissionNotAvailableOnlyForArt400_2And4
-  else if f.reliefRequest = .remission ∧ 0 < paid then
-    without .remissionNotAvailableExciseAlreadyPaid
-  else if f.reliefRequest = .refund ∧ paid = 0 then
-    without .ineligibleNothingPaidToStateBudget
-  else
-    match firstFailureOrPending
-        (checkClaimTimingArt400 f ::
-         checkArt400 .ineligibleNoOperatorRequest f.operatorRequestedRelief ::
-         scenarioChecksArt400 f.scenario ++ [checkPriorNoticeArt400 notice f.priorCustomsNotice]) with
-    | .failed s => without s
-    | .pending => without .needsEvidence
-    | .met =>
-        match f.reliefRequest with
-        | .remission =>
-            ⟨.eligibleRemissionArt400_7, some claimed, none, notice, minutes, some 5⟩
-        | .refund =>
-            if claimed ≤ paid then
-              ⟨.eligibleRefundFullClaim, some claimed, some 0, notice, minutes, some 5⟩
-            else
-              ⟨.eligibleRefundCappedAtActuallyPaidArt400_5, some paid, some (claimed - paid),
-               notice, minutes, some 5⟩
+  let without (s : Art400Status) : Art400RefundResult := ⟨s, none, none, notice, minutes, none, []⟩
+  let res : Art400RefundResult :=
+    if claimed ≤ 0 ∨ paid < 0 then without .invalidClaimOrPaidAmount
+    else if f.reliefRequest = .remission ∧ allowsRemissionArt400_7 f.scenario = false then
+      without .remissionNotAvailableOnlyForArt400_2And4
+    else if f.reliefRequest = .remission ∧ 0 < paid then
+      without .remissionNotAvailableExciseAlreadyPaid
+    else if f.reliefRequest = .refund ∧ paid = 0 then
+      without .ineligibleNothingPaidToStateBudget
+    else
+      match firstFailureOrPending
+          (checkClaimTimingArt400 f ::
+           checkArt400 .ineligibleNoOperatorRequest f.operatorRequestedRelief ::
+           scenarioChecksArt400 f.scenario ++ [checkPriorNoticeArt400 notice f.priorCustomsNotice]) with
+      | .failed s => without s
+      | .pending => without .needsEvidence
+      | .met =>
+          match f.reliefRequest with
+          | .remission =>
+              ⟨.eligibleRemissionArt400_7, some claimed, none, notice, minutes, some 5, []⟩
+          | .refund =>
+              if claimed ≤ paid then
+                ⟨.eligibleRefundFullClaim, some claimed, some 0, notice, minutes, some 5, []⟩
+              else
+                ⟨.eligibleRefundCappedAtActuallyPaidArt400_5, some paid, some (claimed - paid),
+                 notice, minutes, some 5, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        let scenarioMissing : List FactKey :=
+          match f.scenario with
+          | .energyProductReturnedForRecyclingArt400_1 deg ret =>
+              missingIfNone (.inputFact "f_scenario_energy_product_returned_for_recycling_art400_1_contaminated_mixed_unsuitable_or_degraded" []) deg ++
+              missingIfNone (.inputFact "f_scenario_energy_product_returned_for_recycling_art400_1_returned_to_ro_fiscal_warehouse" []) ret
+          | .alcoholOrTobaccoWithdrawnUnfitArt400_2 unfit proc marks =>
+              missingIfNone (.inputFact "f_scenario_alcohol_or_tobacco_withdrawn_unfit_art400_2_unfit_for_consumption_or_non_compliant_marketing" []) unfit ++
+              (if marks == some .unmarked then []
+               else missingIfNone (.inputFact "f_scenario_alcohol_or_tobacco_withdrawn_unfit_art400_2_withdrawn_goods_procedure" []) proc) ++
+              (if proc == some .destruction then []
+               else missingIfNone (.inputFact "f_scenario_alcohol_or_tobacco_withdrawn_unfit_art400_2_fiscal_marks" []) marks)
+          | .exportOfDutyPaidProductsArt400_3 paidRo exitP marks =>
+              missingIfNone (.inputFact "f_scenario_export_of_duty_paid_products_art400_3_paid_in_romania" []) paidRo ++
+              missingIfNone (.inputFact "f_scenario_export_of_duty_paid_products_art400_3_eu_exit_proof_certified" []) exitP ++
+              missingIfNone (.inputFact "f_scenario_export_of_duty_paid_products_art400_3_fiscal_marks" []) marks
+          | .intraEuDeliveryOfDutyPaidProductsArt400_3 paidRo h416 destP marks =>
+              missingIfNone (.inputFact "f_scenario_intra_eu_delivery_of_duty_paid_products_art400_3_paid_in_romania" []) paidRo ++
+              missingIfNone (.inputFact "f_scenario_intra_eu_delivery_of_duty_paid_products_art400_3_accompanied_by_art416_document" []) h416 ++
+              missingIfNone (.inputFact "f_scenario_intra_eu_delivery_of_duty_paid_products_art400_3_excise_paid_in_destination_ms_proof" []) destP ++
+              missingIfNone (.inputFact "f_scenario_intra_eu_delivery_of_duty_paid_products_art400_3_fiscal_marks" []) marks
+          | .warehouseReintroductionOtherCaseArt400_4 reintro marks =>
+              missingIfNone (.inputFact "f_scenario_warehouse_reintroduction_other_case_art400_4_reintroduced_into_ro_fiscal_warehouse" []) reintro ++
+              missingIfNone (.inputFact "f_scenario_warehouse_reintroduction_other_case_art400_4_fiscal_marks" []) marks
+        scenarioMissing ++
+        missingIfNone (.inputFact "f_operator_requested_relief" []) f.operatorRequestedRelief ++
+        (if f.reliefRequest == .remission then []
+         else missingIfNone (.inputFact "f_within_cpf_prescription_term_art400_6" []) f.withinCpfPrescriptionTermArt400_6) ++
+        missingIfNone (.inputFact "f_prior_customs_notice" []) f.priorCustomsNotice ++
+        (if f.reliefRequest == .remission then
+          missingIfNone (.inputFact "f_remission_request_working_days_before_payment_deadline" []) f.remissionRequestWorkingDaysBeforePaymentDeadline
+        else [])
+      else [] }
 
 /-! ## Kernel-Verified Invariants & Statutory Theorems -/
 
@@ -1375,7 +1601,7 @@ theorem art396_third_territory_vs_deemed_eu :
 /-- Art. 397(3) prohibition invariant: denaturation outside an authorized production warehouse is ALWAYS prohibited. -/
 theorem art397_3_outside_denaturation_always_prohibited :
     evalArt397AlcoholOperationsAndMovement (.denaturationOperation (some false)) =
-      ⟨.prohibitedOutsideWarehouseDenaturationArt397_3, .notApplicable⟩ := by
+      ⟨.prohibitedOutsideWarehouseDenaturationArt397_3, .notApplicable, []⟩ := by
   rfl
 
 /-- Art. 398 + HG 1/2016 pt. 91(2) cap invariant: a batch is exempt only for what is left of the
@@ -1432,11 +1658,11 @@ theorem art394_400_examples :
     -- 1. Art. 394(1)(1): downstream heat from NC 4401 wood -> excluded, no Art. 355(2) control
     evalArt394EnergyException
       ⟨.downstreamHeatFromCn4401_4402, .cn4401_4402OrDownstreamHeat, some false, none, none⟩ =
-      ⟨.excludedFromExciseRegime, .notSubjectToArt355_2, .noPt72NotificationRequired, none, none⟩ ∧
+      ⟨.excludedFromExciseRegime, .notSubjectToArt355_2, .noPt72NotificationRequired, none, none, []⟩ ∧
     -- 2. Art. 394(1)(2)(d) + pt. 72: electricity 600 / 1000 (>50%) -> excluded + Annex 23 (5 days, 1 yr)
     evalArt394EnergyException
       ⟨.electricity, .electricityOver50PctProductCost 600 1000, some false, none, some false⟩ =
-      ⟨.excludedFromExciseRegime, .notSubjectToArt355_2, .annex23NotifyAndSendCopyToSupplierPt72, some 5, some 1⟩ ∧
+      ⟨.excludedFromExciseRegime, .notSubjectToArt355_2, .annex23NotifyAndSendCopyToSupplierPt72, some 5, some 1, []⟩ ∧
     -- 3. Art. 394(2): Art. 355(2) energy product in dual use -> excluded AND Section 9+16 control applies
     (evalArt394EnergyException
       ⟨.energyProductListedInArt355_2, .dualUseHeatingPlusNonFuelOrChemElecMet, some false, none, none⟩).art355_2ControlRegime =
@@ -1444,12 +1670,12 @@ theorem art394_400_examples :
     -- 4. Art. 394(3)(c) + Art. 394(4): outside-site mixing of specific-use exempt mixture waives prior component payment
     evalArt394EnergyNonProduction
       (.outsideSiteMixingArt394_3_c (some true) (some true) (some false) 0 500) =
-      ⟨.notProductionSpecificUseWaiverArt394_4, some true, some 0⟩ ∧
+      ⟨.notProductionSpecificUseWaiverArt394_4, some true, some 0, []⟩ ∧
     -- 5. Art. 396(2)+(4): onboard aircraft supply to third country (no personal luggage needed) -> exempt (external Art. 396(5))
     evalArt396TravellerDutyFreeExemption
       ⟨some true, .onboardAircraftOrShipDuringJourney, some .air, some .thirdCountryOutsideEu, some true, none, none⟩ =
       ⟨.exemptSubjectToExternalProcedureArt396_5, .art396_2OnboardAircraftOrShip,
-       .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point⟩ ∧
+       .externalDutyFreeProcedureRequiredNoActiveHg1_2016Point, []⟩ ∧
     -- 6. Art. 397(1)(g): chocolate with 8.5 L/100 kg pure alcohol -> exempt indirect; non-chocolate with 6 L/100 kg -> not exempt
     (evalArt397AlcoholExemption
       ⟨some true, some false, none, some .fiscalWarehouse, .foodstuffsLitG (some true) ((85 : Rat) / 10)⟩).status =
@@ -1470,39 +1696,55 @@ theorem art394_400_examples :
        .nonHumanConsumptionDenaturedLitB (some true) (some true) (some true)⟩ = noChannelArt397Result ∧
     -- 7. Art. 397(5)-(6): completely denatured -> duty-paid movement; unincorporated lit. b -> Section 16 suspension
     evalArt397AlcoholOperationsAndMovement (.movementCompletelyDenaturedArt397_1_a (some true)) =
-      ⟨.dutyPaidMovementAndReceiptRegimeArt397_5, .dutyPaidMovementAndReceiptRules⟩ ∧
+      ⟨.dutyPaidMovementAndReceiptRegimeArt397_5, .dutyPaidMovementAndReceiptRules, []⟩ ∧
     evalArt397AlcoholOperationsAndMovement (.movementDenaturedArt397_1_b (some true) (some false) (some false)) =
-      ⟨.section16DutySuspensionRegimeArt397_6, .section16DutySuspensionRules⟩ ∧
+      ⟨.section16DutySuspensionRegimeArt397_6, .section16DutySuspensionRules, []⟩ ∧
     -- 8. Art. 398 + pt. 91(2): 180k prior + 50k batch -> 20k exempt, 30k excess taxable, delivery note required
     evalArt398TobaccoTestingExemption
       ⟨some true, .cigarettes, some .scientificOrProductQualityTestingOnly, some false,
        some .specializedTestingCompany, some true, some 180000, some 50000⟩ =
       ⟨.partiallyOrFullyExceeds200kSemesterCapPt91_2, some 20000, some 30000,
-       .deliveryNoteRequiredPt91_4⟩ ∧
+       .deliveryNoteRequiredPt91_4, []⟩ ∧
     -- 9. Art. 399(1)(n): stationary DC source exempt without needing <250 kW; 250 kW generator rejected
     evalArt399EnergyAndElectricityExemption
       ⟨.electricity, .offGridOrSmallElectricityLitN .stationaryDcSources⟩ =
-      ⟨.exemptDirect, .directExemption⟩ ∧
+      ⟨.exemptDirect, .directExemption, []⟩ ∧
     evalArt399EnergyAndElectricityExemption
       ⟨.electricity, .offGridOrSmallElectricityLitN (.installedActivePowerKw 250)⟩ =
-      ⟨.notExemptInstalledPowerAtLeast250Kw, .notApplicable⟩ ∧
+      ⟨.notExemptInstalledPowerAtLeast250Kw, .notApplicable, []⟩ ∧
     -- 9b. Pts. 94(3) and 107(1): natural gas is notified, not covered by an end-user authorization
     evalArt399EnergyAndElectricityExemption
       ⟨.naturalGasArt355_3_f, .hospitalSchoolSocialCareWorshipHeatingLitK (some true) none⟩ =
-      ⟨.exemptDirect, .directWithAnnex23Notification⟩ ∧
+      ⟨.exemptDirect, .directWithAnnex23Notification, []⟩ ∧
     evalArt399EnergyAndElectricityExemption
       ⟨.naturalGasArt355_3_f, .combinedHeatAndPowerChpLitD (some true)⟩ =
-      ⟨.exemptDirect, .directWithAnnex23Notification⟩ ∧
+      ⟨.exemptDirect, .directWithAnnex23Notification, []⟩ ∧
     -- 10. Art. 400(1)+(5): claimed 1200 lei, actually paid 1000 lei, 2 working days notice -> capped at 1000 lei (200 excess)
     evalArt400ExciseRefundOrRemission
       ⟨.refund, .energyProductReturnedForRecyclingArt400_1 (some true) (some true),
        some true, some true, 1200, 1000, some (.writtenNotice 2), none⟩ =
-      ⟨.eligibleRefundCappedAtActuallyPaidArt400_5, some 1000, some 200, some 2, some false, some 5⟩ ∧
+      ⟨.eligibleRefundCappedAtActuallyPaidArt400_5, some 1000, some 200, some 2, some false, some 5, []⟩ ∧
     -- 11. Art. 400(2)+(7): withdrawn unfit alcohol, 7 working days notice, request 10 working days before the deadline -> remission
     evalArt400ExciseRefundOrRemission
       ⟨.remission, .alcoholOrTobaccoWithdrawnUnfitArt400_2 (some true) (some .destruction) none,
        some true, none, 5000, 0, some (.writtenNotice 7), some 10⟩ =
-      ⟨.eligibleRemissionArt400_7, some 5000, none, some 7, some false, some 5⟩ := by
+      ⟨.eligibleRemissionArt400_7, some 5000, none, some 7, some false, some 5, []⟩ := by
+  decide +kernel
+
+theorem art394_400_missing_facts_checks :
+    (evalArt394EnergyException
+      ⟨.electricity, .electricityOver50PctProductCost 600 1000, some false, none, none⟩).missingFacts =
+      [.inputFact "f_own_import_or_ica" []] ∧
+    (evalArt396TravellerDutyFreeExemption
+      ⟨some true, .onboardAircraftOrShipDuringJourney, none, some .thirdCountryOutsideEu, some true, none, none⟩).missingFacts =
+      [.inputFact "f_transport_mode" []] ∧
+    (evalArt398TobaccoTestingExemption
+      ⟨none, .otherManufacturedTobacco, some .scientificOrProductQualityTestingOnly, some false, none, none, none, none⟩).missingFacts =
+      [.inputFact "f_is_manufactured_tobacco_art354" []] ∧
+    (evalArt400ExciseRefundOrRemission
+      ⟨.remission, .alcoholOrTobaccoWithdrawnUnfitArt400_2 (some true) (some .destruction) none,
+       some true, none, 5000, 0, some (.writtenNotice 7), none⟩).missingFacts =
+      [.inputFact "f_remission_request_working_days_before_payment_deadline" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art394_400

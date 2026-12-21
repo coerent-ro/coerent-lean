@@ -207,7 +207,17 @@ structure Art147FilingDutyResult where
   d112SubmissionChannel : Art147SubmissionChannel
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art147FilingDutyMissingFacts (st : Art147DutyStatus) : List FactKey :=
+  match st with
+  | .needsRomanianNexusCheck => [.inputFact "f_romanian_nexus_and_social_contrib_due" []]
+  | .needsForeignEmployerPresenceCheck => [.inputFact "f_foreign_employer_has_ro_presence" []]
+  | .needsAgreementConfirmation => [.inputFact "f_agreement_with_foreign_employer" []]
+  | .needsMissionElectionConfirmation => [.inputFact "f_mission_elects_social_contributions" []]
+  | .needsEmployerElectionConfirmation => [.inputFact "f_employer_elects_third_party_d112" []]
+  | _ => []
 
 /-- Art. 147(1), (1^1), (12), (13), (14), (15), (16): Determine monthly D112 filing duty, payer withholding
     vs payment incidence (separating budget-borne unemployment/sending-unit CAS from withheld sickness CAS),
@@ -241,6 +251,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
     d112SubmissionChannel := .notApplicable
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := []
   }
   let unresRes (st : Art147DutyStatus)
       (notifyOpt : Art147TriStatus := .unresolved)
@@ -256,6 +267,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
     d112SubmissionChannel := .unresolved
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art147FilingDutyMissingFacts st
   }
   let okDue (filer : Art147LiableFiler)
       (payerWithholds payerPays indPays notifyAgr elec : Art147TriStatus)
@@ -277,6 +289,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
       d112SubmissionChannel := .electronicERomaniaPortal
       nominalDueDay := some nomDay
       adjustedDueDay := adj
+      missingFacts := []
     }
   match nominalDue25 f.incomeYear f.incomeMonth false with
   | none => .value (unresRes .invalidReferenceMonth)
@@ -457,7 +470,14 @@ structure Art147RectifyingResult where
   d112SubmissionChannel : Art147SubmissionChannel
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art147RectifyingMissingFacts (st : Art147RectifyingStatus) : List FactKey :=
+  match st with
+  | .needsQualifyingBasisConfirmation => [.inputFact "f_qualifying_legal_basis_confirmed" []]
+  | .needsOug158Art40Confirmation => [.inputFact "f_within_oug158_art40_term" []]
+  | _ => []
 
 /-- Deduplicate `(refYear, refMonth)` affected periods so multiple items in the same month produce
     exactly one rectifying D112 return for that month. -/
@@ -483,6 +503,7 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Verdict Art147Rect
     d112SubmissionChannel := if notApp then .notApplicable else .unresolved
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art147RectifyingMissingFacts st
   }
   let triggerDayInvalid : Bool :=
     match f.triggerDay with
@@ -545,6 +566,7 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Verdict Art147Rect
                       d112SubmissionChannel := .electronicERomaniaPortal
                       nominalDueDay := some nomDay
                       adjustedDueDay := adj
+                      missingFacts := []
                     }
 
 /-!
@@ -640,7 +662,55 @@ structure Art147RegimeResult where
   adjustedOptionDeadline : Option Day
   nominalD112DueDay : Option Day
   adjustedD112DueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art147RegimeMissingFacts (f : Art147RegimeFacts)
+    (st : Art147RegimeStatus) : List FactKey :=
+  match st with
+  | .needsPriorYearMonthlyEmployeeCounts =>
+      if f.priorYearMonthlyEmployees.isEmpty
+      then [.inputFact "f_prior_year_monthly_employees" []] else []
+  | .incompletePriorYearMonthlyEmployeeCounts =>
+      [.inputFact "f_prior_year_monthly_employees" []] ++
+      (if f.priorYearOperatingMonthsCount.isNone
+       then [.inputFact "f_prior_year_operating_months_count" []] else [])
+  | .needsArt80_2_dEmploymentContractEmploymentConfirmation =>
+      if f.hasEmployeesUnderEmploymentContractArt80_2_d.isNone
+      then [.inputFact "f_has_employees_under_employment_contract_art80_2_d" []] else []
+  | .needsFinancialStatementsRevenueConfirmation =>
+      if f.priorYearRevenueFromFsConfirmed.isNone
+      then [.inputFact "f_prior_year_revenue_from_fs_confirmed" []] else []
+  | .needsPriorYearRevenueAmount =>
+      if f.priorYearTotalRevenueEurCents.isNone
+      then [.inputFact "f_prior_year_total_revenue_eur" []] else []
+  | .needsFiscalRegistrationDeclarationConfirmation =>
+      if f.declaredEstimatesAtFiscalRegistration.isNone
+      then [.inputFact "f_declared_estimates_at_fiscal_registration" []] else []
+  | .needsStartupEmployeeEstimate =>
+      if f.estimatedAvgEmployeesHundredths.isNone
+      then [.inputFact "f_estimated_avg_employees_hundredths" []] else []
+  | .needsStartupRevenueEstimate =>
+      if f.estimatedTotalRevenueEurCents.isNone
+      then [.inputFact "f_estimated_total_revenue_eur" []] else []
+  | .needsStartupEmployeeAndRevenueEstimates =>
+      (if f.estimatedAvgEmployeesHundredths.isNone
+       then [.inputFact "f_estimated_avg_employees_hundredths" []] else []) ++
+      (if f.estimatedTotalRevenueEurCents.isNone
+       then [.inputFact "f_estimated_total_revenue_eur" []] else [])
+  | .needsIncorporationMonthInYear =>
+      if f.incorporationMonthInYear.isNone
+      then [.inputFact "f_incorporation_month_in_year" []] else []
+  | .needsPriorMonthlyOptionStatus =>
+      if f.hadPriorMonthlyOptionArt147_8.isNone
+      then [.inputFact "f_had_prior_monthly_option_art147_8" []] else []
+  | .needsOptionFilingDate =>
+      if f.optionFiledDay.isNone
+      then [.inputFact "f_option_filed_date" []] else []
+  | .needsReturnToQuarterlyOptionConfirmation =>
+      if f.returnOptionFiledForYear.isNone
+      then [.inputFact "f_return_option_filed_for_year" []] else []
+  | _ => []
 
 /-- True iff `xs` contains duplicate month entries. -/
 private def hasDuplicateHeadcountMonth : List Art147MonthlyHeadcount → Bool
@@ -675,6 +745,7 @@ def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147
     adjustedOptionDeadline := none
     nominalD112DueDay := none
     adjustedD112DueDay := none
+    missingFacts := art147RegimeMissingFacts f st
   }
   let finalize (stOverride : Option Art147RegimeStatus) (qual : Bool) (cad : Art146PaymentCadence)
       (avgOpt : Option Rat) (effFromOpt : Option Nat)
@@ -719,6 +790,7 @@ def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147
               adjustedOptionDeadline := adjOptDay
               nominalD112DueDay := some nomDay
               adjustedD112DueDay := adj
+              missingFacts := []
             }
   if f.referenceMonth < 1 || f.referenceMonth > 12 then
     .value (noRes .invalidReferenceMonth)
@@ -1209,6 +1281,7 @@ structure Art147ComplianceResult where
   jointOrderScopeArt147_17 : Art147JointOrderScopeNote
   maiDataSupplyScopeArt147_21 : Art147MaiDataSupplyScopeNote
   protocolWindowDaysFromJan2016Art147_22 : Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Art. 147(16)-(22): Separately check the six mandatory Art. 147(19)(a)-(f) D112 content groups,
@@ -1262,6 +1335,11 @@ def evalArt147RecordContentAndCompliance (f : Art147ComplianceFacts) : Art147Com
     jointOrderScopeArt147_17 := .jointOrderAnpisConsultationAndMinistryOpinions
     maiDataSupplyScopeArt147_21 := .freeUpdatedDataRoEuEeaChAndResidentForeigners
     protocolWindowDaysFromJan2016Art147_22 := 90
+    missingFacts := match st with
+      | .needsEmployerCifRecordConfirmation => [.inputFact "f_has_employer_cif_record" []]
+      | .needsCurrentPersonalDataComplianceConfirmation =>
+          [.inputFact "f_gdpr_and_law129_personal_data_compliant" []]
+      | _ => []
   }
 
 /-!
@@ -1532,6 +1610,18 @@ theorem art147_option_timing_checks :
     eStartupFeb26Late.map (·.status) = .value (.optionFiledAfterJan31DeadlineRemainsQuarterly) ∧
     eStartupFeb26Late.map (·.effectiveCadence) = .value (.quarterly) ∧
     eStartupFeb26Late.map (·.optionEffectiveFromMonth) = .value (none) := by
+  decide +kernel
+
+theorem art147_missing_facts_examples :
+    (evalArt147RectifyingReturns ⟨.judicialSalaryOrReinstatementFinalArt147_3, 2026, 6, none, none, none, [⟨2026, 5⟩]⟩).map (·.missingFacts) =
+      .value [.inputFact "f_qualifying_legal_basis_confirmed" []] ∧
+    (evalArt147QuarterlyRegimeAndOptions
+      ⟨.profitTaxCompanyArt80_2_b, 2026, 2, true, some 2, none, none, [],
+       none, none, some true, none, none, none, false, none, false, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_estimated_avg_employees_hundredths" [], .inputFact "f_estimated_total_revenue_eur" []] ∧
+    (evalArt147RecordContentAndCompliance
+      ⟨.employerOrAssimilatedPayer, true, none, true, true, true, true, true, true, some true⟩).missingFacts =
+      [.inputFact "f_has_employer_cif_record" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art147

@@ -177,6 +177,7 @@ structure Art46s2ScopeResult where
   art46s2Applies : Option Bool
   requiresNonPermanentEstablishmentCustomsOrIcDocVtBasis : Option Bool
   governedByOg3ArtIVLegacyArt18s3 : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(1)`, `(1^1)`, `(1^5)`, `(9)`, `(10)`, `Law 290/2024` & `OG nr. 3/2025 Arts. III–IV`:
@@ -217,23 +218,23 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
   if !credibleDay46 f.fiscalYearStartDay || !credibleDay46 f.fiscalYearCloseDay || !credibleDay46 f.quarterEndDay ||
      f.fiscalYearCloseDay < f.fiscalYearStartDay || f.quarterEndDay < f.fiscalYearStartDay || f.fiscalYearCloseDay < f.quarterEndDay ||
      !calOk || badCessDay || badAnreContradiction then
-    ⟨.invalidInput, none, none, none⟩
+    ⟨.invalidInput, none, none, none, []⟩
   else if f.quarterEndDay < ymd 2025 1 1 then
-    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
+    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else if (!f.isModifiedFiscalYear && ymd 2026 12 31 < f.fiscalYearCloseDay) ||
           (f.isModifiedFiscalYear && ymd 2027 12 31 < f.fiscalYearCloseDay) then
-    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
+    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else if f.isModifiedFiscalYear && sy == 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2), Art. IV (Art. 46^2)
     -- Law 290/2024 & OG 3/2025 Art. III(2): modified FYs enter Art. 46^2 starting with modified FYs
     -- beginning in 2025. OG 3/2025 Art. IV preserves Art. 18^3 for prior Art. 18^3 payers (including
     -- extended 2024-start modified FYs such as 2024-10-01..2026-08-31) without ever forcing any
     -- 2024-start modified FY into current Art. 46^2.
     match f.wasSubjectToArt18s3At2024Dec31 with
-    | none => ⟨.needsEvidence, none, none, none⟩
-    | some true => ⟨.governedByLegacyArt18s3ThroughModFiscalYearEndOg3, some false, none, some true⟩
-    | some false => ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
+    | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_was_subject_to_art18s3_at2024_dec31" []]⟩
+    | some true => ⟨.governedByLegacyArt18s3ThroughModFiscalYearEndOg3, some false, none, some true, []⟩
+    | some false => ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else if f.isModifiedFiscalYear && sy < 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
-    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
+    ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else
     -- Standard 2025-2026 calendar FY (full or Art. 16(2)-(3) partial) or modified FY starting 2025-2027 ending <= 2027-12-31
     let evalInactiveCaen (isNonPe : Bool) : Art46s2ScopeResult :=
@@ -242,60 +243,63 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
           if cD < qStart then
             -- Activity already ceased in a prior quarter (e.g. 15 May in Q2 -> Q3 is NOT due under Art. 46^2(1^5))!
             if f.priorQuarterCessationStatus == some .activeThroughPriorQuarterEndCeasingNow then
-              ⟨.invalidInput, none, none, none⟩
+              ⟨.invalidInput, none, none, none, []⟩
             else
-              ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
+              ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩
           else
             -- Activity ceased within THIS quarter -> current quarter is the sole cessation quarter!
             if f.priorQuarterCessationStatus == some .neverHadQualifyingOrExemptActivity ||
                f.priorQuarterCessationStatus == some .ceasedInPriorOrEarlierQuarter then
-              ⟨.invalidInput, none, none, none⟩
+              ⟨.invalidInput, none, none, none, []⟩
             else
-              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, some isNonPe, some false⟩
+              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, some isNonPe, some false, []⟩
       | none =>
           match f.priorQuarterCessationStatus with
-          | none => ⟨.needsEvidence, none, none, none⟩
+          | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_prior_quarter_cessation_status" []]⟩
           | some .activeThroughPriorQuarterEndCeasingNow =>
-              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, some isNonPe, some false⟩
+              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, some isNonPe, some false, []⟩
           | some .neverHadQualifyingOrExemptActivity | some .ceasedInPriorOrEarlierQuarter =>
-              ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
+              ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩
     match f.conductsExclusivelyElectricityOrGasDistSupplyTransport, f.isAnreRegulatedOrLicensed with
     | some true, some true =>
-        ⟨.exemptExclusivelyAnreRegulatedArt46s2Para9, some false, none, some false⟩
-    | some true, none => ⟨.needsEvidence, none, none, none⟩
-    | none, some true => ⟨.needsEvidence, none, none, none⟩
-    | none, none => ⟨.needsEvidence, none, none, none⟩
+        ⟨.exemptExclusivelyAnreRegulatedArt46s2Para9, some false, none, some false, []⟩
+    | some true, none => ⟨.needsEvidence, none, none, none, [.inputFact "f_is_anre_regulated_or_licensed" []]⟩
+    | none, some true => ⟨.needsEvidence, none, none, none, [.inputFact "f_conducts_exclusively_electricity_or_gas_dist_supply_transport" []]⟩
+    | none, none =>
+        ⟨.needsEvidence, none, none, none,
+          [.inputFact "f_conducts_exclusively_electricity_or_gas_dist_supply_transport" [],
+           .inputFact "f_is_anre_regulated_or_licensed" []]⟩
     | _, _ =>
         match f.taxpayerKind with
         | .romanianLegalPerson =>
             match f.isArt15ExemptEntity with
-            | none => ⟨.needsEvidence, none, none, none⟩
-            | some true => ⟨.exemptRomanianArt15Entity, some false, none, some false⟩
+            | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_is_art15_exempt_entity" []]⟩
+            | some true => ⟨.exemptRomanianArt15Entity, some false, none, some false, []⟩
             | some false =>
                 if hasQualActive then
-                  ⟨.preliminarySubjectToArt46s2General, some true, some false, some false⟩
+                  ⟨.preliminarySubjectToArt46s2General, some true, some false, some false, []⟩
                 else
                   evalInactiveCaen false
         | .foreignWithRoPermanentEstablishment =>
             match f.suppliesGoodsServicesOrRemovalsInRomania with
-            | none => ⟨.needsEvidence, none, none, none⟩
-            | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
+            | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_supplies_goods_services_or_removals_in_romania" []]⟩
+            | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩
             | some true =>
                 if hasQualActive then
-                  ⟨.preliminarySubjectToArt46s2General, some true, some false, some false⟩
+                  ⟨.preliminarySubjectToArt46s2General, some true, some false, some false, []⟩
                 else
                   evalInactiveCaen false
         | .foreignWithoutRoPermanentEstablishmentEu | .foreignWithoutRoPermanentEstablishmentNonEu =>
             match f.suppliesGoodsServicesOrRemovalsInRomania with
-            | none => ⟨.needsEvidence, none, none, none⟩
-            | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
+            | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_supplies_goods_services_or_removals_in_romania" []]⟩
+            | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩
             | some true =>
                 if !hasQualActive then
                   evalInactiveCaen true
                 else match f.hasCustomsOrIntraCommunityDocuments with
-                  | none => ⟨.needsEvidence, none, none, none⟩
-                  | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment, some true, some true, some false⟩
-                  | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs, some true, some true, some false⟩
+                  | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_has_customs_or_intra_community_documents" []]⟩
+                  | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment, some true, some true, some false, []⟩
+                  | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs, some true, some true, some false, []⟩
 
 theorem art46s2_10_mod_fiscal_year_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts)
     (hMod : f.isModifiedFiscalYear = true)
@@ -382,6 +386,7 @@ structure Art46s2AncillaryEntryResult where
   exemptUnderReadingB_strictOnlyListed : Option Bool
   firstQuarterUnderReadingA_literal : Option Nat
   firstQuarterUnderReadingB_strict : Option Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(1^3)`, `(1^4)`, and `(1^5)` — BOTH Statutory Open Questions Preserved Honestly:
@@ -403,7 +408,7 @@ def evalArt46s2AncillaryExemptionAndEntry (f : Art46s2AncillaryEntryFacts) :
     | none => false
     | some cq => cq == 0 || 4 < cq
   if f.quarterNumber == 0 || 4 < f.quarterNumber || badHistory || badCessQ then
-    ⟨.invalidInput, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, []⟩
   else
     let effectivePrior : Option Art46s2PriorQuarterStatus :=
       match f.priorQuarterStatus with
@@ -420,38 +425,38 @@ def evalArt46s2AncillaryExemptionAndEntry (f : Art46s2AncillaryEntryFacts) :
             -- Could be a prior-fiscal-year cessation (e.g. Q4 of previous year evaluated in Q1):
             match effectivePrior with
             | some .ceasedInPriorOrEarlierQuarter =>
-                ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none⟩
+                ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none, []⟩
             | none =>
-                ⟨.needsEvidence, none, none, none, none, none, none⟩
+                ⟨.needsEvidence, none, none, none, none, none, none, [.inputFact "f_prior_quarter_status" []]⟩
             | some .noPriorQualifyingOrExemptActivity
             | some .activeThroughPriorQuarterEndCeasingNow =>
-                ⟨.invalidInput, none, none, none, none, none, none⟩
+                ⟨.invalidInput, none, none, none, none, none, none, []⟩
           else if cq < f.quarterNumber then
             -- Ceased in an earlier quarter (e.g. Q2 stop on May 15 or June 30 -> Q3 is NOT due under Art. 46^2(1^5))!
             if effectivePrior == some .activeThroughPriorQuarterEndCeasingNow then
-              ⟨.invalidInput, none, none, none, none, none, none⟩
+              ⟨.invalidInput, none, none, none, none, none, none, []⟩
             else
-              ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none⟩
+              ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none, []⟩
           else
             -- Cessation occurs in THIS quarter -> sole cessation quarter still liable!
             if effectivePrior == some .noPriorQualifyingOrExemptActivity ||
                effectivePrior == some .ceasedInPriorOrEarlierQuarter then
-              ⟨.invalidInput, none, none, none, none, none, none⟩
+              ⟨.invalidInput, none, none, none, none, none, none, []⟩
             else
-              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, none, none, none, none, none⟩
+              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, none, none, none, none, none, []⟩
       | none =>
           match effectivePrior with
-          | none => ⟨.needsEvidence, none, none, none, none, none, none⟩
+          | none => ⟨.needsEvidence, none, none, none, none, none, none, [.inputFact "f_prior_quarter_status" []]⟩
           | some .activeThroughPriorQuarterEndCeasingNow =>
-              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, none, none, none, none, none⟩
+              ⟨.cessationQuarterStillLiableArt46s2Para1s5, some true, none, none, none, none, none, []⟩
           | some .noPriorQualifyingOrExemptActivity | some .ceasedInPriorOrEarlierQuarter =>
-              ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none⟩
+              ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none, []⟩
     let emitLiable : Art46s2AncillaryEntryResult :=
       if isEntry then
         ⟨.subjectToIcasFromQuarter, some true, some f.quarterNumber, some false, some false,
-          some f.quarterNumber, some f.quarterNumber⟩
+          some f.quarterNumber, some f.quarterNumber, []⟩
       else
-        ⟨.ongoingIcasLiabilityContinuing, some true, none, some false, some false, none, none⟩
+        ⟨.ongoingIcasLiabilityContinuing, some true, none, some false, some false, none, none, []⟩
     if !f.activeCaensInQuarter.any isIcasQualifyingCaen then
       evalNoCurrentTaxableActivity
     else
@@ -460,7 +465,7 @@ def evalArt46s2AncillaryExemptionAndEntry (f : Art46s2AncillaryEntryFacts) :
         | some cq => cq < f.quarterNumber
         | none => false
       if activeAfterCess then
-        ⟨.invalidInput, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, []⟩
       else
         let hasOtherNonAncillarySectorCaen : Bool :=
           f.activeCaensInQuarter.any (fun c => isIcasQualifyingCaen c && !isIcasAncillaryCaen c)
@@ -471,20 +476,20 @@ def evalArt46s2AncillaryExemptionAndEntry (f : Art46s2AncillaryEntryFacts) :
         if !structurallyEligibleForPara1s3 then
           emitLiable
         else match f.sellsListedExemptProducts, f.sellsOtherNonListedFuelProducts with
-          | none, _ => ⟨.needsEvidence, none, none, none, none, none, none⟩
+          | none, _ => ⟨.needsEvidence, none, none, none, none, none, none, [.inputFact "f_sells_listed_exempt_products" []]⟩
           | some false, _ =>
               -- Art. 46^2(1^3) exempts ONLY taxpayers that obtain revenue from listed products;
               -- an active 4671/4681/4730 code with no listed-product revenue remains liable!
               emitLiable
-          | some true, none => ⟨.needsEvidence, none, none, none, none, none, none⟩
+          | some true, none => ⟨.needsEvidence, none, none, none, none, none, none, [.inputFact "f_sells_other_non_listed_fuel_products" []]⟩
           | some true, some false =>
               -- Art. 46^2(1^3): pure listed exempt sales under secondary 4671/4681/4730 are exempt
               -- immediately in the current quarter without cessation retention (no CAEN activity ceased).
-              ⟨.exemptUnderArt46s2Para1s3, some false, none, some true, some true, none, none⟩
+              ⟨.exemptUnderArt46s2Para1s3, some false, none, some true, some true, none, none, []⟩
           | some true, some true =>
               -- Genuine statutory open questions on Art. 46^2(1^3) AND (1^4): surface BOTH readings & entry quarters!
               let firstB := if isEntry then some f.quarterNumber else none
-              ⟨.disputedMixedProductSalesOpenQuestion, none, none, some true, some false, none, firstB⟩
+              ⟨.disputedMixedProductSalesOpenQuestion, none, none, some true, some false, none, firstB, []⟩
 
 theorem art46s2_1s3_sector_principal_caen_defeats_exemption (f : Art46s2AncillaryEntryFacts)
     (hQ : 1 ≤ f.quarterNumber ∧ f.quarterNumber ≤ 4)
@@ -550,6 +555,7 @@ structure Art46s2BaseResult where
   cumulativeIcasDueLei : Option Rat
   quarterlyIcasDueLei : Option Rat
   negativeBaseFlooredToZero : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(2)`, `(4)`, `(7)`, and `(8)`:
@@ -582,10 +588,10 @@ def evalArt46s2BaseIndicatorsAndAnreCarveOut (f : Art46s2BaseFacts) : Art46s2Bas
     (0 < f.anreCarveOutVtLei || 0 < f.anreCarveOutVsLei ||
      0 < f.anreCarveOutILei || 0 < f.anreCarveOutALei)
   if negInput || unregHasCarveOut then
-    ⟨.invalidAnreCarveOutExceedsTotalOrNegative, none, none, none, none, none, none, none, none⟩
+    ⟨.invalidAnreCarveOutExceedsTotalOrNegative, none, none, none, none, none, none, none, none, []⟩
   else match f.anreMode with
     | .exclusivelyAnreRegulated =>
-        ⟨.exemptExclusivelyAnreRegulated, some 0, some 0, some 0, some 0, some 0, some 0, some 0, some false⟩
+        ⟨.exemptExclusivelyAnreRegulated, some 0, some 0, some 0, some 0, some 0, some 0, some 0, some false, []⟩
     | _ =>
         let (cVt, cVs, cI, cA) :=
           match f.anreMode with
@@ -594,7 +600,7 @@ def evalArt46s2BaseIndicatorsAndAnreCarveOut (f : Art46s2BaseFacts) : Art46s2Bas
           | _ => (0, 0, 0, 0)
         if f.vtTotalLei < cVt || vsSum < cVs ||
            f.indicatorIUnderConstructionLei < cI || f.indicatorAHistoricalDepreciationLei < cA then
-          ⟨.invalidAnreCarveOutExceedsTotalOrNegative, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidAnreCarveOutExceedsTotalOrNegative, none, none, none, none, none, none, none, none, []⟩
         else
           let netVt := f.vtTotalLei - cVt
           let netVs := vsSum - cVs
@@ -609,23 +615,23 @@ def evalArt46s2BaseIndicatorsAndAnreCarveOut (f : Art46s2BaseFacts) : Art46s2Bas
               if negFloored then Art46s2BaseStatus.calculatedNegativeBaseFlooredToZero
               else Art46s2BaseStatus.calculatedPositiveOrZeroBase
             ⟨st, some netVt, some netVs, some effI, some effA,
-              some rawBase, some cumIcas, some qIcas, some negFloored⟩
+              some rawBase, some cumIcas, some qIcas, some negFloored, []⟩
           if !(0 < netI || 0 < netA) then
             finishCalc 0 0
           else match f.omfOrderAssetEligibilityVerified with
-            | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+            | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none, [.inputFact "f_omf_order_asset_eligibility_verified" []]⟩
             | some false => finishCalc 0 0
             | some true =>
                 if !(0 < netA) then
                   finishCalc netI 0
                 else match f.historicalCostPost2025Verified with
-                  | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+                  | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none, [.inputFact "f_historical_cost_post2025_verified" []]⟩
                   | some false => finishCalc netI 0
                   | some true =>
                       match f.indicatorAExcludesIndicatorIAssets with
-                      | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+                      | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none, [.inputFact "f_indicator_a_excludes_indicator_i_assets" []]⟩
                       | some false =>
-                          ⟨.invalidDoubleCountedIndicatorIAsset, none, none, none, none, none, none, none, none⟩
+                          ⟨.invalidDoubleCountedIndicatorIAsset, none, none, none, none, none, none, none, none, []⟩
                       | some true => finishCalc netI netA
 
 theorem art46s2_2_cumulative_icas_nonneg (raw : Rat) :
@@ -693,6 +699,7 @@ structure Art46s2DeadlineResult where
   nominalStatutoryDeadlineDay : Option Day
   effectiveWorkingDayDeadline : Option Day
   declarationModelSetByOpanafOrder : Option Bool  -- Art. 46^2(5)
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(3)`, `(3^1)`, and `(5)` + `Art. 16(5^1)(a)/(5^2)`, `Art. 41(16)–(17)`, `Art. 42`,
@@ -712,8 +719,8 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
   let (qy, qm, qd) := Core.dayToYmd f.quarterEndDay
   let finish (raw : Day) : Art46s2DeadlineResult :=
     match rollCentralBudget46 raw with
-    | some eff => ⟨.deadlineCalculated, some raw, some eff, some true⟩
-    | none => ⟨.holidayTableOutOfRange, some raw, none, some true⟩
+    | some eff => ⟨.deadlineCalculated, some raw, some eff, some true, []⟩
+    | none => ⟨.holidayTableOutOfRange, some raw, none, some true, []⟩
   let isDissolutionKind : Bool :=
     f.yearEndingKind == some .dissolutionWithLiquidationArt41s16 ||
     f.yearEndingKind == some .dissolutionWithoutLiquidationArt41s17
@@ -751,27 +758,27 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     | _, some _ => true
   if !credibleYear46 f.fiscalYearStartYear || !credibleDay46 f.quarterEndDay ||
      f.quarterNumber == 0 || 4 < f.quarterNumber || !geometryOk || badFyClose || badSpecialDeadline then
-    ⟨.invalidInput, none, none, none⟩
+    ⟨.invalidInput, none, none, none, []⟩
   else if f.quarterEndDay < ymd 2025 1 1 ||
           (f.isModifiedFiscalYear && f.fiscalYearStartYear < 2025) || -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
           (!f.isModifiedFiscalYear && 2026 < f.fiscalYearStartYear) || -- statutory-date: OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
           (f.isModifiedFiscalYear && ymd 2027 12 31 < f.quarterEndDay) then
-    ⟨.outsideArt46s2Sunset, none, none, none⟩
+    ⟨.outsideArt46s2Sunset, none, none, none, []⟩
   else if f.isModifiedFiscalYear && !isClosingQuarter && f.fiscalYearCloseDay.isNone then
     -- Non-final modified-FY quarter: require fiscalYearCloseDay so 2027-start/extended FYs closing in 2028+ are excluded!
-    ⟨.needsEvidence, none, none, some true⟩
+    ⟨.needsEvidence, none, none, some true, [.inputFact "f_fiscal_year_close_date" []]⟩
   else if f.isModifiedFiscalYear && (match f.fiscalYearCloseDay with | some cd => decide (ymd 2027 12 31 < cd) | none => false) then
-    ⟨.outsideArt46s2Sunset, none, none, none⟩
+    ⟨.outsideArt46s2Sunset, none, none, none, []⟩
   else if f.isForeignWithoutPermanentEstablishment || !isClosingQuarter then
     finish (dayOf25thAfterMonths46 f.quarterEndDay 1)
   else
     -- Q4 or mid-year dissolution for general/PE taxpayer (Art. 46^2(3)(b)): validate yearEndingKind first!
     match f.yearEndingKind with
-    | none => ⟨.needsEvidence, none, none, some true⟩
+    | none => ⟨.needsEvidence, none, none, some true, [.inputFact "f_year_ending_kind" []]⟩
     | some .dissolutionWithLiquidationArt41s16 =>
         match f.specialArt41s16Or17FilingDeadlineDay with
         | some d => finish d
-        | none => ⟨.specialArt41s16Or17FilingDeadlineRequired, none, none, some true⟩
+        | none => ⟨.specialArt41s16Or17FilingDeadlineRequired, none, none, some true, [.inputFact "f_special_art41s16_or17_filing_deadline_date" []]⟩
     | some .dissolutionWithoutLiquidationArt41s17 =>
         match f.specialArt41s16Or17FilingDeadlineDay with
         | some d => finish d
@@ -780,17 +787,17 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     | some .modifiedFiscalYearPreMicroFinalYearArt16s5s2 =>
         -- Both Art. 16(5^1)(a) reversion and Art. 16(5^2) pre-micro final modified FY end on 31 December!
         if !f.isModifiedFiscalYear || qm != 12 || qd != 31 then
-          ⟨.invalidInput, none, none, none⟩
+          ⟨.invalidInput, none, none, none, []⟩
         else
           finish (dayOf25thAfterMonths46 f.quarterEndDay 3)
     | some .ordinaryContinuingYear =>
         if f.isModifiedFiscalYear && (qy == f.fiscalYearStartYear || (qm == 12 && qd == 31)) then
-          ⟨.invalidInput, none, none, none⟩
+          ⟨.invalidInput, none, none, none, []⟩
         else if 2026 ≤ f.fiscalYearStartYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
           finish (dayOf25thAfterMonths46 f.quarterEndDay 6)
         else
           match f.qualifiesOug153ForFiscalYear2025 with
-          | none => ⟨.needsEvidence, none, none, some true⟩
+          | none => ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
           | some true => finish (dayOf25thAfterMonths46 f.quarterEndDay 6)
           | some false => finish (dayOf25thAfterMonths46 f.quarterEndDay 3)
 
@@ -834,6 +841,7 @@ structure Art46s2RetentionResult where
   recomputedAdditionalIcasLei : Option Rat
   accessoriesDueFromOriginalQuarter : Option Bool
   rectifyingReturnRequired : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Shared standalone temporal-scope gate for `Art. 46^2(10)` & `OG 3/2025 Art. III(2)`:
@@ -998,17 +1006,25 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
      f.originalDeductionQuarter == 0 || 4 < f.originalDeductionQuarter ||
      f.economicUsefulLifeMonths == 0 || f.heldMonths < 0 || f.deductedAssetValueLei < 0 ||
      badScope || badQuarterInModFy || badQuarterEndDay then
-    ⟨.invalidInput, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, []⟩
   else match inScopeOpt with
-    | none => ⟨.needsEvidence, none, none, none, none⟩
-    | some false => ⟨.outsideScopeNoInRegimeDeduction, none, some 0, some false, some false⟩
+    | none =>
+        let missingScope : List FactKey :=
+          if f.isModifiedFiscalYear.isNone then
+            [.inputFact "f_is_modified_fiscal_year" []]
+          else if f.originalDeductionFiscalYearStartYear.isNone then
+            [.inputFact "f_original_deduction_fiscal_year_start_year" []]
+          else
+            [.inputFact "f_original_deduction_fiscal_year_close_date" []]
+        ⟨.needsEvidence, none, none, none, none, missingScope⟩
+    | some false => ⟨.outsideScopeNoInRegimeDeduction, none, some 0, some false, some false, []⟩
     | some true =>
         if needsQuarterEndDay then
-          ⟨.needsEvidence, none, none, none, none⟩
+          ⟨.needsEvidence, none, none, none, none, [.inputFact "f_original_deduction_quarter_end_date" []]⟩
         else
         let reqM := RatUtil.minRat ((f.economicUsefulLifeMonths : Rat) / 2) 60
         if f.deductedAssetValueLei == 0 then
-          ⟨.outsideScopeNoInRegimeDeduction, some reqM, some 0, some false, some false⟩
+          ⟨.outsideScopeNoInRegimeDeduction, some reqM, some 0, some false, some false, []⟩
         else
           let safe : Bool :=
             match f.exception with
@@ -1016,17 +1032,17 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
             | .litC_destroyedLostDefectiveReplaced true | .litC_stolenReplaced true => true
             | _ => false
           if safe || reqM ≤ f.heldMonths then
-            ⟨.compliantOrSafeHarborNoClawback, some reqM, some 0, some false, some false⟩
+            ⟨.compliantOrSafeHarborNoClawback, some reqM, some 0, some false, some false, []⟩
           else
             let origTax := (5 / 1000 : Rat) * RatUtil.clampNonneg f.originalQuarterRawBaseLei
             let newTax := (5 / 1000 : Rat) * RatUtil.clampNonneg (f.originalQuarterRawBaseLei + f.deductedAssetValueLei)
             let addIcas := newTax - origTax
             if 0 < addIcas then
               ⟨.breachedRecalculateAndFileRectifyingReturn,
-                some reqM, some addIcas, some true, some true⟩
+                some reqM, some addIcas, some true, some true, []⟩
             else
               ⟨.breachedZeroOriginalQuarterDeltaCheckLaterQuarters,
-                some reqM, some 0, none, none⟩
+                some reqM, some 0, none, none, []⟩
 
 theorem art46s2_11_retention_cap_at_60 (lifeM : Nat) :
     RatUtil.minRat ((lifeM : Rat) / 2) 60 ≤ 60 := by
@@ -1155,6 +1171,7 @@ structure Art46s2NonResidentResult where
   centralTaxMustNotifyCustomsOfBan : Option Bool               -- Art. 46^2(22) breach-blocking notice duty
   centralTaxMustNotifyCustomsOfInitialConstitution : Option Bool -- Joint Order 689/1750/2025 Annex Art. 2(3) initial constitution list (all who constituted)
   centralTaxMustNotifyCustomsOfBanRelease : Option Bool        -- Joint Order 689/1750/2025 Annex Art. 2(5) (late initial) / Art. 3(2) (late replenishment) release notice
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def evalStage3Quarterly (evalD graceLast : Day) (shortfall : Rat)
@@ -1163,17 +1180,17 @@ private def evalStage3Quarterly (evalD graceLast : Day) (shortfall : Rat)
     if wasInitCured then
       -- Late initial guarantee cured with no replenishment needed: Joint Order Annex Art. 2(3) & Art. 2(5)!
       ⟨.constitutedLateComplianceRestoredBanLifted, none, some 0, some graceLast,
-        some false, some false, some false, some true, some true⟩
+        some false, some false, some false, some true, some true, []⟩
     else
       ⟨.compliantNoSanction, none, some 0, some graceLast,
-        some false, some false, some false, some false, some false⟩
+        some false, some false, some false, some false, some false, []⟩
   else match commOpt with
     | none =>
         ⟨.executionObligationTriggeredSimultaneousNoticeRequired, none, some shortfall,
-          some graceLast, some true, some false, some false, some wasInitCured, some wasInitCured⟩
+          some graceLast, some true, some false, some false, some wasInitCured, some wasInitCured, []⟩
     | some commD =>
         match freeDaysRolled46 commD 15 with
-        | none => ⟨.holidayTableOutOfRange, none, some shortfall, none, some true, none, none, none, none⟩
+        | none => ⟨.holidayTableOutOfRange, none, some shortfall, none, some true, none, none, none, none, []⟩
         | some replDue =>
             let curedByEval : Bool :=
               match replOpt with
@@ -1190,13 +1207,13 @@ private def evalStage3Quarterly (evalD graceLast : Day) (shortfall : Rat)
                 else if wasInitCured then Art46s2NonResidentStatus.constitutedLateComplianceRestoredBanLifted
                 else Art46s2NonResidentStatus.compliantNoSanction
               -- Joint Order 689/1750/2025 Annex Art. 2(3)/(5) (initial) & Art. 3(2) (late replenishment)!
-              ⟨st, none, some 0, some replDue, some true, some false, some false, some wasInitCured, some hadPriorProhibition⟩
+              ⟨st, none, some 0, some replDue, some true, some false, some false, some wasInitCured, some hadPriorProhibition, []⟩
             else if replDue < evalD then
               ⟨.customsAndExciseBlockedNoticeDutyTriggered, none, some shortfall,
-                some replDue, some true, some true, some true, some wasInitCured, some false⟩
+                some replDue, some true, some true, some true, some wasInitCured, some false, []⟩
             else
               ⟨.executionObligationTriggeredSimultaneousNoticeRequired, none, some shortfall,
-                some replDue, some true, some false, some false, some wasInitCured, some false⟩
+                some replDue, some true, some false, some false, some wasInitCured, some false, []⟩
 
 private theorem evalStage3Quarterly_coupled (evalD graceLast : Day) (shortfall : Rat)
     (execTriggered : Bool) (commOpt replOpt : Option Day) (wasInitCured : Bool) :
@@ -1210,11 +1227,12 @@ private def evalStage3WithInit (initOk : Option Bool) (initCuredByEval : Bool) (
     (evalD graceLast : Day) (shortfall : Rat) (execTriggered : Bool)
     (commOpt replOpt : Option Day) : Art46s2NonResidentResult :=
   match initOk with
-  | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+  | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+      [.inputFact "c_stage3_execution_replenishment_and_sanctions_initial_guarantee_compliant_on_time" []]⟩
   | some false =>
       if !initCuredByEval then
         ⟨.customsAndExciseBlockedNoticeDutyTriggered, none, some reqLei,
-          none, some false, some true, some true, some false, some false⟩
+          none, some false, some true, some true, some false, some false, []⟩
       else
         evalStage3Quarterly evalD graceLast shortfall execTriggered commOpt replOpt true
   | some true =>
@@ -1240,7 +1258,7 @@ private def evalStage3NoExec (evalD graceLast : Day) (reqLei shortfall remLei : 
     (execBeforeEvalOpt initOk : Option Bool) (initCuredByEval replenishedByEval : Bool)
     (priorBalOpt : Option Rat) (commOpt replOpt : Option Day) : Art46s2NonResidentResult :=
   if execBeforeEvalOpt == some true || commOpt.isSome || replOpt.isSome then
-    ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
   else if decide (remLei < reqLei) then
     -- Balance is below 1M EUR despite NO execution for THIS quarter:
     -- * Omitted or different prior balance -> unexplained balance drop / conflict (invalidInput).
@@ -1248,27 +1266,28 @@ private def evalStage3NoExec (evalD graceLast : Day) (reqLei shortfall remLei : 
     --   simultaneous notice for THIS quarter; preserve the actual shortfall independently and refer
     --   earlier-quarter replenishment/sanction history (after checking initial guarantee status).
     match priorBalOpt with
-    | none => ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+    | none => ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
     | some b =>
         if decide (b != remLei) then
-          ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
         else match initOk with
-          | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+          | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+              [.inputFact "c_stage3_execution_replenishment_and_sanctions_initial_guarantee_compliant_on_time" []]⟩
           | some false =>
               if !initCuredByEval then
                 ⟨.customsAndExciseBlockedNoticeDutyTriggered, none, some reqLei,
-                  none, some false, some true, some true, some false, some false⟩
+                  none, some false, some true, some true, some false, some false, []⟩
               else
                 ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some shortfall,
-                  none, some false, none, none, some true, none⟩
+                  none, some false, none, none, some true, none, []⟩
           | some true =>
               ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some shortfall,
-                none, some false, none, none, some false, none⟩
+                none, some false, none, none, some false, none, []⟩
   else
     match priorBalOpt with
     | some b =>
         if decide (b < reqLei) && !replenishedByEval then
-          ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
         else
           evalStage3WithInit initOk initCuredByEval reqLei evalD graceLast shortfall false commOpt replOpt
     | none =>
@@ -1293,7 +1312,7 @@ private def evalStage3HandleExec (evalD graceLast : Day) (reqLei unpaidLei short
       | some b => decide (b != remLei)
       | none => decide (remLei < reqLei)
     if commOpt.isSome || replOpt.isSome || badNoExecDrop then
-      ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+      ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
     else
       evalStage3WithInit initOk initCuredByEval reqLei evalD graceLast shortfall true none none
   else
@@ -1311,16 +1330,17 @@ private def evalStage3HandleExec (evalD graceLast : Day) (reqLei unpaidLei short
           else
             decide (b < remLei) || decide (unpaidLei < b - remLei)
         if badDrop then
-          ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
         else
           evalStage3WithInit initOk initCuredByEval reqLei evalD graceLast shortfall true commOpt replOpt
     | none =>
         if completedExecAsserted && shortfall == 0 then
-          ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
         else if decide (unpaidLei < reqLei - remLei) then
           -- Balance drop exceeds this single quarter's unpaid tax: ask for balance before this execution
           -- (handles multi-quarter unreplenished executions like 5M -> 4.7M -> 4.2M cleanly!).
-          ⟨.needsEvidence, none, none, some graceLast, none, none, none, none, none⟩
+          ⟨.needsEvidence, none, none, some graceLast, none, none, none, none, none,
+            [.inputFact "c_stage3_execution_replenishment_and_sanctions_guarantee_balance_before_this_quarter_execution_lei" []]⟩
         else
           evalStage3WithInit initOk initCuredByEval reqLei evalD graceLast shortfall true commOpt replOpt
 
@@ -1368,20 +1388,21 @@ private def evalStage3AfterGrace (evalD graceLast : Day) (unpaidLei : Rat) (payO
     | some cD => decide (cD ≤ evalD)
     | none => false
   if badComm || badRepl || badPriorBal then
-    ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
   else if initOk == some false && !initCuredByEval then
     -- Uncured missing initial guarantee: customs ban applies immediately without asking execution/balance questions!
     if execBeforeEvalOpt == some true || commOpt.isSome || replOpt.isSome then
-      ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+      ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
     else
       ⟨.customsAndExciseBlockedNoticeDutyTriggered, none, some reqLei,
-        none, some false, some true, some true, some false, some false⟩
+        none, some false, some true, some true, some false, some false, []⟩
   else if decide (unpaidLei == 0) || decide (evalD ≤ graceLast) || paidTimely then
     evalStage3NoExec evalD graceLast reqLei shortfall remLei execBeforeEvalOpt initOk initCuredByEval replenishedByEval priorBalOpt commOpt replOpt
   else if paidLateBeforeEval then
     match execBeforeEvalOpt with
     | none =>
-        ⟨.needsEvidence, none, none, some graceLast, none, none, none, none, none⟩
+        ⟨.needsEvidence, none, none, some graceLast, none, none, none, none, none,
+          [.inputFact "c_stage3_execution_replenishment_and_sanctions_guarantee_executed_before_eval" []]⟩
     | some false =>
         evalStage3NoExec evalD graceLast reqLei shortfall remLei execBeforeEvalOpt initOk initCuredByEval replenishedByEval priorBalOpt commOpt replOpt
     | some true =>
@@ -1402,10 +1423,10 @@ private theorem evalStage3AfterGrace_coupled (evalD graceLast : Day) (unpaidLei 
 private def evalStage2Defective (deadlineExpired : Bool) (reqLeiOpt : Option Rat) (dueD : Day) : Art46s2NonResidentResult :=
   if deadlineExpired then
     ⟨.guaranteeNonCompliantPastDeadlineCustomsBlocked, none, reqLeiOpt, some dueD,
-      none, some true, some true, some false, some false⟩
+      none, some true, some true, some false, some false, []⟩
   else
     ⟨.guaranteeInsufficientOrDefectiveDeadlineOpenNoBanYet, none, reqLeiOpt, some dueD,
-      none, some false, some false, some false, some false⟩
+      none, some false, some false, some false, some false, []⟩
 
 private theorem evalStage2Defective_coupled (deadlineExpired : Bool) (reqLeiOpt : Option Rat) (dueD : Day) :
     (evalStage2Defective deadlineExpired reqLeiOpt dueD).customsAndExciseBlocked =
@@ -1416,11 +1437,11 @@ private def evalStage2ValidFullCover (constD dueD : Day) (reqLei : Rat) : Art46s
   if constD ≤ dueD then
     -- Timely initial constitution: Joint Order 689/1750/2025 Annex Art. 2(3) constitution notice!
     ⟨.compliantNoSanction, none, some reqLei, some dueD,
-      none, some false, some false, some true, some false⟩
+      none, some false, some false, some true, some false, []⟩
   else
     -- Late valid full cover (dueD < constD <= assessD): Annex Art. 2(3) constitution list AND Art. 2(5) release notice!
     ⟨.constitutedLateComplianceRestoredBanLifted, none, some reqLei, some dueD,
-      none, some false, some false, some true, some true⟩
+      none, some false, some false, some true, some true, []⟩
 
 private theorem evalStage2ValidFullCover_coupled (constD dueD : Day) (reqLei : Rat) :
     (evalStage2ValidFullCover constD dueD reqLei).customsAndExciseBlocked =
@@ -1451,24 +1472,31 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
   | .stage1_representationAndPayment inEu usesRep repElig repAcc inMandate bankPay =>
       let repMand := !inEu
       if repMand && !usesRep then
-        ⟨.representativeMandatoryForNonEu, some true, none, none, none, none, none, none, none⟩
+        ⟨.representativeMandatoryForNonEu, some true, none, none, none, none, none, none, none, []⟩
       else if usesRep then
         match repElig, repAcc, inMandate with
         | some false, _, _ | _, some false, _ | _, _, some false =>
-            ⟨.representativeNotEngagedForOperation, some repMand, none, none, none, none, none, none, none⟩
+            ⟨.representativeNotEngagedForOperation, some repMand, none, none, none, none, none, none, none, []⟩
         | some true, some true, some true =>
             match bankPay with
-            | none => ⟨.needsEvidence, some repMand, none, none, none, none, none, none, none⟩
-            | some false => ⟨.nonCompliantBankSettlementRequired, some repMand, none, none, none, none, none, none, none⟩
+            | none => ⟨.needsEvidence, some repMand, none, none, none, none, none, none, none,
+                [.inputFact "c_stage1_representation_and_payment_paid_via_bank_settlement" []]⟩
+            | some false => ⟨.nonCompliantBankSettlementRequired, some repMand, none, none, none, none, none, none, none, []⟩
             | some true =>
-                ⟨.representationAndPaymentCompliantGuaranteeNotAssessed, some repMand, none, none, none, none, none, none, none⟩
-        | _, _, _ => ⟨.needsEvidence, some repMand, none, none, none, none, none, none, none⟩
+                ⟨.representationAndPaymentCompliantGuaranteeNotAssessed, some repMand, none, none, none, none, none, none, none, []⟩
+        | _, _, _ =>
+            let missingRep : List FactKey :=
+              (if repElig.isNone then [.inputFact "c_stage1_representation_and_payment_rep_is_ro_legal_person_with_ro_fiscal_domicile" []] else []) ++
+              (if repAcc.isNone then [.inputFact "c_stage1_representation_and_payment_rep_accepted_by_anaf" []] else []) ++
+              (if inMandate.isNone then [.inputFact "c_stage1_representation_and_payment_operation_within_mandate_in_romania" []] else [])
+            ⟨.needsEvidence, some repMand, none, none, none, none, none, none, none, missingRep⟩
       else
         match bankPay with
-        | none => ⟨.needsEvidence, some false, none, none, none, none, none, none, none⟩
-        | some false => ⟨.nonCompliantBankSettlementRequired, some false, none, none, none, none, none, none, none⟩
+        | none => ⟨.needsEvidence, some false, none, none, none, none, none, none, none,
+            [.inputFact "c_stage1_representation_and_payment_paid_via_bank_settlement" []]⟩
+        | some false => ⟨.nonCompliantBankSettlementRequired, some false, none, none, none, none, none, none, none, []⟩
         | some true =>
-            ⟨.representationAndPaymentCompliantGuaranteeNotAssessed, some false, none, none, none, none, none, none, none⟩
+            ⟨.representationAndPaymentCompliantGuaranteeNotAssessed, some false, none, none, none, none, none, none, none, []⟩
   | .stage2_guaranteeConstitutionArt16And17 regD constDOpt assessD isModOpt fyStartOpt fyCloseOpt regOpt bnrRateOpt constLei inst filed origin euNotif nonEuConf =>
       let badConstD : Bool :=
         match constDOpt with
@@ -1484,23 +1512,32 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
         | some cd => decide (cd < regD)
       if !credibleDay46 regD || !credibleDay46 assessD ||
          assessD < regD || constLei < 0 || badConstD || badBnr || badRegClose then
-        ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
       else if assessD < ymd 2025 2 3 || ymd 2027 12 31 < regD then
         -- OG 3/2025 Art. 46^2(16)-(22) entered into force on 3 February 2025; fresh 2028+ registrations are post-sunset!
-        ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
+        ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
       else
         let (ry, _, _) := Core.dayToYmd regD
         let effectiveEventYear : Nat := if ry < 2025 then 2025 else ry.toNat -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2)
         let (badScope, inScopeOpt) := checkStandaloneTemporalScope46 effectiveEventYear isModOpt fyStartOpt fyCloseOpt
         if badScope then
-          ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+          ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
         else match inScopeOpt with
-          | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
-          | some false => ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
+          | none =>
+              let missingScope : List FactKey :=
+                if isModOpt.isNone then
+                  [.inputFact "c_stage2_guarantee_constitution_art16_and17_is_modified_fiscal_year" []]
+                else if fyStartOpt.isNone then
+                  [.inputFact "c_stage2_guarantee_constitution_art16_and17_fiscal_year_start_year" []]
+                else
+                  [.inputFact "c_stage2_guarantee_constitution_art16_and17_fiscal_year_close_date" []]
+              ⟨.needsEvidence, none, none, none, none, none, none, none, none, missingScope⟩
+          | some false => ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
           | some true =>
               -- Always require explicit constitutionRegime (registration after 7 April 2025 does not rule out pre-entry activity!).
               match regOpt with
-              | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+              | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+                  [.inputFact "c_stage2_guarantee_constitution_art16_and17_constitution_regime" []]⟩
               | some regime =>
                   let anchorD : Day := match regime with
                     | .ordinaryRegistrationArt46s2s18 => regD
@@ -1508,9 +1545,9 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
                     | .og3ArtII_1_preEntryViaRepresentative => ymd 2025 4 7
                   -- No ordinary Art. 46^2(18) clock may start before OG 3/2025 entry into force (2025-02-03)!
                   if regime == .ordinaryRegistrationArt46s2s18 && regD < ymd 2025 2 3 then
-                    ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+                    ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
                   else match freeDaysRolled46 anchorD 15 with
-                  | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none⟩
+                  | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none, []⟩
                   | some dueD =>
                       let reqLeiOpt : Option Rat := bnrRateOpt.map (fun r => (1000000 : Rat) * r)
                       let deadlineExpired := decide (dueD < assessD)
@@ -1524,7 +1561,8 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
                             evalStage2Defective deadlineExpired reqLeiOpt dueD
                           else match bnrRateOpt with
                           | none =>
-                              ⟨.needsEvidence, none, none, some dueD, none, none, none, none, none⟩
+                              ⟨.needsEvidence, none, none, some dueD, none, none, none, none, none,
+                                [.inputFact "c_stage2_guarantee_constitution_art16_and17_bnr_eur_rate_on_constitution_day_lei" []]⟩
                           | some bnrRate =>
                               let reqLei := (1000000 : Rat) * bnrRate
                               if constLei < reqLei then
@@ -1534,23 +1572,26 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
                                 | .treasuryCashDeposit => evalStage2ValidFullCover constD dueD reqLei
                                 | .bankGuaranteeLetterByCreditInstitution =>
                                     match filed with
-                                    | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none⟩
+                                    | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none,
+                                        [.inputFact "c_stage2_guarantee_constitution_art16_and17_filed_with_central_tax_authority" []]⟩
                                     | some false => evalStage2Defective deadlineExpired (some reqLei) dueD
                                     | some true =>
                                         match origin with
                                         | .romania => evalStage2ValidFullCover constD dueD reqLei
                                         | .euOutsideRomania =>
                                             match euNotif with
-                                            | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none⟩
+                                            | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none,
+                                                [.inputFact "c_stage2_guarantee_constitution_art16_and17_eu_directive2013_36_notified" []]⟩
                                             | some false => evalStage2Defective deadlineExpired (some reqLei) dueD
                                             | some true => evalStage2ValidFullCover constD dueD reqLei
                                         | .nonEu =>
                                             match nonEuConf with
-                                            | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none⟩
+                                            | none => ⟨.needsEvidence, none, some reqLei, some dueD, none, none, none, none, none,
+                                                [.inputFact "c_stage2_guarantee_constitution_art16_and17_non_eu_confirmation" []]⟩
                                             | some .noRomanianConfirmation => evalStage2Defective deadlineExpired (some reqLei) dueD
                                             | some .confirmedByRomanianInsurerOnly =>
                                                 ⟨.disputedNonEuBankLetterInsurerConfirmerCpf211b, none, some reqLei, some dueD,
-                                                  none, none, none, none, none⟩
+                                                  none, none, none, none, none, []⟩
                                             | some .confirmedByRomanianCreditInstitution => evalStage2ValidFullCover constD dueD reqLei
   | .stage3_executionReplenishmentAndSanctions qEnd evalD isModOpt fyStartOpt fyCloseOpt unpaidLei payOpt execBeforeEvalOpt initOk initCuredOpt bnrOrig priorBalOpt remLei commOpt replOpt =>
       let (qy, qm, _) := Core.dayToYmd qEnd
@@ -1574,18 +1615,26 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
       if !credibleDay46 qEnd || !credibleDay46 evalD || !isMonthEndDay46 qEnd ||
          evalD < qEnd || unpaidLei < 0 || bnrOrig ≤ 0 || remLei < 0 ||
          badPay || badInitCure || badCalQuarter || badQClose || badScope then
-        ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+        ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
       else if qEnd < ymd 2025 1 1 || evalD < ymd 2025 2 3 || ymd 2027 12 31 < qEnd then
-        ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
+        ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
       else match inScopeOpt with
-        | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
-        | some false => ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
+        | none =>
+            let missingScope : List FactKey :=
+              if isModOpt.isNone then
+                [.inputFact "c_stage3_execution_replenishment_and_sanctions_is_modified_fiscal_year" []]
+              else if fyStartOpt.isNone then
+                [.inputFact "c_stage3_execution_replenishment_and_sanctions_fiscal_year_start_year" []]
+              else
+                [.inputFact "c_stage3_execution_replenishment_and_sanctions_fiscal_year_close_date" []]
+            ⟨.needsEvidence, none, none, none, none, none, none, none, none, missingScope⟩
+        | some false => ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
         | some true =>
             match rollCentralBudget46 (dayOf25thAfterMonths46 qEnd 1) with
-            | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none⟩
+            | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none, []⟩
             | some effDue =>
                 match freeDaysRolled46 effDue 30 with
-                | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none⟩
+                | none => ⟨.holidayTableOutOfRange, none, none, none, none, none, none, none, none, []⟩
                 | some graceLast =>
                     evalStage3AfterGrace evalD graceLast unpaidLei payOpt execBeforeEvalOpt
                       initOk initCuredOpt bnrOrig priorBalOpt remLei commOpt replOpt
@@ -1718,9 +1767,9 @@ theorem art46s2_worked_examples :
     (evalArt46s2ScopeAndTemporalRegime
       ⟨.romanianLegalPerson, some false, none, none, [], some .ceasedInPriorOrEarlierQuarter, some (ymd 2026 6 30),
         some false, some false, false, ymd 2026 1 1, ymd 2026 12 31, ymd 2026 9 30, none⟩) =
-      ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩ ∧
+      ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩ ∧
     (evalArt46s2AncillaryExemptionAndEntry ⟨610, [], false, some .ceasedInPriorOrEarlierQuarter, some 4, 1, none, none⟩) =
-      ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none⟩ ∧
+      ⟨.outsideScopeNoQualifyingActivity, some false, none, none, none, none, none, []⟩ ∧
     (evalArt46s2AncillaryExemptionAndEntry ⟨610, [], false, none, some 4, 1, none, none⟩).status = .needsEvidence ∧
     -- P2-4 (f4440395): Extended 2024-start mod FY (2024-10-01..2026-08-31) never enters Art. 46^2;
     --                  Retention 2026 with fiscalYearStart=2024 is outside even when isMod=none!
@@ -1735,9 +1784,9 @@ theorem art46s2_worked_examples :
       .outsideScopeNoInRegimeDeduction ∧
     -- P2-5 (f4440395): Mid-year dissolution 2026-08-15 works with real quarterNumber = 3 (and 4)!
     (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 3, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none⟩) =
-      ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true⟩ ∧
+      ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true, []⟩ ∧
     (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none⟩) =
-      ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true⟩ ∧
+      ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true, []⟩ ∧
     -- P2-6 (f4440395): Two executed quarters (5M -> 4.7M -> 4.2M with 500k unpaid) asks prior balance when omitted,
     --                  and certifies execution duty with 800k shortfall when priorBal=4.7M; rejects 5M -> 0 with 100k unpaid!
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
@@ -1747,7 +1796,7 @@ theorem art46s2_worked_examples :
       (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 3 10) (some false) none none
         500000 none (some true) (some true) none 5 (some 4700000) 4200000 none none)) =
       ⟨.executionObligationTriggeredSimultaneousNoticeRequired, none, some 800000, some (ymd 2026 2 26),
-        some true, some false, some false, some false, some false⟩ ∧
+        some true, some false, some false, some false, some false, []⟩ ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
       (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 3 10) (some false) none none
         100000 none none (some true) none 5 (some 5000000) 0 none none)).status = .invalidInput ∧
@@ -1755,7 +1804,7 @@ theorem art46s2_worked_examples :
     (evalArt46s2ScopeAndTemporalRegime
       ⟨.romanianLegalPerson, some false, none, none, [], none, some (ymd 2026 6 10),
         some false, some false, false, ymd 2026 1 1, ymd 2026 8 15, ymd 2026 8 15, none⟩) =
-      ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩ ∧
+      ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false, []⟩ ∧
     -- P3-2 & P3-3 (f4440395): No execution with unexplained 4.5M/5M balance -> invalidInput;
     --                         execBeforeEval=true with intact 5M balance & tax paid -> invalidInput!
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
@@ -1779,15 +1828,15 @@ theorem art46s2_worked_examples :
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
       (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 3 10) (some false) none none
         500000 (some (ymd 2026 2 20)) (some false) (some true) none 5 (some 4500000) 4500000 none none)) =
-      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none⟩ ∧
+      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none, []⟩ ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
       (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 3 10) (some false) none none
         0 none (some false) (some true) none 5 (some 4500000) 4500000 none none)) =
-      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none⟩ ∧
+      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none, []⟩ ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
       (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 2 25) (some false) none none
         500000 none (some false) (some true) none 5 (some 4500000) 4500000 none none)) =
-      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none⟩ ∧
+      ⟨.noCurrentExecutionPriorShortfallReferEarlierHistory, none, some 500000, none, some false, none, none, some false, none, []⟩ ∧
     -- Astra-3 Finding 2 (b3e664d2): Future restoration (Apr 15) on intact 5M balance rejected on Mar 10 & Mar 19;
     -- bal-5-0 (exec=true, 4.5M -> 4.5M) & bal-3-1 (exec=false, 5M -> 4.5M) rejected as invalidInput!
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
@@ -1867,6 +1916,28 @@ theorem art46s2_worked_examples :
     (evalArt46s2RetentionClawback
       ⟨2027, 4, some true, some 2027, some (ymd 2027 12 31), some (ymd 2027 1 31), 61, 30, 100000, 200000, .none⟩).status =
       .invalidInput := by
+  decide +kernel
+
+theorem art46s2_missing_facts_examples :
+    (evalArt46s2ScopeAndTemporalRegime
+      ⟨.romanianLegalPerson, some false, none, none, [610], none, none,
+        some false, some false, true, ymd 2024 10 1, ymd 2026 8 31, ymd 2025 12 31, none⟩).missingFacts =
+      [.inputFact "f_was_subject_to_art18s3_at2024_dec31" []] ∧
+    (evalArt46s2AncillaryExemptionAndEntry ⟨610, [], false, none, some 4, 1, none, none⟩).missingFacts =
+      [.inputFact "f_prior_quarter_status" []] ∧
+    (evalArt46s2BaseIndicatorsAndAnreCarveOut
+      ⟨.unregulated, 100000, 0, 0, 0, 0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, none, none, none, 0⟩).missingFacts =
+      [.inputFact "f_omf_order_asset_eligibility_verified" []] ∧
+    (evalArt46s2DeadlinesAndFiling
+      ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithLiquidationArt41s16, none, none⟩).missingFacts =
+      [.inputFact "f_special_art41s16_or17_filing_deadline_date" []] ∧
+    (evalArt46s2RetentionClawback
+      ⟨2027, 3, some true, some 2026, some (ymd 2027 6 30), none, 61, 30, 100000, 200000, .none⟩).missingFacts =
+      [.inputFact "f_original_deduction_quarter_end_date" []] ∧
+    (evalArt46s2NonResidentRepGuaranteeAndSanctions
+      (.stage3_executionReplenishmentAndSanctions (ymd 2025 12 31) (ymd 2026 3 10) (some false) none none
+        500000 none (some true) (some true) none 5 none 4200000 none none)).missingFacts =
+      [.inputFact "c_stage3_execution_replenishment_and_sanctions_guarantee_balance_before_this_quarter_execution_lei" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art46s2

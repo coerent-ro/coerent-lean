@@ -88,21 +88,21 @@ private def addMonthsYM (y m offset : Nat) : Nat × Nat :=
   let total := (m - 1) + offset
   (y + total / 12, (total % 12) + 1)
 
-/-- Amount without VAT. `askId` is the question raised when the VAT rate is unknown. -/
-private def withoutVat (askId : Nat) (amount : Rat) (includesVat : Bool) (vatRate : Option Rat) : Verdict Rat :=
+/-- Amount without VAT. `missingKey` is the missing input fact raised when the VAT rate is unknown. -/
+private def withoutVat (conflictId : Nat) (missingKey : FactKey) (amount : Rat) (includesVat : Bool) (vatRate : Option Rat) : Verdict Rat :=
   if !includesVat then .value amount
   else match vatRate with
-    | none => .blocked (.disputed askId)
-    | some v => if v < 0 || 1 < v then .blocked (.conflict askId askId) else .value (amount / (1 + v))
+    | none => .blocked (.missing [missingKey])
+    | some v => if v < 0 || 1 < v then .blocked (.conflict conflictId conflictId) else .value (amount / (1 + v))
 
 private abbrev firstCoveredTaxYear : Nat := 2025
 
 /-- `Art. 489(2)` additional rate: read from `Parameters.LocalTaxes.localAdditionalQuotaCap` (`50%` before 2026,
-    `100%` from 2026 under `Legea nr. 239/2025 Art. XII pct. 48`). An unknown rate raises `askId`. -/
-private def art489AdditionalRate (askId conflictArt year : Nat) (rate : Option Rat) : Verdict Rat :=
+    `100%` from 2026 under `Legea nr. 239/2025 Art. XII pct. 48`). An unknown rate raises `missingKey`. -/
+private def art489AdditionalRate (conflictArt year : Nat) (missingKey : FactKey) (rate : Option Rat) : Verdict Rat :=
   let cap : Rat := (RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap.stepOn (ymd (year : Int) 1 1)).value.toRat
   match rate with
-  | none => .blocked (.disputed askId)
+  | none => .blocked (.missing [missingKey])
   | some s =>
       if s < 0 || cap < s then .blocked (.conflict conflictArt 48902)
       else .value s
@@ -208,30 +208,35 @@ def evalArt477AdvertisingServicesTaxAndSchedule
   if beneficiaryReceivesServicesInRomania == some false then art477NotDue .outsideRomaniaArt477_1
   else if basedOnContractOrAgreementWithAnotherPerson == some false then art477NotDue .noContractOrAgreementArt477_1
   else if beneficiaryReceivesServicesInRomania == none || basedOnContractOrAgreementWithAnotherPerson == none then
-    .blocked (.disputed 47701)
+    let missing : List FactKey :=
+      (if beneficiaryReceivesServicesInRomania.isNone then [FactKey.inputFact "beneficiary_receives_services_in_romania" []] else []) ++
+      (if basedOnContractOrAgreementWithAnotherPerson.isNone then [FactKey.inputFact "based_on_contract_or_agreement_with_another_person" []] else [])
+    .blocked (.missing missing)
   else if massMedia && massMediaMatchesCaenAdvertisingAgency == some true then
     art477NotDue .exemptMassMediaCaenArt477_1_2
   else if beneficiaryIsPublicInstitution && publicInstitutionAdvertisesEconomicActivity == some false then
     art477NotDue .exemptPublicInstitutionNonEconomicArt479_1
   else if onVehicle && vehicleConstructedForAdvertising == some false then
     art477NotDue .exemptDisplayOnOrdinaryVehicleArt479_5
-  else if massMedia && massMediaMatchesCaenAdvertisingAgency == none then .blocked (.disputed 47702)
+  else if massMedia && massMediaMatchesCaenAdvertisingAgency == none then
+    .blocked (.missing [FactKey.inputFact "mass_media_matches_caen_advertising_agency" []])
   else if beneficiaryIsPublicInstitution && publicInstitutionAdvertisesEconomicActivity == none then
-    .blocked (.disputed 47901)
-  else if onVehicle && vehicleConstructedForAdvertising == none then .blocked (.disputed 47905)
+    .blocked (.missing [FactKey.inputFact "public_institution_advertises_economic_activity" []])
+  else if onVehicle && vehicleConstructedForAdvertising == none then
+    .blocked (.missing [FactKey.inputFact "vehicle_constructed_for_advertising" []])
   else if monthlyServicePaymentLei < 0 || monthlyDecorationAndMaintenanceLei < 0 then
     .blocked (.conflict 47706 47706)
   else if contractEffectiveMonth < 1 || 12 < contractEffectiveMonth || billingMonthsCount == 0 then
     .blocked (.conflict 47707 47707)
   else
-    Core.Verdict.bind (withoutVat 47706 (monthlyServicePaymentLei + monthlyDecorationAndMaintenanceLei)
+    Core.Verdict.bind (withoutVat 47706 (FactKey.inputFact "vat_rate_if_vat_included_pct" []) (monthlyServicePaymentLei + monthlyDecorationAndMaintenanceLei)
         amountsIncludeVat vatRateIfVatIncluded) fun base =>
       match councilRateOpt with
-      | none => .blocked (.disputed 47705)
+      | none => .blocked (.missing [FactKey.inputFact "council_rate_opt_pct" []])
       | some baseRate =>
           if baseRate < 1 / 100 || 3 / 100 < baseRate then .blocked (.conflict 47705 47705)
           else
-            Core.Verdict.bind (art489AdditionalRate 47708 47705 contractEffectiveYear art489AdditionalRateOpt) fun additional =>
+            Core.Verdict.bind (art489AdditionalRate 47705 contractEffectiveYear (FactKey.inputFact "art489_additional_rate_opt_pct" []) art489AdditionalRateOpt) fun additional =>
               let rate : Rat := baseRate * (1 + additional)
               let due := RoFiscal.Articles.TitleIX_Rem.roundPercentTaxWithArt489 base rate (some additional)
               Core.Verdict.bind (buildArt477DeadlinesAux contractEffectiveYear contractEffectiveMonth due 0 billingMonthsCount)
@@ -298,11 +303,17 @@ def evalArt479AdvertisingExemptions
     .value ⟨true, .nonAdvertisingTransportVehicleArt479_5, false⟩
   else if isPublicInstitution && advertisesEconomicActivity == some false then
     .value ⟨true, .publicInstitutionNonEconomicArt479_1, false⟩
-  else if isPublicInstitution && advertisesEconomicActivity == none then .blocked (.disputed 47901)
-  else if placedOnMeansOfTransport && vehicleConstructedForAdvertising == none then .blocked (.disputed 47905)
+  else if isPublicInstitution && advertisesEconomicActivity == none then
+    .blocked (.missing [FactKey.inputFact "advertises_economic_activity" []])
+  else if placedOnMeansOfTransport && vehicleConstructedForAdvertising == none then
+    .blocked (.missing [FactKey.inputFact "vehicle_constructed_for_advertising" []])
   else if displayFee && (rentsPanelToAnotherPerson == none || placedInsideBuilding == none) then
-    .blocked (.disputed 47902)
-  else if rentsPanelToAnotherPerson == none then .blocked (.disputed 47903)
+    let missing : List FactKey :=
+      (if rentsPanelToAnotherPerson.isNone then [FactKey.inputFact "rents_panel_to_another_person" []] else []) ++
+      (if placedInsideBuilding.isNone then [FactKey.inputFact "placed_inside_building" []] else [])
+    .blocked (.missing missing)
+  else if rentsPanelToAnotherPerson == none then
+    .blocked (.missing [FactKey.inputFact "rents_panel_to_another_person" []])
   else .value ⟨false, .notExempt, false⟩
 
 /-!
@@ -362,11 +373,11 @@ def evalArt480To483ShowTaxAndCompliance
   match eventTakesPlaceInRomania with
   | some false =>
       .value ⟨false, false, .notApplicableNonHumanitarian, none, 0, 0, 0, 0, 0, none, none, false, false, false⟩
-  | none => .blocked (.disputed 48001)
+  | none => .blocked (.missing [FactKey.inputFact "event_takes_place_in_romania" []])
   | some true =>
     match isHumanitarianEventArt482, hg159SponsorshipContractPreregistered with
-    | none, _ => .blocked (.disputed 48201)
-    | some true, none => .blocked (.disputed 48202)
+    | none, _ => .blocked (.missing [FactKey.inputFact "is_humanitarian_event_art482" []])
+    | some true, none => .blocked (.missing [FactKey.inputFact "hg159_sponsorship_contract_preregistered" []])
     | some true, some false => .blocked (.disputed 48259)
     | some true, some true =>
         .value ⟨false, true, .preregisteredUnderLaw32_1994, none, 0, 0, 0, 0, 0, none, none, false, false, false⟩
@@ -381,16 +392,16 @@ def evalArt480To483ShowTaxAndCompliance
           | .otherArtisticEventArt481_2_b => .value (5 / 100)
           | .nonArtisticEntertainmentActivityArt480 =>
               match councilConfirmed5PctForNonArtisticEntertainment with
-              | none => .blocked (.disputed 48102)
+              | none => .blocked (.missing [FactKey.inputFact "council_confirmed5_pct_for_non_artistic_entertainment" []])
               | some false => .blocked (.conflict 48001 48102)
               | some true => .value (5 / 100)
         Core.Verdict.bind maxRateV fun maxRate =>
-        Core.Verdict.bind (withoutVat 48106 ticketAndSubscriptionReceiptsLei ticketReceiptsIncludeVat vatRateIfVatIncluded)
+        Core.Verdict.bind (withoutVat 48106 (FactKey.inputFact "vat_rate_if_vat_included_pct" []) ticketAndSubscriptionReceiptsLei ticketReceiptsIncludeVat vatRateIfVatIncluded)
           fun receipts =>
           let deductionV : Verdict Rat :=
             if charitablePaidAmountLei == 0 then .value 0
             else match priorWrittenCharitableContractArt481_3 with
-              | none => .blocked (.disputed 48103)
+              | none => .blocked (.missing [FactKey.inputFact "prior_written_charitable_contract_art481_3" []])
               | some false => .value 0
               | some true =>
                   if receipts < charitablePaidAmountLei then .blocked (.conflict 48101 48103)
@@ -398,11 +409,11 @@ def evalArt480To483ShowTaxAndCompliance
           Core.Verdict.bind deductionV fun deduction =>
             let base : Rat := receipts - deduction
             match councilRateOpt with
-            | none => .blocked (.disputed 48101)
+            | none => .blocked (.missing [FactKey.inputFact "council_rate_opt_pct" []])
             | some baseRate =>
                 if baseRate < 0 || maxRate < baseRate then .blocked (.conflict 48102 48102)
                 else
-                  Core.Verdict.bind (art489AdditionalRate 48104 48102 eventYear art489AdditionalRateOpt) fun additional =>
+                  Core.Verdict.bind (art489AdditionalRate 48102 eventYear (FactKey.inputFact "art489_additional_rate_opt_pct" []) art489AdditionalRateOpt) fun additional =>
                     let rate : Rat := baseRate * (1 + additional)
                     let exactTax : Rat := base * rate
                     if exactTax == 0 then
@@ -548,7 +559,8 @@ private def categoryFitsTaxpayer (naturalPerson : Bool) (cat : Art485_487ReliefC
 /-- Share of the tax removed by the council decision under `Art. 485(1)` or `Art. 487`, from 0 to 1. -/
 private def discretionaryReliefShare
     (isArt485 : Bool) (cat : Art485_487ReliefCategory)
-    (grantPctOpt : Option Rat) (econSharePctOpt : Option Rat) : Verdict Rat :=
+    (grantPctOpt : Option Rat) (econSharePctOpt : Option Rat)
+    (grantKey : FactKey) (econKeyOpt : Option FactKey) : Verdict Rat :=
   let listed : Bool :=
     match cat with
     | .noneNoReliefCategory => false
@@ -556,12 +568,15 @@ private def discretionaryReliefShare
     | _ => true
   if !listed then .value 0
   else match grantPctOpt with
-    | none => .blocked (.disputed 48404)
+    | none => .blocked (.missing [grantKey])
     | some pct =>
         if pct < 0 || 100 < pct then .blocked (.conflict 48501 48701)
         else if cat != .educationOrSportUnit_c || pct == 0 then .value (pct / 100)
         else match econSharePctOpt with
-          | none => .blocked (.disputed 48501)
+          | none =>
+              match econKeyOpt with
+              | some k => .blocked (.missing [k])
+              | none => .blocked (.disputed 48501)
           | some ep =>
               if ep < 0 || 100 < ep then .blocked (.conflict 48501 48701)
               else .value ((100 - ep) / 100 * (pct / 100))
@@ -586,17 +601,19 @@ def evalArt484To487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : V
   | .specialTaxArt484_485 auth purpose terr procOpt benefOpt gross cat grantOpt econOpt natural domicileOpt =>
       if !isArt484_1Or486_1Authority auth terr then notCollectable false
       else if procOpt == some false || benefOpt == some false then notCollectable true
-      else if procOpt == none then .blocked (.disputed 48402)
-      else if benefOpt == none then .blocked (.disputed 48403)
+      else if procOpt == none then .blocked (.missing [FactKey.inputFact "scenario_special_tax_art484_485_law273_2006_procedure_adopted" []])
+      else if benefOpt == none then .blocked (.missing [FactKey.inputFact "scenario_special_tax_art484_485_is_service_beneficiary_or_legally_obligated_art484_3" []])
       else if gross < 0 then .blocked (.conflict 48401 48401)
       else if !categoryFitsTaxpayer natural cat then .blocked (.conflict 48501 48502)
-      else if natural && domicileOpt == none then .blocked (.disputed 48502)
+      else if natural && domicileOpt == none then .blocked (.missing [FactKey.inputFact "scenario_special_tax_art484_485_domiciled_in_apuseni_or_danube_delta_art485_2" []])
       else
         let budget : Art484_487BudgetDestination :=
           if isInBucharest terr && purpose == .localTourismPromotion then .bucharestMunicipalityBudgetArt484_4
           else if auth == .countyCouncil then .countyBudget
           else toBudgetDest terr
-        Core.Verdict.bind (discretionaryReliefShare true cat grantOpt econOpt) fun share =>
+        Core.Verdict.bind (discretionaryReliefShare true cat grantOpt econOpt
+            (FactKey.inputFact "scenario_special_tax_art484_485_council_granted_relief_pct_opt_pct" [])
+            (some (FactKey.inputFact "scenario_special_tax_art484_485_economic_use_share_pct_for_unit_c_pct" []))) fun share =>
           collectableTax budget gross share (natural && domicileOpt == some true)
 
   | .otherLocalTaxArt486_1_2_3 auth subj terr procOpt usedLocOpt gross cat grantOpt econOpt =>
@@ -609,33 +626,45 @@ def evalArt484To487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : V
       let isEquipment := subj == .revenueGeneratingEquipmentUsingLocalInfraArt486_2
       if !competent then notCollectable false
       else if procOpt == some false || (isEquipment && usedLocOpt == some false) then notCollectable true
-      else if procOpt == none then .blocked (.disputed 48603)
-      else if isEquipment && usedLocOpt == none then .blocked (.disputed 48602)
+      else if procOpt == none then .blocked (.missing [FactKey.inputFact "scenario_other_local_tax_art486_1_2_3_procedure_approved_art486_3" []])
+      else if isEquipment && usedLocOpt == none then .blocked (.missing [FactKey.inputFact "scenario_other_local_tax_art486_1_2_3_used_in_locality_for_equipment_art486_2" []])
       else if gross < 0 then .blocked (.conflict 48601 48601)
       else
-        Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt) fun share =>
+        Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt
+            (FactKey.inputFact "scenario_other_local_tax_art486_1_2_3_council_granted_relief_pct_opt_pct" [])
+            (some (FactKey.inputFact "scenario_other_local_tax_art486_1_2_3_economic_use_share_pct_for_unit_c_pct" []))) fun share =>
           collectableTax (if auth == .countyCouncil then .countyBudget else toBudgetDest terr) gross share false
 
   | .adminDivorceFeeArt486_4 terr incOpt baseOpt cat grantOpt =>
       match baseOpt, incOpt with
-      | none, _ => .blocked (.disputed 48641)
-      | some _, none => .blocked (.disputed 48642)
+      | none, none =>
+          .blocked (.missing [
+            FactKey.inputFact "scenario_admin_divorce_fee_art486_4_current_indexed_base_lei" [],
+            FactKey.inputFact "scenario_admin_divorce_fee_art486_4_council_increase_pct_opt_pct" []])
+      | none, some _ =>
+          .blocked (.missing [FactKey.inputFact "scenario_admin_divorce_fee_art486_4_current_indexed_base_lei" []])
+      | some _, none =>
+          .blocked (.missing [FactKey.inputFact "scenario_admin_divorce_fee_art486_4_council_increase_pct_opt_pct" []])
       | some baseLei, some incPct =>
           if baseLei < 500 || incPct < 0 || 50 < incPct then .blocked (.conflict 48604 48604)
           else if !categoryFitsTaxpayer true cat then .blocked (.conflict 48501 48502)
           else
-            Core.Verdict.bind (discretionaryReliefShare false cat grantOpt none) fun share =>
+            Core.Verdict.bind (discretionaryReliefShare false cat grantOpt none
+                (FactKey.inputFact "scenario_admin_divorce_fee_art486_4_council_granted_relief_pct_opt_pct" [])
+                none) fun share =>
               collectableTax (toBudgetDest terr) (baseLei * (1 + incPct / 100)) share false
 
   | .heliographicPlanCopyFeeArt486_5 auth terr ratePerSqm ceilingOpt areaSqm cat grantOpt econOpt =>
       if !isArt484_1Or486_1Authority auth terr then notCollectable false
       else match ceilingOpt with
-        | none => .blocked (.disputed 48651)
+        | none => .blocked (.missing [FactKey.inputFact "scenario_heliographic_plan_copy_fee_art486_5_current_indexed_ceiling_lei" []])
         | some ceilingLei =>
             if ceilingLei < 32 || ratePerSqm < 0 || ceilingLei < ratePerSqm || areaSqm ≤ 0 then
               .blocked (.conflict 48605 48605)
             else
-              Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt) fun share =>
+              Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt
+                  (FactKey.inputFact "scenario_heliographic_plan_copy_fee_art486_5_council_granted_relief_pct_opt_pct" [])
+                  (some (FactKey.inputFact "scenario_heliographic_plan_copy_fee_art486_5_economic_use_share_pct_for_unit_c_pct" []))) fun share =>
                 collectableTax (if auth == .countyCouncil then .countyBudget else toBudgetDest terr)
                   (ratePerSqm * (ceilPosRat areaSqm : Rat)) share false
 
@@ -647,12 +676,14 @@ def evalArt484To487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : V
         | .countyCouncil => false
       if !competent then notCollectable false
       else match allocOpt with
-        | none => .blocked (.disputed 48606)
+        | none => .blocked (.missing [FactKey.inputFact "scenario_thermal_rehabilitation_fee_art486_6_owner_contribution_allocated_under_oug18_2009" []])
         | some false => notCollectable true
         | some true =>
             if gross < 0 then .blocked (.conflict 48606 48606)
             else
-              Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt) fun share =>
+              Core.Verdict.bind (discretionaryReliefShare false cat grantOpt econOpt
+                  (FactKey.inputFact "scenario_thermal_rehabilitation_fee_art486_6_council_granted_relief_pct_opt_pct" [])
+                  (some (FactKey.inputFact "scenario_thermal_rehabilitation_fee_art486_6_economic_use_share_pct_for_unit_c_pct" []))) fun share =>
                 collectableTax (toBudgetDest terr) gross share false
 
 /-!
@@ -689,7 +720,7 @@ def evalArt488FiduciaryLocalTaxAllocation
   if queryTaxYear < firstCoveredTaxYear then .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1))
   else if contractConclusionYear < 2011 then .blocked (.outOfScope 488)
   else match validCivilCodeFiduciaryContract with
-    | none => .blocked (.disputed 48801)
+    | none => .blocked (.missing [FactKey.inputFact "valid_civil_code_fiduciary_contract" []])
     | some false => .value ⟨false, .ordinaryNonFiduciaryRules, none, budget⟩
     | some true =>
         if queryTaxYear < contractConclusionYear then
@@ -697,7 +728,7 @@ def evalArt488FiduciaryLocalTaxAllocation
         else if queryTaxYear == contractConclusionYear then
           .value ⟨false, .settlorConclusionYear, some startDay, budget⟩
         else match inFiduciaryEstateOn31DecemberPrecedingYear with
-          | none => .blocked (.disputed 48802)
+          | none => .blocked (.missing [FactKey.inputFact "in_fiduciary_estate_on31_december_preceding_year" []])
           | some false => .value ⟨false, .ordinaryNonFiduciaryRules, some startDay, budget⟩
           | some true =>
               if contractConclusionYear + 33 < queryTaxYear - 1 then .blocked (.conflict 48802 48802)
@@ -769,7 +800,10 @@ theorem art485_2_never_for_legal_persons (a : Art484DeliberativeAuthority) (p : 
   cases isArt484_1Or486_1Authority a t <;> simp [notCollectable]
   by_cases hg : g < 0 <;> simp [hg]
   cases categoryFitsTaxpayer false c <;> simp
-  cases discretionaryReliefShare true c gr ec <;> simp [Core.Verdict.bind, collectableTax]
+  cases discretionaryReliefShare true c gr ec
+    (FactKey.inputFact "scenario_special_tax_art484_485_council_granted_relief_pct_opt_pct" [])
+    (some (FactKey.inputFact "scenario_special_tax_art484_485_economic_use_share_pct_for_unit_c_pct" [])) <;>
+    simp [Core.Verdict.bind, collectableTax]
 
 /-- The fact of an `Art. 477` outcome used by the regression suite. -/
 private def ad (inRomania contract econ caen vehicle : Option Bool) (pub : Bool) (ch : Art477AdvertisingChannel)
@@ -805,9 +839,9 @@ theorem art477_kernel_verified :
      ad (some true) (some true) (some false) none none true .internetMassMedia 100 none none 2026 1 1] =
     [.inl (some (.taxableAdvertisingService, true, 300, [ymd 2026 4 14, ymd 2026 5 11])),
      .inl (some (.exemptMassMediaCaenArt477_1_2, false, 0, [])),
-     .inr (.disputed 47702),
+     .inr (.missing [FactKey.inputFact "mass_media_matches_caen_advertising_agency" []]),
      .inl (some (.exemptDisplayOnOrdinaryVehicleArt479_5, false, 0, [])),
-     .inr (.disputed 47905),
+     .inr (.missing [FactKey.inputFact "vehicle_constructed_for_advertising" []]),
      .inl (some (.taxableAdvertisingService, true, 300, [ymd 2026 4 14, ymd 2026 5 11])),
      .inl (some (.outsideRomaniaArt477_1, false, 0, [])),
      .inl (some (.exemptPublicInstitutionNonEconomicArt479_1, false, 0, []))] := by
@@ -822,16 +856,17 @@ theorem art477_rates_and_rounding_kernel_verified :
      adTax (3335 / 100) (some (1 / 100)) (some (1 / 2)) 2026 1, adTax 50 (some (1 / 100)) (some 0) 2026 1,
      adTax 10000 (some (4 / 100)) (some 0) 2026 1, adTax 10000 none (some 0) 2026 1,
      adTax 10000 (some (3 / 100)) (some 0) 2026 14, adTax 10000 (some (3 / 100)) (some 0) 2026 0] =
-    [.inr (.disputed 47708), .inl (some 600), .inr (.conflict 47705 48902), .inl (some 450),
-     .inl (some 0), .inl (some 1), .inr (.conflict 47705 47705), .inr (.disputed 47705),
+    [.inr (.missing [FactKey.inputFact "art489_additional_rate_opt_pct" []]), .inl (some 600), .inr (.conflict 47705 48902), .inl (some 450),
+     .inl (some 0), .inl (some 1), .inr (.conflict 47705 47705), .inr (.missing [FactKey.inputFact "council_rate_opt_pct" []]),
      .inl (some 300), .inr (.conflict 47707 47707)] := by
   decide +kernel
 
 /-- K2b: VAT is removed only when the amount includes it, and an unknown rate is asked for. -/
 theorem vat_removal_kernel_verified :
-    [withoutVat 47706 11900 true (some (19 / 100)), withoutVat 47706 11900 false none,
-     withoutVat 47706 11900 true none] =
-    [.value 10000, .value 11900, .blocked (.disputed 47706)] := by
+    [withoutVat 47706 (FactKey.inputFact "vat_rate_if_vat_included_pct" []) 11900 true (some (19 / 100)),
+     withoutVat 47706 (FactKey.inputFact "vat_rate_if_vat_included_pct" []) 11900 false none,
+     withoutVat 47706 (FactKey.inputFact "vat_rate_if_vat_included_pct" []) 11900 true none] =
+    [.value 10000, .value 11900, .blocked (.missing [FactKey.inputFact "vat_rate_if_vat_included_pct" []])] := by
   decide +kernel
 
 private def ex (k : Art479TaxKind) (pub : Bool) (econ rents inside : Option Bool)
@@ -856,13 +891,16 @@ theorem art479_kernel_verified :
      ex .advertisingServicesArt477 false none none none .trafficMarking false none,
      ex .advertisingServicesArt477 false none (some false) (some true) .trafficMarking false none,
      ex .advertisingServicesArt477 true none (some false) none .noneCommercialAdvertising false none] =
-    [.inr (.disputed 47902), .inl (some (.panelRentedOutArt479_2TenantOwesArt477, true)),
+    [.inr (.missing [FactKey.inputFact "rents_panel_to_another_person" [], FactKey.inputFact "placed_inside_building" []]),
+     .inl (some (.panelRentedOutArt479_2TenantOwesArt477, true)),
      .inl (some (.placedInsideBuildingArt479_3, false)), .inl (some (.notExempt, false)),
      .inl (some (.energyWarningTrafficPublicOrEducationalArt479_4, false)),
      .inl (some (.publicInstitutionNonEconomicArt479_1, false)),
      .inl (some (.nonAdvertisingTransportVehicleArt479_5, false)),
-     .inl (some (.panelRentedOutArt479_2TenantOwesArt477, true)), .inr (.disputed 47903),
-     .inl (some (.notExempt, false)), .inr (.disputed 47901)] := by
+     .inl (some (.panelRentedOutArt479_2TenantOwesArt477, true)),
+     .inr (.missing [FactKey.inputFact "rents_panel_to_another_person" []]),
+     .inl (some (.notExempt, false)),
+     .inr (.missing [FactKey.inputFact "advertises_economic_activity" []])] := by
   decide +kernel
 
 private def showOutcome (inRomania humanitarian registered : Option Bool) (receipts : Rat) (vat : Option Rat)
@@ -899,9 +937,9 @@ theorem art480_483_kernel_verified :
      .inr (.conflict 48101 48103), .inr (.conflict 48106 48106),
      .inl (some (true, true, 200, some (ymd 2026 5 11), true)),
      .inl (some (false, false, 0, none, false)),
-     .inr (.disputed 48104), .inr (.conflict 48102 48102),
+     .inr (.missing [FactKey.inputFact "art489_additional_rate_opt_pct" []]), .inr (.conflict 48102 48102),
      .inl (some (false, false, 0, none, false)), .inl (some (false, false, 0, none, false)),
-     .inr (.disputed 48202), .inr (.disputed 48259)] := by
+     .inr (.missing [FactKey.inputFact "hg159_sponsorship_contract_preregistered" []]), .inr (.disputed 48259)] := by
   decide +kernel
 
 private def lt (s : Art484_487Scenario) :
@@ -929,9 +967,12 @@ theorem art484_485_kernel_verified :
      special .bucharestSectorCouncil (.bucharestSector .sector1) .noneNoReliefCategory none none false none,
      special .bucharestGeneralCouncil (.bucharestSector .sector1) .noneNoReliefCategory none none false none,
      special .countyCouncil (.town 4) .noneNoReliefCategory none none false none] =
-    [.inl (some (true, some (.communeLocalBudget 3), 0, 100, 100)), .inr (.disputed 48502),
-     .inl (some (true, some (.communeLocalBudget 3), 80, 0, 120)), .inr (.disputed 48501),
-     .inr (.conflict 48501 48502), .inr (.disputed 48404),
+    [.inl (some (true, some (.communeLocalBudget 3), 0, 100, 100)),
+     .inr (.missing [FactKey.inputFact "scenario_special_tax_art484_485_domiciled_in_apuseni_or_danube_delta_art485_2" []]),
+     .inl (some (true, some (.communeLocalBudget 3), 80, 0, 120)),
+     .inr (.missing [FactKey.inputFact "scenario_special_tax_art484_485_economic_use_share_pct_for_unit_c_pct" []]),
+     .inr (.conflict 48501 48502),
+     .inr (.missing [FactKey.inputFact "scenario_special_tax_art484_485_council_granted_relief_pct_opt_pct" []]),
      .inl (some (true, some (.communeLocalBudget 3), 100, 50, 50)),
      .inl (some (false, none, 0, 0, 0)),
      .inl (some (true, some (.bucharestSectorLocalBudget .sector1), 0, 0, 200)),
@@ -961,9 +1002,13 @@ theorem art486_487_kernel_verified :
      lt (.otherLocalTaxArt486_1_2_3 .localCouncil .environmentalImpactActivityArt486_2 (.town 2) (some true) none
        (10556 / 1000) .dl118Persecuted_b (some 10) none)] =
     [.inl (some (true, some (.municipalityLocalBudget 1), 0, 0, 1050)), .inr (.conflict 48604 48604),
-     .inr (.disputed 48641), .inr (.disputed 48642), .inr (.conflict 48604 48604), .inr (.conflict 48501 48502),
+     .inr (.missing [FactKey.inputFact "scenario_admin_divorce_fee_art486_4_current_indexed_base_lei" []]),
+     .inr (.missing [FactKey.inputFact "scenario_admin_divorce_fee_art486_4_council_increase_pct_opt_pct" []]),
+     .inr (.conflict 48604 48604), .inr (.conflict 48501 48502),
      .inl (some (true, some (.townLocalBudget 2), 0, 0, 80)), .inl (some (true, some .countyBudget, 0, 0, 80)),
-     .inr (.conflict 48605 48605), .inr (.disputed 48651), .inr (.disputed 48501),
+     .inr (.conflict 48605 48605),
+     .inr (.missing [FactKey.inputFact "scenario_heliographic_plan_copy_fee_art486_5_current_indexed_ceiling_lei" []]),
+     .inr (.missing [FactKey.inputFact "scenario_heliographic_plan_copy_fee_art486_5_economic_use_share_pct_for_unit_c_pct" []]),
      .inl (some (true, some (.townLocalBudget 2), 48, 0, 16)),
      .inl (some (true, some (.bucharestSectorLocalBudget .sector4), 0, 0, 400)),
      .inl (some (false, none, 0, 0, 0)),
@@ -984,10 +1029,12 @@ theorem art488_kernel_verified :
      fid (some true) 2012 2024 (some true), fid (some true) 2010 2026 (some true), fid (some true) 2012 2025 (some true),
      fid (some true) 2020 2054 (some true), fid (some true) 2020 2055 (some true), fid none 2025 2026 (some true)] =
     [.inl (some (false, .ordinaryNonFiduciaryRules)), .inl (some (false, .settlorConclusionYear)),
-     .inr (.disputed 48802), .inl (some (true, .trusteeFiduciarArt488)),
+     .inr (.missing [FactKey.inputFact "in_fiduciary_estate_on31_december_preceding_year" []]),
+     .inl (some (true, .trusteeFiduciarArt488)),
      .inl (some (false, .ordinaryNonFiduciaryRules)), .inr (.beforeCoverage (ymd 2025 1 1)), .inr (.outOfScope 488),
      .inl (some (true, .trusteeFiduciarArt488)), .inl (some (true, .trusteeFiduciarArt488)),
-     .inr (.conflict 48802 48802), .inr (.disputed 48801)] := by
+     .inr (.conflict 48802 48802),
+     .inr (.missing [FactKey.inputFact "valid_civil_code_fiduciary_contract" []])] := by
   decide +kernel
 
 end RoFiscal.Articles.Art477_488

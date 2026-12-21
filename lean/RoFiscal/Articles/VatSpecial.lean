@@ -1171,21 +1171,25 @@ def evalEuMicroThreshold (inp : EuMicroThresholdFacts) : Verdict EuMicroThreshol
   else if inp.operationDate.serial < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
   else
-    let crossBorderLitB : Option Bool :=
+    let (crossBorderLitB, crossBorderKey) : Option Bool × FactKey :=
       match inp.transaction with
-      | .intraEuDistanceSaleOfGoods goodsToOtherMs => goodsToOtherMs
-      | .tbeServiceToNonTaxable custInOtherMs => custInOtherMs
+      | .intraEuDistanceSaleOfGoods goodsToOtherMs =>
+          (goodsToOtherMs,
+            .inputFact "inp_transaction_intra_eu_distance_sale_of_goods_goods_transported_to_other_eu_ms" [])
+      | .tbeServiceToNonTaxable custInOtherMs =>
+          (custInOtherMs,
+            .inputFact "inp_transaction_tbe_service_to_non_taxable_customer_established_or_resides_in_other_eu_ms" [])
     match crossBorderLitB with
-    | none => .blocked (.missing [fkArt278_1MicroFacts])
+    | none => .blocked (.missing [crossBorderKey])
     | some false => .value .notCrossBorderArt278_1Inapplicable
     | some true =>
         let priorOk : Option Bool := inp.priorYearTurnover.map EuTurnoverAmount.withinMicroThreshold
         let currOk : Option Bool := inp.currentYearTurnoverInclTxn.map EuTurnoverAmount.withinMicroThreshold
         let notOpted : Option Bool := inp.optedIntoDestinationRule.map (!·)
-        match allOfFacts [(inp.establishedSingleEuMs, fkArt278_1MicroFacts),
-                          (notOpted, fkArt278_1MicroFacts),
-                          (priorOk, fkArt278_1MicroFacts),
-                          (currOk, fkArt278_1MicroFacts)] with
+        match allOfFacts [(inp.establishedSingleEuMs, .inputFact "inp_established_single_eu_ms" []),
+                          (notOpted, .inputFact "inp_opted_into_destination_rule" []),
+                          (priorOk, .inputFact "inp_prior_year_turnover" []),
+                          (currOk, .inputFact "inp_current_year_turnover_incl_txn" [])] with
         | .blocked b => .blocked b
         | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
         | .value true => .value .originStateTaxationArt278_1
@@ -1305,9 +1309,9 @@ def evalNonUnionOss (inp : NonUnionOssFacts) : Verdict NonUnionOssStatus :=
         else
           let noSeat : Option Bool := inp.supplierHasSeatInEU.map (!·)
           let noFe : Option Bool := inp.supplierHasFixedEstInEU.map (!·)
-          match allOfFacts [(noSeat, fkArt314NonEuStatus),
-                            (noFe, fkArt314NonEuStatus),
-                            (inp.isServiceToNonTaxableInEU, fkArt314NonEuStatus)] with
+          match allOfFacts [(noSeat, .inputFact "inp_supplier_has_seat_in_eu" []),
+                            (noFe, .inputFact "inp_supplier_has_fixed_est_in_eu" []),
+                            (inp.isServiceToNonTaxableInEU, .inputFact "inp_is_service_to_non_taxable_in_eu" [])] with
           | .blocked b => .blocked b
           | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
           | .value false => .value .ineligible
@@ -1445,21 +1449,21 @@ def evalFarmerFlatRateScheme (inp : FarmerSchemeFacts) : Verdict FarmerSchemeSta
           .value .ineligibleForFarmerScheme
         else
           let notExitedToNormal : Option Bool := inp.exitedToNormalRegimeWithinLockIn.map (!·)
-          match allOfFacts [(inp.establishedInRomania, fkArt315_1FarmerFacts),
-                            (inp.otherActivitiesBelowArt310Threshold, fkArt315_1FarmerFacts),
-                            (notExitedToNormal, fkArt315_1FarmerStatus)] with
+          match allOfFacts [(inp.establishedInRomania, .inputFact "inp_established_in_romania" []),
+                            (inp.otherActivitiesBelowArt310Threshold, .inputFact "inp_other_activities_below_art310_threshold" []),
+                            (notExitedToNormal, .inputFact "inp_exited_to_normal_regime_within_lock_in" [])] with
           | .blocked b => .blocked b
           | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
           | .value false => .value .ineligibleForFarmerScheme
           | .value true =>
               match inp.notifiedAndRegisteredInFarmerRegistry with
-              | none => .blocked (.missing [fkArt315_1FarmerStatus])
+              | none => .blocked (.missing [.inputFact "inp_notified_and_registered_in_farmer_registry" []])
               | some false =>
                   -- Art. 315^1(4) applies automatically; HG pct. 87^1(5) bars flat-rate compensation until listed!
                   .value (.farmerSchemeNoFlatRateCompensation false false)
               | some true =>
                   match inp.buyerKind with
-                  | none => .blocked (.missing [fkArt315_1FarmerFacts])
+                  | none => .blocked (.missing [.inputFact "inp_buyer_kind" []])
                   | some bk =>
                       let sellerQualifies : Bool :=
                         match bk, inp.supplyKind with
@@ -1470,9 +1474,29 @@ def evalFarmerFlatRateScheme (inp : FarmerSchemeFacts) : Verdict FarmerSchemeSta
                         .value (.farmerSchemeNoFlatRateCompensation false false)
                       else
                         let comp : Rat := RatUtil.clampNonneg (inp.netPriceBani : Rat) * ((pct : Rat) / (100 : Rat))
-                        let recovery := evalFarmerBuyerRecovery bk
+                        let rawRecovery := evalFarmerBuyerRecovery bk
                           inp.buyerRegisteredArt316 inp.buyerEstablishedInRomania
                           inp.invoicePaid inp.buyerHasDeductionRight
+                        let recovery : Verdict FarmerBuyerRecovery :=
+                          match rawRecovery with
+                          | .blocked (.missing _) =>
+                              let needed : List (Option Bool × FactKey) :=
+                                match inp.buyerRegisteredArt316 with
+                                | some true =>
+                                    [(inp.invoicePaid, .inputFact "inp_invoice_paid" []),
+                                     (inp.buyerHasDeductionRight, .inputFact "inp_buyer_has_deduction_right" [])]
+                                | some false =>
+                                    [(inp.buyerEstablishedInRomania.map (!·), .inputFact "inp_buyer_established_in_romania" []),
+                                     (inp.invoicePaid, .inputFact "inp_invoice_paid" []),
+                                     (inp.buyerHasDeductionRight, .inputFact "inp_buyer_has_deduction_right" [])]
+                                | none =>
+                                    [(inp.buyerRegisteredArt316, .inputFact "inp_buyer_registered_art316" []),
+                                     (inp.invoicePaid, .inputFact "inp_invoice_paid" []),
+                                     (inp.buyerHasDeductionRight, .inputFact "inp_buyer_has_deduction_right" [])]
+                              match allOfFacts needed with
+                              | .blocked b => .blocked b
+                              | _ => rawRecovery
+                          | other => other
                         .value (.farmerSchemeFlatRateApplied pct comp false false recovery)
 
 /-! ### 6E. `Art. 315^2` IOSS (`<= EUR 150`) & `Art. 293(1)(d^1)` Import Exemption (B4, D4, D9, D10 Closed) -/
@@ -2792,7 +2816,7 @@ theorem fgik_F1_to_F7_closed :
       .value (.farmerSchemeNoFlatRateCompensation false false) ∧
     evalFarmerFlatRateScheme { farmerJune2026 with
       notifiedAndRegisteredInFarmerRegistry := none, exitedToNormalRegimeWithinLockIn := some false } =
-      .blocked (.missing [fkArt315_1FarmerStatus]) ∧
+      .blocked (.missing [.inputFact "inp_notified_and_registered_in_farmer_registry" []]) ∧
     evalFarmerFlatRateScheme { farmerJune2026 with exitedToNormalRegimeWithinLockIn := some false } =
       .value (.farmerSchemeFlatRateApplied 8 800 false false (.value .deductionArt315_1_17)) ∧
     -- F5 assertions (34,000 lei = 3,400,000 bani; asymmetric single-year breach blocks disputed 3150109; both over -> taxable!)
@@ -3022,6 +3046,54 @@ theorem vat_special_guarded_wrappers_verified :
       group := grp
       formationTerms := some { minimumCommonCapitalPct := 60, exclusiveMembership := true, groupCommitmentYears := 2, sameTaxPeriod := true }
     } = .blocked (.conflict 269091 269091) := by
+  decide +kernel
+
+theorem check_vat_special_input_fact_missing :
+    evalEuMicroThreshold {
+      operationDate := { year := 2026, month := 3, day := 15 }
+      establishedSingleEuMs := some true
+      transaction := .intraEuDistanceSaleOfGoods none
+      optedIntoDestinationRule := some false
+      priorYearTurnover := some (.eurCents 500000)
+      currentYearTurnoverInclTxn := some (.eurCents 600000)
+    } = .blocked (.missing [
+      .inputFact "inp_transaction_intra_eu_distance_sale_of_goods_goods_transported_to_other_eu_ms" []]) ∧
+    evalEuMicroThreshold {
+      operationDate := { year := 2026, month := 3, day := 15 }
+      establishedSingleEuMs := some true
+      transaction := .intraEuDistanceSaleOfGoods (some true)
+      optedIntoDestinationRule := none
+      priorYearTurnover := none
+      currentYearTurnoverInclTxn := some (.eurCents 600000)
+    } = .blocked (.missing [
+      .inputFact "inp_opted_into_destination_rule" [],
+      .inputFact "inp_prior_year_turnover" []]) ∧
+    evalNonUnionOss {
+      supplyDate := { year := 2026, month := 3, day := 15 }
+      supplierHasSeatInEU := none
+      supplierHasFixedEstInEU := some false
+      isServiceToNonTaxableInEU := none
+      reportingYear := 2026
+      reportingQuarter := 1
+    } = .blocked (.missing [
+      .inputFact "inp_supplier_has_seat_in_eu" [],
+      .inputFact "inp_is_service_to_non_taxable_in_eu" []]) ∧
+    evalFarmerFlatRateScheme {
+      supplyDate := { year := 2026, month := 6, day := 15 }
+      legalForm := .pfa
+      establishedInRomania := some true
+      otherActivitiesBelowArt310Threshold := some true
+      notifiedAndRegisteredInFarmerRegistry := some true
+      exitedToNormalRegimeWithinLockIn := some false
+      supplyKind := .agriculturalProducts
+      buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer
+      buyerRegisteredArt316 := some true
+      buyerEstablishedInRomania := some true
+      invoicePaid := none
+      buyerHasDeductionRight := none
+      netPriceBani := 10000
+    } = .value (.farmerSchemeFlatRateApplied 8 800 false false
+      (.blocked (.missing [.inputFact "inp_invoice_paid" [], .inputFact "inp_buyer_has_deduction_right" []]))) := by
   decide +kernel
 
 end RoFiscal.Articles.VatSpecial

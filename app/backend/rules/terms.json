@@ -84,6 +84,21 @@
     "Numărul alineatului din textul istoric",
     "plain"
   ],
+  "RoFiscal.Core.FactKey.inputFact": [
+    "Missing input fact",
+    "Fapt de intrare lipsă",
+    "plain"
+  ],
+  "RoFiscal.Core.FactKey.inputFact.path": [
+    "Input field path",
+    "Calea câmpului de intrare",
+    "plain"
+  ],
+  "RoFiscal.Core.FactKey.inputFact.rowIndices": [
+    "Row indices",
+    "Indecșii rândurilor",
+    "plain"
+  ],
   "RoFiscal.Core.FactKey.transitionalAct": [
     "Transitional act",
     "Act tranzitoriu",
@@ -178575,7 +178590,7 @@
     "currency"
   ],
   "RoFiscal.Articles.VatResidual.EuSmallEnterpriseCrossBorderFacts.currentOpeningYearEurRateRon4": [
-    "Current opening year EUR rate ron4",
+    "Current opening year EUR rate (RON)",
     "Curent inițial an EUR cotă curs RON",
     "ron4"
   ],
@@ -178640,7 +178655,7 @@
     "currency"
   ],
   "RoFiscal.Articles.VatResidual.EuSmallEnterpriseCrossBorderFacts.priorOpeningYearEurRateRon4": [
-    "Prior opening year EUR rate ron4",
+    "Prior opening year EUR rate (RON)",
     "Anterior inițial an EUR cotă curs RON",
     "ron4"
   ],
@@ -180090,7 +180105,7 @@
     "bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.CompanyPayoutBudgetSummaryFacts.previousYearEndEurRon4": [
-    "Previous year end EUR ron4",
+    "Previous year end EUR (RON)",
     "Anterior an sfârșit EUR curs RON",
     "ron4"
   ],
@@ -180690,7 +180705,7 @@
     "bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.TargetNetPayoutSummaryFacts.previousYearEndEurRon4": [
-    "Previous year end EUR ron4",
+    "Previous year end EUR (RON)",
     "Anterior an sfârșit EUR curs RON",
     "ron4"
   ],
@@ -181555,7 +181570,7 @@
     "bani"
   ],
   "RoFiscal.Calculations.PfaOrMicro.PfaVsMicroFacts.givenPreviousYearEndEurRon4": [
-    "Given previous year end EUR ron4",
+    "Given previous year end EUR (RON)",
     "Furnizat anterior an sfârșit EUR curs RON",
     "ron4"
   ],
@@ -181700,7 +181715,7 @@
     "plain"
   ],
   "RoFiscal.Calculations.PfaOrMicro.PfaVsMicroResult.previousYearEndEurRon4": [
-    "Previous year end EUR ron4",
+    "Previous year end EUR (RON)",
     "Anterior an sfârșit EUR curs RON",
     "ron4"
   ],
@@ -182460,7 +182475,7 @@
     ""
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.CrossBorderSmallEnterpriseFacts.currentOpeningYearEurRateRon4": [
-    "Current opening year EUR rate ron4",
+    "Current opening year EUR rate (RON)",
     "Curent inițial an EUR cotă curs RON",
     "ron4"
   ],
@@ -182485,7 +182500,7 @@
     "plain"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.CrossBorderSmallEnterpriseFacts.priorOpeningYearEurRateRon4": [
-    "Prior opening year EUR rate ron4",
+    "Prior opening year EUR rate (RON)",
     "Anterior inițial an EUR cotă curs RON",
     "ron4"
   ],
@@ -182525,7 +182540,7 @@
     "cents"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.EuSmallEnterpriseHeadroomFacts.ecbEurRon4": [
-    "Ecb EUR ron4",
+    "Ecb EUR (RON)",
     "BCE EUR curs RON",
     "ron4"
   ],
@@ -182540,7 +182555,7 @@
     "bani"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.EuSmallEnterpriseHeadroomResult.euCapRon4": [
-    "EU cap ron4",
+    "EU cap (RON)",
     "UE plafon curs RON",
     "ron4"
   ],
@@ -182555,7 +182570,7 @@
     "bani"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.EuSmallEnterpriseHeadroomResult.headroomRon4": [
-    "Headroom ron4",
+    "Headroom (RON)",
     "Marjă disponibilă curs RON",
     "ron4"
   ],
@@ -182565,12 +182580,12 @@
     "bani"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.EuSmallEnterpriseHeadroomResult.roThresholdRon4": [
-    "Romania threshold ron4",
+    "Romania threshold (RON)",
     "România prag curs RON",
     "ron4"
   ],
   "RoFiscal.OtherActs.VatDirectiveBridge.EuSmallEnterpriseHeadroomResult.statutoryMinimumFxRon4": [
-    "Statutory minimum FX ron4",
+    "Statutory minimum FX (RON)",
     "Legal minim curs valutar curs RON",
     "ron4"
   ],
@@ -184632,6 +184647,2286 @@
   "RoFiscal.OtherActs.Compliance.ETransportPriorOffense.sanctionedOn": [
     "Date prior RO e-Transport sanction was applied",
     "Data sancționării contravenției anterioare RO e-Transport",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.PeriodEndResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SocialEligibilityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174IndependentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art321s2_331.VatResponsibilityResult.uncheckedFacts": [
+    "Unchecked facts remaining on a settled breach",
+    "Date neverificate rămase pentru o încălcare stabilită",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art445And447Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art111.Art111DationInPaymentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art111.Art111OrdinaryDeadlinesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art111.Art111SuccessionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art111.Art111SuspensiveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art135ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art136_137Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art141_142Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art144_145Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art148_150Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art13_14ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art15_18Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1SpecialResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1ImcaResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art19FiscalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art143.Art143SicknessResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art143.Art143UnemploymentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146DutyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146FloorResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146ForeignMgmtResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146InstitutionalSourcesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146RetroactiveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art147.Art147FilingDutyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art147.Art147RegimeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art147.Art147ComplianceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art147.Art147RectifyingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art151.Art151AnnualResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art151.Art151ReconciliationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art151.Art151FrameworkResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art151.Art151WithholdingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art153_183_Cass.Art153TaxpayerResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art153_183_Cass.Art154And155ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art153_183_Cass.Art169FilingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art153_183_Cass.Art170BaseCompositionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art153_183_Cass.Art180To183Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SpecialCassResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art169And182_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art216To218Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_1And220_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.LiquidationSingleFiscalYearResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.ModifiedFiscalYearChangeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.ModifiedFiscalYearOptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.ModifiedToMicroResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.PeriodStartResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168DutyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168FloorResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168ForeignMgmtResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168RetroactiveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168SpecialBaseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168SuspensionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174FrameworkResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174SportsWithholdingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174_1ReconciliationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174_1WithholdingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art1And2ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art221And222ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art4AmendmentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art5And6CompetenceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art7RoyaltyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art1_8s1_221_222.Art8_1ProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art20_31.Art20_20s1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art20_31.Art21_30Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art20_31.Art22_22s1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art20_31.Art23_24Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art20_31.Art31LossResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art219_220s8.Art219_220Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art219_220s8.Art220_6RetroResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art219_220s8.Art220_6Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art219_220s8.Art220_8Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art223RoutingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art224BankInterestResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art224WithholdingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art225Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art230BrokerResidenceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art230CoordinationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art226_227RegularizationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art228NonTaxableResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art229ExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art231_232Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art233_234AssociationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art226_237.Art235_237RepOfficeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.AnafRegisterResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.AssociationDuesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.PremisesExpenseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.InventoryLossResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.IpoListingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.LimitedNormResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.NonDeductibleCategoryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.NonTaxableAllocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.PublicDomainExpenseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.ReceivableAssignmentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.ReceivableWriteOffResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SalaryExpenseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SpecialEntityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SponsorshipRedirectionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SponsorshipRefundResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.TeleworkExpenseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.VocationalEducationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art255_264.Art255ProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art255_264.Art255PermanentEstablishmentAttributionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art255_264.Art258_263EntityAndAssociationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art255_264.Art259_261ExclusionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.GeneralIncentiveReserveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.LegalReserveAndReductionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.ExtractiveProvisionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.WarrantyProvisionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.ProvisionReversalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.ReceivableImpairmentFullResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.RevaluationReserveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.RomatsaProvisionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.SectoralProvisionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art26.Art26s9s1FifoResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art265To267Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art272_274_283Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art292Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art293Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art294Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art265_308_VatExempt.Art294_1_295_308Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art268.DomesticScope268Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art268.IcaOptionResult268.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art268.IcaScope268Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.TaxablePerson269Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.VatFiscalGroup269Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.FreeGoods270_8Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.IntraEuMovement270Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.GoodsSupply270Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art269_270s1.CallOffStock270_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art271Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art273Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art274_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art275To277Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art278Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art271_279.Art278_1And279Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28QualificationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28IntangibleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28DisposalAndIfrsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28MethodResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28NaturalResourceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art28SpecialRuleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art28_29.Art29LeasingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.DeductionScope297Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.ExerciseAndDocs299_301Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.Refund302Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.Art303Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.NonCapitalAdj304Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art297_306.Art305_306Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art298.VehicleCap298Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art298.VehicleDeduction298Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art310_310s2_SmallEnterprise.Art310_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art311_315s6_SpecialVat.Art311Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312ComplianceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312EligibilityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art311_315s6_SpecialVat.Art315_4FxResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art311_315s6_SpecialVat.Art315_5Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art313.GoldExemption313Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art313.OptionNotice313Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art313.GoldQualificationResult313.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art313.RecordKeeping313Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art313.SpecificDeduction313Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.NonUnionOssReg314Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.NonUnionOssOps314Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.UnionOssPost315Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.UnionOssElig315Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.UnionOssReturn315Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art314_315s3.SpecialImportVat315_3Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s1.Art315s1TransactionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s1.Art315s1EligibilityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s1.Art315s1TransitionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s1.Art315s1CrossBorderResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s2.IossExclusion315_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s2.IossReturn315_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s2.IossCorrection315_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s2.IossScopeMsid315_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art315s2.IossRecoveryRecords315_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art318Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art320SelfInvoiceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art320SpecialDocResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art321Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art323VatReturnResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art318_325_VatAdmin.Art325D390Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32AssetTransferResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32BranchAndDefinitionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32ContinuityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32ParticipantSharesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32CancellationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art32.Art32ProvisionReserveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art332_334_VatTransition.Art332LettingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art332_334_VatTransition.Art332TransitionalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art332_334_VatTransition.Art333Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art335.Art335ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art335s1_344.Art342s1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art335s1_344.Art343Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art335s1_344.Art336_338_339Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art335s1_344.Art341_344Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art33CrossBorderReorganizationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art33SeSceOfficeTransferResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art34AssociationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art35EntityAssimilationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art36_37RomanianPermanentEstablishmentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art38ForeignDirectSourceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art39DoubleTaxationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art33_40.Art40ForeignPermanentEstablishmentLossResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art340.Art340ForestallingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art340.Art340DestructionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art340.Art340PartialNaturalLossResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art340.Art340ReleaseEventResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art340.Art340WarehouseTerminationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342CommercialDieselResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342CpiIndexationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342FamilyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342HouseholdExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342CertificateResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342SmallProducerResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art342.Art342SmallWineReleaseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art345_348.Art345AdvanceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art345_348.Art345_346Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art345_348.Art347Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art345_348.Art348GuaranteeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art349_353.Art353SmallDistilleryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art349_353.Section4AlcoholResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art349_353.Section4AnnualProducerResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art354_358.Art354TobaccoResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art354_358.Art355EnergyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art354_358.Art355_8Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art354_358.Arts356_358Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art359_359s1.Art359CommissionCompositionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art359_359s1.Art359CompetentAuthorityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art359_359s1.Art359s1PowersResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art362_368.Art362WarehouseRegimeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art362_368.Art363ApplicationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art362_368.Art364ConditionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art362_368.Art365_366LifecycleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art362_368.Art368TransferResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art367CoreObligationsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art367DisposalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art367HighRiskResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art367SmallProducerExcessResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art369SanctionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art367_369.Art369PostAuthResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art370_371Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art372ConditionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art373_374LifecycleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art375CoreObligationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art375HighRiskResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art376TransferResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art370_377.Art377RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art378_385.Art378_379Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art378_385.Art380ConditionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art378_385.Art381_382LifecycleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art378_385.Art383ObligationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art378_385.Art385RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art385s1_385s8.Art385s1_385s2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art385s1_385s8.Art385s3ConditionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art385s1_385s8.Art385s4_385s5LifecycleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art385s1_385s8.Art385s6ObligationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art385s1_385s8.Art385s8RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art386_387Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art388ConditionsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art389_390LifecycleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art391CoreResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art391HighRiskResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art386_393s1.Art393RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art394ExceptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art394NonProductionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art396DutyFreeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art397ExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art397OpsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art398TobaccoResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art399ExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art394_400.Art400RefundResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art395.ExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art395.CertificateResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art395.GrantingProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art395.NatoMovementProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art395.ThirdCountryImportResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art401DirectDeliveryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art401SuspensiveRouteResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art402ModificationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art402EadResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art402UncertainConsigneeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art415CertifiedRoleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art415DutyPaidMovementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art417InboundDistanceSaleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art401_417.Art417OutboundDistanceSaleResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art402_1ExportEadResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art403SplittingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art404ReceiptResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art405ExportReportResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art406DispatchOutageResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art408AlternativeProofResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art410SimplifiedResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art402s1_411.Art411SimplifiedCustomsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art407.DestinationFallbackResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art407.DestinationRecoveryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art407.ExportFallbackResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art407.ExportRecoveryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art412SuspensiveResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art413PersonalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art414MovementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art414_7OriginRefundResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art418LossResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art412_419.Art419IrregularityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s11_414s18.Art414_14To15ProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s11_414s18.Art414_16ObligationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s2_414s10.Art414_10RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s2_414s10.Art414_2To5RegistrationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s2_414s10.Art414_6To7ProcedureResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art414s2_414s10.Art414_8ObligationsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416EsadResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptReportResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416_2DispatchFallbackResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416_3FallbackReceiptResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416_4AlternativeProofResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art416_416s6.Art416_5To6SimplifiedTransitResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art41_46.Art41ReorganizationAdvanceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art41_46.Art41SystemSettlementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art41_46.Art42DeclarationRedirectionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art41_46.Art43DividendResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art41_46.Art44_46Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art420EndUserMovementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art421To423MarkingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art424MarkingIssuanceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art425FuelScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art426SubstanceAndRegResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art420_427.Art427ComplianceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art428To430DieselMarkingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art431ConfiscatedTobaccoResult.pickupDeadlineStatus": [
+    "Pickup deadline status",
+    "Starea termenului de preluare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art431DeadlineClock.deadlineDetermined": [
+    "Deadline determined",
+    "Termen determinat",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art431DeadlineClock.receiptDateNotSupplied": [
+    "Receipt date not supplied",
+    "Data primirii nefurnizată",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art431ConfiscatedTobaccoResult.destructionDeadlineStatus": [
+    "Destruction deadline status",
+    "Starea termenului de distrugere",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art431ConfiscatedTobaccoResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art432To434Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art436SettlementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art437DisposalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art428_438.Art438BankruptcyDisposalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art42s1_42s11.Art42s2_42s3EligibilityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art42s1_42s11.Art42s4MemberChangeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art42s1_42s11.Art42s5_42s7ConsolidationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art42s1_42s11.Art42s6_9_10ComplianceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art42s1_42s11.Art42s8ExitResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435EnergyResidueAndDiscrepancyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435RevocationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435HighRiskResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435RawTobaccoResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435GuaranteeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435RegistrationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art439ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art448_1WarehouseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art448_3TravelerResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art449SanctionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art450EnforcementResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art440And441Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art443And448_2RefundResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art444And446Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art444_1StampMarkingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art448And451Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art440_452.Art452CriminalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art442.MixedRefillArt442Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art442.OralNicotineArt442Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art442.SingleProductArt442Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45BorrowingCostCapResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45DeadlineResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45GroupOug153Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45IfrsLeasingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45LegacyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45Oug115Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art45.Art45TitleIIs1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art453_454DefinitionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art468_472VehicleGeneralAndPaymentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art469VehicleExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art470HeavyFreightResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art470WatercraftResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art453_476.Art473_476PermitAndGovernanceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art455_463FeeProrationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art455_463GeneralResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art456BuildingExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art464LandOptionalExemptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art455_465.Art465GovernanceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art46_1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art47And50Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art49And53Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art52ExitResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art56Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s1_57_Micro.Art57Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2AncillaryEntryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2BaseResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2DeadlineResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2NonResidentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2RetentionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48AnnualEntryResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48AbsenceAndExitResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48HorecaPriorMicroResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48NewEntityStartupResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48InactivityAndResumptionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art48.Art48VoluntaryOptOutResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art489Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art489_1_2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art490To493Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art491Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art494Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art489_495s2.Art495Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art76.Art76QualificationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art8.Art8AgentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art8.Art8ConstructionResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art8.Art8ContractRegistrationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art8.Art8ControlRelationResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art8.Art8PremisesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art83RentalScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art85ShortTermAnnualResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art91_93ScopeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art95DerivativesResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art96s1ObligationsResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art83_98.Art97s1BondInterestResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art84.Art84AgriculturalLeasePaymentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art84.Art84OrdinaryRentalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art84.Art84s1RentalResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art94_97.Art94GainResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art94_97.Art97BrokerResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art94_97.Art97DistOrLiqResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art94_97.Art97InterestResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art112_113Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art114_115Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art117Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art121_124Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art123s1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art126_129Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art132Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art99_134.Art99_108Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art9_12.Art10TaxableIncomeResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art9_12.Art11InactiveVatResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art9_12.Art12RomanianSourceResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art9_12.Art9CurrencyResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Attire.AttireResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.CitResidual.CitPrepaymentAndD101Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.AnnualReturnFilingResult.assumptions": [
+    "Applied assumptions",
+    "Ipoteze aplicate",
+    "plain"
+  ],
+  "RoFiscal.Core.Assumption.key": [
+    "Assumption identifier",
+    "Identificator ipoteză",
+    "plain"
+  ],
+  "RoFiscal.Core.Assumption.field": [
+    "Input field",
+    "Câmp de intrare",
+    "plain"
+  ],
+  "RoFiscal.Core.Assumption.value": [
+    "Applied value",
+    "Valoare aplicată",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.DividendAnnualResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Calculations.Payslip.PayrollResult.assumptions": [
+    "Applied assumptions",
+    "Ipoteze aplicate",
+    "plain"
+  ],
+  "RoFiscal.Calculations.PfaOrMicro.PfaVsMicroResult.assumptions": [
+    "Applied assumptions",
+    "Ipoteze aplicate",
     "plain"
   ]
 }

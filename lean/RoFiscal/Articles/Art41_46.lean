@@ -6,6 +6,7 @@ import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Profit
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
 import RoFiscal.Resolve.Resolve
@@ -261,6 +262,7 @@ structure Art41SystemSettlementResult where
   applicableDeadline : Art41_46DateStatus
   budgetDestination : Art41BudgetDestination
   excludedFromAnnualD101Art42_5 : Art41_46BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def sumRats : List Rat → Rat
@@ -271,13 +273,14 @@ private def allNonnegRats : List Rat → Bool
   | [] => true
   | x :: xs => decide (0 ≤ x) && allNonnegRats xs
 
-private def mkArt41Err (st : Art41SystemStatus) : Art41SystemSettlementResult :=
+private def mkArt41Err (st : Art41SystemStatus) (missing : List FactKey := []) : Art41SystemSettlementResult :=
   { status := st
   , appliedSystem := if st == .invalidInput then .notApplicable else .pendingEvidence
   , computedAmountLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , applicableDeadline := if st == .invalidInput then .notApplicable else .pendingEvidence
   , budgetDestination := if st == .invalidInput then .notApplicable else .pendingEvidence
-  , excludedFromAnnualD101Art42_5 := .notApplicable }
+  , excludedFromAnnualD101Art42_5 := .notApplicable
+  , missingFacts := missing }
 
 /-- Evaluates Fiscal Code `Art. 41(1)-(11), (15)-(19)` covering system selection (including registered
     no-activity under `41(6)(c)` and majority agricultural income under `41(5)(b)`), liquidation exclusion,
@@ -351,29 +354,37 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
       | none => .notApplicable
     -- Shared Art. 41(1)-(7), (10), HG II pct. 41(1) regime resolution gate (used by BOTH system check AND advances!)
     -- Requires explicit liquidation, lock-in, and current-year formation evidence (NEVER silently defaults unknown facts!)
-    let resolveRegime : Art41SystemStatus × Art41AppliedSystem × Art41_46DateStatus :=
+    let resolveRegime : Art41SystemStatus × Art41AppliedSystem × Art41_46DateStatus × List FactKey :=
       match f.inLiquidationExclusionWindow with
-      | some true => (.determined, .excludedDuringLiquidationArt41_1_7_8_15, .notApplicable)
-      | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+      | some true => (.determined, .excludedDuringLiquidationArt41_1_7_8_15, .notApplicable, [])
+      | none => (.needsEvidence, .pendingEvidence, .pendingEvidence, [.inputFact "f_in_liquidation_exclusion_window" []])
       | some false =>
           match f.taxpayerCategory with
-          | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+          | none => (.needsEvidence, .pendingEvidence, .pendingEvidence, [.inputFact "f_taxpayer_category" []])
           | some .art15NonProfitEntityArt41_5_a =>
               match annualD101Dl with
-              | .pendingEvidence => (.needsEvidence, .annualNoQuarterlyAdvancesArt41_5_ab, .pendingEvidence)
-              | _ => (.determined, .annualNoQuarterlyAdvancesArt41_5_ab, annualD101Dl)
+              | .pendingEvidence =>
+                  (.needsEvidence, .annualNoQuarterlyAdvancesArt41_5_ab, .pendingEvidence,
+                    [.inputFact "f_uses_oug153_june25_extension" []])
+              | _ => (.determined, .annualNoQuarterlyAdvancesArt41_5_ab, annualD101Dl, [])
           | some .art13_1_dEntityArt41_5_c =>
-              (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
+              (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false, [])
           | some .agriculturalProducerArt41_5_b =>
               match f.agriculturalRevenuesLei, f.totalRevenuesLei with
               | some ag, some tot =>
                   if decide (0 < tot) && decide (tot < ag * 2) then
                     match annualD101Dl with
-                    | .pendingEvidence => (.needsEvidence, .annualNoQuarterlyAdvancesArt41_5_ab, .pendingEvidence)
-                    | _ => (.determined, .annualNoQuarterlyAdvancesArt41_5_ab, annualD101Dl)
+                    | .pendingEvidence =>
+                        (.needsEvidence, .annualNoQuarterlyAdvancesArt41_5_ab, .pendingEvidence,
+                          [.inputFact "f_uses_oug153_june25_extension" []])
+                    | _ => (.determined, .annualNoQuarterlyAdvancesArt41_5_ab, annualD101Dl, [])
                   else
-                    (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
-              | _, _ => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                    (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false, [])
+              | _, _ =>
+                  let m : List FactKey :=
+                    (if f.agriculturalRevenuesLei.isNone then [.inputFact "f_agricultural_revenues_lei" []] else []) ++
+                    (if f.totalRevenuesLei.isNone then [.inputFact "f_total_revenues_lei" []] else [])
+                  (.needsEvidence, .pendingEvidence, .pendingEvidence, m)
           | some .creditInstitutionArt41_4 =>
               let needsAccProfit : Option Bool :=
                 if f.newlyFormedCurrentYearHg41_1 == some true ||
@@ -389,37 +400,59 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                 else
                   none
               match needsAccProfit with
-              | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+              | none =>
+                  let m : List FactKey :=
+                    (if f.newlyFormedCurrentYearHg41_1.isNone then
+                      [.inputFact "f_newly_formed_current_year_hg41_1" []] else []) ++
+                    (if f.priorYearNewlyFormedNonReorganizationArt41_6_a.isNone then
+                      [.inputFact "f_prior_year_newly_formed_non_reorganization_art41_6_a" []] else []) ++
+                    (if f.priorYearLossOrZeroCitArt41_6_b.isNone then
+                      [.inputFact "f_prior_year_loss_or_zero_cit_art41_6_b" []] else []) ++
+                    (if f.priorYearMicroEnterpriseArt41_6_d.isNone then
+                      [.inputFact "f_prior_year_micro_enterprise_art41_6_d" []] else [])
+                  (.needsEvidence, .pendingEvidence, .pendingEvidence, m)
               | some true =>
-                  (.determined, .annualWithAccountingProfitAdvancesArt41_7_10, annualD101Dl)
+                  (.determined, .annualWithAccountingProfitAdvancesArt41_7_10, annualD101Dl, [])
               | some false =>
-                  (.determined, .annualWithQuarterlyAdvancesArt41_2_4, annualD101Dl)
+                  (.determined, .annualWithQuarterlyAdvancesArt41_2_4, annualD101Dl, [])
           | some .ordinaryCompany =>
               match f.inSecondMandatoryAnnualYearArt41_3 with
               | some true =>
                   match f.priorYearLossOrZeroCitArt41_6_b with
-                  | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                  | none =>
+                      (.needsEvidence, .pendingEvidence, .pendingEvidence,
+                        [.inputFact "f_prior_year_loss_or_zero_cit_art41_6_b" []])
                   | some true =>
                       match annualD101Dl with
-                      | .pendingEvidence => (.needsEvidence, .annualWithAccountingProfitAdvancesArt41_7_10, .pendingEvidence)
-                      | _ => (.determined, .annualWithAccountingProfitAdvancesArt41_7_10, annualD101Dl)
+                      | .pendingEvidence =>
+                          (.needsEvidence, .annualWithAccountingProfitAdvancesArt41_7_10, .pendingEvidence,
+                            [.inputFact "f_uses_oug153_june25_extension" []])
+                      | _ => (.determined, .annualWithAccountingProfitAdvancesArt41_7_10, annualD101Dl, [])
                   | some false =>
                       match annualD101Dl with
-                      | .pendingEvidence => (.needsEvidence, .annualWithQuarterlyAdvancesArt41_2_4, .pendingEvidence)
-                      | _ => (.determined, .annualWithQuarterlyAdvancesArt41_2_4, annualD101Dl)
-              | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                      | .pendingEvidence =>
+                          (.needsEvidence, .annualWithQuarterlyAdvancesArt41_2_4, .pendingEvidence,
+                            [.inputFact "f_uses_oug153_june25_extension" []])
+                      | _ => (.determined, .annualWithQuarterlyAdvancesArt41_2_4, annualD101Dl, [])
+              | none =>
+                  (.needsEvidence, .pendingEvidence, .pendingEvidence,
+                    [.inputFact "f_in_second_mandatory_annual_year_art41_3" []])
               | some false =>
                   match f.newlyFormedCurrentYearHg41_1 with
-                  | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                  | none =>
+                      (.needsEvidence, .pendingEvidence, .pendingEvidence,
+                        [.inputFact "f_newly_formed_current_year_hg41_1" []])
                   | some true =>
                       -- HG II pct. 41(1): newly formed ordinary companies in their first year cannot elect annual system
                       let st := if f.electedAnnualSystem == some true then .electionBlockedByArt41_6OrLockIn else .determined
-                      (st, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
+                      (st, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false, [])
                   | some false =>
                       match f.electedAnnualSystem with
-                      | none => (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                      | none =>
+                          (.needsEvidence, .pendingEvidence, .pendingEvidence,
+                            [.inputFact "f_elected_annual_system" []])
                       | some false =>
-                          (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
+                          (.determined, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false, [])
                       | some true =>
                           let bTrigger : Option Bool :=
                             match f.priorYearLossOrZeroCitArt41_6_b, f.priorYearExemptNowTaxableArt41_11 with
@@ -438,29 +471,42 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                             f.priorYearInactiveOrRegisteredNoActivityArt41_6_c.isNone ||
                             f.priorYearMicroEnterpriseArt41_6_d.isNone
                           if anyTriggerTrue then
-                            (.electionBlockedByArt41_6OrLockIn, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
+                            (.electionBlockedByArt41_6OrLockIn, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false, [])
                           else if anyTriggerNone then
-                            (.needsEvidence, .pendingEvidence, .pendingEvidence)
+                            let m : List FactKey :=
+                              (if f.priorYearNewlyFormedNonReorganizationArt41_6_a.isNone then
+                                [.inputFact "f_prior_year_newly_formed_non_reorganization_art41_6_a" []] else []) ++
+                              (if f.priorYearLossOrZeroCitArt41_6_b.isNone then
+                                [.inputFact "f_prior_year_loss_or_zero_cit_art41_6_b" []] else []) ++
+                              (if f.priorYearInactiveOrRegisteredNoActivityArt41_6_c.isNone then
+                                [.inputFact "f_prior_year_inactive_or_registered_no_activity_art41_6_c" []] else []) ++
+                              (if f.priorYearMicroEnterpriseArt41_6_d.isNone then
+                                [.inputFact "f_prior_year_micro_enterprise_art41_6_d" []] else []) ++
+                              (if f.priorYearLossOrZeroCitArt41_6_b == some true && f.priorYearExemptNowTaxableArt41_11.isNone then
+                                [.inputFact "f_prior_year_exempt_now_taxable_art41_11" []] else [])
+                            (.needsEvidence, .pendingEvidence, .pendingEvidence, m)
                           else
-                            (.determined, .annualWithQuarterlyAdvancesArt41_2_4, electionNoticeDl)
+                            (.determined, .annualWithQuarterlyAdvancesArt41_2_4, electionNoticeDl, [])
     match f.checkKind with
     | .systemAndTriggersArt41_1To6 =>
-        let (st, sys, dl) := resolveRegime
+        let (st, sys, dl, regMissing) := resolveRegime
         { status := st
         , appliedSystem := sys
         , computedAmountLei := .notApplicable
         , applicableDeadline := dl
         , budgetDestination := budgetOutsideBranch
-        , excludedFromAnnualD101Art42_5 := if st == .needsEvidence then .notApplicable else .no }
+        , excludedFromAnnualD101Art42_5 := if st == .needsEvidence then .notApplicable else .no
+        , missingFacts := regMissing }
     | .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15 =>
-        let (regSt, regSys, _) := resolveRegime
+        let (regSt, regSys, _, regMissing) := resolveRegime
         if regSt == .needsEvidence then
           { status := .needsEvidence
           , appliedSystem := regSys
           , computedAmountLei := .pendingEvidence
           , applicableDeadline := .pendingEvidence
           , budgetDestination := budgetOutsideBranch
-          , excludedFromAnnualD101Art42_5 := .no }
+          , excludedFromAnnualD101Art42_5 := .no
+          , missingFacts := regMissing }
         else if regSys == .excludedDuringLiquidationArt41_1_7_8_15 then
           { status := .determined
           , appliedSystem := .excludedDuringLiquidationArt41_1_7_8_15
@@ -481,7 +527,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
           -- F2/F3 (ChooseNone): NEVER silently pick stub when stubMonths != 0 and both flag & quarter are omitted!
           let stubMonths : Nat := (startM - 1) % 3
           if stubMonths != 0 && f.isFirstModifiedFiscalYearPreStartStubArt41_15 == none && f.quarterNumber == none then
-            mkArt41Err .needsEvidence
+            mkArt41Err .needsEvidence [.inputFact "f_is_first_modified_fiscal_year_pre_start_stub_art41_15" []]
           else if f.isFirstModifiedFiscalYearPreStartStubArt41_15 == some true then
             if stubMonths == 0 then
               mkArt41Err .invalidInput
@@ -499,7 +545,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                 , budgetDestination := budgetOutsideBranch
                 , excludedFromAnnualD101Art42_5 := .no }
               else match f.priorYearD101CitLei with
-              | none => mkArt41Err .needsEvidence
+              | none => mkArt41Err .needsEvidence [.inputFact "f_prior_year_d101_cit_lei" []]
               | some priorCit =>
                   let stubAmt : Rat := priorCit * (stubMonths : Rat) / 12
                   { status := .determined
@@ -518,13 +564,13 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
             , budgetDestination := budgetOutsideBranch
             , excludedFromAnnualD101Art42_5 := .no }
           else match f.quarterNumber with
-          | none => mkArt41Err .needsEvidence
+          | none => mkArt41Err .needsEvidence [.inputFact "f_quarter_number" []]
           | some q =>
               if regSys == .annualWithAccountingProfitAdvancesArt41_7_10 then
                 -- F2 (AdvBank4): Art. 41(7)/(10) accounting-profit advances apply to Q1-Q3 ONLY; Q4 = 0 finalized at D101!
                 if q == 4 then
                   match annualD101Dl with
-                  | .pendingEvidence => mkArt41Err .needsEvidence
+                  | .pendingEvidence => mkArt41Err .needsEvidence [.inputFact "f_uses_oug153_june25_extension" []]
                   | _ =>
                       { status := .determined
                       , appliedSystem := .annualWithAccountingProfitAdvancesArt41_7_10
@@ -541,7 +587,8 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                       , computedAmountLei := .pendingEvidence
                       , applicableDeadline := qDl
                       , budgetDestination := budgetOutsideBranch
-                      , excludedFromAnnualD101Art42_5 := .no }
+                      , excludedFromAnnualD101Art42_5 := .no
+                      , missingFacts := [.inputFact "f_period_accounting_profit_lei" []] }
                   | some prof =>
                       let amt : Rat := RatUtil.clampNonneg prof * (16 : Rat) / 100
                       { status := .determined
@@ -568,7 +615,8 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                       , computedAmountLei := .pendingEvidence
                       , applicableDeadline := qDl
                       , budgetDestination := budgetOutsideBranch
-                      , excludedFromAnnualD101Art42_5 := .no }
+                      , excludedFromAnnualD101Art42_5 := .no
+                      , missingFacts := [.inputFact "f_period_accounting_profit_lei" []] }
                   | some prof =>
                       let amt : Rat := RatUtil.clampNonneg prof * (16 : Rat) / 100
                       { status := .determined
@@ -578,7 +626,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                       , budgetDestination := budgetOutsideBranch
                       , excludedFromAnnualD101Art42_5 := .no }
                 else if needsOug153ForQ1 then
-                  mkArt41Err .needsEvidence
+                  mkArt41Err .needsEvidence [.inputFact "f_uses_oug153_june25_extension" []]
                 else
                   -- F4 (ExpiredFalse / ExpiredMissing): Gate Art. 41(11) strictly on eligible Art. 41(2) electors!
                   let expOpt : Option Rat :=
@@ -602,7 +650,18 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                       , applicableDeadline := qDl
                       , budgetDestination := budgetOutsideBranch
                       , excludedFromAnnualD101Art42_5 := .no }
-                  | _, _, _ => mkArt41Err .needsEvidence
+                  | _, _, _ =>
+                      let m : List FactKey :=
+                        (if f.priorYearD101CitLei.isNone then [.inputFact "f_prior_year_d101_cit_lei" []] else []) ++
+                        (if f.cpiIndexAdjustmentPct.isNone then [.inputFact "f_cpi_index_adjustment_pct" []] else []) ++
+                        (if f.taxpayerCategory == some .ordinaryCompany then
+                          if f.priorYearExemptNowTaxableArt41_11 == some true && f.expiredExemptCitLeiArt41_11.isNone then
+                            [.inputFact "f_expired_exempt_cit_lei_art41_11_lei" []]
+                          else if f.priorYearExemptNowTaxableArt41_11.isNone && expOpt.isNone then
+                            [.inputFact "f_prior_year_exempt_now_taxable_art41_11" []]
+                          else []
+                        else [])
+                      mkArt41Err .needsEvidence m
     | .annualSettlementAndDissolutionArt41_1To17 =>
         -- F5 (SettleBoth / SettleLiq / ClosePrev / CloseXmas / Bank25 / SettleLocal):
         -- Reject incompatible dates & out-of-FY chronology, gate liquidation FS day, apply CPF 75/155(2) event date!
@@ -623,7 +682,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
         if badDissBoth || badLiqNoLiq || badLiqChron || badNoLiqChron then
           mkArt41Err .invalidInput
         else if f.inLiquidationExclusionWindow == some true && f.dissolutionWithLiquidationFsFilingDayArt41_16 == none then
-          mkArt41Err .needsEvidence
+          mkArt41Err .needsEvidence [.inputFact "f_dissolution_with_liquidation_fs_filing_day_art41_16_date" []]
         else match f.annualCitDueLei, f.quarterlyPaymentsMadeLei with
         | some annDue, some paid =>
             let settlement : Rat := annDue - paid
@@ -633,7 +692,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
               | none, some endDay => cpfEventDate endDay
               | none, none => annualD101Dl
             match dl with
-            | .pendingEvidence => mkArt41Err .needsEvidence
+            | .pendingEvidence => mkArt41Err .needsEvidence [.inputFact "f_uses_oug153_june25_extension" []]
             | _ =>
                 { status := .determined
                 , appliedSystem := .notApplicable
@@ -641,10 +700,18 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                 , applicableDeadline := dl
                 , budgetDestination := budgetOutsideBranch
                 , excludedFromAnnualD101Art42_5 := .no }
-        | _, _ => mkArt41Err .needsEvidence
+        | _, _ =>
+            let m : List FactKey :=
+              (if f.annualCitDueLei.isNone then [.inputFact "f_annual_cit_due_lei" []] else []) ++
+              (if f.quarterlyPaymentsMadeLei.isNone then [.inputFact "f_quarterly_payments_made_lei" []] else []) ++
+              (if f.dissolutionWithLiquidationFsFilingDayArt41_16.isNone &&
+                  f.dissolutionWithoutLiquidationPeriodEndDayArt41_17.isNone &&
+                  annualD101Dl == .pendingEvidence then
+                [.inputFact "f_uses_oug153_june25_extension" []] else [])
+            mkArt41Err .needsEvidence m
     | .exitTaxQuarterlyAccountArt41_17_1 =>
         match f.quarterNumber with
-        | none => mkArt41Err .needsEvidence
+        | none => mkArt41Err .needsEvidence [.inputFact "f_quarter_number" []]
         | some q =>
             let totalExit : Rat := sumRats f.quarterlyExitTaxItemsLei
             { status := .determined
@@ -655,7 +722,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
             , excludedFromAnnualD101Art42_5 := .yes }
     | .budgetRevenueDestinationArt41_18_19 =>
         match f.isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 with
-        | none => mkArt41Err .needsEvidence
+        | none => mkArt41Err .needsEvidence [.inputFact "f_is_local_council_regie_or_majority_owned_company_art41_19" []]
         | some false =>
             { status := .determined
             , appliedSystem := .notApplicable
@@ -665,7 +732,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
             , excludedFromAnnualD101Art42_5 := .notApplicable }
         | some true =>
             match f.runsRatifiedEuOrIntlLoanProjectArt41_19 with
-            | none => mkArt41Err .needsEvidence
+            | none => mkArt41Err .needsEvidence [.inputFact "f_runs_ratified_eu_or_intl_loan_project_art41_19" []]
             | some false =>
                 { status := .determined
                 , appliedSystem := .notApplicable
@@ -675,7 +742,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                 , excludedFromAnnualD101Art42_5 := .notApplicable }
             | some true =>
                 match f.projectCompletionFiscalYearArt41_19 with
-                | none => mkArt41Err .needsEvidence
+                | none => mkArt41Err .needsEvidence [.inputFact "f_project_completion_fiscal_year_art41_19_year" []]
                 | some compYr =>
                     let dest : Art41BudgetDestination :=
                       if f.taxYear ≤ compYr then .localBudgetProjectExceptionArt41_19
@@ -742,15 +809,17 @@ structure Art41ReorganizationAdvanceResult where
   survivingTransferorAdjustedBaseLei : Art41_46AmountStatus
   quarterlyAdvanceAmountLei : Art41_46AmountStatus
   foreignTransferorCitExcludedArt41_14 : Art41_46BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkReorganizationErr (st : Art41ReorganizationStatus) : Art41ReorganizationAdvanceResult :=
+private def mkReorganizationErr (st : Art41ReorganizationStatus) (missing : List FactKey := []) : Art41ReorganizationAdvanceResult :=
   { status := st
   , effectiveFromQuarter := none
   , adjustedPriorYearBaseLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , survivingTransferorAdjustedBaseLei := if st == .invalidInput then .notApplicable else .notApplicable
   , quarterlyAdvanceAmountLei := if st == .invalidInput then .notApplicable else .pendingEvidence
-  , foreignTransferorCitExcludedArt41_14 := .notApplicable }
+  , foreignTransferorCitExcludedArt41_14 := .notApplicable
+  , missingFacts := missing }
 
 /-- Evaluates `Art. 41(12)`, `(13)`, and `(14)` advance-payment base aggregation, proportional
     allocation by transferred/retained assets & liabilities, Romanian-transferor-only rule for
@@ -821,7 +890,12 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
     | .domesticMergerAbsorptionArt41_12_a =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some trCit, some _ => mkOk (absCit + trCit) (some absCit) .notApplicable .notApplicable
-        | _, _, _ => mkReorganizationErr .needsEvidence
+        | _, _, _ =>
+            let m : List FactKey :=
+              (if f.recipientOrAbsorbingPriorYearCitLei.isNone then [.inputFact "f_recipient_or_absorbing_prior_year_cit_lei" []] else []) ++
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .domesticMergerNewcoArt41_12_b =>
         if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
@@ -829,8 +903,8 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
         | some false =>
             match f.romanianTransferorsPriorYearCitLei with
             | some trCit => mkOk trCit none .notApplicable .notApplicable
-            | none => mkReorganizationErr .needsEvidence
-        | none => mkReorganizationErr .needsEvidence
+            | none => mkReorganizationErr .needsEvidence [.inputFact "f_romanian_transferors_prior_year_cit_lei" []]
+        | none => mkReorganizationErr .needsEvidence [.inputFact "f_all_relevant_ro_transferors_had_prior_loss" []]
     | .domesticDivisionNewcoArt41_12_c =>
         if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
@@ -838,24 +912,43 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
         | some false =>
             match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct with
             | some trCit, some shPct => mkOk (trCit * shPct / 100) none .notApplicable .notApplicable
-            | _, _ => mkReorganizationErr .needsEvidence
-        | none => mkReorganizationErr .needsEvidence
+            | _, _ =>
+                let m : List FactKey :=
+                  (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+                  (if f.transferredAssetLiabilitySharePct.isNone then [.inputFact "f_transferred_asset_liability_share_pct" []] else [])
+                mkReorganizationErr .needsEvidence m
+        | none => mkReorganizationErr .needsEvidence [.inputFact "f_all_relevant_ro_transferors_had_prior_loss" []]
     | .domesticDivisionRecipientArt41_12_d =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.effectiveQuarter with
         | some recCit, some trCit, some shPct, some _ =>
             mkOk (recCit + trCit * shPct / 100) (some recCit) .notApplicable .notApplicable
-        | _, _, _, _ => mkReorganizationErr .needsEvidence
+        | _, _, _, _ =>
+            let m : List FactKey :=
+              (if f.recipientOrAbsorbingPriorYearCitLei.isNone then [.inputFact "f_recipient_or_absorbing_prior_year_cit_lei" []] else []) ++
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.transferredAssetLiabilitySharePct.isNone then [.inputFact "f_transferred_asset_liability_share_pct" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .domesticPartialSpinOffTransferorArt41_12_e =>
         match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.effectiveQuarter with
         | some trCit, some shPct, some _ =>
             let retained := trCit * (100 - shPct) / 100
             mkOk retained (some trCit) (.determined retained) .notApplicable
-        | _, _, _ => mkReorganizationErr .needsEvidence
+        | _, _, _ =>
+            let m : List FactKey :=
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.transferredAssetLiabilitySharePct.isNone then [.inputFact "f_transferred_asset_liability_share_pct" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .crossBorderPermanentEstablishmentAbsorptionArt41_13_a =>
         if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some trCit, some _ => mkOk trCit none .notApplicable .notApplicable
-        | _, _ => mkReorganizationErr .needsEvidence
+        | _, _ =>
+            let m : List FactKey :=
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .crossBorderPermanentEstablishmentDivisionOrAssetTransferArt41_13_b =>
         if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.transferorContinuesToExistArt41_13_b, f.effectiveQuarter with
@@ -863,15 +956,30 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
             let peBase := trCit * shPct / 100
             let surv := if cont then .determined (trCit * (100 - shPct) / 100) else .notApplicable
             mkOk peBase none surv .notApplicable
-        | _, _, _, _ => mkReorganizationErr .needsEvidence
+        | _, _, _, _ =>
+            let m : List FactKey :=
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.transferredAssetLiabilitySharePct.isNone then [.inputFact "f_transferred_asset_liability_share_pct" []] else []) ++
+              (if f.transferorContinuesToExistArt41_13_b.isNone then [.inputFact "f_transferor_continues_to_exist_art41_13_b" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .crossBorderRoAbsorbsForeignOnlyArt41_14_a =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some _ => mkOk absCit (some absCit) .notApplicable .yes
-        | _, _ => mkReorganizationErr .needsEvidence
+        | _, _ =>
+            let m : List FactKey :=
+              (if f.recipientOrAbsorbingPriorYearCitLei.isNone then [.inputFact "f_recipient_or_absorbing_prior_year_cit_lei" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .crossBorderRoAbsorbsRoAndForeignArt41_14_b =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some roTrCit, some _ => mkOk (absCit + roTrCit) (some absCit) .notApplicable .yes
-        | _, _, _ => mkReorganizationErr .needsEvidence
+        | _, _, _ =>
+            let m : List FactKey :=
+              (if f.recipientOrAbsorbingPriorYearCitLei.isNone then [.inputFact "f_recipient_or_absorbing_prior_year_cit_lei" []] else []) ++
+              (if f.romanianTransferorsPriorYearCitLei.isNone then [.inputFact "f_romanian_transferors_prior_year_cit_lei" []] else []) ++
+              (if f.effectiveQuarter.isNone then [.inputFact "f_effective_quarter" []] else [])
+            mkReorganizationErr .needsEvidence m
     | .crossBorderNewcoFromRoAndForeignArt41_14_c =>
         if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
@@ -879,8 +987,8 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
         | some false =>
             match f.romanianTransferorsPriorYearCitLei with
             | some roTrCit => mkOk roTrCit none .notApplicable .yes
-            | none => mkReorganizationErr .needsEvidence
-        | none => mkReorganizationErr .needsEvidence
+            | none => mkReorganizationErr .needsEvidence [.inputFact "f_romanian_transferors_prior_year_cit_lei" []]
+        | none => mkReorganizationErr .needsEvidence [.inputFact "f_all_relevant_ro_transferors_had_prior_loss" []]
 
 /-- `Art. 41(12)-(14)`: the advance base after a reorganization in a tax year that starts before
     `art41CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art41ReorganizationOutcome`. -/
@@ -954,6 +1062,7 @@ structure Art42DeclarationRedirectionResult where
   maxRedirectableOrExcessDueLei : Art41_46AmountStatus
   redirectionPermittedArt42_4 : Art41_46BoolStatus
   exitTaxIncludedInAnnualD101Art42_5 : Art41_46BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Shared D101 deadline resolution for `Art. 42(1)-(2)`, `D107` (`42(3)`), and `D177` (`42(4)`):
@@ -1016,14 +1125,32 @@ private def art42D101Deadline (f : Art42DeclarationRedirectionFacts) : Except Un
               | some fyFirst =>
                   if d < fyFirst || fyEnd < d then .error () else .ok (cpfEventDate d)
 
-private def mkArt42Err (st : Art42Status) : Art42DeclarationRedirectionResult :=
+private def mkArt42Err (st : Art42Status) (missing : List FactKey := []) : Art42DeclarationRedirectionResult :=
   { status := st
   , filingAndPaymentDeadline := if st == .invalidInput then .notApplicable else .pendingEvidence
   , informativeReturnD107RequiredArt42_3 := .notApplicable
   , totalD177CeilingBeforePriorFormsLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , maxRedirectableOrExcessDueLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , redirectionPermittedArt42_4 := .notApplicable
-  , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
+  , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable
+  , missingFacts := missing }
+
+private def art42DeadlineMissing (f : Art42DeclarationRedirectionFacts) : List FactKey :=
+  match f.periodKind with
+  | .calendarYearContinuingArt42_1 | .modifiedFiscalYearContinuingArt42_2 =>
+      if f.fiscalYearEndDay.isNone then [.inputFact "f_fiscal_year_end_date" []]
+      else [.inputFact "f_uses_oug153_june25_extension" []]
+  | .dissolutionWithLiquidationArt41_16 =>
+      if f.liquidationFsFilingDayArt41_16.isNone then [.inputFact "f_liquidation_fs_filing_day_art41_16_date" []] else []
+  | .dissolutionWithoutLiquidationArt41_17 =>
+      if f.dissolutionNoLiqPeriodEndDayArt41_17.isNone then [.inputFact "f_dissolution_no_liq_period_end_day_art41_17_date" []] else []
+
+private def art42RectificationMissing (f : Art42DeclarationRedirectionFacts) (needFiledDay : Bool) : List FactKey :=
+  (if needFiledDay && f.rectificationFiledDay.isNone then [.inputFact "f_rectification_filed_date" []] else []) ++
+  (if f.originalCitDueLei.isNone then [.inputFact "f_original_cit_due_lei" []] else []) ++
+  (if f.rectifiedCitDueLei.isNone then [.inputFact "f_rectified_cit_due_lei" []] else []) ++
+  (if f.redirectedAmountLei.isNone then [.inputFact "f_redirected_amount_lei" []] else []) ++
+  (if f.postRectificationMaxAllowanceLei.isNone then [.inputFact "f_post_rectification_max_allowance_lei" []] else [])
 
 private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42DeclarationRedirectionResult :=
   let badNeg : Bool :=
@@ -1043,7 +1170,7 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
       match f.checkKind with
       | .annualD101DeadlineAndPaymentArt42_1_2 =>
           match dl with
-          | .pendingEvidence => mkArt42Err .needsEvidence
+          | .pendingEvidence => mkArt42Err .needsEvidence (art42DeadlineMissing f)
           | _ =>
               { status := .determinedOrCompliant
               , filingAndPaymentDeadline := dl
@@ -1063,7 +1190,8 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
                   , totalD177CeilingBeforePriorFormsLei := .notApplicable
                   , maxRedirectableOrExcessDueLei := .notApplicable
                   , redirectionPermittedArt42_4 := .notApplicable
-                  , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
+                  , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable
+                  , missingFacts := art42DeadlineMissing f }
               | _ =>
                   { status := .determinedOrCompliant
                   , filingAndPaymentDeadline := dl
@@ -1080,7 +1208,13 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
               , maxRedirectableOrExcessDueLei := .notApplicable
               , redirectionPermittedArt42_4 := .notApplicable
               , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
-          | _, _ => mkArt42Err .needsEvidence
+          | _, _ =>
+              let m : List FactKey :=
+                (if f.incurredArt25_4_tOrSponsorshipOrPatronage.isNone then
+                  [.inputFact "f_incurred_art25_4_t_or_sponsorship_or_patronage" []] else []) ++
+                (if f.appliedArt25_4_iDeduction.isNone then
+                  [.inputFact "f_applied_art25_4_i_deduction" []] else [])
+              mkArt42Err .needsEvidence m
       | .sponsorshipRedirectionArt42_4 =>
           let grpBlocked : Option Bool :=
             match f.isMemberOfCitFiscalGroup, f.isResponsibleEntityOfFiscalGroup with
@@ -1117,7 +1251,20 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
               , maxRedirectableOrExcessDueLei := .determined remainingCap
               , redirectionPermittedArt42_4 := if decide (0 < remainingCap) then .yes else .no
               , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
-          | _, _, _, _, _, _, _ => mkArt42Err .needsEvidence
+          | _, _, _, _, _, _, _ =>
+              let m : List FactKey :=
+                (if f.isMemberOfCitFiscalGroup.isNone then [.inputFact "f_is_member_of_cit_fiscal_group" []] else []) ++
+                (if f.beneficiaryIsNonProfitOrCultUnit.isNone then [.inputFact "f_beneficiary_is_non_profit_or_cult_unit" []] else []) ++
+                (if f.art25_4_iMaxAllowanceLei.isNone then [.inputFact "f_art25_4_i_max_allowance_lei" []] else []) ++
+                (if f.carriedForwardSponsorshipUsedLei.isNone then [.inputFact "f_carried_forward_sponsorship_used_lei" []] else []) ++
+                (if f.alreadyDeductedSponsorshipLei.isNone then [.inputFact "f_already_deducted_sponsorship_lei" []] else []) ++
+                (if f.priorD177RedirectedSameYearLei.isNone then [.inputFact "f_prior_d177_redirected_same_year_lei" []] else []) ++
+                (if dl == .pendingEvidence then art42DeadlineMissing f else []) ++
+                (if f.isMemberOfCitFiscalGroup == some true && f.isResponsibleEntityOfFiscalGroup.isNone then
+                  [.inputFact "f_is_responsible_entity_of_fiscal_group" []] else []) ++
+                (if f.beneficiaryIsNonProfitOrCultUnit == some true && f.beneficiaryInAnafRegistryAtPaymentDateArt25_4_1.isNone then
+                  [.inputFact "f_beneficiary_in_anaf_registry_at_payment_date_art25_4_1" []] else [])
+              mkArt42Err .needsEvidence m
       | .downwardRectificationExcessArt42_4_1 =>
           match f.originalCitDueLei, f.rectifiedCitDueLei, f.redirectedAmountLei, f.postRectificationMaxAllowanceLei with
           | some origCit, some rectCit, some redir, some postMax =>
@@ -1137,7 +1284,7 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
                 , maxRedirectableOrExcessDueLei := .determined 0
                 , redirectionPermittedArt42_4 := .notApplicable
                 , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
-          | _, _, _, _ => mkArt42Err .needsEvidence
+          | _, _, _, _ => mkArt42Err .needsEvidence (art42RectificationMissing f false)
       | .exitTaxD101ExclusionArt42_5 =>
           { status := .determinedOrCompliant
           , filingAndPaymentDeadline := .notApplicable
@@ -1172,7 +1319,8 @@ def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirect
   | some day => if day < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom) else .value (art42Outcome f)
   | none =>
       let coveredYearEnd := f.fiscalYearEndDay.any (art41CoveredFrom ≤ ·)
-      if f.checkKind == .downwardRectificationExcessArt42_4_1 && !coveredYearEnd then .value (mkArt42Err .needsEvidence)
+      if f.checkKind == .downwardRectificationExcessArt42_4_1 && !coveredYearEnd then
+        .value (mkArt42Err .needsEvidence (art42RectificationMissing f true))
       else .value (art42Outcome f)
 
 /-!
@@ -1228,6 +1376,7 @@ structure Art43DividendResult where
   payerMustWithholdDeclareD100AndPay : Art41_46BoolStatus
   declarationAndPaymentDeadline : Art41_46DateStatus
   exemptionArt43_4Applies : Art41_46BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Validates normal Art. 16(1)-(5) approval fiscal year geometry (`<= 12` consecutive calendar months,
@@ -1308,18 +1457,23 @@ private def dividendRateForApprovalFiscalYear (fiscalYearFirst : Day) (interimRe
     - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption.
     The payment day is covered; `evalArt43DomesticCorporateDividendWithholding` answers an earlier one. -/
 private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
-  let mkErr (st : Art43DividendStatus) : Art43DividendResult :=
+  let mkErr (st : Art43DividendStatus) (missing : List FactKey := []) : Art43DividendResult :=
     { status := st
     , applicableRatePct := none
     , dividendTaxDueLei := if st == .invalidInput then .notApplicable else .pendingEvidence
     , payerMustWithholdDeclareD100AndPay := if st == .invalidInput then .notApplicable else .pendingEvidence
     , declarationAndPaymentDeadline := if st == .invalidInput then .notApplicable else .pendingEvidence
-    , exemptionArt43_4Applies := if st == .invalidInput then .notApplicable else .pendingEvidence }
+    , exemptionArt43_4Applies := if st == .invalidInput then .notApplicable else .pendingEvidence
+    , missingFacts := missing }
   let badPct : Bool := match f.holdingPct with | some p => decide (p < 0) || decide (100 < p) | none => false
   if f.grossDividendLei < 0 || badPct then
     mkErr .invalidInput
   else match f.approvalFiscalYearFirstDay, f.approvalFiscalYearLastDay with
-  | none, _ | _, none => mkErr .needsEvidence
+  | none, _ | _, none =>
+      let m : List FactKey :=
+        (if f.approvalFiscalYearFirstDay.isNone then [.inputFact "f_approval_fiscal_year_first_date" []] else []) ++
+        (if f.approvalFiscalYearLastDay.isNone then [.inputFact "f_approval_fiscal_year_last_date" []] else [])
+      mkErr .needsEvidence m
   | some fyFirst, some fyLast =>
       let badApp : Bool :=
         match f.approvalDay with
@@ -1335,7 +1489,8 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
       if badApp || badRef || rateOpt.isNone then
         mkErr .invalidInput
       else match checkApprovalFiscalYearSpan fyFirst fyLast f.approvalFiscalYearTransitionKindArt16_5 with
-      | .error errSt => mkErr errSt
+      | .error errSt =>
+          mkErr errSt (if errSt == .needsEvidence then [.inputFact "f_approval_fiscal_year_transition_kind_art16_5" []] else [])
       | .ok () =>
         let rate : Rat := rateOpt.getD 16
         let (closeY, closeM, _) := Core.dayToYmd fyLast
@@ -1364,12 +1519,25 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
             , declarationAndPaymentDeadline := dl
             , exemptionArt43_4Applies := .no }
           else if conds.any (· == none) then
+            let m : List FactKey :=
+              (if f.holdingPct.isNone then [.inputFact "f_holding_pct" []] else []) ++
+              (if f.oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i.isNone then
+                [.inputFact "f_one_full_year_holding_completed_at_reference_day_art43_4_a_i" []] else []) ++
+              (if f.recipientQualifyingRoLegalFormArt43_4_a_ii.isNone then
+                [.inputFact "f_recipient_qualifying_ro_legal_form_art43_4_a_ii" []] else []) ++
+              (if f.recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii.isNone then
+                [.inputFact "f_recipient_pays_cit_without_option_or_exemption_art43_4_a_iii" []] else []) ++
+              (if f.payerQualifyingRoLegalFormArt43_4_b_i.isNone then
+                [.inputFact "f_payer_qualifying_ro_legal_form_art43_4_b_i" []] else []) ++
+              (if f.payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii.isNone then
+                [.inputFact "f_payer_pays_cit_without_option_or_exemption_art43_4_b_ii" []] else [])
             { status := .needsEvidence
             , applicableRatePct := some rate
             , dividendTaxDueLei := .pendingEvidence
             , payerMustWithholdDeclareD100AndPay := .pendingEvidence
             , declarationAndPaymentDeadline := dl
-            , exemptionArt43_4Applies := .pendingEvidence }
+            , exemptionArt43_4Applies := .pendingEvidence
+            , missingFacts := m }
           else
             { status := .exemptUnderArt43_4OrDeferredUnderArt43_3
             , applicableRatePct := some 0
@@ -1401,7 +1569,8 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
                   , dividendTaxDueLei := .pendingEvidence
                   , payerMustWithholdDeclareD100AndPay := .pendingEvidence
                   , declarationAndPaymentDeadline := .pendingEvidence
-                  , exemptionArt43_4Applies := .pendingEvidence }
+                  , exemptionArt43_4Applies := .pendingEvidence
+                  , missingFacts := [.inputFact "f_exempt_at_approval_fiscal_year_close_art43_3" []] }
               | some false =>
                   -- Unpaid year-end liability ALREADY matured at closeDl at approval-FY rate!
                   { status := .taxableWithholdingDeclarationAndPaymentDue
@@ -1455,15 +1624,17 @@ structure Art44_46Result where
   remainingExemptLossAfterThisYearLei : Art41_46AmountStatus
   remainingArt31RecoveryYears : Option Nat
   treatedAsArt26_5ReserveArt46 : Art41_46BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt44_46Err (st : Art44_46Status) : Art44_46Result :=
+private def mkArt44_46Err (st : Art44_46Status) (missing : List FactKey := []) : Art44_46Result :=
   { status := st
   , netLossOrTransitionBalanceLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , recoverableThisYearOrAnnualTrancheLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , remainingExemptLossAfterThisYearLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , remainingArt31RecoveryYears := none
-  , treatedAsArt26_5ReserveArt46 := .notApplicable }
+  , treatedAsArt26_5ReserveArt46 := .notApplicable
+  , missingFacts := missing }
 
 
 /-- `Art. 43(1)-(5)`: a dividend whose tax falls due before the first stored rate of `companyDividendTaxRate` is
@@ -1566,20 +1737,35 @@ private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
                       , remainingArt31RecoveryYears := some (maxSpan - elapsed)
                       , treatedAsArt26_5ReserveArt46 := .notApplicable }
                 | _, _, _ =>
+                    let m : List FactKey :=
+                      (if f.futureTaxableProfitLei.isNone then [.inputFact "f_future_taxable_profit_lei" []] else []) ++
+                      (if f.alreadyRecoveredFromThisExemptLossPriorYearsLei.isNone then
+                        [.inputFact "f_already_recovered_from_this_exempt_loss_prior_years_lei" []] else []) ++
+                      (if f.alreadyUsedOf70PctCapThisYearByEarlierVintagesLei.isNone then
+                        [.inputFact "f_already_used_of70_pct_cap_this_year_by_earlier_vintages_lei" []] else [])
                     { status := .needsEvidence
                     , netLossOrTransitionBalanceLei := .determined netLoss
                     , recoverableThisYearOrAnnualTrancheLei := .pendingEvidence
                     , remainingExemptLossAfterThisYearLei := .pendingEvidence
                     , remainingArt31RecoveryYears := none
-                    , treatedAsArt26_5ReserveArt46 := .notApplicable }
+                    , treatedAsArt26_5ReserveArt46 := .notApplicable
+                    , missingFacts := m }
             | _, _ =>
+                let m : List FactKey :=
+                  (if f.lossOriginYear.isNone then [.inputFact "f_loss_origin_year" []] else []) ++
+                  (if f.recoveryYear.isNone then [.inputFact "f_recovery_year" []] else [])
                 { status := .needsEvidence
                 , netLossOrTransitionBalanceLei := .determined netLoss
                 , recoverableThisYearOrAnnualTrancheLei := .pendingEvidence
                 , remainingExemptLossAfterThisYearLei := .pendingEvidence
                 , remainingArt31RecoveryYears := none
-                , treatedAsArt26_5ReserveArt46 := .notApplicable }
-      | _, _ => mkArt44_46Err .needsEvidence
+                , treatedAsArt26_5ReserveArt46 := .notApplicable
+                , missingFacts := m }
+      | _, _ =>
+          let m : List FactKey :=
+            (if f.exemptPeriodTotalLossesLei.isNone then [.inputFact "f_exempt_period_total_losses_lei" []] else []) ++
+            (if f.exemptPeriodTotalProfitsLei.isNone then [.inputFact "f_exempt_period_total_profits_lei" []] else [])
+          mkArt44_46Err .needsEvidence m
   | .bankIfrsTransitionBalanceArt46 =>
       match f.bnrReg3_2009SpecificProvisionsDec31_2011Lei, f.ifrsImpairmentAdjustmentsJan1_2012Lei with
       | some bnrProv, some ifrsAdj =>
@@ -1607,7 +1793,13 @@ private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
             , remainingExemptLossAfterThisYearLei := .notApplicable
             , remainingArt31RecoveryYears := none
             , treatedAsArt26_5ReserveArt46 := .no }
-      | _, _ => mkArt44_46Err .needsEvidence
+      | _, _ =>
+          let m : List FactKey :=
+            (if f.bnrReg3_2009SpecificProvisionsDec31_2011Lei.isNone then
+              [.inputFact "f_bnr_reg3_2009_specific_provisions_dec31_2011_lei" []] else []) ++
+            (if f.ifrsImpairmentAdjustmentsJan1_2012Lei.isNone then
+              [.inputFact "f_ifrs_impairment_adjustments_jan1_2012_lei" []] else [])
+          mkArt44_46Err .needsEvidence m
 
 /-- First recovery year whose `Art. 31` wording the corpus holds. -/
 def art44FirstCoveredRecoveryYear : Nat := 2025
@@ -2217,5 +2409,58 @@ theorem art41_42_covered_days_keep_their_outcome (f : Art41SystemSettlementFacts
     evalArt42AnnualReturnSponsorshipAndRedirection a = .value (art42Outcome a) := by
   simp [evalArt41SystemSettlementBudgetAndModifiedStub, evalArt41ReorganizationAdvanceBases,
     evalArt42AnnualReturnSponsorshipAndRedirection, hg, ha, Int.not_lt.mpr hf, Int.not_lt.mpr hy, Int.not_lt.mpr hd]
+
+/-- Kernel-checked missing-fact reporting across all 5 Arts. 41–46 rules. -/
+theorem art41_46_missing_facts_examples :
+    (art41SettlementOutcome {
+      checkKind := .budgetRevenueDestinationArt41_18_19, taxYear := 2026
+      taxpayerCategory := none, electedAnnualSystem := none
+      inSecondMandatoryAnnualYearArt41_3 := none, inLiquidationExclusionWindow := none
+      priorYearNewlyFormedNonReorganizationArt41_6_a := none, priorYearLossOrZeroCitArt41_6_b := none
+      priorYearExemptNowTaxableArt41_11 := none, priorYearInactiveOrRegisteredNoActivityArt41_6_c := none
+      priorYearMicroEnterpriseArt41_6_d := none, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      quarterNumber := none, priorYearD101CitLei := none, ifrsArt21ImpactLeiArt41_9 := none
+      expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := none
+      firstModifiedFiscalYearStartMonth := none, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
+      dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
+      quarterlyExitTaxItemsLei := []
+      isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := some true
+      runsRatifiedEuOrIntlLoanProjectArt41_19 := some true
+      projectCompletionFiscalYearArt41_19 := none }).missingFacts =
+      [.inputFact "f_project_completion_fiscal_year_art41_19_year" []] ∧
+    (art41ReorganizationOutcome {
+      reorganizationKind := .domesticMergerNewcoArt41_12_b, effectiveQuarter := some 2
+      recipientOrAbsorbingPriorYearCitLei := none, romanianTransferorsPriorYearCitLei := none
+      foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := none
+      transferredAssetLiabilitySharePct := none, transferorContinuesToExistArt41_13_b := none
+      cpiIndexAdjustmentPct := none }).missingFacts =
+      [.inputFact "f_all_relevant_ro_transferors_had_prior_loss" []] ∧
+    (art42Outcome {
+      checkKind := .annualD101DeadlineAndPaymentArt42_1_2, periodKind := .calendarYearContinuingArt42_1
+      fiscalYearEndDay := some (ymd 2025 12 31)
+      liquidationFsFilingDayArt41_16 := none, dissolutionNoLiqPeriodEndDayArt41_17 := none
+      incurredArt25_4_tOrSponsorshipOrPatronage := none, appliedArt25_4_iDeduction := none
+      art25_4_iMaxAllowanceLei := none, carriedForwardSponsorshipUsedLei := none
+      alreadyDeductedSponsorshipLei := none, isMemberOfCitFiscalGroup := none
+      isResponsibleEntityOfFiscalGroup := none, beneficiaryIsNonProfitOrCultUnit := none
+      beneficiaryInAnafRegistryAtPaymentDateArt25_4_1 := none, originalCitDueLei := none
+      rectifiedCitDueLei := none, redirectedAmountLei := none, postRectificationMaxAllowanceLei := none }).missingFacts =
+      [.inputFact "f_uses_oug153_june25_extension" []] ∧
+    (art43Outcome {
+      recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
+      grossDividendLei := 100000, referenceDay := ymd 2026 2 20, approvalDay := some (ymd 2026 2 10)
+      approvalFiscalYearFirstDay := some (ymd 2025 1 1), approvalFiscalYearLastDay := some (ymd 2026 6 30)
+      holdingPct := some 5, oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
+      recipientQualifyingRoLegalFormArt43_4_a_ii := none
+      recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
+      payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none }).missingFacts =
+      [.inputFact "f_approval_fiscal_year_transition_kind_art16_5" []] ∧
+    (art44_46Outcome {
+      operationKind := .exemptPeriodLossAndArt31RecoveryArt44
+      exemptPeriodTotalLossesLei := some 150, exemptPeriodTotalProfitsLei := some 50
+      lossOriginYear := some 2024, recoveryYear := none, futureTaxableProfitLei := none
+      bnrReg3_2009SpecificProvisionsDec31_2011Lei := none, ifrsImpairmentAdjustmentsJan1_2012Lei := none }).missingFacts =
+      [.inputFact "f_recovery_year" []] := by
+  decide +kernel
 
 end RoFiscal.Articles.Art41_46

@@ -304,19 +304,20 @@ structure Art8PremisesResult where
   permanentEstablishmentForm : Art8PermanentEstablishmentForm
   qualifiedUnderArt8s2 : Option Bool
   art8s4ExclusionApplied : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Helper to finalize a positive physical-premises PE ONLY after HG 1/2016 I.3(6)-(7) permanence/regularity
     holds (while reporting `qualifiedUnderArt8s2` separately when permanence is pending or absent!). -/
 private def mkPremisesResult (tk : Art8TaxpayerKind) (st : Art8PremisesStatus)
-    (ex q2 excl4 : Option Bool) : Art8PremisesResult :=
+    (ex q2 excl4 : Option Bool) (missing : List FactKey := []) : Art8PremisesResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
     | some true => permanentEstablishmentFormFor tk
     | some false => .noPermanentEstablishment
     | none => .unresolved
   { status := st, permanentEstablishmentExists := ex, permanentEstablishmentForm := form,
-    qualifiedUnderArt8s2 := q2, art8s4ExclusionApplied := excl4 }
+    qualifiedUnderArt8s2 := q2, art8s4ExclusionApplied := excl4, missingFacts := missing }
 
 /-- Evaluate Art. 8(1), 8(2), 8(4)(a)-(g), HG 1/2016 Titlul I pct. 3(6)-(7), and Art. 8(9):
     - Separates Art. 8(2) category match (`qualifiedUnderArt8s2`) from established PE (`permanentEstablishmentExists`) by
@@ -328,7 +329,11 @@ private def mkPremisesResult (tk : Art8TaxpayerKind) (st : Art8PremisesStatus)
     - Scopes Art. 33 reorganisation continuation negatives strictly to the tested Art. 33 ground;
     - Maps any individual PE to `fixedBaseIndividual` under Art. 8(9). -/
 def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFacts) : Art8PremisesResult :=
-  let mk := mkPremisesResult f.taxpayerKind
+  let mk (st : Art8PremisesStatus) (ex q2 excl4 : Option Bool) (m : List FactKey := []) :=
+    mkPremisesResult f.taxpayerKind st ex q2 excl4 m
+  let missingFairDates : List FactKey :=
+    (if f.fairEndDate.isNone then [.inputFact "f_fair_end_date" []] else []) ++
+    (if f.fairSaleDate.isNone then [.inputFact "f_fair_sale_date" []] else [])
   let finalizePositive (posStatus : Art8PremisesStatus) (isArt8s2 : Bool) (requirePerm : Bool) :
       Art8PremisesResult :=
     if !requirePerm then
@@ -338,6 +343,7 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
       | some true => mk posStatus (some true) (some isArt8s2) (some false)
       | some false => mk .noPermanentEstablishmentLacksPermanenceOrRegularity (some false) (some isArt8s2) (some false)
       | none => mk .needsPermanenceAndRegularityCheck none (some isArt8s2) (some false)
+          [.inputFact "f_has_degree_of_permanence_and_regularity" []]
   let applyExclusions (positiveStatus : Art8PremisesStatus) (isArt8s2 requirePerm : Bool) :
       Art8PremisesResult :=
     match f.activityExclusion with
@@ -350,12 +356,14 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
         | some true => mk .noPermanentEstablishmentExcludedByArt8s4 (some false) (some isArt8s2) (some true)
         | some false => finalizePositive positiveStatus isArt8s2 requirePerm
         | none => mk .needsExclusionOwnershipAndPurposeCheck none (some isArt8s2) none
+            [.inputFact "f_goods_owned_by_nonresident_and_solely_qualifying" []]
     | .litE_purchasingOrInformation
     | .litF_preparatoryOrAuxiliary =>
         mk .noPermanentEstablishmentExcludedByArt8s4 (some false) (some isArt8s2) (some true)
     | .litD_occasionalFairSale =>
         match f.goodsOwnedByNonresidentAndSolelyQualifying with
         | none => mk .needsExclusionOwnershipAndPurposeCheck none (some isArt8s2) none
+            [.inputFact "f_goods_owned_by_nonresident_and_solely_qualifying" []]
         | some false => finalizePositive positiveStatus isArt8s2 requirePerm
         | some true =>
             match checkFairSaleOneMonth f.fairEndDate f.fairSaleDate with
@@ -366,12 +374,12 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
             | .disputedMonthEndBoundary =>
                 mk .disputedFairSaleOneMonthBoundary none (some isArt8s2) none
             | .needsDates =>
-                mk .needsFairSaleDates none (some isArt8s2) none
+                mk .needsFairSaleDates none (some isArt8s2) none missingFairDates
             | .invalidDate =>
                 mk .invalidCalendarDate none (some isArt8s2) none
     | .litG_combinationOfLitAToF =>
         if f.combinationMembers.isEmpty then
-          mk .needsCombinationMembersList none (some isArt8s2) none
+          mk .needsCombinationMembersList none (some isArt8s2) none [.inputFact "f_combination_members" []]
         else if f.combinationMembers.any (fun m => m == .notLimitedToArt8s4LitAF) then
           finalizePositive .permanentEstablishmentEstablishedCombinationHasNonQualifyingMember isArt8s2 requirePerm
         else if (f.combinationMembers.filter (fun m => m == .litD_occasionalFairSale)).length > 1 then
@@ -387,6 +395,7 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
                 finalizePositive .permanentEstablishmentEstablishedCombinationNotPreparatoryOrAuxiliary isArt8s2 requirePerm
             | none =>
                 mk .needsCombinationCharacterCheck none (some isArt8s2) none
+                  [.inputFact "f_combination_overall_preparatory_or_auxiliary" []]
           let checkFairThenChar : Art8PremisesResult :=
             if !hasFair then checkCharacter
             else
@@ -397,7 +406,7 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
               | .disputedMonthEndBoundary =>
                   mk .disputedFairSaleOneMonthBoundary none (some isArt8s2) none
               | .needsDates =>
-                  mk .needsFairSaleDates none (some isArt8s2) none
+                  mk .needsFairSaleDates none (some isArt8s2) none missingFairDates
               | .invalidDate =>
                   mk .invalidCalendarDate none (some isArt8s2) none
           if !needsOwn then checkFairThenChar
@@ -406,6 +415,7 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
             | some true => checkFairThenChar
             | some false => finalizePositive .permanentEstablishmentEstablishedCombinationHasNonQualifyingMember isArt8s2 requirePerm
             | none => mk .needsExclusionOwnershipAndPurposeCheck none (some isArt8s2) none
+                [.inputFact "f_goods_owned_by_nonresident_and_solely_qualifying" []]
   match f.premisesKind with
   | .noBusinessPlace =>
       mk .noPermanentEstablishmentNoBusinessPlace (some false) (some false) none
@@ -415,6 +425,7 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
           mk .noPermanentEstablishmentNotAtDisposalInRomania (some false) (some kind.isEnumeratedPhysical) none
       | none =>
           mk .needsPlaceDisposalCheck none (some kind.isEnumeratedPhysical) none
+            [.inputFact "f_place_at_disposal_in_romania" []]
       | some true =>
           if kind == .art33ReorganizationContinuationPlace then
             match f.enteredArt33Reorganization, f.continuesActivityWithAssetsAndLiabilities with
@@ -423,7 +434,10 @@ def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFac
             | some true, some true =>
                 applyExclusions .permanentEstablishmentEstablishedArt33ReorganizationContinuation true false
             | _, _ =>
-                mk .needsArt33ReorganizationDetails none none none
+                let missingReorg : List FactKey :=
+                  (if f.enteredArt33Reorganization.isNone then [.inputFact "f_entered_art33_reorganization" []] else []) ++
+                  (if f.continuesActivityWithAssetsAndLiabilities.isNone then [.inputFact "f_continues_activity_with_assets_and_liabilities" []] else [])
+                mk .needsArt33ReorganizationDetails none none none missingReorg
           else if kind.isEnumeratedPhysical then
             applyExclusions .permanentEstablishmentEstablishedEnumeratedPremises true true
           else
@@ -488,6 +502,7 @@ structure Art8ConstructionResult where
   linkedContractsDays : Option Nat
   sixMonthBoundaryDate : Option Core.Date
   targetMonthLacksStartDay : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Shared Art. 8(3) six-month boundary classification for a valid start date `start` and effective end day `effEnd`.
@@ -548,7 +563,7 @@ def anyElapsedSpanOverlap (evalDate : Core.Date) (spans : List DateSpan) : Bool 
 
 private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionStatus)
     (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option Core.Date)
-    (lacksOpt : Option Bool) : Art8ConstructionResult :=
+    (lacksOpt : Option Bool) (missing : List FactKey := []) : Art8ConstructionResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
     | some true => permanentEstablishmentFormFor tk
@@ -556,7 +571,8 @@ private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionS
     | none => .unresolved
   { status := st, permanentEstablishmentExists := ex, permanentEstablishmentForm := form,
     totalDurationDays := totOpt, linkedContractsDays := linkOpt,
-    sixMonthBoundaryDate := bndOpt, targetMonthLacksStartDay := lacksOpt }
+    sixMonthBoundaryDate := bndOpt, targetMonthLacksStartDay := lacksOpt,
+    missingFacts := missing }
 
 /-- Evaluate Art. 8(3), 8(4), 8(8) sentences 3-4, and 8(9):
     - Rejects linked contracts starting before `mainStartDate` (`invalidLinkedBeforeMainContractStart`),
@@ -567,17 +583,23 @@ private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionS
       counting and CPF Art. 75 / CPC Art. 181(1) pct. 3, flagging BOTH exact boundary seams as disputed;
     - Maps any individual PE to `fixedBaseIndividual` under Art. 8(9). -/
 def evalArt8ConstructionSitePermanentEstablishment (f : Art8ConstructionFacts) : Art8ConstructionResult :=
-  let mk := mkConstructionResult f.taxpayerKind
+  let mk (st : Art8ConstructionStatus) (ex : Option Bool) (totOpt linkOpt : Option Nat)
+      (bndOpt : Option Core.Date) (lacksOpt : Option Bool) (m : List FactKey := []) :=
+    mkConstructionResult f.taxpayerKind st ex totOpt linkOpt bndOpt lacksOpt m
+  let missingDateEv : List FactKey :=
+    (if f.startDateEvidence == .unverifiedStartDate then [.inputFact "f_start_date_evidence" []] else []) ++
+    (if f.mainStartDate.isNone then [.inputFact "f_main_start_date" []] else []) ++
+    (if f.mainEndDate.isNone then [.inputFact "f_main_end_date" []] else [])
   if f.activityKind == .outsideArt8s3Scope then
     mk .noPermanentEstablishmentOutsideArt8s3Scope (some false) none none none none
   else if f.excludedByArt8s4 then
     mk .noPermanentEstablishmentExcludedByArt8s4 (some false) none none none none
   else if f.startDateEvidence == .unverifiedStartDate then
-    mk .needsStartOrEndDateEvidence none none none none none
+    mk .needsStartOrEndDateEvidence none none none none none missingDateEv
   else
     match f.mainStartDate, f.mainEndDate with
     | none, _ | _, none =>
-        mk .needsStartOrEndDateEvidence none none none none none
+        mk .needsStartOrEndDateEvidence none none none none none missingDateEv
     | some sDate, some eDate =>
         let mainSpan : DateSpan := ⟨sDate, eDate⟩
         let asOfInvalid : Bool :=
@@ -698,6 +720,7 @@ structure Art8AgentResult where
   independentAgentProtected : Option Bool
   limbAContractingMet : Option Bool
   limbBStockDeliveryMet : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Evaluate Art. 8(6) independent-agent protection (`some true` = protected independent agent;
@@ -794,7 +817,7 @@ def evalArt8s5LimbB (f : Art8AgentFacts) : Option Bool :=
   | _, _ => none
 
 private def mkAgentResult (tk : Art8TaxpayerKind) (st : Art8AgentStatus)
-    (ex l213 indOpt aOpt bOpt : Option Bool) : Art8AgentResult :=
+    (ex l213 indOpt aOpt bOpt : Option Bool) (missing : List FactKey := []) : Art8AgentResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
     | some true => permanentEstablishmentFormFor tk
@@ -802,12 +825,14 @@ private def mkAgentResult (tk : Art8TaxpayerKind) (st : Art8AgentStatus)
     | none => .unresolved
   { status := st, permanentEstablishmentExists := ex, permanentEstablishmentForm := form,
     law213RegimeApplies := l213, independentAgentProtected := indOpt,
-    limbAContractingMet := aOpt, limbBStockDeliveryMet := bOpt }
+    limbAContractingMet := aOpt, limbBStockDeliveryMet := bOpt,
+    missingFacts := missing }
 
 /-- Evaluate Art. 8(5), 8(6), 8(4)(a)-(f), 8(9), and Legea 213/2026 for a person acting in Romania
     on behalf of a nonresident. -/
 def evalArt8AgentPermanentEstablishment (f : Art8AgentFacts) : Art8AgentResult :=
-  let mk := mkAgentResult f.taxpayerKind
+  let mk (st : Art8AgentStatus) (ex l213 indOpt aOpt bOpt : Option Bool) (m : List FactKey := []) :=
+    mkAgentResult f.taxpayerKind st ex l213 indOpt aOpt bOpt m
   if !RoFiscal.Articles.CitResidual.CDate.valid f.evalDate then
     mk .invalidCalendarDate none none none none none
   else
@@ -833,7 +858,14 @@ def evalArt8AgentPermanentEstablishment (f : Art8AgentFacts) : Art8AgentResult :
       else if aBool == some true || limbB == some true then
         match indOpt with
         | none =>
-            mk .needsIndependentStatusFacts none (some is2027) none aBool limbB
+            let missingInd : List FactKey :=
+              (if f.hasIndependentStatus.isNone then [.inputFact "f_has_independent_status" []] else []) ++
+              (if f.actsInOrdinaryCourseOfBusiness.isNone then [.inputFact "f_acts_in_ordinary_course_of_business" []] else []) ++
+              (if f.actsWhollyOrAlmostWhollyForNonresident != some false && f.nonArmsLengthConditions != some false then
+                (if f.actsWhollyOrAlmostWhollyForNonresident.isNone then [.inputFact "f_acts_wholly_or_almost_wholly_for_nonresident" []] else []) ++
+                (if f.nonArmsLengthConditions.isNone then [.inputFact "f_non_arms_length_conditions" []] else [])
+               else [])
+            mk .needsIndependentStatusFacts none (some is2027) none aBool limbB missingInd
         | some false =>
             let st : Art8AgentStatus :=
               if aBool == some true && limbB == some true then .permanentEstablishmentEstablishedBothContractingAndStock
@@ -848,13 +880,26 @@ def evalArt8AgentPermanentEstablishment (f : Art8AgentFacts) : Art8AgentResult :
         | .disputedFairBoundary =>
             mk .disputedFairSaleOneMonthBoundary none (some is2027) indOpt none limbB
         | .needsFairDates =>
-            mk .needsFairSaleDates none (some is2027) indOpt none limbB
+            let missingFair : List FactKey :=
+              (if f.fairEndDate.isNone then [.inputFact "f_fair_end_date" []] else []) ++
+              (if f.fairSaleDate.isNone then [.inputFact "f_fair_sale_date" []] else [])
+            mk .needsFairSaleDates none (some is2027) indOpt none limbB missingFair
         | .needsOwnershipAndPurpose =>
             mk .needsExclusionOwnershipAndPurposeCheck none (some is2027) indOpt none limbB
+              [.inputFact "f_goods_owned_by_nonresident_and_solely_qualifying" []]
         | .needsAuthorityOrExercise =>
-            mk .needsContractingAuthorityOrExerciseFacts none (some is2027) indOpt none limbB
+            let missingAuth : List FactKey :=
+              if is2027 && f.negotiatesAllElementsInRomaniaSignedAbroad then
+                [.inputFact "f_is_authorized_to_conclude_contracts" []]
+              else
+                (if f.isAuthorizedToConcludeContracts.isNone then [.inputFact "f_is_authorized_to_conclude_contracts" []] else []) ++
+                (if f.exercisesContractingAuthorityInRomania.isNone then [.inputFact "f_exercises_contracting_authority_in_romania" []] else [])
+            mk .needsContractingAuthorityOrExerciseFacts none (some is2027) indOpt none limbB missingAuth
         | _ =>
-            mk .needsStockDeliveryFacts none (some is2027) indOpt aBool none
+            let missingStock : List FactKey :=
+              (if f.maintainsStockInRomania.isNone then [.inputFact "f_maintains_stock_in_romania" []] else []) ++
+              (if f.deliversFromStockInRomaniaOnBehalfOfNonresident.isNone then [.inputFact "f_delivers_from_stock_in_romania_on_behalf_of_nonresident" []] else [])
+            mk .needsStockDeliveryFacts none (some is2027) indOpt aBool none missingStock
 
 /-!
 ## 6. Art. 8(7) & Art. 8(9) — Control Relationship Alone Does Not Create a PE
@@ -897,6 +942,7 @@ structure Art8ControlRelationResult where
   controlAloneCreatesPermanentEstablishment : Bool
   permanentEstablishmentExists : Option Bool
   permanentEstablishmentForm : Art8PermanentEstablishmentForm
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Art. 8(7) & Art. 8(9): Controlling or being controlled by a Romanian resident, a person operating
@@ -919,7 +965,8 @@ def evalArt8ControlRelationPermanentEstablishment (f : Art8ControlRelationFacts)
       { status := .controlAloneInsufficientNeedsIndependentCheck
         controlAloneCreatesPermanentEstablishment := false
         permanentEstablishmentExists := none
-        permanentEstablishmentForm := .unresolved }
+        permanentEstablishmentForm := .unresolved
+        missingFacts := [.inputFact "f_has_independent_permanent_establishment_ground" []] }
 
 /-!
 ## 7. Art. 8(8) (sentences 1-2) & HG 1/2016 Titlul I pct. 3(20)-(21) — Contract Registration Duty
@@ -987,6 +1034,7 @@ structure Art8ContractRegistrationResult where
   registrationRequired : Option Bool
   filingObject : Art8RegistrationFilingObject
   procedureGovernedByAnafOrder : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Evaluate Art. 8(8) sentences 1-2 and HG 1/2016 Titlul I pct. 3(20)-(21). -/
@@ -1011,7 +1059,8 @@ def evalArt8ContractRegistrationDuty (f : Art8ContractRegistrationFacts) :
         { status := .registrationRequiredDocumentFormPending
           registrationRequired := some true
           filingObject := .unresolved
-          procedureGovernedByAnafOrder := some true }
+          procedureGovernedByAnafOrder := some true
+          missingFacts := [.inputFact "f_has_written_contract" []] }
   if f.beneficiaryKind == .otherNonCoveredBeneficiary then
     noReg .notRequiredBeneficiaryOutsideScope
   else if f.providerKind == .romanianResidentProvider then
@@ -1021,7 +1070,8 @@ def evalArt8ContractRegistrationDuty (f : Art8ContractRegistrationFacts) :
     | some false => noReg .exemptPerformedOutsideRomania
     | none =>
         { status := .needsTerritoryCheck, registrationRequired := none,
-          filingObject := .unresolved, procedureGovernedByAnafOrder := none }
+          filingObject := .unresolved, procedureGovernedByAnafOrder := none,
+          missingFacts := [.inputFact "f_performed_in_romania" []] }
     | some true =>
         if f.serviceKind == .otherActivities then
           match f.generatesTaxableIncomeInRo with
@@ -1029,7 +1079,8 @@ def evalArt8ContractRegistrationDuty (f : Art8ContractRegistrationFacts) :
           | some false => noReg .notRequiredOtherActivityNoTaxableIncome
           | none =>
               { status := .needsTaxableIncomeCheckForOtherActivity, registrationRequired := none,
-                filingObject := .unresolved, procedureGovernedByAnafOrder := none }
+                filingObject := .unresolved, procedureGovernedByAnafOrder := none,
+                missingFacts := [.inputFact "f_generates_taxable_income_in_ro" []] }
         else
           needReg
 
@@ -1239,6 +1290,28 @@ theorem art8_review_checks_and_examples :
       fairEndDate := some ⟨2026, 1, 15⟩, fairSaleDate := some ⟨2026, 2, 15⟩,
       combinationOverallPreparatoryOrAuxiliary := some true
     }).status = .multipleFairSalesRequirePerSaleEvaluation := by
+  decide +kernel
+
+theorem art8_missing_facts_examples :
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
+      taxpayerKind := .legalEntity, premisesKind := .office,
+      placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := none,
+      enteredArt33Reorganization := none, continuesActivityWithAssetsAndLiabilities := none,
+      activityExclusion := .coreOrNonExcludedActivity, goodsOwnedByNonresidentAndSolelyQualifying := none,
+      combinationMembers := [], fairEndDate := none, fairSaleDate := none,
+      combinationOverallPreparatoryOrAuxiliary := none
+    }).missingFacts = [.inputFact "f_has_degree_of_permanence_and_regularity" []] ∧
+    (evalArt8ConstructionSitePermanentEstablishment {
+      taxpayerKind := .legalEntity, activityKind := .constructionSite, excludedByArt8s4 := false,
+      startDateEvidence := .unverifiedStartDate, mainStartDate := none, mainEndDate := some ⟨2026, 9, 1⟩,
+      linkedContracts := [], asOfDate := none
+    }).missingFacts = [.inputFact "f_start_date_evidence" [], .inputFact "f_main_start_date" []] ∧
+    (evalArt8ControlRelationPermanentEstablishment
+      ⟨.legalEntity, .nonresidentControlsCounterparty, .romanianResident, none⟩).missingFacts =
+      [.inputFact "f_has_independent_permanent_establishment_ground" []] ∧
+    (evalArt8ContractRegistrationDuty
+      ⟨.romanianLegalEntity, .foreignLegalEntity, .consultancy, some true, none, none⟩).missingFacts =
+      [.inputFact "f_has_written_contract" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art8

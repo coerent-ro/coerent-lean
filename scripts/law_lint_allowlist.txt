@@ -1,4 +1,4 @@
-# ABOUTME: Ratchet-only allowlist of the 204 pre-existing legacy fact-asserting Lean struct defaults.
+# ABOUTME: Ratchet-only allowlist of the 172 pre-existing legacy fact-asserting Lean struct defaults.
 # ABOUTME: Existing entries may be removed as Phase 5.3 cleans them up; new or moved entries must fail --ci.
 Articles/Art223_230.lean:RoFiscal.Articles.TitleVI.DividendTiming.isInterimDistribution
 Articles/Art223_230.lean:RoFiscal.Articles.TitleVI.DividendTiming.payerFiscalYear
@@ -24,7 +24,6 @@ Articles/Art298.lean:RoFiscal.Articles.Art298.VehicleDeduction298Facts.supplierB
 Articles/Art298.lean:RoFiscal.Articles.Art298.VehicleDeduction298Facts.supplierErroneouslyInCashVatRegisterArt324_13
 Articles/Art298.lean:RoFiscal.Articles.Art298.VehicleDeduction298Facts.supplierUsesCashVat
 Articles/Art298.lean:RoFiscal.Articles.Art298.VehicleDeduction298Facts.supplyUnderSpecialSchemeArt311To313
-Articles/Art298.lean:RoFiscal.Articles.TitleVII.VehicleVatFacts.isExemptNoDeductActivity
 Articles/Art300.lean:RoFiscal.Articles.Art300.AnnualProRata300Facts.filingYearEndAdjustmentReturn
 Articles/Art300.lean:RoFiscal.Articles.Art300.MixedInvestment300Facts.waiveDeductionOptOutArt300_20
 Articles/Art300.lean:RoFiscal.Articles.Art300.MixedPurchaseLine300.electedFullDeductionMixedInvestmentArt300_5
@@ -108,13 +107,11 @@ Articles/Art457.lean:RoFiscal.Articles.Art457.Art457RenovationRecord.otherFundam
 Articles/Art457.lean:RoFiscal.Articles.Art457.Art457UtilitiesStatus.utilityChangedDuringRefYear
 Articles/Art457.lean:RoFiscal.Articles.TitleIX_X.Building457Facts.level
 Articles/Art457.lean:RoFiscal.Articles.TitleIX_X.Building457Facts.refYear
-Articles/Art457.lean:RoFiscal.Articles.TitleIX_X.Building457Facts.relief
 Articles/Art58_72s1.lean:RoFiscal.Articles.Art58_72s1.Art67_67s1Facts.incomeYear
 Articles/Art58_72s1.lean:RoFiscal.Articles.Art58_72s1.Art70_72s1Facts.isArt72_2WithholdingPayer
 Articles/Art78_82.lean:RoFiscal.Articles.Art78_82.Art82DeductionEvidence.changedEmployerMidYear
 Articles/Art78_82.lean:RoFiscal.Articles.Art78_82.Art82DeductionEvidence.sameMonthTransferSecondEmployer
 Articles/Art78_82.lean:RoFiscal.Articles.Art78_82.Art82DeductionEvidence.unionDuesPaidDirectlyByEmployee
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.Art53Base.switchingToProfitTaxFxGain
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.EntityControlEdge.canAppointOrRevokeBoard
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.EntityControlEdge.measure
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.ImcaGroupMember.exemptFromImcaArt46
@@ -127,11 +124,6 @@ Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroFacts.excludedSecto
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroFacts.heldByStateOrUat
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroFacts.inTemporaryInactivity
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroFacts.isExistingMicro
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroQuarterExitEvents.designatedExitMultiMicro
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroQuarterExitEvents.employeeLostUnreplaced
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroQuarterExitEvents.failedAnnualStatementsDeadline
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroQuarterExitEvents.newEntity90DayExpiredNoEmp
-Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.MicroQuarterExitEvents.startedExcludedActivityFI
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.ProfitFacts.groupConsolidatedLoss
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.ProfitFacts.imcaComparator
 Articles/TitleII_III.lean:RoFiscal.Articles.TitleII_III.ProfitFacts.isArt15ExemptEntity
@@ -145,7 +137,6 @@ Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo.excludedHy
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo.isBeneficialOwner
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo.noThirdStatePermanentEstablishmentInvolved
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.NetRegularizationFacts.elected
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.NetRegularizationFacts.isChapterVInterest
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ParentSubEEAInfo.payerQualifyingFormAndProfitTax
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ParentSubEUInfo.beneficiaryNotThirdStateResident
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ParentSubEUInfo.beneficiarySubjectToCorpTax
@@ -154,44 +145,21 @@ Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ParentSubEUInfo.qualifyingLegalF
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ParentSubEUInfo.recipientOrTaxedEUPE
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ResidentCertDoc.formalitiesMet
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.ResidentCertDoc.residencyUnchangedNextYear
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.attributableToRecipientROPE
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.beneficiary
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.independentWithinGrossScope
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.isFiduciaryReturnToSettlor
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.isInternationalTransportOrAccessory
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.isTransparentPartnerAllocation
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.payer
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.payerIsInForeignState
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.SourceFacts.performedInRomania
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.chapterVInterest
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.directiveClaim
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.hasTreatyWithRomania
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.isNegativeInterest
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.payerBearsTax
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.paymentCurrency
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.paymentDate
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.residenceStateHasEOI
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.specificExemption
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.taxResidencyCert
 Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.treatyClaim
-Articles/TitleVI.lean:RoFiscal.Articles.TitleVI.TitleVIFacts.txnId
 Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.AffiliatedValuationFacts.supplyIsExemptArt292
 Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.CashAccountingEligibilityFacts.entryRoute
 Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.CashAccountingEligibilityFacts.fiscalPeriod
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.D300ReturnFacts.isPreOpeningInsolvencyReturn
 Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.ExportFacts.transportRoute
 Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.LicFacts.customerIsNonTaxableLegalPerson
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.LicFacts.isExciseGoods
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.PersonLiableFacts.buyerRegisteredArt317
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.PersonLiableFacts.isExitFromSuspensionRegimeArt307_5
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.PersonLiableFacts.isNetworkEnergyArt275_1ef
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.PersonLiableFacts.isTriangulationArt307_4
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.PersonLiableFacts.supplyCoveredByOssOrIoss
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.VatRegistrationFacts.nonEstAppliesArt310_2
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.VatRegistrationFacts.nonEstBuyerLiableArt307
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.VatRegistrationFacts.preOperationDeclaredOverCap
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.VatRegistrationFacts.supplyCoveredByOtherMsOss
-Articles/TitleVII.lean:RoFiscal.Articles.TitleVII.VatRegistrationFacts.usesOtherMsOssScheme
 Calculations/AnnualReturn.lean:RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.casExemptPensionerOrOwnSystem
 Calculations/AnnualReturn.lean:RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.exemptArt154_1_a_or_b
 Calculations/AnnualReturn.lean:RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.exemptPreviousYear

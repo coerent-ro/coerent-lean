@@ -55,6 +55,7 @@ structure AttireResult where
   decision : PurchaseStatus
   amountStatus : AttireAmountStatus
   deductibleBani : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Law 51/1995 Art. 46(1)-(3) addresses the statutory robe. Law 36/1995 Art. 72(1)(g),(2)
@@ -106,13 +107,23 @@ def attireAmount (p : PurchaseStatus) (cost : Option Nat) (share : Option Rate) 
     Neither the occupation nor the garment supplies facts missing from the purchase. -/
 def evalArt68Attire (f : AttireFacts) : AttireResult :=
   let duty := attireDuty f.context f.garment
-  let decision := attireDecision duty (evalArt68Purchase f.purchase)
+  let decision := attireDecision duty (evalArt68PurchaseStatus f.purchase)
   let amount := attireAmount decision f.costBani f.businessShare
-  ⟨duty, decision, amount.1, amount.2⟩
+  let missing : List FactKey :=
+    if amount.1 == .needBusinessShare then
+      if f.costBani.isSome then [.inputFact "f_business_share_pct" []] else []
+    else if decision == .needsEvidence then
+      purchaseMissingFacts
+        (.inputFact "f_purchase_special_treatment" [])
+        (.inputFact "f_purchase_documented" [])
+        (.inputFact "f_purchase_paid_in_year" [])
+        (.inputFact "f_purchase_business_share_substantiated" []) f.purchase
+    else []
+  ⟨duty, decision, amount.1, amount.2, missing⟩
 
 /-- A suit remains subject to exactly the same fiscal test in every profession. -/
 theorem ordinary_clothing_preserves_purchase (f : AttireFacts) (h : f.garment = .ordinaryClothing) :
-    (evalArt68Attire f).decision = evalArt68Purchase f.purchase := by
+    (evalArt68Attire f).decision = evalArt68PurchaseStatus f.purchase := by
   change attireDecision (attireDuty f.context f.garment) _ = _
   rw [h]
   cases f.context <;> rfl
@@ -120,7 +131,7 @@ theorem ordinary_clothing_preserves_purchase (f : AttireFacts) (h : f.garment = 
 theorem court_robe_requires_purchase_evidence (f : AttireFacts)
     (c : f.context = .lawyerBeforeCourt) (g : f.garment = .lawyerRobe) :
     (evalArt68Attire f).duty = .courtRobeRequired ∧
-    (evalArt68Attire f).decision = evalArt68Purchase f.purchase := by
+    (evalArt68Attire f).decision = evalArt68PurchaseStatus f.purchase := by
   simp [evalArt68Attire, c, g, attireDuty, attireDecision]
 
 /-- Every positive classification still needs the evidence encoded by Art. 68. -/
@@ -135,7 +146,7 @@ theorem attire_eligibility_requires_purchase (f : AttireFacts)
       (hp : attireDecision d p = .fullExpense ∨ attireDecision d p = .businessShareOnly) :
       p = .fullExpense ∨ p = .businessShareOnly := by
     cases d <;> cases p <;> simp [attireDecision] at *
-  rcases preserve (attireDuty f.context f.garment) (evalArt68Purchase f.purchase) h with full | mixed
+  rcases preserve (attireDuty f.context f.garment) (evalArt68PurchaseStatus f.purchase) h with full | mixed
   · obtain ⟨hu, hs, hd, hp⟩ := (art68_purchase_full_iff _).mp full
     exact ⟨hs, hd, hp, .inl hu⟩
   · obtain ⟨hu, hs, hd, hp, hm⟩ := (art68_purchase_share_iff _).mp mixed
@@ -205,14 +216,17 @@ theorem attire_examples :
     let robe : AttireFacts := ⟨.lawyerBeforeCourt, .lawyerRobe, work, some 80000, none⟩
     let mixed : PurchaseFacts := { work with purpose := .mixed, businessShareSubstantiated := some true }
     let suit : AttireFacts := ⟨.notary, .ordinaryClothing, mixed, some 100001, some ⟨1, 4, by decide⟩⟩
-    evalArt68Attire robe = ⟨.courtRobeRequired, .fullExpense, .determined, some 80000⟩ ∧
+    evalArt68Attire robe = ⟨.courtRobeRequired, .fullExpense, .determined, some 80000, []⟩ ∧
     evalArt68Attire { robe with purchase := { work with purpose := .unknown } } =
-      ⟨.courtRobeRequired, .needsEvidence, .unresolved, none⟩ ∧
+      ⟨.courtRobeRequired, .needsEvidence, .unresolved, none, []⟩ ∧
     evalArt68Attire { robe with context := .lawyerOutsideWithoutException } =
-      ⟨.outsideRobeProhibited, .separateRule, .unresolved, none⟩ ∧
+      ⟨.outsideRobeProhibited, .separateRule, .unresolved, none, []⟩ ∧
     evalArt68Attire { robe with context := .lawyerDelegatedRepresentation } =
-      ⟨.delegatedRobePermitted, .fullExpense, .determined, some 80000⟩ ∧
-    evalArt68Attire suit = ⟨.notarialDutiesOnly, .businessShareOnly, .determined, some (100001 / 4)⟩ ∧
+      ⟨.delegatedRobePermitted, .fullExpense, .determined, some 80000, []⟩ ∧
+    evalArt68Attire suit = ⟨.notarialDutiesOnly, .businessShareOnly, .determined, some (100001 / 4), []⟩ ∧
+    (evalArt68Attire { suit with businessShare := none }).missingFacts = [.inputFact "f_business_share_pct" []] ∧
+    (evalArt68Attire { suit with purchase := { mixed with businessShareSubstantiated := none } }).missingFacts =
+      [.inputFact "f_purchase_business_share_substantiated" []] ∧
     (evalArt68Attire { suit with businessShare := some ⟨2, 2, by decide⟩ }).amountStatus =
       .conflictingShare ∧
     (evalArt68Attire { suit with purchase := { mixed with businessShareSubstantiated := none } }).deductibleBani =

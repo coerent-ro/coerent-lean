@@ -198,7 +198,9 @@ private def notLiableResult (s : Art478LiabilityStatus) : Art478LiabilityResult 
     services beneficiary exclusion, `Art. 479(2)–(5)` exemptions, and local budget / CGMB routing.
     Resolves `Art. 479(1)` BEFORE `Art. 477` because `Art. 479(1)` exempts non-economic public institutions
     from BOTH `Art. 477` and `Art. 478`. Missing decisive facts block explicitly. -/
-def evalArt478Liability (f : Art478LiabilityFacts) : Verdict Art478LiabilityResult :=
+private def evalArt478LiabilityWithKeys
+    (pubEconKey usesKey finalKey placedKey art477Key massMediaKey terrKey : FactKey)
+    (f : Art478LiabilityFacts) : Verdict Art478LiabilityResult :=
   -- Step 1: Known non-economic public institution (Art. 479(1)) is exempt from BOTH Art. 477 and Art. 478!
   match f.exemption with
   | .publicInstitution (some false) => .value (notLiableResult .exemptArt479PublicInstitution)
@@ -232,7 +234,7 @@ def evalArt478Liability (f : Art478LiabilityFacts) : Verdict Art478LiabilityResu
                         | .insideBuilding => .value (notLiableResult .exemptArt479InsideBuilding)
                         | .utilityWarningTrafficOrEducational => .value (notLiableResult .exemptArt479PublicUtilityOrEducational)
                         | .nonDedicatedTransportVehicle => .value (notLiableResult .exemptArt479NonDedicatedVehicle)
-                        | .publicInstitution none => .blocked (.disputed 47901)
+                        | .publicInstitution none => .blocked (.missing [pubEconKey])
                         | _ =>
                             -- Step 6: No exemption applies; require all positive liability facts (Art. 478(1) & HG pct. 151)
                             match f.usesDisplayStructureForAdvertising, f.isFinalDisplayUser, f.placedInPublicPlace,
@@ -249,7 +251,25 @@ def evalArt478Liability (f : Art478LiabilityFacts) : Verdict Art478LiabilityResu
                                   some (routeDisplayRateAuthority terr),
                                   some (routeDisplayFilingOffice terr)⟩
                             | _, _, _, _, _, _ =>
-                                .blocked (.disputed 47801)
+                                let missing : List FactKey :=
+                                  (if f.usesDisplayStructureForAdvertising.isNone then [usesKey] else []) ++
+                                  (if f.isFinalDisplayUser.isNone then [finalKey] else []) ++
+                                  (if f.placedInPublicPlace.isNone then [placedKey] else []) ++
+                                  (if f.benefitsFromArt477ServicesInRomania.isNone then [art477Key] else []) ++
+                                  (if f.benefitsFromArt477ServicesInRomania == some true && f.contractViaMassMediaOnly.isNone then [massMediaKey] else []) ++
+                                  (if f.placementTerritory.isNone then [terrKey] else [])
+                                .blocked (.missing missing)
+
+def evalArt478Liability (f : Art478LiabilityFacts) : Verdict Art478LiabilityResult :=
+  evalArt478LiabilityWithKeys
+    (FactKey.inputFact "f_exemption_public_institution_advertises_economic" [])
+    (FactKey.inputFact "f_uses_display_structure_for_advertising" [])
+    (FactKey.inputFact "f_is_final_display_user" [])
+    (FactKey.inputFact "f_placed_in_public_place" [])
+    (FactKey.inputFact "f_benefits_from_art477_services_in_romania" [])
+    (FactKey.inputFact "f_contract_via_mass_media_only" [])
+    (FactKey.inputFact "f_placement_territory" [])
+    f
 
 /-!
 ## 3. Enclosing Area, Started-Sqm Ceiling Convention & Calendar-Year Proration (`Art. 478(2)–(3)`, `Norme pct. 152–153`)
@@ -383,12 +403,20 @@ deriving DecidableEq, Repr
 def evalArt478DeclarationDeadline (liability : Art478LiabilityFacts) (placementDay : Option Day) :
     Verdict Art478DeclarationResult :=
   if placementDay.any (· < (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1)) then .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1)) else
-  Core.Verdict.bind (evalArt478Liability liability) fun lr =>
+  Core.Verdict.bind (evalArt478LiabilityWithKeys
+      (FactKey.inputFact "liability_exemption_public_institution_advertises_economic" [])
+      (FactKey.inputFact "liability_uses_display_structure_for_advertising" [])
+      (FactKey.inputFact "liability_is_final_display_user" [])
+      (FactKey.inputFact "liability_placed_in_public_place" [])
+      (FactKey.inputFact "liability_benefits_from_art477_services_in_romania" [])
+      (FactKey.inputFact "liability_contract_via_mass_media_only" [])
+      (FactKey.inputFact "liability_placement_territory" [])
+      liability) fun lr =>
     if !lr.liableUnderArt478 then
       .value ⟨false, lr.status, false, none, none⟩
     else
       match placementDay with
-      | none => .blocked (.disputed 47805)
+      | none => .blocked (.missing [FactKey.inputFact "placement_date" []])
       | some d =>
           Core.Verdict.bind (freeDaysDeadline d 30) fun due =>
             .value ⟨true, lr.status, true, lr.filingOffice, some due⟩
@@ -455,12 +483,29 @@ private def evalBoardDeclaration (lr : Art478LiabilityResult) (placementDay : Op
     conditions, `Art. 477` exclusion, exact UAT/sector budget routing, exact enclosing area + started-sqm ceiling
     billing, `32`/`23 lei/mp` caps with `Art. 491`/`489`, placement-consistent calendar-year month proration,
     and isolated certified 30-free-day declaration status. -/
-def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (board : Art478BoardFacts) :
+private def evalDisplayRateWithKeys
+    (baseCap : Rat) (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext)
+    (hclRateOpt : Option Rat) (hclRateKey : FactKey) : Verdict Rat :=
+  match RoFiscal.Articles.TitleIX_Rem.evalIndexedCappedRate 47802 baseCap ctx hclRateOpt with
+  | .blocked (.missing [.transitionalAct 49101]) =>
+      .blocked (.missing [FactKey.inputFact "ctx_cumulative_index_factor" []])
+  | .blocked (.disputed 49101) =>
+      .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []])
+  | .blocked (.disputed 47802) =>
+      .blocked (.missing [hclRateKey])
+  | .blocked (.disputed 48902) =>
+      .blocked (.missing [FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" []])
+  | other => other
+
+private def evalArt478DisplayBoardWithKeys
+    (pubEconKey usesKey finalKey placedKey art477Key massMediaKey terrKey hclRateKey : FactKey)
+    (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (board : Art478BoardFacts) :
     Verdict Art478BoardResult :=
   if ctx.fiscalYear < RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1))
   else
-    Core.Verdict.bind (evalArt478Liability board.liability) fun lr =>
+    Core.Verdict.bind (evalArt478LiabilityWithKeys
+        pubEconKey usesKey finalKey placedKey art477Key massMediaKey terrKey board.liability) fun lr =>
       if !lr.liableUnderArt478 then
         .value ⟨lr, 0, 0, 0, 0, 0, 0, 0, 0, .notRequiredNotLiable⟩
       else
@@ -475,12 +520,25 @@ def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext)
                   let baseCap : Rat := match board.placementKind with
                     | .atPlaceOfEconomicActivity => 32
                     | .otherDisplayOrPanel => 23
-                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_Rem.evalIndexedCappedRate 47802 baseCap ctx board.hclRateOpt) fun rate =>
+                  Core.Verdict.bind (evalDisplayRateWithKeys baseCap ctx board.hclRateOpt hclRateKey) fun rate =>
                     let fullAnnual : Rat := (billedSqm : Rat) * rate
                     let prorated : Rat := fullAnnual * ((billedMonths : Rat) / 12)
                     let propAreaFee : Rat := exactArea * rate * ((billedMonths : Rat) / 12)
                     let payableLei : Int := RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (applyIntermediateArt489Local ctx prorated)
                     .value ⟨lr, exactArea, billedSqm, billedMonths, rate, fullAnnual, prorated, propAreaFee, payableLei, decl⟩
+
+def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (board : Art478BoardFacts) :
+    Verdict Art478BoardResult :=
+  evalArt478DisplayBoardWithKeys
+    (FactKey.inputFact "board_liability_exemption_public_institution_advertises_economic" [])
+    (FactKey.inputFact "board_liability_uses_display_structure_for_advertising" [])
+    (FactKey.inputFact "board_liability_is_final_display_user" [])
+    (FactKey.inputFact "board_liability_placed_in_public_place" [])
+    (FactKey.inputFact "board_liability_benefits_from_art477_services_in_romania" [])
+    (FactKey.inputFact "board_liability_contract_via_mass_media_only" [])
+    (FactKey.inputFact "board_liability_placement_territory" [])
+    (FactKey.inputFact "board_hcl_rate_opt_lei" [])
+    ctx board
 
 /-- Certified taxpayer-level `Art. 478(1)–(5)` aggregated assessment & payment schedule for ONE local budget.
     Preserves both the started-sqm ceiling convention total/schedule AND the `HG 1/2016 pct. 152(3)`
@@ -513,23 +571,40 @@ deriving DecidableEq, Repr
       if definitively non-liable/exempt, it owes 0 and is counted in `unlocatedExemptBoardCount` (NOT as
       proven to belong to another local budget!). -/
 private def partitionAndEvalTargetBoards
-    (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (targetTerritory : DisplayTerritory) :
+    (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (targetTerritory : DisplayTerritory)
+    (idx : Nat := 0) :
     List Art478BoardFacts → Verdict (List Art478BoardResult × Nat × Nat)
   | [] => .value ([], 0, 0)
   | b :: bs =>
       match b.liability.placementTerritory with
       | some terr =>
           if terr != targetTerritory then
-            Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory bs) fun (rest, exclOther, unlocEx) =>
+            Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory (idx + 1) bs) fun (rest, exclOther, unlocEx) =>
               .value (rest, exclOther + 1, unlocEx)
           else
-            Core.Verdict.bind (evalArt478DisplayBoard ctx b) fun res =>
-              Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory bs) fun (rest, exclOther, unlocEx) =>
+            Core.Verdict.bind (evalArt478DisplayBoardWithKeys
+                (FactKey.inputFact "boards_liability_exemption_public_institution_advertises_economic" [idx])
+                (FactKey.inputFact "boards_liability_uses_display_structure_for_advertising" [idx])
+                (FactKey.inputFact "boards_liability_is_final_display_user" [idx])
+                (FactKey.inputFact "boards_liability_placed_in_public_place" [idx])
+                (FactKey.inputFact "boards_liability_benefits_from_art477_services_in_romania" [idx])
+                (FactKey.inputFact "boards_liability_contract_via_mass_media_only" [idx])
+                (FactKey.inputFact "boards_liability_placement_territory" [idx])
+                (FactKey.inputFact "boards_hcl_rate_opt_lei" [idx])
+                ctx b) fun res =>
+              Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory (idx + 1) bs) fun (rest, exclOther, unlocEx) =>
                 .value (res :: rest, exclOther, unlocEx)
       | none =>
-          Core.Verdict.bind (evalArt478Liability b.liability) fun _ =>
-            -- Note: if liable, evalArt478Liability has already blocked with disputed 47801.
-            Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory bs) fun (rest, exclOther, unlocEx) =>
+          Core.Verdict.bind (evalArt478LiabilityWithKeys
+              (FactKey.inputFact "boards_liability_exemption_public_institution_advertises_economic" [idx])
+              (FactKey.inputFact "boards_liability_uses_display_structure_for_advertising" [idx])
+              (FactKey.inputFact "boards_liability_is_final_display_user" [idx])
+              (FactKey.inputFact "boards_liability_placed_in_public_place" [idx])
+              (FactKey.inputFact "boards_liability_benefits_from_art477_services_in_romania" [idx])
+              (FactKey.inputFact "boards_liability_contract_via_mass_media_only" [idx])
+              (FactKey.inputFact "boards_liability_placement_territory" [idx])
+              b.liability) fun _ =>
+            Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory (idx + 1) bs) fun (rest, exclOther, unlocEx) =>
               .value (rest, exclOther, unlocEx + 1)
 
 private def aggregatePrescribedSum (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (amounts : List Rat) : Rat :=
@@ -563,8 +638,10 @@ def evalArt478LocalBudgetSchedule
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1))
   else
     match allBoardsInTargetBudgetIncluded with
+    | none => .blocked (.missing [FactKey.inputFact "all_boards_in_target_budget_included" []])
+    | some false => .blocked (.disputed 47804)
     | some true =>
-        Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory boards) fun (results, excludedOther, unlocEx) =>
+        Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory 0 boards) fun (results, excludedOther, unlocEx) =>
           let totalExact : Rat := results.foldl (fun acc r => acc + r.proratedFeeExactLei) 0
           let totalPrescribed : Rat := aggregatePrescribedSum ctx (results.map (·.proratedFeeExactLei))
           let totalPropExact : Rat := results.foldl (fun acc r => acc + r.proportionalAreaFeeExactLei) 0
@@ -588,7 +665,6 @@ def evalArt478LocalBudgetSchedule
                 propPayable,
                 propSched,
                 ceilingAffects⟩
-    | _ => .blocked (.disputed 47804)
 
 /-!
 ## 6. Kernel-Verified Theorems & Counterexample Regression Proofs
@@ -614,7 +690,7 @@ theorem art478_1_methodological_norms151_public_place_and_final_user :
     evalArt478Liability ⟨some true, some false, some true, some false, none, .none, some (.municipality 1)⟩ =
       .value ⟨false, .notFinalDisplayUser, none, none, none⟩ ∧
     evalArt478Liability ⟨some true, some true, none, some false, none, .none, some (.municipality 1)⟩ =
-      .blocked (.disputed 47801) := by
+      .blocked (.missing [FactKey.inputFact "f_placed_in_public_place" []]) := by
   decide +kernel
 
 /-- **T4 (`Art. 478(1)` Bucharest & UAT routing)**: Every Bucharest sector routes to its sector budget & CGMB;
@@ -641,7 +717,7 @@ theorem art478_2_enclosing_area_and_caps :
           r.proportionalAreaFeeExactLei == ((573 : Rat) / 100) * ((408 : Rat) / 100) * 23
       | _ => false) = true ∧
     evalArt478DisplayBoard ctxFlat ⟨liabMuni, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some ((3201 : Rat) / 100), none⟩ =
-      .blocked (.disputed 48902) := by
+      .blocked (.missing [FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" []]) := by
   decide +kernel
 
 /-- **T6 (`Art. 478(3)` & `(5)` placement-vs-period consistency & historical calendar isolation)**:
@@ -718,7 +794,8 @@ theorem art478_5_declaration_deadlines :
       .value ⟨true, .liableDisplayUser, true, some (.bucharestSectorLocalTaxDept .sector3), some (ymd 2027 1 4)⟩ ∧
     evalArt478DeclarationDeadline liabSchool (some (ymd 2026 3 31)) =
       .value ⟨false, .exemptArt479PublicInstitution, false, none, none⟩ ∧
-    evalArt478DeclarationDeadline liabS3 none = .blocked (.disputed 47805) := by
+    evalArt478DeclarationDeadline liabS3 none =
+      .blocked (.missing [FactKey.inputFact "placement_date" []]) := by
   decide +kernel
 
 /-- **T9 (Re-review fixes C, D, E)**:
@@ -766,6 +843,24 @@ theorem art478_rereview_fixes_c_d_e :
      match evalArt478LocalBudgetSchedule ctxFlat (.bucharestSector .sector3) (some true) [bS3, bPubPriv] with
       | .value r => r.includedBoardCount == 2 && r.totalPayableLei == 26 && r.schedule == .singlePayment 26 (ymd 2026 3 31)
       | _ => false) = true := by
+  decide +kernel
+
+theorem art478_missing_facts_checks :
+    let ctxFlat : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext := ⟨2026, some 1, some true, none⟩
+    let liabS3 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.bucharestSector .sector3)⟩
+    let bS3 : Art478BoardFacts := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, none, some (ymd 2026 1 1)⟩
+    (evalArt478Liability ⟨some true, some true, some true, some false, none, .publicInstitution none, some (.municipality 1)⟩
+      = .blocked (.missing [FactKey.inputFact "f_exemption_public_institution_advertises_economic" []])) ∧
+    (evalArt478DisplayBoard ⟨2026, none, some true, none⟩ bS3
+      = .blocked (.missing [FactKey.inputFact "ctx_cumulative_index_factor" []])) ∧
+    (evalArt478DisplayBoard ⟨2026, some 1, none, none⟩ bS3
+      = .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []])) ∧
+    (evalArt478DisplayBoard ctxFlat bS3
+      = .blocked (.missing [FactKey.inputFact "board_hcl_rate_opt_lei" []])) ∧
+    (evalArt478LocalBudgetSchedule ctxFlat (.bucharestSector .sector3) none []
+      = .blocked (.missing [FactKey.inputFact "all_boards_in_target_budget_included" []])) ∧
+    (evalArt478LocalBudgetSchedule ctxFlat (.bucharestSector .sector3) (some true) [bS3]
+      = .blocked (.missing [FactKey.inputFact "boards_hcl_rate_opt_lei" [0]])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art478

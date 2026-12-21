@@ -1,12 +1,14 @@
 -- ABOUTME: Classifies harmonized excise scope, statutory product groups, and state-budget collection under Art. 335.
 -- ABOUTME: Separates Title VIII Chapter I harmonized excises from Chapter II non-harmonized excises and missing evidence.
 
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
 
 namespace RoFiscal.Articles.Art335
 
+open RoFiscal.Core
 open RoFiscal.Corpus
 
 /-!
@@ -107,6 +109,7 @@ structure Art335ScopeResult where
   budgetDestination : Option Art335BudgetDestination
   collectionRegime : Art335CollectionRegime
   isArt335Para2LitA : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-!
@@ -123,7 +126,8 @@ private def harmonizedResult
     taxNature := some .specialConsumptionTaxDirectOrIndirect
     budgetDestination := some .stateBudget
     collectionRegime := .titleVIIIChapterI
-    isArt335Para2LitA := some isLitA }
+    isArt335Para2LitA := some isLitA
+    missingFacts := [] }
 
 /-- Evaluates Fiscal Code Art. 335(1) and Art. 335(2) for an optional product classification.
     - Section 4 products (Arts. 349–353) fall under Art. 335(2)(a), state budget, Chapter I.
@@ -142,7 +146,8 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .unresolved
-        isArt335Para2LitA := none }
+        isArt335Para2LitA := none
+        missingFacts := [.inputFact "product" []] }
   | some .beer
   | some .wines
   | some .otherFermentedBeverages
@@ -166,7 +171,8 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .separateChapterIIArt439
-        isArt335Para2LitA := some false }
+        isArt335Para2LitA := some false
+        missingFacts := [] }
   | some .otherNonExcisable =>
       { status := .outsideExciseScope
         harmonizedGroup := none
@@ -174,7 +180,8 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .notApplicable
-        isArt335Para2LitA := some false }
+        isArt335Para2LitA := some false
+        missingFacts := [] }
 
 /-!
 ## 4. Kernel-Checked Invariants & Statutory Boundary Proofs
@@ -189,7 +196,8 @@ theorem missing_product_is_unresolved :
         taxNature := none
         budgetDestination := none
         collectionRegime := .unresolved
-        isArt335Para2LitA := none } := by
+        isArt335Para2LitA := none
+        missingFacts := [.inputFact "product" []] } := by
   decide +kernel
 
 /-- Art. 335(1) equivalence: a product is in harmonized excise scope iff Art. 335(1) designates

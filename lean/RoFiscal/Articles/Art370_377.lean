@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
@@ -193,12 +194,16 @@ structure Art370_371Facts where
   withinLimitedAuthorizedPeriodArt371_2 : Option Bool
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art370_371Result where
   status : Art370ScopeStatus
   registeredConsigneeAuthorizationRequiredArt370_1 : Art370BoolStatus
   suspendedProductionStorageOrDispatchPermittedArt370_2 : Art370BoolStatus
   directDeliveryPermittedHg43_3_4 : Art370BoolStatus
   occasionalLimitsMetArt371_2 : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 370(1)-(2)`, `Art. 371(1)-(3)`, and `HG 1/2016 Title VIII pct. 42, 43(3)-(4)`:
@@ -211,6 +216,30 @@ deriving DecidableEq, Repr
     - `Art. 371(2)` + `HG pct. 43(4)`: occasional registered consignees are strictly restricted to a single
       consignor, a quantity limit, and a limited period (12 months per Art. 373(5)), and CANNOT use direct delivery. -/
 def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Result :=
+  let mf : List FactKey :=
+    missingIfNone (.inputFact "f_holds_valid_commission_authorization_art371_1" [])
+      f.holdsValidCommissionAuthorizationArt371_1 ++
+    (if f.consigneeMode == .endUserRegisteredConsigneeHg42_3 then
+      missingIfNone (.inputFact "f_end_user_authorization_valid_hg42_3" []) f.endUserAuthorizationValidHg42_3 ++
+      missingIfNone (.inputFact "f_within_end_user_types_and_quantities_hg42_3" [])
+        f.withinEndUserTypesAndQuantitiesHg42_3 ++
+      missingIfNone (.inputFact "f_application_at_commission_secretariat_hg42_3" [])
+        f.applicationAtCommissionSecretariatHg42_3 ++
+      missingIfNone (.inputFact "f_eu_warehousekeeper_contracts_and_excise_codes_hg42_3" [])
+        f.euWarehousekeeperContractsAndExciseCodesHg42_3 ++
+      missingIfNone (.inputFact "f_other_end_user_enclosures_hg42_3" []) f.otherEndUserEnclosuresHg42_3
+    else
+      missingIfNone (.inputFact "f_application_filed_in_prescribed_form_art371_3" [])
+        f.applicationFiledInPrescribedFormArt371_3) ++
+    (if f.consigneeMode == .occasionalRegisteredConsigneeArt371_2 then
+      missingIfNone (.inputFact "f_single_consignor_only_art371_2" []) f.singleConsignorOnlyArt371_2 ++
+      missingIfNone (.inputFact "f_within_authorized_quantity_limit_art371_2" [])
+        f.withinAuthorizedQuantityLimitArt371_2 ++
+      missingIfNone (.inputFact "f_within_limited_authorized_period_art371_2" [])
+        f.withinLimitedAuthorizedPeriodArt371_2
+    else if f.activityKind == .directDeliveryUnderSuspensionHg43_3_4 then
+      missingIfNone (.inputFact "f_direct_delivery_requirements_met_hg124" []) f.directDeliveryRequirementsMetHg124
+    else [])
   let filing :=
     if f.consigneeMode == .endUserRegisteredConsigneeHg42_3 then
       optAnd f.endUserAuthorizationValidHg42_3
@@ -227,14 +256,16 @@ def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371
         registeredConsigneeAuthorizationRequiredArt370_1 := .notApplicable
         suspendedProductionStorageOrDispatchPermittedArt370_2 := .no
         directDeliveryPermittedHg43_3_4 := .notApplicable
-        occasionalLimitsMetArt371_2 := .notApplicable }
+        occasionalLimitsMetArt371_2 := .notApplicable
+        missingFacts := [] }
   | .directDeliveryUnderSuspensionHg43_3_4 =>
       if f.consigneeMode == .occasionalRegisteredConsigneeArt371_2 then
         { status := .directDeliveryProhibitedForOccasionalHg43_4
           registeredConsigneeAuthorizationRequiredArt370_1 := .yes
           suspendedProductionStorageOrDispatchPermittedArt370_2 := .no
           directDeliveryPermittedHg43_3_4 := .no
-          occasionalLimitsMetArt371_2 := .notApplicable }
+          occasionalLimitsMetArt371_2 := .notApplicable
+          missingFacts := [] }
       else
         let authOk := optAnd authorized f.directDeliveryRequirementsMetHg124
         let st : Art370ScopeStatus :=
@@ -246,7 +277,8 @@ def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371
           registeredConsigneeAuthorizationRequiredArt370_1 := .yes
           suspendedProductionStorageOrDispatchPermittedArt370_2 := .no
           directDeliveryPermittedHg43_3_4 := toBoolOut authOk
-          occasionalLimitsMetArt371_2 := .notApplicable }
+          occasionalLimitsMetArt371_2 := .notApplicable
+          missingFacts := if st == .needsEvidence then mf else [] }
   | .receiveSuspendedFromOtherEuMemberStateArt370_1 =>
       let authOk := authorized
       match f.consigneeMode with
@@ -264,7 +296,8 @@ def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371
             registeredConsigneeAuthorizationRequiredArt370_1 := .yes
             suspendedProductionStorageOrDispatchPermittedArt370_2 := .no
             directDeliveryPermittedHg43_3_4 := .no
-            occasionalLimitsMetArt371_2 := toBoolOut occOk }
+            occasionalLimitsMetArt371_2 := toBoolOut occOk
+            missingFacts := if st == .needsEvidence then mf else [] }
       | .standardRegisteredConsigneeArt371_1 | .endUserRegisteredConsigneeHg42_3 =>
           let st : Art370ScopeStatus :=
             match authOk with
@@ -275,7 +308,8 @@ def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371
             registeredConsigneeAuthorizationRequiredArt370_1 := .yes
             suspendedProductionStorageOrDispatchPermittedArt370_2 := .no
             directDeliveryPermittedHg43_3_4 := .notApplicable
-            occasionalLimitsMetArt371_2 := .notApplicable }
+            occasionalLimitsMetArt371_2 := .notApplicable
+            missingFacts := if st == .needsEvidence then mf else [] }
 
 /-!
 ## 4. Substantive Authorization Conditions & Location Declarations (`Art. 372(1)-(4)` + `HG pct. 43`)
@@ -316,6 +350,7 @@ structure Art372ConditionsResult where
   zeroAnafArrearsGatePassedArt372_4_d : Art370BoolStatus
   computerizedRecordsGatePassedArt372_4_e : Art370BoolStatus
   authorizationEligibleArt372 : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 372(1), (2), (3), (4)` and `HG pct. 43`:
@@ -335,14 +370,16 @@ def evalArt372ConsigneeAuthorizationConditions (f : Art372ConditionsFacts) : Art
       criminalAndCapacityGatePassedArt372_4_bc := .notApplicable
       zeroAnafArrearsGatePassedArt372_4_d := .notApplicable
       computerizedRecordsGatePassedArt372_4_e := .notApplicable
-      authorizationEligibleArt372 := .notApplicable }
+      authorizationEligibleArt372 := .notApplicable
+      missingFacts := [] }
   else if f.numberOfDeclaredReceiptLocations == 0 then
     { status := .rejectedMissingLocationOrRegistrationArt372_3
       locationsAndOnrcConditionsMetArt372_1_3 := .no
       criminalAndCapacityGatePassedArt372_4_bc := .notApplicable
       zeroAnafArrearsGatePassedArt372_4_d := .notApplicable
       computerizedRecordsGatePassedArt372_4_e := .notApplicable
-      authorizationEligibleArt372 := .no }
+      authorizationEligibleArt372 := .no
+      missingFacts := [] }
   else
     let multiDeclOk : Option Bool :=
       if f.numberOfDeclaredReceiptLocations > 1 then f.multiLocationDeclarationAttachedArt372_2
@@ -361,6 +398,29 @@ def evalArt372ConsigneeAuthorizationConditions (f : Art372ConditionsFacts) : Art
     let gate4Ok :=
       optAnd f.hgRequiredDocumentsSubmittedArt372_4_a
         (optAnd crimCapOk (optAnd arrearsOk f.computerizedExciseRecordSystemHeldArt372_4_e))
+    let mf372 : List FactKey :=
+      (if f.numberOfDeclaredReceiptLocations > 1 then
+        missingIfNone (.inputFact "f_multi_location_declaration_attached_art372_2" [])
+          f.multiLocationDeclarationAttachedArt372_2
+      else []) ++
+      missingIfNone (.inputFact "f_onrc_registration_proof_for_all_locations_art372_1_2" [])
+        f.onrcRegistrationProofForAllLocationsArt372_1_2 ++
+      missingIfNone (.inputFact "f_hg_required_documents_submitted_art372_4_a" [])
+        f.hgRequiredDocumentsSubmittedArt372_4_a ++
+      (match f.applicantLegalForm with
+       | .naturalPersonArt372_4_b =>
+           missingIfNone (.inputFact "f_natural_applicant_incapacitated_art372_4_b" [])
+             f.naturalApplicantIncapacitatedArt372_4_b ++
+           missingIfNone (.inputFact "f_natural_applicant_art364_1_d_conviction_or_deferred_sentence" [])
+             f.naturalApplicantArt364_1_dConvictionOrDeferredSentence
+       | .legalPersonArt372_4_c =>
+           missingIfNone (.inputFact "f_applicant_or_admins_incapacitated_art372_4_bc" [])
+             f.applicantOrAdminsIncapacitatedArt372_4_bc ++
+           missingIfNone (.inputFact "f_applicant_or_admins_art364_1_d_conviction_or_deferred_sentence" [])
+             f.applicantOrAdminsArt364_1_dConvictionOrDeferredSentence) ++
+      missingIfNone (.inputFact "f_anaf_tax_arrears_lei_art372_4_d_lei" []) f.anafTaxArrearsLeiArt372_4_d ++
+      missingIfNone (.inputFact "f_computerized_excise_record_system_held_art372_4_e" [])
+        f.computerizedExciseRecordSystemHeldArt372_4_e
     match locOk with
     | some false =>
         { status := .rejectedMissingLocationOrRegistrationArt372_3
@@ -368,7 +428,8 @@ def evalArt372ConsigneeAuthorizationConditions (f : Art372ConditionsFacts) : Art
           criminalAndCapacityGatePassedArt372_4_bc := toBoolOut crimCapOk
           zeroAnafArrearsGatePassedArt372_4_d := toBoolOut arrearsOk
           computerizedRecordsGatePassedArt372_4_e := toBoolOut f.computerizedExciseRecordSystemHeldArt372_4_e
-          authorizationEligibleArt372 := .no }
+          authorizationEligibleArt372 := .no
+          missingFacts := [] }
     | _ =>
         match gate4Ok with
         | some false =>
@@ -377,7 +438,8 @@ def evalArt372ConsigneeAuthorizationConditions (f : Art372ConditionsFacts) : Art
               criminalAndCapacityGatePassedArt372_4_bc := toBoolOut crimCapOk
               zeroAnafArrearsGatePassedArt372_4_d := toBoolOut arrearsOk
               computerizedRecordsGatePassedArt372_4_e := toBoolOut f.computerizedExciseRecordSystemHeldArt372_4_e
-              authorizationEligibleArt372 := .no }
+              authorizationEligibleArt372 := .no
+              missingFacts := [] }
         | some true =>
             match locOk with
             | some true =>
@@ -386,21 +448,24 @@ def evalArt372ConsigneeAuthorizationConditions (f : Art372ConditionsFacts) : Art
                   criminalAndCapacityGatePassedArt372_4_bc := .yes
                   zeroAnafArrearsGatePassedArt372_4_d := .yes
                   computerizedRecordsGatePassedArt372_4_e := .yes
-                  authorizationEligibleArt372 := .yes }
+                  authorizationEligibleArt372 := .yes
+                  missingFacts := [] }
             | _ =>
                 { status := .needsEvidence
                   locationsAndOnrcConditionsMetArt372_1_3 := .pendingEvidence
                   criminalAndCapacityGatePassedArt372_4_bc := .yes
                   zeroAnafArrearsGatePassedArt372_4_d := .yes
                   computerizedRecordsGatePassedArt372_4_e := .yes
-                  authorizationEligibleArt372 := .pendingEvidence }
+                  authorizationEligibleArt372 := .pendingEvidence
+                  missingFacts := mf372 }
         | none =>
             { status := .needsEvidence
               locationsAndOnrcConditionsMetArt372_1_3 := toBoolOut locOk
               criminalAndCapacityGatePassedArt372_4_bc := toBoolOut crimCapOk
               zeroAnafArrearsGatePassedArt372_4_d := toBoolOut arrearsOk
               computerizedRecordsGatePassedArt372_4_e := toBoolOut f.computerizedExciseRecordSystemHeldArt372_4_e
-              authorizationEligibleArt372 := .pendingEvidence }
+              authorizationEligibleArt372 := .pendingEvidence
+              missingFacts := mf372 }
 
 /-!
 ## 5. Authorization Issuance, Validity Start/End, Amendments & Refusal (`Art. 373(1)-(8), 374(1)-(2)` + `HG pct. 44-45`)
@@ -452,6 +517,7 @@ structure Art373_374LifecycleResult where
   validityExpiryDayArt373_5OrHg44_2 : Art370DateStatus
   tacitApprovalAppliesArt373_2 : Art370BoolStatus
   refusalAppealForumArt374_2 : Art374AppealForum
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 373(1)-(8)`, `Art. 374(1)-(2)`, and `HG 1/2016 pct. 44-45`:
@@ -466,9 +532,40 @@ deriving DecidableEq, Repr
       follow HG pct. 44(7).
     - `Art. 374(1)-(2)`: written motivated refusal; appealable to MF central appeals structure. -/
 def evalArt373And374IssuanceAmendmentAndRefusal (f : Art373_374LifecycleFacts) : Art373_374LifecycleResult :=
+  let mf373 : List FactKey :=
+    match f.operationKind with
+    | .initialIssuanceStandardArt373_1_4 | .initialIssuanceEndUserHg44_3 =>
+        missingIfNone (.inputFact "f_complete_dossier_submitted_date" []) f.completeDossierSubmittedDay ++
+        missingIfNone (.inputFact "f_authorization_issued_date" []) f.authorizationIssuedDay ++
+        missingIfNone (.inputFact "f_all_mandatory_art373_3_elements_included" [])
+          f.allMandatoryArt373_3ElementsIncluded ++
+        missingIfNone (.inputFact "f_guarantee_proof_submitted_day_art373_4_date" [])
+          f.guaranteeProofSubmittedDayArt373_4 ++
+        missingIfNone (.inputFact "f_guarantee_in_approved_amount_and_form_art373_4" [])
+          f.guaranteeInApprovedAmountAndFormArt373_4 ++
+        (if f.operationKind == .initialIssuanceEndUserHg44_3 then
+          missingIfNone (.inputFact "f_end_user_authorization_last_valid_day_hg44_3_date" [])
+            f.endUserAuthorizationLastValidDayHg44_3
+        else [])
+    | .initialIssuanceOccasionalArt373_1_5 =>
+        missingIfNone (.inputFact "f_complete_dossier_submitted_date" []) f.completeDossierSubmittedDay ++
+        missingIfNone (.inputFact "f_authorization_issued_date" []) f.authorizationIssuedDay ++
+        missingIfNone (.inputFact "f_all_mandatory_art373_3_elements_included" [])
+          f.allMandatoryArt373_3ElementsIncluded
+    | .exOfficioAmendmentArt373_6_7 =>
+        missingIfNone (.inputFact "f_prior_notice_and_reasons_given_before_ex_officio_amendment" [])
+          f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment ++
+        missingIfNone (.inputFact "f_material_error_and_original_start_preserved_hg44_6" [])
+          f.materialErrorAndOriginalStartPreservedHg44_6
+    | .amendmentOnRequestArt373_6_8 =>
+        missingIfNone (.inputFact "f_amendment_request_compliant_with_hg44_7" [])
+          f.amendmentRequestCompliantWithHg44_7
+    | .authorizationRefusalAndAppealArt374_1_2 =>
+        missingIfNone (.inputFact "f_refusal_communicated_in_writing_with_reasons" [])
+          f.refusalCommunicatedInWritingWithReasons
   let result (status : Art373_374Status) (deadline start last : Art370DateStatus)
       (forum : Art374AppealForum := .notApplicable) : Art373_374LifecycleResult :=
-    ⟨status, deadline, start, last, .no, forum⟩
+    ⟨status, deadline, start, last, .no, forum, if status == .needsEvidence then mf373 else []⟩
   let outcome : Option Bool → Art373_374Status
     | some true => .compliantOrValid
     | some false => .proceduralOrDeadlineBreach
@@ -569,6 +666,7 @@ structure Art375CoreObligationResult where
   submissionTimely : Art370BoolStatus
   receiptPermittedAtLocationArt375_3 : Art370BoolStatus
   breachExcludedFromArt377_1_aRevocation : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 375(1), (2), (3)` and `HG 1/2016 pct. 46, 44(7)`:
@@ -581,13 +679,44 @@ deriving DecidableEq, Repr
       rollover) and 60-calendar-day advance notice before receiving new excisable product types.
     - `(3)`: strictly prohibits receiving excisable goods at any undeclared new location. -/
 def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art375CoreObligationResult :=
+  let mf375 : List FactKey :=
+    match f.checkKind with
+    | .coreReceiptAndGuaranteeObligationsArt375_1_a_d =>
+        missingIfNone (.inputFact "f_guarantee_posted_before_dispatch_art375_1_a" [])
+          f.guaranteePostedBeforeDispatchArt375_1_a ++
+        missingIfNone (.inputFact "f_received_goods_recorded_at_movement_end_art375_1_b" [])
+          f.receivedGoodsRecordedAtMovementEndArt375_1_b ++
+        missingIfNone (.inputFact "f_authority_receipt_control_accepted_art375_1_c" [])
+          f.authorityReceiptControlAcceptedArt375_1_c ++
+        missingIfNone (.inputFact "f_art372_conditions_maintained_continuously_art375_1_d" [])
+          f.art372ConditionsMaintainedContinuouslyArt375_1_d
+    | .monthlyAcquisitionReportArt375_1_e =>
+        missingIfNone (.inputFact "f_reporting_year" []) f.reportingYear ++
+        missingIfNone (.inputFact "f_reporting_month" []) f.reportingMonth ++
+        missingIfNone (.inputFact "f_report_submitted_date" []) f.reportSubmittedDay
+    | .identificationChangeNoticeHg44_7_b =>
+        missingIfNone (.inputFact "f_trade_register_change_registered_date" []) f.tradeRegisterChangeRegisteredDay ++
+        missingIfNone (.inputFact "f_change_notice_submitted_date" []) f.changeNoticeSubmittedDay ++
+        missingIfNone (.inputFact "f_addendum_or_resolution_attached_hg44_7_b" [])
+          f.addendumOrResolutionAttachedHg44_7_b ++
+        missingIfNone (.inputFact "f_onrc_mentions_certificate_attached_hg44_7_b" [])
+          f.onrcMentionsCertificateAttachedHg44_7_b ++
+        missingIfNone (.inputFact "f_applicable_records_and_registration_attached_hg44_7_b" [])
+          f.applicableRecordsAndRegistrationAttachedHg44_7_b
+    | .newProductTypeAdvanceNoticeHg44_7_c =>
+        missingIfNone (.inputFact "f_intended_new_product_receipt_date" []) f.intendedNewProductReceiptDay ++
+        missingIfNone (.inputFact "f_change_notice_submitted_date" []) f.changeNoticeSubmittedDay ++
+        missingIfNone (.inputFact "f_product_list_with_codes_and_annual_quantity_hg44_7_c" [])
+          f.productListWithCodesAndAnnualQuantityHg44_7_c
+    | .receiptAtNewLocationArt375_3 =>
+        missingIfNone (.inputFact "f_new_location_previously_declared" []) f.newLocationPreviouslyDeclared
   let notice (deadline : Day) (attachments : Option Bool) : Art375CoreObligationResult :=
     let timely := f.changeNoticeSubmittedDay.map (fun d => decide (d ≤ deadline))
     let status := match optAnd timely attachments with
       | some true => Art375CoreStatus.compliant
       | some false => .nonCompliant
       | none => .needsEvidence
-    ⟨status, .determined deadline, toBoolOut timely, .notApplicable, .no⟩
+    ⟨status, .determined deadline, toBoolOut timely, .notApplicable, .no, if status == .needsEvidence then mf375 else []⟩
   match f.checkKind with
   | .coreReceiptAndGuaranteeObligationsArt375_1_a_d =>
       let allOk :=
@@ -603,7 +732,8 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
         statutoryDeadline := .notApplicable
         submissionTimely := .notApplicable
         receiptPermittedAtLocationArt375_3 := .notApplicable
-        breachExcludedFromArt377_1_aRevocation := .no }
+        breachExcludedFromArt377_1_aRevocation := .no
+        missingFacts := if st == .needsEvidence then mf375 else [] }
   | .monthlyAcquisitionReportArt375_1_e =>
       match f.reportingYear, f.reportingMonth with
       | some yr, some mo =>
@@ -613,7 +743,8 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
               statutoryDeadline := .notApplicable
               submissionTimely := .notApplicable
               receiptPermittedAtLocationArt375_3 := .notApplicable
-              breachExcludedFromArt377_1_aRevocation := .yes }
+              breachExcludedFromArt377_1_aRevocation := .yes
+              missingFacts := [] }
           else
             let rawDue := dayOfFollowingMonth (yr : Int) mo 15
             match unwrapVerdictDay (evalNextWorkingDayVerdict rawDue) with
@@ -622,7 +753,8 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
                   statutoryDeadline := .notApplicable
                   submissionTimely := .notApplicable
                   receiptPermittedAtLocationArt375_3 := .notApplicable
-                  breachExcludedFromArt377_1_aRevocation := .yes }
+                  breachExcludedFromArt377_1_aRevocation := .yes
+                  missingFacts := [] }
             | some due =>
                 match f.reportSubmittedDay with
                 | none =>
@@ -630,35 +762,38 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
                       statutoryDeadline := .determined due
                       submissionTimely := .pendingEvidence
                       receiptPermittedAtLocationArt375_3 := .notApplicable
-                      breachExcludedFromArt377_1_aRevocation := .yes }
+                      breachExcludedFromArt377_1_aRevocation := .yes
+                      missingFacts := mf375 }
                 | some sub =>
                     let ok := decide (sub ≤ due)
                     { status := if ok then .compliant else .nonCompliant
                       statutoryDeadline := .determined due
                       submissionTimely := if ok then .yes else .no
                       receiptPermittedAtLocationArt375_3 := .notApplicable
-                      breachExcludedFromArt377_1_aRevocation := .yes }
+                      breachExcludedFromArt377_1_aRevocation := .yes
+                      missingFacts := [] }
       | _, _ =>
           { status := .needsEvidence
             statutoryDeadline := .pendingEvidence
             submissionTimely := .pendingEvidence
             receiptPermittedAtLocationArt375_3 := .notApplicable
-            breachExcludedFromArt377_1_aRevocation := .yes }
+            breachExcludedFromArt377_1_aRevocation := .yes
+            missingFacts := mf375 }
   | .identificationChangeNoticeHg44_7_b =>
       match f.tradeRegisterChangeRegisteredDay with
-      | none => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, .notApplicable, .no⟩
+      | none => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, .notApplicable, .no, mf375⟩
       | some regDay =>
         match freeDayDeadline regDay 30 with
-        | none => ⟨.outsideHolidayCalendar2025_2032, .notApplicable, .notApplicable, .notApplicable, .no⟩
+        | none => ⟨.outsideHolidayCalendar2025_2032, .notApplicable, .notApplicable, .notApplicable, .no, []⟩
         | some due =>
           if precedes f.changeNoticeSubmittedDay (some regDay) then
-            ⟨.invalidInput, .determined due, .notApplicable, .notApplicable, .no⟩
+            ⟨.invalidInput, .determined due, .notApplicable, .notApplicable, .no, []⟩
           else
             notice due (optAnd f.addendumOrResolutionAttachedHg44_7_b
               (optAnd f.onrcMentionsCertificateAttachedHg44_7_b f.applicableRecordsAndRegistrationAttachedHg44_7_b))
   | .newProductTypeAdvanceNoticeHg44_7_c =>
       match f.intendedNewProductReceiptDay with
-      | none => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, .notApplicable, .no⟩
+      | none => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, .notApplicable, .no, mf375⟩
       | some receipt => notice (receipt - 60) f.productListWithCodesAndAnnualQuantityHg44_7_c
   | .receiptAtNewLocationArt375_3 =>
       match f.newLocationPreviouslyDeclared with
@@ -667,19 +802,22 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
             statutoryDeadline := .notApplicable
             submissionTimely := .notApplicable
             receiptPermittedAtLocationArt375_3 := .yes
-            breachExcludedFromArt377_1_aRevocation := .no }
+            breachExcludedFromArt377_1_aRevocation := .no
+            missingFacts := [] }
       | some false =>
           { status := .prohibitedUndeclaredLocationArt375_3
             statutoryDeadline := .notApplicable
             submissionTimely := .notApplicable
             receiptPermittedAtLocationArt375_3 := .no
-            breachExcludedFromArt377_1_aRevocation := .no }
+            breachExcludedFromArt377_1_aRevocation := .no
+            missingFacts := [] }
       | none =>
           { status := .needsEvidence
             statutoryDeadline := .notApplicable
             submissionTimely := .notApplicable
             receiptPermittedAtLocationArt375_3 := .pendingEvidence
-            breachExcludedFromArt377_1_aRevocation := .no }
+            breachExcludedFromArt377_1_aRevocation := .no
+            missingFacts := mf375 }
 
 /-!
 ## 7. High Fiscal Risk Registered Consignee Criteria, Notice & 36-Month Cessation (`Art. 375(1^1)-(1^5)`)
@@ -734,6 +872,7 @@ structure Art375HighRiskResult where
   exhaustionNoticeTimelyArt375_1_2 : Art370BoolStatus
   cessationEligibleFromDayArt375_1_5 : Art370DateStatus
   highRiskCeasedArt375_1_5 : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 375(1^1)-(1^5)` (high fiscal risk registered consignees):
@@ -763,7 +902,8 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
       exhaustionNoticeLatestDayArt375_1_2 := .notApplicable
       exhaustionNoticeTimelyArt375_1_2 := .notApplicable
       cessationEligibleFromDayArt375_1_5 := .notApplicable
-      highRiskCeasedArt375_1_5 := .notApplicable }
+      highRiskCeasedArt375_1_5 := .notApplicable
+      missingFacts := [] }
   else
     let delayTrig : Option Bool := f.maxTaxReturnDelayDaysLast12M.map (fun d => decide (d > 15))
     let refundTrig : Option Bool :=
@@ -797,7 +937,8 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
           exhaustionNoticeLatestDayArt375_1_2 := .notApplicable
           exhaustionNoticeTimelyArt375_1_2 := .notApplicable
           cessationEligibleFromDayArt375_1_5 := .notApplicable
-          highRiskCeasedArt375_1_5 := .notApplicable }
+          highRiskCeasedArt375_1_5 := .notApplicable
+          missingFacts := [] }
     | none =>
         { status := .needsEvidence
           anyArt367_1_3CriterionTriggered := .pendingEvidence
@@ -805,7 +946,33 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
           exhaustionNoticeLatestDayArt375_1_2 := .notApplicable
           exhaustionNoticeTimelyArt375_1_2 := .notApplicable
           cessationEligibleFromDayArt375_1_5 := .notApplicable
-          highRiskCeasedArt375_1_5 := .notApplicable }
+          highRiskCeasedArt375_1_5 := .notApplicable
+          missingFacts :=
+            missingIfNone (.inputFact "f_newly_established_or_share_transfer_last12_m" [])
+              f.newlyEstablishedOrShareTransferLast12M ++
+            missingIfNone (.inputFact "f_no_economic_activity_last12_m" []) f.noEconomicActivityLast12M ++
+            missingIfNone (.inputFact "f_inactive_and_reactivated_last12_m" []) f.inactiveAndReactivatedLast12M ++
+            missingIfNone (.inputFact "f_fiscal_domicile_at_law_firm" []) f.fiscalDomicileAtLawFirm ++
+            missingIfNone (.inputFact "f_no_excise_activity_last36_m" []) f.noExciseActivityLast36M ++
+            missingIfNone (.inputFact "f_anaf_arrears_guarantee_executed_last5_y" [])
+              f.anafArrearsGuaranteeExecutedLast5Y ++
+            missingIfNone (.inputFact "f_max_tax_return_delay_days_last12_m" []) f.maxTaxReturnDelayDaysLast12M ++
+            missingIfNone (.inputFact "f_instalment_or_restructuring_default_last5_y" [])
+              f.instalmentOrRestructuringDefaultLast5Y ++
+            missingIfNone (.inputFact "f_refund_requested_lei" []) f.refundRequestedLei ++
+            missingIfNone (.inputFact "f_available_funds_lei" []) f.availableFundsLei ++
+            missingIfNone (.inputFact "f_monthly_excise_acquisitions_lei" []) f.monthlyExciseAcquisitionsLei ++
+            (if f.revokedCompanyHadArrearsOrInsolvencyArt367_1_3_7_d != some false then
+              missingIfNone (.inputFact "f_majority_owner_or_admin_revoked_excise_company_last10_y" [])
+                f.majorityOwnerOrAdminRevokedExciseCompanyLast10Y
+            else []) ++
+            (if f.majorityOwnerOrAdminRevokedExciseCompanyLast10Y == some true then
+              missingIfNone (.inputFact "f_revoked_company_had_arrears_or_insolvency_art367_1_3_7_d" [])
+                f.revokedCompanyHadArrearsOrInsolvencyArt367_1_3_7_d
+            else []) ++
+            (if f.refundRequestedLei.any (· > 0) then
+              missingIfNone (.inputFact "f_refund_disallowed_by_audit_lei" []) f.refundDisallowedByAuditLei
+            else []) }
     | some true =>
         let first := f.firstSwornDeclarationDay
         let filed := if first.isSome then some true else f.swornQuantityDeclarationFiledArt375_1_1
@@ -822,9 +989,17 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
             else f.anafArrearsGuaranteeExecAndEnforcementDuring36M.map (!·)
         match ceased with
         | some true =>
-          ⟨.highRiskCeasedAfter36Months, .yes, .notApplicable, .notApplicable, .notApplicable, cessationDate, .yes⟩
+          ⟨.highRiskCeasedAfter36Months, .yes, .notApplicable, .notApplicable, .notApplicable, cessationDate, .yes, []⟩
         | none =>
-          ⟨.needsEvidence, .yes, .notApplicable, .pendingEvidence, .pendingEvidence, cessationDate, .pendingEvidence⟩
+          let ceasedMf : List FactKey :=
+            if f.firstSwornDeclarationDay.isNone then
+              missingIfNone (.inputFact "f_sworn_quantity_declaration_filed_art375_1_1" [])
+                f.swornQuantityDeclarationFiledArt375_1_1 ++
+              [.inputFact "f_first_sworn_declaration_date" []]
+            else
+              missingIfNone (.inputFact "f_anaf_arrears_guarantee_exec_and_enforcement_during36_m" [])
+                f.anafArrearsGuaranteeExecAndEnforcementDuring36M
+          ⟨.needsEvidence, .yes, .notApplicable, .pendingEvidence, .pendingEvidence, cessationDate, .pendingEvidence, ceasedMf⟩
         | some false =>
           let (latest, timely) : Art370DateStatus × Option Bool :=
             match f.declaredQuantityExhaustionDay with
@@ -840,13 +1015,26 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
             | some true => .highRiskActiveCompliant
             | some false => .highRiskActiveNonCompliant
             | none => .needsEvidence
+          let activeMf : List FactKey :=
+            if st != .needsEvidence then []
+            else
+              missingIfNone (.inputFact "f_art348_guarantee_constituted_art375_1_1" [])
+                f.art348GuaranteeConstitutedArt375_1_1 ++
+              (if f.declaredQuantityExhaustionDay.isSome then
+                missingIfNone (.inputFact "f_exhaustion_notice_to_authority_date" []) f.exhaustionNoticeToAuthorityDay
+              else if f.quantityExhaustionExpectedArt375_1_2 == some true || f.exhaustionNoticeToAuthorityDay.isSome then
+                missingIfNone (.inputFact "f_declared_quantity_exhaustion_date" []) f.declaredQuantityExhaustionDay
+              else
+                missingIfNone (.inputFact "f_quantity_exhaustion_expected_art375_1_2" [])
+                  f.quantityExhaustionExpectedArt375_1_2)
           { status := st
             anyArt367_1_3CriterionTriggered := .yes
             notifyingAuthorityArt375_1_4 := .authorizationCommissionArt375_1_4
             exhaustionNoticeLatestDayArt375_1_2 := latest
             exhaustionNoticeTimelyArt375_1_2 := if latest == .notApplicable then .notApplicable else toBoolOut timely
             cessationEligibleFromDayArt375_1_5 := cessationDate
-            highRiskCeasedArt375_1_5 := .no }
+            highRiskCeasedArt375_1_5 := .no
+            missingFacts := activeMf }
 
 /-!
 ## 8. Non-Transferability of Registered Consignee Authorization (`Art. 376(1)-(2)`)
@@ -876,6 +1064,7 @@ structure Art376TransferResult where
   authorizationTransferableArt376_1 : Art370BoolStatus
   transfersToNewOwnerOnLocationSaleArt376_2 : Art370BoolStatus
   newOwnerMustObtainOwnAuthorizationArt376_2 : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 376(1)` and `Art. 376(2)`:
@@ -885,15 +1074,16 @@ deriving DecidableEq, Repr
 def evalArt376ConsigneeNonTransferability (f : Art376TransferFacts) : Art376TransferResult :=
   match f.scenario with
   | .unchangedNamedConsigneeOperating =>
-      ⟨.authorizationRemainsWithNamedHolder, .yes, .no, .no, .notApplicable⟩
+      ⟨.authorizationRemainsWithNamedHolder, .yes, .no, .no, .notApplicable, []⟩
   | .attemptedTransferToAnotherPersonArt376_1 =>
-      ⟨.transferProhibited, .yes, .no, .no, .notApplicable⟩
+      ⟨.transferProhibited, .yes, .no, .no, .notApplicable, []⟩
   | .saleOfReceiptLocationToNewOwnerArt376_2 =>
       let status := match f.newOwnerIntendsToReceiveSuspendedGoods with
         | some true => Art376TransferStatus.transferProhibitedNewAuthorizationRequired
         | some false => .transferProhibited
         | none => .needsEvidence
-      ⟨status, .yes, .no, .no, toBoolOut f.newOwnerIntendsToReceiveSuspendedGoods⟩
+      ⟨status, .yes, .no, .no, toBoolOut f.newOwnerIntendsToReceiveSuspendedGoods,
+        if status == .needsEvidence then [.inputFact "f_new_owner_intends_to_receive_suspended_goods" []] else []⟩
 
 /-!
 ## 9. Revocation, High-Risk 3-Day Revocation, Communication, Surrender & Appeals (`Art. 377(1), (1^1), (1^2), (2), (4), (5)`)
@@ -956,6 +1146,7 @@ structure Art377RevocationResult where
   effectiveFromDayArt377_1_2_2 : Art370DateStatus
   appealForumArt377_4 : Art374AppealForum
   appealSuspendsEffectsArt377_5 : Art370BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Art. 377(1^2) applies to the high-risk holder even on ordinary grounds.
@@ -1053,6 +1244,40 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
     return decide (decision ≤ due)
   let decisionExists := hasRevocationDecision status measure issued
   let channelOut := if operative then toBoolOut channel else .notApplicable
+  let mf377 : List FactKey :=
+    if status != .needsEvidence then []
+    else if measure == .noneEstablished then
+      let hasViolTrue := f.breachedArt348_1_1OrArt375_1_1_1_2 == some true ||
+        f.exceededDeclaredQuantityArt375_1_1 == some true
+      let bothViolFalse := f.breachedArt348_1_1OrArt375_1_1_1_2 == some false &&
+        f.exceededDeclaredQuantityArt375_1_1 == some false
+      if f.isHighFiscalRiskConsignee && f.controlBodyProposedHighRiskRevocation != some false && !bothViolFalse then
+        missingIfNone (.inputFact "f_control_body_proposed_high_risk_revocation" [])
+          f.controlBodyProposedHighRiskRevocation ++
+        (if hasViolTrue then [] else
+          missingIfNone (.inputFact "f_breached_art348_1_1_or_art375_1_1_1_2" [])
+            f.breachedArt348_1_1OrArt375_1_1_1_2 ++
+          missingIfNone (.inputFact "f_exceeded_declared_quantity_art375_1_1" [])
+            f.exceededDeclaredQuantityArt375_1_1)
+      else
+        missingIfNone (.inputFact "f_art375_breach_other_than1_e_art377_1_a" []) f.art375BreachOtherThan1_eArt377_1_a ++
+        missingIfNone (.inputFact "f_anaf_arrears_overdue_days_art377_1_b" []) f.anafArrearsOverdueDaysArt377_1_b ++
+        missingIfNone (.inputFact "f_natural_or_legal_or_admin_art364_1_d_conviction_or_deferred_art377_1_cd" [])
+          f.naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt377_1_cd ++
+        missingIfNone (.inputFact "f_voluntary_surrender_requested_art377_1_e" []) f.voluntarySurrenderRequestedArt377_1_e
+    else
+      (if measure == .mandatoryHighRiskRevocation3DaysArt377_1_1 then
+        missingIfNone (.inputFact "f_control_proposal_received_date" []) f.controlProposalReceivedDay
+      else if measure == .voluntarySurrenderRevocationArt377_1_e_2 then
+        missingIfNone (.inputFact "f_intended_surrender_effective_date" []) f.intendedSurrenderEffectiveDay ++
+        missingIfNone (.inputFact "f_surrender_notice_submitted_date" []) f.surrenderNoticeSubmittedDay
+      else []) ++
+      missingIfNone (.inputFact "f_revocation_decision_issued_date" []) f.revocationDecisionIssuedDay ++
+      missingIfNone (.inputFact "f_communication_method" []) f.communicationMethod ++
+      missingIfNone (.inputFact "f_communication_or_door_posting_date" []) f.communicationOrDoorPostingDay ++
+      (if !f.isHighFiscalRiskConsignee && f.communicationMethod == some .fiscalDomicileDoorNoticePostingCpf47_9 then
+        missingIfNone (.inputFact "f_recipient_refused_delivery_cpf47_10" []) f.recipientRefusedDeliveryCpf47_10
+      else [])
   { status := status
     applicableMeasure := measure
     mandatory3DayDecisionDeadlineArt377_1_1 :=
@@ -1066,7 +1291,8 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
     appealForumArt377_4 :=
       if decisionExists && f.administrativeAppealFiled == some true then .mfCentralAppealsStructureArt374_2
       else .notApplicable
-    appealSuspendsEffectsArt377_5 := appealSuspension decisionExists }
+    appealSuspendsEffectsArt377_5 := appealSuspension decisionExists
+    missingFacts := mf377 }
 
 /-!
 ## 10. Universal Kernel-Checked Statutory Invariants & Boundary Proofs
@@ -1269,6 +1495,47 @@ theorem art370_377_statutory_boundaries :
     hrRev.communicationChannelValidArt377_1_2 = .yes ∧
     hrRev.effectiveFromDayArt377_1_2_2 = .determined (ymd 2026 6 5) ∧
     hrRev.appealSuspendsEffectsArt377_5 = .no := by
+  decide +kernel
+
+theorem art370_377_missing_facts_checks :
+    let febMissing := evalArt375CoreObligationsAndLocations {
+      checkKind := .monthlyAcquisitionReportArt375_1_e
+      guaranteePostedBeforeDispatchArt375_1_a := none
+      receivedGoodsRecordedAtMovementEndArt375_1_b := none
+      authorityReceiptControlAcceptedArt375_1_c := none
+      art372ConditionsMaintainedContinuouslyArt375_1_d := none
+      reportingYear := some 2026
+      reportingMonth := some 2
+      reportSubmittedDay := none
+      tradeRegisterChangeRegisteredDay := none
+      intendedNewProductReceiptDay := none
+      changeNoticeSubmittedDay := none
+      addendumOrResolutionAttachedHg44_7_b := none
+      onrcMentionsCertificateAttachedHg44_7_b := none
+      applicableRecordsAndRegistrationAttachedHg44_7_b := none
+      productListWithCodesAndAnnualQuantityHg44_7_c := none
+      newLocationPreviouslyDeclared := none
+    }
+    let revMissing := evalArt377ConsigneeRevocationAndAppeals {
+      isHighFiscalRiskConsignee := true
+      controlBodyProposedHighRiskRevocation := none
+      breachedArt348_1_1OrArt375_1_1_1_2 := some false
+      exceededDeclaredQuantityArt375_1_1 := some true
+      controlProposalReceivedDay := none
+      revocationDecisionIssuedDay := none
+      art375BreachOtherThan1_eArt377_1_a := none
+      anafArrearsOverdueDaysArt377_1_b := none
+      naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt377_1_cd := none
+      voluntarySurrenderRequestedArt377_1_e := none
+      surrenderNoticeSubmittedDay := none
+      intendedSurrenderEffectiveDay := none
+      communicationMethod := none
+      recipientRefusedDeliveryCpf47_10 := none
+      communicationOrDoorPostingDay := none
+      administrativeAppealFiled := none
+    }
+    febMissing.missingFacts = [.inputFact "f_report_submitted_date" []] ∧
+    revMissing.missingFacts = [.inputFact "f_control_body_proposed_high_risk_revocation" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art370_377

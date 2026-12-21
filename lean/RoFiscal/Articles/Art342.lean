@@ -162,6 +162,9 @@ private def optOr : Option Bool → Option Bool → Option Bool
   | some false, some false => some false
   | _, _ => none
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-!
 ## 3. Annual CPI Indexation, Deflation Freeze, Half-Up Rounding & Deadlines (`Art. 342(1), (1^8), (1^9), (2), (3), (4)`)
 -/
@@ -219,6 +222,7 @@ structure Art342CpiIndexationResult where
   mfUsualDeadlineMet : Art342BoolStatus
   mfLatestDeadlineMet : Art342BoolStatus
   proceduralTimingStatus : Art342CpiTimingEvidenceStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (rateDetermined : Bool) :
@@ -254,7 +258,7 @@ private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (r
       falls outside the statutory window without inventing an automatic forfeiture rule.
     - Applies `Art. 342(3)` deflation freeze when `0 < cpiFactor < 1` and `Art. 342(4)` exact half-up
       2-decimal rounding when `cpiFactor ≥ 1`. -/
-def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexationResult :=
+private def evalArt342CpiIndexationCore (f : Art342CpiIndexationFacts) : Art342CpiIndexationResult :=
   if f.annex1BaseRateLei < 0 then
     { status := .invalidInput
       nominalScheduleEffectiveDay := .notApplicable
@@ -267,7 +271,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
       insDeadlineMet := .notApplicable
       mfUsualDeadlineMet := .notApplicable
       mfLatestDeadlineMet := .notApplicable
-      proceduralTimingStatus := .notApplicable }
+      proceduralTimingStatus := .notApplicable, missingFacts := [] }
   else if (match RoFiscal.Parameters.Excise.exciseCpiFactor.on (ymd (f.applicationYear : Int) 1 1) with | .beforeCoverage _ => true | _ => false) then
     { status := .historicalScheduleOutsideScope
       nominalScheduleEffectiveDay := .notApplicable
@@ -280,7 +284,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
       insDeadlineMet := .notApplicable
       mfUsualDeadlineMet := .notApplicable
       mfLatestDeadlineMet := .notApplicable
-      proceduralTimingStatus := .notApplicable }
+      proceduralTimingStatus := .notApplicable, missingFacts := [] }
   else
     let y : Int := (f.applicationYear : Int)
     let prevY : Int := y - 1
@@ -297,7 +301,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           insDeadlineMet := .notApplicable
           mfUsualDeadlineMet := .notApplicable
           mfLatestDeadlineMet := .notApplicable
-          proceduralTimingStatus := .notApplicable }
+          proceduralTimingStatus := .notApplicable, missingFacts := [] }
     | .manufacturedTobaccoArt342_2 =>
         { status := .exemptFromCpiAnnex1Direct
           nominalScheduleEffectiveDay := .determined (ymd y 4 1)
@@ -310,7 +314,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           insDeadlineMet := .notApplicable
           mfUsualDeadlineMet := .notApplicable
           mfLatestDeadlineMet := .notApplicable
-          proceduralTimingStatus := .notApplicable }
+          proceduralTimingStatus := .notApplicable, missingFacts := [] }
     | .fuelRows10To12PetrolDiesel =>
         if f.applicationYear == 2026 then -- statutory-date: Legea nr. 141/2025 Art. V(1)
           { status := .frozenByLaw141_2025ArtV_1
@@ -324,7 +328,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
             insDeadlineMet := .notApplicable
             mfUsualDeadlineMet := .notApplicable
             mfLatestDeadlineMet := .notApplicable
-            proceduralTimingStatus := .notApplicable }
+            proceduralTimingStatus := .notApplicable, missingFacts := [] }
         else
           -- 2027+ rows 10–12 return to regular Art. 342(1), (3), (4) CPI indexation.
           let effDay := ymd y 1 1
@@ -347,7 +351,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               insDeadlineMet := .notApplicable
               mfUsualDeadlineMet := .notApplicable
               mfLatestDeadlineMet := .notApplicable
-              proceduralTimingStatus := .notApplicable }
+              proceduralTimingStatus := .notApplicable, missingFacts := [] }
           else if f.annex1BaseRateLei == 0 then
             let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
               evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -362,7 +366,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               insDeadlineMet := insMet
               mfUsualDeadlineMet := mfUsualMet
               mfLatestDeadlineMet := mfLatestMet
-              proceduralTimingStatus := timingOut }
+              proceduralTimingStatus := timingOut, missingFacts := [] }
           else match f.cpiFactor with
           | none =>
               let (insMet, mfUsualMet, mfLatestMet, timingOut, _) :=
@@ -378,7 +382,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                 insDeadlineMet := insMet
                 mfUsualDeadlineMet := mfUsualMet
                 mfLatestDeadlineMet := mfLatestMet
-                proceduralTimingStatus := timingOut }
+                proceduralTimingStatus := timingOut, missingFacts := [] }
           | some factor =>
               if factor ≤ 0 then
                 let (insMet, mfUsualMet, mfLatestMet, _, _) :=
@@ -394,7 +398,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   insDeadlineMet := insMet
                   mfUsualDeadlineMet := mfUsualMet
                   mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := .notApplicable }
+                  proceduralTimingStatus := .notApplicable, missingFacts := [] }
               else
                 let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -410,7 +414,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                     insDeadlineMet := insMet
                     mfUsualDeadlineMet := mfUsualMet
                     mfLatestDeadlineMet := mfLatestMet
-                    proceduralTimingStatus := timingOut }
+                    proceduralTimingStatus := timingOut, missingFacts := [] }
                 else
                   let unrounded := f.annex1BaseRateLei * factor
                   let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
@@ -425,7 +429,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                     insDeadlineMet := insMet
                     mfUsualDeadlineMet := mfUsualMet
                     mfLatestDeadlineMet := mfLatestMet
-                    proceduralTimingStatus := timingOut }
+                    proceduralTimingStatus := timingOut, missingFacts := [] }
     | .indexedEnergyRows13To18OrOther =>
         let effDay := ymd y 1 1
         let insDue := ymd prevY 10 15
@@ -447,7 +451,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
             insDeadlineMet := .notApplicable
             mfUsualDeadlineMet := .notApplicable
             mfLatestDeadlineMet := .notApplicable
-            proceduralTimingStatus := .notApplicable }
+            proceduralTimingStatus := .notApplicable, missingFacts := [] }
         else if f.annex1BaseRateLei == 0 then
           let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
             evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -462,7 +466,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
             insDeadlineMet := insMet
             mfUsualDeadlineMet := mfUsualMet
             mfLatestDeadlineMet := mfLatestMet
-            proceduralTimingStatus := timingOut }
+            proceduralTimingStatus := timingOut, missingFacts := [] }
         else match RoFiscal.Parameters.Excise.exciseCpiFactor.on (ymd (f.applicationYear : Int) 1 1) with
         | .inForce pinnedRate _ =>
           let pinnedFactor : Rat := pinnedRate.toRat
@@ -482,7 +486,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   insDeadlineMet := insMet
                   mfUsualDeadlineMet := mfUsualMet
                   mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := .notApplicable }
+                  proceduralTimingStatus := .notApplicable, missingFacts := [] }
               else
                 let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -499,7 +503,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   insDeadlineMet := insMet
                   mfUsualDeadlineMet := mfUsualMet
                   mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := timingOut }
+                  proceduralTimingStatus := timingOut, missingFacts := [] }
           | none =>
               let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                 evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -516,7 +520,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                 insDeadlineMet := insMet
                 mfUsualDeadlineMet := mfUsualMet
                 mfLatestDeadlineMet := mfLatestMet
-                proceduralTimingStatus := timingOut }
+                proceduralTimingStatus := timingOut, missingFacts := [] }
         | .beforeCoverage _ | .pendingAct _ => match f.cpiFactor with
         | none =>
             let (insMet, mfUsualMet, mfLatestMet, timingOut, _) :=
@@ -532,7 +536,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               insDeadlineMet := insMet
               mfUsualDeadlineMet := mfUsualMet
               mfLatestDeadlineMet := mfLatestMet
-              proceduralTimingStatus := timingOut }
+              proceduralTimingStatus := timingOut, missingFacts := [] }
         | some factor =>
             if factor ≤ 0 then
               let (insMet, mfUsualMet, mfLatestMet, _, _) :=
@@ -548,7 +552,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                 insDeadlineMet := insMet
                 mfUsualDeadlineMet := mfUsualMet
                 mfLatestDeadlineMet := mfLatestMet
-                proceduralTimingStatus := .notApplicable }
+                proceduralTimingStatus := .notApplicable, missingFacts := [] }
             else
               let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                 evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
@@ -564,7 +568,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   insDeadlineMet := insMet
                   mfUsualDeadlineMet := mfUsualMet
                   mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := timingOut }
+                  proceduralTimingStatus := timingOut, missingFacts := [] }
               else
                 let unrounded := f.annex1BaseRateLei * factor
                 let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
@@ -579,7 +583,13 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   insDeadlineMet := insMet
                   mfUsualDeadlineMet := mfUsualMet
                   mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := timingOut }
+                  proceduralTimingStatus := timingOut, missingFacts := [] }
+
+def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexationResult :=
+  let res := evalArt342CpiIndexationCore f
+  if res.status == .needsCpiFactor then
+    { res with missingFacts := [.inputFact "f_cpi_factor" []] }
+  else res
 
 /-!
 ## 4. Small Independent Producers: Ceilings, 3-Year Wine Average, Cooperation, Next-Month Cutoff & Traditional Exclusion (`Art. 342(1^1)-(1^4), (1^11)`)
@@ -648,6 +658,7 @@ structure Art342SmallProducerResult where
   reducedRateApplies : Art342BoolStatus
   reducedRateType : Art342ReducedRateKind
   reducedRateWithdrawalStartDay : Art342DateStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def smallProducerCeiling : Art342SmallProducerCategory → Rat
@@ -683,7 +694,7 @@ private def reducedRateKindFor : Art342SmallProducerCategory → Art342ReducedRa
       `cooperatingRolling12MonthHl`), requesting whichever decisive period fact is omitted.
     - Gates `Art. 342(1^3)` single-producer cooperation strictly on qualifying independent parties AND
       combined like-period volumes within the statutory ceiling. -/
-def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallProducerResult :=
+private def evalArt342SmallProducerStatusCore (f : Art342SmallProducerFacts) : Art342SmallProducerResult :=
   let cap := smallProducerCeiling f.category
   let rateKind := reducedRateKindFor f.category
   let isFermented := f.category == .fermentedBeveragesOtherThanBeerAndWine
@@ -716,7 +727,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
       qualifiesAsSmallIndependentProducer := .notApplicable
       reducedRateApplies := .notApplicable
       reducedRateType := rateKind
-      reducedRateWithdrawalStartDay := .notApplicable }
+      reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
   else
     let tradApplied := isFermented && decide (ymd 2026 10 25 ≤ f.asOfDay) && decide (0 < f.traditionalNonSaleExcludedHl)
     let hasCoop : Bool :=
@@ -865,7 +876,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
         qualifiesAsSmallIndependentProducer := .no
         reducedRateApplies := .no
         reducedRateType := rateKind
-        reducedRateWithdrawalStartDay := if hasReduced then withdrawalStartOut else .notApplicable }
+        reducedRateWithdrawalStartDay := if hasReduced then withdrawalStartOut else .notApplicable, missingFacts := [] }
     -- Step 2: Current-cycle Art. 342(1^4) withdrawal already in force (hasReduced only).
     -- Withdraws ONLY the reduced rate and records the withdrawal start date; substantive status remains `qualOut`.
     else if withdrawnBy1_4 then
@@ -877,7 +888,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
         qualifiesAsSmallIndependentProducer := qualOut
         reducedRateApplies := .no
         reducedRateType := rateKind
-        reducedRateWithdrawalStartDay := withdrawalStartOut }
+        reducedRateWithdrawalStartDay := withdrawalStartOut, missingFacts := [] }
     -- Step 3: Substantive ceiling exceeded (`volOkOpt == some false`).
     else if volOkOpt == some false then
       if !hasReduced then
@@ -889,7 +900,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .no
           reducedRateApplies := .no
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
       else
         -- Reduced-rate category over ceiling: substantive status is ALWAYS .no,
         -- while temporary (1^4) breach-month continuation requires ALL prior-entitlement bases
@@ -903,7 +914,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
             qualifiesAsSmallIndependentProducer := .no
             reducedRateApplies := .no
             reducedRateType := rateKind
-            reducedRateWithdrawalStartDay := withdrawalStartOut }
+            reducedRateWithdrawalStartDay := withdrawalStartOut, missingFacts := [] }
         else if rateHistoryGateOk == some false then
           { status := .priorYearCeilingExceeded
             statutoryCeilingHl := cap
@@ -913,7 +924,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
             qualifiesAsSmallIndependentProducer := .no
             reducedRateApplies := .no
             reducedRateType := rateKind
-            reducedRateWithdrawalStartDay := withdrawalStartOut }
+            reducedRateWithdrawalStartDay := withdrawalStartOut, missingFacts := [] }
         else if indepOk == some true && coopPartnerOk == some true &&
                 f.producesSingleCategoryOnly == some true && rateHistoryGateOk == some true then
           if inBreachMonthOnly then
@@ -925,7 +936,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
               qualifiesAsSmallIndependentProducer := .no
               reducedRateApplies := .yes
               reducedRateType := rateKind
-              reducedRateWithdrawalStartDay := withdrawalStartOut }
+              reducedRateWithdrawalStartDay := withdrawalStartOut, missingFacts := [] }
           else
             -- Missing current-cycle firstExcessDay: do NOT silently deny temporary (1^4) continuation!
             { status := .needsEvidence
@@ -936,7 +947,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
               qualifiesAsSmallIndependentProducer := .no
               reducedRateApplies := .pendingEvidence
               reducedRateType := rateKind
-              reducedRateWithdrawalStartDay := .pendingEvidence }
+              reducedRateWithdrawalStartDay := .pendingEvidence, missingFacts := [] }
         else
           { status := .needsEvidence
             statutoryCeilingHl := cap
@@ -946,7 +957,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
             qualifiesAsSmallIndependentProducer := .no
             reducedRateApplies := .pendingEvidence
             reducedRateType := rateKind
-            reducedRateWithdrawalStartDay := withdrawalStartOut }
+            reducedRateWithdrawalStartDay := withdrawalStartOut, missingFacts := [] }
     -- Step 4: Substantive status established within ceiling (`indepOk`, `coopPartnerOk`, `volOkOpt` all `some true`).
     else if indepOk == some true && coopPartnerOk == some true && volOkOpt == some true then
       if !hasReduced then
@@ -958,7 +969,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .yes
           reducedRateApplies := .no
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
       else if f.producesSingleCategoryOnly == some false then
         { status := .failsSingleCategory
           statutoryCeilingHl := cap
@@ -968,7 +979,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .yes
           reducedRateApplies := .no
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
       else if rateHistoryGateOk == some false then
         -- Prior-year ceiling excess or missing startup forecast bars the reduced rate, NOT current-period small-producer status.
         { status := .priorYearCeilingExceeded
@@ -979,7 +990,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .yes
           reducedRateApplies := .no
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
       else if f.producesSingleCategoryOnly == some true && rateHistoryGateOk == some true then
         { status := .qualifiesWithReducedRate
           statutoryCeilingHl := cap
@@ -989,7 +1000,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .yes
           reducedRateApplies := .yes
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
       else
         { status := .needsEvidence
           statutoryCeilingHl := cap
@@ -999,7 +1010,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           qualifiesAsSmallIndependentProducer := .yes
           reducedRateApplies := .pendingEvidence
           reducedRateType := rateKind
-          reducedRateWithdrawalStartDay := .notApplicable }
+          reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
     -- Step 5: Substantive volume, independence, or cooperating partner qualification still pending evidence.
     else
       { status := .needsEvidence
@@ -1010,7 +1021,84 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
         qualifiesAsSmallIndependentProducer := .pendingEvidence
         reducedRateApplies := if hasReduced then .pendingEvidence else .no
         reducedRateType := rateKind
-        reducedRateWithdrawalStartDay := .notApplicable }
+        reducedRateWithdrawalStartDay := .notApplicable, missingFacts := [] }
+
+def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallProducerResult :=
+  let res := evalArt342SmallProducerStatusCore f
+  if res.status != .needsEvidence && res.qualifiesAsSmallIndependentProducer != .pendingEvidence then
+    res
+  else
+    let isWine := f.category == .stillWine || f.category == .sparklingWine
+    let hasReduced := reducedRateKindFor f.category != .noReducedRateForCategory
+    let hasCoop : Bool :=
+      decide (0 < f.cooperatingRolling12MonthHl) ||
+      (match f.cooperatingWine3YearAvgHl with | some v => decide (0 < v) | none => false)
+    let hasAllWineYears := f.wineYear1Hl.isSome && f.wineYear2Hl.isSome && f.wineYear3Hl.isSome
+    let wineAvgDetermined := hasAllWineYears && (!hasCoop || f.cooperatingWine3YearAvgHl.isSome)
+    let wineFields : List FactKey :=
+      if isWine && !wineAvgDetermined then
+        match f.isStartupYear with
+        | none => [.inputFact "f_is_startup_year" []]
+        | some false =>
+            missingIfNone (.inputFact "f_wine_year1_hl" []) f.wineYear1Hl ++
+            missingIfNone (.inputFact "f_wine_year2_hl" []) f.wineYear2Hl ++
+            missingIfNone (.inputFact "f_wine_year3_hl" []) f.wineYear3Hl ++
+            (if hasCoop then
+              missingIfNone (.inputFact "f_cooperating_wine3_year_avg_hl" []) f.cooperatingWine3YearAvgHl
+            else [])
+        | some true => []
+      else []
+    let coopQualField : List FactKey :=
+      if hasCoop then
+        missingIfNone (.inputFact "f_cooperating_producer_also_qualifies" []) f.cooperatingProducerAlsoQualifies
+      else []
+    let mf : List FactKey :=
+      if res.status != .needsEvidence && res.qualifiesAsSmallIndependentProducer == .pendingEvidence then
+        (missingIfNone (.inputFact "f_legally_and_economically_independent" []) f.legallyAndEconomicallyIndependent ++
+         missingIfNone (.inputFact "f_physically_separate_premises" []) f.physicallySeparatePremises ++
+         missingIfNone (.inputFact "f_no_licence_production" []) f.noLicenceProduction ++
+         missingIfNone (.inputFact "f_own_rolling12_month_hl" []) f.ownRolling12MonthHl ++
+         wineFields ++ coopQualField).eraseDups
+      else
+        let (asY, _, _) := Core.dayToYmd f.asOfDay
+        let hasPriorYearBreachSignal : Bool :=
+          match f.firstExcessDay with
+          | none => false
+          | some bx =>
+              let (bxY, _, _) := Core.dayToYmd bx
+              decide (bxY < asY)
+        let hasWineYearEvidence := f.wineYear1Hl.isSome || f.wineYear2Hl.isSome || f.wineYear3Hl.isSome
+        let hasPriorOperationEvidence := (isWine && hasWineYearEvidence) || hasPriorYearBreachSignal
+        let rateHistoryFields : List FactKey :=
+          match f.isStartupYear with
+          | some true =>
+              (if hasPriorOperationEvidence then
+                missingIfNone (.inputFact "f_prior_year_exceeded_ceiling" []) f.priorYearExceededCeiling
+              else []) ++
+              missingIfNone (.inputFact "f_startup_sworn_forecast_within_ceiling" [])
+                f.startupSwornForecastWithinCeiling
+          | some false =>
+              missingIfNone (.inputFact "f_prior_year_exceeded_ceiling" []) f.priorYearExceededCeiling
+          | none => [.inputFact "f_is_startup_year" []]
+        if hasReduced && res.qualifiesAsSmallIndependentProducer == .no && res.reducedRateApplies == .pendingEvidence then
+          (missingIfNone (.inputFact "f_legally_and_economically_independent" []) f.legallyAndEconomicallyIndependent ++
+           missingIfNone (.inputFact "f_physically_separate_premises" []) f.physicallySeparatePremises ++
+           missingIfNone (.inputFact "f_no_licence_production" []) f.noLicenceProduction ++
+           missingIfNone (.inputFact "f_produces_single_category_only" []) f.producesSingleCategoryOnly ++
+           rateHistoryFields ++
+           missingIfNone (.inputFact "f_first_excess_date" []) f.firstExcessDay ++
+           coopQualField).eraseDups
+        else
+          (missingIfNone (.inputFact "f_legally_and_economically_independent" []) f.legallyAndEconomicallyIndependent ++
+           missingIfNone (.inputFact "f_physically_separate_premises" []) f.physicallySeparatePremises ++
+           missingIfNone (.inputFact "f_no_licence_production" []) f.noLicenceProduction ++
+           missingIfNone (.inputFact "f_own_rolling12_month_hl" []) f.ownRolling12MonthHl ++
+           wineFields ++ coopQualField ++
+           (if hasReduced then
+             missingIfNone (.inputFact "f_produces_single_category_only" []) f.producesSingleCategoryOnly ++
+             rateHistoryFields
+           else [])).eraseDups
+    { res with missingFacts := mf }
 
 /-!
 ## 5. Statutory Family & Child Definition (`Art. 342(1^7)`)
@@ -1061,6 +1149,7 @@ structure Art342FamilyResult where
   status : Art342FamilyStatus
   qualifiesAsChild : Art342BoolStatus
   qualifiesAsFamily : Art342BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def evalChildStatus (ageOpt : Option Nat) (eduOpt : Option Bool)
@@ -1084,51 +1173,87 @@ private def evalChildStatus (ageOpt : Option Nat) (eduOpt : Option Bool)
       for both partners and children.
     - Separates `.notApplicable` (e.g., `qualifiesAsChild` when evaluating a spouse/partner) from
       `.pendingEvidence` (when decisive facts are omitted). -/
-def evalArt342FamilyMember (f : Art342FamilyFacts) : Art342FamilyResult :=
+private def evalArt342FamilyMemberCore (f : Art342FamilyFacts) : Art342FamilyResult :=
   match f.householdStructure, f.evaluatingRole with
   | .otherHousehold, _ | _, .otherRelativeOrGuest =>
-      { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no }
+      { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no, missingFacts := [] }
   | .marriedCouple, .spouseOrPartner =>
       match optOr f.liveTogether f.shareHousehold with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
   | .marriedCouple, .child =>
       let childOk := evalChildStatus f.childAgeYears f.childAttendsHighSchoolOrVocational f.childRelation
       let householdOk := optOr f.liveTogether f.shareHousehold
       let overall := optAnd (optAnd childOk f.childIsUnmarried) householdOk
       match overall with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
   | .unmarriedSingleParent, .spouseOrPartner =>
       let childOk := evalChildStatus f.childAgeYears f.childAttendsHighSchoolOrVocational f.childRelation
       let overall := optAnd (optAnd childOk f.liveTogether) f.childInMaintenance
       match overall with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
   | .unmarriedSingleParent, .child =>
       let childOk := evalChildStatus f.childAgeYears f.childAttendsHighSchoolOrVocational f.childRelation
       let overall := optAnd (optAnd childOk f.liveTogether) f.childInMaintenance
       match overall with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
   | .unmarriedCoupleWithChildren, .spouseOrPartner =>
       let childOk := evalChildStatus f.childAgeYears f.childAttendsHighSchoolOrVocational f.childRelation
       let overall := optAnd (optAnd f.liveTogether f.shareHousehold) childOk
       match overall with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := .notApplicable, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
   | .unmarriedCoupleWithChildren, .child =>
       let childOk := evalChildStatus f.childAgeYears f.childAttendsHighSchoolOrVocational f.childRelation
       let overall := optAnd (optAnd childOk f.liveTogether) f.shareHousehold
       match overall with
-      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes }
-      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no }
-      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence }
+      | some true => { status := .qualifiesAsFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .yes, missingFacts := [] }
+      | some false => { status := .notFamilyMember, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .no, missingFacts := [] }
+      | none => { status := .needsEvidence, qualifiesAsChild := toBoolOutcome childOk, qualifiesAsFamily := .pendingEvidence, missingFacts := [] }
+
+def evalArt342FamilyMember (f : Art342FamilyFacts) : Art342FamilyResult :=
+  let res := evalArt342FamilyMemberCore f
+  if res.status != .needsEvidence then res
+  else
+    let needEdu : List FactKey :=
+      match f.childAgeYears with
+      | some age =>
+          if age ≥ 18 then
+            missingIfNone (.inputFact "f_child_attends_high_school_or_vocational" [])
+              f.childAttendsHighSchoolOrVocational
+          else []
+      | none => []
+    let mf : List FactKey :=
+      match f.householdStructure, f.evaluatingRole with
+      | .marriedCouple, .spouseOrPartner =>
+          missingIfNone (.inputFact "f_live_together" []) f.liveTogether ++
+          missingIfNone (.inputFact "f_share_household" []) f.shareHousehold
+      | .marriedCouple, .child =>
+          missingIfNone (.inputFact "f_live_together" []) f.liveTogether ++
+          missingIfNone (.inputFact "f_share_household" []) f.shareHousehold ++
+          missingIfNone (.inputFact "f_child_is_unmarried" []) f.childIsUnmarried ++
+          missingIfNone (.inputFact "f_child_relation" []) f.childRelation ++
+          missingIfNone (.inputFact "f_child_age_years" []) f.childAgeYears ++ needEdu
+      | .unmarriedSingleParent, .spouseOrPartner | .unmarriedSingleParent, .child =>
+          missingIfNone (.inputFact "f_live_together" []) f.liveTogether ++
+          missingIfNone (.inputFact "f_child_in_maintenance" []) f.childInMaintenance ++
+          missingIfNone (.inputFact "f_child_relation" []) f.childRelation ++
+          missingIfNone (.inputFact "f_child_age_years" []) f.childAgeYears ++ needEdu
+      | .unmarriedCoupleWithChildren, .spouseOrPartner | .unmarriedCoupleWithChildren, .child =>
+          missingIfNone (.inputFact "f_live_together" []) f.liveTogether ++
+          missingIfNone (.inputFact "f_share_household" []) f.shareHousehold ++
+          missingIfNone (.inputFact "f_child_relation" []) f.childRelation ++
+          missingIfNone (.inputFact "f_child_age_years" []) f.childAgeYears ++ needEdu
+      | _, _ => []
+    { res with missingFacts := mf }
 
 /-!
 ## 6. Household Personal-Consumption & Traditional Drinks Exemptions (`Art. 342(1^5), (1^6), (1^10)`)
@@ -1178,6 +1303,7 @@ structure Art342HouseholdExemptionResult where
   remainingAllowanceBeforeLotLitres : Art342QuantityStatus
   exemptLitres : Art342QuantityStatus
   taxableLitres : Art342QuantityStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(1^5), (1^6), (1^10)` household alcohol exemptions:
@@ -1193,20 +1319,20 @@ deriving DecidableEq, Repr
     - Distinguishes `.capExhaustedFullyTaxable` (`exemptLitres = 0`, `taxableLitres > 0`) from
       `.partiallyExemptOverCap` (`exemptLitres > 0`, `taxableLitres > 0`), and `.pendingEvidence` from
       `.notApplicable`. -/
-def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342HouseholdExemptionResult :=
+private def evalArt342HouseholdExemptionCore (f : Art342HouseholdExemptionFacts) : Art342HouseholdExemptionResult :=
   if f.lotLitres < 0 || f.priorExemptLitresUsedThisYear < 0 then
     { status := .invalidInput
       annualCapLitres := .notApplicable
       remainingAllowanceBeforeLotLitres := .notApplicable
       exemptLitres := .notApplicable
-      taxableLitres := .notApplicable }
+      taxableLitres := .notApplicable, missingFacts := [] }
   else match f.claimKind with
   | .ineligibleProduct =>
       { status := .notExempt
         annualCapLitres := .notApplicable
         remainingAllowanceBeforeLotLitres := .notApplicable
         exemptLitres := .determined 0
-        taxableLitres := .determined f.lotLitres }
+        taxableLitres := .determined f.lotLitres, missingFacts := [] }
   | .homeBrewBeerWineFermented =>
       let cond := optAnd (optAnd f.producedByNaturalPerson f.consumedOnlyBySelfFamilyOrGuests) f.noSaleOccurs
       match cond with
@@ -1215,19 +1341,19 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
             annualCapLitres := .notApplicable
             remainingAllowanceBeforeLotLitres := .notApplicable
             exemptLitres := .determined f.lotLitres
-            taxableLitres := .determined 0 }
+            taxableLitres := .determined 0, missingFacts := [] }
       | some false =>
           { status := .notExempt
             annualCapLitres := .notApplicable
             remainingAllowanceBeforeLotLitres := .notApplicable
             exemptLitres := .determined 0
-            taxableLitres := .determined f.lotLitres }
+            taxableLitres := .determined f.lotLitres, missingFacts := [] }
       | none =>
           { status := .needsEvidence
             annualCapLitres := .notApplicable
             remainingAllowanceBeforeLotLitres := .notApplicable
             exemptLitres := .pendingEvidence
-            taxableLitres := .pendingEvidence }
+            taxableLitres := .pendingEvidence, missingFacts := [] }
   | .fruitAlcohol50L =>
       let cap : Rat := 50
       let rem := RatUtil.clampNonneg (cap - f.priorExemptLitresUsedThisYear)
@@ -1240,7 +1366,7 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
           annualCapLitres := .determined cap
           remainingAllowanceBeforeLotLitres := .determined rem
           exemptLitres := .notApplicable
-          taxableLitres := .notApplicable }
+          taxableLitres := .notApplicable, missingFacts := [] }
       else
         let routeOk : Option Bool :=
           match f.distillationRoute with
@@ -1264,19 +1390,19 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .determined ex
-              taxableLitres := .determined tax }
+              taxableLitres := .determined tax, missingFacts := [] }
         | some false =>
             { status := .notExempt
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .determined 0
-              taxableLitres := .determined f.lotLitres }
+              taxableLitres := .determined f.lotLitres, missingFacts := [] }
         | none =>
             { status := .needsEvidence
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .pendingEvidence
-              taxableLitres := .pendingEvidence }
+              taxableLitres := .pendingEvidence, missingFacts := [] }
   | .traditionalDrinks200L =>
       let cap : Rat := 200
       if f.evalDay < ymd 2026 10 25 then
@@ -1284,7 +1410,7 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
           annualCapLitres := .determined cap
           remainingAllowanceBeforeLotLitres := .determined 0
           exemptLitres := .determined 0
-          taxableLitres := .determined f.lotLitres }
+          taxableLitres := .determined f.lotLitres, missingFacts := [] }
       else
         let rem := RatUtil.clampNonneg (cap - f.priorExemptLitresUsedThisYear)
         let cond := optAnd f.householdInAgriculturalRegister f.noSaleOccurs
@@ -1300,19 +1426,47 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .determined ex
-              taxableLitres := .determined tax }
+              taxableLitres := .determined tax, missingFacts := [] }
         | some false =>
             { status := .notExempt
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .determined 0
-              taxableLitres := .determined f.lotLitres }
+              taxableLitres := .determined f.lotLitres, missingFacts := [] }
         | none =>
             { status := .needsEvidence
               annualCapLitres := .determined cap
               remainingAllowanceBeforeLotLitres := .determined rem
               exemptLitres := .pendingEvidence
-              taxableLitres := .pendingEvidence }
+              taxableLitres := .pendingEvidence, missingFacts := [] }
+
+def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342HouseholdExemptionResult :=
+  let res := evalArt342HouseholdExemptionCore f
+  if res.status != .needsEvidence then res
+  else
+    let mf : List FactKey :=
+      match f.claimKind with
+      | .homeBrewBeerWineFermented =>
+          missingIfNone (.inputFact "f_produced_by_natural_person" []) f.producedByNaturalPerson ++
+          missingIfNone (.inputFact "f_consumed_only_by_self_family_or_guests" [])
+            f.consumedOnlyBySelfFamilyOrGuests ++
+          missingIfNone (.inputFact "f_no_sale_occurs" []) f.noSaleOccurs
+      | .fruitAlcohol50L =>
+          missingIfNone (.inputFact "f_consumed_only_by_self_family_or_guests" [])
+            f.consumedOnlyBySelfFamilyOrGuests ++
+          missingIfNone (.inputFact "f_no_sale_occurs" []) f.noSaleOccurs ++
+          missingIfNone (.inputFact "f_own_grown_fruit_from_real_right_land" [])
+            f.ownGrownFruitFromRealRightLand ++
+          missingIfNone (.inputFact "f_distillation_route" []) f.distillationRoute ++
+          (match f.distillationRoute with
+           | some .registeredSmallStill | some .bothRegisteredStillAndAuthorizedDistillery =>
+               missingIfNone (.inputFact "f_produced_by_natural_person" []) f.producedByNaturalPerson
+           | _ => [])
+      | .traditionalDrinks200L =>
+          missingIfNone (.inputFact "f_household_in_agricultural_register" []) f.householdInAgriculturalRegister ++
+          missingIfNone (.inputFact "f_no_sale_occurs" []) f.noSaleOccurs
+      | .ineligibleProduct => []
+    { res with missingFacts := mf }
 
 /-!
 ## 7. Small Producer / Small Distillery Annual Certificate, Declaration & EU Recognition (`Art. 342(14)-(17)`)
@@ -1403,6 +1557,7 @@ structure Art342CertificateResult where
   movementDocumentCompliantArt342_16 : Art342BoolStatus
   euRecognitionKindArt342_17 : Art342EuRecognitionKind
   euReducedRateRecognizedArt342_17 : Art342BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(14), (15), (16), (17)` (with `HG 1/2016 Title VIII pct. 4(4)-(6), 9-12` & EU 2021/2266):
@@ -1423,7 +1578,7 @@ deriving DecidableEq, Repr
       (`holdsOriginCertificate + originCertificateReferenced` OR permitted `producerSelfCertified +
       selfCertificationReferenced`), and returns `stillWineStandardDomesticParity` (ordinary domestic Annex 1
       still-wine parity, without hardcoding any lei rate and with no separate discount) for still wine. -/
-def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342CertificateResult :=
+private def evalArt342SmallProducerCertificateCore (f : Art342CertificateFacts) : Art342CertificateResult :=
   let negPrior : Bool := match f.priorYearActualProductionHl with | some v => decide (v < 0) | none => false
   let negEst : Bool := match f.estimatedOrToDateProductionHl with | some v => decide (v < 0) | none => false
   let incompatibleOriginScope : Bool :=
@@ -1440,7 +1595,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
       declarationCompliantArt342_15 := .notApplicable
       movementDocumentCompliantArt342_16 := .notApplicable
       euRecognitionKindArt342_17 := .notApplicable
-      euReducedRateRecognizedArt342_17 := .notApplicable }
+      euReducedRateRecognizedArt342_17 := .notApplicable, missingFacts := [] }
   else match f.producerOrigin with
   | .romania =>
       match f.checkScope with
@@ -1492,7 +1647,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
             declarationCompliantArt342_15 := declOut
             movementDocumentCompliantArt342_16 := .notApplicable
             euRecognitionKindArt342_17 := .notApplicable
-            euReducedRateRecognizedArt342_17 := .notApplicable }
+            euReducedRateRecognizedArt342_17 := .notApplicable, missingFacts := [] }
       | .movementAndRecognition =>
           if f.meetsSubstantiveStatusRequirements == some false || f.independentSeparateNoLicence == some false then
             { status := .nonCompliant
@@ -1502,7 +1657,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
               declarationCompliantArt342_15 := .notApplicable
               movementDocumentCompliantArt342_16 := .no
               euRecognitionKindArt342_17 := .notApplicable
-              euReducedRateRecognizedArt342_17 := .notApplicable }
+              euReducedRateRecognizedArt342_17 := .notApplicable, missingFacts := [] }
           else
             let refCertOk : Option Bool :=
               f.administrativeDocumentReference.map (fun r => decide (r == .originCertificateReferenced))
@@ -1521,7 +1676,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
               declarationCompliantArt342_15 := .notApplicable
               movementDocumentCompliantArt342_16 := toBoolOutcome moveOk
               euRecognitionKindArt342_17 := .notApplicable
-              euReducedRateRecognizedArt342_17 := .notApplicable }
+              euReducedRateRecognizedArt342_17 := .notApplicable, missingFacts := [] }
   | .otherEuMemberState =>
       if f.producerCategory == .intermediateProducts then
         { status := .notCoveredByArt342_17
@@ -1531,7 +1686,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
           declarationCompliantArt342_15 := .notApplicable
           movementDocumentCompliantArt342_16 := .notApplicable
           euRecognitionKindArt342_17 := .notCoveredByArt342_17
-          euReducedRateRecognizedArt342_17 := .no }
+          euReducedRateRecognizedArt342_17 := .no, missingFacts := [] }
       else if f.meetsSubstantiveStatusRequirements == some false || f.independentSeparateNoLicence == some false then
         { status := .nonCompliant
           domesticCertificateAuthority := .notApplicable
@@ -1540,7 +1695,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
           declarationCompliantArt342_15 := .notApplicable
           movementDocumentCompliantArt342_16 := .notApplicable
           euRecognitionKindArt342_17 := .denied
-          euReducedRateRecognizedArt342_17 := .no }
+          euReducedRateRecognizedArt342_17 := .no, missingFacts := [] }
       else
         let certRouteOk : Option Bool :=
           optAnd f.holdsOriginCertificate
@@ -1564,7 +1719,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
             declarationCompliantArt342_15 := .notApplicable
             movementDocumentCompliantArt342_16 := .notApplicable
             euRecognitionKindArt342_17 := kindOut
-            euReducedRateRecognizedArt342_17 := redOut }
+            euReducedRateRecognizedArt342_17 := redOut, missingFacts := [] }
         else
           let (st, kindOut, redOut) : Art342CertificateStatus × Art342EuRecognitionKind × Art342BoolStatus :=
             match euOk with
@@ -1578,7 +1733,74 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
             declarationCompliantArt342_15 := .notApplicable
             movementDocumentCompliantArt342_16 := .notApplicable
             euRecognitionKindArt342_17 := kindOut
-            euReducedRateRecognizedArt342_17 := redOut }
+            euReducedRateRecognizedArt342_17 := redOut, missingFacts := [] }
+
+def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342CertificateResult :=
+  let res := evalArt342SmallProducerCertificateCore f
+  if res.status != .needsEvidence then res
+  else
+    let mf : List FactKey :=
+      match f.producerOrigin with
+      | .otherEuMemberState =>
+          match f.administrativeDocumentReference with
+          | some .originCertificateReferenced =>
+              missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+              missingIfNone (.inputFact "f_holds_origin_certificate" []) f.holdsOriginCertificate
+          | some .selfCertificationReferenced =>
+              missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+              missingIfNone (.inputFact "f_origin_state_permits_self_certification" [])
+                f.originStatePermitsSelfCertification ++
+              missingIfNone (.inputFact "f_producer_self_certified" []) f.producerSelfCertified
+          | _ =>
+              if f.holdsOriginCertificate == some true ||
+                  (f.originStatePermitsSelfCertification == some true && f.producerSelfCertified == some true) then
+                missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+                missingIfNone (.inputFact "f_administrative_document_reference" []) f.administrativeDocumentReference
+              else if f.holdsOriginCertificate == some false then
+                if f.originStatePermitsSelfCertification == some true then
+                  missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+                  missingIfNone (.inputFact "f_producer_self_certified" []) f.producerSelfCertified ++
+                  missingIfNone (.inputFact "f_administrative_document_reference" []) f.administrativeDocumentReference
+                else
+                  missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+                  missingIfNone (.inputFact "f_origin_state_permits_self_certification" [])
+                    f.originStatePermitsSelfCertification ++
+                  missingIfNone (.inputFact "f_producer_self_certified" []) f.producerSelfCertified ++
+                  missingIfNone (.inputFact "f_administrative_document_reference" []) f.administrativeDocumentReference
+              else
+                missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+                missingIfNone (.inputFact "f_holds_origin_certificate" []) f.holdsOriginCertificate ++
+                missingIfNone (.inputFact "f_administrative_document_reference" []) f.administrativeDocumentReference
+      | .romania =>
+          match f.checkScope with
+          | .movementAndRecognition =>
+              missingIfNone (.inputFact "f_movement_kind" []) f.movementKind ++
+              missingIfNone (.inputFact "f_holds_origin_certificate" []) f.holdsOriginCertificate ++
+              missingIfNone (.inputFact "f_administrative_document_reference" []) f.administrativeDocumentReference
+          | .applicationAndDeclarationOnly =>
+              let declCat := f.producerCategory == .stillWine || f.producerCategory == .sparklingWine ||
+                f.producerCategory == .intermediateProducts
+              missingIfNone (.inputFact "f_meets_substantive_status_requirements" [])
+                f.meetsSubstantiveStatusRequirements ++
+              missingIfNone (.inputFact "f_application_submitted_to_customs" []) f.applicationSubmittedToCustoms ++
+              (if declCat then
+                missingIfNone (.inputFact "f_sworn_declaration_filed_with_application" [])
+                  f.swornDeclarationFiledWithApplication ++
+                missingIfNone (.inputFact "f_independent_separate_no_licence" []) f.independentSeparateNoLicence ++
+                missingIfNone (.inputFact "f_operating_mode" []) f.operatingMode ++
+                (if f.producerCategory == .intermediateProducts || f.operatingMode == some .newOrUpTo12Months then
+                  missingIfNone (.inputFact "f_applicant_is_authorized_warehousekeeper" [])
+                    f.applicantIsAuthorizedWarehousekeeper
+                else []) ++
+                (match f.operatingMode with
+                 | some .establishedOver12Months =>
+                     missingIfNone (.inputFact "f_prior_year_actual_production_hl" []) f.priorYearActualProductionHl
+                 | some .newOrUpTo12Months =>
+                     missingIfNone (.inputFact "f_estimated_or_to_date_production_hl" [])
+                       f.estimatedOrToDateProductionHl
+                 | none => [])
+              else [])
+    { res with missingFacts := mf }
 
 /-!
 ## 8. Small Independent Still Wine Commercialization vs. Tax Warehouse Movement (`Art. 342(20), (21)`)
@@ -1612,6 +1834,7 @@ structure Art342SmallWineReleaseResult where
   threeWineYearAverageHl : Art342QuantityStatus
   isReleaseForConsumption : Art342BoolStatus
   qualifiesSmallIndependentStillWineProducer : Art342BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(20)` and `Art. 342(21)` for still wines produced by small independent wine producers:
@@ -1621,14 +1844,14 @@ deriving DecidableEq, Repr
       producers without 3 wine-year figures return `needsEvidence` instead of qualifying on rolling alone.
     - Commercial sale to a tax warehouse moved from production premises to the tax warehouse is NOT release
       for consumption (`Art. 342(21)`); any other commercial sale IS release for consumption (`Art. 342(20)`). -/
-def evalArt342SmallWineRelease (f : Art342SmallWineReleaseFacts) : Art342SmallWineReleaseResult :=
+private def evalArt342SmallWineReleaseCore (f : Art342SmallWineReleaseFacts) : Art342SmallWineReleaseResult :=
   let negOpt (o : Option Rat) : Bool := match o with | some v => decide (v < 0) | none => false
   if negOpt f.wineYear1TotalWineHl || negOpt f.wineYear2TotalWineHl ||
      negOpt f.wineYear3TotalWineHl || negOpt f.rolling12MonthWineHl then
     { status := .invalidInput
       threeWineYearAverageHl := .notApplicable
       isReleaseForConsumption := .notApplicable
-      qualifiesSmallIndependentStillWineProducer := .notApplicable }
+      qualifiesSmallIndependentStillWineProducer := .notApplicable, missingFacts := [] }
   else
     let avgOpt : Option Rat :=
       match f.wineYear1TotalWineHl, f.wineYear2TotalWineHl, f.wineYear3TotalWineHl with
@@ -1654,41 +1877,65 @@ def evalArt342SmallWineRelease (f : Art342SmallWineReleaseFacts) : Art342SmallWi
         { status := .outsideArt342_20_21GeneralRulesApply
           threeWineYearAverageHl := avgOut
           isReleaseForConsumption := .notApplicable
-          qualifiesSmallIndependentStillWineProducer := .no }
+          qualifiesSmallIndependentStillWineProducer := .no, missingFacts := [] }
     | none =>
         { status := .needsEvidence
           threeWineYearAverageHl := avgOut
           isReleaseForConsumption := .pendingEvidence
-          qualifiesSmallIndependentStillWineProducer := .pendingEvidence }
+          qualifiesSmallIndependentStillWineProducer := .pendingEvidence, missingFacts := [] }
     | some true =>
         match f.isCommercialSale with
         | some false =>
             { status := .notCommercialized
               threeWineYearAverageHl := avgOut
               isReleaseForConsumption := .no
-              qualifiesSmallIndependentStillWineProducer := .yes }
+              qualifiesSmallIndependentStillWineProducer := .yes, missingFacts := [] }
         | none =>
             { status := .needsEvidence
               threeWineYearAverageHl := avgOut
               isReleaseForConsumption := .pendingEvidence
-              qualifiesSmallIndependentStillWineProducer := .yes }
+              qualifiesSmallIndependentStillWineProducer := .yes, missingFacts := [] }
         | some true =>
             match optAnd f.buyerIsTaxWarehouse f.movedFromProductionPremisesToWarehouse with
             | some true =>
                 { status := .exemptWarehouseMovementArt342_21
                   threeWineYearAverageHl := avgOut
                   isReleaseForConsumption := .no
-                  qualifiesSmallIndependentStillWineProducer := .yes }
+                  qualifiesSmallIndependentStillWineProducer := .yes, missingFacts := [] }
             | some false =>
                 { status := .releaseForConsumptionArt342_20
                   threeWineYearAverageHl := avgOut
                   isReleaseForConsumption := .yes
-                  qualifiesSmallIndependentStillWineProducer := .yes }
+                  qualifiesSmallIndependentStillWineProducer := .yes, missingFacts := [] }
             | none =>
                 { status := .needsEvidence
                   threeWineYearAverageHl := avgOut
                   isReleaseForConsumption := .pendingEvidence
-                  qualifiesSmallIndependentStillWineProducer := .yes }
+                  qualifiesSmallIndependentStillWineProducer := .yes, missingFacts := [] }
+
+def evalArt342SmallWineRelease (f : Art342SmallWineReleaseFacts) : Art342SmallWineReleaseResult :=
+  let res := evalArt342SmallWineReleaseCore f
+  if res.status != .needsEvidence then res
+  else
+    let mf : List FactKey :=
+      if res.qualifiesSmallIndependentStillWineProducer == .yes then
+        if f.isCommercialSale.isNone then
+          [.inputFact "f_is_commercial_sale" []]
+        else
+          missingIfNone (.inputFact "f_buyer_is_tax_warehouse" []) f.buyerIsTaxWarehouse ++
+          missingIfNone (.inputFact "f_moved_from_production_premises_to_warehouse" [])
+            f.movedFromProductionPremisesToWarehouse
+      else
+        missingIfNone (.inputFact "f_is_still_wine" []) f.isStillWine ++
+        missingIfNone (.inputFact "f_produced_by_this_producer" []) f.producedByThisProducer ++
+        missingIfNone (.inputFact "f_independent_separate_no_licence" []) f.independentSeparateNoLicence ++
+        missingIfNone (.inputFact "f_rolling12_month_wine_hl" []) f.rolling12MonthWineHl ++
+        (if f.isStartupProducer != some true then
+          missingIfNone (.inputFact "f_wine_year1_total_wine_hl" []) f.wineYear1TotalWineHl ++
+          missingIfNone (.inputFact "f_wine_year2_total_wine_hl" []) f.wineYear2TotalWineHl ++
+          missingIfNone (.inputFact "f_wine_year3_total_wine_hl" []) f.wineYear3TotalWineHl
+        else [])
+    { res with missingFacts := mf }
 
 /-!
 ## 9. Commercial Road-Transport Diesel Eligibility & Refund (`Art. 342(9), (10)`)
@@ -1732,6 +1979,7 @@ structure Art342CommercialDieselResult where
   eligibleArt342_9 : Art342BoolStatus
   refundPer1000LLei : Art342AmountLeiStatus
   totalRefundLei : Art342AmountLeiStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(9)` commercial road-transport diesel eligibility and `Art. 342(10)` refund calculation:
@@ -1743,7 +1991,7 @@ deriving DecidableEq, Repr
       (`reduced < minimum`, `reduced > standard`) independently even when the third rate is omitted,
       requires `+15°C` volume measurement (`Art. 342(7)`), and computes exact refund
       `(litres / 1000) * (standard - reduced)`. -/
-def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342CommercialDieselResult :=
+private def evalArt342CommercialDieselRefundCore (f : Art342CommercialDieselFacts) : Art342CommercialDieselResult :=
   let badNums :=
     (match f.maxAuthorizedGrossWeightTonnes with | some w => w < 0 | none => false) ||
     (match f.dieselLitres with | some l => l < 0 | none => false) ||
@@ -1754,7 +2002,7 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
     { status := .invalidInput
       eligibleArt342_9 := .notApplicable
       refundPer1000LLei := .notApplicable
-      totalRefundLei := .notApplicable }
+      totalRefundLei := .notApplicable, missingFacts := [] }
   else
     let vehicleOk : Option Bool :=
       match f.vehicleKind with
@@ -1769,24 +2017,24 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
         { status := .ineligibleArt342_9
           eligibleArt342_9 := .no
           refundPer1000LLei := .determined 0
-          totalRefundLei := .determined 0 }
+          totalRefundLei := .determined 0, missingFacts := [] }
     | none =>
         { status := .needsEvidence
           eligibleArt342_9 := .pendingEvidence
           refundPer1000LLei := .pendingEvidence
-          totalRefundLei := .pendingEvidence }
+          totalRefundLei := .pendingEvidence, missingFacts := [] }
     | some true =>
         match f.euLicensedOperator with
         | some false =>
             { status := .ineligibleNotEuLicensed
               eligibleArt342_9 := .yes
               refundPer1000LLei := .determined 0
-              totalRefundLei := .determined 0 }
+              totalRefundLei := .determined 0, missingFacts := [] }
         | none =>
             { status := .needsEvidence
               eligibleArt342_9 := .yes
               refundPer1000LLei := .pendingEvidence
-              totalRefundLei := .pendingEvidence }
+              totalRefundLei := .pendingEvidence, missingFacts := [] }
         | some true =>
             -- Check all pairwise rate conflicts independently, even when the third rate is omitted.
             let stdBelowMin : Bool :=
@@ -1805,17 +2053,17 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
               { status := .standardRateBelowDirectiveMinimum
                 eligibleArt342_9 := .yes
                 refundPer1000LLei := .notApplicable
-                totalRefundLei := .notApplicable }
+                totalRefundLei := .notApplicable, missingFacts := [] }
             else if belowMin then
               { status := .reducedRateBelowDirectiveMinimum
                 eligibleArt342_9 := .yes
                 refundPer1000LLei := .notApplicable
-                totalRefundLei := .notApplicable }
+                totalRefundLei := .notApplicable, missingFacts := [] }
             else if exceedsStd then
               { status := .reducedRateExceedsStandard
                 eligibleArt342_9 := .yes
                 refundPer1000LLei := .notApplicable
-                totalRefundLei := .notApplicable }
+                totalRefundLei := .notApplicable, missingFacts := [] }
             else match f.standardExcisePer1000LLei, f.reducedExcisePer1000LLei, f.directive2003_96MinimumPer1000LLei with
             | some stdR, some redR, some _ =>
                 let diff := stdR - redR
@@ -1824,22 +2072,45 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
                     { status := .eligibleWithRefundComputed
                       eligibleArt342_9 := .yes
                       refundPer1000LLei := .determined diff
-                      totalRefundLei := .determined ((litres / 1000) * diff) }
+                      totalRefundLei := .determined ((litres / 1000) * diff), missingFacts := [] }
                 | _, some false =>
                     { status := .volumeNotAt15C
                       eligibleArt342_9 := .yes
                       refundPer1000LLei := .determined diff
-                      totalRefundLei := .notApplicable }
+                      totalRefundLei := .notApplicable, missingFacts := [] }
                 | _, _ =>
                     { status := .eligibleNeedRateOrVolume
                       eligibleArt342_9 := .yes
                       refundPer1000LLei := .determined diff
-                      totalRefundLei := .pendingEvidence }
+                      totalRefundLei := .pendingEvidence, missingFacts := [] }
             | _, _, _ =>
                 { status := .eligibleNeedRateOrVolume
                   eligibleArt342_9 := .yes
                   refundPer1000LLei := .pendingEvidence
-                  totalRefundLei := .pendingEvidence }
+                  totalRefundLei := .pendingEvidence, missingFacts := [] }
+
+def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342CommercialDieselResult :=
+  let res := evalArt342CommercialDieselRefundCore f
+  if res.status == .eligibleNeedRateOrVolume then
+    { res with
+      missingFacts :=
+        missingIfNone (.inputFact "f_standard_excise_per1000_l_lei" []) f.standardExcisePer1000LLei ++
+        missingIfNone (.inputFact "f_reduced_excise_per1000_l_lei" []) f.reducedExcisePer1000LLei ++
+        missingIfNone (.inputFact "f_directive2003_96_minimum_per1000_l_lei" []) f.directive2003_96MinimumPer1000LLei ++
+        missingIfNone (.inputFact "f_diesel_litres" []) f.dieselLitres ++
+        missingIfNone (.inputFact "f_litres_measured_at15_c" []) f.litresMeasuredAt15C }
+  else if res.status == .needsEvidence then
+    if res.eligibleArt342_9 == .yes then
+      { res with missingFacts := missingIfNone (.inputFact "f_eu_licensed_operator" []) f.euLicensedOperator }
+    else
+      { res with
+        missingFacts :=
+          missingIfNone (.inputFact "f_fuel_is_motor_diesel" []) f.fuelIsMotorDiesel ++
+          (if f.vehicleKind == .roadFreight then
+            missingIfNone (.inputFact "f_exclusive_road_freight_design" []) f.exclusiveRoadFreightDesign ++
+            missingIfNone (.inputFact "f_max_authorized_gross_weight_tonnes" []) f.maxAuthorizedGrossWeightTonnes
+          else []) }
+  else res
 
 /-!
 ## 10. Kernel-Checked Invariants & Statutory Boundary Proofs
@@ -2392,6 +2663,29 @@ theorem art342_prior_year_breach_date_signal_checks :
     fermSuspMissing.reducedRateApplies = .pendingEvidence ∧
     genuineStartup.status = .qualifiesWithReducedRate ∧
     genuineStartup.reducedRateApplies = .yes := by
+  decide +kernel
+
+theorem art342_missing_facts_branches :
+    (evalArt342CpiIndexation {
+      applicationYear := 2027
+      productGroup := .indexedEnergyRows13To18OrOther
+      annex1BaseRateLei := 10
+      cpiFactor := none
+      insCommunicationDay := none
+      mfPublicationDay := none
+    }).missingFacts = [.inputFact "f_cpi_factor" []] ∧
+    (evalArt342CommercialDieselRefund {
+      fuelIsMotorDiesel := some true
+      vehicleKind := .passengerM2M3RegularOrOccasional
+      exclusiveRoadFreightDesign := none
+      maxAuthorizedGrossWeightTonnes := none
+      euLicensedOperator := none
+      dieselLitres := none
+      litresMeasuredAt15C := none
+      standardExcisePer1000LLei := none
+      reducedExcisePer1000LLei := none
+      directive2003_96MinimumPer1000LLei := none
+    }).missingFacts = [.inputFact "f_eu_licensed_operator" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art342
