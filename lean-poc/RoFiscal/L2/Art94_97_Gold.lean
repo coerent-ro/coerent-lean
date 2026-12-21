@@ -1945,4 +1945,26 @@ theorem cei_status_answers_first_and_reaches_securities_lending :
       | _ => false) = true := by
   decide +kernel
 
+/-!
+## 7. Art. 97(7) Dividend Withholding Helpers (Integer Floor and Dated Exact-Rat)
+-/
+
+/-- Dividend tax withheld in bani at the 16% rate (integer quotient; exact when gross is whole lei). -/
+def taxWithheldBani (grossBani : Bani) : Bani :=
+  grossBani * 16 / 100
+
+/-- Paid net dividend entering the Art. 170 alin. (4) lit. d) CASS threshold calculation. -/
+def netDividendBani (grossBani : Bani) : Bani :=
+  grossBani - taxWithheldBani grossBani
+
+/-- Exact-`Rat` net paid dividend in bani (`Art. 97(7)`, `Art. 170(4)(d)`).
+    The rate is the one in force on 1 January of the distribution year, read from its dated schedule: 10% for
+    2025 (`OUG 156/2024 Art. LXIV pct. 9`, `Art. LXV(4)`) and 16% from 2026 (`Legea 141/2025 Art. II pct. 5`,
+    `Art. VII(1)(c)`). A distribution year before the first stored rate is blocked with `beforeCoverage`.
+    The result is `0` if `grossBani ≤ 0`. -/
+def dividendNetExactRat (distYear : Nat) (grossBani : Bani) : Verdict Rat :=
+  Core.Verdict.bind (RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd distYear 1 1)) fun rate =>
+    if grossBani ≤ 0 then .value 0
+    else .value ((grossBani : Rat) - rate.exactBani grossBani)
+
 end RoFiscal.L2.Art94_97_Gold

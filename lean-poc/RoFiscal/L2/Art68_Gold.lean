@@ -4,6 +4,9 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Generated.CF
+import RoFiscal.L1.Resolve
+import RoFiscal.L1.Findings
 
 namespace RoFiscal.L2.Art68_Gold
 
@@ -1091,5 +1094,28 @@ theorem art68_transformation_boundaries :
     (evalArt68FormTransformation { okInput with wasInProgressOn2021Jan1 := some true }).status =
       .notApplicablePre2021OrInProgress := by
   decide +kernel
+
+/-!
+## 6. Art. 68(5)(n) Live Level 1 -> Level 2 Propagation (Foreign-Currency Loan Interest Cap)
+-/
+
+/-- Consumes the live Level 1 resolution of `ref_68_5_n` in `corpus`: if the repealed ancestor
+    is ever repaired in the corpus, this evaluator flips from `.blocked` to `.value`. -/
+def evalPfaFxLoanInterestCap (ctx : RoFiscal.L1.EvalCtx) (isForeignCurrency : Bool)
+    (bnrRefRateBps : Nat) (fxStatutoryCapBps : Nat) : Verdict Nat :=
+  if !isForeignCurrency then .value bnrRefRateBps
+  else match RoFiscal.L1.resolveVerdict RoFiscal.Generated.CF.corpus
+      RoFiscal.Generated.CF.reviewedSavingClauses
+      RoFiscal.Generated.CF.unreviewedTransitionalRepeals ctx RoFiscal.Generated.CF.ref_68_5_n with
+    | .value .ok => .value fxStatutoryCapBps
+    | _ => .blocked (.unresolvedRef RoFiscal.Generated.CF.ref_68_5_n.id)
+
+theorem art68_5_n_propagates_from_live_L1 (bnrRefRateBps fxStatutoryCapBps : Nat) :
+    evalPfaFxLoanInterestCap RoFiscal.L1.Findings.ctx2026Cal true bnrRefRateBps fxStatutoryCapBps =
+      .blocked (.unresolvedRef 1) := by
+  unfold evalPfaFxLoanInterestCap
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  rw [RoFiscal.L1.Findings.art68_5_n_repealed_ancestor.1]
+  rfl
 
 end RoFiscal.L2.Art68_Gold
