@@ -116,18 +116,18 @@ def ratMin (a b : Rat) : Rat :=
   if a ≤ b then a else b
 
 /-- Minimum wage schedule for an income year (Jan 1 value + optional mid-year hike). -/
-structure MinWageSchedule where
+structure MinimumWageSchedule where
   jan1Bani : Nat
   midYearBani : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Art. 135^1(3): For Art. 148, 151, 170, 174, and 174^1, ALWAYS select the gross national
     minimum wage in force on January 1 of the income year, ignoring mid-year changes. -/
-def statutoryMinWageBani (s : MinWageSchedule) : Nat :=
+def statutoryMinWageBani (s : MinimumWageSchedule) : Nat :=
   s.jan1Bani
 
 /-- Reference Jan 1 minimum wage schedule: 4,050 RON = 405,000 bani. -/
-def mw4050 : MinWageSchedule :=
+def mw4050 : MinimumWageSchedule :=
   { jan1Bani := 405000, midYearBani := none }
 
 /-!
@@ -379,7 +379,7 @@ def evalD212Leaf (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts) (b : Group
     2. Blocks with `.missing [.dividendPaidStatus]` if gross dividends > 0 and payment status is unknown.
     3. Branches with `.ask (.businessPurpose id)` on disputed Art. 68(4)(j) business-purpose expenses.
     4. Branches with `.ask .roundingScopeArt66` on exact 50.00-ban ties in PFA 10% income tax, collapsing otherwise. -/
-def evalD212 (rule : TaxYearRule) (mwSched : MinWageSchedule) (pfa : PfaYearFacts)
+def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYearFacts)
     (ch : GroupCHFacts) : Verdict D212AnnualResult :=
   match pfa.fxLoanInterestBani with
   | some amt =>
@@ -894,7 +894,7 @@ theorem delta_2026_vs_2025_dividend_band_drop_witness :
 
 /-- L1 statutory gap: positive non-bank FX loan interest (`Art. 68(5) lit. n)` -> repealed `Art. 27(7) lit. b)`)
     ALWAYS produces `Verdict.blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b)`. -/
-theorem fx_loan_interest_blocks_l1_gap (rule : TaxYearRule) (mwSched : MinWageSchedule)
+theorem fx_loan_interest_blocks_l1_gap (rule : TaxYearRule) (mwSched : MinimumWageSchedule)
     (pfa : PfaYearFacts) (ch : GroupCHFacts) (amt : Nat) (hamt : amt > 0) :
     evalD212 rule mwSched { pfa with fxLoanInterestBani := some amt } ch =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
@@ -902,7 +902,7 @@ theorem fx_loan_interest_blocks_l1_gap (rule : TaxYearRule) (mwSched : MinWageSc
 
 /-- Missing dividend payment status (`Art. 170(4)(d)` requires PAID dividends) blocks evaluation
     whenever positive gross dividends exist and no L1 FX loan gap short-circuits first. -/
-theorem unknown_dividend_payment_blocks (rule : TaxYearRule) (mwSched : MinWageSchedule)
+theorem unknown_dividend_payment_blocks (rule : TaxYearRule) (mwSched : MinimumWageSchedule)
     (pfa : PfaYearFacts) (ch : GroupCHFacts)
     (hnofx : pfa.fxLoanInterestBani = none)
     (hdiv : ch.dividendsPaidGrossBani > 0) :

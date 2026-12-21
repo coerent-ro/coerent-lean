@@ -9,7 +9,7 @@ import RoFiscal.Articles.Art321s2_331
 namespace RoFiscal.Articles.TitleVII
 
 /-- Buyer legal status for `Art. 307` (strictly separated from VAT registration!). -/
-inductive BuyerType where
+inductive BuyerKind where
   | privateConsumer
   | taxablePerson
   | nonTaxableLegalPerson
@@ -199,7 +199,7 @@ structure TriangulationFacts307 where
   dispatchedFromDifferentEuMs : Bool
   directTransportToFinalRecipient : Bool
   transportArranger : Option TriangulationTransportArranger
-  recipientType : RoFiscal.Articles.TitleVII.BuyerType
+  recipientType : RoFiscal.Articles.TitleVII.BuyerKind
   recipientRegisteredArt316Or317 : Bool
   recipientDesignatedLiable : Option Bool
   /-- Substantive invoice requirement (`Art. 319(20)(m)` & CJEU Case C-247/21, *Luxury Trust Automobil*, para. 56):
@@ -602,7 +602,7 @@ private def isDistanceSaleCategory : SupplyCategory307 → Bool
     - `Art. 315^2(1)(b),(2),(23)` distinguishes direct IOSS liability from an EU-established IOSS intermediary
       liable on the supplier's behalf. -/
 private def evalSpecialSchemeCoverage (est : SupplierEstablishment307) (cat : SupplyCategory307)
-    (scheme : SpecialScheme307) (buyerType : RoFiscal.Articles.TitleVII.BuyerType) (buyerReg316 : Bool) (buyerReg316Or317 : Bool)
+    (scheme : SpecialScheme307) (buyerType : RoFiscal.Articles.TitleVII.BuyerKind) (buyerReg316 : Bool) (buyerReg316Or317 : Bool)
     (buyerIcaNonTaxableArt268_4 : Option Bool)
     (iossIsExciseGoods : Option Bool) (iossIntrinsicValueEurCents : Option Nat)
     (iossFilingRoute : Option IossFilingRoute315_2) : SpecialSchemeCheck307_6 :=
@@ -659,7 +659,7 @@ private def evalSpecialSchemeCoverage (est : SupplierEstablishment307) (cat : Su
 
 inductive Art307LiableParty where
   | noneExemptOrOutsideRo
-  | exemptEuSmeArt310_2
+  | exemptEuSmallEnterpriseArt310_2
   | supplierArt307_1
   | iossIntermediaryArt315_2
   | beneficiaryArt307_2
@@ -694,7 +694,7 @@ structure Art307LiabilityFacts where
   iossIsExciseGoods : Option Bool := none
   iossIntrinsicValueEurCents : Option Nat := none
   iossFilingRoute : Option IossFilingRoute315_2 := none
-  buyerType : RoFiscal.Articles.TitleVII.BuyerType
+  buyerType : RoFiscal.Articles.TitleVII.BuyerKind
   buyerEstablishedInRo : Bool
   buyerRegisteredArt316 : Bool
   buyerRegisteredArt317 : Bool := false
@@ -820,7 +820,7 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
           if f.supplyDay < art310s2EffectiveDay then
             .blocked (.missing [.historicalText 31002 1])
           else
-            .value (mkRes .exemptEuSmeArt310_2)
+            .value (mkRes .exemptEuSmallEnterpriseArt310_2)
         else if schemeCheck == .missingSchemeDetails then
           .value (mkRes .needsMoreEvidence)
         else
@@ -1245,7 +1245,7 @@ theorem art307_review_counterexamples_and_boundaries :
         supplierSpecialScheme := .none,
         buyerType := .privateConsumer, buyerEstablishedInRo := true,
         buyerRegisteredArt316 := false, buyerRegisteredArt317 := false
-      }) = .value ⟨.exemptEuSmeArt310_2, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
+      }) = .value ⟨.exemptEuSmallEnterpriseArt310_2, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
     -- 18. supply-euSeatWithNonParticipatingRoFe-None retains supplierArt307_1 with missingRepresentativeEvidence!
     ((evalArt307Liability {
         supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,

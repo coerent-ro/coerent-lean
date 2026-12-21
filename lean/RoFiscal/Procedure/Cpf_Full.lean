@@ -91,14 +91,14 @@ def legea239_2025_simplifiedEffDay : Day := ymd 2026 1 14
 def legea170_2026_effDay : Day := ymd 2026 8 8
 
 /-- Provenance record pinning a consolidated CPF article (`batch_c_laws.json`, 2026-08-08). -/
-structure CPFArticlePin where
+structure CpfArticlePin where
   art : String
   domId : String
   textSha : Nat
 deriving DecidableEq, Repr
 
 /-- Exact SHA-256 provenance pins for all 72 CPF articles formalized across `Cpf_Full`. -/
-def cpfGoldArticlePins : List CPFArticlePin := [
+def cpfGoldArticlePins : List CpfArticlePin := [
   { art := "75", domId := "id_artA769", textSha := 0xefae75c3e0f3dfff614bcad839e7b4c28efd751f798795e8891363aab2ce4325 },
   { art := "92", domId := "id_artA910", textSha := 0x7bb4a00feb3d7b0d7858e4dec9d31b6e7d704708e0a7c904b00a7cd17a77e731 },
   { art := "107", domId := "id_artA1081", textSha := 0x6a9f707ae781de6cac8b55192e16254c605bee3a720907ab88e19ae76591d79f },
@@ -988,7 +988,7 @@ def reschedulingFivePctPenaltyRate : Rate :=
   { num := 5, den := 100, den_pos := by omega }
 
 /-- `Art. 194(1)(d)` / `Art. 209^4(1)(d)`: instalment payment timeliness outcome. -/
-inductive InstalmentOutcome where
+inductive InstalmentStatus where
   | onTime
   | lateWithPenalty
   | validityLost
@@ -996,7 +996,7 @@ deriving DecidableEq, Repr
 
 /-- Evaluates an instalment paid on `paidOn` against its due date `dueDay` and next scheduled due date `nextDueDay`.
     A due or payment day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def evalInstalmentOutcome (dueDay nextDueDay paidOn : Day) : Verdict InstalmentOutcome :=
+def evalInstalmentOutcome (dueDay nextDueDay paidOn : Day) : Verdict InstalmentStatus :=
   if dueDay < holidayTableMinDay || paidOn < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value <| if paidOn ≤ dueDay then .onTime
   else if paidOn ≤ nextDueDay then .lateWithPenalty
@@ -1013,7 +1013,7 @@ def revocationPenaltyRat (remainingBani art181PrincipalBani : Nat) : Rat :=
   let taxable : Nat := remainingBani - min remainingBani art181PrincipalBani
   (taxable : Rat) * reschedulingFivePctPenaltyRate.toRat
 
-inductive DeferredPenaltyOutcome where
+inductive DeferredPenaltyStatus where
   | includedInScheduleNotDeferred
   | cancelledOnCompletion
   | dueAndEnforcedOnRevocation
@@ -1030,7 +1030,7 @@ deriving DecidableEq, Repr
     Resolves **J13**: propagates `.blocked gapArt186_4ExactlyHalf` at exact `50%` security consistently
     with `classicMaxMonthsVerdict`. -/
 def classicLatePenaltyOutcome (pos : ClassicGuaranteePosition)
-    (lifecycle : ReschedulingLifecycle) : Verdict DeferredPenaltyOutcome :=
+    (lifecycle : ReschedulingLifecycle) : Verdict DeferredPenaltyStatus :=
   Core.Verdict.map
     (fun defers =>
       if !defers then .includedInScheduleNotDeferred
@@ -1309,9 +1309,9 @@ inductive ObligationKind where
   | reschedulingFutureInstalment        -- Art. 165(4)(b)
   | nonDeferredObligation               -- Art. 165(5)(a)
   | deferredObligation                  -- Art. 165(5)(b)
-  | insolvencyOutsideMasaCredala        -- Art. 165(6)(a)
-  | insolvencyReorgPlan                 -- Art. 165(6)(b)
-  | insolvencyMasaCredalaBankruptcy     -- Art. 165(6)(c)
+  | insolvencyOutsideCreditorClaims        -- Art. 165(6)(a)
+  | insolvencyReorganizationPlan                 -- Art. 165(6)(b)
+  | insolvencyCreditorClaimsBankruptcy     -- Art. 165(6)(c)
   | preventiveOutsideRestructuring      -- Art. 165(6^1)(a)
   | preventiveRestructuringPlan         -- Art. 165(6^1)(b)
   | subsidyPeriodObligation             -- Art. 165(7)
@@ -1418,9 +1418,9 @@ def extinguishmentTier (ctx : ExtinguishmentContext) (isArt1Pct36FeePayment : Bo
           | _ => 6
       | .insolvency =>
           match k with
-          | .insolvencyOutsideMasaCredala => 1
-          | .insolvencyReorgPlan => 2
-          | .insolvencyMasaCredalaBankruptcy => 3
+          | .insolvencyOutsideCreditorClaims => 1
+          | .insolvencyReorganizationPlan => 2
+          | .insolvencyCreditorClaimsBankruptcy => 3
           | .withholdingPrincipalDue | .principalDue | .feeArt1Pct36 => 4
           | .accessoryDue => 5
           | .futureDue => 6
@@ -1503,8 +1503,8 @@ def effectiveExtinguishmentKey (ctx : ExtinguishmentContext) (isArt1Pct36FeePaym
       | .insolvency | .preventiveRestructuring =>
           let baseTier := extinguishmentTier ctx isArt1Pct36FeePayment o.kind + 1
           let mandatoryAgeCategory : Bool :=
-            o.kind == .insolvencyOutsideMasaCredala ||
-            o.kind == .insolvencyMasaCredalaBankruptcy ||
+            o.kind == .insolvencyOutsideCreditorClaims ||
+            o.kind == .insolvencyCreditorClaimsBankruptcy ||
             o.kind == .preventiveOutsideRestructuring
           let subRank :=
             match choice with
@@ -3228,10 +3228,10 @@ theorem art165_priority_hierarchy (ctx : ExtinguishmentContext) (isFee : Bool) :
       extinguishmentTier .reschedulingBeneficiary false .reschedulingFutureInstalment ∧
     extinguishmentTier .deferralBeneficiary false .nonDeferredObligation <
       extinguishmentTier .deferralBeneficiary false .deferredObligation ∧
-    extinguishmentTier .insolvency false .insolvencyOutsideMasaCredala <
-      extinguishmentTier .insolvency false .insolvencyReorgPlan ∧
-    extinguishmentTier .insolvency false .insolvencyReorgPlan <
-      extinguishmentTier .insolvency false .insolvencyMasaCredalaBankruptcy ∧
+    extinguishmentTier .insolvency false .insolvencyOutsideCreditorClaims <
+      extinguishmentTier .insolvency false .insolvencyReorganizationPlan ∧
+    extinguishmentTier .insolvency false .insolvencyReorganizationPlan <
+      extinguishmentTier .insolvency false .insolvencyCreditorClaimsBankruptcy ∧
     extinguishmentTier .preventiveRestructuring false .preventiveOutsideRestructuring <
       extinguishmentTier .preventiveRestructuring false .preventiveRestructuringPlan ∧
     extinguishmentTier .subsidyPeriodPriority false .subsidyPeriodObligation <
@@ -3756,8 +3756,8 @@ theorem gold_audit_astra_J01_to_J18_closed :
         [⟨2, 1, 10, .selfDeclaredOrOrdinary, .feeArt1Pct36, 20, 100⟩,
          ⟨1, 1, 20, .inspectionAssessedOrFineArt165_8, .localContraventionalFine, 10, 100⟩]) = .value [2] ∧
     vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false .none 100
-        [⟨1, 1, 10, .selfDeclaredOrOrdinary, .insolvencyMasaCredalaBankruptcy, 10, 100⟩,
-         ⟨2, 1, 10, .selfDeclaredOrOrdinary, .insolvencyOutsideMasaCredala, 20, 100⟩]) = .value [2] ∧
+        [⟨1, 1, 10, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 10, 100⟩,
+         ⟨2, 1, 10, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩]) = .value [2] ∧
     vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false .none 100
         [⟨1, 1, 10, .selfDeclaredOrOrdinary, .preventiveRestructuringPlan, 10, 100⟩,
          ⟨2, 1, 10, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩]) = .value [2] ∧
@@ -3834,8 +3834,8 @@ theorem gold_audit_astra_R01_to_R13_closed :
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .nonDeferredObligation, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .deferredObligation, 10, 100⟩]) = .value [1] ∧
     vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 200) 100
-        [⟨1, 1, 100, .selfDeclaredOrOrdinary, .insolvencyOutsideMasaCredala, 20, 100⟩,
-         ⟨2, 1, 200, .selfDeclaredOrOrdinary, .insolvencyReorgPlan, 10, 100⟩]) = .value [1] ∧
+        [⟨1, 1, 100, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩,
+         ⟨2, 1, 200, .selfDeclaredOrOrdinary, .insolvencyReorganizationPlan, 10, 100⟩]) = .value [1] ∧
     vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 200) 100
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .preventiveRestructuringPlan, 10, 100⟩]) = .value [1] ∧
@@ -3916,11 +3916,11 @@ theorem gold_audit_astra_S01_to_S05_closed :
       .value none ∧
     -- S02 (Art. 165(6)(a),(c), (6^1)(a)): mandatory age order ignores byTaxTypeArt165_1 in insolvency & preventive restructuring
     vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
-      [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyOutsideMasaCredala, 20, 100⟩,
-       ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyOutsideMasaCredala, 10, 100⟩]) = .value [1] ∧
+      [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩,
+       ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 10, 100⟩]) = .value [1] ∧
     vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
-      [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyMasaCredalaBankruptcy, 20, 100⟩,
-       ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyMasaCredalaBankruptcy, 10, 100⟩]) = .value [1] ∧
+      [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 20, 100⟩,
+       ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 10, 100⟩]) = .value [1] ∧
     vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 8) 100
       [⟨2, 1, 8, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩,
        ⟨1, 1, 7, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 10, 100⟩]) = .value [1] ∧
@@ -3990,10 +3990,10 @@ theorem gold_audit_astra_T01_to_T05_closed :
     let inspA : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .principalDue, 10, 100⟩
     let ordB : FiscalObligation := ⟨2, 1, 8, .selfDeclaredOrOrdinary, .principalDue, 20, 100⟩
     let sameTypeA2 : FiscalObligation := ⟨3, 1, 7, .selfDeclaredOrOrdinary, .principalDue, 5, 40⟩
-    let insOut1 : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .insolvencyOutsideMasaCredala, 10, 100⟩
-    let insOut2 : FiscalObligation := ⟨2, 1, 8, .inspectionAssessedOrFineArt165_8, .insolvencyOutsideMasaCredala, 20, 100⟩
-    let insBk1 : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .insolvencyMasaCredalaBankruptcy, 10, 100⟩
-    let insBk2 : FiscalObligation := ⟨2, 1, 8, .inspectionAssessedOrFineArt165_8, .insolvencyMasaCredalaBankruptcy, 20, 100⟩
+    let insOut1 : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .insolvencyOutsideCreditorClaims, 10, 100⟩
+    let insOut2 : FiscalObligation := ⟨2, 1, 8, .inspectionAssessedOrFineArt165_8, .insolvencyOutsideCreditorClaims, 20, 100⟩
+    let insBk1 : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .insolvencyCreditorClaimsBankruptcy, 10, 100⟩
+    let insBk2 : FiscalObligation := ⟨2, 1, 8, .inspectionAssessedOrFineArt165_8, .insolvencyCreditorClaimsBankruptcy, 20, 100⟩
     let prev1 : FiscalObligation := ⟨1, 1, 7, .inspectionAssessedOrFineArt165_8, .preventiveOutsideRestructuring, 10, 100⟩
     let prev2 : FiscalObligation := ⟨2, 1, 8, .inspectionAssessedOrFineArt165_8, .preventiveOutsideRestructuring, 20, 100⟩
     -- T01 (Art. 209^1(6)(e),(i), (7)(c), (8)(b)): overlapping exclusion deducted ONCE (6k granted); disjoint 2k denied

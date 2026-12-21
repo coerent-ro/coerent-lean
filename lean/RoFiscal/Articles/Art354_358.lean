@@ -142,7 +142,7 @@ inductive Art354TobaccoCategory where
   | outsideArt354
 deriving DecidableEq, Repr
 
-inductive Art354Outcome where
+inductive Art354Status where
   | classified
   | needsEvidence
   | invalidInput
@@ -170,7 +170,7 @@ structure Art354TobaccoFacts where
 deriving DecidableEq, Repr
 
 structure Art354TobaccoResult where
-  status : Art354Outcome
+  status : Art354Status
   tobaccoCategory : Option Art354TobaccoCategory
   inArt335Alin2LitB : Option Bool
   cigaretteEquivalentsPerRoll : Option Nat
@@ -220,7 +220,7 @@ private def tobaccoCategory (f : Art354TobaccoFacts) : Option Art354TobaccoCateg
 /-- Art. 354(1)-(8): classification, cigarette equivalents and the HG pt. 13(1)
     online list for releases in the month before the reporting month. -/
 def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult :=
-  let empty (status : Art354Outcome) : Art354TobaccoResult :=
+  let empty (status : Art354Status) : Art354TobaccoResult :=
     ⟨status, none, none, none, none, none, none⟩
   let fine := f.fineCutParticlesUnder1_5MmWeightPct
   let coarse := f.coarseParticles1_5MmOrMoreWeightPct
@@ -262,33 +262,33 @@ def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult
 -/
 
 inductive Art355CnBucket where
-  | nc1507To1518
-  | nc2701_2702_2704CoalCoke
-  | nc2707_10_20_30_50
-  | nc2710_11_31_51_59LeadedPetrol
-  | nc2710_11_31_41_45_49UnleadedPetrol
-  | nc2710_11_21_25Or19_29Special
-  | nc2710_19_21_25Kerosene
-  | nc2710_19_41To49Diesel
-  | nc2710_19_61To69HeavyFuelOil
-  | nc2710OtherIn11To19_69
-  | nc2710LubricatingOilAbove19_69
-  | nc2711_11Or21NaturalGas
-  | nc2711_29OtherGaseous
-  | nc2711_12_11To19_00Lpg
-  | nc2705To2715Other
-  | nc2901_10
-  | nc2901Other
-  | nc2902_20_30_41To44
-  | nc2902Other
-  | nc2905_11_00Methanol
-  | nc3403Lubricants
-  | nc3811_11_10_90_19_90
-  | nc3811Other
-  | nc3817Alkylbenzenes
-  | nc3824_90_99
+  | cn1507To1518
+  | cn2701_2702_2704CoalCoke
+  | cn2707_10_20_30_50
+  | cn2710_11_31_51_59LeadedPetrol
+  | cn2710_11_31_41_45_49UnleadedPetrol
+  | cn2710_11_21_25Or19_29Special
+  | cn2710_19_21_25Kerosene
+  | cn2710_19_41To49Diesel
+  | cn2710_19_61To69HeavyFuelOil
+  | cn2710OtherIn11To19_69
+  | cn2710LubricatingOilAbove19_69
+  | cn2711_11Or21NaturalGas
+  | cn2711_29OtherGaseous
+  | cn2711_12_11To19_00Lpg
+  | cn2705To2715Other
+  | cn2901_10
+  | cn2901Other
+  | cn2902_20_30_41To44
+  | cn2902Other
+  | cn2905_11_00Methanol
+  | cn3403Lubricants
+  | cn3811_11_10_90_19_90
+  | cn3811Other
+  | cn3817Alkylbenzenes
+  | cn3824_90_99
   | otherHydrocarbonNonPeat
-  | peatNc2703
+  | peatCn2703
   | otherNonHydrocarbonProduct
 deriving DecidableEq, Repr
 
@@ -365,14 +365,14 @@ private def isMotorOrAdditiveUse : Art355UseIntent → Bool
   | _ => false
 
 private def isListedArt355_3 : Art355CnBucket → Bool
-  | .nc2710_11_31_51_59LeadedPetrol
-  | .nc2710_11_31_41_45_49UnleadedPetrol
-  | .nc2710_19_41To49Diesel
-  | .nc2710_19_21_25Kerosene
-  | .nc2711_12_11To19_00Lpg
-  | .nc2711_11Or21NaturalGas
-  | .nc2710_19_61To69HeavyFuelOil
-  | .nc2701_2702_2704CoalCoke => true
+  | .cn2710_11_31_51_59LeadedPetrol
+  | .cn2710_11_31_41_45_49UnleadedPetrol
+  | .cn2710_19_41To49Diesel
+  | .cn2710_19_21_25Kerosene
+  | .cn2711_12_11To19_00Lpg
+  | .cn2711_11Or21NaturalGas
+  | .cn2710_19_61To69HeavyFuelOil
+  | .cn2701_2702_2704CoalCoke => true
   | _ => false
 
 private def isBulkCommercial : Art355BulkMode → Bool
@@ -390,10 +390,10 @@ private def isBulkCommercial : Art355BulkMode → Bool
 def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355EnergyResult :=
   let badRate := match f.equivalentExciseRateLei with | some r => decide (r < 0) | none => false
   let listed := isListedArt355_3 f.cnBucket
-  let heavy := f.cnBucket == .nc2710_19_61To69HeavyFuelOil
+  let heavy := f.cnBucket == .cn2710_19_61To69HeavyFuelOil
   let motor := f.useIntent == .motorFuel || f.useIntent == .navigationMotorFuel
   let incompatibleMix := f.useIntent == .twoStrokeEngineLubricantMix &&
-    f.cnBucket != .nc3403Lubricants && f.cnBucket != .nc2710LubricatingOilAbove19_69
+    f.cnBucket != .cn3403Lubricants && f.cnBucket != .cn2710LubricatingOilAbove19_69
   if badRate || incompatibleMix ||
       (f.assimilatedToHeavyFuelOilArt355_5 == some true &&
         (listed || f.hasOfficialAssimilationOpinion == some false)) then
@@ -409,30 +409,30 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
     let fuelIntended := isFuelUse f.useIntent
     let energyOpt : Option Bool :=
       match f.cnBucket with
-      | .nc1507To1518 | .nc3824_90_99 => some fuelIntended
-      | .nc2905_11_00Methanol =>
+      | .cn1507To1518 | .cn3824_90_99 => some fuelIntended
+      | .cn2905_11_00Methanol =>
           if !fuelIntended then some false
           else f.isSyntheticOrigin.map (!·)
-      | .otherHydrocarbonNonPeat | .peatNc2703 | .otherNonHydrocarbonProduct => some false
+      | .otherHydrocarbonNonPeat | .peatCn2703 | .otherNonHydrocarbonProduct => some false
       | _ => some true
     let sec9Opt : Option Bool :=
       match f.cnBucket with
-      | .nc1507To1518 | .nc3824_90_99 | .nc2905_11_00Methanol => energyOpt
-      | .nc2707_10_20_30_50
-      | .nc2710_11_31_51_59LeadedPetrol
-      | .nc2710_11_31_41_45_49UnleadedPetrol
-      | .nc2710_11_21_25Or19_29Special
-      | .nc2710_19_21_25Kerosene
-      | .nc2710_19_41To49Diesel
-      | .nc2710_19_61To69HeavyFuelOil
-      | .nc2710OtherIn11To19_69
-      | .nc2711_12_11To19_00Lpg
-      | .nc2901_10
-      | .nc2902_20_30_41To44
-      | .nc3811_11_10_90_19_90 => some true
+      | .cn1507To1518 | .cn3824_90_99 | .cn2905_11_00Methanol => energyOpt
+      | .cn2707_10_20_30_50
+      | .cn2710_11_31_51_59LeadedPetrol
+      | .cn2710_11_31_41_45_49UnleadedPetrol
+      | .cn2710_11_21_25Or19_29Special
+      | .cn2710_19_21_25Kerosene
+      | .cn2710_19_41To49Diesel
+      | .cn2710_19_61To69HeavyFuelOil
+      | .cn2710OtherIn11To19_69
+      | .cn2711_12_11To19_00Lpg
+      | .cn2901_10
+      | .cn2902_20_30_41To44
+      | .cn3811_11_10_90_19_90 => some true
       | _ => some false
     let sec16Opt : Option Bool :=
-      if f.cnBucket == .nc2710_11_21_25Or19_29Special then
+      if f.cnBucket == .cn2710_11_21_25Or19_29Special then
         f.bulkMovementMode.map isBulkCommercial
       else
         sec9Opt
@@ -473,7 +473,7 @@ def evalArt355EnergyProductScopeAndExcise (f : Art355EnergyFacts) : Art355Energy
       finish false .twoStrokeLubricantNotTaxedHg14_6 .noneNotTaxable
     else if energyOpt == some true && fuelIntended then equivalent .unlistedEnergyEquivalentArt355_4
     else if isMotorOrAdditiveUse f.useIntent then equivalent .otherMotorFuelOrAdditiveArt355_6
-    else if f.cnBucket == .peatNc2703 && f.useIntent == .heatingFuel then
+    else if f.cnBucket == .peatCn2703 && f.useIntent == .heatingFuel then
       finish false .peatExcludedArt355_7 .noneNotTaxable
     else if f.cnBucket == .otherHydrocarbonNonPeat && f.useIntent == .heatingFuel then
       equivalent .otherHeatingHydrocarbonArt355_7
@@ -502,7 +502,7 @@ inductive Art355_8SiteScope where
   | allOperatorProductionUnitsHg14_7_c
 deriving DecidableEq, Repr
 
-inductive Art355_8Outcome where
+inductive Art355_8Status where
   | notChargeableOnsiteProductionUse
   | chargeableEvent
   | outsideArt355_8
@@ -519,7 +519,7 @@ structure Art355_8Facts where
 deriving DecidableEq, Repr
 
 structure Art355_8Result where
-  status : Art355_8Outcome
+  status : Art355_8Status
   isChargeableEvent : Option Bool
   siteScopeHg14_7 : Art355_8SiteScope
   selfInvoiceRequiredHg : Option Bool
@@ -535,7 +535,7 @@ private def siteScopeForKind : Art355_8ProductKind → Art355_8SiteScope
     ICA or import must be assessed separately under Arts. 356-357. -/
 def evalArt355_8OnsiteEnergyConsumption (f : Art355_8Facts) : Art355_8Result :=
   let scope := siteScopeForKind f.productKind
-  let unresolved (status : Art355_8Outcome) : Art355_8Result :=
+  let unresolved (status : Art355_8Status) : Art355_8Result :=
     ⟨status, none, scope, none, none⟩
   if f.consumptionDay.any outsideCalendar then unresolved .invalidInput
   else match f.producedAtSameProductionSite, f.consumedInsideProductionSite with
@@ -601,12 +601,12 @@ inductive Arts356_358Payer where
   | noneNoTaxDue
 deriving DecidableEq, Repr
 
-inductive Arts356_358Outcome where
+inductive Arts356_358Status where
   | chargeable
   | notChargeableCapacityMaintenanceWithinLimit
   | chargeableExcessOverMaintenanceLimit
   | notChargeableOutsideScope
-  | outsideArt358NotNc2716
+  | outsideArt358NotCn2716
   | requiresSeparateAssessment
   | notChargeableOnsiteProductionUse
   | needsEvidence
@@ -632,7 +632,7 @@ structure Arts356_358Facts where
 deriving DecidableEq, Repr
 
 structure Arts356_358Result where
-  status : Arts356_358Outcome
+  status : Arts356_358Status
   isChargeableEvent : Option Bool := none
   chargeabilityMoment : Option Arts356_358ChargeabilityMoment := none
   excisePayer : Option Arts356_358Payer := none
@@ -707,7 +707,7 @@ def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Resu
       (electricity && f.operationKind == .icaOrImportForOwnUse) then invalid
   else if electricity && f.cnCodeIsNc2716.isNone then missing
   else if electricity && f.cnCodeIsNc2716 == some false then
-    { noEvent with status := .outsideArt358NotNc2716, priorRegistrationRequired := some false }
+    { noEvent with status := .outsideArt358NotCn2716, priorRegistrationRequired := some false }
   else if f.actorRole == some .unauthorizedActor then separate
   else match f.operationKind with
   | .supplyOutsideROOrNonFinalWholesale =>
@@ -814,7 +814,7 @@ theorem art354_6_medical_excludes_non_tobacco_roll :
 
 theorem art355_2_special_nc2710_bulk_vs_retail :
     (evalArt355EnergyProductScopeAndExcise {
-      cnBucket := .nc2710_11_21_25Or19_29Special
+      cnBucket := .cn2710_11_21_25Or19_29Special
       isSyntheticOrigin := none
       useIntent := .nonFuelOtherUse
       assimilatedToHeavyFuelOilArt355_5 := none
@@ -823,7 +823,7 @@ theorem art355_2_special_nc2710_bulk_vs_retail :
       equivalentExciseRateLei := none
     }).subjectToSection16Movement = some true ∧
     (evalArt355EnergyProductScopeAndExcise {
-      cnBucket := .nc2710_11_21_25Or19_29Special
+      cnBucket := .cn2710_11_21_25Or19_29Special
       isSyntheticOrigin := none
       useIntent := .nonFuelOtherUse
       assimilatedToHeavyFuelOilArt355_5 := none
@@ -835,7 +835,7 @@ theorem art355_2_special_nc2710_bulk_vs_retail :
 
 theorem art355_5_heavy_fuel_motor_vs_navigation :
     (evalArt355EnergyProductScopeAndExcise {
-      cnBucket := .nc2710_19_61To69HeavyFuelOil
+      cnBucket := .cn2710_19_61To69HeavyFuelOil
       isSyntheticOrigin := none
       useIntent := .motorFuel
       assimilatedToHeavyFuelOilArt355_5 := none
@@ -844,7 +844,7 @@ theorem art355_5_heavy_fuel_motor_vs_navigation :
       equivalentExciseRateLei := none
     }).applicableRateReference = some .dieselRateArt355_5 ∧
     (evalArt355EnergyProductScopeAndExcise {
-      cnBucket := .nc2710_19_61To69HeavyFuelOil
+      cnBucket := .cn2710_19_61To69HeavyFuelOil
       isSyntheticOrigin := none
       useIntent := .navigationMotorFuel
       assimilatedToHeavyFuelOilArt355_5 := none
@@ -882,7 +882,7 @@ theorem art358_1_non_nc2716_excluded_and_356_4_excess_taxed :
       maintenanceConsumptionQty := none
       regulatorApprovedLimitQty := none
       eventDay := none
-    }).status = .outsideArt358NotNc2716 ∧
+    }).status = .outsideArt358NotCn2716 ∧
     (evalArts356_358NetworkAndSolidFuels {
       energyKind := .naturalGasArt356
       cnCodeIsNc2716 := none

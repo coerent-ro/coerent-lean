@@ -656,10 +656,10 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarte
 Adjudicated resolutions integrated:
 - **Div 2**: Explicit `NegativeBasePolicy` (`.floorAtZero` vs `.flagStatutoryGap` -> `.blocked (.disputed 460202)`).
 - **Div 3**: Explicit territorial supply nexus `suppliesInOrFromRomania : Option Bool` for foreign entities (blocks when `none`!).
-- **Div 4**: Quarter-indexed `Para1_sup3_SalesStatus` (blocking `.disputed 460213` on mixed petrol+lubricant 4730 sales without policy),
+- **Div 4**: Quarter-indexed `Para1s3SalesStatus` (blocking `.disputed 460213` on mixed petrol+lubricant 4730 sales without policy),
   zero fact-asserting defaults, and mandatory ANRE carve-out guard (blocks `.missing [.transitionalAct 460208]` if mixed ANRE entity omits carve-out!).
 - **Div 5**: Full itemised engine (`foreignVt`, `iaCutoffDay`, `eligibleByOmfOrder`, `!includedInIndicatorI`, `!energyRegulated`).
-- **Div 6**: Modified FY `2024..2025` surfaces `.ask .priorScopeOG3` grounded in pinned `OG nr. 3/2025 Art. IV`!
+- **Div 6**: Modified FY `2024..2025` surfaces `.ask .priorScopeOg3` grounded in pinned `OG nr. 3/2025 Art. IV`!
 - **Div 7**: Parameterized Q4 general deadline (`Option Day` with calendar FY helper) + `CpfBridge` rolling!
 - **Div 10**: Granular `AssetDisposalReason` (`.stolen (judicialEvidence : Bool)`) + verbatim `Art. 46^2(11)` vs `Art. 45(21^1)` consequence asymmetry + exact `0.5%` clawback principal!
 - **Div 12**: Derived statutory representative joint liability + `Option BnrRate` missing-fixing guard + exact 30-day execution predicate & `GuaranteeSanction`!
@@ -675,8 +675,8 @@ def icasRate : Rate := { num := 5, den := 1000, den_pos := by omega }
     Div 3 resolution: foreign entities carry `suppliesInOrFromRomania : Option Bool` (never silently assumed `true`!). -/
 inductive IcasEntityStatus where
   | roLegalPerson (isArt15Exempt : Bool)
-  | foreignWithPE (suppliesInOrFromRomania : Option Bool)
-  | foreignWithoutPE (establishedInEU : Bool) (suppliesInOrFromRomania : Option Bool)
+  | foreignWithPermanentEstablishment (suppliesInOrFromRomania : Option Bool)
+  | foreignWithoutPermanentEstablishment (establishedInEU : Bool) (suppliesInOrFromRomania : Option Bool)
 deriving DecidableEq, Repr
 
 /-- ANRE regulatory status under `Art. 46^2(8)` and `(9)` (no silent default!). -/
@@ -687,7 +687,7 @@ inductive AnreRegulatedStatus where
 deriving DecidableEq, Repr
 
 /-- Quarter-indexed `Art. 46^2(1^3)` ancillary sales status (Div 4 resolution). -/
-inductive Para1_sup3_SalesStatus where
+inductive Para1s3SalesStatus where
   | noListedAncillaryRevenue
   | onlyListedAncillaryRevenue       -- sells ONLY listed products (solid fuels, naphthalene, heating oil, kerosene, H2, lubricants/coolants)
   | mixedListedAndMotorFuelRevenue   -- sells BOTH listed products AND motor fuels (petrol/diesel) under 4671/4681/4730
@@ -695,7 +695,7 @@ deriving DecidableEq, Repr
 
 /-- Explicit interpretation policy for `mixedListedAndMotorFuelRevenue` under `Art. 46^2(1^3)`
     (since verbatim `(1^3)` omits the word `"exclusiv"`, unlike `(9)`). -/
-inductive Para1_sup3_MixedPolicy where
+inductive Para1s3MixedPolicy where
   | literalAnyListedExempt   -- literal reading: obtaining listed revenue suffices for exemption
   | strictOnlyListedExempt   -- purposive reading: motor-fuel sales defeat the ancillary exemption
 deriving DecidableEq, Repr
@@ -710,20 +710,20 @@ deriving DecidableEq, Repr
     distinguishes qualifying liability actively conducted in the immediately preceding quarter (making
     the current inactive quarter the sole ceasing quarter still subject to ICAS) from cessation that
     already occurred in the prior or an earlier quarter (so liability has ended and current quarter owes `0`). -/
-inductive PriorQuarterActivityState where
+inductive PriorQuarterActivityStatus where
   | neverHadQualifyingActivity
   | conductedQualifyingActivityInPriorQuarter
   | ceasedQualifyingActivityInPriorOrEarlierQuarter
 deriving DecidableEq, Repr
 
-/-- Advance `PriorQuarterActivityState` from quarter `q` to `q + 1` given whether qualifying
+/-- Advance `PriorQuarterActivityStatus` from quarter `q` to `q + 1` given whether qualifying
     (non-exempt) CAEN activity was actually conducted in quarter `q` and whether that activity
     ceased during quarter `q` (`Art. 46^2(1^5)`): if activity stopped mid-quarter (e.g. 15 May in Q2),
     quarter `q` itself is already the cessation quarter, so quarter `q + 1` enters
     `.ceasedQualifyingActivityInPriorOrEarlierQuarter` with no extra quarter of ICAS! -/
-def advanceIcasActivityState (prior : PriorQuarterActivityState)
+def advanceIcasActivityState (prior : PriorQuarterActivityStatus)
     (conductedNonExemptQualifyingInQuarter : Bool)
-    (ceasedDuringQuarter : Bool := false) : PriorQuarterActivityState :=
+    (ceasedDuringQuarter : Bool := false) : PriorQuarterActivityStatus :=
   if conductedNonExemptQualifyingInQuarter then
     if ceasedDuringQuarter then
       .ceasedQualifyingActivityInPriorOrEarlierQuarter
@@ -746,15 +746,15 @@ structure IcasQuarterProfile where
   secondaryCaens : List Nat
   activeCaensInQuarter : List Nat
   anreStatus : AnreRegulatedStatus
-  para1_sup3_Sales : Para1_sup3_SalesStatus
-  priorQuarterActivity : Option PriorQuarterActivityState := none
+  para1_sup3_Sales : Para1s3SalesStatus
+  priorQuarterActivity : Option PriorQuarterActivityStatus := none
   ceasedDuringPriorQuarter : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Temporal statutory regime resolved by `Art. 46^2(10)` & pinned `OG nr. 3/2025 Art. IV` (`BatchA`). -/
 inductive IcasTemporalRegime where
-  | art46_sup2
-  | art18_sup3_ThroughFyEndOG3
+  | art46s2
+  | art18s3ThroughFiscalYearEndOg3
 deriving DecidableEq, Repr
 
 /-- First day of `Art. 46^2` (`OUG nr. 156/2024`), which is also the first day of law text the corpus holds.
@@ -762,27 +762,27 @@ deriving DecidableEq, Repr
 def icasFirstCoveredDay : Day := ymd 2025 1 1
 
 /-- Exact `Art. 46^2(10)` & `OG nr. 3/2025 Art. IV` temporal applicability verdict (Div 6 & D5 resolution):
-    - Modified FY starting `2024` and ending `2025`: asks `.priorScopeOG3` grounded in pinned `og_3_2025`:
-      - `yes` -> `.value .art18_sup3_ThroughFyEndOG3` (preserves `Art. 18^3` through FY end per `OG 3/2025 Art. IV`)
-      - `no` -> `.value .art46_sup2` (applies `Art. 46^2` cleanly from `2025-01-01`).
-    - Calendar FY `2025..2026` or modified FY starting `2025..2026` ending `≤ 2027` -> `.value .art46_sup2`.
+    - Modified FY starting `2024` and ending `2025`: asks `.priorScopeOg3` grounded in pinned `og_3_2025`:
+      - `yes` -> `.value .art18s3ThroughFiscalYearEndOg3` (preserves `Art. 18^3` through FY end per `OG 3/2025 Art. IV`)
+      - `no` -> `.value .art46s2` (applies `Art. 46^2` cleanly from `2025-01-01`).
+    - Calendar FY `2025..2026` or modified FY starting `2025..2026` ending `≤ 2027` -> `.value .art46s2`.
     - Any other FY starting before `2025` -> `.blocked (.beforeCoverage icasFirstCoveredDay)`.
     - Post-sunset FYs (`Art. 46^2(10)`) -> `.blocked (.outOfScope 4602)`. -/
 def icasTemporalApplicability (fy : FiscalYear) : Verdict IcasTemporalRegime :=
   if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 then
-    .ask .priorScopeOG3 (.value .art18_sup3_ThroughFyEndOG3) (.value .art46_sup2)
+    .ask .priorScopeOg3 (.value .art18s3ThroughFiscalYearEndOg3) (.value .art46s2)
   else if fy.startYear < 2025 then
     .blocked (.beforeCoverage icasFirstCoveredDay)
   else if !icasApplicability.matches fy fy.startYear then
     .blocked (.outOfScope 4602)
   else
-    .value .art46_sup2
+    .value .art46s2
 
 /-- Exact `Art. 46^2(1^3)` exemption verdict for a quarter profile (Div 4 & D2 resolution):
     checks ONLY actually conducted activities (`activeCaensInQuarter`), so dormant secondary CAENs listed
     in the constitutive act (`secondaryCaens`) do NOT defeat the `(1^3)` ancillary retail exemption! -/
 def evalPara1_sup3_Exemption (prof : IcasQuarterProfile)
-    (mixedPolicy : Option Para1_sup3_MixedPolicy := none) : Verdict Bool :=
+    (mixedPolicy : Option Para1s3MixedPolicy := none) : Verdict Bool :=
   let structuralEligible :=
     !isIcasQualifyingCaen prof.principalCaen &&
     prof.activeCaensInQuarter.any isIcasAncillaryCaen &&
@@ -800,30 +800,30 @@ def evalPara1_sup3_Exemption (prof : IcasQuarterProfile)
 /-- Statutory ICAS liability regime (`Art. 46^2(1)`, `(1^1)`, and `OG nr. 3/2025 Art. IV` `Art. 18^3`). -/
 inductive IcasRegime where
   | general
-  | foreignWithoutPE
-  | priorArt18_sup3_OG3
+  | foreignWithoutPermanentEstablishment
+  | priorArt18s3Og3
 deriving DecidableEq, Repr
 
 /-- Exact `Art. 46^2(1)-(1^5), (9), (10)` & `OG 3/2025 Art. IV` liability verdict (D2 & D5 resolution):
-    - Returns `some .priorArt18_sup3_OG3` on the `yes` branch of `OG 3/2025 Art. IV` (preserving `Art. 18^3` through FY end).
+    - Returns `some .priorArt18s3Og3` on the `yes` branch of `OG 3/2025 Art. IV` (preserving `Art. 18^3` through FY end).
     - Applies `Art. 46^2` cleanly on the `no` branch of `OG 3/2025 Art. IV`.
     - When `activeCaensInQuarter` has no qualifying CAEN: blocks `.missing [.transitionalAct 460215]` if
       `priorQuarterActivity = none`, remains liable in the ceasing quarter ONLY if
       `some .conductedQualifyingActivityInPriorQuarter` (`Art. 46^2(1^5)`), and returns exempt (`none`)
       if `some .ceasedQualifyingActivityInPriorOrEarlierQuarter` or `some .neverHadQualifyingActivity`! -/
 def evalIcasLiability (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : FiscalYear)
-    (mixedPolicy : Option Para1_sup3_MixedPolicy := none) : Verdict (Option IcasRegime) :=
+    (mixedPolicy : Option Para1s3MixedPolicy := none) : Verdict (Option IcasRegime) :=
   Core.Verdict.bind (icasTemporalApplicability fy) fun temporal =>
     match temporal with
-    | .art18_sup3_ThroughFyEndOG3 => .value (some .priorArt18_sup3_OG3)
-    | .art46_sup2 =>
+    | .art18s3ThroughFiscalYearEndOg3 => .value (some .priorArt18s3Og3)
+    | .art46s2 =>
         if prof.anreStatus == .exclusivelyRegulated then .value none -- Art. 46^2(9)
         else match st with
           | .roLegalPerson true => .value none -- Art. 15 exempt entity excluded by Art. 46^2(1)
-          | .foreignWithPE none => .blocked (.missing [.transitionalAct 460201])
-          | .foreignWithoutPE _ none => .blocked (.missing [.transitionalAct 460201])
-          | .foreignWithPE (some false) => .value none
-          | .foreignWithoutPE _ (some false) => .value none
+          | .foreignWithPermanentEstablishment none => .blocked (.missing [.transitionalAct 460201])
+          | .foreignWithoutPermanentEstablishment _ none => .blocked (.missing [.transitionalAct 460201])
+          | .foreignWithPermanentEstablishment (some false) => .value none
+          | .foreignWithoutPermanentEstablishment _ (some false) => .value none
           | _ =>
               if !prof.activeCaensInQuarter.any isIcasQualifyingCaen then
                 match prof.priorQuarterActivity with
@@ -836,7 +836,7 @@ def evalIcasLiability (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
                     | some true => .value none -- ceased during prior quarter (e.g. mid-Q2 on 15 May) -> Q3 is NOT due!
                     | some false =>
                         match st with
-                        | .foreignWithoutPE _ (some true) => .value (some .foreignWithoutPE)
+                        | .foreignWithoutPermanentEstablishment _ (some true) => .value (some .foreignWithoutPermanentEstablishment)
                         | _ => .value (some .general)
               else match evalPara1_sup3_Exemption prof mixedPolicy with
                 | .blocked b => .blocked b
@@ -844,7 +844,7 @@ def evalIcasLiability (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
                 | .value true => .value none -- Art. 46^2(1^3)
                 | .value false =>
                     match st with
-                    | .foreignWithoutPE _ (some true) => .value (some .foreignWithoutPE)
+                    | .foreignWithoutPermanentEstablishment _ (some true) => .value (some .foreignWithoutPermanentEstablishment)
                     | _ => .value (some .general)
 
 /-- Exact 7 statutory `Vs` exclusion categories under `Art. 46^2(2) (i)-(vii)`. -/
@@ -1007,16 +1007,16 @@ def icasQuarterlyDue (cumCurrentBani cumPriorBani : Rat) : Rat :=
 /-- End-to-end ICAS evaluator on pre-aggregated indicators (`Art. 46^2(1)-(2), (8)-(10)` & `OG 3/2025 Art. IV`).
     - Div 4 fix: if `prof.anreStatus == .mixedRegulated` and `anreCarveOut = none`, cleanly BLOCKS
       with `.blocked (.missing [.transitionalAct 460208])` instead of silently taxing ANRE revenues!
-    - D5 fix: on the `OG 3/2025 Art. IV` `priorArt18_sup3_OG3` branch, blocks with `.missing [.historicalText 1803 0]`
+    - D5 fix: on the `OG 3/2025 Art. IV` `priorArt18s3Og3` branch, blocks with `.missing [.historicalText 1803 0]`
       (repealed historical `Art. 18^3` text unpinned) while computing `Art. 46^2` cleanly on the `no` branch! -/
 def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : FiscalYear)
     (ind : IcasIndicators) (anreCarveOut : Option IcasIndicators := none)
-    (mixedPolicy : Option Para1_sup3_MixedPolicy := none)
+    (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
     | none => .value 0
-    | some .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
+    | some .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
     | some _ =>
         match prof.anreStatus with
         | .mixedRegulated =>
@@ -1027,7 +1027,7 @@ def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (f
 
 /-- End-to-end itemised ICAS evaluator enforcing `Art. 46^2(1^1), (2), (7), (8)` in-engine (Div 5, B4, D3–D5):
     - A quarter that ends before `icasFirstCoveredDay` is before coverage, whatever the other facts say.
-    - Requires `foreignSupplies = some _` for `.foreignWithoutPE` (blocks `.missing [.transitionalAct 460201]` on `none`, B4!).
+    - Requires `foreignSupplies = some _` for `.foreignWithoutPermanentEstablishment` (blocks `.missing [.transitionalAct 460201]` on `none`, B4!).
     - Excludes ANRE-regulated foreign supplies (`!s.isAnreRegulated`, D3) and line-level `energyRegulated` items.
     - Filters assets by `[cutoff, quarterEnd]`, `eligibleByOmfOrder`, and mutually exclusive `includedInIndicatorI` (D4).
     - On `OG 3/2025 Art. IV` straddling FY: `yes` blocks `.missing [.historicalText 1803 0]`; `no` applies `Art. 46^2`
@@ -1036,21 +1036,21 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
     (vtLines : List IcasVtLine) (vsLines : List IcasVsLine) (assets : List IcasAssetRecord)
     (foreignSupplies : Option (List ForeignSupplyRecord) := none)
     (modFy2025StartDay : Option Day := none)
-    (mixedPolicy : Option Para1_sup3_MixedPolicy := none)
+    (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
   let periodEndDay := (fyQuarterBounds fy q).2
   if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
     | none => .value 0
-    | some .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
+    | some .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
     | some regime =>
         match icasIaCutoffDay fy modFy2025StartDay with
           | .blocked b => .blocked b
           | .ask _ _ _ => .blocked (.outOfScope 4602)
           | .value cutoff =>
               match regime with
-              | .foreignWithoutPE =>
+              | .foreignWithoutPermanentEstablishment =>
                   match foreignSupplies with
                   | none => .blocked (.missing [.transitionalAct 460201])
                   | some supplies =>
@@ -1065,7 +1065,7 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
                   let iVal := computeIndicatorI cutoff periodEndDay assets
                   let aVal := computeIndicatorA cutoff periodEndDay assets
                   icasFromRawBase (vt - vs - iVal - aVal) negPolicy
-              | .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
+              | .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
 
 /-- Verified calendar-year annual CIT filing deadline (B3 resolution):
     - FY 2025: `2026-06-25` (`OUG nr. 153/2020 Art. I(13)`)
@@ -1085,8 +1085,8 @@ def icasNominalDeadlineVerdict (regime : IcasRegime) (fy : FiscalYear) (q : Quar
     (annualCitReturnDay : Option Day := none) : Verdict Day :=
   if (fyQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   match regime with
-  | .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
-  | .foreignWithoutPE =>
+  | .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
+  | .foreignWithoutPermanentEstablishment =>
       .value (nextMonth25 (fyQuarterBounds fy q).2)
   | .general =>
       match q with
@@ -1172,7 +1172,7 @@ def icasAssetRetentionClawback (usefulLifeMonths heldMonths : Nat)
     | _, _ => .blocked (.disputed 460202)
 
 /-- Combined early-disposal recalculation & statutory consequence record (`Art. 46^2(11)` vs surviving `Art. 45(21^1)`). -/
-structure RetentionClawbackAssessment where
+structure RetentionClawbackResult where
   breached : Bool
   clawbackBani : Rat
   consequence : Option RetentionBreachConsequence
@@ -1183,7 +1183,7 @@ deriving DecidableEq, Repr
 def evalRetentionClawback (postSunsetArt45_21_sup1 : Bool) (usefulLifeMonths heldMonths : Nat)
     (originalRawBaseBani : Bani) (deductedBani : Nat)
     (reason : AssetDisposalReason)
-    (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict RetentionClawbackAssessment :=
+    (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict RetentionClawbackResult :=
   let breached := icasHoldingBreached usefulLifeMonths heldMonths reason
   if !breached then
     .value { breached := false, clawbackBani := 0, consequence := none }
@@ -1203,7 +1203,7 @@ def icasCoveredByDoubleTaxTreaty : Bool := false
 /-- `Art. 46^2(13)`: Non-EU non-residents without PE MUST appoint a fiscal representative (`some true`);
     EU non-residents without PE may comply directly (`some false`); others `none`. -/
 def icasRequiresFiscalRepresentative : IcasEntityStatus → Option Bool
-  | .foreignWithoutPE eu _ => some (!eu)
+  | .foreignWithoutPermanentEstablishment eu _ => some (!eu)
   | _ => none
 
 /-- `Art. 46^2(14)-(15)` representative record (Div 12 resolution: joint & several liability is a DERIVED
@@ -1231,10 +1231,10 @@ deriving DecidableEq, Repr
 def icasGuaranteeEur : Nat := 1000000
 
 /-- Exact RON equivalent (in bani) of `1,000,000 EUR` at the BNR rate on constitution day (`Art. 46^2(16)`).
-    Blocks cleanly with `.missing [.bnrFixingCloseFY]` when the BNR fixing is missing (Div 12 resolution). -/
+    Blocks cleanly with `.missing [.bnrFixingCloseFiscalYear]` when the BNR fixing is missing (Div 12 resolution). -/
 def icasGuaranteeBaniVerdict (bnrOnConstitutionDay : Option BnrRate) : Verdict Nat :=
   match bnrOnConstitutionDay with
-  | none => .blocked (.missing [.bnrFixingCloseFY])
+  | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
   | some rate => .value (10000 * rate.ron4)
 
 /-- `Art. 46^2(18)`: Guarantee constitution deadline (15 free days from registration under
@@ -1629,7 +1629,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
     (priorQuartersTaxBani : Option Rat := none)
     (annualCitReturnDay : Option Day := none)
     (modFy2025StartDay : Option Day := none)
-    (mixedPolicy : Option Para1_sup3_MixedPolicy := none)
+    (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero)
     (holidays : List Day := roHolidays2025_2032) : Verdict IcasTaxQuote :=
   let periodEndDay := (fyQuarterBounds fy q).2
@@ -1642,7 +1642,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
           nominalDeadline := none, effectiveDeadline := none,
           imcaExemptArt45_21 := false, coveredByDoubleTaxTreaty := icasCoveredByDoubleTaxTreaty,
           citDeductible := titleIIs1DeductibleForCit, administration := stateBudgetAnafAdmin }
-    | some .priorArt18_sup3_OG3 =>
+    | some .priorArt18s3Og3 =>
         .blocked (.missing [.historicalText 1803 0])
     | some reg =>
           let priorTaxVerdict : Verdict Rat :=
@@ -1658,7 +1658,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
             | .ask _ _ _ => .blocked (.outOfScope 4602)
             | .value cutoff =>
                 match reg with
-                | .foreignWithoutPE =>
+                | .foreignWithoutPermanentEstablishment =>
                     match foreignSupplies with
                     | none => .blocked (.missing [.transitionalAct 460201])
                     | some supplies =>
@@ -1673,7 +1673,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
                     let iVal := computeIndicatorI cutoff periodEndDay assets
                     let aVal := computeIndicatorA cutoff periodEndDay assets
                     icasFromRawBase (vt - vs - iVal - aVal) negPolicy
-                | .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
+                | .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
           match taxVerdict,
                 priorTaxVerdict,
                 icasNominalDeadlineVerdict reg fy q annualCitReturnDay,
@@ -2064,10 +2064,10 @@ theorem regression_div_03_icas_foreign_nexus :
       { principalCaen := 4671, secondaryCaens := [], activeCaensInQuarter := [4671],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let ind : IcasIndicators := { zeroIcasIndicators with vtBani := 100000 }
-    evalIcasCumulativeTax (.foreignWithoutPE false (some false)) prof (calendarFY 2026) ind = .value 0 ∧
-    evalIcasCumulativeTax (.foreignWithoutPE false none) prof (calendarFY 2026) ind =
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some false)) prof (calendarFY 2026) ind = .value 0 ∧
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false none) prof (calendarFY 2026) ind =
       .blocked (.missing [.transitionalAct 460201]) ∧
-    evalIcasCumulativeTax (.foreignWithoutPE false (some true)) prof (calendarFY 2026) ind = .value (500 : Rat) := by
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some true)) prof (calendarFY 2026) ind = .value (500 : Rat) := by
   decide +kernel
 
 /-- **Regression Div 4**: Mixed ANRE entity missing carve-out BLOCKS (never silently taxes ANRE revenues!),
@@ -2113,7 +2113,7 @@ theorem regression_div_05_icas_itemised_filters :
     foreignNonPeVtBani fSupplies = 100000 := by
   decide +kernel
 
-/-- **Regression Div 6**: Modified FY `2024-07-01..2025-06-30` surfaces `Core.Verdict.Question.priorScopeOG3`
+/-- **Regression Div 6**: Modified FY `2024-07-01..2025-06-30` surfaces `Core.Verdict.Question.priorScopeOg3`
     grounded in pinned `OG nr. 3/2025 Art. IV`: `yes` identifies `Art. 18^3` through FY end (blocking only on
     missing historical `Art. 18^3` text if calculation is requested), `no` applies `Art. 46^2` from `2025-01-01`! -/
 theorem regression_div_06_og3_2025_straddling_modified_fy :
@@ -2122,9 +2122,9 @@ theorem regression_div_06_og3_2025_straddling_modified_fy :
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let mod24 := modifiedFY 2024 7 1 2025 7 1
     evalIcasLiability (.roLegalPerson false) prof mod24 =
-      .ask .priorScopeOG3 (.value (some .priorArt18_sup3_OG3)) (.value (some .general)) ∧
+      .ask .priorScopeOg3 (.value (some .priorArt18s3Og3)) (.value (some .general)) ∧
     evalIcasFromItems (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] =
-      .ask .priorScopeOG3 (.blocked (.missing [.historicalText 1803 0])) (.value (500 : Rat)) ∧
+      .ask .priorScopeOg3 (.blocked (.missing [.historicalText 1803 0])) (.value (500 : Rat)) ∧
     evalIcasFromItems (.roLegalPerson false) prof mod24 .q2 [⟨100000, false⟩] [] [] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
@@ -2139,7 +2139,7 @@ theorem regression_div_07_deadlines_and_cpf_rolling :
     icasNominalDeadlineVerdict .general mod26 .q1 none = .value (ymd 2026 10 25) ∧
     icasEffectiveDeadline .general (calendarFY 2025) .q4 none = .value (ymd 2026 6 25) ∧
     icasEffectiveDeadline .general (calendarFY 2026) .q4 none = .value (ymd 2027 6 25) ∧
-    icasEffectiveDeadline .foreignWithoutPE (calendarFY 2025) .q4 none = .value (ymd 2026 1 26) ∧
+    icasEffectiveDeadline .foreignWithoutPermanentEstablishment (calendarFY 2025) .q4 none = .value (ymd 2026 1 26) ∧
     bankTaxEffectiveDeadline 2026 .q1 = .value (ymd 2026 4 27) ∧
     localAuthorityNoticeEffectiveDeadline 2026 = .value (ymd 2026 6 2) ∧
     buildingSpecialTaxEffectiveDeadline 2026 = .value (ymd 2026 9 30) ∧
@@ -2221,7 +2221,7 @@ theorem regression_div_12_coownership_rep_and_bnr :
     evalBuildingSpecialTax 2026 zeroShareHome = .value 0 ∧
     IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, true⟩ = true ∧
     IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, false⟩ = false ∧
-    icasGuaranteeBaniVerdict none = .blocked (.missing [.bnrFixingCloseFY]) ∧
+    icasGuaranteeBaniVerdict none = .blocked (.missing [.bnrFixingCloseFiscalYear]) ∧
     icasGuaranteeBaniVerdict (some bnr2025) = .value 509850000 ∧
     icasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 25) 50000 (some (ymd 2026 8 25)) = .value false ∧
     icasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 26) 50000 (some (ymd 2026 8 26)) = .value true ∧
@@ -2307,7 +2307,7 @@ theorem audit_regression_B3_icas_fy2026_q4_june_and_modified_fy_q1 :
     icasEffectiveDeadline .general mod26 .q1 none = .value (ymd 2026 10 26) ∧
     icasNominalDeadlineVerdict .general mod26 .q2 none = .value (ymd 2027 1 25) ∧
     icasNominalDeadlineVerdict .general mod26 .q3 none = .value (ymd 2027 4 25) ∧
-    icasNominalDeadlineVerdict .foreignWithoutPE mod26 .q4 none = .value (ymd 2027 7 25) := by
+    icasNominalDeadlineVerdict .foreignWithoutPermanentEstablishment mod26 .q4 none = .value (ymd 2027 7 25) := by
   decide +kernel
 
 /-- **Audit Closure `B4` (`Art. 46^2(1^1)`)**: Active foreign non-PE supplier with confirmed Romanian nexus:
@@ -2318,7 +2318,7 @@ theorem audit_regression_B4_foreign_non_pe_missing_vs_empty_ledger :
     let prof : IcasQuarterProfile :=
       { principalCaen := 4671, secondaryCaens := [], activeCaensInQuarter := [4671],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let st := IcasEntityStatus.foreignWithoutPE true (some true)
+    let st := IcasEntityStatus.foreignWithoutPermanentEstablishment true (some true)
     let supply : ForeignSupplyRecord := ⟨4671, 100000, true, false, false⟩
     askIcasTurnoverTax st prof (calendarFY 2026) .q1 [⟨999999, false⟩] [] [] none =
       .blocked (.missing [.transitionalAct 460201]) ∧
@@ -2417,7 +2417,7 @@ theorem audit_regression_D3_foreign_anre_regulated_exclusion :
     let prof : IcasQuarterProfile :=
       { principalCaen := 1920, secondaryCaens := [3522], activeCaensInQuarter := [1920, 3522],
         anreStatus := .mixedRegulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let st := IcasEntityStatus.foreignWithoutPE true (some true)
+    let st := IcasEntityStatus.foreignWithoutPermanentEstablishment true (some true)
     let supplies : List ForeignSupplyRecord :=
       [⟨1920, 100000, true, false, false⟩, ⟨3522, 100000, true, false, true⟩]
     evalIcasFromItems st prof (calendarFY 2026) .q1 [] [] [] (some supplies) = .value (500 : Rat) := by
@@ -2441,18 +2441,18 @@ theorem audit_regression_D4_asset_mutual_exclusion_and_period_end :
   decide +kernel
 
 /-- **Audit Closure `D5` (`OG nr. 3/2025 Art. IV`)**: Straddling modified FY `2024-07-01..2025-06-30`:
-    - `priorScopeOG3 = yes` identifies governing regime `Art. 18^3` through FY end (`some .priorArt18_sup3_OG3`),
+    - `priorScopeOg3 = yes` identifies governing regime `Art. 18^3` through FY end (`some .priorArt18s3Og3`),
       blocking calculation ONLY on `.missing [.historicalText 1803 0]` (NOT `.outOfScope 1803`!).
-    - `priorScopeOG3 = no` applies `Art. 46^2` from `2025-01-01` cleanly (NEVER claims `og_3_2025` is missing!). -/
+    - `priorScopeOg3 = no` applies `Art. 46^2` from `2025-01-01` cleanly (NEVER claims `og_3_2025` is missing!). -/
 theorem audit_regression_D5_og3_2025_straddling_transition :
     let prof : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let mod24 := modifiedFY 2024 7 1 2025 7 1
     evalIcasLiability (.roLegalPerson false) prof mod24 =
-      .ask .priorScopeOG3 (.value (some .priorArt18_sup3_OG3)) (.value (some .general)) ∧
+      .ask .priorScopeOg3 (.value (some .priorArt18s3Og3)) (.value (some .general)) ∧
     askIcasTurnoverTax (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] none (some 0) =
-      .ask .priorScopeOG3
+      .ask .priorScopeOg3
         (.blocked (.missing [.historicalText 1803 0]))
         (.value { regime := some .general, cumulativeTaxBani := 500, taxDueBani := 500,
                   nominalDeadline := some (ymd 2025 4 25), effectiveDeadline := some (ymd 2025 4 25),
@@ -2693,7 +2693,7 @@ theorem audit_reg_merged_dec25_pullback_dec21 :
     icasNominalDeadlineVerdict .general modSep26 .q1 none = .value (ymd 2026 12 25) ∧
     icasEffectiveDeadline .general modSep26 .q1 none = .value (ymd 2026 12 21) ∧
     icasEffectiveDeadline .general modSep26 .q1 none ≠ .value (ymd 2026 12 28) ∧
-    icasEffectiveDeadline .foreignWithoutPE modSep26 .q1 none = .value (ymd 2026 12 21) ∧
+    icasEffectiveDeadline .foreignWithoutPermanentEstablishment modSep26 .q1 none = .value (ymd 2026 12 21) ∧
     bankTaxEffectiveDeadlineForFY modSep25 .q1 = .value (ymd 2025 12 19) ∧
     icasEffectiveDeadline .general modSep25 .q1 none = .value (ymd 2025 12 19) ∧
     icasEffectiveDeadline .general (modifiedFY 2025 7 1 2026 7 1) .q4 (some (ymd 2026 12 25)) =

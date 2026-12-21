@@ -312,7 +312,7 @@ inductive Art489SurchargeTrack where
       (deliberativeCriteriaAdoptedArt489_3 : Option Bool)
       (additionalQuotaPct : Option Rat)
       (baseTaxAtMaxLevelBani : Option Nat)
-  | uncultivatedAgriLandArt489_4
+  | uncultivatedAgriculturalLandArt489_4
       (consecutiveUncultivatedYears : Option Nat)
       (isThirdOrLaterYear : Option Bool)
       (councilConditionsAdopted : Option Bool)
@@ -320,7 +320,7 @@ inductive Art489SurchargeTrack where
       (individualDecisionAndFollowingTaxYearHg167 : Option Bool)
       (surchargePct : Option Rat)
       (baseLandTaxBani : Option Nat)
-  | neglectedIntravilanPropertyArt489_5_6_7_8
+  | neglectedBuiltUpAreaPropertyArt489_5_6_7_8
       (isIntravilanBuildingOrLand : Option Bool)
       (classificationCriteriaAdoptedArt489_6 : Option Bool)
       (individualHclWithStreetNomenclatureArt489_7_8 : Option Bool)
@@ -342,7 +342,7 @@ inductive Art489OutcomeStatus where
   | validUncultivatedLandSurchargeAppliedArt489_4
   | invalidUncultivatedLandPreconditionsOrExceeds500PctArt489_4
   | permittedWorksExceptionHg168
-  | validNeglectedIntravilanSurchargeIndividualHclArt489_5_8
+  | validNeglectedBuiltUpAreaSurchargeIndividualHclArt489_5_8
   | invalidNeglectedPropertyPreconditionsOrExceeds500PctArt489_5_8
   | needsEvidence
   deriving Repr, DecidableEq
@@ -373,7 +373,7 @@ def evalArt489LocalSurchargesAndNeglectedProperty (f : Art489Facts) :
         match stamp, prop, crit, pct, base with
         | some false, some true, some true, some r, some b => applyRate .validAdditionalQuotaAppliedArt489_1_2_3 b r
         | _, _, _, _, _ => need
-  | .uncultivatedAgriLandArt489_4 yrs third cond reports decision pct base =>
+  | .uncultivatedAgriculturalLandArt489_4 yrs third cond reports decision pct base =>
       if pct == some 0 then
         .value ⟨.noAgriculturalIncreaseHg167, base.map wholeLeiBani, some 0⟩
       else if yrs.any (· < 2) || [third, cond, reports, decision].contains (some false) ||
@@ -384,7 +384,7 @@ def evalArt489LocalSurchargesAndNeglectedProperty (f : Art489Facts) :
         | some _, some true, some true, some true, some true, some r, some b =>
             applyRate .validUncultivatedLandSurchargeAppliedArt489_4 b r
         | _, _, _, _, _, _, _ => need
-  | .neglectedIntravilanPropertyArt489_5_6_7_8 intra crit indiv excepted finding pct base =>
+  | .neglectedBuiltUpAreaPropertyArt489_5_6_7_8 intra crit indiv excepted finding pct base =>
       if excepted == some true then deny .permittedWorksExceptionHg168
       else if [intra, crit, indiv, finding].contains (some false) ||
           pct.any (fun r => r ≤ 0 || r > 500) then
@@ -392,7 +392,7 @@ def evalArt489LocalSurchargesAndNeglectedProperty (f : Art489Facts) :
       else
         match intra, crit, indiv, excepted, finding, pct, base with
         | some true, some true, some true, some false, some true, some r, some b =>
-            applyRate .validNeglectedIntravilanSurchargeIndividualHclArt489_5_8 b r
+            applyRate .validNeglectedBuiltUpAreaSurchargeIndividualHclArt489_5_8 b r
         | _, _, _, _, _, _, _ => need
 
 /-!
@@ -884,7 +884,7 @@ inductive Art495TransitionalTrack where
       (paidFullAnnualTaxDate : Option Day)
       (annualTaxDueBani : Option Nat)
       (councilBonusPct : Option Rat)
-  | mixedUseNonResidentialAreaDecl2021Art495_2
+  | mixedUseNonResidentialAreaDeclaration2021Art495_2
       (isNaturalPersonOwnerArt495_2 : Option Bool)
       (ownedMixedUseBuildingOn2020_12_31 : Option Bool)
       (nonResidentialAreaDeclaredViaItl001By2020_12_31 : Option Bool)
@@ -971,7 +971,7 @@ def evalArt495To495_2TransitionalLocalTaxRules (f : Art495Facts) :
             .value ⟨.ineligiblePaidAfterJune30_2016OrBonusOutsidePositiveTo10PctArt495_1_2,
                     some june30_2016, none, some (wholeLeiBani taxBani)⟩
       | _, _, _ => .value ⟨.needsEvidence, some june30_2016, none, none⟩
-  | .mixedUseNonResidentialAreaDecl2021Art495_2 natOpt ownOpt itlOpt coversOpt fileOpt =>
+  | .mixedUseNonResidentialAreaDeclaration2021Art495_2 natOpt ownOpt itlOpt coversOpt fileOpt =>
       let dec31_2020 := ymd 2020 12 31
       let march15_2021 := ymd 2021 3 15
       if natOpt == some false || ownOpt == some false then
@@ -1102,8 +1102,8 @@ theorem art495_1_2_early_bonus_conserves_total (taxBani : Nat) (bonusPct : Rat)
 
 theorem reg_art489_neglected_500pct :
     evalArt489LocalSurchargesAndNeglectedProperty
-      ⟨.neglectedIntravilanPropertyArt489_5_6_7_8 (some true) (some true) (some true) (some false) (some true) (some 500) (some 100000)⟩ =
-      .value ⟨.validNeglectedIntravilanSurchargeIndividualHclArt489_5_8, some 600000, some 500000⟩ := by
+      ⟨.neglectedBuiltUpAreaPropertyArt489_5_6_7_8 (some true) (some true) (some true) (some false) (some true) (some 500) (some 100000)⟩ =
+      .value ⟨.validNeglectedBuiltUpAreaSurchargeIndividualHclArt489_5_8, some 600000, some 500000⟩ := by
   decide +kernel
 
 theorem reg_art489_1_one_year_scheme_compliant_without_2027_review :
@@ -1163,7 +1163,7 @@ theorem reg_art494_12_free_disclosure_15_working_days :
 
 theorem reg_art495_2_mixed_use_legal_person_not_applicable :
     evalArt495To495_2TransitionalLocalTaxRules
-      ⟨.mixedUseNonResidentialAreaDecl2021Art495_2 (some false) (some true) (some false) (some false) (some (ymd 2021 4 1))⟩ =
+      ⟨.mixedUseNonResidentialAreaDeclaration2021Art495_2 (some false) (some true) (some false) (some false) (some (ymd 2021 4 1))⟩ =
       .value ⟨.notApplicableNot2020NaturalPersonMixedUseOwnerArt495_2, none, none, none⟩ := by
   decide +kernel
 

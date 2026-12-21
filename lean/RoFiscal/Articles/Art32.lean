@@ -651,7 +651,7 @@ inductive Art32ReserveTransferStatus where
   | noPreviouslyDeductedAmountNothingToShield
   | zeroDeductedTakeoverUnprotected
   | art32s6fUnavailableNotAssumedSameConditions
-  | art32s6fUnavailableOriginatesFromForeignPe
+  | art32s6fUnavailableOriginatesFromForeignPermanentEstablishment
   | outsideArt32ScopeOrFraudRecaptureDeferred
   | invalidAssumedOrReducedAmount
   | invalidInput
@@ -718,7 +718,7 @@ def evalArt32ProvisionReserveTransfer (f : Art32ProvisionReserveFacts) :
       match f.originatesFromForeignPe with
       | none => ⟨.needsEvidence, none, none, none⟩
       | some true =>
-          ⟨.art32s6fUnavailableOriginatesFromForeignPe, some false, none, none⟩
+          ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none⟩
       | some false =>
           if f.previouslyDeductedAmountLei == 0 then
             -- No previously deducted provision/reserve exists to shield under Art. 32(6)(f).
@@ -751,7 +751,7 @@ def evalArt32ProvisionReserveTransfer (f : Art32ProvisionReserveFacts) :
 
 /-! ## 7. Depreciation, Subsequent Gain/Loss & Art. 31(2)-(3) / HG pct. 33(4) Loss Continuity (`Art. 32(6)(a),(e),(g)`) -/
 
-inductive Art32LossReorgKind where
+inductive Art32LossReorganizationKind where
   | mergerOrTotalDivisionDissolving
   | statutoryPartialDivisionOrSpinOffNonDissolving
   | genericAssetTransferNonDissolving
@@ -777,7 +777,7 @@ deriving DecidableEq, Repr
 structure Art32ContinuityFacts where
   isQualifyingArt32s1Operation : Option Bool
   isFraudOrTaxEvasionArt32s7 : Option Bool
-  reorgKind : Art32LossReorgKind
+  reorgKind : Art32LossReorganizationKind
   transferredAsIndependentBranch : Option Bool          -- Required for HG pct. 33(4) statutory spin-off test
   -- Art. 32(6)(a),(e) & Art. 28(12)(k),(l) ordinary depreciable asset continuity (excluding Art. 28(14)):
   cedentRemainingFiscalValueLei : Rat
@@ -1101,7 +1101,7 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 4000
       actuallyReducedOrCancelledDeductedLei := none
-    }) = ⟨.art32s6fUnavailableOriginatesFromForeignPe, some false, none, none⟩ ∧
+    }) = ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none⟩ ∧
     -- 7. Finding 5 (NonBranch & 30/20/50 split): HG II.33(4) retains 50k loss with NO asset/depreciation/disposal;
     --    multi-beneficiary 30/20/50 split gives 30 to beneficiary and 50 retained (not 70)!
     (evalArt32DepreciationGainAndLossContinuity {

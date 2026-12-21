@@ -656,7 +656,7 @@ theorem inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency :
 theorem inv12_profitdeep_cit_rate_matches_titleII_III :
     RoFiscal.Articles.ProfitDeep.citRate = RoFiscal.Articles.TitleII_III.profitTaxRate.toRat ∧
     (RoFiscal.Articles.ProfitDeep.evalExitTaxAndInstalments
-      { route := .headOfficeToForeignPE true .ordinary, destination := .thirdCountry,
+      { route := .headOfficeToForeignPermanentEstablishment true .ordinary, destination := .thirdCountry,
         marketValue := 1000000, taxValue := 0, offsettableCpfArt167 := 0,
         electInstalments := false, inBankruptcyOrLiquidation := false,
         oldestArrearsInDays := 0, otherArrearsExclExitTax := 0,
@@ -848,9 +848,9 @@ theorem inv23_titleVIII_excise_rates_and_crisis_dates_match_batchB :
           isScientificQualityTest := false } with
       | .value br => br.specificLei == (RoFiscal.Corpus.BatchBProvenance.omf377SpecificCigaretteMilliLei : Rat) / 1000
       | _ => false) = true ∧
-    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2025 12 15) .chewingOrNasalTobaccoNC2403_99_10_00 none =
+    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2025 12 15) .chewingOrNasalTobaccoCn2403_99_10_00 none =
       .value ((RoFiscal.Corpus.BatchBProvenance.annex2Row7Chewing2025Bani : Rat) / 100) ∧
-    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2026 4 1) .chewingOrNasalTobaccoNC2403_99_10_00 none =
+    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2026 4 1) .chewingOrNasalTobaccoCn2403_99_10_00 none =
       .value ((RoFiscal.Corpus.BatchBProvenance.annex2Row7Chewing2026Bani : Rat) / 100) ∧
     (RoFiscal.Articles.TitleVIII.publishedMfDieselSegmentOpt RoFiscal.Corpus.BatchBProvenance.legea162FirstSegmentDay).isSome = true ∧
     (RoFiscal.Articles.TitleVIII.publishedMfDieselSegmentOpt RoFiscal.Corpus.BatchBProvenance.hg937ExtendedEndDay).isNone = true := by
@@ -1042,9 +1042,9 @@ theorem inv34_dtt_domestic_dividend_wht_matches_titleVI :
         "code": """
 theorem inv35_dtt_90_treaty_registry_matches_batchC_provenance :
     RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry.length = RoFiscal.Corpus.BatchCProvenance.dttTotalCount ∧
-    (RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive).length =
+    (RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive).length =
       RoFiscal.Corpus.BatchCProvenance.dttActiveCount ∧
-    (RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended).length =
+    (RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended).length =
       RoFiscal.Corpus.BatchCProvenance.dttSuspendedCount ∧
     RoFiscal.OtherActs.TreatyCrossBorder.ruSuspensionDay = ymd 2024 10 14 ∧
     RoFiscal.OtherActs.TreatyCrossBorder.bySuspensionDay = ymd 2024 11 12 := by
@@ -1081,7 +1081,7 @@ theorem inv36_dtt_dividend_rate_matches_cit_residual_and_capgains :
 theorem inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement :
     let groundPairs : List (RoFiscal.Articles.TitleIX_Exemptions.PermitMandatory476_1 × RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476) := [
       (.a_warVeteransWidows, .warVeteranOrWidowArt476_1_a),
-      (.b_persecutedDL118_OG105, .persecutedDL118OrOG105Art476_1_b),
+      (.b_persecutedDL118_Og105, .persecutedDL118OrOg105Art476_1_b),
       (.c_religiousWorshipOrAnnex, .placeOfWorshipOrAnnexArt476_1_c),
       (.d_statePublicDomainTransportInfra, .statePublicTransportInfraArt476_1_d),
       (.e_publicInterestWorks, .publicInterestWorksArt476_1_e),
@@ -1442,7 +1442,7 @@ theorem inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains :
         "description": "PitSscResidual Art. 68^2/114(2)(k^1)/115/116 ANRP mixed batches separate final withholding from creditable CEC advances, satisfy accounting identities, and match D212 10% PIT.",
         "code": """
 theorem inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch :
-    let mixedFacts : RoFiscal.Articles.PitSscResidual.Art68_sup2_AnrpFacts := {
+    let mixedFacts : RoFiscal.Articles.PitSscResidual.Art68s2AnrpFacts := {
       operations := [
         { grossPaymentBani := 10000, totalClaimRightValueBani := 10000,
           documentedTotalCostBani := 2000, hasExpenseSubstantiation := true },

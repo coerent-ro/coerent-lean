@@ -75,7 +75,7 @@ theorem z3_query1_minimax_balanced_triple :
     exits52 (cumulatedRevenueBani revA [revB, revP]) ron4 = true := by
   decide +kernel
 
-/-- Real graph-holding control point witness (exercising `LinkedGraphGold` / `EntityControlEdge` / `Art. 47(1^1)`):
+/-- Real graph-holding control point witness (exercising `LinkedGraph` / `EntityControlEdge` / `Art. 47(1^1)`):
     Keeping the SAME 3-entity graph (`SRL_A = 254,925.00`, `SRL_B = 254,925.00`, `PFA = 0.01` RON;
     shareholder `P1` holds `26%` of `SRL_A` and operates `PFA`), varying ONLY `P1`'s holding in `SRL_B`
     against the `Art. 47(1)(c)` revenue cap (note: `Art. 47(1)(h)` sole-micro designation separately
@@ -86,7 +86,7 @@ theorem z3_query1_minimax_balanced_triple :
     4. `25%` + `canAppointOrRevokeBoard := true`: linked via lit. c) board right -> `50,985,001` bani -> breaches `eligible47c`. -/
 theorem z3_query1_control_graph_holding_flip :
     let ron4 : Nat := 50985
-    let mkGraph (shareBNum shareBDen : Nat) (hPos : 0 < shareBDen) (appointB : Bool) : LinkedGraphGold := {
+    let mkGraph (shareBNum shareBDen : Nat) (hPos : 0 < shareBDen) (appointB : Bool) : LinkedGraph := {
       nodes := [
         { id := 1, kind := .romanianLegalPerson, turnoverBani := 25492500 }, -- SRL_A
         { id := 2, kind := .romanianLegalPerson, turnoverBani := 25492500 }, -- SRL_B

@@ -618,7 +618,7 @@ inductive UnionOssElig315Status where
   | eligibleAndCompliantRoMsidArt315
   | eligibleRoMsidDeclarationIncompleteArt315_3
   | eligibleOtherEuMsidArt315
-  | excludedArt310_1SmeInConsumptionMsArt315_2_1
+  | excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1
   | ineligibleServicesEstablishedInConsumptionMsArt315_2c
   | ineligibleNonEuNoFeForServicesArt315_1a_2c
   | violatesAllInRuleArt315_2_1
@@ -692,7 +692,7 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
               else if services && f.establishedInConsumptionMs == some true then
                 .value ⟨.ineligibleServicesEstablishedInConsumptionMsArt315_2c, some false, some isRoMsid, none, none, none⟩
               else if f.exemptArt310_1InConsumptionMs == some true then
-                .value ⟨.excludedArt310_1SmeInConsumptionMsArt315_2_1, some false, some isRoMsid, none, none, none⟩
+                .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some isRoMsid, none, none, none⟩
               else if f.appliesToAllOtherCoveredOpsArt315_2_1 == some false then
                 .value ⟨.violatesAllInRuleArt315_2_1, some false, some isRoMsid, none, none, none⟩
               else if f.usesExclusiveMsidVatIdArt315_4 == some false then
@@ -1299,7 +1299,7 @@ theorem art314_315s3_statutory_boundaries_verified :
         operationType := some .intraEuDistanceSalesArt315_2a,
         msidBasis := .economicSeatInRo,
         exemptArt310_1InConsumptionMs := some true
-      } = .value ⟨.excludedArt310_1SmeInConsumptionMsArt315_2_1, some false, some true, none, none, none⟩) ∧
+      } = .value ⟨.excludedArt310_1SmallEnterpriseInConsumptionMsArt315_2_1, some false, some true, none, none, none⟩) ∧
     (evalArt315UnionOssEligibilityMsidAndExclusion {
         operationDate := { year := 2025, month := 8, day := 31 },
         stage := .eligibilityMsidAndNotificationsArt315_1To4,

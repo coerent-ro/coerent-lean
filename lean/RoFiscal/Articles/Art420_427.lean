@@ -582,7 +582,7 @@ Covers `Art. 427(1)-(7)` + `HG 1/2016 pct. 155`.
 
 inductive Art427OperationKind where
   | domesticFiscalWarehouseMarkingArt427_1_2
-  | intraEuAcquisitionOrImportArt427_1
+  | icaOrImportArt427_1
   | circulationOrHoldingOutsideWarehouseArt427_4
   | unknown
   deriving Repr, DecidableEq
@@ -626,7 +626,7 @@ structure Art427ComplianceResult where
     A downstream holder supplies product conformity, not the warehouse's procedural facts. -/
 private def evalMandatoryMarking (f : Art427ComplianceFacts) : Art427ComplianceResult :=
   let warehouse := f.operationKind == .domesticFiscalWarehouseMarkingArt427_1_2
-  let markingOperator := warehouse || f.operationKind == .intraEuAcquisitionOrImportArt427_1
+  let markingOperator := warehouse || f.operationKind == .icaOrImportArt427_1
   let buyer := markingOperator && f.purchasesMarkersAndDyesArt427_3 == some true
   let supervision := f.fiscalSupervisionAndPct155ProceduresMetArt427_2
   let supplier := f.substancesBoughtFromRegisteredTraderArt427_5

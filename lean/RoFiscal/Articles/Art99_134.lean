@@ -158,9 +158,9 @@ inductive Art99_108IncomeEvent where
   | pensionPublicVoluntaryOrStateFunded
   | pensionDifferencesOrInflationAdjustment
   | pensionPrivateFundsLaw411_204_1_2020
-  | agriPlantCultivation
-  | agriPlantationsVineyardsOrchards
-  | agriLivestockAndAnimalProducts
+  | agriculturalPlantCultivation
+  | agriculturalPlantationsVineyardsOrchards
+  | agriculturalLivestockAndAnimalProducts
   | forestryWoodOrNonWoodProducts
   | forestryQualifiedAsOtherSourceArt114
   | piscicultureFishFarming
@@ -176,7 +176,7 @@ deriving DecidableEq, Repr
 inductive Art99_108RegimeRoute where
   | chapterVIPensionIncome
   | nonTaxableArt62kPension
-  | chapterVIIAgriIncomeNorms
+  | chapterVIIAgriculturalIncomeNorms
   | chapterIIIndependentRealSystemArt68
   | chapterIIIndependentReclassifiedProcessedArt104s2
   | chapterXOtherSourceForestry
@@ -190,7 +190,7 @@ inductive Art99_108RegimeRoute where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt99_108DefinitionsAndRealSystem`. -/
-structure Art99_108Input where
+structure Art99_108Facts where
   event : Art99_108IncomeEvent
   conductedViaUnincorporatedAssociation : Bool
   exemptPensionUnderArt62k : Option Bool := none
@@ -224,7 +224,7 @@ deriving DecidableEq, Repr
       other-source forestry carve-out.
     - Classifies `Art. 108(1)-(3)` prizes, receipt lottery, promotional non-taxable items/discounts
       (excluding Chapter III employee discounts), and all gambling cash/in-kind/jackpot receipts. -/
-def evalArt99_108DefinitionsAndRealSystem (inp : Art99_108Input) : Verdict Art99_108Result :=
+def evalArt99_108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art99_108Result :=
   match inp.event with
   | .pensionPublicVoluntaryOrStateFunded
   | .pensionDifferencesOrInflationAdjustment
@@ -251,9 +251,9 @@ def evalArt99_108DefinitionsAndRealSystem (inp : Art99_108Input) : Verdict Art99
             requiresRealSystemArt68AndFiscalRegister := some false
             reclassifiedToIndependentActivityArt104s2 := some false
             associationDistributionArt125Applies := some false }
-  | .agriPlantCultivation
-  | .agriPlantationsVineyardsOrchards
-  | .agriLivestockAndAnimalProducts =>
+  | .agriculturalPlantCultivation
+  | .agriculturalPlantationsVineyardsOrchards
+  | .agriculturalLivestockAndAnimalProducts =>
       match inp.marketedInNaturalState with
       | none =>
           .value {
@@ -280,7 +280,7 @@ def evalArt99_108DefinitionsAndRealSystem (inp : Art99_108Input) : Verdict Art99
                 associationDistributionArt125Applies := none }
           | some true =>
               .value {
-                regimeRoute := .chapterVIIAgriIncomeNorms
+                regimeRoute := .chapterVIIAgriculturalIncomeNorms
                 checkExemptionArt105 := true
                 isTaxableUnderChapter := none
                 requiresRealSystemArt68AndFiscalRegister := some false
@@ -395,7 +395,7 @@ structure Art113NotaryTransaction where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt112_113NotaryRectificationAndReturn`. -/
-structure Art112_113Input where
+structure Art112_113Facts where
   authenticationYear : Nat
   authenticationMonth : Nat
   postActErrorOrOmissionDetected : Bool
@@ -434,7 +434,7 @@ private def art113TxComplete (t : Art113NotaryTransaction) : Bool :=
       month, pulled back to 21 Dec / preceding working day for November under `CPF Art. 155(2)`) and
       validates all 5 mandatory statutory fields (`a)-e)`).
     - An authentication year before `art111CoveredFrom` blocks with `.beforeCoverage` first. -/
-def evalArt112_113NotaryRectificationAndReturn (inp : Art112_113Input) : Verdict Art112_113Result :=
+def evalArt112_113NotaryRectificationAndReturn (inp : Art112_113Facts) : Verdict Art112_113Result :=
   if ymd inp.authenticationYear 12 31 < RoFiscal.Articles.CapitalGains.art111CoveredFrom then .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.art111CoveredFrom)
   else if inp.authenticationMonth < 1 || 12 < inp.authenticationMonth then
     .blocked (.outOfScope scopeIdArt113InvalidMonth)
@@ -509,7 +509,7 @@ inductive Art115CollectionChannel where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt114_115OtherSourceScopeAndWithholding`. -/
-structure Art114_115Input where
+structure Art114_115Facts where
   paymentDay : Day
   category : Art114Category
   fallsInArt61aToH : Bool
@@ -569,7 +569,7 @@ private def evalArt115RateForCategory (payDay : Day) (cat : Art114Category) : Ve
       CEC Bank's `Art. 115(1^2)` withholding role on ANRP data and `Art. 115(2^1)` documented-net advance
       character, computes net paid after Art. 66 rounded withholding, and computes exact `Art. 115(3)`
       state-budget remittance deadlines (`CPF Art. 75` & `155(2)`). -/
-def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdict Art114_115Result :=
+def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Facts) : Verdict Art114_115Result :=
   if inp.paymentDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if inp.fallsInArt61aToH || inp.nonTaxableUnderTitleIV then
     .value {
@@ -655,7 +655,7 @@ inductive Art117Status where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt117UnidentifiedSourceAssessment`. -/
-structure Art117Input where
+structure Art117Facts where
   taxDecisionDay : Day
   establishedByTaxAuthorityUnderCpf : Option Bool
   incomeSourceUnidentified : Option Bool
@@ -680,7 +680,7 @@ deriving DecidableEq, Repr
     - Verifies tax-authority CPF establishment and unidentified-source status (short-circuiting to
       `.outOfScope` whenever either cumulative requirement is `some false`, and requesting missing
       evidence otherwise), and combines 70% tax with CPF tax-decision accessories (`interest + penalties`). -/
-def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117Result :=
+def evalArt117UnidentifiedSourceAssessment (inp : Art117Facts) : Verdict Art117Result :=
   if inp.taxDecisionDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else
@@ -710,7 +710,7 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117R
           assessedByTaxAuthorityDecision := some true }
 
 /-- A decision day before the first covered day is blocked, whatever the audit facts, also missing ones. -/
-theorem art117_before_coverage (inp : Art117Input) (h : inp.taxDecisionDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) :
+theorem art117_before_coverage (inp : Art117Facts) (h : inp.taxDecisionDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) :
     evalArt117UnidentifiedSourceAssessment inp = .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) := by
   unfold evalArt117UnidentifiedSourceAssessment
   simp [h]
@@ -738,7 +738,7 @@ inductive Art124AllocationBasis where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt121_124BonificatieCoOwnershipAndFinalization`. -/
-structure Art121_124Input where
+structure Art121_124Facts where
   incomeYear : Option Nat := none
   annualIncomeTaxBeforeBonusBani : Option Nat := none
   enactedBudgetLawBonusPct : Option Nat := none
@@ -771,7 +771,7 @@ deriving DecidableEq, Repr
     - Verifies `Art. 124` inscription of owners/usufructuaries/lawful holders in an official document and
       allocates joint net income proportionally (in basis points) or equally when shares are unknown.
     - An income year before `firstCoveredDay` blocks with `.beforeCoverage` first. -/
-def evalArt121_124BonificatieCoOwnershipAndFinalization (inp : Art121_124Input) :
+def evalArt121_124BonificatieCoOwnershipAndFinalization (inp : Art121_124Facts) :
     Verdict Art121_124Result :=
   if inp.incomeYear.any (fun y => ymd y 12 31 < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) else
@@ -870,7 +870,7 @@ inductive Art123s1Status where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt123s1RedirectionFull`. -/
-structure Art123s1Input where
+structure Art123s1Facts where
   isSalaryTaxArt78_6Or82_6 : Bool
   salaryTaxWithheldAtSource : Option Bool := none
   quarterlyPayerArt80_2 : Option Bool := none
@@ -923,7 +923,7 @@ private def art123s1Overlaps (srcId : Nat) (s1 e1 : Nat) (p : Art123s1PriorElect
 /-- Article 123^1. Annual filings refer to the first income year, even when a
     two-year election is carried forward. The written employer agreement controls
     both endpoints within the statutory two-fiscal-year limit. -/
-def evalArt123s1RedirectionFull (inp : Art123s1Input) : Verdict Art123s1Result :=
+def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :=
   let emp := inp.channel == .employerWithholdingWrittenAgreement
   let viaNgo := inp.channel == .form230ViaBeneficiaryCentralization
   let ngo := inp.beneficiaryKind == .nonprofitOrReligiousUnit
@@ -998,7 +998,7 @@ def evalArt123s1RedirectionFull (inp : Art123s1Input) : Verdict Art123s1Result :
 -/
 
 /-- One revenue/expense item for `Art. 126(2)` Romanian PE attribution filtering. -/
-structure Art126PeFlowItem where
+structure Art126PermanentEstablishmentFlowItem where
   isRevenue : Bool
   attributableToRomanianPe : Bool
   amountBani : Nat
@@ -1035,7 +1035,7 @@ deriving DecidableEq, Repr
 
 /-- Non-resident evaluation mode covering `Arts. 126, 127, 128 & 129`. -/
 inductive Art126_129Mode where
-  | art126IndependentViaRomanianPe
+  | art126IndependentViaRomanianPermanentEstablishment
   | art127DependentActivityInRomania
   | art128EuEeaResidentDeductions
   | art129OtherNonResidentSources
@@ -1049,11 +1049,11 @@ inductive Art126_129Status where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt126_129NonResidentIndividuals`. -/
-structure Art126_129Input where
+structure Art126_129Facts where
   incomeYear : Nat
   mode : Art126_129Mode
   -- Art. 126
-  peFlows : Option (List Art126PeFlowItem) := none
+  peFlows : Option (List Art126PermanentEstablishmentFlowItem) := none
   -- Art. 127
   dependentTaxableBaseBani : Option Nat := none
   dependentTaxWithheldByRomanianEmployerArt127 : Option Bool := none
@@ -1091,15 +1091,15 @@ structure Art126_129Result where
   hasCourtCommunication30DaysArt111_6 : Bool := false
 deriving DecidableEq, Repr
 
-def art126PeRevenues : List Art126PeFlowItem → Nat
+def art126PeRevenues : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
   | x :: xs => (if x.isRevenue && x.attributableToRomanianPe then x.amountBani else 0) + art126PeRevenues xs
 
-def art126PeExpenses : List Art126PeFlowItem → Nat
+def art126PeExpenses : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
   | x :: xs => (if !x.isRevenue && x.attributableToRomanianPe then x.amountBani else 0) + art126PeExpenses xs
 
-def art126NonPeExcluded : List Art126PeFlowItem → Nat
+def art126NonPeExcluded : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
   | x :: xs => (if !x.attributableToRomanianPe then x.amountBani else 0) + art126NonPeExcluded xs
 
@@ -1160,7 +1160,7 @@ private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict 
     else Core.Verdict.bind (d212AnnualDueDateVerdict year) fun due =>
       .value { result with d212DueDayIfSelfDeclared := some due }
 
-private def evalArt128 (inp : Art126_129Input) : Verdict Art126_129Result :=
+private def evalArt128 (inp : Art126_129Facts) : Verdict Art126_129Result :=
   match inp.residenceGroup with
   | none => .blocked (.missing [.transitionalAct 1280101])
   | some .eeaWithoutInfoExchangeInstrument | some .nonEuNonEeaThirdCountry =>
@@ -1193,10 +1193,10 @@ private def evalArt128 (inp : Art126_129Input) : Verdict Art126_129Result :=
     the net amount for Art. 118, before losses and personal deductions. Payroll
     self-payment uses the income month or the established treaty-expiry month.
     Annual gains are supplied after Art. 119, never inferred from proceeds. -/
-def evalArt126_129NonResidentIndividuals (inp : Art126_129Input) : Verdict Art126_129Result :=
+def evalArt126_129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art126_129Result :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) else
   match inp.mode with
-  | .art126IndependentViaRomanianPe =>
+  | .art126IndependentViaRomanianPermanentEstablishment =>
     match inp.peFlows with
     | none => .blocked (.missing [.transitionalAct 1260201])
     | some flows =>
@@ -1247,7 +1247,7 @@ inductive Art132WithholdingStream where
   | pensions
   | intellectualProperty
   | sportsActivityContracts
-  | agriculturalArenda
+  | agriculturalLease
   | associationsWithLegalPersons
   | dividends
   | interest
@@ -1266,7 +1266,7 @@ inductive Art132ReportingRegime where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt132PayerWithholdingReturns`. -/
-structure Art132Input where
+structure Art132Facts where
   incomeYear : Nat
   withholdingMonth : Nat
   stream : Art132WithholdingStream
@@ -1290,7 +1290,7 @@ private def art132IsD112Stream : Art132WithholdingStream → Bool
   | .pensions
   | .intellectualProperty
   | .sportsActivityContracts
-  | .agriculturalArenda
+  | .agriculturalLease
   | .associationsWithLegalPersons => true
   | _ => false
 
@@ -1298,7 +1298,7 @@ private def art132IsD112Stream : Art132WithholdingStream → Bool
     of the amount collected. Art. 84^1(8)-(9) payers report even though the
     holder, rather than the payer, owes the tax. An income year before `firstCoveredDay` blocks with
     `.beforeCoverage` first. -/
-def evalArt132PayerWithholdingReturns (inp : Art132Input) : Verdict Art132Result :=
+def evalArt132PayerWithholdingReturns (inp : Art132Facts) : Verdict Art132Result :=
   if ymd inp.incomeYear 12 31 < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) else
   let special := inp.stream == .legalEntityRentalSpecialArt84s1_8_9
@@ -1380,7 +1380,7 @@ theorem art128_deduction_bounded_by_gross (gross claimed limit : Nat) :
   exact ⟨h1, h2, Nat.add_sub_of_le h1⟩
 
 /-- Universal `Art. 126(2)` PE attribution partition: total flows = PE revenues + PE expenses + excluded non-PE flows. -/
-theorem art126_pe_flows_partition (flows : List Art126PeFlowItem) :
+theorem art126_pe_flows_partition (flows : List Art126PermanentEstablishmentFlowItem) :
     art126PeRevenues flows + art126PeExpenses flows + art126NonPeExcluded flows =
       flows.foldl (fun acc x => acc + x.amountBani) 0 := by
   suffices h : ∀ (acc : Nat),
@@ -1399,7 +1399,7 @@ theorem art126_pe_flows_partition (flows : List Art126PeFlowItem) :
 theorem art99_134_kernel_regressions :
     -- 1. Art. 104(2) leaves real-system open (none) & wires association flag; Art. 99 respects Art. 62(k) pension exemption.
     (match evalArt99_108DefinitionsAndRealSystem {
-        event := .agriPlantCultivation
+        event := .agriculturalPlantCultivation
         conductedViaUnincorporatedAssociation := true
         exemptPensionUnderArt62k := some false
         marketedInNaturalState := some false
@@ -1513,7 +1513,7 @@ theorem art99_134_kernel_regressions :
       | _ => false) = true ∧
     -- PE loss before deductions and the Art. 128 resident deduction ceiling.
     (match evalArt126_129NonResidentIndividuals {
-        incomeYear := 2026, mode := .art126IndependentViaRomanianPe
+        incomeYear := 2026, mode := .art126IndependentViaRomanianPermanentEstablishment
         peFlows := some [
           { isRevenue := true, attributableToRomanianPe := true, amountBani := 100000 },
           { isRevenue := false, attributableToRomanianPe := true, amountBani := 160000 }

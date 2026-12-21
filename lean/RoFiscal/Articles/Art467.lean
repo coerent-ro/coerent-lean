@@ -68,7 +68,7 @@ deriving DecidableEq, Repr
 
 /-- Competent deliberative authority that adopts the up-to-10% advance payment bonificatie
     (`Art. 467(2)`): local council for communes/towns/municipalities, CGMB for Bucharest sectors. -/
-inductive LandBonificatieAuthority where
+inductive LandBonusAuthority where
   | localCouncil
   | bucharestGeneralCouncil
 deriving DecidableEq, Repr
@@ -85,14 +85,14 @@ private def routeLandBudget : LandTerritory → LandBudgetDestination
   | .municipality u => .municipalityLocalBudget u
   | .bucharestSector s => .bucharestSectorLocalBudget s
 
-private def routeLandBonificatieAuthority : LandTerritory → LandBonificatieAuthority
+private def routeLandBonificatieAuthority : LandTerritory → LandBonusAuthority
   | .bucharestSector _ => .bucharestGeneralCouncil
   | _ => .localCouncil
 
 /-- Advance payment bonificatie context (`Art. 467(2)`, `HG 1/2016 Titlul IX pct. 11 lit. n)(v)` & `pct. 93`).
     Council adoption and rate are supplied evidence; `bonificatieAuthority` identifies whether the local
     council or CGMB is the competent issuing body. -/
-structure LandBonificatieContext where
+structure LandBonusContext where
   /-- Whether the competent local council (or CGMB in Bucharest) adopted a bonificatie decision. -/
   competentCouncilAdopted : Option Bool := none
   /-- Bonificatie rate adopted by the competent council (validated in `[0, 10%]`). -/
@@ -101,10 +101,10 @@ structure LandBonificatieContext where
   fullAdvancePaidDay : Option Day := none
 deriving DecidableEq, Repr
 
-/-- Validate `LandBonificatieContext` for internal contradictions and statutory `[0, 10%]` cap
+/-- Validate `LandBonusContext` for internal contradictions and statutory `[0, 10%]` cap
     (`Art. 467(2)`). Rejects `competentCouncilAdopted = some false` paired with an explicitly
     supplied adopted `councilRate`, and rejects any `councilRate` outside `[0, 10%]`. -/
-private def validateBonificatieContext (bonificatie : LandBonificatieContext) : Verdict Unit :=
+private def validateBonificatieContext (bonificatie : LandBonusContext) : Verdict Unit :=
   match bonificatie.competentCouncilAdopted, bonificatie.councilRate with
   | some false, some _ => .blocked (.conflict 46702 4622)
   | _, some r =>
@@ -119,7 +119,7 @@ private def validateBonificatieContext (bonificatie : LandBonificatieContext) : 
     `none` when the regular schedule applies (no advance payment date, late payment, or partial year). -/
 private def resolveFullYearAdvanceBonificatie
     (fiscalYear : Nat) (roundedLei : Int) (coversFullFY : Bool)
-    (bonificatie : LandBonificatieContext) :
+    (bonificatie : LandBonusContext) :
     Verdict (Option (Bool × Int × Int × Day × Day)) :=
   Core.Verdict.bind (validateBonificatieContext bonificatie) fun () =>
     match bonificatie.fullAdvancePaidDay with
@@ -150,7 +150,7 @@ private def resolveFullYearAdvanceBonificatie
 -/
 
 /-- Single owned land plot tax input for `Art. 467(4)` local-budget aggregation. -/
-structure LandTaxPlotInput where
+structure LandTaxPlotFacts where
   territory : LandTerritory
   annualLandTaxExactLei : Rat
 deriving DecidableEq, Repr
@@ -169,7 +169,7 @@ deriving DecidableEq, Repr
 structure Art467LandTaxScheduleResult where
   taxpayerCategory : LandTaxpayerCategory
   targetBudget : LandBudgetDestination
-  bonificatieAuthority : LandBonificatieAuthority
+  bonificatieAuthority : LandBonusAuthority
   includedPlotCount : Nat
   excludedOtherBudgetPlotCount : Nat
   cumulativeExactTaxLei : Rat
@@ -184,7 +184,7 @@ deriving DecidableEq, Repr
 
 private def aggregateTargetPlots
     (targetTerritory : LandTerritory)
-    (plots : List LandTaxPlotInput) : Verdict (Nat × Nat × Rat) :=
+    (plots : List LandTaxPlotFacts) : Verdict (Nat × Nat × Rat) :=
   match plots with
   | [] => .value (0, 0, 0)
   | p :: rest =>
@@ -210,8 +210,8 @@ def evalArt467LandTaxSchedule
     (taxpayerCategory : LandTaxpayerCategory)
     (targetTerritory : LandTerritory)
     (allOwnedPlotsInTargetBudgetIncluded : Option Bool)
-    (plots : List LandTaxPlotInput)
-    (bonificatie : LandBonificatieContext) : Verdict Art467LandTaxScheduleResult :=
+    (plots : List LandTaxPlotFacts)
+    (bonificatie : LandBonusContext) : Verdict Art467LandTaxScheduleResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
@@ -337,7 +337,7 @@ structure Art467LandFeeContractResult where
   payerRole : LandFeePayerRole
   publicEntityMustCollectAndRemit : Bool
   targetBudget : LandBudgetDestination
-  bonificatieAuthority : LandBonificatieAuthority
+  bonificatieAuthority : LandBonusAuthority
   coversFullFiscalYear : Bool
   bonificatieApplied : Bool
   bonificatieAmountLei : Int
@@ -515,7 +515,7 @@ def evalArt467LandFeeContractSchedule
     (annualEquivalentLandFeeLei : Rat)
     (contractHoursOpt : Option Rat)
     (longTermSchedulePolicy : Option Art467LongTermPolicy)
-    (bonificatie : LandBonificatieContext)
+    (bonificatie : LandBonusContext)
     (isSubsequentPrivateSubtransfer : Option Bool := none)
     (repeatedShortIntervalsUnderOneMonth : Option Bool := none)
     (monthlyHourAllocations : Option (List LandFeeMonthlyHours) := none) :

@@ -6792,7 +6792,7 @@
       "en": "Withheld, paid by January 25 of the next year",
       "ro": "Reținut, plătit până pe 25 ianuarie a anului următor"
     },
-    "withholdingLiquidationONRC": {
+    "withholdingLiquidationOnrc": {
       "en": "Withheld at liquidation, paid by the final statement filing",
       "ro": "Reținut la lichidare, plătit la depunerea situației finale"
     },
@@ -8239,7 +8239,7 @@
       }
     },
     "applied_regime": {
-      "negativeInterestNoIncomeHG_Pct8": {
+      "negativeInterestNoIncomeHg_Pct8": {
         "en": "HG 1/2016 Title VI pt. 8 (negative interest is not income)",
         "ro": "HG 1/2016 Titlul VI pct. 8 (dobânda negativă nu este venit)"
       },
@@ -8275,7 +8275,7 @@
         "en": "Art. 259(2) (EU interest and royalties exempt up to the arm's-length amount; the excess is taxed)",
         "ro": "Art. 259(2) (dobânzi și redevențe din UE scutite până la prețul de piață; partea care îl depășește se impozitează)"
       },
-      "dttMostFavorableArt230": {
+      "treatyMostFavorableArt230": {
         "en": "Most favorable treaty rate (Art. 230(1)-(2))",
         "ro": "Cota cea mai favorabilă din convenție (art. 230(1)-(2))"
       },

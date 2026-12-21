@@ -72,7 +72,7 @@ theorem art367_369_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art367BoolOutcome where
+inductive Art367BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -80,7 +80,7 @@ inductive Art367BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact lei amount outcome separating determined figures from pending evidence and inapplicable rows. -/
-inductive Art367AmountLeiOutcome where
+inductive Art367AmountLeiStatus where
   | determined (amountLei : Rat)
   | requiresDutyBasisReview
   | pendingEvidence
@@ -88,27 +88,27 @@ inductive Art367AmountLeiOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact physical quantity outcome separating determined values from pending evidence and inapplicable rows. -/
-inductive Art367QuantityOutcome where
+inductive Art367QuantityStatus where
   | determined (quantity : Rat)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art367DateOutcome where
+inductive Art367DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
 /-- Exact whole-number count outcome separating determined values from pending evidence and inapplicable rows. -/
-inductive Art367NatOutcome where
+inductive Art367NatStatus where
   | determined (count : Nat)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art367BoolOutcome
+private def toBoolOut : Option Bool → Art367BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -161,7 +161,7 @@ inductive Art367CoreCheckKind where
   | operationalObligationsComplianceArt367_1
 deriving DecidableEq, Repr
 
-inductive Art367CoreOutcome where
+inductive Art367CoreStatus where
   | compliant
   | annualReportNotRequired
   | exemptUnderArt367_2Or364_4
@@ -197,16 +197,16 @@ structure Art367CoreObligationsFacts where
 deriving DecidableEq, Repr
 
 structure Art367CoreObligationsResult where
-  status : Art367CoreOutcome
-  exemptFromGuaranteeArt367_1_a : Art367BoolOutcome
-  separateHighRiskGuaranteeRequired : Art367BoolOutcome
-  exemptFromSecurityDevicesArt367_1_b : Art367BoolOutcome
-  exemptFromMonthlyReportArt367_1_l : Art367BoolOutcome
-  statutoryDeadline : Art367DateOutcome
-  postRegistrationDeadlineHg39_1 : Art367DateOutcome
-  submissionTimely : Art367BoolOutcome
-  postRegistrationTimely : Art367BoolOutcome
-  breachExcludedFromArt369_2_cRevocation : Art367BoolOutcome
+  status : Art367CoreStatus
+  exemptFromGuaranteeArt367_1_a : Art367BoolStatus
+  separateHighRiskGuaranteeRequired : Art367BoolStatus
+  exemptFromSecurityDevicesArt367_1_b : Art367BoolStatus
+  exemptFromMonthlyReportArt367_1_l : Art367BoolStatus
+  statutoryDeadline : Art367DateStatus
+  postRegistrationDeadlineHg39_1 : Art367DateStatus
+  submissionTimely : Art367BoolStatus
+  postRegistrationTimely : Art367BoolStatus
+  breachExcludedFromArt369_2_cRevocation : Art367BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 367(1)` operational/reporting obligations and `Art. 367(2)` reserve-warehouse exemptions:
@@ -223,9 +223,9 @@ def evalArt367CoreObligationsAndReporting (f : Art367CoreObligationsFacts) : Art
   let isReserve := f.warehouseKind == .exclusiveEmergencyOrStateReserveArt367_2
   let isArt364_4 := f.warehouseKind == .art364_4ExemptReportingWarehouse
   -- Paragraph (2) exempts the ordinary guarantee only. Paragraph (1^1) is independent.
-  let exA : Art367BoolOutcome := if isReserve then .yes else .no
-  let exB : Art367BoolOutcome := if isReserve then .yes else .no
-  let exL : Art367BoolOutcome := if isReserve || isArt364_4 then .yes else .no
+  let exA : Art367BoolStatus := if isReserve then .yes else .no
+  let exB : Art367BoolStatus := if isReserve then .yes else .no
+  let exL : Art367BoolStatus := if isReserve || isArt364_4 then .yes else .no
   let base : Art367CoreObligationsResult :=
     { status := .needsEvidence
       exemptFromGuaranteeArt367_1_a := exA
@@ -329,7 +329,7 @@ inductive Art367RiskAuthority where
   | authorizationCommission
 deriving DecidableEq, Repr
 
-inductive Art367HighRiskOutcome where
+inductive Art367HighRiskStatus where
   | beforeHighRiskRegime
   | highRiskActiveCompliant
   | highRiskActiveNonCompliant
@@ -368,13 +368,13 @@ structure Art367HighRiskFacts where
 deriving DecidableEq, Repr
 
 structure Art367HighRiskResult where
-  status : Art367HighRiskOutcome
-  anyArt367_1_3CriterionTriggered : Art367BoolOutcome
+  status : Art367HighRiskStatus
+  anyArt367_1_3CriterionTriggered : Art367BoolStatus
   notifyingAuthorityArt367_1_4 : Art367RiskAuthority
-  exhaustionNoticeLatestDayArt367_1_2 : Art367DateOutcome
-  exhaustionNoticeTimelyArt367_1_2 : Art367BoolOutcome
-  cessationEligibleFromDayArt367_1_5 : Art367DateOutcome
-  highRiskCeasedArt367_1_5 : Art367BoolOutcome
+  exhaustionNoticeLatestDayArt367_1_2 : Art367DateStatus
+  exhaustionNoticeTimelyArt367_1_2 : Art367BoolStatus
+  cessationEligibleFromDayArt367_1_5 : Art367DateStatus
+  highRiskCeasedArt367_1_5 : Art367BoolStatus
 deriving DecidableEq, Repr
 
 private def riskAuthorityFor : Art367OperatorProfileForAuthority → Art367RiskAuthority
@@ -488,11 +488,11 @@ def evalArt367HighRiskAndCessation (f : Art367HighRiskFacts) : Art367HighRiskRes
           cessationEligibleFromDayArt367_1_5 := .pendingEvidence
           highRiskCeasedArt367_1_5 := .pendingEvidence }
     | some true =>
-        let cessDayOut : Art367DateOutcome :=
+        let cessDayOut : Art367DateStatus :=
           match cessDayOpt with
           | some d => .determined d
           | none => if f.swornQuantityDeclarationFiledArt367_1_1 == some false then .notApplicable else .pendingEvidence
-        let exhLatestOut : Art367DateOutcome :=
+        let exhLatestOut : Art367DateStatus :=
           match exhLatestOpt with | some d => .determined d | none => .pendingEvidence
         if cessOpt == some true then
           { status := .highRiskCeasedAfter36Months
@@ -510,7 +510,7 @@ def evalArt367HighRiskAndCessation (f : Art367HighRiskFacts) : Art367HighRiskRes
              f.declaredQuantityExhaustionDay.isNone && f.exhaustionNoticeToCustomsDay.isNone)
           let activeComp := if cessOpt.isNone then none
             else if noExhaustion then declAndGuar else optAnd declAndGuar exhTimelyOpt
-          let st : Art367HighRiskOutcome :=
+          let st : Art367HighRiskStatus :=
             match activeComp with
             | some true => .highRiskActiveCompliant
             | some false => .highRiskActiveNonCompliant
@@ -544,7 +544,7 @@ inductive Art367DisposalTransactionKind where
   | directExciseFixedAssetDisposalArt367_5
 deriving DecidableEq, Repr
 
-inductive Art367DisposalOutcome where
+inductive Art367DisposalStatus where
   | permittedCompliant
   | exemptCapitalMarketArt367_4
   | outsideArt367_4_6Scope
@@ -569,12 +569,12 @@ structure Art367DisposalFacts where
 deriving DecidableEq, Repr
 
 structure Art367DisposalResult where
-  status : Art367DisposalOutcome
-  coveredByArt367_4_5 : Art367BoolOutcome
-  latestNotificationDayArt367_4 : Art367DateOutcome
-  notificationTimelyArt367_4 : Art367BoolOutcome
-  disposalConditionMetArt367_5 : Art367BoolOutcome
-  voidableAtTaxAuthorityRequestArt367_6 : Art367BoolOutcome
+  status : Art367DisposalStatus
+  coveredByArt367_4_5 : Art367BoolStatus
+  latestNotificationDayArt367_4 : Art367DateStatus
+  notificationTimelyArt367_4 : Art367BoolStatus
+  disposalConditionMetArt367_5 : Art367BoolStatus
+  voidableAtTaxAuthorityRequestArt367_6 : Art367BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 367(4), (5), (6)`:
@@ -725,7 +725,7 @@ inductive Art367SmallProducerExcessKind where
   | smallDistilleryArt367_8
 deriving DecidableEq, Repr
 
-inductive Art367ExcessOutcome where
+inductive Art367ExcessStatus where
   | withinStatutoryCeiling
   | excessCompliantNotificationAndDutyComputed
   | excessLateNotificationDutyComputed
@@ -749,12 +749,12 @@ structure Art367SmallProducerExcessFacts where
 deriving DecidableEq, Repr
 
 structure Art367SmallProducerExcessResult where
-  status : Art367ExcessOutcome
+  status : Art367ExcessStatus
   statutoryCeilingHl : Rat
-  excessQuantityHl : Art367QuantityOutcome
-  notificationDeadline60Days : Art367DateOutcome
-  notificationTimely : Art367BoolOutcome
-  standardExciseOnExcessLei : Art367AmountLeiOutcome
+  excessQuantityHl : Art367QuantityStatus
+  notificationDeadline60Days : Art367DateStatus
+  notificationTimely : Art367BoolStatus
+  standardExciseOnExcessLei : Art367AmountLeiStatus
 deriving DecidableEq, Repr
 
 private def excessCeilingFor : Art367SmallProducerExcessKind → Rat
@@ -815,7 +815,7 @@ def evalArt367SmallProducerExcessObligations (f : Art367SmallProducerExcessFacts
           (distillery && (badYear || (f.declarationBreachedArt353_6 == some true && rateConflict))) then base
       else
         let excess := volume - cap
-        let duty : Art367AmountLeiOutcome :=
+        let duty : Art367AmountLeiStatus :=
           if !distillery || f.declarationBreachedArt353_6 == some false then .requiresDutyBasisReview
           else if f.declarationBreachedArt353_6.isNone || f.distilleryProductionYear.isNone then .pendingEvidence
           else match rate with
@@ -833,7 +833,7 @@ def evalArt367SmallProducerExcessObligations (f : Art367SmallProducerExcessFacts
             | none => { result with status := .outsideHolidayCalendar2025_2032 }
             | some due =>
                 let timely := f.notificationSubmittedDay.map (fun d => decide (d ≤ due))
-                let status : Art367ExcessOutcome := match timely, duty with
+                let status : Art367ExcessStatus := match timely, duty with
                   | none, _ | _, .pendingEvidence => .excessNeedsNotificationOrRate
                   | _, .requiresDutyBasisReview => .excessDutyBasisReview
                   | some true, _ => .excessCompliantNotificationAndDutyComputed
@@ -884,7 +884,7 @@ inductive Art369AppealForum where
   | mfCentralAppealsStructureArt369_5
 deriving DecidableEq, Repr
 
-inductive Art369SanctionOutcome where
+inductive Art369SanctionStatus where
   | sanctionGroundEstablished
   | invalidCommunication
   | noStatutoryGroundTriggered
@@ -922,24 +922,24 @@ structure Art369SanctionFacts where
 deriving DecidableEq, Repr
 
 structure Art369SanctionResult where
-  status : Art369SanctionOutcome
+  status : Art369SanctionStatus
   applicableMeasure : Art369SanctionMeasure
-  annulmentGround : Art367BoolOutcome
-  revocationGround : Art367BoolOutcome
-  suspensionGround : Art367BoolOutcome
-  proposalUnnecessaryForCuredDeficienciesHg40_4 : Art367BoolOutcome
-  suspensionMinMonthsArt369_3 : Art367NatOutcome
-  suspensionMaxMonthsArt369_3 : Art367NatOutcome
-  suspensionUntilCriminalFinalArt369_3_c : Art367BoolOutcome
-  communicationChannelValid : Art367BoolOutcome
-  effectiveFromDayArt369_6 : Art367DateOutcome
-  retroactiveToIssueDayArt369_6 : Art367BoolOutcome
+  annulmentGround : Art367BoolStatus
+  revocationGround : Art367BoolStatus
+  suspensionGround : Art367BoolStatus
+  proposalUnnecessaryForCuredDeficienciesHg40_4 : Art367BoolStatus
+  suspensionMinMonthsArt369_3 : Art367NatStatus
+  suspensionMaxMonthsArt369_3 : Art367NatStatus
+  suspensionUntilCriminalFinalArt369_3_c : Art367BoolStatus
+  communicationChannelValid : Art367BoolStatus
+  effectiveFromDayArt369_6 : Art367DateStatus
+  retroactiveToIssueDayArt369_6 : Art367BoolStatus
   appealForumArt369_5 : Art369AppealForum
-  appealSuspendsEffectsArt369_7 : Art367BoolOutcome
+  appealSuspendsEffectsArt369_7 : Art367BoolStatus
 deriving DecidableEq, Repr
 
 private def prospectiveEffect (channel : Option Bool) (communicated later : Option Day) :
-    Art367DateOutcome :=
+    Art367DateStatus :=
   match channel, communicated with
   | some true, some cd => .determined (later.getD cd)
   | some false, _ => .notApplicable
@@ -992,21 +992,21 @@ def evalArt369SanctionGroundsAndEffects (f : Art369SanctionFacts) : Art369Sancti
   let badDate := f.communicationOrPostingDay.any (fun cd =>
     f.authorizationIssueDay.any (· > cd) ||
     (!annul && channel == some true && f.specifiedLaterEffectiveDay.any (· ≤ cd)))
-  let effect : Art367DateOutcome :=
+  let effect : Art367DateStatus :=
     if invalid || measure == .noMeasureEstablished || (established && badDate) then .notApplicable
     else if !established then .pendingEvidence
     else if annul then match f.authorizationIssueDay with
       | some issued => .determined issued
       | none => .pendingEvidence
     else prospectiveEffect channel f.communicationOrPostingDay f.specifiedLaterEffectiveDay
-  let (minM, maxM, untilCrim) : Art367NatOutcome × Art367NatOutcome × Art367BoolOutcome :=
+  let (minM, maxM, untilCrim) : Art367NatStatus × Art367NatStatus × Art367BoolStatus :=
     if !suspended || invalid then (.notApplicable, .notApplicable, .notApplicable)
     else match f.suspensionBasis with
       | .contraventionArt369_3_a => (.determined 1, .determined 6, .no)
       | .art452OffenceArt369_3_b => (.determined 1, .determined 12, .no)
       | .criminalActionArt364_1_dArt369_3_c => (.notApplicable, .notApplicable, .yes)
       | .none => (.notApplicable, .notApplicable, .notApplicable)
-  let status : Art369SanctionOutcome :=
+  let status : Art369SanctionStatus :=
     if invalid || (established && badDate) then .invalidInput
     else if selected.isNone then .needsEvidence
     else if cure && f.decisionMeasure.isNone && f.communicationChannel.isNone &&
@@ -1052,7 +1052,7 @@ inductive Art369TerminationEventKind where
 deriving DecidableEq, Repr
 
 inductive Art369StockActionKind where
-  | saleOrCommercialValorificationHg40_7
+  | saleOrCommercialRealisationHg40_7
   | transferToProductionWarehouseForProcessingHg40_8_9
 deriving DecidableEq, Repr
 
@@ -1062,7 +1062,7 @@ inductive Art369StockItemKind where
   | finishedProducts
 deriving DecidableEq, Repr
 
-inductive Art369PostAuthOutcome where
+inductive Art369PostAuthStatus where
   | permittedCompliant
   | barredWaitingPeriodActive
   | blockedPendingContestedSanctionHg40_13
@@ -1098,13 +1098,13 @@ structure Art369PostAuthFacts where
 deriving DecidableEq, Repr
 
 structure Art369PostAuthResult where
-  status : Art369PostAuthOutcome
-  earliestPermittedDay : Art367DateOutcome
-  latestSurrenderNoticeDayArt369_8 : Art367DateOutcome
-  effectiveRevocationDaysElapsedArt369_10 : Art367NatOutcome
-  waitingPeriodWaivedArt369_11OrHg40_12 : Art367BoolOutcome
-  reauthorizationOrActionPermitted : Art367BoolOutcome
-  customsStockCheckWithin48HoursHg40_3 : Art367BoolOutcome
+  status : Art369PostAuthStatus
+  earliestPermittedDay : Art367DateStatus
+  latestSurrenderNoticeDayArt369_8 : Art367DateStatus
+  effectiveRevocationDaysElapsedArt369_10 : Art367NatStatus
+  waitingPeriodWaivedArt369_11OrHg40_12 : Art367BoolStatus
+  reauthorizationOrActionPermitted : Art367BoolStatus
+  customsStockCheckWithin48HoursHg40_3 : Art367BoolStatus
 deriving DecidableEq, Repr
 
 /-- New authorization dates are proposed issue dates. Article 369(9) runs from
@@ -1120,7 +1120,7 @@ def evalArt369SurrenderReauthorizationAndStock (f : Art369PostAuthFacts) : Art36
       reauthorizationOrActionPermitted := .pendingEvidence
       customsStockCheckWithin48HoursHg40_3 := .notApplicable }
   let invalid := { base with status := .invalidInput, reauthorizationOrActionPermitted := .notApplicable }
-  let dateOut (day : Option Day) : Art367DateOutcome :=
+  let dateOut (day : Option Day) : Art367DateStatus :=
     match day with | some d => .determined d | none => .pendingEvidence
   let check (r : Art369PostAuthResult) (ok : Option Bool) :=
     { r with
@@ -1131,7 +1131,7 @@ def evalArt369SurrenderReauthorizationAndStock (f : Art369PostAuthFacts) : Art36
       reauthorizationOrActionPermitted := toBoolOut ok }
   let proposed := f.newAuthorizationApplicationDay
   let reversed := f.priorMeasureEffectiveDay.any (fun d => proposed.any (· < d))
-  let waitUntil (earliest : Option Day) (elapsed : Art367NatOutcome) :=
+  let waitUntil (earliest : Option Day) (elapsed : Art367NatStatus) :=
     let ok := earliest.bind (fun d => proposed.map (fun issue => decide (d ≤ issue)))
     { base with
       status := match ok with
@@ -1185,7 +1185,7 @@ def evalArt369SurrenderReauthorizationAndStock (f : Art369PostAuthFacts) : Art36
             if span.any (· < (stayed : Int)) then invalid
             else
               let elapsed := match span with
-                | some n => Art367NatOutcome.determined (n - (stayed : Int)).toNat
+                | some n => Art367NatStatus.determined (n - (stayed : Int)).toNat
                 | none => .pendingEvidence
               waitUntil (some (eff + 180 + (stayed : Int))) elapsed
         | _, _ => waitUntil none .pendingEvidence
@@ -1196,7 +1196,7 @@ def evalArt369SurrenderReauthorizationAndStock (f : Art369PostAuthFacts) : Art36
         | some .expiry => .no
         | some _ => .yes }
       match f.terminationEvent, f.stockAction with
-      | some ev, some .saleOrCommercialValorificationHg40_7 =>
+      | some ev, some .saleOrCommercialRealisationHg40_7 =>
           -- Art. 369(12) also covers expiry and suspension. HG 40(7) supplies
           -- a written notice condition only for revocation and annulment.
           if ev == .expiry || ev == .suspension then

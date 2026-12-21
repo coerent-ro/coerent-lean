@@ -128,7 +128,7 @@ def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Ve
               else .value ((c.paidBani - deducted : Nat) : Rat)
 
 /-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
-structure EmployeeArt78Input where
+structure EmployeeArt78Facts where
   unionDuesPaidBani : Nat := 0
   voluntaryPension : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
   occupationalPension : Oug8PensionClaim :=
@@ -153,7 +153,7 @@ def evalEmployeeArt78
     (isBaseFunction : Bool)
     (grossForUnionCapRat : Rat)
     (bnrEurRon4 : Option Nat)
-    (e : EmployeeArt78Input) : Verdict Rat :=
+    (e : EmployeeArt78Facts) : Verdict Rat :=
   if !isBaseFunction then .value 0
   else
     let unionCap : Rat := grossForUnionCapRat * unionDuesCapRate.toRat
@@ -325,7 +325,7 @@ private def checkedSalaryBase (gross contributions : Nat) : Verdict Nat :=
   if contributions > gross then .blocked (.outOfScope scopeIdArt78ExcessContributions)
   else .value (gross - contributions)
 
-private def hasPositiveEurClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input) : Bool :=
+private def hasPositiveEurClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Facts) : Bool :=
   (e.voluntaryPension.paidBani > 0 && e.voluntaryPension.qualifyingDocumentation != some false) ||
   (e.occupationalPension.paidBani > 0 && e.occupationalPension.qualifyingDocumentation != some false) ||
   (e.pepp.paidBani > 0 && e.pepp.qualifyingDocumentation != some false) ||
@@ -335,7 +335,7 @@ private def hasPositiveEurClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78
   | none => false
   | some s => s.debitClaim.paidBani > 0 && s.debitClaim.qualifyingDocumentation != some false
 
-private def zeroEurClaims (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input) : RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+private def zeroEurClaims (e : RoFiscal.Calculations.Payslip.EmployeeArt78Facts) : RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
   { unionDuesPaidBani := e.unionDuesPaidBani
     voluntaryPension := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
     occupationalPension := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
@@ -348,19 +348,19 @@ private def zeroEurClaims (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input)
 /-- `Art. 78(2) lit. a) pct. (vii)`, last sentence: an employee who moves to another base-function employer
     during the month gets the CEI-D deduction there on the former employer's documents for that month.
     Without those documents the new employer deducts nothing. -/
-private def zeroCeiClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input) : RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+private def zeroCeiClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Facts) : RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
   { e with ceiDeductibleAccount :=
       { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
         deductedByFormerEmployerBani := none } }
 
 /-- An employee who did not move during the month has no former employer's deduction for it, so an
     unstated amount counts as nothing deducted. -/
-private def withoutMoveCeiClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input) : RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+private def withoutMoveCeiClaim (e : RoFiscal.Calculations.Payslip.EmployeeArt78Facts) : RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
   { e with ceiDeductibleAccount :=
       { e.ceiDeductibleAccount with
         deductedByFormerEmployerBani := some (e.ceiDeductibleAccount.deductedByFormerEmployerBani.getD 0) } }
 
-private def zeroUnionDues (e : RoFiscal.Calculations.Payslip.EmployeeArt78Input) : RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+private def zeroUnionDues (e : RoFiscal.Calculations.Payslip.EmployeeArt78Facts) : RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
   { e with unionDuesPaidBani := 0 }
 
 /-!
@@ -386,7 +386,7 @@ inductive Art78TaxCollectionRegime where
   | taxpayerSelfAssessesUnderArt82
 deriving DecidableEq, Repr
 
-structure Art78MonthlyTaxInput where
+structure Art78MonthlyTaxFacts where
   incomeYear : Nat
   incomeMonth : Nat
   payerRegime : Art78PayerRegime
@@ -399,7 +399,7 @@ structure Art78MonthlyTaxInput where
   unionDuesPaidDirectlyByEmployee : Bool
   unionDuesDocProvided : Option Bool
   bnrEurRon4 : Option Nat
-  empArt78Deductions : RoFiscal.Calculations.Payslip.EmployeeArt78Input
+  empArt78Deductions : RoFiscal.Calculations.Payslip.EmployeeArt78Facts
   changedEmployerMidYear : Bool
   priorEmployerDeductionCertProvided : Option Bool
   intermediateTaxAlreadyWithheldBani : Nat
@@ -427,7 +427,7 @@ deriving DecidableEq, Repr
     job-change personal-deduction exclusion, mid-year prior-employer certificate check, and
     intermediate-payment withholding reconciliation. The tax rate is the one in force on the first day
     of the income month. -/
-def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxResult :=
+def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
   if inp.incomeMonth < 1 || inp.incomeMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
   else
@@ -472,7 +472,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
     if !isMain then assess 0 0 false
     else
       -- Check union dues direct-payment documentation (HG 1/2016 IV pct. 14(8))
-      let unionGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+      let unionGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
         if inp.empArt78Deductions.unionDuesPaidBani > 0 && inp.unionDuesPaidDirectlyByEmployee then
           match inp.unionDuesDocProvided with
           | none => .blocked (.missing [factKeyArt78UnionDuesDoc])
@@ -485,7 +485,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
       let isMidYearChange : Bool :=
         inp.changedEmployerMidYear ||
         (inp.placeOfRealization == .mainFunctionSameMonthTransferSecondEmployer)
-      let priorCertGateVerdict : Verdict (RoFiscal.Calculations.Payslip.EmployeeArt78Input × Bool) :=
+      let priorCertGateVerdict : Verdict (RoFiscal.Calculations.Payslip.EmployeeArt78Facts × Bool) :=
         if isMidYearChange && hasPositiveEurClaim empAfterUnion then
           match inp.priorEmployerDeductionCertProvided with
           | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
@@ -497,7 +497,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
       -- CEI-D after a move in the month (Art. 78(2)(a)(vii), last sentence): the new employer deducts on the
       -- former employer's documents, and only what those documents show as not yet deducted for the month.
       -- A claim the law already refuses deducts nothing, so the former employer's documents are not asked.
-      let ceiTransferGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Input :=
+      let ceiTransferGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
         if inp.placeOfRealization != .mainFunctionSameMonthTransferSecondEmployer then
           .value (withoutMoveCeiClaim empAfterCert)
         else if empAfterCert.ceiDeductibleAccount.paidBani > 0 &&
@@ -724,7 +724,7 @@ inductive Art81CertificateCompliance where
   | unlawfulRefusalNoStandardFormRequired
 deriving DecidableEq, Repr
 
-structure Art78AnnualTaxInput where
+structure Art78AnnualTaxFacts where
   fiscalYear : Nat
   art82WithoutPayerOptIn : Bool
   monthlyEntries : List Art78MonthlyLedgerEntry
@@ -775,7 +775,7 @@ theorem salary_tax_rate_steps_start_on_1_january :
     `Art. 78(6)` 3.5% redirection ceiling cross-reference, and `Art. 81(2)` on-request nonstandardized
     income certificate obligation and mandatory minimum elements check. Each ledger month is bounded by
     the tax at the rate of the fiscal year. -/
-def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxInput) : Verdict Art78AnnualTaxResult :=
+def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxFacts) : Verdict Art78AnnualTaxResult :=
   let (allValid, unique) := monthsValidAndUnique inp.monthlyEntries
   Core.Verdict.bind (evalSalaryTaxRate (ymd (inp.fiscalYear : Int) 1 1)) fun taxRate =>
   if !inp.monthlyEntries.all (validSalaryLedgerEntry taxRate) then
@@ -851,7 +851,7 @@ inductive Art80EmployerCategory where
   | publicInstitution
   | associationFoundationOrNonProfit
   | profitTaxLegalPerson (revenue : Art80RevenueMeasurement) (headcount : Art80PriorHeadcountSource)
-  | microenterpriseLegalPerson (headcount : Art80PriorHeadcountSource)
+  | microEnterpriseLegalPerson (headcount : Art80PriorHeadcountSource)
   | pfaIndividualEnterpriseLiberalProfOrNaturalEmployer (hasEmployeesUnderCim : Bool)
   | otherDomesticPayer
 deriving DecidableEq, Repr
@@ -875,7 +875,7 @@ inductive Art81D112FilerEntity where
   | noD112SalaryEmployerObligation
 deriving DecidableEq, Repr
 
-structure Art80CadenceInput where
+structure Art80CadenceFacts where
   referenceYear : Nat
   referenceMonth : Nat
   employerCategory : Art80EmployerCategory
@@ -948,7 +948,7 @@ private def evalArt80Headcount (needsRevCheck : Bool) (revOkOpt : Option Bool) :
 /-- Public `Ask RoFiscal` entrypoint: salary tax payment deadline (`Art. 80(1)-(4)`), exact `Art. 147(6)-(7)`
     fractional average headcount and revenue ceiling, `Art. 147(8),(10),(11)` opt-in / new-entity /
     mid-quarter rules, `Art. 81(1)-(1^1)` D112 filing responsibility & `CPF Art. 75 / 155(2)` deadlines. -/
-def evalArt80PaymentAndD112Cadence (inp : Art80CadenceInput) : Verdict Art80CadenceResult :=
+def evalArt80PaymentAndD112Cadence (inp : Art80CadenceFacts) : Verdict Art80CadenceResult :=
   if inp.referenceMonth < 1 || inp.referenceMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
   else
@@ -1002,7 +1002,7 @@ def evalArt80PaymentAndD112Cadence (inp : Art80CadenceInput) : Verdict Art80Cade
               | _ =>
                   Core.Verdict.bind (evalArt80RevenueWithin100k rev) fun revOk =>
                     evalArt80Headcount true (some revOk) hc
-          | .microenterpriseLegalPerson hc =>
+          | .microEnterpriseLegalPerson hc =>
               evalArt80Headcount false none hc
           | .pfaIndividualEnterpriseLiberalProfOrNaturalEmployer false =>
               .value (false, none, none, none)
@@ -1059,7 +1059,7 @@ def Art82EmployerInstitutionKind.qualifiesForArt82_4OptIn : Art82EmployerInstitu
 
 -- Omit the bundle only when there are no other deductions or same-month transfer.
 structure Art82DeductionEvidence where
-  empArt78Deductions : RoFiscal.Calculations.Payslip.EmployeeArt78Input := {}
+  empArt78Deductions : RoFiscal.Calculations.Payslip.EmployeeArt78Facts := {}
   unionDuesPaidDirectlyByEmployee : Bool := false
   unionDuesDocProvided : Option Bool := none
   bnrEurRon4 : Option Nat := none
@@ -1107,7 +1107,7 @@ inductive Art82ScenarioMode where
       (retrospectiveMonths : List Art82RetroMonthEntry)
 deriving DecidableEq, Repr
 
-structure Art82ForeignSalaryInput where
+structure Art82ForeignSalaryFacts where
   activityPerformedInRomania : Bool
   salaryPaidFromAbroad : Bool
   isRomanianNaturalPerson : Bool
@@ -1118,7 +1118,7 @@ structure Art82ForeignSalaryInput where
   scenario : Art82ScenarioMode
 deriving DecidableEq, Repr
 
-inductive Art82ScopeOutcome where
+inductive Art82ScopeStatus where
   | withinArt82ForeignSalaryWorkInRo
   | withinArt82RomanianMissionEmployee
   | withinArt82ForeignThirdPartyBenefit
@@ -1136,7 +1136,7 @@ inductive Art82LiableParty where
 deriving DecidableEq, Repr
 
 structure Art82ForeignSalaryResult where
-  scopeOutcome : Art82ScopeOutcome
+  scopeOutcome : Art82ScopeStatus
   inArt82Scope : Bool
   institutionalOptInEffectiveArt82_4 : Bool
   art82_2TaxpayerDutySuspended : Bool
@@ -1189,7 +1189,7 @@ private def retroPeriodBalance (months : List Art82RetroMonthEntry) : Verdict (R
     .value (base + r.taxableBaseBani,
       balance + r.monthlyTaxDueBani - (e.taxAlreadyDeclaredPaidBani : Int))) (.value (0, 0))
 
-private def outsideArt82 (reason : Art82ScopeOutcome) : Verdict Art82ForeignSalaryResult :=
+private def outsideArt82 (reason : Art82ScopeStatus) : Verdict Art82ForeignSalaryResult :=
   .value {
     scopeOutcome := reason
     inArt82Scope := false
@@ -1216,7 +1216,7 @@ private def institutionalElection (kind : Art82EmployerInstitutionKind)
 /-- Art. 82(4) suspends the monthly duty in (2). The distinct obligations in (2^1)
     and (3) retain their own obligors. Payments made under an election enter the
     whole-period reconciliation as prior payments. -/
-def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryInput) : Verdict Art82ForeignSalaryResult :=
+def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict Art82ForeignSalaryResult :=
   let mission := inp.isRomanianNaturalPerson &&
     inp.employerInstitution == .diplomaticMissionOrConsularPostAccreditedInRo
   let benefit := match inp.scenario with
@@ -1322,7 +1322,7 @@ inductive Art82HostEventKind where
   | cessationOfActivity (originalCommencementDay : Option Day)
 deriving DecidableEq, Repr
 
-structure Art82HostNotificationInput where
+structure Art82HostNotificationFacts where
   activityPerformedInRomania : Bool
   salaryPaidFromAbroad : Bool
   isRomanianNaturalPerson : Bool
@@ -1350,7 +1350,7 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint: host-entity 30-day commencement/cessation informative
     declaration (`Art. 82(5)`, `HG 1/2016 IV pct. 18(1)`), `Art. 82(4)` opt-in exemption, and
     `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)` 30-clear-day deadline. -/
-def evalArt82HostNotification (inp : Art82HostNotificationInput) : Verdict Art82HostNotificationResult :=
+def evalArt82HostNotification (inp : Art82HostNotificationFacts) : Verdict Art82HostNotificationResult :=
   let chronBad : Bool :=
     match inp.eventKind with
     | .commencementOfActivity => false
@@ -1416,7 +1416,7 @@ theorem art78_intermediate_withholding_conservation (taxDue inter : Bani) :
     union dues, and EUR-capped deductions are always zero, and the rule never blocks on main-function evidence.
     The income month must be one the stored tax rate covers. -/
 theorem art78_secondary_ignores_main_deductions
-    (inp : Art78MonthlyTaxInput)
+    (inp : Art78MonthlyTaxFacts)
     (hMonth : 1 ≤ inp.incomeMonth ∧ inp.incomeMonth ≤ 12)
     (hCovered : RoFiscal.Calculations.Payslip.day2025Jan1 ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
     (hContrib : inp.mandatoryRoSocialContribBani + inp.mandatoryIntlSocialContribBani +
@@ -1438,10 +1438,10 @@ theorem art78_secondary_ignores_main_deductions
     Each answers `beforeCoverage` with that day: for a valid income month, for a fiscal year, and for a
     receipt or payment day, whatever the other facts are. -/
 theorem art78_before_coverage :
-    (∀ inp : Art78MonthlyTaxInput, 1 ≤ inp.incomeMonth → inp.incomeMonth ≤ 12 →
+    (∀ inp : Art78MonthlyTaxFacts, 1 ≤ inp.incomeMonth → inp.incomeMonth ≤ 12 →
       ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.day2025Jan1 →
       evalArt78MonthlyTax inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
-    (∀ inp : Art78AnnualTaxInput, ymd (inp.fiscalYear : Int) 1 1 < RoFiscal.Calculations.Payslip.day2025Jan1 →
+    (∀ inp : Art78AnnualTaxFacts, ymd (inp.fiscalYear : Int) 1 1 < RoFiscal.Calculations.Payslip.day2025Jan1 →
       evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
     (∀ (empRo tpRo paidThrough : Bool) (empOptIn empQuarterly tpQuarterly : Option Bool) (workRo : Bool)
         (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < RoFiscal.Calculations.Payslip.day2025Jan1 →
@@ -1485,7 +1485,7 @@ theorem art80_avg_employees_strict_lt_three (counts : List Nat) :
 /-- Universal `Art. 80(4)` public-institution cadence: a public institution with a valid reference month
     ALWAYS receives `.monthly` cadence (never `.quarterly`), regardless of opt-in or mid-quarter flags. -/
 theorem art80_public_institution_always_monthly
-    (inp : Art80CadenceInput)
+    (inp : Art80CadenceFacts)
     (hPub : inp.employerCategory = .publicInstitution)
     (hMonth : 1 ≤ inp.referenceMonth ∧ inp.referenceMonth ≤ 12)
     (dueDay : Day)
@@ -1503,7 +1503,7 @@ theorem art80_public_institution_always_monthly
     communicated `Art. 82(4)` opt-in is ALWAYS exempt from the 30-day host notification and has
     no notification deadline (`notificationDueDay = none`). -/
 theorem art82_5_opt_in_exempts_host_notification
-    (inp : Art82HostNotificationInput)
+    (inp : Art82HostNotificationFacts)
     (hEvent : inp.eventKind = .commencementOfActivity)
     (hWork : inp.activityPerformedInRomania = true ∧ inp.salaryPaidFromAbroad = true)
     (hTax : inp.taxableInRomaniaUnderTitleIVAndDtt = some true)
@@ -1523,7 +1523,7 @@ theorem art82_5_opt_in_exempts_host_notification
 /-- Universal `Art. 82(3)` no-overrun theorem: when `stayDays ≤ dttThresholdDays` (with `thresh > 0`),
     no treaty overrun occurs and no retrospective deadline is fabricated (`dueDay = none`). -/
 theorem art82_3_no_overrun_no_retro_deadline
-    (inp : Art82ForeignSalaryInput)
+    (inp : Art82ForeignSalaryFacts)
     (threshDays stayDays : Nat) (exOpt : Option Day) (retro : List Art82RetroMonthEntry)
     (hScen : inp.scenario = .treatyStayOverrun threshDays stayDays exOpt retro)
     (hWork : inp.activityPerformedInRomania = true ∧ inp.salaryPaidFromAbroad = true)
@@ -1563,7 +1563,7 @@ theorem art82_period_credit_regression :
       .value (some 0, some 0, .taxpayerTreatyReconciliation) := by
   decide +kernel
 
-private def plainSalaryMonth (incomeYear incomeMonth : Nat) : Art78MonthlyTaxInput := {
+private def plainSalaryMonth (incomeYear incomeMonth : Nat) : Art78MonthlyTaxFacts := {
   incomeYear := incomeYear, incomeMonth := incomeMonth
   payerRegime := .roResidentPayer
   placeOfRealization := .mainFunctionSingleEmployer
@@ -1582,7 +1582,7 @@ private def plainSalaryMonth (incomeYear incomeMonth : Nat) : Art78MonthlyTaxInp
 }
 
 private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRealization)
-    (priorCert : Option Bool) (deductedByFormerEmployerBani : Option Nat := none) : Art78MonthlyTaxInput := {
+    (priorCert : Option Bool) (deductedByFormerEmployerBani : Option Nat := none) : Art78MonthlyTaxFacts := {
   incomeYear := incomeYear, incomeMonth := incomeMonth
   payerRegime := .roResidentPayer
   placeOfRealization := place
@@ -1606,7 +1606,7 @@ private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRe
 /-- The January 2027 month of an employee who moved during it, with no statement on the former employer's
     documents and no payment day of the contribution. -/
 private def refusedCeiClaimAfterMove (qualifyingDocumentation holderMayContribute : Option Bool) :
-    Art78MonthlyTaxInput :=
+    Art78MonthlyTaxFacts :=
   { ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer none with
     empArt78Deductions :=
       { ceiDeductibleAccount := ⟨50000, none, qualifyingDocumentation, holderMayContribute, none⟩ } }

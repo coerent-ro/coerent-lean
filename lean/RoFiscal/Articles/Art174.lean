@@ -218,12 +218,12 @@ inductive Art174IndependentStatus where
   | exclusiveSportsExemptFromD212Art174_4
   | exclusiveSportsExemptPayerWithholdingDiffersArt174_4
   | lossOrZeroIncomeNoMandatoryCassArt174_2
-  | sportsExcessOver72MwRecalcAndPitDueArt174_11
+  | sportsExcessOver72MinimumWageRecalcAndPitDueArt174_11
   | needsSameYearArt180OptionStatus
   | needsArt174FloorWaiverCheck
   | needsSportsPayerDutyConfirmation
   | sportsWithholdingExceedsSportsGross
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt174IndependentCassAndReconciliationForCoveredYear` (`Art. 174(1)-(4), (6)-(12)`). -/
@@ -316,7 +316,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     adjustedD212DueDay := none
   }
   match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
-    | none, _ | _, none => noRes .outsideSupportedMinWageYear
+    | none, _ | _, none => noRes .outsideSupportedMinimumWageYear
     | some mw, some ceiling =>
         if f.sportsCassWithheldByPayersBani > f.sportsContractGrossBani then
           noRes .sportsWithholdingExceedsSportsGross (some mw)
@@ -390,7 +390,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                       else none
                     {
                       status :=
-                        if excess11 > 0 then .sportsExcessOver72MwRecalcAndPitDueArt174_11
+                        if excess11 > 0 then .sportsExcessOver72MinimumWageRecalcAndPitDueArt174_11
                         else if mustFile then .calculatedD212Required
                         else if withheld == totalAnnual then .exclusiveSportsExemptFromD212Art174_4
                         else .exclusiveSportsExemptPayerWithholdingDiffersArt174_4
@@ -430,7 +430,7 @@ inductive Art174SportsWithholdingStatus where
   | noPaymentInMonth
   | outsideArt68_1WithholdingScope
   | needsCassApplicabilityArt153_2
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
   | invalidWithholdingMonth
 deriving DecidableEq, Repr
 
@@ -491,7 +491,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
     noRes .outsideArt68_1WithholdingScope (some false)
   else
     match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
-    | none, _ | _, none => noRes .outsideSupportedMinWageYear
+    | none, _ | _, none => noRes .outsideSupportedMinimumWageYear
     | some mw, some ceiling =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
         | none => noRes .invalidWithholdingMonth
@@ -564,7 +564,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
 /-- Income source category for `Art. 174^1(3)-(5), (8)` source withholding. -/
 inductive Art174_1WithholdingSourceKind where
   | intellectualPropertyArt72_2
-  | agriculturalLeaseArenda
+  | agriculturalLease
   | legalEntityAssociationTitle2Or3
   | otherNonWithholdingBucketB
 deriving DecidableEq, Repr
@@ -577,15 +577,15 @@ inductive Art174_1WithholdingStatus where
   | noInstalmentToWithholdThisMonth
   | priorWithholdingExceedsAnnualCass
   | noWithholdingFileD212Art174_1_8
-  | below6MwThresholdNoWithholding
+  | below6MinimumWageThresholdNoWithholding
   | exemptIpSalaryOrPensionArt154_1_h1
   | outsideArt174_1WithholdingScope
   | needsSalaryOrPensionStatusArt154_1_h1
   | needsDesignatedPayerSelection
-  | invalidDesignatedPayerBelow6Mw
+  | invalidDesignatedPayerBelow6MinimumWage
   | needsContractClauseConfirmation
   | missingContractualWithholdingClause
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
   | invalidWithholdingMonth
   | invalidPayerList
 deriving DecidableEq, Repr
@@ -668,7 +668,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
     noRes .outsideArt174_1WithholdingScope (some false)
   else
     match jan1MinWageBaniForYear f.incomeYear with
-    | none => noRes .outsideSupportedMinWageYear
+    | none => noRes .outsideSupportedMinimumWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
         | none => noRes .invalidWithholdingMonth
@@ -689,7 +689,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
                     d212NominalDueDay := some d212Nom
                     d212AdjustedDueDay := d212Adj }
                 else
-                  noRes .below6MwThresholdNoWithholding (some false) none none (some 0)
+                  noRes .below6MinimumWageThresholdNoWithholding (some false) none none (some 0)
               else
                 let isMulti : Bool := merged.length > 1
                 let selectedStep : Except Art174_1WithholdingStatus Art174PayerIncome :=
@@ -698,7 +698,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
                   | some pid, _ =>
                       match qualifyingPayers.find? (fun p => p.payerId == pid) with
                       | some p => .ok p
-                      | none => .error .invalidDesignatedPayerBelow6Mw
+                      | none => .error .invalidDesignatedPayerBelow6MinimumWage
                   | none, [] => .error .invalidPayerList
                 match selectedStep with
                 | .error st => noRes st
@@ -751,8 +751,8 @@ inductive Art174_1ReconciliationStatus where
   | settledByPayerWithholdingNoD212Art174_1_3_4
   | payerWithholdingIncompleteRequiresPayerCorrection
   | payerWithholdingExceedsRealizedCass
-  | below6MwNoBucketBCassDue
-  | below6MwArt180ContributionRemainsDue
+  | below6MinimumWageNoBucketBCassDue
+  | below6MinimumWageArt180ContributionRemainsDue
   | needsSalaryOrPensionStatusArt154_1_h1
   | needsSameYearArt180OptionStatus
   | needsArt180BucketACreditCheck
@@ -760,7 +760,7 @@ inductive Art174_1ReconciliationStatus where
   | needsSourceEstimateConfirmation
   | invalidWithheldBandMultiplier
   | withholdingEvidenceInconsistent
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt174_1AnnualReconciliationAndFilingForCoveredYear` (`Art. 174^1(1)-(2), (6)-(11)`). -/
@@ -840,7 +840,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
     d212AdjustedDueDay := none
   }
   match jan1MinWageBaniForYear f.incomeYear with
-  | none => noRes .outsideSupportedMinWageYear
+  | none => noRes .outsideSupportedMinimumWageYear
   | some mw =>
       let ipTotal : Nat := f.ipSources.foldl (fun acc p => acc + p.annualNetBani) 0
       if ipTotal > 0 && f.hasSalaryOrPensionArt154_1_h1.isNone then
@@ -908,8 +908,8 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
                 if hasOther then .required else .openUntilPayerWithholdingCorrected
               if band == 0 then
                 if withheld > 0 then settle .payerWithholdingExceedsRealizedCass dutyFromOtherIncome (some false)
-                else if opted180 then settle .below6MwArt180ContributionRemainsDue .notRequired (some false)
-                else settle .below6MwNoBucketBCassDue .notRequired (some false)
+                else if opted180 then settle .below6MinimumWageArt180ContributionRemainsDue .notRequired (some false)
+                else settle .below6MinimumWageNoBucketBCassDue .notRequired (some false)
               else if opted180 then
                 match f.art180AlreadyCreditedUnderArt174_9 with
                 | none => noRes .needsArt180BucketACreditCheck (some totalCounted) (some band)
@@ -1151,7 +1151,7 @@ theorem art174_independent_and_sports_examples :
     option12.netD212CassPayableExactBani = some 357000 ∧
     optionLoss.totalAnnualCassDueExactBani = some 243000 ∧
     optionLoss.netD212CassPayableExactBani = some 0 ∧
-    excess.status = .sportsExcessOver72MwRecalcAndPitDueArt174_11 ∧
+    excess.status = .sportsExcessOver72MinimumWageRecalcAndPitDueArt174_11 ∧
     excess.sportsExcessCassOver72MwBani = some 584000 ∧
     excess.sportsExcessPit10RecaptureBani = some 58400 ∧
     excess.offsetAppliedArt167Bani = some 200000 ∧
@@ -1175,7 +1175,7 @@ theorem art174_1_withholding_examples :
         (clause : Option Bool) (prior agreed : Nat) :=
       evalArt174_1SourceWithholdingAndD112ForCoveredYear ⟨2025, 11, salaried, sources, designated, clause, prior, agreed⟩
     let ip (payer net : Nat) : Art174_1EstimatedSource := ⟨payer, .intellectualPropertyArt72_2, net⟩
-    let lease (payer net : Nat) : Art174_1EstimatedSource := ⟨payer, .agriculturalLeaseArenda, net⟩
+    let lease (payer net : Nat) : Art174_1EstimatedSource := ⟨payer, .agriculturalLease, net⟩
     let capped := withhold (some false) [ip 1 3000000] none (some true) 200000 100000
     let emptyPayer := withhold (some false) [ip 1 3000000, ip 2 0] none (some true) 200000 100000
     let noClause := withhold (some false) [ip 1 3000000] none (some false) 0 100000
@@ -1195,7 +1195,7 @@ theorem art174_1_withholding_examples :
     designated.status = .designatedPayerWithholdsIfIncomeRealizedArt174_1_4 ∧
     mixedBelow.status = .noWithholdingFileD212Art174_1_8 ∧
     mixedBelow.taxpayerMustFileD212 = some true ∧
-    salariedMixed.status = .below6MwThresholdNoWithholding ∧
+    salariedMixed.status = .below6MinimumWageThresholdNoWithholding ∧
     salariedMixed.taxpayerMustFileD212 = none ∧
     salariedIp.status = .exemptIpSalaryOrPensionArt154_1_h1 ∧
     overWithheld.status = .priorWithholdingExceedsAnnualCass ∧
@@ -1244,7 +1244,7 @@ theorem art174_1_reconciliation_examples :
     payerOmitted.status = .payerWithholdingIncompleteRequiresPayerCorrection ∧
     option12.additionalD212PayableExactBani = some 243000 ∧
     optionUsed.additionalD212PayableExactBani = some 486000 ∧
-    optionBelow.status = .below6MwArt180ContributionRemainsDue ∧
+    optionBelow.status = .below6MinimumWageArt180ContributionRemainsDue ∧
     optionBelow.art180ContributionOwedSeparatelyBani = some 243000 := by
   decide +kernel
 

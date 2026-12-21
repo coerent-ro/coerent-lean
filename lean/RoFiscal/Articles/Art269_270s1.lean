@@ -125,7 +125,7 @@ inductive ActorProfile269 where
   /-- General person evaluated under `Art. 269(1)-(2),(4)`. -/
   | generalPerson
   /-- Natural person selling immovable property (`Art. 269(3)` & `HG pct. 4(2)-(5)`). -/
-  | individualRealEstateSellerHG4
+  | individualRealEstateSellerHg4
   /-- Public institution or intergovernmental international public law body (`Art. 269(5)-(7)`). -/
   | publicInstitutionOrIntlPublicBody
   /-- Occasional intra-EU supplier of a new means of transport (`Art. 269(8)`). -/
@@ -136,13 +136,13 @@ inductive ActorProfile269 where
   | partnerOutsideUnincorporatedAssociation269_10
 deriving DecidableEq, Repr
 
-inductive IndividualRealEstatePatternHG4 where
+inductive IndividualRealEstatePatternHg4 where
   /-- `HG pct. 4(2)`: personal residence, vacation home, personal-use asset, inherited or restitution property. -/
-  | personalUseInheritedOrRestitutionHG4_2
+  | personalUseInheritedOrRestitutionHg4_2
   /-- `HG pct. 4(4)`: constructing immovable property for sale (continuous from preparation/intent, even 1 unit). -/
-  | constructingForSaleHG4_4
+  | constructingForSaleHg4_4
   /-- `HG pct. 4(5)`: reselling purchased land/buildings (`1` sale in calendar year = occasional; `≥ 2` = continuous). -/
-  | purchasedForResaleHG4_5
+  | purchasedForResaleHg4_5
 deriving DecidableEq, Repr
 
 structure TaxablePerson269Facts where
@@ -155,7 +155,7 @@ structure TaxablePerson269Facts where
   /-- `Art. 269(2)`: nature of economic activity. -/
   activityKind : Option EconomicActivityKind269_2 := none
   -- Individual immovable property sales (Art. 269(3), HG pct. 4(2)-(5)):
-  individualRealEstatePattern : Option IndividualRealEstatePatternHG4 := none
+  individualRealEstatePattern : Option IndividualRealEstatePatternHg4 := none
   /-- Number of resale transactions of purchased land/buildings in the calendar year (`HG pct. 4(5)`). -/
   resaleTransactionsInCalendarYear : Option Nat := none
   /-- `HG pct. 4(3), (5) ex. 3, (6)`: whether the individual is already a VAT taxable person (from prior real estate sales or other economic activities). -/
@@ -178,7 +178,7 @@ deriving DecidableEq, Repr
 
 inductive TaxablePerson269Status where
   | taxablePersonGeneralArt269_1_2
-  | taxablePersonIndividualRealEstateContinuousHG4
+  | taxablePersonIndividualRealEstateContinuousHg4
   | taxablePersonPublicBodyArt292ExemptArt269_6
   | taxablePersonPublicBodyListedActivityArt269_7
   | taxablePersonPublicBodyCompetitionDistortionArt269_5
@@ -186,7 +186,7 @@ inductive TaxablePerson269Status where
   | taxablePersonPartnerSeparateActivityArt269_10
   | nonTaxableEmployeeNotIndependentArt269_4
   | nonTaxableNoIndependentEconomicActivityArt269_1_2
-  | nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4
+  | nonTaxableIndividualPersonalOrSingleOccasionalSaleHg4
   | nonTaxablePublicAuthorityNoDistortionArt269_5
   | nonTaxableUnincorporatedAssociationNotSeparateArt269_11
   | needsCompetitionDistortionAppraisalArt269_5
@@ -268,27 +268,27 @@ def evalArt269TaxablePersonStatus (f : TaxablePerson269Facts) : Verdict TaxableP
                 | none =>
                     -- Art. 269(5) interpretation boundary: competition distortion requires factual/economic appraisal.
                     .value ⟨.needsCompetitionDistortionAppraisalArt269_5, none, none⟩
-    | .individualRealEstateSellerHG4 =>
+    | .individualRealEstateSellerHg4 =>
         match f.individualRealEstatePattern with
         | none => .value ⟨.missingTaxablePersonEvidence, none, none⟩
-        | some .personalUseInheritedOrRestitutionHG4_2 =>
-            .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4, some false, some false⟩
-        | some .constructingForSaleHG4_4 =>
-            .value ⟨.taxablePersonIndividualRealEstateContinuousHG4, some true, some false⟩
-        | some .purchasedForResaleHG4_5 =>
+        | some .personalUseInheritedOrRestitutionHg4_2 =>
+            .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHg4, some false, some false⟩
+        | some .constructingForSaleHg4_4 =>
+            .value ⟨.taxablePersonIndividualRealEstateContinuousHg4, some true, some false⟩
+        | some .purchasedForResaleHg4_5 =>
             if f.resaleTransactionsInCalendarYear == some 0 then
               -- Zero resales cannot be classified under purchased-for-resale single occasional sale!
               .value ⟨.conflictingTaxablePersonFacts, none, none⟩
             else if f.alreadyConstructingImmovableForSale == some true || f.alreadyTaxablePerson == some true then
               -- HG pct. 4(3), (5) Example 3, (6): an individual already taxable (or constructing for sale) is taxable even on the 1st sale of the year!
-              .value ⟨.taxablePersonIndividualRealEstateContinuousHG4, some true, some false⟩
+              .value ⟨.taxablePersonIndividualRealEstateContinuousHg4, some true, some false⟩
             else match f.resaleTransactionsInCalendarYear with
               | none => .value ⟨.missingTaxablePersonEvidence, none, none⟩
               | some n =>
                   if n == 1 then
                     match f.alreadyConstructingImmovableForSale, f.alreadyTaxablePerson with
                     | some false, some false =>
-                        .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4, some false, some false⟩
+                        .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHg4, some false, some false⟩
                     | _, _ =>
                         .value ⟨.missingTaxablePersonEvidence, none, none⟩
                   else
@@ -298,7 +298,7 @@ def evalArt269TaxablePersonStatus (f : TaxablePerson269Facts) : Verdict TaxableP
                       if f.alreadyConstructingImmovableForSale == some false && f.alreadyTaxablePerson == some false then
                         some true
                       else none
-                    .value ⟨.taxablePersonIndividualRealEstateContinuousHG4, some true, firstUntaxed⟩
+                    .value ⟨.taxablePersonIndividualRealEstateContinuousHg4, some true, firstUntaxed⟩
     | .generalPerson =>
         if f.boundByEmploymentRelationshipArt269_4 == some true && f.actsIndependently == some true then
           .value ⟨.conflictingTaxablePersonFacts, none, none⟩
@@ -323,14 +323,14 @@ deriving DecidableEq, Repr
 
 inductive VatGroupNoticeEvent269 where
   | noneFormationOnly
-  | cessationOfOptionOrRepChangeOrMemberExitHG5_9acd
-  | newMemberEntryHG5_9e
-  | lossOfGroupConditionsHG5_9b
+  | cessationOfOptionOrRepChangeOrMemberExitHg5_9acd
+  | newMemberEntryHg5_9e
+  | lossOfGroupConditionsHg5_9b
 deriving DecidableEq, Repr
 
 inductive VatGroupNoticeTiming269 where
-  | atLeast30DaysBeforeEventHG5_9acde
-  | within15DaysAfterEventHG5_9b
+  | atLeast30DaysBeforeEventHg5_9acde
+  | within15DaysAfterEventHg5_9b
 deriving DecidableEq, Repr
 
 structure VatFiscalGroup269Facts where
@@ -361,7 +361,7 @@ deriving DecidableEq, Repr
 inductive VatFiscalGroup269Status where
   | eligibleVatFiscalGroupArt269_9
   | ineligibleFewerThanTwoMembers
-  | ineligibleConditionsNotMetArt269_9OrHG5
+  | ineligibleConditionsNotMetArt269_9OrHg5
   | missingVatGroupEvidence
   | conflictingVatGroupFacts
 deriving DecidableEq, Repr
@@ -395,15 +395,15 @@ def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGro
     else if f.memberCount < 2 then
       let noticeDays : Option Nat :=
         match f.noticeEvent with
-        | some .lossOfGroupConditionsHG5_9b => some 15
-        | some .cessationOfOptionOrRepChangeOrMemberExitHG5_9acd
-        | some .newMemberEntryHG5_9e => some 30
+        | some .lossOfGroupConditionsHg5_9b => some 15
+        | some .cessationOfOptionOrRepChangeOrMemberExitHg5_9acd
+        | some .newMemberEntryHg5_9e => some 30
         | _ => none
       let noticeTiming : Option VatGroupNoticeTiming269 :=
         match f.noticeEvent with
-        | some .lossOfGroupConditionsHG5_9b => some .within15DaysAfterEventHG5_9b
-        | some .cessationOfOptionOrRepChangeOrMemberExitHG5_9acd
-        | some .newMemberEntryHG5_9e => some .atLeast30DaysBeforeEventHG5_9acde
+        | some .lossOfGroupConditionsHg5_9b => some .within15DaysAfterEventHg5_9b
+        | some .cessationOfOptionOrRepChangeOrMemberExitHg5_9acd
+        | some .newMemberEntryHg5_9e => some .atLeast30DaysBeforeEventHg5_9acde
         | _ => none
       .value ⟨.ineligibleFewerThanTwoMembers, some false, none, none, noticeDays, noticeTiming⟩
     else
@@ -416,15 +416,15 @@ def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGro
       let noticeDays : Option Nat :=
         match f.noticeEvent with
         | none | some .noneFormationOnly => none
-        | some .cessationOfOptionOrRepChangeOrMemberExitHG5_9acd
-        | some .newMemberEntryHG5_9e => some 30
-        | some .lossOfGroupConditionsHG5_9b => some 15
+        | some .cessationOfOptionOrRepChangeOrMemberExitHg5_9acd
+        | some .newMemberEntryHg5_9e => some 30
+        | some .lossOfGroupConditionsHg5_9b => some 15
       let noticeTiming : Option VatGroupNoticeTiming269 :=
         match f.noticeEvent with
         | none | some .noneFormationOnly => none
-        | some .cessationOfOptionOrRepChangeOrMemberExitHG5_9acd
-        | some .newMemberEntryHG5_9e => some .atLeast30DaysBeforeEventHG5_9acde
-        | some .lossOfGroupConditionsHG5_9b => some .within15DaysAfterEventHG5_9b
+        | some .cessationOfOptionOrRepChangeOrMemberExitHg5_9acd
+        | some .newMemberEntryHg5_9e => some .atLeast30DaysBeforeEventHg5_9acde
+        | some .lossOfGroupConditionsHg5_9b => some .within15DaysAfterEventHg5_9b
       let commitFail : Bool :=
         match f.commitmentYears with
         | some yrs => decide (yrs < 2)
@@ -439,13 +439,13 @@ def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGro
         f.sameFiscalPeriodForAllMembers == some false ||
         commitFail
       if anyFalse then
-        .value ⟨.ineligibleConditionsNotMetArt269_9OrHG5, some false, decDl, none, noticeDays, noticeTiming⟩
+        .value ⟨.ineligibleConditionsNotMetArt269_9OrHg5, some false, decDl, none, noticeDays, noticeTiming⟩
       else if f.allEstablishedInRomania.isNone || f.allTaxablePersons.isNone ||
               f.allLegallyIndependent.isNone || f.commonCapitalOver50Pct.isNone ||
               f.closeOrgFinEconLinksConfirmed.isNone || f.exclusiveSingleGroupMembership.isNone ||
               f.sameFiscalPeriodForAllMembers.isNone || f.commitmentYears.isNone then
         .value ⟨.missingVatGroupEvidence, none, decDl, effStart, noticeDays, noticeTiming⟩
-      else if f.noticeEvent == some .lossOfGroupConditionsHG5_9b then
+      else if f.noticeEvent == some .lossOfGroupConditionsHg5_9b then
         -- Contradiction: cannot report loss of mandatory group conditions while every eligibility condition holds!
         .value ⟨.conflictingVatGroupFacts, none, decDl, none, none, none⟩
       else if f.anafApprovalCommunicatedOn.isSome && f.groupTaxPeriod.isNone then
@@ -537,7 +537,7 @@ inductive GoodsSupply270Status where
   | separateSuppliesPerTransferArt270_6
   | nonSupplyImmovableTaxExtinguishmentArt270_1_1
   | nonSupplyTransferOfAssetsGoingConcernArt270_7
-  | nonSupplyMissingInventoryAdjustArt304To306HG7_5
+  | nonSupplyMissingInventoryAdjustArt304To306Hg7_5
   | nonSupplyLeasingGovernedByArt271Services
   | nonSupplyNoInputVatDeductedOrExcluded
   | taxableSupplyFailedTogcConditions
@@ -577,7 +577,7 @@ def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict Good
         if f.isMissingInventoryHG7_5 == some true && f.transfersDisposalRightAsOwner == some true then
           .value (emptySupply270 .conflictingSupplyFacts)
         else if f.isMissingInventoryHG7_5 == some true then
-          .value ⟨.nonSupplyMissingInventoryAdjustArt304To306HG7_5, some false, none, none, none, none⟩
+          .value ⟨.nonSupplyMissingInventoryAdjustArt304To306Hg7_5, some false, none, none, none, none⟩
         else if f.isImmovableToPublicBodyExtinguishingTaxDebt == some true then
           .value ⟨.nonSupplyImmovableTaxExtinguishmentArt270_1_1, some false, none, none, none, none⟩
         else match f.transfersDisposalRightAsOwner with
@@ -1302,7 +1302,7 @@ theorem art270s1_missing_movement_withholds_transfer
     Verifies the concrete boundary cases proved below:
     1. `Art. 269(3)` / `HG pct. 4(5)` individual resale: 1 sale (not already taxable) = non-taxable, 1 sale when already taxable = taxable, 2 sales = continuous taxable with 1st sale counting toward `Art. 310`, 0 resales = conflict;
     2. `Art. 269(5)-(7)` & `(10)-(11)`: listed telecom `(7)(a)`, `Art. 292` exempt `(6)`, omitted `(7)` returns missing evidence, consortium `(11)` non-taxable, partner separate activity `(10)` taxable;
-    3. `Art. 269(9)` & `HG pct. 5(7)-(9)`: 60-day decision deadline, effective start, 30-day-before notice (incl. `(9)(e)` new member entry), 15-day-after notice on lost condition, conflict on `lossOfGroupConditionsHG5_9b` with all conditions met;
+    3. `Art. 269(9)` & `HG pct. 5(7)-(9)`: 60-day decision deadline, effective start, 30-day-before notice (incl. `(9)(e)` new member entry), 15-day-after notice on lost condition, conflict on `lossOfGroupConditionsHg5_9b` with all conditions met;
     4. `Art. 270(1^1),(2),(3)(a)-(b),(4)(b),(7)`: tax extinguishment overrides forced execution, commissionaire `(2)`, leasing excluded from `(3)(a)`, `(4)(b)` respects `Art. 270(8)` exclusion, merger TOGC `Art. 324(8)` checks both current and resulting `Art. 316` registration;
     5. `Art. 270(8)(c)-(d)`: protocol `150 lei` gift -> `50 lei` excess, sponsorship `5,000 lei` on `1,000,000 lei` -> `2,000 lei` excess, food waste 10 days excluded vs 11 days not excluded;
     6. `Art. 270(12)-(13)`: `(12)(f)` unreturned without cessation date asks, `(12)(h)` planned >24m (departure) vs planned ≤24m with actual >24m (cessation at cutoff+1 valid; cessation strictly after cutoff+1 conflicts);
@@ -1311,26 +1311,26 @@ theorem art269_270s1_statutory_boundaries_verified :
     let d := { year := 2026, month := 6, day := 15 : Core.Date }
     -- 1. Art. 269(3) / HG pct. 4(5): 1 resale (not already taxable) vs already taxable (Ex. 3) vs 2 resales vs 0 conflict
     (evalArt269TaxablePersonStatus {
-        operationDate := d, actorProfile := .individualRealEstateSellerHG4,
-        individualRealEstatePattern := some .purchasedForResaleHG4_5,
+        operationDate := d, actorProfile := .individualRealEstateSellerHg4,
+        individualRealEstatePattern := some .purchasedForResaleHg4_5,
         resaleTransactionsInCalendarYear := some 1, alreadyTaxablePerson := some false,
         alreadyConstructingImmovableForSale := some false
-      } = .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4, some false, some false⟩) ∧
+      } = .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHg4, some false, some false⟩) ∧
     (evalArt269TaxablePersonStatus {
-        operationDate := { year := 2026, month := 2, day := 15 }, actorProfile := .individualRealEstateSellerHG4,
-        individualRealEstatePattern := some .purchasedForResaleHG4_5,
+        operationDate := { year := 2026, month := 2, day := 15 }, actorProfile := .individualRealEstateSellerHg4,
+        individualRealEstatePattern := some .purchasedForResaleHg4_5,
         resaleTransactionsInCalendarYear := some 1, alreadyTaxablePerson := some true,
         alreadyConstructingImmovableForSale := some false
-      } = .value ⟨.taxablePersonIndividualRealEstateContinuousHG4, some true, some false⟩) ∧
+      } = .value ⟨.taxablePersonIndividualRealEstateContinuousHg4, some true, some false⟩) ∧
     (evalArt269TaxablePersonStatus {
-        operationDate := d, actorProfile := .individualRealEstateSellerHG4,
-        individualRealEstatePattern := some .purchasedForResaleHG4_5,
+        operationDate := d, actorProfile := .individualRealEstateSellerHg4,
+        individualRealEstatePattern := some .purchasedForResaleHg4_5,
         resaleTransactionsInCalendarYear := some 2, alreadyTaxablePerson := some false,
         alreadyConstructingImmovableForSale := some false
-      } = .value ⟨.taxablePersonIndividualRealEstateContinuousHG4, some true, some true⟩) ∧
+      } = .value ⟨.taxablePersonIndividualRealEstateContinuousHg4, some true, some true⟩) ∧
     (evalArt269TaxablePersonStatus {
-        operationDate := d, actorProfile := .individualRealEstateSellerHG4,
-        individualRealEstatePattern := some .purchasedForResaleHG4_5,
+        operationDate := d, actorProfile := .individualRealEstateSellerHg4,
+        individualRealEstatePattern := some .purchasedForResaleHg4_5,
         resaleTransactionsInCalendarYear := some 0
       } = .value ⟨.conflictingTaxablePersonFacts, none, none⟩) ∧
     -- 2. Art. 269(5)-(7), (10)-(11)
@@ -1365,26 +1365,26 @@ theorem art269_270s1_statutory_boundaries_verified :
         groupTaxPeriod := some .monthly,
         completeApplicationReceivedOn := some { year := 2026, month := 3, day := 1 },
         anafApprovalCommunicatedOn := some { year := 2026, month := 4, day := 15 },
-        noticeEvent := some .newMemberEntryHG5_9e
+        noticeEvent := some .newMemberEntryHg5_9e
       } = .value ⟨.eligibleVatFiscalGroupArt269_9, some true,
                   some { year := 2026, month := 4, day := 30 }, some { year := 2026, month := 5, day := 1 },
-                  some 30, some .atLeast30DaysBeforeEventHG5_9acde⟩) ∧
+                  some 30, some .atLeast30DaysBeforeEventHg5_9acde⟩) ∧
     (evalArt269VatFiscalGroup {
         formationDate := { year := 2026, month := 3, day := 1 }, memberCount := 2,
         allEstablishedInRomania := some true, allTaxablePersons := some true,
         allLegallyIndependent := some true, commonCapitalOver50Pct := some false,
         closeOrgFinEconLinksConfirmed := some true, exclusiveSingleGroupMembership := some true,
         sameFiscalPeriodForAllMembers := some true, commitmentYears := some 2,
-        noticeEvent := some .lossOfGroupConditionsHG5_9b
-      } = .value ⟨.ineligibleConditionsNotMetArt269_9OrHG5, some false, none, none,
-                  some 15, some .within15DaysAfterEventHG5_9b⟩) ∧
+        noticeEvent := some .lossOfGroupConditionsHg5_9b
+      } = .value ⟨.ineligibleConditionsNotMetArt269_9OrHg5, some false, none, none,
+                  some 15, some .within15DaysAfterEventHg5_9b⟩) ∧
     (evalArt269VatFiscalGroup {
         formationDate := { year := 2026, month := 3, day := 1 }, memberCount := 2,
         allEstablishedInRomania := some true, allTaxablePersons := some true,
         allLegallyIndependent := some true, commonCapitalOver50Pct := some true,
         closeOrgFinEconLinksConfirmed := some true, exclusiveSingleGroupMembership := some true,
         sameFiscalPeriodForAllMembers := some true, commitmentYears := some 2,
-        noticeEvent := some .lossOfGroupConditionsHG5_9b
+        noticeEvent := some .lossOfGroupConditionsHg5_9b
       } = .value ⟨.conflictingVatGroupFacts, none, none, none, none, none⟩) ∧
     -- 4. Art. 270(1^1),(2),(3)(a)-(b),(4)(b),(7): commissionaire, leasing, (4)(b) Art. 270(8) exclusion, TOGC willRegisterArt316
     (evalArt270SupplyAndDeemedOperations {

@@ -109,12 +109,12 @@ inductive Art316StatutoryGround where
   | art316_4_mandatoryNonEstablishedOps
   | art316_4_optionalImportsPropertyOrExemptTransport
   | art316_6_nonEstablishedIntraEuOps
-  | excludedArt316_2_2_feAppliesArt310_2Sme
+  | excludedArt316_2_2_feAppliesArt310_2SmallEnterprise
   | excludedArt316_3_occasionalNewTransportOnly
   | excludedArt316_4_buyerLiableArt307
-  | excludedArt316_4_6_appliesArt310_2Sme
+  | excludedArt316_4_6_appliesArt310_2SmallEnterprise
   | excludedArt316_5_otherMsSpecialScheme
-  | belowOrAtSmeCeilingArt310
+  | belowOrAtSmallEnterpriseCeilingArt310
   | noTriggeringOperation
 deriving DecidableEq, Repr
 
@@ -228,7 +228,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
             .value ⟨.mandatoryOnElection, .art316_1_c_actualBelowCeilingOptNormal, .notApplicableEstablishedInRo,
               requested, false, law31Opt⟩
         else
-          .value ⟨.notRequired, .belowOrAtSmeCeilingArt310, .notApplicableEstablishedInRo, false, false, some false⟩
+          .value ⟨.notRequired, .belowOrAtSmallEnterpriseCeilingArt310, .notApplicableEstablishedInRo, false, false, some false⟩
       else
         -- turnover == 395,000 lei exactly
         if optNormal then
@@ -236,7 +236,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
           -- while Art. 310(1)+(3) allow normal-regime election at "<= 395,000" ("nu depaseste plafonul").
           .blocked (.disputed 31601)
         else
-          .value ⟨.notRequired, .belowOrAtSmeCeilingArt310, .notApplicableEstablishedInRo, false, false, some false⟩
+          .value ⟨.notRequired, .belowOrAtSmallEnterpriseCeilingArt310, .notApplicableEstablishedInRo, false, false, some false⟩
   | .foreignWithRoFixedEstablishment alreadyReg sme310_2 seatOutEuOpt recSvc supSvc feGoods feOtherSvc feOpt292 feIca opt315 requested =>
       -- Reconcile Art. 310^2 (requires business seat in another EU MS) with Art. 315(1)(b)-(2)
       -- (RO fixed establishment can elect Romania as OSS Member State of identification ONLY if seat is outside the EU),
@@ -249,7 +249,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
         .value ⟨.alreadyRegistered, .alreadyRegisteredArt316, .notApplicableEstablishedInRo, false, false, some false⟩
       else if sme310_2 then
         -- Art. 316(2^2): Art. 316(2) does not apply to a taxable person applying Art. 310^2 in Romania.
-        .value ⟨.notRequired, .excludedArt316_2_2_feAppliesArt310_2Sme, .notApplicableEstablishedInRo,
+        .value ⟨.notRequired, .excludedArt316_2_2_feAppliesArt310_2SmallEnterprise, .notApplicableEstablishedInRo,
           false, false, some false⟩
       else if recSvc then
         .value ⟨.mandatoryBeforeOperations, .art316_2_a_feReceivesEuReverseChargeServices, .notApplicableEstablishedInRo,
@@ -297,7 +297,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
           else if coveredByArt316_5 then
             (.notRequired, .excludedArt316_5_otherMsSpecialScheme, false, false)
           else if sme310_2 && (hasArt316_6Trigger || otherMandatoryRoOps) then
-            (.notRequired, .excludedArt316_4_6_appliesArt310_2Sme, false, false)
+            (.notRequired, .excludedArt316_4_6_appliesArt310_2SmallEnterprise, false, false)
           else if otherMandatoryRoOps && buyerLiable then
             (.notRequired, .excludedArt316_4_buyerLiableArt307, false, false)
           else
@@ -334,7 +334,7 @@ deriving DecidableEq, Repr
 /-- Applicable `Art. 11(6)-(9)` regime scope for a cancelled VAT registration (incorporating establishment and `HG pct. 88(22)` court suspension). -/
 inductive Art316Art11RegimeScope where
   | notApplicableOutsideArt11_6_9
-  | suspendedByCourtOrderHG88_22
+  | suspendedByCourtOrderHg88_22
   | art11_6_7InactivityRegimeRoEstablished
   | art11_8_9CancelledVatRegimeRoEstablished
 deriving DecidableEq, Repr
@@ -385,7 +385,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Day)
       (actualRegisterEntryDay : Option Day)
   /-- `Art. 316(11)(g)`: supplied deregistration effective day for voluntary exit to Art. 310 SME or Art. 315^1 farmer scheme (outside Art. 316(14)). -/
-  | cancelVoluntaryExitSmeOrFarmerArt316_11_g
+  | cancelVoluntaryExitSmallEnterpriseOrFarmerArt316_11_g
       (suppliedDecisionOrEffectiveDay : Day)
   /-- `Art. 316(11)(h)` + `HG pct. 88(21)`: high fiscal risk Law 31/1990 company registered with Trade Registry. -/
   | cancelHighFiscalRiskArt316_11_h
@@ -396,7 +396,7 @@ inductive Art316LifecycleScenario where
       (supplierEstablishedInRo : Bool := true)
       (courtSuspendedCancellationHG88_22 : Bool := false)
   /-- `Art. 316(11)(i)`: supplied cancellation effective day under Art. 310^2(7) (outside Art. 316(14); substantive Art. 310^2 eligibility evaluated separately). -/
-  | cancelCrossBorderSmeArt316_11_i
+  | cancelCrossBorderSmallEnterpriseArt316_11_i
       (suppliedEffectiveCancellationDay : Day)
   /-- `Art. 316(12)(a)`: restoration after inactivity under (11)(a). -/
   | restoreAfterInactivityArt316_12_a
@@ -487,7 +487,7 @@ private def buildCancelResult316
           | _, _ => none
         let art11Scope : Art316Art11RegimeScope :=
           if !subjectToArt316_14 || !estRo then .notApplicableOutsideArt11_6_9
-          else if courtSuspended then .suspendedByCourtOrderHG88_22
+          else if courtSuspended then .suspendedByCourtOrderHg88_22
           else if isInactivityGround then .art11_6_7InactivityRegimeRoEstablished
           else .art11_8_9CancelledVatRegimeRoEstablished
         let art11Active :=
@@ -509,7 +509,7 @@ private def buildRestoreResult316
     (estRo : Bool) (courtSuspended : Bool) : Art316LifecycleResult :=
   let art11Scope : Art316Art11RegimeScope :=
     if !estRo then .notApplicableOutsideArt11_6_9
-    else if courtSuspended then .suspendedByCourtOrderHG88_22
+    else if courtSuspended then .suspendedByCourtOrderHg88_22
     else if isInactivity then .art11_6_7InactivityRegimeRoEstablished
     else .art11_8_9CancelledVatRegimeRoEstablished
   let art11Active :=
@@ -576,7 +576,7 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
         buildCancelResult316 commDay none (some commDay) entryOpt false false false true false
       else
         .value noCancelResult316
-  | .cancelVoluntaryExitSmeOrFarmerArt316_11_g effDay =>
+  | .cancelVoluntaryExitSmallEnterpriseOrFarmerArt316_11_g effDay =>
       .value ⟨true, false, some effDay, none, none, false, false, false, .notApplicableOutsideArt11_6_9, none, none, none, none⟩
   | .cancelHighFiscalRiskArt316_11_h isLaw31 riskOpt commDay entryOpt estRo courtSusp =>
       -- Art. 316(11)(h) applies strictly to Law 31/1990 companies with business seat in Romania registered with ONRC.
@@ -587,7 +587,7 @@ def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : 
         | none => .blocked (.disputed 316118)
         | some true => buildCancelResult316 commDay none (some commDay) entryOpt false false true estRo courtSusp
         | some false => .value noCancelResult316
-  | .cancelCrossBorderSmeArt316_11_i effDay =>
+  | .cancelCrossBorderSmallEnterpriseArt316_11_i effDay =>
       .value ⟨true, false, some effDay, none, none, false, false, false, .notApplicableOutsideArt11_6_9, none, none, none, none⟩
   | .restoreAfterInactivityArt316_12_a ceasedOpt commDay estRo courtSusp =>
       match ceasedOpt with
@@ -780,7 +780,7 @@ deriving DecidableEq, Repr
 /-- Intended operation tested under `Art. 317(1)-(2^1), (10)`. -/
 inductive Art317Operation where
   /-- `Art. 317(1)(a)` & `(2)` + `HG pct. 90(3),(8)-(9)`: intra-Community acquisition of goods. -/
-  | intraCommunityAcquisitionOfGoods
+  | icaOfGoods
       (isQualifyingTaxableIcaWithPlaceInRo : Bool := true)
       (priorYearIcaLei : Rat)
       (currentYearIcaInclThisLei : Rat)
@@ -808,11 +808,11 @@ inductive Art317Operation where
 deriving DecidableEq, Repr
 
 /-- Registration obligation class under Article 317. -/
-inductive Art317RegistrationOutcome where
+inductive Art317RegistrationStatus where
   | notRequiredUseArt316Code
   | mustResolveArt316NormalRegistrationFirstNoArt317
   | alreadyRegisteredArt317
-  | notRequiredWithholdArt317CodeToKeepIcaExemptionHG90_3
+  | notRequiredWithholdArt317CodeToKeepIcaExemptionHg90_3
   | mandatoryBeforeOperation
   | optionalRegistrationAllowed
   | notRequiredOrExcluded
@@ -820,7 +820,7 @@ deriving DecidableEq, Repr
 
 /-- Certified Article 317(1), (2), (2^1), (3), (4), (10) result. -/
 structure Art317SpecialRegistrationResult where
-  outcome : Art317RegistrationOutcome
+  outcome : Art317RegistrationStatus
   anafRegistrationDutyArt317_3 : Bool
   exOfficioRegistrationDutyArt317_4 : Bool
   grantsNormalArt316Status : Bool
@@ -867,7 +867,7 @@ def evalArt317SpecialRegistrationAndScope (a : Art317ApplicantProfile) (op : Art
         .value ⟨.alreadyRegisteredArt317, false, false, false, true⟩
       else
         .value ⟨.mandatoryBeforeOperation, a.alreadyRequestedArt317, !a.alreadyRequestedArt317, false, true⟩
-  | .intraCommunityAcquisitionOfGoods qualifyingIca priorIca currIca exciseOrNewVeh optGeneral =>
+  | .icaOfGoods qualifyingIca priorIca currIca exciseOrNewVeh optGeneral =>
       if priorIca < 0 || currIca < 0 then
         .blocked (.conflict 31701 31701)
       else if a.actuallyRegisteredUnderArt316 then
@@ -895,7 +895,7 @@ def evalArt317SpecialRegistrationAndScope (a : Art317ApplicantProfile) (op : Art
             .value ⟨.optionalRegistrationAllowed, a.alreadyRequestedArt317, false, false, true⟩
         else if a.alreadyRegisteredUnderArt317 then
           -- HG pct. 90(3): below threshold without opting in -> must WITHHOLD existing Art. 317 code to keep ICA exemption!
-          .value ⟨.notRequiredWithholdArt317CodeToKeepIcaExemptionHG90_3, false, false, false, false⟩
+          .value ⟨.notRequiredWithholdArt317CodeToKeepIcaExemptionHg90_3, false, false, false, false⟩
         else
           .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
   | .supplyEuB2bServiceArt278_2 isTaxable euCust custLiable exemptSvc fromRoFe =>
@@ -1164,7 +1164,7 @@ theorem art316_7_fiscal_representative_rule_scoped
         else if otherMs && allCov then
           (.notRequired, .excludedArt316_5_otherMsSpecialScheme, false, false)
         else if sme310_2 && ((ica || icSup || dist) || otherMand) then
-          (.notRequired, .excludedArt316_4_6_appliesArt310_2Sme, false, false)
+          (.notRequired, .excludedArt316_4_6_appliesArt310_2SmallEnterprise, false, false)
         else if otherMand && buyerLiab then
           (.notRequired, .excludedArt316_4_buyerLiableArt307, false, false)
         else
@@ -1345,8 +1345,8 @@ theorem art316_317_suite_T4_art317_hg90_3_farmer_and_compulsory_holds :
     -- lowheld: already registered under Art. 317 (for services), 0 prior / 5,000 curr, no opt -> must WITHHOLD code!
     (evalArt317SpecialRegistrationAndScope
       ⟨false, false, true, true, false, false, false, false, false⟩
-      (.intraCommunityAcquisitionOfGoods true 0 5000 false false) =
-      .value ⟨.notRequiredWithholdArt317CodeToKeepIcaExemptionHG90_3, false, false, false, false⟩) ∧
+      (.icaOfGoods true 0 5000 false false) =
+      .value ⟨.notRequiredWithholdArt317CodeToKeepIcaExemptionHg90_3, false, false, false, false⟩) ∧
     -- farmer316farm (actual holder -> notRequiredUseArt316Code) vs farmerOblTrue & no316* (obliged but unregistered -> mustResolveArt316NormalRegistrationFirstNoArt317)!
     (evalArt317SpecialRegistrationAndScope
       ⟨true, false, false, true, false, false, false, true, false⟩
@@ -1423,7 +1423,7 @@ theorem art316_317_suite_T4_art317_hg90_3_farmer_and_compulsory_holds :
     -- Item 1 (P1): two-goods-01 & two-receive-11 -> conflict 316119; oss-cross -> conflict 31702; oss-seat & valid inbound SME preserved!
     (evalArt317SpecialRegistrationAndScope
       ⟨true, false, false, false, false, true, false, false, false⟩
-      (.intraCommunityAcquisitionOfGoods true 0 35000 false false) =
+      (.icaOfGoods true 0 35000 false false) =
       .blocked (.conflict 316119 316119)) ∧
     (evalArt317SpecialRegistrationAndScope
       ⟨true, false, false, false, false, true, true, false, false⟩
@@ -1439,7 +1439,7 @@ theorem art316_317_suite_T4_art317_hg90_3_farmer_and_compulsory_holds :
       .value ⟨.optionalRegistrationAllowed, true, false, false, true⟩) ∧
     (evalArt317SpecialRegistrationAndScope
       ⟨false, false, false, false, false, true, false, false, false⟩
-      (.intraCommunityAcquisitionOfGoods true 0 35000 false false) =
+      (.icaOfGoods true 0 35000 false false) =
       .value ⟨.mandatoryBeforeOperation, false, true, false, true⟩) ∧
     -- Item 2 (P1): farmer-legal-11 & farmer-seat -> conflict 31703; nontax-ica preserved!
     (evalArt317SpecialRegistrationAndScope
@@ -1452,7 +1452,7 @@ theorem art316_317_suite_T4_art317_hg90_3_farmer_and_compulsory_holds :
       .blocked (.conflict 31703 31703)) ∧
     (evalArt317SpecialRegistrationAndScope
       ⟨false, false, false, false, true, false, false, false, false⟩
-      (.intraCommunityAcquisitionOfGoods true 0 35000 false false) =
+      (.icaOfGoods true 0 35000 false false) =
       .value ⟨.mandatoryBeforeOperation, false, true, false, true⟩) ∧
     -- Item 3 (P2): hist-over-priorUnknown settles without 317071; exact 34,000 still asks 317071!
     (evalArt317DeemedElectionCancellationAndInactivity

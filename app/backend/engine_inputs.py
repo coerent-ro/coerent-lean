@@ -299,7 +299,7 @@ class D212Input(FactInput):
         )
 
     @model_validator(mode="after")
-    def _check_d212_fact_consistency(self) -> "D212Input":
+    def _check_d212_fact_consistency(self) -> D212Input:
         self.cas_exemption()  # Refuses pension facts that are missing or contradict each other.
         if self.rents_net_lei and self.rents_pit_method is None:
             raise ValueError("Positive ordinary rent requires rents_pit_method. Use self_assessed for Art. 84^1(8).")

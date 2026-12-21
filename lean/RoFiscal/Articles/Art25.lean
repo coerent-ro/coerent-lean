@@ -95,7 +95,7 @@ theorem protocol_conservation_and_bounds (p t e : Rat) :
 def earlyEducationChildMonthCapLei : Rat := 1500
 def privateScholarshipCapLei : Rat := 1500
 
-structure SocialExpenseInput where
+structure SocialExpenseFacts where
   salaryExpenseFund : Rat
   otherSocialExpenses : Rat
   earlyEducationPerChildMonths : List Rat
@@ -112,7 +112,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 25(3) lit. b)` & `Art. 25(13)`: Combined 5% payroll social expense ceiling with
     per-child-month `1,500 lei` early education cap and per-scholarship `1,500 lei` private scholarship cap. -/
-def evalSocialExpenseDeduction (inp : SocialExpenseInput) : SocialExpenseResult :=
+def evalSocialExpenseDeduction (inp : SocialExpenseFacts) : SocialExpenseResult :=
   let cap := (5 / 100 : Rat) * RatUtil.clampNonneg inp.salaryExpenseFund
   let eligEdu := (inp.earlyEducationPerChildMonths.map fun x =>
     RatUtil.minRat (RatUtil.clampNonneg x) earlyEducationChildMonthCapLei).sum
@@ -129,7 +129,7 @@ def evalSocialExpenseDeduction (inp : SocialExpenseInput) : SocialExpenseResult 
     deductible := ded
     nonDeductible := rawTotal - ded }
 
-theorem social_conservation_and_bounds (inp : SocialExpenseInput) :
+theorem social_conservation_and_bounds (inp : SocialExpenseFacts) :
     let r := evalSocialExpenseDeduction inp
     r.deductible + r.nonDeductible = r.totalOutlay ∧
     r.deductible ≤ r.socialCap ∧
@@ -158,7 +158,7 @@ def fkAnafRegisterAtContractDate : FactKey := .historicalText 2500 401
     ANAF Register enrollment at contract date is required ONLY for `.nonProfitOrCult`. -/
 inductive SponsorshipBeneficiaryKind where
   | nonProfitOrCult
-  | publicInstitutionOrLibraryOrMecenat
+  | publicInstitutionOrLibraryOrPatronage
   | unicefOrSpecialIntlOrg
 deriving DecidableEq, Repr
 
@@ -169,7 +169,7 @@ structure SponsorshipItem where
   registeredInAnafAtContract : Option Bool
 deriving DecidableEq, Repr
 
-structure SponsorshipInput where
+structure SponsorshipFacts where
   sponsorshipAmount : Rat
   turnover : Rat
   citBeforeCredit : Rat
@@ -190,7 +190,7 @@ deriving DecidableEq, Repr
 def sponsorshipKnownEligible (it : SponsorshipItem) : Rat :=
   let amt := RatUtil.clampNonneg it.sponsorshipAmount
   match it.beneficiaryKind with
-  | .publicInstitutionOrLibraryOrMecenat | .unicefOrSpecialIntlOrg => amt
+  | .publicInstitutionOrLibraryOrPatronage | .unicefOrSpecialIntlOrg => amt
   | .nonProfitOrCult =>
       match it.registeredInAnafAtContract with
       | some true => amt
@@ -206,7 +206,7 @@ private theorem sponsorshipKnownEligible_bounds (it : SponsorshipItem) :
     0 ≤ sponsorshipKnownEligible it ∧ sponsorshipKnownEligible it ≤ RatUtil.clampNonneg it.sponsorshipAmount := by
   unfold sponsorshipKnownEligible
   cases it.beneficiaryKind with
-  | publicInstitutionOrLibraryOrMecenat => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
+  | publicInstitutionOrLibraryOrPatronage => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
   | unicefOrSpecialIntlOrg => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
   | nonProfitOrCult =>
       cases it.registeredInAnafAtContract with
@@ -249,7 +249,7 @@ def evalSponsorships (turnover citBeforeCredit : Rat) (items : List SponsorshipI
     .value (mkRes (RatUtil.minRat knownElig cap))
 
 /-- Single-item convenience wrapper delegating to `evalSponsorships`. -/
-def evalSponsorship (inp : SponsorshipInput) : Verdict SponsorshipResult :=
+def evalSponsorship (inp : SponsorshipFacts) : Verdict SponsorshipResult :=
   evalSponsorships inp.turnover inp.citBeforeCredit
     [{ sponsorshipAmount := inp.sponsorshipAmount
        beneficiaryKind := inp.beneficiaryKind
@@ -278,7 +278,7 @@ theorem sponsorships_zero_expense_zero_carryforward_and_bounds (turnover citBefo
         Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _),
         Rat.le_trans (RatUtil.minRat_le_left _ _) hSumLe⟩
 
-theorem sponsorship_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipInput)
+theorem sponsorship_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipFacts)
     (r : SponsorshipResult) (h : evalSponsorship inp = .value r) :
     r.expenseDeductible = 0 ∧
     r.carryforward = 0 ∧
@@ -304,7 +304,7 @@ inductive SalaryArt25Exception where
   | unknown
 deriving DecidableEq, Repr
 
-inductive SalaryExpenseDecision where
+inductive SalaryExpenseStatus where
   | fullyDeductible
   | governedByPara3Limit
   | nonDeductiblePara4Q
@@ -322,7 +322,7 @@ structure SalaryExpenseFacts where
 deriving DecidableEq, Repr
 
 structure SalaryExpenseResult where
-  decision : SalaryExpenseDecision
+  decision : SalaryExpenseStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -355,7 +355,7 @@ theorem salary_expense_independent_of_individual_pit (f : SalaryExpenseFacts) (b
 
 /-! ## 3. Employer Telework Expenses (`Art. 25(2^1)`) -/
 
-inductive TeleworkExpenseDecision where
+inductive TeleworkExpenseStatus where
   | fullyDeductible
   | outsideArt25Para2s1
   | needsEvidence
@@ -369,7 +369,7 @@ structure TeleworkExpenseFacts where
 deriving DecidableEq, Repr
 
 structure TeleworkExpenseResult where
-  decision : TeleworkExpenseDecision
+  decision : TeleworkExpenseStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -410,7 +410,7 @@ inductive SocialExpenseCategory where
   | nonSocialExpense
 deriving DecidableEq, Repr
 
-inductive SocialEligibilityDecision where
+inductive SocialEligibilityStatus where
   | eligibleUnder5PctCap
   | ineligibleForSocialCap
   | needsEvidence
@@ -432,7 +432,7 @@ structure SocialEligibilityFacts where
 deriving DecidableEq, Repr
 
 structure SocialEligibilityResult where
-  decision : SocialEligibilityDecision
+  decision : SocialEligibilityStatus
   socialCap5PctLei : Rat
   itemEligibleBefore5PctLei : Option Rat
   itemDeductibleLei : Option Rat
@@ -519,14 +519,14 @@ inductive LimitedNormExpenseCase where
       (anreApprovedNormLimitLei : Option Rat)
 deriving DecidableEq, Repr
 
-inductive LimitedNormDecision where
+inductive LimitedNormStatus where
   | calculated
   | outsideArt25Para3Limit
   | needsEvidence
 deriving DecidableEq, Repr
 
 structure LimitedNormResult where
-  decision : LimitedNormDecision
+  decision : LimitedNormStatus
   applicableBaseOrOutlayLei : Option Rat
   applicableLimitLei : Option Rat
   deductibleLei : Option Rat
@@ -608,7 +608,7 @@ inductive PremisesExpenseCase where
       (usedExclusivelyForBusiness : Option Bool)
 deriving DecidableEq, Repr
 
-inductive PremisesExpenseDecision where
+inductive PremisesExpenseStatus where
   | deductibleUnderRatioOrCap
   | fullyDeductible
   | nonDeductibleShareholderBenefitPara4D
@@ -619,7 +619,7 @@ inductive PremisesExpenseDecision where
 deriving DecidableEq, Repr
 
 structure PremisesExpenseResult where
-  decision : PremisesExpenseDecision
+  decision : PremisesExpenseStatus
   deductibleShare : Option Rat
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
@@ -807,7 +807,7 @@ inductive AssociationDuesRecipientKind where
   | ngoOrProfessionalAssociation
 deriving DecidableEq, Repr
 
-inductive AssociationDuesDecision where
+inductive AssociationDuesStatus where
   | fullyDeductiblePara1OrLaw
   | cappedAtEur4000LitK
   | nonDeductibleUnrelatedToActivity
@@ -815,7 +815,7 @@ inductive AssociationDuesDecision where
 deriving DecidableEq, Repr
 
 structure AssociationDuesResult where
-  decision : AssociationDuesDecision
+  decision : AssociationDuesStatus
   capLei : Option Rat
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
@@ -847,10 +847,10 @@ def evalArt25AssociationDues
 inductive RedirectionBeneficiaryKind where
   | unicefOrSpecialIntlOrg
   | nonProfitOrCult
-  | publicInstitutionOrLibraryOrMecenat
+  | publicInstitutionOrLibraryOrPatronage
 deriving DecidableEq, Repr
 
-inductive RedirectionDecision where
+inductive RedirectionStatus where
   | redirectionPermitted
   | ineligibleOwesMinimumTurnoverTax
   | ineligibleUnregisteredAtPaymentDate
@@ -877,7 +877,7 @@ structure SponsorshipRedirectionFacts where
 deriving DecidableEq, Repr
 
 structure SponsorshipRedirectionResult where
-  decision : RedirectionDecision
+  decision : RedirectionStatus
   statutoryCapLei : Option Rat
   maxRedirectableLei : Option Rat
   allowedRedirectionLei : Option Rat
@@ -957,7 +957,7 @@ inductive InventoryLossException where
   | unknown
 deriving DecidableEq, Repr
 
-inductive InventoryLossDecision where
+inductive InventoryLossStatus where
   | deductibleUnderStatutoryException
   | outsideLitCImputableLoss
   | nonDeductibleLitC
@@ -972,7 +972,7 @@ structure InventoryLossFacts where
 deriving DecidableEq, Repr
 
 structure InventoryLossResult where
-  decision : InventoryLossDecision
+  decision : InventoryLossStatus
   totalOutlayWithVatLei : Rat
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
@@ -1012,7 +1012,7 @@ inductive ReceivableWriteOffException where
   | unknown
 deriving DecidableEq, Repr
 
-inductive ReceivableWriteOffDecision where
+inductive ReceivableWriteOffStatus where
   | fullyDeductibleCoveredByProvisionOrException
   | partiallyDeductibleProvisionOnly
   | nonDeductibleUncoveredLoss
@@ -1027,7 +1027,7 @@ structure ReceivableWriteOffFacts where
 deriving DecidableEq, Repr
 
 structure ReceivableWriteOffResult where
-  decision : ReceivableWriteOffDecision
+  decision : ReceivableWriteOffStatus
   provisionCoveredLei : Rat
   uncoveredLossLei : Rat
   deductibleLei : Option Rat
@@ -1116,7 +1116,7 @@ inductive NonDeductibleCategoryCase where
   | litV_specificTurnoverTaxIcasArt46s1s2
 deriving DecidableEq, Repr
 
-inductive NonDeductibleCategoryDecision where
+inductive NonDeductibleCategoryStatus where
   | nonDeductible
   | nonDeductibleBookSimilarAtGrantPara4Q
   | excludedFromThisPara4Bar
@@ -1126,7 +1126,7 @@ inductive NonDeductibleCategoryDecision where
 deriving DecidableEq, Repr
 
 structure NonDeductibleCategoryResult where
-  decision : NonDeductibleCategoryDecision
+  decision : NonDeductibleCategoryStatus
   deductibleUnderThisTestLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -1200,7 +1200,7 @@ inductive AnnualFsCompliance where
   | unknown
 deriving DecidableEq, Repr
 
-inductive AnafRegisterDecision where
+inductive AnafRegisterStatus where
   | eligibleForEnrollment
   | ineligible
   | needsEvidence
@@ -1218,7 +1218,7 @@ structure AnafRegisterFacts where
 deriving DecidableEq, Repr
 
 structure AnafRegisterResult where
-  decision : AnafRegisterDecision
+  decision : AnafRegisterStatus
   citReturnWaivedForLocalCult : Bool
   failedMissingApplication : Bool
   failedLitA : Bool
@@ -1325,14 +1325,14 @@ inductive SpecialStateEntityCase where
       (compliesWithLegalRegimeOrOg69 : Option Bool)
 deriving DecidableEq, Repr
 
-inductive SpecialEntityDecision where
+inductive SpecialEntityStatus where
   | fullyDeductible
   | outsideArt25Para5Or6
   | needsEvidence
 deriving DecidableEq, Repr
 
 structure SpecialEntityResult where
-  decision : SpecialEntityDecision
+  decision : SpecialEntityStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -1377,7 +1377,7 @@ inductive PublicDomainHoldingTitle where
   | otherOrNone
 deriving DecidableEq, Repr
 
-inductive PublicDomainExpenseDecision where
+inductive PublicDomainExpenseStatus where
   | fullyDeductible
   | outsideArt25Para7Or8
   | needsEvidence
@@ -1394,7 +1394,7 @@ structure PublicDomainExpenseFacts where
 deriving DecidableEq, Repr
 
 structure PublicDomainExpenseResult where
-  decision : PublicDomainExpenseDecision
+  decision : PublicDomainExpenseStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -1438,7 +1438,7 @@ inductive VocationalEducationKind where
   | otherEducation
 deriving DecidableEq, Repr
 
-inductive VocationalEducationDecision where
+inductive VocationalEducationStatus where
   | fullyDeductible
   | outsideArt25Para9
   | needsEvidence
@@ -1452,7 +1452,7 @@ structure VocationalEducationFacts where
 deriving DecidableEq, Repr
 
 structure VocationalEducationResult where
-  decision : VocationalEducationDecision
+  decision : VocationalEducationStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -1605,7 +1605,7 @@ theorem receivable_assignment_para10_conservation (f : ReceivableAssignmentFacts
 inductive SponsorshipRefundGrantKind where
   | sponsorship
   | privateScholarship
-  | patronageMecenat
+  | patronage
 deriving DecidableEq, Repr
 
 inductive SponsorshipRefundTreatment where
@@ -1696,7 +1696,7 @@ inductive ListingExpenseStage where
   | maintenanceLaterFiscalYear
 deriving DecidableEq, Repr
 
-inductive IpoListingDecision where
+inductive IpoListingStatus where
   | eligible50PctExtraDeduction
   | ineligibleNoExtraDeduction
   | needsEvidence
@@ -1714,7 +1714,7 @@ structure IpoListingFacts where
 deriving DecidableEq, Repr
 
 structure IpoListingResult where
-  decision : IpoListingDecision
+  decision : IpoListingStatus
   bookedExpenseLei : Rat
   extraDeduction50PctLei : Option Rat
 deriving DecidableEq, Repr

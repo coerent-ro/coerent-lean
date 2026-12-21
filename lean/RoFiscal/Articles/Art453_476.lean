@@ -40,7 +40,7 @@ def feeDueBeforeIssue (_ : ChapterVDocument) : Bool := true
 /-- Mandatory `Art. 476(1)(a)–(k)` exemption grounds. -/
 inductive MandatoryExemptionArt476 where
   | warVeteranOrWidowArt476_1_a                        -- Exempts ALL certificates, endorsements & auths
-  | persecutedDL118OrOG105Art476_1_b                   -- Exempts ALL certificates, endorsements & auths
+  | persecutedDL118OrOg105Art476_1_b                   -- Exempts ALL certificates, endorsements & auths
   | placeOfWorshipOrAnnexArt476_1_c                    -- Urbanism cert & building permit (+ extensions) ONLY
   | statePublicTransportInfraArt476_1_d                -- Urbanism cert & building permit (+ extensions) ONLY
   | publicInterestWorksArt476_1_e                      -- Urbanism cert & building permit (+ extensions) ONLY
@@ -53,7 +53,7 @@ inductive MandatoryExemptionArt476 where
 deriving DecidableEq, Repr
 
 def MandatoryExemptionArt476.all : List MandatoryExemptionArt476 :=
-  [.warVeteranOrWidowArt476_1_a, .persecutedDL118OrOG105Art476_1_b, .placeOfWorshipOrAnnexArt476_1_c,
+  [.warVeteranOrWidowArt476_1_a, .persecutedDL118OrOg105Art476_1_b, .placeOfWorshipOrAnnexArt476_1_c,
    .statePublicTransportInfraArt476_1_d, .publicInterestWorksArt476_1_e, .publicInstitutionBeneficiaryArt476_1_f,
    .concessionMotorwayOrRailwayArt476_1_g, .educationOrYouthSportsUnitArt476_1_h,
    .testamentaryCulturalFoundationArt476_1_i, .freeSocialServicesNgoArt476_1_j, .naturalDisasterArt476_1_k]
@@ -69,7 +69,7 @@ def isBuildingPermitDoc : ChapterVDocument → Bool
 /-- Exact `Art. 476(1)` letter-by-letter document scope. -/
 def MandatoryExemptionArt476.covers : MandatoryExemptionArt476 → ChapterVDocument → Bool
   | .warVeteranOrWidowArt476_1_a, _ => true
-  | .persecutedDL118OrOG105Art476_1_b, _ => true
+  | .persecutedDL118OrOg105Art476_1_b, _ => true
   | .concessionMotorwayOrRailwayArt476_1_g, doc => isBuildingPermitDoc doc
   | _, doc => isUrbanismOrBuildingDoc doc
 
@@ -89,7 +89,7 @@ inductive DiscretionaryReliefArt476 where
   | hclMonumentProtectionZoneArt476_2_b
       (hclReductionFraction : Option Rat := none)
       (cultureEndorsementOk : Option Bool := none)
-  | hclSeismicRiskOG20_1994Art476_2_c
+  | hclSeismicRiskOg20_1994Art476_2_c
       (hclReductionFraction : Option Rat := none)
       (isProtectedMonumentOrSite : Option Bool := none)
       (hasCultureDirectorateEndorsement : Option Bool := none)
@@ -143,7 +143,7 @@ def evalChapterVPayableMultiplier (doc : ChapterVDocument) (rel : ChapterVRelief
           else match cultOpt with
           | some true => .value (1 - r)
           | _ => .blocked (.disputed 47602)
-  | some (.hclSeismicRiskOG20_1994Art476_2_c redOpt protOpt cultOpt)
+  | some (.hclSeismicRiskOg20_1994Art476_2_c redOpt protOpt cultOpt)
   | some (.hclUrbanRegenerationArt476_2_d redOpt protOpt cultOpt) =>
       if protOpt == some true && cultOpt == some false then .value 1
       else match redOpt with
@@ -318,39 +318,39 @@ theorem supporting_cites_fresh :
 ## 2. Shared Outcomes & CPF Art. 75 Holiday-Guarded Deadlines
 -/
 
-inductive Art453BoolOutcome where
+inductive Art453BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art453AmountOutcome where
+inductive Art453AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art453RatioOutcome where
+inductive Art453RatioStatus where
   | determined (ratio : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art453DateOutcome where
+inductive Art453DateStatus where
   | determined (day : Day)
   | outside2025_2032HolidayTable
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art453YearOutcome where
+inductive Art453YearStatus where
   | determined (year : Nat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-private def cpfAdjustedDateOutcome (nominalDay : Day) : Art453DateOutcome :=
+private def cpfAdjustedDateOutcome (nominalDay : Day) : Art453DateStatus :=
   if decide (holidayTableMinDay ≤ nominalDay) && decide (nominalDay ≤ holidayTableMaxDay) then
     let adj := nextWorkingDay nominalDay roHolidays2025_2032
     if decide (adj ≤ holidayTableMaxDay) then .determined adj
@@ -359,7 +359,7 @@ private def cpfAdjustedDateOutcome (nominalDay : Day) : Art453DateOutcome :=
     .outside2025_2032HolidayTable
 
 /-- `CPC Art. 181(1) pct. 2` free days: neither the starting day nor the last day counts. -/
-private def freeDaysDateOutcome (eventDay : Day) (days : Int) : Art453DateOutcome :=
+private def freeDaysDateOutcome (eventDay : Day) (days : Int) : Art453DateStatus :=
   cpfAdjustedDateOutcome (eventDay + days + 1)
 
 /-- One refuted condition settles the question, whatever is still unknown. -/
@@ -386,7 +386,7 @@ private def localFeeStep (clause : Nat) : Verdict Int → LocalFeeStep
 
 /-- Legal ceiling indexed for the year, with the `Art. 489` additional percentage when one is given. The indexed
     level is cut to hundredths where `OUG nr. 52/2026 art. II alin. (2)` says so (`indexedLevel`). -/
-private def indexedCeiling (baseLei : Rat) (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) : Art453AmountOutcome :=
+private def indexedCeiling (baseLei : Rat) (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) : Art453AmountStatus :=
   match RoFiscal.Articles.TitleIX_Rem.resolveArt491Factor ctx with
   | .value factor =>
       .determined (RoFiscal.Articles.TitleIX_Rem.indexedLevel ctx.fiscalYear (baseLei * factor) * (1 + ctx.hclAdditionalQuotaRate.getD 0))
@@ -446,7 +446,7 @@ inductive Art454GoverningChapter where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art453_454Outcome where
+inductive Art453_454Status where
   | classified
   | needsEvidence
   | invalidInput
@@ -469,15 +469,15 @@ structure Art453_454DefinitionFacts where
 deriving DecidableEq, Repr
 
 structure Art453_454DefinitionResult where
-  status : Art453_454Outcome
-  qualifiesAsBuildingArt453_b : Art453BoolOutcome
+  status : Art453_454Status
+  qualifiesAsBuildingArt453_b : Art453BoolStatus
   buildingCategoryArt453 : Art453BuildingUseCategory
-  isEconomicActivityArt453_a : Art453BoolOutcome
-  isDomicileLandArt453_h1 : Art453BoolOutcome
+  isEconomicActivityArt453_a : Art453BoolStatus
+  isDomicileLandArt453_h1 : Art453BoolStatus
   governingTitleIXChapterArt454 : Art454GoverningChapter
 deriving DecidableEq, Repr
 
-private def buildingAnswer (st : Art453_454Outcome) (qualifies : Art453BoolOutcome)
+private def buildingAnswer (st : Art453_454Status) (qualifies : Art453BoolStatus)
     (category : Art453BuildingUseCategory) : Art453_454DefinitionResult :=
   { status := st
   , qualifiesAsBuildingArt453_b := qualifies
@@ -532,13 +532,13 @@ def evalArt453_454TitleIXDefinitionsAndScope (f : Art453_454DefinitionFacts) : A
           let category := buildingUse f
           buildingAnswer (if category == .pendingEvidence then .needsEvidence else .classified) .yes category
   | .economicActivityOrDomicileLandArt453 =>
-      let economic : Art453BoolOutcome :=
+      let economic : Art453BoolStatus :=
         match f.suppliesGoodsServicesOrWorksOnMarketArt453_a, f.publicInstitutionCoreActivityPct1 with
         | some false, _ | _, some true => .no
         | some true, some false => .yes
         | none, none => if f.landMatchesDomicileStreetAndPostalNumberArt453_h1.isSome then .notApplicable else .pendingEvidence
         | _, _ => .pendingEvidence
-      let domicile : Art453BoolOutcome :=
+      let domicile : Art453BoolStatus :=
         match f.landMatchesDomicileStreetAndPostalNumberArt453_h1 with
         | some true => .yes
         | some false => .no
@@ -610,7 +610,7 @@ private def councilOrCgmbCompetent (authority : Option Art472BonusAuthority) (in
   | some .localCouncilOutsideBucharest => inBucharest.map (!·)
   | none => none
 
-inductive Art468_472Outcome where
+inductive Art468_472Status where
   | singlePaymentDueMarch31Art472_3
   | twoEqualInstalmentsDueArt472_1
   | advancePaymentBonusAppliedArt472_2
@@ -636,18 +636,18 @@ structure Art468_472VehicleGeneralAndPaymentFacts where
 deriving DecidableEq, Repr
 
 structure Art468_472VehicleGeneralAndPaymentResult where
-  status : Art468_472Outcome
+  status : Art468_472Status
   liableDebtorArt468 : Art468DebtorKind
   budgetDestinationArt468_3 : Art468BudgetDestination
-  firstPaymentDeadline : Art453DateOutcome
-  secondPaymentDeadline : Art453DateOutcome
-  firstInstalmentOrFullPayableLei : Art453AmountOutcome
-  secondInstalmentPayableLei : Art453AmountOutcome
-  bonusDiscountLei : Art453AmountOutcome
+  firstPaymentDeadline : Art453DateStatus
+  secondPaymentDeadline : Art453DateStatus
+  firstInstalmentOrFullPayableLei : Art453AmountStatus
+  secondInstalmentPayableLei : Art453AmountStatus
+  bonusDiscountLei : Art453AmountStatus
 deriving DecidableEq, Repr
 
-private def noVehiclePayment (st : Art468_472Outcome) (debtor : Art468DebtorKind)
-    (amount : Art453AmountOutcome) : Art468_472VehicleGeneralAndPaymentResult :=
+private def noVehiclePayment (st : Art468_472Status) (debtor : Art468DebtorKind)
+    (amount : Art453AmountStatus) : Art468_472VehicleGeneralAndPaymentResult :=
   { status := st
   , liableDebtorArt468 := debtor
   , budgetDestinationArt468_3 := .notApplicable
@@ -692,8 +692,8 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
           | some .legalPersonRegisteredOffice => .localBudgetOfRegisteredOffice
           | some .businessEstablishmentWorkPoint => .localBudgetOfBusinessEstablishment
           | none => .pendingEvidence
-        let answer (st : Art468_472Outcome) (second : Art453DateOutcome)
-            (payFirst paySecond bonus : Art453AmountOutcome) : Art468_472VehicleGeneralAndPaymentResult :=
+        let answer (st : Art468_472Status) (second : Art453DateStatus)
+            (payFirst paySecond bonus : Art453AmountStatus) : Art468_472VehicleGeneralAndPaymentResult :=
           { status := st
           , liableDebtorArt468 := debtor
           , budgetDestinationArt468_3 := budget
@@ -706,7 +706,7 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
         let refusedBonus := answer .invalidBonusAuthorityOrRateArt472_2 .notApplicable .notApplicable .notApplicable .notApplicable
         match f.underFinancialLeasingContractArt468_4, f.taxpayerLocationBasisArt468_3, annualLei with
         | some _, some _, some total =>
-            let full (st : Art468_472Outcome) (bonus : Int) :=
+            let full (st : Art468_472Status) (bonus : Int) :=
               answer st .notApplicable (.determined ((total - bonus : Int) : Rat)) (.determined 0) (.determined (bonus : Rat))
             let schedule :=
               if total ≤ 50 then full .singlePaymentDueMarch31Art472_3 0
@@ -762,7 +762,7 @@ inductive Art470DocBasis where
   | missingDocument
 deriving DecidableEq, Repr
 
-inductive Art470TableOutcome where
+inductive Art470TableStatus where
   | statutoryBaseTaxDetermined
   | indexedAnnualTaxDetermined
   | massBelowConfigurationMinimum
@@ -783,10 +783,10 @@ structure Art470HeavyFreightFacts where
 deriving DecidableEq, Repr
 
 structure Art470HeavyFreightResult where
-  status : Art470TableOutcome
-  statutoryBaseAnnualTaxLei : Art453AmountOutcome
-  indexedAnnualTaxLei : Art453AmountOutcome
-  documentBasisVerifiedArt470_9 : Art453BoolOutcome
+  status : Art470TableStatus
+  statutoryBaseAnnualTaxLei : Art453AmountStatus
+  indexedAnnualTaxLei : Art453AmountStatus
+  documentBasisVerifiedArt470_9 : Art453BoolStatus
 deriving DecidableEq, Repr
 
 /-- Exact statutory base table lookup for `Art. 470(5)` and `Art. 470(6)` returning `(pneumatic, other)` in lei/year. -/
@@ -858,7 +858,7 @@ private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year 
     of that year from the row amount that the council approved after the euro indexation
     (`Art. 491(2)-(3)`). A row of 0 lei stays 0 lei. -/
 private def assessHeavyFreight (f : Art470HeavyFreightFacts) : Art470HeavyFreightResult :=
-  let answer (st : Art470TableOutcome) (base indexed : Art453AmountOutcome) (doc : Art453BoolOutcome) : Art470HeavyFreightResult :=
+  let answer (st : Art470TableStatus) (base indexed : Art453AmountStatus) (doc : Art453BoolStatus) : Art470HeavyFreightResult :=
     { status := st, statutoryBaseAnnualTaxLei := base, indexedAnnualTaxLei := indexed, documentBasisVerifiedArt470_9 := doc }
   if f.grossAuthorizedMassTonnes ≤ 0 then
     answer .invalidInput .notApplicable .notApplicable .notApplicable
@@ -927,10 +927,10 @@ structure Art470WatercraftFacts where
 deriving DecidableEq, Repr
 
 structure Art470WatercraftResult where
-  status : Art470TableOutcome
-  statutoryBaseAnnualTaxLei : Art453AmountOutcome
-  indexedAnnualTaxLei : Art453AmountOutcome
-  documentBasisVerifiedArt470_9 : Art453BoolOutcome
+  status : Art470TableStatus
+  statutoryBaseAnnualTaxLei : Art453AmountStatus
+  indexedAnnualTaxLei : Art453AmountStatus
+  documentBasisVerifiedArt470_9 : Art453BoolStatus
 deriving DecidableEq, Repr
 
 /-- Row of the `Art. 470(8)` table for one vessel. -/
@@ -972,13 +972,13 @@ private def watercraftRow (f : Art470WatercraftFacts) : WatercraftRow :=
 def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art470WatercraftResult :=
   if f.taxYear.any (· < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear) then .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1)) else
   .value <|
-  let answer (st : Art470TableOutcome) (base indexed : Art453AmountOutcome) (doc : Art453BoolOutcome) : Art470WatercraftResult :=
+  let answer (st : Art470TableStatus) (base indexed : Art453AmountStatus) (doc : Art453BoolStatus) : Art470WatercraftResult :=
     { status := st, statutoryBaseAnnualTaxLei := base, indexedAnnualTaxLei := indexed, documentBasisVerifiedArt470_9 := doc }
   let sized : Bool :=
     match f.watercraftCategory with
     | .tugOrPusherByHorsepower_6 | .shipPer1000Tdw_7 | .fluvialBargeOrScowByCapacity_8 => true
     | _ => false
-  let doc : Art453BoolOutcome :=
+  let doc : Art453BoolStatus :=
     if !sized then .notApplicable
     else match f.supportingDocumentArt470_9 with
     | none => .pendingEvidence
@@ -1039,7 +1039,7 @@ inductive Art469OptionalGround where
   | freeSocialServicesOrg_d
 deriving DecidableEq, Repr
 
-inductive Art469Outcome where
+inductive Art469Status where
   | fullExemption
   | reductionApplied
   | reliefNotApplicableOrDenied
@@ -1074,19 +1074,19 @@ structure Art469VehicleExemptionFacts where
 deriving DecidableEq, Repr
 
 structure Art469VehicleExemptionResult where
-  status : Art469Outcome
-  annualTaxableMultiplier : Art453RatioOutcome
+  status : Art469Status
+  annualTaxableMultiplier : Art453RatioStatus
   eligibleMonthsInTaxYear : Option Nat
-  effectiveFromYear : Art453YearOutcome
+  effectiveFromYear : Art453YearStatus
 deriving DecidableEq, Repr
 
-private def withoutVehicleRelief (st : Art469Outcome) : Art469VehicleExemptionResult :=
+private def withoutVehicleRelief (st : Art469Status) : Art469VehicleExemptionResult :=
   { status := st, annualTaxableMultiplier := .notApplicable, eligibleMonthsInTaxYear := none, effectiveFromYear := .notApplicable }
 
-private def vehicleReliefDenied (effective : Art453YearOutcome := .notApplicable) : Art469VehicleExemptionResult :=
+private def vehicleReliefDenied (effective : Art453YearStatus := .notApplicable) : Art469VehicleExemptionResult :=
   { status := .reliefNotApplicableOrDenied, annualTaxableMultiplier := .determined 1, eligibleMonthsInTaxYear := some 0, effectiveFromYear := effective }
 
-private def vehicleReliefPending (effective : Art453YearOutcome := .pendingEvidence) : Art469VehicleExemptionResult :=
+private def vehicleReliefPending (effective : Art453YearStatus := .pendingEvidence) : Art469VehicleExemptionResult :=
   { status := .needsEvidence, annualTaxableMultiplier := .pendingEvidence, eligibleMonthsInTaxYear := none, effectiveFromYear := effective }
 
 /-- Relief of `reduction` (`1` = exemption) for `months` of the tax year. -/
@@ -1152,7 +1152,7 @@ private def vehicleReliefOfCoveredYear (f : Art469VehicleExemptionFacts) : Art46
       | _, _, _, _ => vehicleReliefPending
   | .optionalLocalCouncilArt469_2_3 =>
       let firstYear : Option Nat := f.councilResolutionYear.map (· + 1)
-      let effective : Art453YearOutcome := match firstYear with | some y => .determined y | none => .notApplicable
+      let effective : Art453YearStatus := match firstYear with | some y => .determined y | none => .notApplicable
       let withinPeriod : Option Bool :=
         match firstYear, f.councilReliefDurationYearsArt489_1_1 with
         | some y, some d => some (decide (y ≤ f.taxYear) && decide (f.taxYear < y + d))
@@ -1236,7 +1236,7 @@ inductive Art476ExemptionGround where
   | optionalCouncilSeismicOrRegeneration_2cd
 deriving DecidableEq, Repr
 
-inductive Art473_476Outcome where
+inductive Art473_476Status where
   | feeOrGovernanceCompliant
   | exemptOrReducedArt476
   | notEligibleOrNonCompliant
@@ -1288,17 +1288,17 @@ structure Art473_476PermitAndGovernanceFacts where
 deriving DecidableEq, Repr
 
 structure Art473_476PermitAndGovernanceResult where
-  status : Art473_476Outcome
-  feeLei : Art453AmountOutcome
-  regularizationDifferenceLei : Art453AmountOutcome
-  indexedLegalCeilingLei : Art453AmountOutcome
-  applicableDeadline : Art453DateOutcome
+  status : Art473_476Status
+  feeLei : Art453AmountStatus
+  regularizationDifferenceLei : Art453AmountStatus
+  indexedLegalCeilingLei : Art453AmountStatus
+  applicableDeadline : Art453DateStatus
   deadlineBasisArt474 : Art474DeadlineBasis
   budgetDestinationArt475 : Art475BudgetDestination
-  authorityCompetenceVerified : Art453BoolOutcome
+  authorityCompetenceVerified : Art453BoolStatus
 deriving DecidableEq, Repr
 
-private def permitAnswer (st : Art473_476Outcome) (fee : Art453AmountOutcome := .notApplicable) :
+private def permitAnswer (st : Art473_476Status) (fee : Art453AmountStatus := .notApplicable) :
     Art473_476PermitAndGovernanceResult :=
   { status := st
   , feeLei := fee
@@ -1309,7 +1309,7 @@ private def permitAnswer (st : Art473_476Outcome) (fee : Art453AmountOutcome := 
   , budgetDestinationArt475 := .notApplicable
   , authorityCompetenceVerified := .notApplicable }
 
-private def Art453BoolOutcome.ofKnown : Option Bool → Art453BoolOutcome
+private def Art453BoolStatus.ofKnown : Option Bool → Art453BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -1322,7 +1322,7 @@ private def inOrder (earlier later : Option Day) : Bool :=
 /-- Deadline of the latest known `Art. 474(7)` event. Declaring the value has 15 free days from the
     earlier of completion and permit expiry (lit. c). Assessment and settlement run to the 15th day
     inclusive (lit. d-e). `none` means that the permit expiry date is still needed. -/
-private def art474_7Deadline (f : Art473_476PermitAndGovernanceFacts) : Option (Art453DateOutcome × Art474DeadlineBasis) :=
+private def art474_7Deadline (f : Art473_476PermitAndGovernanceFacts) : Option (Art453DateStatus × Art474DeadlineBasis) :=
   match f.authorityAssessmentCommunicatedDayArt474_7_e, f.finalValueFiledDayArt474_7_d,
       f.permitExpiryDayArt474_7_c, f.worksCompletedDayArt474_7_c with
   | some d, _, _, _ => some (cpfAdjustedDateOutcome (d + 15), .differencePaymentOrRefundArt474_7_e)
@@ -1349,7 +1349,7 @@ private def buildingPermitCheck (f : Art473_476PermitAndGovernanceFacts) : Art47
       authorityCompetenceVerified := .ofKnown f.paidBeforeIssuanceToLocalDeptArt473 }
   else match f.paidBeforeIssuanceToLocalDeptArt473, f.worksValueIncludesInstallationsArt474_6, f.authorizedWorksValueLei with
   | some _, some _, some value =>
-      let fee : Art453AmountOutcome := .determined ((RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (value / 100) : Int) : Rat)
+      let fee : Art453AmountStatus := .determined ((RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (value / 100) : Int) : Rat)
       match art474_7Deadline f with
       | some (day, basis) =>
           { permitAnswer .feeOrGovernanceCompliant fee with
@@ -1401,7 +1401,7 @@ private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option R
   let councilOk : Option Bool :=
     if legalFallback then some true else councilOrCgmbCompetent f.decidingAuthorityArt475_4_476_2 f.isBucharestMunicipality
   let mayorOk : Option Bool := f.issuingMayorArt475_5.map (· == .mayorOfRegisteredOfficeOrWorkPoint)
-  let competence : Art453BoolOutcome :=
+  let competence : Art453BoolStatus :=
     if anyRefuted [councilOk, mayorOk] then .no else if anyUnknown [councilOk, mayorOk] then .pendingEvidence else .yes
   let budget : Art475BudgetDestination :=
     match f.isBucharestMunicipality with

@@ -545,7 +545,7 @@ inductive Art146FloorExemptionGround where
   | apprenticeLitB
   | disabilityOrShortWorkdayLitC
   | publicOldAgePensionerLitD
-  | multipleCimContractsLitE
+  | multipleEmploymentContractsLitE
 deriving DecidableEq, Repr
 
 /-- Outcome status for Art. 146(5^6)-(5^8) floor, exemption, and documentary duty assessment. -/
@@ -554,7 +554,7 @@ inductive Art146FloorStatus where
   | aboveFloorNoTopUpDue
   | exemptFromFloor
   | exemptFromCasUnderArt141
-  | notSubjectNonCim
+  | notSubjectNonEmploymentContract
   | birthdayMonthAgeLimitOpen
   | missingSupportingDocuments
   | needsSupportingDocsConfirmation
@@ -617,7 +617,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
     employerCasTopUpD112RoundedBani := none
   }
   if !f.isCimContract then
-    .value (noAmounts .notSubjectNonCim false false)
+    .value (noAmounts .notSubjectNonEmploymentContract false false)
   else if f.incomeMonth < 1 || f.incomeMonth > 12 then
     .value (noAmounts .invalidFloorInputs false false)
   else
@@ -698,7 +698,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
                 | some true => applied false false
                 | some false => checkDocs false
                 | none => pending .needsSupportingDocsConfirmation true false
-            | .multipleCimContractsLitE =>
+            | .multipleEmploymentContractsLitE =>
                 match f.cumulativeCimBaseBani with
                 | none => pending .needsMinisterialOrderProcedure false true
                 | some cumBase =>

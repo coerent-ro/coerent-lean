@@ -489,10 +489,10 @@ inductive Art414DebtorScope where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art414ExigibilityAndRateDate where
+inductive Art414ChargeabilityAndRateDate where
   | destinationReceiptDateArt414_5_6 (destMs : MemberStateId) (rateDay : Day)
   | inTransitNotYetExigible
-  | exemptOnboardNoExigibility
+  | exemptOnboardNoChargeability
   | routedToArt419Irregularity
   | outsideArt414Scope
   | undeterminedNeedsEvidence
@@ -501,7 +501,7 @@ deriving DecidableEq, Repr
 structure Art414MovementResult where
   status : Art414MovementStatus
   debtorScope : Art414DebtorScope
-  exigibilityAndRateDate : Art414ExigibilityAndRateDate
+  exigibilityAndRateDate : Art414ChargeabilityAndRateDate
 deriving DecidableEq, Repr
 
 /-- Evaluate registration and transit breaches only after actual departure and chronology checks. -/
@@ -536,7 +536,7 @@ private def resolveArt414Started (f : Art414MovementFacts) (receipt : Option Day
 def evalArt414DutyPaidMovement (f : Art414MovementFacts) : Art414MovementResult :=
   match f.onboardStatus with
   | .onboardCrossBorderVesselOrAircraftNotAvailableForSale =>
-      ⟨.exemptOnboardNotAvailableForSaleArt414_1_3, .noneExemptOrNotYetExigible, .exemptOnboardNoExigibility⟩
+      ⟨.exemptOnboardNotAvailableForSaleArt414_1_3, .noneExemptOrNotYetExigible, .exemptOnboardNoChargeability⟩
   | .unknown =>
       ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
   | .notOnboardVesselOrAircraft
@@ -604,7 +604,7 @@ inductive Art414_7OriginRefundStatus where
   | notEligibleNotDeliveredToOtherEuMs
   | notEligibleMissingEsadOrNoticeOrUnmarkingPt122
   | missingCustomsCopyOrRefundDocumentsPt122
-  | notEligibleAwaitingDestMsExigibilityAndCollectionProof
+  | notEligibleAwaitingDestMsChargeabilityAndCollectionProof
   | awaitingFormalRefundRequestArt414_7
   | needsEvidence
 deriving DecidableEq, Repr
@@ -637,7 +637,7 @@ def evalArt414_7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7OriginRef
           f.productOriginDocumentsProvided = some false ∨ f.romanianExcisePaymentProofProvided = some false then
     ⟨.missingCustomsCopyOrRefundDocumentsPt122, .notApplicable⟩
   else if f.destinationMsConfirmedExigibilityAndCollection = some false then
-    ⟨.notEligibleAwaitingDestMsExigibilityAndCollectionProof, .notApplicable⟩
+    ⟨.notEligibleAwaitingDestMsChargeabilityAndCollectionProof, .notApplicable⟩
   else if f.previouslyReleasedForConsumptionInRo = none ∨
           f.deliveredToOtherEuMs = none ∨
           f.accompaniedByArt416Esad = none ∨
@@ -708,7 +708,7 @@ structure Art418LossFacts where
   supportingProofPresentedForGuaranteeRelease : Option Bool
 deriving DecidableEq, Repr
 
-inductive Art418ExigibilityStatus where
+inductive Art418ChargeabilityStatus where
   | notExigibleTotalDestructionOrLossArt418_1
   | notExigibleNaturalPartialLossWithinThresholdArt418_2
   | exigibleExceedsCommonThresholdCheckArt419
@@ -741,7 +741,7 @@ inductive Art418GuaranteeReleaseStatus where
 deriving DecidableEq, Repr
 
 structure Art418LossResult where
-  exigibilityStatus : Art418ExigibilityStatus
+  exigibilityStatus : Art418ChargeabilityStatus
   proofAuthority : Art418ProofAuthority
   guaranteeReleaseStatus : Art418GuaranteeReleaseStatus
 deriving DecidableEq, Repr
@@ -768,7 +768,7 @@ private def resolveArt418GuaranteeRelease (f : Art418LossFacts) : Art418Guarante
           | .unknown => .undeterminedNeedsEvidence
   | _, _ => .guaranteeRegimeMismatch
 
-private def evalArt418NaturalLoss (f : Art418LossFacts) : Art418ExigibilityStatus :=
+private def evalArt418NaturalLoss (f : Art418LossFacts) : Art418ChargeabilityStatus :=
   if f.reasonableGroundsToSuspectFraud = some true ∨
      f.reasonableGroundsToSuspectIrregularity = some true then
     .exigibleSuspectedFraudOrIrregularityCheckArt419
@@ -792,7 +792,7 @@ private def evalArt418NaturalLoss (f : Art418LossFacts) : Art418ExigibilityStatu
               if f.lossQuantity > lim then .excessOnlyArt418_2 lim (f.lossQuantity - lim)
               else .notExigibleNaturalPartialLossWithinThresholdArt418_2
 
-private def evalArt418Loss (f : Art418LossFacts) : Art418ExigibilityStatus :=
+private def evalArt418Loss (f : Art418LossFacts) : Art418ChargeabilityStatus :=
   if f.lossQuantity < 0 then .invalidNegativeQuantityOrThreshold
   else if f.lossQuantity = 0 then .invalidZeroLossOrInconsistentExtent
   else match f.lossKind with

@@ -153,7 +153,7 @@ inductive Art83RentalNature where
   | ordinaryLeaseImmovable
   | ordinaryLeaseMovable
   | sublease
-  | agriculturalArenda
+  | agriculturalLease
   | shortTermPersonalRooms
   | legalEntityTenantLease
   | independentActivityBusiness
@@ -180,7 +180,7 @@ deriving DecidableEq, Repr
 inductive Art83TaxationRoute where
   | ordinaryRentalChapterXI
   | legalEntityWithholdingArt84s1
-  | agriculturalArendaWithholdingArt84
+  | agriculturalLeaseWithholdingArt84
   | shortTermRoomsArt85
   | reclassifiedIndependentArt68s3
   | excludedIndependentActivity
@@ -193,7 +193,7 @@ inductive Art83TaxationRoute where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt83RentalScopeAndShortTerm`. -/
-structure Art83RentalScopeInput where
+structure Art83RentalScopeFacts where
   incomeYear : Nat
   holderCapacity : Art83HolderCapacity
   rentalNature : Art83RentalNature
@@ -277,7 +277,7 @@ private def stayIsInvalidOrOutsideYear (year : Nat) (s : Art83GuestStayRecord) :
       mandatory `> 7` rooms reclassification to `Art. 68^3` (`Art. 83(4)`) before reverting `≤ 7` rooms with
       `> 30`-day stays to ordinary Chapter XI rental (`Art. 89`).
     - Blocks an income year before `firstCoveredIncomeYear` with `.beforeCoverage`, for every kind of letting. -/
-def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art83RentalScopeResult :=
+def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art83RentalScopeResult :=
   let totalRooms := if inp.rentalNature == .shortTermPersonalRooms then
       inp.dwellings.foldl (fun acc d => acc + d.roomsLetShortTermCount) 0
     else 0
@@ -337,9 +337,9 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
             maxUninterruptedGuestStayDays := none
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some true }
-      | .agriculturalArenda =>
+      | .agriculturalLease =>
           .value {
-            taxationRoute := .agriculturalArendaWithholdingArt84
+            taxationRoute := .agriculturalLeaseWithholdingArt84
             isArt83RentalIncome := some true
             qualifiesShortTermRoomsArt85 := some false
             reclassifiedToArt68s3 := some false
@@ -450,7 +450,7 @@ inductive Art85AnnualStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt85ShortTermRoomsAnnual` (`Art. 85(1)-(8),(10)-(11)`). -/
-structure Art85ShortTermAnnualInput where
+structure Art85ShortTermAnnualFacts where
   incomeYear : Nat
   totalShortTermRoomsAcrossDwellings : Nat
   isArt68_3IndependentOperator : Bool
@@ -516,7 +516,7 @@ private def sumArt85ReceiptsRon : List Art85ReceiptItem → Option Rat
     - Applies 30% flat deduction and 10% final annual PIT (`Art. 85(2),(6)`), establishes income-only
       fiscal register / accounting exemption (`Art. 85(7)`), occupancy record (`Art. 85(8)`),
       D212 filing deadline when gross > 0 (`Art. 85(10)` + `Art. 122(3)`), and state-budget payment (`Art. 85(11)`). -/
-def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Art85ShortTermAnnualResult :=
+def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualFacts) : Verdict Art85ShortTermAnnualResult :=
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear || inp.receipts.any (·.receiptDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
@@ -600,8 +600,8 @@ deriving DecidableEq, Repr
 /-- Intermediary qualification for `Art. 92(b)` derivatives. -/
 inductive Art92DerivativeIntermediary where
   | roResidentIntermediary
-  | nonResidentWithRoPeIntermediary
-  | nonResidentWithoutRoPeOrDirect
+  | nonResidentWithRoPermanentEstablishmentIntermediary
+  | nonResidentWithoutRoPermanentEstablishmentOrDirect
   | unknownIntermediary
 deriving DecidableEq, Repr
 
@@ -660,7 +660,7 @@ deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt91_93InvestmentScopeAndExemptions`. `incomeDay` is the day the income is
     realized or the operation takes place. `ceiAdministrator` matters only for a CEI account. -/
-structure Art91_93ScopeInput where
+structure Art91_93ScopeFacts where
   incomeDay : Day
   category : Art91InvestmentCategory
   issuerResidence : Art92IssuerResidence
@@ -683,7 +683,7 @@ structure Art91_93ScopeResult where
 deriving DecidableEq, Repr
 
 /-- The case is about a CEI account: a withdrawal, income while the account is held, or a transfer of its assets. -/
-private def concernsCeiAccount (inp : Art91_93ScopeInput) : Bool :=
+private def concernsCeiAccount (inp : Art91_93ScopeFacts) : Bool :=
   inp.category == .ceiDWithdrawal || inp.category == .ceiSWithdrawal ||
   inp.claimedArt93s1 == .ceiIncomeDuringHolding ||
   inp.claimedArt93s2 == .ceiTransferToSameTypeAccountOrToHeirs
@@ -697,7 +697,7 @@ private def art92CeiSourceResult (admin : Art92CeiAdministratorKind) : Option Bo
   | .unknownAdministrator => none
 
 /-- `Art. 92(a)` and `(b)`: the source test by the issuer of a security or the intermediary of a derivative. -/
-private def art92IssuerOrIntermediarySourceResult (inp : Art91_93ScopeInput) : Option Bool :=
+private def art92IssuerOrIntermediarySourceResult (inp : Art91_93ScopeFacts) : Option Bool :=
   match inp.category with
   | .securitiesNonDerivative =>
       match inp.issuerResidence with
@@ -708,15 +708,15 @@ private def art92IssuerOrIntermediarySourceResult (inp : Art91_93ScopeInput) : O
       if inp.accountOpenedAtQualifyingIntermediary == some false then some false
       else
         match inp.derivativeIntermediary with
-        | .roResidentIntermediary | .nonResidentWithRoPeIntermediary =>
+        | .roResidentIntermediary | .nonResidentWithRoPermanentEstablishmentIntermediary =>
             inp.accountOpenedAtQualifyingIntermediary
-        | .nonResidentWithoutRoPeOrDirect => some false
+        | .nonResidentWithoutRoPermanentEstablishmentOrDirect => some false
         | .unknownIntermediary => none
   | _ => none
 
 /-- `Art. 92`: income is obtained from Romania when one of its letters applies. For a CEI account letter (c)
     comes first, and letters (a) and (b) still apply to a security or a derivative held in the account. -/
-private def art92SourceResult (inp : Art91_93ScopeInput) : Option Bool :=
+private def art92SourceResult (inp : Art91_93ScopeFacts) : Option Bool :=
   let byIssuerOrIntermediary := art92IssuerOrIntermediarySourceResult inp
   if concernsCeiAccount inp then
     match art92CeiSourceResult inp.ceiAdministrator with
@@ -770,7 +770,7 @@ private def art93s2CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : 
       for derivatives), returning undetermined instead of false `No` when facts are missing.
     - Evaluates every `Art. 93(1)(a)-(d)` and `Art. 93(2)(a)-(m)` exemption with short-circuit failure when
       a cumulative entitlement condition is already `false`. -/
-def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdict Art91_93ScopeResult :=
+def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeFacts) : Verdict Art91_93ScopeResult :=
   if inp.incomeDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if concernsCeiAccount inp && decide (inp.incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first) then
@@ -968,8 +968,8 @@ def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdic
 /-- Intermediary channel for derivative operations (`Art. 95` vs `Art. 95^1`). -/
 inductive Art95IntermediaryChannel where
   | roResidentIntermediary
-  | nonResidentWithRoPeIntermediary
-  | nonResidentWithoutRoPe
+  | nonResidentWithRoPermanentEstablishmentIntermediary
+  | nonResidentWithoutRoPermanentEstablishment
   | directNoIntermediary
   | unknownIntermediary
 deriving DecidableEq, Repr
@@ -1006,7 +1006,7 @@ structure Art95DerivativeOperation where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt95DerivativesGainLoss`. -/
-structure Art95DerivativesInput where
+structure Art95DerivativesFacts where
   incomeYear : Nat
   intermediaryChannel : Art95IntermediaryChannel
   hasSupportingDocuments : Option Bool
@@ -1074,7 +1074,7 @@ def art95SumLossesBani : List Art95DerivativeOperation → Nat
       cumulative beneficiary determination (`Art. 95^1(1)-(3)`).
     - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`).
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
-def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95DerivativesResult :=
+def evalArt95DerivativesGainLoss (inp : Art95DerivativesFacts) : Verdict Art95DerivativesResult :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear || inp.operations.any (·.operationDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if inp.operations.any (fun op => !(dayInYear inp.incomeYear op.operationDay)) then
@@ -1107,7 +1107,7 @@ def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95De
             .value {
               status := .needsSupportingDocumentsEvidence
               determiner := match ch with
-                | .roResidentIntermediary | .nonResidentWithRoPeIntermediary => .intermediaryPerTransactionArt95
+                | .roResidentIntermediary | .nonResidentWithRoPermanentEstablishmentIntermediary => .intermediaryPerTransactionArt95
                 | _ => .beneficiaryYearEndCumulativeArt95s1
               operationsCount := inp.operations.length
               closedPositionsCount := closedCnt
@@ -1128,7 +1128,7 @@ def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95De
             let posGains := art95SumPositiveGainsBani inp.operations
             let losses := art95SumLossesBani inp.operations
             match ch with
-            | .roResidentIntermediary | .nonResidentWithRoPeIntermediary =>
+            | .roResidentIntermediary | .nonResidentWithRoPermanentEstablishmentIntermediary =>
                 -- Under Art. 95(2),(5) & Art. 97(8^1)-(8^5), losses are NOT offset against gains at a Romanian intermediary
                 .value {
                   status := .computedArt95Intermediated
@@ -1143,7 +1143,7 @@ def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95De
                   sumOperationLossesBani := some losses
                   withholdingByIntermediaryRequired := some (0 < posGains)
                   d212BeneficiarySelfAssessmentRequired := some false }
-            | .nonResidentWithoutRoPe | .directNoIntermediary =>
+            | .nonResidentWithoutRoPermanentEstablishment | .directNoIntermediary =>
                 .value {
                   status := .computedArt95s1NonIntermediated
                   determiner := .beneficiaryYearEndCumulativeArt95s1
@@ -1181,9 +1181,9 @@ inductive Art96s1EntityRole where
   | roResidentIntermediary
   | roResidentSaiOrSelfManagedInvestmentCo
   | roResidentAifm
-  | nonResidentWithRoPeIntermediary
+  | nonResidentWithRoPermanentEstablishmentIntermediary
   | investmentGoldTransferEntity
-  | nonResidentWithoutRoPe
+  | nonResidentWithoutRoPermanentEstablishment
   | unknownEntityRole
 deriving DecidableEq, Repr
 
@@ -1220,7 +1220,7 @@ inductive Art96s1Status where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt96s1IntermediaryAndGoldObligations`. -/
-structure Art96s1ObligationsInput where
+structure Art96s1ObligationsFacts where
   incomeYear : Nat
   entityRole : Art96s1EntityRole
   transactions : List Art96s1TransactionItem
@@ -1287,14 +1287,14 @@ private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani
     - Implements `Art. 96^1(2)` obligations for investment-gold transfer entities (per-transfer gain/loss, annual
       taxpayer information, and annual `Art. 132(2)` reporting per ANAF order, with ZERO withholding).
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
-def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
+def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsFacts) :
     Verdict Art96s1ObligationsResult :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear || inp.transactions.any (·.txDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if inp.transactions.isEmpty then
     .blocked (.outOfScope 9601104)
   else match inp.entityRole with
-  | .nonResidentWithoutRoPe =>
+  | .nonResidentWithoutRoPermanentEstablishment =>
       .blocked (.outOfScope scopeIdArt96s1NonQualifyingEntity)
   | .unknownEntityRole =>
       .value {
@@ -1409,7 +1409,7 @@ structure Art96TransactionItem where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt96_98AnnualDirectPortfolio` (`Arts. 96(1)-(2)` & `98`). -/
-structure Art96_98AnnualDirectInput where
+structure Art96_98AnnualDirectFacts where
   incomeYear : Nat
   targetCountryId : Nat
   targetForeignAssetClass : Art96AssetClass
@@ -1461,7 +1461,7 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
       Chapter XI at the rate of `evalDirectCapGainsTaxRate` (`10%` in 2025, `16%` from 2026 per
       `Art. 123(1^2)`; an earlier income year blocks with `.beforeCoverage`), and establishes taxpayer D212
       filing and due date (`Art. 96(2)` -> `Art. 122`). -/
-def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
+def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectFacts) :
     Verdict Art96_98AnnualDirectResult :=
   Core.Verdict.bind (RoFiscal.Articles.CapitalGains.evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
   if inp.transactions.any (·.txDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
@@ -1540,7 +1540,7 @@ deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt97s1ForeignMarketBondInterest`. The two CEI facts are asked for interest of an
     income year from 2027 (`CapitalGains.ceiHoldingExempt`). -/
-structure Art97s1BondInterestInput where
+structure Art97s1BondInterestFacts where
   incomeYear : Nat
   issuerIsRomanianResidentCompany : Option Bool
   issuedOnCapitalMarketOutsideRomania : Option Bool
@@ -1588,7 +1588,7 @@ private def sumPreReformBondInterest : List Art97s1InterestPayment → Nat
       the year.
     - From income of 2027, interest exempt under `CapitalGains.ceiHoldingExempt` (`Art. 93(1)(e)`,
       `Art. 130(3^2)`) bears no tax and needs no D212 entry. -/
-def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
+def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestFacts) :
     Verdict Art97s1BondInterestResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
   if ymd inp.incomeYear 12 31 < coveredFrom ||
@@ -1879,7 +1879,7 @@ theorem art83_98_kernel_regressions :
     -- 4. Art. 95 / 95^1: Principal excluded from both receipts and payments; positive gain + loss summed accurately.
     (match evalArt95DerivativesGainLoss {
         incomeYear := 2026
-        intermediaryChannel := .nonResidentWithoutRoPe
+        intermediaryChannel := .nonResidentWithoutRoPermanentEstablishment
         hasSupportingDocuments := some true
         operations :=
           [ { operationDay := ymd 2026 3 10, operationKind := .closedPosition
@@ -1995,7 +1995,7 @@ theorem art96s1_loss_only_reporting :
     gain of `1,000 lei` held 366 days is never asked the CEI fact and bears `30 lei`, and claimed as CEI income it
     conflicts with the act. -/
 theorem art96s1_cei_income_during_holding :
-    let tx (kind : Art96s1InstrumentKind) (cei : Option Bool) : Art96s1ObligationsInput := {
+    let tx (kind : Art96s1InstrumentKind) (cei : Option Bool) : Art96s1ObligationsFacts := {
       incomeYear := 2027, entityRole := .roResidentIntermediary
       transactions := [{ txDay := ymd 2027 6 15, instrumentKind := kind, sourceRegion := .romania
                          heldDays := 366, gainOrLossBani := 100000, ceiIncomeDuringHolding := cei }] }
@@ -2016,7 +2016,7 @@ theorem art96s1_cei_income_during_holding :
 -/
 
 private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (administrator : Art92CeiAdministratorKind)
-    (s1 : Art93s1ExemptionEvent) (s2 : Art93s2NonTaxableEvent) : Art91_93ScopeInput :=
+    (s1 : Art93s1ExemptionEvent) (s2 : Art93s2NonTaxableEvent) : Art91_93ScopeFacts :=
   { incomeDay := day
     category := category
     issuerResidence := .unknownIssuerResidence
@@ -2029,20 +2029,20 @@ private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (admin
     ceiAdministrator := administrator }
 
 /-- An income year before the first covered year is blocked, whatever the holder and the kind of letting. -/
-theorem art83_before_coverage (inp : Art83RentalScopeInput) (h : inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear) :
+theorem art83_before_coverage (inp : Art83RentalScopeFacts) (h : inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear) :
     evalArt83RentalScopeAndShortTerm inp = .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) := by
   unfold evalArt83RentalScopeAndShortTerm
   simp [h]
 
 /-- A day before the first covered day is blocked, whatever the category. -/
-theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) :
+theorem art91_93_before_coverage (inp : Art91_93ScopeFacts) (h : inp.incomeDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) :
     evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) := by
   unfold evalArt91_93InvestmentScopeAndExemptions
   simp [h]
 
 /-- A CEI withdrawal, CEI income or CEI transfer on a covered day before 1 January 2027 is blocked:
     `Legea nr. 202/2026 Art. 20` applies the new letters to income realized from that day. -/
-theorem art91_93_cei_blocked_before_start (inp : Art91_93ScopeInput)
+theorem art91_93_cei_blocked_before_start (inp : Art91_93ScopeFacts)
     (hcovered : RoFiscal.Articles.PitSscResidual.firstCoveredDay ≤ inp.incomeDay) (hcei : concernsCeiAccount inp = true)
     (hbefore : inp.incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first) :
     evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.outOfScope RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeCeiPre2027) := by
@@ -2095,7 +2095,7 @@ theorem art91_93_cei_cases :
     when it is not given. Interest declared for 2025 but paid on `2024-12-20`, or paid on `2025-01-20` and
     credited on `2024-12-20`, blocks before coverage. -/
 theorem art97s1_cei_income_during_holding :
-    let bond (cei admin : Option Bool) : Art97s1BondInterestInput := {
+    let bond (cei admin : Option Bool) : Art97s1BondInterestFacts := {
       incomeYear := 2027, issuerIsRomanianResidentCompany := some true
       issuedOnCapitalMarketOutsideRomania := some true, isPublicDebtExemptArt93s1a := false
       payments := [{ issuerPaymentDay := ymd 2027 6 10, accountCreditDay := ymd 2027 6 12, grossInterestBani := 100000 }]

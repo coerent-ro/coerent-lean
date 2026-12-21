@@ -157,7 +157,7 @@ inductive Art60DisabilityDocRule where
 deriving DecidableEq, Repr
 
 /-- Input for `Art. 60 pct. 1` disability exemption evaluation. -/
-structure Art60DisabilityInput where
+structure Art60DisabilityFacts where
   disabilityGrade : DisabilityGrade
   classificationDate : Option Day
   incomeRealizationDay : Day
@@ -167,7 +167,7 @@ structure Art60DisabilityInput where
 deriving DecidableEq, Repr
 
 /-- Output of `Art. 60 pct. 1` disability exemption evaluation (strictly scoped to the disability ground). -/
-structure Art60DisabilityOutcome where
+structure Art60DisabilityResult where
   exemptUnderArt60Pct1 : Bool
   status : Art60DisabilityStatus
   documentationRequirement : Art60DisabilityDocRule
@@ -200,7 +200,7 @@ deriving DecidableEq, Repr
 /-- Input for annual D212 disability proration under `Art. 60 pct. 1` and `Art. 122(5)`.
     `preReliefTaxableBaseBani` is the annual pre-relief taxable base after `Art. 118` adjustments
     and deductible CAS/CASS (`D212` section 4). -/
-structure Art60AnnualProrationInput where
+structure Art60AnnualProrationFacts where
   fiscalYear : Nat
   category : Art60AnnualCategory
   activityScope : Art60AnnualActivityScope
@@ -213,7 +213,7 @@ deriving DecidableEq, Repr
 /-- Output of annual D212 disability proration under `Art. 60 pct. 1` and `Art. 122(5)`.
     Day counts, base and PIT figures are `none` when `categoryEligible = false`, avoiding fabricated
     active/taxable day counts or 10% tax on categories outside annual D212 proration. -/
-structure Art60AnnualProrationOutcome where
+structure Art60AnnualProrationResult where
   categoryEligible : Bool
   activeDaysInYear : Option Nat
   exemptCalendarDays : Option Nat
@@ -267,7 +267,7 @@ inductive Art60RdSectorStatus where
 deriving DecidableEq, Repr
 
 /-- Input for `Art. 60 pct. 3` R&D salary gross-cap check and repealed sector checks (`pct. 2, 4, 5, 7`). -/
-structure Art60RdSectorInput where
+structure Art60RdSectorFacts where
   incomeMonthDay : Day
   claim : Art60EmploymentExemptionClaim
 deriving DecidableEq, Repr
@@ -276,7 +276,7 @@ deriving DecidableEq, Repr
     `perProjectUnroundedPitExactBani` is computed ONLY from an explicitly evidenced taxable-base
     allocation (never an unverified pro-rata deduction assumption) and left unrounded so multi-project
     monthly payrolls aggregate exact shares before `Art. 66` rounding. -/
-structure Art60RdSectorOutcome where
+structure Art60RdSectorResult where
   status : Art60RdSectorStatus
   exemptGrossBani : Option Nat
   nonExemptExcessGrossBani : Option Nat
@@ -302,7 +302,7 @@ structure ProsumerSiteSpec where
 deriving DecidableEq, Repr
 
 /-- Input for `Art. 60 pct. 6` prosumer income-tax exemption check. -/
-structure Art60ProsumerInput where
+structure Art60ProsumerFacts where
   fiscalYear : Nat
   taxpayerForm : ProsumerTaxpayerForm
   consumptionSites : List ProsumerSiteSpec
@@ -310,7 +310,7 @@ deriving DecidableEq, Repr
 
 /-- Output of `Art. 60 pct. 6` prosumer check (strictly scoped to `Art. 60 pct. 6`; sales outside
     `Art. 60 pct. 6` must be checked separately against `Energy Law 123/2012 Art. 73^1`). -/
-structure Art60ProsumerOutcome where
+structure Art60ProsumerResult where
   taxpayerFormEligible : Bool
   exemptSitesCount : Nat
   nonExemptSitesCount : Nat
@@ -383,7 +383,7 @@ private def inputSalesTotalBani : List ProsumerSiteSpec → Nat
     - Separates `Art. 111(3)` succession transfers (blocking mid-succession disability timing
       disputes when `deathDay < classDay ≤ closeDay`) from `Art. 111(6^3)` post-death suspensive
       receipts (blocking on open question `60010511`). -/
-def evalArt60DisabilityExemptionOnCoveredDay (inp : Art60DisabilityInput) : Verdict Art60DisabilityOutcome :=
+def evalArt60DisabilityExemptionOnCoveredDay (inp : Art60DisabilityFacts) : Verdict Art60DisabilityResult :=
   match inp.incomeCategory with
   | .agricultureForestryPiscicultureArt60_1d true =>
       .value {
@@ -553,7 +553,7 @@ def evalArt60DisabilityExemptionOnCoveredDay (inp : Art60DisabilityInput) : Verd
 
 /-- Public rule of `evalArt60DisabilityExemptionOnCoveredDay`. Income realised before 1 January 2025,
     the first day of the stored law text, is blocked with `beforeCoverage`. -/
-def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60DisabilityOutcome :=
+def evalArt60DisabilityExemption (inp : Art60DisabilityFacts) : Verdict Art60DisabilityResult :=
   if inp.incomeRealizationDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else evalArt60DisabilityExemptionOnCoveredDay inp
 
@@ -561,7 +561,7 @@ def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60Dis
     for severe or pronounced disability across eligible `Art. 60 pct. 1 lit. a), a^1), d)` categories
     under `Art. 122(5)`, intersected strictly with active income-generating periods.
     Leaves tax figures `none` on ineligible categories rather than fabricating a 10% rate. -/
-def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdict Art60AnnualProrationOutcome :=
+def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationFacts) : Verdict Art60AnnualProrationResult :=
   if inp.fiscalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !inp.disabilityIntervals.all validateDisabilityPeriod then
@@ -611,7 +611,7 @@ def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdi
               .value (mergedAct, actDays)
       Core.Verdict.bind activeVerdict fun (activeSegs, activeDays) =>
         let baseRat : Rat := (inp.preReliefTaxableBaseBani : Rat)
-        let fullTaxableOutcome : Art60AnnualProrationOutcome :=
+        let fullTaxableOutcome : Art60AnnualProrationResult :=
           let pitExact : Rat := baseRat / 10
           {
             categoryEligible := true
@@ -655,8 +655,8 @@ def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdi
     exemption (effective from `2017-09-15` under `Legea 136/2017` + `OMFP 2326/2855/2017`) and
     enforce repeal of sector exemptions `Art. 60 pct. 2, 4, 5, 7` without requiring R&D fields.
     Computes unrounded per-project PIT share ONLY when an evidenced taxable-base allocation is supplied. -/
-def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorInput) : Verdict Art60RdSectorOutcome :=
-  let mkDeniedNoPit (st : Art60RdSectorStatus) : Art60RdSectorOutcome := {
+def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorFacts) : Verdict Art60RdSectorResult :=
+  let mkDeniedNoPit (st : Art60RdSectorStatus) : Art60RdSectorResult := {
     status := st
     exemptGrossBani := none
     nonExemptExcessGrossBani := none
@@ -695,7 +695,7 @@ def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorInput) : Verd
           .value (mkDeniedNoPit .deniedNotArt76SalaryIncome)
         else
           let pitRate : Rat := rdSalaryPitRateForDay inp.incomeMonthDay
-          let mkRdDenied (st : Art60RdSectorStatus) : Art60RdSectorOutcome := {
+          let mkRdDenied (st : Art60RdSectorStatus) : Art60RdSectorResult := {
             status := st
             exemptGrossBani := some 0
             nonExemptExcessGrossBani := some p.projectGrossSalaryBani
@@ -765,7 +765,7 @@ def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorInput) : Verd
 
 /-- Public rule of `evalArt60RdInnovationExemptionOnCoveredDay`. A month before January 2025, the
     first month of the stored law text, is blocked with `beforeCoverage`. -/
-def evalArt60RdInnovationExemption (inp : Art60RdSectorInput) : Verdict Art60RdSectorOutcome :=
+def evalArt60RdInnovationExemption (inp : Art60RdSectorFacts) : Verdict Art60RdSectorResult :=
   if inp.incomeMonthDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else evalArt60RdInnovationExemptionOnCoveredDay inp
 
@@ -785,7 +785,7 @@ private def prosumerFold (formElig : Bool) (sites : List ProsumerSiteSpec)
     2021 is the first full fiscal year covered following the 24 December 2020 amendment).
     Rejects `0 kW` plants with positive electricity sales as inconsistent. Sales outside `Art. 60 pct. 6`
     must be evaluated separately against `Energy Law 123/2012 Art. 73^1`. -/
-def evalArt60ProsumerExemption (inp : Art60ProsumerInput) : Verdict Art60ProsumerOutcome :=
+def evalArt60ProsumerExemption (inp : Art60ProsumerFacts) : Verdict Art60ProsumerResult :=
   if inp.fiscalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !listUnique (inp.consumptionSites.map (·.siteId)) then
@@ -810,7 +810,7 @@ def evalArt60ProsumerExemption (inp : Art60ProsumerInput) : Verdict Art60Prosume
 
 /-- Universal `Art. 60 pct. 1` flag-status agreement: `exemptUnderArt60Pct1 = true` if and only if
     `status = .exemptArt60Pct1` (never conflating `Art. 105` non-taxable relief with disability entitlement). -/
-theorem art60_1_exempt_flag_iff_status (inp : Art60DisabilityInput) (out : Art60DisabilityOutcome)
+theorem art60_1_exempt_flag_iff_status (inp : Art60DisabilityFacts) (out : Art60DisabilityResult)
     (h : evalArt60DisabilityExemptionOnCoveredDay inp = .value out) :
     out.exemptUnderArt60Pct1 = true ↔ out.status = .exemptArt60Pct1 := by
   unfold evalArt60DisabilityExemptionOnCoveredDay at h
@@ -835,7 +835,7 @@ theorem art60_1_exempt_flag_iff_status (inp : Art60DisabilityInput) (out : Art60
 
 /-- Universal `Art. 60 pct. 1` invariant: mild/moderate/no disability never receives an `Art. 60 pct. 1`
     exemption (both `status ≠ .exemptArt60Pct1` and `exemptUnderArt60Pct1 = false`). -/
-theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityInput) (out : Art60DisabilityOutcome)
+theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityFacts) (out : Art60DisabilityResult)
     (hgrade : inp.disabilityGrade = .moderateOrMild ∨ inp.disabilityGrade = .none)
     (h : evalArt60DisabilityExemptionOnCoveredDay inp = .value out) :
     out.status ≠ .exemptArt60Pct1 ∧ out.exemptUnderArt60Pct1 = false := by
@@ -880,7 +880,7 @@ theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityIn
 /-- Universal `Art. 60 pct. 3` conservation invariant: whenever an R&D gross cap is computed
     (`some ex`, `some nex`), `ex + nex = p.projectGrossSalaryBani` and `ex ≤ p.remainingProjectPersonnelBudgetBani`. -/
 theorem art60_3_rd_budget_cap_and_conservation
-    (monthDay : Day) (p : Art60RdProjectFacts) (out : Art60RdSectorOutcome) (ex nex : Nat)
+    (monthDay : Day) (p : Art60RdProjectFacts) (out : Art60RdSectorResult) (ex nex : Nat)
     (h : evalArt60RdInnovationExemptionOnCoveredDay { incomeMonthDay := monthDay, claim := .rdInnovationArt60_3 p } = .value out)
     (hex : out.exemptGrossBani = some ex)
     (hnex : out.nonExemptExcessGrossBani = some nex) :
@@ -937,7 +937,7 @@ private theorem foldProsumer_conservation (formElig : Bool) (sites : List Prosum
     2. `totalSalesIncomeBani = inputSalesTotalBani inp.consumptionSites` always.
     3. `exemptSitesCount + nonExemptSitesCount = inp.consumptionSites.length` always.
     4. `OUG 44/2008` entities (`PFA/II/IF`) and legal entities always have `exemptSalesIncomeBani = 0`. -/
-theorem art60_6_prosumer_invariants (inp : Art60ProsumerInput) (out : Art60ProsumerOutcome)
+theorem art60_6_prosumer_invariants (inp : Art60ProsumerFacts) (out : Art60ProsumerResult)
     (h : evalArt60ProsumerExemption inp = .value out) :
     out.exemptSalesIncomeBani + out.nonExemptSalesIncomeBani = inputSalesTotalBani inp.consumptionSites ∧
     out.totalSalesIncomeBani = inputSalesTotalBani inp.consumptionSites ∧
@@ -1284,8 +1284,8 @@ theorem art60_gold_final5_regressions :
 
 /-- Income realised, or an R&D month, before 1 January 2025 is before coverage. -/
 theorem art60_public_rules_before_2025_are_before_coverage
-    (dis : Art60DisabilityInput) (hdis : dis.incomeRealizationDay < ymd 2025 1 1)
-    (rd : Art60RdSectorInput) (hrd : rd.incomeMonthDay < ymd 2025 1 1) :
+    (dis : Art60DisabilityFacts) (hdis : dis.incomeRealizationDay < ymd 2025 1 1)
+    (rd : Art60RdSectorFacts) (hrd : rd.incomeMonthDay < ymd 2025 1 1) :
     evalArt60DisabilityExemption dis = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt60RdInnovationExemption rd = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   exact ⟨by simp [evalArt60DisabilityExemption, hdis], by simp [evalArt60RdInnovationExemption, hrd]⟩

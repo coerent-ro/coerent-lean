@@ -55,17 +55,17 @@ def rateArt499Bonificatie : Rat := 1 / 10
 /-- Disjoint taxpayer legal category under `Art. 496(1)` (upstream premise: taxpayer identity in
     financial vs operational leasing is attributed per `Art. 496(2)` before applying this classification).
     Note: an EU-law company seated outside Romania with a Romanian permanent establishment falls under
-    `foreignLegalPersonWithRoPe` (`Art. 496(1)(b)`), whereas `euLawCompanySeatOutsideRoWithoutRoPe`
+    `foreignLegalPersonWithRoPermanentEstablishment` (`Art. 496(1)(b)`), whereas `euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment`
     covers exclusively EU-law entities seated outside Romania that do NOT operate through a Romanian PE. -/
 inductive Art499TaxpayerScope where
   | romanianLegalPersonCommercial
-  | foreignLegalPersonWithRoPe
+  | foreignLegalPersonWithRoPermanentEstablishment
   | euLawCompanySeatInRo
   | publicInstitutionExempt
   | nationalResearchInstituteExempt
   | nonProfitAssociationOrFoundationExempt
-  | foreignLegalPersonWithoutRoPe
-  | euLawCompanySeatOutsideRoWithoutRoPe
+  | foreignLegalPersonWithoutRoPermanentEstablishment
+  | euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment
   | naturalPersonNotInScope
   | unknown
 deriving DecidableEq, Repr
@@ -117,7 +117,7 @@ deriving DecidableEq, Repr
     Under `Art. 16(5)` sentence 3, taxpayers notify the competent tax authority within 15 free days
     (`CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)`) from the start of the modified fiscal year
     (existing taxpayers) or from the registration date (newly established taxpayers). -/
-inductive Art499ModifiedFyNotice where
+inductive Art499ModifiedFiscalYearNotice where
   | alreadyActiveFromPriorYear
   | electedThisYear (basisDay : Day) (communicationDay : Option Day)
   | notCommunicated
@@ -132,12 +132,12 @@ inductive Art499FiscalYearMode where
       (optedAccountingDiffYear : Option Bool)
       (optedFiscalMatchesAccounting : Option Bool)
       (isFirstExtendedTransitionYear : Option Bool)
-      (notice : Art499ModifiedFyNotice)
+      (notice : Art499ModifiedFiscalYearNotice)
 deriving DecidableEq, Repr
 
 /-- Resolved effective fiscal year mode, distinguishing substantive election absence from late
     procedural ANAF communication whose effect on election validity is unsettled in `Art. 16(5)`. -/
-inductive Art499EffectiveFyMode where
+inductive Art499EffectiveFiscalYearMode where
   | calendarYear
   | modifiedFiscalYear12Months
   | calendarYearNoSubstantiveElection
@@ -145,8 +145,8 @@ inductive Art499EffectiveFyMode where
 deriving DecidableEq, Repr
 
 /-- Result of checking `Art. 16(5)` modified fiscal year eligibility for `Art. 499(2^1)`. -/
-structure Art499ModifiedFyResult where
-  effectiveMode : Art499EffectiveFyMode
+structure Art499ModifiedFiscalYearResult where
+  effectiveMode : Art499EffectiveFiscalYearMode
   substantiveElectionConditionsMet : Option Bool
   communicationTimely : Option Bool
   art16_5ScheduleCertified : Bool
@@ -168,7 +168,7 @@ deriving DecidableEq, Repr
 /-- Explicit early-settlement evidence for the 10% `Art. 499(4^1)` bonificatie.
     Never defaults to `0%` when `unknown` or missing decisive dates unless early settlement is already
     decisively impossible (e.g., new entity registered after the early cutoff or final-29-day zero tax). -/
-inductive Art499EarlySettlementInput where
+inductive Art499EarlySettlementFacts where
   | noEarlySettlement
   | earlySettlementAttempted
       (declarationDay : Option Day)
@@ -195,7 +195,7 @@ inductive Art499PreObservationTrigger where
 deriving DecidableEq, Repr
 
 /-- Determinate status of the `Art. 499(4^1)-(4^2)` 10% early-payment bonificatie. -/
-inductive Art499BonificatieStatus where
+inductive Art499BonusStatus where
   | qualifiedStandardArt499_4_1
   | qualifiedCessationRecalculatedArt499_4_2
   | qualifiedUnderLiteralPreObservationReading
@@ -210,9 +210,9 @@ deriving DecidableEq, Repr
 
 /-- Outcome of `Art. 499(4^1)` bonificatie evaluation, surfacing both concrete readings and the exact
     triggering act when the `Art. 498(2^2)` pre-observation ambiguity applies. -/
-inductive Art499BonificatieOutcome where
+inductive Art499BonusDisposition where
   | determinate
-      (status : Art499BonificatieStatus)
+      (status : Art499BonusStatus)
       (discountLei : Rat)
       (netPayableLei : Rat)
   | ambiguousPreObservationArt498_2_2
@@ -227,7 +227,7 @@ deriving DecidableEq, Repr
 /-- Detailed result for `Art. 499(4^1)-(4^2)` bonificatie evaluation.
     Separates the declaration cutoff (mandatory `CPF Art. 155(2)` pullback when Dec 25 for ongoing/ceasing
     taxpayers) from the voluntary `Art. 499(4^1)` early-payment cutoff (`CPF Art. 75` forward roll). -/
-structure Art499BonificatieResult where
+structure Art499BonusResult where
   assessedTaxLei : Rat
   observationDay : Option Day
   declarationStatutoryCutoffDay : Day
@@ -236,7 +236,7 @@ structure Art499BonificatieResult where
   voluntaryPaymentEffectiveCutoffDay : Day
   preObservationTrigger : Option Art499PreObservationTrigger
   recalculatedUnderArt499_4_2 : Bool
-  outcome : Art499BonificatieOutcome
+  outcome : Art499BonusDisposition
 deriving DecidableEq, Repr
 
 /-- Complete payment plan certified by `evalArt499ConstructionTaxSchedule`. -/
@@ -253,7 +253,7 @@ inductive Art499PaymentPlan where
       (secondStatutoryDueDay : Day)
       (secondEffectiveDueDay : Day)
       (secondAmountLei : Rat)
-  | singleEarlyPaymentWith10PctBonificatie
+  | singleEarlyPaymentWith10PctBonus
       (statutoryDeclarationCutoffDay : Day)
       (effectiveDeclarationCutoffDay : Day)
       (statutoryPaymentCutoffDay : Day)
@@ -265,7 +265,7 @@ inductive Art499PaymentPlan where
       (effectiveDueDay : Day)
       (discountLei : Rat)
       (netPayableLei : Rat)
-  | cessationRecalculatedAfterPriorBonificatie499_4_2
+  | cessationRecalculatedAfterPriorBonus499_4_2
       (statutoryCessationDay : Day)
       (effectiveCessationDueDay : Day)
       (recalculatedGrossTaxLei : Rat)
@@ -273,7 +273,7 @@ inductive Art499PaymentPlan where
       (revisedNetLiabilityLei : Rat)
       (priorAnnualNetAt10PctLei : Rat)
       (indicativeOverpaymentIfAnnualNetPaidLei : Rat)
-  | ambiguousPreObservationBonificatie498_2_2
+  | ambiguousPreObservationBonus498_2_2
       (trigger : Art499PreObservationTrigger)
       (observationDay : Day)
       (earlyBonificatieStatutoryCutoffDay : Day)
@@ -293,7 +293,7 @@ structure Art499ScheduleResult where
   administeringAuthority : Art499AdminAuthority
   proceduralFramework : Art499ProceduralFramework
   declarationFormCompetence : Art499FormCompetence
-  effectiveFiscalYearMode : Art499EffectiveFyMode
+  effectiveFiscalYearMode : Art499EffectiveFiscalYearMode
   fyStartDay : Day
   fyEndDay : Day
   observationDay : Option Day
@@ -302,7 +302,7 @@ structure Art499ScheduleResult where
   declarationEffectiveDueDay : Option Day
   rectifyingDeclarationRequired : Bool
   recalculatedUnderArt499_4_2 : Bool
-  bonificatieOutcome : Option Art499BonificatieOutcome
+  bonificatieOutcome : Option Art499BonusDisposition
   paymentPlan : Art499PaymentPlan
 deriving DecidableEq, Repr
 
@@ -347,13 +347,13 @@ def centralMandatoryDueDay (d : Day) : Verdict Day :=
 /-- Pure boolean Art. 496(1) scope classifier (`none` for `unknown`, never guessing). -/
 def inScopeArt496? : Art499TaxpayerScope → Option Bool
   | .romanianLegalPersonCommercial => some true
-  | .foreignLegalPersonWithRoPe => some true
+  | .foreignLegalPersonWithRoPermanentEstablishment => some true
   | .euLawCompanySeatInRo => some true
   | .publicInstitutionExempt => some false
   | .nationalResearchInstituteExempt => some false
   | .nonProfitAssociationOrFoundationExempt => some false
-  | .foreignLegalPersonWithoutRoPe => some false
-  | .euLawCompanySeatOutsideRoWithoutRoPe => some false
+  | .foreignLegalPersonWithoutRoPermanentEstablishment => some false
+  | .euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment => some false
   | .naturalPersonNotInScope => some false
   | .unknown => none
 
@@ -426,7 +426,7 @@ def evalArt499ModifiedFyEligibility
     (startYear : Nat)
     (fiscalYearMode : Art499FiscalYearMode)
     (lifecycle : Art499EntityLifecycle) :
-    Verdict Art499ModifiedFyResult :=
+    Verdict Art499ModifiedFiscalYearResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
   else if startYear ≥ 2027 then
@@ -581,9 +581,9 @@ def evalArt499EarlyPaymentBonificatie
     (startYear startMonth : Nat)
     (lifecycle : Art499EntityLifecycle)
     (annualTaxLei : Rat)
-    (earlySettlement : Art499EarlySettlementInput)
+    (earlySettlement : Art499EarlySettlementFacts)
     (preObservationPolicy : Art499PreObservationPolicy) :
-    Verdict Art499BonificatieResult :=
+    Verdict Art499BonusResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
   else if startYear ≥ 2027 then
@@ -764,7 +764,7 @@ def evalArt499EarlyPaymentBonificatie
                                 else none
                               match triggerOpt with
                               | some trig =>
-                                  let outcome : Art499BonificatieOutcome :=
+                                  let outcome : Art499BonusDisposition :=
                                     match preObservationPolicy with
                                     | .surfaceStatutoryAmbiguity =>
                                         .ambiguousPreObservationArt498_2_2 trig obs disc net 0 assessedTax
@@ -830,7 +830,7 @@ def evalArt499ConstructionTaxSchedule
     (fiscalYearMode : Art499FiscalYearMode)
     (lifecycle : Art499EntityLifecycle)
     (annualTaxLei : Rat)
-    (earlySettlement : Art499EarlySettlementInput)
+    (earlySettlement : Art499EarlySettlementFacts)
     (preObservationPolicy : Art499PreObservationPolicy) :
     Verdict Art499ScheduleResult :=
   if startYear < constructionTaxFirstCoveredYear then
@@ -879,7 +879,7 @@ def evalArt499ConstructionTaxSchedule
                         let plan : Art499PaymentPlan :=
                           match bonRes.outcome with
                           | .determinate .qualifiedStandardArt499_4_1 disc net =>
-                              .singleEarlyPaymentWith10PctBonificatie
+                              .singleEarlyPaymentWith10PctBonus
                                 bonRes.declarationStatutoryCutoffDay
                                 bonRes.declarationEffectiveCutoffDay
                                 bonRes.voluntaryPaymentStatutoryCutoffDay
@@ -914,7 +914,7 @@ def evalArt499ConstructionTaxSchedule
                         | .determinate .qualifiedCessationRecalculatedArt499_4_2 disc revisedNet =>
                             let priorAnnualNet := annualTaxLei - annualTaxLei * rateArt499Bonificatie
                             let excess := priorAnnualNet - revisedNet
-                            .cessationRecalculatedAfterPriorBonificatie499_4_2
+                            .cessationRecalculatedAfterPriorBonus499_4_2
                               cessDay cessEff bonRes.assessedTaxLei disc revisedNet priorAnnualNet excess
                         | .determinate _ disc net =>
                             .singleSpecialDeadlinePayment cessDay cessEff disc net
@@ -966,14 +966,14 @@ def evalArt499ConstructionTaxSchedule
                         let plan : Art499PaymentPlan :=
                           match bonRes.outcome with
                           | .determinate .qualifiedStandardArt499_4_1 disc net =>
-                              .singleEarlyPaymentWith10PctBonificatie
+                              .singleEarlyPaymentWith10PctBonus
                                 bonRes.declarationStatutoryCutoffDay
                                 bonRes.declarationEffectiveCutoffDay
                                 bonRes.voluntaryPaymentStatutoryCutoffDay
                                 bonRes.voluntaryPaymentEffectiveCutoffDay
                                 disc net
                           | .determinate .qualifiedUnderLiteralPreObservationReading disc net =>
-                              .singleEarlyPaymentWith10PctBonificatie
+                              .singleEarlyPaymentWith10PctBonus
                                 bonRes.declarationStatutoryCutoffDay
                                 bonRes.declarationEffectiveCutoffDay
                                 bonRes.voluntaryPaymentStatutoryCutoffDay
@@ -982,7 +982,7 @@ def evalArt499ConstructionTaxSchedule
                           | .determinate _ disc net =>
                               .singleSpecialDeadlinePayment newDeclStat newDeclEff disc net
                           | .ambiguousPreObservationArt498_2_2 trig obsDay dq nq _ nr =>
-                              .ambiguousPreObservationBonificatie498_2_2
+                              .ambiguousPreObservationBonus498_2_2
                                 trig obsDay
                                 bonRes.voluntaryPaymentStatutoryCutoffDay
                                 bonRes.voluntaryPaymentEffectiveCutoffDay
@@ -1192,7 +1192,7 @@ theorem art499_cessation_chronology_and_pre_obs_trigger_regressions :
         (.ceasing (ymd 2026 6 30)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 22)) (some (ymd 2026 5 22)) (some true))
         .surfaceStatutoryAmbiguity with
-     | .value r => r.paymentPlan == .cessationRecalculatedAfterPriorBonificatie499_4_2
+     | .value r => r.paymentPlan == .cessationRecalculatedAfterPriorBonus499_4_2
                      (ymd 2026 6 30) (ymd 2026 6 30) 1810 181 1629 3285 1656
      | _ => false) = true ∧
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear
@@ -1204,10 +1204,10 @@ theorem art499_cessation_chronology_and_pre_obs_trigger_regressions :
         (.earlySettlementAttempted (some (ymd 2026 4 29)) (some (ymd 2026 5 4)) (some true))
         .surfaceStatutoryAmbiguity with
      | .value rPay, .value rDecl =>
-         rPay.paymentPlan == .ambiguousPreObservationBonificatie498_2_2
+         rPay.paymentPlan == .ambiguousPreObservationBonus498_2_2
            .paymentBeforeObservation (ymd 2026 4 30) (ymd 2026 5 25) (ymd 2026 5 25)
            (ymd 2027 1 25) (ymd 2027 1 25) 275 2475 2750 &&
-         rDecl.paymentPlan == .ambiguousPreObservationBonificatie498_2_2
+         rDecl.paymentPlan == .ambiguousPreObservationBonus498_2_2
            .declarationBeforeObservation (ymd 2026 4 30) (ymd 2026 5 25) (ymd 2026 5 25)
            (ymd 2027 1 25) (ymd 2027 1 25) 275 2475 2750
      | _, _ => false) = true := by
@@ -1252,7 +1252,7 @@ theorem art499_final_approval_regressions :
         .surfaceStatutoryAmbiguity with
      | .value r =>
          r.declarationEffectiveDueDay == some (ymd 2027 1 25) &&
-         r.paymentPlan == .singleEarlyPaymentWith10PctBonificatie
+         r.paymentPlan == .singleEarlyPaymentWith10PctBonus
            (ymd 2026 5 25) (ymd 2026 5 25) (ymd 2026 5 25) (ymd 2026 5 25) 275 2475
      | _ => false) = true ∧
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2025
@@ -1261,7 +1261,7 @@ theorem art499_final_approval_regressions :
         (.earlySettlementAttempted (some (ymd 2025 12 19)) (some (ymd 2025 12 29)) (some true))
         .surfaceStatutoryAmbiguity with
      | .value r =>
-         r.paymentPlan == .singleEarlyPaymentWith10PctBonificatie
+         r.paymentPlan == .singleEarlyPaymentWith10PctBonus
            (ymd 2025 12 25) (ymd 2025 12 19) (ymd 2025 12 25) (ymd 2025 12 29) 365 3285
      | _ => false) = true ∧
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026

@@ -571,7 +571,7 @@ inductive Applicability where
   | fiscalYearsStartingFrom (year : Nat)               -- Art. 45 alin. (23): FY 2025 or modified FY starting in 2025
   | untilEnd (calendarStopYear : Nat) (modEndYear : Nat) -- Art. 18^1 alin. (17): 31.12.2026 or modified FY ending in 2027
   | cohortIncomeYear (year : Nat)                      -- Art. 133 alin. (28): 2023 income cohort
-  | modifiedFYStartedIn (year : Nat)                   -- OG 3/2025 Art. IV: modified FY begun in 2024
+  | modifiedFiscalYearStartedIn (year : Nat)                   -- OG 3/2025 Art. IV: modified FY begun in 2024
 deriving DecidableEq, Repr
 
 def Applicability.matches (app : Applicability) (fy : FiscalYear) (incomeYear : Nat) : Bool :=
@@ -582,6 +582,6 @@ def Applicability.matches (app : Applicability) (fy : FiscalYear) (incomeYear : 
       if fy.isModified then decide (fy.endYear ≤ modStop)
       else decide (fy.endYear ≤ calStop)
   | .cohortIncomeYear y => decide (incomeYear == y)
-  | .modifiedFYStartedIn y => fy.isModified && decide (fy.startYear == y)
+  | .modifiedFiscalYearStartedIn y => fy.isModified && decide (fy.startYear == y)
 
 end RoFiscal.Core

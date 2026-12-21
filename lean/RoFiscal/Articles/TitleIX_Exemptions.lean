@@ -310,8 +310,8 @@ def inTwoYearWindowAfter (triggerYear fy : Nat) : Bool :=
 
 /-- Special geographic zones under `HG 323/1996` (Apuseni) or `HG 395/1996` (Tulcea / Danube Delta). -/
 inductive SpecialGeoZone where
-  | apuseniHG323
-  | danubeDeltaTulceaHG395
+  | apuseniHg323
+  | danubeDeltaTulceaHg395
 deriving DecidableEq, Repr
 
 /-- Target tax class for discretionary council relief governance (`Art. 489^1` vs `Arts. 456(4), 464(3), 469(3)`). -/
@@ -502,7 +502,7 @@ inductive BuildingMandatory456_1 where
   | l_romanianAcademy (isAcademyOrSoleFounderFoundation : Option Bool) (econArea : AreaCarveOut)
   | m_defenseProduction (inDefenseSector stateAidCompliant : Option Bool)
   | n_apostilleArchiveCnarnn (qualifiesNotarialArchiveCnarnn : Option Bool)
-  | o_persecutedDL118_OG105 (usedAsDomicile qualifiesDL118OrOG105 : Option Bool) (shares : CoOwnershipShares)
+  | o_persecutedDL118_Og105 (usedAsDomicile qualifiesDL118OrOG105 : Option Bool) (shares : CoOwnershipShares)
   | p_warVeteransWidows (usedAsDomicile qualifiesVeteranOrWidow : Option Bool) (shares : CoOwnershipShares)
   | q_ngoSocialServicesFreeUse (receivedInFreeUse isSocialServiceProvider : Option Bool)
   /-- `r)` (`OUG 26/2026`): requires public-utility status AND `owned ∨ grantedByPublicBody` (`DIV-18`). -/
@@ -577,7 +577,7 @@ def evalBuildingMandatory456_1 : BuildingMandatory456_1 → Verdict Rat
         fun ok => .value (if ok then 0 else 1)
   | .n_apostilleArchiveCnarnn ok =>
       Core.Verdict.bind (Ev.ofOption 45600 100 ok).toVerdict fun b => .value (if b then 0 else 1)
-  | .o_persecutedDL118_OG105 dom qual shares =>
+  | .o_persecutedDL118_Og105 dom qual shares =>
       Core.Verdict.bind ((Ev.ofOption 45600 100 dom).and (Ev.ofOption 45600 100 qual)).toVerdict fun ok =>
         if !ok then .value 1
         else Core.Verdict.bind (evalQualifyingCoOwnershipShare shares) fun q => .value (1 - q)
@@ -598,8 +598,8 @@ inductive BuildingDiscretionary456_2 where
   | a_museumOrMemorialHouse (isClassified : Option Bool)
   | c_nonprofitExclusive (ownedOrFreeUse exclusiveNonprofitUse : Option Bool)
   | d_restitutedL10_2001 (maintainsPublicInterest : Option Bool)
-  | e_retrocededOUG94_2000 (maintainsPublicInterest : Option Bool)
-  | f_restitutedOUG83_1999 (maintainsPublicInterest : Option Bool)
+  | e_retrocededOug94_2000 (maintainsPublicInterest : Option Bool)
+  | f_restitutedOug83_1999 (maintainsPublicInterest : Option Bool)
   | g_naturalCalamityResidential (isResidential : Option Bool) (eventYear : Nat)
   | h_energyPerfOrPvOrEcoWater (isResidential ownerFunded : Option Bool)
       (acceptedAuditOrPvOrCertifiedWastewater : Option Bool)
@@ -630,7 +630,7 @@ def evalBuildingDiscretionary456_2 (g : LocalCouncilGrant)
       | .c_nonprofitExclusive own excl =>
           Core.Verdict.bind ((Ev.ofOption 45600 200 own).and (Ev.ofOption 45600 200 excl)).toVerdict
             fun b => .value (if b then 1 - red else 1)
-      | .d_restitutedL10_2001 pub | .e_retrocededOUG94_2000 pub | .f_restitutedOUG83_1999 pub =>
+      | .d_restitutedL10_2001 pub | .e_retrocededOug94_2000 pub | .f_restitutedOug83_1999 pub =>
           Core.Verdict.bind (Ev.ofOption 45600 200 pub).toVerdict fun b => .value (if b then 1 - red else 1)
       | .g_naturalCalamityResidential isRes evYr =>
           Core.Verdict.bind ((Ev.ofBool (inTwoYearWindowAfter evYr g.taxYear)).and
@@ -699,7 +699,7 @@ inductive LandMandatory464_1 where
   | n_apostilleArchiveCnarnn (qualifiesNotarialArchiveCnarnn : Option Bool)
   | o_newManufacturingLogisticsLand (finalBuildingReceptionProtocol stateAidCompliant : Option Bool)
       (receptionYear fy : Nat)
-  | p_persecutedDL118_OG105DomicileLand (appurtenantToDomicile qualifiesDL118OrOG105 : Option Bool)
+  | p_persecutedDL118_Og105DomicileLand (appurtenantToDomicile qualifiesDL118OrOG105 : Option Bool)
       (shares : CoOwnershipShares)
   | q_warVeteransWidowsDomicileLand (appurtenantToDomicile qualifiesVeteranOrWidow : Option Bool)
       (shares : CoOwnershipShares)
@@ -755,7 +755,7 @@ def evalLandMandatory464_1 : LandMandatory464_1 → Verdict Rat
       Core.Verdict.bind ((Ev.ofBool (inTwoYearWindowAfter recYr fy)).and
               ((Ev.ofOption 46400 100 proto).and (Ev.ofOption 46400 100 aid))).toVerdict
         fun ok => .value (if ok then 0 else 1)
-  | .p_persecutedDL118_OG105DomicileLand app qual shares
+  | .p_persecutedDL118_Og105DomicileLand app qual shares
   | .q_warVeteransWidowsDomicileLand app qual shares =>
       Core.Verdict.bind ((Ev.ofOption 46400 100 app).and (Ev.ofOption 46400 100 qual)).toVerdict fun ok =>
         if !ok then .value 1
@@ -773,8 +773,8 @@ def evalLandMandatory464_1 : LandMandatory464_1 → Verdict Rat
     `DIV-17` (`464(2)(k)` restricted strictly to `Legea 168/2020 art. 2 lit. c), f) și j)`). -/
 inductive LandDiscretionary464_2 where
   | a_restitutedL10_2001Land (appurtenant maintainsPublicInterest : Option Bool)
-  | b_retrocededOUG94_2000Land (appurtenant maintainsPublicInterest : Option Bool)
-  | c_restitutedOUG83_1999Land (appurtenant maintainsPublicInterest : Option Bool)
+  | b_retrocededOug94_2000Land (appurtenant maintainsPublicInterest : Option Bool)
+  | c_restitutedOug83_1999Land (appurtenant maintainsPublicInterest : Option Bool)
   | e_nonprofitExclusiveLand (appurtenant ownedOrFreeUse exclusiveNonprofitUse : Option Bool)
   | f_naturalCalamityLand (affectedByCalamity : Option Bool) (eventYear : Nat)
   | g_economicOperatorStateAidDeMinimis (operatorOwns underApprovedScheme : Option Bool)
@@ -796,8 +796,8 @@ def evalLandDiscretionary464_2 (g : LocalCouncilGrant) (ground : LandDiscretiona
     if red == 0 then .value 1
     else
       match ground with
-      | .a_restitutedL10_2001Land app pub | .b_retrocededOUG94_2000Land app pub
-      | .c_restitutedOUG83_1999Land app pub =>
+      | .a_restitutedL10_2001Land app pub | .b_retrocededOug94_2000Land app pub
+      | .c_restitutedOug83_1999Land app pub =>
           Core.Verdict.bind ((Ev.ofOption 46400 200 app).and (Ev.ofOption 46400 200 pub)).toVerdict
             fun b => .value (if b then 1 - red else 1)
       | .e_nonprofitExclusiveLand app own excl =>
@@ -841,7 +841,7 @@ inductive VehicleMandatory469_1 where
   | b_publicPassengerTransportPJ (isLegalPerson publicPassengerService publicTransportTariff : Option Bool)
   | c_historicVehicle (isStatutoryHistoricVehicle : Option Bool)
   | d_secondHandDealerInventory (isSecondHandDealerOrLessor registeredAsInventory notUsedForOwnBenefit : Option Bool)
-  | e_persecutedDL118_OG105 (owned qualifiesDL118OrOG105 : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
+  | e_persecutedDL118_Og105 (owned qualifiesDL118OrOG105 : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
   | f_warVeteransWidows (owned qualifiesVeteranOrWidow : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
 deriving DecidableEq, Repr
 
@@ -857,7 +857,7 @@ def evalVehicleMandatory469_1 : VehicleMandatory469_1 → Verdict Rat
       Core.Verdict.bind ((Ev.ofOption 46900 100 sh).and
               ((Ev.ofOption 46900 100 inv).and (Ev.ofOption 46900 100 notOwn))).toVerdict
         fun b => .value (if b then 0 else 1)
-  | .e_persecutedDL118_OG105 own qual choice vid | .f_warVeteransWidows own qual choice vid =>
+  | .e_persecutedDL118_Og105 own qual choice vid | .f_warVeteransWidows own qual choice vid =>
       Core.Verdict.bind ((Ev.ofOption 46900 100 own).and
               ((Ev.ofOption 46900 100 qual).and (Ev.ofOption 46900 100 (chosenVehicle choice vid)))).toVerdict
         fun b => .value (if b then 0 else 1)
@@ -901,7 +901,7 @@ deriving DecidableEq, Repr
 /-- All 11 active mandatory permit/certificate exemption grounds in `Art. 476(1)(a)–(k)`. -/
 inductive PermitMandatory476_1 where
   | a_warVeteransWidows
-  | b_persecutedDL118_OG105
+  | b_persecutedDL118_Og105
   | c_religiousWorshipOrAnnex
   | d_statePublicDomainTransportInfra
   | e_publicInterestWorks
@@ -918,7 +918,7 @@ deriving DecidableEq, Repr
 def evalPermitMandatory476_1 (docOpt : Option PermitDocKind476)
     (ground : PermitMandatory476_1) (beneficiaryQualifies : Option Bool) : Verdict Rat :=
   let docEv : Ev := match ground with
-    | .a_warVeteransWidows | .b_persecutedDL118_OG105 => .yes
+    | .a_warVeteransWidows | .b_persecutedDL118_Og105 => .yes
     | .g_concessionMotorwayOrRailway =>
         match docOpt with
         | none => .unknown 47600 100
@@ -946,7 +946,7 @@ def evalPermitMandatory476_1 (docOpt : Option PermitDocKind476)
 inductive PermitDiscretionary476_2 where
   | a_historicalMonumentByPF (isNaturalPersonOwner ownerFundsAtLeastPart isLaw422Works cultureAuthorityOpinionComplied : Option Bool)
   | b_historicalMonumentProtectionZone (ownerFunded preservesIntegrityOrSetting conformsToUrbanPlan cultureAuthorityOpinionComplied : Option Bool)
-  | c_seismicRiskReductionOG20_1994 (isOg20SeismicWorks isProtectedHistoricalSite cultureAuthorityOpinionComplied : Option Bool)
+  | c_seismicRiskReductionOg20_1994 (isOg20SeismicWorks isProtectedHistoricalSite cultureAuthorityOpinionComplied : Option Bool)
   | d_urbanRegenerationZoneL350_2001 (inRegenerationZone duringLocalCoordOperations isProtectedHistoricalSite cultureAuthorityOpinionComplied : Option Bool)
 deriving DecidableEq, Repr
 
@@ -986,7 +986,7 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
                 | none => .blocked (.disputed 47602)
                 | some false => .value 1
                 | some true => .value (1 - red)
-      | .c_seismicRiskReductionOG20_1994 ok prot aviz =>
+      | .c_seismicRiskReductionOg20_1994 ok prot aviz =>
           if prot == some true && aviz == some false then .value 1
           else
             match Ev.ofOption 47600 200 ok with
@@ -1018,7 +1018,7 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
 /-- All 6 active discretionary `Art. 484` special-tax relief grounds in `Art. 485(1)(a)–(f)`. -/
 inductive SpecialTaxDiscretionary485_1 where
   | a_warVeteransWidows (qualifies : Option Bool)
-  | b_persecutedDL118_OG105 (qualifies : Option Bool)
+  | b_persecutedDL118_Og105 (qualifies : Option Bool)
   | c_educationOrYouthSportsInstitution (qualifies : Option Bool) (econArea : AreaCarveOut)
   | d_testamentaryFoundation (qualifies : Option Bool)
   | e_soleActivitySocialServicesOrg (soleActivityFreeSocialServices : Option Bool)
@@ -1036,7 +1036,7 @@ def evalSpecialTaxDiscretionary485_1 (g : LocalCouncilGrant)
           Core.Verdict.bind (Ev.ofOption 48500 100 qual).toVerdict fun ok =>
             if !ok then .value 1
             else Core.Verdict.bind (evalCarveOutExemptFraction area) fun ex => .value (1 - ex * red)
-      | .a_warVeteransWidows q | .b_persecutedDL118_OG105 q | .d_testamentaryFoundation q
+      | .a_warVeteransWidows q | .b_persecutedDL118_Og105 q | .d_testamentaryFoundation q
       | .e_soleActivitySocialServicesOrg q | .f_disabilityOrGradeIInvalidity q =>
           Core.Verdict.bind (Ev.ofOption 48500 100 q).toVerdict fun ok => .value (if ok then 1 - red else 1)
 
@@ -1401,9 +1401,9 @@ def evalDeFactoPossessorHP94 (filedInOwnName provesDeFactoPossession landAlready
 inductive NeglectedPropertyTrigger489 where
   | none
   /-- `Art. 489(4)`: agricultural land unworked for `≥ 2` consecutive years + HCL conditions met. -/
-  | unworkedAgriLand (consecutiveUnworkedYears : Nat) (hclConditionsMet : Bool)
+  | unworkedAgriculturalLand (consecutiveUnworkedYears : Nat) (hclConditionsMet : Bool)
   /-- `Art. 489(5)–(8)`: intravilan, neglected, HCL criteria, individual HCL, street-nomenclature ID. -/
-  | derelictIntravilan (isIntravilan isNeglected hclCriteria individualHcl streetNomenclatureId : Bool)
+  | derelictBuiltUpArea (isIntravilan isNeglected hclCriteria individualHcl streetNomenclatureId : Bool)
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 489(1)–(2), (4)–(8)` surcharged local tax (`DIV-12` resolution):
@@ -1424,8 +1424,8 @@ def evalArt489SurchargedTax (fiscalYear : Nat) (baseTax : Rat) (isJudicialStampD
       else
         let effMaxNeg : Rat := match trigger with
           | .none => 0
-          | .unworkedAgriLand yrs hcl => if yrs ≥ 2 && hcl then 5 else 0
-          | .derelictIntravilan intra neg crit indiv street =>
+          | .unworkedAgriculturalLand yrs hcl => if yrs ≥ 2 && hcl then 5 else 0
+          | .derelictBuiltUpArea intra neg crit indiv street =>
               if intra && neg && crit && indiv && street then 5 else 0
         if neglectedSurchargeRate < 0 || effMaxNeg < neglectedSurchargeRate then
           .blocked (.conflict 4894 4895)
@@ -1687,7 +1687,7 @@ def evalTransition495_2MixedUseDue (fiscalYear : Nat) (ownedMixedDec31_2020 file
   else none
 
 /-- 2026 regularization breakdown under `OUG 9/2026 Art. IX` & `OUG 26/2026 Art. III` (`DIV-20`). Zero defaults. -/
-structure Regularization2026Result where
+structure RegularizationResult where
   overpaymentLei     : Rat
   offsetToArrearsLei : Rat
   refundOrCreditLei  : Rat
@@ -1698,7 +1698,7 @@ deriving DecidableEq, Repr
     then it checks `coveredByAmendment` and decomposes overpayment into
     `offsetToArrearsLei + refundOrCreditLei = overpaymentLei`. -/
 def evalRegularization2026 (fiscalYear : Nat) (coveredByAmendment : Bool)
-    (alreadyPaid recalculatedDue arrears : Rat) : Verdict Regularization2026Result :=
+    (alreadyPaid recalculatedDue arrears : Rat) : Verdict RegularizationResult :=
   if fiscalYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1))
   else if fiscalYear != 2026 then
@@ -1860,7 +1860,7 @@ theorem art494_budget_conservation (stream : RevenueStream494) (amt : Rat) (a : 
 /-- Universal invariant 10 (`DIV-20`): `OUG 9/2026 Art. IX` & `OUG 26/2026 Art. III` 2026 regularization
     strictly conserves every ban (`offsetToArrearsLei + refundOrCreditLei = overpaymentLei`). -/
 theorem regularization2026_conservation (fy : Nat) (cov : Bool) (paid due arr : Rat)
-    (r : Regularization2026Result) (h : evalRegularization2026 fy cov paid due arr = .value r) :
+    (r : RegularizationResult) (h : evalRegularization2026 fy cov paid due arr = .value r) :
     r.offsetToArrearsLei + r.refundOrCreditLei = r.overpaymentLei := by
   unfold evalRegularization2026 at h
   split at h
@@ -1999,10 +1999,10 @@ theorem reg_div06_to_div11 :
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
       .validOnPriorDec31 = .value (1 / 2) ∧
     -- DIV-07: Apuseni building ownership check + proportional 50/200 economic carve-out -> 5/8 taxable
-    evalApuseniDeltaReduction .apuseniHG323
+    evalApuseniDeltaReduction .apuseniHg323
       (.domicileBuilding456_2_4 (some true) (some true) (some true) { totalArea := 200, excludedArea := 50 }) =
       .value (5 / 8) ∧
-    evalApuseniDeltaReduction .apuseniHG323
+    evalApuseniDeltaReduction .apuseniHg323
       (.domicileBuilding456_2_4 (some false) (some true) (some true) { totalArea := 200, excludedArea := 0 }) =
       .value 1 ∧
     -- DIV-08: Art. 457(8) of 2025 reduces a building of 55 years by 30%; 2024 is before coverage; June 2026
@@ -2049,7 +2049,7 @@ theorem reg_div12_to_div20 :
     -- DIV-12: 2025 60% additional quota blocked (>50%); 2026 100% allowed; 1-yr unworked +500% blocked conflict
     evalArt489SurchargedTax 2025 1000 false true true (60 / 100) .none 0 = .blocked (.conflict 4891 4892) ∧
     evalArt489SurchargedTax 2026 1000 false true true 1 .none 0 = .value 2000 ∧
-    evalArt489SurchargedTax 2026 1000 false true true 0 (.unworkedAgriLand 1 true) 5 =
+    evalArt489SurchargedTax 2026 1000 false true true 0 (.unworkedAgriculturalLand 1 true) 5 =
       .blocked (.conflict 4894 4895) ∧
     -- DIV-13: OUG 9 Art. VIII downward-only revision
     evalOug9DownwardQuotaRevision 2026 true (1 / 2) (1 / 4) = true ∧
@@ -2160,19 +2160,19 @@ theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
       (.b_historicalMonumentProtectionZone (some true) (some true) (some true) (some true)) = .value 0 ∧
     -- I1 (`Art. 476(2)(c)` seismic & `(d)` urban regeneration protected-site & culture-opinion controls):
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) (some true) (some false)) = .value 1 ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) (some true) none) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some true) none) = .blocked (.disputed 47602) ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) (some true) (some true)) = .value 0 ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some true) (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) (some false) none) = .value 0 ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some false) none) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) none none) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) none none) = .blocked (.disputed 47602) ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) none (some false)) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) none (some false)) = .blocked (.disputed 47602) ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOG20_1994 (some true) none (some true)) = .value 0 ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) none (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
@@ -2196,7 +2196,7 @@ theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
       (.a_warVeteransWidows (some true)) = .blocked (.outOfScope 2027) ∧
     evalPermitDiscretionary476_2
       { hcl2026 with adoptionDate := some ⟨2026, 1, 1⟩ }
-      (.c_seismicRiskReductionOG20_1994 (some true) (some false) none) = .value 1 ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some false) none) = .value 1 ∧
     -- I4: mismatched grant year is blocked even on an in-scope 2026 assessment.
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2027 }) = .blocked (.conflict 4564 4891) ∧

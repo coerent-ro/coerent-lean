@@ -656,7 +656,7 @@ def evalArt484_487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : Ve
 
 inductive Art488LiableTaxpayer where
   | trusteeFiduciarArt488
-  | settlorConstituitorConclusionYear
+  | settlorConclusionYear
   | ordinaryNonFiduciaryRules
 deriving DecidableEq, Repr
 
@@ -690,7 +690,7 @@ def evalArt488FiduciaryLocalTaxAllocation
         if queryTaxYear < contractConclusionYear then
           .value ⟨false, .ordinaryNonFiduciaryRules, some startDay, budget⟩
         else if queryTaxYear == contractConclusionYear then
-          .value ⟨false, .settlorConstituitorConclusionYear, some startDay, budget⟩
+          .value ⟨false, .settlorConclusionYear, some startDay, budget⟩
         else match inFiduciaryEstateOn31DecemberPrecedingYear with
           | none => .blocked (.disputed 48802)
           | some false => .value ⟨false, .ordinaryNonFiduciaryRules, some startDay, budget⟩
@@ -978,7 +978,7 @@ theorem art488_kernel_verified :
      fid (some true) 2025 2026 (some true), fid (some true) 2025 2026 (some false),
      fid (some true) 2012 2024 (some true), fid (some true) 2010 2026 (some true), fid (some true) 2012 2025 (some true),
      fid (some true) 2020 2054 (some true), fid (some true) 2020 2055 (some true), fid none 2025 2026 (some true)] =
-    [.inl (some (false, .ordinaryNonFiduciaryRules)), .inl (some (false, .settlorConstituitorConclusionYear)),
+    [.inl (some (false, .ordinaryNonFiduciaryRules)), .inl (some (false, .settlorConclusionYear)),
      .inr (.disputed 48802), .inl (some (true, .trusteeFiduciarArt488)),
      .inl (some (false, .ordinaryNonFiduciaryRules)), .inr (.beforeCoverage (ymd 2025 1 1)), .inr (.outOfScope 488),
      .inl (some (true, .trusteeFiduciarArt488)), .inl (some (true, .trusteeFiduciarArt488)),

@@ -64,20 +64,20 @@ theorem art255_264_cites_fresh :
 ## 2. Shared Helper Types & Date Utilities
 -/
 
-inductive Art255BoolOutcome where
+inductive Art255BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
   deriving DecidableEq, Repr
 
-inductive Art255AmountOutcome where
+inductive Art255AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
   deriving DecidableEq, Repr
 
-inductive Art255DateOutcome where
+inductive Art255DateStatus where
   | determined (day : Day)
   | outside2025_2032HolidayTable
   | notApplicable
@@ -91,7 +91,7 @@ private def optAnd (a b : Option Bool) : Option Bool :=
   | some true, some true => some true
   | _, _ => none
 
-private def toBoolOutcome : Option Bool → Art255BoolOutcome
+private def toBoolOutcome : Option Bool → Art255BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -101,7 +101,7 @@ private def addCalendarYears (d : Day) (years : Nat) : Day :=
   let targetY : Int := y + (years : Int)
   ymd targetY m (Nat.min dom (daysInMonth targetY m))
 
-private def adjustCpf75 (d : Day) : Art255DateOutcome :=
+private def adjustCpf75 (d : Day) : Art255DateStatus :=
   match nextWorkingDayVerdict d with
   | .value rolled => .determined rolled
   | .blocked _ => .outside2025_2032HolidayTable
@@ -136,7 +136,7 @@ inductive Art256_257Classification where
   | outsideChapterVDefinitions
   deriving DecidableEq, Repr
 
-structure Art256_257PaymentKindInput where
+structure Art256_257PaymentKindFacts where
   paymentNature : Art256_257PaymentNature
   deriving DecidableEq, Repr
 
@@ -158,7 +158,7 @@ interest under Art. 256 (`isInterestArt256 = true`), while `eligibleForChapterVS
 their benefit exclusion under Art. 259(1)(b).
 -/
 def evalArt256_257InterestAndRoyaltyClassification
-    (f : Art256_257PaymentKindInput) : Art256_257ClassificationResult :=
+    (f : Art256_257PaymentKindFacts) : Art256_257ClassificationResult :=
   match f.paymentNature with
   | .ordinaryDebtClaimInterest
   | .mortgageBackedDebtClaimInterest
@@ -328,7 +328,7 @@ inductive Art258QualificationStatus where
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art258_263EntityAndAssociationInput where
+structure Art258_263EntityAndAssociationFacts where
   payerEntityKind : Art258PartyKind
   payerCompanyJurisdiction : Art263Jurisdiction
   payerCompanyFormListedInArt263 : Option Bool
@@ -358,11 +358,11 @@ structure Art258_263EntityAndAssociationResult where
   overallQualificationStatus : Art258QualificationStatus
   payerArt263Letter : Art263LetterCode
   beneficiaryArt263Letter : Art263LetterCode
-  payerQualifiesAsEuCompanyArt258_a : Art255BoolOutcome
-  beneficiaryQualifiesAsEuCompanyOrPeArt258 : Art255BoolOutcome
-  associatedCompaniesArt258_b : Art255BoolOutcome
-  twoYearHoldingMetAtPaymentArt255_10 : Art255BoolOutcome
-  postPaymentDenkavitRefundEligibleHg17_2 : Art255BoolOutcome
+  payerQualifiesAsEuCompanyArt258_a : Art255BoolStatus
+  beneficiaryQualifiesAsEuCompanyOrPeArt258 : Art255BoolStatus
+  associatedCompaniesArt258_b : Art255BoolStatus
+  twoYearHoldingMetAtPaymentArt255_10 : Art255BoolStatus
+  postPaymentDenkavitRefundEligibleHg17_2 : Art255BoolStatus
   deriving DecidableEq, Repr
 
 private def companyQualifiesArt258_a
@@ -387,7 +387,7 @@ and HG 1/2016 Title VI pct. 17(1)-(2) (CJEU Denkavit rule):
   2 years at payment and `holdingCompletedTwoYearsPostPayment` or core status remains pending.
 -/
 def evalArt258_263EuCompanyAndAssociation
-    (f : Art258_263EntityAndAssociationInput) : Art258_263EntityAndAssociationResult :=
+    (f : Art258_263EntityAndAssociationFacts) : Art258_263EntityAndAssociationResult :=
   let payerLetter := art263LetterOf f.payerCompanyJurisdiction
   let benLetter := art263LetterOf f.beneficiaryCompanyJurisdiction
   let pctInvalid : Bool :=
@@ -581,22 +581,22 @@ def evalArt258_263EuCompanyAndAssociation
 
 inductive Art255CitRecipientKind where
   | romanianResidentCompany
-  | peOfRomanianResidentCompany
-  | peSituatedInRomania
-  | foreignCompanyWithoutRomanianPe
+  | permanentEstablishmentOfRomanianResidentCompany
+  | permanentEstablishmentSituatedInRomania
+  | foreignCompanyWithoutRomanianPermanentEstablishment
   deriving DecidableEq, Repr
 
-inductive Art255PePayerStatus where
-  | fullPaymentAttributedToRomanianPe
-  | partialDeductiblePortionAttributedToRomanianPe
+inductive Art255PermanentEstablishmentPayerStatus where
+  | fullPaymentAttributedToRomanianPermanentEstablishment
+  | partialDeductiblePortionAttributedToRomanianPermanentEstablishment
   | notTreatedAsPayerZeroDeductibility
-  | excludedByThirdStatePeArt255_8
+  | excludedByThirdStatePermanentEstablishmentArt255_8
   | notApplicableResidentCompanyPayer
   | invalidInput
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art255PeAttributionInput where
+structure Art255PermanentEstablishmentAttributionFacts where
   payerIsRomanianPe : Bool
   grossPaymentAmountLei : Rat
   romanianPeDeductibleExpenseAmountLei : Option Rat
@@ -606,13 +606,13 @@ structure Art255PeAttributionInput where
   recipientForCitPreservationCheck : Art255CitRecipientKind
   deriving DecidableEq, Repr
 
-structure Art255PeAttributionResult where
-  romanianPePayerStatusArt255_3 : Art255PePayerStatus
-  peAttributedPayerAmountLei : Art255AmountOutcome
-  nonDeductibleUnattributedAmountLei : Art255AmountOutcome
-  otherCompanyPartsExcludedArt255_6 : Art255BoolOutcome
-  thirdStatePeExclusionTriggeredArt255_8 : Art255BoolOutcome
-  romanianCitInclusionPreservedArt255_9 : Art255BoolOutcome
+structure Art255PermanentEstablishmentAttributionResult where
+  romanianPePayerStatusArt255_3 : Art255PermanentEstablishmentPayerStatus
+  peAttributedPayerAmountLei : Art255AmountStatus
+  nonDeductibleUnattributedAmountLei : Art255AmountStatus
+  otherCompanyPartsExcludedArt255_6 : Art255BoolStatus
+  thirdStatePeExclusionTriggeredArt255_8 : Art255BoolStatus
+  romanianCitInclusionPreservedArt255_9 : Art255BoolStatus
   deriving DecidableEq, Repr
 
 /--
@@ -623,7 +623,7 @@ Evaluates Fiscal Code Art. 255(3), (6), (8), and (9):
   attribution or `Art. 255(6)` exclusivity (while preserving `Art. 255(9)` Romanian CIT taxation).
 -/
 def evalArt255PeAttributionAndScopeBoundaries
-    (f : Art255PeAttributionInput) : Art255PeAttributionResult :=
+    (f : Art255PermanentEstablishmentAttributionFacts) : Art255PermanentEstablishmentAttributionResult :=
   let badDed : Bool :=
     match f.romanianPeDeductibleExpenseAmountLei with
     | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPe && ded > 0))
@@ -636,18 +636,18 @@ def evalArt255PeAttributionAndScopeBoundaries
     , thirdStatePeExclusionTriggeredArt255_8 := .notApplicable
     , romanianCitInclusionPreservedArt255_9 := .notApplicable }
   else
-    let thirdStateExcl : Art255BoolOutcome :=
+    let thirdStateExcl : Art255BoolStatus :=
       toBoolOutcome (optAnd f.paidByOrToThirdStatePeOfEuCompany f.companyActivityCarriedThroughThirdStatePe)
-    let citPreserved : Art255BoolOutcome :=
+    let citPreserved : Art255BoolStatus :=
       match f.recipientForCitPreservationCheck with
       | .romanianResidentCompany
-      | .peOfRomanianResidentCompany
-      | .peSituatedInRomania => .yes
-      | .foreignCompanyWithoutRomanianPe => .notApplicable
+      | .permanentEstablishmentOfRomanianResidentCompany
+      | .permanentEstablishmentSituatedInRomania => .yes
+      | .foreignCompanyWithoutRomanianPermanentEstablishment => .notApplicable
     match thirdStateExcl with
     | .yes =>
         -- Art. 255(8) excludes the entire Art. 255 regime, blocking Art. 255(3) attribution & (6) exclusivity.
-        { romanianPePayerStatusArt255_3 := .excludedByThirdStatePeArt255_8
+        { romanianPePayerStatusArt255_3 := .excludedByThirdStatePermanentEstablishmentArt255_8
         , peAttributedPayerAmountLei := .notApplicable
         , nonDeductibleUnattributedAmountLei := .notApplicable
         , otherCompanyPartsExcludedArt255_6 := .notApplicable
@@ -661,7 +661,7 @@ def evalArt255PeAttributionAndScopeBoundaries
         , thirdStatePeExclusionTriggeredArt255_8 := .pendingEvidence
         , romanianCitInclusionPreservedArt255_9 := citPreserved }
     | _ =>
-        let otherPartsExcluded : Art255BoolOutcome :=
+        let otherPartsExcluded : Art255BoolStatus :=
           -- Art. 258(c) PE of an EU company. Positive attribution under (3)
           -- suffices for (6) on that portion, independently of any other PE role.
           let payerRole := if f.payerIsRomanianPe then
@@ -671,7 +671,7 @@ def evalArt255PeAttributionAndScopeBoundaries
           | some true, _ | _, some true => .yes
           | some false, some false => .notApplicable
           | _, _ => .pendingEvidence
-        let (peStatus, attAmt, unattAmt) : Art255PePayerStatus × Art255AmountOutcome × Art255AmountOutcome :=
+        let (peStatus, attAmt, unattAmt) : Art255PermanentEstablishmentPayerStatus × Art255AmountStatus × Art255AmountStatus :=
           if !f.payerIsRomanianPe then
             (.notApplicableResidentCompanyPayer, .notApplicable, .notApplicable)
           else
@@ -681,9 +681,9 @@ def evalArt255PeAttributionAndScopeBoundaries
                 if ded == 0 then
                   (.notTreatedAsPayerZeroDeductibility, .determined 0, .determined f.grossPaymentAmountLei)
                 else if ded == f.grossPaymentAmountLei then
-                  (.fullPaymentAttributedToRomanianPe, .determined ded, .determined 0)
+                  (.fullPaymentAttributedToRomanianPermanentEstablishment, .determined ded, .determined 0)
                 else
-                  (.partialDeductiblePortionAttributedToRomanianPe, .determined ded, .determined (f.grossPaymentAmountLei - ded))
+                  (.partialDeductiblePortionAttributedToRomanianPermanentEstablishment, .determined ded, .determined (f.grossPaymentAmountLei - ded))
         { romanianPePayerStatusArt255_3 := peStatus
         , peAttributedPayerAmountLei := attAmt
         , nonDeductibleUnattributedAmountLei := unattAmt
@@ -703,7 +703,7 @@ inductive Art255ProcedureStage where
   deriving DecidableEq, Repr
 
 inductive Art255RefundApplicantKind where
-  | payingCompanyOrPeArt255_14
+  | payingCompanyOrPermanentEstablishmentArt255_14
   | nonResidentBeneficialOwnerDenkavitHg17_2
   | otherUnauthorizedApplicant
   deriving DecidableEq, Repr
@@ -724,7 +724,7 @@ inductive Art255ProcedureStatus where
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art255ProcedureInput where
+structure Art255ProcedureFacts where
   procedureStage : Art255ProcedureStage
   paymentDay : Option Day
   attestationIssueDay : Option Day
@@ -751,12 +751,12 @@ structure Art255ProcedureInput where
 
 structure Art255ProcedureResult where
   procedureStatus : Art255ProcedureStatus
-  withholdingAppliesAtPaymentArt255_11 : Art255BoolOutcome
-  attestationValidThroughDayArt255_12 : Art255DateOutcome
-  immediateNotificationRequiredArt255_13 : Art255BoolOutcome
-  prescriptionLastDayCpf219 : Art255DateOutcome
-  oneYearRefundDeadlineArt255_15 : Art255DateOutcome
-  recipientEntitledToCpfInterestArt255_15 : Art255BoolOutcome
+  withholdingAppliesAtPaymentArt255_11 : Art255BoolStatus
+  attestationValidThroughDayArt255_12 : Art255DateStatus
+  immediateNotificationRequiredArt255_13 : Art255BoolStatus
+  prescriptionLastDayCpf219 : Art255DateStatus
+  oneYearRefundDeadlineArt255_15 : Art255DateStatus
+  recipientEntitledToCpfInterestArt255_15 : Art255BoolStatus
   deriving DecidableEq, Repr
 
 private def invalidProcedureDates : Art255ProcedureResult :=
@@ -781,7 +781,7 @@ Evaluates Fiscal Code Art. 255(11)-(15), HG 1/2016 Title VI pct. 17(2), and CPF 
   when CPF Art. 75 deadline adjustment falls outside 2025-2032.
 -/
 def evalArt255AttestationNoticeAndRefund
-    (f : Art255ProcedureInput) : Art255ProcedureResult :=
+    (f : Art255ProcedureFacts) : Art255ProcedureResult :=
   match f.procedureStage with
   | .attestationAtPaymentArt255_11_12 =>
       -- Art. 501: the Fiscal Code applies from 1 January 2016.
@@ -789,7 +789,7 @@ def evalArt255AttestationNoticeAndRefund
         invalidProcedureDates
       else
       let validThroughOpt : Option Day := f.attestationIssueDay.map (fun d => addCalendarYears d 1)
-      let validThroughOut : Art255DateOutcome :=
+      let validThroughOut : Art255DateStatus :=
         match validThroughOpt with
         | some d => .determined d
         | none => if f.attestationPresentedForThisContract == some false then .notApplicable else .pendingEvidence
@@ -877,18 +877,18 @@ def evalArt255AttestationNoticeAndRefund
         f.refundClaimFiledDay.any (fun d => decide (d < pay)) ||
         f.completeRequestAndProofReceivedDay.any (fun d => decide (d < pay)) ||
         f.asOfDay.any (fun d => decide (d < pay))
-      let prescOut : Art255DateOutcome :=
+      let prescOut : Art255DateStatus :=
         match f.entitlementYear with
         | none => .pendingEvidence
         | some 0 => .notApplicable
         | some ey => adjustCpf75 (ymd ((ey + 5 : Nat) : Int) 12 31)
-      let oneYrOut : Art255DateOutcome :=
+      let oneYrOut : Art255DateStatus :=
         match f.completeRequestAndProofReceivedDay with
         | none => .pendingEvidence
         | some rcv => adjustCpf75 (addCalendarYears rcv 1)
       let applicantOk : Option Bool :=
         match f.refundApplicantKind with
-        | some .payingCompanyOrPeArt255_14 => some true
+        | some .payingCompanyOrPermanentEstablishmentArt255_14 => some true
         | some .nonResidentBeneficialOwnerDenkavitHg17_2 => some true
         | some .otherUnauthorizedApplicant => some false
         | none => none
@@ -1035,7 +1035,7 @@ inductive Art259_261BenefitStatus where
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art259_261ExclusionsInput where
+structure Art259_261ExclusionsFacts where
   grossPaymentAmountLei : Rat
   isDebtClaimPayment : Bool
   treatedAsProfitDistributionOrCapitalRepaymentArt259_1_a : Option Bool
@@ -1050,10 +1050,10 @@ structure Art259_261ExclusionsInput where
 
 structure Art259_261ExclusionsResult where
   chapterVBenefitStatus : Art259_261BenefitStatus
-  exemptEligibleAmountLei : Art255AmountOutcome
-  taxableExcessOrExcludedAmountLei : Art255AmountOutcome
-  domesticAndTreatyAntiAbusePreservedArt260_1 : Art255BoolOutcome
-  domesticAndTreatyDoubleTaxReliefPreservedArt261 : Art255BoolOutcome
+  exemptEligibleAmountLei : Art255AmountStatus
+  taxableExcessOrExcludedAmountLei : Art255AmountStatus
+  domesticAndTreatyAntiAbusePreservedArt260_1 : Art255BoolStatus
+  domesticAndTreatyDoubleTaxReliefPreservedArt261 : Art255BoolStatus
   deriving DecidableEq, Repr
 
 /--
@@ -1066,7 +1066,7 @@ Evaluates Fiscal Code Title VI Chapter V Arts. 259(1)(a)-(d), 259(2), 260(1)-(2)
 - Preserves domestic/treaty anti-abuse (`Art. 260(1)`) and double-taxation relief (`Art. 261`).
 -/
 def evalArt259_261ExclusionsArmsLengthAndDelimitation
-    (f : Art259_261ExclusionsInput) : Art259_261ExclusionsResult :=
+    (f : Art259_261ExclusionsFacts) : Art259_261ExclusionsResult :=
   let invalidTerm : Bool :=
     match f.principalRepaymentTermYearsArt259_1_d with
     | some yrs => decide (yrs < 0)
@@ -1084,7 +1084,7 @@ def evalArt259_261ExclusionsArmsLengthAndDelimitation
     match f.armsLengthAmountLeiArt259_2 with
     | some al => decide (al < 0)
     | none => false
-  let (st, exemptAmt, excessAmt) : Art259_261BenefitStatus × Art255AmountOutcome × Art255AmountOutcome :=
+  let (st, exemptAmt, excessAmt) : Art259_261BenefitStatus × Art255AmountStatus × Art255AmountStatus :=
     if f.grossPaymentAmountLei ≤ 0 then
       (.invalidInput, .notApplicable, .notApplicable)
     else if f.legallyEstablishedFraudEvasionOrAbuseArt260_2 == some true then
@@ -1153,7 +1153,7 @@ theorem art256_late_payment_penalty_never_interest :
 of an EU company through which the company's business is carried on ALWAYS exclude Art. 255 and
 prevent Art. 255(3) PE attribution & Art. 255(6) exclusivity. -/
 theorem art255_8_third_state_pe_blocks_art255_attribution
-    (f : Art255PeAttributionInput)
+    (f : Art255PermanentEstablishmentAttributionFacts)
     (hGross : ¬ (f.grossPaymentAmountLei ≤ 0))
     (hDed : (match f.romanianPeDeductibleExpenseAmountLei with
        | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPe && ded > 0))
@@ -1161,7 +1161,7 @@ theorem art255_8_third_state_pe_blocks_art255_attribution
     (hPaid : f.paidByOrToThirdStatePeOfEuCompany = some true)
     (hAct : f.companyActivityCarriedThroughThirdStatePe = some true) :
     (evalArt255PeAttributionAndScopeBoundaries f).thirdStatePeExclusionTriggeredArt255_8 = .yes ∧
-    (evalArt255PeAttributionAndScopeBoundaries f).romanianPePayerStatusArt255_3 = .excludedByThirdStatePeArt255_8 ∧
+    (evalArt255PeAttributionAndScopeBoundaries f).romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
     (evalArt255PeAttributionAndScopeBoundaries f).otherCompanyPartsExcludedArt255_6 = .notApplicable := by
   simp only [evalArt255PeAttributionAndScopeBoundaries, hDed, hPaid, hAct]
   simp [hGross, optAnd, toBoolOutcome]
@@ -1169,7 +1169,7 @@ theorem art255_8_third_state_pe_blocks_art255_attribution
 /-- Art. 255(13): whenever exemption requirements cease to be met, immediate notification to the
 paying company or paying PE is always required. -/
 theorem art255_13_ceased_requirements_always_require_immediate_notice
-    (f : Art255ProcedureInput)
+    (f : Art255ProcedureFacts)
     (hStage : f.procedureStage = .cessationNoticeArt255_13)
     (hCeased : f.exemptionRequirementsCeased = some true) :
     (evalArt255AttestationNoticeAndRefund f).immediateNotificationRequiredArt255_13 = .yes := by
@@ -1178,7 +1178,7 @@ theorem art255_13_ceased_requirements_always_require_immediate_notice
 /-- Art. 260(1) & Art. 261: Chapter V NEVER excludes domestic or treaty anti-fraud/anti-abuse
 provisions (`Art. 260(1)`) or domestic/treaty double-taxation relief rules (`Art. 261`). -/
 theorem art260_1_and_art261_always_preserved
-    (f : Art259_261ExclusionsInput) :
+    (f : Art259_261ExclusionsFacts) :
     (evalArt259_261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyAntiAbusePreservedArt260_1 = .yes ∧
     (evalArt259_261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyDoubleTaxReliefPreservedArt261 = .yes := by
   exact ⟨rfl, rfl⟩
@@ -1198,7 +1198,7 @@ theorem art258_non_eu_or_uk_company_fails_eu_status
 
 example :
     -- B1: Germany -> France company payment (no Romanian nexus) fails; unknown-core Denkavit stays pendingEvidence
-    let company : Art258_263EntityAndAssociationInput := {
+    let company : Art258_263EntityAndAssociationFacts := {
       payerEntityKind := .company
       payerCompanyJurisdiction := .germany
       payerCompanyFormListedInArt263 := some true
@@ -1287,7 +1287,7 @@ example :
       asOfDay := none
       refundPaidByOneYearDeadline := none
     }
-    let claim : Art255ProcedureInput := {
+    let claim : Art255ProcedureFacts := {
       procedureStage := .refundApplicationAndInterestArt255_14_15
       paymentDay := none
       attestationIssueDay := none
@@ -1302,7 +1302,7 @@ example :
       exemptionRequirementsCeased := none
       immediateNoticeSentToPayer := none
       whtWithheldOnExemptIncome := some true
-      refundApplicantKind := some .payingCompanyOrPeArt255_14
+      refundApplicantKind := some .payingCompanyOrPermanentEstablishmentArt255_14
       refundIncludesArt255_12Info := some true
       supportingInfoReasonablyRequestedProvided := some true
       entitlementYear := some 2028
@@ -1327,14 +1327,14 @@ example :
 
 example :
     -- B4 + N2: Art. 255(8) third-state PE blocks Art. 255(3)/(6) attribution; Art. 259(1)(d) false + term 10 -> invalidInput
-    let pe : Art255PeAttributionInput := {
+    let pe : Art255PermanentEstablishmentAttributionFacts := {
       payerIsRomanianPe := true
       grossPaymentAmountLei := 100000
       romanianPeDeductibleExpenseAmountLei := some 100000
       peTreatedAsPayerOrBeneficialOwner := some true
       paidByOrToThirdStatePeOfEuCompany := some true
       companyActivityCarriedThroughThirdStatePe := some true
-      recipientForCitPreservationCheck := .peSituatedInRomania
+      recipientForCitPreservationCheck := .permanentEstablishmentSituatedInRomania
     }
     let ts := evalArt255PeAttributionAndScopeBoundaries pe
     let attributed := evalArt255PeAttributionAndScopeBoundaries { pe with
@@ -1342,7 +1342,7 @@ example :
       companyActivityCarriedThroughThirdStatePe := some false
       romanianPeDeductibleExpenseAmountLei := some 1
       peTreatedAsPayerOrBeneficialOwner := none }
-    let debt : Art259_261ExclusionsInput := {
+    let debt : Art259_261ExclusionsFacts := {
       grossPaymentAmountLei := 50000
       isDebtClaimPayment := true
       treatedAsProfitDistributionOrCapitalRepaymentArt259_1_a := some false
@@ -1367,7 +1367,7 @@ example :
     zero.taxableExcessOrExcludedAmountLei = .determined 50000 ∧
     attributed.otherCompanyPartsExcludedArt255_6 = .yes ∧
     attributed.nonDeductibleUnattributedAmountLei = .determined 99999 ∧
-    ts.romanianPePayerStatusArt255_3 = .excludedByThirdStatePeArt255_8 ∧
+    ts.romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
     ts.peAttributedPayerAmountLei = .notApplicable ∧
     ts.otherCompanyPartsExcludedArt255_6 = .notApplicable ∧
     badDebt.chapterVBenefitStatus = .invalidInput := by

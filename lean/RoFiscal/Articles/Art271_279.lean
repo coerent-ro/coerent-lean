@@ -194,7 +194,7 @@ inductive Art273OutcomeStatus where
   | deemedIcaPendingRefundEvidenceArt273_4
   | icaNoDeemedConsiderationUnderArt273_3
   | excludedExciseDistanceSaleHg10_6
-  | notAnIntraCommunityAcquisitionArt273
+  | notAnIcaArt273
   | needsEvidence
   deriving Repr, DecidableEq
 
@@ -214,11 +214,11 @@ def evalArt273IntraCommunityAcquisitionAndImportRefund (f : Art273Facts) :
       match tangOpt, ownOpt, trOpt, crossOpt with
       | some true, some true, some true, some true => .value ⟨.qualifiesAsStandardIcaArt273_1⟩
       | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false =>
-          .value ⟨.notAnIntraCommunityAcquisitionArt273⟩
+          .value ⟨.notAnIcaArt273⟩
       | _, _, _, _ => .value ⟨.needsEvidence⟩
   | .ownBusinessMovementArt273_2_a useOpt revOpt ownOpt distanceOpt =>
       if distanceOpt == some true then .value ⟨.excludedExciseDistanceSaleHg10_6⟩
-      else if [useOpt, revOpt, ownOpt].contains (some false) then .value ⟨.notAnIntraCommunityAcquisitionArt273⟩
+      else if [useOpt, revOpt, ownOpt].contains (some false) then .value ⟨.notAnIcaArt273⟩
       else if [useOpt, revOpt, ownOpt].all (· == some true) && distanceOpt == some false then
         .value ⟨.qualifiesAsDeemedPaidIcaArt273_2_3⟩
       else .value ⟨.needsEvidence⟩
@@ -227,12 +227,12 @@ def evalArt273IntraCommunityAcquisitionAndImportRefund (f : Art273Facts) :
       match qualifyingUse, noOrigOpt, exOpt, movement with
       | some true, some true, some false, some true => .value ⟨.qualifiesAsDeemedPaidIcaArt273_2_3⟩
       | some false, _, _, _ | _, some false, _, _ | _, _, some true, _ | _, _, _, some false =>
-          .value ⟨.notAnIntraCommunityAcquisitionArt273⟩
+          .value ⟨.notAnIcaArt273⟩
       | _, _, _, _ => .value ⟨.needsEvidence⟩
   | .deemedPaidDomesticEquivalenceArt273_3 domOpt icaOpt =>
       -- Paragraph (3) deals with consideration, not the existence of the acquisition.
       match icaOpt, domOpt with
-      | some false, _ => .value ⟨.notAnIntraCommunityAcquisitionArt273⟩
+      | some false, _ => .value ⟨.notAnIcaArt273⟩
       | some true, some true => .value ⟨.qualifiesAsDeemedPaidIcaArt273_2_3⟩
       | some true, some false => .value ⟨.icaNoDeemedConsiderationUnderArt273_3⟩
       | _, _ => .value ⟨.needsEvidence⟩
@@ -240,7 +240,7 @@ def evalArt273IntraCommunityAcquisitionAndImportRefund (f : Art273Facts) :
       -- HG 10(5): the acquisition follows the movement. Repayment belongs to the import state.
       if roOpt == some true && foreignOpt == some true then .blocked (.conflict 273004 273004)
       else if ntOpt == some false || (roOpt == some false && foreignOpt == some false) then
-        .value ⟨.notAnIntraCommunityAcquisitionArt273⟩
+        .value ⟨.notAnIcaArt273⟩
       else if ntOpt != some true || (roOpt != some true && foreignOpt != some true) then
         .value ⟨.needsEvidence⟩
       else if paidOpt == some false then .value ⟨.deemedIcaNoPaidImportVatArt273_4⟩

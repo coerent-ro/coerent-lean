@@ -248,7 +248,7 @@ inductive Art336SupplierKind where
   | otherSupplier
 deriving DecidableEq, Repr
 
-inductive Art338_339Outcome where
+inductive Art338_339Status where
   | invalidInput
   | enteredRegimeAndChargeable
   | enteredRegimeSuspendedNotYetChargeable
@@ -267,7 +267,7 @@ structure Art336_338_339Facts where
 deriving DecidableEq, Repr
 
 structure Art336_338_339Result where
-  status : Art338_339Outcome
+  status : Art338_339Status
   subjectToExciseRegimeArt338 : Option Bool
   exciseChargeableArt339_1 : Option Bool
   chargeableJurisdiction : Option Art339Jurisdiction
@@ -322,7 +322,7 @@ def evalArts336_338_339ChargeableEventAndExigibility (f : Art336_338_339Facts) :
     let role := art336Channel f buyer
     let needRole := f.art336RoleCheck != .notEnergyWholesalerCheck && role.isNone
     let status :=
-      if needRole then Art338_339Outcome.needsEvidence
+      if needRole then Art338_339Status.needsEvidence
       else if !entered then .outsideExciseRegime
       else if released == some false then .enteredRegimeSuspendedNotYetChargeable
       else if released == some true && f.releaseDay.isSome && f.releaseMemberState.isSome then
@@ -370,7 +370,7 @@ inductive Art341PrimaryPayer where
   | smallIndependentStillWineProducerArt342_20
 deriving DecidableEq, Repr
 
-inductive Art341_344Outcome where
+inductive Art341_344Status where
   | determined
   | needsEvidence
   | invalidInput
@@ -392,7 +392,7 @@ structure Art341_344Facts where
 deriving DecidableEq, Repr
 
 structure Art341_344Result where
-  status : Art341_344Outcome
+  status : Art341_344Status
   primaryPayer : Option Art341PrimaryPayer
   otherParticipantsAlsoLiable : Option Bool
   jointAndSeveralLiabilityArt341_2 : Option Bool
@@ -461,7 +461,7 @@ inductive Art342s1FuelItem where
   | otherAnnex1Item
 deriving DecidableEq, Repr
 
-inductive Art342s1Outcome where
+inductive Art342s1Status where
   | appliedFirstTranche50PctH1_2024
   | appliedSecondTranche100PctH2_2024
   | notApplicableOutside2024OrItems10To12
@@ -478,7 +478,7 @@ structure Art342s1Facts where
 deriving DecidableEq, Repr
 
 structure Art342s1Result where
-  status : Art342s1Outcome
+  status : Art342s1Status
   appliedCpiSharePct : Option Rat
   updatedExciseRateLei : Option Rat
   art342_1PublicationRulesApply : Bool
@@ -519,7 +519,7 @@ inductive Art343BuyerKind where
   | businessReseller
 deriving DecidableEq, Repr
 
-inductive Art343PriceComplianceOutcome where
+inductive Art343PriceComplianceStatus where
   | salePermitted
   | prohibitedNoDeclaredRetailPriceArt343_9
   | prohibitedExceedsDeclaredPriceArt343_10
@@ -574,7 +574,7 @@ structure Art343Result where
   exciseDueLei : Option Rat := none
   netPayableAfterStampsLei : Option Rat := none
   declarationAndLeadTimeCompliantArt343_8 : Option Bool := none
-  retailPriceCompliance : Art343PriceComplianceOutcome := .priceCheckNotRequested
+  retailPriceCompliance : Art343PriceComplianceStatus := .priceCheckNotRequested
   salePermitted : Option Bool := none
 deriving DecidableEq, Repr
 
@@ -593,7 +593,7 @@ private def art343Declaration (f : Art343Facts) : Option Bool :=
 
 /-- The ceiling applies to all buyers. Only a discount turns on the buyer's legal status. -/
 private def art343Sale (sale declared : Rat) (buyer : Option Art343BuyerKind)
-    (compliant : Option Bool) : Art343PriceComplianceOutcome :=
+    (compliant : Option Bool) : Art343PriceComplianceStatus :=
   if declared < sale then .prohibitedExceedsDeclaredPriceArt343_10
   else if sale < declared && buyer == some .individualNaturalPerson then
     .prohibitedBelowDeclaredPriceToIndividualArt343_11
@@ -602,7 +602,7 @@ private def art343Sale (sale declared : Rat) (buyer : Option Art343BuyerKind)
   else if compliant.isNone then .needsDeclarationCompliance
   else .salePermitted
 
-private def art343Retail (f : Art343Facts) (compliant : Option Bool) : Art343PriceComplianceOutcome :=
+private def art343Retail (f : Art343Facts) (compliant : Option Bool) : Art343PriceComplianceStatus :=
   match f.retailPriceEstablishedAndDeclared, f.actualSalePricePerPackLei, f.declaredRetailPricePerPackLei with
   | some false, _, _ => .prohibitedNoDeclaredRetailPriceArt343_9
   | some true, some sale, some declared => art343Sale sale declared f.buyerKind compliant

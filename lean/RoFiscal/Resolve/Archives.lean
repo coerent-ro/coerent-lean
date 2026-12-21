@@ -16,7 +16,7 @@ def archiveDigest (ctx : EvalCtx) (art para : Desig) : Option Nat := do
   if para == 0 then return a.articleSha
   else (a.paragraphs.find? fun p => p.1 == para).map (·.2)
 
-def lookupArchive (ctx : EvalCtx) (art para : Desig) : ResolveOutcome :=
+def lookupArchive (ctx : EvalCtx) (art para : Desig) : ResolveStatus :=
   if (archiveAt ctx art).isNone then .unverifiableHistorical art para
   else if (archiveDigest ctx art para).isNone then .brokenMissingPara art para
   else .ok

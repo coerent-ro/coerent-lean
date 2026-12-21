@@ -89,7 +89,7 @@ theorem art386_393s1_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art386BoolOutcome where
+inductive Art386BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -97,13 +97,13 @@ inductive Art386BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art386DateOutcome where
+inductive Art386DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art386BoolOutcome
+private def toBoolOut : Option Bool → Art386BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -161,7 +161,7 @@ private def precedes : Option Day → Option Day → Bool
   | some a, some b => decide (a < b)
   | _, _ => false
 
-private def toDateOut : Option Day → Art386DateOutcome
+private def toDateOut : Option Day → Art386DateStatus
   | some d => .determined d
   | none => .pendingEvidence
 
@@ -174,7 +174,7 @@ inductive Art386ImportProductCategory where
   | otherExcisableProductsOutsideArt435_3
 deriving DecidableEq, Repr
 
-inductive Art386ScopeOutcome where
+inductive Art386ScopeStatus where
   | activityPermittedCompliant
   | exemptAsWarehousekeeperOrConsignorArt386_1_1
   | authorizationNotRequiredOutsideScope
@@ -192,10 +192,10 @@ structure Art386_387Facts where
 deriving DecidableEq, Repr
 
 structure Art386_387Result where
-  status : Art386ScopeOutcome
-  importerAuthorizationRequiredArt386_1 : Art386BoolOutcome
-  exemptFromAuthAndArt391_1GuaranteeArt386_1_1 : Art386BoolOutcome
-  taxMarkingRightConferredArt386_2 : Art386BoolOutcome
+  status : Art386ScopeStatus
+  importerAuthorizationRequiredArt386_1 : Art386BoolStatus
+  exemptFromAuthAndArt391_1GuaranteeArt386_1_1 : Art386BoolStatus
+  taxMarkingRightConferredArt386_2 : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 386(1), (1^1), (2)`, `Art. 387(1)-(2)`, `Art. 435(3)`, and `HG pct. 54`:
@@ -210,13 +210,13 @@ deriving DecidableEq, Repr
       alcohol and manufactured tobacco). The right does not arise for other products, and is not
       applicable to an operator that neither needs nor holds the importer authorization. -/
 def evalArt386_387ImporterScopeExemptionAndMarking (f : Art386_387Facts) : Art386_387Result :=
-  let markingRight : Art386BoolOutcome :=
+  let markingRight : Art386BoolStatus :=
     match f.holdsValidCommissionAuthorizationArt387_1, f.productsSubjectToMarkingArt421 with
     | _, some false => .notApplicable
     | some false, _ => .no
     | some true, some true => .yes
     | _, _ => .pendingEvidence
-  let markingRightWithoutDuty : Art386BoolOutcome :=
+  let markingRightWithoutDuty : Art386BoolStatus :=
     if f.holdsValidCommissionAuthorizationArt387_1 == some true then markingRight else .notApplicable
   match f.productCategory with
   | .otherExcisableProductsOutsideArt435_3 =>
@@ -237,7 +237,7 @@ def evalArt386_387ImporterScopeExemptionAndMarking (f : Art386_387Facts) : Art38
           taxMarkingRightConferredArt386_2 := markingRightWithoutDuty }
       else if f.intendsToImport == some true && f.holdsWarehousekeeperOrConsignorStatusArt386_1_1 == some false then
         let authAndForm := optAnd f.holdsValidCommissionAuthorizationArt387_1 f.applicationFiledInHgAnnex20FormArt387_2
-        let st : Art386ScopeOutcome :=
+        let st : Art386ScopeStatus :=
           match authAndForm with
           | some true => .activityPermittedCompliant
           | some false => .unauthorizedOrMissingFormArt387
@@ -275,7 +275,7 @@ private def capacityOrRecordBar : Art388ApplicantLegalForm → Option Bool
   | .legalPersonArt388_4_c incapacitated convicted adminIncapacitated adminConvicted =>
       optOr (optOr incapacitated convicted) (optOr adminIncapacitated adminConvicted)
 
-inductive Art388ConditionsOutcome where
+inductive Art388ConditionsStatus where
   | eligibleForAuthorization
   | rejectedMissingLocationOrOnrcRegistrationArt388_3
   | disqualifiedByArt388_4Condition
@@ -293,11 +293,11 @@ structure Art388ConditionsFacts where
 deriving DecidableEq, Repr
 
 structure Art388ConditionsResult where
-  status : Art388ConditionsOutcome
-  locationsAndOnrcConditionsMetArt388_1_3 : Art386BoolOutcome
-  criminalAndCapacityGatePassedArt388_4_bc : Art386BoolOutcome
-  zeroAnafArrearsGatePassedArt388_4_d : Art386BoolOutcome
-  authorizationEligibleArt388 : Art386BoolOutcome
+  status : Art388ConditionsStatus
+  locationsAndOnrcConditionsMetArt388_1_3 : Art386BoolStatus
+  criminalAndCapacityGatePassedArt388_4_bc : Art386BoolStatus
+  zeroAnafArrearsGatePassedArt388_4_d : Art386BoolStatus
+  authorizationEligibleArt388 : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 388(1)-(4)` and `HG pct. 55`:
@@ -328,7 +328,7 @@ def evalArt388ImporterAuthorizationConditions (f : Art388ConditionsFacts) : Art3
     let arrearsOk := f.anafTaxArrearsLeiArt388_4_d.map (fun a => decide (a == 0))
     let gate4Ok := optAnd f.hgAnnex20DocumentsSubmittedArt388_4_a (optAnd crimCapOk arrearsOk)
     let allOk := optAnd locOk gate4Ok
-    let st : Art388ConditionsOutcome :=
+    let st : Art388ConditionsStatus :=
       if locOk == some false then .rejectedMissingLocationOrOnrcRegistrationArt388_3
       else if gate4Ok == some false then .disqualifiedByArt388_4Condition
       else if allOk == some true then .eligibleForAuthorization
@@ -355,7 +355,7 @@ inductive Art390AppealForum where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art389_390Outcome where
+inductive Art389_390Status where
   | compliantOrValid
   | proceduralOrDeadlineBreach
   | needsEvidence
@@ -379,11 +379,11 @@ structure Art389_390LifecycleFacts where
 deriving DecidableEq, Repr
 
 structure Art389_390LifecycleResult where
-  status : Art389_390Outcome
-  issuanceDeadline60DaysArt389_1 : Art386DateOutcome
-  validityStartDayArt389_4 : Art386DateOutcome
-  lastValidDay36MonthsHg56_2 : Art386DateOutcome
-  tacitApprovalAppliesArt389_2 : Art386BoolOutcome
+  status : Art389_390Status
+  issuanceDeadline60DaysArt389_1 : Art386DateStatus
+  validityStartDayArt389_4 : Art386DateStatus
+  lastValidDay36MonthsHg56_2 : Art386DateStatus
+  tacitApprovalAppliesArt389_2 : Art386BoolStatus
   refusalAppealForumArt390_2 : Art390AppealForum
 deriving DecidableEq, Repr
 
@@ -420,7 +420,7 @@ def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFa
           tacitApprovalAppliesArt389_2 := .no
           refusalAppealForumArt390_2 := .notApplicable }
       else
-        let (startOut, lastOut, startOk) : Art386DateOutcome × Art386DateOutcome × Option Bool :=
+        let (startOut, lastOut, startOk) : Art386DateStatus × Art386DateStatus × Option Bool :=
           match startDay, f.guaranteeInApprovedAmountAndFormArt389_4 with
           | some sDay, some true => (.determined sDay, .determined (add36Months sDay - 1), some true)
           | _, some false => (.notApplicable, .notApplicable, some false)
@@ -432,7 +432,7 @@ def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFa
           | some issDay, some due => some (decide (issDay ≤ due))
           | _, _ => none
         let outsideCalendar : Bool := f.completeDossierSubmittedDay.isSome && deadline.isNone
-        let st : Art389_390Outcome :=
+        let st : Art389_390Status :=
           if outsideCalendar then .outsideHolidayCalendar2025_2032
           else
             match optAnd timely (optAnd f.allMandatoryArt389_3ElementsIncluded startOk) with
@@ -446,7 +446,7 @@ def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFa
           tacitApprovalAppliesArt389_2 := .no
           refusalAppealForumArt390_2 := .notApplicable }
   | .exOfficioAmendmentArt389_5_6 =>
-      let st : Art389_390Outcome :=
+      let st : Art389_390Status :=
         match f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -458,7 +458,7 @@ def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFa
         tacitApprovalAppliesArt389_2 := .no
         refusalAppealForumArt390_2 := .notApplicable }
   | .amendmentOnRequestArt389_5_7 =>
-      let st : Art389_390Outcome :=
+      let st : Art389_390Status :=
         match f.amendmentRequestCompliantWithHg56_4 with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -470,7 +470,7 @@ def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFa
         tacitApprovalAppliesArt389_2 := .no
         refusalAppealForumArt390_2 := .notApplicable }
   | .authorizationRefusalAndAppealArt390_1_2 =>
-      let st : Art389_390Outcome :=
+      let st : Art389_390Status :=
         match f.refusalCommunicatedInWritingWithReasons with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -496,7 +496,7 @@ inductive Art391CheckKind where
   | receiptOrDeliveryLocationCheckArt391_4
 deriving DecidableEq, Repr
 
-inductive Art391ObligationOutcome where
+inductive Art391ObligationStatus where
   | compliant
   | nonCompliant
   | needsEvidence
@@ -523,11 +523,11 @@ structure Art391CoreFacts where
 deriving DecidableEq, Repr
 
 structure Art391CoreResult where
-  status : Art391ObligationOutcome
-  statutoryDeadline : Art386DateOutcome
-  submissionTimely : Art386BoolOutcome
-  receiptAndDeliveryPermittedArt391_4 : Art386BoolOutcome
-  breachExcludedFromArt393_1_aRevocation : Art386BoolOutcome
+  status : Art391ObligationStatus
+  statutoryDeadline : Art386DateStatus
+  submissionTimely : Art386BoolStatus
+  receiptAndDeliveryPermittedArt391_4 : Art386BoolStatus
+  breachExcludedFromArt393_1_aRevocation : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 391(1)-(4)` and `HG pct. 56(4)(a)-(d), 58(1)-(3)`:
@@ -552,7 +552,7 @@ def evalArt391CoreObligationsLocationsAndReporting (f : Art391CoreFacts) : Art39
         if f.checkKind = .monthlyImportReportArt391_3 then .yes else .no }
   let invalid : Art391CoreResult :=
     { base with status := .invalidInput, breachExcludedFromArt393_1_aRevocation := .notApplicable }
-  let ofCheck : Option Bool → Art391ObligationOutcome
+  let ofCheck : Option Bool → Art391ObligationStatus
     | some true => .compliant
     | some false => .nonCompliant
     | none => .needsEvidence
@@ -629,7 +629,7 @@ inductive Art391HighRiskNotifyingAuthority where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art391HighRiskOutcome where
+inductive Art391HighRiskStatus where
   | highRiskCompliant
   | highRiskNonCompliant
   | highRiskCeasedAfter36MonthsArt391_9
@@ -665,13 +665,13 @@ structure Art391HighRiskFacts where
 deriving DecidableEq, Repr
 
 structure Art391HighRiskResult where
-  status : Art391HighRiskOutcome
-  anyArt367_1_3CriterionTriggered : Art386BoolOutcome
+  status : Art391HighRiskStatus
+  anyArt367_1_3CriterionTriggered : Art386BoolStatus
   notifyingAuthorityArt391_8 : Art391HighRiskNotifyingAuthority
-  exhaustionNoticeLatestDayArt391_6 : Art386DateOutcome
-  exhaustionNoticeTimelyArt391_6 : Art386BoolOutcome
-  cessationEligibleFromDayArt391_9 : Art386DateOutcome
-  highRiskCeasedArt391_9 : Art386BoolOutcome
+  exhaustionNoticeLatestDayArt391_6 : Art386DateStatus
+  exhaustionNoticeTimelyArt391_6 : Art386BoolStatus
+  cessationEligibleFromDayArt391_9 : Art386DateStatus
+  highRiskCeasedArt391_9 : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 391(5)-(9)` and incorporated `Art. 367(1^3)` high fiscal risk criteria for
@@ -760,7 +760,7 @@ def evalArt391HighRiskImporterAndCessation (f : Art391HighRiskFacts) : Art391Hig
             | some cDay, none => if f.asOfDay < cDay then some false else none
             | none, some true => some false
             | none, _ => none
-        let (exhLatest, exhTimely, exhOk) : Art386DateOutcome × Art386BoolOutcome × Option Bool :=
+        let (exhLatest, exhTimely, exhOk) : Art386DateStatus × Art386BoolStatus × Option Bool :=
           match f.declaredQuantityExhaustionDay, f.exhaustionForeseenArt391_6 with
           | some eDay, _ =>
               let latest := latestAdvanceNoticeDay eDay 3
@@ -775,7 +775,7 @@ def evalArt391HighRiskImporterAndCessation (f : Art391HighRiskFacts) : Art391Hig
             cessationEligibleFromDayArt391_9 := toDateOut cessDay
             highRiskCeasedArt391_9 := .yes }
         else
-          let st : Art391HighRiskOutcome :=
+          let st : Art391HighRiskStatus :=
             match ceased, optAnd filed exhOk with
             | some false, some true => .highRiskCompliant
             | some false, some false => .highRiskNonCompliant
@@ -798,7 +798,7 @@ inductive Art392TransferScenario where
   | unchangedNamedImporterOperating
 deriving DecidableEq, Repr
 
-inductive Art392TransferOutcome where
+inductive Art392TransferStatus where
   | authorizationRemainsWithNamedHolder
   | transferProhibitedNewAuthorizationRequired
 deriving DecidableEq, Repr
@@ -808,9 +808,9 @@ structure Art392TransferFacts where
 deriving DecidableEq, Repr
 
 structure Art392TransferResult where
-  status : Art392TransferOutcome
-  issuedExclusivelyToNamedImporterArt392 : Art386BoolOutcome
-  authorizationTransferableArt392 : Art386BoolOutcome
+  status : Art392TransferStatus
+  issuedExclusivelyToNamedImporterArt392 : Art386BoolStatus
+  authorizationTransferableArt392 : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 392`: authorized importer authorizations are issued exclusively to the named
@@ -844,7 +844,7 @@ inductive Art393RevocationMeasure where
   | voluntarySurrenderRevocationArt393_1_e_2
 deriving DecidableEq, Repr
 
-inductive Art393RevocationOutcome where
+inductive Art393RevocationStatus where
   | revocationEstablished
   | surrenderNoticeNonCompliantArt393_2
   | noRevocationGround
@@ -876,15 +876,15 @@ structure Art393RevocationFacts where
 deriving DecidableEq, Repr
 
 structure Art393RevocationResult where
-  status : Art393RevocationOutcome
+  status : Art393RevocationStatus
   applicableMeasure : Art393RevocationMeasure
-  mandatory3DayDecisionDeadlineArt393_1_1 : Art386DateOutcome
-  decisionIssuedWithin3DaysArt393_1_1 : Art386BoolOutcome
-  surrenderNoticeLatestDayArt393_2 : Art386DateOutcome
-  communicationChannelValidArt393_1_2_3 : Art386BoolOutcome
-  effectiveFromDayArt393_1_2_3 : Art386DateOutcome
+  mandatory3DayDecisionDeadlineArt393_1_1 : Art386DateStatus
+  decisionIssuedWithin3DaysArt393_1_1 : Art386BoolStatus
+  surrenderNoticeLatestDayArt393_2 : Art386DateStatus
+  communicationChannelValidArt393_1_2_3 : Art386BoolStatus
+  effectiveFromDayArt393_1_2_3 : Art386DateStatus
   appealForumArt393_4 : Art390AppealForum
-  appealSuspendsEffectsArt393_5 : Art386BoolOutcome
+  appealSuspendsEffectsArt393_5 : Art386BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 393(1), (1^1), (1^2), (2), (3), (4), (5)`:
@@ -926,7 +926,7 @@ def evalArt393ImporterRevocationAndAppeals (f : Art393RevocationFacts) : Art393R
     outsideSupportedDates f.intendedSurrenderEffectiveDay
   if badDecision then invalid
   else
-    let (chanValid, effOut) : Art386BoolOutcome × Art386DateOutcome :=
+    let (chanValid, effOut) : Art386BoolStatus × Art386DateStatus :=
       match decisionIssued, f.communicationChannel with
       | some false, _ => (.notApplicable, .notApplicable)
       | _, some .otherUnlistedChannel => (.no, .notApplicable)
@@ -977,7 +977,7 @@ def evalArt393ImporterRevocationAndAppeals (f : Art393RevocationFacts) : Art393R
         if precedes f.revocationDecisionIssuedDay f.surrenderNoticeSubmittedDay then invalid
         else
           let latest : Option Day := f.intendedSurrenderEffectiveDay.map (latestAdvanceNoticeDay · 60)
-          let st : Art393RevocationOutcome :=
+          let st : Art393RevocationStatus :=
             match f.surrenderNoticeSubmittedDay, latest with
             | some sub, some last =>
                 if sub ≤ last then .revocationEstablished else .surrenderNoticeNonCompliantArt393_2
@@ -1083,7 +1083,7 @@ theorem art393_5_appeal_never_suspends_revocation (f : Art393RevocationFacts) :
     (evalArt393ImporterRevocationAndAppeals f).appealSuspendsEffectsArt393_5 ≠ .yes := by
   unfold evalArt393ImporterRevocationAndAppeals
   dsimp only
-  repeat (first | exact Art386BoolOutcome.noConfusion | split)
+  repeat (first | exact Art386BoolStatus.noConfusion | split)
 
 /-- **Universal Theorem (`Art. 393(5)`)**: Whenever a revocation ground is established, the answer is an
     explicit no rather than an inapplicable row. -/
@@ -1093,7 +1093,7 @@ theorem art393_5_established_revocation_is_not_suspended (f : Art393RevocationFa
   revert hSt
   unfold evalArt393ImporterRevocationAndAppeals
   dsimp only
-  repeat (first | exact fun _ => rfl | exact fun h => Art393RevocationOutcome.noConfusion h | split)
+  repeat (first | exact fun _ => rfl | exact fun h => Art393RevocationStatus.noConfusion h | split)
 
 /-- **Universal Theorem (`Art. 393(1^2), (3)`)**: A communication channel the law does not list NEVER
     establishes an effective date. -/
@@ -1102,7 +1102,7 @@ theorem art393_3_unlisted_channel_has_no_effective_date (f : Art393RevocationFac
     (evalArt393ImporterRevocationAndAppeals f).effectiveFromDayArt393_1_2_3 ≠ .determined d := by
   unfold evalArt393ImporterRevocationAndAppeals
   simp only [hCh, Option.isSome_some, Bool.or_true, Bool.true_or, ite_true]
-  repeat (first | exact Art386DateOutcome.noConfusion | split)
+  repeat (first | exact Art386DateStatus.noConfusion | split)
 
 /-- A notice `n` days ahead leaves `n` full days between its latest filing day and the event. -/
 theorem latest_advance_notice_leaves_full_days (eventDay : Day) (n : Nat) :

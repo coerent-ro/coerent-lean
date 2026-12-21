@@ -681,7 +681,7 @@ inductive Art48StartupWindowStatus where
   | needsEvidence
 deriving DecidableEq, Repr
 
-inductive Art48WindowBranchOutcome where
+inductive Art48WindowBranchStatus where
   | eligibleWithinWindow
   | eligibleTimelyHire
   | exitsToCitNextQuarter
@@ -711,11 +711,11 @@ structure Art48NewEntityStartupResult where
   citStartYear : Option Nat
   citStartQuarter : Option Nat
   -- Dual readings populated ONLY when `2026-01-26 ≤ registrationDay ≤ 2026-02-24`!
-  alt30DayOutcome : Option Art48WindowBranchOutcome
+  alt30DayOutcome : Option Art48WindowBranchStatus
   alt30DayDeadlineDay : Option Day
   alt30DayCitStartYear : Option Nat
   alt30DayCitStartQuarter : Option Nat
-  alt90DayOutcome : Option Art48WindowBranchOutcome
+  alt90DayOutcome : Option Art48WindowBranchStatus
   alt90DayDeadlineDay : Option Day
   alt90DayCitStartYear : Option Nat
   alt90DayCitStartQuarter : Option Nat
@@ -731,7 +731,7 @@ def art52s2StoredWordingLastDay : Day := ymd 2025 12 31
     deadline, and up to `art52s2StoredWordingLastDay` the stored `Art. 52(2)` charges profit tax from the quarter of
     that day. A later failure has no stored wording, so its quarter stays unsettled. -/
 private def missed30DayWindow (dl : Day) :
-    Option (Art48WindowBranchOutcome × Day × Option Bool × Option Nat × Option Nat) :=
+    Option (Art48WindowBranchStatus × Day × Option Bool × Option Nat × Option Nat) :=
   if dl + 1 ≤ art52s2StoredWordingLastDay then
     let (y, q) := dayQuarter (dl + 1)
     some (.exitsToCitSameQuarterArt52s2, dl, some true, some y, some q)
@@ -748,7 +748,7 @@ private def missed30DayWindow (dl : Day) :
       window defers to `Art. 52(3)` instead of falsely certifying no switch! -/
 private def evalStartupForWindow (w : Nat) (is90DayOug8Rule : Bool) (regDay assessDay : Day)
     (hireOpt : Option Day) (confirmedNoHireOpt empNowOpt : Option Bool) :
-    Option (Art48WindowBranchOutcome × Day × Option Bool × Option Nat × Option Nat) :=
+    Option (Art48WindowBranchStatus × Day × Option Bool × Option Nat × Option Nat) :=
   let dl := regDay + (w : Int)
   let (nextY, nextQ) := nextQuarterAfterDay dl
   match hireOpt with
@@ -778,7 +778,7 @@ private def evalStartupForWindow (w : Nat) (is90DayOug8Rule : Bool) (regDay asse
       else
         none
 
-private def statusOfBranch : Art48WindowBranchOutcome → Art48StartupWindowStatus
+private def statusOfBranch : Art48WindowBranchStatus → Art48StartupWindowStatus
   | .eligibleWithinWindow => .eligibleMicroWithinWindow
   | .eligibleTimelyHire => .eligibleMicroTimelyHire
   | .exitsToCitNextQuarter => .exitsToCitNextQuarterAfterWindow

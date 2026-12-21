@@ -339,7 +339,7 @@ structure Art414_6To7ProcedureResult where
   amendmentFilingDeadline : Art414StatutoryDay
   deriving Repr, DecidableEq
 
-structure Art414_6AmendmentAssessment where
+structure Art414_6AmendmentResult where
   outcomeStatus : Art414_6To7OutcomeStatus
   filingDeadline : Art414StatutoryDay
   deriving Repr, DecidableEq
@@ -350,7 +350,7 @@ def latestDayBefore (targetDay : Day) (days : Int) : Day :=
   targetDay - days - 1
 
 /-- `Art. 414^6(8)` & `HG pct. 136^3(6)`: time limit and mandatory enclosures of an amendment request. -/
-def evalAmendmentRequest : Art414_6AmendmentRequestKind → Verdict Art414_6AmendmentAssessment
+def evalAmendmentRequest : Art414_6AmendmentRequestKind → Verdict Art414_6AmendmentResult
   | .draftingErrorCorrectionPct136_3_6 =>
       .value ⟨.amendmentRequestCompliantValidFromNewIssuanceDatePct136_3_8, .notApplicable⟩
   | .newReceptionLocationPct136_3_6_a docs =>

@@ -20,7 +20,7 @@ inductive Art440OperationChannel where
       (isSugaryDrinkArt439_2_dOrE : Option Bool)
       (isRestaurantOrCateringServicePct165_3 : Option Bool)
       (saleOnDomesticMarketDate : Option Day)
-  | intraEuAcquisitionInRomania
+  | icaInRomania
       (receiptDateInRomania : Option Day)
   | importIntoEuTerritory
       (releaseForFreeCirculationDate : Option Day)
@@ -36,14 +36,14 @@ structure Art440And441Facts where
 
 inductive Art440TaxableEventStatus where
   | taxableEventOnProductionArt440
-  | taxableEventOnIntraEuAcquisitionArt440
+  | taxableEventOnIcaArt440
   | taxableEventOnImportArt440
   | excludedRestaurantOrCateringServicePct165_3
   | noTaxableEventOutsideArt440
   | needsEvidence
   deriving Repr, DecidableEq
 
-inductive Art441ExigibilityMoment where
+inductive Art441ChargeabilityMoment where
   | exigibleOnReceiptInRomaniaArt441_a (day : Day)
   | exigibleOnReleaseForFreeCirculationArt441_b (day : Day)
   | exigibleOnDomesticSaleArt441_c (day : Day)
@@ -57,7 +57,7 @@ inductive Art441ExigibilityMoment where
 
 structure Art440And441Result where
   taxableEventStatus : Art440TaxableEventStatus
-  exigibilityMoment : Art441ExigibilityMoment
+  exigibilityMoment : Art441ChargeabilityMoment
   deriving Repr, DecidableEq
 
 /-- `Art. 440, 441` & `HG 1/2016 pct. 165(3)`: Determines the chargeable event (production,
@@ -74,11 +74,11 @@ def evalArt440And441NonHarmonizedTaxableEventAndExigibility (f : Art440And441Fac
       .value ⟨.noTaxableEventOutsideArt440, .notExigibleExcludedOrOutsideArt440⟩
   | .domesticProductionForExport | .domesticProductionNotYetSoldInRomania =>
       .value ⟨.taxableEventOnProductionArt440, .notYetExigibleProducedNotSoldInRomania⟩
-  | .intraEuAcquisitionInRomania receiptOpt =>
+  | .icaInRomania receiptOpt =>
       match receiptOpt with
       | some d => if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
-                  else .value ⟨.taxableEventOnIntraEuAcquisitionArt440, .exigibleOnReceiptInRomaniaArt441_a d⟩
-      | none => .value ⟨.taxableEventOnIntraEuAcquisitionArt440, .exigibleArt441_aNeedsReceiptDate⟩
+                  else .value ⟨.taxableEventOnIcaArt440, .exigibleOnReceiptInRomaniaArt441_a d⟩
+      | none => .value ⟨.taxableEventOnIcaArt440, .exigibleArt441_aNeedsReceiptDate⟩
   | .importIntoEuTerritory relOpt =>
       match relOpt with
       | some d => if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -442,8 +442,8 @@ inductive Art444_1MarkingStatus where
   deriving Repr, DecidableEq
 
 inductive Art444_1UnusedReturnStatus where
-  | withinSupplierDispatchWindowHG170_3_17
-  | returnUndispatchedStampsHG170_3_18
+  | withinSupplierDispatchWindowHg170_3_17
+  | returnUndispatchedStampsHg170_3_18
   | withinSixMonthUsageWindowArt444_1_13
   | mustReturnUnusedStampsToPrinterForDestructionArt444_1_13
   | exceededUnusedStampsReturnDeadlinePct170_3_21
@@ -529,8 +529,8 @@ def evalArt444_1NonHarmonizedStampMarking (f : Art444_1StampMarkingFacts) :
                   Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict acq 15) fun dispatchDue =>
                     let st := match f.unusedStampsCheckDate with
                       | none => .undeterminedNeedsDates
-                      | some chk => if chk ≤ dispatchDue then .withinSupplierDispatchWindowHG170_3_17
-                                    else .returnUndispatchedStampsHG170_3_18
+                      | some chk => if chk ≤ dispatchDue then .withinSupplierDispatchWindowHg170_3_17
+                                    else .returnUndispatchedStampsHg170_3_18
                     .value (st, none, none, some dispatchDue)
               | some true, some acq, some .domesticProduction
               | some true, some acq, some .otherLocalMarking =>
@@ -653,9 +653,9 @@ inductive Art452_1_hProductAndQty where
   deriving Repr, DecidableEq
 
 inductive Art452_1_mProductAndQty where
-  | heatedTobaccoKgNc2404_11_00 (kg : Option Rat)
-  | chewingTobaccoKgNc2403_99_10_00 (kg : Option Rat)
-  | nasalTobaccoKgNc2403_99_10_00 (kg : Option Rat)
+  | heatedTobaccoKgCn2404_11_00 (kg : Option Rat)
+  | chewingTobaccoKgCn2403_99_10_00 (kg : Option Rat)
+  | nasalTobaccoKgCn2403_99_10_00 (kg : Option Rat)
   | unknown
   deriving Repr, DecidableEq
 
@@ -671,9 +671,9 @@ private def harmonizedLimit : Art452_1_hProductAndQty → Option (Rat × Rat)
   | _ => none
 
 private def tobaccoLimit : Art452_1_mProductAndQty → Option (Rat × Rat)
-  | .heatedTobaccoKgNc2404_11_00 (some q) => some (q, 7)
-  | .chewingTobaccoKgNc2403_99_10_00 (some q)
-  | .nasalTobaccoKgNc2403_99_10_00 (some q) => some (q, 1)
+  | .heatedTobaccoKgCn2404_11_00 (some q) => some (q, 7)
+  | .chewingTobaccoKgCn2403_99_10_00 (some q)
+  | .nasalTobaccoKgCn2403_99_10_00 (some q) => some (q, 1)
   | _ => none
 
 def hasNegativeArt452_1_hQty (p : Art452_1_hProductAndQty) : Bool :=
@@ -918,8 +918,8 @@ theorem art444_1_7_damaged_stamp_treated_as_unmarked
 theorem art452_1_h_m_exact_threshold_boundaries :
     exceedsArt452_1_hThreshold (.cigarettesPieces (some 10000)) = some false ∧
     exceedsArt452_1_hThreshold (.cigarettesPieces (some 10001)) = some true ∧
-    exceedsArt452_1_mThreshold (.heatedTobaccoKgNc2404_11_00 (some (7 : Rat))) = some false ∧
-    exceedsArt452_1_mThreshold (.heatedTobaccoKgNc2404_11_00 (some ((71 : Rat) / 10))) = some true := by
+    exceedsArt452_1_mThreshold (.heatedTobaccoKgCn2404_11_00 (some (7 : Rat))) = some false ∧
+    exceedsArt452_1_mThreshold (.heatedTobaccoKgCn2404_11_00 (some ((71 : Rat) / 10))) = some true := by
   decide +kernel
 
 /-- **U6 (`Art. 452(4)`)**: Before 1 June 2024, noncompliance with Art. 427(5) or Art. 430(4) is
@@ -935,8 +935,8 @@ theorem art452_4_transitional_decriminalization (dt : Day) (start : ¬ dt < ymd 
 theorem art440_452_regressions :
     -- 1. Art. 441(a): intra-EU acquisition exigible on receipt date in Romania; non-sugary catering NOT excluded
     (evalArt440And441NonHarmonizedTaxableEventAndExigibility
-      ⟨.intraEuAcquisitionInRomania (some (ymd 2026 6 10))⟩ =
-      .value ⟨.taxableEventOnIntraEuAcquisitionArt440, .exigibleOnReceiptInRomaniaArt441_a (ymd 2026 6 10)⟩) ∧
+      ⟨.icaInRomania (some (ymd 2026 6 10))⟩ =
+      .value ⟨.taxableEventOnIcaArt440, .exigibleOnReceiptInRomaniaArt441_a (ymd 2026 6 10)⟩) ∧
     (evalArt440And441NonHarmonizedTaxableEventAndExigibility
       ⟨.domesticProductionAndSaleInRomania (some false) (some true) (some (ymd 2026 6 15))⟩ =
       .value ⟨.taxableEventOnProductionArt440, .exigibleOnDomesticSaleArt441_c (ymd 2026 6 15)⟩) ∧
@@ -989,7 +989,7 @@ theorem art440_452_regressions :
       ⟨.unmarkedOrImproperHarmonizedGoodsArt452_1_h (some false) (.smokingTobaccoKg (some (-5 : Rat)))⟩ =
       .blocked (.conflict 45201 45201)) ∧
     (evalArt452ExciseCriminalOffences
-      ⟨.repeatedArt449_2_tsCumulatedInYearArt452_1_n (some 0) (.heatedTobaccoKgNc2404_11_00 (some (0 : Rat)))⟩ =
+      ⟨.repeatedArt449_2_tsCumulatedInYearArt452_1_n (some 0) (.heatedTobaccoKgCn2404_11_00 (some (0 : Rat)))⟩ =
       .value ⟨.noOffenceZeroActsCommitted, .noArt452CriminalPenalty, .notTriggeredByArt452_3List⟩) := by
   decide +kernel
 
@@ -1006,7 +1006,7 @@ theorem art452_exact_boundary_does_not_decide_art449 :
       ⟨.unmarkedOrImproperHarmonizedGoodsArt452_1_h (some false) (.cigarettesPieces (some 10000))⟩ =
       .value ⟨.exactThresholdReviewArt449, .noArt452CriminalPenalty, .notTriggeredByArt452_3List⟩ ∧
     evalArt452ExciseCriminalOffences
-      ⟨.unmarkedOrImproperArt439_2_aOrGTobaccoArt452_1_m (.heatedTobaccoKgNc2404_11_00 (some 7))⟩ =
+      ⟨.unmarkedOrImproperArt439_2_aOrGTobaccoArt452_1_m (.heatedTobaccoKgCn2404_11_00 (some 7))⟩ =
       .value ⟨.exactThresholdReviewArt449, .noArt452CriminalPenalty, .notTriggeredByArt452_3List⟩ := by
   decide +kernel
 

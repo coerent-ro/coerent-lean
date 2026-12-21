@@ -147,7 +147,7 @@ inductive Art478LiabilityStatus where
   | liableDisplayUser
   | notUsingDisplayForAdvertising
   | notFinalDisplayUser
-  | notInPublicPlaceNorme151
+  | notInPublicPlaceMethodologicalNorms151
   | excludedSubjectToArt477
   | exemptArt479PublicInstitution
   | exemptArt479Lessor
@@ -226,7 +226,7 @@ def evalArt478Liability (f : Art478LiabilityFacts) : Verdict Art478LiabilityResu
                     -- Step 5: Decisive HG pct. 151(1) explicit non-public site & Art. 479(3)-(5) display exemptions.
                     -- Resolved BEFORE blocking on unknown Art. 479(1) economic purpose or unknown Art. 477 facts!
                     match f.placedInPublicPlace with
-                    | some false => .value (notLiableResult .notInPublicPlaceNorme151)
+                    | some false => .value (notLiableResult .notInPublicPlaceMethodologicalNorms151)
                     | _ =>
                         match f.exemption with
                         | .insideBuilding => .value (notLiableResult .exemptArt479InsideBuilding)
@@ -398,7 +398,7 @@ def evalArt478DeclarationDeadline (liability : Art478LiabilityFacts) (placementD
 -/
 
 /-- Full input for one advertising display board (`Art. 478(1)–(3) & (5)`). -/
-structure Art478BoardInput where
+structure Art478BoardFacts where
   liability : Art478LiabilityFacts
   placementKind : RoFiscal.Articles.TitleIX_Rem.DisplayPlacementKind
   area : DisplayAreaSpec
@@ -412,7 +412,7 @@ deriving DecidableEq, Repr
     and proportional-area fee (`proportionalAreaFeeExactLei`) alongside the `TitleIX_Rem` (`DIV-01`)
     whole-square-metre ceiling billed area (`billedSqm`) and fees.
     Does NOT attach a taxpayer-level `≤ 50 lei` schedule; use `evalArt478LocalBudgetSchedule` for `Art. 478(4)`. -/
-structure Art478BoardAssessment where
+structure Art478BoardResult where
   liability : Art478LiabilityResult
   measuredAreaExactSqm : Rat
   billedSqm : Nat
@@ -455,8 +455,8 @@ private def evalBoardDeclaration (lr : Art478LiabilityResult) (placementDay : Op
     conditions, `Art. 477` exclusion, exact UAT/sector budget routing, exact enclosing area + started-sqm ceiling
     billing, `32`/`23 lei/mp` caps with `Art. 491`/`489`, placement-consistent calendar-year month proration,
     and isolated certified 30-free-day declaration status. -/
-def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (board : Art478BoardInput) :
-    Verdict Art478BoardAssessment :=
+def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (board : Art478BoardFacts) :
+    Verdict Art478BoardResult :=
   if ctx.fiscalYear < RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1))
   else
@@ -493,7 +493,7 @@ structure Art478LocalBudgetScheduleResult where
   includedBoardCount : Nat
   excludedOtherBudgetCount : Nat
   unlocatedExemptBoardCount : Nat
-  includedBoardAssessments : List Art478BoardAssessment
+  includedBoardAssessments : List Art478BoardResult
   totalProratedExactLei : Rat
   totalPayableLei : Int
   schedule : RoFiscal.Articles.TitleIX_Rem.DisplayPaymentSchedule
@@ -514,7 +514,7 @@ deriving DecidableEq, Repr
       proven to belong to another local budget!). -/
 private def partitionAndEvalTargetBoards
     (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) (targetTerritory : DisplayTerritory) :
-    List Art478BoardInput → Verdict (List Art478BoardAssessment × Nat × Nat)
+    List Art478BoardFacts → Verdict (List Art478BoardResult × Nat × Nat)
   | [] => .value ([], 0, 0)
   | b :: bs =>
       match b.liability.placementTerritory with
@@ -557,7 +557,7 @@ def evalArt478LocalBudgetSchedule
     (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext)
     (targetTerritory : DisplayTerritory)
     (allBoardsInTargetBudgetIncluded : Option Bool)
-    (boards : List Art478BoardInput) :
+    (boards : List Art478BoardFacts) :
     Verdict Art478LocalBudgetScheduleResult :=
   if ctx.fiscalYear < RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1))
@@ -610,7 +610,7 @@ theorem art478_1_art477_contract_excluded (pub : Option Bool) (t : Option Displa
 /-- **T3 (`HG 1/2016 pct. 151`)**: Closed non-public site and non-final display user are outside `Art. 478(1)`. -/
 theorem art478_1_norme151_public_place_and_final_user :
     evalArt478Liability ⟨some true, some true, some false, some false, none, .none, some (.municipality 1)⟩ =
-      .value ⟨false, .notInPublicPlaceNorme151, none, none, none⟩ ∧
+      .value ⟨false, .notInPublicPlaceMethodologicalNorms151, none, none, none⟩ ∧
     evalArt478Liability ⟨some true, some false, some true, some false, none, .none, some (.municipality 1)⟩ =
       .value ⟨false, .notFinalDisplayUser, none, none, none⟩ ∧
     evalArt478Liability ⟨some true, some true, none, some false, none, .none, some (.municipality 1)⟩ =
@@ -686,11 +686,11 @@ theorem art478_4_territory_first_partitioning :
     let liabS4Unknown : Art478LiabilityFacts := ⟨some true, some true, some true, none, none, .none, some (.bucharestSector .sector4)⟩
     let liabM1 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.municipality 1)⟩
     let liabM2 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.municipality 2)⟩
-    let bS3 : Art478BoardInput := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
-    let bS4Indoor : Art478BoardInput := ⟨liabS4Indoor, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
-    let bS4Unknown : Art478BoardInput := ⟨liabS4Unknown, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
-    let bM1 : Art478BoardInput := ⟨liabM1, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 30, some (ymd 2026 1 1)⟩
-    let bM2 : Art478BoardInput := ⟨liabM2, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 30, some (ymd 2026 1 1)⟩
+    let bS3 : Art478BoardFacts := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
+    let bS4Indoor : Art478BoardFacts := ⟨liabS4Indoor, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+    let bS4Unknown : Art478BoardFacts := ⟨liabS4Unknown, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+    let bM1 : Art478BoardFacts := ⟨liabM1, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 30, some (ymd 2026 1 1)⟩
+    let bM2 : Art478BoardFacts := ⟨liabM2, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 30, some (ymd 2026 1 1)⟩
     -- Two Sector 3 boards -> 52 split 26/26
     (match evalArt478LocalBudgetSchedule ctxFlat (.bucharestSector .sector3) (some true) [bS3, bS3] with
       | .value r => r.includedBoardCount == 2 && r.excludedOtherBudgetCount == 0 && r.totalPayableLei == 52 &&
@@ -733,11 +733,11 @@ theorem art478_rereview_fixes_c_d_e :
     let liabIndoorIncomplete : Art478LiabilityFacts := ⟨some true, some true, some true, none, none, .insideBuilding, some (.bucharestSector .sector3)⟩
     let liabAmbiguousExemption : Art478LiabilityFacts := ⟨some true, some true, some true, some true, none, .insideBuilding, some (.bucharestSector .sector3)⟩
     let liabUnlocatedExempt : Art478LiabilityFacts := ⟨some true, some true, some true, none, none, .insideBuilding, none⟩
-    let bS3 : Art478BoardInput := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
-    let bIndoorInc : Art478BoardInput := ⟨liabIndoorIncomplete, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
-    let bAmbigEx : Art478BoardInput := ⟨liabAmbiguousExemption, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
-    let bUnlocEx : Art478BoardInput := ⟨liabUnlocatedExempt, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
-    let bFrac : Art478BoardInput := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm ((11 : Rat) / 10), .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
+    let bS3 : Art478BoardFacts := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
+    let bIndoorInc : Art478BoardFacts := ⟨liabIndoorIncomplete, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+    let bAmbigEx : Art478BoardFacts := ⟨liabAmbiguousExemption, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+    let bUnlocEx : Art478BoardFacts := ⟨liabUnlocatedExempt, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+    let bFrac : Art478BoardFacts := ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm ((11 : Rat) / 10), .fullCalendarYear, some 26, some (ymd 2026 1 1)⟩
     -- Fix C: inconsistent-year-2025 blocks in FY 2026 too!
     evalArt478DisplayBoard ctxFlat ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .dateRange (ymd 2025 11 1) (ymd 2026 12 31), some 26, some (ymd 2025 12 1)⟩ =
       .blocked (.conflict 47803 47805) ∧
@@ -762,7 +762,7 @@ theorem art478_rereview_fixes_c_d_e :
       | _ => false) = true ∧
     -- Final review fix 2: publicInstitution-private (unknown economic purpose on non-public site) does NOT block!
     (let liabPubPriv : Art478LiabilityFacts := ⟨some true, some true, some false, none, none, .publicInstitution none, some (.bucharestSector .sector3)⟩
-     let bPubPriv : Art478BoardInput := ⟨liabPubPriv, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
+     let bPubPriv : Art478BoardFacts := ⟨liabPubPriv, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .fullCalendarYear, some 26, none⟩
      match evalArt478LocalBudgetSchedule ctxFlat (.bucharestSector .sector3) (some true) [bS3, bPubPriv] with
       | .value r => r.includedBoardCount == 2 && r.totalPayableLei == 26 && r.schedule == .singlePayment 26 (ymd 2026 3 31)
       | _ => false) = true := by

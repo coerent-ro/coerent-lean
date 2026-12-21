@@ -25,12 +25,12 @@ def toSpecBRateClass : VatSupplyCategory → RateClass
   | .former5to11 => .reducedFiveRaised
   | .reclassified9to21 => .reducedNineDropped
 
-/-- Construct SpecB's `CrossBorderSmeClaim` for a taxpayer established in another EU Member State
+/-- Construct SpecB's `CrossBorderSmallEnterpriseClaim` for a taxpayer established in another EU Member State
     whose `-EX` identifier status is given by `hasEx` (communicated on `evalDay` when `true`). -/
 def toSpecBCrossBorderClaim
     (evalDay : Day)
     (priorUnionCents currUnionCents priorRoBani currRoBani : Nat)
-    (hasEx : Bool) : CrossBorderSmeClaim :=
+    (hasEx : Bool) : CrossBorderSmallEnterpriseClaim :=
   { evaluationDay := evalDay
     establishment := .otherMemberState
     unionTurnoverPriorYearEurCents := some priorUnionCents
@@ -277,12 +277,12 @@ theorem equiv_municipality_housing_rate_universal
       · exact ⟨21, ⟨pct 21, .standardRate, [.noAdvanceContract]⟩,
           by simp [hNotPreA, hPreAug, hGeAug, hL141],
           by simp [hNotPre, hPreAug, hL141, tally], rfl⟩
-      · exact ⟨9, ⟨pct 9, .legea141_artIII_4, []⟩,
+      · exact ⟨9, ⟨pct 9, .law141_artIII_4, []⟩,
           by simp [hNotPreA, hPreAug, hGeAug, hL141],
           by simp [hNotPre, hPreAug, hL141, hAdvLt, tally], rfl⟩
     · by_cases hGap : d < ymd 2026 8 7
       · have hNot161 : ¬ (ymd 2026 8 7 ≤ d) := Int.not_le.mpr hGap
-        exact ⟨21, ⟨pct 21, .standardRate, [.gapBeforeLegea161]⟩,
+        exact ⟨21, ⟨pct 21, .standardRate, [.gapBeforeLaw161]⟩,
           by simp [hNotPreA, hPreAug, hL141, hNot161],
           by simp [hNotPre, hPreAug, hL141, hGap], rfl⟩
       · by_cases hL161 : d < ymd 2026 10 1
@@ -291,7 +291,7 @@ theorem equiv_municipality_housing_rate_universal
           · exact ⟨21, ⟨pct 21, .standardRate, [.noAdvanceContract]⟩,
               by simp [hNotPreA, hPreAug, hL141, hGeAug7, hL161],
               by simp [hNotPre, hPreAug, hL141, hGap, hL161, tally], rfl⟩
-          · exact ⟨9, ⟨pct 9, .legea161_artI_4, []⟩,
+          · exact ⟨9, ⟨pct 9, .law161_artI_4, []⟩,
               by simp [hNotPreA, hPreAug, hL141, hGeAug7, hL161],
               by simp [hNotPre, hPreAug, hL141, hGap, hL161, hAdvLt, tally], rfl⟩
         · exact ⟨21, ⟨pct 21, .standardRate, [.transitionEnded]⟩,
@@ -317,11 +317,11 @@ theorem equiv_residential_housing_boundaries :
     -- 2026-08-03 municipality in Aug 1-6 gap -> 21% in BOTH
     evalResidentialHousingRateForBuyer (ymd 2026 8 3) false true false true = .value 21 ∧
     housingRate (toSpecBMunicipalitySale (ymd 2026 8 3) true) =
-      .value ⟨pct 21, .standardRate, [.gapBeforeLegea161]⟩ ∧
+      .value ⟨pct 21, .standardRate, [.gapBeforeLaw161]⟩ ∧
     -- 2026-08-07 municipality under Legea 161 Art. I(4) -> 9% in BOTH
     evalResidentialHousingRateForBuyer (ymd 2026 8 7) false true false true = .value 9 ∧
     housingRate (toSpecBMunicipalitySale (ymd 2026 8 7) true) =
-      .value ⟨pct 9, .legea161_artI_4, []⟩ ∧
+      .value ⟨pct 9, .law161_artI_4, []⟩ ∧
     -- 2026-10-01 post-transition -> 21% in BOTH (individual and municipality)
     evalResidentialHousingRateForBuyer (ymd 2026 10 1) true true true false = .value 21 ∧
     housingRate (toSpecBIndividualSale (ymd 2026 10 1) true true true) =
@@ -339,11 +339,11 @@ theorem equiv_residential_housing_boundaries :
     evalResidentialHousingRateForBuyer (ymd 2026 3 15) true true true false =
       .blocked (.missing [.transitionalAct 1412025]) ∧
     housingRate (toSpecBIndividualSale (ymd 2026 3 15) true true true) =
-      .value ⟨pct 9, .legea141_artIII_1, []⟩ ∧
+      .value ⟨pct 9, .law141_artIII_1, []⟩ ∧
     evalResidentialHousingRateForBuyer (ymd 2026 8 3) true true true false =
       .blocked (.missing [.transitionalAct 1612026]) ∧
     housingRate (toSpecBIndividualSale (ymd 2026 8 3) true true true) =
-      .value ⟨pct 21, .standardRate, [.gapBeforeLegea161]⟩ := by
+      .value ⟨pct 21, .standardRate, [.gapBeforeLaw161]⟩ := by
   decide +kernel
 
 /-- Legea 161/2026 Art. II Aug 1–6 gap-window refund eligibility agreement across SpecA and SpecB:

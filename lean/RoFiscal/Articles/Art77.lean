@@ -138,8 +138,8 @@ deriving DecidableEq, Repr
     and derives the `> 183` days rolling 12-month presence test from supplied stays. -/
 inductive Art77ResidenceBasis where
   | roDomiciledArt59_1a
-  | roDomiciledMovedToDttState (changeDay : Day) (hasForeignCert : Bool)
-  | roDomiciledMovedToNonDttStateArt59_7 (changeYear : Nat)
+  | roDomiciledMovedToTreatyState (changeDay : Day) (hasForeignCert : Bool)
+  | roDomiciledMovedToNonTreatyStateArt59_7 (changeYear : Nat)
   | foreignVitalInterestsArt59_2 (firstDay : Day) (departureDay : Option Day) (hasForeignDttCert : Bool)
   | foreignPhysicalPresenceArt59_2s1 (presenceStays : List PresenceStay) (hasForeignDttCert : Bool)
   | nonResidentOther
@@ -177,7 +177,7 @@ inductive DependantAllocation where
 deriving DecidableEq, Repr
 
 /-- Prior-month claim & document timing state under `HG 1/2016 Titlul IV pct. 13(8)(a)-(b), (12)-(13)`. -/
-inductive DependantClaimState where
+inductive DependantClaimStatus where
   | newClaimDocsCompleteInOrBeforeMonth
   | newClaimDocsNotYetCompleteInMonth
   | existingValidClaimNoPriorBreach
@@ -214,7 +214,7 @@ structure Art77DependantSpec where
   supportIntervals : List SupportInterval
   allocation : DependantAllocation
   dependantOwnDeclarationProvided : Option Bool
-  claimState : DependantClaimState
+  claimState : DependantClaimStatus
   incomeItems : List DependantIncomeItem
   hillOrPlainAgriForestM2 : Nat
   mountainAgriForestM2 : Nat
@@ -232,7 +232,7 @@ inductive DependantEligibilityStatus where
   | ineligibleLandExceedsLimit
   | ineligibleEmployedMinor
   | ineligibleAdultCustodialSentence
-  | ineligibleIncomeExceeds20PctMW
+  | ineligibleIncomeExceeds20PctMinimumWage
   | ineligiblePriorMonthIncomeBreach
   | ineligibleDocumentsNotSubmittedInMonth
   | ineligibleAllocatedElsewhere
@@ -242,7 +242,7 @@ inductive DependantEligibilityStatus where
 deriving DecidableEq, Repr
 
 /-- Input for single-dependant check under `Art. 77(5)-(9)`. -/
-structure Art77DependantCheckInput where
+structure Art77DependantCheckFacts where
   payrollYear : Nat
   payrollMonth : Nat
   monthMinWagesBani : List Nat
@@ -252,7 +252,7 @@ deriving DecidableEq, Repr
 /-- Output of single-dependant check under `Art. 77(5)-(9)`.
     `countableMonthlyIncomeRat` is `none` on short-circuit/automatic-minor branches where income
     is legally disregarded or not reached, avoiding false zeros. -/
-structure Art77DependantOutcome where
+structure Art77DependantResult where
   eligible : Bool
   automaticMinorDependant : Bool
   supportedInMonth : Bool
@@ -265,13 +265,13 @@ structure Art77DependantOutcome where
 deriving DecidableEq, Repr
 
 /-- Input for fiscal-year support period rounding under `Art. 77(8)`. -/
-structure Art77SupportPeriodInput where
+structure Art77SupportPeriodFacts where
   fiscalYear : Nat
   intervals : List SupportInterval
 deriving DecidableEq, Repr
 
 /-- Output of fiscal-year support period rounding under `Art. 77(8)`. -/
-structure Art77SupportPeriodOutcome where
+structure Art77SupportPeriodResult where
   fiscalYear : Nat
   supportedCalendarMonths : List Nat
   roundedWholeMonths : Nat
@@ -331,7 +331,7 @@ inductive Art77EligibilityStatus where
 deriving DecidableEq, Repr
 
 /-- Input for standalone supplementary personal deduction (`Art. 77(1)-(3), (10)-(14)`). -/
-structure Art77SupplementaryInput where
+structure Art77SupplementaryFacts where
   payrollYear : Nat
   payrollMonth : Nat
   residenceEvalDay : Day
@@ -347,7 +347,7 @@ structure Art77SupplementaryInput where
 deriving DecidableEq, Repr
 
 /-- Output of standalone supplementary personal deduction (`Art. 77(10)-(13)`). -/
-structure Art77SupplementaryOutcome where
+structure Art77SupplementaryResult where
   eligibilityStatus : Art77EligibilityStatus
   selectedMinWageBani : Nat
   grossCeilingBani : Nat
@@ -361,7 +361,7 @@ structure Art77SupplementaryOutcome where
 deriving DecidableEq, Repr
 
 /-- Monthly personal deduction input (`Art. 77(1)-(14)`). -/
-structure Art77PersonalDeductionInput where
+structure Art77PersonalDeductionFacts where
   payrollYear : Nat
   payrollMonth : Nat
   residenceEvalDay : Day
@@ -380,7 +380,7 @@ deriving DecidableEq, Repr
 /-- Monthly personal deduction output (`Art. 77(1)-(14)`).
     `basicTableBracket`, `basicTableRateBps`, and `eligibleDependantsCount` are `Option` so
     above-ceiling or taxpayer-ineligible runs do not fabricate zero rates or dependant counts. -/
-structure Art77PersonalDeductionOutcome where
+structure Art77PersonalDeductionResult where
   eligibilityStatus : Art77EligibilityStatus
   selectedMinWageBani : Nat
   grossCeilingBani : Nat
@@ -695,7 +695,7 @@ private def mkDepOutcome
     (cntOpt : Option Rat)
     (exclBani : Nat)
     (reducesNext : Bool)
-    (st : DependantEligibilityStatus) : Art77DependantOutcome :=
+    (st : DependantEligibilityStatus) : Art77DependantResult :=
   {
     eligible := eligible
     automaticMinorDependant := autoMinor
@@ -713,7 +713,7 @@ private def evalSingleDependant
     (payrollYear payrollMonth : Nat)
     (monthStart monthEnd : Day)
     (mwBani : Nat)
-    (d : Art77DependantSpec) : Verdict Art77DependantOutcome :=
+    (d : Art77DependantSpec) : Verdict Art77DependantResult :=
   Core.Verdict.bind (validateSupportIntervals d.supportIntervals) fun _ =>
     Core.Verdict.bind (validateIncomeItemMonths d.incomeItems) fun _ =>
       let capRat : Rat := (mwBani : Rat) / 5
@@ -815,12 +815,12 @@ private def evalSingleDependant
                               if totalCntRat ≤ capRat then
                                 .value (mkDepOutcome true false true mwBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
                               else
-                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMW)
+                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
                           | .existingValidClaimNoPriorBreach =>
                               if priorOccRat > capRat then
                                 -- Occasional income from an earlier month (m < payrollMonth) already triggered
                                 -- reconsideration from month m + 1 ≤ payrollMonth under HG IV pct. 13(7)(b), (8)(a).
-                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMW)
+                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
                               else if totalCntRat ≤ capRat then
                                 .value (mkDepOutcome true false true mwBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
                               else
@@ -934,10 +934,10 @@ private def evalArt77ResidenceBasis
     (basis : Art77ResidenceBasis) : Verdict Bool :=
   match basis with
   | .roDomiciledArt59_1a => .value true
-  | .roDomiciledMovedToDttState changeDay hasForeignCert =>
+  | .roDomiciledMovedToTreatyState changeDay hasForeignCert =>
       if evalDay < changeDay then .value true
       else .value (!hasForeignCert)
-  | .roDomiciledMovedToNonDttStateArt59_7 changeYear =>
+  | .roDomiciledMovedToNonTreatyStateArt59_7 changeYear =>
       let (ey, _, _) := Core.dayToYmd evalDay
       -- Once residence has moved to a non-DTT state, worldwide taxation arises under Art. 59(7),
       -- which is NOT among the routes listed in Art. 77(1) (Art. 59(1)(a), (2), (2^1)).
@@ -1095,14 +1095,14 @@ def art77DeductionBracket (mwBani : Nat) (grossExactBani : Rat) : Verdict (Optio
 
 /-- Public catalog rule: evaluate a single dependant's eligibility for basic personal deduction
     under `Art. 77(3), (5), (6), (7), (8), (9)` and `HG 1/2016 Titlul IV pct. 13(2)-(13)`. -/
-def evalArt77DependantEligibility (inp : Art77DependantCheckInput) : Verdict Art77DependantOutcome :=
+def evalArt77DependantEligibility (inp : Art77DependantCheckFacts) : Verdict Art77DependantResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
     Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
       evalSingleDependant inp.payrollYear inp.payrollMonth monthStart monthEnd mwBani inp.dependant
 
 /-- Public catalog rule: determine fiscal-year support months and round partial support periods
     to whole months in the taxpayer's favor under `Art. 77(8)`. -/
-def evalArt77SupportPeriod (inp : Art77SupportPeriodInput) : Verdict Art77SupportPeriodOutcome :=
+def evalArt77SupportPeriod (inp : Art77SupportPeriodFacts) : Verdict Art77SupportPeriodResult :=
   if inp.fiscalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
@@ -1126,7 +1126,7 @@ def evalArt77SupportPeriod (inp : Art77SupportPeriodInput) : Verdict Art77Suppor
 /-- Public catalog rule: evaluate supplementary personal deductions (`Art. 77(10)` youth 15% under 26
     and `100 lei/month` per enrolled child under 18) with `Art. 59(1)(a)/(2)/(2^1)`, `Art. 77(1)-(3), (11)-(14)`,
     `HG IV pct. 16(4)` transfer checks, and explicit blocking on the `Art. 77(10)` birthday-month open question. -/
-def evalArt77SupplementaryDeduction (inp : Art77SupplementaryInput) : Verdict Art77SupplementaryOutcome :=
+def evalArt77SupplementaryDeduction (inp : Art77SupplementaryFacts) : Verdict Art77SupplementaryResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
     Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
       let ceiling : Nat := mwBani + 200000
@@ -1174,7 +1174,7 @@ def evalArt77SupplementaryDeduction (inp : Art77SupplementaryInput) : Verdict Ar
     Guards the unprinted `< 1 leu` lower table edge and fractional-leu interior gaps, bypasses
     irrelevant basic-dependant evaluation when `gross > MW + 2,000 lei` (preserving independent
     enrolled-child deductions), and blocks on the `Art. 77(10)` birthday-month open question. -/
-def evalArt77PersonalDeduction (inp : Art77PersonalDeductionInput) : Verdict Art77PersonalDeductionOutcome :=
+def evalArt77PersonalDeduction (inp : Art77PersonalDeductionFacts) : Verdict Art77PersonalDeductionResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
     Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
       let ceiling : Nat := mwBani + 200000
@@ -1300,7 +1300,7 @@ theorem art77_3_selectLowestMinWage_le_all (ws : List Nat) (lo w : Nat)
             | tail _ hmem => exact minPosListAux_le_mem x xs m w haux hmem
 
 /-- Universal `Art. 77(8)` invariant: `roundedWholeMonths` never exceeds `12`. -/
-theorem art77_8_support_period_le_12 (inp : Art77SupportPeriodInput) (out : Art77SupportPeriodOutcome)
+theorem art77_8_support_period_le_12 (inp : Art77SupportPeriodFacts) (out : Art77SupportPeriodResult)
     (h : evalArt77SupportPeriod inp = .value out) : out.roundedWholeMonths ≤ 12 := by
   unfold evalArt77SupportPeriod at h
   split at h
@@ -1317,7 +1317,7 @@ theorem art77_8_support_period_le_12 (inp : Art77SupportPeriodInput) (out : Art7
     (mountains) can ever be marked eligible. -/
 theorem art77_9_land_exceeding_always_ineligible
     (payrollYear payrollMonth : Nat) (monthStart monthEnd : Day) (mwBani : Nat)
-    (d : Art77DependantSpec) (out : Art77DependantOutcome)
+    (d : Art77DependantSpec) (out : Art77DependantResult)
     (hland : d.hillOrPlainAgriForestM2 > 10000 ∨ d.mountainAgriForestM2 > 20000)
     (h : evalSingleDependant payrollYear payrollMonth monthStart monthEnd mwBani d = .value out) :
     out.eligible = false := by
@@ -1366,7 +1366,7 @@ theorem art77_11_non_qualifying_parent_always_false
     1. `totalAppliedBani ≤ netBeforePersonalBani` always.
     2. `permanentMissionAbroad = true` always yields `totalAppliedBani = 0`.
     3. `sameMonthTransfer = .transferredSubsequentEmployer` always yields `totalAppliedBani = 0`. -/
-theorem art77_2_and_14_invariants (inp : Art77PersonalDeductionInput) (out : Art77PersonalDeductionOutcome)
+theorem art77_2_and_14_invariants (inp : Art77PersonalDeductionFacts) (out : Art77PersonalDeductionResult)
     (h : evalArt77PersonalDeduction inp = .value out) :
     out.totalAppliedBani ≤ (inp.netBeforePersonalBani : Bani) ∧
     (inp.permanentMissionAbroad = true → out.totalAppliedBani = 0) ∧
@@ -1502,7 +1502,7 @@ theorem art77_gold_regressions :
       (.foreignPhysicalPresenceArt59_2s1 [{ arrivalDay := ymd 2026 5 15, departureDay := none }] false) =
         .blocked (.missing [factKeyArt77SubstantiatedPresenceEnd]) ∧
     -- 3. Art. 59(7) non-DTT emigration tail excluded from Art. 77(1)
-    evalArt77ResidenceBasis 2026 (ymd 2026 5 15) (.roDomiciledMovedToNonDttStateArt59_7 2025) = .value false ∧
+    evalArt77ResidenceBasis 2026 (ymd 2026 5 15) (.roDomiciledMovedToNonTreatyStateArt59_7 2025) = .value false ∧
     -- 4. HG IV pct. 13(7)(b) occasional income: May 6,300 prize = 0 in May, 900 in June; Nov/Dec = 0 in May
     evalDependantCountableIncomeForMonth 5 [{ kind := .occasionalIncome 5, amountBani := 630000 }] = .value (0, 0, 0) ∧
     evalDependantCountableIncomeForMonth 6 [{ kind := .occasionalIncome 5, amountBani := 630000 }] = .value (90000, 0, 0) ∧

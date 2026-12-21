@@ -109,13 +109,13 @@ inductive PeriodStartCase where
   | litD_foreignEntityPoemInRomania (centralTaxAuthorityRegDay : Option Day)
 deriving DecidableEq, Repr
 
-inductive PeriodStartDecision where
+inductive PeriodStartStatus where
   | determined
   | needsEvidence
 deriving DecidableEq, Repr
 
 structure PeriodStartResult where
-  decision : PeriodStartDecision
+  decision : PeriodStartStatus
   taxablePeriodStartDay : Option Day
 deriving DecidableEq, Repr
 
@@ -170,7 +170,7 @@ inductive PeriodEndCase where
   | litC_permanentEstablishmentCessation (taxDeregistrationDay : Option Day)
 deriving DecidableEq, Repr
 
-inductive PeriodEndDecision where
+inductive PeriodEndStatus where
   | determined
   | outsideArt16Para4SurvivingEntity
   | invalidMergerEffectiveDateOutsideLaw31Bounds
@@ -178,7 +178,7 @@ inductive PeriodEndDecision where
 deriving DecidableEq, Repr
 
 structure PeriodEndResult where
-  decision : PeriodEndDecision
+  decision : PeriodEndStatus
   taxablePeriodEndDay : Option Day
 deriving DecidableEq, Repr
 
@@ -241,7 +241,7 @@ private def expected12MonthEndDay (startDay : Day) : Day :=
     if sm == 2 && sd == 29 then ymd (sy + 1) 3 1 else ymd (sy + 1) sm sd
   nextAnniv - 1
 
-inductive ModifiedFyOptionStatus where
+inductive ModifiedFiscalYearOptionStatus where
   | eligibleOption
   | ineligibleNoAccountingOption
   | ineligibleExcludedEntityClassLaw82
@@ -252,7 +252,7 @@ inductive ModifiedFyOptionStatus where
   | needsEvidence
 deriving DecidableEq, Repr
 
-structure ModifiedFyOptionFacts where
+structure ModifiedFiscalYearOptionFacts where
   optedAccountingDifferentFy : Option Bool
   isExcludedFromModifiedFyUnderLaw82Art27 : Option Bool
   isNewlyRegisteredTaxpayer : Bool
@@ -261,8 +261,8 @@ structure ModifiedFyOptionFacts where
   registrationDay : Option Day
 deriving DecidableEq, Repr
 
-structure ModifiedFyOptionResult where
-  status : ModifiedFyOptionStatus
+structure ModifiedFiscalYearOptionResult where
+  status : ModifiedFiscalYearOptionStatus
   firstModifiedFyStartDay : Option Day
   firstModifiedFyEndDay : Option Day
   aggregatedPrePeriodDays : Option Nat
@@ -280,7 +280,7 @@ deriving DecidableEq, Repr
       * Newly registered taxpayers electing at incorporation require `modifiedFyStartDay ≤ registrationDay ≤ modifiedFyEndDay`.
     - Computes the 15-clear-day notice deadline (`anchorDay + 16`) rolled forward over weekends and
       Romanian public holidays (`roHolidays2025_2032`). -/
-def evalArt16ModifiedFyOption (f : ModifiedFyOptionFacts) : ModifiedFyOptionResult :=
+def evalArt16ModifiedFyOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFiscalYearOptionResult :=
   if f.isExcludedFromModifiedFyUnderLaw82Art27 == some true then
     ⟨.ineligibleExcludedEntityClassLaw82, none, none, none, none, none⟩
   else if f.optedAccountingDifferentFy == some false then
@@ -347,14 +347,14 @@ theorem art16_5_clear_15_days_rolls_over_orthodox_easter_2026 :
 
 /-! ## 6. Changing a Modified Fiscal Year (`Art. 16(5^1) lit. a) & b)`) -/
 
-inductive ModifiedFyChangeCase where
+inductive ModifiedFiscalYearChangeCase where
   | litA_revertToCalendarYear
       (optedAccountingChange : Option Bool)
       (law82Art27Para7GroundMet : Option Bool)
       (lastModifiedFyStartDay : Day)
       (wouldHaveClosedDay : Day)
       (actualPeriodStartDay : Option Day)
-  | litB_changeToNewModifiedFy
+  | litB_changeToNewModifiedFiscalYear
       (optedAccountingChange : Option Bool)
       (law82Art27Para7GroundMet : Option Bool)
       (oldModifiedFyEndDay : Day)
@@ -362,20 +362,20 @@ inductive ModifiedFyChangeCase where
       (newModifiedFyEndDay : Day)
 deriving DecidableEq, Repr
 
-inductive ModifiedFyChangeStatus where
+inductive ModifiedFiscalYearChangeStatus where
   | calculatedRevertToCalendar
-  | calculatedNewModifiedFy
+  | calculatedNewModifiedFiscalYear
   | ineligibleNoAccountingChange
   | invalidUseLitARevertToCalendar
-  | invalidUnchangedModifiedFyCycle
+  | invalidUnchangedModifiedFiscalYearCycle
   | invalidSkippedPriorCycle
   | invalidDates
   | holidayTableOutOfRange
   | needsEvidence
 deriving DecidableEq, Repr
 
-structure ModifiedFyChangeResult where
-  status : ModifiedFyChangeStatus
+structure ModifiedFiscalYearChangeResult where
+  status : ModifiedFiscalYearChangeStatus
   transitionalPeriodStartDay : Option Day
   transitionalPeriodEndDay : Option Day
   noticeDeadlineDay : Option Day
@@ -391,9 +391,9 @@ deriving DecidableEq, Repr
       preserves the actual start through `31 Dec`, and preserves each calculable deadline separately
       across `2025–2032`.
     - `lit. b)`: rejects calendar-year target (`Jan 1` -> use `lit. a)`), non-12-month cycle,
-      same recurring month/day cycle (`invalidUnchangedModifiedFyCycle`, even after skipping years!),
+      same recurring month/day cycle (`invalidUnchangedModifiedFiscalYearCycle`, even after skipping years!),
       and any skipped full prior cycle (`expected12MonthEndDay (oldEnd + 1) < newStart`). -/
-def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResult :=
+def evalArt16ModifiedFyChange (c : ModifiedFiscalYearChangeCase) : ModifiedFiscalYearChangeResult :=
   match c with
   | .litA_revertToCalendarYear optOpt groundOpt lastStart wouldClose actualStartOpt =>
       if optOpt == some false || groundOpt == some false then
@@ -438,7 +438,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
               | _, _ =>
                   -- Preserve whichever deadline IS within 2025-2032 (e.g. Sept 2032 notice when Mar 2033 is out of range)!
                   ⟨.holidayTableOutOfRange, some effStart, some dec31, noticeOpt, returnOpt⟩
-  | .litB_changeToNewModifiedFy optOpt groundOpt oldEnd newStart newEnd =>
+  | .litB_changeToNewModifiedFiscalYear optOpt groundOpt oldEnd newStart newEnd =>
       if optOpt == some false || groundOpt == some false then
         ⟨.ineligibleNoAccountingChange, none, none, none, none⟩
       else if optOpt == none || groundOpt == none then
@@ -452,7 +452,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
         else if (osm == 1 && osd == 1) || newStart ≤ oldEnd || newEnd != expected12MonthEndDay newStart then
           ⟨.invalidDates, none, none, none, none⟩
         else if osm == nsm && osd == nsd then
-          ⟨.invalidUnchangedModifiedFyCycle, none, none, none, none⟩
+          ⟨.invalidUnchangedModifiedFiscalYearCycle, none, none, none, none⟩
         else if expected12MonthEndDay oldNextStart < newStart then
           ⟨.invalidSkippedPriorCycle, none, none, none, none⟩
         else
@@ -460,7 +460,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
           let rawNotice := newStart + 16
           match nextWorkingDayVerdict rawNotice roHolidays2025_2032 with
           | .value noticeDue =>
-              ⟨.calculatedNewModifiedFy, some transStart, some newEnd, some noticeDue, none⟩
+              ⟨.calculatedNewModifiedFiscalYear, some transStart, some newEnd, some noticeDue, none⟩
           | _ =>
               ⟨.holidayTableOutOfRange, some transStart, some newEnd, none, none⟩
 
@@ -513,7 +513,7 @@ def evalArt16ModifiedFyToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResul
 
 /-! ## 8. Dissolution with Liquidation Single Collapsed Fiscal Year (`Art. 16(6)`) -/
 
-inductive LiquidationSingleFyStatus where
+inductive LiquidationSingleFiscalYearStatus where
   | singleCollapsedLiquidationFiscalYear
   | closedWithinOpeningFiscalYear
   | outsideArt16Para6NoLiquidation
@@ -521,15 +521,15 @@ inductive LiquidationSingleFyStatus where
   | needsEvidence
 deriving DecidableEq, Repr
 
-structure LiquidationSingleFyFacts where
+structure LiquidationSingleFiscalYearFacts where
   isDissolutionWithLiquidation : Option Bool
   openingFyEndDay : Day
   liquidationOpenedDay : Day
   liquidationClosedDay : Day
 deriving DecidableEq, Repr
 
-structure LiquidationSingleFyResult where
-  status : LiquidationSingleFyStatus
+structure LiquidationSingleFiscalYearResult where
+  status : LiquidationSingleFiscalYearStatus
   collapsedFyStartDay : Option Day
   collapsedFyEndDay : Option Day
   collapsedFiscalYearCount : Option Nat
@@ -540,7 +540,7 @@ deriving DecidableEq, Repr
     liquidation, the entire period from the first day of the fiscal year following the one in which
     liquidation was opened (`openingFyEndDay + 1`) through liquidation closure counts as ONE single
     fiscal year. -/
-def evalArt16LiquidationSingleFy (f : LiquidationSingleFyFacts) : LiquidationSingleFyResult :=
+def evalArt16LiquidationSingleFy (f : LiquidationSingleFiscalYearFacts) : LiquidationSingleFiscalYearResult :=
   match f.isDissolutionWithLiquidation with
   | none => ⟨.needsEvidence, none, none, none, none⟩
   | some false => ⟨.outsideArt16Para6NoLiquidation, none, none, none, none⟩
@@ -587,15 +587,15 @@ theorem art16_worked_examples :
     (evalArt16ModifiedFyChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2031 7 1) (ymd 2032 6 30) none)) =
       ⟨.holidayTableOutOfRange, some (ymd 2031 7 1), some (ymd 2032 12 31), some (ymd 2032 9 27), none⟩ ∧
     -- Art. 16(5^1)(b): XSkip (unchanged July-June skipped 1 year) and YAfterOneCycle (Oct start skipped 1 year) rejected!
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFy (some true) (some true) (ymd 2026 6 30) (ymd 2027 7 1) (ymd 2028 6 30))).status =
-      .invalidUnchangedModifiedFyCycle ∧
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFy (some true) (some true) (ymd 2026 6 30) (ymd 2027 10 1) (ymd 2028 9 30))).status =
+    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 7 1) (ymd 2028 6 30))).status =
+      .invalidUnchangedModifiedFiscalYearCycle ∧
+    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 10 1) (ymd 2028 9 30))).status =
       .invalidSkippedPriorCycle ∧
     -- Art. 16(5^1)(b): calendar 2027-01-01..12-31 rejected (use lit. a)!) and immediate Oct change passes!
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFy (some true) (some true) (ymd 2026 6 30) (ymd 2027 1 1) (ymd 2027 12 31))).status =
+    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 1 1) (ymd 2027 12 31))).status =
       .invalidUseLitARevertToCalendar ∧
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFy (some true) (some true) (ymd 2026 6 30) (ymd 2026 10 1) (ymd 2027 9 30))) =
-      ⟨.calculatedNewModifiedFy, some (ymd 2026 7 1), some (ymd 2027 9 30), some (ymd 2026 10 19), none⟩ ∧
+    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2026 10 1) (ymd 2027 9 30))) =
+      ⟨.calculatedNewModifiedFiscalYear, some (ymd 2026 7 1), some (ymd 2027 9 30), some (ymd 2026 10 19), none⟩ ∧
     -- Art. 16(5^2): qualified company NOT electing micro stays outside Art. 16(5^2); electing micro switches!
     (evalArt16ModifiedFyToMicro ⟨some true, some true, some false, ymd 2026 7 1⟩).status =
       .outsideArt16Para5s2 ∧

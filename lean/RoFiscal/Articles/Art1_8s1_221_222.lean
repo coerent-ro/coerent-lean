@@ -23,7 +23,7 @@ Covers `Art. 1(1)-(4)`, `Art. 2(1)(a)-(j)` (incl. `a^1`), `Art. 2(2)(a)-(c)`.
 inductive Art2TaxOrContributionKind where
   | corporateIncomeTaxArt2_1_a
   | supplementaryTaxArt2_1_a_1
-  | microenterpriseIncomeTaxArt2_1_b
+  | microEnterpriseIncomeTaxArt2_1_b
   | personalIncomeTaxArt2_1_c
   | nonResidentWithholdingTaxArt2_1_d
   | representativeOfficeTaxArt2_1_e

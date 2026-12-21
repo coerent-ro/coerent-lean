@@ -82,7 +82,7 @@ theorem art147_gold_cites_mutation_detected :
 -/
 
 /-- Typed boolean outcome separating true non-applicability from unresolved missing evidence. -/
-inductive Art147TriOutcome where
+inductive Art147TriStatus where
   | yes
   | no
   | notApplicable
@@ -90,7 +90,7 @@ inductive Art147TriOutcome where
 deriving DecidableEq, Repr
 
 /-- Typed cadence outcome separating monthly/quarterly from true non-applicability and unresolved evidence. -/
-inductive Art147CadenceOutcome where
+inductive Art147CadenceStatus where
   | monthly
   | quarterly
   | notApplicable
@@ -198,12 +198,12 @@ deriving DecidableEq, Repr
 structure Art147FilingDutyResult where
   status : Art147DutyStatus
   liableFiler : Art147LiableFiler
-  payerWithholdsContributions : Art147TriOutcome
-  payerPaysContributions : Art147TriOutcome
-  individualPaysContributions : Art147TriOutcome
-  employerMustNotifyAgreementArt147_14 : Art147TriOutcome
-  employerElectionApplied : Art147TriOutcome
-  thirdPartyIncomeExtensionApplied : Art147TriOutcome
+  payerWithholdsContributions : Art147TriStatus
+  payerPaysContributions : Art147TriStatus
+  individualPaysContributions : Art147TriStatus
+  employerMustNotifyAgreementArt147_14 : Art147TriStatus
+  employerElectionApplied : Art147TriStatus
+  thirdPartyIncomeExtensionApplied : Art147TriStatus
   d112SubmissionChannel : Art147SubmissionChannel
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
@@ -216,7 +216,7 @@ deriving DecidableEq, Repr
     A month before the first stored CAS rate of `Art. 138 lit. a)` is answered with `beforeCoverage`.
     For Art. 80(2) quarterly employers, check regime rule first. -/
 def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147FilingDutyResult :=
-  let agreementNotice : Art147TriOutcome :=
+  let agreementNotice : Art147TriStatus :=
     if f.arrangement == .missionConsulateOrRoRepOffice ||
        f.employerResidency != .foreignEuOrTreatyEmployer then .notApplicable
     else
@@ -225,7 +225,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
       | some false, some true => .yes
       | some false, some false => .no
       | _, _ => .unresolved
-  let tpExtOutcome : Art147TriOutcome :=
+  let tpExtOutcome : Art147TriStatus :=
     if !f.arrangement.isThirdParty then .notApplicable
     else if f.thirdPartyItem == .thirdPartyEmploymentIncome then .yes
     else .no
@@ -243,8 +243,8 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
     adjustedDueDay := none
   }
   let unresRes (st : Art147DutyStatus)
-      (notifyOpt : Art147TriOutcome := .unresolved)
-      (tpExtOpt : Art147TriOutcome := .unresolved) : Art147FilingDutyResult := {
+      (notifyOpt : Art147TriStatus := .unresolved)
+      (tpExtOpt : Art147TriStatus := .unresolved) : Art147FilingDutyResult := {
     status := st
     liableFiler := .unresolved
     payerWithholdsContributions := .unresolved
@@ -258,7 +258,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147
     adjustedDueDay := none
   }
   let okDue (filer : Art147LiableFiler)
-      (payerWithholds payerPays indPays notifyAgr elec : Art147TriOutcome)
+      (payerWithholds payerPays indPays notifyAgr elec : Art147TriStatus)
       (dueY dueM : Nat) (nomDay : Day) : Art147FilingDutyResult :=
     let adj := adjustedDue25 dueY dueM
     let st : Art147DutyStatus :=
@@ -451,7 +451,7 @@ deriving DecidableEq, Repr
 /-- Result for `evalArt147RectifyingReturns`. -/
 structure Art147RectifyingResult where
   status : Art147RectifyingStatus
-  requiresRectifyingD112PerAffectedMonth : Art147TriOutcome
+  requiresRectifyingD112PerAffectedMonth : Art147TriStatus
   distinctAffectedMonthsCount : Option Nat
   deadlineTrigger : Art147RectifyingTrigger
   d112SubmissionChannel : Art147SubmissionChannel
@@ -558,7 +558,7 @@ inductive Art147EmployerCategory where
   | publicInstitutionArt80_4
   | ngoNonProfitArt80_2_a
   | profitTaxCompanyArt80_2_b
-  | microenterpriseArt80_2_c
+  | microEnterpriseArt80_2_c
   | pfaIndividualOrUnincorporatedAssocArt80_2_d
 deriving DecidableEq, Repr
 
@@ -579,11 +579,11 @@ inductive Art147RegimeStatus where
   | mandatoryMonthlyIneligibleForQuarterlyOptions
   | returnToQuarterlyFailedMandatoryMonthly
   | returnOptionNotApplicableNoPriorMonthlyOption
-  | outsideArt80_2_dNoCimEmployees
+  | outsideArt80_2_dNoEmploymentContractEmployees
   | outsideCalendarRangeOptionTimelinessUnresolved
   | optionFiledOutsideTargetElectionYear
   | optionFiledBeforeIncorporationMonth
-  | needsArt80_2_dCimEmploymentConfirmation
+  | needsArt80_2_dEmploymentContractEmploymentConfirmation
   | needsPriorYearMonthlyEmployeeCounts
   | incompletePriorYearMonthlyEmployeeCounts
   | partialPriorYearPeriodRequiresSeparateReview
@@ -628,9 +628,9 @@ deriving DecidableEq, Repr
 /-- Result for `evalArt147QuarterlyRegimeAndOptions`. -/
 structure Art147RegimeResult where
   status : Art147RegimeStatus
-  qualifiesForQuarterlyByLaw : Art147TriOutcome
-  effectiveCadence : Art147CadenceOutcome
-  separateD112PerQuarterMonthRequired : Art147TriOutcome
+  qualifiesForQuarterlyByLaw : Art147TriStatus
+  effectiveCadence : Art147CadenceStatus
+  separateD112PerQuarterMonthRequired : Art147TriStatus
   declarationsPerFilingCycle : Option Nat
   priorYearAvgEmployeesExact : Option Rat
   optionEffectiveFromMonth : Option Nat
@@ -659,7 +659,7 @@ private def hasDuplicateHeadcountMonth : List Art147MonthlyHeadcount → Bool
       cases, and preserves known mandatory monthly cadence when a return option fails eligibility. -/
 def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147RegimeResult :=
   let noRes (st : Art147RegimeStatus)
-      (qual : Art147TriOutcome := .unresolved)
+      (qual : Art147TriStatus := .unresolved)
       (avgOpt : Option Rat := none)
       (notApp : Bool := false) : Art147RegimeResult := {
     status := st
@@ -741,10 +741,10 @@ def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147
       | .ngoNonProfitArt80_2_a => .ok (true, none)
       | .pfaIndividualOrUnincorporatedAssocArt80_2_d =>
           match f.hasEmployeesUnderCimArt80_2_d with
-          | none => .error (noRes .needsArt80_2_dCimEmploymentConfirmation)
-          | some false => .error (noRes .outsideArt80_2_dNoCimEmployees .no none true)
+          | none => .error (noRes .needsArt80_2_dEmploymentContractEmploymentConfirmation)
+          | some false => .error (noRes .outsideArt80_2_dNoEmploymentContractEmployees .no none true)
           | some true => .ok (true, none)
-      | .profitTaxCompanyArt80_2_b | .microenterpriseArt80_2_c =>
+      | .profitTaxCompanyArt80_2_b | .microEnterpriseArt80_2_c =>
           let needsRev : Bool := f.employerCategory == .profitTaxCompanyArt80_2_b
           if f.isNewlyIncorporatedInYear then
             -- Art. 147(10): must declare estimates with fiscal registration (< 3 employees, and <= 100,000 EUR for lit. b)).
@@ -1006,7 +1006,7 @@ structure Art147QuarterEventResult where
   status : Art147QuarterEventStatus
   quarterNumber : Option Nat
   monthPositionInQuarter : Option Nat
-  secondMonthCessationBundlingApplied : Art147TriOutcome
+  secondMonthCessationBundlingApplied : Art147TriStatus
   alreadyDueEarlierReturnsCount : Option Nat
   acceleratedReturnsCount : Option Nat
   remainingQuarterReturnsCount : Option Nat
@@ -1200,7 +1200,7 @@ structure Art147ComplianceResult where
   status : Art147ComplianceStatus
   d112MinimumContentComplete : Bool
   missingMandatoryD112ContentCount : Nat
-  employerCifRecordStatusArt147_18 : Art147TriOutcome
+  employerCifRecordStatusArt147_18 : Art147TriStatus
   requiredFilerRecordKeyArt147_18 : Art147RecordIdentifierKind
   individualRecordKeyArt147_18 : Art147RecordIdentifierKind
   requiredD112ChannelArt147_16 : Art147SubmissionChannel
@@ -1227,7 +1227,7 @@ def evalArt147RecordContentAndCompliance (f : Art147ComplianceFacts) : Art147Com
     b2n f.hasEmploymentAndActivityDataLitD +
     b2n f.hasWorkingConditionsDataLitE +
     b2n f.hasIncomeBenefitsAllowancesLitF
-  let cifStatus : Art147TriOutcome :=
+  let cifStatus : Art147TriStatus :=
     match f.filerRole with
     | .individualFilerArt147_1_12_13 => .notApplicable
     | .employerOrAssimilatedPayer =>
@@ -1376,7 +1376,7 @@ theorem art147_first_covered_month :
     let rectifying (trigYear trigMonth refYear refMonth : Nat) := evalArt147RectifyingReturns
       ⟨.judicialWorkingConditionsReclassArt147_3_2, trigYear, trigMonth, none, some true, none, [⟨refYear, refMonth⟩]⟩
     let regime (year : Nat) := evalArt147QuarterlyRegimeAndOptions
-      ⟨.microenterpriseArt80_2_c, year, 5, true, some 5, none, none, [], none, none,
+      ⟨.microEnterpriseArt80_2_c, year, 5, true, some 5, none, none, [], none, none,
        some true, some 299, none, none, false, none, false, none⟩
     let event (year month : Nat) := evalArt147QuarterlyMidQuarterEvent
       ⟨true, .cessationOfInsuredStatus, year, month, .month1FullQuarter, true, false⟩
@@ -1426,13 +1426,13 @@ theorem art147_core_examples :
       ⟨.profitTaxCompanyArt80_2_b, 2026, 4, false, none, none, none, hc36, some true, some 10000000,
        none, none, none, some true, false, none, true, some true⟩
     let eOptStale2020 := evalArt147QuarterlyRegimeAndOptions
-      ⟨.microenterpriseArt80_2_c, 2026, 4, false, none, none, none, hc35, none, none,
+      ⟨.microEnterpriseArt80_2_c, 2026, 4, false, none, none, none, hc35, none, none,
        none, none, none, some false, true, some (ymd 2020 7 1), false, none⟩
     let eStartupMay := evalArt147QuarterlyRegimeAndOptions
-      ⟨.microenterpriseArt80_2_c, 2026, 5, true, some 5, none, none, [], none, none,
+      ⟨.microEnterpriseArt80_2_c, 2026, 5, true, some 5, none, none, [], none, none,
        some true, some 299, none, none, false, none, false, none⟩
     let eMicroMissEmp := evalArt147QuarterlyRegimeAndOptions
-      ⟨.microenterpriseArt80_2_c, 2026, 5, true, some 5, none, none, [], none, none,
+      ⟨.microEnterpriseArt80_2_c, 2026, 5, true, some 5, none, none, [], none, none,
        some true, none, none, none, false, none, false, none⟩
     -- F5: overlapping Jan leave + Feb cessation gives 1 earlier + 1 accel + 1 rem
     let eFebAfterJan := evalArt147QuarterlyMidQuarterEvent

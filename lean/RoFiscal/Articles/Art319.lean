@@ -58,7 +58,7 @@ inductive Art319AuthIntegrityMethod where
   | managementControlsAuditTrailArt319_25
   | qualifiedAdvancedESignatureArt319_26_a
   | qualifyingEdiAgreementArt319_26_b
-  | otherAdequateSafeguardOutsideArt319_27HG98_9
+  | otherAdequateSafeguardOutsideArt319_27Hg98_9
   | noAuthenticityOrIntegritySafeguard
 deriving DecidableEq, Repr
 
@@ -300,7 +300,7 @@ inductive Art319SupplyCategory where
   | distanceSaleTaxableInRoArt319_6_b (usesArt315OssScheme : Option Bool)
   | intraCommunitySupplyArt319_6_c
   | advanceForOrdinaryOrDistanceSaleArt319_6_d (linkedToArt315OssDistanceSale : Bool := false)
-  | advanceForIntraCommunitySupplyHG95_1
+  | advanceForIntraCommunitySupplyHg95_1
 deriving DecidableEq, Repr
 
 /-- Potential `Art. 319(10)(a)-(d)` invoicing exemption ground (overridden by beneficiary request). -/
@@ -351,18 +351,18 @@ deriving DecidableEq, Repr
 /-- Legal basis for issuance duty / exemption / voluntary option under `Art. 319`. -/
 inductive Art319IssuanceBasis where
   | mandatoryInvoiceArt319_6
-  | mandatoryInvoiceExpenseRechargeNoArt319_16DeadlineHG95_5
+  | mandatoryInvoiceExpenseRechargeNoArt319_16DeadlineHg95_5
   | mandatorySelfInvoiceAdjustmentArt319_3
-  | mandatorySelfInvoiceAdjustmentArt319_3LateSupplierCorrectionHG92_1
+  | mandatorySelfInvoiceAdjustmentArt319_3LateSupplierCorrectionHg92_1
   | mandatorySelfInvoiceSelfSupplyArt319_8
   | mandatorySelfInvoiceTransferOrAssimilatedIcaArt319_9
   | exemptNoObligationArt319_7ExemptWithoutDeduction
   | exemptNoObligationArt319_6_bArt315Oss
-  | exemptNoObligationHG95_1AdvanceForIcs
+  | exemptNoObligationHg95_1AdvanceForIcs
   | exemptNoObligationArt319_10UnlessRequested
-  | exemptNoObligationTimelySupplierCorrectionHG92_1
+  | exemptNoObligationTimelySupplierCorrectionHg92_1
   | exemptNoObligationArt330_2_1IndirectDiscountSummaryDoc
-  | exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHG92_7
+  | exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHg92_7
   | exemptNoObligationNotApplicable
   | optionalInvoiceElectedArt319_11
 deriving DecidableEq, Repr
@@ -370,9 +370,9 @@ deriving DecidableEq, Repr
 /-- Status of the `HG pct. 92(1)` final-sentence no-second-adjustment rule when a supplier correction invoice is subsequently received after a prior self-invoice. -/
 inductive Art319DuplicateAdjustmentStatus where
   | notApplicable
-  | noSecondAdjustmentReferencePriorSelfInvoiceHG92_1
-  | notTriggeredWithoutPriorSelfInvoiceAndSameAmountReceiptHG92_1
-  | unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHG92_1
+  | noSecondAdjustmentReferencePriorSelfInvoiceHg92_1
+  | notTriggeredWithoutPriorSelfInvoiceAndSameAmountReceiptHg92_1
+  | unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt319IssuanceObligationAndDeadlines`. -/
@@ -430,15 +430,15 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
       let makeMandatory (allowRechargeWaiver : Bool) : Verdict Art319IssuanceResult :=
         if allowRechargeWaiver && isRecharge then
           .value ⟨true, false, false, false, false, true, .notApplicable,
-                  .mandatoryInvoiceExpenseRechargeNoArt319_16DeadlineHG95_5, none, none⟩
+                  .mandatoryInvoiceExpenseRechargeNoArt319_16DeadlineHg95_5, none, none⟩
         else if already then
           .value ⟨true, false, false, false, false, false, .notApplicable, .mandatoryInvoiceArt319_6, none, none⟩
         else
           Core.Verdict.bind (nextMonth15thDeadlines y m) fun (stat, eff) =>
             .value ⟨true, false, false, false, false, false, .notApplicable, .mandatoryInvoiceArt319_6, some stat, some eff⟩
       match cat with
-      | .advanceForIntraCommunitySupplyHG95_1 =>
-          makeExempt .exemptNoObligationHG95_1AdvanceForIcs false
+      | .advanceForIntraCommunitySupplyHg95_1 =>
+          makeExempt .exemptNoObligationHg95_1AdvanceForIcs false
       | .intraCommunitySupplyArt319_6_c =>
           makeMandatory false
       | .distanceSaleTaxableInRoArt319_6_b ossOpt =>
@@ -556,15 +556,15 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
                           -- (regardless of whether the supplier issued the correction timely or late).
                           let dupStatus : Art319DuplicateAdjustmentStatus :=
                             match priorSameOpt with
-                            | some true => .noSecondAdjustmentReferencePriorSelfInvoiceHG92_1
-                            | some false => .notTriggeredWithoutPriorSelfInvoiceAndSameAmountReceiptHG92_1
-                            | none => .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHG92_1
+                            | some true => .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1
+                            | some false => .notTriggeredWithoutPriorSelfInvoiceAndSameAmountReceiptHg92_1
+                            | none => .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1
                           if corrDay ≤ eff then
                             .value ⟨false, false, false, false, false, false, dupStatus,
-                                    .exemptNoObligationTimelySupplierCorrectionHG92_1, some stat, some eff⟩
+                                    .exemptNoObligationTimelySupplierCorrectionHg92_1, some stat, some eff⟩
                           else
                             .value ⟨true, true, false, false, false, false, dupStatus,
-                                    .mandatorySelfInvoiceAdjustmentArt319_3LateSupplierCorrectionHG92_1, some stat, some eff⟩
+                                    .mandatorySelfInvoiceAdjustmentArt319_3LateSupplierCorrectionHg92_1, some stat, some eff⟩
   | .selfSupplySelfInvoiceArt319_8 reg316Opt taxableOpt y m =>
       match reg316Opt, taxableOpt with
       | some false, _ | _, some false =>
@@ -594,7 +594,7 @@ def evalArt319IssuanceObligationAndDeadlines (scenario : Art319IssuanceScenario)
               | none => .blocked (.disputed 319091)
               | some true =>
                   .value ⟨false, false, false, false, false, false, .notApplicable,
-                          .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHG92_7, none, none⟩
+                          .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHg92_7, none, none⟩
               | some false =>
                   Core.Verdict.bind (nextMonth15thDeadlines y m) fun (stat, eff) =>
                     .value ⟨true, true, false, false, false, false, .notApplicable,
@@ -637,17 +637,17 @@ inductive Art319SimplifiedOrDelegatedBasis where
   | simplifiedProhibitedArt319_14Exclusion
   | simplifiedAllowedArt319_12_aUpTo100Eur
   | simplifiedAllowedArt319_12_bAmendingDoc
-  | simplifiedAllowedArt319_12_cSmeExemption
+  | simplifiedAllowedArt319_12_cSmallEnterpriseExemption
   | simplifiedAllowedArt319_13_aOrder100To400Eur
   | simplifiedAllowedArt319_13_bOrderExtremeDifficulty
   | simplifiedNotAllowedExceedsThresholdWithoutOrder
-  | selfBillingPermittedArt319_18HG96_1
-  | selfBillingNotPermittedMissingHG96_1Conditions
-  | thirdPartyBillingPermittedForcedExecutionHG96_5
-  | thirdPartyBillingNotPermittedMissingForcedExecutionHG96_5_10
-  | thirdPartyBillingPermittedArt319_19HG96_4
+  | selfBillingPermittedArt319_18Hg96_1
+  | selfBillingNotPermittedMissingHg96_1Conditions
+  | thirdPartyBillingPermittedForcedExecutionHg96_5
+  | thirdPartyBillingNotPermittedMissingForcedExecutionHg96_5_10
+  | thirdPartyBillingPermittedArt319_19Hg96_4
   | thirdPartyBillingProhibitedNoMutualAssistanceArt319_19
-  | thirdPartyBillingNotPermittedMissingHG96_4Conditions
+  | thirdPartyBillingNotPermittedMissingHg96_4Conditions
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt319SimplifiedAndDelegatedBilling`. -/
@@ -676,7 +676,7 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
         -- Art. 319(12)(b) + Art. 330(1)-(2): signed (positive or negative credit) specific amending documents permitted
         .value ⟨true, .simplifiedAllowedArt319_12_bAmendingDoc, none, none, false, false⟩
       else if isSme then
-        .value ⟨true, .simplifiedAllowedArt319_12_cSmeExemption, none, none, false, false⟩
+        .value ⟨true, .simplifiedAllowedArt319_12_cSmallEnterpriseExemption, none, none, false, false⟩
       else if hasOrder && extremeDiff then
         .value ⟨true, .simplifiedAllowedArt319_13_bOrderExtremeDifficulty, none, none, false, false⟩
       else
@@ -697,7 +697,7 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
   | .customerSelfBillingArt319_18 priorOpt accOpt nameOpt elemOpt reg316Opt journalOpt =>
       match priorOpt, accOpt, nameOpt, elemOpt with
       | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false =>
-          .value ⟨false, .selfBillingNotPermittedMissingHG96_1Conditions, none, none, true, false⟩
+          .value ⟨false, .selfBillingNotPermittedMissingHg96_1Conditions, none, none, true, false⟩
       | none, _, _, _ | _, none, _, _ | _, _, none, _ | _, _, _, none =>
           .blocked (.disputed 31918)
       | some true, some true, some true, some true =>
@@ -705,12 +705,12 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
           | none => .blocked (.disputed 31918)
           | some false =>
               -- HG pct. 96(1)(e): sales journal registration required only if supplier is registered under Art. 316
-              .value ⟨true, .selfBillingPermittedArt319_18HG96_1, none, none, true, false⟩
+              .value ⟨true, .selfBillingPermittedArt319_18Hg96_1, none, none, true, false⟩
           | some true =>
               match journalOpt with
               | none => .blocked (.disputed 31918)
-              | some true => .value ⟨true, .selfBillingPermittedArt319_18HG96_1, none, none, true, false⟩
-              | some false => .value ⟨false, .selfBillingNotPermittedMissingHG96_1Conditions, none, none, true, false⟩
+              | some true => .value ⟨true, .selfBillingPermittedArt319_18Hg96_1, none, none, true, false⟩
+              | some false => .value ⟨false, .selfBillingNotPermittedMissingHg96_1Conditions, none, none, true, false⟩
   | .thirdPartyBillingArt319_19 forcedExec mutOpt noticeOpt nameOpt elemOpt availOpt forcedNotationOpt full20Opt =>
       -- Reject contradictory element assertions (full Art. 319(20) true while (20) or (21) false).
       if full20Opt == some true && elemOpt == some false then
@@ -726,23 +726,23 @@ def evalArt319SimplifiedAndDelegatedBilling (scenario : Art319SimplifiedOrDelega
               -- HG pct. 96(5),(10): enforcement body has statutory duty to issue for debtor with FULL Art. 319(20)
               -- elements (simplified Art. 319(21) contents alone are insufficient), enforcement notation and body ID.
               if elemOpt == some false then
-                .value ⟨false, .thirdPartyBillingNotPermittedMissingForcedExecutionHG96_5_10, none, none, false, true⟩
+                .value ⟨false, .thirdPartyBillingNotPermittedMissingForcedExecutionHg96_5_10, none, none, false, true⟩
               else
                 match nameOpt, full20Opt, forcedNotationOpt with
                 | some false, _, _ | _, some false, _ | _, _, some false =>
-                    .value ⟨false, .thirdPartyBillingNotPermittedMissingForcedExecutionHG96_5_10, none, none, false, true⟩
+                    .value ⟨false, .thirdPartyBillingNotPermittedMissingForcedExecutionHg96_5_10, none, none, false, true⟩
                 | none, _, _ | _, none, _ | _, _, none =>
                     .blocked (.disputed 319191)
                 | some true, some true, some true =>
-                    .value ⟨true, .thirdPartyBillingPermittedForcedExecutionHG96_5, none, none, false, true⟩
+                    .value ⟨true, .thirdPartyBillingPermittedForcedExecutionHg96_5, none, none, false, true⟩
             else
               match noticeOpt, nameOpt, elemOpt, availOpt with
               | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false =>
-                  .value ⟨false, .thirdPartyBillingNotPermittedMissingHG96_4Conditions, none, none, false, false⟩
+                  .value ⟨false, .thirdPartyBillingNotPermittedMissingHg96_4Conditions, none, none, false, false⟩
               | none, _, _, _ | _, none, _, _ | _, _, none, _ | _, _, _, none =>
                   .blocked (.disputed 319192)
               | some true, some true, some true, some true =>
-                  .value ⟨true, .thirdPartyBillingPermittedArt319_19HG96_4, none, none, false, false⟩
+                  .value ⟨true, .thirdPartyBillingPermittedArt319_19Hg96_4, none, none, false, false⟩
 
 /-! ## 5. Rule 4 — Mandatory Invoice Elements, Cross-Border Omissions & Currency Conversion (`Art. 319(20)-(23), (29)`, `Arts. 310(10)(b), 311(8), 312(12), 331(3)`, `HG pct. 95(6), 97`) -/
 
@@ -1080,7 +1080,7 @@ inductive Art319StorageFormat where
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt319StorageAccessAndNotification`. -/
-structure Art319StorageInput where
+structure Art319StorageFacts where
   establishment : Art319StorageEstablishment
   originalIssuedOrReceivedAsPaper : Bool
   storageFormat : Art319StorageFormat
@@ -1113,7 +1113,7 @@ deriving DecidableEq, Repr
       retention of authenticity/integrity data when stored electronically.
     - Asks for online ANAF access ONLY when `(33)` territorial exception or `(37)` access duty actually applies, and splits
       `(32)` immediate availability from foreign-jurisdiction eligibility so domestic storage never asks about foreign treaties. -/
-def evalArt319StorageAccessAndNotification (inp : Art319StorageInput) :
+def evalArt319StorageAccessAndNotification (inp : Art319StorageFacts) :
     Verdict Art319StorageResult :=
   let isElec := inp.storageFormat == .electronicProcessingViaElectromagneticMeansArt319_30
   let estV : Verdict (Bool × Bool × Bool) :=
@@ -1358,7 +1358,7 @@ theorem art319_governing_law_and_recognition_verified :
       evalArt319GoverningLawAndRecognition
         (.documentAndElectronicStatusArt319_1_to_4_24_to_29 false none (some true) true true true
           (some false) (some false) (some false) (some false) none (some true) (some false) (some true)
-          (some .otherAdequateSafeguardOutsideArt319_27HG98_9) (some true)),
+          (some .otherAdequateSafeguardOutsideArt319_27Hg98_9) (some true)),
       evalArt319GoverningLawAndRecognition
         (.documentAndElectronicStatusArt319_1_to_4_24_to_29 false none (some true) true true true
           (some false) (some false) (some false) (some false) none (some false) (some false) (some true)
@@ -1410,7 +1410,7 @@ theorem art319_governing_law_and_recognition_verified :
     - `319(9)` & `HG pct. 92(6)-(7)`: Qualifying foreign transfer document removes fresh self-invoice duty on assimilated ICA. -/
 theorem art319_issuance_and_deadlines_verified :
     (match evalArt319IssuanceObligationAndDeadlines
-        (.supplyOrAdvanceArt319_6_7_10_11 .advanceForIntraCommunitySupplyHG95_1 none .none none false none 2026 7 false),
+        (.supplyOrAdvanceArt319_6_7_10_11 .advanceForIntraCommunitySupplyHg95_1 none .none none false none 2026 7 false),
       -- P2-4: opt11=true, already=false, optedSimpl=none -> asks 319104; opt11=true, already=false, optedSimpl=some false -> summary required!
       evalArt319IssuanceObligationAndDeadlines
         (.supplyOrAdvanceArt319_6_7_10_11 .ordinarySupplyArt319_6_a (some false) (.b2cAnonymousNatureArt319_10_c (some true)) (some false) true (some true) 2026 7 false (some false) false),
@@ -1441,7 +1441,7 @@ theorem art319_issuance_and_deadlines_verified :
         (.supplyOrAdvanceArt319_6_7_10_11 .ordinarySupplyArt319_6_a (some false) (.b2cAnonymousNatureArt319_10_c (some true)) (some false) true (some true) 2026 7 true none false) with
      | .value rIcsAdv, .value rAnonVol, .blocked (.disputed 319104), .value rNoOptIssued, .value rAnonReq, .value rKwOther, .value rKwSup, .value rRech,
        .value rFullOnly, .value rSimpleOk, .blocked (.conflict 319104 319104), .blocked (.disputed 319104) =>
-         rIcsAdv.invoiceMandatory == false && rIcsAdv.basis == .exemptNoObligationHG95_1AdvanceForIcs &&
+         rIcsAdv.invoiceMandatory == false && rIcsAdv.basis == .exemptNoObligationHg95_1AdvanceForIcs &&
          rAnonVol.basis == .optionalInvoiceElectedArt319_11 && rAnonVol.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == true &&
          rNoOptIssued.basis == .exemptNoObligationArt319_10UnlessRequested && rNoOptIssued.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == true &&
          rAnonReq.invoiceMandatory == true && rAnonReq.effectiveDeadlineDay == some (ymd 2026 8 17) &&
@@ -1478,16 +1478,16 @@ theorem art319_issuance_and_deadlines_verified :
      | .value rLateUnest, .value rLateConfirmed, .value rTimely, .value rTimelyDup, .value rJan31, .blocked (.conflict 319033 319033), .blocked (.disputed 319033),
        .value rIndir, .value rForDoc, .value rAssimFresh =>
          rLateUnest.invoiceMandatory == true &&
-         rLateUnest.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHG92_1 &&
+         rLateUnest.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
          rLateUnest.effectiveDeadlineDay == some (ymd 2026 2 16) &&
-         rLateConfirmed.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHG92_1 &&
-         rTimely.invoiceMandatory == false && rTimely.basis == .exemptNoObligationTimelySupplierCorrectionHG92_1 &&
-         rTimely.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHG92_1 &&
-         rTimelyDup.invoiceMandatory == false && rTimelyDup.basis == .exemptNoObligationTimelySupplierCorrectionHG92_1 &&
-         rTimelyDup.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHG92_1 &&
-         rJan31.invoiceMandatory == false && rJan31.basis == .exemptNoObligationTimelySupplierCorrectionHG92_1 &&
+         rLateConfirmed.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
+         rTimely.invoiceMandatory == false && rTimely.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
+         rTimely.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
+         rTimelyDup.invoiceMandatory == false && rTimelyDup.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
+         rTimelyDup.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
+         rJan31.invoiceMandatory == false && rJan31.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
          rIndir.invoiceMandatory == false && rIndir.basis == .exemptNoObligationArt330_2_1IndirectDiscountSummaryDoc &&
-         rForDoc.invoiceMandatory == false && rForDoc.basis == .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHG92_7 &&
+         rForDoc.invoiceMandatory == false && rForDoc.basis == .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHg92_7 &&
          rAssimFresh.invoiceMandatory == true && rAssimFresh.effectiveDeadlineDay == some (ymd 2026 8 17)
      | _, _, _, _, _, _, _, _, _, _ => false) = true := by
   decide +kernel

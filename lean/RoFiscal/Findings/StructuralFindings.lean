@@ -86,11 +86,11 @@ theorem art40_2_unmapped_para_not_redirected :
       = .value (.brokenRepealedAncestor (mkDesig 18 3)) := by
   decide +kernel
 
-/-- 8. Three-statute modified-FY interaction + knowledge-cut replay + conditional `priorScopeOG3` + Round 3 probes (1A.3, 1A.6, 1A.7):
+/-- 8. Three-statute modified-FY interaction + knowledge-cut replay + conditional `priorScopeOg3` + Round 3 probes (1A.3, 1A.6, 1A.7):
        For modified FY [2024-07-01, 2025-07-01):
        - On 2024-09-01 (Art. 18^3 STILL IN FORCE, Opus probe 1A.3): article-level ref resolves `.value .ok` (NOT `needsTransitionalCheck`!).
        - On 2025-03-01 at Jan 15, 2025 knowledge cut (before OG 3/2025): returns `.value (.needsTransitionalCheck 1803)`.
-       - On 2025-03-01 at Feb 1, 2025 knowledge cut (after OG 3/2025): returns `.ask .priorScopeOG3` (article-level preserved if in prior scope; broken otherwise!).
+       - On 2025-03-01 at Feb 1, 2025 knowledge cut (after OG 3/2025): returns `.ask .priorScopeOg3` (article-level preserved if in prior scope; broken otherwise!).
        - Fabricated paragraph `Art. 18^3(999)` (Astra probe): returns `.unverifiableHistorical` even in the `yes` branch (NEVER evidence-free `okPreservedHistorical`!). -/
 theorem og3_saved_modified_fy_and_regressions :
     let fyMod24 := modifiedFY 2024 7 1 2025 7 1
@@ -104,9 +104,9 @@ theorem og3_saved_modified_fy_and_regressions :
     resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxJan15 refArtLevel
       = .value (.needsTransitionalCheck (mkDesig 18 3)) ∧
     resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refArtLevel
-      = .ask .priorScopeOG3 (.value (.okPreservedHistorical 2 (ymd 2024 12 31))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) ∧
+      = .ask .priorScopeOg3 (.value (.okPreservedHistorical 2 (ymd 2024 12 31))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) ∧
     resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refFab999
-      = .ask .priorScopeOG3 (.value (.unverifiableHistorical (mkDesig 18 3) (mkDesig 999))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) := by
+      = .ask .priorScopeOg3 (.value (.unverifiableHistorical (mkDesig 18 3) (mkDesig 999))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) := by
   decide +kernel
 
 /-- 9. Round 3 Regression (Opus Probe 1A.4 & Astra pre-enactment probe):

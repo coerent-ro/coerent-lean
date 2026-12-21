@@ -57,26 +57,26 @@ theorem art340_cites_catch_mutation :
 ## 2. Shared Typed Outcomes & Calendar Helpers
 -/
 
-inductive Art340BoolOutcome where
+inductive Art340BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art340DateOutcome where
+inductive Art340DateStatus where
   | determined (day : Day)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art340QtyOutcome where
+inductive Art340QtyStatus where
   | determined (qty : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art340AmountOutcome where
+inductive Art340AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
@@ -169,7 +169,7 @@ inductive Art340ExitTimingBasis where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art340ReleaseOutcome where
+inductive Art340ReleaseStatus where
   | releaseForConsumption
   | exitAtExemptBeneficiaryReceiptSubjectToArt395Exemption
   | excisePaymentDueOnContraryUseArt340_4
@@ -210,23 +210,23 @@ structure Art340ReleaseEventFacts where
 deriving DecidableEq, Repr
 
 structure Art340ReleaseEventResult where
-  status : Art340ReleaseOutcome
-  isReleaseForConsumption : Art340BoolOutcome
-  excisePaymentTriggeredArt340_4 : Art340BoolOutcome
-  assimilatedToExportArt340_12 : Art340BoolOutcome
+  status : Art340ReleaseStatus
+  isReleaseForConsumption : Art340BoolStatus
+  excisePaymentTriggeredArt340_4 : Art340BoolStatus
+  assimilatedToExportArt340_12 : Art340BoolStatus
   exitTimingBasisArt340_3 : Art340ExitTimingBasis
-  releaseDay : Art340DateOutcome
-  contraryUseEventDayArt340_4 : Art340DateOutcome
+  releaseDay : Art340DateStatus
+  contraryUseEventDayArt340_4 : Art340DateStatus
 deriving DecidableEq, Repr
 
 private def mkRelRes
-    (status : Art340ReleaseOutcome)
-    (isRel : Art340BoolOutcome)
-    (pay4 : Art340BoolOutcome := .notApplicable)
-    (exp12 : Art340BoolOutcome := .notApplicable)
+    (status : Art340ReleaseStatus)
+    (isRel : Art340BoolStatus)
+    (pay4 : Art340BoolStatus := .notApplicable)
+    (exp12 : Art340BoolStatus := .notApplicable)
     (basis : Art340ExitTimingBasis := .notApplicable)
-    (day : Art340DateOutcome := .notApplicable)
-    (contraryDay : Art340DateOutcome := .notApplicable) : Art340ReleaseEventResult :=
+    (day : Art340DateStatus := .notApplicable)
+    (contraryDay : Art340DateStatus := .notApplicable) : Art340ReleaseEventResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , excisePaymentTriggeredArt340_4 := pay4
@@ -419,7 +419,7 @@ inductive Art340ReauthorizationStatus where
   | writtenApplicationFiledAndResolved
 deriving DecidableEq, Repr
 
-inductive Art340WarehouseTerminationOutcome where
+inductive Art340WarehouseTerminationStatus where
   | releaseForConsumption
   | deemedReleaseNonMarketableChargeabilityUnresolvedArt340_6_8
   | deemedReleaseTrialStockNonReleasableChargeabilityUnresolvedArt340_6_1
@@ -452,19 +452,19 @@ structure Art340WarehouseTerminationFacts where
 deriving DecidableEq, Repr
 
 structure Art340WarehouseTerminationResult where
-  status : Art340WarehouseTerminationOutcome
-  isReleaseForConsumption : Art340BoolOutcome
-  statedChargeabilityDateApplies : Art340BoolOutcome
-  chargeabilityDay : Art340DateOutcome
-  art365_8ExtensionActive : Art340BoolOutcome
+  status : Art340WarehouseTerminationStatus
+  isReleaseForConsumption : Art340BoolStatus
+  statedChargeabilityDateApplies : Art340BoolStatus
+  chargeabilityDay : Art340DateStatus
+  art365_8ExtensionActive : Art340BoolStatus
 deriving DecidableEq, Repr
 
 private def mkWhRes
-    (status : Art340WarehouseTerminationOutcome)
-    (isRel : Art340BoolOutcome)
-    (dateApplies : Art340BoolOutcome := .notApplicable)
-    (day : Art340DateOutcome := .notApplicable)
-    (ext : Art340BoolOutcome := .notApplicable) : Art340WarehouseTerminationResult :=
+    (status : Art340WarehouseTerminationStatus)
+    (isRel : Art340BoolStatus)
+    (dateApplies : Art340BoolStatus := .notApplicable)
+    (day : Art340DateStatus := .notApplicable)
+    (ext : Art340BoolStatus := .notApplicable) : Art340WarehouseTerminationResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , statedChargeabilityDateApplies := dateApplies
@@ -623,7 +623,7 @@ inductive Art340CompetentMsBasis where
   | unverifiedOrWrongAuthority
 deriving DecidableEq, Repr
 
-inductive Art340DestructionOutcome where
+inductive Art340DestructionStatus where
   | excludedFromReleaseGuaranteeReleased
   | excludedFromReleaseGuaranteeEligibleAmountPending
   | excludedFromReleaseGuaranteeEvidenceAbsent
@@ -650,21 +650,21 @@ structure Art340DestructionFacts where
 deriving DecidableEq, Repr
 
 structure Art340DestructionResult where
-  status : Art340DestructionOutcome
-  isReleaseForConsumption : Art340BoolOutcome
-  exemptLostQty : Art340QtyOutcome
-  taxableQty : Art340QtyOutcome
-  guaranteeReleaseEligibleArt340_11_3 : Art340BoolOutcome
-  guaranteeReleasedLei : Art340AmountOutcome
+  status : Art340DestructionStatus
+  isReleaseForConsumption : Art340BoolStatus
+  exemptLostQty : Art340QtyStatus
+  taxableQty : Art340QtyStatus
+  guaranteeReleaseEligibleArt340_11_3 : Art340BoolStatus
+  guaranteeReleasedLei : Art340AmountStatus
 deriving DecidableEq, Repr
 
 private def mkDestRes
-    (status : Art340DestructionOutcome)
-    (isRel : Art340BoolOutcome)
-    (exempt : Art340QtyOutcome := .notApplicable)
-    (taxable : Art340QtyOutcome := .notApplicable)
-    (guarElig : Art340BoolOutcome := .notApplicable)
-    (guarLei : Art340AmountOutcome := .notApplicable) : Art340DestructionResult :=
+    (status : Art340DestructionStatus)
+    (isRel : Art340BoolStatus)
+    (exempt : Art340QtyStatus := .notApplicable)
+    (taxable : Art340QtyStatus := .notApplicable)
+    (guarElig : Art340BoolStatus := .notApplicable)
+    (guarLei : Art340AmountStatus := .notApplicable) : Art340DestructionResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , exemptLostQty := exempt
@@ -744,7 +744,7 @@ inductive Art340NaturalLossProductCategory where
   | otherExcisableProductWithEvidencedThreshold
 deriving DecidableEq, Repr
 
-inductive Art340NaturalLossOutcome where
+inductive Art340NaturalLossStatus where
   | fullyExcludedWithinThreshold
   | excessAboveThresholdReleased
   | thresholdProtectionRemovedReferFraudOrIrregularityAssessment
@@ -768,19 +768,19 @@ structure Art340PartialNaturalLossFacts where
 deriving DecidableEq, Repr
 
 structure Art340PartialNaturalLossResult where
-  status : Art340NaturalLossOutcome
-  effectiveThresholdQty : Art340QtyOutcome
-  exemptLossQty : Art340QtyOutcome
-  taxableReleasedQty : Art340QtyOutcome
-  knownExcessAboveThresholdQty : Art340QtyOutcome
+  status : Art340NaturalLossStatus
+  effectiveThresholdQty : Art340QtyStatus
+  exemptLossQty : Art340QtyStatus
+  taxableReleasedQty : Art340QtyStatus
+  knownExcessAboveThresholdQty : Art340QtyStatus
 deriving DecidableEq, Repr
 
 private def mkNatRes
-    (status : Art340NaturalLossOutcome)
-    (thresh : Art340QtyOutcome := .notApplicable)
-    (exempt : Art340QtyOutcome := .notApplicable)
-    (taxable : Art340QtyOutcome := .notApplicable)
-    (excess : Art340QtyOutcome := .notApplicable) : Art340PartialNaturalLossResult :=
+    (status : Art340NaturalLossStatus)
+    (thresh : Art340QtyStatus := .notApplicable)
+    (exempt : Art340QtyStatus := .notApplicable)
+    (taxable : Art340QtyStatus := .notApplicable)
+    (excess : Art340QtyStatus := .notApplicable) : Art340PartialNaturalLossResult :=
   { status := status
   , effectiveThresholdQty := thresh
   , exemptLossQty := exempt
@@ -826,11 +826,11 @@ def evalArt340PartialNaturalLoss (f : Art340PartialNaturalLossFacts) : Art340Par
                 match f.thresholdTechnicalEvidenceVerified, f.commonPartialLossThresholdQty with
                 | some true, some t => some t
                 | _, _ => none
-          let effThreshOut : Art340QtyOutcome :=
+          let effThreshOut : Art340QtyStatus :=
             match effThreshOpt with
             | some thresh => .determined thresh
             | none => .pendingEvidence
-          let knownExcessOut : Art340QtyOutcome :=
+          let knownExcessOut : Art340QtyStatus :=
             match effThreshOpt with
             | some thresh => .determined (RatUtil.clampNonneg (f.partialLossQty - thresh))
             | none => .pendingEvidence
@@ -873,7 +873,7 @@ inductive Art340ForestallingOperator where
   | otherOperator
 deriving DecidableEq, Repr
 
-inductive Art340ForestallingOutcome where
+inductive Art340ForestallingStatus where
   | withinCap
   | exceedsCap
   | notApplicableBeforeCommencement2026_07_01
@@ -897,17 +897,17 @@ structure Art340ForestallingFacts where
 deriving DecidableEq, Repr
 
 structure Art340ForestallingResult where
-  status : Art340ForestallingOutcome
-  art340_14ThreeMonthNoticeMet : Art340BoolOutcome
-  controlledPeriodStartDay : Art340DateOutcome
-  controlledPeriodEndDay : Art340DateOutcome
-  reference12MonthStartDay : Art340DateOutcome
-  reference12MonthEndDay : Art340DateOutcome
-  inControlledPeriod : Art340BoolOutcome
-  prior12MonthMonthlyAverage : Art340QtyOutcome
-  monthlyCapCigarettes : Art340QtyOutcome
-  excessCigarettes : Art340QtyOutcome
-  capExceeded : Art340BoolOutcome
+  status : Art340ForestallingStatus
+  art340_14ThreeMonthNoticeMet : Art340BoolStatus
+  controlledPeriodStartDay : Art340DateStatus
+  controlledPeriodEndDay : Art340DateStatus
+  reference12MonthStartDay : Art340DateStatus
+  reference12MonthEndDay : Art340DateStatus
+  inControlledPeriod : Art340BoolStatus
+  prior12MonthMonthlyAverage : Art340QtyStatus
+  monthlyCapCigarettes : Art340QtyStatus
+  excessCigarettes : Art340QtyStatus
+  capExceeded : Art340BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 340(13)` and `Art. 340(14)` with `OUG 68/2025 Art. I pct. 1 & Art. V(1)(b)`:
@@ -928,7 +928,7 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
   let refEnd : Day := ctrlStart - 1
   let backwardNoticeMet : Bool := decide (f.increaseEnactedDay ≤ subtractCalendarMonths f.increaseEffectiveDay 3)
   let forwardNoticeMet : Bool := decide (addCalendarMonths f.increaseEnactedDay 3 ≤ f.increaseEffectiveDay)
-  let noticeOutcome : Art340BoolOutcome :=
+  let noticeOutcome : Art340BoolStatus :=
     if backwardNoticeMet == forwardNoticeMet then
       if backwardNoticeMet then .yes else .no
     else

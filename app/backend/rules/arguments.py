@@ -208,7 +208,7 @@ def _value_type(f: Position):
                 ".BnrFixing.units",
                 ".EntityControlEdge.shareDen",
                 ".HighValueBuilding.shareDen",
-                ".partTimeCIM.fullNormHours",
+                ".partTimeEmploymentContract.fullNormHours",
             )
         ):
             lower = 1

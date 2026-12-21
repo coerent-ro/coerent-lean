@@ -452,10 +452,13 @@ class World:
         self.names = names
         self.kinds = {}
         self.source_modules = {}
+        self.used_consts = {}
         self.user_binders = defaultdict(list)  # user_name -> [(module, kind, binders, is_struct_ctor)]
         for kernel, row in declarations.items():
             self.kinds[kernel] = row["kind"]
             self.source_modules[kernel] = row.get("module", "")
+            if row["kind"] == "field":
+                self.used_consts[user_name(kernel)] = set(row.get("used_consts", ()))
             if "binders" in row:
                 self.user_binders[user_name(kernel)].append(
                     (row.get("module", ""), row["kind"], row["binders"], bool(row.get("is_struct_ctor")))
@@ -796,7 +799,7 @@ def plan_binders(names, world, plan, const_files):
         if punned_field:
             field_new = names.name(punned_field).rsplit(".", 1)[-1]
             replacement = new if field_new == new else f"{field_new} := {new}"
-            existing = plan.edits[path].get((start, end))
+            existing = plan.edits.get(path, {}).get((start, end))
             if existing is not None and existing == field_new and replacement != field_new:
                 plan.edits[path][(start, end)] = replacement
                 plan.counts["Lean source", "binder pun"] += 1
@@ -809,8 +812,69 @@ def plan_binders(names, world, plan, const_files):
             plan.hits.append(Hit(old, 0, 0, old.rpartition(".")[2], "no binder declaration found in Lean source"))
 
 
+def plan_centered_dot_refs(path, text, code, names, world, plan):
+    """Rewrites unambiguous dotted references inside `(· ...)` centered-dot lambdas whose `.ilean` spans Lean drops."""
+    if "·" not in code:
+        return
+    # Collect short names where every declaration carrying the short name maps to the same new leaf.
+    dotted_target = {}
+    for row in names.rows:
+        if row.kind in ("constructor", "field"):
+            short = row.old.rsplit(".", 1)[-1]
+            if short in dotted_target:
+                continue
+            owners = world.by_last.get(short, set()) | {row.old}
+            targets = {names.name(owner).rsplit(".", 1)[-1] for owner in owners}
+            if len(targets) == 1 and next(iter(targets)) != short:
+                dotted_target[short] = next(iter(targets))
+    if not dotted_target:
+        return
+    starts = line_starts(text)
+    shown = LAW.shown(path)
+    existing = plan.edits.get(path, {})
+    # Find minimal balanced `(...)` regions containing `·` and scan them for `.token`.
+    stack = []
+    regions = []
+    for idx, ch in enumerate(code):
+        if ch == "(":
+            stack.append(idx)
+        elif ch == ")" and stack:
+            open_idx = stack.pop()
+            if "·" in code[open_idx : idx + 1]:
+                regions.append((open_idx, idx + 1))
+    seen = set()
+    for reg_start, reg_end in regions:
+        for match in re.finditer(rf"(?<![A-Za-z0-9_'])\.({COMPONENT})", code[reg_start:reg_end]):
+            tok = match.group(1)
+            new_tok = dotted_target.get(tok)
+            if not new_tok:
+                continue
+            s = reg_start + match.start()
+            e = reg_start + match.end()
+            if (s, e) in seen or any(not (e <= es or s >= ee) for es, ee in existing):
+                continue
+            seen.add((s, e))
+            place = (shown, *locate(starts, s), "." + tok)
+            plan.put(path, s, e, "." + new_tok, ("Lean source", "centered-dot reference"), place)
+
+
 def plan_lean(names, world, plan):
     """Rewrites every token of a Lean source that Lean resolved to a renamed constant, and the commands that name none."""
+    # Pre-derive structure parent projection fields (`Child.toOldParent` -> `Child.toNewParent`)
+    # that Lean auto-generates for `structure Child extends OldParent`.
+    renamed_types = defaultdict(list)
+    for row in names.rows:
+        if row.kind == "type":
+            renamed_types[row.old.rsplit(".", 1)[-1]].append((row.old, row.new))
+    if renamed_types:
+        for field_name, used in world.used_consts.items():
+            owner, dot, leaf = field_name.rpartition(".")
+            if not dot or not leaf.startswith("to"):
+                continue
+            for old_type, new_type in renamed_types.get(leaf[2:], ()):
+                if old_type in used:
+                    names.derive(field_name, f"{names.name(owner)}.to{new_type}")
+                    break
     declared = set()
     const_files = defaultdict(set)
     for ilean in sorted((BUILD / "lib/lean").rglob("*.ilean")):
@@ -847,7 +911,9 @@ def plan_lean(names, world, plan):
     world.index(declared)
     for module, path in world.module_files.items():
         text = path.read_text(encoding="utf-8")
-        plan_commands(path, text, corpus.strip_comments(text), names, world, plan)
+        code = corpus.strip_comments(text)
+        plan_centered_dot_refs(path, text, code, names, world, plan)
+        plan_commands(path, text, code, names, world, plan)
         if module in names.modules:
             plan.moves[path] = LEAN / (names.modules[module].replace(".", "/") + ".lean")
 
@@ -1471,7 +1537,11 @@ def compare(before, after, names):
         if spec["count"] != actual["count"]:
             yield f"mutant {mutant}: its pattern matches {actual['count']} times in {actual['file']}, was {spec['count']}"
 
-    short = {(old.rsplit(".", 1)[-1], new) for old, new in names.last.items()}
+    short = {(old.rsplit(".", 1)[-1], new) for old, new in names.last.items()} | {
+        (old.rsplit(".", 1)[-1], new.rsplit(".", 1)[-1])
+        for old, new in names.namespaces.items()
+        if old.rsplit(".", 1)[-1] != new.rsplit(".", 1)[-1]
+    }
     before_user_decls = {(module, name) for _, module, name in before["graph"]["nodes"].values()}
     binder_owners = {old.rpartition(".")[0] for old in names.binders}
     printing, widened = [], []

@@ -91,14 +91,14 @@ inductive Art402_1ExportRoute where
   | unknown
   deriving Repr, DecidableEq
 
-inductive Art402_1DataMatchOutcome where
+inductive Art402_1DataMatchStatus where
   | matchesExportDeclarationPreRelease
   | discrepancyDetected
   | notYetVerified
   | unknown
   deriving Repr, DecidableEq
 
-inductive Art402_1AbandonmentState where
+inductive Art402_1AbandonmentStatus where
   | goodsStillLeavingEu
   | goodsNoLongerLeavingEu (movementStage : Art402MovementStage)
   | unknown
@@ -108,8 +108,8 @@ structure Art402_1ExportEadFacts where
   exportRoute : Art402_1ExportRoute
   exportMsOtherThanRomania : Option Bool
   declarantProvidedArc : Option Bool
-  dataVerificationOutcome : Art402_1DataMatchOutcome
-  abandonmentState : Art402_1AbandonmentState
+  dataVerificationOutcome : Art402_1DataMatchStatus
+  abandonmentState : Art402_1AbandonmentStatus
   deriving Repr, DecidableEq
 
 inductive Art402_1ExportProcessingStatus where
@@ -937,7 +937,7 @@ def evalArt411SimplifiedCustomsSuspension (f : Art411SimplifiedCustomsFacts) :
 /-- **U1 (`Art. 402^1(5)`)**: Abandoned export universally triggers immediate EMCS notice and routes
     pre-start movements to Art. 402(9) cancellation and in-progress movements to Art. 402(10) redirection. -/
 theorem art402_1_abandoned_export_actions
-    (otherMs arc : Option Bool) (ver : Art402_1DataMatchOutcome) :
+    (otherMs arc : Option Bool) (ver : Art402_1DataMatchStatus) :
     evalArt402_1ExportEadProcessing
       ⟨.euExitArt401_2_a_3, otherMs, arc, ver, .goodsNoLongerLeavingEu .notYetBegunArt401_7⟩ =
       .value ⟨.abandonedExportMustCancelEadArt402_9, resolveArt402_1Forwarding otherMs,

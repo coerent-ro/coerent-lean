@@ -216,7 +216,7 @@ verified line-by-line by the Lean kernel (`decide +kernel`) against the Gold D21
     Note: the `Art. 69(3)` 12 MW floor on the county income norm (prior to personal age/pensioner
     reductions) is an input-validation question outside this case fixture where the base norm
     (`44,400 lei`) is a local county norm input. -/
-structure NormDeVenitResult where
+structure IncomeNormResult where
   baseNormBani : Nat
   adjustedNormBani : Nat
   casBaseBani : Nat
@@ -233,9 +233,9 @@ structure NormDeVenitResult where
   totalAfterBonifBani : Bani
 deriving DecidableEq, Repr
 
-def evalNormDeVenitD212 (rule : GoldTaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalNormDeVenitD212 (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
-    (filedAndPaidBy2026Apr15 : Bool) : NormDeVenitResult :=
+    (filedAndPaidBy2026Apr15 : Bool) : IncomeNormResult :=
   let adjustedNorm : Nat := baseNormBani * (100 - ageReductionPct) / 100
   let casBase := computeGoldCasBase mw (adjustedNorm : Int) isPensioner none
   let casDue := goldCasRate.exactBani (casBase : Int)
@@ -268,9 +268,9 @@ def evalNormDeVenitD212 (rule : GoldTaxYear) (mw : Nat) (baseNormBani : Nat)
 /-- Deterministic `normă de venit` D212 evaluator parameterized by rounding policy
     (`useArt66HalfDown = true` uses `roundArt66HalfDownRat`; `false` uses `roundHalfUpRat`
     consistently across income tax, 3% bonificație, CAS, and CASS). -/
-def evalNormDeVenitD212Core (rule : GoldTaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalNormDeVenitD212Core (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
-    (filedAndPaidBy2026Apr15 : Bool) (useArt66HalfDown : Bool) : NormDeVenitResult :=
+    (filedAndPaidBy2026Apr15 : Bool) (useArt66HalfDown : Bool) : IncomeNormResult :=
   let adjustedNorm : Nat := baseNormBani * (100 - ageReductionPct) / 100
   let casBase := computeGoldCasBase mw (adjustedNorm : Int) isPensioner none
   let casDue := goldCasRate.exactBani (casBase : Int)
@@ -304,13 +304,13 @@ def evalNormDeVenitD212Core (rule : GoldTaxYear) (mw : Nat) (baseNormBani : Nat)
     totalBeforeBonifBani := casRounded + cassRounded + taxRounded
     totalAfterBonifBani := casRounded + cassRounded + taxAfterBonif }
 
-/-- Tie-aware `Verdict NormDeVenitResult` evaluator for `normă de venit` PFA D212 filings (Opus `F5`):
+/-- Tie-aware `Verdict IncomeNormResult` evaluator for `normă de venit` PFA D212 filings (Opus `F5`):
     emits `.ask .roundingScopeArt66` whenever either the 10% income tax OR the 3% OUG 8/2026
     bonificație (or CAS/CASS) lands on an exact 50-ban tie where `roundArt66HalfDownRat` and
     `roundHalfUpRat` diverge, collapsing cleanly to `.value` on all non-ties (including ANAF Ex. 1). -/
-def evalNormDeVenitD212Verdict (rule : GoldTaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalNormDeVenitD212Verdict (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
-    (filedAndPaidBy2026Apr15 : Bool) : Verdict NormDeVenitResult :=
+    (filedAndPaidBy2026Apr15 : Bool) : Verdict IncomeNormResult :=
   let rArt66 :=
     evalNormDeVenitD212Core rule mw baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 true
   let rHalfUp :=
@@ -409,7 +409,7 @@ theorem anaf_d212_example1_norma_de_venit :
 /-- Exact facts of ANAF D212 2026 Example 2 for `AnnualReturn.evalD212Gold`:
     PFI medic (`gross 30,000 − expenses 8,000 = 22,000 net`), concurrently an employee with
     annual gross salary `≥ 6 MW = 24,300 lei` (`Art. 174(7)(a)` waives 6 MW floor). -/
-def ex2GoldInput : D212GoldInput :=
+def ex2GoldInput : AnnualReturnFacts :=
   { pfaGrossBani := 3000000
     pfaDeductibleBani := 800000
     salaryBani := 3000000 }
@@ -460,7 +460,7 @@ theorem anaf_d212_example2_pfi_medic_employee :
     non-deductible floor top-up `230 lei`), while taxable income remains `19,800 lei` and
     income tax remains `1,980 lei` (`totalD212OwedExactBani = 4,410 lei`). -/
 theorem anaf_d212_example2_without_employee_exemption :
-    let noEmp : D212GoldInput := { ex2GoldInput with salaryBani := 0 }
+    let noEmp : AnnualReturnFacts := { ex2GoldInput with salaryBani := 0 }
     (match evalD212Gold 2025 goldMw4050 noEmp with
      | .value r =>
          decide (
@@ -481,7 +481,7 @@ theorem anaf_d212_example2_without_employee_exemption :
     - PFA: `100,000` gross − `32,000` deductible = `68,000` net, `20,000` carried-forward prior loss
     - IP: `50,000` net (`12,150` CAS withheld at source under `Art. 151(6)`; `4,860` CASS withheld at source)
     - Dividends: `48,000` net already paid in 2025 (`explicitWithheldBani := some 0`). -/
-def ex3GoldInput : D212GoldInput :=
+def ex3GoldInput : AnnualReturnFacts :=
   { pfaGrossBani := 10000000
     pfaDeductibleBani := 3200000
     priorLossCarryforwardBani := 2000000
@@ -596,7 +596,7 @@ theorem anaf_d212_example3_pfa_ip_dividends :
       `taxable = 48,004 − 13,997 − 6,800 = 27,207 lei`,
       `taxExact = 2,720.70 lei` -> **`2,721 lei`** (overcharges by **`+1 leu`**)! -/
 theorem anaf_d212_example3_shortcut_diverges_at_loss_19996 :
-    let inp19996 : D212GoldInput := { ex3GoldInput with priorLossCarryforwardBani := 1999600 }
+    let inp19996 : AnnualReturnFacts := { ex3GoldInput with priorLossCarryforwardBani := 1999600 }
     (match evalD212Gold 2025 goldMw4050 inp19996 with
      | .value r =>
          let anafShortcutDedCas : Bani := roundHalfUpRat (r.casDueExactBani * ((576 : Rat) / 1000))
@@ -775,13 +775,13 @@ def evalOptionalCassCapII (mw : Nat) : OptionalCassCapIIResult :=
 
 /-- Distinguish the exact instalment from the whole-lei amount illustrated on page 54.
     Other rounding policies and a modelled second instalment are outside this example. -/
-structure OptionalCass2026Amounts where
+structure OptionalCassAmounts where
   annualDueBani : Bani
   tranche1ExactBani : Rat
   exampleFirstPaymentBani : Bani
 deriving DecidableEq, Repr
 
-def optionalCass2026 : OptionalCass2026Amounts :=
+def optionalCass2026 : OptionalCassAmounts :=
   let amounts := evalOptionalCassCapII mw4050Bani
   ⟨amounts.annualDueBani, amounts.tranche1ExactBani, amounts.tranche1Art66HalfDownBani⟩
 
@@ -823,7 +823,7 @@ Reconciliation Vectors (Synthetic Statutory Reconciliations via `TitleII_III` & 
 def bnr50000 : BnrRate := { ron4 := 50000, pos := by omega }
 
 /-- **D100 Reconciliation Vector 1 (FY 2026 Quarterly 1% Microenterprise Tax on Art. 53 Base with Q4 FX Gain)**:
-    Routed through `TitleII_III` (`evalMicroEligibilityGold`, `Art53BaseGold`, `microTaxDueGold`):
+    Routed through `TitleII_III` (`evalMicroEligibilityGold`, `Art53Base`, `microTaxDueGold`):
     - Eligible 2026 microenterprise (`380,000 RON <= 500,000 RON = 100k EUR` at 5.0000 RON/EUR, 1 full-time CIM)
     - `totalRevenuesAnySource = 125,000 RON` (assuming any gross FX revenues already excluded via `d_h_fxGainRevenues`),
       less `10,000 RON` subsidies (`Art. 53(1)(d)`) and `15,000 RON` Romanian dividends (`Art. 53(1)(n)`),
@@ -832,20 +832,20 @@ def bnr50000 : BnrRate := { ron4 := 50000, pos := by omega }
     - Q1–Q3 base = `104,000 RON` -> 1% D100 tax = `1,040 RON`
     - Q4 base = `110,000 RON` -> 1% D100 tax = `1,100 RON` (exact `+60 RON` Q4 FX delta!). -/
 theorem d100_vector1_micro_1pct_art53_with_q4_fx :
-    let g : LinkedGraphGold :=
+    let g : LinkedGraph :=
       { nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 38000000 }]
         controls := []
         pfaLinks := [] }
-    let mf : MicroFactsGold :=
+    let mf : MicroFacts :=
       { entityId := 1
         isRomanianLegalPerson := true
         optedIn := true
-        contracts := [.fullTimeCIM]
+        contracts := [.fullTimeEmploymentContract]
         minWageBani := mw4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
         bnrClosePrevFY := some bnr50000 }
-    let b : Art53BaseGold :=
+    let b : Art53Base :=
       { totalRevenuesAnySource := 12500000
         d_d_subsidies := 1000000
         d_n_romanianDividends := 1500000
@@ -872,9 +872,9 @@ theorem d100_vector1_micro_1pct_art53_with_q4_fx :
 theorem d100_vector2_dividend_16pct_withholding_reconciliation :
     let grossPaid : Nat := 15000000
     let grossUnpaid : Nat := 5000000
-    let inpPaid : D212GoldInput :=
+    let inpPaid : AnnualReturnFacts :=
       { dividends := [{ grossBani := grossPaid, distributedYear := 2026, paidInIncomeYear := some true }] }
-    let inpUnpaid : D212GoldInput :=
+    let inpUnpaid : AnnualReturnFacts :=
       { dividends := [{ grossBani := grossUnpaid, distributedYear := 2026, paidInIncomeYear := some false }] }
     RoFiscal.Articles.Art94_97.taxWithheldBani (grossPaid : Int) = 2400000 ∧
     RoFiscal.Articles.Art94_97.netDividendBani (grossPaid : Int) = 12600000 ∧
@@ -905,11 +905,11 @@ theorem d100_vector2_dividend_16pct_withholding_reconciliation :
       + `200,000` from 2024 (`200,000` carried forward)
     - Net taxable profit = `300,000 RON` -> 16% D101 profit tax = `48,000 RON` (`imcaApplied = false`). -/
 theorem d101_vector1_profit_tax_16pct_art31_70pct_loss_cap :
-    let unsortedLosses : List LossVintageGold :=
+    let unsortedLosses : List LossVintage :=
       [ { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 40000000 },
         { originPeriod := 2018, originFYStartYear := 2018, balanceRat := 20000000 },
         { originPeriod := 2023, originFYStartYear := 2023, balanceRat := 50000000 } ]
-    let pf : ProfitFactsGold :=
+    let pf : ProfitFacts :=
       { fy := calendarFY 2026
         assessmentDay := ymd 2026 12 31
         currentPeriodOrdinal := 2026
@@ -963,7 +963,7 @@ theorem d101_vector1_profit_tax_16pct_art31_70pct_loss_cap :
          and does NOT subtract the IMCA-only `160,000` R&D credit a second time:
          `960,000 − 192,000 − 100,000` = **`668,000 RON`** (NOT SpecA's buggy `508,000 RON`!) -/
 theorem d101_vector2_imca_2026_half_pct_binds_after_credits :
-    let mkFacts (y : Nat) : ProfitFactsGold :=
+    let mkFacts (y : Nat) : ProfitFacts :=
       { fy := calendarFY y
         assessmentDay := ymd y 12 31
         currentPeriodOrdinal := y
@@ -1160,20 +1160,20 @@ def microTax2025QuarterlyScheduleRat (rate : BnrRate) (isListedCaen3Pct : Bool)
 theorem impact_2025_vs_2026_micro_eur150k_exits_to_profit :
     let revBani : Nat := 75000000 -- 750,000 RON = 150,000 EUR at 5.0000
     let expBani : Bani := 45000000
-    let g : LinkedGraphGold :=
+    let g : LinkedGraph :=
       { nodes := [{ id := 10, kind := .romanianLegalPerson, turnoverBani := revBani }]
         controls := []
         pfaLinks := [] }
-    let mf2026 : MicroFactsGold :=
+    let mf2026 : MicroFacts :=
       { entityId := 10
         isRomanianLegalPerson := true
         optedIn := true
-        contracts := [.fullTimeCIM]
+        contracts := [.fullTimeEmploymentContract]
         minWageBani := mw4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
         bnrClosePrevFY := some bnr50000 }
-    let pf2026 : ProfitFactsGold :=
+    let pf2026 : ProfitFacts :=
       { fy := calendarFY 2026
         assessmentDay := ymd 2026 12 31
         currentPeriodOrdinal := 2026
@@ -1209,20 +1209,20 @@ theorem impact_2025_vs_2026_micro_eur150k_exits_to_profit :
     - Exact 2026 vs 2025 corporate tax savings = **`−8,000 RON`** (exact `2%` of revenue)! -/
 theorem impact_2025_vs_2026_micro_eur80k_it_saves_2pct :
     let revBani : Nat := 40000000 -- 400,000 RON = 80,000 EUR at 5.0000
-    let g : LinkedGraphGold :=
+    let g : LinkedGraph :=
       { nodes := [{ id := 20, kind := .romanianLegalPerson, turnoverBani := revBani }]
         controls := []
         pfaLinks := [] }
-    let mf2026 : MicroFactsGold :=
+    let mf2026 : MicroFacts :=
       { entityId := 20
         isRomanianLegalPerson := true
         optedIn := true
-        contracts := [.fullTimeCIM]
+        contracts := [.fullTimeEmploymentContract]
         minWageBani := mw4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
         bnrClosePrevFY := some bnr50000 }
-    let b2026 : Art53BaseGold := { totalRevenuesAnySource := (revBani : Int) }
+    let b2026 : Art53Base := { totalRevenuesAnySource := (revBani : Int) }
     let tax2025 : Rat := microTax2025Rat revBani bnr50000 true (revBani : Int)
     let tax2026 : Rat := microTaxDueGold b2026 true
     microEligible2025 revBani bnr50000 = true ∧
@@ -1238,7 +1238,7 @@ theorem impact_2025_vs_2026_micro_eur80k_it_saves_2pct :
     cumulative YTD turnover already exceeds 60k EUR) that remains micro-eligible in 2026, switching
     from 2025 to 2026 reduces microenterprise tax by EXACTLY `2%` of its clamped Art. 53 taxable base! -/
 theorem impact_2025_vs_2026_micro_3pct_to_1pct_universal (ytdRevBani : Nat) (rate : BnrRate)
-    (isListedCaen3Pct : Bool) (base : Art53BaseGold) (isQ4 : Bool)
+    (isListedCaen3Pct : Bool) (base : Art53Base) (isQ4 : Bool)
     (h3pct : isListedCaen3Pct = true ∨ eur60kInBani rate < ytdRevBani) :
     microTax2025Rat ytdRevBani rate isListedCaen3Pct (base.taxableBaseBani isQ4) -
       microTaxDueGold base isQ4 =
@@ -1265,7 +1265,7 @@ theorem impact_2025_vs_2026_micro_3pct_to_1pct_universal (ytdRevBani : Nat) (rat
        2025: 10% tax `2,800` + 6 MW CASS `2,430` = `5,230 RON`;
        2026: 16% tax `4,480` + CASS `0` = **`4,480 RON`** -> net burden delta = **`−750 RON`**! -/
 theorem impact_2025_vs_2026_dividends_and_cass_band_drop :
-    let mkDiv (year grossBani : Nat) : D212GoldInput :=
+    let mkDiv (year grossBani : Nat) : AnnualReturnFacts :=
       { dividends := [{ grossBani := grossBani, distributedYear := year, paidInIncomeYear := some true }] }
     (match evalD212Gold 2025 goldMw4050 (mkDiv 2025 20000000),
            evalD212Gold 2026 goldMw4050 (mkDiv 2026 20000000),
@@ -1305,7 +1305,7 @@ theorem impact_2025_vs_2026_dividends_and_cass_band_drop :
     - Because Bucket A CASS is deductible against 10% income tax (`Art. 118(2)(b)`), PFA income tax drops
       by **`−486 RON`**
     - Exact net combined PFA fiscal burden increase = **`+4,374 RON`**! -/
-theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
+theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : AnnualReturnFacts)
     (extraDed : Nat) (useArt66 : Bool)
     (hnet : (29160000 : Int) ≤ effectivePfaNetBani inp extraDed)
     (hloss : inp.priorLossCarryforwardBani = 0)
@@ -1323,10 +1323,10 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
   have hnotle : ¬(net ≤ 0) := by omega
   have htoNat : 29160000 ≤ net.toNat := by omega
   have hcass25_1 : computeGoldCassABaseArt170_1 .y2025 mw4050Bani net = 24300000 := by
-    simp only [computeGoldCassABaseArt170_1, hnotle, ↓reduceIte, GoldTaxYear.pfaCassCapMultiplier, mw4050Bani]
+    simp only [computeGoldCassABaseArt170_1, hnotle, ↓reduceIte, TaxYear.pfaCassCapMultiplier, mw4050Bani]
     omega
   have hcass26_1 : computeGoldCassABaseArt170_1 .y2026 mw4050Bani net = 29160000 := by
-    simp only [computeGoldCassABaseArt170_1, hnotle, ↓reduceIte, GoldTaxYear.pfaCassCapMultiplier, mw4050Bani]
+    simp only [computeGoldCassABaseArt170_1, hnotle, ↓reduceIte, TaxYear.pfaCassCapMultiplier, mw4050Bani]
     omega
   have hcass25_eff (fe : Bool) : computeGoldCassABaseEffective .y2025 mw4050Bani net fe = 24300000 := by
     simp only [computeGoldCassABaseEffective, hnotle, ↓reduceIte]
@@ -1492,7 +1492,7 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
     - 2026: CAS `24,300`, CASS `29,160`, taxable `296,540`, tax `29,654`, total `83,114 RON`
     - Exact delta: `+4,860 RON` CASS, `−486 RON` income tax, **`+4,374 RON`** net total! -/
 theorem impact_2025_vs_2026_pfa_cass_cap_concrete_witness :
-    let inp : D212GoldInput := { pfaGrossBani := 35000000 }
+    let inp : AnnualReturnFacts := { pfaGrossBani := 35000000 }
     (match evalD212Gold 2025 goldMw4050 inp, evalD212Gold 2026 goldMw4050 inp with
      | .value r25, .value r26 =>
          decide (

@@ -119,7 +119,7 @@ def evalAnnualEurAllowance
               .blocked (.outOfScope scopeIdInvalidAnnualLedger)
             else
               match bnrEurRon4 with
-              | none => .blocked (.missing [.bnrFixingCloseFY])
+              | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
               | some 0 => .blocked (.outOfScope scopeIdInvalidExchangeRate)
               | some ron4 =>
                   let remRonBani := eurCentsToRonBaniRat (limitCents - priorCents) ron4
@@ -985,7 +985,7 @@ private def Art76TravelCategory.attributedMonth : Art76TravelCategory → Nat ×
   | .nonResidentEntityDirectorInRoArt76_2n_7 _ _ y m => (y, m)
   | .specialStatuteTravelArt76_4l _ _ y m => (y, m)
 
-structure Art76TravelInput where
+structure Art76TravelFacts where
   category : Art76TravelCategory
   travelYear : Nat
   travelMonth : Nat
@@ -1022,7 +1022,7 @@ deriving DecidableEq, Repr
     the `> 12h` gate for administrators/directors (`lit. j)-k)`), separate exempt transport/lodging,
     delegation expense-report approval attribution (`(6)`) vs at-each-payment withholding (`(7)`),
     and `Art. 80`/`82` + `CPF Art. 75`/`155(2)` working-day-adjusted deadlines (Dec 21/19 for Nov). -/
-def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult :=
+def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult :=
   if !ymValid f.travelYear f.travelMonth then
     .blocked (.outOfScope scopeIdArt76TravelInvalidCalendar)
   else if isBeforeArt76Coverage f.travelYear f.travelMonth then
@@ -1185,7 +1185,7 @@ inductive Art76TimedBenefit where
       (paymentDay : Day)
 deriving DecidableEq, Repr
 
-structure Art76AttributionInput where
+structure Art76AttributionFacts where
   benefit : Art76TimedBenefit
   totalAmountBani : Nat
   filingRegime : Art76TravelFilingRegime
@@ -1235,7 +1235,7 @@ private def latestYm : List Art76YearMonth → Art76YearMonth → Art76YearMonth
     interest (`(13)`), and employer CEI-D contributions paid from `2027-01-01` (`(13^1)`),
     computing cumulative-withholding payment deadlines under `Art. 76(14)`,
     `Arts. 80/82`, and `CPF Arts. 75 & 155(2)` (Dec 21/19 for November). -/
-def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76AttributionResult :=
+def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76AttributionResult :=
   let finalize (st : Art76AttributionStatus) (months : List Art76YearMonth) : Verdict Art76AttributionResult :=
     match months with
     | [] => .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7608)
@@ -1327,7 +1327,7 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76
 ## 6. Art. 76(4^1) & (4^2) Employer-Ordered 33% Cap Allowing Repeated Categories Without Sub-Cap Double-Dipping
 -/
 
-private structure Art76SubCapState where
+private structure Art76SubCapUsage where
   lodgingUsedBani : Rat := 0
   tourismUsedBani : Rat := 0
   voluntaryPensionUsedBani : Rat := 0
@@ -1349,9 +1349,9 @@ private def eurAnnualRemRon (limitEur : Nat) (priorOpt bnrOpt : Option Nat) : Ra
 private def applyCumulativeSubCap
     (monthDays lowestMW : Nat)
     (bnrEurRon4 : Option Nat)
-    (st : Art76SubCapState)
+    (st : Art76SubCapUsage)
     (item : FringeBenefitItem)
-    (rawAdm : Rat) : Verdict (Rat × Art76SubCapState) :=
+    (rawAdm : Rat) : Verdict (Rat × Art76SubCapUsage) :=
   match item with
   | .mobility _ days _ =>
       if st.mobilityDaysUsed + days > monthDays then
@@ -1410,7 +1410,7 @@ private def allocateOrderedLoop
     (d : Day) (monthDays lowestMW : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat) (globalCap : Rat) :
-    List FringeBenefitItem → Rat → Art76SubCapState → List AllocatedFringeItem → Nat → Rat → Rat →
+    List FringeBenefitItem → Rat → Art76SubCapUsage → List AllocatedFringeItem → Nat → Rat → Rat →
     Verdict Fringe33Result
   | [], _, _, accRev, totPaid, totEx, totTax =>
       .value {
@@ -1470,7 +1470,7 @@ private theorem rat_sub_nonneg_of_le (a b : Rat) (h : a ≤ b) : (0 : Rat) ≤ b
 private theorem allocateOrderedLoop_conservation
     (d : Day) (monthDays lowestMW : Nat)
     (mv hv : Bool) (bnr : Option Nat) (globalCap : Rat)
-    (items : List FringeBenefitItem) (remCap : Rat) (st : Art76SubCapState)
+    (items : List FringeBenefitItem) (remCap : Rat) (st : Art76SubCapUsage)
     (acc : List AllocatedFringeItem) (totPaid : Nat) (totEx totTax : Rat) (r : Fringe33Result)
     (hSum : totEx + totTax = (totPaid : Rat))
     (hCap : totEx + remCap = globalCap)
@@ -1646,14 +1646,14 @@ theorem art76_gold_kernel_regressions :
       | _ => none) = some (5, some 250000)) := by
   decide +kernel
 
-private def secondmentMonth (travelYear travelMonth paymentYear paymentMonth : Nat) : Art76TravelInput := {
+private def secondmentMonth (travelYear travelMonth paymentYear paymentMonth : Nat) : Art76TravelFacts := {
   category := .employeeSecondmentOrMobileArt76_2k_7 500000 (some 2300) paymentYear paymentMonth
   travelYear := travelYear, travelMonth := travelMonth, workingDaysInMonth := 22, travelDaysInMonth := 10
   allowancePaidBani := 70000, transportAndLodgingBani := 0
   filingRegime := .domesticEmployerMonthlyArt80_1
 }
 
-private def depositInterestMonth (year month : Nat) : Art76AttributionInput := {
+private def depositInterestMonth (year month : Nat) : Art76AttributionFacts := {
   benefit := .preferentialInterestArt76_13 (.depositCreditedMonth year month)
   totalAmountBani := 10000, filingRegime := .domesticEmployerMonthlyArt80_1
 }

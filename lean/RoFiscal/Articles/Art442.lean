@@ -48,7 +48,7 @@ Key guarantees:
 inductive Art442Operation where
   | domesticProductionSaleInRo
   | importReleaseFreeCirculation
-  | intraEuAcquisitionInRo
+  | icaInRo
   | romanianWarehouseArt448_1ReleaseForConsumption
   | romanianWarehouseArt448_1SuspensionDispatch
   | producedButUnsoldStock
@@ -59,8 +59,8 @@ deriving DecidableEq, Repr
 
 /-- HG 1/2016 Title VIII pt. 170^3(28)(a)-(c) settlement-unit and qualifying-sale evidence for stamp deduction. -/
 inductive StampSettlementUnitEvidence where
-  | domesticMonthlySoldQtyWithExigibilityPt170_3_28_a
-  | intraEuMonthlyReceivedQtyWithExigibilityPt170_3_28_b
+  | domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a
+  | intraEuMonthlyReceivedQtyWithChargeabilityPt170_3_28_b
   | singleMarkedImportOperationPt170_3_28_c
   | warehouseReleaseNotYetSoldInMonth
   | pooledMultipleImportsNotAllowedPt170_3_28_c
@@ -96,7 +96,7 @@ def annex2ScheduleBand (exigDay : Day) : Annex2ScheduleBand :=
 def isChargeableArt442Operation : Art442Operation → Bool
   | .domesticProductionSaleInRo => true
   | .importReleaseFreeCirculation => true
-  | .intraEuAcquisitionInRo => true
+  | .icaInRo => true
   | .romanianWarehouseArt448_1ReleaseForConsumption => true
   | _ => false
 
@@ -119,9 +119,9 @@ def isStampEligibleCategory : SingleNonHarmonizedCategory → Bool
 /-- Checks whether the supplied pt. 170^3(28) settlement-unit evidence matches the chargeable operation. -/
 def settlementUnitMatchesOperation (op : Art442Operation) (unit : StampSettlementUnitEvidence) : Bool :=
   match op, unit with
-  | .domesticProductionSaleInRo, .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a => true
-  | .romanianWarehouseArt448_1ReleaseForConsumption, .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a => true
-  | .intraEuAcquisitionInRo, .intraEuMonthlyReceivedQtyWithExigibilityPt170_3_28_b => true
+  | .domesticProductionSaleInRo, .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a => true
+  | .romanianWarehouseArt448_1ReleaseForConsumption, .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a => true
+  | .icaInRo, .intraEuMonthlyReceivedQtyWithChargeabilityPt170_3_28_b => true
   | .importReleaseFreeCirculation, .singleMarkedImportOperationPt170_3_28_c => true
   | _, _ => false
 
@@ -432,7 +432,7 @@ def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442
 
 /-- Statutory tax base input under Art. 442(6): nicotine-containing solid substrate inside NC 2404 91 90 pouches.
     Gross retail pack weight alone (without excluding pouch fleece, tin and packaging) is rejected. -/
-inductive OralNicotineSubstrateInput where
+inductive OralNicotineSubstrateFacts where
   | directSolidSubstrateGrams (solidSubstrateGrams : Rat)
   | perPouchSolidSubstrate (pouchCount : Nat) (solidSubstrateGramsPerPouch : Rat)
   | grossPackMinusNonSubstrate (grossPackGrams : Rat) (nonSubstrateAndPackagingGrams : Rat)
@@ -446,7 +446,7 @@ structure OralNicotineArt442Facts where
   classifiedUnderNc2404_91_90 : Option Bool
   containsTobacco : Option Bool
   packagedInOralPouches : Option Bool
-  substrate : OralNicotineSubstrateInput
+  substrate : OralNicotineSubstrateFacts
 deriving DecidableEq, Repr
 
 inductive OralNicotineArt442Status where
@@ -454,7 +454,7 @@ inductive OralNicotineArt442Status where
   | zeroAlreadyTaxedOnceArt442_4
   | noNewChargeUnsoldOrSuspensionStock
   | noNewChargeReferToArt443Or448_2RefundProcedure
-  | outsideArt439_2_fNotNc2404_91_90
+  | outsideArt439_2_fNotCn2404_91_90
   | outsideArt439_2_fContainsTobacco
   | outsideArt439_2_fNotPackagedInOralPouches
   | ineligibleWarehouseRegimeArt448_1
@@ -473,7 +473,7 @@ structure OralNicotineArt442Result where
 deriving DecidableEq, Repr
 
 /-- Derives the exact solid substrate mass in kilograms under Art. 442(6), or reports invalid/missing breakdown. -/
-def deriveSolidSubstrateKg : OralNicotineSubstrateInput → Option (Option Rat)
+def deriveSolidSubstrateKg : OralNicotineSubstrateFacts → Option (Option Rat)
   -- outer `none` = gross pack only (missing breakdown); `some none` = invalid negative/tare weight; `some (some kg)` = valid exact kg
   | .directSolidSubstrateGrams g =>
       if g < 0 then some none else some (some (g / 1000))
@@ -486,7 +486,7 @@ def deriveSolidSubstrateKg : OralNicotineSubstrateInput → Option (Option Rat)
 
 /-- Extracts the physical solid substrate mass in kg when valid and proven, or `none` otherwise
     (never fabricates `0 kg` on zero-additional-duty or refund-referral branches). -/
-def preservedSubstrateKgOpt (s : OralNicotineSubstrateInput) : Option Rat :=
+def preservedSubstrateKgOpt (s : OralNicotineSubstrateFacts) : Option Rat :=
   match deriveSolidSubstrateKg s with
   | some (some kg) => some kg
   | _ => none
@@ -497,7 +497,7 @@ def preservedSubstrateKgOpt (s : OralNicotineSubstrateInput) : Option Rat :=
 def evalArt442OralNicotineExcise (f : OralNicotineArt442Facts) : OralNicotineArt442Result :=
   let measuredKg := preservedSubstrateKgOpt f.substrate
   if f.classifiedUnderNc2404_91_90 = some false then
-    ⟨.outsideArt439_2_fNotNc2404_91_90, measuredKg, none, none⟩
+    ⟨.outsideArt439_2_fNotCn2404_91_90, measuredKg, none, none⟩
   else if f.containsTobacco = some true then
     ⟨.outsideArt439_2_fContainsTobacco, measuredKg, none, none⟩
   else if f.packagedInOralPouches = some false then
@@ -552,7 +552,7 @@ theorem finding1_warehouse_no_sale_and_pooled_imports_blocked :
       ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
        some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
     evalArt442SingleProductExcise
-      ⟨ymd 2026 4 1, .intraEuAcquisitionInRo, .heatedTobaccoArt439_2_a,
+      ⟨ymd 2026 4 1, .icaInRo, .heatedTobaccoArt439_2_a,
        some false, 1, 1, some true, some true, some .warehouseReleaseNotYetSoldInMonth⟩ =
       ⟨.stampSettlementUnitMismatchPt170_3_28,
        some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
@@ -594,7 +594,7 @@ theorem finding2_art443_subsequent_ops_never_certify_unconditional_relief :
     0.01 kg pouch substrate into 0 kg, nor invents 0 kg on gross-only or invalid-tare inputs. -/
 theorem finding3_oral_nicotine_preserves_physical_mass_and_never_invents_zero :
     evalArt442OralNicotineExcise
-      ⟨ymd 2026 4 1, .intraEuAcquisitionInRo, some true, some true, some false, some true,
+      ⟨ymd 2026 4 1, .icaInRo, some true, some true, some false, some true,
        .perPouchSolidSubstrate 20 ((1 : Rat) / 2)⟩ =
       ⟨.zeroAlreadyTaxedOnceArt442_4, some ((1 : Rat) / 100), none, some 0⟩ ∧
     evalArt442OralNicotineExcise
@@ -602,7 +602,7 @@ theorem finding3_oral_nicotine_preserves_physical_mass_and_never_invents_zero :
        .perPouchSolidSubstrate 20 ((1 : Rat) / 2)⟩ =
       ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, some ((1 : Rat) / 100), none, none⟩ ∧
     evalArt442OralNicotineExcise
-      ⟨ymd 2026 4 1, .intraEuAcquisitionInRo, some true, some true, some false, some true,
+      ⟨ymd 2026 4 1, .icaInRo, some true, some true, some false, some true,
        .grossPackMinusNonSubstrate 14 15⟩ =
       ⟨.zeroAlreadyTaxedOnceArt442_4, none, none, some 0⟩ := by
   decide +kernel
@@ -618,7 +618,7 @@ theorem finding4_mixed_refill_requires_at_least_two_positive_components :
       .notAMixedRefillRequiresAtLeastTwoPositiveComponents ∧
     (evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, some false, 10, 0, (2 : Rat) / 100, 1,
-       some true, some true, some .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a⟩).status =
+       some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩).status =
       .stampDeductionRequiresHeatedTobaccoComponent := by
   decide +kernel
 
@@ -701,8 +701,8 @@ theorem mixed_refill_excess_stamps_never_silently_offset
                                                     by_cases hop : f.operation = .importReleaseFreeCirculation <;>
                                                       simp [hsu, hop] at h
                                                 | unknown => simp [hsu] at h
-                                                | domesticMonthlySoldQtyWithExigibilityPt170_3_28_a
-                                                | intraEuMonthlyReceivedQtyWithExigibilityPt170_3_28_b
+                                                | domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a
+                                                | intraEuMonthlyReceivedQtyWithChargeabilityPt170_3_28_b
                                                 | singleMarkedImportOperationPt170_3_28_c =>
                                                     simp only [hsu, Bool.false_eq_true, ↓reduceIte] at h ⊢
                                                     split at h
@@ -721,26 +721,26 @@ theorem art442_examples :
     -- 1. Art. 442(1)+(5) heated tobacco sold domestically in April 2026: 10 kg * 1198.28 - 500 = 11482.80
     evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, .heatedTobaccoArt439_2_a, some false,
-       10, 500, some true, some true, some .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a⟩ =
+       10, 500, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.computed, some ((119828 : Rat) / 100), some ((119828 : Rat) / 10),
        some 500, some 0, some ((114828 : Rat) / 10)⟩ ∧
     -- 2. Art. 442(5) OPEN QUESTION on mixed refill within valid monthly domestic sale unit
     evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, some false, 100, (1 : Rat) / 10, 0,
-       150, some true, some true, some .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a⟩ =
+       150, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.unresolvedMixedRefillExcessStampExceedsTobaccoComponent,
        some 131, some ((119828 : Rat) / 1000), some 0, some ((250828 : Rat) / 1000),
        none, some ((30172 : Rat) / 1000), none⟩ ∧
     -- 3. Art. 442(5) compliant mixed refill: 100 ml liquid (131) + 0.1 kg heated tobacco (119.828) - 100 = 150.828
     evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, some false, 100, (1 : Rat) / 10, 0,
-       100, some true, some true, some .domesticMonthlySoldQtyWithExigibilityPt170_3_28_a⟩ =
+       100, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.computed,
        some 131, some ((119828 : Rat) / 1000), some 0, some ((250828 : Rat) / 1000),
        some 100, some 0, some ((150828 : Rat) / 1000)⟩ ∧
     -- 4. Art. 442(6) oral nicotine pouches: 20,000 * 0.5 g = 10 kg * 126 = 1260 lei on 2026-04-01
     evalArt442OralNicotineExcise
-      ⟨ymd 2026 4 1, .intraEuAcquisitionInRo, some false, some true, some false, some true,
+      ⟨ymd 2026 4 1, .icaInRo, some false, some true, some false, some true,
        .perPouchSolidSubstrate 20000 ((1 : Rat) / 2)⟩ =
       ⟨.computed, some 10, some 126, some 1260⟩ := by
   decide +kernel

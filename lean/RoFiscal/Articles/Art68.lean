@@ -88,7 +88,7 @@ deriving DecidableEq, Repr
     Distinguishes another ordinary independent activity outside the `Art. 69(2)` norm nomenclature
     (which mandates the real system under `Art. 69(7)`) from concurrent `Art. 68^3` tourist accommodation
     (which preserves the `Art. 69` regime of the norm-listed stream under `Art. 68^3(11)`). -/
-structure Art68RegimeRegisterInput where
+structure Art68RegimeRegisterFacts where
   activityKind : Art68ActivityKind
   hasOtherOrdinaryNonNormActivity : Bool
   hasConcurrentArt68_3Accommodation : Bool
@@ -145,7 +145,7 @@ private def evalComputedNet
     prior-year gross ceiling at BNR annual average rate, and taxpayer opt-in), identifies the
     resulting Fiscal Record Register and accounting obligation, reports known breaches before
     missing evidence, and computes `gross - deductible` from supplied totals. -/
-def evalArt68RegimeAndRegister (f : Art68RegimeRegisterInput) : Verdict Art68RegimeRegisterResult :=
+def evalArt68RegimeAndRegister (f : Art68RegimeRegisterFacts) : Verdict Art68RegimeRegisterResult :=
   let mkResult (regime : Art68ApplicableRegime) (reason : Art68RegimeReason)
       (oblig : Art68RegisterObligation) (thr : Option Nat) : Verdict Art68RegimeRegisterResult :=
     .value {
@@ -177,7 +177,7 @@ def evalArt68RegimeAndRegister (f : Art68RegimeRegisterInput) : Verdict Art68Reg
         mkResult .art69IncomeNorm .eligibleIncomeNormArt69 .incomeSectionOnlyNoAccounting none
       else
         match f.bnrAnnualAvgPriorYear with
-        | none => .blocked (.missing [.bnrFixingCloseFY])
+        | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
         | some r =>
             let thr := eur25kInBani r
             if thr < f.priorYearGrossBani then
@@ -221,7 +221,7 @@ inductive Art68GrossStatus where
 deriving DecidableEq, Repr
 
 /-- Input list of receipt items for `Art. 68(2)` and `Art. 68(3)`. -/
-structure Art68GrossIncomeInput where
+structure Art68GrossIncomeFacts where
   items : List Art68ReceiptItem
 deriving DecidableEq, Repr
 
@@ -234,20 +234,20 @@ structure Art68GrossIncomeResult where
   unresolvedItemsCount : Nat
 deriving DecidableEq, Repr
 
-private inductive ReceiptOutcome where
+private inductive ReceiptStatus where
   | included
   | excluded
   | outsideYear
   | unresolved
 deriving DecidableEq
 
-private def classifyReceipt (item : Art68ReceiptItem) : ReceiptOutcome :=
-  let checkYear : ReceiptOutcome :=
+private def classifyReceipt (item : Art68ReceiptItem) : ReceiptStatus :=
+  let checkYear : ReceiptStatus :=
     match item.receivedInFiscalYear with
     | some true => .included
     | some false => .outsideYear
     | none => .unresolved
-  let checkActivityAndYear : ReceiptOutcome :=
+  let checkActivityAndYear : ReceiptStatus :=
     match item.linkedToIndependentActivity with
     | some false => .excluded
     | none => .unresolved
@@ -285,7 +285,7 @@ private def foldGrossItems (acc : Nat × Nat × Nat × Nat) (item : Art68Receipt
     Classifies each receipt or gain into taxable gross income, statutory exclusion (including
     `Art. 68(2)(c)` personal assets remaining at cessation and `Art. 68(3)(a)-(d)`), outside
     fiscal year (cash basis), or unresolved when required evidence is absent. -/
-def evalArt68GrossIncome (f : Art68GrossIncomeInput) : Art68GrossIncomeResult :=
+def evalArt68GrossIncome (f : Art68GrossIncomeFacts) : Art68GrossIncomeResult :=
   let (inc, exc, outYr, unres) := f.items.foldl foldGrossItems (0, 0, 0, 0)
   {
     status := if unres == 0 then .determined else .needsEvidence
@@ -372,7 +372,7 @@ inductive Art68ExpenseStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt68CategoryExpense`. -/
-structure Art68CategoryExpenseInput where
+structure Art68CategoryExpenseFacts where
   spec : Art68CategorySpec
   amountBani : Nat
   documented : Option Bool
@@ -422,7 +422,7 @@ private def requirePaidInYear (paidOpt : Option Bool) (amt : Nat) (next : Art68C
     `Art. 133(5)` 2012-01-01, `OUG 181/2020 Art. 20` 2020-10-26), HG IV.7(7) mixed-vehicle insurance
     and collateral credit-purpose checks, depreciation carve-outs (`Art. 28`), statutory caps, and the
     `Art. 68(5)(o)` / `Art. 68(7)(k)` leasing interaction. -/
-def evalArt68CategoryExpense (f : Art68CategoryExpenseInput) : Art68CategoryExpenseResult :=
+def evalArt68CategoryExpense (f : Art68CategoryExpenseFacts) : Art68CategoryExpenseResult :=
   match f.documented with
   | some false => zeroResult .undocumentedArt68_4a f.amountBani
   | none => openResult .needsEvidence
@@ -594,7 +594,7 @@ inductive Art68ExclusionStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt68Exclusion`. -/
-structure Art68ExclusionInput where
+structure Art68ExclusionFacts where
   spec : Art68ExclusionSpec
   amountBani : Nat
 deriving DecidableEq, Repr
@@ -632,7 +632,7 @@ private def exclNeedsEvidence : Art68ExclusionResult :=
     including the raw `3,500 kg` and `9 seats` limits, depreciation carve-out, `pct. 2-5`
     exemptions, `pct. 1` exclusive emergency/security/courier requirement, and logbook
     (`foaie de parcurs`) substantiation. -/
-def evalArt68Exclusion (f : Art68ExclusionInput) : Art68ExclusionResult :=
+def evalArt68Exclusion (f : Art68ExclusionFacts) : Art68ExclusionResult :=
   match f.spec with
   | .personalOrFamilyUseArt68_7a
   | .nonTaxableIncomeExpenseArt68_7b
@@ -709,7 +709,7 @@ inductive Art68TransformationStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `Art. 68(7^1)` transformation/change of form of exercising an independent activity. -/
-structure Art68TransformationInput where
+structure Art68TransformationFacts where
   operationDay : Day
   wasInProgressOn2021Jan1 : Option Bool
   compliesWithFormLegislation : Option Bool
@@ -744,7 +744,7 @@ private def noTransResult (st : Art68TransformationStatus) : Art68Transformation
         rules (without granting an unconditional deduction), and
     (c) treats any confirmed withdrawal of business assets/rights to personal patrimony as a deemed
         disposal (separate from its market-price or technical-appraisal valuation). -/
-def evalArt68FormTransformation (f : Art68TransformationInput) : Art68TransformationResult :=
+def evalArt68FormTransformation (f : Art68TransformationFacts) : Art68TransformationResult :=
   if f.operationDay < art133_15s2_transformationStartDay then
     noTransResult .notApplicablePre2021OrInProgress
   else
@@ -786,7 +786,7 @@ def evalArt68FormTransformation (f : Art68TransformationInput) : Art68Transforma
     concurrent `Art. 68^3` accommodation preserving norm regime, and breach precedence when register is missing. -/
 theorem art68_regime_25k_threshold_boundary :
     let rate : BnrRate := { ron4 := 50100, pos := by decide }
-    let base : Art68RegimeRegisterInput := {
+    let base : Art68RegimeRegisterFacts := {
       activityKind := .normNomenclatureActivity
       hasOtherOrdinaryNonNormActivity := false
       hasConcurrentArt68_3Accommodation := true
@@ -821,7 +821,7 @@ theorem art68_regime_25k_threshold_boundary :
     evalRegisterCompliance .fullRegisterAndAccountingArt68_8 none (some false) none none =
       .missingFiscalRegister ∧
     evalArt68RegimeAndRegister { base with bnrAnnualAvgPriorYear := none } =
-      .blocked (.missing [.bnrFixingCloseFY]) := by
+      .blocked (.missing [.bnrFixingCloseFiscalYear]) := by
   decide +kernel
 
 /-- `Art. 68(8)`: real-system compliance requires accounting records, fiscal register, income, and expense sections. -/
@@ -890,7 +890,7 @@ private theorem foldGrossItems_conservation :
 
 /-- Universal conservation theorem for `Art. 68(2)-(3)`: whenever every receipt is resolved,
     `included + excluded + outsideYear = total receipt amount` with zero leakage. -/
-theorem art68_gross_conservation (f : Art68GrossIncomeInput)
+theorem art68_gross_conservation (f : Art68GrossIncomeFacts)
     (h : (evalArt68GrossIncome f).status = .determined) :
     (evalArt68GrossIncome f).includedGrossIncomeBani +
     (evalArt68GrossIncome f).excludedNonGrossBani +
@@ -905,7 +905,7 @@ theorem art68_gross_conservation (f : Art68GrossIncomeInput)
   exact foldGrossItems_conservation f.items 0 0 0 0 rfl hunres
 
 /-- `Art. 68(4)(a)`: no category expense can produce a positive deduction without supporting documents. -/
-theorem art68_category_no_positive_without_docs (f : Art68CategoryExpenseInput) (v : Rat)
+theorem art68_category_no_positive_without_docs (f : Art68CategoryExpenseFacts) (v : Rat)
     (h : (evalArt68CategoryExpense f).deductibleBani = some v) (hv : v ≠ 0) :
     f.documented = some true := by
   unfold evalArt68CategoryExpense at h
@@ -1054,7 +1054,7 @@ theorem art68_exclusion_boundaries :
     in-progress exclusion, carried liabilities for general-rules assessment, and deemed disposal event
     separated from zero or missing valuation). -/
 theorem art68_transformation_boundaries :
-    let okInput : Art68TransformationInput := {
+    let okInput : Art68TransformationFacts := {
       operationDay := ymd 2021 1 1
       wasInProgressOn2021Jan1 := some false
       compliesWithFormLegislation := some true
@@ -1129,7 +1129,7 @@ structure PurchaseFacts where
   businessShareSubstantiated : Option Bool
 deriving DecidableEq, Repr
 
-inductive PurchaseDecision where
+inductive PurchaseStatus where
   | personalExcluded
   | separateRule
   | needsEvidence
@@ -1141,7 +1141,7 @@ deriving DecidableEq, Repr
 
 /-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A separate limit, exclusion or depreciation
     rule takes the item outside the general test for a current operating expense. -/
-def evalArt68Purchase (f : PurchaseFacts) : PurchaseDecision :=
+def evalArt68Purchase (f : PurchaseFacts) : PurchaseStatus :=
   match f.specialTreatment, f.purpose, f.documented, f.paidInYear, f.businessShareSubstantiated with
   | some true, _, _, _, _ => .separateRule
   | none, _, _, _, _ => .needsEvidence

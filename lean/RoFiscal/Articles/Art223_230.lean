@@ -434,7 +434,7 @@ inductive Art223IncomeScenario where
   | cap1ContestPrizesLitM
   | cap1LiquidationOrCapReductionLitO
   | cap1FiduciaryTransferLitP
-  | exclPeAttributableArt223_2_a
+  | exclPermanentEstablishmentAttributableArt223_2_a
   | exclForeignLegalRealEstateOrSharesArt223_2_b
   | exclIndividualEmploymentRoArt223_2_d
   | exclIndividualDirectorRoArt223_2_e
@@ -466,7 +466,7 @@ deriving DecidableEq, Repr
 
 /-- Party responsible for tax calculation, declaration, and payment (`Art. 223(1)-(4)`). -/
 inductive Art223ObligatedParty where
-  | romanianPayerOrPeWithholding
+  | romanianPayerOrPermanentEstablishmentWithholding
   | fiduciaryForNonresidentSettlorArt223_3
   | nonresidentTaxpayerSelfAssessment
   | perTitleIVCollectionChannel
@@ -548,12 +548,12 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
       else
         match f.payerIsRomanianResident with
         | none => mk .needsSourceNexusFact .unresolved .unresolved
-        | some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+        | some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
         | some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
   | .cap1InterestRoyaltyCommissionLitBG | .cap1ManagementConsultancyLitI =>
       match f.payerIsRomanianResident, f.expenseOfRomanianPe with
-      | some true, _ => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
-      | _, some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+      | some true, _ => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
+      | _, some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
       | some false, some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
       | _, _ => mk .needsSourceNexusFact .unresolved .unresolved
   | .cap1SportsEntertainmentLitH =>
@@ -563,7 +563,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
       | some true =>
           match f.payerLocatedInForeignState with
           | none => mk .needsSourceNexusFact .unresolved .unresolved
-          | some false => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+          | some false => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
           | some true =>
               -- Art. 223(4): foreign-state payer -> artist/athlete computes, declares, pays under Title II or IV!
               let reg : Art223TaxRegime :=
@@ -577,7 +577,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
           match f.isInternationalTransportOrAncillary with
           | none => mk .needsSourceNexusFact .unresolved .unresolved
           | some true => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
-          | some false => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+          | some false => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
   | .cap1IndependentProfessionLitL =>
       match f.activityOrServiceInRomania with
       | none => mk .needsSourceNexusFact .unresolved .unresolved
@@ -589,7 +589,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
               mk (if f.beneficiary == .legalPerson then .routedTitleII else .routedTitleIV) reg .nonresidentTaxpayerSelfAssessment (some true)
           | some false, some days =>
               if days ≤ 183 then
-                mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+                mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
               else
                 let reg := if f.beneficiary == .legalPerson then .titleIICorporateTax else .titleIVIndividualIncomeTax
                 mk (if f.beneficiary == .legalPerson then .routedTitleII else .routedTitleIV) reg .nonresidentTaxpayerSelfAssessment (some true)
@@ -597,7 +597,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
   | .cap1ContestPrizesLitM =>
       match f.activityOrServiceInRomania with
       | none => mk .needsSourceNexusFact .unresolved .unresolved
-      | some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+      | some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
       | some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
   | .cap1LiquidationOrCapReductionLitO =>
       match f.payerIsRomanianResident with
@@ -616,12 +616,12 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
                     mk .noTaxableLiquidationExcessArt223_1_o .noTaxableIncome .noneOutsideScope (some false)
                       (some grossEx) (some 0)
                   else
-                    mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
+                    mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
                       (some grossEx) (some taxEx)
               | _, _, _ => mk .needsLiquidationAmounts .unresolved .unresolved
   | .cap1FiduciaryTransferLitP =>
-      mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPeWithholding (some true)
-  | .exclPeAttributableArt223_2_a =>
+      mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
+  | .exclPermanentEstablishmentAttributableArt223_2_a =>
       if f.beneficiary == .legalPerson then
         mk .routedTitleII .titleIICorporateTax .nonresidentTaxpayerSelfAssessment (some true)
       else
@@ -638,7 +638,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
         -- Art. 78(1): the payer withholds. Art. 82(1)-(2): income from abroad is declared by the taxpayer.
         match f.payerIsRomanianResident with
         | none => mk .needsSourceNexusFact .unresolved .unresolved
-        | some true => mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPeWithholding (some true)
+        | some true => mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPermanentEstablishmentWithholding (some true)
         | some false => mk .routedTitleIV .titleIVIndividualIncomeTax .nonresidentTaxpayerSelfAssessment (some true)
   | .exclIndividualRealEstateOrSecuritiesArt223_2_g =>
       if f.beneficiary != .individual then
@@ -668,12 +668,12 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
             if pen ≤ 300000 then
               mk .pensionWithinArt100ThresholdNoTax .nonTaxableBelowPensionThreshold .noneOutsideScope (some false) none none (some 0)
             else
-              mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPeWithholding (some true) none none (some (pen - 300000))
+              mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPermanentEstablishmentWithholding (some true) none none (some (pen - 300000))
   | .exclGamblingRoArt223_2_i =>
       if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
       else
-        mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPeWithholding (some true)
+        mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPermanentEstablishmentWithholding (some true)
   | .fiduciaryAdminIncomeArt223_3 =>
       -- Art. 223(3): tax treatment follows underlying nature; fiduciary fulfills nonresident settlor's obligations!
       match f.fiduciaryUnderlyingNature with
@@ -713,7 +713,7 @@ theorem art223_2_g_cei_account_income :
 /-- Payer structure under `Art. 224(1)-(2)`. -/
 inductive Art224PayerArrangement where
   | standardRomanianPayerArt224_1
-  | romanianPeOfNonresidentPayerHgPct7_2
+  | romanianPermanentEstablishmentOfNonresidentPayerHgPct7_2
   | transparentEntityInRomaniaArt224_2
 deriving DecidableEq, Repr
 
@@ -727,31 +727,31 @@ deriving DecidableEq, Repr
 /-- Liable withholding agent under `Art. 224(1)-(2)`. -/
 inductive Art224LiableAgent where
   | incomePayerArt224_1
-  | romanianPePayerHgPct7_2
+  | romanianPermanentEstablishmentPayerHgPct7_2
   | designatedPersonTransparentEntityArt224_2
   | noneNoWithholding
   | unresolved
 deriving DecidableEq, Repr
 
 /-- Outcome status for `evalArt224WithholdingRatesGrossUpAndPayerDuty`. -/
-inductive Art224WhtStatus where
+inductive Art224WithholdingStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
-  | noWithholdingNonresidentPeInTransparentEntityArt224_2
+  | noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2
   | negativeInterestNotAPaymentHgPct8
   | noPaymentEventYetArt224_3
   | dividendTaxedAtFiscalYearEndArt224_5
   | needsDividendDistributionFacts
   | invalidDividendDistributionFacts
   | incompatibleCategoryFacts
-  | needsTransparentPeConfirmation
+  | needsTransparentPermanentEstablishmentConfirmation
   | needsAntiAbuseOrEoiCheck
-  | needsIndividualEuOrDttResidency
+  | needsIndividualEuOrTreatyResidency
   | invalidPaymentMonthOrExchangeRate
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt224WithholdingRatesGrossUpAndPayerDuty` (`Art. 224(1)-(4), (9)`). -/
-structure Art224WhtFacts where
+structure Art224WithholdingFacts where
   category : Art223Cap1Category
   beneficiary : NonResidentBeneficiaryKind
   payerArrangement : Art224PayerArrangement
@@ -770,8 +770,8 @@ structure Art224WhtFacts where
 deriving DecidableEq, Repr
 
 /-- Result for `evalArt224WithholdingRatesGrossUpAndPayerDuty`. -/
-structure Art224WhtResult where
-  status : Art224WhtStatus
+structure Art224WithholdingResult where
+  status : Art224WithholdingStatus
   liableWithholdingAgent : Art224LiableAgent
   withholdingTriggered : Option Bool
   appliedDomesticRatePct : Option Rat
@@ -790,9 +790,9 @@ deriving DecidableEq, Repr
     interest (`(3)`), apply the domestic rates (`50%` anti-abuse, `16%` general, `10%` EU/DTT individuals,
     dividends by distribution date `(4)`), refer dividends unpaid at fiscal year-end to `(5)`, compute exact
     standard or grossed-up WHT converted to RON at payment-day BNR rate, classify final vs regularizable tax (`(9)`), and compute D100 deadlines (incl. Dec 21 rule). -/
-def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict Art224WhtResult :=
-  let empty (st : Art224WhtStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
-      Art224WhtResult := {
+def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) : Verdict Art224WithholdingResult :=
+  let empty (st : Art224WithholdingStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
+      Art224WithholdingResult := {
     status := st
     liableWithholdingAgent := ag
     withholdingTriggered := tr
@@ -806,8 +806,8 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
     d100NominalDueDay := none
     d100AdjustedDueDay := none
   }
-  let noRes (st : Art224WhtStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
-      Verdict Art224WhtResult := .value (empty st ag tr)
+  let noRes (st : Art224WithholdingStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
+      Verdict Art224WithholdingResult := .value (empty st ag tr)
   if f.paymentYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
   match nominalDue25 f.paymentYear f.paymentMonth false with
   | none => noRes .invalidPaymentMonthOrExchangeRate
@@ -815,7 +815,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
       if f.bnrExchangeRateFourDecimals == 0 then
         noRes .invalidPaymentMonthOrExchangeRate
       else if !categoryAdmitsBeneficiary f.category f.beneficiary ||
-              (f.payerArrangement == .romanianPeOfNonresidentPayerHgPct7_2 && categoryRequiresResidentPayer f.category) ||
+              (f.payerArrangement == .romanianPermanentEstablishmentOfNonresidentPayerHgPct7_2 && categoryRequiresResidentPayer f.category) ||
               (f.paymentEvent == .negativeInterestHgPct8 && f.category != .interestLitBC) then
         noRes .incompatibleCategoryFacts
       else
@@ -825,18 +825,18 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
         | .noFundsAvailableYet =>
             noRes .noPaymentEventYetArt224_3 .noneNoWithholding (some false)
         | .fundsAvailableExtinguishingContract =>
-            let agentStep : Except Art224WhtStatus Art224LiableAgent :=
+            let agentStep : Except Art224WithholdingStatus Art224LiableAgent :=
               match f.payerArrangement with
               | .standardRomanianPayerArt224_1 => .ok .incomePayerArt224_1
-              | .romanianPeOfNonresidentPayerHgPct7_2 => .ok .romanianPePayerHgPct7_2
+              | .romanianPermanentEstablishmentOfNonresidentPayerHgPct7_2 => .ok .romanianPermanentEstablishmentPayerHgPct7_2
               | .transparentEntityInRomaniaArt224_2 =>
                   match f.transparentActivityCreatesRoPe with
-                  | none => .error .needsTransparentPeConfirmation
-                  | some true => .error .noWithholdingNonresidentPeInTransparentEntityArt224_2
+                  | none => .error .needsTransparentPermanentEstablishmentConfirmation
+                  | some true => .error .noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2
                   | some false => .ok .designatedPersonTransparentEntityArt224_2
             match agentStep with
-            | .error .noWithholdingNonresidentPeInTransparentEntityArt224_2 =>
-                noRes .noWithholdingNonresidentPeInTransparentEntityArt224_2 .noneNoWithholding (some false)
+            | .error .noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2 =>
+                noRes .noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2 .noneNoWithholding (some false)
             | .error st => noRes st
             | .ok agent =>
                 -- Check missing anti-abuse/EOI facts on 50%-eligible categories before computing rate
@@ -862,7 +862,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
                 | .taxedOnPayment dividendRate =>
                   match domesticArt224RateRat f.category f.beneficiary dividendRate
                           f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
-                  | none => noRes .needsIndividualEuOrDttResidency agent
+                  | none => noRes .needsIndividualEuOrTreatyResidency agent
                   | some r =>
                       let rPctNat : Nat := (r * (100 : Rat)).num.toNat  -- Every domestic rate is a whole percentage.
                       let agreed : Rat := (f.agreedAmountCurrencyMinor : Rat)
@@ -873,7 +873,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
                       let netCur : Rat := gross - taxCur
                       let taxRon : Rat := taxCur * (f.bnrExchangeRateFourDecimals : Rat) / (10000 : Rat)
                       let adj := adjustedDue25 dueY dueM
-                      let st : Art224WhtStatus :=
+                      let st : Art224WithholdingStatus :=
                         match adj with
                         | some _ => .calculated
                         | none => .calculatedNominalOnlyOutsideCalendarRange
@@ -913,7 +913,7 @@ inductive Art224BankInterestStatus where
   | withholdingDueNominalOnlyOutsideCalendarRange
   | noWithholdingTriggerYet
   | needsAntiAbuseOrEoiCheck
-  | needsIndividualEuOrDttResidency
+  | needsIndividualEuOrTreatyResidency
   | invalidTriggerMonthOrTreatyRate
 deriving DecidableEq, Repr
 
@@ -978,7 +978,7 @@ def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Verd
         else
           match domesticArt224RateRat .interestLitBC f.beneficiary none
                   f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
-          | none => noRes .needsIndividualEuOrDttResidency
+          | none => noRes .needsIndividualEuOrTreatyResidency
           | some domR =>
               let is50 : Bool := f.paidToNoEoiAccount == some true && f.artificialTransactionArt11_3 == some true
               let effR : Rat :=
@@ -1012,7 +1012,7 @@ inductive Art225Status where
   | treatyRateAppliedAtSourceArt225_1
   | netRegularizationSettledArt225_2
   | netRegularizationLateCertSettledArt225_3
-  | netRegularizationNoDttWithEoiSettledArt225_4
+  | netRegularizationNoTreatyWithEoiSettledArt225_4
   | domesticArt224RateNoNetOptionNoEoiArt225_4
   | domesticArt224RateTreatyStateWithoutTimelyCertificate
   | noResidencyCertificateForNetOptionArt225_2_3
@@ -1133,7 +1133,7 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
               if !f.electsNetRegularizationTitleII then
                 noRes .domesticArt224RateNoNetOptionNoEoiArt225_4 (some true) (some dom16)
               else
-                settleNet .netRegularizationNoDttWithEoiSettledArt225_4
+                settleNet .netRegularizationNoTreatyWithEoiSettledArt225_4
 
 /-!
 ## 7. Art. 230(1), (2), (2^1), (4) — DTT/EU Most-Favorable Rate, Certificate 60-Day Grace, Electronic Copy Custodian & Refund
@@ -1170,12 +1170,12 @@ inductive Art230CoordinationStatus where
   | treatyOrEuRateAppliedAtPayment
   | priorYearCertValidWithin60DayGraceArt230_2
   | lateCertReassessmentAndRefundArt230_2_4
-  | domesticFallbackMissingCertOrBeneficialOwnerDecl
+  | domesticFallbackMissingCertOrBeneficialOwnerDeclaration
   | domestic50PctAntiAbuseOverridesTreatyArt224_4_c
   | lateCertOutsidePrescriptionPeriod
   | invalidElectronicCopyCustodianOrTranslationArt230_2_1
   | needsAntiAbuseOrEoiCheck
-  | needsIndividualEuOrDttResidency
+  | needsIndividualEuOrTreatyResidency
   | needsTreatyRateArt230_1
   | needsEuRateOrBeneficialOwnerDeclaration
   | needsPrescriptionCheckArt230_2
@@ -1282,7 +1282,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
     else
       match domesticArt224RateRat f.category f.beneficiary dividendRate
               f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
-      | none => noRes .needsIndividualEuOrDttResidency
+      | none => noRes .needsIndividualEuOrTreatyResidency
       | some domR =>
           let domPct : Rat := domR * (100 : Rat)
           let is50 : Bool :=
@@ -1319,7 +1319,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
               let taxDom : Rat := (f.grossAmountBani : Rat) * domR
               let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) taxDom
               .value {
-                status := .domesticFallbackMissingCertOrBeneficialOwnerDecl
+                status := .domesticFallbackMissingCertOrBeneficialOwnerDeclaration
                 effectiveRatePct := some domPct
                 domesticRatePct := some domPct
                 reassessedTaxExactBani := some taxDom
@@ -1385,9 +1385,9 @@ deriving DecidableEq, Repr
 inductive Art230BrokerResidenceStatus where
   | brokerWithholdsArt97_8_1AndReports
   | brokerWithholdsNominalOnlyOutsideCalendarRange
-  | noBrokerWithholdingDttResidenceProvedArt230_5_d
-  | brokerDefinitiveLossNoWhtStillReports
-  | needsDttResidenceProofStatus
+  | noBrokerWithholdingTreatyResidenceProvedArt230_5_d
+  | brokerDefinitiveLossNoWithholdingStillReports
+  | needsTreatyResidenceProofStatus
   | invalidTransferMonth
 deriving DecidableEq, Repr
 
@@ -1456,7 +1456,7 @@ def evalArt230BrokerResidenceAndTemplates
   | some (dueY, dueM, nomDay) =>
       match f.provesDttStateResidence with
       | none => {
-          status := .needsDttResidenceProofStatus
+          status := .needsTreatyResidenceProofStatus
           brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
           brokerMustRetainCertAndRoTranslationArt230_5_b := none
           transactionGainOrLossBani := gainInt
@@ -1472,7 +1472,7 @@ def evalArt230BrokerResidenceAndTemplates
           delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
         }
       | some true => {
-          status := .noBrokerWithholdingDttResidenceProvedArt230_5_d
+          status := .noBrokerWithholdingTreatyResidenceProvedArt230_5_d
           brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
           brokerMustRetainCertAndRoTranslationArt230_5_b := some true
           transactionGainOrLossBani := gainInt
@@ -1489,7 +1489,7 @@ def evalArt230BrokerResidenceAndTemplates
         }
       | some false =>
           if gainInt ≤ 0 then {
-            status := .brokerDefinitiveLossNoWhtStillReports
+            status := .brokerDefinitiveLossNoWithholdingStillReports
             brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
             brokerMustRetainCertAndRoTranslationArt230_5_b := some false
             transactionGainOrLossBani := gainInt
@@ -1614,7 +1614,7 @@ theorem art223_230_core_examples :
     Core.Verdict.map (·.whtRonExactBani) eGrossUp = .value (some (500000 : Rat)) ∧
     Core.Verdict.map (·.isFinalTaxArt224_9) eGrossUp = .value (some true) ∧
     Core.Verdict.map (·.d100AdjustedDueDay) eGrossUp = .value (some (ymd 2025 12 19)) ∧
-    Core.Verdict.map (·.status) eTransPe = .value (.noWithholdingNonresidentPeInTransparentEntityArt224_2) ∧
+    Core.Verdict.map (·.status) eTransPe = .value (.noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2) ∧
     Core.Verdict.map (·.renewalTreatedAsNewDepositArt224_7) eBank = .value (true) ∧
     Core.Verdict.map (·.whtExactBani) eBank = .value (some (100000 : Rat)) ∧
     Core.Verdict.map (·.d100AdjustedDueDay) eBank = .value (some (ymd 2025 12 19)) ∧
@@ -1736,7 +1736,7 @@ theorem missing_evidence_is_never_resolved_by_default :
       .value .needsReturnOfContributionCheck ∧
     Core.Verdict.map (·.obligatedParty) (evalArt223SourceRoutingAndLiquidation { liquidation with
       scenario := .exclIndividualDirectorRoArt223_2_e, beneficiary := .individual }) =
-      .value .romanianPayerOrPeWithholding ∧
+      .value .romanianPayerOrPermanentEstablishmentWithholding ∧
     Core.Verdict.map (·.obligatedParty) (evalArt223SourceRoutingAndLiquidation { liquidation with
       scenario := .exclIndividualEmploymentRoArt223_2_d, beneficiary := .individual,
       payerIsRomanianResident := some false }) = .value .nonresidentTaxpayerSelfAssessment ∧

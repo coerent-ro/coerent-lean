@@ -13,14 +13,14 @@ namespace RoFiscal.Articles.VatResidual
 
 inductive SpecialRegBasis317 where
   | threshold
-  | electedICA
+  | electedIca
   | servicesOrFarm
   | scheme315
 deriving DecidableEq, Repr
 
 def firstExitYear317 (startYear : Int) : SpecialRegBasis317 → Option Int
   | .threshold => some (startYear + 2)
-  | .electedICA => some (startYear + 3)
+  | .electedIca => some (startYear + 3)
   | .servicesOrFarm => some (startYear + 1)
   | .scheme315 => none
 
@@ -58,13 +58,13 @@ def farmerOptNormalLockInYears : Nat := 2         -- Art. 315^1(15)
 inductive FarmerLegalForm where
   | naturalPerson
   | pfa
-  | intreprindereIndividuala
-  | intreprindereFamiliala
+  | individualEnterprise
+  | familyEnterprise
   | corporateEntitySrlSa
 deriving DecidableEq, Repr
 
 def FarmerLegalForm.isEligibleArt315_1 : FarmerLegalForm → Bool
-  | .naturalPerson | .pfa | .intreprindereIndividuala | .intreprindereFamiliala => true
+  | .naturalPerson | .pfa | .individualEnterprise | .familyEnterprise => true
   | .corporateEntitySrlSa => false
 
 def farmerFlatRatePct (year : Int) : Option Nat :=
@@ -416,7 +416,7 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
 
 inductive Art315s1OperationKind where
   /-- `Art. 315^1(8)(a)` + `(3)`: domestic qualifying supply of agricultural products/services. -/
-  | qualifyingAgriSupplyArt315_1_3
+  | qualifyingAgriculturalSupplyArt315_1_3
   /-- `Art. 315^1(8)(b)`: distance sale (`Art. 266(1) pct. 35`) with place of supply in Romania. -/
   | distanceSaleRoPlaceArt315_1_8b
   /-- `Art. 315^1(8)(c)`: intra-EU goods supply to buyer providing a valid other-MS VAT ID. -/
@@ -455,7 +455,7 @@ deriving DecidableEq, Repr
 
 inductive Art315s1TransactionStatus where
   | compensationAndBuyerRecoveryDetermined
-  | compensationInvoicedPostListingBuyerRecoveryBarredHG87_1_15
+  | compensationInvoicedPostListingBuyerRecoveryBarredHg87_1_15
   | compensationApplicableMissingBuyerOrInvoiceEvidence
   | compensationBlockedFarmerNotRegisteredInRegister
   | invoiceMandatoryNoFlatRateCompensation
@@ -546,7 +546,7 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
       | .intraEuGoodsSupplyValidBuyerVatArt315_1_8c, some .otherNonTaxablePerson => true
       | .intraEuGoodsSupplyValidBuyerVatArt315_1_8c, some .roFlatRateFarmer => true
       | .distanceSaleRoPlaceArt315_1_8b, some .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2 => true
-      | .qualifyingAgriSupplyArt315_1_3, some .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2 => true
+      | .qualifyingAgriculturalSupplyArt315_1_3, some .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2 => true
       | .otherNonQualifyingDomesticSupply, some bk => buyerQualifiesForCompensation315_1_3 f.supplyKind bk
       | _, _ => false
     if kindMismatch || roFarmerNotEstConflict || euB2bNonTaxableConflict then
@@ -570,7 +570,7 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
               match f.buyerKind with
               | none => none
               | some bk => some (buyerQualifiesForCompensation315_1_3 f.supplyKind bk)
-          | .qualifyingAgriSupplyArt315_1_3
+          | .qualifyingAgriculturalSupplyArt315_1_3
           | .intraEuGoodsSupplyValidBuyerVatArt315_1_8c
           | .intraEuB2bServiceArt315_1_8e =>
               match f.buyerKind with
@@ -583,7 +583,7 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
           | .deemedIntraEuTransferArt315_1_8d
           | .intraEuB2bServiceArt315_1_8e => some true
           | .otherNonQualifyingDomesticSupply => some false
-          | .qualifyingAgriSupplyArt315_1_3 => qualComp
+          | .qualifyingAgriculturalSupplyArt315_1_3 => qualComp
         let invCompliant : Option Bool :=
           match invMandatory with
           | some false => none
@@ -630,7 +630,7 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
                   | some p, some net => some (RatUtil.clampNonneg (net : Rat) * ((p : Rat) / (100 : Rat)))
                   | _, _ => none
                 let st :=
-                  if compBani.isSome then .compensationInvoicedPostListingBuyerRecoveryBarredHG87_1_15
+                  if compBani.isSome then .compensationInvoicedPostListingBuyerRecoveryBarredHg87_1_15
                   else .compensationApplicableMissingBuyerOrInvoiceEvidence
                 .value ⟨st, some true, some true, pct, compBani, invMandatory, hg87_1_5InvCompliant, some false, some .none⟩
             | some false, none =>
@@ -781,7 +781,7 @@ deriving DecidableEq, Repr
 private def toVatResidualBasis317 : Art315s1Art317Basis → Option RoFiscal.Articles.VatResidual.SpecialRegBasis317
   | .noneNotRegistered => none
   | .thresholdBreachArt317_1a => some .threshold
-  | .voluntaryOptionArt315_1_10 => some .electedICA
+  | .voluntaryOptionArt315_1_10 => some .electedIca
   | .servicesOrFarmerIntraEuSupplyArt317_1bcd => some .servicesOrFarm
 
 private def earliestCancelYearForBasis (regYear : Int) (b : Art315s1Art317Basis) : Option Int :=
@@ -1355,7 +1355,7 @@ theorem art315s1_17_18_requires_register_enrolment_on_supply_day
         farmerAppliesSpecialScheme := some true
         farmerEnrolledInRegisterOnSupplyDate := some false
         farmerEnrolledInRegisterOnInvoiceDate := invListed
-        operationKind := .qualifyingAgriSupplyArt315_1_3
+        operationKind := .qualifyingAgriculturalSupplyArt315_1_3
         supplyKind := .agriculturalProducts
         buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer
         priceExcludingNonDeductibleInputVatBani := some netBani
@@ -1502,7 +1502,7 @@ theorem art315s1_statutory_boundaries_verified :
       { supplyDate := { year := 2026, month := 6, day := 10 }, farmerAppliesSpecialScheme := some true,
         farmerEnrolledInRegisterOnSupplyDate := none,
         farmerEnrolledInRegisterOnInvoiceDate := some false,
-        operationKind := .qualifyingAgriSupplyArt315_1_3,
+        operationKind := .qualifyingAgriculturalSupplyArt315_1_3,
         supplyKind := .agriculturalProducts,
         buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer,
         invoiceHasArt319_20AndFarmerMentions := some true } with
@@ -1584,7 +1584,7 @@ theorem art315s1_statutory_boundaries_verified :
       { supplyDate := { year := 2026, month := 6, day := 10 }, farmerAppliesSpecialScheme := some true,
         farmerEnrolledInRegisterOnSupplyDate := none,
         farmerEnrolledInRegisterOnInvoiceDate := some true,
-        operationKind := .qualifyingAgriSupplyArt315_1_3,
+        operationKind := .qualifyingAgriculturalSupplyArt315_1_3,
         supplyKind := .agriculturalProducts,
         buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer,
         priceExcludingNonDeductibleInputVatBani := some 10001,
@@ -1630,7 +1630,7 @@ theorem art315s1_statutory_boundaries_verified :
       { supplyDate := { year := 2026, month := 1, day := 31 }, farmerAppliesSpecialScheme := some true,
         farmerEnrolledInRegisterOnSupplyDate := none,
         farmerEnrolledInRegisterOnInvoiceDate := some false,
-        operationKind := .qualifyingAgriSupplyArt315_1_3,
+        operationKind := .qualifyingAgriculturalSupplyArt315_1_3,
         supplyKind := .agriculturalProducts,
         buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer,
         buyerEstablishedInRomania := some false,
@@ -1685,7 +1685,7 @@ theorem art315s1_statutory_boundaries_verified :
       { supplyDate := { year := 2026, month := 1, day := 31 }, farmerAppliesSpecialScheme := some true,
         farmerEnrolledInRegisterOnSupplyDate := none,
         farmerEnrolledInRegisterOnInvoiceDate := some true,
-        operationKind := .qualifyingAgriSupplyArt315_1_3,
+        operationKind := .qualifyingAgriculturalSupplyArt315_1_3,
         supplyKind := .agriculturalProducts,
         buyerKind := some .otherTaxablePersonNotRoFlatRateFarmer,
         buyerEstablishedInRomania := some false,

@@ -182,7 +182,7 @@ theorem micro_ceiling_boundary_and_owner_agreement :
     `Art58_72s1`) and `AnnualReturn.evalD212Gold` on loss, salary floor cutover, and crossover points. -/
 theorem pfa_or_micro_agrees_with_owners_and_d212 :
     let mw : Bani := 405000
-    let sched : RoFiscal.Calculations.AnnualReturn.GoldMinWageSchedule := { jan1Bani := 405000, midYearBani := none }
+    let sched : RoFiscal.Calculations.AnnualReturn.D212MinimumWageSchedule := { jan1Bani := 405000, midYearBani := none }
     let d212Owed (rev exp sal : Nat) : Option Rat :=
       match RoFiscal.Calculations.AnnualReturn.evalD212Gold 2026 sched { pfaGrossBani := rev, pfaDeductibleBani := exp, salaryBani := sal } with
       | .value r => some r.totalD212OwedExactBani

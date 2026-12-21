@@ -12,13 +12,13 @@ open RoFiscal.Corpus.BatchAProvenance
 open RoFiscal.Corpus.BatchBProvenance
 
 /-- Helper: extract `.value` check for forward company payout into a decidable `Bool`. -/
-private def checkBudgetValue (inp : CompanyPayoutBudgetInput) (p : CompanyPayoutComparison → Bool) : Bool :=
+private def checkBudgetValue (inp : CompanyPayoutBudgetFacts) (p : CompanyPayoutComparison → Bool) : Bool :=
   match evalCompanyPayoutBudget inp with
   | .value res => p res
   | _ => false
 
 /-- Helper: construct a clean baseline 2026 forward input for cross-check theorems. -/
-private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetInput := {
+private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetFacts := {
   taxYear := 2026
   dividendDistributionYear := 2026
   annualRevenueBani := rev

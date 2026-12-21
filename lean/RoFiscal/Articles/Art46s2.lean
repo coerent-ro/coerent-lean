@@ -130,17 +130,17 @@ def isIcasAncillaryCaen (code : Nat) : Bool :=
 
 inductive Art46s2TaxpayerKind where
   | romanianLegalPerson
-  | foreignWithRoPe
-  | foreignWithoutRoPeEu
-  | foreignWithoutRoPeNonEu
+  | foreignWithRoPermanentEstablishment
+  | foreignWithoutRoPermanentEstablishmentEu
+  | foreignWithoutRoPermanentEstablishmentNonEu
 deriving DecidableEq, Repr
 
 inductive Art46s2ScopeStatus where
   | preliminarySubjectToArt46s2General
-  | preliminarySubjectToArt46s2ForeignWithoutPe
-  | preliminarySubjectToArt46s2ForeignWithoutPeUnverifiedVtDocs
+  | preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment
+  | preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs
   | cessationQuarterStillLiableArt46s2Para1s5
-  | governedByLegacyArt18s3ThroughModFyEndOG3
+  | governedByLegacyArt18s3ThroughModFiscalYearEndOg3
   | exemptRomanianArt15Entity
   | exemptExclusivelyAnreRegulatedArt46s2Para9
   | outsideScopeNoTerritorialNexusOrActivity
@@ -230,7 +230,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
     -- 2024-start modified FY into current Art. 46^2.
     match f.wasSubjectToArt18s3At2024Dec31 with
     | none => ⟨.needsEvidence, none, none, none⟩
-    | some true => ⟨.governedByLegacyArt18s3ThroughModFyEndOG3, some false, none, some true⟩
+    | some true => ⟨.governedByLegacyArt18s3ThroughModFiscalYearEndOg3, some false, none, some true⟩
     | some false => ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
   else if f.isModifiedFiscalYear && sy < 2024 then
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
@@ -276,7 +276,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
                   ⟨.preliminarySubjectToArt46s2General, some true, some false, some false⟩
                 else
                   evalInactiveCaen false
-        | .foreignWithRoPe =>
+        | .foreignWithRoPermanentEstablishment =>
             match f.suppliesGoodsServicesOrRemovalsInRomania with
             | none => ⟨.needsEvidence, none, none, none⟩
             | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
@@ -285,7 +285,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
                   ⟨.preliminarySubjectToArt46s2General, some true, some false, some false⟩
                 else
                   evalInactiveCaen false
-        | .foreignWithoutRoPeEu | .foreignWithoutRoPeNonEu =>
+        | .foreignWithoutRoPermanentEstablishmentEu | .foreignWithoutRoPermanentEstablishmentNonEu =>
             match f.suppliesGoodsServicesOrRemovalsInRomania with
             | none => ⟨.needsEvidence, none, none, none⟩
             | some false => ⟨.outsideScopeNoTerritorialNexusOrActivity, some false, some false, some false⟩
@@ -294,8 +294,8 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
                   evalInactiveCaen true
                 else match f.hasCustomsOrIntraCommunityDocuments with
                   | none => ⟨.needsEvidence, none, none, none⟩
-                  | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPe, some true, some true, some false⟩
-                  | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPeUnverifiedVtDocs, some true, some true, some false⟩
+                  | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment, some true, some true, some false⟩
+                  | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs, some true, some true, some false⟩
 
 theorem art46s2_10_mod_fy_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts)
     (hMod : f.isModifiedFiscalYear = true)
@@ -661,8 +661,8 @@ theorem art46s2_2_exact_half_percent_rate (vt : Rat) (hVt : 0 ≤ vt) :
 
 inductive Art46s2YearEndingKind where
   | ordinaryContinuingYear
-  | modifiedFyReversionToCalendarArt16s5s1a
-  | modifiedFyPreMicroFinalYearArt16s5s2
+  | modifiedFiscalYearReversionToCalendarArt16s5s1a
+  | modifiedFiscalYearPreMicroFinalYearArt16s5s2
   | dissolutionWithLiquidationArt41s16
   | dissolutionWithoutLiquidationArt41s17
 deriving DecidableEq, Repr
@@ -776,8 +776,8 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
         match f.specialArt41s16Or17FilingDeadlineDay with
         | some d => finish d
         | none => finish f.quarterEndDay
-    | some .modifiedFyReversionToCalendarArt16s5s1a
-    | some .modifiedFyPreMicroFinalYearArt16s5s2 =>
+    | some .modifiedFiscalYearReversionToCalendarArt16s5s1a
+    | some .modifiedFiscalYearPreMicroFinalYearArt16s5s2 =>
         -- Both Art. 16(5^1)(a) reversion and Art. 16(5^2) pre-micro final modified FY end on 31 December!
         if !f.isModifiedFiscalYear || qm != 12 || qd != 31 then
           ⟨.invalidInput, none, none, none⟩

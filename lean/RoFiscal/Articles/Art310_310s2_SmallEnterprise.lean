@@ -225,7 +225,7 @@ private def intMax0 (x : Int) : Int :=
 /-! ## 3. Rule 1 — Domestic SME Exemption Eligibility, Reference Turnover & Art. 310(10) Restrictions
     (`Art. 310(1), (2), (3)-(5), (10)`, `HG pct. 83`) -/
 
-structure Art310DomesticTurnoverOutcome where
+structure Art310DomesticTurnoverResult where
   taxpayerEligibleForDomesticSmeArt310_1 : Bool
   queriedTransactionExemptUnderSme : Bool
   newVehicleIcCarveOutAppliesArt310_1 : Bool
@@ -279,7 +279,7 @@ def evalArt310DomesticSmeExemptionAndTurnover
     (roExemptArt292_2abefAncillaryBani : Int)
     (tangibleFixedAssetDisposalsBani : Int)
     (intangibleAssetTransfersBani : Int)
-    (foreignPlaceSuppliesBani : Int) : Verdict Art310DomesticTurnoverOutcome :=
+    (foreignPlaceSuppliesBani : Int) : Verdict Art310DomesticTurnoverResult :=
   if art310NegStartup declaredStartupEstimateArt310_4Bani ||
      roTaxableOrWouldBeTaxableNetBani < 0 || roExemptWithDeductionNetBani < 0 ||
      roExemptArt292_2abefNonAncillaryBani < 0 || roExemptArt292_2abefAncillaryBani < 0 ||
@@ -355,7 +355,7 @@ inductive Art310LifecycleScenario where
       (outputVatShouldHaveCollectedBani : Int)
       (deductibleVatAllowedBani : Int)
       (crossedLegacy300kCeilingInAugust2025NotBeforeArtIII_1 : Option Bool := none)
-  | deregistrationToSmeArt310_7_and_9
+  | deregistrationToSmallEnterpriseArt310_7_and_9
       (priorYearTurnoverExclVatBani : Int)
       (currentYearTurnoverToRequestBani : Int)
       (fiscalPeriod : Art310FiscalPeriod)
@@ -367,7 +367,7 @@ inductive Art310LifecycleScenario where
       (anafDecisionCommunicationDay : Option Nat)
       (obligatedOrOptingForArt317 : Option Bool)
       (og22Transitional2025Cohort : Option Art310Og22TransitionalCohort := none)
-  | reentryAfterSmeDeregistrationArt310_8
+  | reentryAfterSmallEnterpriseDeregistrationArt310_8
       (reCrossingDay : Day)
       (turnoverInYearBani : Int)
       (crossedLegacy300kCeilingInAugust2025NotBeforeArtIII_1 : Option Bool := none)
@@ -398,7 +398,7 @@ inductive Art310ReturnReportingPlacement where
   | notApplicable
 deriving DecidableEq, Repr
 
-structure Art310LifecycleOutcome where
+structure Art310LifecycleResult where
   action : Art310LifecycleAction
   effectiveRegistrationOrCancellationDay : Option Day
   anafDecisionStatutoryDeadlineDay : Option Day
@@ -428,7 +428,7 @@ private def isMonthFollowingFiscalPeriod (month : Nat) (period : Art310FiscalPer
     month following communication (with `CPF Arts. 75 & 155(2)`), simultaneous `Art. 317` registration (`9`),
     and post-deregistration ceiling re-crossing & adjustment reporting (`8`). -/
 def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScenario) :
-    Verdict Art310LifecycleOutcome :=
+    Verdict Art310LifecycleResult :=
   match sc with
   | .lateRegistrationRegularizationArt310_6s1_to_6s3 byAuth alreadyReg crossDay outVat dedVat augDualOpt =>
       if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
@@ -480,7 +480,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
             simultaneousArt317ApplicationRequired := none
             art317EffectiveDay := none
           }
-  | .deregistrationToSmeArt310_7_and_9 priorBani curBani period reqY reqM reqD commYOpt commMOpt commDOpt art317Opt cohortOpt =>
+  | .deregistrationToSmallEnterpriseArt310_7_and_9 priorBani curBani period reqY reqM reqD commYOpt commMOpt commDOpt art317Opt cohortOpt =>
       if !validDate reqY reqM reqD then
         .blocked (.conflict 310103 310103)
       else
@@ -586,7 +586,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                                     art317EffectiveDay := if needs317 then some commDay else none
                                   }
                         | _, _, _ => .blocked (.conflict 310103 310103)
-  | .reentryAfterSmeDeregistrationArt310_8 crossDay turnBani augDualOpt =>
+  | .reentryAfterSmallEnterpriseDeregistrationArt310_8 crossDay turnBani augDualOpt =>
       if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
       else if turnBani < 0 then .blocked (.conflict 310104 310104)
       else
@@ -699,7 +699,7 @@ inductive Art310_1Scenario where
       (quarterToBreachTurnoverIncluded : Option Bool)
 deriving DecidableEq, Repr
 
-inductive Art310_1Decision where
+inductive Art310_1Status where
   | priorNotificationValidAssignExCode
   | priorNotificationUpdateValidConfirmExistingExCode
   | notificationIncompleteMissingRequiredDisclosures
@@ -719,8 +719,8 @@ inductive Art310_1Decision where
   | reportedAnnualEu100kBreachArt310_1_16
 deriving DecidableEq, Repr
 
-structure Art310_1Outcome where
-  decision : Art310_1Decision
+structure Art310_1Result where
+  decision : Art310_1Status
   annualEuTurnoverCurrentYearEur : Option Rat
   excludedEuTurnoverEur : Option Rat
   quarterTotalEuTurnoverEur : Option Rat
@@ -747,7 +747,7 @@ deriving DecidableEq, Repr
     suffix immediately upon all-state withdrawal per `OPANAF 2509/2025 pt. 29` while retaining EX when
     remaining in other Member States), 15-working-day EU 100k breach notice + quarter-to-date
     turnover completeness (`(16)`), and immediate EX suffix removal vs MS-list adaptation (`(17)`). -/
-def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Outcome :=
+def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Result :=
   match sc with
   | .euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 estRo hasArt316Vat roLei other5abcd otherNonAnc otherAnc fixedIntang ecbOpt priorEu withinDestCeilOpt twoYrReqOpt twoYrDiscOpt sectReqOpt sectDiscOpt isUpdate priorQOk exIncOpt idCompOpt perMsDiscOpt uncoveredCurOpt =>
       let badEcb : Bool :=
@@ -909,7 +909,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
                   -- F4 (UpdOptOut): when `isUpdate && priorQOk`, lawful omission of already-filed 2-year history
                   -- under Art. 310^1(9) is valid (`waivesDup = true`); absence from both records fails above!
                   -- F5 (OneDest/UpdHist): updates confirm existing EX code use rather than assigning a new EX code.
-                  let dec : Art310_1Decision :=
+                  let dec : Art310_1Status :=
                     if isUpdate then .priorNotificationUpdateValidConfirmExistingExCode
                     else .priorNotificationValidAssignExCode
                   .value {
@@ -1002,7 +1002,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
           match totalQOpt with
           | some total => decide (total > euSmeCeilingArt310s1Eur)
           | none => decide (otherQEur ≥ euSmeCeilingArt310s1Eur)
-        let makeBreach (basis : Art310_1Decision) : Verdict Art310_1Outcome :=
+        let makeBreach (basis : Art310_1Status) : Verdict Art310_1Result :=
           let br15V : Verdict (Option Day) :=
             match breachCrossOpt with
             | some bd => Core.Verdict.bind (addWorkingDaysVerdict bd 15) (fun d15 => .value (some d15))
@@ -1091,8 +1091,8 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
             | some qIncluded =>
                 Core.Verdict.bind (addWorkingDaysVerdict evDay 15) fun due15 =>
                   let dec :=
-                    if qIncluded then Art310_1Decision.euBreachRequires15WorkingDayNoticeAndQuarterReport
-                    else Art310_1Decision.euBreachNoticeIncompleteMissingQuarterToBreachReportArt310_1_16
+                    if qIncluded then Art310_1Status.euBreachRequires15WorkingDayNoticeAndQuarterReport
+                    else Art310_1Status.euBreachNoticeIncompleteMissingQuarterToBreachReportArt310_1_16
                   .value {
                     decision := dec
                     annualEuTurnoverCurrentYearEur := none
@@ -1117,8 +1117,8 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
             -- when continuing in at least one other Member State, ANAF retains the EX code and adapts Member State records.
             let cessDay := crossBorderSmeVoluntaryCessationDay ey em
             let dec :=
-              if contOtherMs then Art310_1Decision.retainExCodeAndAdaptMsInfoArt310_1_17
-              else Art310_1Decision.voluntaryWithdrawalRemoveExImmediatelyQuarterlyCessationArt310_1_8_17c
+              if contOtherMs then Art310_1Status.retainExCodeAndAdaptMsInfoArt310_1_17
+              else Art310_1Status.voluntaryWithdrawalRemoveExImmediatelyQuarterlyCessationArt310_1_8_17c
             .value {
               decision := dec
               annualEuTurnoverCurrentYearEur := none
@@ -1139,8 +1139,8 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
         | .destinationMsIneligibleOrCeasedArt310_1_17b | .activityCessationArt310_1_17d =>
             let forceDeact := trig == .activityCessationArt310_1_17d || !contOtherMs
             let dec :=
-              if forceDeact then Art310_1Decision.immediateDeactivationRemoveExSuffixArt310_1_17
-              else Art310_1Decision.retainExCodeAndAdaptMsInfoArt310_1_17
+              if forceDeact then Art310_1Status.immediateDeactivationRemoveExSuffixArt310_1_17
+              else Art310_1Status.retainExCodeAndAdaptMsInfoArt310_1_17
             .value {
               decision := dec
               annualEuTurnoverCurrentYearEur := none
@@ -1178,7 +1178,7 @@ inductive Art310_2Status where
   | ineligiblePriorOrCurrentCeilingOrEstablishment
 deriving DecidableEq, Repr
 
-structure Art310_2Outcome where
+structure Art310_2Result where
   status : Art310_2Status
   exemptionCommencementDay : Option Day
   cessationEffectiveDay : Option Day
@@ -1256,7 +1256,7 @@ def evalArt310_2InboundEuSmeInRomania
     (currentYearRoTurnoverBani : Int)
     (notifiedEstablishmentMs : Option Bool)
     (exCodeCommunicatedOrConfirmedDay : Option Day)
-    (cessationEvent : Art310_2CessationEvent) : Verdict Art310_2Outcome :=
+    (cessationEvent : Art310_2CessationEvent) : Verdict Art310_2Result :=
   if priorYearEuTurnoverEur < 0 || currentYearEuTurnoverEur < 0 ||
      priorYearRoTurnoverBani < 0 || currentYearRoTurnoverBani < 0 then
     .blocked (.conflict 310201 310201)
@@ -1401,7 +1401,7 @@ def evalArt310_2InboundEuSmeInRomania
     whenever domestic SME does NOT apply (`false`), `Art. 310(10)` NEVER grants affirmative permissions (`none`). -/
 theorem art310_1_and_10_new_vehicle_and_restrictions
     (est newBiz : Bool) (estOpt : Option Int) (opts excl292 newVeh : Bool)
-    (a b c d e f g : Int) (out : Art310DomesticTurnoverOutcome)
+    (a b c d e f g : Int) (out : Art310DomesticTurnoverResult)
     (h : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value out) :
     (out.taxpayerEligibleForDomesticSmeArt310_1 = true →
       out.inputVatDeductionPermittedArt310_10a = some false ∧
@@ -1432,11 +1432,11 @@ theorem art310_1_and_10_new_vehicle_and_restrictions
 theorem art310_2_excluded_revenues_invariant
     (est newBiz : Bool) (estOpt : Option Int) (opts excl292 newVeh : Bool)
     (a b c d1 d2 e1 e2 f1 f2 g1 g2 : Int)
-    (o1 o2 : Art310DomesticTurnoverOutcome)
+    (o1 o2 : Art310DomesticTurnoverResult)
     (h1 : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d1 e1 f1 g1 = .value o1)
     (h2 : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d2 e2 f2 g2 = .value o2) :
     o1.referenceTurnoverArt310_2Bani = o2.referenceTurnoverArt310_2Bani := by
-  have hRef : ∀ (d e f g : Int) (o : Art310DomesticTurnoverOutcome),
+  have hRef : ∀ (d e f g : Int) (o : Art310DomesticTurnoverResult),
       evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value o →
       o.referenceTurnoverArt310_2Bani = a + b + c := by
     intro d e f g o h
@@ -1458,7 +1458,7 @@ theorem art310_2_excluded_revenues_invariant
     `vatPayable - negativeVat = outputVat - deductibleVat` and at least one of `vatPayable` and `negativeVat` is zero. -/
 theorem art310_6s1_6s2_regularization_conservation
     (byAuth alreadyReg : Bool) (crossDay : Day) (outVat dedVat : Int) (augDualOpt : Option Bool)
-    (out : Art310LifecycleOutcome)
+    (out : Art310LifecycleResult)
     (h : evalArt310LateRegistrationDeregistrationAndReentry
            (.lateRegistrationRegularizationArt310_6s1_to_6s3 byAuth alreadyReg crossDay outVat dedVat augDualOpt) = .value out) :
     ∃ p n, out.vatPayableRegularizationBani = some p ∧
@@ -1485,7 +1485,7 @@ theorem art310_6s1_6s2_regularization_conservation
     are waived for covered supplies and both input VAT deduction and showing VAT on invoices are prohibited (`some false`). -/
 theorem art310_2_active_exemption_waivers_and_prohibitions
     (est : Bool) (pe ce : Rat) (pr cr : Int) (notOpt : Option Bool) (commOpt : Option Day)
-    (cess : Art310_2CessationEvent) (out : Art310_2Outcome)
+    (cess : Art310_2CessationEvent) (out : Art310_2Result)
     (h : evalArt310_2InboundEuSmeInRomania est pe ce pr cr notOpt commOpt cess = .value out)
     (hAct : out.status = .exemptInRomaniaActiveArt310_2) :
     out.waivesArt316Registration = true ∧
@@ -1609,11 +1609,11 @@ theorem art310_310s2_kernel_regressions :
       | _, _, _, _, _, _, _ => false) = true ∧
     -- 2. F2 (OG 22/2025 Art. III(1),(2),(5),(6)): August11 asks 310108, July 300k -> earlier text and OG 22/2025 art. III, dual August -> dedicated Sep 10 action (incl. re-entry)!
     (match evalArt310LateRegistrationDeregistrationAndReentry
-            (.deregistrationToSmeArt310_7_and_9 30000001 35000000 .monthly 2025 9 2 none none none (some false) none),
+            (.deregistrationToSmallEnterpriseArt310_7_and_9 30000001 35000000 .monthly 2025 9 2 none none none (some false) none),
           evalArt310LateRegistrationDeregistrationAndReentry
-            (.deregistrationToSmeArt310_7_and_9 30000001 35000000 .monthly 2025 9 2 none none none (some false) (some .incorporatedBefore2025RegBySep1For300kArtIII_2)),
+            (.deregistrationToSmallEnterpriseArt310_7_and_9 30000001 35000000 .monthly 2025 9 2 none none none (some false) (some .incorporatedBefore2025RegBySep1For300kArtIII_2)),
           evalArt310LateRegistrationDeregistrationAndReentry
-            (.deregistrationToSmeArt310_7_and_9 30000000 35000000 .monthly 2025 9 2 none none none (some false) none),
+            (.deregistrationToSmallEnterpriseArt310_7_and_9 30000000 35000000 .monthly 2025 9 2 none none none (some false) none),
           evalArt310LateRegistrationDeregistrationAndReentry
             (.lateRegistrationRegularizationArt310_6s1_to_6s3 false false (ymd 2025 8 31) 500000 100000 none),
           evalArt310LateRegistrationDeregistrationAndReentry
@@ -1621,9 +1621,9 @@ theorem art310_310s2_kernel_regressions :
           evalArt310LateRegistrationDeregistrationAndReentry
             (.lateRegistrationRegularizationArt310_6s1_to_6s3 true false (ymd 2025 8 31) 500000 100000 (some true)),
           evalArt310LateRegistrationDeregistrationAndReentry
-            (.reentryAfterSmeDeregistrationArt310_8 (ymd 2025 8 31) 40000000 none),
+            (.reentryAfterSmallEnterpriseDeregistrationArt310_8 (ymd 2025 8 31) 40000000 none),
           evalArt310LateRegistrationDeregistrationAndReentry
-            (.reentryAfterSmeDeregistrationArt310_8 (ymd 2025 8 31) 40000000 (some true)),
+            (.reentryAfterSmallEnterpriseDeregistrationArt310_8 (ymd 2025 8 31) 40000000 (some true)),
           evalArt310_2InboundEuSmeInRomania true 50000 102000 10000000 20000000
             (some true) (some (ymd 2025 8 20)) (.eu100kCeilingExceededArt310_2_3a (ymd 2026 7 14)) with
       | .blocked (.disputed 310107), .value oSepNA, .value oSepOK,

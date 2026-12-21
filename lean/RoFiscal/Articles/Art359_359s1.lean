@@ -127,7 +127,7 @@ inductive Art359OperationStatus where
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art359CompetentAuthorityInput where
+structure Art359CompetentAuthorityFacts where
   operatorCategory : Art359OperatorCategory
   warehouseProfile : Option Art359WarehouseProfile
   taxpayerSizeCategory : Option Art359TaxpayerSize
@@ -161,7 +161,7 @@ Evaluates Fiscal Code Art. 359(1) & (4) and HG 1/2016 Title VIII pct. 17^1(1)-(4
   cases; tax attestation certificate and fiscal record retrieval follow `HG pct. 17^2(2)-(4)`.
 -/
 def evalArt359CompetentAuthorizingAuthority
-    (f : Art359CompetentAuthorityInput) : Art359CompetentAuthorityResult :=
+    (f : Art359CompetentAuthorityFacts) : Art359CompetentAuthorityResult :=
   let filingStatus : Art359ComplianceStatus :=
     match f.applicationFiledAtTerritorialCustoms with
     | some true => .compliant
@@ -293,7 +293,7 @@ inductive Art359DelegatedRulesRef where
   | anafPresidentOrderArt359s1_6
   deriving DecidableEq, Repr
 
-structure Art359CommissionCompositionInput where
+structure Art359CommissionCompositionFacts where
   hasOnpcsbRepresentative : Option Bool
   avrRepresentativeLevel : Option Art359AvrRepresentativeLevel
   currentActivityChannel : Option Art359CurrentActivityChannel
@@ -317,7 +317,7 @@ Evaluates Fiscal Code Art. 359(3) and Art. 359^1(4):
   regulations remain delegated to an ANAF President order outside this corpus.
 -/
 def evalArt359CommissionCompositionAndSecretariat
-    (f : Art359CommissionCompositionInput) : Art359CommissionCompositionResult :=
+    (f : Art359CommissionCompositionFacts) : Art359CommissionCompositionResult :=
   let onpcsbMissing : Bool := f.hasOnpcsbRepresentative == some false
   let avrCentralMissing : Bool :=
     match f.avrRepresentativeLevel with
@@ -350,7 +350,7 @@ def evalArt359CommissionCompositionAndSecretariat
 -/
 
 /-- Type of procedural request exercised during application resolution (`Art. 359^1`). -/
-inductive Art359s1RequestType where
+inductive Art359s1RequestKind where
   | informationAndDocuments
   | meetingParticipation
   deriving DecidableEq, Repr
@@ -411,8 +411,8 @@ inductive Art359s1MeetingSummonsStatus where
   | pendingEvidence
   deriving DecidableEq, Repr
 
-structure Art359s1PowersInput where
-  requestType : Art359s1RequestType
+structure Art359s1PowersFacts where
+  requestType : Art359s1RequestKind
   requestingBody : Art359s1RequestingBody
   informationAddressee : Option Art359s1InfoAddressee
   registeredApplicationPending : Option Bool
@@ -453,7 +453,7 @@ Evaluates Fiscal Code Art. 359^1(1)-(3), (5) and HG 1/2016 Title VIII pct. 17^2(
   operator concerned.
 -/
 def evalArt359s1CommissionInfoAndMeetingPowers
-    (f : Art359s1PowersInput) : Art359s1PowersResult :=
+    (f : Art359s1PowersFacts) : Art359s1PowersResult :=
   match f.requestType with
   | .meetingParticipation =>
       let summons : Art359s1MeetingSummonsStatus :=
@@ -554,7 +554,7 @@ def evalArt359s1CommissionInfoAndMeetingPowers
 consignors, and authorized importers ALWAYS route to the ANAF Authorization Commission, never to
 territorial customs under Art. 359(4). -/
 theorem art359_1_non_warehouse_operators_always_commission
-    (f : Art359CompetentAuthorityInput)
+    (f : Art359CompetentAuthorityFacts)
     (h : f.operatorCategory ≠ .taxWarehouse) :
     (evalArt359CompetentAuthorizingAuthority f).authorizingAuthority = .anafAuthorizationCommission ∧
     (evalArt359CompetentAuthorizingAuthority f).art359_4ExceptionStatus = .notApplicable ∧
@@ -573,7 +573,7 @@ theorem art359_1_non_warehouse_operators_always_commission
 /-- HG 1/2016 Title VIII pct. 17^1(4): the application filing channel is always the territorial
 customs authority for every Art. 359 operator category. -/
 theorem art359_filing_channel_always_territorial_customs
-    (f : Art359CompetentAuthorityInput) :
+    (f : Art359CompetentAuthorityFacts) :
     (evalArt359CompetentAuthorizingAuthority f).applicationFilingChannel =
       .territorialCustomsAuthority := by
   cases f.operatorCategory <;> rfl
@@ -581,7 +581,7 @@ theorem art359_filing_channel_always_territorial_customs
 /-- Art. 359(4): exclusive wine production by a large or medium taxpayer does NOT qualify for the
 territorial customs exception and remains within the ANAF Commission's competence. -/
 theorem art359_4_large_or_medium_wine_producer_stays_with_commission
-    (f : Art359CompetentAuthorityInput)
+    (f : Art359CompetentAuthorityFacts)
     (hCat : f.operatorCategory = .taxWarehouse)
     (hProf : f.warehouseProfile = some .exclusiveWineProduction)
     (hSize : f.taxpayerSizeCategory = some .mediumTaxpayer ∨
@@ -596,7 +596,7 @@ theorem art359_4_large_or_medium_wine_producer_stays_with_commission
 /-- Art. 359(4): exclusive wine production by a non-large/non-medium taxpayer routes to territorial
 customs under the MF order proposed by the AVR President. -/
 theorem art359_4_small_exclusive_wine_routes_to_territorial_customs
-    (f : Art359CompetentAuthorityInput)
+    (f : Art359CompetentAuthorityFacts)
     (hCat : f.operatorCategory = .taxWarehouse)
     (hProf : f.warehouseProfile = some .exclusiveWineProduction)
     (hSize : f.taxpayerSizeCategory = some .otherSmallTaxpayer) :
@@ -609,7 +609,7 @@ theorem art359_4_small_exclusive_wine_routes_to_territorial_customs
 representative (including presence of only a territorial AVR representative) always fails the
 mandatory statutory seats check. -/
 theorem art359_3_missing_onpcsb_or_non_central_avr_fails_mandatory_seats
-    (f : Art359CommissionCompositionInput)
+    (f : Art359CommissionCompositionFacts)
     (hFail : f.hasOnpcsbRepresentative = some false ∨
              f.avrRepresentativeLevel = some .territorialStructureOnly ∨
              f.avrRepresentativeLevel = some .noAvrRepresentative) :
@@ -632,7 +632,7 @@ theorem art359_3_missing_onpcsb_or_non_central_avr_fails_mandatory_seats
 /-- Art. 359^1(4): current activities of the Commission are always performed through the secretariat
 operating within ANAF's specialized directorate. -/
 theorem art359s1_4_secretariat_always_anaf_specialized_directorate
-    (f : Art359CommissionCompositionInput) :
+    (f : Art359CommissionCompositionFacts) :
     (evalArt359CommissionCompositionAndSecretariat f).statutorySecretariatOwner =
       .anafSpecializedDirectorateSecretariat := by
   rfl
@@ -640,7 +640,7 @@ theorem art359s1_4_secretariat_always_anaf_specialized_directorate
 /-- Art. 359^1(1)-(2): every valid Commission information/document request addressed to MF, ANAF,
 AVR, or ONPCSB is authorized and statutorily mandatory (`obligatorie`). -/
 theorem art359s1_2_commission_request_to_core_authorities_always_mandatory
-    (f : Art359s1PowersInput)
+    (f : Art359s1PowersFacts)
     (hType : f.requestType = .informationAndDocuments)
     (hBody : f.requestingBody = .authorizationCommission)
     (hReg : f.registeredApplicationPending = some true)
@@ -667,7 +667,7 @@ theorem art359s1_2_commission_request_to_core_authorities_always_mandatory
 mandatory force under Art. 359^1(2), and the ANAF specialized directorate is not authorized under
 Art. 359^1(5) to request documents from other state institutions outside MF/ANAF/AVR/ONPCSB. -/
 theorem art359s1_other_state_institution_boundaries
-    (f : Art359s1PowersInput)
+    (f : Art359s1PowersFacts)
     (hType : f.requestType = .informationAndDocuments)
     (hAddr : f.informationAddressee = some .otherStateInstitution) :
     (evalArt359s1CommissionInfoAndMeetingPowers f).art359s1_2MandatoryCharacter ≠
@@ -696,7 +696,7 @@ theorem art359s1_other_state_institution_boundaries
 
 /-- The Commission itself has no HG pct. 17^2(1) power to approach the proposed warehousekeeper. -/
 theorem art359s1_commission_cannot_request_from_proposed_warehousekeeper
-    (f : Art359s1PowersInput)
+    (f : Art359s1PowersFacts)
     (hType : f.requestType = .informationAndDocuments)
     (hBody : f.requestingBody = .authorizationCommission)
     (hAddr : f.informationAddressee = some .proposedAuthorizedWarehousekeeper) :
@@ -706,7 +706,7 @@ theorem art359s1_commission_cannot_request_from_proposed_warehousekeeper
 
 /-- HG pct. 17^2(1) applies independently of the registration evidence in Art. 359^1(1) and (5). -/
 theorem art359s1_warehouse_request_authorized
-    (f : Art359s1PowersInput)
+    (f : Art359s1PowersFacts)
     (hType : f.requestType = .informationAndDocuments)
     (hBody : f.requestingBody = .anafSpecializedDirectorate ∨
              f.requestingBody = .authorizingTerritorialCustoms)
@@ -723,7 +723,7 @@ theorem art359s1_warehouse_request_authorized
 /-- Art. 359^1(3): only the Commission may request meeting participation; requests issued by the
 ANAF specialized directorate or territorial customs are outside Art. 359^1(3). -/
 theorem art359s1_3_only_commission_may_summon_meeting_participants
-    (f : Art359s1PowersInput)
+    (f : Art359s1PowersFacts)
     (hType : f.requestType = .meetingParticipation)
     (hNotComm : f.requestingBody ≠ .authorizationCommission) :
     (evalArt359s1CommissionInfoAndMeetingPowers f).meetingSummonsAuthority =

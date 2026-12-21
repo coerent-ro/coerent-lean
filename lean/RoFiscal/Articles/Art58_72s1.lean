@@ -109,7 +109,7 @@ def roundArt66NatBani (amountBani : Nat) : Nat :=
 inductive Art58TaxpayerCategory where
   | residentRomanianDomicileArt58a_59_1a
   | residentOtherArt58a_59_1b (residenceStartDay : Day)
-  | nonResidentIndependentViaRoPeArt58b
+  | nonResidentIndependentViaRoPermanentEstablishmentArt58b
   | nonResidentDependentInRoArt58c
   | nonResidentArt129IncomeArt58d
   | nonResidentNoRoTaxableNexus
@@ -148,7 +148,7 @@ inductive Art59TaxScopeResultKind where
   | outsideTitleIVScope
 deriving DecidableEq, Repr
 
-structure Art58_59Input where
+structure Art58_59Facts where
   evaluatedDay : Day
   taxpayerCategory : Art58TaxpayerCategory
   foreignCert : Art59ForeignCertificate
@@ -168,7 +168,7 @@ structure Art58_59Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 58 & 59(1)-(7)`. -/
-def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Input) : Verdict Art58_59Result :=
+def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art58_59Result :=
   if inp.evaluatedDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (evalYInt, _, _) := Core.dayToYmd inp.evaluatedDay
   let evalY : Nat := evalYInt.toNat
@@ -188,7 +188,7 @@ def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Input) : Verdict Art58_
       | .residentOtherArt58a_59_1b _, .departingRomanianDomicileArt59_5_7 _ _ _ => true
       | .residentRomanianDomicileArt58a_59_1a, .departingForeignResidentArt59_4 _ _ => true
       | .nonResidentNoRoTaxableNexus, .notDeparting => false
-      | .nonResidentIndependentViaRoPeArt58b, .notDeparting => false
+      | .nonResidentIndependentViaRoPermanentEstablishmentArt58b, .notDeparting => false
       | .nonResidentDependentInRoArt58c, .notDeparting => false
       | .nonResidentArt129IncomeArt58d, .notDeparting => false
       | .residentOtherArt58a_59_1b _, _ => false
@@ -217,7 +217,7 @@ def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Input) : Verdict Art58_
             departureFormDueDay := none
             mustProveForeignResidenceChange := false
           }
-      | .nonResidentIndependentViaRoPeArt58b =>
+      | .nonResidentIndependentViaRoPermanentEstablishmentArt58b =>
           .value {
             isTitleIVTaxpayerArt58 := true
             foreignCertificateValidArt59_6 := certValidEval
@@ -356,10 +356,10 @@ inductive Art64RateRule where
   | dividend8Pct2024
   | dividend10Pct2025
   | dividend16Pct2026Plus
-  | brokerCapGain1PctOver365dPre2026
-  | brokerCapGain3PctShortPre2026OrLong2026
-  | brokerCapGain6PctShort2026Plus
-  | directCapGainOrCrypto16Pct2026Plus
+  | brokerCapitalGain1PctOver365dPre2026
+  | brokerCapitalGain3PctShortPre2026OrLong2026
+  | brokerCapitalGain6PctShort2026Plus
+  | directCapitalGainOrVirtualCurrency16Pct2026Plus
   | realEstate1PctOver3Yr
   | realEstate3PctUpTo3Yr
   | otherSources16PctArt115_1b
@@ -407,7 +407,7 @@ inductive Art63FiducieCase where
   | beneficiaryTransferArt63_4 (beneficiaryIsSettlor : Bool) (appraisedTransferValueBani : Nat)
 deriving DecidableEq, Repr
 
-structure Art61_66Input where
+structure Art61_66Facts where
   taxYear : Nat
   deathDayInYear : Option Day
   category : Art61IncomeCategory
@@ -454,10 +454,10 @@ def art64RatePct : Art64RateRule → Nat
   | .dividend8Pct2024 => 8
   | .dividend10Pct2025 => 10
   | .dividend16Pct2026Plus => 16
-  | .brokerCapGain1PctOver365dPre2026 => 1
-  | .brokerCapGain3PctShortPre2026OrLong2026 => 3
-  | .brokerCapGain6PctShort2026Plus => 6
-  | .directCapGainOrCrypto16Pct2026Plus => 16
+  | .brokerCapitalGain1PctOver365dPre2026 => 1
+  | .brokerCapitalGain3PctShortPre2026OrLong2026 => 3
+  | .brokerCapitalGain6PctShort2026Plus => 6
+  | .directCapitalGainOrVirtualCurrency16Pct2026Plus => 16
   | .realEstate1PctOver3Yr => 1
   | .realEstate3PctUpTo3Yr => 3
   | .otherSources16PctArt115_1b => 16
@@ -469,10 +469,10 @@ private def isArt64CategoryRateYearValid (cat : Art61IncomeCategory) (rr : Art64
   | .dividend8Pct2024 => cat == .investmentsArt91 && yr == 2024
   | .dividend10Pct2025 => cat == .investmentsArt91 && yr == 2025
   | .dividend16Pct2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
-  | .brokerCapGain1PctOver365dPre2026 => cat == .investmentsArt91 && decide (2023 ≤ yr && yr ≤ 2025)
-  | .brokerCapGain3PctShortPre2026OrLong2026 => cat == .investmentsArt91 && decide (2023 ≤ yr)
-  | .brokerCapGain6PctShort2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
-  | .directCapGainOrCrypto16Pct2026Plus =>
+  | .brokerCapitalGain1PctOver365dPre2026 => cat == .investmentsArt91 && decide (2023 ≤ yr && yr ≤ 2025)
+  | .brokerCapitalGain3PctShortPre2026OrLong2026 => cat == .investmentsArt91 && decide (2023 ≤ yr)
+  | .brokerCapitalGain6PctShort2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
+  | .directCapitalGainOrVirtualCurrency16Pct2026Plus =>
       (cat == .investmentsArt91 || cat == .otherSourcesArt114_117) && decide (2026 ≤ yr)
   | .realEstate1PctOver3Yr | .realEstate3PctUpTo3Yr =>
       cat == .realEstateTransferArt111 && decide (2023 ≤ yr)
@@ -513,7 +513,7 @@ def evalArt62Case : Art62NonTaxableCase → Bool × Bool
   | .litZOtherCategorySpecificNonTaxable => (true, false)
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`. -/
-def evalArt61_66TitleIVGeneralRules (inp : Art61_66Input) : Verdict Art61_66Result :=
+def evalArt61_66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Result :=
   if inp.taxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (nonTax, to111) := evalArt62Case inp.art62Case
   let fidGate : Verdict Unit := match inp.fiducieCase with
@@ -610,7 +610,7 @@ inductive Art67TaxRegimeRoute where
   | outsideChapterII
 deriving DecidableEq, Repr
 
-structure Art67_67s1Input where
+structure Art67_67s1Facts where
   incomeYear : Nat := 2026
   activityKind : Art67ActivityKind
   carriedOnInAssociation : Bool
@@ -643,7 +643,7 @@ deriving DecidableEq, Repr
     anul fiscal următor" the year the count was first exceeded (`Art. 83(4)-(5)`), a year the facts do
     not give, so they are out of scope (`8501`). From 2026 more rooms than the maximum are accommodation
     of `Art. 67(1^1)`. -/
-def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art67_67s1Result :=
+def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Facts) : Verdict Art67_67s1Result :=
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
@@ -752,7 +752,7 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
     they never passed five before, real-system income of chapter II when they did (`Art. 83(5)`), a
     question when that is not known, and six rooms are out of scope. A rule that blocks 2025 or reads the limit of 2026 makes this false. -/
 theorem art67_income_of_2025_follows_its_wording :
-    let facts (kind : Art67ActivityKind) : Art67_67s1Input := {
+    let facts (kind : Art67ActivityKind) : Art67_67s1Facts := {
       incomeYear := 2025, activityKind := kind, carriedOnInAssociation := false
       includesAdjacentActivity := false, usesRealSystemAccounting := false
       activityCarriedOnInRomaniaUnderLaw := true, paymentReceivedFromAbroad := false }
@@ -801,7 +801,7 @@ structure Art68s2PaymentRow where
   withheldByCecBankOnAnrpData : Bool
 deriving DecidableEq, Repr
 
-structure Art68s2AnrpInput where
+structure Art68s2AnrpFacts where
   incomeYear : Nat
   isInitialOwnerOrHeir : Bool
   criteria : Art7Pct3Criteria
@@ -838,7 +838,7 @@ private def maxRemitDueArt68s2 : List Art68s2PaymentRow → Verdict (Option Day)
       | some d1, some d2 => .value (some (if d1 ≤ d2 then d2 else d1))
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 68^2(1)-(5)` (ANRP Law 165/2013 assigned claims). -/
-def evalArt68s2AnrpIndependentAdvance (inp : Art68s2AnrpInput) : Verdict Art68s2AnrpResult :=
+def evalArt68s2AnrpIndependentAdvance (inp : Art68s2AnrpFacts) : Verdict Art68s2AnrpResult :=
   if inp.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let cnt : Nat := countArt7Pct3Criteria inp.criteria
   let qualIndep : Bool := !inp.isInitialOwnerOrHeir && decide (4 ≤ cnt)
@@ -907,7 +907,7 @@ inductive Art69s1OptionStatus where
   | optionNotEffectiveLateFiling
 deriving DecidableEq, Repr
 
-structure Art69s1_69s2Input where
+structure Art69s1_69s2Facts where
   evalYear : Nat
   eligibleForIncomeNormsArt69 : Bool
   optedRealSystemArt69s1 : Bool
@@ -933,7 +933,7 @@ structure Art69s1_69s2Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 69^1(1)-(3) & 69^2(1)-(2)`. -/
-def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Input) : Verdict Art69s1_69s2Result :=
+def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Facts) : Verdict Art69s1_69s2Result :=
   -- OUG 128/2024 applies to income from 2025. The annual D212 reports a completed year.
   let beforeAnnualReturn (year : Option Nat) (filed : Option Day) : Bool :=
     year.any fun y => filed.any fun d => decide (d < ymd ((y : Int) + 1) 1 1)
@@ -1092,7 +1092,7 @@ inductive Art72s1TaxationMode where
   | heirsResaleOrPrivateCopyArt72s1_2 (ogcDeductionsBani : Nat) (otherStatutoryPayersDeductionsBani : Nat)
 deriving DecidableEq, Repr
 
-structure Art70_72s1Input where
+structure Art70_72s1Facts where
   incomeYear : Nat
   recipientResidentInRomania : Option Bool := none
   ipRightKind : Art70IpRightKind
@@ -1118,7 +1118,7 @@ structure Art70_72s1Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 70, 71 & 72^1(1)-(4)`. -/
-def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Input) : Verdict Art70_72s1Result :=
+def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_72s1Result :=
   let isIp := inp.ipRightKind != .notIntellectualProperty
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -1244,7 +1244,7 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
 /-- T3 (`Art. 71`): Any qualifying IP right is Romanian-source iff received from a Romanian resident
     payer or through a non-resident's Romanian permanent establishment. -/
 theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
-    (inp : Art70_72s1Input) (res : Art70_72s1Result)
+    (inp : Art70_72s1Facts) (res : Art70_72s1Result)
     (h : evalArt70_72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty) :
     res.isRomanianSourceArt71 = (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPe) := by
@@ -1281,7 +1281,7 @@ theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
 /-- T4 (`Art. 72^1(1),(3)-(4)`): Qualifying positive IP income paid by a non-Art. 72(2) payer permits
     income-only Fiscal Record Register entries and applies real-system independent-activity filing rules. -/
 theorem art72s1_3_4_ip_register_and_filing_rules
-    (inp : Art70_72s1Input) (res : Art70_72s1Result)
+    (inp : Art70_72s1Facts) (res : Art70_72s1Result)
     (h : evalArt70_72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty)
     (hNoWh : inp.isArt72_2WithholdingPayer = false)
@@ -1401,7 +1401,7 @@ theorem art59_treaty_and_departure :
 
 /-- Art. 110 governs gambling. For a monthly salary, round the base first and the tax second. -/
 theorem art64_gambling_and_monthly_rounding :
-    let salary : Art61_66Input := {
+    let salary : Art61_66Facts := {
       taxYear := 2026, deathDayInYear := none, category := .salariesArt76
       rateRule := .general10PctArt64_1, art62Case := .notClaimingArt62
       fiducieCase := .noneNotFiducie, taxableOrFixedAmountBani := 100540 }
@@ -1417,9 +1417,9 @@ theorem art64_gambling_and_monthly_rounding :
 /-- The residence rule, the CEC Bank advance rule and the general rules of Title IV test the day or
     year first: before 2025, the first year of the stored law text, they are before coverage. -/
 theorem title_iv_rules_before_2025_are_before_coverage
-    (res : Art58_59Input) (hres : res.evaluatedDay < ymd 2025 1 1)
-    (anrp : Art68s2AnrpInput) (hanrp : anrp.incomeYear < 2025)
-    (gen : Art61_66Input) (hgen : gen.taxYear < 2025) :
+    (res : Art58_59Facts) (hres : res.evaluatedDay < ymd 2025 1 1)
+    (anrp : Art68s2AnrpFacts) (hanrp : anrp.incomeYear < 2025)
+    (gen : Art61_66Facts) (hgen : gen.taxYear < 2025) :
     evalArt58_59TaxpayerAndResidenceScope res = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt68s2AnrpIndependentAdvance anrp = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt61_66TitleIVGeneralRules gen = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
