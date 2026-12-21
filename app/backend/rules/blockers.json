@@ -5017,8 +5017,8 @@
       "ro": "Blocat: confirmă dacă beneficiarul deține certificatul eliberat de SSRML cerut de art. 6 din Legea 137/2026."
     },
     "13708": {
-      "en": "Blocked: identify the single designated exempt asset (dwelling and attached land, adapted car, motor tricycle, or registration-fee adapted car) and confirm whether it is owned by the beneficiary or co-owned with their spouse under Law 137/2026 Art. 8(1)(f).",
-      "ro": "Blocat: indică unicul bun desemnat ca scutit (locuința și terenul aferent, autoturismul hycomat sau hidramat, mototriciclul ori autoturismul scutit de taxa de înmatriculare) și confirmă dacă se află în proprietatea beneficiarului ori în coproprietate cu soțul sau soția conform art. 8 alin. (1) lit. f) din Legea 137/2026."
+      "en": "Blocked: identify the single designated exempt asset under Law 137/2026 Art. 8(1)(f) (dwelling and attached land, adapted car, motor tricycle, or registration-fee adapted car), and for building, land, or vehicle tax exemptions (not registration-fee exemptions) confirm whether it is owned by the beneficiary or co-owned with their spouse.",
+      "ro": "Blocat: indică unicul bun desemnat ca scutit conform art. 8 alin. (1) lit. f) din Legea 137/2026 (locuința și terenul aferent, autoturismul hycomat sau hidramat, mototriciclul ori autoturismul pentru scutirea de taxa de înmatriculare), iar pentru scutirile de impozit pe clădiri, terenuri sau mijloace de transport (nu și pentru scutirea de taxa de înmatriculare) confirmă dacă se află în proprietatea beneficiarului ori în coproprietate cu soțul sau soția."
     },
     "14104": {
       "en": "Blocked: confirm whether works remained unstarted, no extension was requested, and non-commencement was certified by the authority to determine permit fee refundability (HG 1/2016 pct. 141).",
