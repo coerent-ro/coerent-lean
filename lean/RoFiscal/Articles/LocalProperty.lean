@@ -126,4 +126,41 @@ theorem separate_rounding_example :
       (some ⟨.typeA, true, .builtSqm 100, 2010, .ordinary⟩) (some 500) =
     .value ⟨1/1000, 0, 669, 16856, 843, 1512⟩ := by decide +kernel
 
+/-- Single-record input for local residential building and built-up plot tax (`Arts. 457, 465(2), 489`). -/
+structure LocalPropertyTaxFacts where
+  taxYear : Nat
+  uatSiruta : Nat
+  zone : LocalityZone
+  soleIndividualEligible : Bool
+  home : Option Home
+  plotSqm : Option Rat
+  plotWithBuildings : Option Bool
+
+/-- Single-record local property tax calculation delegating to `evalProperty` while enforcing
+    that any requested plot is registered as built-up land with buildings (`Art. 465(2)`). -/
+def evalLocalPropertyTax (facts : LocalPropertyTaxFacts) : Verdict PropertyTaxResult :=
+  let eligible := facts.soleIndividualEligible && (facts.plotSqm.isNone || facts.plotWithBuildings != some false)
+  evalProperty facts.taxYear facts.uatSiruta facts.zone eligible facts.home facts.plotSqm
+
+theorem local_property_tax_matches_eval_property :
+    evalLocalPropertyTax
+      { taxYear := 2026
+        uatSiruta := 155243
+        zone := .zoneA
+        soleIndividualEligible := true
+        home := some ⟨.typeA, true, .builtSqm 100, 2010, .ordinary⟩
+        plotSqm := some 500
+        plotWithBuildings := some true } =
+    .value ⟨1 / 1000, 0, 669, 16856, 843, 1512⟩ ∧
+    evalLocalPropertyTax
+      { taxYear := 2026
+        uatSiruta := 155243
+        zone := .zoneA
+        soleIndividualEligible := true
+        home := none
+        plotSqm := some 500
+        plotWithBuildings := some false } =
+    .blocked (.outOfScope 455) := by
+  decide +kernel
+
 end RoFiscal.Articles.LocalProperty

@@ -1551,4 +1551,425 @@ theorem fees_test_coverage_first :
     evalDrillingExcavationFee 0 { fiscalYear := 2027 } = .value 0 := by
   decide +kernel
 
+/-!
+## 10. Combined Certified Calculations (Urbanism, Building Permit, HoReCa, Advertising, Display, Shows, Permit Refund)
+-/
+
+/-- Single-record input for urbanism certificate fees (`Art. 474(1)-(2), Art. 476, Art. 489, Art. 491`). -/
+structure UrbanismCertificateFacts where
+  zone : UrbanismAreaZone
+  areaSqm : Rat
+  taxContext : LocalTaxContext
+  hclUrbanRateLei : Option Rat
+  relief : ChapterVRelief
+deriving DecidableEq, Repr
+
+/-- Certified urbanism certificate fee returning both exact and payable whole-leu amounts. -/
+structure UrbanismCertificateResult where
+  exactFeeLei : Rat
+  payableWholeLei : Int
+deriving DecidableEq, Repr
+
+/-- Evaluates urbanism certificate fee (`Art. 474(1)-(2)`) returning exact and whole-leu amounts together. -/
+def evalUrbanismCertificate (facts : UrbanismCertificateFacts) : Verdict UrbanismCertificateResult :=
+  inLocalFeeYear facts.taxContext.fiscalYear <|
+    Core.Verdict.bind
+      (evalUrbanismCertificateFeeExact facts.zone facts.areaSqm facts.taxContext facts.hclUrbanRateLei facts.relief)
+      fun exact =>
+        Core.Verdict.bind
+          (evalUrbanismCertificateFee facts.zone facts.areaSqm facts.taxContext facts.hclUrbanRateLei facts.relief)
+          fun whole =>
+            .value { exactFeeLei := exact, payableWholeLei := whole }
+
+/-- Single-record input for building permit fees at issuance or regularization (`Art. 474(5)-(7)`). -/
+structure BuildingPermitFacts where
+  fiscalYear : Nat
+  permitKind : BuildingPermitKind
+  ownerKind : BuildingOwnerKind
+  stage : BuildingPermitStage
+  worksValueExclVatLei : Rat
+  art457TaxableValueLei : Option Rat
+  initialPaidFeeLei : Option Rat
+  relief : Option ChapterVRelief
+deriving DecidableEq, Repr
+
+/-- Certified building permit fee returning exact gross fee, rounded gross fee, and net payable balance. -/
+structure BuildingPermitResult where
+  exactFeeLei : Rat
+  grossWholeLei : Int
+  payableWholeLei : Int
+deriving DecidableEq, Repr
+
+private def hasPersonalMandatoryExemption (rel : ChapterVRelief) : Bool :=
+  rel.mandatory.any fun g =>
+    g == .warVeteranOrWidowArt476_1_a || g == .persecutedDL118OrOg105Art476_1_b
+
+/-- Evaluates building permit issuance or regularization fee (`Art. 474(5)-(7)`) while enforcing
+    natural-person mandatory exemption consistency and regularization credit deduction inside Lean. -/
+def evalBuildingPermit (facts : BuildingPermitFacts) : Verdict BuildingPermitResult :=
+  inLocalFeeYear facts.fiscalYear <|
+    if facts.ownerKind == .legalPerson &&
+       (match facts.relief with | some rel => hasPersonalMandatoryExemption rel | none => false) then
+      .blocked (.conflict 47601 47601)
+    else
+      let creditV : Verdict Int :=
+        match facts.stage with
+        | .issuance => .value 0
+        | .regularization =>
+            match facts.initialPaidFeeLei with
+            | none => .blocked (.disputed 474071)
+            | some paid =>
+                if paid < 0 then .blocked (.conflict 47407 47407)
+                else .value (roundHalfUpLei paid)
+      Core.Verdict.bind creditV fun creditWhole =>
+        Core.Verdict.bind
+          (evalBuildingPermitFeeExact facts.permitKind facts.ownerKind facts.stage
+            facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
+          fun exact =>
+            Core.Verdict.bind
+              (evalBuildingPermitFee facts.permitKind facts.ownerKind facts.stage
+                facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
+              fun grossWhole =>
+                .value
+                  { exactFeeLei := exact
+                    grossWholeLei := grossWhole
+                    payableWholeLei := grossWhole - creditWhole }
+
+/-- Single-record input for HoReCa operating authorization and visa fee (`Art. 475(3)-(5)`). -/
+structure HorecaOperatingVisaFacts where
+  caenGroup3Digit : Nat
+  areaSqm : Rat
+  taxContext : LocalTaxContext
+  hclRateLei : Option Rat
+  relief : ChapterVRelief
+deriving DecidableEq, Repr
+
+/-- Certified HoReCa operating visa result combining statutory CAEN scope with exact and whole-leu fees. -/
+structure HorecaOperatingVisaResult where
+  inArt475s3Scope : Bool
+  exactFeeLei : Rat
+  payableWholeLei : Int
+deriving DecidableEq, Repr
+
+/-- Evaluates HoReCa operating visa fee (`Art. 475(3)-(5)`) certifying CAEN scope, exact fee, and whole-leu fee. -/
+def evalHorecaOperatingVisa (facts : HorecaOperatingVisaFacts) : Verdict HorecaOperatingVisaResult :=
+  inLocalFeeYear facts.taxContext.fiscalYear <|
+    Core.Verdict.bind
+      (evalHorecaOperatingVisaFeeExact facts.caenGroup3Digit facts.areaSqm facts.taxContext facts.hclRateLei facts.relief)
+      fun exact =>
+        Core.Verdict.bind
+          (evalHorecaOperatingVisaFee facts.caenGroup3Digit facts.areaSqm facts.taxContext facts.hclRateLei facts.relief)
+          fun whole =>
+            .value
+              { inArt475s3Scope := isHorecaCaenGroupArt475 facts.caenGroup3Digit
+                exactFeeLei := exact
+                payableWholeLei := whole }
+
+/-- Single-record input for advertising services tax and monthly filing deadline (`Art. 477`). -/
+structure AdvertisingContractFacts where
+  serviceFacts : AdvertisingServiceFacts
+  contractMonth : Nat
+deriving DecidableEq, Repr
+
+/-- Certified advertising services tax combining obligor, exact tax, payable whole lei, and deadline. -/
+structure AdvertisingContractResult where
+  filingObligor : AdvertisingFilingObligor
+  exactTaxLei : Rat
+  payableWholeLei : Int
+  monthlyDeadline : Day
+deriving DecidableEq, Repr
+
+/-- Evaluates advertising services tax (`Art. 477`) together with its monthly 10th working-day deadline. -/
+def evalAdvertisingContract (facts : AdvertisingContractFacts) : Verdict AdvertisingContractResult :=
+  inLocalFeeYear facts.serviceFacts.fiscalYear <|
+    Core.Verdict.bind (evalAdvertisingServicesTaxExact facts.serviceFacts) fun exact =>
+      Core.Verdict.bind (evalAdvertisingServicesTax facts.serviceFacts) fun whole =>
+        Core.Verdict.bind (evalAdvertisingServicesDeadline facts.serviceFacts.fiscalYear facts.contractMonth) fun dl =>
+          .value
+            { filingObligor := evalAdvertisingServicesFilingObligor
+              exactTaxLei := exact
+              payableWholeLei := whole
+              monthlyDeadline := dl }
+
+/-- Status of the `Art. 478(5)` 30-free-day display board declaration obligation. -/
+inductive DisplayDeclarationStatus where
+  | notRequiredExempt
+  | requiredDeadlineCertified (deadline : Day)
+  | missingPlacementDay
+  | unsupportedHolidayCalendar
+deriving DecidableEq, Repr
+
+/-- Single-record input for outdoor display board tax, proportional comparison, payment schedule,
+    and `Art. 478(5)` declaration deadline (`Arts. 478-479`, `HG 1/2016 pct. 151-153`). -/
+structure DisplayBoardTaxFacts where
+  taxContext : LocalTaxContext
+  placementKind : Option DisplayPlacementKind
+  lengthM : Rat
+  widthM : Rat
+  billedMonths : Nat
+  hclRateLei : Option Rat
+  isPublicInstitution : Bool
+  advertisesEconomicActivity : Option Bool
+  exemption : Option DisplayExemptionArt479
+  isFinalDisplayUser : Option Bool
+  placedInPublicPlace : Option Bool
+  placementDay : Option Day
+  soleBoardInBudget : Bool
+deriving DecidableEq, Repr
+
+/-- Certified outdoor display board tax combining started-sqm ceiling payable, proportional enclosing-area
+    payable, payment schedule (when sole board in local budget), and declaration status. -/
+structure DisplayBoardTaxResult where
+  measuredAreaExactSqm : Rat
+  billedWholeSqm : Nat
+  billedMonths : Nat
+  totalProratedExactLei : Rat
+  totalPayableLei : Int
+  proportionalAreaPayableLei : Int
+  areaCeilingAffectsOutcome : Bool
+  schedule : Option DisplayPaymentSchedule
+  declarationStatus : DisplayDeclarationStatus
+deriving DecidableEq, Repr
+
+private def displayProportionalPayableLei (ctx : LocalTaxContext) (measuredArea : Rat)
+    (r : TaxpayerDisplayScheduleResult) : Int :=
+  match r.boardResults with
+  | b :: _ =>
+      if b.billedSqm == 0 then 0
+      else
+        let propExact : Rat := r.totalProratedExactLei * measuredArea / (b.billedSqm : Rat)
+        let propPrescribed : Rat :=
+          match ctx.hclAdditionalQuotaRate with
+          | some q =>
+              if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+                trunc2Decimals (propExact / (1 + q)) * (1 + q)
+              else
+                trunc2Decimals propExact
+          | none =>
+              trunc2Decimals propExact
+        roundHalfUpLei propPrescribed
+  | [] => 0
+
+/-- Evaluates outdoor display board tax (`Arts. 478-479`) enforcing placement-date and billed-month guards,
+    `HG 1/2016 pct. 151` liability, proportional area comparison, payment schedule, and 30-free-day deadline. -/
+def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTaxResult :=
+  inLocalFeeYear facts.taxContext.fiscalYear <|
+    let placementConflict : Bool :=
+      match facts.placementDay with
+      | none => false
+      | some d =>
+          let py := yearOfDay d
+          let pm := monthOfDay d
+          decide ((facts.taxContext.fiscalYear : Int) < py) ||
+          (py == (facts.taxContext.fiscalYear : Int) && decide (13 - pm < facts.billedMonths))
+    if placementConflict then
+      .blocked (.conflict 47802 47803)
+    else
+      let measuredArea : Rat := facts.lengthM * facts.widthM
+      let hg151NonLiable : Bool :=
+        facts.isFinalDisplayUser == some false || facts.placedInPublicPlace == some false
+      let decisiveExcl : Bool :=
+        match facts.exemption with
+        | some .leasedPanelToThirdPartyArt479_2
+        | some .insideBuildingArt479_3
+        | some .utilityWarningTrafficOrEducationalArt479_4
+        | some .nonDedicatedTransportVehicleArt479_5 => true
+        | _ => false
+      if facts.isPublicInstitution && facts.advertisesEconomicActivity.isNone &&
+         !hg151NonLiable && !decisiveExcl then
+        .blocked (.disputed 47901)
+      else
+        let resolvedExemptionV : Verdict (Option DisplayExemptionArt479) :=
+          if hg151NonLiable then .value none
+          else if facts.isPublicInstitution && facts.advertisesEconomicActivity == some false then
+            .value (some (.publicInstitution (some false)))
+          else
+            match facts.exemption with
+            | none => .blocked (.disputed 47901)
+            | some e =>
+                let eff :=
+                  if facts.isPublicInstitution &&
+                     (e == .none || (e == .subjectToArt477Contract && facts.advertisesEconomicActivity != some true)) then
+                    .publicInstitution facts.advertisesEconomicActivity
+                  else e
+                .value (some eff)
+        Core.Verdict.bind resolvedExemptionV fun effExOpt =>
+          let liableV : Verdict Bool :=
+            match effExOpt with
+            | none => .value false
+            | some effEx =>
+                Core.Verdict.bind (evalDisplayExemptArt479 effEx) fun isEx =>
+                  if isEx then .value false
+                  else
+                    match facts.isFinalDisplayUser, facts.placedInPublicPlace with
+                    | some true, some true => .value true
+                    | _, _ => .blocked (.disputed 47801)
+          Core.Verdict.bind liableV fun isLiable =>
+            if !isLiable then
+              .value
+                { measuredAreaExactSqm := measuredArea
+                  billedWholeSqm := 0
+                  billedMonths := facts.billedMonths
+                  totalProratedExactLei := 0
+                  totalPayableLei := 0
+                  proportionalAreaPayableLei := 0
+                  areaCeilingAffectsOutcome := false
+                  schedule := if facts.soleBoardInBudget then some .noneDue else none
+                  declarationStatus := .notRequiredExempt }
+            else
+              match facts.placementKind with
+              | none => .blocked (.disputed 47802)
+              | some pk =>
+                  let effEx : DisplayExemptionArt479 := effExOpt.getD .none
+                  let board : DisplayBoardFacts :=
+                    { kind := pk
+                      lengthM := facts.lengthM
+                      widthM := facts.widthM
+                      billedMonths := facts.billedMonths
+                      hclRateOpt := facts.hclRateLei
+                      exemption := effEx }
+                  Core.Verdict.bind (evalTaxpayerDisplaySchedule facts.taxContext [board]) fun schedRes =>
+                    let billedSqm : Nat :=
+                      match schedRes.boardResults with
+                      | b :: _ => b.billedSqm
+                      | [] => 0
+                    let propPayable : Int := displayProportionalPayableLei facts.taxContext measuredArea schedRes
+                    let declStatus : DisplayDeclarationStatus :=
+                      match facts.placementDay with
+                      | none => .missingPlacementDay
+                      | some pd =>
+                          match evalDisplayDeclarationDeadline pd with
+                          | .value dl => .requiredDeadlineCertified dl
+                          | .blocked _ | .ask _ _ _ => .unsupportedHolidayCalendar
+                    .value
+                      { measuredAreaExactSqm := measuredArea
+                        billedWholeSqm := billedSqm
+                        billedMonths := facts.billedMonths
+                        totalProratedExactLei := schedRes.totalProratedExactLei
+                        totalPayableLei := schedRes.totalPayableLei
+                        proportionalAreaPayableLei := propPayable
+                        areaCeilingAffectsOutcome := schedRes.totalPayableLei != propPayable
+                        schedule := if facts.soleBoardInBudget then some schedRes.schedule else none
+                        declarationStatus := declStatus }
+
+/-- Single-record input for shows tax and monthly filing deadline (`Arts. 480-483`). -/
+structure ShowTaxAndDeadlineFacts where
+  fiscalYear : Nat
+  category : ShowCategoryArt481
+  ticketAndPassReceiptsExclVatLei : Rat
+  charityContributionLei : Rat
+  writtenCharityContractBeforeTicketSales : Option Bool
+  isHumanitarianShow : Bool
+  humanitarianSponsorshipRegisteredPrior : Option Bool
+  hclRateOpt : Option Rat
+  hclAdditionalQuotaRate : Option Rat
+  showMonth : Nat
+deriving DecidableEq, Repr
+
+/-- Certified shows tax result combining exact tax, payable whole lei, and monthly 10th deadline. -/
+structure ShowTaxAndDeadlineResult where
+  exactTaxLei : Rat
+  payableWholeLei : Int
+  monthlyDeadline : Day
+deriving DecidableEq, Repr
+
+/-- Evaluates shows tax (`Arts. 480-483`) enforcing humanitarian sponsorship consistency and returning
+    exact tax, payable whole lei, and the monthly 10th working-day deadline together. -/
+def evalShowTaxAndDeadline (facts : ShowTaxAndDeadlineFacts) : Verdict ShowTaxAndDeadlineResult :=
+  inLocalFeeYear facts.fiscalYear <|
+    if !facts.isHumanitarianShow && facts.humanitarianSponsorshipRegisteredPrior == some true then
+      .blocked (.conflict 48200 48200)
+    else
+      let showFacts : ShowTaxFacts :=
+        { category := facts.category
+          ticketAndPassReceiptsExclVat := facts.ticketAndPassReceiptsExclVatLei
+          charityContributionLei := facts.charityContributionLei
+          writtenCharityContractBeforeTicketSales := facts.writtenCharityContractBeforeTicketSales
+          humanitarian :=
+            if facts.isHumanitarianShow then .humanitarian facts.humanitarianSponsorshipRegisteredPrior
+            else .nonHumanitarian
+          hclRateOpt := facts.hclRateOpt
+          hclAdditionalQuotaRate := facts.hclAdditionalQuotaRate
+          fiscalYear := facts.fiscalYear }
+      Core.Verdict.bind (evalShowTaxExact showFacts) fun exact =>
+        Core.Verdict.bind (evalShowTax showFacts) fun whole =>
+          Core.Verdict.bind (evalShowTaxDeadline facts.fiscalYear facts.showMonth) fun dl =>
+            .value { exactTaxLei := exact, payableWholeLei := whole, monthlyDeadline := dl }
+
+/-- Single-record input for unstarted building permit fee refund and 30-free-day deadline (`HG 1/2016 pct. 141(d)`). -/
+structure UnstartedPermitRefundFacts where
+  fiscalYear : Nat
+  initialPaidFeeLei : Rat
+  permitExpiryDay : Day
+  requestDay : Day
+  worksStarted : Option Bool
+  extensionRequested : Option Bool
+  nonCommencementCertified : Option Bool
+deriving DecidableEq, Repr
+
+/-- Certified unstarted permit refund combining the 30-free-day cutoff, exact/whole refund, and grant flag. -/
+structure UnstartedPermitRefundResult where
+  cpc30FreeDayCutoff : Day
+  refundExactLei : Rat
+  refundWholeLei : Int
+  refundGranted : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates unstarted building permit refund (`HG 1/2016 pct. 141(d)`) enforcing expiry-year alignment
+    and combining the 30-free-day cutoff with exact and whole-leu refund amounts. -/
+def evalUnstartedPermitRefundAndDeadline (facts : UnstartedPermitRefundFacts) :
+    Verdict UnstartedPermitRefundResult :=
+  inLocalFeeYear facts.fiscalYear <|
+    if yearOfDay facts.permitExpiryDay != (facts.fiscalYear : Int) then
+      .blocked (.conflict 47407 141)
+    else
+      Core.Verdict.bind (freeDaysDeadline facts.permitExpiryDay 30) fun cutoff =>
+        Core.Verdict.bind
+          (evalUnstartedPermitRefundExact facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
+            facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
+          fun exact =>
+            Core.Verdict.bind
+              (evalUnstartedPermitRefund facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
+                facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
+              fun whole =>
+                .value
+                  { cpc30FreeDayCutoff := cutoff
+                    refundExactLei := exact
+                    refundWholeLei := whole
+                    refundGranted := decide (0 < whole) }
+
+theorem titleIX_rem_combined_calculations_sanity :
+    evalBuildingPermit
+      { fiscalYear := 2026
+        permitKind := .nonResidentialOrOther
+        ownerKind := .legalPerson
+        stage := .issuance
+        worksValueExclVatLei := 100000
+        art457TaxableValueLei := none
+        initialPaidFeeLei := none
+        relief := some { mandatory := [.warVeteranOrWidowArt476_1_a] } } =
+      .blocked (.conflict 47601 47601) ∧
+    evalShowTaxAndDeadline
+      { fiscalYear := 2026
+        category := .theatreBalletOperaConcertCinemaCircusSports
+        ticketAndPassReceiptsExclVatLei := 10000
+        charityContributionLei := 0
+        writtenCharityContractBeforeTicketSales := none
+        isHumanitarianShow := false
+        humanitarianSponsorshipRegisteredPrior := some true
+        hclRateOpt := some (2 / 100)
+        hclAdditionalQuotaRate := some 0
+        showMonth := 3 } =
+      .blocked (.conflict 48200 48200) ∧
+    (evalUnstartedPermitRefundAndDeadline
+      { fiscalYear := 2026
+        initialPaidFeeLei := 1250
+        permitExpiryDay := ymd 2026 5 1
+        requestDay := ymd 2026 5 20
+        worksStarted := some false
+        extensionRequested := some false
+        nonCommencementCertified := some true }).map (fun r => (r.refundWholeLei, r.refundGranted)) =
+      .value (1250, true) := by
+  decide +kernel
+
 end RoFiscal.Articles.TitleIX_Rem

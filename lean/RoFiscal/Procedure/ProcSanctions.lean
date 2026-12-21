@@ -2729,4 +2729,235 @@ theorem merged_art2534_floor_closed :
       .value (ymd 2027 7 12) := by
   decide +kernel
 
+/-! ## 7. Combined Certified Calculations (Art. 181, Refund Compensation, RO e-TVA, Cash 70/2015, AMEF, Disability Quota, OG 2/2001) -/
+
+/-- Single-record input for `CPF Art. 181` non-declaration penalty with `OPANAF 727/2019` whole-leu rounding. -/
+structure NonDeclarationPenaltyFacts where
+  undeclaredPrincipalBani : Nat
+  delayDays : Nat
+  modifier : NonDeclarationModifier181
+deriving DecidableEq, Repr
+
+/-- Certified `CPF Art. 181` non-declaration penalty returning both exact accrued bani and rounded decision bani. -/
+structure NonDeclarationPenaltyResult where
+  accruedExactBani : Rat
+  decisionDueBani : Bani
+deriving DecidableEq, Repr
+
+/-- Evaluates `CPF Art. 181` non-declaration penalty together with `OPANAF 727/2019` whole-leu rounding. -/
+def evalNonDeclarationPenalty (facts : NonDeclarationPenaltyFacts) : Verdict NonDeclarationPenaltyResult :=
+  let exact : Rat :=
+    evalNonDeclarationPenaltyArt181 facts.undeclaredPrincipalBani facts.delayDays facts.modifier
+  .value { accruedExactBani := exact, decisionDueBani := roundHalfUpRat exact }
+
+/-- Single-record input composing `CPF Art. 167` ordinary arrears eligibility with `Art. 168` refund payout. -/
+structure RefundCompensationFacts where
+  grossRefundBani : Nat
+  priorRetainedBani : Nat
+  arrearsBani : Nat
+  samePublicAuthority : Bool
+  claimsCertainLiquidDue : Bool
+  isProtectedTransferArt168s12 : Bool
+  isIncomeOrSocialDiff : Bool
+  cashRequestedByTaxpayer : Bool
+  entitledRecipient : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates `CPF Arts. 167-168` ordinary arrears offset, ledger retention, and net cash refund payout. -/
+def evalRefundCompensation (facts : RefundCompensationFacts) : Verdict RefundPayoutResult168 :=
+  let eligibleArrears : Nat :=
+    ordinaryArrears167 facts.arrearsBani facts.samePublicAuthority facts.claimsCertainLiquidDue
+  evalRefundPayoutArt168
+    { grossRefundBani := facts.grossRefundBani
+      priorRetainedBani := facts.priorRetainedBani
+      arrearsBani := eligibleArrears
+      isProtectedTransferArt168_12 := facts.isProtectedTransferArt168s12
+      isIncomeOrSocialDiff := facts.isIncomeOrSocialDiff
+      cashRequestedByTaxpayer := facts.cashRequestedByTaxpayer
+      entitledRecipient := facts.entitledRecipient }
+
+/-- Single-record input for `OUG 70/2024 Art. 5` RO e-TVA compliance notice evaluation. -/
+structure ETvaComplianceNoticeFacts where
+  onDay : Day
+  usesCashVat : Bool
+  vatReturnDueDate : Core.Date
+  prefilledVatLei : Rat
+  declaredVatLei : Rat
+  excludedFromComparison : Bool
+  thresholdModifiedByAnafOrder : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates `OUG 70/2024 Art. 5` RO e-TVA compliance notice requirement computing the VAT difference and
+    percentage-point discrepancy inside Lean before delegating to `evalETvaNoticeArt5`. -/
+def evalETvaComplianceNotice (facts : ETvaComplianceNoticeFacts) : Verdict ETvaNoticeStatus :=
+  let diff : Rat := ratAbs (facts.prefilledVatLei - facts.declaredVatLei)
+  let pctOpt : Option Rat :=
+    if facts.prefilledVatLei == 0 then none
+    else some (100 * diff / facts.prefilledVatLei)
+  let row : ETvaComparisonRow :=
+    { taxColumnRequired := true
+      taxDiffLei := diff
+      valueDiffLei := diff
+      establishedPercentPoints := pctOpt
+      excludedFromComparison := facts.excludedFromComparison
+      thresholdModifiedByAnafOrder := facts.thresholdModifiedByAnafOrder }
+  evalETvaNoticeArt5 facts.onDay facts.usesCashVat facts.vatReturnDueDate row
+
+/-- Single-record input for `Law 70/2015` daily cash limits combined with `ICCJ HP 51/2026` financing fines. -/
+structure DailyCashDisciplineFacts where
+  onDay : Day
+  channel : CashChannel70
+  byCounterpartyLei : List (Nat × Rat)
+  advancesAgainstPaymentCapLei : Rat
+  splitAboveCeiling : Bool
+  isCrime : Bool
+deriving DecidableEq, Repr
+
+/-- Certified `Law 70/2015` cash discipline result with excess over ceiling, unlawful-split flag, and flat fine in lei. -/
+structure DailyCashDisciplineResult where
+  excessLei : Rat
+  unlawfulSplit : Bool
+  fineLei : Rat
+deriving DecidableEq, Repr
+
+/-- Evaluates `Law 70/2015 Arts. 3, 4, 10, 12` daily cash limits combined with `ICCJ HP 51/2026`
+    associate/individual financing fine aggregation, flattening nested fine verdicts cleanly. -/
+def evalDailyCashDiscipline (facts : DailyCashDisciplineFacts) : Verdict DailyCashDisciplineResult := do
+  let base ← evalDailyCashArt3_4_10
+    { onDay := facts.onDay
+      channel := facts.channel
+      byCounterpartyLei := facts.byCounterpartyLei
+      advancesAgainstPaymentCapLei := facts.advancesAgainstPaymentCapLei
+      splitAboveCeiling := facts.splitAboveCeiling
+      isCrime := facts.isCrime }
+  let resolvedFine : Rat ←
+    if facts.channel == .associateOrPfFinancing then
+      if facts.isCrime || base.excessLei == 0 then
+        pure 0
+      else
+        let fines ← evalFinancingFinesIccjHp51 facts.onDay [facts.byCounterpartyLei.map Prod.snd] false
+        pure (fines.headD 0)
+    else
+      base.fineLei
+  return {
+    excessLei := base.excessLei
+    unlawfulSplit := base.unlawfulSplit
+    fineLei := resolvedFine }
+
+/-- Single-record input for `OUG 28/1999 Art. 11` AMEF cash-register offences. -/
+structure AmefOffenceFacts where
+  offenceDay : Day
+  sanctionDay : Day
+  asOfKnowledgeDay : Day
+  offence : AmefOffence11
+  priorSameClass : Option Core.Date
+  isCrime : Bool
+  qualifyingVendingContract : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates `OUG 28/1999 Art. 11` AMEF cash-register offences while enforcing `sanctionDay ≤ asOfKnowledgeDay`. -/
+def evalAmefOffence (facts : AmefOffenceFacts) : Verdict AmefSanction11 :=
+  if facts.asOfKnowledgeDay < facts.sanctionDay then
+    invalidArg 11
+  else
+    evalAmefOffenceArt11 facts.offenceDay facts.sanctionDay facts.asOfKnowledgeDay facts.offence
+      facts.priorSameClass facts.isCrime facts.qualifyingVendingContract
+
+/-- Single-record input for `Law 448/2006 Art. 78` disability employment quota. -/
+structure DisabilityQuotaFacts where
+  periodDate : Core.Date
+  employer : DisabilityEmployer78
+  option : DisabilityQuotaOption78
+deriving DecidableEq, Repr
+
+/-- Evaluates `Law 448/2006 Art. 78` disability employment quota and monthly budget obligation. -/
+def evalDisabilityQuota (facts : DisabilityQuotaFacts) : Verdict DisabilityQuotaResult78 :=
+  evalDisabilityQuotaArt78 facts.periodDate facts.employer facts.option
+
+/-- Single-record input combining `OG 2/2001 Art. 28` 15-clear-day early half-fine payment with `Art. 31` court appeal. -/
+structure Og2EarlyPaymentAndAppealFacts where
+  sector : ContraventionSector28
+  generalOg2Applicable : Option Bool
+  fineRange : FineRangeLei
+  appliedFineLei : Nat
+  appealParty : AppealParty31
+  appealObject : AppealObject31
+  servedDay : Day
+  payOrAppealDay : Day
+deriving DecidableEq, Repr
+
+/-- Certified `OG 2/2001 Arts. 28 & 31` early-payment eligibility, discounted amount, and court-appeal timeliness. -/
+structure Og2EarlyPaymentAndAppealResult where
+  halfMinimumEligible : Bool
+  earlyPaymentAmountLei : Option Rat
+  courtAppealTimely : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates `OG 2/2001 Arts. 28 & 31` early half-fine payment and 15-clear-day court complaint timeliness together,
+    requiring explicit confirmation of general OG 2 applicability for `.generalOther`. -/
+def evalOg2EarlyPaymentAndAppeal (facts : Og2EarlyPaymentAndAppealFacts) :
+    Verdict Og2EarlyPaymentAndAppealResult := do
+  if facts.sector == .generalOther && facts.generalOg2Applicable != some true then
+    .blocked (.disputed 2801)
+  else
+    let early ← evalOg2EarlyPayment28 roWorkCal2025_2032 facts.sector facts.fineRange
+      facts.appliedFineLei facts.servedDay facts.payOrAppealDay
+    let timely ← evalOg2CourtAppeal31 roWorkCal2025_2032 facts.appealParty facts.appealObject
+      facts.servedDay facts.payOrAppealDay
+    return {
+      halfMinimumEligible := early.isSome
+      earlyPaymentAmountLei := early
+      courtAppealTimely := timely }
+
+theorem proc_sanctions_combined_calculations_sanity :
+    evalRefundCompensation
+      { grossRefundBani := 10000
+        priorRetainedBani := 0
+        arrearsBani := 4000
+        samePublicAuthority := true
+        claimsCertainLiquidDue := true
+        isProtectedTransferArt168s12 := false
+        isIncomeOrSocialDiff := false
+        cashRequestedByTaxpayer := true
+        entitledRecipient := true } =
+      .value { offsetAgainstArrearsBani := 4000, retainedInLedgerBani := 0, netCashRefundBani := 6000 } ∧
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := [(1, 20000)]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .value { excessLei := 20000, unlawfulSplit := false, fineLei := 5000 } ∧
+    evalAmefOffence
+      { offenceDay := ymd 2026 3 1
+        sanctionDay := ymd 2026 3 10
+        asOfKnowledgeDay := ymd 2026 3 5
+        offence := .noRegister
+        priorSameClass := none
+        isCrime := false
+        qualifyingVendingContract := false } =
+      .blocked (.conflict 11 11) ∧
+    evalOg2EarlyPaymentAndAppeal
+      { sector := .generalOther
+        generalOg2Applicable := some true
+        fineRange := { minLei := 1000, maxLei := 5000 }
+        appliedFineLei := 2000
+        appealParty := .offender
+        appealObject := .entireReport
+        servedDay := ymd 2026 3 20
+        payOrAppealDay := ymd 2026 4 6 } =
+      .value { halfMinimumEligible := true, earlyPaymentAmountLei := some 500, courtAppealTimely := true } ∧
+    evalOg2EarlyPaymentAndAppeal
+      { sector := .generalOther
+        generalOg2Applicable := none
+        fineRange := { minLei := 1000, maxLei := 5000 }
+        appliedFineLei := 2000
+        appealParty := .offender
+        appealObject := .entireReport
+        servedDay := ymd 2026 3 20
+        payOrAppealDay := ymd 2026 4 6 } =
+      .blocked (.disputed 2801) := by
+  decide +kernel
+
 end RoFiscal.Procedure.ProcSanctions

@@ -1586,4 +1586,463 @@ theorem check_B6_I3_midyear_disability_timing_proration :
     evalDisabilityTaxableMultiplier (1 / 2) (some (.filedInYear 6 13)) = .blocked (.conflict 45628 45628) := by
   decide +kernel
 
+/-!
+## 9. Combined Certified Calculations (Local Property, Company Building, Mixed Building, Vehicle, Instalments, Title X)
+-/
+
+private def sumDuesLei (dues : List Due) : Rat :=
+  dues.foldl (fun acc d => acc + d.lei) 0
+
+/-- Single-record input for corporate building revaluation status (`Art. 460(6), (8)`). -/
+structure CompanyRevaluationFacts where
+  taxYear : Nat
+  priorEffectiveYear : Option Nat
+  valuationReferenceYear : Option Nat
+  valuationFiledDay : Option Day
+deriving DecidableEq, Repr
+
+/-- Certified corporate building revaluation status and currency flag (`Art. 460(6)`). -/
+structure CompanyRevaluationResult where
+  status : UpdateStatusPJ
+  valuationCurrent : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates corporate building revaluation status while enforcing filing-year consistency (`Art. 460(6)`). -/
+def evalCompanyRevaluation (facts : CompanyRevaluationFacts) : Verdict CompanyRevaluationResult :=
+  match facts.valuationFiledDay with
+  | some filedDay =>
+      if yearOfDay filedDay != (facts.taxYear : Int) then
+        .blocked (.conflict 4606 4606)
+      else
+        match facts.valuationReferenceYear.orElse (fun _ => facts.priorEffectiveYear) with
+        | none => .blocked (.disputed 4606)
+        | some refYear =>
+            (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear (.onDay filedDay)).map fun s =>
+              { status := s, valuationCurrent := s == .current }
+  | none =>
+      match facts.valuationReferenceYear.orElse (fun _ => facts.priorEffectiveYear) with
+      | none => .blocked (.disputed 4606)
+      | some refYear =>
+          (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear .never).map fun s =>
+            { status := s, valuationCurrent := s == .current }
+
+/-- Corporate building use split category (`Art. 460(1)-(5)`, `Art. 456(3)`). -/
+inductive CompanyBuildingUseKind where
+  | residential
+  | nonResidential
+  | agricultural
+  | greenhouseSilo
+  | mixed
+  | mixedGreenhouseSilo
+deriving DecidableEq, Repr
+
+/-- Single-record input for corporate building tax combining revaluation status and `Art. 460` tax calculation. -/
+structure CompanyBuildingTaxFacts where
+  taxYear : Nat
+  buildingUse : CompanyBuildingUseKind
+  totalBaseLei : Rat
+  residentialShareLei : Option Rat
+  agriculturalShareLei : Option Rat
+  explicitStatus : Option UpdateStatusPJ
+  priorEffectiveYear : Option Nat
+  valuationReferenceYear : Option Nat
+  valuationFiledDay : Option Day
+  valuationNoticeReceived : Option Bool
+  valuationNoticeDay : Option Day
+  homeRate : CouncilRate
+  businessRate : CouncilRate
+  exemptionDocuments : ExemptionDocuments
+deriving DecidableEq, Repr
+
+/-- Certified corporate building tax result (`Art. 460(1)-(8)`). -/
+structure CompanyBuildingTaxResult where
+  revaluationStatus : UpdateStatusPJ
+  taxExactLei : Rat
+  taxLei : Rat
+deriving DecidableEq, Repr
+
+/-- Evaluates corporate building tax (`Arts. 456, 460`) combining revaluation currency,
+    mixed-share validation, valuation notice validation, and exact plus whole-leu tax. -/
+def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBuildingTaxResult :=
+  let hasRevalFields : Bool :=
+    facts.priorEffectiveYear.isSome || facts.valuationReferenceYear.isSome || facts.valuationFiledDay.isSome
+  if facts.explicitStatus.isSome && hasRevalFields then
+    .blocked (.conflict 4606 4606)
+  else if facts.valuationNoticeReceived == some false && facts.valuationNoticeDay.isSome then
+    .blocked (.conflict 4608 4608)
+  else if match facts.valuationNoticeDay with
+          | some d => decide ((facts.taxYear : Int) < yearOfDay d)
+          | none => false then
+    .blocked (.conflict 4608 4608)
+  else
+    let baseV : Verdict CorporateBasePJ :=
+      match facts.buildingUse with
+      | .residential =>
+          if facts.residentialShareLei.isSome || facts.agriculturalShareLei.isSome then
+            .blocked (.conflict 46005 46005)
+          else .value ⟨facts.totalBaseLei, 0, 0⟩
+      | .nonResidential =>
+          if facts.residentialShareLei.isSome || facts.agriculturalShareLei.isSome then
+            .blocked (.conflict 46005 46005)
+          else .value ⟨0, facts.totalBaseLei, 0⟩
+      | .agricultural | .greenhouseSilo =>
+          if facts.residentialShareLei.isSome || facts.agriculturalShareLei.isSome then
+            .blocked (.conflict 46005 46005)
+          else .value ⟨0, 0, facts.totalBaseLei⟩
+      | .mixed | .mixedGreenhouseSilo =>
+          match facts.residentialShareLei, facts.agriculturalShareLei with
+          | some res, some agri =>
+              let nonres := facts.totalBaseLei - res - agri
+              let posCount : Nat :=
+                (if 0 < res then 1 else 0) + (if 0 < nonres then 1 else 0) + (if 0 < agri then 1 else 0)
+              if res < 0 || nonres < 0 || agri < 0 || posCount < 2 then
+                .blocked (.conflict 46005 46005)
+              else if facts.buildingUse == CompanyBuildingUseKind.mixedGreenhouseSilo && agri ≤ 0 then
+                .blocked (.conflict 46003 46003)
+              else .value ⟨res, nonres, agri⟩
+          | _, _ => .blocked (.conflict 46005 46005)
+    Core.Verdict.bind baseV fun base =>
+      let statusV : Verdict UpdateStatusPJ :=
+        if hasRevalFields then
+          (evalCompanyRevaluation
+            { taxYear := facts.taxYear
+              priorEffectiveYear := facts.priorEffectiveYear
+              valuationReferenceYear := facts.valuationReferenceYear
+              valuationFiledDay := facts.valuationFiledDay }).map (fun r : CompanyRevaluationResult => r.status)
+        else
+          .value (facts.explicitStatus.getD .unknown)
+      Core.Verdict.bind statusV fun status =>
+        let effectiveNoticeDay : Option Day :=
+          match facts.valuationNoticeDay with
+          | some d =>
+              if yearOfDay d < (facts.taxYear : Int) - 1 && facts.valuationNoticeReceived != some true then
+                none
+              else some d
+          | none => none
+        let notice : Delivery :=
+          match effectiveNoticeDay with
+          | some d => .onDay d
+          | none => if facts.valuationNoticeReceived == some false then .never else .unknown
+        let relief : BuildingRelief456 :=
+          match facts.buildingUse with
+          | .greenhouseSilo | .mixedGreenhouseSilo => .greenhouseSilo (facts.taxYear : Int)
+          | _ => .none
+        Core.Verdict.bind
+          (evalBuildingTaxPJExact facts.taxYear base status notice facts.homeRate facts.businessRate
+            relief facts.exemptionDocuments) fun exact =>
+          .value
+            { revaluationStatus := status
+              taxExactLei := exact
+              taxLei := (roundHalfUpLei exact : Rat) }
+
+/-- Individual mixed-use building occupancy declaration status (`Art. 459(1)-(3)`). -/
+inductive MixedUseStatus where
+  | declaredArea
+  | undeclaredArea
+  | noEconomicActivity
+deriving DecidableEq, Repr
+
+/-- Single-record input for individual mixed-use building tax (`Arts. 457-459`). -/
+structure MixedBuildingTaxFacts where
+  taxYear : Nat
+  mixedUseStatus : MixedUseStatus
+  totalBaseLei : Rat
+  ordinaryMixedOwner : Bool
+  totalBuildingSqm : Option Rat
+  businessSqm : Option Rat
+  homeRate : CouncilRate
+  businessRate : CouncilRate
+  councilSupplement : Option Rate
+deriving DecidableEq
+
+/-- Certified individual mixed-use building tax result (`Art. 459`). -/
+structure MixedBuildingTaxResult where
+  taxExactLei : Rat
+  taxLei : Rat
+deriving DecidableEq, Repr
+
+/-- Evaluates individual mixed-use building tax (`Art. 459`) computing the proportional business base
+    in Lean and enforcing ordinary ownership and positive strict-part area guards. -/
+def evalMixedBuildingTax (facts : MixedBuildingTaxFacts) : Verdict MixedBuildingTaxResult :=
+  if !facts.ordinaryMixedOwner then
+    .blocked (.outOfScope 45901)
+  else
+    let useV : Verdict MixedUsePF :=
+      match facts.mixedUseStatus with
+      | .undeclaredArea => .value .nonresAreaUndeclared
+      | .noEconomicActivity => .value .fiscalDomicileNoEconomicActivity
+      | .declaredArea =>
+          match facts.totalBuildingSqm, facts.businessSqm with
+          | some totalSqm, some bizSqm =>
+              if bizSqm ≤ 0 || totalSqm ≤ bizSqm then
+                .blocked (.conflict 459 457)
+              else
+                .value (.declaredNonResBase (facts.totalBaseLei * bizSqm / totalSqm))
+          | _, _ => .blocked (.conflict 459 457)
+    Core.Verdict.bind useV fun useCase =>
+      Core.Verdict.bind
+        (evalBuildingTaxMixedPFExact facts.totalBaseLei useCase facts.homeRate facts.businessRate
+          .none facts.taxYear none facts.councilSupplement {}) fun exact =>
+        .value { taxExactLei := exact, taxLei := (roundHalfUpLei exact : Rat) }
+
+/-- Single-record input combining motor vehicle tax (`Arts. 469-470`) with the Title IX local budget
+    payment schedule and early-payment bonus (`Art. 472`). -/
+structure VehicleTaxAndInstalmentsFacts where
+  taxYear : Nat
+  vehicleClass : EngineClass
+  engineCmc : Option Nat
+  propulsion : Propulsion
+  exemptVehicle : Option Bool
+  disability : VehicleDisabilityRelief
+  disabilityTiming : Option DisabilityTiming
+  councilSupplement : Option Rate
+  exemptionDocuments : ExemptionDocuments
+  otherVehicleTaxLei : Option Rat
+  fullAdvancePaidDay : Option Day
+  bonusRate : Option Rat
+deriving DecidableEq
+
+/-- Certified motor vehicle tax and local-budget payment schedule (`Arts. 470, 472`). -/
+structure VehicleTaxAndInstalmentsResult where
+  annualTaxExactLei : Rat
+  annualTaxLei : Rat
+  aggregateBaseLei : Option Rat
+  bonusSavedLei : Option Rat
+  totalPayableLei : Option Rat
+  instalmentCount : Nat
+  instalments : List Due
+deriving DecidableEq, Repr
+
+/-- Evaluates annual motor vehicle tax and, when the rest of the local-budget vehicle tax is stated,
+    the combined `Art. 472` payment schedule, early-payment bonus savings, and total payable in lei. -/
+def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
+    Verdict VehicleTaxAndInstalmentsResult :=
+  if match facts.fullAdvancePaidDay with
+     | some d => yearOfDay d != (facts.taxYear : Int)
+     | none => false then
+    .blocked (.conflict 472 472)
+  else if match facts.otherVehicleTaxLei with
+          | some o => decide (o < 0)
+          | none => false then
+    .blocked (.conflict 462 467)
+  else
+    Core.Verdict.bind
+      (evalMotorVehicleTaxExact facts.vehicleClass facts.engineCmc facts.propulsion facts.exemptVehicle
+        facts.disability facts.taxYear facts.disabilityTiming facts.councilSupplement facts.exemptionDocuments)
+      fun exact =>
+        let rounded : Rat := (roundHalfUpLei exact : Rat)
+        match facts.otherVehicleTaxLei with
+        | none =>
+            if facts.fullAdvancePaidDay.isSome || facts.bonusRate.isSome then
+              .blocked (.disputed 47202)
+            else
+              .value
+                { annualTaxExactLei := exact
+                  annualTaxLei := rounded
+                  aggregateBaseLei := none
+                  bonusSavedLei := none
+                  totalPayableLei := none
+                  instalmentCount := 0
+                  instalments := [] }
+        | some otherTax =>
+            let aggregateInput : Rat := rounded + otherTax
+            Core.Verdict.bind
+              (evalTitleIXInstalments (facts.taxYear : Int) aggregateInput facts.fullAdvancePaidDay facts.bonusRate)
+              fun dues =>
+                let aggRounded : Rat := (roundHalfUpLei aggregateInput : Rat)
+                let totalPayable : Rat := sumDuesLei dues
+                .value
+                  { annualTaxExactLei := exact
+                    annualTaxLei := rounded
+                    aggregateBaseLei := some aggRounded
+                    bonusSavedLei := some (aggRounded - totalPayable)
+                    totalPayableLei := some totalPayable
+                    instalmentCount := dues.length
+                    instalments := dues }
+
+/-- Single-record input for Title IX local-tax payment instalments and early-payment bonus (`Arts. 462, 467, 472`). -/
+structure LocalTaxInstalmentsFacts where
+  taxYear : Int
+  annualTaxLei : Rat
+  fullAdvancePaidDay : Option Day
+  bonusRate : Option Rat
+deriving DecidableEq
+
+/-- Certified Title IX payment schedule with whole-leu rounding, bonus savings, and total payable. -/
+structure LocalTaxInstalmentsResult where
+  annualTaxRoundedLei : Int
+  bonusSavedLei : Rat
+  totalPayableLei : Rat
+  singleMarch31Payment : Bool
+  instalmentCount : Nat
+  instalments : List Due
+deriving DecidableEq, Repr
+
+/-- Evaluates Title IX payment instalments (`Arts. 462, 467, 472`) certifying rounded tax, bonus saved,
+    total payable, single-payment indicator, and instalment schedule inside Lean. -/
+def evalLocalTaxInstalments (facts : LocalTaxInstalmentsFacts) : Verdict LocalTaxInstalmentsResult :=
+  if match facts.fullAdvancePaidDay with
+     | some d => yearOfDay d != facts.taxYear
+     | none => false then
+    .blocked (.conflict 472 472)
+  else
+    Core.Verdict.bind
+      (evalTitleIXInstalments facts.taxYear facts.annualTaxLei facts.fullAdvancePaidDay facts.bonusRate)
+      fun dues =>
+        let rounded : Int := roundHalfUpLei facts.annualTaxLei
+        let totalPayable : Rat := sumDuesLei dues
+        .value
+          { annualTaxRoundedLei := rounded
+            bonusSavedLei := (rounded : Rat) - totalPayable
+            totalPayableLei := totalPayable
+            singleMarch31Payment := dues.length == 1
+            instalmentCount := dues.length
+            instalments := dues }
+
+/-- Single-record input for calendar-year Title X construction tax (`Arts. 496-499`, `OUG 21/2025`). -/
+structure ConstructionTaxBillFacts where
+  taxYear : Nat
+  taxpayerKind : TaxpayerKindX
+  entityLife : EntityLifeX
+  ordinaryGroup1Inventory : Option Bool
+  netConstructionValueLei : Rat
+  publicDomainValueLei : Rat
+  paidByMay25 : Option Bool
+  filedByMay25 : Option Bool
+deriving DecidableEq, Repr
+
+/-- Certified Title X construction tax bill with assessed tax, 10% bonus, net payable, and payment schedule. -/
+structure ConstructionTaxBillResult where
+  inScope : Bool
+  repealedForYear : Bool
+  assessedTaxLei : Rat
+  bonusSavedLei : Rat
+  netPayableLei : Rat
+  declareBy : Option Day
+  payments : List Due
+  rectifies : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates calendar-year Title X construction tax (`Arts. 496-499`), enforcing entity-life date bounds,
+    Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`. -/
+def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict ConstructionTaxBillResult :=
+  if facts.taxYear < constructionTaxFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
+  else if constructionTaxLastYear < facts.taxYear then
+    .value
+      { inScope := false
+        repealedForYear := true
+        assessedTaxLei := 0
+        bonusSavedLei := 0
+        netPayableLei := 0
+        declareBy := none
+        payments := []
+        rectifies := false }
+  else
+    let lifeDateConflict : Option Blocker :=
+      match facts.entityLife with
+      | .ongoing => none
+      | .newEntity d =>
+          if yearOfDay d != (facts.taxYear : Int) then some (.conflict 49822 4994) else none
+      | .ceasing d =>
+          if yearOfDay d != (facts.taxYear : Int) then some (.conflict 49821 4993) else none
+    match lifeDateConflict with
+    | some blk => .blocked blk
+    | none =>
+        if !inScope496 facts.taxpayerKind then
+          .value
+            { inScope := false
+              repealedForYear := false
+              assessedTaxLei := 0
+              bonusSavedLei := 0
+              netPayableLei := 0
+              declareBy := none
+              payments := []
+              rectifies := false }
+        else if facts.ordinaryGroup1Inventory != some true then
+          .blocked (.disputed 49701)
+        else if facts.paidByMay25.isNone then
+          .blocked (.disputed 49941)
+        else if facts.paidByMay25 == some true && facts.filedByMay25.isNone then
+          .blocked (.disputed 49941)
+        else if facts.entityLife != .ongoing && facts.paidByMay25 == some true then
+          .blocked (.conflict 49941 4981)
+        else
+          let period : TaxPeriodX := { startYear := facts.taxYear, startMonth := ⟨0, by decide⟩ }
+          let observedOn : Day :=
+            match facts.entityLife with
+            | .newEntity d => d + 29
+            | .ongoing | .ceasing _ => monthDayX period 0 (some 1) - 1
+          let inv : InventoryX :=
+            { observedOn := observedOn
+              assets :=
+                [ { assetId := 1, role := .ordinary, isGroup1 := true, site := .romanianLandOrInland,
+                    localStatus := some .outsideBuildingTax,
+                    basis := .own (some facts.netConstructionValueLei) (some 0) },
+                  { assetId := 2, role := .ordinary, isGroup1 := true, site := .romanianLandOrInland,
+                    localStatus := some .outsideBuildingTax,
+                    basis := .publicRight (some facts.publicDomainValueLei) } ] }
+          let advance : Option EarlySettlementX :=
+            if facts.paidByMay25 == some true && facts.filedByMay25 == some true then
+              some { declarationDay := ymd (facts.taxYear : Int) 5 25,
+                     paidInFullDay := ymd (facts.taxYear : Int) 5 25 }
+            else none
+          Core.Verdict.bind
+            (evalConstructionBill period facts.taxpayerKind facts.entityLife (some inv) advance)
+            fun billOpt =>
+              match billOpt with
+              | none =>
+                  .value
+                    { inScope := false
+                      repealedForYear := false
+                      assessedTaxLei := 0
+                      bonusSavedLei := 0
+                      netPayableLei := 0
+                      declareBy := none
+                      payments := []
+                      rectifies := false }
+              | some b =>
+                  .value
+                    { inScope := true
+                      repealedForYear := false
+                      assessedTaxLei := b.assessed
+                      bonusSavedLei := b.discount
+                      netPayableLei := b.assessed - b.discount
+                      declareBy := some b.declareBy
+                      payments := b.payments
+                      rectifies := b.rectifies }
+
+theorem vehicle_instalments_and_construction_bill_sanity :
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some 0
+        fullAdvancePaidDay := some (ymd 2026 3 15)
+        bonusRate := some (10 / 100) }).map (fun r => (r.annualTaxLei, r.bonusSavedLei, r.totalPayableLei)) =
+      .value (132, some 13, some 119) ∧
+    (evalLocalTaxInstalments
+      { taxYear := 2026
+        annualTaxLei := 67
+        fullAdvancePaidDay := some (ymd 2026 3 10)
+        bonusRate := some (10 / 100) }).map (fun r => (r.annualTaxRoundedLei, r.bonusSavedLei, r.totalPayableLei, r.singleMarch31Payment)) =
+      .value (67, 6, 61, true) ∧
+    (evalConstructionTaxBill
+      { taxYear := 2026
+        taxpayerKind := .romanianCompany
+        entityLife := .ongoing
+        ordinaryGroup1Inventory := some true
+        netConstructionValueLei := 1000000
+        publicDomainValueLei := 0
+        paidByMay25 := some true
+        filedByMay25 := some true }).map (fun r => (r.assessedTaxLei, r.bonusSavedLei, r.netPayableLei)) =
+      .value (5000, 500, 4500) := by
+  decide +kernel
+
 end RoFiscal.Articles.TitleIX_X

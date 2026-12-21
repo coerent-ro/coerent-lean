@@ -2826,4 +2826,261 @@ theorem cpf_reg_v2_interruption_preserves_running_suspension_tail :
     effectiveStandardPrescriptionState 2021 evSixMCont = effectiveStandardPrescriptionState 2021 evSixMSplit := by
   decide +kernel
 
+/-! ## 12. Combined Certified Calculations (Deadlines + Accessories & Prescription) -/
+
+/-- Tax declaration or assessment decision kind for CPF statutory maturity (`Arts. 75, 155(2), 156(1)`). -/
+inductive DeclarationScheduleKind where
+  | d100 (regime : D100Regime) (taxYear : Int) (period : Nat)
+  | d101 (taxYear : Int) (underOug153 : Bool)
+  | d101Modified (closeYear : Int) (closeMonth : Nat) (underOug153 : Bool)
+  | d212 (incomeYear : Int)
+  | assessmentDecision (communicationDate : Core.Date)
+deriving DecidableEq, Repr
+
+/-- Whether `Art. 181` non-declaration penalty applies alongside `Arts. 174, 176` accessories. -/
+inductive AccessoryArt181Kind where
+  | none
+  | active (regime : Art181Regime)
+deriving DecidableEq, Repr
+
+/-- Accessory computation inputs for late payment (`Arts. 174, 175(1)(d), 176, 181`, `OPANAF 727/2019`). -/
+structure AccessoryComputationFacts where
+  principalBani : Bani
+  payDay : Day
+  dueDayOverride : Option Day
+  d212FiledByMay25 : Option Bool
+  art181Kind : AccessoryArt181Kind
+deriving DecidableEq, Repr
+
+/-- Single-record input combining CPF filing/payment deadline with optional late-payment accessories. -/
+structure CpfDeadlineAndAccessoriesFacts where
+  declaration : DeclarationScheduleKind
+  accessories : Option AccessoryComputationFacts
+deriving DecidableEq, Repr
+
+/-- Certified late-payment accessories (`Arts. 174, 175(1)(d), 176, 181`, `OPANAF 727/2019`). -/
+structure CpfAccessoriesResult where
+  accrualReferenceDay : Day
+  delayDays : Nat
+  interestExactBani : Rat
+  latePenaltyExactBani : Rat
+  art181Owed : Bool
+  nonDeclarationBasicExactBani : Rat
+  nonDeclarationEstablishedExactBani : Rat
+  nonDeclarationDueExactBani : Rat
+  nonDeclarationAssessedDecisionBani : Bani
+  nonDeclarationPayableDecisionBani : Bani
+deriving DecidableEq, Repr
+
+/-- Certified combined CPF statutory due date and optional late-payment accessories. -/
+structure CpfDeadlineAndAccessoriesResult where
+  statutoryDueDay : Option Day
+  hasStatutoryDueDay : Bool
+  accessories : Option CpfAccessoriesResult
+deriving DecidableEq, Repr
+
+/-- Evaluates a CPF filing/payment deadline across all 5 declaration kinds (D100, D101, modified D101,
+    D212, assessment decision) and composes it with `Arts. 174, 175(1)(d), 176, 181` accessories. -/
+def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
+    Verdict CpfDeadlineAndAccessoriesResult :=
+  let dueVerdict : Verdict (Option Day) :=
+    match facts.declaration with
+    | .d100 regime taxYear period =>
+        d100DueDateForRegimeVerdict regime taxYear period
+    | .d101 taxYear underOug153 =>
+        (d101DueDateVerdict taxYear underOug153).map some
+    | .d101Modified closeYear closeMonth underOug153 =>
+        if closeYear ≤ 2026 && !underOug153 then
+          .blocked (.disputed 45214)
+        else
+          d101ModifiedYearDueDateVerdict closeYear closeMonth
+    | .d212 incomeYear =>
+        (d212AnnualDueDateVerdict incomeYear).map some
+    | .assessmentDecision commDate =>
+        if !commDate.isValid then
+          .blocked (.outOfScope 75001)
+        else if commDate.serial < ymd 2024 1 1 then
+          .blocked (holidayTableBlocker true)
+        else if holidayTableMaxDay < commDate.serial then
+          .blocked (holidayTableBlocker false)
+        else
+          assessmentDecisionDueDateVerdict commDate.year commDate.month commDate.day
+  Core.Verdict.bind dueVerdict fun dueDayOpt =>
+    match facts.accessories with
+    | none =>
+        .value
+          { statutoryDueDay := dueDayOpt
+            hasStatutoryDueDay := dueDayOpt.isSome
+            accessories := none }
+    | some acc =>
+        if acc.principalBani ≤ 0 then
+          .blocked (.conflict 174 174)
+        else if acc.payDay < holidayTableMinDay then
+          .blocked (holidayTableBlocker true)
+        else if holidayTableMaxDay < acc.payDay then
+          .blocked (holidayTableBlocker false)
+        else if match acc.dueDayOverride with
+                | some d => decide (d < ymd 2024 1 1)
+                | none => false then
+          .blocked (holidayTableBlocker true)
+        else if match acc.dueDayOverride with
+                | some d => decide (holidayTableMaxDay < d)
+                | none => false then
+          .blocked (holidayTableBlocker false)
+        else
+          let isD212WithoutOverride : Bool :=
+            match facts.declaration, acc.dueDayOverride with
+            | .d212 _, none => true
+            | _, _ => false
+          if !isD212WithoutOverride && acc.d212FiledByMay25.isSome then
+            .blocked (.conflict 175 175)
+          else
+            let accrualStartV : Verdict (Option Day) :=
+              match facts.declaration with
+              | .assessmentDecision commDate =>
+                  match acc.dueDayOverride with
+                  | none => .blocked (.disputed 17401)
+                  | some d =>
+                      if commDate.serial < d then .blocked (.conflict 174 156)
+                      else .value (some d)
+              | .d212 incomeYear =>
+                  match acc.dueDayOverride with
+                  | some d => .value (some d)
+                  | none =>
+                      match acc.d212FiledByMay25 with
+                      | none => .blocked (.disputed 17501)
+                      | some filedByMay25 =>
+                          .value (some (d212InterestStartDay incomeYear filedByMay25))
+              | _ =>
+                  match acc.dueDayOverride with
+                  | some d => .value (some d)
+                  | none => .value dueDayOpt
+            Core.Verdict.bind accrualStartV fun startOpt =>
+              match startOpt with
+              | none =>
+                  .value
+                    { statutoryDueDay := dueDayOpt
+                      hasStatutoryDueDay := dueDayOpt.isSome
+                      accessories := none }
+              | some startDay =>
+                  let days : Nat := delayDays startDay acc.payDay
+                  let interestExact : Rat := interestDueRat acc.principalBani startDay acc.payDay
+                  let (basicExact, estExact, dueExact) : Rat × Rat × Rat :=
+                    match acc.art181Kind with
+                    | .none => (0, 0, 0)
+                    | .active reg =>
+                        ( nonDeclarationBasicBeforeThresholdRat acc.principalBani startDay acc.payDay reg,
+                          nonDeclarationEstablishedRat acc.principalBani startDay acc.payDay reg,
+                          nonDeclarationPenaltyDueRat acc.principalBani startDay acc.payDay reg )
+                  let assessedBani : Bani := roundHalfUpRat estExact
+                  let payableBani : Bani := roundHalfUpRat dueExact
+                  let owed181 : Bool := decide (0 < estExact)
+                  let latePenExact : Rat := latePenaltyDueRat acc.principalBani startDay acc.payDay owed181
+                  .value
+                    { statutoryDueDay := dueDayOpt
+                      hasStatutoryDueDay := dueDayOpt.isSome
+                      accessories := some
+                        { accrualReferenceDay := startDay
+                          delayDays := days
+                          interestExactBani := interestExact
+                          latePenaltyExactBani := latePenExact
+                          art181Owed := owed181
+                          nonDeclarationBasicExactBani := basicExact
+                          nonDeclarationEstablishedExactBani := estExact
+                          nonDeclarationDueExactBani := dueExact
+                          nonDeclarationAssessedDecisionBani := assessedBani
+                          nonDeclarationPayableDecisionBani := payableBani } }
+
+/-- Standard 5-year vs criminal 10-year tax-assessment prescription mode (`CPF Arts. 110-111`). -/
+inductive CpfPrescriptionModeKind where
+  | standardFiveYear (taxYear : Int)
+  | criminalTenYear (offenceDate : Core.Date) (hasFinalCriminalJudgment : Bool)
+deriving DecidableEq, Repr
+
+/-- Single-record input for CPF tax-assessment prescription (`Arts. 110-111`). -/
+structure CpfPrescriptionFacts where
+  mode : CpfPrescriptionModeKind
+  assessmentDay : Day
+  events : List PrescriptionEvent
+deriving DecidableEq, Repr
+
+/-- Certified CPF prescription status combined with its rolled final working-day expiry. -/
+structure CpfPrescriptionResult where
+  status : BaselinePrescriptionStatus
+  finalWorkingDayExpiry : Day
+  eventsSubmitted : Nat
+deriving DecidableEq, Repr
+
+private def evalPrescriptionEventsOnOrBefore (assessmentDay : Day) : List PrescriptionEvent → Verdict Unit
+  | [] => .value ()
+  | ev :: rest =>
+      match ev with
+      | .art111_1_interruption y m d =>
+          if !validDate y m d then
+            .blocked (.conflict 1111 1111)
+          else if assessmentDay < ymd y m d then
+            .blocked (.conflict 1111 1111)
+          else
+            evalPrescriptionEventsOnOrBefore assessmentDay rest
+      | .art111_2_suspension s e =>
+          if e ≤ s || assessmentDay < s then
+            .blocked (.conflict 1112 1112)
+          else
+            evalPrescriptionEventsOnOrBefore assessmentDay rest
+
+/-- Evaluates standard 5-year or criminal 10-year CPF tax-assessment prescription (`Arts. 110-111`),
+    rejecting events starting after `assessmentDay` and returning both status and effective final day. -/
+def evalCpfPrescription (facts : CpfPrescriptionFacts) : Verdict CpfPrescriptionResult :=
+  Core.Verdict.bind (evalPrescriptionEventsOnOrBefore facts.assessmentDay facts.events) fun _ =>
+    match facts.mode with
+    | .standardFiveYear taxYear =>
+        Core.Verdict.bind (effectiveStandardPrescriptionFinalDayVerdict taxYear facts.events) fun finalDay =>
+          Core.Verdict.bind (evalStandardPrescriptionWithEventsVerdict taxYear facts.events facts.assessmentDay) fun st =>
+            .value
+              { status := st
+                finalWorkingDayExpiry := finalDay
+                eventsSubmitted := facts.events.length }
+    | .criminalTenYear offenceDate hasFinalJudgment =>
+        if !offenceDate.isValid then
+          .blocked (.conflict 1102 1102)
+        else
+          Core.Verdict.bind
+            (effectiveCriminalPrescriptionFinalDayVerdict offenceDate.year offenceDate.month offenceDate.day
+              hasFinalJudgment facts.events)
+            fun finalDay =>
+              Core.Verdict.bind
+                (evalCriminalPrescriptionWithEventsVerdict offenceDate.year offenceDate.month offenceDate.day
+                  hasFinalJudgment facts.events facts.assessmentDay)
+                fun st =>
+                  .value
+                    { status := st
+                      finalWorkingDayExpiry := finalDay
+                      eventsSubmitted := facts.events.length }
+
+theorem cpf_bridge_combined_calculations_sanity :
+    (evalCpfDeadlineAndAccessories
+      { declaration := .d101 2025 true
+        accessories := some
+          { principalBani := 1000000
+            payDay := ymd 2026 7 5
+            dueDayOverride := none
+            d212FiledByMay25 := none
+            art181Kind := .none } }).map (fun r => (r.statutoryDueDay, r.accessories.map (fun a => (a.delayDays, a.interestExactBani, a.latePenaltyExactBani)))) =
+      .value (some (ymd 2026 6 25), some (10, 2000, 1000)) ∧
+    evalCpfDeadlineAndAccessories
+      { declaration := .d101Modified 2026 6 false
+        accessories := none } =
+      .blocked (.disputed 45214) ∧
+    evalCpfPrescription
+      { mode := .standardFiveYear 2020
+        assessmentDay := ymd 2026 7 2
+        events := [] } =
+      .value { status := .prescribed, finalWorkingDayExpiry := ymd 2026 7 1, eventsSubmitted := 0 } ∧
+    evalCpfPrescription
+      { mode := .standardFiveYear 2020
+        assessmentDay := ymd 2026 6 1
+        events := [.art111_1_interruption 2026 6 15] } =
+      .blocked (.conflict 1111 1111) := by
+  decide +kernel
+
 end RoFiscal.Procedure.CpfBridge
