@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -20,7 +21,21 @@ OFFICIAL_JSON = ROOT / "data/processed/fiscal_code_official.json"
 MANIFEST_JSONL = ROOT / "provenance/manifest.jsonl"
 PORTAL_DEFECTS_JSON = ROOT / "data/processed/portal_defects.json"
 TRIAGED_REFS_JSON = ROOT / "data/processed/l1_triaged_refs.json"
-OUT_DIR = ROOT / "lean-poc/RoFiscal/Generated/CF"
+
+
+def resolve_cf_layout(lean_root: Path | None = None) -> tuple[Path, str]:
+    """Return (out_dir, module_prefix) for the active legacy or Wave 5 CF layout."""
+    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    if (ro / "Corpus/CF").is_dir() or (ro / "Corpus/CF.lean").is_file():
+        return ro / "Corpus/CF", "RoFiscal.Corpus.CF"
+    if (ro / "Generated/CF").is_dir() or (ro / "Generated/CF.lean").is_file():
+        return ro / "Generated/CF", "RoFiscal.Generated.CF"
+    if (ro / "Resolve").is_dir() or (ro / "Articles").is_dir():
+        return ro / "Corpus/CF", "RoFiscal.Corpus.CF"
+    return ro / "Generated/CF", "RoFiscal.Generated.CF"
+
+
+OUT_DIR, CF_MODULE_PREFIX = resolve_cf_layout()
 
 TITLES: list[tuple[int, str, str]] = [
     (1, "T01", "Titlul I"),
@@ -646,6 +661,7 @@ def emit_all_module(
     articles: list[dict[str, Any]],
     triaged_data: dict[str, Any],
     manifest_para_status: dict[str, dict[str, Any]],
+    cf_module_prefix: str = "RoFiscal.Generated.CF",
 ) -> str:
     arts_sorted = sorted(articles, key=lambda a: a["desig_num"])
     raw_sha_nat = sha_to_nat(data["raw_sha256"])
@@ -684,7 +700,7 @@ def emit_all_module(
             f"dst := {{ art := {da}, para := {dp} }}, anchor := {anc}, srcApp := {sapp} }}"
         )
 
-    imports = "\n".join(f"import RoFiscal.Generated.CF.{mod}" for _, mod, _ in TITLES)
+    imports = "\n".join(f"import {cf_module_prefix}.{mod}" for _, mod, _ in TITLES)
     title_trees_items = ",\n".join(f"  ({idx}, {mod}.tree)" for idx, mod, _ in TITLES)
     title_art_lists = ", ".join(f"{mod}.articles" for _, mod, _ in TITLES)
     title_para_lists = ", ".join(f"{mod}.paragraphs" for _, mod, _ in TITLES)
@@ -847,7 +863,11 @@ def emit_all_module(
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Generate or check per-Title CF Lean corpus modules and All.lean.")
+    parser.add_argument("--check", action="store_true")
+    check = parser.parse_args(argv).check
+
     data = json.loads(OFFICIAL_JSON.read_text(encoding="utf-8"))
     manifest_para_status = load_manifest_para_status(MANIFEST_JSONL)
     portal_defects = json.loads(PORTAL_DEFECTS_JSON.read_text(encoding="utf-8"))
@@ -909,7 +929,9 @@ def main() -> None:
     for a in articles:
         arts_by_title[TITLE_LABEL_TO_IDX[a["title_label"]]].append(a)
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir, cf_module_prefix = resolve_cf_layout()
+    if not check:
+        out_dir.mkdir(parents=True, exist_ok=True)
     total_valid = 0
     total_excl = 0
     for idx, mod, label in TITLES:
@@ -922,8 +944,11 @@ def main() -> None:
             excl_by_title[idx],
             manifest_para_status,
         )
-        out_path = OUT_DIR / f"{mod}.lean"
-        if not out_path.exists() or out_path.read_text(encoding="utf-8") != mod_src:
+        out_path = out_dir / f"{mod}.lean"
+        if check:
+            if not out_path.exists() or out_path.read_text(encoding="utf-8") != mod_src:
+                raise ValueError(f"Regenerate {out_path}")
+        elif not out_path.exists() or out_path.read_text(encoding="utf-8") != mod_src:
             out_path.write_text(mod_src, encoding="utf-8")
         total_valid += len(valid_by_title[idx])
         total_excl += len(excl_by_title[idx])
@@ -932,13 +957,24 @@ def main() -> None:
             f"{len(valid_by_title[idx]):4d} valid refs, {len(excl_by_title[idx]):2d} excluded"
         )
 
-    all_src = emit_all_module(data, portal_defects, articles, triaged_data, manifest_para_status)
-    all_path = OUT_DIR / "All.lean"
-    if not all_path.exists() or all_path.read_text(encoding="utf-8") != all_src:
+    all_src = emit_all_module(
+        data,
+        portal_defects,
+        articles,
+        triaged_data,
+        manifest_para_status,
+        cf_module_prefix=cf_module_prefix,
+    )
+    all_path = out_dir / "All.lean"
+    if check:
+        if not all_path.exists() or all_path.read_text(encoding="utf-8") != all_src:
+            raise ValueError(f"Regenerate {all_path}")
+    elif not all_path.exists() or all_path.read_text(encoding="utf-8") != all_src:
         all_path.write_text(all_src, encoding="utf-8")
 
+    verb = "Verified" if check else "Generated"
     print(
-        f"Generated 13 Title modules + All.lean: 645 articles, {total_valid} valid refs + "
+        f"{verb} 13 Title modules + All.lean in {out_dir}: 645 articles, {total_valid} valid refs + "
         f"{total_excl} excluded = {total_valid + total_excl} total reviewed occurrences "
         f"(excluded by code: {dict(excl_reason_counts)})."
     )

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -11,7 +12,20 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 OFFICIAL_JSON = ROOT / "data/processed/fiscal_code_official.json"
 MANIFEST_JSONL = ROOT / "provenance/manifest.jsonl"
-OUT_LEAN = ROOT / "lean-poc/RoFiscal/Generated/CF.lean"
+
+
+def resolve_output_path(lean_root: Path | None = None) -> Path:
+    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    if (ro / "Corpus/CF.lean").is_file() or (ro / "Corpus/CF").is_dir():
+        return ro / "Corpus/CF.lean"
+    if (ro / "Generated/CF.lean").is_file() or (ro / "Generated/CF").is_dir():
+        return ro / "Generated/CF.lean"
+    if (ro / "Resolve").is_dir() or (ro / "Articles").is_dir():
+        return ro / "Corpus/CF.lean"
+    return ro / "Generated/CF.lean"
+
+
+OUT_LEAN = resolve_output_path()
 
 TITLE_INDEX = {
     "Titlul I": 1,
@@ -160,9 +174,10 @@ def build_art_def(a: dict[str, Any], manifest_para_status: dict[str, dict[str, A
     )
 
 
-def main() -> None:
-    data = json.loads(OFFICIAL_JSON.read_text(encoding="utf-8"))
-    manifest_para_status = load_manifest_para_status(MANIFEST_JSONL)
+def render_lean(
+    data: dict[str, Any],
+    manifest_para_status: dict[str, dict[str, Any]],
+) -> tuple[str, int, int, int]:
     articles = sorted(data["articles"], key=lambda x: x["desig_num"])
     arts_by_str = {a["desig_str"]: a for a in articles}
 
@@ -217,8 +232,6 @@ def main() -> None:
                 art18_1_refs.append((rid, a["desig_str"], p["desig_str"], a["desig_num"], p["desig_num"], anchored))
                 rid += 1
 
-    # Emit Lean file
-    OUT_LEAN.parent.mkdir(parents=True, exist_ok=True)
     raw_sha_nat = sha_to_nat(data["raw_sha256"])
 
     lines: list[str] = [
@@ -346,15 +359,34 @@ def main() -> None:
         "",
     ]
 
-    OUT_LEAN.write_text("\n".join(lines), encoding="utf-8")
+    return "\n".join(lines), len(articles), len(dup_records), len(art18_1_refs)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Generate or check RoFiscal CF corpus Lean module.")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args(argv)
+
+    data = json.loads(OFFICIAL_JSON.read_text(encoding="utf-8"))
+    manifest_para_status = load_manifest_para_status(MANIFEST_JSONL)
+    rendered, art_count, dup_count, ref18_count = render_lean(data, manifest_para_status)
+    out_lean = resolve_output_path()
+
+    if args.check:
+        if not out_lean.exists() or out_lean.read_text(encoding="utf-8") != rendered:
+            raise ValueError(f"Regenerate {out_lean}")
+    else:
+        out_lean.parent.mkdir(parents=True, exist_ok=True)
+        out_lean.write_text(rendered, encoding="utf-8")
 
     elim_count = sum(
         1 for rec in manifest_para_status.values()
         if bool(rec.get("eliminated", False)) or rec.get("legal_status") == "eliminated"
     )
+    verb = "Verified" if args.check else "Generated"
     print(
-        f"Generated {OUT_LEAN} ({len(articles)} articles, {len(dup_records)} duplicates, "
-        f"{len(art18_1_refs)} Art. 18^1 refs, {elim_count} eliminated para(s) from {MANIFEST_JSONL.name})"
+        f"{verb} {out_lean} ({art_count} articles, {dup_count} duplicates, "
+        f"{ref18_count} Art. 18^1 refs, {elim_count} eliminated para(s) from {MANIFEST_JSONL.name})"
     )
 
 
