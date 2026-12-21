@@ -1086,7 +1086,7 @@ RoFiscal.Articles.TitleVIII.evalSmallIntermediateProducerMaxHl	catalog
 RoFiscal.Articles.TitleVIII.evalSmallProducerExcessPaymentDeadline	catalog
 RoFiscal.Articles.TitleVIII.evalTravelerPersonalLimit	catalog
 RoFiscal.Articles.TitleVIII.evalWarehousePermitStatus	catalog
-RoFiscal.Articles.TitleVIII.insCpiEvidence	internal	INS CPI constant superseded by Parameters.Excises.exciseCpiFactor
+RoFiscal.Articles.TitleVIII.insCpiEvidence	internal
 RoFiscal.Articles.TitleVIII.isArt342Para9CommercialDieselRefundEligible	catalog
 RoFiscal.Articles.TitleVIII.isArt433AuthSuspensionTriggered	catalog
 RoFiscal.Articles.TitleVIII.isCigaretteForestallingCapExceeded	catalog
