@@ -1,0 +1,449 @@
+# ABOUTME: Unit tests for scripts/law_lint.py covering all five static guardrails with synthetic positive and negative fixtures.
+# ABOUTME: Verifies comment/proof stripping, duplicate JSON key detection, strict exit codes, and sub-3s runtime on the repo.
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from scripts import law_lint
+
+
+def _write(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _make_clean_repo(root: Path) -> None:
+    raw_html = "<html><body>Legea 227/2015</body></html>"
+    sha = hashlib.sha256(raw_html.encode("utf-8")).hexdigest()
+    _write(root / "data/raw/legislatie_just_ro_171282.html", raw_html)
+    _write(
+        root / "data/processed/fiscal_code_official.json",
+        json.dumps(
+            {
+                "snapshot_date": "2026-12-10",
+                "raw_sha256": sha,
+                "articles": [{"text": "Cota standard este de 16% aplicabilă de la 1 ianuarie 2026."}],
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        root / "data/parameters/sample.json",
+        json.dumps(
+            {
+                "module": "Sample",
+                "parameters": [
+                    {
+                        "name": "sampleRate",
+                        "title": {"en": "Sample rate", "ro": "Cotă exemplu"},
+                        "unit": "percent",
+                        "steps": [
+                            {
+                                "from": "2026-01-01",
+                                "value": "16",
+                                "act": "Legea nr. 227/2015",
+                                "provision": "art. 17",
+                                "evidence": [
+                                    {
+                                        "file": "fiscal_code_official.json",
+                                        "quote": "Cota standard   este de 16%",
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        root / "lean/RoFiscal/Core/Dated.lean",
+        "-- ABOUTME: Dated schedule core.\n"
+        "-- ABOUTME: Holds lawKnownThrough.\n"
+        "def lawKnownThrough : Day := ymd 2026 12 10\n",
+    )
+    _write(
+        root / "lean/RoFiscal/Corpus/CF.lean",
+        "-- ABOUTME: Generated Fiscal Code corpus.\n"
+        "-- ABOUTME: Holds snapshotDay.\n"
+        "def snapshotDay : Day := ymd 2026 12 10\n",
+    )
+    _write(
+        root / "lean/RoFiscal/Articles/Sample.lean",
+        "-- ABOUTME: Clean sample article module.\n"
+        "-- ABOUTME: Demonstrates safe defaults, dated schedules, and covered blockers.\n"
+        "def scopeDemo : Nat := 7701\n"
+        "def fkDemo : FactKey := .transitionalAct 7702\n"
+        "structure SampleFacts where\n"
+        "  amountBani : Nat := 0\n"
+        "  optFlag : Option Bool := none\n"
+        "  items : List Nat := []\n"
+        "  pos_ok : 0 < amountBani := by omega\n"
+        "structure SampleResult where\n"
+        "  flagged : Bool := false\n"
+        "private structure InternalHelper where\n"
+        "  flag : Bool := true\n"
+        "def evalSample (f : SampleFacts) : Verdict Nat :=\n"
+        "  -- sorry and year != 2026 inside comment are ignored\n"
+        '  let _note := "unsafe axiom == 2026"\n'
+        "  if f.amountBani == 0 then .blocked (.outOfScope scopeDemo)\n"
+        "  else if f.optFlag.isNone then .blocked (.missing [fkDemo, .bnrFixingCloseFiscalYear])\n"
+        "  else if f.amountBani == 1 then .blocked (.conflict 10 20)\n"
+        "  else .value f.amountBani\n"
+        "def transitionalOk (y : Nat) : Bool :=\n"
+        "  y == 2026 -- law-lint: allow-year\n"
+        "theorem evalSample_2026 : (2026 == 2026) = true := by decide\n",
+    )
+    _write(
+        root / "app/backend/rules/entries.tsv",
+        "declaration\tcoverage\nRoFiscal.Articles.Sample.evalSample\tcatalog\n",
+    )
+    _write(root / "app/backend/rules/exports.tsv", "declaration\tcoverage\n")
+    _write(
+        root / "app/backend/rules/types.json",
+        json.dumps(
+            {
+                "rules": {"RoFiscal.Articles.Sample.evalSample": {"args": [["f", "RoFiscal.Articles.Sample.SampleFacts"]], "out": "Nat"}},
+                "constructors": {
+                    "RoFiscal.Articles.Sample.SampleFacts": {
+                        "RoFiscal.Articles.Sample.SampleFacts.mk": [["amountBani", "Nat"], ["optFlag", "Option[Bool]"]]
+                    }
+                },
+            }
+        ),
+    )
+    _write(
+        root / "app/backend/rules/cards.json",
+        json.dumps(
+            {
+                "sample": {
+                    "en": {"name": "Sample rule", "purpose": "Compute sample value"},
+                    "ro": {"name": "Regulă exemplu", "purpose": "Calculează valoarea exemplu"},
+                    "related": "",
+                }
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        root / "app/backend/rules/terms.json",
+        json.dumps({"RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "plain"]}, ensure_ascii=False),
+    )
+    _write(
+        root / "app/backend/rules/defaults.json",
+        json.dumps({"RoFiscal.Articles.Sample.SampleFacts.amountBani": 0}),
+    )
+    _write(root / "app/backend/rules/sources.json", json.dumps({"sample": [["fiscal_code", "17"]]}))
+    _write(root / "app/backend/rules/summaries.json", json.dumps({"sample": ["amount"]}))
+    _write(
+        root / "app/backend/rules/blockers.json",
+        json.dumps(
+            {
+                "outOfScope:7701": {"en": "Out of scope demo.", "ro": "În afara domeniului."},
+                "transitionalAct:7702": {"en": "Missing demo fact.", "ro": "Date lipsă."},
+                "bnrFixingCloseFiscalYear": {"en": "Missing BNR rate.", "ro": "Curs BNR lipsă."},
+                "conflict:10:20": {"en": "Conflicting clauses.", "ro": "Clauze în conflict."},
+            },
+            ensure_ascii=False,
+        ),
+    )
+
+
+def test_strip_lean_handles_nested_blocks_and_strings() -> None:
+    src = (
+        "def a := 1 /- outer -- -/ still? no! -/\n"
+        "/- outer /- inner -/ still outer -/ def b := 2\n"
+        'def s := "sorry /- not comment"\n'
+        "-- line comment with \"quote and sorry\n"
+        "def c := 3\n"
+    )
+    cleaned = law_lint.strip_lean(src)
+    lines = cleaned.splitlines()
+    assert len(lines) == 5
+    assert "def a := 1" in lines[0]
+    assert "still? no!" in lines[0]
+    assert "outer" not in lines[1] and "def b := 2" in lines[1]
+    assert "sorry" not in lines[2] and "def s :=" in lines[2]
+    assert lines[3].strip() == ""
+    assert "def c := 3" in lines[4]
+
+
+def test_clean_repo_passes_all_five_checks(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    report = law_lint.run_all(tmp_path)
+    assert report["total"] == 0, report
+    for res in report["checks"].values():
+        assert res["status"] == "ok"
+        assert res["count"] == 0
+    assert law_lint.main(["--root", str(tmp_path), "--strict"]) == 0
+
+
+def test_time_discipline_catches_year_gates_param_gaps_and_snapshot_drift(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/BadYear.lean",
+        "-- ABOUTME: Bad year gates.\n"
+        "-- ABOUTME: Triggers time-discipline.\n"
+        "def bad1 (y : Nat) : Bool := y != 2026\n"
+        "def bad2 (y : Nat) : Bool := y == 2025\n"
+        "def bad3 : Nat := 2099\n"
+        "def bad4 (y : Nat) : Verdict Nat := if y < 2025 then .blocked (.outOfScope 1) else .value y\n"
+        "theorem ok_proof : 2025 == 2025 := by decide\n",
+    )
+    _write(
+        tmp_path / "lean/RoFiscal/Core/Dated.lean",
+        "-- ABOUTME: Stale lawKnownThrough.\n"
+        "-- ABOUTME: Should mismatch snapshot.\n"
+        "def lawKnownThrough : Day := ymd 2025 12 31\n",
+    )
+    _write(
+        tmp_path / "data/parameters/bad.json",
+        json.dumps(
+            {
+                "module": "Bad",
+                "parameters": [
+                    {
+                        "name": "p",
+                        "title": {"en": "P", "ro": "P"},
+                        "unit": "count",
+                        "steps": [{"from": "2026-01-01", "value": "1", "act": "", "provision": "art. 1", "evidence": []}],
+                    }
+                ],
+            }
+        ),
+    )
+    res = law_lint.check_time_discipline(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "BadYear.lean:3:" in joined
+    assert "BadYear.lean:4:" in joined
+    assert "BadYear.lean:5:" in joined
+    assert "BadYear.lean:6:" in joined
+    assert "ok_proof" not in joined
+    assert "missing act/provision source" in joined
+    assert "missing evidence list" in joined
+    assert "lawKnownThrough (2025-12-31) != fiscal_code_official.json snapshot_date (2026-12-10)" in joined
+
+
+def test_blocker_coverage_pending_and_negative_cases(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    (tmp_path / "app/backend/rules/blockers.json").unlink()
+    pending = law_lint.check_blocker_coverage(tmp_path)
+    assert pending["status"] == "pending blockers.json"
+    assert pending["count"] == 0
+    assert pending["static_blocker_count"] == 4
+
+    # Now write a broken blockers.json: duplicate key, em dash, missing ro, missing conflict:10:20
+    _write(
+        tmp_path / "app/backend/rules/blockers.json",
+        '{\n'
+        '  "outOfScope:7701": {"en": "Bad — em dash", "ro": "Ok"},\n'
+        '  "outOfScope:7701": {"en": "Dup — em dash", "ro": "Ok"},\n'
+        '  "transitionalAct:7702": {"en": "Only en", "ro": ""},\n'
+        '  "bnrFixingCloseFiscalYear": {"en": "Ok", "ro": "Ok"}\n'
+        '}\n',
+    )
+    bad = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(bad["findings"])
+    assert "duplicate key 'outOfScope:7701'" in joined
+    assert "contains em dash" in joined
+    assert "missing non-empty 'ro' text" in joined
+    assert "missing static Lean blocker conflict:10:20" in joined
+
+
+def test_catalog_metadata_catches_orphans_duplicates_missing_labels_and_em_dashes(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "app/backend/rules/cards.json",
+        '{\n'
+        '  "sample": {"en": {"name": "A — B"}, "ro": {"name": ""}},\n'
+        '  "orphan_rule": {"en": {"name": "X"}, "ro": {"name": "X"}},\n'
+        '  "orphan_rule": {"en": {"name": "Y"}, "ro": {"name": "Y"}}\n'
+        '}\n',
+    )
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        json.dumps({"k1": ["Good", "Rău — cratimă", "plain"]}, ensure_ascii=False),
+    )
+    _write(
+        tmp_path / "app/backend/rules/defaults.json",
+        json.dumps({"RoFiscal.Articles.Sample.SampleFacts.ghostField": 0}),
+    )
+    _write(tmp_path / "app/backend/rules/sources.json", json.dumps({"ghost_source": []}))
+    _write(tmp_path / "app/backend/rules/summaries.json", json.dumps({"ghost_summary": []}))
+
+    res = law_lint.check_catalog_metadata(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "cards.json: duplicate key 'orphan_rule'" in joined
+    assert "cards.json: orphan key orphan_rule" in joined
+    assert "cards.json:sample.en.name: contains em dash" in joined
+    assert "cards.json:sample.ro.name: missing or empty text" in joined
+    assert "terms.json:k1[ro]: contains em dash" in joined
+    assert "defaults.json: orphan key RoFiscal.Articles.Sample.SampleFacts.ghostField" in joined
+    assert "sources.json: orphan key ghost_source" in joined
+    assert "summaries.json: orphan key ghost_summary" in joined
+
+
+def test_lean_hygiene_catches_missing_aboutme_forbidden_tokens_and_fact_defaults(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/Dirty.lean",
+        "-- only one header\n"
+        "structure DirtyFacts where\n"
+        "  isResident : Bool := false\n"
+        "  incomeYear : Nat := 2026\n"
+        "  optBad : Option Bool := some false\n"
+        "axiom badAx : Prop\n"
+        "unsafe def badUnsafe : Nat := 0\n"
+        "theorem badProof : True := by sorry\n",
+    )
+    res = law_lint.check_lean_hygiene(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "Dirty.lean: missing two -- ABOUTME: header lines" in joined
+    assert "Dirty.lean:3: DirtyFacts.isResident : Bool := false" in joined
+    assert "Dirty.lean:4: DirtyFacts.incomeYear : Nat := 2026" in joined
+    assert "Dirty.lean:5: DirtyFacts.optBad : Option Bool := some false" in joined
+    assert "forbidden token 'axiom'" in joined
+    assert "forbidden token 'unsafe'" in joined
+    assert "forbidden token 'sorry'" in joined
+
+
+def test_corpus_sha_freshness_catches_sha_and_quote_drift(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    # Tamper raw HTML and parameter quote
+    _write(tmp_path / "data/raw/legislatie_just_ro_171282.html", "<html>tampered</html>")
+    _write(
+        tmp_path / "data/parameters/sample.json",
+        json.dumps(
+            {
+                "module": "Sample",
+                "parameters": [
+                    {
+                        "name": "sampleRate",
+                        "title": {"en": "Sample", "ro": "Exemplu"},
+                        "unit": "percent",
+                        "steps": [
+                            {
+                                "from": "2026-01-01",
+                                "value": "16",
+                                "act": "Legea nr. 227/2015",
+                                "provision": "art. 17",
+                                "evidence": [
+                                    {"file": "fiscal_code_official.json", "quote": "text absent from corpus"},
+                                    {"file": "missing_file.json", "quote": "anything"},
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ),
+    )
+    res = law_lint.check_corpus_sha_freshness(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "raw_sha256" in joined
+    assert "quote not found in fiscal_code_official.json" in joined
+    assert "missing file data/processed/missing_file.json" in joined
+
+    # Also verify strict exit code is 1 when findings exist, 0 without --strict
+    assert law_lint.main(["--root", str(tmp_path)]) == 0
+    assert law_lint.main(["--root", str(tmp_path), "--strict"]) == 1
+
+
+def test_blocker_coverage_catches_option_wrapped_and_helper_blockers_and_skips_crosscheck(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/WrappedBlockers.lean",
+        "-- ABOUTME: Exercise Option-wrapped, match-arm, if/else, and helper Blocker expressions.\n"
+        "-- ABOUTME: Regression coverage for static blocker extraction.\n"
+        "abbrev helperScope : Nat := 991\n"
+        "def helperConflict : Blocker := .conflict 255 229\n"
+        "def checkWrapped (flag : Bool) (n : Nat) : Option Blocker :=\n"
+        "  if flag then some (.conflict 229 224)\n"
+        "  else if n == 1 then some (.missing [.transitionalAct 50002])\n"
+        "  else if n == 2 then some (.disputed 161021)\n"
+        "  else if n == 3 then some (.outOfScope 131)\n"
+        "  else if n == 4 then some (.unresolvedRef 4562)\n"
+        "  else none\n"
+        "def checkArms (b : Bool) (v : Verdict Nat) : Verdict Nat :=\n"
+        "  match b, v with\n"
+        "  | true, _ => .blocked (.conflict 50001 50002)\n"
+        "  | false, .blocked (.conflict 888 889) => .value 0\n"
+        "  | false, _ => if b then .blocked (.outOfScope helperScope) else .value 1\n",
+    )
+    _write(
+        tmp_path / "lean/RoFiscal/CrossCheck/D212_SpecB.lean",
+        "-- ABOUTME: Non-runtime cross-check specification.\n"
+        "-- ABOUTME: Must not trigger runtime blocker-coverage or time-discipline checks.\n"
+        "def d212 (year : Nat) : Verdict Nat :=\n"
+        "  if year == 2025 then .value 1\n"
+        "  else .blocked (.missing [.historicalText 170 1])\n",
+    )
+    res = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(res["findings"])
+    for expected in (
+        "conflict:229:224",
+        "conflict:255:229",
+        "conflict:50001:50002",
+        "transitionalAct:50002",
+        "disputed:161021",
+        "outOfScope:131",
+        "outOfScope:991",
+        "unresolvedRef:4562",
+    ):
+        assert f"missing static Lean blocker {expected}" in joined, joined
+    assert "historicalText:170:1" not in joined
+    assert "conflict:888:889" not in joined
+
+    td = law_lint.check_time_discipline(tmp_path)
+    assert td["count"] == 0, td
+
+
+def test_blocker_coverage_catches_computed_factkey_lists(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/ComputedMissingKeys.lean",
+        "-- ABOUTME: Exercise computed List FactKey helpers passed to .missing keys.\n"
+        "-- ABOUTME: Ensures transitionalAct and historicalText literals outside bracketed .missing are extracted.\n"
+        "def helperActId : Nat := 15706001\n"
+        "private def evalComputedMissing (a b c : Option Bool) : Verdict Bool :=\n"
+        "  let missingKeys : List FactKey :=\n"
+        "    (if a.isNone then [.transitionalAct 6001003] else []) ++\n"
+        "    (if b.isNone then [FactKey.transitionalAct helperActId] else []) ++\n"
+        "    (if c.isNone then [FactKey.historicalText 111 208, .dividendPaidStatus] else [])\n"
+        "  if !missingKeys.isEmpty then\n"
+        "    .blocked (.missing missingKeys)\n"
+        "  else\n"
+        "    .value true\n"
+        "def matchPatternOnly (k : FactKey) : Bool :=\n"
+        "  match k with\n"
+        "  | .transitionalAct 9999999 => true\n"
+        "  | _ => false\n",
+    )
+    res = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(res["findings"])
+    for expected in (
+        "transitionalAct:6001003",
+        "transitionalAct:15706001",
+        "historicalText:111:208",
+        "dividendPaidStatus",
+    ):
+        assert f"missing static Lean blocker {expected}" in joined, joined
+    assert "transitionalAct:9999999" not in joined
+
+
+def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
+    code = law_lint.main(["--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["elapsed_seconds"] < 3.0
+    assert set(payload["checks"]) == {
+        "time-discipline",
+        "blocker-coverage",
+        "catalog-metadata-integrity",
+        "lean-hygiene-and-defaults",
+        "corpus-sha-freshness",
+    }
