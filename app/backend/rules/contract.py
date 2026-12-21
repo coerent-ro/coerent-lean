@@ -3846,7 +3846,6 @@ RULE_SOURCES = {
     ),
 }
 VERDICT = "RoFiscal.Core.Verdict"
-MICRO_VERDICT = "RoFiscal.L2.TitleII_III_Gold.MicroVerdict"
 CERTIFIED_CONSIGNEE_RULES = frozenset(
     rule for rule, name in NAMES.items() if name.startswith("RoFiscal.L2.Art414s2_414s10_Gold.")
 )
@@ -4007,7 +4006,7 @@ def words(rule):
         head = parts(f.ty)[0]
         if head in ("Proof", "Function", WORK_CALENDAR):
             return
-        if head in ("List", "Option", VERDICT, MICRO_VERDICT):
+        if head in ("List", "Option", VERDICT):
             yield from walk(f.inner())
             return
         yield f
