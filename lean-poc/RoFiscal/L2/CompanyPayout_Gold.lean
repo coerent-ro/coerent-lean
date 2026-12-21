@@ -16,12 +16,10 @@ import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
-import RoFiscal.Oracles.ANAF
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.Payroll_Gold
 import RoFiscal.L2.CitResidual_Gold
-import RoFiscal.L2.Z3Witnesses
 
 namespace RoFiscal.L2.CompanyPayout_Gold
 
@@ -36,8 +34,8 @@ open RoFiscal.BatchB.Provenance
 All **35** active Fiscal Code nodes governing company payout comparison (`4` in `T02`, `6` in `T04`,
 `11` in `T05`, `14` in `T06`) are pinned below to their live `normalize_v1` 256-bit SHA-256 digests
 and verified against `RoFiscal.Generated.CF.{T02,T04,T05,T06}.tree` inside Lean 4's kernel.
-Companion Batch A & Batch B acts, 2025 historical regime pins (`RoFiscal.Oracles.ANAF.historical2025vs2026Pins`),
-and the BNR 2025 closing EUR/RON XML feed are checked in Theorem 4.
+Companion Batch A & Batch B acts, 2025 historical regime pins, and the BNR 2025 closing EUR/RON XML feed
+are checked in `CompanyPayout_CrossCheck`.
 -/
 
 /-- Verify a pinned `Cite` against an `ATree` (active article & paragraph, exact SHA-256 match). -/
@@ -302,7 +300,7 @@ Explicit modelling notes:
   (excluding `Art. 76(4^1) lit. b)` meal allowance when `mealVouchersMonthlyBani > 0`, and already
   respecting per-item sub-caps such as lit. c/d/f/g/h/i/j).
 - Microenterprise mandatory employment defaults to administrator mandate (`microUseCimInsteadOfMandate = false`,
-  matching `Z3Witnesses.microSrlNetKeptExact2026`), or uses full-time MW CIM when `microUseCimInsteadOfMandate = true`.
+  matching the PFA-vs-Micro comparison mandate baseline), or uses full-time MW CIM when `microUseCimInsteadOfMandate = true`.
 - In reverse `target_net_payout` mode, microenterprise calculations assume zero deductible operating expenses
   and single-period / Q1 revenue recognition for 2025 non-listed revenue crossing `60,000 EUR` (conservative upper
   bound at `3%`; for multi-quarter 2025 timing or mixed quarterly listed CAEN activity, use `from_company_budget`).
@@ -1008,9 +1006,8 @@ def evalSalaryBudget (year : Nat) (mwJan1Bani workingDays : Nat)
 -/
 
 /-- Mandatory full-time employment annual figures (`Art. 51(4)(a)/(b)`, `HG 1506/2024`, `HG 146/2026`).
-    - Administrator mandate (`microUseCimInsteadOfMandate = false`): no slice, no Art. 77 deduction;
-      matches `Z3Witnesses.microSrlNetKeptExact2026` identically for 2026 (`50,250` lei gross,
-      `51,380.625` lei employer cost, `29,396.25` lei owner net).
+    - Administrator mandate (`microUseCimInsteadOfMandate = false`): no slice, no Art. 77 deduction
+      (`50,250` lei gross, `51,380.625` lei employer cost, `29,396.25` lei owner net in 2026).
     - Full-time MW CIM (`microUseCimInsteadOfMandate = true`): includes `300/200` slice (when eligible)
       and `Art. 77(4)` 20% personal deduction (`51,313.125` lei cost, `31,646.25` lei net in 2026). -/
 structure MandatoryMandateAnnual where
@@ -1332,7 +1329,7 @@ def evalProfitSrlBudget (year divYear : Nat) (dividendMwBani : Nat)
 
 /-- Exact rational PFA net cash breakdown (`Art. 64(1)`, `Art. 68`, `Art. 118(2)(b)`, `Art. 138(a)`,
     `Art. 148(2)`, `Art. 150(1)` pensioner CAS waiver, `Art. 156`, `Art. 170(1)`, `Art. 174(2),(6)-(7)`),
-    aligned identically with `D212_Gold` and `Z3Witnesses.pfaNetKeptExact2026`! -/
+    aligned identically with `D212_Gold`. -/
 structure PfaExactBreakdown where
   casRat : Rat
   cassPaidRat : Rat
@@ -1385,7 +1382,7 @@ def isPfaFloorExempt (mwJan1Bani otherBucketBBani : Nat)
   hasArt174_7OtherExemption ||
   decide (6 * mwJan1Bani ≤ otherBucketBBani)
 
-/-- Route 4: PFA Real System (`D212_Gold` + `Z3Witnesses` + `OUG 8/2026 Art. 8(2)-(5)` FY 2025 3%
+/-- Route 4: PFA Real System (`D212_Gold` + `OUG 8/2026 Art. 8(2)-(5)` FY 2025 3%
     payment-time PIT reduction aligned; `bonusReceivableRat = 0` because Art. 8 relief reduces PIT payable directly). -/
 def evalPfaBudget (year : Nat) (mwJan1Bani : Nat)
     (surplusBani otherBucketBBani : Nat)
@@ -1951,32 +1948,6 @@ theorem companyPayout_gold_cites_fresh :
     SHA-256 digests immediately fails `verifyCompanyPayoutCite`. -/
 theorem companyPayout_gold_cites_catches_mutation :
     companyPayout_gold_cites.all (fun c => !verifyCompanyPayoutCite { c with textSha := c.textSha ^^^ 1 }) = true := by
-  decide +kernel
-
-/-- Theorem 4: Companion Batch A acts (7), Batch B meal-voucher acts (5), 2025 historical regime pins
-    (`Arts. 47, 51, 97, 170` from `RoFiscal.Oracles.ANAF.historical2025vs2026Pins`), BNR 2025 XML closing
-    rate (`5.0985`), and the 2026 employment baselines. -/
-theorem companyPayout_gold_companion_acts_pinned :
-    (findBatchAActPin "hg_1506_2024").isSome = true ∧
-    (findBatchAActPin "hg_146_2026").isSome = true ∧
-    (findBatchAActPin "oug_156_2024").isSome = true ∧
-    (findBatchAActPin "legea_141_2025").isSome = true ∧
-    (findBatchAActPin "oug_89_2025").isSome = true ∧
-    (findBatchAActPin "oug_8_2026").isSome = true ∧
-    (findBatchAActPin "legea_239_2025").isSome = true ∧
-    (findBatchBActPin "legea_165_2018").isSome = true ∧
-    (findBatchBActPin "omf_4679_2024").isSome = true ∧
-    (findBatchBActPin "omf_484_280_2025").isSome = true ∧
-    (findBatchBActPin "legea_201_2025").isSome = true ∧
-    (findBatchBActPin "omf_1254_1188_2026").isSome = true ∧
-    ([4700, 5100, 9700, 17000].all fun a =>
-      (RoFiscal.Oracles.ANAF.historical2025vs2026Pins.find? (fun p => p.art == a)).isSome) = true ∧
-    (findFxFeedPin "bnr_2025_annual_eur_xml").map (·.rateRon4) = some bnr2025CloseEurRon4 ∧
-    (computeMandatoryMandateAnnual 2026 405000).grossBani = 5025000 ∧
-    (computeMandatoryMandateAnnual 2026 405000).employerCostRat = (10276125 : Rat) / 2 ∧
-    (computeMandatoryMandateAnnual 2026 405000).ownerNetRat = 2939625 ∧
-    (computeMandatoryCimAnnual 2026 405000 true).employerCostRat = (10262625 : Rat) / 2 ∧
-    (computeMandatoryCimAnnual 2026 405000 true).ownerNetRat = 3164625 := by
   decide +kernel
 
 /-- The schedules give the values this module held for 2025 and 2026: the ceiling in euro and the year-end
@@ -2653,27 +2624,6 @@ private def mkCleanTarget2026 (targetBani otherBBani : Nat) : TargetNetPayoutInp
   microUseCimInsteadOfMandate := false
   salarySliceEligible := true
 }
-
-/-- Theorem 11 (Exact Cross-Consistency with `Z3Witnesses.lean`!):
-    At ALL 7 Z3-certified 2026 PFA-vs-Micro crossover points (`51,899.63`, `97,199.99`, `97,200.00`,
-    `110,341.17`, `360,095.39`, `360,095.40` lei, and the expense-ratio flip at `110,341.17 / 13,141.18`),
-    `evalCompanyPayoutBudget` matches `Z3Witnesses.pfaNetKeptExact2026` and `Z3Witnesses.microSrlNetKeptExact2026`
-    BIT-FOR-BIT with ZERO discrepancy! -/
-theorem cross_consistency_with_z3witnesses_360095 :
-    let checkPt (rev exp : Nat) (expectedBest : PayoutRouteId) (pfaBeatsMicro : Bool) : Bool :=
-      checkBudgetValue (mkCleanBudget2026 rev exp) fun res =>
-        (res.pfa.netInPocketRat == RoFiscal.L2.Z3Witnesses.pfaNetKeptExact2026 405000 ((rev - exp : Nat) : Int)) &&
-        (res.microSrl.netInPocketRat == RoFiscal.L2.Z3Witnesses.microSrlNetKeptExact2026 405000 rev exp) &&
-        (decide (res.microSrl.netInPocketRat < res.pfa.netInPocketRat) == pfaBeatsMicro) &&
-        (res.bestRoute == expectedBest)
-    checkPt 5189963 0 .profitSrl true = true ∧
-    checkPt 9719999 0 .pfa true = true ∧
-    checkPt 9720000 0 .microSrl false = true ∧
-    checkPt 11034117 0 .microSrl false = true ∧
-    checkPt 36009539 0 .microSrl false = true ∧
-    checkPt 36009540 0 .pfa true = true ∧
-    checkPt 11034117 1314118 .pfa true = true := by
-  decide +kernel
 
 /-- Theorem 12 (Flagship 2026 400k Revenue / 40k Expenses Scenario + All-4-Route Conservation):
     Verifies exact figures across all 4 routes, exact conservation for Salary (including optimal H1 MW + H2 surplus

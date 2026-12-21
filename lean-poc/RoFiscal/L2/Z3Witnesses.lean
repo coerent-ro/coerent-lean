@@ -3,17 +3,16 @@
 
 import RoFiscal.BatchA.Provenance
 import RoFiscal.Core.Money
-import RoFiscal.L2.Art135_150_Cas_Gold
 import RoFiscal.L2.Art153_183_Cass_Gold
 import RoFiscal.L2.Art46s1_57_Micro_Gold
 import RoFiscal.L2.Art94_97_Gold
+import RoFiscal.L2.PfaOrMicro_Gold
 import RoFiscal.L2.TitleII_III_Gold
 
 namespace RoFiscal.L2.Z3Witnesses
 
 open RoFiscal.BatchA.Provenance
 open RoFiscal.Core
-open RoFiscal.L2.Art135_150_Cas_Gold (minDueBani)
 open RoFiscal.L2.Art153_183_Cass_Gold (pfaBase bandBase keptBani)
 open RoFiscal.L2.Art46s1_57_Micro_Gold (eligible47c exits52 cumulatedRevenueBani)
 open RoFiscal.L2.Art94_97_Gold (netDividendBani)
@@ -113,60 +112,21 @@ theorem z3_query1_control_graph_holding_flip :
 
 /-! ### Query 2 — 2026 Multi-Regime Extraction Discontinuities (PFA vs Micro-SRL + HG 146/2026) -/
 
-/-- Exact rational 2026 PFA net cash kept (in bani) under Arts. 64(1), 68, 118(2)(b), 138(a), 148(2),
-    156, 170(1), 174(6) (`mw = 405,000` bani, 6..72 MW CASS cap, 12/24 MW CAS cliffs).
-    Per Art. 118(2)(b), deductible CASS is `min(profit, 72*MW) / 10` for `profit > 0` (`pfaBase mw profit true`),
-    excluding the Art. 174(6) floor supplement. Payment includes it only without a (7)-(8) exception.
+/-- Exact rational 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro_Gold.pfaNetKeptExact 2026`.
     Profit remains signed. A loss reduces cash even when no compulsory contribution is due. -/
 def pfaNetKeptExact2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
-  let casB : Rat := ((minDueBani mw profit : Int) : Rat)
-  let cassPaid : Rat := (((pfaBase mw profit floorExempt : Int) : Rat)) / 10
-  let deductibleCass : Rat := (((pfaBase mw profit true : Int) : Rat)) / 10
-  let taxable : Rat := max 0 (((profit : Int) : Rat) - casB - deductibleCass)
-  let iv : Rat := taxable / 10
-  ((profit : Int) : Rat) - (casB + cassPaid + iv)
+  PfaOrMicro_Gold.pfaNetKeptExact 2026 mw profit floorExempt
 
 /-- Exact-Rat intermediate deductions with Art. 66 whole-leu rounding on CASS and income tax
-    for 2026 PFA net cash kept (in bani), preserving the exact `Art. 118(2)(b)` non-deductible
-    `Art. 174(6)` 6-MW floor top-up rule.
-    Rounding-boundary note: profit and taxable income are kept exact to the ban here, whereas under
-    row-by-row whole-leu D212 form rounding `48,599.99` lei rounds to `48,600` lei on the return
-    (so the 1-ban `48,599.99 -> 48,600.00` cliff is an exact-arithmetic / mixed-rounding property,
-    not a row-by-row D212 form discontinuity). -/
+    for 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro_Gold.pfaNetKeptArt66 2026`. -/
 def pfaNetKeptArt66_2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
-  let casB : Int := minDueBani mw profit
-  let cassPaidExact : Rat := (((pfaBase mw profit floorExempt : Int) : Rat)) / 10
-  let deductibleCassExact : Rat := (((pfaBase mw profit true : Int) : Rat)) / 10
-  let cassRounded : Int := roundArt66HalfDownRat cassPaidExact
-  let taxable : Rat := max 0 (((profit : Int) : Rat) - (casB : Rat) - deductibleCassExact)
-  let ivRounded : Int := roundArt66HalfDownRat (taxable / 10)
-  (profit : Int) - (casB + cassRounded + ivRounded)
+  PfaOrMicro_Gold.pfaNetKeptArt66 2026 mw profit floorExempt
 
 /-- Exact rational 2026 Micro-SRL + 16% Dividend extraction net cash kept (in bani) with an assumed
-    owner-administrator mandate under `Art. 51(4)(b)` + `HG 146/2026`:
-    - Jan 1 `MW = 4,050 lei` (`405,000` bani) governs Art. 135^1(3) annual CAS/CASS thresholds.
-    - Mandate gross remuneration = `6 × 4,050 + 6 × 4,325 = 50,250.00 lei` (`5,025,000` bani):
-      - Employee CAS 25% = `1,256,250`, CASS 10% = `502,500`, IV 10% = `326,625`,
-        Owner Net Salary = `2,939,625` bani (`29,396.25` lei).
-      - Exact employer CAM 2.25% = `5,025,000 * 225 / 10,000 = 226,125 / 2` bani (`1,130.625` lei;
-        note monthly whole-leu rounded CAM would be `6×91 + 6×97 = 1,128` lei).
-      - Exact employer total payroll cost = `5,025,000 + 226,125 / 2 = 10,276,125 / 2` bani (`51,380.625` lei).
-    - 1% micro tax (`Art. 51(1)`), 16% dividend tax (`Art. 97(7)`), and 6/12/24 MW dividend CASS (`Art. 170(2)-(4)`). -/
+    owner-administrator mandate under `Art. 51(4)(b)` + `HG 146/2026`, delegating to
+    `PfaOrMicro_Gold.microSrlNetKeptExact 2026`. -/
 def microSrlNetKeptExact2026 (mw : Bani) (rev exp : Bani) : Rat :=
-  let employerPayroll : Rat := (10276125 : Rat) / 2  -- 5,138,062.5 bani = 50,250 * 1.0225 lei (HG 146/2026)
-  let ownerNetSalary  : Rat := 2939625               -- 2,939,625 bani = 29,396.25 lei
-  let microTax : Rat := ((rev : Int) : Rat) / 100
-  let grossDiv : Rat := ((rev : Int) : Rat) - ((exp : Int) : Rat) - employerPayroll - microTax
-  -- Never credit a 16% dividend-tax refund on corporate losses (`grossDiv ≤ 0`)!
-  let netDiv   : Rat := if grossDiv ≤ 0 then grossDiv else grossDiv * (84 : Rat) / (100 : Rat)
-  let mwRat    : Rat := ((mw : Int) : Rat)
-  let divCassBase : Rat :=
-    if netDiv < 6 * mwRat then 0
-    else if netDiv < 12 * mwRat then 6 * mwRat
-    else if netDiv < 24 * mwRat then 12 * mwRat
-    else 24 * mwRat
-  let divCass : Rat := divCassBase / 10
-  ownerNetSalary + netDiv - divCass
+  PfaOrMicro_Gold.microSrlNetKeptExact 2026 mw rev exp
 
 /-- Regression: on a corporate loss (`rev = 10,000` lei, `exp = 0`), `microSrlNetKeptExact2026` must NEVER
     credit a 16% dividend-tax refund (`2,939,625 + (1,000,000 - 5,138,062.5 - 10,000) = -1,208,437.5` bani). -/
