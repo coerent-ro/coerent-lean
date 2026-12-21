@@ -4651,7 +4651,8 @@
   ],
   "art28_depreciation": [
     ["fiscal_code", "28"],
-    ["oug_8_2026", "page_1"]
+    ["oug_8_2026", "page_11"],
+    ["oug_8_2026", "page_12"]
   ],
   "art28_vehicle_depreciation": [
     ["fiscal_code", "28"],
@@ -4665,12 +4666,13 @@
   ],
   "art291_vat_quote": [
     ["fiscal_code", "291"],
-    ["legea_141_2025", "page_1"]
+    ["legea_141_2025", "page_9"],
+    ["legea_141_2025", "page_10"]
   ],
   "art303_d300_settlement": [
     ["fiscal_code", "303"],
     ["fiscal_code", "316"],
-    ["hg_norme", "Titlul VII | pct. 73"]
+    ["hg_norme", "Titlul VII | pct. 77"]
   ],
   "art305_adjustment": [
     ["fiscal_code", "305"],
@@ -4704,11 +4706,12 @@
   ],
   "art46s1_bank_turnover_tax": [
     ["fiscal_code", "46^1"],
-    ["legea_141_2025", "page_1"]
+    ["legea_141_2025", "page_2"]
   ],
   "art46s2_icas_turnover_tax": [
     ["fiscal_code", "46^2"],
-    ["oug_156_2024", "page_1"]
+    ["og_3_2025", "page_1"],
+    ["oug_89_2025", "page_5"]
   ],
   "art500s1_building_tax": [
     ["fiscal_code", "500^1"],
@@ -4741,7 +4744,9 @@
     ["fiscal_code", "94"],
     ["fiscal_code", "96^1"],
     ["fiscal_code", "97"],
-    ["legea_239_2025", "page_1"]
+    ["legea_239_2025", "page_20"],
+    ["legea_239_2025", "page_21"],
+    ["legea_239_2025", "page_35"]
   ],
   "building_mandatory_exemption": [
     ["fiscal_code", "456"],
@@ -4755,6 +4760,8 @@
   "cash_accounting_summary": [
     ["fiscal_code", "282"],
     ["fiscal_code", "324"],
+    ["oug_8_2026", "page_17"],
+    ["oug_8_2026", "page_18"],
     ["oug_8_2026", "page_21"],
     ["hg_norme", "Titlul VII | pct. 25"]
   ],
@@ -4782,7 +4789,8 @@
     ["fiscal_code", "41"],
     ["fiscal_code", "42"],
     ["fiscal_code", "45"],
-    ["oug_153_2020", "page_1"],
+    ["oug_153_2020", "page_6"],
+    ["oug_153_2020", "page_7"],
     ["cpf", "75"]
   ],
   "classic_rescheduling": [
@@ -4812,7 +4820,8 @@
     ["hg_norme", "Titlul IX | pct. 38"]
   ],
   "compliance_bonus3_pct": [
-    ["oug_8_2026", "page_1"],
+    ["oug_8_2026", "page_19"],
+    ["oug_8_2026", "page_20"],
     ["omf_987_2026", "annex_1"]
   ],
   "construction_tax_bill": [
@@ -4869,7 +4878,7 @@
     ["fiscal_code", "96"],
     ["fiscal_code", "119"],
     ["fiscal_code", "122"],
-    ["legea_239_2025", "page_1"]
+    ["legea_239_2025", "page_21"]
   ],
   "disability_quota": [
     ["legea_448_2006", "78"]
@@ -4891,11 +4900,13 @@
     ["fiscal_code", "93"],
     ["fiscal_code", "170"],
     ["fiscal_code", "174"],
+    ["legea_141_2025", "page_3"],
     ["legea_141_2025", "page_14"],
     ["legea_202_2026", "19"]
   ],
   "dividend_withholding": [
     ["fiscal_code", "43"],
+    ["legea_141_2025", "page_2"],
     ["legea_141_2025", "page_14"],
     ["cpf", "75"],
     ["cpf", "155"]
@@ -4966,6 +4977,7 @@
   "gambling": [
     ["fiscal_code", "110"],
     ["fiscal_code", "108"],
+    ["legea_141_2025", "page_4"],
     ["legea_141_2025", "page_14"]
   ],
   "horeca_operating_visa": [
@@ -5013,8 +5025,9 @@
     ["fiscal_code", "48"],
     ["fiscal_code", "51"],
     ["fiscal_code", "52"],
-    ["oug_156_2024", "page_19"],
-    ["oug_8_2026", "page_1"]
+    ["oug_156_2024", "page_18"],
+    ["oug_8_2026", "page_13"],
+    ["oug_8_2026", "page_14"]
   ],
   "mixed_building_tax": [
     ["fiscal_code", "459"],
@@ -5090,7 +5103,9 @@
     ["fiscal_code", "220^4"],
     ["codul_muncii", "13"],
     ["oug_156_2024", "page_19"],
-    ["oug_89_2025", "page_1"],
+    ["oug_156_2024", "page_20"],
+    ["oug_89_2025", "page_16"],
+    ["oug_89_2025", "page_17"],
     ["legea_165_2018", "14"]
   ],
   "pension_arrears": [
@@ -5142,8 +5157,7 @@
     ["fiscal_code", "41"]
   ],
   "protocol": [
-    ["fiscal_code", "25"],
-    ["hg_norme", "Titlul II | pct. 15"]
+    ["fiscal_code", "25"]
   ],
   "public_monthly_pension": [
     ["fiscal_code", "60"],
@@ -5175,8 +5189,10 @@
   ],
   "residential_housing_vat": [
     ["fiscal_code", "291"],
-    ["legea_141_2025", "page_1"],
-    ["legea_161_2026", "page_1"]
+    ["legea_141_2025", "page_12"],
+    ["legea_141_2025", "page_13"],
+    ["legea_161_2026", "page_1"],
+    ["legea_161_2026", "page_2"]
   ],
   "saft_summary": [
     ["opanaf_1783_2021", "annex_4"],
@@ -5209,7 +5225,7 @@
   "simplified_rescheduling": [
     ["cpf", "209^1"],
     ["cpf", "209^4"],
-    ["legea_239_2025", "page_1"]
+    ["legea_239_2025", "page_5"]
   ],
   "small_producer_excess_clawback_lei": [
     ["fiscal_code", "349"],
@@ -5322,11 +5338,12 @@
   "virtual_currency_annual_summary": [
     ["fiscal_code", "114"],
     ["fiscal_code", "116"],
-    ["legea_239_2025", "page_1"]
+    ["legea_239_2025", "page_21"],
+    ["legea_239_2025", "page_35"]
   ],
   "warehouse_permit_status": [
     ["fiscal_code", "365"],
     ["fiscal_code", "364"],
-    ["oug_89_2025", "page_1"]
+    ["oug_89_2025", "page_17"]
   ]
 }

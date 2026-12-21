@@ -3214,7 +3214,7 @@
   "art40s1_atad_definitions": {
     "fields": [
       "status",
-      "evalExceedingBorrowingCosts_lei",
+      "exceeding_borrowing_costs_lei",
       "applicable_association_threshold_pct",
       "is_associated_enterprise",
       "qualifies_as_hybrid_mismatch"
@@ -3975,7 +3975,7 @@
     "fields": [
       "owner_difference_applies",
       "owner_tax_difference_lei",
-      "holderOrdinaryChargeLei_lei",
+      "holder_ordinary_charge",
       "total_applicable_lei"
     ]
   },
@@ -5257,17 +5257,18 @@
     ]
   },
   "art24_parent_sub": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "taxed_then_retro_exempt": [
-        "status",
+        "answer",
         "taxed_then_retro_exempt_original_taxed_fiscal_year",
         "taxed_then_retro_exempt_completion_fiscal_year"
       ],
       "no_art24_relief": [
-        "status",
+        "answer",
         "no_art24_relief_route_to_art23j_liquidation"
       ]
     }
@@ -5312,12 +5313,13 @@
     ]
   },
   "art311_toms": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "toms_applied": [
-        "status",
+        "answer",
         "toms_applied_tax",
         "toms_applied_input_vat_deductible",
         "toms_applied_may_show_vat_separately"
@@ -5325,21 +5327,22 @@
     }
   },
   "art312_second_hand_margin": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "normal_regime_by_option": [
-        "status",
+        "answer",
         "normal_regime_by_option_reseller_deducts_art312_8_vat"
       ],
       "margin_scheme_exempt_export_art312_5": [
-        "status",
+        "answer",
         "margin_scheme_exempt_export_art312_5_gross_margin_lei",
         "margin_scheme_exempt_export_art312_5_vat_due_lei"
       ],
       "margin_scheme_taxed": [
-        "status",
+        "answer",
         "margin_scheme_taxed_tax",
         "margin_scheme_taxed_reseller_can_deduct_input_vat",
         "margin_scheme_taxed_buyer_can_deduct_vat",
@@ -5348,39 +5351,40 @@
     }
   },
   "art313_investment_gold": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "exempt_investment_gold": [
-        "status",
+        "answer",
         "exempt_investment_gold_general_deduction_allowed"
       ],
       "taxed_opted_exempt_export_or_ics_art294": [
-        "status",
+        "answer",
         "taxed_opted_exempt_export_or_ics_art294_option_irrevocable"
       ],
       "taxed_reverse_charge_art331_2h": [
-        "status",
+        "answer",
         "taxed_reverse_charge_art331_2h_supplier_vat_lei",
         "taxed_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
         "taxed_reverse_charge_art331_2h_rate_pct",
         "taxed_reverse_charge_art331_2h_option_irrevocable"
       ],
       "taxed_normal_by_supplier": [
-        "status",
+        "answer",
         "taxed_normal_by_supplier_supplier_vat_lei",
         "taxed_normal_by_supplier_rate_pct",
         "taxed_normal_by_supplier_option_irrevocable"
       ],
       "non_investment_raw_reverse_charge_art331_2h": [
-        "status",
+        "answer",
         "non_investment_raw_reverse_charge_art331_2h_supplier_vat_lei",
         "non_investment_raw_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
         "non_investment_raw_reverse_charge_art331_2h_rate_pct"
       ],
       "non_investment_normal_tax": [
-        "status",
+        "answer",
         "non_investment_normal_tax_supplier_vat_lei",
         "non_investment_normal_tax_rate_pct"
       ]
@@ -5704,18 +5708,19 @@
     ]
   },
   "dividend_withholding": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "tax_due": [
-        "status",
+        "answer",
         "tax_due_rate_pct",
         "tax_due_tax_lei",
         "tax_due_deadline_date"
       ],
       "tax_due_at_close_with_payment_relief": [
-        "status",
+        "answer",
         "tax_due_at_close_with_payment_relief_rate_pct",
         "tax_due_at_close_with_payment_relief_tax_lei",
         "tax_due_at_close_with_payment_relief_close_deadline_date",
@@ -5747,12 +5752,13 @@
     ]
   },
   "e_tva_compliance_notice": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "required_by": [
-        "status",
+        "answer",
         "required_by_limit_date"
       ]
     }
@@ -5838,12 +5844,13 @@
     ]
   },
   "ioss": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "ioss_applied": [
-        "status",
+        "answer",
         "ioss_applied_customs_import_exempt_art293_1d1",
         "ioss_applied_chargeable_date",
         "ioss_applied_filing_payment_deadline_date",
@@ -5936,12 +5943,13 @@
     ]
   },
   "non_harmonized_payment_deadline": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "by_day": [
-        "status",
+        "answer",
         "by_day_due_date"
       ]
     }
@@ -6133,12 +6141,13 @@
     ]
   },
   "service_place": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "other_eu": [
-        "status",
+        "answer",
         "other_eu_ms_code"
       ]
     }
@@ -6253,12 +6262,13 @@
     ]
   },
   "union_oss": {
+    "status_field": "answer",
     "fields": [
-      "status"
+      "answer"
     ],
     "by_status": {
       "eligible": [
-        "status",
+        "answer",
         "eligible_filing_payment_deadline_date",
         "eligible_nil_return_mandatory",
         "eligible_correction_window_years",

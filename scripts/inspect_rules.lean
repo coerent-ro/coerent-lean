@@ -4,11 +4,21 @@ import Lean
 import RoFiscal
 open Lean Meta
 
+def preservedAbbrevs : Array Name := #[
+  `RoFiscal.Core.Day,
+  `RoFiscal.Core.Bani,
+  `RoFiscal.Articles.TitleII_III.EntityId,
+  `RoFiscal.Procedure.ProcSanctions.MemberStateId
+]
+
 partial def describe (e : Expr) : MetaM String := do
   if ← isProp e then return "Proof"
   if e.isForall then return "Function"
   let n := e.getAppFn.constName?.getD .anonymous
   if n == ``optParam || n == ``autoParam then return ← describe e.getAppArgs[0]!
+  if !preservedAbbrevs.contains n && (← isReducible n) then
+    if let some e' ← unfoldDefinition? e then
+      return ← describe e'
   let args ← e.getAppArgs.mapM describe
   return if args.isEmpty then n.toString else n.toString ++ "[" ++ String.intercalate "," args.toList ++ "]"
 
