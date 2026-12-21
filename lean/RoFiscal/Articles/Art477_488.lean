@@ -2,6 +2,7 @@
 -- ABOUTME: Provides verified calculators with 2025-2032 CPF Art. 75 rollovers, indexed local-fee limits, council rates with Art. 489 additional rates, HG 1/2016 rounding, and universal theorems.
 
 import RoFiscal.Resolve.Resolve
+import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.Articles.Art489_495s2
 import RoFiscal.Articles.Art467
 import RoFiscal.Procedure.CpfBridge
@@ -94,12 +95,16 @@ private def withoutVat (askId : Nat) (amount : Rat) (includesVat : Bool) (vatRat
     | none => .blocked (.disputed askId)
     | some v => if v < 0 || 1 < v then .blocked (.conflict askId askId) else .value (amount / (1 + v))
 
-/-- `Art. 489(2)` additional rate: at most `50%` before 2026 and `100%` from 2026. An unknown rate raises `askId`. -/
+private abbrev firstCoveredTaxYear : Nat := 2025
+
+/-- `Art. 489(2)` additional rate: read from `Parameters.LocalTaxes.localAdditionalQuotaCap` (`50%` before 2026,
+    `100%` from 2026 under `Legea nr. 239/2025 Art. XII pct. 48`). An unknown rate raises `askId`. -/
 private def art489AdditionalRate (askId conflictArt year : Nat) (rate : Option Rat) : Verdict Rat :=
+  let cap : Rat := (RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap.stepOn (ymd (year : Int) 1 1)).value.toRat
   match rate with
   | none => .blocked (.disputed askId)
   | some s =>
-      if s < 0 || (if year < 2026 then 1 / 2 else 1) < s then .blocked (.conflict conflictArt 48902)
+      if s < 0 || cap < s then .blocked (.conflict conflictArt 48902)
       else .value s
 
 private def ceilPosRat (q : Rat) : Nat :=
@@ -681,7 +686,7 @@ def evalArt488FiduciaryLocalTaxAllocation
     (assetRegisteredTerritory : LandTerritory) : Verdict Art488FiduciaryResult :=
   let budget := routeBudget assetRegisteredTerritory
   let startDay : Day := ymd ((contractConclusionYear + 1 : Nat) : Int) 1 1
-  if queryTaxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if queryTaxYear < firstCoveredTaxYear then .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1))
   else if contractConclusionYear < 2011 then .blocked (.outOfScope 488)
   else match validCivilCodeFiduciaryContract with
     | none => .blocked (.disputed 48801)

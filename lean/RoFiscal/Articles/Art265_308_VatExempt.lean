@@ -259,7 +259,7 @@ def evalArt272To274And283BarterImportAndIcsChargeability (f : Art272_274_283Fact
   | .exemptIcsChargeabilityArt283_1_2 exemptIcsOpt evYr evMo invOpt _advNoInvOpt issuedOpt =>
       if evMo < 1 || evMo > 12 then
         .blocked (.conflict 28301 28301)
-      else if evYr < 2025 then
+      else if evYr < 2025 then -- statutory-date: Codul fiscal Art. 283(1)-(2) (Legea nr. 227/2015)
         .blocked (.beforeCoverage (ymd 2025 1 1))
       else
         match exemptIcsOpt with

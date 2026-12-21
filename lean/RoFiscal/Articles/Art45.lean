@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
 import RoFiscal.Procedure.CpfBridge
+import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.Articles.ProfitDeep
@@ -434,21 +435,21 @@ private def art45GroupOug153Outcome (c : Art45GroupAndOug153Scenario) :
   | .para9_and_18_oug153AnnualDeductions fyY qual spon schol cashReg otherDed =>
       if !credibleYear45 fyY || spon < 0 || schol < 0 || cashReg < 0 || otherDed < 0 then
         ⟨.invalidInput, none, none, none⟩
-      else if fyY < 2021 || 2025 < fyY then
+      else if fyY < 2021 || 2025 < fyY then -- statutory-date: OUG nr. 153/2020 Art. VI, Codul fiscal Art. 45(9)
         -- OUG 153/2020 Art. VI: Art. I applies for 2021-2025.
         ⟨.ineligibleOug153NotActiveOrNotQualifying, some false, none, none⟩
       else match qual with
         | none => ⟨.needsEvidence, none, none, none⟩
         | some false => ⟨.ineligibleOug153NotActiveOrNotQualifying, some false, none, none⟩
         | some true =>
-            if 2024 ≤ fyY then
+            if 2024 ≤ fyY then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 27 (Art. 45(18))
               ⟨.eligibleOrCalculated, some true, some (spon + otherDed), some (schol + cashReg)⟩
             else
               ⟨.eligibleOrCalculated, some true, some (spon + schol + cashReg + otherDed), some 0⟩
   | .para10_groupMemberIndividualOug153Reduction fyY indivCit redPct comm =>
       if !credibleYear45 fyY || indivCit < 0 || !isValidOug153MemberPct fyY redPct then
         ⟨.invalidInput, none, none, none⟩
-      else if fyY < 2022 || 2025 < fyY then
+      else if fyY < 2022 || 2025 < fyY then -- statutory-date: Codul fiscal Art. 45(6),(10), OUG nr. 153/2020 Art. VI
         -- Art. 45(6) fiscal groups begin 2022; OUG 153/2020 Art. VI runs through 2025.
         ⟨.ineligibleOug153NotActiveOrNotQualifying, some false, none, none⟩
       else
@@ -566,7 +567,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
         | none => !(isActualRegularFullQ1 || isActual1Or2MonthShort)
       if badDates then
         ⟨.invalidInput, none, none, none, none, none⟩
-      else if fyY < 2022 || 2026 < fyY then
+      else if fyY < 2022 || 2026 < fyY then -- statutory-date: Codul fiscal Art. 45(8), OUG nr. 153/2020 Art. I
         ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
       else match isAnnual, qual, shortQ with
         | some false, _, _ => ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
@@ -588,7 +589,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
       let (cy, _, _) := Core.dayToYmd closeD
       if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy || !isMonthEndDay closeD then
         ⟨.invalidInput, none, none, none, none, none⟩
-      else if fyY < 2022 || 2025 < fyY then
+      else if fyY < 2022 || 2025 < fyY then -- statutory-date: Codul fiscal Art. 45(6),(10), OUG nr. 153/2020 Art. VI
         -- Fiscal groups begin 2022 (Art. 45(6)); OUG 153/2020 runs 2021-2025 (Art. VI); 2026+ uses Art. 45(21^4).
         ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
       else match anyMem, isQtr with
@@ -625,7 +626,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
       let (cy, cm, cd) := Core.dayToYmd closeD
       if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy then
         ⟨.invalidInput, none, none, none, none, none⟩
-      else if fyY < 2026 then
+      else if fyY < 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14 (Art. 45(21^4))
         ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
       else match endKind with
         | .unknown => ⟨.needsEvidence, none, none, none, none, none⟩
@@ -751,13 +752,13 @@ private def art45Oug115Outcome (c : Art45Oug115Scenario) : Art45Oug115Result :=
         ⟨.invalidInput, none, none, none⟩
       else
         let inLastCreditYear : Bool :=
-          if isMod then startY ≤ 2023 && endY ≤ 2024 else endY ≤ 2023
+          if isMod then startY ≤ 2023 && endY ≤ 2024 else endY ≤ 2023 -- statutory-date: Codul fiscal Art. 45(16)-(17) (OUG nr. 115/2023)
         if inLastCreditYear then
           ⟨.eligibleUnderTransitionalRule, some true, some 0, if isCashReg then some 0 else none⟩
         else if !isCashReg then
           -- Art. 45(16): scholarship credit carryforward terminated after final credit year.
           ⟨.creditCarryforwardTerminatedAfterCutoff, some false, some 0, none⟩
-        else if startY == 2024 then
+        else if startY == 2024 then -- statutory-date: Codul fiscal Art. 45(17) (OUG nr. 115/2023)
           -- Art. 45(17): one-time conversion year (calendar 2024 or modified FY starting 2024).
           if remCred == 0 then
             if linkedDep == some true then
@@ -784,7 +785,7 @@ private def art45Oug115Outcome (c : Art45Oug115Scenario) : Art45Oug115Result :=
                 ⟨.outsideTransitionalCutoff, some false, some 0, some 0⟩
   | .para20_imcaArt18s1Para11s1For2024 fyStartY =>
       if !credibleYear45 fyStartY then ⟨.invalidInput, none, none, none⟩
-      else if fyStartY == 2024 then ⟨.eligibleUnderTransitionalRule, some true, none, none⟩
+      else if fyStartY == 2024 then ⟨.eligibleUnderTransitionalRule, some true, none, none⟩ -- statutory-date: OUG nr. 115/2024 Art. I pct. 2 (Art. 45(20))
       else ⟨.outsideTransitionalCutoff, some false, none, none⟩
 
 /-- `Art. 45(13)`, `(14)`, `(16)`, `(17)`, and `(20)` with coverage gate: grants/fiscal years ending
@@ -844,7 +845,7 @@ private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
      f.remainingCarried2023ExcessForThisYearLei < 0 ||
      f.outstandingEligibleImcaIcasFinancingForThisYearLei < 0 then
     ⟨.invalidInput, none, none, none, none, none⟩
-  else if f.fiscalYearStartYear < 2024 then
+  else if f.fiscalYearStartYear < 2024 then -- statutory-date: Codul fiscal Art. 45(21^2) (OUG nr. 89/2025)
     ⟨.outsidePost2023TransitionalScope, none, none, none, none, some .legacyArt18s3Para2And9⟩
   else if 0 < f.outstandingEligibleImcaIcasFinancingForThisYearLei &&
           f.imcaIcasAssetAcquiredWithinCutoff == none then
@@ -859,7 +860,7 @@ private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
     let headroom := RatUtil.clampNonneg (capLei - totalAlloc)
     let overflow := RatUtil.clampNonneg (totalAlloc - capLei)
     let refTarget :=
-      if 2025 ≤ f.fiscalYearStartYear then Art45AtadCrossRefTarget.substitutedArt46s2Para2And7From2025
+      if 2025 ≤ f.fiscalYearStartYear then Art45AtadCrossRefTarget.substitutedArt46s2Para2And7From2025 -- statutory-date: OUG nr. 138/2024 Art. VI pct. 2 (Art. 45(23))
       else Art45AtadCrossRefTarget.legacyArt18s3Para2And9
     ⟨.allocatedToEur1MCeiling, some capLei, some totalAlloc, some headroom, some overflow, some refTarget⟩
 
@@ -991,7 +992,7 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
         | some true =>
             let invalidCutFy : Bool := match dedFyOpt with
               | none => false
-              | some y => y < 2024 || 2026 < y
+              | some y => y < 2024 || 2026 < y -- statutory-date: Codul fiscal Art. 18^1(17), Art. 45(21^1) (OUG nr. 89/2025)
             if invalidCutFy then
               ⟨.invalidInput, none, none, none, none⟩
             else
@@ -1011,7 +1012,10 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
                   | some y =>
                       let rate : Rat := match reg with
                         | .icasArt46s2 => (5 / 1000 : Rat)
-                        | .imcaArt18s1 => if y == 2026 then (5 / 1000 : Rat) else (1 / 100 : Rat)
+                        | .imcaArt18s1 =>
+                            match (RoFiscal.Parameters.Companies.minimumTurnoverTaxRate.stepOn (ymd (y : Int) 1 1)).value with
+                            | some r => r.toRat
+                            | none => (1 / 100 : Rat)
                       ⟨.retentionBreachedRecalculateAndFileRectifyingReturn,
                         some reqM, some dedVal, some (rate * dedVal), some true⟩
   | .para21s3_lowValueAsset2500To5000 entryV heldOpt remV remM =>

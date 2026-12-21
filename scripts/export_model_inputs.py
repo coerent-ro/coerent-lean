@@ -7,10 +7,15 @@ import json
 from pathlib import Path
 
 from app.backend.counties import county_directory
-from app.backend.engine_inputs import CALCULATION_SELECTORS, ENGINE_INPUT_MODELS
-from app.backend.field_text import ENGINES, LABELS, OPTIONS, RULE_LABELS, RULE_OPTIONS
+from app.backend.field_text import LABELS, OPTIONS, RULE_LABELS, RULE_OPTIONS
 from app.backend.law_sources import VALID_LAW_SOURCES, VERIFIED_TOPIC_ARTICLES
-from app.backend.model_inputs import AMENDED, AMENDMENT, SNAPSHOT, model_input_schema
+from app.backend.model_inputs import (
+    AMENDED,
+    AMENDMENT,
+    CALCULATION_SELECTORS,
+    SNAPSHOT,
+    model_input_schema,
+)
 from app.backend.rules.cards import card, route_label
 from app.backend.rules.contract import CTORS, NAMES, RULES, words
 from app.backend.treaty_texts import treaty_directory
@@ -26,7 +31,7 @@ def rule_inputs(rule: str) -> dict:
         ],
         "route": route_label(rule),
         "card": {lang: card(rule, lang) for lang in ("en", "ro")},
-        "schema": model_input_schema("fiscal_rule", rule),
+        "schema": model_input_schema(rule),
         "labels": RULE_LABELS[rule],
         "options": RULE_OPTIONS[rule],
     }
@@ -44,9 +49,7 @@ def model_inputs() -> dict:
             "treaties": treaty_directory(),
         },
         "selectors": sorted(CALCULATION_SELECTORS),
-        "engines": {
-            engine: {"label": ENGINES[engine], "schema": model_input_schema(engine)} for engine in ENGINE_INPUT_MODELS
-        },
+        "selector_schema": model_input_schema(),
         "rules": {rule: rule_inputs(rule) for rule in NAMES},
         "constructors": CTORS,
         "labels": LABELS,
@@ -67,7 +70,7 @@ def main() -> None:
             raise SystemExit(f"Missing or stale model inputs in {args.output}")
     else:
         args.output.write_bytes(encoded)
-    print(f"{len(data['engines'])} engines, {len(data['rules'])} rules, {len(data['constructors'])} Lean types")
+    print(f"{len(data['rules'])} rules, {len(data['constructors'])} Lean types")
 
 
 if __name__ == "__main__":

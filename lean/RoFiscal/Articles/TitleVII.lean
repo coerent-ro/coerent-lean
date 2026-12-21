@@ -460,7 +460,6 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
         | none => .blocked (.missing [.historicalText 278 2, .historicalText 278 5])
         | some cs =>
             if cs.isB2B then .value f.beneficiaryLoc
-            else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 278 5])
             else
               let crossBorderEU : Bool :=
                 f.supplierLoc.isEU && f.beneficiaryLoc.isEU && (f.supplierLoc != f.beneficiaryLoc)
@@ -625,7 +624,7 @@ def evalCashAccountingStatus (evalDate : Core.Date) (f : CashAccountingEligibili
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value priorCap =>
                     if f.priorYearTurnoverBani ≤ priorCap then
-                      if cross.year == 2026 &&
+                      if cross.year == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
                          ymd 2026 1 1 ≤ cross.serial &&
                          cross.serial ≤ ymd 2026 2 28 &&
                          f.priorYearTurnoverBani ≤ cashCapPostReformBani then
@@ -639,7 +638,7 @@ def evalCashAccountingStatus (evalDate : Core.Date) (f : CashAccountingEligibili
                       else
                         .value (.exitedAfterPeriodEnd cross.serial lastDay)
               else if f.currentYearTurnoverBani ≤ curCap then
-                if evalDate.year == 2026 &&
+                if evalDate.year == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
                    ymd 2026 1 1 ≤ cross.serial &&
                    cross.serial ≤ ymd 2026 2 28 &&
                    f.currentYearTurnoverBani ≤ cashCapPostReformBani then
@@ -1415,7 +1414,7 @@ def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani
   -- document is needed to answer zero. None of these texts changed in 2025.
   else if alloc == .exemptNoDeductArt292 || alloc == .nonDeductAlcoholTobacco ||
       alloc == .passThroughDisbursement then .value 0
-  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
+  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4]) -- statutory-date: OG nr. 22/2025 Art. I pct. 8, Art. II
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -3586,6 +3585,353 @@ theorem check_M4_d300_iccj_ril_6_2026_vs_cpf219 :
     sPresc.carryforwardContinuesPerIccjRil6_2026 = true ∧
     sTimely.refundPermittedAfterCpf219 = .value true ∧
     sTimely.carryforwardContinuesPerIccjRil6_2026 = true := by
+  decide +kernel
+
+/-!
+## 10. Combined Single-Call Calculations (`title7_vat_operations`)
+-/
+
+/-- Explicit zero-default input facts for combined `Art. 282` cash-accounting status and eligibility. -/
+structure CashAccountingSummaryFacts where
+  evalDate : Core.Date
+  establishedInRomania : Bool
+  registeredArt316 : Bool
+  inSingleVatGroup : Bool
+  alreadyApplyingCash : Bool
+  priorYearTurnoverBani : Nat
+  currentYearTurnoverBani : Nat
+  entryRoute : CashAccountingEntryRoute
+  fiscalPeriod : FiscalPeriod
+  crossingDate : Option Core.Date
+deriving DecidableEq, Repr
+
+/-- Combined certified result for `Art. 282` cash-accounting status and eligibility. -/
+structure CashAccountingSummaryResult where
+  status : CashAccountingStatus
+  onCashAccounting : Bool
+  eligibleOrActive : Bool
+  crossingDay : Option Day
+  lastDayOnCashAccounting : Option Day
+deriving DecidableEq, Repr
+
+/-- Combined single-call `Art. 282` cash-accounting evaluator unifying `evalCashAccountingStatus`
+    and `evalCashAccountingEligible` with registration and prior-year rollover crossing guards. -/
+def evalCashAccountingSummary (facts : CashAccountingSummaryFacts) : Verdict CashAccountingSummaryResult :=
+  if !facts.evalDate.isValid then
+    .blocked (.outOfScope BlockId.invalidDate)
+  else
+    match cashAccountingCurrentYearCapOn facts.evalDate.serial facts.alreadyApplyingCash with
+    | .blocked b => .blocked b
+    | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
+    | .value _ =>
+        match facts.crossingDate with
+        | some cross =>
+            if !facts.alreadyApplyingCash then
+              .blocked (.conflict 28251 28251)
+            else if cross.year != facts.evalDate.year &&
+                (cross.year != facts.evalDate.year - 1 || cross.month < 10) then
+              .blocked (.conflict 28252 28252)
+            else
+              let inner : CashAccountingEligibilityFacts := {
+                establishedInRomania := facts.establishedInRomania
+                registeredArt316 := facts.registeredArt316
+                inSingleVatGroup := facts.inSingleVatGroup
+                alreadyApplyingCash := facts.alreadyApplyingCash
+                priorYearTurnoverBani := facts.priorYearTurnoverBani
+                currentYearTurnoverBani := facts.currentYearTurnoverBani
+                entryRoute := facts.entryRoute
+                fiscalPeriod := facts.fiscalPeriod
+                crossingDate := facts.crossingDate
+              }
+              (evalCashAccountingStatus facts.evalDate inner).map fun st =>
+                let (cDay, lDay) := match st with
+                  | .activeUntilExitDay c l | .exitedAfterPeriodEnd c l => (some c, some l)
+                  | _ => (facts.crossingDate.map Core.Date.serial, none)
+                let elig := match st with
+                  | .eligibleNewEntrant _ => true
+                  | other => other.isOnCashAccounting
+                {
+                  status := st
+                  onCashAccounting := st.isOnCashAccounting
+                  eligibleOrActive := elig
+                  crossingDay := cDay
+                  lastDayOnCashAccounting := lDay
+                }
+        | none =>
+            let inner : CashAccountingEligibilityFacts := {
+              establishedInRomania := facts.establishedInRomania
+              registeredArt316 := facts.registeredArt316
+              inSingleVatGroup := facts.inSingleVatGroup
+              alreadyApplyingCash := facts.alreadyApplyingCash
+              priorYearTurnoverBani := facts.priorYearTurnoverBani
+              currentYearTurnoverBani := facts.currentYearTurnoverBani
+              entryRoute := facts.entryRoute
+              fiscalPeriod := facts.fiscalPeriod
+              crossingDate := none
+            }
+            (evalCashAccountingStatus facts.evalDate inner).map fun st =>
+              let elig := match st with
+                | .eligibleNewEntrant _ => true
+                | other => other.isOnCashAccounting
+              {
+                status := st
+                onCashAccounting := st.isOnCashAccounting
+                eligibleOrActive := elig
+                crossingDay := none
+                lastDayOnCashAccounting := none
+              }
+
+/-- Explicit zero-default input facts for `Art. 278` / `Art. 278^1` service place of supply. -/
+structure ServicePlaceFacts where
+  evalDay : Day
+  supplierLoc : Territory
+  beneficiaryLoc : Territory
+  customerStatus : Option CustomerStatus
+  serviceKind : ServiceKind
+deriving DecidableEq, Repr
+
+/-- Single-record `Art. 278` / `Art. 278^1` service place of supply evaluator enforcing the
+    unspecified-EU-pair border guard for electronically supplied services. -/
+def evalServicePlace (facts : ServicePlaceFacts) : Verdict Territory :=
+  if facts.evalDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
+    let unspecifiedEuElectronic : Bool :=
+      match facts.serviceKind, facts.supplierLoc, facts.beneficiaryLoc with
+      | .tbeElectronic _, .otherEU a, .otherEU b => a == b
+      | _, _, _ => false
+    if unspecifiedEuElectronic then
+      .blocked (.outOfScope 278011)
+    else
+      evalServicePlaceOfSupply facts.evalDay {
+        supplierLoc := facts.supplierLoc
+        beneficiaryLoc := facts.beneficiaryLoc
+        customerStatus := facts.customerStatus
+        serviceKind := facts.serviceKind
+      }
+
+/-- Explicit zero-default input facts for `Art. 298` vehicle input VAT deduction percentage and amount. -/
+structure VehicleVatDeductionFacts where
+  evalDay : Day
+  vehicleId : Nat
+  inputVatBani : Option Bani
+  maxAuthorizedMassKg : Nat
+  seatCountInclDriver : Nat
+  exception : VehicleException
+  exclusiveBusinessUse : Option Bool
+  documentHeldArt299 : Option Bool
+  isExemptNoDeductActivity : Bool
+  proRataPct : Option Nat
+  agentAlreadyHasExemptVehicle : Option Bool
+deriving DecidableEq, Repr
+
+/-- Certified result for `Art. 298` vehicle input VAT deduction returning both exact share and amount. -/
+structure VehicleVatDeductionResult where
+  deductibleShare : Option Rat
+  deductibleSharePct : Option Rat
+  deductibleVatExactBani : Option Rat
+deriving DecidableEq, Repr
+
+/-- Single-call `Art. 298` vehicle input VAT deduction evaluator returning exact deductible share,
+    percentage, and (when an invoice VAT amount is supplied) exact deductible bani. -/
+def evalVehicleVatDeduction (facts : VehicleVatDeductionFacts) : Verdict VehicleVatDeductionResult :=
+  if facts.evalDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else
+    match facts.inputVatBani with
+    | none =>
+        let inner : VehicleVatFacts := {
+          vehicleId := facts.vehicleId
+          inputVatBani := 100
+          maxAuthorizedMassKg := facts.maxAuthorizedMassKg
+          seatCountInclDriver := facts.seatCountInclDriver
+          exception := facts.exception
+          exclusiveBusinessUse := facts.exclusiveBusinessUse
+          documentHeldArt299 := facts.documentHeldArt299
+          isExemptNoDeductActivity := facts.isExemptNoDeductActivity
+          proRataPct := facts.proRataPct
+          agentAlreadyHasExemptVehicle := facts.agentAlreadyHasExemptVehicle
+        }
+        (evalVehicleInputVat facts.evalDay inner).map fun pct =>
+          {
+            deductibleShare := some (pct / 100)
+            deductibleSharePct := some pct
+            deductibleVatExactBani := none
+          }
+    | some amt =>
+        if amt < 0 then
+          .blocked (.conflict 29801 29801)
+        else
+          let inner : VehicleVatFacts := {
+            vehicleId := facts.vehicleId
+            inputVatBani := amt
+            maxAuthorizedMassKg := facts.maxAuthorizedMassKg
+            seatCountInclDriver := facts.seatCountInclDriver
+            exception := facts.exception
+            exclusiveBusinessUse := facts.exclusiveBusinessUse
+            documentHeldArt299 := facts.documentHeldArt299
+            isExemptNoDeductActivity := facts.isExemptNoDeductActivity
+            proRataPct := facts.proRataPct
+            agentAlreadyHasExemptVehicle := facts.agentAlreadyHasExemptVehicle
+          }
+          (evalVehicleInputVat facts.evalDay inner).map fun dedExactBani =>
+            if amt == 0 then
+              {
+                deductibleShare := none
+                deductibleSharePct := none
+                deductibleVatExactBani := some dedExactBani
+              }
+            else
+              let share : Rat := dedExactBani / (amt : Rat)
+              {
+                deductibleShare := some share
+                deductibleSharePct := some (share * 100)
+                deductibleVatExactBani := some dedExactBani
+              }
+
+/-- Explicit zero-default input facts for `Art. 331` domestic reverse charge summary. -/
+structure DomesticReverseChargeSummaryFacts where
+  chargeabilityDay : Day
+  placeInRomania : Bool
+  isTaxableOp : Bool
+  supplierRegisteredArt316 : Bool
+  buyerRegisteredArt316 : Bool
+  category : Option ReverseChargeCategory
+  invoiceQualifyingBaseBani : Nat
+  buyerOnAnafTraderList : Option Bool
+  energyTraderRoute : EnergyTraderRoute
+deriving DecidableEq, Repr
+
+/-- Combined certified result for `Art. 331` domestic reverse charge applicability and metadata. -/
+structure DomesticReverseChargeSummaryResult where
+  reverseChargeApplies : Bool
+  hasArt331Sunset : Bool
+  art331SunsetDay : Option Day
+  requires22500Threshold : Bool
+  requiresAnafTraderList : Bool
+deriving DecidableEq, Repr
+
+/-- Single-call `Art. 331` domestic reverse charge evaluator enforcing energy-trader route
+    compatibility and returning sunset, threshold, and ANAF trader-list indicators together. -/
+def evalDomesticReverseChargeSummary (facts : DomesticReverseChargeSummaryFacts) :
+    Verdict DomesticReverseChargeSummaryResult :=
+  if facts.chargeabilityDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if facts.energyTraderRoute == .marketOperatorOrSingleAcquirer &&
+      facts.category != some .electricityTrader then
+    .blocked (.conflict 331021 331021)
+  else if facts.energyTraderRoute == .gasCentralizedMarketOperatorCounterparty &&
+      facts.category != some .naturalGasTrader then
+    .blocked (.conflict 331022 331022)
+  else
+    let inner : DomesticReverseChargeFacts := {
+      chargeabilityDay := facts.chargeabilityDay
+      placeInRomania := facts.placeInRomania
+      isTaxableOp := facts.isTaxableOp
+      supplierRegisteredArt316 := facts.supplierRegisteredArt316
+      buyerRegisteredArt316 := facts.buyerRegisteredArt316
+      category := facts.category
+      invoiceQualifyingBaseBani := facts.invoiceQualifyingBaseBani
+      buyerOnAnafTraderList := facts.buyerOnAnafTraderList
+      energyTraderRoute := facts.energyTraderRoute
+    }
+    let hasSunset := facts.category.any ReverseChargeCategory.hasArt331Sunset
+    let req22500 := facts.category.any ReverseChargeCategory.requires22500Threshold
+    let reqTrader :=
+      facts.category.any ReverseChargeCategory.requiresAnafTraderList &&
+      facts.energyTraderRoute == .annualAnafTraderList
+    (evalDomesticReverseCharge inner).map fun applies =>
+      {
+        reverseChargeApplies := applies
+        hasArt331Sunset := hasSunset
+        art331SunsetDay := if hasSunset then some (art331SunsetDayOn facts.chargeabilityDay) else none
+        requires22500Threshold := req22500
+        requiresAnafTraderList := reqTrader
+      }
+
+theorem title7_combined_operations_verified :
+    evalCashAccountingSummary {
+      evalDate := ⟨2026, 6, 15⟩
+      establishedInRomania := true
+      registeredArt316 := true
+      inSingleVatGroup := false
+      alreadyApplyingCash := true
+      priorYearTurnoverBani := 400000000
+      currentYearTurnoverBani := 520000000
+      entryRoute := .existingRegistrantArt282_3s1a
+      fiscalPeriod := .monthly
+      crossingDate := some ⟨2026, 5, 10⟩
+    } = .value {
+      status := .activeUntilExitDay (ymd 2026 5 10) (ymd 2026 6 30)
+      onCashAccounting := true
+      eligibleOrActive := true
+      crossingDay := some (ymd 2026 5 10)
+      lastDayOnCashAccounting := some (ymd 2026 6 30)
+    } ∧
+    evalCashAccountingSummary {
+      evalDate := ⟨2026, 6, 15⟩
+      establishedInRomania := true
+      registeredArt316 := true
+      inSingleVatGroup := false
+      alreadyApplyingCash := false
+      priorYearTurnoverBani := 400000000
+      currentYearTurnoverBani := 520000000
+      entryRoute := .existingRegistrantArt282_3s1a
+      fiscalPeriod := .monthly
+      crossingDate := some ⟨2026, 5, 10⟩
+    } = .blocked (.conflict 28251 28251) ∧
+    evalServicePlace {
+      evalDay := ymd 2026 6 1
+      supplierLoc := .otherEU 1
+      beneficiaryLoc := .otherEU 1
+      customerStatus := some .nonTaxable
+      serviceKind := .tbeElectronic ⟨none, none, none, none⟩
+    } = .blocked (.outOfScope 278011) ∧
+    evalVehicleVatDeduction {
+      evalDay := ymd 2026 6 1
+      vehicleId := 1
+      inputVatBani := none
+      maxAuthorizedMassKg := 2000
+      seatCountInclDriver := 5
+      exception := .none
+      exclusiveBusinessUse := some false
+      documentHeldArt299 := some true
+      isExemptNoDeductActivity := false
+      proRataPct := some 100
+      agentAlreadyHasExemptVehicle := none
+    } = .value {
+      deductibleShare := some ((1 : Rat) / 2)
+      deductibleSharePct := some 50
+      deductibleVatExactBani := none
+    } ∧
+    evalDomesticReverseChargeSummary {
+      chargeabilityDay := ymd 2026 12 15
+      placeInRomania := true
+      isTaxableOp := true
+      supplierRegisteredArt316 := true
+      buyerRegisteredArt316 := true
+      category := some .mobilePhones
+      invoiceQualifyingBaseBani := 2500000
+      buyerOnAnafTraderList := none
+      energyTraderRoute := .annualAnafTraderList
+    } = .value {
+      reverseChargeApplies := true
+      hasArt331Sunset := true
+      art331SunsetDay := some (ymd 2030 12 31)
+      requires22500Threshold := true
+      requiresAnafTraderList := false
+    } ∧
+    evalDomesticReverseChargeSummary {
+      chargeabilityDay := ymd 2026 12 15
+      placeInRomania := true
+      isTaxableOp := true
+      supplierRegisteredArt316 := true
+      buyerRegisteredArt316 := true
+      category := some .naturalGasTrader
+      invoiceQualifyingBaseBani := 1000000
+      buyerOnAnafTraderList := none
+      energyTraderRoute := .marketOperatorOrSingleAcquirer
+    } = .blocked (.conflict 331021 331021) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVII

@@ -114,5 +114,6 @@
   "RoFiscal.Articles.Art414s11_414s18.Art414_14ProcedureAction.initialIssuanceArt414_14_1_to_4.holderKind": "unknown",
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ObligationFacts.changeCategory": "unknown",
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationFacts.ground": "unknown",
-  "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationFacts.serviceMethod": "unknown"
+  "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationFacts.serviceMethod": "unknown",
+  "RoFiscal.Articles.CitResidual.ParentSubsidiaryFacts.txnId": 1
 }

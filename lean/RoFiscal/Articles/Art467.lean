@@ -214,7 +214,7 @@ def evalArt467LandTaxSchedule
     (bonus : LandBonusContext) : Verdict Art467LandTaxScheduleResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else
     Core.Verdict.bind (validateBonusContext bonus) fun () =>
@@ -522,7 +522,7 @@ def evalArt467LandFeeContractSchedule
     Verdict Art467LandFeeContractResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else if annualEquivalentLandFeeLei < 0 then
     .blocked (.conflict 46701 46705)

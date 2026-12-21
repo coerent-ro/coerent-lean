@@ -350,7 +350,7 @@ def evalArt460TaxableValue
           | some false, _ => .blocked (.disputed 46005)
           | none, _ | _, none => .blocked (.disputed 46005)
       | .permittedWorksArt460_11 annexOpt projectOpt =>
-          if refYear < 2026 then .blocked (.conflict 46011 2025) else
+          if refYear < 2026 then .blocked (.conflict 46011 2025) else -- statutory-date: OUG nr. 7/2026 Art. V pct. 1 (Art. 460(11))
           match annexOpt, projectOpt with
           | none, none => .blocked (.disputed 46011)
           | some a, none =>

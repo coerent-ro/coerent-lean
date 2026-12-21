@@ -2808,4 +2808,220 @@ theorem fgik_F1_to_F7_closed :
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 
+/-!
+## 11. Guarded Single-Record Calculations (`vat_special_regimes`)
+-/
+
+/-- Explicit zero-default input facts for `Art. 311` TOMS including HG 1/2016 Titlul VII pct. 85(6)
+    standalone passenger-transport exclusion. -/
+structure Art311TomsFacts where
+  toms : TomsFacts
+  standalonePassengerTransport : Bool
+deriving DecidableEq, Repr
+
+/-- Guarded `Art. 311` TOMS evaluator enforcing standalone passenger-transport scope (`HG VII pct. 85(6)`),
+    intermediary-vs-own-name consistency, and strictly partial mixed-trip non-EU share (`0 < num < den`). -/
+def evalArt311Toms (facts : Art311TomsFacts) : Verdict TomsStatus :=
+  if !facts.toms.supplyDate.isValid then
+    .blocked (.outOfScope BlockId.invalidDate)
+  else if facts.toms.supplyDate.serial < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if facts.standalonePassengerTransport then
+    .blocked (.outOfScope 311012)
+  else if facts.toms.intermediaryUnder286_4e == some true &&
+      facts.toms.actsInOwnNameForTraveller == some true then
+    .blocked (.conflict 311011 311011)
+  else
+    let badMixedShare : Bool :=
+      match facts.toms.tripScope with
+      | some (.mixed (some (num, den))) => decide (num == 0 || den ≤ num)
+      | _ => false
+    if badMixedShare then
+      .blocked (.conflict 311051 311051)
+    else
+      evalToms facts.toms
+
+/-- Typed missing-fact key for `Art. 312` reduced-rate publication evidence (`Art. 291(3)(a)` / `Art. 291(2)(g)`). -/
+def fkArt312ReducedPublicationBasis : FactKey := .transitionalAct 312291
+
+/-- Dated VAT rate in percent for qualifying books/publications (`Art. 291(3)(a)` 5% through
+    `2025-07-31`, `Art. 291(2)(g)` 11% from `2025-08-01` per `Legea nr. 141/2025`). -/
+private def evalArt312PublicationRatePct (d : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.secondReducedVatRate.eval d).bind fun optSecond =>
+    match optSecond with
+    | some rate => .value (rate.num * 100 / rate.den)
+    | none => evalReducedVatRatePct d
+
+/-- Explicit zero-default input facts for `Art. 312` second-hand margin scheme with HG 1/2016 pct. 86(2)
+    confirmation and Art. 291 qualifying-publication evidence for reduced margin VAT. -/
+structure Art312SecondHandMarginFacts where
+  margin : Art312Facts
+  secondHandEligibleHg86 : Option Bool
+  qualifyingPublicationArt291 : Option Bool
+deriving DecidableEq, Repr
+
+/-- Guarded `Art. 312` margin-scheme evaluator enforcing `HG VII pct. 86(2)` second-hand eligibility
+    confirmation, requiring qualifying Art. 291 publication evidence for reduced margin VAT, and
+    applying the dated publication schedule (`5%` before `2025-08-01`, `11%` from `2025-08-01`). -/
+def evalArt312SecondHandMargin (facts : Art312SecondHandMarginFacts) : Verdict Art312Status :=
+  if !facts.margin.supplyDate.isValid then
+    .blocked (.outOfScope BlockId.invalidDate)
+  else if facts.margin.supplyDate.serial < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if facts.margin.category == .secondHandGood && facts.secondHandEligibleHg86 != some true then
+    .blocked (.disputed 312086)
+  else if facts.margin.rateTrack == .standard && facts.qualifyingPublicationArt291 == some true then
+    .blocked (.conflict 312012 312012)
+  else if facts.margin.rateTrack == .reduced11 then
+    if facts.margin.category != .secondHandGood then
+      .blocked (.outOfScope 312011)
+    else
+      match facts.qualifyingPublicationArt291 with
+      | none => .blocked (.missing [fkArt312ReducedPublicationBasis])
+      | some false => .blocked (.outOfScope 312011)
+      | some true =>
+          (evalArt312 facts.margin).bind fun status =>
+            match status with
+            | .marginSchemeTaxed tax rDed bDed showSep =>
+                (evalArt312PublicationRatePct facts.margin.supplyDate.serial).map fun pubRate =>
+                  .marginSchemeTaxed (computeSplitMargin tax.grossMarginBani pubRate 0) rDed bDed showSep
+            | other => .value other
+  else
+    evalArt312 facts.margin
+
+/-- Guarded `Art. 313` investment gold evaluator enforcing `Art. 316` buyer taxability consistency
+    (deriving `buyerIsTaxablePerson = some true` when Art. 316 VAT registration is confirmed and
+    buyer taxability is omitted) and preventing gold coin mint years after the supply year. -/
+def evalArt313InvestmentGold (facts : InvestmentGoldFacts) : Verdict InvestmentGoldStatus :=
+  if !facts.supplyDate.isValid then
+    .blocked (.outOfScope BlockId.invalidDate)
+  else if facts.supplyDate.serial < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if facts.buyerVatRegArt316 == some true && facts.buyerIsTaxablePerson == some false then
+    .blocked (.conflict 313316 313316)
+  else
+    let futureMintYear : Bool :=
+      match facts.item with
+      | .goldCoin _ mintYear _ _ _ => decide (facts.supplyDate.year < (mintYear : Int))
+      | _ => false
+    if futureMintYear then
+      .blocked (.conflict 313011 313011)
+    else
+      let normalizedFacts : InvestmentGoldFacts :=
+        if facts.buyerVatRegArt316 == some true && facts.buyerIsTaxablePerson.isNone then
+          { facts with buyerIsTaxablePerson := some true }
+        else
+          facts
+      evalInvestmentGold normalizedFacts
+
+/-- Explicit zero-default single-record input facts for `Art. 269(9)` & `HG VII pct. 5` VAT fiscal group eligibility. -/
+structure Art269VatGroupFacts where
+  group : VatGroupFacts
+  formationTerms : Option VatGroupFormation
+deriving DecidableEq, Repr
+
+/-- Single-record `Art. 269(9)` VAT fiscal group evaluator enforcing consistency between common
+    capital ownership (`> 50%`, `HG VII pct. 5`) and close organizational/financial/economic links. -/
+def evalArt269VatGroupEligibility (facts : Art269VatGroupFacts) : Verdict Bool :=
+  if !facts.group.formationDate.isValid then
+    .blocked (.outOfScope BlockId.invalidDate)
+  else if facts.group.formationDate.serial < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else
+    match facts.formationTerms, facts.group.closeLinksOrgFinEcon with
+    | some t, some links =>
+        if links != decide (t.minimumCommonCapitalPct > 50) then
+          .blocked (.conflict 269091 269091)
+        else
+          evalVatGroupEligibility facts.group facts.formationTerms
+    | _, _ =>
+        evalVatGroupEligibility facts.group facts.formationTerms
+
+theorem vat_special_guarded_wrappers_verified :
+    let d : Core.Date := { year := 2026, month := 6, day := 1 }
+    let baseToms : TomsFacts := {
+      supplyDate := d, intermediaryUnder286_4e := some true, actsInOwnNameForTraveller := some true
+      usesSuppliesOfOthers := some true, agencyHasSeatOrFixedEstInRO := some true
+      supplyingEstablishmentInRO := some true, travellerIsNaturalPerson := some true
+      hasComponentsOutsideRO := some false, optedForNormalRegime := some false
+      tripScope := some .insideEU, customerPaymentBani := some 100000, directCostsInclVatBani := some 80000
+    }
+    let base312 : Art312Facts := {
+      supplyDate := d, category := .secondHandGood, acquisition := .fromNonTaxablePerson
+      rateTrack := .standard, isTaxableDealer := some true, boughtInsideEU := some true
+      priorExemptionOrRefundArt312_11a := some false, isExemptIcsNewMeansOfTransportArt312_11b := some false
+      isExemptExportOrArt294_1 := some false, optedIntoArt312_3 := none, optedForNormalRegime := some false
+      salePriceBani := some 12100, purchasePriceBani := some 0
+    }
+    let futureCoin : InvestmentGoldFacts := {
+      supplyDate := d, item := .goldCoin 900 2027 true 100000 100000
+      supplierKind := .ordinaryDealer, buyerIsTaxablePerson := some true
+      optionNoticeDate := some none, sameDayNoticePriorToSupply := none
+      supplyPlaceInRO := some true, isExemptExportOrIcsArt294 := some false
+      supplierVatRegArt316 := some true, buyerVatRegArt316 := some true, taxableBaseBani := 100000
+    }
+    let grp : VatGroupFacts := {
+      formationDate := d, membersEstablishedInRO := [some true, some true]
+      allTaxablePersons := some true, allLegallyIndependent := some true
+      closeLinksOrgFinEcon := some false
+    }
+    evalArt311Toms { toms := baseToms, standalonePassengerTransport := false } =
+      .blocked (.conflict 311011 311011) ∧
+    evalArt311Toms { toms := { baseToms with intermediaryUnder286_4e := some false }, standalonePassengerTransport := true } =
+      .blocked (.outOfScope 311012) ∧
+    evalArt312SecondHandMargin { margin := base312, secondHandEligibleHg86 := some false, qualifyingPublicationArt291 := none } =
+      .blocked (.disputed 312086) ∧
+    evalArt312SecondHandMargin { margin := { base312 with category := .workOfArt, rateTrack := .reduced11 }, secondHandEligibleHg86 := none, qualifyingPublicationArt291 := none } =
+      .blocked (.outOfScope 312011) ∧
+    -- Reduced margin VAT requires Art. 291 publication evidence and uses 5% before 1 Aug 2025, 11% from 1 Aug 2025
+    evalArt312SecondHandMargin { margin := { base312 with rateTrack := .reduced11 }, secondHandEligibleHg86 := some true, qualifyingPublicationArt291 := none } =
+      .blocked (.missing [fkArt312ReducedPublicationBasis]) ∧
+    evalArt312SecondHandMargin { margin := { base312 with rateTrack := .reduced11 }, secondHandEligibleHg86 := some true, qualifyingPublicationArt291 := some false } =
+      .blocked (.outOfScope 312011) ∧
+    evalArt312SecondHandMargin { margin := base312, secondHandEligibleHg86 := some true, qualifyingPublicationArt291 := some true } =
+      .blocked (.conflict 312012 312012) ∧
+    evalArt312SecondHandMargin {
+      margin := { base312 with supplyDate := { year := 2025, month := 6, day := 15 }, rateTrack := .reduced11, salePriceBani := some 10500 }
+      secondHandEligibleHg86 := some true
+      qualifyingPublicationArt291 := some true
+    } = .value (.marginSchemeTaxed ⟨10500, 0, 10000, 500, 5⟩ false false false) ∧
+    evalArt312SecondHandMargin {
+      margin := { base312 with supplyDate := { year := 2025, month := 8, day := 1 }, rateTrack := .reduced11, salePriceBani := some 11100 }
+      secondHandEligibleHg86 := some true
+      qualifyingPublicationArt291 := some true
+    } = .value (.marginSchemeTaxed ⟨11100, 0, 10000, 1100, 11⟩ false false false) ∧
+    evalArt313InvestmentGold futureCoin = .blocked (.conflict 313011 313011) ∧
+    -- Confirmed Art. 316 buyer registration with omitted buyer taxability derives taxable buyer and yields reverse charge
+    evalArt313InvestmentGold {
+      supplyDate := d
+      item := .barOrWafer 999 10000 true
+      supplierKind := .producerOrTransformer
+      buyerIsTaxablePerson := none
+      optionNoticeDate := some (some { year := 2026, month := 5, day := 1 })
+      sameDayNoticePriorToSupply := none
+      supplyPlaceInRO := some true
+      isExemptExportOrIcsArt294 := some false
+      supplierVatRegArt316 := some true
+      buyerVatRegArt316 := some true
+      taxableBaseBani := 100000
+    } = .value (.taxedReverseChargeArt331_2h 0 21000 21 true) ∧
+    evalArt313InvestmentGold {
+      supplyDate := d
+      item := .barOrWafer 999 10000 true
+      supplierKind := .producerOrTransformer
+      buyerIsTaxablePerson := some false
+      optionNoticeDate := some (some { year := 2026, month := 5, day := 1 })
+      sameDayNoticePriorToSupply := none
+      supplyPlaceInRO := some true
+      isExemptExportOrIcsArt294 := some false
+      supplierVatRegArt316 := some true
+      buyerVatRegArt316 := some true
+      taxableBaseBani := 100000
+    } = .blocked (.conflict 313316 313316) ∧
+    evalArt269VatGroupEligibility {
+      group := grp
+      formationTerms := some { minimumCommonCapitalPct := 60, exclusiveMembership := true, groupCommitmentYears := 2, sameTaxPeriod := true }
+    } = .blocked (.conflict 269091 269091) := by
+  decide +kernel
+
 end RoFiscal.Articles.VatSpecial

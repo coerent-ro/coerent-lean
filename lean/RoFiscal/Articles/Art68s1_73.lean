@@ -223,14 +223,16 @@ deriving DecidableEq, Repr
     remitted to state budget by 25th of next month (`CPF Art. 75` & `Art. 155(2)`),
     `Art. 68^1(5)` association/legal-entity payee exclusion with per-associate taxation,
     and `Art. 68^1(6)` fiscal register & accounting exemption. -/
+private def firstCoveredYear68 : Nat := 2025
+
 def evalArt68s1SportsContractAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : Nat)
     (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   if !inp.hasValidSportsContractLaw69_2000 then
     .blocked (.outOfScope scopeIdArt68s1NotSportsContract)
   else
     let (payYear, _, _) := Core.dayToYmd inp.paymentDay
-    if payYear < 2025 then
-      .blocked (.beforeCoverage (ymd 2025 1 1))
+    if payYear < firstCoveredYear68 then
+      .blocked (.beforeCoverage (ymd firstCoveredYear68 1 1))
     else
       let isIndividual : Bool := inp.payeeKind == .individualSportsContractor
       let isAssocOwnAcc : Bool := inp.payeeKind == .associationWithoutLegalPersonalityOwnAccounting
@@ -442,10 +444,10 @@ def evalArt68s3Accommodation (inp : Art68s3AccommodationFacts) : Verdict Art68s3
     | .none => .none
     | .otherRealSystemArt68 => .separateRealSystemArt68
     | .otherIncomeNormArt69 => .separateIncomeNormArt69
-  if inp.fiscalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.fiscalYear < firstCoveredYear68 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear68 1 1))
   -- `Legea 239/2025 Art. XII pct. 5` introduced `Art. 68^3` for income from 2026.
-  else if inp.fiscalYear < 2026 then
+  else if inp.fiscalYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 5, Art. XIII(2)(b) (Art. 68^3)
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.law239WordingFirstDay)
   else
     let directQual : Bool := inp.isTourismEconomicOperator && inp.providesOvernightSpaceForFixedDays
@@ -736,8 +738,8 @@ deriving DecidableEq, Repr
     income-only fiscal register and D212 May 25 state-budget payment). -/
 def evalArt72IpWithholding (inp : Art72IpWithholdingFacts) : Verdict Art72IpWithholdingResult :=
   let (payYear, _, _) := Core.dayToYmd inp.paymentDay
-  if payYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if payYear < firstCoveredYear68 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear68 1 1))
   else if inp.payeeKind == .individualCreatorOrHeir && inp.optedRealSystemArt73Active then
     .value {
       taxRoute := .redirectedToRealSystemArt73
@@ -885,7 +887,7 @@ deriving DecidableEq, Repr
     Its validity and first fiscal year must be supplied for a historical election. -/
 private def evalArt73OptionTimeliness (inp : Art73IpRealSystemFacts) : Verdict (Option Day × Bool) :=
   let start := (inp.optionStartYear : Int)
-  if start < 2025 then
+  if start < firstCoveredYear68 then
     if inp.optionD212FiledDay.any (fun d => decide (d < ymd start 1 1 ∨ d ≥ ymd 2025 1 1)) then
       .blocked (.conflict clauseIdArt73PriorOptionDate clauseIdArt73PriorOptionDate)
     else
@@ -909,8 +911,8 @@ private def evalArt73OptionTimeliness (inp : Art73IpRealSystemFacts) : Verdict (
     `Art. 123(1)` independent-activity filing and annual taxation obligations (indicative 10% PIT
     is pre-`Art. 118(2^1)` carried losses and pre-`Art. 118(2^2)` proportional CAS). -/
 def evalArt73IpRealSystemOption (inp : Art73IpRealSystemFacts) : Verdict Art73IpRealSystemResult :=
-  if inp.evalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.evalYear < firstCoveredYear68 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear68 1 1))
   else if inp.evalYear < inp.optionStartYear then
     .value {
       optionStatus := .optionNotEffectiveLateOrPreStart
@@ -950,8 +952,8 @@ def evalArt73IpRealSystemOption (inp : Art73IpRealSystemFacts) : Verdict Art73Ip
         | some revYear =>
             if !RoFiscal.Articles.PitSscResidual.art69s1RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
               .blocked (.conflict clauseIdArt73InvalidRevertYear clauseIdArt73InvalidRevertYear)
-            else if revYear < 2025 then
-              .blocked (.beforeCoverage (ymd 2025 1 1))
+            else if revYear < firstCoveredYear68 then
+              .blocked (.beforeCoverage (ymd firstCoveredYear68 1 1))
             else if inp.revertD212FiledDay.any (fun d => decide (d < ymd ((revYear : Int) + 1) 1 1)) then
               .blocked (.conflict clauseIdArt73PrematureFiling clauseIdArt73PrematureFiling)
             else if inp.evalYear < revYear && inp.revertD212FiledDay.isNone &&

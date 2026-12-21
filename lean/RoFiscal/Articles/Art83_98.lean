@@ -348,7 +348,7 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some false }
       | .shortTermPersonalRooms =>
-          if inp.incomeYear < 2026 then
+          if inp.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 7, Art. XIII(2)(b) (Art. 83)
             .blocked (.missing [.historicalText 83 2])
           else if hasDuplicateNat (inp.dwellings.map (fun d => d.dwellingId)) then
             .blocked (.conflict scopeIdArt83DuplicateDwelling 8302)
@@ -520,7 +520,7 @@ def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualFacts) : Verdict Ar
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear || inp.receipts.any (·.receiptDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay) then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
-  else if inp.incomeYear < 2026 then
+  else if inp.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b) (Art. 85)
     .blocked (.missing [.historicalText 85 1])
   else if inp.isArt68_3IndependentOperator || 7 < inp.totalShortTermRoomsAcrossDwellings then
     .blocked (.outOfScope scopeIdArt85ExcludedOperator)

@@ -469,7 +469,7 @@ deriving DecidableEq, Repr
 /-- OUG 115/2023 Art. LXII suspends (4)-(6) for filings due from 1 Jan 2024 through 31 Dec 2026.
     https://static.anaf.ro/static/10/Brasov/Brasov/oug_115_tva.pdf (p. 3). -/
 private def annualFilingSuspended (refYear : Nat) : Bool :=
-  2024 ≤ refYear + 1 && refYear + 1 ≤ 2026
+  2024 ≤ refYear + 1 && refYear + 1 ≤ 2026 -- statutory-date: OUG nr. 115/2023 Art. LXII (Art. 324(4)-(6))
 
 private def noFiling : Verdict Art324FilingResult :=
   .value ⟨false, .noneNotRequired, .notApplicable, none, none, false, false⟩
@@ -762,7 +762,7 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
       supplierRegime := .cashAccountingArt282_3_8
       customerDeductionRule := .paymentDeferralArt297_2FromEffectiveDay }
     -- OUG 8/2026 Art. 9 protects both months from removal. Only February waives notice.
-    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ cashAccountingCeilingForDay (ymd 2026 3 1)
+    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ cashAccountingCeilingForDay (ymd 2026 3 1) -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
     if turnover ≤ cap || (protectedBand && m == 2) then .value continuing
     else
       let (ny, nm) := addMonthsYM y m 1

@@ -1428,7 +1428,7 @@ private def evalArt31RecoveryCommon
         match f.pre2024LossOriginYearArt31_7 with
         | none => false
         | some py =>
-            2024 ≤ py ||
+            2024 ≤ py || -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(7))
             (match liqBounds with
              | some (ls, lc) => ls < py || lc ≤ py
              | none => effRecYear ≤ py)
@@ -1436,7 +1436,7 @@ private def evalArt31RecoveryCommon
         match f.post2024LossOriginYearArt31_1 with
         | none => false
         | some qy =>
-            qy < 2024 ||
+            qy < 2024 || -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1))
             (match liqBounds with
              | some (ls, lc) => ls < qy || lc ≤ qy
              | none => effRecYear ≤ qy)

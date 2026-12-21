@@ -77,7 +77,7 @@ def art168PensionDeductionBani : Nat := 300000
 /-- Law 141/2025 pension CASS window (`2025-08` through `2027-12`, matching `CapitalGains`). -/
 def inLaw141PensionCassWindow (year month : Nat) : Bool :=
   let ym := year * 12 + month
-  2025 * 12 + 8 ≤ ym && ym ≤ 2027 * 12 + 12
+  2025 * 12 + 8 ≤ ym && ym ≤ 2027 * 12 + 12 -- statutory-date: Legea nr. 141/2025 Art. II pct. 40, Art. VII(1)(e) (Art. 220^8(4))
 
 /-- The month's CASS rate of `Art. 156`, read from its dated schedule. A month that starts before the
     first stored step is answered with `beforeCoverage` and that step's first day. -/
@@ -344,7 +344,7 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Verdict Art168DutyResu
           | .anofmUnemploymentArt153f4LitJ
           | .anpisArt153f8LitKL
           | .specialRightsPayerArt153f9LitM =>
-              if ym < 2025 * 12 + 8 then
+              if ym < 2025 * 12 + 8 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 168)
                 some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
               else none
           | .cnasOrAnofmMedicalLeaveArt153f4OrF5LitI
@@ -676,7 +676,7 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
       | .adoptionOrChildcareAllowanceArt157_7
       | .inclusionOrFamilyAidArt157_8
       | .specialRightsSixActsArt157_9 =>
-          if ym < 2025 * 12 + 8 then
+          if ym < 2025 * 12 + 8 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 168)
             noRes .beforeLaw141EffectiveDate
           else
             match f.cassLiabilityConfirmed with
@@ -1084,7 +1084,7 @@ def isPeriodExemptArt168Retro (kind : Art168RetroactiveKind) (t : Art168Retroact
   | .cumulativeSocialAidArt168_10
   | .cumulativeUnemploymentArt168_10
   | .cumulativeAccommodationLeaveArt168_10
-  | .cumulativeChildRaisingArt168_10 => ym < 2025 * 12 + 8
+  | .cumulativeChildRaisingArt168_10 => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 168(10))
   | .pensionArrearsArt168_7_2 | .cumulativePensionArt168_10 =>
       !inLaw141PensionCassWindow t.refYear t.refMonth
 

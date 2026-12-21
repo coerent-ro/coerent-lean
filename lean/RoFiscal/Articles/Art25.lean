@@ -1649,7 +1649,7 @@ def evalArt25SponsorshipRefundRecapture (f : SponsorshipRefundFacts) : Sponsorsh
   if f.refundFiscalYear < f.grantFiscalYear then
     ⟨.invalidFiscalYears, none, none⟩
   else if f.grantInModifiedFiscalYearEnding2024 &&
-          (decide (ymd 2024 12 31 < f.grantDay) || decide (2024 < f.grantFiscalYear)) then
+          (decide (ymd 2024 12 31 < f.grantDay) || decide (2024 < f.grantFiscalYear)) then -- statutory-date: Codul fiscal Art. 45(13) (OUG nr. 115/2023)
     -- Under Art. 45(13) + Art. 16(5^1)(a), a modified FY ending in 2024 reverting to calendar extends through 2024-12-31 inclusive!
     ⟨.invalidFiscalYears, none, none⟩
   else if f.grantKind == .privateScholarship &&

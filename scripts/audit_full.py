@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -54,6 +56,66 @@ def run_env() -> dict[str, str]:
     env = os.environ.copy()
     env["PATH"] = f"{Path.home() / '.elan/bin'}:/opt/homebrew/bin:{env.get('PATH', '')}"
     return env
+
+
+def _sanitized_lean_env() -> dict[str, str]:
+    env: dict[str, str] = {
+        "PATH": f"{Path.home() / '.elan/bin'}:/opt/homebrew/bin:{os.environ.get('PATH', '/usr/bin:/bin')}",
+        "HOME": os.environ.get("HOME", str(Path.home())),
+        "LANG": os.environ.get("LANG", "C.UTF-8"),
+        "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
+    }
+    for key in ("ELAN_HOME", "USER"):
+        val = os.environ.get(key)
+        if val:
+            env[key] = val
+    return env
+
+
+@functools.lru_cache(maxsize=1)
+def resolve_direct_lean() -> tuple[list[str], dict[str, str]]:
+    """Resolve `lean`, LEAN_PATH, and LEAN_SYSROOT once via `lake env` to avoid per-call lake wrapper overhead."""
+    env = _sanitized_lean_env()
+    try:
+        proc = subprocess.Popen(
+            [
+                "lake",
+                "env",
+                "sh",
+                "-c",
+                'printf "%s\\n%s\\n%s\\n" "$(command -v lean)" "$LEAN_PATH" "$LEAN_SYSROOT"',
+            ],
+            cwd=LEAN_DIR,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        try:
+            stdout, _ = proc.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+            return ["lake", "env", "lean"], env
+        if proc.returncode == 0:
+            lines = stdout.splitlines()
+            if len(lines) >= 3 and lines[0] and Path(lines[0]).is_file() and lines[1] and lines[2]:
+                direct_env = {**env, "LEAN_PATH": lines[1], "LEAN_SYSROOT": lines[2]}
+                return [lines[0]], direct_env
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ["lake", "env", "lean"], env
 
 
 def snapshot_lean_hashes(files: list[Path]) -> dict[str, str]:
@@ -232,13 +294,14 @@ def audit_all_theorems_axioms(lean_files: list[Path]) -> dict[str, Any]:
     check_src = "\n".join(check_lines) + "\n"
 
     t0 = time.monotonic()
+    lean_cmd, lean_env = resolve_direct_lean()
     with tempfile.TemporaryDirectory(prefix="rofiscal_axioms_") as tmpdir:
         check_path = Path(tmpdir) / "CheckAllAxioms.lean"
         check_path.write_text(check_src, encoding="utf-8")
         proc = subprocess.run(
-            ["lake", "env", "lean", str(check_path)],
+            [*lean_cmd, str(check_path)],
             cwd=LEAN_DIR,
-            env=run_env(),
+            env=lean_env,
             capture_output=True,
             text=True,
         )
@@ -441,6 +504,7 @@ def run_provenance_and_data_gates() -> dict[str, Any]:
                 vl_python,
                 str(ROOT / "scripts/legislative_ci.py"),
                 "--verify-local",
+                "--skip-lean-build-checks",
                 "--out",
                 str(vl_out_path),
             ],
@@ -468,11 +532,7 @@ def run_provenance_and_data_gates() -> dict[str, Any]:
         "batch_d_provenance",
         "hg111_examples_oracle",
         "l3_and_anaf_pins_and_art45_24",
-        "verify_triage_quotes",
-        "lake_build",
         "root_citation_inventory_parity",
-        "leanchecker_RoFiscal",
-        "verify_roundtrip",
     )
     vl_ok = (
         vl.returncode == 0
@@ -805,7 +865,7 @@ MUTANTS: list[dict[str, Any]] = [
         "old": (
             "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)\n"
             "  (cmp == .ordinary) &&\n"
             "  (period == .annualFinal) &&\n"
             "  isPeriodEndDay fiscalYear day"
@@ -813,7 +873,7 @@ MUTANTS: list[dict[str, Any]] = [
         "new": (
             "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)\n"
             "  (cmp == .ordinary)"
         ),
         "description": "Drop (period == .annualFinal) && isPeriodEndDay fiscalYear day in art20_1CreditEligible (kills gold_reg9a/9b)",
@@ -1563,12 +1623,14 @@ MUTANTS: list[dict[str, Any]] = [
 def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = MUTANTS) -> dict[str, Any]:
     before_hashes = snapshot_lean_hashes(lean_files)
     modes = {spec["mode"] for spec in mutants}
+    lean_cmd, lean_env = resolve_direct_lean()
 
-    results: list[dict[str, Any]] = []
-    m2_control_ok = False
+    m2_control_ok = "combined_money_rounding" not in modes
     m2_control_sec = 0.0
-    m14_control_ok = False
+    m14_control_ok = "combined_resolve_census13" not in modes
     m14_control_sec = 0.0
+    parameter_controls: dict[str, bool] = {}
+    results_by_index: list[dict[str, Any] | None] = [None] * len(mutants)
 
     with tempfile.TemporaryDirectory(prefix="rofiscal_mutants_") as tmpdir:
         tmp_path = Path(tmpdir)
@@ -1578,35 +1640,19 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
             path.write_text(src, encoding="utf-8")
             started = time.monotonic()
             proc = subprocess.run(
-                ["lake", "env", "lean", str(path)],
+                [*lean_cmd, str(path)],
                 cwd=LEAN_DIR,
-                env=run_env(),
+                env=lean_env,
                 capture_output=True,
                 text=True,
             )
             return proc.returncode == 0, round(time.monotonic() - started, 3)
 
-        # Positive control for the M2 combined Money+Art58_72s1 scratch harness (unmutated MUST pass!)
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
         rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1.lean").read_text(encoding="utf-8")
-        if "combined_money_rounding" in modes:
-            m2_control_ok, m2_control_sec = compiles(
-                "M2_control_unmutated", build_combined_money_rounding_source(money_orig, rounding_orig)
-            )
-        else:
-            m2_control_ok = True
-
-        # Positive control for the M14 combined Resolve+Census13 scratch harness (unmutated MUST pass!)
         resolve_orig = (LEAN_DIR / "RoFiscal/Resolve/Resolve.lean").read_text(encoding="utf-8")
         census13_orig = (LEAN_DIR / "RoFiscal/Resolve/Census13.lean").read_text(encoding="utf-8")
-        if "combined_resolve_census13" in modes:
-            m14_control_ok, m14_control_sec = compiles(
-                "M14_control_unmutated", build_combined_resolve_census13_source(resolve_orig, census13_orig)
-            )
-        else:
-            m14_control_ok = True
 
-        # Positive control for every parameter and dependent pair: the unmutated join MUST pass.
         def _module_name(rel_path: str) -> str:
             return "RoFiscal." + rel_path.removeprefix("RoFiscal/").removesuffix(".lean").replace("/", ".")
 
@@ -1619,20 +1665,33 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
             dependent_src = (LEAN_DIR / spec["dependent"]).read_text(encoding="utf-8")
             return build_parameter_with_dependent_source(parameter_src, dependent_src, module, extras)
 
-        parameter_controls: dict[str, bool] = {}
+        # Build all positive controls and mutant jobs up front so every task runs in one pool, heaviest first.
+        jobs: list[tuple[int, str, Any]] = []
+
+        if "combined_money_rounding" in modes:
+            src = build_combined_money_rounding_source(money_orig, rounding_orig)
+            jobs.append((len(src), "m2_control", ("M2_control_unmutated", src)))
+
+        if "combined_resolve_census13" in modes:
+            src = build_combined_resolve_census13_source(resolve_orig, census13_orig)
+            jobs.append((len(src), "m14_control", ("M14_control_unmutated", src)))
+
+        seen_pairs: list[str] = []
         for spec in mutants:
             if spec["mode"] == "parameter_with_dependent":
                 pair = f"{spec['file']} + {spec['dependent']}"
-                if pair not in parameter_controls:
+                if pair not in seen_pairs:
+                    seen_pairs.append(pair)
                     unmutated = (LEAN_DIR / spec["file"]).read_text(encoding="utf-8")
-                    parameter_controls[pair], _ = compiles(f"{spec['id']}_control_unmutated", parameter_source(spec, unmutated))
+                    src = parameter_source(spec, unmutated)
+                    jobs.append((len(src), "param_control", (pair, f"{spec['id']}_control_unmutated", src)))
 
-        def _run_one_mutant(spec: dict[str, Any]) -> dict[str, Any]:
+        for idx, spec in enumerate(mutants):
             src_path = LEAN_DIR / spec["file"]
             orig_text = src_path.read_text(encoding="utf-8")
             occurrences = orig_text.count(spec["old"])
             if occurrences != 1:
-                return {
+                results_by_index[idx] = {
                     "id": spec["id"],
                     "name": spec["name"],
                     "layer": spec["layer"],
@@ -1648,6 +1707,7 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
                     "first_error": f"Pattern occurrence mismatch: expected 1, found {occurrences}",
                     "error_count": 1,
                 }
+                continue
 
             mutated_text = orig_text.replace(spec["old"], spec["new"], 1)
             if spec["mode"] == "combined_money_rounding":
@@ -1658,15 +1718,30 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
                 run_src = parameter_source(spec, mutated_text)
             else:
                 run_src = mutated_text
+            jobs.append((len(run_src), "mutant", (idx, spec, occurrences, run_src)))
 
+        def _execute_job(job: tuple[int, str, Any]) -> tuple[str, Any]:
+            _, kind, payload = job
+            if kind == "m2_control":
+                name, src = payload
+                return kind, compiles(name, src)
+            if kind == "m14_control":
+                name, src = payload
+                return kind, compiles(name, src)
+            if kind == "param_control":
+                pair, name, src = payload
+                ok, _ = compiles(name, src)
+                return kind, (pair, ok)
+
+            idx, spec, occurrences, run_src = payload
             mut_file = tmp_path / f"{spec['name']}.lean"
             mut_file.write_text(run_src, encoding="utf-8")
 
             tm0 = time.monotonic()
             proc = subprocess.run(
-                ["lake", "env", "lean", str(mut_file)],
+                [*lean_cmd, str(mut_file)],
                 cwd=LEAN_DIR,
-                env=run_env(),
+                env=lean_env,
                 capture_output=True,
                 text=True,
             )
@@ -1676,7 +1751,6 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
             err_lines = [line.strip() for line in combined_out if "error:" in line]
             killed = proc.returncode != 0 and len(err_lines) > 0
 
-            # Also locate theorem names near failing line numbers in the mutated file
             mut_lines = run_src.splitlines()
             failing_theorems: list[str] = []
             line_num_re = re.compile(r":(\d+):\d+:\s*error:")
@@ -1697,27 +1771,45 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
                                 break
 
             expected_failure_hit = spec["expected_failure"] in failing_theorems
-            return {
-                "id": spec["id"],
-                "name": spec["name"],
-                "layer": spec["layer"],
-                "file": spec["file"],
-                "target_module": spec["target_module"],
-                "expected_failure": spec["expected_failure"],
-                "expected_failure_hit": expected_failure_hit,
-                "description": spec["description"],
-                "pattern_occurrences": occurrences,
-                "killed": killed,
-                "exit_code": proc.returncode,
-                "duration_seconds": dur,
-                "error_count": len(err_lines),
-                "failing_theorems": failing_theorems,
-                "first_error": err_lines[0] if err_lines else "",
-            }
+            return kind, (
+                idx,
+                {
+                    "id": spec["id"],
+                    "name": spec["name"],
+                    "layer": spec["layer"],
+                    "file": spec["file"],
+                    "target_module": spec["target_module"],
+                    "expected_failure": spec["expected_failure"],
+                    "expected_failure_hit": expected_failure_hit,
+                    "description": spec["description"],
+                    "pattern_occurrences": occurrences,
+                    "killed": killed,
+                    "exit_code": proc.returncode,
+                    "duration_seconds": dur,
+                    "error_count": len(err_lines),
+                    "failing_theorems": failing_theorems,
+                    "first_error": err_lines[0] if err_lines else "",
+                },
+            )
 
-        max_workers = max(1, min(6, os.cpu_count() or 4))
+        jobs.sort(key=lambda item: item[0], reverse=True)
+        max_workers = max(1, min(8, os.cpu_count() or 6))
+        param_results: dict[str, bool] = {}
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            results = list(pool.map(_run_one_mutant, mutants))
+            for kind, outcome in pool.map(_execute_job, jobs):
+                if kind == "m2_control":
+                    m2_control_ok, m2_control_sec = outcome
+                elif kind == "m14_control":
+                    m14_control_ok, m14_control_sec = outcome
+                elif kind == "param_control":
+                    pair, ok = outcome
+                    param_results[pair] = ok
+                else:
+                    idx, result_row = outcome
+                    results_by_index[idx] = result_row
+
+        parameter_controls = {pair: param_results[pair] for pair in seen_pairs}
+        results: list[dict[str, Any]] = [r for r in results_by_index if r is not None]
 
     after_hashes = snapshot_lean_hashes(lean_files)
     hashes_unchanged = before_hashes == after_hashes

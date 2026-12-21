@@ -55,7 +55,7 @@ from .contract import (
 )
 
 DEFAULTS = json.loads((HERE / "defaults.json").read_text())
-RESERVED_SELECTORS = frozenset({"rule", "mode", "query_kind"})
+RESERVED_SELECTORS = frozenset({"rule"})
 # Only a portfolio needs distinct country and income groups. Chat proposes one group
 # for a single credit, leaving the public proof contract and portfolio keys intact.
 SINGLE_CREDIT_GROUPS = {
@@ -63,6 +63,21 @@ SINGLE_CREDIT_GROUPS = {
     "f_income_kind_id": 1,
 }
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
+SHA256_OR_EMPTY = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{64})?$")]
+TEXT_STRING = Annotated[str, Field(min_length=1, max_length=256)]
+COUNTRY_STRING_FIELDS = frozenset({
+    "iso2",
+    "partnerIso2",
+    "isoCode",
+    "consumptionMs",
+    "consumptionMemberState",
+    "serviceMemberState",
+    "otherMemberState",
+    "payeeLocatorCountry",
+    "payeeProviderCountry",
+    "payerLocatorCountry",
+    "payerProviderCountry",
+})
 MONTH = "RoFiscal.OtherActs.Compliance.CivilMonth"
 CALENDAR = "RoFiscal.Procedure.ProcSanctions.roWorkCal2025_2032"
 _RAT_FRACTION_RE = re.compile(r"^[+-]?\d+/[1-9]\d*$")
@@ -191,7 +206,12 @@ def _value_type(f: Position):
     if ty == "Char":
         return Annotated[str, Field(pattern=r"^[a-z]$")]
     if ty == "String":
-        return COUNTRY
+        field_name = f.ref.rsplit(".", 1)[-1]
+        if field_name in COUNTRY_STRING_FIELDS:
+            return COUNTRY
+        if field_name == "scheduleSha256":
+            return SHA256_OR_EMPTY
+        return TEXT_STRING
     if ty == DAY or ty.rsplit(".", 1)[-1] in DATES:
         if f.path.startswith("evalArt494Para12InformationOffence_"):
             # This evaluator accepts a Boolean callback. WorkCalendar itself enforces these bounds elsewhere.
@@ -456,7 +476,7 @@ def review_assumptions(params: dict, requested_output: str | None) -> dict:
         values = {prefix + "allowance_paid_lei": "0", prefix + "transport_and_lodging_lei": "0",
                   prefix + "filing_regime": "domestic_employer_monthly_art80_1"}
         event = {
-            "employee_delegation_art76_2k_6": "decont_approval",
+            "employee_delegation_art76_2k_6": "settlement_statement_approval",
             "employee_secondment_or_mobile_art76_2k_7": "payment",
             "director_or_manager_travel_art76_2m_7": "payment",
         }.get(category)

@@ -137,7 +137,7 @@ private def sharedAnnualD101Deadline
     (fiscalYearEndY : Int) (fiscalYearEndM : Nat)
     (isBnrOrAsfExcludedFromOug153 : Bool)
     (usesOug153 : Option Bool) : Art41_46DateStatus :=
-  if fiscalYearStartYear ≥ 2026 then
+  if fiscalYearStartYear ≥ 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1)-(2))
     let (dy, dm) := addMonthsYM fiscalYearEndY fiscalYearEndM 6
     cpfTax25Deadline dy dm
   else if isBnrOrAsfExcludedFromOug153 then
@@ -555,10 +555,10 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                 let qDl := fiscalQuarterDl q true false
                 let isQ1AccProfit : Bool :=
                   q == 1 &&
-                  (decide (2026 ≤ f.taxYear) ||
-                   (!isBank && f.usesOug153June25Extension == some true && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2026)))
+                  (decide (2026 ≤ f.taxYear) || -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 11, Art. 10(2) (Art. 41(10^1))
+                   (!isBank && f.usesOug153June25Extension == some true && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2026))) -- statutory-date: OUG nr. 153/2020 Art. I, Codul fiscal Art. 45(8)
                 let needsOug153ForQ1 : Bool :=
-                  q == 1 && !isBank && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2025) && f.usesOug153June25Extension == none
+                  q == 1 && !isBank && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2025) && f.usesOug153June25Extension == none -- statutory-date: OUG nr. 153/2020 Art. I, Art. VI
                 if isQ1AccProfit then
                   -- F2 (AdvanceNoneQ1 / Art. 41(10^1) & Art. 45(8)): Q1 uses 16% of Q1 accounting profit!
                   match f.periodAccountingProfitLei with
@@ -1537,7 +1537,7 @@ private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
             match f.lossOriginYear, f.recoveryYear with
             | some origYr, some recYr =>
                 -- Art. 31(1),(7): a loss past its horizon recovers nothing, whatever the profit or the cap use.
-                let maxSpan : Nat := if origYr < 2024 then 7 else 5
+                let maxSpan : Nat := if origYr < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
                 let elapsed : Nat := recYr - origYr
                 if elapsed > maxSpan then
                   { status := .lossWindowExpiredUnderArt31

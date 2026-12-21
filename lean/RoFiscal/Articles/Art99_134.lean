@@ -959,7 +959,7 @@ def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :
   let period := ymKey inp.incomeYear inp.incomeMonth
   let amendments := inp.priorElections.filter (·.agreementBeingAmended == some true)
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
-  else if inp.optionStartYear < 2024 then
+  else if inp.optionStartYear < 2024 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 82 (Art. 123^1)
     .blocked (.missing [.historicalText 12301 100])
   else if !inp.isSalaryTaxArt78_6Or82_6 then .blocked (.outOfScope scopeIdArt123s1NotSalaryTax)
   else if emp && inp.salaryTaxWithheldAtSource == some false then
@@ -1130,7 +1130,7 @@ private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict 
   Core.Verdict.bind (RoFiscal.Articles.CapitalGains.evalDirectCapitalGainTaxRate year) fun capitalGainRate =>
   if sources.isEmpty || sources.any (fun s => s.category == .excludedArt126Or127OrTitleVI) then
     .blocked (.outOfScope scopeIdArt129ExcludedScope)
-  else if year < 2026 && sources.any (fun s => s.category == .shortTermRooms30PctFlat) then
+  else if year < 2026 && sources.any (fun s => s.category == .shortTermRooms30PctFlat) then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     .blocked (.missing [.historicalText 85 100])
   else if sources.any (fun s =>
       (s.category == .directCapitalGainsAnnual && s.taxWithheldAtSource) ||
@@ -1171,7 +1171,8 @@ private def evalArt128 (inp : Art126_129Facts) : Verdict Art126_129Result :=
     match inp.grossCategoryBaseBeforeDeductionBani, inp.art128CategoryTaxRatePct with
     | none, _ | _, none => .blocked (.missing [.transitionalAct 1280102])
     | some gross, some rate =>
-      if rate != 10 && !(rate == 16 && inp.incomeYear ≥ 2026) then
+      let scheduledRate := (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.stepOn (ymd (inp.incomeYear : Int) 1 1)).value.toRat
+      if rate != 10 && !((rate : Rat) / 100 == scheduledRate) then
         .blocked (.conflict scopeIdArt128InvalidRate 12801)
       else if !denied && (inp.hasSupportingDocumentsArt128_2.isNone || inp.notDeductedInResidenceStateArt128_2.isNone) then
         .value { status := .needsDeductionDocumentsOrHomeStateEvidence }

@@ -178,11 +178,11 @@ private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : N
   let ym : Nat := y * 12 + m
   match cat with
   | .legalEntityEmployerSuspendedStaffLitF1 => ym ≥ 2020 * 12 + 6
-  | .anofmUnemploymentOrSicknessLitF4 => ym ≥ 2024 * 12 + 1
-  | .cnasMedicalLeaveLitF5 => ym ≥ 2024 * 12 + 1
-  | .sendingUnitPermanentMissionLitF6 => ym ≥ 2024 * 12 + 4
+  | .anofmUnemploymentOrSicknessLitF4 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
+  | .cnasMedicalLeaveLitF5 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
+  | .sendingUnitPermanentMissionLitF6 => ym ≥ 2024 * 12 + 4 -- statutory-date: OUG nr. 26/2024 Art. X pct. 1 (Art. 153(1))
   | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => inLaw141PensionCassWindow y m
-  | .anpisAdoptionChildcareVmiLitF8 | .specialRightsSixActsPayerLitF9 => ym ≥ 2025 * 12 + 8
+  | .anpisAdoptionChildcareVmiLitF8 | .specialRightsSixActsPayerLitF9 => ym ≥ 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 153(1))
   | _ => true
 
 /-- Art. 153(1)-(2): Determine individual CASS taxpayer or employer/institutional payer status across
@@ -207,7 +207,7 @@ def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts)
     let ym : Nat := f.incomeYear * 12 + f.incomeMonth
     if !payerCategoryInEffectiveWindow f.category f.incomeYear f.incomeMonth then
       mkRes .outsideProvisionEffectiveWindow .excludedFromCassTaxpayerStatus .no .notApplicable .notApplicable
-    else if f.category == .anofmUnemploymentOrSicknessLitF4 && ym < 2025 * 12 + 8 then
+    else if f.category == .anofmUnemploymentOrSicknessLitF4 && ym < 2025 * 12 + 8 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 12, Art. VII(1)(e) (Art. 153(1))
       -- Jan 2024 - Jul 2025: ANOFM f^4 applied ONLY to OUG 158/2005 medical-leave indemnities (OUG 115/2023),
       -- NOT Law 76/2002 unemployment allowances (which entered in Aug 2025 via Law 141/2025)!
       match f.anofmBenefitKind with
@@ -496,9 +496,9 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
               --   Jan-Mar 2024 (OUG 115/2023): ALL OUG 158 codes owed CASS under Art. 155(1)(i)!
               --   Apr 2024 (OUG 34/2024 Arts. 16-17): depends on leave end date vs 12 Apr 2024 -> refer!
               --   Pre-2024 or May 2024+: exempt / outside Art. 155(1)(i)!
-              if ym ≥ 2024 * 12 + 1 && ym ≤ 2024 * 12 + 3 then
+              if ym ≥ 2024 * 12 + 1 && ym ≤ 2024 * 12 + 3 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102, OUG nr. 34/2024 Art. 17(2)
                 mk .cassDueOnThisIncome .yes .no .no .notApplicable .yes
-              else if ym == 2024 * 12 + 4 then
+              else if ym == 2024 * 12 + 4 then -- statutory-date: OUG nr. 34/2024 Art. 17(2) (Art. 155(1))
                 mk .requiresApril2024Oug34TransitionAssessment .unresolved .unresolved .unresolved .notApplicable .unresolved
               else if f.exemptionCategory == .workAccidentOrExcludedMedLeaveLitI then
                 mk .exemptUnderArt154_1ForThisIncome .no .yes .no .notApplicable .no
@@ -536,9 +536,9 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
           let outsideWindow : Bool :=
             match f.incomeCategory with
             | .pensionIncomeLitA2 => !inLaw141PensionCassWindow f.incomeYear f.incomeMonth
-            | .medicalLeaveCodes01_07_10LitI => ym < 2024 * 12 + 1
+            | .medicalLeaveCodes01_07_10LitI => ym < 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 155(1))
             | .unemploymentAllowanceLitJ | .adoptionOrChildcareAllowanceLitK
-            | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8
+            | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 22, Art. VII(1)(e) (Art. 155(1))
             | _ => false
           if outsideWindow then
             mk .outsideStatutoryIncomeEffectiveWindow .yes .notApplicable .notApplicable .notApplicable .no
@@ -866,16 +866,16 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                 | some cat => !payerCategoryInEffectiveWindow cat f.referenceOrPaymentYear f.referenceOrPaymentMonth
                 | none => false then
           noRes .beforeProvisionEffectiveDate true
-        else if f.scenario == .monthlyInstitutionArt169_1_a1_Anofm && ym < 2024 * 12 + 1 then
+        else if f.scenario == .monthlyInstitutionArt169_1_a1_Anofm && ym < 2024 * 12 + 1 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 112 (Art. 169(1^1))
           noRes .beforeProvisionEffectiveDate true
-        else if f.scenario == .monthlyInstitutionArt169_1_a1_Anofm && ym < 2025 * 12 + 8 &&
+        else if f.scenario == .monthlyInstitutionArt169_1_a1_Anofm && ym < 2025 * 12 + 8 && -- statutory-date: Legea nr. 141/2025 Art. II pct. 31, Art. VII(1)(e) (Art. 169(1))
                 f.anofmBenefitKind == some .unemploymentAllowanceLaw76 then
           noRes .beforeProvisionEffectiveDate true
-        else if f.scenario == .monthlyInstitutionArt169_1_a1_CnasMedLeave && ym < 2024 * 12 + 1 then
+        else if f.scenario == .monthlyInstitutionArt169_1_a1_CnasMedLeave && ym < 2024 * 12 + 1 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 112 (Art. 169(1^1))
           noRes .beforeProvisionEffectiveDate true
-        else if f.scenario == .monthlyInstitutionArt169_1_a1_SendingUnit && ym < 2024 * 12 + 4 then
+        else if f.scenario == .monthlyInstitutionArt169_1_a1_SendingUnit && ym < 2024 * 12 + 4 then -- statutory-date: OUG nr. 26/2024 Art. X pct. 6, Art. XVI (Art. 169(1))
           noRes .beforeProvisionEffectiveDate true
-        else if isTp && f.thirdPartyItem == .thirdPartyEmploymentIncome && ym < 2024 * 12 + 1 then
+        else if isTp && f.thirdPartyItem == .thirdPartyEmploymentIncome && ym < 2024 * 12 + 1 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 112 (Art. 169(1^1))
           noRes .beforeProvisionEffectiveDate true
         else if isTp && ym < 2021 * 12 + 1 then
           noRes .beforeProvisionEffectiveDate true
@@ -920,7 +920,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                   match f.anofmBenefitKind with
                   | none => noRes .needsAnofmBenefitKindCheck
                   | some .unemploymentAllowanceLaw76 =>
-                      if ym < 2025 * 12 + 8 then noRes .beforeProvisionEffectiveDate true
+                      if ym < 2025 * 12 + 8 then noRes .beforeProvisionEffectiveDate true -- statutory-date: Legea nr. 141/2025 Art. II pct. 31, Art. VII(1)(e) (Art. 169(1))
                       else okRes .anofmUnemploymentPayerArt153f4 .monthlyRegularD112 none dueY dueM nomDay
                   | some .medicalLeaveOug158 =>
                       okRes .medicalLeavePayerArt153f4OrF5 .monthlyRegularD112 none dueY dueM nomDay
@@ -1014,7 +1014,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                         | .anofmUnemploymentOrSicknessLitF4 =>
                             -- Finding 1 (`back2-2`): Preserve qualifying >= 2025-08 months in mixed arrears,
                             -- returning `beforeProvisionEffectiveDate` ONLY when ALL affected months are pre-Aug 2025!
-                            let qualifying := f.affectedPeriods.filter (fun p => p.refYear * 12 + p.refMonth ≥ 2025 * 12 + 8)
+                            let qualifying := f.affectedPeriods.filter (fun p => p.refYear * 12 + p.refMonth ≥ 2025 * 12 + 8) -- statutory-date: Legea nr. 141/2025 Art. II pct. 32, Art. VII(1)(e) (Art. 169(3^2))
                             if qualifying.isEmpty then
                               noRes .beforeProvisionEffectiveDate true
                             else
@@ -1024,7 +1024,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                         | .anpisAdoptionChildcareVmiLitF8 =>
                             -- Finding 1 (`f8back-2`): Preserve qualifying >= 2025-08 months in mixed arrears,
                             -- returning `beforeProvisionEffectiveDate` ONLY when ALL affected months are pre-Aug 2025!
-                            let qualifying := f.affectedPeriods.filter (fun p => p.refYear * 12 + p.refMonth ≥ 2025 * 12 + 8)
+                            let qualifying := f.affectedPeriods.filter (fun p => p.refYear * 12 + p.refMonth ≥ 2025 * 12 + 8) -- statutory-date: Legea nr. 141/2025 Art. II pct. 32, Art. VII(1)(e) (Art. 169(3^2))
                             if qualifying.isEmpty then
                               noRes .beforeProvisionEffectiveDate true
                             else
@@ -1999,22 +1999,24 @@ Each rule answers a month that the stored law text covers and blocks an earlier 
 /-- Public rule of `evalArt153CassTaxpayerAndPayerStatusForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
+private abbrev firstCoveredYear153 : Nat := 2025
+
 def evalArt153CassTaxpayerAndPayerStatus (f : Art153TaxpayerFacts) : Verdict Art153TaxpayerResult :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
   else .value (evalArt153CassTaxpayerAndPayerStatusForCoveredYear f)
 
 /-- Public rule of `evalArt154And155CassExemptionAndScopeForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
 def evalArt154And155CassExemptionAndScope (f : Art154And155ScopeFacts) : Verdict Art154And155ScopeResult :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
   else .value (evalArt154And155CassExemptionAndScopeForCoveredYear f)
 
 /-- Public rule of `evalArt169CassD112FilingAndDeadlineForCoveredYear`.
     A reference or payment year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
 def evalArt169CassD112FilingAndDeadline (f : Art169FilingFacts) : Verdict Art169FilingResult :=
-  if f.referenceOrPaymentYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.referenceOrPaymentYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
   else .value (evalArt169CassD112FilingAndDeadlineForCoveredYear f)
 
 /-- A year before 2025 is before coverage for the three rules of the monthly CASS scope. -/
@@ -2079,7 +2081,8 @@ theorem pfa_capped_at_72_minimum_wage (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
     - `hasExempt = true` models `Art. 174 alin. (7)-(8)` floor exemptions; `false` applies the 6 MW floor. -/
 def pfaBaseForYear (incomeYear : Nat) (minimumWage : Nat) (netPfaBani : Bani) (hasExempt : Bool) : Bani :=
   let mwB : Bani := (minimumWage : Int)
-  let capMul : Bani := if incomeYear == 2025 then 60 else if incomeYear ≥ 2026 then 72 else 60
+  let capMul : Bani :=
+    ((RoFiscal.Parameters.Income.cassCeilingInMinimumWages.stepOn (ymd (incomeYear : Int) 1 1)).value : Int)
   if netPfaBani ≤ 0 then 0
   else if netPfaBani ≥ capMul * mwB then capMul * mwB
   else if hasExempt then netPfaBani

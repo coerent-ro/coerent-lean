@@ -9,6 +9,7 @@ import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Payroll
 import RoFiscal.Articles.Art58_72s1
+import RoFiscal.Articles.Art94_97
 import RoFiscal.Articles.Art118_123
 import RoFiscal.Articles.Art153_183_Cass
 
@@ -157,9 +158,16 @@ structure DividendDistribution where
   isInterimDistribution : Bool := false
 deriving DecidableEq, Repr
 
+/-- Whether `interimDividendTaxRate` carries a prior-year transitional step for distributions made in `distributedYear`. -/
+private def hasPriorYearInterimDividendTransition (distributedYear : Nat) : Bool :=
+  distributedYear > 0 &&
+  match RoFiscal.Parameters.Income.interimDividendTaxRate.on (ymd ((distributedYear - 1 : Nat) : Int) 1 1) with
+  | .inForce (some _) _ => true
+  | _ => false
+
 /-- Effective statutory dividend withholding rate in percent (`Art. 97(7)`, `OUG 156/2024 Art. LXV(5)`,
     `Legea 141/2025 Art. VII(1)(c),(2)`, `G05`):
-    - Interim distribution in 2025 or 2026 missing `distributingEntityFiscalYearStartYear` (`none`) blocks
+    - Interim distribution in a transition year missing `distributingEntityFiscalYearStartYear` (`none`) blocks
       with `.blocked (.missing [.historicalText 97 7])` instead of silently assuming `16%`/`10%`.
     - An interim distribution in the year after the one in which its fiscal year began takes the dated
       schedule `interimDividendTaxRate` on 1 January of that first year: the `8%` of
@@ -170,7 +178,7 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
   let byDistributionYear :=
     (evalDividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
   if d.isInterimDistribution && d.distributingEntityFiscalYearStartYear.isNone &&
-      (d.distributedYear == 2025 || d.distributedYear == 2026) then
+      hasPriorYearInterimDividendTransition d.distributedYear then
     .blocked (.missing [.historicalText 97 7])
   else match d.isInterimDistribution, d.distributingEntityFiscalYearStartYear with
   | true, some fyStart =>
@@ -340,14 +348,14 @@ def hasMissingInterimDividendFiscalYear (divs : List DividendDistribution) : Boo
     d.distributingEntityFiscalYearStartYear.isNone &&
     d.explicitWithheldBani.isNone &&
     decide (0 < d.grossBani) &&
-    (d.distributedYear == 2025 || d.distributedYear == 2026))
+    hasPriorYearInterimDividendTransition d.distributedYear)
 
 /-- True iff any pre-2025 dividend (`distributedYear < 2025`, covering BOTH unpaid 2018–2024 and
     pre-2018 `≤ 2017` paid/unpaid distributions) with `grossBani > 0` lacks `explicitWithheldBani`.
     No rate is stored for such a distribution, so the annual return answers it with `beforeCoverage`. -/
 def hasHistoricalPreCoverageDividendMissingEvidence (divs : List DividendDistribution) : Bool :=
   divs.any (fun d =>
-    decide (d.distributedYear < 2025) &&
+    decide (d.distributedYear < 2025) && -- statutory-date: OUG nr. 156/2024 Art. LXIV pct. 9, Art. LXV(4)
     decide (0 < d.grossBani) &&
     d.explicitWithheldBani.isNone)
 
@@ -1922,6 +1930,380 @@ theorem rent_of_2027_reads_the_wage_of_2027 :
      | some r => r.minimumWageBani == 432500 && r.bucketBCassBaseBani == 0 &&
          r.bucketBCassAnnualExactBani == 0
      | none => false) = true := by
+  decide +kernel
+
+/-! ## 9. Catalog Single-Record Annual Return & Dated Dividend Entrypoints -/
+
+/-- Ordinary rental income tax collection method (`Art. 84`, `Art. 84^1(6),(8)`). -/
+inductive RentTaxMethodKind where
+  | selfAssessed
+  | finalWithholding
+deriving DecidableEq, Repr
+
+/-- Single-record catalog facts for annual return (`D212`) filing, packaging the five inputs
+    of `evalAnnualReturnFiling` together with explicit rental collection method and consistency guards. -/
+structure AnnualReturnFilingFacts where
+  incomeYear : Nat
+  givenJanuaryWageBani : Option Nat := none
+  returnFacts : AnnualReturnFacts
+  rentTaxMethod : Option RentTaxMethodKind := none
+  pfaDisabilityExemptDays : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Certified annual return (`D212`) filing result extending `D212Filing` with the Bucket B CASS
+    six-wage threshold and exact integer minimum-wage band multiple (`0`, `6`, `12`, or `24`). -/
+structure AnnualReturnFilingResult extends D212Filing where
+  bucketBCassThresholdBani : Nat
+  bucketBCassMinimumWageCount : Nat
+deriving DecidableEq, Repr
+
+private def hasNonInterimWithFiscalYearStart (dividends : List DividendDistribution) : Bool :=
+  dividends.any (fun d => !d.isInterimDistribution && d.distributingEntityFiscalYearStartYear.isSome)
+
+private def hasOutOfWindowInterimFiscalYear (dividends : List DividendDistribution) : Bool :=
+  dividends.any (fun d =>
+    d.isInterimDistribution &&
+    match d.distributingEntityFiscalYearStartYear with
+    | none => false
+    | some fyStart => !(fyStart == d.distributedYear || fyStart + 1 == d.distributedYear))
+
+/-- Single-record catalog entrypoint for annual return (`D212`) filing: validates income-year
+    and dividend coverage first, enforces interim-dividend fiscal-year consistency, `Art. 150(1)` /
+    `Art. 151(3)` pension/own-system CAS consistency, `Art. 84^1(8)` rental method requirement,
+    `Art. 180` optional CASS election consistency, and multi-activity bounds, then delegates to
+    `evalAnnualReturnFiling` and certifies `bucketBCassThresholdBani` and `bucketBCassMinimumWageCount`. -/
+def evalD212Filing (facts : AnnualReturnFilingFacts) : Verdict AnnualReturnFilingResult :=
+  (januaryMinimumWageBani facts.incomeYear facts.givenJanuaryWageBani).bind fun _ =>
+    (ruleSetForIncomeYear facts.incomeYear).bind fun _ =>
+      let rf := facts.returnFacts
+      if hasHistoricalPreCoverageDividendMissingEvidence rf.dividends then
+        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
+      else if hasNonInterimWithFiscalYearStart rf.dividends then
+        .blocked (.conflict 9707 9709)
+      else if hasOutOfWindowInterimFiscalYear rf.dividends then
+        .blocked (.conflict 9707 9710)
+      else if rf.pensionStartMonth.any (fun m => decide (m < 1) || decide (12 < m)) then
+        .blocked (.conflict 151031 151031)
+      else if rf.pensionBani == 0 && (rf.pensionStartMonth.isSome || rf.prePensionCasIncomeBani.isSome) then
+        .blocked (.missing [.transitionalAct 15103001])
+      else if rf.pensionStartMonth.isNone && rf.prePensionCasIncomeBani.isSome then
+        .blocked (.missing [.transitionalAct 15103002])
+      else if rf.casExemptPensionerOrOwnSystem && rf.pensionStartMonth.any (1 < ·) then
+        .blocked (.conflict 150011 151031)
+      else
+        let wholeYearCasExempt := rf.casExemptPensionerOrOwnSystem || rf.pensionStartMonth == some 1
+        if wholeYearCasExempt && rf.prePensionCasIncomeBani.isSome then
+          .blocked (.conflict 150011 151032)
+        else if rf.independentActivitiesNetBani.isEmpty &&
+            rf.prePensionCasIncomeBani.any (fun pre => decide (rf.pfaGrossBani + ipForCasArt150_2 rf < pre)) then
+          .blocked (.conflict 151033 151033)
+        else if 0 < rf.rentsNetBani && facts.rentTaxMethod.isNone then
+          .blocked (.missing [.transitionalAct 84010008])
+        else if !rf.exercisedArt180OptionSameYear && 0 < rf.sameYearOptionalCassPaidBani then
+          .blocked (.conflict 1802 1802)
+        else if rf.independentActivitiesNetBani.length == 1 then
+          .blocked (.conflict 170011 118021)
+        else
+          let normalizedFacts : AnnualReturnFacts :=
+            if wholeYearCasExempt then
+              { rf with
+                casExemptPensionerOrOwnSystem := true
+                pensionStartMonth := none
+                prePensionCasIncomeBani := none }
+            else rf
+          let rentWithheld := facts.rentTaxMethod == some .finalWithholding
+          (evalAnnualReturnFiling facts.incomeYear facts.givenJanuaryWageBani normalizedFacts
+            rentWithheld facts.pfaDisabilityExemptDays).map fun filing =>
+            { toD212Filing := filing
+              bucketBCassThresholdBani := 6 * filing.minimumWageBani
+              bucketBCassMinimumWageCount :=
+                if filing.minimumWageBani == 0 then 0 else filing.bucketBCassBaseBani / filing.minimumWageBani }
+
+/-- Single-year dated dividend burden facts (`Art. 97(7)`, `Art. 93(1)(e)`, `Art. 135^1(3)`,
+    `Art. 154(1)(a),(b)`, `Art. 170(2)-(5)`). Every material fact (distribution year, payment status,
+    interim status, separated agricultural vs non-agricultural Bucket B income, and Art. 154 exemption)
+    must be supplied explicitly. -/
+structure DividendAnnualFacts where
+  incomeYear : Nat
+  distributedYear : Nat
+  grossDividendBani : Nat
+  paidInIncomeYear : Option Bool
+  isInterimDistribution : Bool
+  distributingEntityFiscalYearStartYear : Option Nat := none
+  explicitWithheldBani : Option Nat := none
+  givenJanuaryWageBani : Option Nat := none
+  otherBucketBInvestmentIncomeBani : Nat
+  otherBucketBAgricultureIncomeBani : Nat
+  exemptArt154Para1AOrB : Bool
+  ceiIncomeDuringHolding : Option Bool := none
+  ceiAdministratorInRomania : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Single-year dated dividend withholding, net dividend, Bucket B CASS, and total tax burden. -/
+structure DividendAnnualResult where
+  incomeYear : Nat
+  distributedYear : Nat
+  minimumWageBani : Nat
+  dividendTaxRatePct : Nat
+  ceiExempt : Bool
+  withholdingExactBani : Rat
+  netDividendExactBani : Rat
+  bucketBCassThresholdBani : Nat
+  bucketBCassBaseBani : Nat
+  bucketBCassMinimumWageCount : Nat
+  cassDueExactBani : Rat
+  totalBurdenExactBani : Rat
+  withholdingEvidenceRequired : Bool
+deriving DecidableEq, Repr
+
+/-- Dated single-year dividend calculation (`Art. 97(7)`, `Legea 141/2025 Art. VII(1)(c),(2)`,
+    `Legea 202/2026 Art. 19 pct. 11` / `Art. 93(1)(e)`, `Art. 135^1(3)`, `Art. 154(1)(a),(b)`,
+    `Art. 170(2)-(5)`): supports distinct distribution vs payment/income years, protected interim
+    distributions, CEI holding exemption (from 1 January 2027), and separate agricultural vs
+    non-agricultural Bucket B income under `Art. 154(1)(a),(b)`. -/
+def evalDividendAnnual (facts : DividendAnnualFacts) : Verdict DividendAnnualResult :=
+  (ruleSetForIncomeYear facts.incomeYear).bind fun taxYear =>
+    (januaryMinimumWageBani facts.incomeYear facts.givenJanuaryWageBani).bind fun minimumWage =>
+      let wageConflict : Bool :=
+        match januaryMinimumWageBani facts.incomeYear none, facts.givenJanuaryWageBani with
+        | .value publishedWage, some suppliedWage => suppliedWage != publishedWage
+        | _, _ => false
+      if wageConflict then
+        .blocked (.outOfScope 29001351)
+      else if facts.incomeYear < facts.distributedYear then
+        .blocked (.conflict 9707 1704)
+      else if !facts.isInterimDistribution && facts.distributingEntityFiscalYearStartYear.isSome then
+        .blocked (.conflict 9707 9709)
+      else if facts.isInterimDistribution &&
+          facts.distributingEntityFiscalYearStartYear.any
+            (fun fyStart => !(fyStart == facts.distributedYear || fyStart + 1 == facts.distributedYear)) then
+        .blocked (.conflict 9707 9710)
+      else if facts.explicitWithheldBani.any (facts.grossDividendBani < ·) then
+        .blocked (.conflict 9707 9708)
+      else if facts.ceiIncomeDuringHolding == some true &&
+          ymd facts.distributedYear 1 1 < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first then
+        .blocked (.conflict 930105 202200)
+      else if facts.grossDividendBani == 0 then
+        let returnInput : AnnualReturnFacts :=
+          { otherInvestmentsNetBani := facts.otherBucketBInvestmentIncomeBani
+            agricultureNetBani := facts.otherBucketBAgricultureIncomeBani
+            exemptArt154_1_a_or_b := facts.exemptArt154Para1AOrB }
+        let core := evalD212Core taxYear minimumWage returnInput 0 true
+        .value {
+          incomeYear := facts.incomeYear
+          distributedYear := facts.distributedYear
+          minimumWageBani := minimumWage
+          dividendTaxRatePct := 0
+          ceiExempt := false
+          withholdingExactBani := 0
+          netDividendExactBani := 0
+          bucketBCassThresholdBani := 6 * minimumWage
+          bucketBCassBaseBani := core.bucketBCassBaseBani
+          bucketBCassMinimumWageCount :=
+            if minimumWage == 0 then 0 else core.bucketBCassBaseBani / minimumWage
+          cassDueExactBani := core.bucketBCassAnnualExactBani
+          totalBurdenExactBani := core.bucketBCassAnnualExactBani
+          withholdingEvidenceRequired := false
+        }
+      else
+        (RoFiscal.Articles.CapitalGains.ceiHoldingExempt (ymd facts.distributedYear 1 1)
+          facts.ceiIncomeDuringHolding facts.ceiAdministratorInRomania).bind fun ceiExempt =>
+          if ceiExempt then
+            if facts.explicitWithheldBani.any (0 < ·) then
+              .blocked (.conflict 930105 970701)
+            else
+              let returnInput : AnnualReturnFacts :=
+                { otherInvestmentsNetBani := facts.otherBucketBInvestmentIncomeBani
+                  agricultureNetBani := facts.otherBucketBAgricultureIncomeBani
+                  exemptArt93_105Bani := facts.grossDividendBani
+                  exemptArt154_1_a_or_b := facts.exemptArt154Para1AOrB }
+              let core := evalD212Core taxYear minimumWage returnInput 0 true
+              .value {
+                incomeYear := facts.incomeYear
+                distributedYear := facts.distributedYear
+                minimumWageBani := minimumWage
+                dividendTaxRatePct := 0
+                ceiExempt := true
+                withholdingExactBani := 0
+                netDividendExactBani := (facts.grossDividendBani : Rat)
+                bucketBCassThresholdBani := 6 * minimumWage
+                bucketBCassBaseBani := core.bucketBCassBaseBani
+                bucketBCassMinimumWageCount :=
+                  if minimumWage == 0 then 0 else core.bucketBCassBaseBani / minimumWage
+                cassDueExactBani := core.bucketBCassAnnualExactBani
+                totalBurdenExactBani := core.bucketBCassAnnualExactBani
+                withholdingEvidenceRequired := false
+              }
+          else if facts.paidInIncomeYear.isNone then
+            .blocked (.missing [.dividendPaidStatus])
+          else
+            let dist : DividendDistribution :=
+              { grossBani := facts.grossDividendBani
+                distributedYear := facts.distributedYear
+                paidInIncomeYear := facts.paidInIncomeYear
+                explicitWithheldBani := facts.explicitWithheldBani
+                distributingEntityFiscalYearStartYear := facts.distributingEntityFiscalYearStartYear
+                isInterimDistribution := facts.isInterimDistribution }
+            (statutoryDividendRatePctFor dist).bind fun ratePct =>
+              let returnInput : AnnualReturnFacts :=
+                { dividends := [dist]
+                  otherInvestmentsNetBani := facts.otherBucketBInvestmentIncomeBani
+                  agricultureNetBani := facts.otherBucketBAgricultureIncomeBani
+                  exemptArt154_1_a_or_b := facts.exemptArt154Para1AOrB }
+              let core := evalD212Core taxYear minimumWage returnInput 0 true
+              let needsEvidence := dividendBandNeedsEvidence minimumWage returnInput core
+              let withholding := core.dividendWithholdingPaidExactBani + core.dividendWithholdingUnpaidExactBani
+              let netDiv := ratMaxZero ((facts.grossDividendBani : Rat) - withholding)
+              .value {
+                incomeYear := facts.incomeYear
+                distributedYear := facts.distributedYear
+                minimumWageBani := minimumWage
+                dividendTaxRatePct := ratePct
+                ceiExempt := false
+                withholdingExactBani := withholding
+                netDividendExactBani := netDiv
+                bucketBCassThresholdBani := 6 * minimumWage
+                bucketBCassBaseBani := core.bucketBCassBaseBani
+                bucketBCassMinimumWageCount :=
+                  if minimumWage == 0 then 0 else core.bucketBCassBaseBani / minimumWage
+                cassDueExactBani := core.bucketBCassAnnualExactBani
+                totalBurdenExactBani := withholding + core.bucketBCassAnnualExactBani
+                withholdingEvidenceRequired := needsEvidence
+              }
+
+/-- Sanity properties for `evalD212Filing`: certifies Bucket B minimum-wage band counts (`0`, `6`, `12`, `24`),
+    missing rental tax method blocker, optional CASS without election conflict, non-interim fiscal year conflict,
+    whole-year pension CAS exemption normalization, rejection of invalid pension month `0` under whole-year
+    exemption, and rejection of pre-pension CAS income exceeding annual gross receipts. -/
+theorem d212_filing_wage_count_and_guards :
+    (match evalD212Filing {
+        incomeYear := 2026
+        returnFacts := { rentsNetBani := 5000000 }
+        rentTaxMethod := some .selfAssessed
+      } with
+     | .value r => r.bucketBCassThresholdBani == 2430000 && r.bucketBCassMinimumWageCount == 12
+     | _ => false) = true ∧
+    (match evalD212Filing {
+        incomeYear := 2026
+        returnFacts := { rentsNetBani := 1000000 }
+        rentTaxMethod := some .selfAssessed
+      } with
+     | .value r => r.bucketBCassMinimumWageCount == 0
+     | _ => false) = true ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { rentsNetBani := 1000000 }
+      rentTaxMethod := none
+    } = .blocked (.missing [.transitionalAct 84010008]) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { exercisedArt180OptionSameYear := false, sameYearOptionalCassPaidBani := 100000 }
+    } = .blocked (.conflict 1802 1802) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := {
+        dividends := [{ grossBani := 1000000, distributedYear := 2026, paidInIncomeYear := some true,
+                        isInterimDistribution := false, distributingEntityFiscalYearStartYear := some 2025 }]
+      }
+    } = .blocked (.conflict 9707 9709) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { pensionBani := 2000000, pensionStartMonth := some 1, prePensionCasIncomeBani := some 500000 }
+    } = .blocked (.conflict 150011 151032) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { casExemptPensionerOrOwnSystem := true, pensionStartMonth := some 0 }
+    } = .blocked (.conflict 151031 151031) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { pfaGrossBani := 1000000, pensionBani := 500000, pensionStartMonth := some 7,
+                       prePensionCasIncomeBani := some 1500000 }
+    } = .blocked (.conflict 151033 151033) ∧
+    evalD212Filing {
+      incomeYear := 2026
+      returnFacts := { independentActivitiesNetBani := [1000000] }
+    } = .blocked (.conflict 170011 118021) := by
+  decide +kernel
+
+/-- Sanity and regression properties for `evalDividendAnnual`: pre-coverage year blocks, 2025 uses `10%`,
+    2026 uses `16%`, protected 2026 interim FY2025 dividend uses `10%`, cross-year 2025 distribution paid in
+    2027 uses `10%` with the `HG 146/2026` January wage (`4,325 lei`), 2027 CEI holding exemption yields `0`
+    tax and excludes dividend from CASS, and `30,000 lei` agricultural income with `Art. 154(1)(a),(b)`
+    investment exemption yields `2,430 lei` CASS (not `0`). -/
+theorem dividend_annual_dated_rates_and_evidence :
+    let baseDiv (iy dy gross : Nat) : DividendAnnualFacts := {
+      incomeYear := iy
+      distributedYear := dy
+      grossDividendBani := gross
+      paidInIncomeYear := some true
+      isInterimDistribution := false
+      otherBucketBInvestmentIncomeBani := 0
+      otherBucketBAgricultureIncomeBani := 0
+      exemptArt154Para1AOrB := false
+    }
+    evalDividendAnnual (baseDiv 2024 2024 3000000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalDividendAnnual { baseDiv 2026 2026 3000000 with givenJanuaryWageBani := some 432500 } =
+      .blocked (.outOfScope 29001351) ∧
+    evalDividendAnnual { baseDiv 2026 2026 3000000 with paidInIncomeYear := none } =
+      .blocked (.missing [.dividendPaidStatus]) ∧
+    (match evalDividendAnnual (baseDiv 2025 2025 3000000) with
+     | .value r =>
+         r.dividendTaxRatePct == 10 && r.withholdingExactBani == 300000 &&
+         r.netDividendExactBani == 2700000 && r.bucketBCassMinimumWageCount == 6 &&
+         r.cassDueExactBani == 243000 && r.totalBurdenExactBani == 543000 && !r.withholdingEvidenceRequired
+     | _ => false) = true ∧
+    (match evalDividendAnnual (baseDiv 2026 2026 3000000) with
+     | .value r =>
+         r.dividendTaxRatePct == 16 && r.withholdingExactBani == 480000 &&
+         r.netDividendExactBani == 2520000 && r.bucketBCassMinimumWageCount == 6 &&
+         r.cassDueExactBani == 243000 && r.totalBurdenExactBani == 723000 && !r.withholdingEvidenceRequired
+     | _ => false) = true ∧
+    (match evalDividendAnnual { baseDiv 2026 2026 2750000 with
+        isInterimDistribution := true, distributingEntityFiscalYearStartYear := some 2025 } with
+     | .value r =>
+         r.dividendTaxRatePct == 10 && r.withholdingExactBani == 275000 && r.cassDueExactBani == 243000
+     | _ => false) = true ∧
+    (match evalDividendAnnual (baseDiv 2027 2025 3000000) with
+     | .value r =>
+         r.dividendTaxRatePct == 10 && r.minimumWageBani == 432500 &&
+         r.bucketBCassMinimumWageCount == 6 && r.cassDueExactBani == 259500
+     | _ => false) = true ∧
+    (match evalDividendAnnual { baseDiv 2026 2026 2892858 with } with
+     | .value r => r.withholdingEvidenceRequired
+     | _ => false) = true ∧
+    evalDividendAnnual (baseDiv 2027 2027 3000000) =
+      .blocked (.missing [RoFiscal.Articles.CapitalGains.fkCeiIncomeDuringHolding]) ∧
+    (match evalDividendAnnual { baseDiv 2027 2027 3000000 with
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true } with
+     | .value r =>
+         r.ceiExempt && r.dividendTaxRatePct == 0 && r.withholdingExactBani == 0 &&
+         r.netDividendExactBani == 3000000 && r.cassDueExactBani == 0
+     | _ => false) = true ∧
+    evalDividendAnnual { baseDiv 2027 2027 3000000 with
+      ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true,
+      explicitWithheldBani := some 100000 } =
+      .blocked (.conflict 930105 970701) ∧
+    (match evalDividendAnnual { baseDiv 2027 2027 3000000 with
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true,
+        explicitWithheldBani := some 0 } with
+     | .value r => r.ceiExempt && r.withholdingExactBani == 0
+     | _ => false) = true ∧
+    evalDividendAnnual { baseDiv 2026 2026 3000000 with
+      isInterimDistribution := true, distributingEntityFiscalYearStartYear := none,
+      explicitWithheldBani := some 300000 } =
+      .blocked (.missing [.historicalText 97 7]) ∧
+    (match evalDividendAnnual { baseDiv 2026 2026 3000000 with
+        isInterimDistribution := true, distributingEntityFiscalYearStartYear := some 2025,
+        explicitWithheldBani := some 300000 } with
+     | .value r => r.dividendTaxRatePct == 10 && r.withholdingExactBani == 300000
+     | _ => false) = true ∧
+    (match evalDividendAnnual { baseDiv 2025 2025 1000000 with
+        otherBucketBAgricultureIncomeBani := 3000000, exemptArt154Para1AOrB := true } with
+     | .value r =>
+         r.bucketBCassBaseBani == 2430000 && r.bucketBCassMinimumWageCount == 6 &&
+         r.cassDueExactBani == 243000
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Calculations.AnnualReturn

@@ -2307,4 +2307,217 @@ theorem payslips_after_exempt_amount_ends :
       r.pitDueBani == 52000) = true := by
   decide +kernel
 
+/-!
+## 10. Catalog Payslip & Combined Salary Filing Entrypoints
+-/
+
+/-- Single-record catalog monthly payslip entrypoint: enforces minimum employment age (`Legea 53/2003 Art. 13(3)`),
+    cross-field consistency between `personal.employeeAgeYears` and `partTimeFloorStatus.employeeAgeYears`,
+    and `Art. 77(6),(7),(10)(b)` consistency requiring enrolled minor children to be included in declared
+    dependants, preserving explicit dependent children ages, `permanentMissionAbroad`, and dependants
+    without invented defaults, then delegates to `evalMonthlyPayroll`. -/
+def evalPayslip (facts : PayrollFacts) : Verdict PayrollResult :=
+  match lowestActiveMinimumWageBani facts.incomeMonthDay, sectorMinimumWageBani facts.sector facts.incomeMonthDay with
+  | none, _ | _, none => .blocked beforeWageCoverage
+  | some lowestMW, some _ =>
+      if facts.personal.employeeAgeYears < 15 then
+        .blocked (.conflict 531303 531303)
+      else
+        let ageMismatch : Bool :=
+          match facts.partTimeFloorStatus with
+          | some floorFacts => floorFacts.employeeAgeYears != facts.personal.employeeAgeYears
+          | none => false
+        if ageMismatch then
+          .blocked (.conflict 14657 7710)
+        else
+          let enrolledMinorChildrenCount : Nat :=
+            (facts.personal.schoolChildren.filter fun c => c.ageYears < 18 && c.enrolled).length
+          let eligibleDependantsCount : Nat :=
+            (facts.personal.dependants.filter (isEligibleDependant lowestMW)).length +
+            facts.personal.verifiedExtraDependantsCount
+          if eligibleDependantsCount < enrolledMinorChildrenCount then
+            .blocked (.conflict 770701 771002)
+          else
+            evalMonthlyPayroll facts
+
+/-- Employer classification for D112 filing cadence (`Art. 80(2)`, `Art. 147(4)-(7)`) supporting
+    exact fractional EUR revenue, fractional average employee counts, and optional omitted inputs
+    whose materiality is decided by `evalSalaryFilingEmployerCadence`. -/
+inductive SalaryFilingEmployerKind where
+  | publicInstitution
+  | ngoNonProfit
+  | profitTaxCompany (priorYearTotalRevEur : Option Rat) (priorYearAvgEmployees : Option Rat)
+  | microEnterprise (priorYearAvgEmployees : Option Rat)
+  | pfaOrNaturalPersonEmployer
+deriving DecidableEq, Repr
+
+/-- Resolve D112 filing cadence under `Art. 80(2)` and `Art. 147(4)-(7)` with exact rational comparisons
+    (`revenue ≤ 100,000 EUR` and `average employees < 3`), allowing an omitted input only when the
+    supplied input already determines `.monthly` for every non-negative value of the omitted input. -/
+def evalSalaryFilingEmployerCadence : SalaryFilingEmployerKind → Verdict PayrollFilingCadence
+  | .publicInstitution => .value .monthly
+  | .ngoNonProfit => .value .quarterly
+  | .pfaOrNaturalPersonEmployer => .value .quarterly
+  | .microEnterprise none => .blocked (.missing [.transitionalAct 80020002])
+  | .microEnterprise (some avgEmp) =>
+      if avgEmp < 0 then .blocked (.conflict 800201 147061)
+      else if avgEmp < 3 then .value .quarterly
+      else .value .monthly
+  | .profitTaxCompany revEurOpt avgEmpOpt =>
+      if revEurOpt.any (· < 0) || avgEmpOpt.any (· < 0) then
+        .blocked (.conflict 800201 147061)
+      else if revEurOpt.any (100000 < ·) || avgEmpOpt.any (3 ≤ ·) then
+        .value .monthly
+      else match revEurOpt, avgEmpOpt with
+        | some _, some _ => .value .quarterly
+        | none, none => .blocked (.missing [.transitionalAct 80020001, .transitionalAct 80020002])
+        | none, some _ => .blocked (.missing [.transitionalAct 80020001])
+        | some _, none => .blocked (.missing [.transitionalAct 80020002])
+
+/-- Unified salary filing scenario covering domestic cadence or employer classification,
+    quarterly insurance events, foreign salaries, third-party benefits, missions, and treaty stays. -/
+inductive SalaryFilingCaseKind where
+  | domesticCadence (cadence : PayrollFilingCadence)
+  | domesticEmployer (employer : SalaryFilingEmployerKind)
+  | quarterlyInsuranceEvent
+  | foreignSalaryForWorkInRomania
+  | foreignThirdPartyBenefit (residentEmployerElects : Bool)
+  | missionOrRepresentation (withholdingElectionCommunicated : Bool)
+  | treatyStayExtended (thresholdYear thresholdMonth : Nat)
+deriving DecidableEq, Repr
+
+/-- Single-record catalog facts for combined salary filing cadence, liability, and calendar deadline
+    (`Arts. 80-82, 147`, `CPF Arts. 75, 155(2)`). -/
+structure SalaryFilingDeadlineFacts where
+  incomeYear : Nat
+  incomeMonth : Nat
+  filingCase : SalaryFilingCaseKind
+deriving DecidableEq, Repr
+
+/-- Certified combined salary filing result carrying optional resolved domestic cadence,
+    liable filer, nominal due date, whole-period coverage flag, and working-day adjusted `dueDay`. -/
+structure SalaryFilingDeadlineResult where
+  cadence : Option PayrollFilingCadence
+  liable : SalaryFiler
+  nominalDueYear : Nat
+  nominalDueMonth : Nat
+  nominalDueDay : Nat
+  coversWholeActivityPeriod : Bool
+  dueDay : Day
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalSalaryFilingEmployerCadence`, `evalSalaryFiling`, and
+    `salaryFilingWithDeadline` into one certified verdict. Validates `1 ≤ incomeMonth ≤ 12` in all modes
+    including treaty-threshold extensions. -/
+def evalSalaryFilingDeadline (facts : SalaryFilingDeadlineFacts) : Verdict SalaryFilingDeadlineResult :=
+  if facts.incomeMonth < 1 || 12 < facts.incomeMonth then
+    .blocked (.outOfScope scopeIdInvalidMonth)
+  else
+    let resolvedVerdict : Verdict (Option PayrollFilingCadence × SalaryFilingFacts) :=
+      match facts.filingCase with
+      | .domesticCadence c => .value (some c, .domestic c)
+      | .domesticEmployer e =>
+          (evalSalaryFilingEmployerCadence e).map fun c => (some c, .domestic c)
+      | .quarterlyInsuranceEvent => .value (none, .quarterlyInsuranceEvent)
+      | .foreignSalaryForWorkInRomania => .value (none, .foreignSalaryForWorkInRomania)
+      | .foreignThirdPartyBenefit elects => .value (none, .foreignThirdPartyBenefit elects)
+      | .missionOrRepresentation elects => .value (none, .missionOrRepresentation elects)
+      | .treatyStayExtended ty tm => .value (none, .treatyStayExtended ty tm)
+    resolvedVerdict.bind fun (resolvedCadence, filingFacts) =>
+      (salaryFilingWithDeadline (evalSalaryFiling facts.incomeYear facts.incomeMonth filingFacts)).map fun (res, due) =>
+        { cadence := resolvedCadence
+          liable := res.liable
+          nominalDueYear := res.nominalDueYear
+          nominalDueMonth := res.nominalDueMonth
+          nominalDueDay := res.nominalDueDay
+          coversWholeActivityPeriod := res.coversWholeActivityPeriod
+          dueDay := due }
+
+/-- Sanity and regression properties for `evalPayslip` and `evalSalaryFilingDeadline`:
+    minimum employment age (`< 15`, rejecting age 2), enrolled minor child vs dependant consistency
+    (`Art. 77(6),(7),(10)(b)`), employee age conflict with part-time floor, fractional employee averages
+    and fractional EUR revenue, immaterial omitted inputs, and outer month `13` rejection in treaty mode. -/
+theorem payslip_and_salary_filing_deadline_sanity :
+    let child8 : SchoolChildSpec :=
+      { id := 1, ageYears := 8, enrolled := true, designatedToThisParentAndEmployer := true }
+    let ineligibleDep : DependantSpec :=
+      { id := 99, ownMinorChild := false, spouseOrKinThroughSecondDegree := false,
+        supportedDuringMonth := false, allocatedHere := false,
+        countableMonthlyIncomeBani := 0, hillOrPlainAgriculturalForestM2 := 0,
+        mountainAgriculturalForestM2 := 0 }
+    let eligibleMinorDep : DependantSpec :=
+      { id := 1, ownMinorChild := true, spouseOrKinThroughSecondDegree := false,
+        supportedDuringMonth := true, allocatedHere := true,
+        countableMonthlyIncomeBani := 0, hillOrPlainAgriculturalForestM2 := 0,
+        mountainAgriculturalForestM2 := 0 }
+    let base4050 := fullTimePayslip (ymd 2026 3 1) 405000
+    evalPayslip { base4050 with personal := { base4050.personal with employeeAgeYears := 2 } } =
+      .blocked (.conflict 531303 531303) ∧
+    evalPayslip { base4050 with personal := { base4050.personal with schoolChildren := [child8] } } =
+      .blocked (.conflict 770701 771002) ∧
+    evalPayslip { base4050 with
+      personal := { base4050.personal with dependants := [ineligibleDep], schoolChildren := [child8] } } =
+      .blocked (.conflict 770701 771002) ∧
+    (match evalPayslip { base4050 with
+        personal := { base4050.personal with
+          dependants := [eligibleMinorDep]
+          schoolChildren := [child8] } } with
+     | .value r => r.pitDueBani == 13200
+     | _ => false) = true ∧
+    (match evalPayslip { base4050 with
+        personal := { base4050.personal with
+          verifiedExtraDependantsCount := 1
+          schoolChildren := [child8] } } with
+     | .value r => r.pitDueBani == 13200
+     | _ => false) = true ∧
+    evalPayslip { fullTimePayslip (ymd 2026 3 1) 500000 with
+      partTimeFloorStatus := some { employeeAgeYears := 22 } } =
+      .blocked (.conflict 14657 7710) ∧
+    evalPayslip (fullTimePayslip (ymd 2026 3 1) 500000) =
+      evalMonthlyPayroll (fullTimePayslip (ymd 2026 3 1) 500000) ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2025
+      incomeMonth := 11
+      filingCase := .domesticEmployer .publicInstitution
+    } = .value {
+      cadence := some .monthly
+      liable := .payer
+      nominalDueYear := 2025
+      nominalDueMonth := 12
+      nominalDueDay := 25
+      coversWholeActivityPeriod := false
+      dueDay := ymd 2025 12 19
+    } ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2026
+      incomeMonth := 1
+      filingCase := .domesticEmployer (.microEnterprise (some ((5 : Rat) / 2)))
+    } = .value {
+      cadence := some .quarterly
+      liable := .payer
+      nominalDueYear := 2026
+      nominalDueMonth := 4
+      nominalDueDay := 25
+      coversWholeActivityPeriod := false
+      dueDay := ymd 2026 4 27
+    } ∧
+    (match evalSalaryFilingDeadline {
+        incomeYear := 2026
+        incomeMonth := 1
+        filingCase := .domesticEmployer (.profitTaxCompany (some ((10000001 : Rat) / 100)) none)
+      } with
+     | .value r => r.cadence == some .monthly && r.dueDay == ymd 2026 2 25
+     | _ => false) = true ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2026
+      incomeMonth := 1
+      filingCase := .domesticEmployer (.profitTaxCompany none (some ((5 : Rat) / 2)))
+    } = .blocked (.missing [.transitionalAct 80020001]) ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2026
+      incomeMonth := 13
+      filingCase := .treatyStayExtended 2026 6
+    } = .blocked (.outOfScope scopeIdInvalidMonth) := by
+  decide +kernel
+
 end RoFiscal.Calculations.Payslip

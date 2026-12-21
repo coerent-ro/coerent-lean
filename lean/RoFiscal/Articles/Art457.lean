@@ -893,7 +893,7 @@ def evalArt457RateAuthority
   else
     let floorApplies : Bool := RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear ≤ refYear
     let belowStatedFloor : Bool :=
-      refYear != 2026 && floorApplies && (match adoptedRateOpt, prior2025RateOpt with
+      refYear != 2026 && floorApplies && (match adoptedRateOpt, prior2025RateOpt with -- statutory-date: Legea nr. 239/2025 Art. XII pct. 27 (Art. 457(1^1))
         | some r, some old => r < old
         | _, _ => false)
     let competent : Art457RateCompetence :=
@@ -928,7 +928,7 @@ def evalArt457RateAuthority
             | some r, some old =>
                 if !floorApplies then none
                 else if old ≤ r then some .compliantUnderBothReadings
-                else if refYear == 2026 then some (.ambiguousBelow2025RateDueToOmittedYear false true)
+                else if refYear == 2026 then some (.ambiguousBelow2025RateDueToOmittedYear false true) -- statutory-date: Legea nr. 239/2025 Art. XII pct. 27 (Art. 457(1^1))
                 else none
             | _, _ => none
           .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity,

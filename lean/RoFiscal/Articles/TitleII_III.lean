@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.ExchangeRates
+import RoFiscal.Parameters.Payroll
 import RoFiscal.Parameters.Profit
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.BatchAProvenance
@@ -268,7 +269,7 @@ deriving DecidableEq, Repr
 
 /-- Carryforward horizon per Art. 31(1) (5 periods post-2024) and Art. 31(7) (7 periods pre-2024). -/
 def lossHorizonYears (originFiscalYearStartYear : Nat) : Nat :=
-  if originFiscalYearStartYear < 2024 then 7 else 5
+  if originFiscalYearStartYear < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
 
 /-- Insertion-sort helper ordering loss vintages ascending by `originPeriod` (oldest first). -/
 def insertLossVintage (v : LossVintage) : List LossVintage → List LossVintage
@@ -640,7 +641,7 @@ def isQ4InterimDay (fiscalYear : FiscalYear) (day : Day) : Bool :=
     even when `cmp = .ordinary`! -/
 def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)
     (period : SettlementPeriod) : Bool :=
-  decide (2026 ≤ fiscalYear.startYear) &&
+  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)
   (cmp == .ordinary) &&
   (period == .annualFinal) &&
   isPeriodEndDay fiscalYear day
@@ -670,7 +671,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
     .blocked (.missing [.historicalText 18 1])
   else if !isFiscalYearWellFormed f.fiscalYear f.assessmentDay then
     .blocked (.conflict 1601 1606)
-  else if f.fiscalYear.isModified && f.fiscalYear.startYear == 2027 && decide (f.fiscalYear.endDayExcl ≤ ymd 2028 1 1) then
+  else if f.fiscalYear.isModified && f.fiscalYear.startYear == 2027 && decide (f.fiscalYear.endDayExcl ≤ ymd 2028 1 1) then -- statutory-date: OUG nr. 89/2025 Art. I pct. 1 (Art. 18^1(17))
     .blocked (.disputed 1817)
   else if f.imcaMembers.isEmpty then
     .blocked (.outOfScope 1801)
@@ -1816,7 +1817,7 @@ def evalWindowedStaffing (limit routeCode : Nat)
     `2026-03-31` late-filing grace! -/
 def annualFilingSatisfied (taxYear : Nat) (hasOblig filedOnTime : Bool) (filedDay : Option Day) : Bool :=
   !hasOblig || filedOnTime ||
-  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false)
+  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
 
 private def dedupDisqualifiersAux (seen : List MicroDisqualificationReason) :
     List MicroDisqualificationReason → List MicroDisqualificationReason
@@ -3971,6 +3972,330 @@ theorem quarterly_advance_without_imca_is_the_scheduled_advance :
     (evalProfitTaxDue (q2 2026 100000000)).map
       (fun o => (o.imcaStatus, o.finalTaxDueRat, o.currentTermPayableExactBani)) =
       .value (.exemptOutsideScope, 65000000, 30000000) := by
+  decide +kernel
+
+/-! ## 8. Combined Certified Calculations (Micro Eligibility Summary & Validated Profit/IMCA) -/
+
+/-- Input record for the combined microenterprise eligibility summary (`Arts. 47, 48, 51`). -/
+structure MicroEligibilitySummaryFacts where
+  facts : MicroFacts
+  statementsFiledDay : Option Day
+deriving Repr
+
+/-- Certified output combining `evalMicroEligibility` with one-hop linked turnover and annual ceiling (`Art. 47(1)(c), (1^1)`). -/
+structure MicroEligibilitySummaryResult where
+  eligibility : MicroEligibilityResult
+  taxYear : Option Nat
+  cumulatedTurnoverOneHopBani : Nat
+  annualEntryCeilingBani : Option Nat
+deriving DecidableEq, Repr
+
+/-- Combined microenterprise eligibility calculation certifying eligibility, one-hop linked turnover,
+    and annual entry ceiling in bani while enforcing statutory input consistency guards (filing dates,
+    dated `Parameters.Payroll.minimumGrossWage`, and complete linked-enterprise graph subjects). -/
+def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict MicroEligibilitySummaryResult :=
+  let f := inp.facts
+  match entryBeforeCoverage f.route f.registrationDay with
+  | some beforeCov => .blocked beforeCov
+  | none =>
+      let badDesignation : Bool :=
+        match f.route with
+        | .annual _ _ _ _ _ => f.designatedAsSoleMicroAtRegistration
+        | .newlyIncorporated _ | .resumeActivity _ _ => f.designatedAsSoleMicroByMar31
+      let badInactivity : Bool :=
+        f.inTemporaryInactivity &&
+        (!f.isExistingMicro || !(match f.route with | .annual _ _ _ _ _ => true | _ => false))
+      let badAbsenceDays : Bool :=
+        match f.employeeGrace with
+        | .suspended 0 _ | .medicalLeave 0 => true
+        | _ => false
+      let badSecondaryInsurance : Bool :=
+        match f.excludedSector with
+        | .secondaryInsuranceIntermediary distRev totalRev => totalRev == 0 || totalRev < distRev
+        | _ => false
+      let badAnnualWindowFields : Bool :=
+        match f.route with
+        | .annual _ _ _ _ _ => f.registrationDay.isSome || f.firstQualifyingHireDay.isSome
+        | _ => false
+      let badResumeFilingDay : Bool :=
+        match f.route, inp.statementsFiledDay with
+        | .resumeActivity _ days, some filedD =>
+            match dayAfter f.registrationDay days with
+            | some staffD => decide (staffD < filedD)
+            | none => false
+        | _, _ => false
+      let badFilingConsistency : Bool :=
+        match f.route with
+        | .annual taxYear _ hasFilingObligation filedOnTime filedDay =>
+            let conflictingDays : Bool :=
+              match filedDay, inp.statementsFiledDay with
+              | some d1, some d2 => d1 != d2
+              | _, _ => false
+            let effFiledDay : Option Day :=
+              match filedDay with
+              | some d => some d
+              | none => inp.statementsFiledDay
+            conflictingDays ||
+            (!hasFilingObligation && effFiledDay.isSome) ||
+            (hasFilingObligation && taxYear == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
+              match effFiledDay with
+              | some fd => filedOnTime != decide (fd ≤ ymd 2026 3 31)
+              | none => false)
+        | .newlyIncorporated _ => inp.statementsFiledDay.isSome
+        | .resumeActivity filingConditionMet _ =>
+            match inp.statementsFiledDay, f.registrationDay with
+            | some fd, some rd =>
+                (Core.dayToYmd rd).1 == 2026 && filingConditionMet != decide (fd ≤ ymd 2026 3 31) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
+            | _, _ => false
+      let staffingDay : Option Day :=
+        match f.route with
+        | .annual taxYear _ _ _ _ => some (ymd ((taxYear - 1 : Nat) : Int) 12 31)
+        | .newlyIncorporated days | .resumeActivity _ days => dayAfter f.registrationDay days
+      let hasMandate : Bool :=
+        (f.contracts ++ f.activeContracts.getD []).any fun c =>
+          match c with | .mandateContract _ => true | _ => false
+      let wageBlocker : Option Blocker :=
+        match staffingDay with
+        | some sd =>
+            match RoFiscal.Parameters.Payroll.minimumGrossWage.on sd with
+            | .inForce scheduledWage _ =>
+                if f.minimumWageBani != scheduledWage then some (.conflict 5104 4701) else none
+            | .beforeCoverage _ | .pendingAct _ =>
+                if hasMandate && f.minimumWageBani == 0 then some (.missing [.historicalText 51 4]) else none
+        | none =>
+            if !(RoFiscal.Parameters.Payroll.minimumGrossWage.steps.any (fun s => s.value == f.minimumWageBani)) then
+              some (.conflict 5104 4701)
+            else none
+      let nodeIds := f.linkedGraph.nodes.map (·.id)
+      let badGraphSubject : Bool :=
+        nodeIds.eraseDups.length != nodeIds.length ||
+        match f.linkedGraph.nodes.find? (·.id == f.entityId) with
+        | none => true
+        | some subj => (subj.kind == .romanianLegalPerson) != f.isRomanianLegalPerson
+      let badControlEndpoints : Bool :=
+        !f.linkedGraph.controls.all (fun e =>
+          f.linkedGraph.hasNode e.holder && f.linkedGraph.hasNode e.target)
+      let badControlShares : Bool :=
+        !f.linkedGraph.controls.all (fun e => decide (e.shareNum ≤ e.shareDen))
+      let badPfaLinks : Bool :=
+        !f.linkedGraph.pfaLinks.all (fun pair =>
+          f.linkedGraph.hasNode pair.1 &&
+          match f.linkedGraph.nodes.find? (·.id == pair.2) with
+          | some n => n.kind == .pfaActualReceipts || n.kind == .pfaIncomeNorm
+          | none => false)
+      if badDesignation then
+        .blocked (.conflict 4803 4701)
+      else if badInactivity then
+        .blocked (.conflict 4823 4823)
+      else if badAbsenceDays then
+        .blocked (.conflict 4831 4831)
+      else if badSecondaryInsurance then
+        .blocked (.conflict 4703 4707)
+      else if badAnnualWindowFields then
+        .blocked (.conflict 4801 4803)
+      else if badResumeFilingDay then
+        .blocked (.conflict 4832 4701)
+      else if badFilingConsistency then
+        .blocked (.conflict 4802 4701)
+      else match wageBlocker with
+      | some b => .blocked b
+      | none =>
+        if badGraphSubject then
+          .blocked (.conflict 4701 4711)
+        else if badControlEndpoints then
+          .blocked (.conflict 4701 4705)
+        else if badControlShares then
+          .blocked (.conflict 4701 4703)
+        else if badPfaLinks then
+          .blocked (.conflict 4701 4704)
+        else
+          let cumul := f.linkedGraph.cumulatedTurnoverOneHop f.entityId
+          let taxYr : Option Nat :=
+            match f.route with
+            | .annual y _ _ _ _ => some y
+            | _ => f.registrationDay.map (fun d => (Core.dayToYmd d).1.toNat)
+          let ceilingOpt : Option Nat :=
+            match f.route with
+            | .annual y _ _ _ _ =>
+                match evalAnnualEntryCeilingBani y f.bnrClosePrevFiscalYear with
+                | .value c => some c
+                | _ => none
+            | _ => none
+          (evalMicroEligibility f).map fun elig =>
+            { eligibility := elig
+              taxYear := taxYr
+              cumulatedTurnoverOneHopBani := cumul
+              annualEntryCeilingBani := ceilingOpt }
+
+/-- Last inclusive day of Q1 (3 months after `fiscalYear.startDay`). -/
+private def q1EndDay (fiscalYear : FiscalYear) : Day :=
+  if !fiscalYear.isModified then
+    ymd (fiscalYear.startYear : Int) 3 31
+  else
+    let (sm, sd) := monthDayInYear (fiscalYear.startYear : Int) fiscalYear.startDay
+    let totalM := sm + 3
+    let q2Y : Int := if totalM ≤ 12 then (fiscalYear.startYear : Int) else ((fiscalYear.startYear + 1 : Nat) : Int)
+    let q2M : Nat := if totalM ≤ 12 then totalM else totalM - 12
+    let clampedD := min sd (daysInMonth q2Y q2M)
+    ymd q2Y q2M clampedD - 1
+
+/-- Profit tax and IMCA calculation (`Arts. 16-39, 18^1`) enforcing settlement-period, advance-quarter,
+    artificial-adjustment, unique group-member IDs, and derived `groupConsolidatedLoss` consistency guards
+    before delegating to `evalProfitTaxDue`. -/
+def evalProfitImca (f : ProfitFacts) : Verdict ProfitTaxResult :=
+  (evalProfitTaxRate f.fiscalYear).bind fun _ =>
+    if !isFiscalYearWellFormed f.fiscalYear f.assessmentDay then
+      .blocked (.conflict 1601 1606)
+    else if isPeriodEndDay f.fiscalYear f.assessmentDay != (f.settlementPeriod == .annualFinal) then
+      .blocked (.conflict 1601 1806)
+    else if f.artificialAdjustmentBani != 0 && f.artificialTxnId.isNone then
+      .blocked (.conflict 1101 1103)
+    else if (match f.imcaComparator with
+        | .cumulativeAdvancesQuarterly ytdAdv qAdv =>
+            decide (ytdAdv < qAdv) ||
+            (decide (f.assessmentDay ≤ q1EndDay f.fiscalYear) && decide (qAdv != ytdAdv))
+        | _ => false) then
+      .blocked (.conflict 1801 1805)
+    else
+      let isFiscalGroup : Bool := decide (1 < f.imcaMembers.length)
+      let memberIds := f.imcaMembers.map (·.memberId)
+      if isFiscalGroup && memberIds.eraseDups.length != memberIds.length then
+        .blocked (.conflict 1808 1808)
+      else
+        let memberTotalVt : Bani :=
+          f.imcaMembers.foldl (fun acc m => acc + m.currentIndicators.vtBani) 0
+        if isFiscalGroup && f.resultInputs.accountingRevenues != 0 &&
+            f.resultInputs.accountingRevenues != memberTotalVt then
+          .blocked (.conflict 1808 1801)
+        else
+          let effectiveInputs : ProfitTaxResultFacts :=
+            if isFiscalGroup then { f.resultInputs with accountingRevenues := memberTotalVt }
+            else f.resultInputs
+          let rdExtra : Nat :=
+            if hasMemberRdElections f.imcaMembers then groupRdExtraDeductionBani f.imcaMembers
+            else match f.rdRelief with | .supplementary50Pct extra => extra | _ => 0
+          let grossRes : Bani := fiscalResultBeforeRd effectiveInputs - (rdExtra : Int)
+          let derivedGroupLoss : Bool := isFiscalGroup && decide (grossRes < 0)
+          let groupLossInconsistent : Bool :=
+            (f.groupConsolidatedLoss && !derivedGroupLoss) ||
+            (isFiscalGroup && f.artificialTxnId.isSome &&
+              decide (grossRes + f.artificialAdjustmentBani < 0) != derivedGroupLoss)
+          if groupLossInconsistent then
+            .blocked (.conflict 1808 1809)
+          else
+            evalProfitTaxDue { f with resultInputs := effectiveInputs, groupConsolidatedLoss := derivedGroupLoss }
+
+theorem microEligibilitySummary_certifies_turnover_and_ceiling :
+    let okFacts : MicroFacts := {
+      entityId := 1, isRomanianLegalPerson := true, optedIn := true
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
+      route := .annual 2026 false false true none
+      bnrClosePrevFiscalYear := some ⟨50985, by decide⟩
+      linkedGraph := {
+        nodes := [
+          { id := 1, kind := .romanianLegalPerson, turnoverBani := 20000000 },
+          { id := 2, kind := .romanianLegalPerson, turnoverBani := 10000000 }
+        ]
+        controls := [{ holder := 1, target := 2, shareNum := 50, shareDen := 100, shareDen_pos := by decide }]
+        pfaLinks := [] } }
+    evalMicroEligibilitySummary { facts := okFacts, statementsFiledDay := none } =
+      .value {
+        eligibility := .eligible
+        taxYear := some 2026
+        cumulatedTurnoverOneHopBani := 30000000
+        annualEntryCeilingBani := some 50985000 } ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with designatedAsSoleMicroAtRegistration := true }, statementsFiledDay := none } =
+      .blocked (.conflict 4803 4701) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with inTemporaryInactivity := true, isExistingMicro := false }, statementsFiledDay := none } =
+      .blocked (.conflict 4823 4823) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with excludedSector := .secondaryInsuranceIntermediary 200 100 }, statementsFiledDay := none } =
+      .blocked (.conflict 4703 4707) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with contracts := [.mandateContract 300000], minimumWageBani := 300000 },
+        statementsFiledDay := none } =
+      .blocked (.conflict 5104 4701) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with route := .annual 2026 false true true (some (ymd 2026 4 15)) },
+        statementsFiledDay := none } =
+      .blocked (.conflict 4802 4701) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with linkedGraph := { nodes := [{ id := 2, kind := .romanianLegalPerson, turnoverBani := 10000000 }], controls := [], pfaLinks := [] } },
+        statementsFiledDay := none } =
+      .blocked (.conflict 4701 4711) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with linkedGraph := {
+          nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 20000000 }],
+          controls := [{ holder := 1, target := 99, shareNum := 50, shareDen := 100, shareDen_pos := by decide }],
+          pfaLinks := [] } },
+        statementsFiledDay := none } =
+      .blocked (.conflict 4701 4705) := by
+  decide +kernel
+
+theorem profitImca_guards_settlement_and_q1_advances :
+    let base : ProfitFacts := {
+      fiscalYear := mkCalendarFiscalYear 2026
+      assessmentDay := ymd 2026 3 31
+      currentPeriodOrdinal := 2026
+      settlementPeriod := .interimQuarter
+      imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }]
+      imcaComparator := .cumulativeAdvancesQuarterly 10000 10000
+      bnrClosePrevFiscalYear := some ⟨50985, by decide⟩
+      resultInputs := { accountingRevenues := 100000, accountingExpenses := 0 } }
+    evalProfitImca { base with settlementPeriod := .annualFinal } = .blocked (.conflict 1601 1806) ∧
+    evalProfitImca { base with imcaComparator := .cumulativeAdvancesQuarterly 10000 8000 } =
+      .blocked (.conflict 1801 1805) ∧
+    evalProfitImca { base with artificialAdjustmentBani := 5000, artificialTxnId := none } =
+      .blocked (.conflict 1101 1103) := by
+  decide +kernel
+
+/-- Regression: a standalone profitable company (`3,200 lei` CIT vs `100 lei` IMCA) cannot bypass CIT by setting
+    `groupConsolidatedLoss = true`, a two-member fiscal group derives its consolidated revenue from `imcaMembers`
+    totals (paying `3,184 lei` CIT at annual settlement instead of `100 lei` IMCA, and blocking explicit conflicting
+    `accountingRevenues`), and a genuinely loss-making 2-member group automatically derives consolidated loss. -/
+theorem profitImca_standalone_cannot_bypass_cit_via_group_loss :
+    let standaloneProfitable : ProfitFacts := {
+      fiscalYear := mkCalendarFiscalYear 2026
+      assessmentDay := ymd 2026 12 31
+      currentPeriodOrdinal := 2026
+      settlementPeriod := .annualFinal
+      imcaMembers := [{ memberId := 1, prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }]
+      imcaComparator := .ordinary
+      bnrClosePrevFiscalYear := some ⟨50000, by decide⟩
+      resultInputs := { accountingRevenues := 2000000, accountingExpenses := 0 } }
+    let twoMemberGroup : ProfitFacts := {
+      fiscalYear := mkCalendarFiscalYear 2026
+      assessmentDay := ymd 2026 12 31
+      currentPeriodOrdinal := 2026
+      settlementPeriod := .annualFinal
+      imcaMembers := [
+        { memberId := 1, prevYearVT := 15000000000, currentIndicators := { vtBani := 2000000 } },
+        { memberId := 2, prevYearVT := 15000000000, currentIndicators := { vtBani := 0 } }
+      ]
+      imcaComparator := .ordinary
+      groupConsolidatedLoss := false
+      bnrClosePrevFiscalYear := some ⟨50000, by decide⟩
+      resultInputs := { accountingRevenues := 0, accountingExpenses := 10000 } }
+    let lossGroup : ProfitFacts := {
+      twoMemberGroup with
+      assessmentDay := ymd 2026 6 30
+      settlementPeriod := .interimQuarter
+      imcaComparator := .cumulativeAdvances 12000
+      resultInputs := { accountingRevenues := 0, accountingExpenses := 2500000 } }
+    evalProfitImca { standaloneProfitable with groupConsolidatedLoss := true } =
+      .blocked (.conflict 1808 1809) ∧
+    (evalProfitImca standaloneProfitable).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
+      .value (false, 320000) ∧
+    (evalProfitImca twoMemberGroup).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
+      .value (false, 318400) ∧
+    evalProfitImca { twoMemberGroup with resultInputs := { accountingRevenues := 100, accountingExpenses := 10000 } } =
+      .blocked (.conflict 1808 1801) ∧
+    evalProfitImca { twoMemberGroup with groupConsolidatedLoss := true } =
+      .blocked (.conflict 1808 1809) ∧
+    (evalProfitImca lossGroup).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
+      .value (true, 10000) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleII_III

@@ -419,9 +419,11 @@ private def selectLowestMinimumWageBani (ws : List Nat) : Verdict Nat :=
         | none => .blocked (.outOfScope scopeIdArt77InvalidMinimumWage)
         | some lo => .value lo
 
+private def firstCoveredYear77 : Nat := 2025
+
 private def validatePayrollMonth (year month : Nat) : Verdict (Day × Day) :=
-  if year < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if year < firstCoveredYear77 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear77 1 1))
   else if month < 1 || 12 < month then
     .blocked (.outOfScope scopeIdArt77InvalidMonth)
   else
@@ -1103,8 +1105,8 @@ def evalArt77DependantEligibility (inp : Art77DependantCheckFacts) : Verdict Art
 /-- Public catalog rule: determine fiscal-year support months and round partial support periods
     to whole months in the taxpayer's favor under `Art. 77(8)`. -/
 def evalArt77SupportPeriod (inp : Art77SupportPeriodFacts) : Verdict Art77SupportPeriodResult :=
-  if inp.fiscalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.fiscalYear < firstCoveredYear77 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear77 1 1))
   else
     Core.Verdict.bind (validateSupportIntervals inp.intervals) fun _ =>
       let yInt : Int := (inp.fiscalYear : Int)

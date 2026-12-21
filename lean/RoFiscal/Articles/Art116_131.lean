@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art84
 import RoFiscal.Articles.Art94_97
 import RoFiscal.Articles.Art133
+import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
 import RoFiscal.Procedure.CpfBridge
@@ -846,16 +847,17 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
           let microRateV : Verdict Rat :=
             match activeScope with
             | .withTitleIIIMicroLegalPersonArt125_9 =>
-                if inp.incomeYear < 2025 then
-                  .blocked (.beforeCoverage (ymd 2025 1 1))
-                else if 2026 ≤ inp.incomeYear then
-                  .value ((1 : Rat) / 100)
-                else
-                  match inp.microTaxRatePct2025 with
-                  | none => .blocked (.missing [factKeyArt125MicroRate])
-                  | some 1 => .value ((1 : Rat) / 100)
-                  | some 3 => .value ((3 : Rat) / 100)
-                  | some _ => .blocked (.conflict clauseIdArt125InvalidMicroRate clauseIdArt125InvalidMicroRate)
+                match RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate.on (ymd (inp.incomeYear : Int) 1 1) with
+                | .beforeCoverage d => .blocked (.beforeCoverage d)
+                | .pendingAct d => .blocked (.pendingAct "microEnterpriseHigherTaxRate" d)
+                | .inForce none _ => .value ((1 : Rat) / 100)
+                | .inForce (some hiRate) _ =>
+                    match inp.microTaxRatePct2025 with
+                    | none => .blocked (.missing [factKeyArt125MicroRate])
+                    | some 1 => .value ((1 : Rat) / 100)
+                    | some r =>
+                        if (r : Rat) / 100 == hiRate.toRat then .value hiRate.toRat
+                        else .blocked (.conflict clauseIdArt125InvalidMicroRate clauseIdArt125InvalidMicroRate)
             | _ => .value 0
           Core.Verdict.bind microRateV fun microRate =>
           -- F4: CPF Art. 75 + CPC Art. 181(1) pct. 2 excludes both endpoints -> signing + 31, rolled to next working day
@@ -1088,11 +1090,13 @@ structure Art130ForeignIncomeResult where
   paymentDestination : Art116PaymentDestination
 deriving DecidableEq, Repr
 
-/-- Whether `Art. 157^6` pension CASS applies in `(incomeYear, month)` (Law 141/2025:
-    Aug 1, 2025 – Dec 31, 2027). -/
+private def pensionCassWindow : Window :=
+  { first := ymd 2025 8 1, stop := some (ymd 2028 1 1) }
+
+/-- Whether `Art. 157^6` pension CASS applies in `(incomeYear, month)` (`Legea nr. 141/2025` & `Art. 220^8(4)`:
+    `[2025-08-01, 2028-01-01)`). -/
 private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
-  (incomeYear == 2025 && 8 ≤ month && month ≤ 12) ||
-  ((incomeYear == 2026 || incomeYear == 2027) && 1 ≤ month && month ≤ 12)
+  1 ≤ month && month ≤ 12 && pensionCassWindow.contains (ymd (incomeYear : Int) month 1)
 
 /-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
     schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
