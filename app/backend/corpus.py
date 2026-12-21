@@ -124,6 +124,20 @@ GENERATED_CF_PREFIXES = (
     "RoFiscal.Corpus.CF",
     "RoFiscal.Generated.CF",
 )
+MODULE_RENAMES = {
+    "RoFiscal.BatchA.Provenance": "RoFiscal.Corpus.BatchAProvenance",
+    "RoFiscal.BatchB.Provenance": "RoFiscal.Corpus.BatchBProvenance",
+    "RoFiscal.BatchC.Provenance": "RoFiscal.Corpus.BatchCProvenance",
+    "RoFiscal.BatchD.Provenance": "RoFiscal.Corpus.BatchDProvenance",
+    "RoFiscal.L1.Findings": "RoFiscal.Findings.L1Findings",
+    "RoFiscal.L2.CompanyPayout_Gold": "RoFiscal.Calculations.CompanyPayout",
+    "RoFiscal.L2.D212_Gold": "RoFiscal.Calculations.AnnualReturn",
+    "RoFiscal.L2.Payroll_Gold": "RoFiscal.Calculations.Payslip",
+}
+MODULE_ALIASES = {
+    **MODULE_RENAMES,
+    **{new: old for old, new in MODULE_RENAMES.items()},
+}
 
 
 def generated_cf_dir(lean_root: Path | None = None) -> Path:
@@ -163,6 +177,11 @@ def module_source_path(module: str, lean_root: Path | None = None) -> Path:
     direct = base / (module.replace(".", "/") + ".lean")
     if direct.is_file():
         return direct
+    alias = MODULE_ALIASES.get(module)
+    if alias is not None:
+        candidate = base / (alias.replace(".", "/") + ".lean")
+        if candidate.is_file():
+            return candidate
     for prefix in GENERATED_CF_PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
             suffix = module[len(prefix) :]
@@ -173,11 +192,14 @@ def module_source_path(module: str, lean_root: Path | None = None) -> Path:
             return direct
     parts = module.split(".")
     if len(parts) >= 3 and parts[0] == "RoFiscal":
-        tail = Path(*parts[2:-1], parts[-1] + ".lean")
-        for area in MODULE_FALLBACK_AREAS:
-            candidate = base / "RoFiscal" / area / tail
-            if candidate.is_file():
-                return candidate
+        stem = parts[-1]
+        stems = [stem, stem.removesuffix("_Gold") if stem.endswith("_Gold") else f"{stem}_Gold"]
+        for candidate_stem in stems:
+            tail = Path(*parts[2:-1], candidate_stem + ".lean")
+            for area in MODULE_FALLBACK_AREAS:
+                candidate = base / "RoFiscal" / area / tail
+                if candidate.is_file():
+                    return candidate
     return direct
 
 
