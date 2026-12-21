@@ -132,7 +132,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 8		RoFiscal.L2.CitResidual_Gold.CDate.addMonthsBounds	RoFiscal.L2.Art8_Gold	article	dependency	0	yes		module	checked
 8		RoFiscal.L2.CitResidual_Gold.CDate.addYearsBounds	RoFiscal.L2.Art8_Gold	article	dependency	0	yes		module	checked
 8		RoFiscal.L2.CitResidual_Gold.CDate.addYearsExactOpt	RoFiscal.L2.Art8_Gold	article	dependency	0	yes		module	checked
-8		RoFiscal.L2.CitResidual_Gold.CDate.day	RoFiscal.L2.Art8_Gold	article	dependency	6	yes		module	checked
+8		RoFiscal.L2.CitResidual_Gold.CDate.day	RoFiscal.L2.Art8_Gold	article	dependency	7	yes		module	checked
 8		RoFiscal.L2.CitResidual_Gold.CDate.dayOfMonthAfter	RoFiscal.L2.Art8_Gold	article	dependency	9	yes		module	checked
 8		RoFiscal.L2.CitResidual_Gold.CDate.shiftMonth	RoFiscal.L2.Art8_Gold	article	dependency	4	yes		module	checked
 8		RoFiscal.L2.CitResidual_Gold.CDate.valid	RoFiscal.L2.Art8_Gold	article	dependency	0	yes		module	checked
@@ -4030,7 +4030,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 224	(1)-(4), (9)	RoFiscal.L2.Art223_230_Gold.evalArt224WithholdingRatesGrossUpAndPayerDuty	RoFiscal.L2.Art223_230_Gold	article	catalog	0	yes		card	checked
 224		RoFiscal.L2.Art223_230_Gold.isArt224_4_c1Eligible10Pct	RoFiscal.L2.Art223_230_Gold	article	internal	1	yes		name	checked
 224		RoFiscal.L2.Art223_230_Gold.isArt224_4_cEligible50Pct	RoFiscal.L2.Art223_230_Gold	article	internal	3	yes		name	checked
-224	(5)	RoFiscal.L2.TitleVI_Gold.civilYmdOfDay	RoFiscal.L2.Art223_230_Gold	article	dependency	8	yes		doc	lead
+224	(5)	RoFiscal.L2.TitleVI_Gold.civilYmdOfDay	RoFiscal.L2.Art223_230_Gold	article	dependency	7	yes		doc	lead
 224	(4)(b)	RoFiscal.L2.TitleVI_Gold.dividendDomesticRate	RoFiscal.L2.Art223_230_Gold	article	dependency	3	yes		doc	lead
 224	(4)(b)	RoFiscal.L2.TitleVI_Gold.nonresidentDividendRateOn	RoFiscal.L2.Art223_230_Gold	article	dependency	1	yes		doc	lead
 224	(4)	RoFiscal.L2.TitleVI_Gold.rate0Pct	RoFiscal.L2.Art223_230_Gold	article	dependency	3	yes		doc	lead
@@ -4878,7 +4878,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 300	(6)-(8), (19)	RoFiscal.L2.Art300_Gold.pctFromTotals300	RoFiscal.L2.Art300_Gold	article		1	yes		section	lead
 300	(7)	RoFiscal.L2.Art300_Gold.pctFromTotals300	RoFiscal.L2.Art300_Gold	article		1	yes		section	lead
 300		RoFiscal.L2.TitleVII_Gold.BlockId.invalidProRataPct	RoFiscal.L2.Art300_Gold	article	dependency	2	yes		module	checked
-300		RoFiscal.L2.TitleVII_Gold.CivilDate.day	RoFiscal.L2.Art300_Gold	article	dependency	1	yes		module	checked
+300		RoFiscal.L2.TitleVII_Gold.CivilDate.day	RoFiscal.L2.Art300_Gold	article	dependency	2	yes		module	checked
 300		RoFiscal.L2.TitleVII_Gold.CivilDate.valid	RoFiscal.L2.Art300_Gold	article	dependency	0	yes		module	checked
 300		RoFiscal.L2.TitleVII_Gold.fkArt300ProRataEntitlement	RoFiscal.L2.Art300_Gold	article	dependency	1	yes		name	checked
 300		RoFiscal.L2.TitleVII_Gold.fkProRataZeroTurnover	RoFiscal.L2.Art300_Gold	article	dependency	1	yes		module	checked
