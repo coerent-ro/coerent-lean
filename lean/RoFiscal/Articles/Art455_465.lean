@@ -25,6 +25,17 @@ Owned by `Art455_465`, kept in `namespace RoFiscal.Articles.TitleIX_X` to preser
 and catalog fully-qualified names.
 -/
 
+/-- Require an optional factual input, blocking with `.missing [key]` if omitted. -/
+def requireInputFact (key : FactKey) : Option α → Verdict α
+  | none   => .blocked (.missing [key])
+  | some a => .value a
+
+/-- Require an optional `Rat` value within `[lo, hi]`, blocking `.missing [key]` if omitted or `.conflict` if out of range. -/
+def requireInBandFact (code : Nat) (key : FactKey) (lo hi : Rat) (opt : Option Rat) : Verdict Rat :=
+  match opt with
+  | none => .blocked (.missing [key])
+  | some v => if v < lo || hi < v then .blocked (.conflict code code) else .value v
+
 /-- Require an optional factual input, blocking with `.disputed code` if omitted. -/
 def requireDisputedFact (code : Nat) : Option α → Verdict α
   | none   => .blocked (.disputed code)
@@ -130,6 +141,22 @@ def validateBuildingRate (residential individual : Bool) (c : CouncilRate)
     else
       .value r
 
+/-- Validate a local building tax rate against its statutory `[lo, hi]` band and rate floor, emitting exact
+    `FactKey.inputFact` paths when either rate is missing. -/
+def validateBuildingRateFacts (residential individual : Bool) (c : CouncilRate)
+    (curKey priorKey : FactKey) (taxYear : Nat := firstCoveredTaxYear) : Verdict Rat :=
+  let code := if individual then (if residential then 4571 else 4581) else 46010
+  let lo := if residential then rateResMin else rateNonResMin
+  let hi := if residential then rateResMax else rateNonResMax
+  Core.Verdict.bind (requireInBandFact code curKey lo hi c.currentRate) fun r =>
+    if individual || companyRateFloorFirstDay ≤ ymd taxYear 1 1 then
+      Core.Verdict.bind (buildingRateFloorYear.eval (ymd taxYear 1 1)) fun floorYear =>
+        Core.Verdict.bind (requireInputFact priorKey c.prior2025Rate) fun old =>
+          if old < 0 || r < old then .blocked (.conflict code floorYear)
+          else .value r
+    else
+      .value r
+
 /-- Exact whole-leu half-up rounding (`HG 1/2016 pct. 11 lit. n)` & `pct. 114`, `B1` fix):
     fractions `< 50 bani` round down, fractions `≥ 50 bani` round up (magnitude-symmetric on negatives). -/
 def roundHalfUpLei (q : Rat) : Int :=
@@ -179,6 +206,24 @@ def withExemptionDocuments (taxYear : Nat) (documents : ExemptionDocuments) (res
             .blocked (.outOfScope 45611)
           else .value mult
     | _, _ => .blocked (.disputed 45611)
+
+/-- Same as `withExemptionDocuments`, emitting the exact missing `issued`/`lodged` input facts when omitted. -/
+def withExemptionDocumentsFacts (issuedFact lodgedFact : FactKey)
+    (taxYear : Nat) (documents : ExemptionDocuments) (result : Verdict Rat) : Verdict Rat :=
+  if taxYear < exemptionDocumentsFirstYear then result
+  else Core.Verdict.bind result fun mult =>
+    if mult == 1 then .value 1
+    else match documents.issued, documents.lodged with
+    | some issued, some lodged =>
+        Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
+          if ymd ((taxYear : Int) - 1) 12 31 < issued || firstTerm < lodged || lodged < issued then
+            .blocked (.outOfScope 45611)
+          else .value mult
+    | _, _ =>
+        let mf :=
+          (if documents.issued.isNone then [issuedFact] else []) ++
+          (if documents.lodged.isNone then [lodgedFact] else [])
+        .blocked (.missing mf)
 
 /-- `Art. 456(1), (2^4)–(2^6), (3)` building tax reliefs active in 2026 (`D16`, `BL-03`, `BL-04`). -/
 inductive BuildingRelief456 where
@@ -375,6 +420,9 @@ inductive Art455YearStatus where
   | pendingEvidence
 deriving DecidableEq, Repr
 
+private def optFact {α : Type} (v : Option α) (key : FactKey) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-!
 ## 3. Building & Land General Rules: Tax vs Fee, Budget, Mutual Exclusivity, Switch Refund & Co-Ownership
 (`Arts. 455(1)-(3), (5), (5^1), (6)` & `Arts. 463(1)-(3), (5), (5^1), (6)`)
@@ -452,7 +500,30 @@ structure Art455_463GeneralResult where
   ownerTaxShareLei : Art455AmountStatus
   intraYearSwitchCompensationOrRefundLei : Art455AmountStatus
   compensationOrRefundYear : Art455YearStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art455_463MissingFacts (f : Art455_463GeneralFacts) (ob : Art455ObligationKind)
+    (shareOut compLei : Art455AmountStatus) : List FactKey :=
+  if ob == .pendingEvidence then
+    if f.situatedInRomania.isNone then [FactKey.inputFact "f_situated_in_romania" []]
+    else optFact f.publicDomainFinalUse (FactKey.inputFact "f_public_domain_final_use" [])
+  else if shareOut == .pendingEvidence then
+    optFact f.annualTaxBaseLei (FactKey.inputFact "f_annual_tax_base_lei" []) ++
+    optFact f.coOwnerCount (FactKey.inputFact "f_co_owner_count" []) ++
+    (if f.coOwnerCount.any (· > 1) then
+      optFact f.individualSharesDeterminable (FactKey.inputFact "f_individual_shares_determinable" []) ++
+      (if f.individualSharesDeterminable == some true then
+        optFact f.individualOwnerShareFraction (FactKey.inputFact "f_individual_owner_share_fraction" [])
+      else [])
+    else [])
+  else if compLei == .pendingEvidence then
+    optFact f.intraYearSwitchFromTaxToFeeOccurred (FactKey.inputFact "f_intra_year_switch_from_tax_to_fee_occurred" []) ++
+    (if f.intraYearSwitchFromTaxToFeeOccurred == some true then
+      optFact f.annualTaxBaseLei (FactKey.inputFact "f_annual_tax_base_lei" []) ++
+      optFact f.feePeriodFractionOfYear (FactKey.inputFact "f_fee_period_fraction_of_year" [])
+    else [])
+  else []
 
 /-- Art. 464(1)(a) lacks the public-law counterparty exception in Art. 456(1)(a).
     HG 19(A) looks through a sublease to the actual use of the assessed rooms. -/
@@ -503,7 +574,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
     , taxExcludedDuringFeePeriod := .notApplicable
     , ownerTaxShareLei := .notApplicable
     , intraYearSwitchCompensationOrRefundLei := .notApplicable
-    , compensationOrRefundYear := .notApplicable }
+    , compensationOrRefundYear := .notApplicable
+    , missingFacts := [] }
   else match f.situatedInRomania, publicDomain && f.publicDomainFinalUse.isNone with
   | some false, _ =>
       { obligationKind := .outsideRomanianSitus
@@ -512,7 +584,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
       , taxExcludedDuringFeePeriod := .notApplicable
       , ownerTaxShareLei := .notApplicable
       , intraYearSwitchCompensationOrRefundLei := .notApplicable
-      , compensationOrRefundYear := .notApplicable }
+      , compensationOrRefundYear := .notApplicable
+      , missingFacts := [] }
   | none, _ | some true, true =>
       { obligationKind := .pendingEvidence
       , debtorBasis := .pendingEvidence
@@ -520,7 +593,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
       , taxExcludedDuringFeePeriod := .pendingEvidence
       , ownerTaxShareLei := .pendingEvidence
       , intraYearSwitchCompensationOrRefundLei := .pendingEvidence
-      , compensationOrRefundYear := .pendingEvidence }
+      , compensationOrRefundYear := .pendingEvidence
+      , missingFacts := art455_463MissingFacts f .pendingEvidence .pendingEvidence .pendingEvidence }
   | some true, false =>
       let budget : Art455BudgetDestination :=
         match f.locationKind with
@@ -534,7 +608,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
           , taxExcludedDuringFeePeriod := .notApplicable
           , ownerTaxShareLei := .determined 0
           , intraYearSwitchCompensationOrRefundLei := .notApplicable
-          , compensationOrRefundYear := .notApplicable }
+          , compensationOrRefundYear := .notApplicable
+          , missingFacts := [] }
       else if f.ownershipRegime == .stateOrUatDomainConcededOrLeasedToNonPublicEntity then
           let (compLei, compYr) : Art455AmountStatus × Art455YearStatus :=
             match f.intraYearSwitchFromTaxToFeeOccurred with
@@ -551,7 +626,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
           , taxExcludedDuringFeePeriod := .yes
           , ownerTaxShareLei := .notApplicable
           , intraYearSwitchCompensationOrRefundLei := compLei
-          , compensationOrRefundYear := compYr }
+          , compensationOrRefundYear := compYr
+          , missingFacts := art455_463MissingFacts f .propertyFee .notApplicable compLei }
       else
           let shareOut : Art455AmountStatus :=
             match f.annualTaxBaseLei with
@@ -574,7 +650,8 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
           , taxExcludedDuringFeePeriod := .notApplicable
           , ownerTaxShareLei := shareOut
           , intraYearSwitchCompensationOrRefundLei := .notApplicable
-          , compensationOrRefundYear := .notApplicable }
+          , compensationOrRefundYear := .notApplicable
+          , missingFacts := art455_463MissingFacts f .annualPropertyTax shareOut .notApplicable }
 
 /-!
 ## 4. Building & Land Fee Proration (`Arts. 455(4), (4^1)` & `Arts. 463(4), (4^1)`)
@@ -617,7 +694,23 @@ structure Art455_463FeeProrationResult where
   basis : Art455FeeBasis
   proratedFeeLei : Art455AmountStatus
   prorationFractionOfYear : Art455RatioStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art455_463ProrationMissingFacts (f : Art455_463FeeProrationFacts) : List FactKey :=
+  match f.durationKind with
+  | .overOneMonthByMonthsAndPartialDays =>
+      optFact f.fullMonths (FactKey.inputFact "f_full_months" []) ++
+      optFact f.partialMonthDays (FactKey.inputFact "f_partial_month_days" []) ++
+      (if f.partialMonthDays.any (· > 0) then
+        optFact f.daysInPartialMonth (FactKey.inputFact "f_days_in_partial_month" [])
+      else [])
+  | .underOneMonthByDays =>
+      if f.contractDaysUnderOneMonth.isNone then [FactKey.inputFact "f_contract_days_under_one_month" []]
+      else optFact f.daysInPartialMonth (FactKey.inputFact "f_days_in_partial_month" [])
+  | .underOneMonthByHours =>
+      if f.contractHoursUnderOneMonth.isNone then [FactKey.inputFact "f_contract_hours_under_one_month" []]
+      else optFact f.daysInPartialMonth (FactKey.inputFact "f_days_in_partial_month" [])
 
 /-- Exact fee before final rounding. Arts. 455/463(4) use the actual month for a partial
     month of a longer contract. The annual-day illustrations in HG 19(B) and 85(B) differ.
@@ -628,15 +721,16 @@ def evalArt455To463PropertyFeeProration (f : Art455_463FeeProrationFacts) :
   if f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1)) else
   .value <|
-  let invalid : Art455_463FeeProrationResult := ⟨.invalidInput, .notApplicable, .notApplicable, .notApplicable⟩
-  let missing : Art455_463FeeProrationResult := ⟨.needsEvidence, .notApplicable, .pendingEvidence, .pendingEvidence⟩
+  let invalid : Art455_463FeeProrationResult := ⟨.invalidInput, .notApplicable, .notApplicable, .notApplicable, []⟩
+  let missing : Art455_463FeeProrationResult :=
+    ⟨.needsEvidence, .notApplicable, .pendingEvidence, .pendingEvidence, art455_463ProrationMissingFacts f⟩
   let computed := fun (frac : Rat) =>
     let basis : Art455FeeBasis := match f.propertyKind, f.durationKind with
       | .buildingArt455, .overOneMonthByMonthsAndPartialDays => .buildingMonthsArt455_4
       | .landArt463, .overOneMonthByMonthsAndPartialDays => .landMonthsArt463_4
       | .buildingArt455, _ => .buildingDaysOrHoursArt455_4_1
       | .landArt463, _ => .landDaysOrHoursArt463_4_1
-    Art455_463FeeProrationResult.mk .computed basis (.determined (f.annualEquivalentFeeLei * frac)) (.determined frac)
+    Art455_463FeeProrationResult.mk .computed basis (.determined (f.annualEquivalentFeeLei * frac)) (.determined frac) []
   let feb := daysInMonth f.taxYear 2
   let daysYr : Nat := if isLeapYear f.taxYear then 366 else 365
   let short := fun (unitsPerDay : Nat) (duration : Option Nat) =>
@@ -725,6 +819,7 @@ structure Art456BuildingExemptionResult where
   status : Art456ExemptionStatus
   taxableMultiplier : Art455RatioStatus
   effectiveFromYear : Art455YearStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def groundNeedsStateAid456 : Art456OptionalGround → Bool
@@ -792,6 +887,45 @@ theorem greenhouse_half_reduction_starts_with_the_stored_step :
       utilizate ca sere"), and their earlier wording is not stored.
     - From 2027 a domicile exemption of `Art. 456(1)(o),(p)` that lowers the tax asks for the days its documents
       were issued and lodged (`Art. 456(1^1)`, `withExemptionDocuments`). -/
+private def art456MissingFacts (f : Art456BuildingExemptionFacts) : List FactKey :=
+  match f.route with
+  | .greenhouseSiloArt456_3 =>
+      optFact f.qualifyingAreaOrOwnershipFraction (FactKey.inputFact "f_qualifying_area_or_ownership_fraction" [])
+  | .persecutedOrVeteranDomicileArt456_1_op_5 =>
+      optFact f.beneficiaryOwnsPositiveShare (FactKey.inputFact "f_beneficiary_owns_positive_share" []) ++
+      optFact f.beneficiaryPlusSpouseShareFraction (FactKey.inputFact "f_beneficiary_plus_spouse_share_fraction" [])
+  | .optionalLocalCouncilArt456_2 =>
+      if f.optionalGround.isNone || f.councilResolutionAdopted.isNone then
+        optFact f.optionalGround (FactKey.inputFact "f_optional_ground" []) ++
+        optFact f.councilResolutionAdopted (FactKey.inputFact "f_council_resolution_adopted" [])
+      else
+        optFact f.councilResolutionYear (FactKey.inputFact "f_council_resolution_year" []) ++
+        optFact f.supportingDocsFiledTimely (FactKey.inputFact "f_supporting_docs_filed_timely" []) ++
+        optFact f.priorYearTaxPaidTimely (FactKey.inputFact "f_prior_year_tax_paid_timely" []) ++
+        optFact f.councilReductionRatePct (FactKey.inputFact "f_council_reduction_rate_pct" []) ++
+        optFact f.qualifyingAreaOrOwnershipFraction (FactKey.inputFact "f_qualifying_area_or_ownership_fraction" []) ++
+        (if f.optionalGround.any groundNeedsStateAid456 then
+          optFact f.stateAidCompliantIfRequired (FactKey.inputFact "f_state_aid_compliant_if_required" [])
+        else []) ++
+        (if f.optionalGround.any groundHas2YrWindow456 then
+          optFact f.eventOrReceptionYear (FactKey.inputFact "f_event_or_reception_year" [])
+        else []) ++
+        (if f.optionalGround == some .historicMonumentUnderRenovationOr2Yr_r then
+          if f.eventOrReceptionYear.isNone && f.finalReceptionDay.isNone && f.finalReceptionPending.isNone then
+            [FactKey.inputFact "f_final_reception_pending" []]
+          else if f.eventOrReceptionYear.isNone &&
+              ((f.finalReceptionPending == some false && f.finalReceptionDay.isNone) ||
+               f.finalReceptionDay.any (· < ymd f.taxYear 1 1)) then
+            [FactKey.inputFact "f_event_or_reception_year" []]
+          else if f.eventOrReceptionYear.isNone || f.eventOrReceptionYear.any (f.taxYear ≤ ·) then
+            optFact f.renovationPermitDay (FactKey.inputFact "f_renovation_permit_date" []) ++
+            optFact f.renovationAssessmentDay (FactKey.inputFact "f_renovation_assessment_date" []) ++
+            (if f.finalReceptionPending != some true then
+              optFact f.finalReceptionDay (FactKey.inputFact "f_final_reception_date" [])
+            else [])
+          else []
+        else [])
+
 def evalArt456BuildingExemptionsAndGreenhouse (f : Art456BuildingExemptionFacts) :
     Verdict Art456BuildingExemptionResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1)) else
@@ -810,43 +944,48 @@ def evalArt456BuildingExemptionsAndGreenhouse (f : Art456BuildingExemptionFacts)
       | none => false
     if badQual || badSpouse || badRed ||
         (f.optionalGround == some .historicMonumentUnderRenovationOr2Yr_r && badRenovationDates f) then
-      { status := .invalidInput, taxableMultiplier := .notApplicable, effectiveFromYear := .notApplicable }
+      { status := .invalidInput, taxableMultiplier := .notApplicable, effectiveFromYear := .notApplicable, missingFacts := [] }
     else match f.route with
     | .greenhouseSiloArt456_3 =>
         match f.qualifyingAreaOrOwnershipFraction with
         | none =>
             { status := .needsEvidence, taxableMultiplier := .pendingEvidence
             , effectiveFromYear := .determined
-                (if f.taxYear < greenhouseHalfReductionFirstYear then RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
+                (if f.taxYear < greenhouseHalfReductionFirstYear then RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear else greenhouseHalfReductionFirstYear)
+            , missingFacts := art456MissingFacts f }
         | some qualFrac =>
             if f.taxYear < greenhouseHalfReductionFirstYear then
               { status := if qualFrac == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
               , taxableMultiplier := .determined (1 - qualFrac)
-              , effectiveFromYear := .determined RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear }
+              , effectiveFromYear := .determined RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear
+              , missingFacts := [] }
             else
               { status := .reductionAppliedOnQualifyingShare
               , taxableMultiplier := .determined (1 - qualFrac / 2)
-              , effectiveFromYear := .determined greenhouseHalfReductionFirstYear }
+              , effectiveFromYear := .determined greenhouseHalfReductionFirstYear
+              , missingFacts := [] }
     | .persecutedOrVeteranDomicileArt456_1_op_5 =>
         match f.beneficiaryOwnsPositiveShare, f.beneficiaryPlusSpouseShareFraction with
         | some false, _ =>
-            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
+            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable, missingFacts := [] }
         | some true, some share =>
             { status := if share == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
             , taxableMultiplier := .determined (1 - share)
-            , effectiveFromYear := .determined f.taxYear }
+            , effectiveFromYear := .determined f.taxYear
+            , missingFacts := [] }
         | _, _ =>
-            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence,
+              missingFacts := art456MissingFacts f }
     | .optionalLocalCouncilArt456_2 =>
         match f.optionalGround, f.councilResolutionAdopted with
         | _, some false =>
-            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
+            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable, missingFacts := [] }
         | some gr, some true =>
             match f.councilResolutionYear, f.supportingDocsFiledTimely, f.priorYearTaxPaidTimely, f.councilReductionRatePct, f.qualifyingAreaOrOwnershipFraction with
             | some resYr, some docsOk, some paidOk, some redPct, some qualFrac =>
                 let first := resYr + 1
-                let denied : Art456BuildingExemptionResult := ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable⟩
-                let missing : Art456BuildingExemptionResult := ⟨.needsEvidence, .pendingEvidence, .pendingEvidence⟩
+                let denied : Art456BuildingExemptionResult := ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, []⟩
+                let missing : Art456BuildingExemptionResult := ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, art456MissingFacts f⟩
                 let window :=
                   if gr == .historicMonumentUnderRenovationOr2Yr_r then monumentWindow456 f first
                   else if groundHas2YrWindow456 gr then
@@ -865,15 +1004,21 @@ def evalArt456BuildingExemptionsAndGreenhouse (f : Art456BuildingExemptionFacts)
                       let mult : Rat := 1 - qualFrac * (redPct / 100)
                       { status := if mult == 0 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
                       , taxableMultiplier := .determined mult
-                      , effectiveFromYear := .determined effYr }
+                      , effectiveFromYear := .determined effYr
+                      , missingFacts := [] }
             | _, _, _, _, _ =>
-                { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+                { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence,
+                  missingFacts := art456MissingFacts f }
         | _, _ =>
-            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence,
+              missingFacts := art456MissingFacts f }
   if f.route == .persecutedOrVeteranDomicileArt456_1_op_5 then
     match result.taxableMultiplier with
     | .determined m =>
-        (RoFiscal.Articles.TitleIX_X.withExemptionDocuments f.taxYear f.exemptionDocuments (.value m)).map fun _ => result
+        (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+          (FactKey.inputFact "f_exemption_documents_issued_date" [])
+          (FactKey.inputFact "f_exemption_documents_lodged_date" [])
+          f.taxYear f.exemptionDocuments (.value m)).map fun _ => result
     | _ => .value result
   else .value result
 
@@ -891,7 +1036,8 @@ theorem art456_domicile_exemption_asks_for_its_documents_from_2027 :
         beneficiaryPlusSpouseShareFraction := some 1, beneficiaryOwnsPositiveShare := some owns,
         exemptionDocuments := documents }
     (evalArt456BuildingExemptionsAndGreenhouse (domicile 2027 true {})).map (·.taxableMultiplier) =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "f_exemption_documents_issued_date" [],
+                          FactKey.inputFact "f_exemption_documents_lodged_date" []]) ∧
     (evalArt456BuildingExemptionsAndGreenhouse
         (domicile 2027 true ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩)).map (·.taxableMultiplier) =
       .value (.determined 0) ∧
@@ -962,18 +1108,59 @@ structure Art458_459IndividualBuildingResult where
   taxDueLei : Art455AmountStatus
   appraisalEffectiveYear : Art455YearStatus
   noticeChannelAndDeadlineValidArt458_4 : Art455BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
+private def art458_459MissingFacts (f : Art458_459IndividualBuildingFacts) (noticePending : Bool) : List FactKey :=
+  let base : List FactKey :=
+    match f.valuationMode with
+    | .anevarAppraisalReport5Yr_a =>
+        optFact f.valuationOrEventYear (FactKey.inputFact "f_valuation_or_event_year" []) ++
+        optFact f.appraisalFiledDay (FactKey.inputFact "f_appraisal_filed_date" []) ++
+        optFact f.authorizedAppraiserVerified (FactKey.inputFact "f_authorized_appraiser_verified" [])
+    | .newConstructionValue5Yr_b =>
+        optFact f.valuationOrEventYear (FactKey.inputFact "f_valuation_or_event_year" [])
+    | .acquisitionDeedValue5Yr_c =>
+        optFact f.valuationOrEventYear (FactKey.inputFact "f_valuation_or_event_year" []) ++
+        optFact f.deedStatesValue (FactKey.inputFact "f_deed_states_value" []) ++
+        (if f.deedStatesValue == some false then
+          optFact f.lastFiscalDatabaseValueLei (FactKey.inputFact "f_last_fiscal_database_value_lei" [])
+        else [])
+    | .noTimelyValuationFallbackArt458_4 =>
+        if noticePending then
+          optFact f.noticeChannelUsed (FactKey.inputFact "f_notice_channel_used" []) ++
+          (if f.noticeChannelUsed.isSome then
+            optFact f.taxpayerEnrolledInSpv (FactKey.inputFact "f_taxpayer_enrolled_in_spv" []) ++
+            optFact f.noticeCommunicatedDay (FactKey.inputFact "f_notice_communicated_date" [])
+          else [])
+        else []
+    | .mixedUseDeclaredSplitArt459_1 =>
+        optFact f.councilResRatePct (FactKey.inputFact "f_council_res_rate_pct" []) ++
+        optFact f.nonResidentialAreaFractionArt459_1 (FactKey.inputFact "f_non_residential_area_fraction_art459_1" []) ++
+        optFact f.residentialReliefMultiplier (FactKey.inputFact "f_residential_relief_multiplier" [])
+  let withAgri :=
+    if f.taxYear < TitleIX_X.firstCoveredTaxYear then
+      optFact f.agriculturalUseArt458_3 (FactKey.inputFact "f_agricultural_use_art458_3" []) ++ base
+    else base
+  if f.taxYear ≥ TitleIX_X.firstCoveredTaxYear && withAgri.isEmpty then
+    optFact f.prior2025NonResRatePct (FactKey.inputFact "f_prior2025_non_res_rate_pct" []) ++
+    (if f.valuationMode == .mixedUseDeclaredSplitArt459_1 then
+      optFact f.prior2025ResRatePct (FactKey.inputFact "f_prior2025_res_rate_pct" [])
+    else [])
+  else withAgri
+
 private def invalid458 : Art458_459IndividualBuildingResult :=
-  ⟨.invalidInput, .notApplicable, .notApplicable, .notApplicable, .notApplicable⟩
+  ⟨.invalidInput, .notApplicable, .notApplicable, .notApplicable, .notApplicable, []⟩
 
 private def outsideCalendar458 : Art458_459IndividualBuildingResult :=
-  ⟨.outsideHolidayCalendar, .notApplicable, .notApplicable, .notApplicable, .notApplicable⟩
+  ⟨.outsideHolidayCalendar, .notApplicable, .notApplicable, .notApplicable, .notApplicable, []⟩
 
-private def missing458 (mode : Art458ValuationMode) : Art458_459IndividualBuildingResult :=
-  ⟨.needsEvidence, if mode == .mixedUseDeclaredSplitArt459_1 then .notApplicable else .pendingEvidence,
-   .pendingEvidence, if mode == .anevarAppraisalReport5Yr_a then .pendingEvidence else .notApplicable,
-   if mode == .noTimelyValuationFallbackArt458_4 then .pendingEvidence else .notApplicable⟩
+private def missing458 (f : Art458_459IndividualBuildingFacts)
+    (noticeStatus : Art455BoolStatus := if f.valuationMode == .noTimelyValuationFallbackArt458_4 then .pendingEvidence else .notApplicable) :
+    Art458_459IndividualBuildingResult :=
+  ⟨.needsEvidence, if f.valuationMode == .mixedUseDeclaredSplitArt459_1 then .notApplicable else .pendingEvidence,
+   .pendingEvidence, if f.valuationMode == .anevarAppraisalReport5Yr_a then .pendingEvidence else .notApplicable,
+   noticeStatus, art458_459MissingFacts f (noticeStatus == .pendingEvidence)⟩
 
 /-- The rate floor of `Arts. 457(1^1), 458(2)` applies from `firstCoveredTaxYear`, only when using the ordinary
     council rates. The comparator is the 2025 rate for 2026 and, in the wording of `OUG nr. 52/2026 art. I`, the
@@ -987,9 +1174,8 @@ private def checkRateFloors458 (f : Art458_459IndividualBuildingFacts)
        f.prior2025ResRatePct.any (fun r => r < 0 || f.councilResRatePct.any (· < r))) then invalid458
   else if f.prior2025NonResRatePct.isNone ||
       (f.valuationMode == .mixedUseDeclaredSplitArt459_1 && f.prior2025ResRatePct.isNone) then
-    { missing458 f.valuationMode with
-      appraisalEffectiveYear := answer.appraisalEffectiveYear
-      noticeChannelAndDeadlineValidArt458_4 := answer.noticeChannelAndDeadlineValidArt458_4 }
+    { missing458 f answer.noticeChannelAndDeadlineValidArt458_4 with
+      appraisalEffectiveYear := answer.appraisalEffectiveYear }
   else answer
 
 /-- Art. 458(4) measures notice in the year before assessment. CPF Art. 75 and CPC
@@ -997,7 +1183,7 @@ private def checkRateFloors458 (f : Art458_459IndividualBuildingFacts)
 private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459IndividualBuildingResult :=
   let ordinary := checkRateFloors458 f
     ⟨.fallbackDeniedOrdinaryRateAppliedArt458_4, .determined f.councilNonResRatePct,
-      .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (f.taxableValueBaseLei * f.councilNonResRatePct / 100)), .notApplicable, .no⟩
+      .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (f.taxableValueBaseLei * f.councilNonResRatePct / 100)), .notApplicable, .no, []⟩
   let prev := (f.taxYear : Int) - 1
   if f.noticeCommunicatedDay.any (fun d => d < ymd prev 1 1 || ymd (prev + 2) 1 1 ≤ d) then invalid458
   else match f.noticeChannelUsed, f.taxpayerEnrolledInSpv with
@@ -1008,10 +1194,10 @@ private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459Indivi
       | .value deadline, some day =>
           if day > deadline then ordinary
           else ⟨.fallback2PctAppliedArt458_4, .determined 2,
-                .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (f.taxableValueBaseLei * 2 / 100)), .notApplicable, .yes⟩
-      | .value _, none => missing458 f.valuationMode
+                .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (f.taxableValueBaseLei * 2 / 100)), .notApplicable, .yes, []⟩
+      | .value _, none => missing458 f
       | _, _ => outsideCalendar458
-  | _, _ => missing458 f.valuationMode
+  | _, _ => missing458 f
 
 /-- Art. 458(1) accepts reports, works and acquisitions in the preceding five years.
     A late report takes effect on the following 1 January. Art. 459(1) uses the declared
@@ -1020,10 +1206,10 @@ private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459Indivi
 private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : Rat) :
     Art458_459IndividualBuildingResult :=
   let rate := f.councilNonResRatePct
-  let missing := missing458 f.valuationMode
+  let missing := missing458 f
   let assessed := fun (base : Rat) (effective : Art455YearStatus) =>
     checkRateFloors458 f ⟨.taxComputedCurrentYear, .determined rate,
-      .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (base * rate / 100)), effective, .notApplicable⟩
+      .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (base * rate / 100)), effective, .notApplicable, []⟩
   if f.taxableValueBaseLei < 0 || rate < 2 / 10 || 13 / 10 < rate then invalid458
   else match f.valuationMode with
   | .noTimelyValuationFallbackArt458_4 => notice458 f
@@ -1037,7 +1223,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
               (f.taxableValueBaseLei * (1 - fraction) * resRate * relief / 100) supplement
             let nonResTax := f.taxableValueBaseLei * fraction * rate / 100
             checkRateFloors458 f ⟨.taxComputedCurrentYear, .notApplicable,
-              .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (resTax + nonResTax)), .notApplicable, .notApplicable⟩
+              .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (resTax + nonResTax)), .notApplicable, .notApplicable, []⟩
       | _, _, _ => missing
   | mode =>
       match f.valuationOrEventYear with
@@ -1059,7 +1245,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
                     if day < ymd evYr 1 1 || ymd ((f.taxYear : Int) + 1) 1 1 ≤ day then invalid458
                     else if day ≤ deadline then assessed f.taxableValueBaseLei (.determined f.taxYear)
                     else ⟨.appraisalLateEffectiveNextYearArt458_1_a, .notApplicable, .notApplicable,
-                          .determined (f.taxYear + 1), .notApplicable⟩
+                          .determined (f.taxYear + 1), .notApplicable, []⟩
                 | _, _ => missing
             | _ => outsideCalendar458
 
@@ -1085,7 +1271,7 @@ def evalArt458And459IndividualNonResAndMixedBuilding
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if f.taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     match f.agriculturalUseArt458_3 with
-    | none => .value (missing458 f.valuationMode)
+    | none => .value (missing458 f)
     | some true => .value (assess458_459 { f with councilNonResRatePct := agriculturalBuildingRatePct } 0)
     | some false => .value (assess458_459 f 0)
   else if f.valuationMode != .mixedUseDeclaredSplitArt459_1 || f.residentialReliefMultiplier == some 0 then
@@ -1134,7 +1320,28 @@ structure Art464LandOptionalExemptionResult where
   taxableMultiplier : Art455RatioStatus
   effectiveFromYear : Art455YearStatus
   art464_2_mStatutoryCrossRefAnomalyNoted : Art455BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art464MissingFacts (f : Art464LandOptionalExemptionFacts) : List FactKey :=
+  if f.councilResolutionAdopted.isNone then
+    [FactKey.inputFact "f_council_resolution_adopted" []]
+  else
+    let facade : Bool :=
+      f.optionalGround == .historicMonumentBuiltLand_m &&
+      RoFiscal.Articles.TitleIX_X.art464MonumentReferenceFirstYear ≤ f.taxYear
+    (if facade then optFact f.facadeRenovatedArt456_2_s (FactKey.inputFact "f_facade_renovated_art456_2_s" []) else []) ++
+    optFact f.councilResolutionYear (FactKey.inputFact "f_council_resolution_year" []) ++
+    optFact f.supportingDocsFiledTimely (FactKey.inputFact "f_supporting_docs_filed_timely" []) ++
+    optFact f.priorYearTaxPaidTimely (FactKey.inputFact "f_prior_year_tax_paid_timely" []) ++
+    optFact f.councilReductionRatePct (FactKey.inputFact "f_council_reduction_rate_pct" []) ++
+    optFact f.qualifyingAreaFraction (FactKey.inputFact "f_qualifying_area_fraction" []) ++
+    (if f.optionalGround == .economicOperatorStateAidScheme_g then
+      optFact f.stateAidSchemeCompliant (FactKey.inputFact "f_state_aid_scheme_compliant" [])
+    else []) ++
+    (if f.optionalGround == .naturalCalamity2Yr_f || f.optionalGround == .cadastreRegistration2Yr_i || facade then
+      optFact f.eventOrRegistrationYear (FactKey.inputFact "f_event_or_registration_year" [])
+    else [])
 
 /-- Evaluates `Art. 464(2)` and `Art. 464(3)` across the optional land exemption
     groups, including 2-year windows (`(f)` calamities, `(i)` cadastre registration), state-aid scheme
@@ -1164,23 +1371,26 @@ def evalArt464LandOptionalExemptionsAndProcedure
     { status := .invalidInput
     , taxableMultiplier := .notApplicable
     , effectiveFromYear := .notApplicable
-    , art464_2_mStatutoryCrossRefAnomalyNoted := anomM }
+    , art464_2_mStatutoryCrossRefAnomalyNoted := anomM
+    , missingFacts := [] }
   else match f.councilResolutionAdopted with
   | some false =>
       { status := .reliefNotApplicableOrDenied
       , taxableMultiplier := .determined 1
       , effectiveFromYear := .notApplicable
-      , art464_2_mStatutoryCrossRefAnomalyNoted := anomM }
+      , art464_2_mStatutoryCrossRefAnomalyNoted := anomM
+      , missingFacts := [] }
   | none =>
       { status := .needsEvidence
       , taxableMultiplier := .pendingEvidence
       , effectiveFromYear := .pendingEvidence
-      , art464_2_mStatutoryCrossRefAnomalyNoted := anomM }
+      , art464_2_mStatutoryCrossRefAnomalyNoted := anomM
+      , missingFacts := art464MissingFacts f }
   | some true =>
       if monumentFacade && f.facadeRenovatedArt456_2_s == some false then
-        ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM⟩
+        ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM, []⟩
       else if monumentFacade && f.facadeRenovatedArt456_2_s == none then
-        ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, anomM⟩
+        ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, anomM, art464MissingFacts f⟩
       else
       match f.councilResolutionYear, f.supportingDocsFiledTimely, f.priorYearTaxPaidTimely, f.councilReductionRatePct, f.qualifyingAreaFraction with
       | some resYr, some docsOk, some paidOk, some redPct, some qualFrac =>
@@ -1198,21 +1408,23 @@ def evalArt464LandOptionalExemptionsAndProcedure
           let aidBad : Bool :=
             f.optionalGround == .economicOperatorStateAidScheme_g && f.stateAidSchemeCompliant == some false
           if !docsOk || !paidOk || f.taxYear < effYr || f.taxYear > effYr + 1 || aidBad then
-            ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM⟩
+            ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM, []⟩
           else match window, aidMissing with
-          | some (false, _), _ => ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM⟩
-          | none, _ | _, true => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, anomM⟩
+          | some (false, _), _ => ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, anomM, []⟩
+          | none, _ | _, true => ⟨.needsEvidence, .pendingEvidence, .pendingEvidence, anomM, art464MissingFacts f⟩
           | some (true, start), false =>
             let mult : Rat := 1 - qualFrac * (redPct / 100)
             { status := if mult == 0 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
             , taxableMultiplier := .determined mult
             , effectiveFromYear := .determined start
-            , art464_2_mStatutoryCrossRefAnomalyNoted := anomM }
+            , art464_2_mStatutoryCrossRefAnomalyNoted := anomM
+            , missingFacts := [] }
       | _, _, _, _, _ =>
           { status := .needsEvidence
           , taxableMultiplier := .pendingEvidence
           , effectiveFromYear := .pendingEvidence
-          , art464_2_mStatutoryCrossRefAnomalyNoted := anomM }
+          , art464_2_mStatutoryCrossRefAnomalyNoted := anomM
+          , missingFacts := art464MissingFacts f }
 
 /-!
 ## 8. Land Governance, Corporate Agricultural Exception, Religious Land, Register & Council Competence
@@ -1285,7 +1497,32 @@ structure Art465GovernanceResult where
   statutoryMaxLeiPerHa : Art455AmountStatus
   computedLandTaxLei : Art455AmountStatus
   competentAuthorityVerifiedArt465_9 : Art455BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art465MissingFacts (f : Art465GovernanceFacts) : List FactKey :=
+  match f.checkKind with
+  | .builtUpAreaConstructiiTariffBandArt465_2 =>
+      optFact f.localityRank (FactKey.inputFact "f_locality_rank" []) ++
+      optFact f.zone (FactKey.inputFact "f_zone" []) ++
+      optFact f.areaHectares (FactKey.inputFact "f_area_hectares" []) ++
+      optFact f.adoptedTariffLeiPerHa (FactKey.inputFact "f_adopted_tariff_lei_per_ha" [])
+  | .corporateAgriculturalExceptionArt465_6 =>
+      if f.isLegalPersonTaxpayer.isNone then
+        [FactKey.inputFact "f_is_legal_person_taxpayer" []]
+      else
+        optFact f.charterIncludesAgricultureArt465_6_a (FactKey.inputFact "f_charter_includes_agriculture_art465_6_a" []) ++
+        optFact f.accountingHasAgriculturalRevenuesAndExpensesArt465_6_b (FactKey.inputFact "f_accounting_has_agricultural_revenues_and_expenses_art465_6_b" []) ++
+        optFact f.revenuesAreOnlyLeaseOrUseTransferHg83 (FactKey.inputFact "f_revenues_are_only_lease_or_use_transfer_hg83" [])
+  | .recognizedReligiousCultLandArt465_7_1 =>
+      optFact f.officiallyRecognizedReligiousCult (FactKey.inputFact "f_officially_recognized_religious_cult" []) ++
+      optFact f.usedForEconomicActivities (FactKey.inputFact "f_used_for_economic_activities" [])
+  | .agriculturalRegisterEntryArt465_8 =>
+      optFact f.supportingDocumentsAttachedArt465_8 (FactKey.inputFact "f_supporting_documents_attached_art465_8" []) ++
+      optFact f.signedByHeadOrAdultHouseholdMemberArt465_8 (FactKey.inputFact "f_signed_by_head_or_adult_household_member_art465_8" [])
+  | .councilRateSettingCompetenceArt465_9 =>
+      optFact f.locationKindArt465_9 (FactKey.inputFact "f_location_kind_art465_9" []) ++
+      optFact f.adoptingAuthorityArt465_9 (FactKey.inputFact "f_adopting_authority_art465_9" [])
 
 private def art465_2StatutoryBand : Art465LocalityRank → Art465Zone → Rat × Rat
   | .rank0,   .zoneA => (8282, 20706)
@@ -1329,7 +1566,8 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
     , statutoryMinLeiPerHa := .notApplicable
     , statutoryMaxLeiPerHa := .notApplicable
     , computedLandTaxLei := .notApplicable
-    , competentAuthorityVerifiedArt465_9 := .notApplicable }
+    , competentAuthorityVerifiedArt465_9 := .notApplicable
+    , missingFacts := [] }
   else match f.checkKind with
   | .builtUpAreaConstructiiTariffBandArt465_2 =>
       match f.localityRank, f.zone with
@@ -1342,25 +1580,29 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
                 , statutoryMinLeiPerHa := .determined lo
                 , statutoryMaxLeiPerHa := .determined hi
                 , computedLandTaxLei := .notApplicable
-                , competentAuthorityVerifiedArt465_9 := .notApplicable }
+                , competentAuthorityVerifiedArt465_9 := .notApplicable
+                , missingFacts := [] }
               else
                 { status := .compliantOrDetermined
                 , statutoryMinLeiPerHa := .determined lo
                 , statutoryMaxLeiPerHa := .determined hi
                 , computedLandTaxLei := .determined (ha * tariff)
-                , competentAuthorityVerifiedArt465_9 := .notApplicable }
+                , competentAuthorityVerifiedArt465_9 := .notApplicable
+                , missingFacts := [] }
           | _, _ =>
               { status := .needsEvidence
               , statutoryMinLeiPerHa := .determined lo
               , statutoryMaxLeiPerHa := .determined hi
               , computedLandTaxLei := .pendingEvidence
-              , competentAuthorityVerifiedArt465_9 := .notApplicable }
+              , competentAuthorityVerifiedArt465_9 := .notApplicable
+              , missingFacts := art465MissingFacts f }
       | _, _ =>
           { status := .needsEvidence
           , statutoryMinLeiPerHa := .pendingEvidence
           , statutoryMaxLeiPerHa := .pendingEvidence
           , computedLandTaxLei := .pendingEvidence
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := art465MissingFacts f }
   | .corporateAgriculturalExceptionArt465_6 =>
       match f.isLegalPersonTaxpayer with
       | some false =>
@@ -1368,13 +1610,15 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := [] }
       | none =>
           { status := .needsEvidence
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := art465MissingFacts f }
       | some true =>
           match f.charterIncludesAgricultureArt465_6_a, f.accountingHasAgriculturalRevenuesAndExpensesArt465_6_b, f.revenuesAreOnlyLeaseOrUseTransferHg83 with
           | some false, _, _ | _, some false, _ | _, _, some true =>
@@ -1382,19 +1626,22 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
               , statutoryMinLeiPerHa := .notApplicable
               , statutoryMaxLeiPerHa := .notApplicable
               , computedLandTaxLei := .notApplicable
-              , competentAuthorityVerifiedArt465_9 := .notApplicable }
+              , competentAuthorityVerifiedArt465_9 := .notApplicable
+              , missingFacts := [] }
           | some true, some true, some false =>
               { status := .outsideBuiltUpAreaArt465_7AppliesUnderArt465_6
               , statutoryMinLeiPerHa := .notApplicable
               , statutoryMaxLeiPerHa := .notApplicable
               , computedLandTaxLei := .notApplicable
-              , competentAuthorityVerifiedArt465_9 := .notApplicable }
+              , competentAuthorityVerifiedArt465_9 := .notApplicable
+              , missingFacts := [] }
           | _, _, _ =>
               { status := .needsEvidence
               , statutoryMinLeiPerHa := .notApplicable
               , statutoryMaxLeiPerHa := .notApplicable
               , computedLandTaxLei := .notApplicable
-              , competentAuthorityVerifiedArt465_9 := .notApplicable }
+              , competentAuthorityVerifiedArt465_9 := .notApplicable
+              , missingFacts := art465MissingFacts f }
   | .recognizedReligiousCultLandArt465_7_1 =>
       match f.officiallyRecognizedReligiousCult, f.usedForEconomicActivities with
       | some true, some false =>
@@ -1402,19 +1649,22 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .determined 0
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := [] }
       | some false, _ | _, some true =>
           { status := .ordinaryLandRulesApplyArt465_7_1
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := [] }
       | _, _ =>
           { status := .needsEvidence
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .pendingEvidence
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := art465MissingFacts f }
   | .agriculturalRegisterEntryArt465_8 =>
       match f.supportingDocumentsAttachedArt465_8, f.signedByHeadOrAdultHouseholdMemberArt465_8 with
       | some true, some true =>
@@ -1422,19 +1672,22 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := [] }
       | some false, _ | _, some false =>
           { status := .nonCompliantOrInvalidAuthority
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := [] }
       | _, _ =>
           { status := .needsEvidence
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .notApplicable }
+          , competentAuthorityVerifiedArt465_9 := .notApplicable
+          , missingFacts := art465MissingFacts f }
   | .councilRateSettingCompetenceArt465_9 =>
       match f.locationKindArt465_9, f.adoptingAuthorityArt465_9 with
       | some .communeTownOrMunicipalityOutsideBucharest, some .localCouncil
@@ -1443,19 +1696,22 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .yes }
+          , competentAuthorityVerifiedArt465_9 := .yes
+          , missingFacts := [] }
       | some _, some _ =>
           { status := .nonCompliantOrInvalidAuthority
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .no }
+          , competentAuthorityVerifiedArt465_9 := .no
+          , missingFacts := [] }
       | _, _ =>
           { status := .needsEvidence
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
-          , competentAuthorityVerifiedArt465_9 := .pendingEvidence }
+          , competentAuthorityVerifiedArt465_9 := .pendingEvidence
+          , missingFacts := art465MissingFacts f }
 
 /-!
 ## 9. Universal Kernel-Checked Proofs & Concrete Regressions
@@ -1696,6 +1952,54 @@ theorem art455_465_concrete_checks :
     evalArt458And459IndividualNonResAndMixedBuilding { mixed with taxYear := 2024 } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     badAuth.competentAuthorityVerifiedArt465_9 = .no := by
+  decide +kernel
+
+theorem art455_465_missing_facts_checks :
+    (evalArt455To463PropertyTaxVsFeeAndBudget
+      { propertyKind := .buildingArt455, situatedInRomania := none, ownershipRegime := .privateOwnership,
+        subsequentSubTransferToThirdParty := none, publicDomainFinalUse := none,
+        locationKind := .communeTownOrMunicipalityOutsideBucharest, taxYear := 2026, annualTaxBaseLei := none,
+        coOwnerCount := none, individualSharesDeterminable := none, individualOwnerShareFraction := none,
+        intraYearSwitchFromTaxToFeeOccurred := none, feePeriodFractionOfYear := none }).map (·.missingFacts) =
+      .value [FactKey.inputFact "f_situated_in_romania" []] ∧
+    (evalArt455To463PropertyFeeProration
+      { propertyKind := .landArt463, taxYear := 2026, annualEquivalentFeeLei := 12000,
+        durationKind := .overOneMonthByMonthsAndPartialDays, fullMonths := some 3, partialMonthDays := some 15,
+        daysInPartialMonth := none, contractDaysUnderOneMonth := none, contractHoursUnderOneMonth := none }).map (·.missingFacts) =
+      .value [FactKey.inputFact "f_days_in_partial_month" []] ∧
+    (evalArt456BuildingExemptionsAndGreenhouse
+      { route := .greenhouseSiloArt456_3, taxYear := 2026, qualifyingAreaOrOwnershipFraction := none,
+        optionalGround := none, councilResolutionAdopted := none, councilResolutionYear := none,
+        councilReductionRatePct := none, supportingDocsFiledTimely := none, priorYearTaxPaidTimely := none,
+        stateAidCompliantIfRequired := none, eventOrReceptionYear := none, renovationAssessmentDay := none,
+        renovationPermitDay := none, finalReceptionDay := none, finalReceptionPending := none,
+        beneficiaryPlusSpouseShareFraction := none, beneficiaryOwnsPositiveShare := none }).map (·.missingFacts) =
+      .value [FactKey.inputFact "f_qualifying_area_or_ownership_fraction" []] ∧
+    (evalArt458And459IndividualNonResAndMixedBuilding
+      { valuationMode := .newConstructionValue5Yr_b, taxYear := 2025, councilNonResRatePct := 1,
+        councilResRatePct := none, prior2025NonResRatePct := none, prior2025ResRatePct := none,
+        taxableValueBaseLei := 100000, valuationOrEventYear := some 2022, appraisalFiledDay := none,
+        authorizedAppraiserVerified := none, deedStatesValue := none, lastFiscalDatabaseValueLei := none,
+        taxpayerEnrolledInSpv := none, noticeChannelUsed := none, noticeCommunicatedDay := none,
+        nonResidentialAreaFractionArt459_1 := none, residentialReliefMultiplier := none,
+        councilSupplementaryRatePct := none, agriculturalUseArt458_3 := none }).map (·.missingFacts) =
+      .value [FactKey.inputFact "f_agricultural_use_art458_3" []] ∧
+    (evalArt464LandOptionalExemptionsAndProcedure
+      { taxYear := 2027, optionalGround := .historicMonumentBuiltLand_m, councilResolutionAdopted := some true,
+        councilResolutionYear := some 2026, councilReductionRatePct := some 100, qualifyingAreaFraction := some 1,
+        supportingDocsFiledTimely := some true, priorYearTaxPaidTimely := some true,
+        eventOrRegistrationYear := some 2026, stateAidSchemeCompliant := none,
+        facadeRenovatedArt456_2_s := none }).map (·.missingFacts) =
+      .value [FactKey.inputFact "f_facade_renovated_art456_2_s" []] ∧
+    (evalArt465LandGovernanceCorporateExceptionAndRegister
+      { checkKind := .corporateAgriculturalExceptionArt465_6, localityRank := none, zone := none,
+        areaHectares := none, adoptedTariffLeiPerHa := none, isLegalPersonTaxpayer := none,
+        charterIncludesAgricultureArt465_6_a := none, accountingHasAgriculturalRevenuesAndExpensesArt465_6_b := none,
+        revenuesAreOnlyLeaseOrUseTransferHg83 := none, officiallyRecognizedReligiousCult := none,
+        usedForEconomicActivities := none, supportingDocumentsAttachedArt465_8 := none,
+        signedByHeadOrAdultHouseholdMemberArt465_8 := none, locationKindArt465_9 := none,
+        adoptingAuthorityArt465_9 := none }).missingFacts =
+      [FactKey.inputFact "f_is_legal_person_taxpayer" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art455_465
