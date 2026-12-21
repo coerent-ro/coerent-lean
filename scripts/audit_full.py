@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -57,12 +58,26 @@ def run_env() -> dict[str, str]:
     return env
 
 
+def _sanitized_lean_env() -> dict[str, str]:
+    env: dict[str, str] = {
+        "PATH": f"{Path.home() / '.elan/bin'}:/opt/homebrew/bin:{os.environ.get('PATH', '/usr/bin:/bin')}",
+        "HOME": os.environ.get("HOME", str(Path.home())),
+        "LANG": os.environ.get("LANG", "C.UTF-8"),
+        "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
+    }
+    for key in ("ELAN_HOME", "USER"):
+        val = os.environ.get(key)
+        if val:
+            env[key] = val
+    return env
+
+
 @functools.lru_cache(maxsize=1)
 def resolve_direct_lean() -> tuple[list[str], dict[str, str]]:
     """Resolve `lean`, LEAN_PATH, and LEAN_SYSROOT once via `lake env` to avoid per-call lake wrapper overhead."""
-    env = run_env()
+    env = _sanitized_lean_env()
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             [
                 "lake",
                 "env",
@@ -72,12 +87,29 @@ def resolve_direct_lean() -> tuple[list[str], dict[str, str]]:
             ],
             cwd=LEAN_DIR,
             env=env,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=15,
+            start_new_session=True,
         )
+        try:
+            stdout, _ = proc.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+            return ["lake", "env", "lean"], env
         if proc.returncode == 0:
-            lines = proc.stdout.splitlines()
+            lines = stdout.splitlines()
             if len(lines) >= 3 and lines[0] and Path(lines[0]).is_file() and lines[1] and lines[2]:
                 direct_env = {**env, "LEAN_PATH": lines[1], "LEAN_SYSROOT": lines[2]}
                 return [lines[0]], direct_env
