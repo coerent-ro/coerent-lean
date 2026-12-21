@@ -1,4 +1,4 @@
-# ABOUTME: Unit tests for scripts/law_lint.py covering all five static guardrails with synthetic positive and negative fixtures.
+# ABOUTME: Unit tests for scripts/law_lint.py covering all six static guardrails with synthetic positive and negative fixtures.
 # ABOUTME: Verifies comment/proof stripping, duplicate JSON key detection, strict exit codes, and sub-3s runtime on the repo.
 from __future__ import annotations
 
@@ -162,6 +162,8 @@ def _make_clean_repo(root: Path) -> None:
             ensure_ascii=False,
         ),
     )
+    _write(root / "app/backend/rules/public_ids.txt", "sample\n")
+    _write(root / "app/backend/rules/public_id_aliases.json", "{}\n")
 
 
 def test_strip_lean_handles_nested_blocks_and_strings() -> None:
@@ -655,6 +657,7 @@ def test_input_fact_ci_rejects_typos_and_unrelated_module_keys(tmp_path: Path) -
             ensure_ascii=False,
         ),
     )
+    _write(tmp_path / "app/backend/rules/public_ids.txt", "input_host\nsample\n")
     host_path = tmp_path / "lean/RoFiscal/Articles/InputFactHost.lean"
     helper_path = tmp_path / "lean/RoFiscal/Articles/SharedHelper.lean"
     valid_host = (
@@ -928,6 +931,12 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
     _write(tmp_path / "app/backend/rules/terms.json", orig_terms)
 
+    # Disappearing frozen public ID without alias must fail --ci.
+    orig_public_ids = (tmp_path / "app/backend/rules/public_ids.txt").read_text(encoding="utf-8")
+    _write(tmp_path / "app/backend/rules/public_ids.txt", "removed_id\nsample\n")
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+    _write(tmp_path / "app/backend/rules/public_ids.txt", orig_public_ids)
+
     # Missing blockers.json must fail --ci.
     (tmp_path / "app/backend/rules/blockers.json").unlink()
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
@@ -1015,6 +1024,7 @@ def test_input_fact_ci_rejects_non_leaf_container_and_raw_bani_keys(tmp_path: Pa
             ensure_ascii=False,
         ),
     )
+    _write(tmp_path / "app/backend/rules/public_ids.txt", "leaf_guard\nsample\n")
     mod_path = tmp_path / "lean/RoFiscal/Articles/LeafGuard.lean"
     _write(
         mod_path,
@@ -1118,4 +1128,5 @@ def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
         "catalog-metadata-integrity",
         "lean-hygiene-and-defaults",
         "corpus-sha-freshness",
+        "public-id-freeze",
     }

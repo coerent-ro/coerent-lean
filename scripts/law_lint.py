@@ -1,4 +1,4 @@
-# ABOUTME: Fast static guardrail for law-change time discipline, blocker coverage, catalog metadata, Lean hygiene, and corpus freshness.
+# ABOUTME: Fast static guardrail for law-change time discipline, blocker coverage, catalog metadata, Lean hygiene, corpus freshness, and public ID freeze.
 # ABOUTME: Run as `python -m scripts.law_lint [--root DIR] [--check NAME] [--all] [--json] [--strict | --ci]`.
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ ALL_CHECKS = (
     "catalog-metadata-integrity",
     "lean-hygiene-and-defaults",
     "corpus-sha-freshness",
+    "public-id-freeze",
 )
 STATUTORY_DATE_RE = re.compile(
     r"^--\s*statutory-date:\s*(?:"
@@ -1259,6 +1260,130 @@ def check_corpus_sha_freshness(root: Path) -> dict[str, Any]:
     return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
 
 
+def _load_active_public_ids(rules_dir: Path) -> tuple[set[str] | None, list[str]]:
+    """Return active public calculation IDs from types.json (mirroring contract.NAMES) or TSV fallback."""
+    types_path = rules_dir / "types.json"
+    if types_path.is_file():
+        types_data, _ = load_json_checked(types_path)
+        rules = types_data.get("rules", {}) if isinstance(types_data, dict) else {}
+        if not isinstance(rules, dict):
+            return None, ["types.json: expected 'rules' object"]
+        seen: dict[str, str] = {}
+        findings: list[str] = []
+        for decl in sorted(rules):
+            pid = public_rule_id(decl)
+            if pid in seen:
+                findings.append(f"types.json: public ID collision {pid!r} between {seen[pid]} and {decl}")
+            else:
+                seen[pid] = decl
+        return set(seen), findings
+    catalog_decls: set[str] = set()
+    found_tsv = False
+    for fn in ("entries.tsv", "exports.tsv"):
+        if (p := rules_dir / fn).is_file():
+            found_tsv = True
+            with p.open(encoding="utf-8", newline="") as f:
+                catalog_decls.update(r["declaration"] for r in csv.DictReader(f, delimiter="\t") if r.get("coverage") == "catalog")
+    if not found_tsv:
+        return None, []
+    return {public_rule_id(d) for d in catalog_decls}, []
+
+
+def check_public_id_freeze(root: Path, active_ids: AbstractSet[str] | None = None) -> dict[str, Any]:
+    rules_dir = root / "app" / "backend" / "rules"
+    if not rules_dir.is_dir():
+        return {"status": "skipped", "count": 0, "findings": []}
+
+    findings: list[str] = []
+    if active_ids is None:
+        loaded_active, active_findings = _load_active_public_ids(rules_dir)
+        findings.extend(active_findings)
+        if loaded_active is None:
+            return {"status": "findings" if findings else "skipped", "count": len(findings), "findings": findings}
+        active: set[str] = loaded_active
+    else:
+        active = set(active_ids)
+
+    ids_path = rules_dir / "public_ids.txt"
+    aliases_path = rules_dir / "public_id_aliases.json"
+
+    frozen_ids: set[str] = set()
+    if not ids_path.is_file():
+        findings.append("public_ids.txt: missing frozen public ID list (app/backend/rules/public_ids.txt)")
+    else:
+        raw_ids = ids_path.read_text(encoding="utf-8")
+        if raw_ids and not raw_ids.endswith("\n"):
+            findings.append("public_ids.txt: missing trailing newline")
+        lines = raw_ids.splitlines()
+        valid_lines: list[str] = []
+        seen_ids: set[str] = set()
+        for idx, line in enumerate(lines, 1):
+            if not line or line != line.strip():
+                findings.append(f"public_ids.txt:{idx}: blank or untrimmed entry {line!r}")
+                continue
+            if line in seen_ids:
+                findings.append(f"public_ids.txt:{idx}: duplicate frozen ID {line!r}")
+                continue
+            seen_ids.add(line)
+            valid_lines.append(line)
+        if valid_lines != sorted(valid_lines):
+            findings.append("public_ids.txt: IDs must be sorted lexicographically")
+        frozen_ids = seen_ids
+
+    aliases: dict[str, str] = {}
+    if not aliases_path.is_file():
+        findings.append("public_id_aliases.json: missing alias map (app/backend/rules/public_id_aliases.json)")
+    else:
+        try:
+            raw_aliases, dups = load_json_checked(aliases_path)
+        except json.JSONDecodeError as exc:
+            findings.append(f"public_id_aliases.json: invalid JSON ({exc.msg})")
+            raw_aliases, dups = None, []
+        findings += [f"public_id_aliases.json: duplicate key {k!r}" for k in dups]
+        if raw_aliases is not None:
+            if not isinstance(raw_aliases, dict):
+                findings.append("public_id_aliases.json: expected top-level JSON object mapping retired ID to active ID")
+            else:
+                for old_id, target in sorted(raw_aliases.items()):
+                    if not isinstance(old_id, str) or not old_id or old_id != old_id.strip():
+                        findings.append(f"public_id_aliases.json: invalid alias key {old_id!r}")
+                        continue
+                    if not isinstance(target, str) or not target or target != target.strip():
+                        findings.append(f"public_id_aliases.json:{old_id}: target must be a non-empty string")
+                        continue
+                    aliases[old_id] = target
+
+    if ids_path.is_file():
+        for old_id, target in sorted(aliases.items()):
+            if old_id not in frozen_ids:
+                findings.append(f"public_id_aliases.json:{old_id}: alias key is not recorded in public_ids.txt")
+            if old_id in active:
+                findings.append(f"public_id_aliases.json:{old_id}: cannot alias an active public ID")
+            if target == old_id:
+                findings.append(f"public_id_aliases.json:{old_id}: self-alias is not allowed")
+            elif target in aliases:
+                findings.append(
+                    f"public_id_aliases.json:{old_id} -> {target}: alias chain/cycle is not allowed (target must be an active public ID)"
+                )
+            elif target not in active:
+                findings.append(
+                    f"public_id_aliases.json:{old_id} -> {target}: alias target is not an active public ID"
+                )
+
+        for missing_id in sorted(frozen_ids - active):
+            if missing_id not in aliases:
+                findings.append(
+                    f"public_ids.txt: frozen public ID {missing_id!r} disappeared without an alias in public_id_aliases.json"
+                )
+
+        for new_id in sorted(active - frozen_ids):
+            findings.append(
+                f"public_ids.txt: active public ID {new_id!r} is not frozen in public_ids.txt (add it in sorted order to freeze it)"
+            )
+
+    return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
+
+
 def run_checks(root: Path, selected: list[str] | None = None) -> dict[str, Any]:
     t0 = time.perf_counter()
     names = list(dict.fromkeys(selected)) if selected else list(ALL_CHECKS)
@@ -1270,6 +1395,7 @@ def run_checks(root: Path, selected: list[str] | None = None) -> dict[str, Any]:
         "catalog-metadata-integrity": lambda: check_catalog_metadata(root),
         "lean-hygiene-and-defaults": lambda: check_lean_hygiene(root, lean_files),
         "corpus-sha-freshness": lambda: check_corpus_sha_freshness(root),
+        "public-id-freeze": lambda: check_public_id_freeze(root),
     }
     checks = {name: runners[name]() for name in names}
     return {"elapsed_seconds": round(time.perf_counter() - t0, 3), "total": sum(c["count"] for c in checks.values()), "checks": checks}
@@ -1290,9 +1416,10 @@ def evaluate_ci(
         res = checks[name]
         if res["count"] > 0:
             failures.append(f"{name}: {res['count']} findings (expected 0)")
-    bc = checks["blocker-coverage"]
-    if bc["status"] != "ok" or bc["count"] > 0:
-        failures.append(f"blocker-coverage: status={bc['status']!r}, count={bc['count']} (expected ok/0)")
+    for name in ("blocker-coverage", "public-id-freeze"):
+        res = checks[name]
+        if res["status"] != "ok" or res["count"] > 0:
+            failures.append(f"{name}: status={res['status']!r}, count={res['count']} (expected ok/0)")
     lh = checks["lean-hygiene-and-defaults"]
     hygiene_cnt = lh.get("hygiene_count", 0)
     legacy_cnt = lh.get("legacy_default_count", lh["count"])
@@ -1322,11 +1449,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all", action="store_true", help="Print all findings without truncation.")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--strict", action="store_true")
-    parser.add_argument("--ci", action="store_true", help="Enforce CI gates (0 findings on 4 checks + allowlisted legacy defaults ratchet).")
+    parser.add_argument("--ci", action="store_true", help="Enforce CI gates (0 findings on 5 checks + allowlisted legacy defaults ratchet).")
     parser.add_argument("--examples", type=int, default=5)
     args = parser.parse_args(argv)
     if args.ci and args.check:
-        parser.error("--ci runs all five checks and cannot be combined with --check")
+        parser.error("--ci runs all six checks and cannot be combined with --check")
     report = run_checks(args.root, args.check)
     ci_ok, ci_failures = evaluate_ci(report, root=args.root) if args.ci else (True, [])
     if args.ci:
