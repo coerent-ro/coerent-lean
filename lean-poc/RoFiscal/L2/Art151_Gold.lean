@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
@@ -120,7 +121,7 @@ def d212DueDatesForYear (incomeYear : Nat) : Day × Option Day :=
 
 /-- Non-negative rational difference `max(0, a - b)`. -/
 def ratSubNonneg (a b : Rat) : Rat :=
-  if a ≤ b then 0 else a - b
+  RatUtil.subNonneg a b
 
 /-- Return `some b` ONLY when `r` is already an exact whole-leu value (zero fractional bani),
     so a cap-constrained withholding instalment or 10% bonus never rounds upward above its statutory cap. -/
@@ -1503,10 +1504,8 @@ theorem art151_split_same_payer_equals_merged (y m : Nat) (sk : Art151Withholdin
 /-- Universal Art. 151(9) reconciliation conservation: `max(0, due - withheld) + min(due, withheld) = due`. -/
 theorem art151_reconciliation_conservation (due withheld : Rat) :
     ratSubNonneg due withheld + (if due ≤ withheld then due else withheld) = due := by
-  unfold ratSubNonneg
-  split
-  · simp [Rat.zero_add]
-  · exact Rat.sub_add_cancel
+  rw [Rat.add_comm]
+  exact RatUtil.minRat_add_subNonneg due withheld
 
 /-- Universal Art. 151(12) tax-claim title invariant: `d212IsTaxClaimTitleArt151_12` is ALWAYS `true`,
     regardless of `taxpayerMustFileD212`. -/
