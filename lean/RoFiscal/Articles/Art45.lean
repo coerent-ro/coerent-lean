@@ -442,7 +442,7 @@ private def art45GroupOug153Outcome (c : Art45GroupAndOug153Scenario) :
         | none => ⟨.needsEvidence, none, none, none⟩
         | some false => ⟨.ineligibleOug153NotActiveOrNotQualifying, some false, none, none⟩
         | some true =>
-            if 2024 ≤ fyY then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 23 (Art. 45(18))
+            if 2024 ≤ fyY then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 27 (Art. 45(18))
               ⟨.eligibleOrCalculated, some true, some (spon + otherDed), some (schol + cashReg)⟩
             else
               ⟨.eligibleOrCalculated, some true, some (spon + schol + cashReg + otherDed), some 0⟩
@@ -785,7 +785,7 @@ private def art45Oug115Outcome (c : Art45Oug115Scenario) : Art45Oug115Result :=
                 ⟨.outsideTransitionalCutoff, some false, some 0, some 0⟩
   | .para20_imcaArt18s1Para11s1For2024 fyStartY =>
       if !credibleYear45 fyStartY then ⟨.invalidInput, none, none, none⟩
-      else if fyStartY == 2024 then ⟨.eligibleUnderTransitionalRule, some true, none, none⟩ -- statutory-date: Codul fiscal Art. 45(20) (OUG nr. 115/2023)
+      else if fyStartY == 2024 then ⟨.eligibleUnderTransitionalRule, some true, none, none⟩ -- statutory-date: OUG nr. 115/2024 Art. I pct. 2 (Art. 45(20))
       else ⟨.outsideTransitionalCutoff, some false, none, none⟩
 
 /-- `Art. 45(13)`, `(14)`, `(16)`, `(17)`, and `(20)` with coverage gate: grants/fiscal years ending

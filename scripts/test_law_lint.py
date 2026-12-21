@@ -31,6 +31,17 @@ def _make_clean_repo(root: Path) -> None:
         ),
     )
     _write(
+        root / "data/processed/amendment_events.jsonl",
+        "\n".join(
+            [
+                json.dumps({"amending_act_norm": "Legea nr. 141/2025", "art": "153"}),
+                json.dumps({"amending_act_norm": "OUG nr. 8/2026", "art": "42"}),
+                json.dumps({"amending_act_norm": "OUG nr. 9/2026", "art": "46"}),
+            ]
+        )
+        + "\n",
+    )
+    _write(
         root / "data/parameters/sample.json",
         json.dumps(
             {
@@ -456,6 +467,18 @@ def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -
         "def badFictitiousNoNum (y : Nat) : Bool := y == 2026 -- statutory-date: fake OUG Art. 1\n"
         "def badFictitiousNoArt (y : Nat) : Bool := y == 2026 -- statutory-date: OUG nr. 8/2026\n"
         "def badFictitiousYear (y : Nat) : Bool := y == 2026 -- statutory-date: OUG nr. 99/9999 Art. 1\n"
+        "def badFictitiousActNum (y : Nat) : Bool := y == 2026 -- statutory-date: OUG nr. 999999/2025 Art. 999999\n"
+        "def badFictitiousParenAct (y : Nat) : Bool := y == 2026 -- statutory-date: Codul fiscal Art. 45(20) (OUG nr. 999999/2025)\n"
+        "def badDecideEq (y : Nat) : Bool := decide (y = 2027)\n"
+        "def badDecideRevEq (y : Nat) : Bool := decide (2027 = y)\n"
+        "def badIfSingleEq (y : Nat) : Bool := if y = 2027 then true else false\n"
+        "def badRevBoolEq (y : Nat) : Bool := 2027 == y\n"
+        "def badMultiLineEndCmp (y : Nat) : Bool :=\n"
+        "  if y ==\n"
+        "    2027 then true else false\n"
+        "def badMultiLineStartCmp (y : Nat) : Bool :=\n"
+        "  if 2027\n"
+        "    ≤ y then true else false\n"
         "def badOldTag (y : Nat) : Bool := y == 2026 -- law-lint: allow-year\n"
         'def badInString (y : Nat) : Bool := let _s := "-- statutory-date: OUG nr. 8/2026 Art. 9(1)"; y == 2026\n'
         "def badInBlockComment (y : Nat) : Bool := y == 2026 /- -- statutory-date: OUG nr. 8/2026 Art. 9(1) -/\n"
@@ -479,6 +502,14 @@ def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -
         "badFictitiousNoNum",
         "badFictitiousNoArt",
         "badFictitiousYear",
+        "badFictitiousActNum",
+        "badFictitiousParenAct",
+        "badDecideEq",
+        "badDecideRevEq",
+        "badIfSingleEq",
+        "badRevBoolEq",
+        "if y == 2027 then true else false",
+        "if 2027 ≤ y then true else false",
         "badOldTag",
         "badInString",
         "badInBlockComment",
@@ -500,14 +531,20 @@ def test_lean_hygiene_catches_by_tactic_data_defaults_while_allowing_prop_proofs
         "  den : Nat\n"
         "  den_pos : 0 < den := by omega\n"
         "  flag : Bool := by exact true\n"
-        "  year : Nat := by decide\n",
+        "  year : Nat := by decide\n"
+        "  subDirect : { x : Nat // x > 0 } := ⟨1, by omega⟩\n"
+        "  subBy : { x : Nat // x > 0 } := by exact ⟨1, by omega⟩\n"
+        "  subNamed : Subtype (fun x : Nat => x > 0) := by exact ⟨1, by omega⟩\n",
     )
     res = law_lint.check_lean_hygiene(tmp_path)
     joined = "\n".join(res["findings"])
     assert "den_pos" not in joined, joined
     assert "ByDefaultFacts.flag : Bool := by exact true" in joined, joined
     assert "ByDefaultFacts.year : Nat := by decide" in joined, joined
-    assert res["legacy_default_count"] == 2
+    assert "ByDefaultFacts.subDirect : { x : Nat // x > 0 } := ⟨1, by omega⟩" in joined, joined
+    assert "ByDefaultFacts.subBy : { x : Nat // x > 0 } := by exact ⟨1, by omega⟩" in joined, joined
+    assert "ByDefaultFacts.subNamed : Subtype (fun x : Nat => x > 0) := by exact ⟨1, by omega⟩" in joined, joined
+    assert res["legacy_default_count"] == 5
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
@@ -517,27 +554,61 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
     assert law_lint.main(["--root", str(tmp_path), "--check", "time-discipline", "--all", "--strict"]) == 0
 
     # Allowlisted legacy struct defaults pass --ci at exact count and when reduced (ratchet down).
-    allow_keys = [f"Articles/LegacyDefaults.lean\tLegacyFacts.f{i}" for i in range(3)]
+    allow_keys = [f"Articles/LegacyDefaults.lean:RoFiscal.Articles.Legacy.LegacyFacts.f{i}" for i in range(3)]
     _write(tmp_path / "scripts/law_lint_allowlist.txt", "\n".join(allow_keys) + "\n")
     _write(
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
         "-- ABOUTME: Synthetic allowlisted legacy struct defaults.\n"
-        "-- ABOUTME: Exercises exact allowlist match, ratchet down, addition failure, and swap failure.\n"
+        "-- ABOUTME: Exercises exact allowlist match, ratchet down, addition failure, namespace move, and swap failure.\n"
+        "namespace RoFiscal.Articles.Legacy\n"
         "structure LegacyFacts where\n"
         "  f0 : Bool := false\n"
         "  f1 : Bool := false\n"
-        "  f2 : Bool := false\n",
+        "  f2 : Bool := false\n"
+        "end RoFiscal.Articles.Legacy\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+
+    # Moving an allowlisted struct into a different namespace in the SAME file at the same count MUST FAIL --ci!
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
+        "-- ABOUTME: Synthetic namespace-moved legacy struct defaults.\n"
+        "-- ABOUTME: Moving allowlisted fields to another namespace must fail --ci.\n"
+        "namespace RoFiscal.Articles.MovedNamespace\n"
+        "structure LegacyFacts where\n"
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n"
+        "  f2 : Bool := false\n"
+        "end RoFiscal.Articles.MovedNamespace\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+    # Moving an allowlisted struct into a different file with the SAME namespace MUST FAIL --ci!
+    (tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean").unlink()
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/OtherModule.lean",
+        "-- ABOUTME: Synthetic file-moved legacy struct defaults.\n"
+        "-- ABOUTME: Moving allowlisted fields to another file must fail --ci.\n"
+        "namespace RoFiscal.Articles.Legacy\n"
+        "structure LegacyFacts where\n"
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n"
+        "  f2 : Bool := false\n"
+        "end RoFiscal.Articles.Legacy\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+    (tmp_path / "lean/RoFiscal/Articles/OtherModule.lean").unlink()
 
     # Removing one legacy default (ratchet down: 2 <= 3, all allowlisted) still passes --ci.
     _write(
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
         "-- ABOUTME: Synthetic legacy struct defaults ratcheted down.\n"
         "-- ABOUTME: Removing an allowlisted legacy default must keep --ci green.\n"
+        "namespace RoFiscal.Articles.Legacy\n"
         "structure LegacyFacts where\n"
         "  f0 : Bool := false\n"
-        "  f1 : Bool := false\n",
+        "  f1 : Bool := false\n"
+        "end RoFiscal.Articles.Legacy\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
 
@@ -546,10 +617,12 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
         "-- ABOUTME: Synthetic legacy struct default swap attempt.\n"
         "-- ABOUTME: Swapping one old default for a new one at the same total count must fail --ci.\n"
+        "namespace RoFiscal.Articles.Legacy\n"
         "structure LegacyFacts where\n"
         "  f0 : Bool := false\n"
         "  f1 : Bool := false\n"
-        "  fNew : Bool := true\n",
+        "  fNew : Bool := true\n"
+        "end RoFiscal.Articles.Legacy\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
@@ -558,10 +631,12 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
         "-- ABOUTME: Synthetic legacy struct default via tactic.\n"
         "-- ABOUTME: Must fail --ci.\n"
+        "namespace RoFiscal.Articles.Legacy\n"
         "structure LegacyFacts where\n"
         "  f0 : Bool := false\n"
         "  f1 : Bool := false\n"
-        "  fBy : Bool := by exact true\n",
+        "  fBy : Bool := by exact true\n"
+        "end RoFiscal.Articles.Legacy\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
@@ -590,6 +665,17 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
         tmp_path / "app/backend/rules/terms.json",
         '{"RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "note \\u2014 extra"]}\n',
     )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+    # Escaped \u2014 at indices 0 and 1 of a nested array inside terms.json MUST ALSO fail --ci.
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        '{"RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", ["nested0 \\u2014 bad", "nested1 \\u2014 bad"]]}\n',
+    )
+    nested_res = law_lint.check_catalog_metadata(tmp_path)
+    nested_joined = "\n".join(nested_res["findings"])
+    assert "amountBani[2][0]: contains em dash" in nested_joined, nested_joined
+    assert "amountBani[2][1]: contains em dash" in nested_joined, nested_joined
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
     _write(tmp_path / "app/backend/rules/terms.json", orig_terms)
 

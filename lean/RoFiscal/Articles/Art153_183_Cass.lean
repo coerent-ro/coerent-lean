@@ -207,7 +207,7 @@ def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts)
     let ym : Nat := f.incomeYear * 12 + f.incomeMonth
     if !payerCategoryInEffectiveWindow f.category f.incomeYear f.incomeMonth then
       mkRes .outsideProvisionEffectiveWindow .excludedFromCassTaxpayerStatus .no .notApplicable .notApplicable
-    else if f.category == .anofmUnemploymentOrSicknessLitF4 && ym < 2025 * 12 + 8 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 153(1))
+    else if f.category == .anofmUnemploymentOrSicknessLitF4 && ym < 2025 * 12 + 8 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 12, Art. VII(1)(e) (Art. 153(1))
       -- Jan 2024 - Jul 2025: ANOFM f^4 applied ONLY to OUG 158/2005 medical-leave indemnities (OUG 115/2023),
       -- NOT Law 76/2002 unemployment allowances (which entered in Aug 2025 via Law 141/2025)!
       match f.anofmBenefitKind with
@@ -538,7 +538,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
             | .pensionIncomeLitA2 => !inLaw141PensionCassWindow f.incomeYear f.incomeMonth
             | .medicalLeaveCodes01_07_10LitI => ym < 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 155(1))
             | .unemploymentAllowanceLitJ | .adoptionOrChildcareAllowanceLitK
-            | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 155(1))
+            | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 22, Art. VII(1)(e) (Art. 155(1))
             | _ => false
           if outsideWindow then
             mk .outsideStatutoryIncomeEffectiveWindow .yes .notApplicable .notApplicable .notApplicable .no
@@ -873,7 +873,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
           noRes .beforeProvisionEffectiveDate true
         else if f.scenario == .monthlyInstitutionArt169_1_a1_CnasMedLeave && ym < 2024 * 12 + 1 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 112 (Art. 169(1^1))
           noRes .beforeProvisionEffectiveDate true
-        else if f.scenario == .monthlyInstitutionArt169_1_a1_SendingUnit && ym < 2024 * 12 + 4 then -- statutory-date: OUG nr. 26/2024 Art. X pct. 1, Art. XVI (Art. 169(1))
+        else if f.scenario == .monthlyInstitutionArt169_1_a1_SendingUnit && ym < 2024 * 12 + 4 then -- statutory-date: OUG nr. 26/2024 Art. X pct. 6, Art. XVI (Art. 169(1))
           noRes .beforeProvisionEffectiveDate true
         else if isTp && f.thirdPartyItem == .thirdPartyEmploymentIncome && ym < 2024 * 12 + 1 then -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 112 (Art. 169(1^1))
           noRes .beforeProvisionEffectiveDate true

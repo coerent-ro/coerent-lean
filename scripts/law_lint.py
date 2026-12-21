@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import time
+from collections.abc import Set as AbstractSet
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -30,10 +31,34 @@ STATUTORY_DATE_RE = re.compile(
     r"^--\s*statutory-date:\s*(?:"
     r"(?:Legea|OUG|OG|OMF|OMFP|HG|OPANAF)\s+(?:nr\.\s*)?[1-9]\d*/(?:199\d|20[0-3]\d)\b"
     r".*(?:\b[Aa]rt\.\s*(?:[1-9]\d*|[IVXLCDM]+\b|unic\b)|\bpct\.\s*[1-9]\d*)"
+    r"|Directiva\s+(?:nr\.\s*)?[1-9]\d*/[1-9]\d*(?:/[A-Z]+)?\b.*\b[Aa]rt\.\s*[1-9]\d*"
     r"|(?:Codul fiscal|Codul de procedură fiscală|CPF|Codul muncii)\s+[Aa]rt\.\s*[1-9]\d*"
     r"|ANAF\s+[\wĂÂÎȘȚăâîșț -]+\s+20[0-3]\d\s*\((?:Codul fiscal|CPF)\s+[Aa]rt\.\s*[1-9]\d*"
     r"|ÎCCJ\s+(?:HP|RIL|Decizia)\s+(?:nr\.\s*)?[1-9]\d*/20[0-3]\d\b"
     r")"
+)
+_CITED_ACT_RE = re.compile(
+    r"\b(Legea|OUG|OG|OMF|OMFP|HG|OPANAF|Directiva)\s+(?:nr\.\s*)?([1-9]\d*)/((?:199\d|20[0-3]\d|[1-9]\d*))\b"
+)
+_CORPUS_ACT_RE = re.compile(
+    r"\b(Legea|LEGEA|Legii|LEGII"
+    r"|OUG|O\.U\.G\.|Ordonan[țţt]a\s+de\s+urgen[țţt][ăa]|ORDONAN[ȚŢT]A\s+DE\s+URGEN[ȚŢT][ĂA]"
+    r"|OG|O\.G\.|Ordonan[țţt]a(?:\s+Guvernului)?|ORDONAN[ȚŢT]A(?:\s+GUVERNULUI)?"
+    r"|OMF|O\.M\.F\.|OMFP|O\.M\.F\.P\.|Ordinul\s+ministrului\s+finan[țţt]elor(?:\s+publice)?|ORDINUL\s+MINISTRULUI\s+FINAN[ȚŢT]ELOR(?:\s+PUBLICE)?"
+    r"|HG|H\.G\.|Hot[ăa]r[âa]rea(?:\s+Guvernului)?|HOT[ĂA]R[ÂA]REA(?:\s+GUVERNULUI)?"
+    r"|OPANAF|O\.P\.A\.N\.A\.F\.)"
+    r"\s+(?:nr\.?\s*)?([1-9]\d*)(?:\s*/\s*|\s+din\s+\d{1,2}\s+\S+\s+)((?:199\d|20[0-3]\d))\b"
+)
+_CORPUS_FNAME_RE = re.compile(r"(?:^|_)(legea|oug|og|omf|omfp|hg|opanaf)_([1-9]\d*)_((?:199\d|20[0-3]\d))\b", re.IGNORECASE)
+_BASE_KNOWN_ACTS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("LEGEA", "227/2015"),
+        ("LEGEA", "207/2015"),
+        ("OG", "2/2001"),
+        ("LEGEA", "70/2015"),
+        ("DIRECTIVA", "2006/112"),
+        ("LEGEA", "448/2006"),
+    }
 )
 
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
@@ -42,17 +67,23 @@ TOP_DECL_RE = re.compile(
     r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped)\s+)*"
     r"(theorem|lemma|example|def|abbrev|structure|inductive|instance|class|section|namespace|end|open|variable|universe|set_option)\b"
 )
-_CMP_OP = r"(?:==|!=|≠|<=|>=|≤|≥|(?<![-=<|>])<(?![-=>|<])|(?<![-=<|>])>(?![-=>|<]))"
+_CMP_OP = r"(?:==|!=|≠|<=|>=|≤|≥|(?<![-:=!<>])=(?![=>])|(?<![-=<|>])<(?![-=>|<])|(?<![-=<|>])>(?![-=>|<]))"
 _YEAR_LIT = r"\b(?:202[4-9]|203\d)\b"
 TIME_SMELL_RE = re.compile(
-    rf"{_CMP_OP}\s*\(?\s*{_YEAR_LIT}"
-    rf"|{_YEAR_LIT}(?:\s*:\s*[A-Za-z_][A-Za-z0-9_.]*)?\s*\)?\s*{_CMP_OP}"
+    rf"{_CMP_OP}\s*\(*\s*{_YEAR_LIT}"
+    rf"|{_YEAR_LIT}(?:\s*:\s*[A-Za-z_][A-Za-z0-9_.]*)?\s*\)*\s*{_CMP_OP}"
     r"|\b(?:2099|9999)\b"
     r"|(?:historicalText|outOfScope).*\b20(?:2[4-9]|3\d)\b|\b20(?:2[4-9]|3\d)\b.*(?:historicalText|outOfScope)"
 )
+_ENDS_CMP_RE = re.compile(rf"{_CMP_OP}\s*$")
+_STARTS_CMP_RE = re.compile(rf"^\s*{_CMP_OP}")
 PROP_TYPE_RE = re.compile(r"\bProp\b|[<≤>≥=≠∧∨¬↔∀∃]")
+NON_PROP_TYPE_RE = re.compile(r"//|×|\b(?:Subtype|Sigma|PSigma|PProd)\b|^\s*\(*\s*(?:Option|List|Array|Prod|Fin)\b")
 FORBIDDEN_RE = re.compile(r"\b(sorry|admit|axiom|unsafe)\b")
 YMD_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?def\s+(lawKnownThrough|snapshotDay)\b[^\n]*:=\s*ymd\s+(\d+)\s+(\d+)\s+(\d+)", re.M)
+NAMESPACE_RE = re.compile(r"^namespace\s+([A-Za-z0-9_.']+)\s*$")
+SECTION_RE = re.compile(r"^section(?:\s+([A-Za-z0-9_.']+))?\s*$")
+END_SCOPE_RE = re.compile(r"^end(?:\s+([A-Za-z0-9_.']+))?\s*$")
 STRUCT_HDR_RE = re.compile(r"^(?:(private|protected)\s+)?structure\s+([A-Za-z0-9_.']+)(?:\s+extends\s+[^\n]+?)?\s+where\s*$")
 STRUCT_STOP_RE = re.compile(r"^(?:deriving|end|def|abbrev|theorem|lemma|inductive|structure|namespace|section|private|protected|open|instance|@\[)\b")
 OUTPUT_SUFFIXES = ("Result", "Assessment", "Breakdown", "Quote", "AuditSplit", "AllocatedFringeItem", "Consequence", "Sanction", "Recovery")
@@ -206,23 +237,109 @@ def _trailing_line_comment(line: str) -> str:
     return _trailing_line_comments([line])[0]
 
 
-def has_valid_statutory_date_citation(raw_line: str, trailing_comment: str | None = None) -> bool:
-    """Return True iff the line ends with `-- statutory-date: <Act citation>` naming a real act and provision."""
+def _norm_act_kind(raw: str) -> str:
+    u = raw.upper().replace(".", "")
+    if "LEGE" in u or "LEGII" in u:
+        return "LEGEA"
+    if "URGEN" in u or u == "OUG":
+        return "OUG"
+    if "ORDONAN" in u or u == "OG":
+        return "OG"
+    if "OPANAF" in u:
+        return "OPANAF"
+    if "OMFP" in u or "PUBLICE" in u:
+        return "OMFP"
+    if "OMF" in u or "FINAN" in u:
+        return "OMF"
+    if "HG" in u or "HOT" in u:
+        return "HG"
+    if "DIRECTIVA" in u:
+        return "DIRECTIVA"
+    return u
+
+
+def _load_known_corpus_acts(root: Path) -> frozenset[tuple[str, str]]:
+    """Return normalized (ACT_KIND, num/year) pairs present in data/processed/ plus standard base codes."""
+    known: set[tuple[str, str]] = set(_BASE_KNOWN_ACTS)
+    proc = root / "data" / "processed"
+    if not proc.is_dir():
+        return frozenset(known)
+    scan_paths: list[Path] = [
+        proc / "amendment_events.jsonl",
+        proc / "fiscal_code_official.json",
+        proc / "historical_2025_regimes.json",
+        *sorted(proc.glob("batch_*_acts.json")),
+    ]
+    lt_dir = proc / "law_texts"
+    if lt_dir.is_dir():
+        scan_paths.extend(sorted(lt_dir.glob("*.json")))
+    for path in scan_paths:
+        if not path.is_file():
+            continue
+        if fm := _CORPUS_FNAME_RE.search(path.stem):
+            known.add((_norm_act_kind(fm.group(1)), f"{fm.group(2)}/{fm.group(3)}"))
+        txt = path.read_text(encoding="utf-8", errors="ignore")
+        for m in _CORPUS_ACT_RE.finditer(txt):
+            known.add((_norm_act_kind(m.group(1)), f"{m.group(2)}/{m.group(3)}"))
+    return frozenset(known)
+
+
+def has_valid_statutory_date_citation(
+    raw_line: str,
+    trailing_comment: str | None = None,
+    known_acts: AbstractSet[tuple[str, str]] | None = None,
+) -> bool:
+    """Return True iff the line ends with `-- statutory-date: <Act citation>` naming a real corpus act and provision."""
     comment = (_trailing_line_comment(raw_line) if trailing_comment is None else trailing_comment).strip()
-    return bool(comment and STATUTORY_DATE_RE.match(comment))
+    if not (comment and STATUTORY_DATE_RE.match(comment)):
+        return False
+    if known_acts is not None:
+        cited = _CITED_ACT_RE.findall(comment)
+        for kind, num, yr in cited:
+            if (_norm_act_kind(kind), f"{num}/{yr}") not in known_acts:
+                return False
+    return True
 
 
 def check_time_discipline(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
     files = _load_lean_files(root) if lean_files is None else lean_files
     findings: list[str] = []
     by_rel = {rel: clean for rel, _, clean in files}
+    known_acts = _load_known_corpus_acts(root)
+
+    cmp_end_chars = frozenset("=<>≤≥≠")
+    cmp_start_chars = frozenset("=!<>≤≥≠")
 
     for rel, raw_lines, clean_lines in files:
         if rel.split("/", 1)[0] in RULE_AREAS:
-            comments = _trailing_line_comments(raw_lines)
-            for lineno, clean, raw in non_proof_lines(raw_lines, clean_lines):
-                if TIME_SMELL_RE.search(clean) and not has_valid_statutory_date_citation(raw, comments[lineno - 1]):
-                    findings.append(f"{rel}:{lineno}: {raw.strip()}")
+            comments: list[str] | None = None
+            np_lines = [(ln, cl, raw) for ln, cl, raw in non_proof_lines(raw_lines, clean_lines) if cl.strip()]
+            n_np = len(np_lines)
+            for idx, (lineno, clean, raw) in enumerate(np_lines):
+                if TIME_SMELL_RE.search(clean):
+                    if comments is None:
+                        comments = _trailing_line_comments(raw_lines)
+                    if not has_valid_statutory_date_citation(raw, comments[lineno - 1], known_acts):
+                        findings.append(f"{rel}:{lineno}: {raw.strip()}")
+                    continue
+                if idx + 1 >= n_np:
+                    continue
+                n_ln, n_cl, n_raw = np_lines[idx + 1]
+                c_r = clean.rstrip()
+                n_l = n_cl.lstrip()
+                ends_cmp = c_r[-1] in cmp_end_chars and bool(_ENDS_CMP_RE.search(c_r))
+                starts_cmp = n_l[0] in cmp_start_chars and bool(_STARTS_CMP_RE.match(n_l))
+                if not (ends_cmp or starts_cmp):
+                    continue
+                if TIME_SMELL_RE.search(n_cl):
+                    continue
+                if TIME_SMELL_RE.search(f"{c_r} {n_l}"):
+                    if comments is None:
+                        comments = _trailing_line_comments(raw_lines)
+                    if not has_valid_statutory_date_citation(
+                        raw, comments[lineno - 1], known_acts
+                    ) and not has_valid_statutory_date_citation(n_raw, comments[n_ln - 1], known_acts):
+                        findings.append(f"{rel}:{lineno}: {raw.strip()} {n_raw.strip()}")
 
     for fname, dups, steps in _iter_param_steps(root):
         findings += [f"data/parameters/{fname}: duplicate key {k!r}" for k in dups]
@@ -401,6 +518,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
                     for fk, fv in sub.items():
                         check_text(f"cards.json:{k}.{lang}.{fk}", fv)
 
+    seen_em_dash: set[str] = set()
     if (p := rules_dir / "terms.json").is_file():
         terms, dups = load_json_checked(p)
         parsed_json["terms.json"] = terms
@@ -409,8 +527,10 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             if not isinstance(entry, list) or len(entry) < 2:
                 findings.append(f"terms.json:{k}: expected [en, ro, ...] list")
             else:
-                check_text(f"terms.json:{k}[en]", entry[0])
-                check_text(f"terms.json:{k}[ro]", entry[1])
+                for idx, lang in ((0, "en"), (1, "ro")):
+                    check_text(f"terms.json:{k}[{lang}]", entry[idx])
+                    if isinstance(entry[idx], str) and EM_DASH in entry[idx]:
+                        seen_em_dash.add(f"terms.json:{k}[{idx}]: contains em dash")
 
     if (p := rules_dir / "defaults.json").is_file():
         defaults, dups = load_json_checked(p)
@@ -439,7 +559,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             if isinstance(data, dict):
                 findings += [f"{opt_name}: orphan key {k}" for k in sorted(set(data) - catalog_ids)]
 
-    existing = set(findings)
+    existing = set(findings) | seen_em_dash
     for jp in sorted(rules_dir.glob("*.json")):
         if jp.name in parsed_json:
             obj = parsed_json[jp.name]
@@ -448,10 +568,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             if jp.name != "blockers.json":
                 findings += [f"{jp.name}: duplicate key {k!r}" for k in dups]
         for hit in _find_json_em_dashes(obj, jp.name):
-            # Avoid duplicating cards.json leaf messages already emitted by check_text, or terms[0]/[1].
             if hit in existing:
-                continue
-            if jp.name == "terms.json" and (hit.endswith("[0]: contains em dash") or hit.endswith("[1]: contains em dash")):
                 continue
             findings.append(hit)
             existing.add(hit)
@@ -460,20 +577,54 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
 
 
 def _is_prop_type(field_type: str) -> bool:
-    """Return True when a struct field type is a Lean Prop invariant (e.g. `0 < shareDen`), not a data type."""
+    """Return True when a struct field type is a pure Lean Prop invariant (not a Subtype or data container)."""
+    if NON_PROP_TYPE_RE.search(field_type):
+        return False
     return bool(PROP_TYPE_RE.search(field_type))
+
+
+def _update_scope_stack(stack: list[tuple[str, str]], stripped: str) -> None:
+    if m := NAMESPACE_RE.match(stripped):
+        for part in m.group(1).split("."):
+            stack.append(("ns", part))
+    elif m := SECTION_RE.match(stripped):
+        name = m.group(1) or ""
+        if name:
+            for part in name.split("."):
+                stack.append(("sec", part))
+        else:
+            stack.append(("sec", ""))
+    elif m := END_SCOPE_RE.match(stripped):
+        name = m.group(1) or ""
+        if name:
+            for part in reversed(name.split(".")):
+                if stack and stack[-1][1] == part:
+                    stack.pop()
+                else:
+                    for k in range(len(stack) - 1, -1, -1):
+                        if stack[k][1] == part:
+                            stack.pop(k)
+                            break
+        elif stack:
+            stack.pop()
 
 
 def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
+    scope_stack: list[tuple[str, str]] = []
     i, n = 0, len(clean_lines)
     while i < n:
         line = clean_lines[i]
-        m = STRUCT_HDR_RE.match(line.strip())
+        stripped_hdr = line.strip()
+        if line[:1] not in (" ", "\t"):
+            _update_scope_stack(scope_stack, stripped_hdr)
+        m = STRUCT_HDR_RE.match(stripped_hdr)
         if not m or line[:1] in (" ", "\t"):
             i += 1
             continue
         vis, sname, body = m.group(1) or "public", m.group(2), []
+        ns = ".".join(part for kind, part in scope_stack if kind == "ns" and part)
+        qualified = f"{ns}.{sname}" if ns else sname
         i += 1
         while i < n:
             cur, stripped = clean_lines[i], clean_lines[i].strip()
@@ -521,13 +672,13 @@ def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[tuple[str
                 or bool(ZERO_STRUCT_RE.fullmatch(ex))
             )
             if not safe:
-                key = f"{rel}\t{sname}.{fm.group(1)}"
-                out.append((key, f"{rel}:{ln}: {sname}.{fm.group(1)} : {ft} := {ex}"))
+                key = f"{rel}:{qualified}.{fm.group(1)}"
+                out.append((key, f"{rel}:{ln}: {qualified}.{fm.group(1)} : {ft} := {ex}"))
     return out
 
 
 def load_legacy_default_allowlist(root: Path) -> set[str]:
-    """Load the ratchet-only allowlist of legacy `(module, Struct.field)` defaults, if present."""
+    """Load the ratchet-only allowlist of legacy `module:Namespace.Struct.field` defaults, if present."""
     path = root / ALLOWLIST_REL_PATH
     if not path.is_file():
         return set()
@@ -665,7 +816,7 @@ def evaluate_ci(
     allowlist = load_legacy_default_allowlist(ROOT if root is None else root)
     unallowed = sorted({k for k in legacy_keys if k not in allowlist})
     if unallowed:
-        sample = ", ".join(k.replace("\t", ":") for k in unallowed[:5])
+        sample = ", ".join(unallowed[:5])
         extra = f" (+{len(unallowed) - 5} more)" if len(unallowed) > 5 else ""
         failures.append(
             f"lean-hygiene-and-defaults: {len(unallowed)} new legacy struct default(s) not in {ALLOWLIST_REL_PATH}: {sample}{extra}"

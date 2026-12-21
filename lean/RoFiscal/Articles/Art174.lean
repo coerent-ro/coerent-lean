@@ -1012,7 +1012,7 @@ def evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear
   | (_, none) => noRes .outsideSupportedPaymentYear
   | (nomDay, some dueDay) =>
       let incomeYearStart : Day := ymd (f.incomeYear : Int) 1 1
-      if f.incomeYear < 2025 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 24, Art. II(2) (Art. 174)
+      if f.incomeYear < 2025 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 23, Art. II(2) (Art. 174)
         noRes .outsideSupportedPaymentYear
       else if f.paymentDay.any (fun pd => pd < incomeYearStart) then
         noRes .paymentDateBeforeIncomeYear
