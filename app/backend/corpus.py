@@ -102,7 +102,86 @@ def art_label(desig: int) -> str:
     return f"Art. {base}" + (f"^{sup}" if sup else "")
 
 
-def law_layer() -> dict:
+MODULE_FALLBACK_AREAS = (
+    "Articles",
+    "Procedure",
+    "OtherActs",
+    "Calculations",
+    "Resolve",
+    "Corpus",
+    "Parameters",
+    "Findings",
+    "CrossCheck",
+    "Examples",
+    "L1",
+    "L2",
+    "L3",
+    "Oracles",
+    "Registry",
+)
+GENERATED_CF_PREFIXES = (
+    "RoFiscal.Corpus.Generated.CF",
+    "RoFiscal.Corpus.CF",
+    "RoFiscal.Generated.CF",
+)
+
+
+def generated_cf_dir(lean_root: Path | None = None) -> Path:
+    """Return the generated Fiscal Code titles directory across Wave 5 and legacy layouts."""
+    base = lean_root if lean_root is not None else LEAN
+    candidates = (
+        base / "RoFiscal/Corpus/Generated/CF",
+        base / "RoFiscal/Corpus/CF",
+        base / "RoFiscal/Generated/CF",
+    )
+    for candidate in candidates:
+        if candidate.is_dir() and any(candidate.glob("T*.lean")):
+            return candidate
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return candidates[-1]
+
+
+def is_generated_corpus_path(path: Path, lean_root: Path | None = None) -> bool:
+    """Return True for generated Fiscal Code corpus files under Generated/, Corpus/Generated/, or Corpus/CF."""
+    base = lean_root if lean_root is not None else LEAN
+    try:
+        parts = path.relative_to(base / "RoFiscal").parts
+    except ValueError:
+        parts = path.parts
+        if "RoFiscal" in parts:
+            parts = parts[parts.index("RoFiscal") + 1 :]
+    if "Generated" in parts:
+        return True
+    return len(parts) >= 2 and parts[0] == "Corpus" and parts[1] in ("CF", "CF.lean")
+
+
+def module_source_path(module: str, lean_root: Path | None = None) -> Path:
+    """Resolve a dotted Lean module name to its `.lean` file across legacy and Wave 5 directory layouts."""
+    base = lean_root if lean_root is not None else LEAN
+    direct = base / (module.replace(".", "/") + ".lean")
+    if direct.is_file():
+        return direct
+    for prefix in GENERATED_CF_PREFIXES:
+        if module == prefix or module.startswith(prefix + "."):
+            suffix = module[len(prefix) :]
+            for alt_prefix in GENERATED_CF_PREFIXES:
+                candidate = base / ((alt_prefix + suffix).replace(".", "/") + ".lean")
+                if candidate.is_file():
+                    return candidate
+            return direct
+    parts = module.split(".")
+    if len(parts) >= 3 and parts[0] == "RoFiscal":
+        tail = Path(*parts[2:-1], parts[-1] + ".lean")
+        for area in MODULE_FALLBACK_AREAS:
+            candidate = base / "RoFiscal" / area / tail
+            if candidate.is_file():
+                return candidate
+    return direct
+
+
+def law_layer(lean_root: Path | None = None) -> dict:
     english = json.loads((ROOT / "app/data/fiscal_headings.en.json").read_text(encoding="utf-8"))
     headings = {}
     official = fiscal_code_official()
@@ -112,7 +191,7 @@ def law_layer() -> dict:
     title_names = {t["label"]: t["name"] for t in official.get("titles", [])}
 
     titles, arts, refs = [], {}, []
-    for path in sorted((LEAN / "RoFiscal/Generated/CF").glob("T*.lean"), key=lambda p: int(p.stem[1:])):
+    for path in sorted(generated_cf_dir(lean_root).glob("T*.lean"), key=lambda p: int(p.stem[1:])):
         src = path.read_text(encoding="utf-8")
         idx = int(IDX_RE.search(src).group(1))
         label = LABEL_RE.search(src).group(1)
@@ -231,13 +310,14 @@ def strip_comments(src: str) -> str:
     return "".join(out)
 
 
-def proof_layer() -> dict:
+def proof_layer(lean_root: Path | None = None) -> dict:
+    base = lean_root if lean_root is not None else LEAN
     decls = []
-    for path in sorted((LEAN / "RoFiscal").rglob("*.lean")):
-        if "Generated" in path.parts:
+    for path in sorted((base / "RoFiscal").rglob("*.lean")):
+        if is_generated_corpus_path(path, base):
             continue
         raw = path.read_text(encoding="utf-8")
-        module = ".".join(path.relative_to(LEAN).with_suffix("").parts)
+        module = ".".join(path.relative_to(base).with_suffix("").parts)
         src = strip_comments(raw)
         ns_stack: list[str] = []
         ns_events = [(m.start(), m.group(1), (m.group(2) or "").strip()) for m in re.finditer(r"^(namespace|end|section)\b[ \t]*([^\n]*)", src, re.M)]
@@ -344,9 +424,9 @@ def coverage(proof: dict) -> list[dict]:
     return out
 
 
-def theorem_source(full_name: str, module: str) -> dict:
+def theorem_source(full_name: str, module: str, lean_root: Path | None = None) -> dict:
     """Include the whole finding theorem through its last indented step, excluding development notes."""
-    path = LEAN / (module.replace(".", "/") + ".lean")
+    path = module_source_path(module, lean_root)
     lines = path.read_text(encoding="utf-8").split("\n")
     short = full_name.split(".")[-1]
     start = next(i for i, l in enumerate(lines) if re.match(rf"^(?:private |protected )?(theorem|lemma) {re.escape(short)}\b", l))
@@ -355,7 +435,12 @@ def theorem_source(full_name: str, module: str) -> dict:
         if line and not line[0].isspace():
             break
         body.append(line.rstrip())
-    return {"lean_src": "\n".join(body).rstrip(), "lean_file": str(path.relative_to(ROOT)), "lean_line": start + 1}
+    rel_base = lean_root.parent if lean_root is not None else ROOT
+    try:
+        lean_file = str(path.relative_to(rel_base))
+    except ValueError:
+        lean_file = str(path)
+    return {"lean_src": "\n".join(body).rstrip(), "lean_file": lean_file, "lean_line": start + 1}
 
 
 def join_feed(items: list[dict], issues: list[dict], law: dict, proof: dict) -> list[dict]:

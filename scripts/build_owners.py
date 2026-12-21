@@ -7,7 +7,8 @@
 
 The script reads the Lean sources as text and the committed catalog tables, so it needs no Lean build.
 
-Declarations counted: every `def` and `abbrev` outside `RoFiscal.Generated`, minus the ones that only pin
+Declarations counted: every `def` and `abbrev` outside generated Fiscal Code corpus files (`RoFiscal.Generated`,
+`RoFiscal.Corpus.Generated`, `RoFiscal.Corpus.CF`), minus the ones that only pin
 law text (type `List Cite`, a `Nat` SHA-256 digest literal, or catalog disposition "source metadata") and the worked examples (catalog
 disposition "worked example"). Theorems, examples, structures and inductives are not counted.
 
@@ -31,15 +32,17 @@ article exists in `data/processed/fiscal_code_official.json`. A range of more th
 overview, not an implementation, and places nothing; so does a comment or card that names more than five
 articles. The paragraph and letter come from the same citation.
 
-Rounds: early (the first L2 modules), article (`L2/Art<N>..._Gold`), topic (the other L2 `_Gold` modules),
-spec (second specifications `_SpecA`, `_SpecB_Opus`, `_Equiv`), parameter (`RoFiscal.Parameters`) and
-foundation (everything else: Core, L1, L3, Oracles, Registry).
+Rounds: early (the first L2 modules), article (`L2/Art<N>..._Gold` or `Articles/Art<N>...`), topic (the other
+L2 `_Gold` and non-article `Articles/` modules), procedure (`Procedure/`), other_act (`OtherActs/`), calculation
+(`Calculations/`), spec (second specifications `_SpecA`, `_SpecB_Opus`, `_Equiv`, `_CrossCheck`, `CrossCheck/`),
+parameter (`RoFiscal.Parameters`) and foundation (everything else: Core, Corpus, Resolve, Findings, Examples, L1, L3,
+Oracles, Registry).
 
 Owner, per article, is one module:
 1. the article module whose name range covers the article and holds a row for it, the narrowest range first;
 2. else an article module that holds a row for it (reason noted);
-3. else the topic, early or foundation module with the most catalog rules for it, then the most rows
-   (reason noted).
+3. else the topic, procedure, other_act, calculation, early or foundation module with the most catalog rules for it,
+   then the most rows (reason noted).
 Ties go to more catalog rules, then more checked rows, then more rows, then the module name. Spec modules never own. Parameter
 rows are marked "shared": the dated value is read by the owner and is not a copy to delete.
 
@@ -47,8 +50,8 @@ Review: "checked" for the signals whose sampled rows were right at least 9 times
 section, whose samples were not. A lead row is an unreviewed lead: read the source before acting on it.
 Phase 2 deletes only rows with owner "no" and review "checked", after reading both copies.
 
-Not counted: `RoFiscal.L2.CPF_Full_Gold`, which implements the Fiscal Procedure Code (Legea nr. 207/2015),
-so its article numbers are not the Fiscal Code's.
+Not counted: `RoFiscal.L2.CPF_Full_Gold` / `RoFiscal.Procedure.CPF_Full_Gold` (and `CPF_Full`), which implement the
+Fiscal Procedure Code (Legea nr. 207/2015), so their article numbers are not the Fiscal Code's.
 
 Callers counts the counted declarations whose body names this one, from the text graph of
 `app.backend.corpus.proof_layer`. Catalog is the disposition from `entries.tsv` or `exports.tsv`,
@@ -66,17 +69,23 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from app.backend.corpus import DECL_RE, KINDS, LEAN, proof_layer, strip_comments
+from app.backend.corpus import DECL_RE, KINDS, LEAN, is_generated_corpus_path, proof_layer, strip_comments
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "app/backend/rules"
 OUT = ROOT / "consolidation"
 SIGNALS = ("parameter", "card", "name", "doc", "section", "module")
 # Modules that implement another act than the Fiscal Code. Their article numbers are that act's.
-OTHER_ACT_MODULES = {"RoFiscal.L2.CPF_Full_Gold"}  # Legea nr. 207/2015, Codul de procedură fiscală
+OTHER_ACT_MODULES = {
+    "RoFiscal.L2.CPF_Full_Gold",
+    "RoFiscal.Procedure.CPF_Full_Gold",
+    "RoFiscal.Procedure.CPF_Full",
+}  # Legea nr. 207/2015, Codul de procedură fiscală
 # Signals whose sampled rows were right fewer than 9 times in 10: their rows are unreviewed leads.
 LEAD_SIGNALS = {"doc", "section"}
 EARLY = {"CAS", "CASS", "Dividend", "Micro", "Rounding", "LocalProperty", "MunicipalRates"}
+SPEC_SUFFIX_RE = re.compile(r"_(?:Spec(?:[A-Z0-9]|_|$)|Equiv(?:_|$)|CrossCheck(?:_|$))")
+FALLBACK_ROUNDS = ("topic", "procedure", "other_act", "calculation", "early", "foundation")
 FISCAL_CODE_ACTS = {"Legea nr. 227/2015", "Codul fiscal"}
 LARGEST_RANGE = 5
 
@@ -226,8 +235,13 @@ def name_articles(short: str, cited: set[Article]) -> list[Article]:
 
 def module_range(module: str) -> tuple[Article, Article] | None:
     """First and last article in an article module's name: `Art157_220s5_CassCam_Gold` spans 157 to 220^5."""
-    stem = module.rsplit(".", 1)[-1]
-    if not re.fullmatch(r"Art\d.*_Gold", stem):
+    parts = module.split(".")
+    area = parts[1] if len(parts) > 1 else ""
+    stem = parts[-1]
+    if area == "Articles":
+        if not re.match(r"Art\d", stem) or SPEC_SUFFIX_RE.search(stem):
+            return None
+    elif not re.fullmatch(r"Art\d.*_Gold", stem):
         return None
     numbers = re.match(r"Art((?:\d+(?:s\d+)?_?)+)", stem).group(1).strip("_").split("_")
     designations = [Article(int(n.split("s")[0]), int(n.split("s")[1]) if "s" in n else 0) for n in numbers]
@@ -236,15 +250,29 @@ def module_range(module: str) -> tuple[Article, Article] | None:
 
 def module_round(module: str) -> str:
     parts = module.split(".")
-    if parts[1] == "Parameters":
+    area = parts[1] if len(parts) > 1 else ""
+    stem = parts[-1]
+    if area == "Parameters":
         return "parameter"
-    if re.search(r"_(SpecA|SpecB_Opus|Equiv)$", parts[-1]):
+    if area == "CrossCheck" or SPEC_SUFFIX_RE.search(stem):
         return "spec"
-    if parts[1] == "L2" and parts[-1] in EARLY:
+    if area == "Procedure":
+        return "procedure"
+    if area == "OtherActs":
+        return "other_act"
+    if area == "Calculations":
+        return "calculation"
+    if area == "Articles":
+        if module_range(module):
+            return "article"
+        if stem in EARLY:
+            return "early"
+        return "topic"
+    if area == "L2" and stem in EARLY:
         return "early"
     if module_range(module):
         return "article"
-    if parts[1] == "L2" and parts[-1].endswith("_Gold"):
+    if area == "L2" and stem.endswith("_Gold"):
         return "topic"
     return "foundation"
 
@@ -305,14 +333,15 @@ def section_header(raw: str, start: int) -> str:
     return raw[opening : raw.find("-/", opening) + 2] if opening >= 0 else ""
 
 
-def source_texts() -> dict[str, list[tuple[str, str, str, str]]]:
+def source_texts(lean_root: Path | None = None) -> dict[str, list[tuple[str, str, str, str]]]:
     """Per module, in file order, each declaration's keyword, doc comment, section header and signature start."""
+    base = lean_root if lean_root is not None else LEAN
     out = {}
-    for path in sorted((LEAN / "RoFiscal").rglob("*.lean")):
-        if "Generated" in path.parts:
+    for path in sorted((base / "RoFiscal").rglob("*.lean")):
+        if is_generated_corpus_path(path, base):
             continue
         raw = path.read_text(encoding="utf-8")
-        module = ".".join(path.relative_to(LEAN).with_suffix("").parts)
+        module = ".".join(path.relative_to(base).with_suffix("").parts)
         out[module] = [
             (
                 found.group(1),
@@ -404,7 +433,7 @@ def owners(rows: dict[Article, list[tuple[Declaration, Placement]]]) -> dict[Art
                 width = sum(span[0] <= a <= span[1] for a in fiscal_code_articles())
                 covering.append(((width,) + weight(module), module))
         articles = sorted((weight(m), m) for m, r in rounds.items() if r == "article")
-        others = sorted((weight(m), m) for m, r in rounds.items() if r in ("topic", "early", "foundation"))
+        others = sorted((weight(m), m) for m, r in rounds.items() if r in FALLBACK_ROUNDS)
         if covering:
             out[article] = (min(covering)[1], "")
         elif articles:
