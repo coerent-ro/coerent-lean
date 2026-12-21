@@ -428,8 +428,19 @@ def rewrite_web_files(web_root: Path, mmap: dict[str, Any]) -> None:
                 cspec["inputs"] = rewrite_rule_dict(old_rule, cspec["inputs"], mmap)
     for item in bc.get("cases", []):
         cid = item.get("calculation")
-        if cid in calc_old_rule and isinstance(item.get("inputs"), dict):
-            item["inputs"] = rewrite_rule_dict(calc_old_rule[cid], item["inputs"], mmap)
+        if cid in calc_old_rule:
+            old_rule = calc_old_rule[cid]
+            if isinstance(item.get("inputs"), dict):
+                item["inputs"] = rewrite_rule_dict(old_rule, item["inputs"], mmap)
+            amt = item.get("amount")
+            if isinstance(amt, dict) and isinstance(amt.get("field"), str):
+                old_field = amt["field"]
+                fields_map = mmap["fields_by_rule"].get(old_rule, {})
+                enums_map = mmap["enums_by_rule_key"].get(old_rule, {})
+                if old_field in fields_map:
+                    amt["field"] = fields_map[old_field]
+                if isinstance(amt.get("value"), str) and old_field in enums_map:
+                    amt["value"] = enums_map[old_field].get(amt["value"], amt["value"])
     bc_path.write_text(json.dumps(bc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Rewrote boundary_cases.json ({len(calc_old_rule)} fiscal_rule calculations)")
 
