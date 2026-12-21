@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.BatchB.Provenance
+namespace RoFiscal.Corpus.BatchBProvenance
 
 open RoFiscal.Core
 
@@ -409,4 +409,4 @@ theorem title8_crisis_timeline_ordered :
     annex2Row7Chewing2025Bani < annex2Row7Chewing2026Bani := by
   decide +kernel
 
-end RoFiscal.BatchB.Provenance
+end RoFiscal.Corpus.BatchBProvenance

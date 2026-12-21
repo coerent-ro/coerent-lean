@@ -3852,21 +3852,21 @@ RULE_SOURCES = {
 }
 VERDICT = "RoFiscal.Core.Verdict"
 CERTIFIED_CONSIGNEE_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.L2.Art414s2_414s10_Gold.")
+    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art414s2_414s10.")
 )
 DAY = "RoFiscal.Core.Day"
 BANI = "RoFiscal.Core.Bani"
 BNR = "RoFiscal.Core.BnrRate"
 RATIO = "RoFiscal.Core.Rate"
-ENTITY = "RoFiscal.L2.TitleII_III_Gold.EntityId"
+ENTITY = "RoFiscal.Articles.TitleII_III.EntityId"
 # ISO 4217 list one (SIX, 2026-09-17). Title VI computes hundredths of the payment unit even for JPY.
 CURRENCIES = json.loads((HERE / "currencies.json").read_text())
 ISO_FIELDS = {
-    "RoFiscal.L2.TitleVI_Gold.PaymentCurrency.FCY.isoCode",
-    "RoFiscal.L2.TitleVI_Gold.BnrFixing.currencyIso",
+    "RoFiscal.Articles.TitleVI.PaymentCurrency.FCY.isoCode",
+    "RoFiscal.Articles.TitleVI.BnrFixing.currencyIso",
 }
-MEMBER = "RoFiscal.L2.ProcSanctions_Gold.MemberStateId"
-WORK_CALENDAR = "RoFiscal.L2.ProcSanctions_Gold.WorkCalendar"
+MEMBER = "RoFiscal.Procedure.ProcSanctions.MemberStateId"
+WORK_CALENDAR = "RoFiscal.Procedure.ProcSanctions.WorkCalendar"
 DATES = frozenset({"CivilDate", "CDate", "CalDate", "Date"})
 UNITS = {
     "currency": "major",
@@ -3881,7 +3881,7 @@ SCALE = {"hundredths": 100, "currency": 100, "bani": 100, "cents": 100, "ron4": 
 
 
 EVIDENCE_LISTING_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.L2.Art321s2_331_Gold.")
+    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art321s2_331.")
 )
 
 
@@ -3977,7 +3977,7 @@ def options(field):
         return {}
     if (
         field.ty
-        == "Sum[RoFiscal.L2.ProcSanctions_Gold.AmefOffence11,RoFiscal.L2.ProcSanctions_Gold.AmefMatrixSanction]"
+        == "Sum[RoFiscal.Procedure.ProcSanctions.AmefOffence11,RoFiscal.Procedure.ProcSanctions.AmefMatrixSanction]"
     ):
         return {
             "inl": {
@@ -3991,7 +3991,7 @@ def options(field):
         }
     if (
         field.ty
-        == "Sum[RoFiscal.L2.ProcSanctions_Gold.ExciseMinor449,RoFiscal.L2.ProcSanctions_Gold.ExciseMajor449]"
+        == "Sum[RoFiscal.Procedure.ProcSanctions.ExciseMinor449,RoFiscal.Procedure.ProcSanctions.ExciseMajor449]"
     ):
         return {
             "inl": {"en": "Minor offence", "ro": "Contravenție minoră"},

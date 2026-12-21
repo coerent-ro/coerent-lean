@@ -1,0 +1,2130 @@
+-- ABOUTME: Level 2 Gold formalization of Fiscal Code Arts. 33, 34, 35, 36, 37, 38, 39 & 40 (Title II Cross-Border Reorganizations, Partnerships, Foreign/PE CIT, Double Taxation Relief & External Losses).
+-- ABOUTME: Covers EU mergers/divisions/asset transfers/share exchanges/SE-SCE moves, domestic & foreign associations, European-law & POEM assimilation, single/multi-PE CIT & VAT fixed-establishment designation, Art. 38 direct source CIT, Art. 39 DTT/EU-EEA credit & exemption, and Art. 40 per-PE source loss ring-fencing.
+
+import RoFiscal.Core.Time
+import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Corpus.CF.T02
+import RoFiscal.Procedure.CpfBridge
+import RoFiscal.Parameters.Profit
+
+namespace RoFiscal.Articles.Art33_40
+
+open RoFiscal.Core
+open RoFiscal.Corpus
+
+/-!
+## 1. Provenance Citations (37 Active Title II Statutory Nodes in `T02`)
+
+Pins all 37 active statutory nodes across Fiscal Code Arts. 33(1)-(13), 34(1)-(3), 35,
+36(1)-(5), 37(1)-(5), 38(1)-(2), 39(1)-(7), and 40 against `RoFiscal.Generated.CF.T02.tree`
+using their exact `normalize_v1` SHA-256 digests from the 10 Dec 2026 Fiscal Code snapshot.
+-/
+
+/-- All 37 active Title II (`T02`) statutory nodes pinned for Arts. 33–40. -/
+def art33_40_cites : List Cite := [
+  { art := 3300, para :=  100, textSha := 112363258689677440772963828558360784871391165631387352688461878413191092340122 }, -- Art. 33(1)
+  { art := 3300, para :=  200, textSha := 57127825267682748953743749210269352042033130732032119943755501433306222675759 }, -- Art. 33(2)
+  { art := 3300, para :=  300, textSha := 96735362244767460925098626992686504404513950789121547679467583208328361266058 }, -- Art. 33(3)
+  { art := 3300, para :=  400, textSha := 91560236244545285932920670099738709567783193149191968766298624129799645131640 }, -- Art. 33(4)
+  { art := 3300, para :=  500, textSha := 87488389201762264831973513645989135233722822368028890358570895507816711525113 }, -- Art. 33(5)
+  { art := 3300, para :=  600, textSha := 55525475613086929933784949233095332796065584061224404858808839133105901304708 }, -- Art. 33(6)
+  { art := 3300, para :=  700, textSha := 58189713147094103674648029014603668268865455373091991756642456078930821114211 }, -- Art. 33(7)
+  { art := 3300, para :=  800, textSha := 160061160417365947004032428573806147873288868043198921790357643762958548554 }, -- Art. 33(8)
+  { art := 3300, para :=  900, textSha := 65882972104189738696251510870957931811385858860065641036805417212276582395397 }, -- Art. 33(9)
+  { art := 3300, para := 1000, textSha := 66418263360000989508852497974236241919031483053455016391732728600609747462689 }, -- Art. 33(10)
+  { art := 3300, para := 1100, textSha := 25886034742185942935780744646736569726041069845041467949280337533824097410513 }, -- Art. 33(11)
+  { art := 3300, para := 1200, textSha := 68841699119072519731147916789198745764613994401725635166498548664369803335904 }, -- Art. 33(12)
+  { art := 3300, para := 1300, textSha := 11481991413738166326315680122363599747524370902243605858846986665814757453313 }, -- Art. 33(13)
+  { art := 3400, para :=  100, textSha := 46433369423483575467956556432781842991193509883080317449520871739757169609348 }, -- Art. 34(1)
+  { art := 3400, para :=  200, textSha := 56501060360742333841630302186186288023875465182503347677640087363893166422925 }, -- Art. 34(2)
+  { art := 3400, para :=  300, textSha := 14650044986620156913593973784265727147670685694641661908338299578320639433984 }, -- Art. 34(3)
+  { art := 3500, para :=    0, textSha := 38937373173938777260368954006340735802026866312094911642352274041981651244644 }, -- Art. 35
+  { art := 3600, para :=  100, textSha := 65183001063981249922435736530676783721168214750694481520045708698812879831920 }, -- Art. 36(1)
+  { art := 3600, para :=  200, textSha := 48858513111084903772632359673598151201217572969938895174247502283684122020074 }, -- Art. 36(2)
+  { art := 3600, para :=  300, textSha := 95294567139893966531304905270844279789945478489425760152417241354181153946872 }, -- Art. 36(3)
+  { art := 3600, para :=  400, textSha := 77960871199658190755334030256452062169257149749782199826022391135578653728714 }, -- Art. 36(4)
+  { art := 3600, para :=  500, textSha := 59905069940891955632694220572382268262481127328369547359788904104611815612179 }, -- Art. 36(5)
+  { art := 3700, para :=  100, textSha := 23835077113284488534087359448957593789099729098233932444141440118578494124304 }, -- Art. 37(1)
+  { art := 3700, para :=  200, textSha := 80413785677520991440443354887514238485248796277842310547708184237347261510137 }, -- Art. 37(2)
+  { art := 3700, para :=  300, textSha := 86672700845506131516925905885500342042361539641256557603525959727432662221389 }, -- Art. 37(3)
+  { art := 3700, para :=  400, textSha := 91415002388559334864116879119932163031468138708784978389462903199161671848009 }, -- Art. 37(4)
+  { art := 3700, para :=  500, textSha := 97738503217835031691264751822525073010220276799104323035753214036418634386553 }, -- Art. 37(5)
+  { art := 3800, para :=  100, textSha := 57639351863476265546735937688356801895937879622792703845803081614207595712736 }, -- Art. 38(1)
+  { art := 3800, para :=  200, textSha := 82274917728173112652046861701079884734029851040285015468770047977539063779426 }, -- Art. 38(2)
+  { art := 3900, para :=  100, textSha := 82287893624659009027812638249785377249737541313697903486064666253705889394005 }, -- Art. 39(1)
+  { art := 3900, para :=  200, textSha := 73459613294910535596151819212241363744012644486020850276777073129814367467229 }, -- Art. 39(2)
+  { art := 3900, para :=  300, textSha := 65437379127715708394112397732547467830181369796228198943387947846662241414741 }, -- Art. 39(3)
+  { art := 3900, para :=  400, textSha := 48439618447169244676531366916994853305736309741687376345965882047500521284541 }, -- Art. 39(4)
+  { art := 3900, para :=  500, textSha := 53071241134030914819513050964293616388696549204098764414382564934471680761811 }, -- Art. 39(5)
+  { art := 3900, para :=  600, textSha := 56198699766359393867234308283227559454664437325383839158698701054899008635685 }, -- Art. 39(6)
+  { art := 3900, para :=  700, textSha := 103064755247077236733500914710709818208726257813947136674910397341618910986983 }, -- Art. 39(7)
+  { art := 4000, para :=    0, textSha := 77308064412334756196476716759079641674944468096212309107067867364615372056766 }  -- Art. 40
+]
+
+/-- Check that a pinned `Cite` exists, is active, and matches its SHA-256 digest in `T02.tree`. -/
+def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
+/-- Kernel proof that all 37 Arts. 33–40 citations match the pinned 10 Dec 2026 Title II corpus tree. -/
+theorem art33_40_cites_verified :
+    art33_40_cites.length = 37 ∧
+    art33_40_cites.all citeMatchesT02 = true := by
+  decide +kernel
+
+/-- Kernel-checked single-bit mutation detector across all 37 pinned Arts. 33–40 digests. -/
+theorem art33_40_cites_mutation_detected :
+    art33_40_cites.all (fun c => !citeMatchesT02 { c with textSha := c.textSha ^^^ 1 }) = true := by
+  decide +kernel
+
+/-!
+## 2. Shared Arithmetic & Calendar Helpers
+-/
+
+private def citRate16 : Rat := 16 / 100
+
+private def cit16 (base : Rat) : Rat :=
+  RatUtil.clampNonneg base * citRate16
+
+private def adjustWorkingDayBounded (nominal : Day) : Option Day :=
+  if nominal < RoFiscal.Procedure.CpfBridge.holidayTableMinDay ||
+      nominal > RoFiscal.Procedure.CpfBridge.holidayTableMaxDay then
+    none
+  else
+    some (RoFiscal.Procedure.CpfBridge.nextWorkingDay nominal RoFiscal.Procedure.CpfBridge.roHolidays2025_2032)
+
+private def annualD101DueNextYear (fiscalYear : Nat) : Day × Option Day :=
+  let m : Nat := if fiscalYear ≥ 2021 then 6 else 3
+  let d : Day := ymd (Int.ofNat (fiscalYear + 1)) m 25
+  (d, adjustWorkingDayBounded d)
+
+private def sumRats (xs : List Rat) : Rat :=
+  xs.foldl (· + ·) 0
+
+/-!
+## 3. Article 33 — Cross-Border EU Reorganizations (`Art. 33(1)-(10), (12)-(13)`)
+
+Models all five cross-border reorganization forms (merger, total division, partial division,
+transfer of assets, share exchange), enforcing:
+- `Art. 33(1)(a)` & `(2) pct. 12`: >= 2 EU Member States including Romania, Annex 3 legal form,
+  EU tax residence without third-country DTT tie-breaker outside EU, Annex 4 CIT without option/exemption.
+- `Art. 33(2) pct. 1–6, 11`: transaction-specific dissolution / proportionality / independent branch /
+  retained branch / majority voting control / cash boot ceiling (`<= 10%` nominal/accounting value;
+  `0` cash boot for transfer of assets).
+- `Art. 33(3)-(4)`: neutrality for `marketValue - taxValue` ONLY IF beneficiary computes BOTH
+  depreciation AND gains/losses under the transferor's pre-reorganization rules.
+- `Art. 33(5)`: previously deducted transferor provisions/reserves NOT originating from foreign PEs
+  taken over by beneficiary's Romanian PE under the same deduction conditions.
+- `Art. 33(6)`: transferor fiscal losses recovered by beneficiary's Romanian PE (proportional on
+  divisions and transfers of assets per Art. 31(2) and HG 1/2016 Titlul II pct. 33(2)-(3)).
+- `Art. 33(7)`: cancellation gain on beneficiary's holding in transferor exempt ONLY if holding `> 10%`
+  strictly. Art. 33(4) conditions only the asset gain relief in (3).
+- `Art. 33(8)`: shareholder-level neutrality under Title II/IV:
+  - `(a)+(c)` merger / total division / share exchange: `receivedBasis ≤ priorBasis`;
+  - `(b)+(d)` partial division: `receivedBasis + retainedBasis ≤ priorBasis`;
+  - `(e)` subsequent disposal gain remains taxable under Title II / Title IV.
+- `Art. 33(9)`: full extension of `Art. 33(3)-(8)` to transfers of assets.
+- `Art. 33(10)`: taxing right over a transferred foreign EU PE of a Romanian transferor belongs
+  to the beneficiary's EU Member State.
+- `Art. 33(12)`: exclusion for legally established fraud/evasion OR lost employee board representation
+  without equivalent EU rules.
+- `Art. 33(13)`: legislative transposition confirmation of Council Directive 2009/133/EC.
+-/
+
+/-- Cross-border EU reorganization operation type (`Art. 33(1)(a), (2)`). -/
+inductive Art33OperationKind where
+  | mergerAbsorptionOrNewCo
+  | mergerIntoParent100Pct
+  | totalDivision
+  | partialDivision
+  | transferOfAssets
+  | shareExchange
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 33(1)-(10), (12)-(13)` evaluation. -/
+inductive Art33ReorgStatus where
+  | neutralQualified
+  | excludedFraudOrEvasionArt33_12a
+  | excludedEmployeeRepresentationArt33_12b
+  | ineligibleNonEuOrCompanyCriteriaArt33_1_2
+  | ineligibleOperationConditionsOrCashBootArt33_2
+  | ineligibleContinuityRulesArt33_4
+  | ineligibleShareholderBasisCeilingArt33_8
+  | needsEvidenceFraudOrEmployeeRepresentation
+  | needsEvidenceContinuityRulesArt33_4
+  | needsEvidenceCompanyOrOperationConditions
+  | needsEvidenceReservesOrForeignPe
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for cross-border EU reorganizations (`Art. 33(1)-(10), (12)-(13)`). -/
+structure Art33CrossBorderReorgInput where
+  operationKind : Art33OperationKind
+  involvesRomaniaAndOtherEuMemberState : Option Bool
+  allCompaniesMeetAnnex3ResidenceAndAnnex4Cit : Option Bool
+  dissolutionWithoutLiquidationSatisfied : Option Bool
+  proportionalShareIssuanceSatisfied : Option Bool
+  transfersIndependentBranchOfActivity : Option Bool
+  retainsAtLeastOneBranchInTransferor : Option Bool
+  integratedIntoTransferorStatePe : Option Bool
+  acquirerObtainsOrIncreasesMajorityControl : Option Bool
+  cashBootLei : Rat
+  issuedSharesNominalOrAccountingValueLei : Rat
+  beneficiaryContinuesTransferorDepreciationRules : Option Bool
+  beneficiaryContinuesTransferorGainLossRules : Option Bool
+  transferredAssetsMarketValueLei : Rat
+  transferredAssetsTaxValueLei : Rat
+  priorDeductedReservesTotalLei : Rat
+  priorDeductedReservesFromForeignPesLei : Rat
+  reservesTakenOverUnderSameConditionsByRoPe : Option Bool
+  transferorRomanianFiscalLossLei : Rat
+  transferredAssetRatioPct : Rat
+  beneficiaryHoldingInTransferorPct : Rat
+  shareholderPriorTaxBasisLei : Rat
+  shareholderReceivedSharesTaxBasisLei : Rat
+  shareholderRetainedCedentSharesTaxBasisLei : Rat
+  includesTransferredForeignEuPe : Bool
+  beneficiaryEuMemberStateId : Option Nat
+  legallyEstablishedFraudOrTaxEvasion : Option Bool
+  losesEmployeeBoardRepresentation : Option Bool
+  equivalentEuEmployeeRepRulesApply : Option Bool
+  transfersEntireActivity : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Structured result for cross-border EU reorganizations (`Art. 33(1)-(10), (12)-(13)`). -/
+structure Art33CrossBorderReorgResult where
+  status : Art33ReorgStatus
+  isTaxNeutral : Option Bool
+  immediateTaxableCapitalGainLei : Option Rat
+  roPeTakeoverEligibleReservesLei : Option Rat
+  excludedForeignPeReservesLei : Option Rat
+  roPeRecoverableFiscalLossLei : Option Rat
+  transferorRetainedFiscalLossLei : Option Rat
+  cancellationGainExemptArt33_7 : Option Bool
+  shareholderExchangeNeutralArt33_8 : Option Bool
+  subsequentShareDisposalTaxableArt33_8e : Option Bool
+  foreignEuPeTaxedByBeneficiaryMemberStateArt33_10 : Option Bool
+  taxingMemberStateIdArt33_10 : Option Nat := none
+deriving DecidableEq, Repr
+
+private def art33MkPending (st : Art33ReorgStatus) (hasForeignPe : Bool) : Art33CrossBorderReorgResult :=
+  { status := st
+    isTaxNeutral := none
+    immediateTaxableCapitalGainLei := none
+    roPeTakeoverEligibleReservesLei := none
+    excludedForeignPeReservesLei := none
+    roPeRecoverableFiscalLossLei := none
+    transferorRetainedFiscalLossLei := none
+    cancellationGainExemptArt33_7 := none
+    shareholderExchangeNeutralArt33_8 := none
+    subsequentShareDisposalTaxableArt33_8e := none
+    foreignEuPeTaxedByBeneficiaryMemberStateArt33_10 := if hasForeignPe then none else some false }
+
+private def art33MkNonNeutral (st : Art33ReorgStatus) (inp : Art33CrossBorderReorgInput) : Art33CrossBorderReorgResult :=
+  let gain := match inp.operationKind with
+    | .shareExchange => none
+    | _ => some (RatUtil.clampNonneg (inp.transferredAssetsMarketValueLei - inp.transferredAssetsTaxValueLei))
+  let retainedNonNeutral : Rat := match inp.operationKind with
+    | .mergerAbsorptionOrNewCo | .mergerIntoParent100Pct | .totalDivision => 0
+    | _ => inp.transferorRomanianFiscalLossLei
+  let noAllotment := inp.operationKind == .transferOfAssets || inp.operationKind == .mergerIntoParent100Pct
+  { status := st
+    isTaxNeutral := some false
+    immediateTaxableCapitalGainLei := gain
+    roPeTakeoverEligibleReservesLei := some 0
+    excludedForeignPeReservesLei := some inp.priorDeductedReservesFromForeignPesLei
+    roPeRecoverableFiscalLossLei := some 0
+    transferorRetainedFiscalLossLei := some retainedNonNeutral
+    cancellationGainExemptArt33_7 := some false
+    shareholderExchangeNeutralArt33_8 := if noAllotment then none else some false
+    subsequentShareDisposalTaxableArt33_8e := if noAllotment then none else some true
+    foreignEuPeTaxedByBeneficiaryMemberStateArt33_10 := some false }
+
+/-- Evaluate cross-border EU reorganization neutrality, Art. 33(4) depreciation/gain-loss continuity,
+    Art. 33(5) domestic vs foreign-PE reserve takeover, Art. 33(6) Romanian PE loss succession,
+    Art. 33(7) >10% cancellation exemption, Art. 33(8) shareholder basis ceiling, Art. 33(9) asset
+    transfer extension, Art. 33(10) foreign EU PE taxing right, and Art. 33(12) exclusions. -/
+def evalArt33CrossBorderReorg (inp : Art33CrossBorderReorgInput) : Art33CrossBorderReorgResult :=
+  if inp.cashBootLei < 0 || inp.issuedSharesNominalOrAccountingValueLei < 0 ||
+      inp.transferredAssetsMarketValueLei < 0 || inp.transferredAssetsTaxValueLei < 0 ||
+      inp.priorDeductedReservesTotalLei < 0 || inp.priorDeductedReservesFromForeignPesLei < 0 ||
+      inp.priorDeductedReservesFromForeignPesLei > inp.priorDeductedReservesTotalLei ||
+      inp.transferorRomanianFiscalLossLei < 0 ||
+      inp.transferredAssetRatioPct < 0 || inp.transferredAssetRatioPct > 100 ||
+      inp.beneficiaryHoldingInTransferorPct < 0 || inp.beneficiaryHoldingInTransferorPct > 100 ||
+      inp.shareholderPriorTaxBasisLei < 0 || inp.shareholderReceivedSharesTaxBasisLei < 0 ||
+      inp.shareholderRetainedCedentSharesTaxBasisLei < 0 then
+    art33MkPending .invalidInputs inp.includesTransferredForeignEuPe
+  else
+    -- Decisive disqualifiers FIRST before any `needsEvidence*` prompt:
+    let cashLimitOk : Bool := match inp.operationKind with
+      | .mergerIntoParent100Pct =>
+          inp.cashBootLei == 0 && inp.issuedSharesNominalOrAccountingValueLei == 0 &&
+            inp.beneficiaryHoldingInTransferorPct == 100
+      | .transferOfAssets =>
+          inp.cashBootLei == 0 && decide (inp.issuedSharesNominalOrAccountingValueLei > 0)
+      | _ =>
+          decide (inp.issuedSharesNominalOrAccountingValueLei > 0) &&
+            decide (inp.cashBootLei * 10 ≤ inp.issuedSharesNominalOrAccountingValueLei)
+    -- The ratio refers to this beneficiary. A total division has multiple recipients.
+    let structureOk : Bool := match inp.operationKind with
+      | .mergerAbsorptionOrNewCo | .mergerIntoParent100Pct => inp.transferredAssetRatioPct == 100
+      | .totalDivision => inp.transferredAssetRatioPct > 0 && inp.transferredAssetRatioPct < 100
+      | .partialDivision => inp.dissolutionWithoutLiquidationSatisfied != some true &&
+          inp.transferredAssetRatioPct > 0 && inp.transferredAssetRatioPct < 100
+      | .transferOfAssets =>
+          inp.dissolutionWithoutLiquidationSatisfied != some true && inp.transferredAssetRatioPct > 0 &&
+            (inp.transfersEntireActivity != some true || inp.transferredAssetRatioPct == 100)
+      | .shareExchange => true
+    let opCheck : Option Bool := match inp.operationKind with
+      | .mergerAbsorptionOrNewCo | .mergerIntoParent100Pct =>
+          match inp.dissolutionWithoutLiquidationSatisfied, inp.integratedIntoTransferorStatePe with
+          | some false, _ | _, some false => some false
+          | some true, some true => some true
+          | _, _ => none
+      | .totalDivision =>
+          match inp.dissolutionWithoutLiquidationSatisfied, inp.proportionalShareIssuanceSatisfied,
+              inp.integratedIntoTransferorStatePe with
+          | some false, _, _ | _, some false, _ | _, _, some false => some false
+          | some true, some true, some true => some true
+          | _, _, _ => none
+      | .partialDivision =>
+          match inp.transfersIndependentBranchOfActivity, inp.retainsAtLeastOneBranchInTransferor,
+              inp.proportionalShareIssuanceSatisfied, inp.integratedIntoTransferorStatePe with
+          | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some false => some false
+          | some true, some true, some true, some true => some true
+          | _, _, _, _ => none
+      | .transferOfAssets =>
+          let business := if inp.transfersEntireActivity == some true then some true
+            else if inp.transfersIndependentBranchOfActivity == some false &&
+                inp.transferredAssetRatioPct == 100 && inp.transfersEntireActivity.isNone then none
+            else inp.transfersIndependentBranchOfActivity
+          match business, inp.integratedIntoTransferorStatePe with
+          | some false, _ | _, some false => some false
+          | some true, some true => some true
+          | _, _ => none
+      | .shareExchange =>
+          inp.acquirerObtainsOrIncreasesMajorityControl
+    let continuityOk : Option Bool := match inp.operationKind with
+      | .shareExchange => some true
+      | _ =>
+          match inp.beneficiaryContinuesTransferorDepreciationRules,
+              inp.beneficiaryContinuesTransferorGainLossRules with
+          | some false, _ | _, some false => some false
+          | some true, some true => some true
+          | _, _ => none
+    let shareholderNeutral? : Option Bool := match inp.operationKind with
+      | .transferOfAssets | .mergerIntoParent100Pct => none
+      | .partialDivision =>
+          some (decide (inp.shareholderReceivedSharesTaxBasisLei +
+            inp.shareholderRetainedCedentSharesTaxBasisLei ≤ inp.shareholderPriorTaxBasisLei))
+      | _ =>
+          some (decide (inp.shareholderReceivedSharesTaxBasisLei ≤ inp.shareholderPriorTaxBasisLei))
+    if inp.legallyEstablishedFraudOrTaxEvasion == some true then
+      art33MkNonNeutral .excludedFraudOrEvasionArt33_12a inp
+    else if inp.losesEmployeeBoardRepresentation == some true &&
+        inp.equivalentEuEmployeeRepRulesApply == some false then
+      art33MkNonNeutral .excludedEmployeeRepresentationArt33_12b inp
+    else if inp.involvesRomaniaAndOtherEuMemberState == some false ||
+        inp.allCompaniesMeetAnnex3ResidenceAndAnnex4Cit == some false then
+      art33MkNonNeutral .ineligibleNonEuOrCompanyCriteriaArt33_1_2 inp
+    else if !cashLimitOk || !structureOk || opCheck == some false then
+      art33MkNonNeutral .ineligibleOperationConditionsOrCashBootArt33_2 inp
+    else if inp.operationKind == .shareExchange && shareholderNeutral? == some false then
+      art33MkNonNeutral .ineligibleShareholderBasisCeilingArt33_8 inp
+    else if inp.involvesRomaniaAndOtherEuMemberState.isNone ||
+        inp.allCompaniesMeetAnnex3ResidenceAndAnnex4Cit.isNone || opCheck.isNone then
+      art33MkPending .needsEvidenceCompanyOrOperationConditions inp.includesTransferredForeignEuPe
+    else if continuityOk.isNone then
+      art33MkPending .needsEvidenceContinuityRulesArt33_4 inp.includesTransferredForeignEuPe
+    else if inp.legallyEstablishedFraudOrTaxEvasion.isNone ||
+        (inp.losesEmployeeBoardRepresentation.isNone && inp.equivalentEuEmployeeRepRulesApply != some true) ||
+        (inp.losesEmployeeBoardRepresentation == some true && inp.equivalentEuEmployeeRepRulesApply.isNone) then
+      art33MkPending .needsEvidenceFraudOrEmployeeRepresentation inp.includesTransferredForeignEuPe
+    else
+      let domesticReserves := inp.priorDeductedReservesTotalLei - inp.priorDeductedReservesFromForeignPesLei
+      if inp.operationKind != .shareExchange && domesticReserves > 0 &&
+          inp.reservesTakenOverUnderSameConditionsByRoPe.isNone then
+        art33MkPending .needsEvidenceReservesOrForeignPe inp.includesTransferredForeignEuPe
+      else if inp.operationKind != .shareExchange && inp.includesTransferredForeignEuPe &&
+          inp.beneficiaryEuMemberStateId.isNone then
+        art33MkPending .needsEvidenceReservesOrForeignPe inp.includesTransferredForeignEuPe
+      else
+        let eligibleReserves : Rat := match inp.operationKind with
+          | .shareExchange => 0
+          | _ =>
+              if inp.reservesTakenOverUnderSameConditionsByRoPe == some true then domesticReserves else 0
+        let ratio : Rat := match inp.operationKind with
+          | .totalDivision | .partialDivision | .transferOfAssets => inp.transferredAssetRatioPct / 100
+          | .shareExchange => 0
+          | _ => 1
+        let roPeLoss : Rat := inp.transferorRomanianFiscalLossLei * ratio
+        let retainedLoss : Rat := if inp.operationKind == .totalDivision then 0
+          else inp.transferorRomanianFiscalLossLei - roPeLoss
+        let cancelExempt : Bool := match inp.operationKind with
+          | .shareExchange => false
+          | _ => decide (inp.beneficiaryHoldingInTransferorPct > 10)
+        let foreignPeToBeneficiary : Bool :=
+          inp.includesTransferredForeignEuPe && inp.operationKind != .shareExchange
+        let neutral := continuityOk == some true
+        let gain := if neutral then 0 else RatUtil.clampNonneg (inp.transferredAssetsMarketValueLei - inp.transferredAssetsTaxValueLei)
+        { status := if neutral then .neutralQualified else .ineligibleContinuityRulesArt33_4
+          isTaxNeutral := some neutral
+          immediateTaxableCapitalGainLei := if inp.operationKind == .shareExchange then none else some gain
+          roPeTakeoverEligibleReservesLei := some eligibleReserves
+          excludedForeignPeReservesLei := some inp.priorDeductedReservesFromForeignPesLei
+          roPeRecoverableFiscalLossLei := some roPeLoss
+          transferorRetainedFiscalLossLei := some retainedLoss
+          cancellationGainExemptArt33_7 := some cancelExempt
+          shareholderExchangeNeutralArt33_8 := shareholderNeutral?
+          subsequentShareDisposalTaxableArt33_8e := shareholderNeutral?.map (fun _ => true)
+          foreignEuPeTaxedByBeneficiaryMemberStateArt33_10 := some foreignPeToBeneficiary
+          taxingMemberStateIdArt33_10 := if foreignPeToBeneficiary then inp.beneficiaryEuMemberStateId else none }
+
+/-!
+## 4. Article 33(1)(b), (2) pct. 13 & (11) — SE / SCE Registered Office Transfer Out of Romania
+
+Covers all five sub-rules of `Art. 33(11)(a)-(e)`:
+- `(a)` neutrality for assets/liabilities remaining effectively connected to a Romanian PE of the SE/SCE
+  (non-PE assets are NOT neutral under Art. 33(11) and are flagged as outside neutrality / exit-tax scope);
+- `(b)` separate verification of depreciation AND gain/loss continuity;
+- `(c)` takeover of previously deducted domestic provisions/reserves (excluding foreign PE reserves)
+  by the Romanian PE of the SE/SCE under the same deduction conditions;
+- `(d)` recovery of the SE/SCE's Romanian fiscal loss by its Romanian PE;
+- `(e)` registered office transfer triggers NO shareholder taxation on income, profit, or capital gain.
+-/
+
+/-- Legal form for `Art. 33(1)(b), (11)` registered office transfer. -/
+inductive Art33SeSceEntityType where
+  | societasEuropaeaReg2157_2001
+  | societasCooperativaEuropaeaReg1435_2003
+  | otherEntityNotSeOrSce
+deriving DecidableEq, Repr
+
+/-- Status for `Art. 33(11)` SE/SCE registered office transfer (Art. 33(12) applies strictly to Art. 33(1)(a) reorganizations). -/
+inductive Art33OfficeMoveStatus where
+  | neutralForRomanianPeAssetsArt33_11
+  | ineligibleNotSeOrSceOrNotEuMove
+  | ineligibleNoLiquidationOrNewCoCondition
+  | ineligibleContinuityRulesArt33_11b
+  | needsEvidenceExclusionsOrContinuity
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 33(1)(b), (2) pct. 13, (11)` SE/SCE registered office transfer. -/
+structure Art33SeSceOfficeTransferInput where
+  entityType : Art33SeSceEntityType
+  movesRegisteredOfficeFromRoToOtherEuState : Option Bool
+  withoutLiquidationOrNewCompanyCreation : Option Bool
+  roPeAssetsMarketValueLei : Rat
+  roPeAssetsTaxValueLei : Rat
+  nonPeTransferredAssetsMarketValueLei : Rat
+  nonPeTransferredAssetsTaxValueLei : Rat
+  roPeAssetsEffectivelyConnectedAndContributeToRoTaxBase : Option Bool
+  continuesDepreciationAndGainLossAsIfNoMove : Option Bool
+  priorDeductedReservesTotalLei : Rat
+  priorDeductedReservesFromForeignPesLei : Rat
+  reservesKeptUnderSameConditionsInRoPe : Option Bool
+  seSceRomanianFiscalLossLei : Rat
+  romanianPeRemainsAfterMove : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 33(11)` SE/SCE registered office transfer. -/
+structure Art33SeSceOfficeTransferResult where
+  status : Art33OfficeMoveStatus
+  roPeTransferNeutralArt33_11a : Option Bool
+  roPeCarryoverTaxBasisLei : Option Rat
+  roPeGainOutsideArt33_11NeutralityLei : Option Rat := none
+  nonPeGainOutsideArt33_11NeutralityLei : Option Rat
+  roPeTakeoverEligibleReservesLei : Option Rat
+  excludedForeignPeReservesLei : Option Rat
+  roPeRecoverableFiscalLossLei : Option Rat
+  shareholderTaxTriggeredArt33_11e : Option Bool
+deriving DecidableEq, Repr
+
+private def art33MovePending (st : Art33OfficeMoveStatus) : Art33SeSceOfficeTransferResult :=
+  { status := st
+    roPeTransferNeutralArt33_11a := none
+    roPeCarryoverTaxBasisLei := none
+    nonPeGainOutsideArt33_11NeutralityLei := none
+    roPeTakeoverEligibleReservesLei := none
+    excludedForeignPeReservesLei := none
+    roPeRecoverableFiscalLossLei := none
+    shareholderTaxTriggeredArt33_11e := none }
+
+private def art33MoveDenied (st : Art33OfficeMoveStatus) (inp : Art33SeSceOfficeTransferInput) :
+    Art33SeSceOfficeTransferResult :=
+  let nonPeGain := RatUtil.clampNonneg (inp.nonPeTransferredAssetsMarketValueLei - inp.nonPeTransferredAssetsTaxValueLei)
+  { status := st
+    roPeTransferNeutralArt33_11a := some false
+    roPeCarryoverTaxBasisLei := none
+    nonPeGainOutsideArt33_11NeutralityLei := some nonPeGain
+    roPeTakeoverEligibleReservesLei := some 0
+    excludedForeignPeReservesLei := some inp.priorDeductedReservesFromForeignPesLei
+    roPeRecoverableFiscalLossLei := some 0
+    shareholderTaxTriggeredArt33_11e := none }
+
+/-- Evaluate `Art. 33(1)(b), (2) pct. 13, (11)(a)-(e)` SE/SCE registered office transfer
+    from Romania to another EU Member State. Note: Art. 33(12) exclusions apply strictly
+    to Art. 33(1)(a) mergers/divisions/asset transfers/share exchanges, not SE/SCE office moves. -/
+def evalArt33SeSceOfficeTransfer (inp : Art33SeSceOfficeTransferInput) : Art33SeSceOfficeTransferResult :=
+  if inp.roPeAssetsMarketValueLei < 0 || inp.roPeAssetsTaxValueLei < 0 ||
+      inp.nonPeTransferredAssetsMarketValueLei < 0 || inp.nonPeTransferredAssetsTaxValueLei < 0 ||
+      inp.priorDeductedReservesTotalLei < 0 || inp.priorDeductedReservesFromForeignPesLei < 0 ||
+      inp.priorDeductedReservesFromForeignPesLei > inp.priorDeductedReservesTotalLei ||
+      inp.seSceRomanianFiscalLossLei < 0 then
+    art33MovePending .invalidInputs
+  else if inp.entityType == .otherEntityNotSeOrSce ||
+      inp.movesRegisteredOfficeFromRoToOtherEuState == some false then
+    art33MoveDenied .ineligibleNotSeOrSceOrNotEuMove inp
+  else if inp.withoutLiquidationOrNewCompanyCreation == some false then
+    art33MoveDenied .ineligibleNoLiquidationOrNewCoCondition inp
+  else
+    let domesticRes := inp.priorDeductedReservesTotalLei - inp.priorDeductedReservesFromForeignPesLei
+    let connected := inp.roPeAssetsEffectivelyConnectedAndContributeToRoTaxBase
+    let hasPe := connected == some true || inp.romanianPeRemainsAfterMove == some true
+    let needsPe := domesticRes > 0 || inp.seSceRomanianFiscalLossLei > 0
+    if connected == some true && inp.romanianPeRemainsAfterMove == some false then
+      art33MovePending .invalidInputs
+    else if inp.movesRegisteredOfficeFromRoToOtherEuState.isNone ||
+        inp.withoutLiquidationOrNewCompanyCreation.isNone ||
+        (connected.isNone && inp.romanianPeRemainsAfterMove != some false) ||
+        (connected == some true && inp.continuesDepreciationAndGainLossAsIfNoMove.isNone) ||
+        (connected == some false && needsPe && inp.romanianPeRemainsAfterMove.isNone) ||
+        (hasPe && domesticRes > 0 && inp.reservesKeptUnderSameConditionsInRoPe.isNone) then
+      art33MovePending .needsEvidenceExclusionsOrContinuity
+    else
+      -- Paragraph (b) governs asset neutrality. The separate rules in (c)-(e) still apply.
+      let neutral := connected == some true && inp.continuesDepreciationAndGainLossAsIfNoMove == some true
+      let eligibleRes : Rat :=
+        if hasPe && inp.reservesKeptUnderSameConditionsInRoPe == some true then domesticRes else 0
+      let nonPeGain := RatUtil.clampNonneg (inp.nonPeTransferredAssetsMarketValueLei - inp.nonPeTransferredAssetsTaxValueLei)
+      { status := if neutral then .neutralForRomanianPeAssetsArt33_11 else .ineligibleContinuityRulesArt33_11b
+        roPeTransferNeutralArt33_11a := some neutral
+        roPeCarryoverTaxBasisLei := if neutral then some inp.roPeAssetsTaxValueLei else none
+        roPeGainOutsideArt33_11NeutralityLei := some (if neutral then 0 else
+          RatUtil.clampNonneg (inp.roPeAssetsMarketValueLei - inp.roPeAssetsTaxValueLei))
+        nonPeGainOutsideArt33_11NeutralityLei := some nonPeGain
+        roPeTakeoverEligibleReservesLei := some eligibleRes
+        excludedForeignPeReservesLei := some inp.priorDeductedReservesFromForeignPesLei
+        roPeRecoverableFiscalLossLei := some (if hasPe then inp.seSceRomanianFiscalLossLei else 0)
+        shareholderTaxTriggeredArt33_11e := some false }
+
+/-!
+## 5. Article 34 — Associations With or Without Legal Personality (`Art. 34(1)-(3)`)
+
+Models:
+- `Art. 34(1)-(2)`: Domestic association without legal personality between >= 2 Romanian legal persons
+  (or Art. 35 assimilated entities): contractual share validation (nonnegative, summing to 100%),
+  transmission via accounting settlement statement (`decont`) backed by supporting documents recorded
+  by the designated associate, and inclusion of allocated revenues & expenses in each partner's
+  taxable profit.
+- `Art. 34(3)` & HG 1/2016 Titlul II pct. 36: Romanian legal person (or Art. 35 entity) partner in
+  a foreign association WITH legal personality registered abroad includes contractually attributed
+  revenues/expenses or profit distributions received in its Romanian fiscal result (and foreign tax
+  paid abroad follows the Art. 39 credit procedure).
+-/
+
+/-- Association regime under `Art. 34`. -/
+inductive Art34AssociationKind where
+  | domesticWithoutLegalPersonalityArt34_1_2
+  | foreignWithLegalPersonalityArt34_3
+deriving DecidableEq, Repr
+
+/-- Alternative contractual inclusion basis under `Art. 34(3)` (attributed flows OR profit distributions, never double-counted). -/
+inductive Art34ForeignInclusionBasis where
+  | attributedRevenuesAndExpenses
+  | profitDistributionsReceived
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 34(1)-(3)` evaluation. -/
+inductive Art34Status where
+  | allocatedAndIncludedInTaxableProfit
+  | foreignAssociationIncludedInFiscalResult
+  | ineligiblePartnerQualificationOrCount
+  | missingSettlementDecontOrSupportingDocsArt34_2
+  | invalidContractualShares
+  | conflictForeignInclusionBasisArt34_3
+  | needsEvidenceQualificationOrDocumentation
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 34(1)-(3)` association fiscal result allocation. -/
+structure Art34AssociationInput where
+  associationKind : Art34AssociationKind
+  allPartnersRomanianOrArt35LegalPersons : Option Bool
+  focusPartnerIsRomanianOrArt35LegalPerson : Option Bool
+  domesticPartnerSharesPct : List Rat
+  focusPartnerIndex : Nat
+  associationTotalRevenuesLei : Rat
+  associationTotalExpensesLei : Rat
+  transmittedViaAccountingDecont : Option Bool
+  designatedAssociateHoldsSupportingDocs : Option Bool
+  focusPartnerOwnFiscalResultBeforeAssocLei : Rat
+  foreignInclusionBasisArt34_3 : Option Art34ForeignInclusionBasis
+  foreignAttributedRevenuesLei : Rat
+  foreignAttributedExpensesLei : Rat
+  foreignProfitDistributionReceivedLei : Rat
+  foreignProfitTaxPaidAbroadLei : Rat
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 34(1)-(3)` association fiscal result allocation. -/
+structure Art34AssociationResult where
+  status : Art34Status
+  focusPartnerSharePct : Option Rat
+  partnerAllocatedRevenueLei : Option Rat
+  partnerAllocatedExpenseLei : Option Rat
+  partnerNetAssociationEffectLei : Option Rat
+  partnerTotalFiscalResultLei : Option Rat
+  partnerEstimatedCit16Lei : Option Rat
+  art39CreditProcedureApplicableHgPct36 : Option Bool
+deriving DecidableEq, Repr
+
+private def art34MkEmpty (st : Art34Status) : Art34AssociationResult :=
+  { status := st
+    focusPartnerSharePct := none
+    partnerAllocatedRevenueLei := none
+    partnerAllocatedExpenseLei := none
+    partnerNetAssociationEffectLei := none
+    partnerTotalFiscalResultLei := none
+    partnerEstimatedCit16Lei := none
+    art39CreditProcedureApplicableHgPct36 := none }
+
+/-- Evaluate `Art. 34(1)-(3)` revenue/expense attribution, settlement-statement (`decont`) inclusion,
+    and foreign association with legal personality fiscal-result inclusion. -/
+def evalArt34AssociationFiscalResult (inp : Art34AssociationInput) : Art34AssociationResult :=
+  if inp.associationTotalRevenuesLei < 0 || inp.associationTotalExpensesLei < 0 ||
+      inp.foreignAttributedRevenuesLei < 0 || inp.foreignAttributedExpensesLei < 0 ||
+      inp.foreignProfitDistributionReceivedLei < 0 || inp.foreignProfitTaxPaidAbroadLei < 0 ||
+      (inp.allPartnersRomanianOrArt35LegalPersons == some true &&
+        inp.focusPartnerIsRomanianOrArt35LegalPerson == some false) then
+    art34MkEmpty .invalidInputs
+  else
+    match inp.associationKind with
+    | .domesticWithoutLegalPersonalityArt34_1_2 =>
+        if inp.domesticPartnerSharesPct.length < 2 ||
+            inp.allPartnersRomanianOrArt35LegalPersons == some false ||
+            inp.focusPartnerIsRomanianOrArt35LegalPerson == some false then
+          art34MkEmpty .ineligiblePartnerQualificationOrCount
+        else if inp.domesticPartnerSharesPct.any (fun s => decide (s < 0 || s > 100)) ||
+            sumRats inp.domesticPartnerSharesPct != 100 ||
+            inp.focusPartnerIndex ≥ inp.domesticPartnerSharesPct.length then
+          art34MkEmpty .invalidContractualShares
+        else if inp.transmittedViaAccountingDecont == some false ||
+            inp.designatedAssociateHoldsSupportingDocs == some false then
+          art34MkEmpty .missingSettlementDecontOrSupportingDocsArt34_2
+        else if inp.allPartnersRomanianOrArt35LegalPersons.isNone ||
+            inp.transmittedViaAccountingDecont.isNone || inp.designatedAssociateHoldsSupportingDocs.isNone then
+          art34MkEmpty .needsEvidenceQualificationOrDocumentation
+        else
+          let sharePct := inp.domesticPartnerSharesPct.getD inp.focusPartnerIndex 0
+          let frac := sharePct / 100
+          let allocRev := inp.associationTotalRevenuesLei * frac
+          let allocExp := inp.associationTotalExpensesLei * frac
+          let netEff := allocRev - allocExp
+          let totalRes := inp.focusPartnerOwnFiscalResultBeforeAssocLei + netEff
+          { status := .allocatedAndIncludedInTaxableProfit
+            focusPartnerSharePct := some sharePct
+            partnerAllocatedRevenueLei := some allocRev
+            partnerAllocatedExpenseLei := some allocExp
+            partnerNetAssociationEffectLei := some netEff
+            partnerTotalFiscalResultLei := some totalRes
+            partnerEstimatedCit16Lei := some (cit16 totalRes)
+            art39CreditProcedureApplicableHgPct36 := some false }
+    | .foreignWithLegalPersonalityArt34_3 =>
+        -- Art. 34(3): applies to a Romanian (or Art. 35) partner regardless of co-partners' nationality;
+        -- attributed revenues/expenses and profit distributions are alternative ("respectiv ... dupa caz"), never double-counted!
+        let focusPartnerOk : Option Bool :=
+          match inp.focusPartnerIsRomanianOrArt35LegalPerson with
+          | some b => some b
+          | none => if inp.allPartnersRomanianOrArt35LegalPersons == some true then some true else none
+        match focusPartnerOk with
+        | some false => art34MkEmpty .ineligiblePartnerQualificationOrCount
+        | none => art34MkEmpty .needsEvidenceQualificationOrDocumentation
+        | some true =>
+            let hasAttr : Bool := inp.foreignAttributedRevenuesLei > 0 || inp.foreignAttributedExpensesLei > 0
+            let hasDist : Bool := inp.foreignProfitDistributionReceivedLei > 0
+            let conflictBasis : Bool :=
+              (hasAttr && hasDist) ||
+              (inp.foreignInclusionBasisArt34_3 == some .attributedRevenuesAndExpenses && hasDist) ||
+              (inp.foreignInclusionBasisArt34_3 == some .profitDistributionsReceived && hasAttr)
+            if conflictBasis then
+              art34MkEmpty .conflictForeignInclusionBasisArt34_3
+            else
+              let useDist : Bool := match inp.foreignInclusionBasisArt34_3 with
+                | some .profitDistributionsReceived => true
+                | some .attributedRevenuesAndExpenses => false
+                | none => hasDist
+              let (allocRev, allocExp) :=
+                if useDist then (inp.foreignProfitDistributionReceivedLei, (0 : Rat))
+                else (inp.foreignAttributedRevenuesLei, inp.foreignAttributedExpensesLei)
+              let netEff := allocRev - allocExp
+              let totalRes := inp.focusPartnerOwnFiscalResultBeforeAssocLei + netEff
+              { status := .foreignAssociationIncludedInFiscalResult
+                focusPartnerSharePct := none
+                partnerAllocatedRevenueLei := some allocRev
+                partnerAllocatedExpenseLei := some allocExp
+                partnerNetAssociationEffectLei := some netEff
+                partnerTotalFiscalResultLei := some totalRes
+                partnerEstimatedCit16Lei := some (cit16 totalRes)
+                art39CreditProcedureApplicableHgPct36 := some (decide (inp.foreignProfitTaxPaidAbroadLei > 0)) }
+
+/-!
+## 6. Article 35 — European-Law Entities Seated in Romania & POEM Residents
+
+Verbatim scope of `Art. 35`:
+- Applies Romanian-legal-person provisions of `Arts. 23, 24, 32, 34, 38, 39, and 43` in the same
+  conditions and situations to:
+  1. legal persons with registered office in Romania incorporated under European legislation (e.g. SE/SCE);
+  2. foreign legal persons resident in Romania according to place of effective management (POEM).
+- Sentence 2 Annex gate: For foreign legal persons resident in Romania by POEM, applying `Art. 24`
+  requires an organizational form listed in **Annex 1** of Title II, and applying `Art. 33` requires
+  an organizational form listed in **Annex 3** of Title II.
+-/
+
+/-- Taxpayer category for `Art. 35` assimilation check. -/
+inductive Art35EntityCategory where
+  | europeanLawEntitySeatedInRomania
+  | foreignEntityResidentInRomaniaByPoem
+  | foreignEntityNotResidentInRomania
+deriving DecidableEq, Repr
+
+/-- Target Title II article evaluated under `Art. 35`. -/
+inductive Art35TargetArticle where
+  | art23NonTaxableIncome
+  | art24ParentSubsidiaryDividends
+  | art32DomesticReorganizations
+  | art33EuCrossBorderReorganizations
+  | art34Associations
+  | art38ForeignSourceCit
+  | art39DoubleTaxationRelief
+  | art43DividendTax
+  | otherArticleOutsideArt35List
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 35` assimilation. -/
+inductive Art35Status where
+  | assimilatedToRomanianLegalPerson
+  | assimilatedWithAnnexFormVerified
+  | deniedMissingAnnex1FormForPoemArt24
+  | deniedMissingAnnex3FormForPoemArt33
+  | notCoveredByArt35EntityOrArticle
+  | needsEvidencePoemOrAnnexForm
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 35` entity assimilation. -/
+structure Art35EntityAssimilationInput where
+  entityCategory : Art35EntityCategory
+  targetArticle : Art35TargetArticle
+  romaniasEffectiveManagementConfirmed : Option Bool
+  hasTitleIIAnnex1Form : Option Bool
+  hasTitleIIAnnex3Form : Option Bool
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 35` entity assimilation. -/
+structure Art35EntityAssimilationResult where
+  status : Art35Status
+  treatedAsRomanianLegalPerson : Option Bool
+  annex1FormRequired : Option Bool := some false
+  annex3FormRequired : Option Bool := some false
+deriving DecidableEq, Repr
+
+/-- Evaluate `Art. 35` assimilation of European-law entities seated in Romania and POEM-resident
+    foreign legal persons to Romanian legal persons, enforcing the POEM Annex 1 (`Art. 24`) and
+    Annex 3 (`Art. 33`) organizational-form gates. -/
+def evalArt35EntityAssimilation (inp : Art35EntityAssimilationInput) : Art35EntityAssimilationResult :=
+  let outside : Art35EntityAssimilationResult :=
+    { status := .notCoveredByArt35EntityOrArticle, treatedAsRomanianLegalPerson := some false }
+  let covered : Art35EntityAssimilationResult :=
+    { status := .assimilatedToRomanianLegalPerson, treatedAsRomanianLegalPerson := some true }
+  let art24 := inp.targetArticle == .art24ParentSubsidiaryDividends
+  let art33 := inp.targetArticle == .art33EuCrossBorderReorganizations
+  if inp.targetArticle == .otherArticleOutsideArt35List then outside
+  else match inp.entityCategory with
+  | .foreignEntityNotResidentInRomania => outside
+  | .europeanLawEntitySeatedInRomania => if art33 then outside else covered
+  | .foreignEntityResidentInRomaniaByPoem =>
+      match inp.romaniasEffectiveManagementConfirmed with
+      | some false => outside
+      | none =>
+          { status := .needsEvidencePoemOrAnnexForm
+            treatedAsRomanianLegalPerson := none
+            annex1FormRequired := if art24 then none else some false
+            annex3FormRequired := if art33 then none else some false }
+      | some true =>
+          if !art24 && !art33 then covered
+          else
+            let form := if art24 then inp.hasTitleIIAnnex1Form else inp.hasTitleIIAnnex3Form
+            let status : Art35Status := match form with
+              | none => .needsEvidencePoemOrAnnexForm
+              | some true => .assimilatedWithAnnexFormVerified
+              | some false => if art24 then .deniedMissingAnnex1FormForPoemArt24
+                  else .deniedMissingAnnex3FormForPoemArt33
+            { status, treatedAsRomanianLegalPerson := form
+              annex1FormRequired := some art24, annex3FormRequired := some art33 }
+
+/-!
+## 7. Articles 36 & 37 — Single & Multiple Romanian Permanent Establishments (`Arts. 36(1)-(2),(4)-(5), 37(1)-(5)`)
+
+Models:
+- `Art. 36(1)` & `(2)`: general PE 16% CIT liability and strict Chapter II attribution filters
+  (only revenues attributable to the PE and only expenses incurred to obtain those revenues,
+  excluding non-attributable head-office revenues/expenses).
+- `Art. 36(4)`: deferred year-end duration determination across year-end (defer year-1 revenues &
+  expenses to year-2 when pending; once 6-month or treaty duration is exceeded, compute CIT from
+  activity commencement and credit verified Title VI WHT actually paid before PE registration).
+- `Art. 36(5)`: automatic designation of a sole Romanian PE for Title II obligations.
+- `Art. 37(1)-(4)`: multiple same-owner Romanian PEs — mandatory designation of one PE, separate
+  consolidation of total attributable revenues and total attributable expenses across all PEs,
+  supplied arm's-length market-value transfer adjustments (`Art. 37(3)`), consolidated 16% CIT, and
+  designated PE obligation to calculate, declare, and pay Title II tax.
+- `Art. 37(5)`: mandatory automatic designation of a Title VII VAT fixed establishment (`sediu fix`)
+  when it also constitutes an Art. 8 permanent establishment.
+-/
+
+/-- Duration assessment stage for Romanian PE activities (`Art. 36(1),(4)`). -/
+inductive Art36PeActivityStage where
+  | establishedOngoingPe
+  | deferredPendingAtYearEndArt36_4
+  | deferredDurationNotExceededArt36_4
+  | deferredDurationExceededArt36_4
+deriving DecidableEq, Repr
+
+/-- Per-PE fiscal accounting record for `Arts. 36–37` attribution and consolidation. -/
+structure Art36PeSiteRecord where
+  peId : Nat
+  foreignOwnerId : Nat
+  isVatFixedEstablishmentAlsoArt8Pe : Bool
+  attributableRevenuesLei : Rat
+  excludedNonAttributableRevenuesLei : Rat
+  attributableExpensesLei : Rat
+  excludedNonAttributableExpensesLei : Rat
+  ch2NonTaxableRevenuesLei : Rat
+  ch2NonDeductibleExpensesLei : Rat
+  ch2OtherTaxDeductionsLei : Rat
+  armLengthTransferAdjustmentLei : Rat
+deriving DecidableEq, Repr
+
+/-- Typed status for `Arts. 36–37` PE CIT and designation evaluation. -/
+inductive Art36_37PeStatus where
+  | calculatedSolePeAutoDesignatedArt36_5
+  | calculatedVatFixedEstAutoDesignatedArt37_5
+  | calculatedDesignatedMultiPeArt37_1_4
+  | deferredToNextFiscalYearArt36_4
+  | outsidePeCitDurationNotExceededArt36_4
+  | missingDesignationForMultiplePesArt37_1
+  | conflictCrossOwnerOrDuplicatePeIds
+  | conflictMultipleVatFixedEstablishments
+  | needsEvidencePriorWhtPaymentProofArt36_4
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for `Arts. 36–37` Romanian PE CIT, attribution, and designation. -/
+structure Art36_37RomanianPeInput where
+  activityStage : Art36PeActivityStage
+  foreignOwnerId : Nat
+  chosenDesignatedPeId : Option Nat
+  peSites : List Art36PeSiteRecord
+  priorYearCarryoverAttributableRevenuesLei : Rat
+  priorYearCarryoverAttributableExpensesLei : Rat
+  priorTitleVIWhtPaidBeforeRegLei : Rat
+  priorTitleVIWhtPaymentVerified : Option Bool
+deriving DecidableEq, Repr
+
+/-- Structured result for `Arts. 36–37` Romanian PE CIT, attribution, and designation. -/
+structure Art36_37RomanianPeResult where
+  status : Art36_37PeStatus
+  designatedPeId : Option Nat
+  designatedByVatFixedEstRuleArt37_5 : Option Bool
+  designatedPeMustCalculateDeclarePayArt37_4 : Option Bool
+  consolidatedAttributableRevenuesLei : Option Rat
+  consolidatedAttributableExpensesLei : Option Rat
+  excludedNonAttributableRevenuesTotalLei : Option Rat
+  excludedNonAttributableExpensesTotalLei : Option Rat
+  consolidatedFiscalResultLei : Option Rat
+  grossCit16Lei : Option Rat
+  creditedPriorTitleVIWhtLei : Option Rat
+  netCitPayableLei : Option Rat
+deriving DecidableEq, Repr
+
+private def art36MkEmpty (st : Art36_37PeStatus) : Art36_37RomanianPeResult :=
+  { status := st
+    designatedPeId := none
+    designatedByVatFixedEstRuleArt37_5 := none
+    designatedPeMustCalculateDeclarePayArt37_4 := none
+    consolidatedAttributableRevenuesLei := none
+    consolidatedAttributableExpensesLei := none
+    excludedNonAttributableRevenuesTotalLei := none
+    excludedNonAttributableExpensesTotalLei := none
+    consolidatedFiscalResultLei := none
+    grossCit16Lei := none
+    creditedPriorTitleVIWhtLei := none
+    netCitPayableLei := none }
+
+private def siteValid (s : Art36PeSiteRecord) : Bool :=
+  decide (s.attributableRevenuesLei ≥ 0 ∧ s.excludedNonAttributableRevenuesLei ≥ 0 ∧
+    s.attributableExpensesLei ≥ 0 ∧ s.excludedNonAttributableExpensesLei ≥ 0 ∧
+    s.ch2NonTaxableRevenuesLei ≥ 0 ∧ s.ch2NonDeductibleExpensesLei ≥ 0 ∧
+    s.ch2OtherTaxDeductionsLei ≥ 0 ∧
+    s.ch2NonTaxableRevenuesLei ≤ s.attributableRevenuesLei ∧
+    s.ch2NonDeductibleExpensesLei ≤ s.attributableExpensesLei)
+
+/-- Evaluate `Arts. 36(1)-(2),(4)-(5)` and `37(1)-(5)` Romanian PE CIT, Chapter II attribution
+    filtering, Art. 36(4) deferred year-end carryover & Title VI WHT credit, sole-PE auto-designation,
+    multi-PE revenue/expense consolidation, and Art. 37(5) VAT fixed-establishment auto-designation. -/
+def evalArt36_37RomanianPeCit (inp : Art36_37RomanianPeInput) : Art36_37RomanianPeResult :=
+  if inp.peSites.isEmpty || inp.priorYearCarryoverAttributableRevenuesLei < 0 ||
+      inp.priorYearCarryoverAttributableExpensesLei < 0 ||
+      inp.priorTitleVIWhtPaidBeforeRegLei < 0 ||
+      ((inp.activityStage == .establishedOngoingPe || inp.activityStage == .deferredPendingAtYearEndArt36_4) &&
+        (inp.priorYearCarryoverAttributableRevenuesLei != 0 || inp.priorYearCarryoverAttributableExpensesLei != 0)) ||
+      inp.peSites.any (fun s => !siteValid s) then
+    art36MkEmpty .invalidInputs
+  else
+    let ids := inp.peSites.map (·.peId)
+    if !ids.Nodup || inp.peSites.any (fun s => s.foreignOwnerId != inp.foreignOwnerId) then
+      art36MkEmpty .conflictCrossOwnerOrDuplicatePeIds
+    else
+      let carryRev := match inp.activityStage with
+        | .deferredDurationExceededArt36_4 => inp.priorYearCarryoverAttributableRevenuesLei
+        | _ => 0
+      let carryExp := match inp.activityStage with
+        | .deferredDurationExceededArt36_4 => inp.priorYearCarryoverAttributableExpensesLei
+        | _ => 0
+      let totRev := sumRats (inp.peSites.map (·.attributableRevenuesLei)) + carryRev
+      let totExp := sumRats (inp.peSites.map (·.attributableExpensesLei)) + carryExp
+      let exclRev := sumRats (inp.peSites.map (·.excludedNonAttributableRevenuesLei))
+      let exclExp := sumRats (inp.peSites.map (·.excludedNonAttributableExpensesLei))
+      match inp.activityStage with
+      | .deferredPendingAtYearEndArt36_4 =>
+          { status := .deferredToNextFiscalYearArt36_4
+            designatedPeId := none
+            designatedByVatFixedEstRuleArt37_5 := none
+            designatedPeMustCalculateDeclarePayArt37_4 := some false
+            consolidatedAttributableRevenuesLei := some totRev
+            consolidatedAttributableExpensesLei := some totExp
+            excludedNonAttributableRevenuesTotalLei := some exclRev
+            excludedNonAttributableExpensesTotalLei := some exclExp
+            consolidatedFiscalResultLei := none
+            grossCit16Lei := none
+            creditedPriorTitleVIWhtLei := none
+            netCitPayableLei := none }
+      | .deferredDurationNotExceededArt36_4 =>
+          { status := .outsidePeCitDurationNotExceededArt36_4
+            designatedPeId := none
+            designatedByVatFixedEstRuleArt37_5 := some false
+            designatedPeMustCalculateDeclarePayArt37_4 := some false
+            consolidatedAttributableRevenuesLei := some 0
+            consolidatedAttributableExpensesLei := some 0
+            excludedNonAttributableRevenuesTotalLei := some exclRev
+            excludedNonAttributableExpensesTotalLei := some exclExp
+            consolidatedFiscalResultLei := some 0
+            grossCit16Lei := some 0
+            creditedPriorTitleVIWhtLei := some 0
+            netCitPayableLei := some 0 }
+      | .establishedOngoingPe | .deferredDurationExceededArt36_4 =>
+          -- Validate explicit chosenDesignatedPeId even when a VAT fixed establishment exists (F3 Bug 2)
+          let invalidChosenId : Bool := match inp.chosenDesignatedPeId with
+            | some cid => !ids.contains cid
+            | none => false
+          if invalidChosenId then
+            art36MkEmpty .invalidInputs
+          else
+            -- Art. 36(5) designates the sole PE. Art. 37 governs only multiple PEs.
+            let vatFixedPes := inp.peSites.filter (·.isVatFixedEstablishmentAlsoArt8Pe)
+            if vatFixedPes.length > 1 then
+              art36MkEmpty .conflictMultipleVatFixedEstablishments
+            else
+              let desig? : Option (Nat × Bool × Art36_37PeStatus) :=
+                match inp.peSites with
+                | [sole] => some (sole.peId, false, .calculatedSolePeAutoDesignatedArt36_5)
+                | _ =>
+                    match vatFixedPes with
+                    | [vf] => some (vf.peId, true, .calculatedVatFixedEstAutoDesignatedArt37_5)
+                    | _ => inp.chosenDesignatedPeId.map (fun cid => (cid, false, .calculatedDesignatedMultiPeArt37_1_4))
+              match desig? with
+              | none => art36MkEmpty .missingDesignationForMultiplePesArt37_1
+              | some (desigId, byVatFe, okStatus) =>
+                  -- Art. 36(4) sentence 2: prior Title VI WHT paid before PE registration is creditable on BOTH
+                  -- single-year established PEs and cross-year deferred PEs when payment is verified!
+                  let whtCredit? : Option Rat :=
+                    if inp.priorTitleVIWhtPaidBeforeRegLei == 0 then
+                      some 0
+                    else
+                      match inp.priorTitleVIWhtPaymentVerified with
+                      | some true => some inp.priorTitleVIWhtPaidBeforeRegLei
+                      | some false => some 0
+                      | none => none
+                match whtCredit? with
+                | none => art36MkEmpty .needsEvidencePriorWhtPaymentProofArt36_4
+                | some whtPaid =>
+                    let ch2NonTax := sumRats (inp.peSites.map (·.ch2NonTaxableRevenuesLei))
+                    let ch2NonDed := sumRats (inp.peSites.map (·.ch2NonDeductibleExpensesLei))
+                    let ch2Ded := sumRats (inp.peSites.map (·.ch2OtherTaxDeductionsLei))
+                    let tpAdj := sumRats (inp.peSites.map (·.armLengthTransferAdjustmentLei))
+                    let fiscalResult := totRev - totExp - ch2NonTax + ch2NonDed - ch2Ded + tpAdj
+                    let grossCit := cit16 fiscalResult
+                    let creditedWht := min grossCit whtPaid
+                    let netCit := grossCit - creditedWht
+                    { status := okStatus
+                      designatedPeId := some desigId
+                      designatedByVatFixedEstRuleArt37_5 := some byVatFe
+                      designatedPeMustCalculateDeclarePayArt37_4 := some true
+                      consolidatedAttributableRevenuesLei := some totRev
+                      consolidatedAttributableExpensesLei := some totExp
+                      excludedNonAttributableRevenuesTotalLei := some exclRev
+                      excludedNonAttributableExpensesTotalLei := some exclExp
+                      consolidatedFiscalResultLei := some fiscalResult
+                      grossCit16Lei := some grossCit
+                      creditedPriorTitleVIWhtLei := some creditedWht
+                      netCitPayableLei := some netCit }
+
+/-!
+## 8. Article 38 — Foreign Legal Person Direct Romanian-Source Income & Arts. 41/42 Filing (`Art. 38(1)-(2)`)
+
+Models all three source categories of `Art. 38(1)` plus HG 1/2016 Titlul II pct. 38 fiscal-result
+formulas and `Art. 38(2)` declaration & payment duty under Arts. 41 and 42 (annual D101 by June 25
+of the following year with CPF Art. 75 rollover bounded to the 2025–2032 holiday table):
+- `realEstateSale`: `(grossProceeds - commissionsAndFees) - (costBasis - taxDepreciation)`;
+- `realEstateRentalOrUse`: `grossProceeds - relatedExpenses` (excluded if subject to Title VI WHT per HG pct. 38(3));
+- `naturalResourcesOrRights`: `grossProceeds - relatedExpenses`;
+- `romanianSharesSale`: exempt if `Art. 23(i)` satisfied; otherwise taxable if no residence proof in
+  DTT state, no DTT with residence state, or DTT grants taxing right to Romania; fiscal result =
+  `grossProceeds - costBasis - commissionsAndFees`.
+-/
+
+/-- Romanian-source direct income category for a foreign legal person (`Art. 38(1)`). -/
+inductive Art38DirectSourceCategory where
+  | realEstateSaleArt38_1a
+  | realEstateRentalOrUseArt38_1a
+  | romanianSharesSaleArt38_1b
+  | naturalResourcesOrRightsArt38_1c
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 38(1)-(2)` direct source CIT evaluation. -/
+inductive Art38DirectStatus where
+  | taxableCitDueMustDeclareArt41_42
+  | taxableZeroOrLossMustDeclareArt41_42
+  | exemptUnderArt23iParticipationExemption
+  | exemptUnderDttExclusiveResidenceStateTaxingRight
+  | outsideArt38SubjectToTitleVIWhtHgPct38_3
+  | needsEvidenceArt23iOrDttTaxingRight
+  | needsEvidenceTitleVIWhtScope
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 38(1)-(2)` foreign legal person direct Romanian-source CIT. -/
+structure Art38ForeignDirectSourceInput where
+  fiscalYear : Nat
+  sourceCategory : Art38DirectSourceCategory
+  grossProceedsOrRevenueLei : Rat
+  acquisitionOrImprovementCostLei : Rat
+  accumulatedTaxDepreciationLei : Rat
+  commissionsFeesOrRelatedExpensesLei : Rat
+  rentalSubjectToTitleVIWht : Option Bool
+  art23iExemptionConditionsMet : Option Bool
+  treatyResidenceCertificateProvided : Option Bool
+  romaniaHasDttWithResidenceState : Option Bool
+  dttGrantsRomaniaTaxingRight : Option Bool
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 38(1)-(2)` foreign legal person direct Romanian-source CIT. -/
+structure Art38ForeignDirectSourceResult where
+  status : Art38DirectStatus
+  taxableInRomaniaArt38_1 : Option Bool
+  mustDeclareAndPayCitArt38_2 : Option Bool
+  quarterlyD100ObligationAppliesArt41 : Option Bool
+  fiscalResultLei : Option Rat
+  citDue16Lei : Option Rat
+  annualD101NominalDueDay : Option Day
+  annualD101AdjustedDueDay : Option Day
+deriving DecidableEq, Repr
+
+private def art38MkPending (st : Art38DirectStatus) : Art38ForeignDirectSourceResult :=
+  { status := st
+    taxableInRomaniaArt38_1 := none
+    mustDeclareAndPayCitArt38_2 := none
+    quarterlyD100ObligationAppliesArt41 := none
+    fiscalResultLei := none
+    citDue16Lei := none
+    annualD101NominalDueDay := none
+    annualD101AdjustedDueDay := none }
+
+private def art38MkExempt (st : Art38DirectStatus) : Art38ForeignDirectSourceResult :=
+  { status := st
+    taxableInRomaniaArt38_1 := some false
+    mustDeclareAndPayCitArt38_2 := some false
+    quarterlyD100ObligationAppliesArt41 := some false
+    fiscalResultLei := some 0
+    citDue16Lei := some 0
+    annualD101NominalDueDay := none
+    annualD101AdjustedDueDay := none }
+
+private def art38MkTaxable (fiscalYear : Nat) (fiscalRes : Rat) : Art38ForeignDirectSourceResult :=
+  let cit := cit16 fiscalRes
+  let (nom, adj?) := annualD101DueNextYear fiscalYear
+  { status := if fiscalRes > 0 then .taxableCitDueMustDeclareArt41_42 else .taxableZeroOrLossMustDeclareArt41_42
+    taxableInRomaniaArt38_1 := some true
+    mustDeclareAndPayCitArt38_2 := some true
+    quarterlyD100ObligationAppliesArt41 := some true
+    fiscalResultLei := some fiscalRes
+    citDue16Lei := some cit
+    annualD101NominalDueDay := some nom
+    annualD101AdjustedDueDay := adj? }
+
+/-- Evaluate `Art. 38(1)-(2)` and HG 1/2016 Titlul II pct. 38 taxability, fiscal result, 16% CIT,
+    and Arts. 41–42 declaration and payment obligations (quarterly D100 under Art. 41 plus annual D101
+    on March 25 for FY 2016–2020 and June 25 from FY 2021 onward). -/
+private def art38Outcome (inp : Art38ForeignDirectSourceInput) : Art38ForeignDirectSourceResult :=
+  let badDep : Bool :=
+    inp.sourceCategory == .realEstateSaleArt38_1a &&
+    inp.accumulatedTaxDepreciationLei > inp.acquisitionOrImprovementCostLei
+  if inp.fiscalYear < 2016 || inp.fiscalYear > 9998 || inp.grossProceedsOrRevenueLei < 0 ||
+      inp.acquisitionOrImprovementCostLei < 0 || inp.accumulatedTaxDepreciationLei < 0 ||
+      badDep || inp.commissionsFeesOrRelatedExpensesLei < 0 then
+    art38MkPending .invalidInputs
+  else
+    match inp.sourceCategory with
+    | .realEstateSaleArt38_1a =>
+        let netProceeds := inp.grossProceedsOrRevenueLei - inp.commissionsFeesOrRelatedExpensesLei
+        let remTaxValue := inp.acquisitionOrImprovementCostLei - inp.accumulatedTaxDepreciationLei
+        art38MkTaxable inp.fiscalYear (netProceeds - remTaxValue)
+    | .realEstateRentalOrUseArt38_1a =>
+        match inp.rentalSubjectToTitleVIWht with
+        | some true => art38MkExempt .outsideArt38SubjectToTitleVIWhtHgPct38_3
+        | none => art38MkPending .needsEvidenceTitleVIWhtScope
+        | some false =>
+            art38MkTaxable inp.fiscalYear (inp.grossProceedsOrRevenueLei - inp.commissionsFeesOrRelatedExpensesLei)
+    | .naturalResourcesOrRightsArt38_1c =>
+        art38MkTaxable inp.fiscalYear (inp.grossProceedsOrRevenueLei - inp.commissionsFeesOrRelatedExpensesLei)
+    | .romanianSharesSaleArt38_1b =>
+        let shareGain := inp.grossProceedsOrRevenueLei - inp.acquisitionOrImprovementCostLei -
+          inp.commissionsFeesOrRelatedExpensesLei
+        -- Art. 23(i), last sentence, excludes sellers resident in a non-treaty state.
+        if inp.romaniaHasDttWithResidenceState == some false then
+          art38MkTaxable inp.fiscalYear shareGain
+        else if inp.art23iExemptionConditionsMet == some true then
+          art38MkExempt .exemptUnderArt23iParticipationExemption
+        else if inp.romaniaHasDttWithResidenceState == some true &&
+            inp.treatyResidenceCertificateProvided == some true &&
+            inp.dttGrantsRomaniaTaxingRight == some false then
+          art38MkExempt .exemptUnderDttExclusiveResidenceStateTaxingRight
+        else if inp.art23iExemptionConditionsMet == some false &&
+            (inp.treatyResidenceCertificateProvided == some false ||
+             inp.dttGrantsRomaniaTaxingRight == some true) then
+          art38MkTaxable inp.fiscalYear shareGain
+        else
+          art38MkPending .needsEvidenceArt23iOrDttTaxingRight
+
+/-!
+## 9. Article 39 — Double Taxation Relief: Treaty Credit, EU/EEA Romanian PE Credit, Statutory Proof & Treaty Exemption (`Art. 39(1)-(7)`)
+
+Models EVERY paragraph of `Art. 39`:
+- `Art. 39(1)-(2)`: Romanian legal person (or Art. 35 assimilated entity) receiving foreign PE profit
+  OR foreign WHT-subject income under a DTT granting taxing right to the foreign state with the credit method.
+- `Art. 39(3)-(4)`: Exception for Romanian PE of a foreign legal person resident in an EU or EEA state
+  receiving income from another EU or EEA state taxed in both Romania and the source state.
+- `Art. 39(5)`: Exclusion of Romanian PEs of non-EU EEA residents when Romania lacks a legal
+  instrument for exchange of information with that non-EU EEA state.
+- `Art. 39(6)`:
+  - One source country and channel per calculation (HG pct. 39(5)-(6)), bounded by the
+    available Romanian CIT and `min(foreignTaxPaid, 16% * roRulesBase)`.
+  - Year-matching: credit granted from CIT of the fiscal year in which foreign tax was paid (noting
+    rectifying return D101 per HG pct. 39(4) if certificate arrives post-filing);
+  - Exact statutory proof rules:
+    - WHT income: foreign competent authority certificate OR payer/withholding-agent document ONLY when
+      foreign authority does not issue a certificate;
+    - Non-WHT income (e.g., PE profit): foreign competent authority certificate OR copy of foreign tax
+      return + payment proof ONLY when foreign authority does not issue a certificate.
+- `Art. 39(7)` & HG pct. 39(8): Foreign PE profits of a Romanian legal person under a DTT granting
+  taxing right to the foreign state with the **exemption method** are exempt from Romanian CIT
+  (revenues non-taxable Art. 23(n), expenses non-deductible Art. 25(4)(e); tracks HG pct. 39(8)
+  foreign tax certificate separately so statutory vs norm proof stays explicit).
+-/
+
+/-- Taxpayer status for `Art. 39` double-taxation relief. -/
+inductive Art39TaxpayerKind where
+  | romanianLegalPersonOrArt35
+  | romanianPeOfEuMemberStateCompany
+  | romanianPeOfNonEuEeaCompany
+  | romanianPeOfNonEuNonEeaCompany
+deriving DecidableEq, Repr
+
+/-- Foreign income channel under `Art. 39`. -/
+inductive Art39IncomeChannel where
+  | foreignPermanentEstablishmentProfit
+  | foreignWithholdingTaxIncome
+deriving DecidableEq, Repr
+
+/-- Applicable DTT method for Romanian legal person (`Art. 39(1),(2),(7)`). -/
+inductive Art39TreatyReliefMethod where
+  | creditMethodUnderDtt
+  | exemptionMethodUnderDtt
+  | noApplicableDtt
+deriving DecidableEq, Repr
+
+/-- Statutory proof document presented for foreign tax paid (`Art. 39(6)` sentences 3–4). -/
+inductive Art39ProofDocumentKind where
+  | foreignCompetentAuthorityCertificate
+  | payerOrWithholdingAgentDocument
+  | foreignTaxReturnCopyWithPaymentProof
+  | noSupportingDocument
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 39(1)-(7)` double-taxation relief evaluation. -/
+inductive Art39ReliefStatus where
+  | creditGrantedArt39_2_6
+  | creditGrantedEuEeaRomanianPeArt39_3_4_6
+  | creditGrantedViaRectifyingReturnHgPct39_4
+  | exemptForeignPeProfitArt39_7
+  | exemptForeignPePendingHgCertArt39_7
+  | exemptionMethodNotApplicableToWhtChannelArt39_7
+  | deniedNoApplicableDttArt39_1
+  | deniedNonEuEeaNoInfoExchangeArt39_5
+  | deniedRomanianPeConditionNotMetArt39_3_4
+  | deniedWrongPaymentYearArt39_6
+  | deniedInsufficientStatutoryProofArt39_6
+  | deniedTreatyDoesNotGrantForeignTaxingRight
+  | noCreditAvailableArt39_6
+  | needsEvidenceRomanianFiscalResult
+  | needsEvidenceDttOrExchangeOrProof
+  | invalidInputs
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 39(1)-(7)` double-taxation relief evaluation. -/
+structure Art39DoubleTaxationInput where
+  currentFiscalYear : Nat
+  foreignTaxPaidYear : Nat
+  taxpayerKind : Art39TaxpayerKind
+  incomeChannel : Art39IncomeChannel
+  treatyMethod : Option Art39TreatyReliefMethod
+  foreignStateMayTaxUnderDtt : Option Bool
+  sourceStateIsOtherEuOrEeaState : Option Bool
+  incomeTaxedInBothRoAndSourceState : Option Bool
+  roHasInfoExchangeWithNonEuEeaResidenceState : Option Bool
+  proofDocumentKind : Option Art39ProofDocumentKind
+  foreignAuthorityDoesNotIssueCert : Option Bool
+  certificateReceivedAfterInitialD101Filing : Bool
+  foreignPeProfitAlreadyExcludedUnderArt23n : Option Bool
+  roRulesForeignTaxableBaseLei : Rat
+  foreignTaxPaidLei : Rat
+  totalRomanianCitBeforeCreditLei : Rat
+  romanianFiscalResultBeforeReliefLei : Option Rat := none
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 39(1)-(7)` double-taxation relief evaluation. -/
+structure Art39DoubleTaxationResult where
+  status : Art39ReliefStatus
+  creditEligible : Option Bool
+  exemptionEligibleArt39_7 : Option Bool
+  perItemOrdinaryCreditCapLei : Option Rat
+  allowedForeignTaxCreditLei : Option Rat
+  unusedForeignTaxNonCarryforwardLei : Option Rat
+  exemptForeignPeProfitLei : Option Rat
+  netRomanianCitAfterReliefLei : Option Rat
+  requiresRectifyingD101HgPct39_4 : Option Bool
+  romanianFiscalResultAfterExemptionLei : Option Rat := none
+deriving DecidableEq, Repr
+
+private def art39MkPending (st : Art39ReliefStatus) : Art39DoubleTaxationResult :=
+  { status := st
+    creditEligible := none
+    exemptionEligibleArt39_7 := none
+    perItemOrdinaryCreditCapLei := none
+    allowedForeignTaxCreditLei := none
+    unusedForeignTaxNonCarryforwardLei := none
+    exemptForeignPeProfitLei := none
+    netRomanianCitAfterReliefLei := none
+    requiresRectifyingD101HgPct39_4 := none }
+
+private def art39MkDenied (st : Art39ReliefStatus) (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
+  { status := st
+    creditEligible := some false
+    exemptionEligibleArt39_7 := some false
+    perItemOrdinaryCreditCapLei := some 0
+    allowedForeignTaxCreditLei := some 0
+    unusedForeignTaxNonCarryforwardLei := some inp.foreignTaxPaidLei
+    exemptForeignPeProfitLei := some 0
+    netRomanianCitAfterReliefLei := some inp.totalRomanianCitBeforeCreditLei
+    requiresRectifyingD101HgPct39_4 := some false }
+
+/-- Validate `Art. 39(6)` sentences 3–4 statutory proof mode:
+    - Foreign competent authority certificate always suffices;
+    - WHT income: payer/withholding-agent document suffices ONLY if foreign authority does not issue cert;
+    - Non-WHT income (PE profit): return copy + payment proof suffices ONLY if foreign authority does not issue cert. -/
+private def checkArt39_6Proof (ch : Art39IncomeChannel) (doc? : Option Art39ProofDocumentKind)
+    (authDoesNotIssue? : Option Bool) : Option Bool :=
+  match doc? with
+  | none => none
+  | some .foreignCompetentAuthorityCertificate => some true
+  | some .noSupportingDocument => some false
+  | some .payerOrWithholdingAgentDocument =>
+      match ch with
+      | .foreignWithholdingTaxIncome => authDoesNotIssue?
+      | .foreignPermanentEstablishmentProfit => some false
+  | some .foreignTaxReturnCopyWithPaymentProof =>
+      match ch with
+      | .foreignPermanentEstablishmentProfit => authDoesNotIssue?
+      | .foreignWithholdingTaxIncome => some false
+
+/-- HG pct. 39(8) excludes both the PE's income and its costs. A zero CIT amount cannot
+    distinguish break-even from a loss, so a change to that base needs its signed value. -/
+private def art39Exemption (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
+  match inp.proofDocumentKind, inp.foreignPeProfitAlreadyExcludedUnderArt23n with
+  | none, _ | _, none => art39MkPending .needsEvidenceDttOrExchangeOrProof
+  | some doc, some excluded =>
+      let certified := doc == .foreignCompetentAuthorityCertificate && inp.foreignTaxPaidLei > 0
+      let pe := inp.roRulesForeignTaxableBaseLei
+      let adjustment := if certified == excluded then 0 else if certified then -pe else pe
+      let before := inp.romanianFiscalResultBeforeReliefLei.orElse fun _ =>
+        if inp.totalRomanianCitBeforeCreditLei > 0 then some (inp.totalRomanianCitBeforeCreditLei / citRate16)
+        else none
+      if before.any (fun base => cit16 base != inp.totalRomanianCitBeforeCreditLei) then
+        art39MkPending .invalidInputs
+      else if before.isNone && adjustment != 0 then
+        art39MkPending .needsEvidenceRomanianFiscalResult
+      else
+        let after := before.map (· + adjustment)
+        { status := if certified then .exemptForeignPeProfitArt39_7 else .exemptForeignPePendingHgCertArt39_7
+          creditEligible := some false
+          exemptionEligibleArt39_7 := some certified
+          perItemOrdinaryCreditCapLei := some 0
+          allowedForeignTaxCreditLei := some 0
+          unusedForeignTaxNonCarryforwardLei := some inp.foreignTaxPaidLei
+          exemptForeignPeProfitLei := some (if certified then RatUtil.clampNonneg pe else 0)
+          romanianFiscalResultAfterExemptionLei := after
+          netRomanianCitAfterReliefLei := some ((after.map cit16).getD inp.totalRomanianCitBeforeCreditLei)
+          requiresRectifyingD101HgPct39_4 := some false }
+
+/-- Evaluate `Art. 39(1)-(7)` double-taxation relief (treaty credit, EU/EEA Romanian PE credit
+    with non-EU EEA information-exchange gate, exact Art. 39(6) proof & year matching, and
+    Art. 39(7) foreign PE exemption method). -/
+private def art39Outcome (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
+  if inp.currentFiscalYear < 2016 || inp.foreignTaxPaidYear < 2016 ||
+      inp.foreignTaxPaidLei < 0 || inp.totalRomanianCitBeforeCreditLei < 0 ||
+      (inp.proofDocumentKind == some .foreignCompetentAuthorityCertificate &&
+       inp.foreignAuthorityDoesNotIssueCert == some true) then
+    art39MkPending .invalidInputs
+  else
+    match inp.taxpayerKind with
+    | .romanianLegalPersonOrArt35 =>
+        match inp.treatyMethod with
+        | none => art39MkPending .needsEvidenceDttOrExchangeOrProof
+        | some .noApplicableDtt => art39MkDenied .deniedNoApplicableDttArt39_1 inp
+        | some .exemptionMethodUnderDtt =>
+            match inp.incomeChannel with
+            | .foreignWithholdingTaxIncome =>
+                -- Art. 39(7) exemption applies specifically to foreign PE profits, NOT WHT income channels
+                art39MkDenied .exemptionMethodNotApplicableToWhtChannelArt39_7 inp
+            | .foreignPermanentEstablishmentProfit =>
+                match inp.foreignStateMayTaxUnderDtt with
+                | some false => art39MkDenied .deniedTreatyDoesNotGrantForeignTaxingRight inp
+                | none => art39MkPending .needsEvidenceDttOrExchangeOrProof
+                | some true => art39Exemption inp
+        | some .creditMethodUnderDtt =>
+            match inp.foreignStateMayTaxUnderDtt with
+            | some false => art39MkDenied .deniedTreatyDoesNotGrantForeignTaxingRight inp
+            | _ => finalizeCredit inp .creditGrantedArt39_2_6
+    | .romanianPeOfNonEuNonEeaCompany =>
+        art39MkDenied .deniedRomanianPeConditionNotMetArt39_3_4 inp
+    | .romanianPeOfEuMemberStateCompany =>
+        evalRomanianPeEeaCredit inp
+    | .romanianPeOfNonEuEeaCompany =>
+        -- Art. 39(5): non-EU EEA requires legal instrument for information exchange with Romania
+        match inp.roHasInfoExchangeWithNonEuEeaResidenceState with
+        | some false => art39MkDenied .deniedNonEuEeaNoInfoExchangeArt39_5 inp
+        | _ => evalRomanianPeEeaCredit inp
+where
+  evalRomanianPeEeaCredit (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
+    match inp.sourceStateIsOtherEuOrEeaState, inp.incomeTaxedInBothRoAndSourceState with
+    | some false, _ | _, some false =>
+        art39MkDenied .deniedRomanianPeConditionNotMetArt39_3_4 inp
+    | _, _ => finalizeCredit inp .creditGrantedEuEeaRomanianPeArt39_3_4_6
+  finalizeCredit (inp : Art39DoubleTaxationInput) (okSt : Art39ReliefStatus) : Art39DoubleTaxationResult :=
+    if inp.foreignTaxPaidYear != inp.currentFiscalYear then
+      art39MkDenied .deniedWrongPaymentYearArt39_6 inp
+    else if (inp.incomeChannel == .foreignWithholdingTaxIncome && inp.roRulesForeignTaxableBaseLei < 0) ||
+        inp.foreignPeProfitAlreadyExcludedUnderArt23n == some true then
+      art39MkPending .invalidInputs
+    else if inp.foreignTaxPaidLei == 0 || inp.roRulesForeignTaxableBaseLei ≤ 0 ||
+        inp.totalRomanianCitBeforeCreditLei == 0 then
+      { art39MkDenied .noCreditAvailableArt39_6 inp with
+        perItemOrdinaryCreditCapLei := some (min inp.foreignTaxPaidLei (cit16 inp.roRulesForeignTaxableBaseLei)) }
+    else
+      match checkArt39_6Proof inp.incomeChannel inp.proofDocumentKind inp.foreignAuthorityDoesNotIssueCert with
+      | some false => art39MkDenied .deniedInsufficientStatutoryProofArt39_6 inp
+      | none => art39MkPending .needsEvidenceDttOrExchangeOrProof
+      | some true =>
+          if (inp.taxpayerKind == .romanianLegalPersonOrArt35 && inp.foreignStateMayTaxUnderDtt.isNone) ||
+              (inp.taxpayerKind != .romanianLegalPersonOrArt35 &&
+                (inp.sourceStateIsOtherEuOrEeaState.isNone || inp.incomeTaxedInBothRoAndSourceState.isNone)) ||
+              (inp.taxpayerKind == .romanianPeOfNonEuEeaCompany &&
+                inp.roHasInfoExchangeWithNonEuEeaResidenceState.isNone) then
+            art39MkPending .needsEvidenceDttOrExchangeOrProof
+          else
+            let itemCap := min inp.foreignTaxPaidLei (cit16 inp.roRulesForeignTaxableBaseLei)
+            let allowed := min inp.totalRomanianCitBeforeCreditLei itemCap
+            let unused := inp.foreignTaxPaidLei - allowed
+            let netCit := inp.totalRomanianCitBeforeCreditLei - allowed
+            let finalSt := if inp.certificateReceivedAfterInitialD101Filing then
+              .creditGrantedViaRectifyingReturnHgPct39_4 else okSt
+            { status := finalSt
+              creditEligible := some true
+              exemptionEligibleArt39_7 := some false
+              perItemOrdinaryCreditCapLei := some itemCap
+              allowedForeignTaxCreditLei := some allowed
+              unusedForeignTaxNonCarryforwardLei := some unused
+              exemptForeignPeProfitLei := some 0
+              netRomanianCitAfterReliefLei := some netCit
+              requiresRectifyingD101HgPct39_4 := some inp.certificateReceivedAfterInitialD101Filing }
+
+/-!
+## 10. Article 40 — Per-PE / Per-Source (Country) External Fiscal Loss Isolation (`Art. 40`)
+
+Complements `CitResidual.evalForeignPeLoss` with explicit per-PE & per-source-country
+isolation (`HG 1/2016 Titlul II pct. 40`: "prin sursa de venit se intelege tara in care este situat
+sediul permanent"):
+- Trigger: foreign PE situated in a state that is NOT an EU Member State, NOT an EFTA state, OR does
+  NOT have a DTT with Romania;
+- Ring-fenced loss can ONLY offset taxable profit of the **same PE and same source country** over
+  the next **5 consecutive fiscal years** (`originYear < currentYear ≤ originYear + 5`), never
+  offsetting another PE's profit or domestic Romanian profit;
+- Non-ring-fenced PE (EU/EFTA + DTT) routes outside Art. 40 to general `Art. 31` loss recovery.
+-/
+
+/-- A single foreign PE loss vintage tagged with its `peId` and `sourceCountryId` (`Art. 40`). -/
+structure Art40PeLossVintage where
+  peId : Nat
+  sourceCountryId : Nat
+  originYear : Nat
+  lossAmountLei : Rat
+deriving DecidableEq, Repr
+
+/-- Typed status for `Art. 40` external loss isolation. -/
+inductive Art40IsolationStatus where
+  | ringFencedRecoveredSamePeOnlyArt40
+  | notRingFencedRouteToArt31
+  | needsEvidenceJurisdictionStatus
+  | invalidInputsOrUnsortedVintages
+deriving DecidableEq, Repr
+
+/-- Input facts for `Art. 40` per-PE / per-source external loss recovery. -/
+structure Art40ForeignPeLossInput where
+  currentFiscalYear : Nat
+  targetPeId : Nat
+  targetSourceCountryId : Nat
+  peStateIsEuMember : Option Bool
+  peStateIsEftaMember : Option Bool
+  romaniaHasDttWithPeState : Option Bool
+  targetPeSameSourceTaxableProfitLei : Rat
+  otherPesAndDomesticRoProfitLei : Rat
+  lossVintages : List Art40PeLossVintage
+deriving DecidableEq, Repr
+
+/-- Structured result for `Art. 40` per-PE / per-source external loss recovery. -/
+structure Art40ForeignPeLossResult where
+  status : Art40IsolationStatus
+  isRingFencedArt40 : Option Bool
+  samePeRecoveryCapAppliedPct : Option Rat
+  offsetAgainstSamePeProfitLei : Option Rat
+  offsetAgainstOtherPeOrDomesticRoLei : Option Rat
+  remainingOtherPeAndDomesticProfitLei : Option Rat
+  expiredVintagesDroppedLei : Option Rat
+  otherPeOrCountryVintagesExcludedLei : Option Rat
+  remainingCarryforwardSamePeLei : Option Rat
+  remainingTargetPeTaxableProfitLei : Option Rat
+deriving DecidableEq, Repr
+
+private def art40MkEmpty (st : Art40IsolationStatus) : Art40ForeignPeLossResult :=
+  { status := st
+    isRingFencedArt40 := none
+    samePeRecoveryCapAppliedPct := none
+    offsetAgainstSamePeProfitLei := none
+    offsetAgainstOtherPeOrDomesticRoLei := none
+    remainingOtherPeAndDomesticProfitLei := none
+    expiredVintagesDroppedLei := none
+    otherPeOrCountryVintagesExcludedLei := none
+    remainingCarryforwardSamePeLei := none
+    remainingTargetPeTaxableProfitLei := none }
+
+private def art40VintagesSorted : List Art40PeLossVintage → Bool
+  | [] | [_] => true
+  | a :: b :: rest => decide (a.originYear ≤ b.originYear) && art40VintagesSorted (b :: rest)
+
+private def art40FifoRecover (curYear : Nat) (availProfit : Rat) :
+    List Art40PeLossVintage → Rat × Rat × Rat
+  | [] => (0, 0, 0) -- (used, expired, remainingCarryforward)
+  | v :: vs =>
+      if v.originYear ≥ curYear then
+        -- Current or future year vintage cannot be recovered yet in curYear
+        let (u, ex, rem) := art40FifoRecover curYear availProfit vs
+        (u, ex, v.lossAmountLei + rem)
+      else if curYear > v.originYear + 5 then
+        let (u, ex, rem) := art40FifoRecover curYear availProfit vs
+        (u, v.lossAmountLei + ex, rem)
+      else
+        let usedHere := min availProfit v.lossAmountLei
+        let remHere := v.lossAmountLei - usedHere
+        let (u, ex, rem) := art40FifoRecover curYear (availProfit - usedHere) vs
+        -- Year five is usable, but its unused balance expires at this year-end.
+        if curYear == v.originYear + 5 then (usedHere + u, remHere + ex, rem)
+        else (usedHere + u, ex, remHere + rem)
+
+/-- Evaluate `Art. 40` external foreign PE loss ring-fencing and strict 5-year per-PE / per-country
+    FIFO recovery in a covered fiscal year (applying HG 1/2016 Titlul II pct. 40 + the Art. 31(1)/(7) 70% cap,
+    rejecting future loss vintages, and preserving zero offset against other PEs or domestic profits). -/
+private def art40LossOutcome (inp : Art40ForeignPeLossInput) : Art40ForeignPeLossResult :=
+  if inp.targetPeSameSourceTaxableProfitLei < 0 ||
+      inp.otherPesAndDomesticRoProfitLei < 0 ||
+      inp.lossVintages.any (fun v => decide (v.lossAmountLei < 0) || v.originYear > inp.currentFiscalYear) then
+    art40MkEmpty .invalidInputsOrUnsortedVintages
+  else
+    let samePeVs := inp.lossVintages.filter (fun v =>
+      v.peId == inp.targetPeId && v.sourceCountryId == inp.targetSourceCountryId)
+    let otherVs := inp.lossVintages.filter (fun v =>
+      !(v.peId == inp.targetPeId && v.sourceCountryId == inp.targetSourceCountryId))
+    if !art40VintagesSorted samePeVs then
+      art40MkEmpty .invalidInputsOrUnsortedVintages
+    else
+      -- Ring-fenced iff !(eu || efta) || !hasDtt
+      let ringFenced? : Option Bool :=
+        match inp.romaniaHasDttWithPeState with
+        | some false => some true
+        | some true =>
+            match inp.peStateIsEuMember, inp.peStateIsEftaMember with
+            | some true, _ | _, some true => some false
+            | some false, some false => some true
+            | _, _ => none
+        | none =>
+            match inp.peStateIsEuMember, inp.peStateIsEftaMember with
+            | some false, some false => some true
+            | _, _ => none
+      match ringFenced? with
+      | none => art40MkEmpty .needsEvidenceJurisdictionStatus
+      | some false =>
+          { art40MkEmpty .notRingFencedRouteToArt31 with isRingFencedArt40 := some false }
+      | some true =>
+          let capPct : Rat := 70
+          let availCap : Rat := inp.targetPeSameSourceTaxableProfitLei * capPct / 100
+          let (used, expired, remCarry) := art40FifoRecover inp.currentFiscalYear availCap samePeVs
+          let otherTotal := sumRats (otherVs.map (·.lossAmountLei))
+          { status := .ringFencedRecoveredSamePeOnlyArt40
+            isRingFencedArt40 := some true
+            samePeRecoveryCapAppliedPct := some capPct
+            offsetAgainstSamePeProfitLei := some used
+            offsetAgainstOtherPeOrDomesticRoLei := some 0
+            remainingOtherPeAndDomesticProfitLei := some inp.otherPesAndDomesticRoProfitLei
+            expiredVintagesDroppedLei := some expired
+            otherPeOrCountryVintagesExcludedLei := some otherTotal
+            remainingCarryforwardSamePeLei := some remCarry
+            remainingTargetPeTaxableProfitLei := some (inp.targetPeSameSourceTaxableProfitLei - used) }
+
+/-- The first day the stored profit tax law covers: the first stored profit tax rate. -/
+def art38_39CoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earliest.first
+
+/-- `Art. 38`: the profit tax of a fiscal year that starts before `art38_39CoveredFrom` is before coverage,
+    whatever the other facts say. Every other case is `art38Outcome`. -/
+def evalArt38ForeignDirectSourceCit (inp : Art38ForeignDirectSourceInput) : Verdict Art38ForeignDirectSourceResult :=
+  if ymd inp.fiscalYear 1 1 < art38_39CoveredFrom then .blocked (.beforeCoverage art38_39CoveredFrom)
+  else .value (art38Outcome inp)
+
+/-- `Art. 39`: a foreign tax credit or exemption against the profit tax of a fiscal year that starts before
+    `art38_39CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art39Outcome`. -/
+def evalArt39DoubleTaxationRelief (inp : Art39DoubleTaxationInput) : Verdict Art39DoubleTaxationResult :=
+  if ymd inp.currentFiscalYear 1 1 < art38_39CoveredFrom then .blocked (.beforeCoverage art38_39CoveredFrom)
+  else .value (art39Outcome inp)
+
+/-- First fiscal year whose `Art. 40` and `Art. 31` wording the corpus holds. -/
+def art40FirstCoveredYear : Nat := 2025
+
+/-- `Art. 40`: a fiscal year before `art40FirstCoveredYear` is before coverage, whatever the other facts say.
+    Every other case is `art40LossOutcome`. -/
+def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPeLossInput) : Verdict Art40ForeignPeLossResult :=
+  if inp.currentFiscalYear < art40FirstCoveredYear then
+    .blocked (.beforeCoverage (ymd art40FirstCoveredYear 1 1))
+  else .value (art40LossOutcome inp)
+
+/-!
+## 11. Universal Theorems & Kernel-Checked Regression Proofs
+-/
+
+/-- Universal theorem (`Art. 33(12)(a)`): Legally established fraud or tax evasion always revokes
+    Art. 33 tax neutrality on valid inputs. -/
+theorem art33_fraud_revokes_neutrality (inp : Art33CrossBorderReorgInput)
+    (hValid : (inp.cashBootLei < 0 || inp.issuedSharesNominalOrAccountingValueLei < 0 ||
+      inp.transferredAssetsMarketValueLei < 0 || inp.transferredAssetsTaxValueLei < 0 ||
+      inp.priorDeductedReservesTotalLei < 0 || inp.priorDeductedReservesFromForeignPesLei < 0 ||
+      inp.priorDeductedReservesFromForeignPesLei > inp.priorDeductedReservesTotalLei ||
+      inp.transferorRomanianFiscalLossLei < 0 ||
+      inp.transferredAssetRatioPct < 0 || inp.transferredAssetRatioPct > 100 ||
+      inp.beneficiaryHoldingInTransferorPct < 0 || inp.beneficiaryHoldingInTransferorPct > 100 ||
+      inp.shareholderPriorTaxBasisLei < 0 || inp.shareholderReceivedSharesTaxBasisLei < 0 ||
+      inp.shareholderRetainedCedentSharesTaxBasisLei < 0) = false)
+    (hFraud : inp.legallyEstablishedFraudOrTaxEvasion = some true) :
+    (evalArt33CrossBorderReorg inp).status = .excludedFraudOrEvasionArt33_12a ∧
+    (evalArt33CrossBorderReorg inp).isTaxNeutral = some false := by
+  unfold evalArt33CrossBorderReorg
+  simp [hValid, hFraud, art33MkNonNeutral]
+
+/-- Universal theorem (`Art. 35` sentence 2): A foreign legal person resident in Romania by POEM
+    cannot apply Art. 24 without an Annex 1 form, nor Art. 33 without an Annex 3 form. -/
+theorem art35_poem_annex_gates (poemOk : Bool) :
+    (evalArt35EntityAssimilation {
+      entityCategory := .foreignEntityResidentInRomaniaByPoem
+      targetArticle := .art24ParentSubsidiaryDividends
+      romaniasEffectiveManagementConfirmed := some true
+      hasTitleIIAnnex1Form := some false
+      hasTitleIIAnnex3Form := some poemOk }).treatedAsRomanianLegalPerson = some false ∧
+    (evalArt35EntityAssimilation {
+      entityCategory := .foreignEntityResidentInRomaniaByPoem
+      targetArticle := .art33EuCrossBorderReorganizations
+      romaniasEffectiveManagementConfirmed := some true
+      hasTitleIIAnnex1Form := some poemOk
+      hasTitleIIAnnex3Form := some false }).treatedAsRomanianLegalPerson = some false := by
+  cases poemOk <;> decide
+
+/-- Universal theorem (`Art. 39(5)`): Romanian PE of a non-EU EEA company without an information-exchange
+    instrument with Romania is always denied Art. 39(3)-(4) credit on valid inputs. -/
+theorem art39_5_non_eu_eea_no_exchange_denies_credit (inp : Art39DoubleTaxationInput)
+    (hValid : (inp.currentFiscalYear < 2016 || inp.foreignTaxPaidYear < 2016 ||
+      inp.foreignTaxPaidLei < 0 || inp.totalRomanianCitBeforeCreditLei < 0 ||
+      (inp.proofDocumentKind == some .foreignCompetentAuthorityCertificate &&
+       inp.foreignAuthorityDoesNotIssueCert == some true)) = false)
+    (hKind : inp.taxpayerKind = .romanianPeOfNonEuEeaCompany)
+    (hNoExch : inp.roHasInfoExchangeWithNonEuEeaResidenceState = some false) :
+    (art39Outcome inp).status = .deniedNonEuEeaNoInfoExchangeArt39_5 ∧
+    (art39Outcome inp).allowedForeignTaxCreditLei = some 0 := by
+  unfold art39Outcome
+  simp [hValid, hKind, hNoExch, art39MkDenied]
+
+/-- Universal theorem (`Art. 39(6)`): Ordinary credit cap `min(paid, 16% * pos(base))` never exceeds
+    `paid` or `16% * pos(base)` and is always nonnegative for nonnegative `paid`. -/
+theorem art39_6_credit_cap_bounds (paid base : Rat) (hPaid : 0 ≤ paid) :
+    0 ≤ min paid (cit16 base) ∧
+    min paid (cit16 base) ≤ paid ∧
+    min paid (cit16 base) ≤ cit16 base := by
+  unfold cit16 citRate16 RatUtil.clampNonneg
+  grind
+
+/-- Universal theorem (`Art. 40`): FIFO recovery respects the available same-PE profit
+    and partitions every loss into recovered, expired and remaining amounts. -/
+theorem art40_fifo_conservation (curYear : Nat) :
+    ∀ (vs : List Art40PeLossVintage) (avail : Rat),
+      0 ≤ avail →
+      (∀ v ∈ vs, 0 ≤ v.lossAmountLei) →
+      let res := art40FifoRecover curYear avail vs
+      0 ≤ res.1 ∧ res.1 ≤ avail ∧ 0 ≤ res.2.1 ∧ 0 ≤ res.2.2 ∧
+      res.1 + res.2.1 + res.2.2 = (vs.map (·.lossAmountLei)).sum := by
+  intro vs
+  induction vs with
+  | nil =>
+      intro avail hAvail _
+      simp [art40FifoRecover, hAvail]
+      decide +kernel
+  | cons v rest ih =>
+      intro avail hAvail hPos
+      have hv : 0 ≤ v.lossAmountLei := hPos v (by simp)
+      have hRest : ∀ x ∈ rest, 0 ≤ x.lossAmountLei := fun x hx => hPos x (by simp [hx])
+      simp only [art40FifoRecover, List.map_cons, List.sum_cons]
+      by_cases h1 : v.originYear ≥ curYear
+      · simp only [h1, ↓reduceIte]
+        have h := ih avail hAvail hRest
+        rcases hEq : art40FifoRecover curYear avail rest with ⟨u, ex, rem⟩
+        rw [hEq] at h
+        dsimp only at h ⊢
+        grind
+      · simp only [h1, ↓reduceIte]
+        by_cases h2 : curYear > v.originYear + 5
+        · simp only [h2, ↓reduceIte]
+          have h := ih avail hAvail hRest
+          rcases hEq : art40FifoRecover curYear avail rest with ⟨u, ex, rem⟩
+          rw [hEq] at h
+          dsimp only at h ⊢
+          grind
+        · simp only [h2, ↓reduceIte]
+          have hUsedLe : min avail v.lossAmountLei ≤ avail := by grind
+          have hRemAvail : 0 ≤ avail - min avail v.lossAmountLei := by grind
+          have h := ih (avail - min avail v.lossAmountLei) hRemAvail hRest
+          rcases hEq : art40FifoRecover curYear (avail - min avail v.lossAmountLei) rest with ⟨u, ex, rem⟩
+          rw [hEq] at h
+          dsimp only at h ⊢
+          grind
+
+/-- Kernel-checked regression battery across all 8 Arts. 33–40 evaluators, boundary conditions,
+    and HG 1/2016 worked examples (including pct. 39(6) Country X PE + WHT and pct. 38 real estate). -/
+theorem art33_40_kernel_regressions :
+    -- 1. Art. 33 cross-border partial division: neutral, domestic vs foreign-PE reserve split, 40% loss ratio, >10% vs 10% exact, partial-division shareholder ceiling, foreign EU PE taxing right
+    (let r := evalArt33CrossBorderReorg {
+        operationKind := .partialDivision
+        involvesRomaniaAndOtherEuMemberState := some true
+        allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
+        dissolutionWithoutLiquidationSatisfied := none
+        proportionalShareIssuanceSatisfied := some true
+        transfersIndependentBranchOfActivity := some true
+        retainsAtLeastOneBranchInTransferor := some true
+        integratedIntoTransferorStatePe := some true
+        acquirerObtainsOrIncreasesMajorityControl := none
+        cashBootLei := 10000
+        issuedSharesNominalOrAccountingValueLei := 100000
+        beneficiaryContinuesTransferorDepreciationRules := some true
+        beneficiaryContinuesTransferorGainLossRules := some true
+        transferredAssetsMarketValueLei := 500000
+        transferredAssetsTaxValueLei := 300000
+        priorDeductedReservesTotalLei := 80000
+        priorDeductedReservesFromForeignPesLei := 20000
+        reservesTakenOverUnderSameConditionsByRoPe := some true
+        transferorRomanianFiscalLossLei := 100000
+        transferredAssetRatioPct := 40
+        beneficiaryHoldingInTransferorPct := 10
+        shareholderPriorTaxBasisLei := 200000
+        shareholderReceivedSharesTaxBasisLei := 80000
+        shareholderRetainedCedentSharesTaxBasisLei := 120000
+        includesTransferredForeignEuPe := true
+        beneficiaryEuMemberStateId := some 276
+        legallyEstablishedFraudOrTaxEvasion := some false
+        losesEmployeeBoardRepresentation := some false
+        equivalentEuEmployeeRepRulesApply := none };
+      r.status = .neutralQualified ∧
+      r.immediateTaxableCapitalGainLei = some 0 ∧
+      r.roPeTakeoverEligibleReservesLei = some 60000 ∧
+      r.excludedForeignPeReservesLei = some 20000 ∧
+      r.roPeRecoverableFiscalLossLei = some 40000 ∧
+      r.transferorRetainedFiscalLossLei = some 60000 ∧
+      r.cancellationGainExemptArt33_7 = some false ∧
+      r.shareholderExchangeNeutralArt33_8 = some true ∧
+      r.foreignEuPeTaxedByBeneficiaryMemberStateArt33_10 = some true ∧
+      r.taxingMemberStateIdArt33_10 = some 276) ∧
+    -- 2. Art. 33(11) SE registered office move: RO PE neutral, non-PE gain outside neutrality, shareholder non-taxation
+    (let m := evalArt33SeSceOfficeTransfer {
+        entityType := .societasEuropaeaReg2157_2001
+        movesRegisteredOfficeFromRoToOtherEuState := some true
+        withoutLiquidationOrNewCompanyCreation := some true
+        roPeAssetsMarketValueLei := 400000
+        roPeAssetsTaxValueLei := 250000
+        nonPeTransferredAssetsMarketValueLei := 150000
+        nonPeTransferredAssetsTaxValueLei := 100000
+        roPeAssetsEffectivelyConnectedAndContributeToRoTaxBase := some true
+        continuesDepreciationAndGainLossAsIfNoMove := some true
+        priorDeductedReservesTotalLei := 50000
+        priorDeductedReservesFromForeignPesLei := 10000
+        reservesKeptUnderSameConditionsInRoPe := some true
+        seSceRomanianFiscalLossLei := 75000 };
+      m.status = .neutralForRomanianPeAssetsArt33_11 ∧
+      m.roPeCarryoverTaxBasisLei = some 250000 ∧
+      m.nonPeGainOutsideArt33_11NeutralityLei = some 50000 ∧
+      m.roPeTakeoverEligibleReservesLei = some 40000 ∧
+      m.roPeRecoverableFiscalLossLei = some 75000 ∧
+      m.shareholderTaxTriggeredArt33_11e = some false) ∧
+    -- 3. Art. 34(1)-(2) domestic association 60/40 allocation + decont inclusion
+    (let a := evalArt34AssociationFiscalResult {
+        associationKind := .domesticWithoutLegalPersonalityArt34_1_2
+        allPartnersRomanianOrArt35LegalPersons := some true
+        focusPartnerIsRomanianOrArt35LegalPerson := some true
+        domesticPartnerSharesPct := [60, 40]
+        focusPartnerIndex := 0
+        associationTotalRevenuesLei := 500000
+        associationTotalExpensesLei := 300000
+        transmittedViaAccountingDecont := some true
+        designatedAssociateHoldsSupportingDocs := some true
+        focusPartnerOwnFiscalResultBeforeAssocLei := 50000
+        foreignInclusionBasisArt34_3 := none
+        foreignAttributedRevenuesLei := 0
+        foreignAttributedExpensesLei := 0
+        foreignProfitDistributionReceivedLei := 0
+        foreignProfitTaxPaidAbroadLei := 0 };
+      a.status = .allocatedAndIncludedInTaxableProfit ∧
+      a.partnerAllocatedRevenueLei = some 300000 ∧
+      a.partnerAllocatedExpenseLei = some 180000 ∧
+      a.partnerTotalFiscalResultLei = some 170000 ∧
+      a.partnerEstimatedCit16Lei = some 27200) ∧
+    -- 4. Art. 35 POEM Annex 1 / Annex 3 gates
+    (evalArt35EntityAssimilation {
+        entityCategory := .foreignEntityResidentInRomaniaByPoem
+        targetArticle := .art24ParentSubsidiaryDividends
+        romaniasEffectiveManagementConfirmed := some true
+        hasTitleIIAnnex1Form := some true
+        hasTitleIIAnnex3Form := none }).status = .assimilatedWithAnnexFormVerified ∧
+    -- 5. Arts. 36-37 multi-PE with Art. 37(5) VAT fixed establishment auto-designation
+    (let p := evalArt36_37RomanianPeCit {
+        activityStage := .establishedOngoingPe
+        foreignOwnerId := 10
+        chosenDesignatedPeId := some 1
+        peSites := [
+          ⟨1, 10, false, 300000, 50000, 180000, 20000, 0, 10000, 0, 0⟩,
+          ⟨2, 10, true,  200000, 0,     150000, 0,     0, 0,     0, 20000⟩
+        ]
+        priorYearCarryoverAttributableRevenuesLei := 0
+        priorYearCarryoverAttributableExpensesLei := 0
+        priorTitleVIWhtPaidBeforeRegLei := 0
+        priorTitleVIWhtPaymentVerified := none };
+      p.status = .calculatedVatFixedEstAutoDesignatedArt37_5 ∧
+      p.designatedPeId = some 2 ∧
+      p.designatedByVatFixedEstRuleArt37_5 = some true ∧
+      p.consolidatedAttributableRevenuesLei = some 500000 ∧
+      p.consolidatedAttributableExpensesLei = some 330000 ∧
+      p.consolidatedFiscalResultLei = some 200000 ∧
+      p.netCitPayableLei = some 32000) ∧
+    -- 6. Art. 38(1)-(2) Romanian real estate sale (HG pct. 38(2)) + Art. 41 quarterly + June 25 D101 due date
+    (let s := art38Outcome {
+        fiscalYear := 2025
+        sourceCategory := .realEstateSaleArt38_1a
+        grossProceedsOrRevenueLei := 1000000
+        acquisitionOrImprovementCostLei := 700000
+        accumulatedTaxDepreciationLei := 100000
+        commissionsFeesOrRelatedExpensesLei := 50000
+        rentalSubjectToTitleVIWht := none
+        art23iExemptionConditionsMet := none
+        treatyResidenceCertificateProvided := none
+        romaniaHasDttWithResidenceState := none
+        dttGrantsRomaniaTaxingRight := none };
+      s.status = .taxableCitDueMustDeclareArt41_42 ∧
+      s.fiscalResultLei = some 350000 ∧
+      s.citDue16Lei = some 56000 ∧
+      s.mustDeclareAndPayCitArt38_2 = some true ∧
+      s.quarterlyD100ObligationAppliesArt41 = some true) ∧
+    -- 7. Art. 39(1)-(7): HG pct. 39(6) Country X PE credit cap (80k -> 12,800)
+    (let cPe := art39Outcome {
+        currentFiscalYear := 2025
+        foreignTaxPaidYear := 2025
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignPermanentEstablishmentProfit
+        treatyMethod := some .creditMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .foreignCompetentAuthorityCertificate
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := false
+        foreignPeProfitAlreadyExcludedUnderArt23n := none
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 30000
+        totalRomanianCitBeforeCreditLei := 160000 };
+      cPe.status = .creditGrantedArt39_2_6 ∧
+      cPe.allowedForeignTaxCreditLei = some 12800 ∧
+      cPe.unusedForeignTaxNonCarryforwardLei = some 17200) ∧
+    -- 8. Art. 40 ring-fenced PE loss isolation (FY 2025: HG pct. 40 + Art. 31 70% cap -> 35k of 50k used, 2019 expired, domestic 200k untouched)
+    (let l := art40LossOutcome {
+        currentFiscalYear := 2025
+        targetPeId := 1
+        targetSourceCountryId := 840
+        peStateIsEuMember := some false
+        peStateIsEftaMember := some false
+        romaniaHasDttWithPeState := some true
+        targetPeSameSourceTaxableProfitLei := 50000
+        otherPesAndDomesticRoProfitLei := 200000
+        lossVintages := [
+          ⟨1, 840, 2019, 30000⟩,
+          ⟨1, 840, 2021, 70000⟩,
+          ⟨2, 840, 2022, 40000⟩
+        ] };
+      l.status = .ringFencedRecoveredSamePeOnlyArt40 ∧
+      l.samePeRecoveryCapAppliedPct = some 70 ∧
+      l.offsetAgainstSamePeProfitLei = some 35000 ∧
+      l.offsetAgainstOtherPeOrDomesticRoLei = some 0 ∧
+      l.remainingOtherPeAndDomesticProfitLei = some 200000 ∧
+      l.expiredVintagesDroppedLei = some 30000 ∧
+      l.otherPeOrCountryVintagesExcludedLei = some 40000 ∧
+      l.remainingCarryforwardSamePeLei = some 35000 ∧
+      l.remainingTargetPeTaxableProfitLei = some 15000) := by
+  constructor <;> decide +kernel
+
+/-- Kernel-checked regressions for ALL 6 blocking findings (F1–F6) from neon-7 cross-validation audit `neon7_crossval_art33_40.md`. -/
+theorem art33_40_neon7_crossval_regressions :
+    -- F1: zero-shares cash-boot bypass rejected; transferOfAssets ignores shareholder basis; dissolved non-neutral retains 0 loss; decisive disqualifier precedes missing fraud; SE move omits Art. 33(12)
+    (let zeroShares := evalArt33CrossBorderReorg {
+        operationKind := .mergerAbsorptionOrNewCo
+        involvesRomaniaAndOtherEuMemberState := some true
+        allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
+        dissolutionWithoutLiquidationSatisfied := some true
+        proportionalShareIssuanceSatisfied := none
+        transfersIndependentBranchOfActivity := none
+        retainsAtLeastOneBranchInTransferor := none
+        integratedIntoTransferorStatePe := some true
+        acquirerObtainsOrIncreasesMajorityControl := none
+        cashBootLei := 0
+        issuedSharesNominalOrAccountingValueLei := 0
+        beneficiaryContinuesTransferorDepreciationRules := some true
+        beneficiaryContinuesTransferorGainLossRules := some true
+        transferredAssetsMarketValueLei := 500000
+        transferredAssetsTaxValueLei := 300000
+        priorDeductedReservesTotalLei := 0
+        priorDeductedReservesFromForeignPesLei := 0
+        reservesTakenOverUnderSameConditionsByRoPe := none
+        transferorRomanianFiscalLossLei := 100000
+        transferredAssetRatioPct := 100
+        beneficiaryHoldingInTransferorPct := 0
+        shareholderPriorTaxBasisLei := 100000
+        shareholderReceivedSharesTaxBasisLei := 100000
+        shareholderRetainedCedentSharesTaxBasisLei := 0
+        includesTransferredForeignEuPe := false
+        beneficiaryEuMemberStateId := none
+        legallyEstablishedFraudOrTaxEvasion := none
+        losesEmployeeBoardRepresentation := none
+        equivalentEuEmployeeRepRulesApply := none };
+      zeroShares.status = .ineligibleOperationConditionsOrCashBootArt33_2 ∧
+      zeroShares.transferorRetainedFiscalLossLei = some 0) ∧
+    (let assetTx := evalArt33CrossBorderReorg {
+        operationKind := .transferOfAssets
+        involvesRomaniaAndOtherEuMemberState := some true
+        allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
+        dissolutionWithoutLiquidationSatisfied := none
+        proportionalShareIssuanceSatisfied := none
+        transfersIndependentBranchOfActivity := some true
+        retainsAtLeastOneBranchInTransferor := none
+        integratedIntoTransferorStatePe := some true
+        acquirerObtainsOrIncreasesMajorityControl := none
+        cashBootLei := 0
+        issuedSharesNominalOrAccountingValueLei := 100000
+        beneficiaryContinuesTransferorDepreciationRules := some true
+        beneficiaryContinuesTransferorGainLossRules := some true
+        transferredAssetsMarketValueLei := 500000
+        transferredAssetsTaxValueLei := 300000
+        priorDeductedReservesTotalLei := 0
+        priorDeductedReservesFromForeignPesLei := 0
+        reservesTakenOverUnderSameConditionsByRoPe := none
+        transferorRomanianFiscalLossLei := 100000
+        transferredAssetRatioPct := 40
+        beneficiaryHoldingInTransferorPct := 0
+        shareholderPriorTaxBasisLei := 0
+        shareholderReceivedSharesTaxBasisLei := 999999
+        shareholderRetainedCedentSharesTaxBasisLei := 0
+        includesTransferredForeignEuPe := false
+        beneficiaryEuMemberStateId := none
+        legallyEstablishedFraudOrTaxEvasion := some false
+        losesEmployeeBoardRepresentation := some false
+        equivalentEuEmployeeRepRulesApply := none };
+      assetTx.status = .neutralQualified ∧
+      assetTx.shareholderExchangeNeutralArt33_8 = none) ∧
+    -- F2: Art. 34(3) Romanian SRL + German GmbH (allPartners=false, focus=true) allowed; simultaneous flows + distribution rejected as conflict
+    (let roDe := evalArt34AssociationFiscalResult {
+        associationKind := .foreignWithLegalPersonalityArt34_3
+        allPartnersRomanianOrArt35LegalPersons := some false
+        focusPartnerIsRomanianOrArt35LegalPerson := some true
+        domesticPartnerSharesPct := []
+        focusPartnerIndex := 0
+        associationTotalRevenuesLei := 0
+        associationTotalExpensesLei := 0
+        transmittedViaAccountingDecont := none
+        designatedAssociateHoldsSupportingDocs := none
+        focusPartnerOwnFiscalResultBeforeAssocLei := 50000
+        foreignInclusionBasisArt34_3 := some .attributedRevenuesAndExpenses
+        foreignAttributedRevenuesLei := 120000
+        foreignAttributedExpensesLei := 20000
+        foreignProfitDistributionReceivedLei := 0
+        foreignProfitTaxPaidAbroadLei := 15000 };
+      let dbl := evalArt34AssociationFiscalResult {
+        associationKind := .foreignWithLegalPersonalityArt34_3
+        allPartnersRomanianOrArt35LegalPersons := some false
+        focusPartnerIsRomanianOrArt35LegalPerson := some true
+        domesticPartnerSharesPct := []
+        focusPartnerIndex := 0
+        associationTotalRevenuesLei := 0
+        associationTotalExpensesLei := 0
+        transmittedViaAccountingDecont := none
+        designatedAssociateHoldsSupportingDocs := none
+        focusPartnerOwnFiscalResultBeforeAssocLei := 50000
+        foreignInclusionBasisArt34_3 := none
+        foreignAttributedRevenuesLei := 120000
+        foreignAttributedExpensesLei := 20000
+        foreignProfitDistributionReceivedLei := 30000
+        foreignProfitTaxPaidAbroadLei := 15000 };
+      roDe.status = .foreignAssociationIncludedInFiscalResult ∧
+      roDe.partnerNetAssociationEffectLei = some 100000 ∧
+      dbl.status = .conflictForeignInclusionBasisArt34_3) ∧
+    -- F3: Art. 36(4) sentence 2 credits verified Title VI WHT on single-year establishedOngoingPe; invalid chosenDesignatedPeId=999 rejected even with VAT FE
+    (let singleYr := evalArt36_37RomanianPeCit {
+        activityStage := .establishedOngoingPe
+        foreignOwnerId := 10
+        chosenDesignatedPeId := none
+        peSites := [⟨1, 10, false, 300000, 0, 100000, 0, 0, 0, 0, 0⟩]
+        priorYearCarryoverAttributableRevenuesLei := 0
+        priorYearCarryoverAttributableExpensesLei := 0
+        priorTitleVIWhtPaidBeforeRegLei := 15000
+        priorTitleVIWhtPaymentVerified := some true };
+      let badChoice := evalArt36_37RomanianPeCit {
+        activityStage := .establishedOngoingPe
+        foreignOwnerId := 10
+        chosenDesignatedPeId := some 999
+        peSites := [⟨2, 10, true, 200000, 0, 100000, 0, 0, 0, 0, 0⟩]
+        priorYearCarryoverAttributableRevenuesLei := 0
+        priorYearCarryoverAttributableExpensesLei := 0
+        priorTitleVIWhtPaidBeforeRegLei := 0
+        priorTitleVIWhtPaymentVerified := none };
+      singleYr.creditedPriorTitleVIWhtLei = some 15000 ∧
+      singleYr.netCitPayableLei = some 17000 ∧
+      badChoice.status = .invalidInputs) ∧
+    -- F4: Art. 39(7) with noSupportingDocument does NOT reduce CIT; alreadyExcluded=true does NOT double-exempt; WHT exemption returns dedicated status
+    (let noCert := art39Outcome {
+        currentFiscalYear := 2025
+        foreignTaxPaidYear := 2025
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignPermanentEstablishmentProfit
+        treatyMethod := some .exemptionMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .noSupportingDocument
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := true
+        foreignPeProfitAlreadyExcludedUnderArt23n := some false
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 30000
+        totalRomanianCitBeforeCreditLei := 160000 };
+      let alreadyEx := art39Outcome {
+        currentFiscalYear := 2025
+        foreignTaxPaidYear := 2025
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignPermanentEstablishmentProfit
+        treatyMethod := some .exemptionMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .foreignCompetentAuthorityCertificate
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := false
+        foreignPeProfitAlreadyExcludedUnderArt23n := some true
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 30000
+        totalRomanianCitBeforeCreditLei := 147200 };
+      let whtEx := art39Outcome {
+        currentFiscalYear := 2025
+        foreignTaxPaidYear := 2025
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignWithholdingTaxIncome
+        treatyMethod := some .exemptionMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .foreignCompetentAuthorityCertificate
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := false
+        foreignPeProfitAlreadyExcludedUnderArt23n := none
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 8000
+        totalRomanianCitBeforeCreditLei := 160000 };
+      noCert.status = .exemptForeignPePendingHgCertArt39_7 ∧
+      noCert.exemptionEligibleArt39_7 = some false ∧
+      noCert.netRomanianCitAfterReliefLei = some 160000 ∧
+      noCert.requiresRectifyingD101HgPct39_4 = some false ∧
+      alreadyEx.status = .exemptForeignPeProfitArt39_7 ∧
+      alreadyEx.netRomanianCitAfterReliefLei = some 147200 ∧
+      whtEx.status = .exemptionMethodNotApplicableToWhtChannelArt39_7) ∧
+    -- F5: Art. 40 rejects future vintage (2030 in 2025); a fiscal year before 2025 is before coverage
+    (let fut := art40LossOutcome {
+        currentFiscalYear := 2025
+        targetPeId := 1
+        targetSourceCountryId := 840
+        peStateIsEuMember := some false
+        peStateIsEftaMember := some false
+        romaniaHasDttWithPeState := some true
+        targetPeSameSourceTaxableProfitLei := 50000
+        otherPesAndDomesticRoProfitLei := 100000
+        lossVintages := [⟨1, 840, 2030, 100000⟩] };
+      let pre24 := evalArt40ForeignPeLossIsolation {
+        currentFiscalYear := 2023
+        targetPeId := 1
+        targetSourceCountryId := 840
+        peStateIsEuMember := some false
+        peStateIsEftaMember := some false
+        romaniaHasDttWithPeState := some true
+        targetPeSameSourceTaxableProfitLei := 50000
+        otherPesAndDomesticRoProfitLei := 100000
+        lossVintages := [⟨1, 840, 2021, 70000⟩] };
+      fut.status = .invalidInputsOrUnsortedVintages ∧
+      pre24 = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    -- F6: Art. 38 pre-2021 uses March 25 & ignores depreciation on rental; Art. 35 short-circuits otherArticle & clears annex flags on POEM=false
+    (let y2020 := art38Outcome {
+        fiscalYear := 2020
+        sourceCategory := .realEstateRentalOrUseArt38_1a
+        grossProceedsOrRevenueLei := 100000
+        acquisitionOrImprovementCostLei := 0
+        accumulatedTaxDepreciationLei := 5000
+        commissionsFeesOrRelatedExpensesLei := 20000
+        rentalSubjectToTitleVIWht := some false
+        art23iExemptionConditionsMet := none
+        treatyResidenceCertificateProvided := none
+        romaniaHasDttWithResidenceState := none
+        dttGrantsRomaniaTaxingRight := none };
+      let a35Out := evalArt35EntityAssimilation {
+        entityCategory := .foreignEntityResidentInRomaniaByPoem
+        targetArticle := .otherArticleOutsideArt35List
+        romaniasEffectiveManagementConfirmed := none
+        hasTitleIIAnnex1Form := none
+        hasTitleIIAnnex3Form := none };
+      let a35No := evalArt35EntityAssimilation {
+        entityCategory := .foreignEntityResidentInRomaniaByPoem
+        targetArticle := .art24ParentSubsidiaryDividends
+        romaniasEffectiveManagementConfirmed := some false
+        hasTitleIIAnnex1Form := none
+        hasTitleIIAnnex3Form := none };
+      y2020.status = .taxableCitDueMustDeclareArt41_42 ∧
+      y2020.annualD101NominalDueDay = some (ymd 2021 3 25) ∧
+      y2020.annualD101AdjustedDueDay = none ∧
+      a35Out.status = .notCoveredByArt35EntityOrArticle ∧
+      a35No.status = .notCoveredByArt35EntityOrArticle ∧
+      a35No.annex1FormRequired = some false) := by
+  decide +kernel
+
+/-- `Art. 38` and `Art. 39`: a fiscal year 2024 is before coverage, whatever the other facts say, and the same
+    facts in 2025 give the computed tax and credit. -/
+theorem art38_39_follow_coverage :
+    let sale (y : Nat) : Art38ForeignDirectSourceInput := {
+        fiscalYear := y
+        sourceCategory := .realEstateSaleArt38_1a
+        grossProceedsOrRevenueLei := 1000000
+        acquisitionOrImprovementCostLei := 700000
+        accumulatedTaxDepreciationLei := 100000
+        commissionsFeesOrRelatedExpensesLei := 50000
+        rentalSubjectToTitleVIWht := none
+        art23iExemptionConditionsMet := none
+        treatyResidenceCertificateProvided := none
+        romaniaHasDttWithResidenceState := none
+        dttGrantsRomaniaTaxingRight := none }
+    let credit (y : Nat) : Art39DoubleTaxationInput := {
+        currentFiscalYear := y
+        foreignTaxPaidYear := y
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignPermanentEstablishmentProfit
+        treatyMethod := some .creditMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .foreignCompetentAuthorityCertificate
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := false
+        foreignPeProfitAlreadyExcludedUnderArt23n := none
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 30000
+        totalRomanianCitBeforeCreditLei := 160000 }
+    (evalArt38ForeignDirectSourceCit (sale 2024)).map (·.citDue16Lei) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt38ForeignDirectSourceCit (sale 2025)).map (·.citDue16Lei) = .value (some 56000) ∧
+    (evalArt39DoubleTaxationRelief (credit 2024)).map (·.allowedForeignTaxCreditLei) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt39DoubleTaxationRelief (credit 2025)).map (·.allowedForeignTaxCreditLei) = .value (some 12800) := by
+  decide +kernel
+
+/-- The gates of `Art. 38` and `Art. 39` change nothing for a fiscal year that starts on or after
+    `art38_39CoveredFrom`: there the public rules answer what `art38Outcome` and `art39Outcome` answer, so every
+    theorem about those outcomes holds for the public rules over covered years. -/
+theorem art38_39_covered_years_keep_their_outcome (inp : Art38ForeignDirectSourceInput)
+    (relief : Art39DoubleTaxationInput) (h38 : art38_39CoveredFrom ≤ ymd inp.fiscalYear 1 1)
+    (h39 : art38_39CoveredFrom ≤ ymd relief.currentFiscalYear 1 1) :
+    evalArt38ForeignDirectSourceCit inp = .value (art38Outcome inp) ∧
+    evalArt39DoubleTaxationRelief relief = .value (art39Outcome relief) := by
+  simp [evalArt38ForeignDirectSourceCit, evalArt39DoubleTaxationRelief, Int.not_lt.mpr h38, Int.not_lt.mpr h39]
+
+end RoFiscal.Articles.Art33_40

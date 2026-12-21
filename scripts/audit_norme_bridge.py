@@ -31,7 +31,7 @@ HISTORICAL_ANCHOR_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Certified historical-context repealed-paragraph references (matches NormeBridge.staleRepealedParaHistoricalRefs)
+# Certified historical-context repealed-paragraph references (matches MethodologicalNormsBridge.staleRepealedParaHistoricalRefs)
 HISTORICAL_REPEALED_PARA_KEYS: set[tuple[str, str, str, str]] = {
     ("Titlul II", "33", "48", "5^2"),
     ("Titlul IX", "37", "457", "7"),

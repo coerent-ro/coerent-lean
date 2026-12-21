@@ -17,17 +17,17 @@ import RoFiscal.Corpus.CF.T06
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Corpus.BatchBProvenance
 import RoFiscal.Calculations.AnnualReturn
-import RoFiscal.Articles.Art153_183_Cass_Gold
-import RoFiscal.Articles.TitleII_III_Gold
+import RoFiscal.Articles.Art153_183_Cass
+import RoFiscal.Articles.TitleII_III
 import RoFiscal.Calculations.Payslip
-import RoFiscal.Articles.CitResidual_Gold
+import RoFiscal.Articles.CitResidual
 
-namespace RoFiscal.L2.CompanyPayout_Gold
+namespace RoFiscal.Calculations.CompanyPayout
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.BatchA.Provenance
-open RoFiscal.BatchB.Provenance
+open RoFiscal.Corpus.BatchAProvenance
+open RoFiscal.Corpus.BatchBProvenance
 
 /-!
 ## 1. Cryptographic Statutory Provenance (`T02`, `T04`, `T05`, `T06`, `BatchA`, `BatchB`, `historical_2025_regimes`)
@@ -122,7 +122,7 @@ def companyPayout_gold_cites : List Cite :=
 ## 2. Core Types, Constants, Blocker Codes & Exact Rational Helpers (Zero Input Struct Defaults)
 -/
 
-/-- Typed out-of-scope blocker codes for Engine #29 (aligned with `CitResidual_Gold` for `70001`). -/
+/-- Typed out-of-scope blocker codes for Engine #29 (aligned with `CitResidual` for `70001`). -/
 def scopeIdInvalidMinWage : Nat := 29001351
 def scopeIdNonPositiveTargetNet : Nat := 29000001
 def scopeIdInvalidWorkingDays : Nat := 29000165
@@ -192,7 +192,7 @@ def evalPayoutYearCoverage (taxYear dividendYear : Nat) : Verdict Nat :=
 /-- BNR reference rate of the euro on the last day of the year before the fiscal year, with four decimals.
     `Art. 47(1)(c)` converts the ceiling at the rate valid at the close of the financial year in which the
     revenue was recorded. Where the bank has not published that rate, the rate the user gives stands in
-    (rejecting zero as conflict `52102`, matching `Art46s1_57_Micro_Gold.evalPreviousYearEndEurRate`), or
+    (rejecting zero as conflict `52102`, matching `Art46s1_57_Micro.evalPreviousYearEndEurRate`), or
     the result is the `pendingAct` blocker. A given rate never replaces a published one. -/
 def evalPreviousYearEndEurRon4 (taxYear : Nat) (givenRon4 : Option Nat) : Verdict Nat :=
   let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
@@ -236,7 +236,7 @@ def dividendKeepFactor (dividendYear : Nat) : Rat :=
     income of the year it is paid, whatever fiscal year earned the profit and whatever year's rate it keeps
     (`dividend_cass_follows_the_wage_of_the_payment_year`). -/
 def evalDividendYearMinWageBani (paymentYear : Nat) : Verdict Nat :=
-  RoFiscal.L2.Payroll_Gold.evalMinWage .general (ymd paymentYear 1 1)
+  RoFiscal.Calculations.Payslip.evalMinWage .general (ymd paymentYear 1 1)
 
 /-- PFA Bucket A CASS annual ceiling in minimum wages (`Art. 170(1)`), read from its dated schedule. -/
 def pfaCassCapMul (year : Nat) : Nat :=
@@ -248,22 +248,22 @@ def pfaCassCapMul (year : Nat) : Nat :=
     starts with another general wage than the year did, the higher of the January wage and the wage in force
     on 1 July (`HG 1506/2024`, `HG 146/2026`). -/
 def statutoryMonthMinWageBani (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat) : Nat :=
-  let julyWage := RoFiscal.L2.Payroll_Gold.generalMinWageBani (halfYearStartDay year true)
-  if isH2 && julyWage != RoFiscal.L2.Payroll_Gold.generalMinWageBani (halfYearStartDay year false) then
+  let julyWage := RoFiscal.Calculations.Payslip.generalMinWageBani (halfYearStartDay year true)
+  if isH2 && julyWage != RoFiscal.Calculations.Payslip.generalMinWageBani (halfYearStartDay year false) then
     max mwJan1Bani (julyWage.getD mwJan1Bani)
   else mwJan1Bani
 
 /-- Non-taxable minimum-wage amount in bani on the first day of the half-year (`OUG 156/2024 Art. LXVI`,
     `OUG 89/2025 Art. III`), or `0` where the law holds none: from 2027 (`OUG 89/2025 Art. III(6)`). -/
 def nonTaxableSliceAmtBani (year : Nat) (isH2 : Bool) : Nat :=
-  match RoFiscal.L2.Payroll_Gold.sliceWindowParams (halfYearStartDay year isH2) with
+  match RoFiscal.Calculations.Payslip.sliceWindowParams (halfYearStartDay year isH2) with
   | some window => window.maxSliceBani
   | none => 0
 
 /-- Gross salary limit of the non-taxable minimum-wage amount on the first day of the half-year, or `0` where
     the law holds no such amount. Meal vouchers & exempt Art. 76(4^1) benefits are excluded from this test. -/
 def nonTaxableSliceCapBani (year : Nat) (isH2 : Bool) : Nat :=
-  match RoFiscal.L2.Payroll_Gold.sliceWindowParams (halfYearStartDay year isH2) with
+  match RoFiscal.Calculations.Payslip.sliceWindowParams (halfYearStartDay year isH2) with
   | some window => window.grossCapBani
   | none => 0
 
@@ -273,7 +273,7 @@ def nonTaxableSliceCapBani (year : Nat) (isH2 : Bool) : Nat :=
 def mealVoucherMonthRuns (year : Nat) : List (Nat × Bool × Nat) :=
   let months : List (Bool × Nat) :=
     (List.range 12).map fun month =>
-      (decide (6 ≤ month), (RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani (ymd year (month + 1) 1)).getD 0)
+      (decide (6 ≤ month), (RoFiscal.Calculations.Payslip.mealVoucherMaxNominalBani (ymd year (month + 1) 1)).getD 0)
   months.foldr
     (fun month runs =>
       match runs with
@@ -482,14 +482,14 @@ deriving DecidableEq, Repr
 -/
 
 /-- Exact `Art. 170(2)-(3)` Bucket B annual CASS base in bani (`0 / 6 / 12 / 24 × mw`), delegating to
-    `RoFiscal.Articles.Art153_183_Cass_Gold` (`D212_Gold.computeGoldBucketBCassBase`). -/
+    `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.computeGoldBucketBCassBase`). -/
 def bucketBCassBaseRat (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  (D212_Gold.computeGoldBucketBCassBase mw cumulExactBani : Rat)
+  (RoFiscal.Calculations.AnnualReturn.computeGoldBucketBCassBase mw cumulExactBani : Rat)
 
 /-- Exact `Art. 156` & `Art. 174^1(1)` Bucket B annual CASS charge (`10%` of band base, in exact `Rat` bani),
-    delegating to `RoFiscal.Articles.Art153_183_Cass_Gold` (`D212_Gold.goldCassRate`). -/
+    delegating to `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.goldCassRate`). -/
 def bucketBCassExact (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  bucketBCassBaseRat mw cumulExactBani * D212_Gold.goldCassRate.toRat
+  bucketBCassBaseRat mw cumulExactBani * RoFiscal.Calculations.AnnualReturn.goldCassRate.toRat
 
 /-- Incremental Bucket B CASS triggered specifically by an additional net dividend `netDiv ≥ 0`
     on top of pre-existing `otherBucketB ≥ 0` Bucket B income. -/
@@ -530,7 +530,7 @@ def maxGrossBaniStrictlyBelowThreshold (divYear : Nat) (otherBucketB : Rat) (thr
     else exactGross.floor.toNat
 
 /-- Returns `true` iff exact WHT, half-up whole-leu WHT, and `Art. 66` half-down whole-leu WHT
-    produce different incremental Bucket B CASS amounts (matching `D212_Gold.hasDividendRoundingStraddlingThreshold`). -/
+    produce different incremental Bucket B CASS amounts (matching `AnnualReturn.hasDividendRoundingStraddlingThreshold`). -/
 def dividendStraddlesAll3Readings (divYear : Nat) (mw : Nat)
     (otherBucketB grossDivRat : Rat) : Bool :=
   if grossDivRat ≤ 0 then false
@@ -685,7 +685,7 @@ def analyzeDividendCassCliff (divYear : Nat) (mw : Nat) (otherBucketB grossDivRa
 ## 5. Salary Math (`Art. 77(4)`, Lawful Minimum-Wage Floor, Slice Eligibility & 3-Schedule Annual Optimizer)
 -/
 
-/-- Exact `Art. 77(4)` basic personal deduction (0 dependants, exact `Rat` in bani), aligned with `Payroll_Gold`
+/-- Exact `Art. 77(4)` basic personal deduction (0 dependants, exact `Rat` in bani), aligned with `Payslip`
     on every whole-leu salary (`MW`, `MW + 1..50`, ..., `MW + 1951..2000`). -/
 def art77BasicDeductionRat (monthMwBani : Nat) (monthlyGrossRat : Rat) : Rat :=
   let mwR : Rat := (monthMwBani : Rat)
@@ -701,7 +701,7 @@ def art77BasicDeductionRat (monthMwBani : Nat) (monthlyGrossRat : Rat) : Rat :=
     else 0
 
 /-- Detects whether `monthlyGrossRat` lies strictly inside an unprinted `Art. 77(4)` fractional-leu gap
-    `(MW + 50k, MW + 50k + 1)` lei (`0 ≤ k ≤ 39`), matching `Payroll_Gold.art77DeductionBracket = .disputed 77040001`! -/
+    `(MW + 50k, MW + 50k + 1)` lei (`0 ≤ k ≤ 39`), matching `Payslip.art77DeductionBracket = .disputed 77040001`! -/
 def inArt77FractionalGap (monthMwBani : Nat) (monthlyGrossRat : Rat) : Bool :=
   let mwR : Rat := (monthMwBani : Rat)
   if monthlyGrossRat ≤ mwR || monthlyGrossRat > mwR + 200000 then false
@@ -1334,7 +1334,7 @@ def evalProfitSrlBudget (year divYear : Nat) (dividendMwBani : Nat)
 
 /-- Exact rational PFA net cash breakdown (`Art. 64(1)`, `Art. 68`, `Art. 118(2)(b)`, `Art. 138(a)`,
     `Art. 148(2)`, `Art. 150(1)` pensioner CAS waiver, `Art. 156`, `Art. 170(1)`, `Art. 174(2),(6)-(7)`),
-    aligned identically with `D212_Gold`. -/
+    aligned identically with `AnnualReturn`. -/
 structure PfaExactBreakdown where
   casRat : Rat
   cassPaidRat : Rat
@@ -1379,7 +1379,7 @@ def evalPfaExactRat (year : Nat) (mwJan1Bani : Nat)
       totalTaxRat := totTax
       netInPocketRat := netPocket }
 
-/-- Exact `Art. 174(7)-(8)` PFA 6-MW CASS floor exemption predicate (aligned with `D212_Gold.isFloorExempt`). -/
+/-- Exact `Art. 174(7)-(8)` PFA 6-MW CASS floor exemption predicate (aligned with `AnnualReturn.isFloorExempt`). -/
 def isPfaFloorExempt (mwJan1Bani otherBucketBBani : Nat)
     (hasQualifyingSalaryAtLeast6Mw isPensioner hasArt174_7OtherExemption : Bool) : Bool :=
   hasQualifyingSalaryAtLeast6Mw ||
@@ -1387,7 +1387,7 @@ def isPfaFloorExempt (mwJan1Bani otherBucketBBani : Nat)
   hasArt174_7OtherExemption ||
   decide (6 * mwJan1Bani ≤ otherBucketBBani)
 
-/-- Route 4: PFA Real System (`D212_Gold` + `OUG 8/2026 Art. 8(2)-(5)` FY 2025 3%
+/-- Route 4: PFA Real System (`AnnualReturn` + `OUG 8/2026 Art. 8(2)-(5)` FY 2025 3%
     payment-time PIT reduction aligned; `bonusReceivableRat = 0` because Art. 8 relief reduces PIT payable directly). -/
 def evalPfaBudget (year : Nat) (mwJan1Bani : Nat)
     (surplusBani otherBucketBBani : Nat)
@@ -1452,7 +1452,7 @@ def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPa
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
-    else if RoFiscal.L2.Payroll_Gold.jan1MinWageBani y != some inp.minWageJan1Bani then
+    else if RoFiscal.Calculations.Payslip.jan1MinWageBani y != some inp.minWageJan1Bani then
       .blocked (.outOfScope scopeIdInvalidMinWage)
     else if inp.workingDaysPerMonth == 0 || 23 < inp.workingDaysPerMonth then
       .blocked (.outOfScope scopeIdInvalidWorkingDays)
@@ -1728,7 +1728,7 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
-    else if RoFiscal.L2.Payroll_Gold.jan1MinWageBani y != some inp.minWageJan1Bani then
+    else if RoFiscal.Calculations.Payslip.jan1MinWageBani y != some inp.minWageJan1Bani then
       .blocked (.outOfScope scopeIdInvalidMinWage)
     else if inp.targetNetBani == 0 then
       .blocked (.outOfScope scopeIdNonPositiveTargetNet)
@@ -1970,8 +1970,8 @@ theorem payout_year_values_from_schedules :
     (dividendWhtRate 2025, dividendWhtRate 2026) = ((10 : Rat) / 100, (16 : Rat) / 100) ∧
     (dividendKeepFactor 2025, dividendKeepFactor 2026) = ((90 : Rat) / 100, (84 : Rat) / 100) ∧
     (pfaCassCapMul 2025, pfaCassCapMul 2026) = (60, 72) ∧
-    RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2025 = some (mw2025GrossLei * 100) ∧
-    RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2026 = some (mw2025GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.jan1MinWageBani 2025 = some (mw2025GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.jan1MinWageBani 2026 = some (mw2025GrossLei * 100) ∧
     ([false, true].map fun isH2 => statutoryMonthMinWageBani 2025 isH2 405000) = [405000, 405000] ∧
     ([false, true].map fun isH2 => statutoryMonthMinWageBani 2026 isH2 405000) = [405000, mw2026Jul1GrossLei * 100] ∧
     ([false, true].map (nonTaxableSliceAmtBani 2025)) = [oug156NonTaxableSlice2025Bani, oug156NonTaxableSlice2025Bani] ∧
@@ -2024,7 +2024,7 @@ theorem payout_year_values_outside_the_published_years :
     evalPreviousYearEndEurRon4 2027 (some 0) = .blocked (.conflict 52102 52102) ∧
     evalPreviousYearEndEurRon4 2027 (some 51000) = .value 51000 ∧
     evalPreviousYearEndEurRon4 2026 (some 51000) = .value bnr2025CloseEurRon4 ∧
-    RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2027 = some (mw2026Jul1GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.jan1MinWageBani 2027 = some (mw2026Jul1GrossLei * 100) ∧
     ([false, true].map fun isH2 => statutoryMonthMinWageBani 2027 isH2 432500) = [432500, 432500] ∧
     ([false, true].map (nonTaxableSliceAmtBani 2027)) = [0, 0] ∧
     ([false, true].map (nonTaxableSliceCapBani 2027)) = [0, 0] ∧
@@ -2034,13 +2034,13 @@ theorem payout_year_values_outside_the_published_years :
     mealVoucherMonthRuns 2027 = [(6, false, mealVoucherCapOmf1254Bani), (6, true, mealVoucherCapOmf1254Bani)] := by
   decide +kernel
 
-/-- Exact agreement of delegated `bucketBCassBaseRat` / `bucketBCassExact` with `Art153_183_Cass_Gold.bandBase`
-    and `Art153_183_Cass_Gold.annualChargeBani` across 2025/2026 (`405000`) and 2027 (`432500`) minimum wages. -/
+/-- Exact agreement of delegated `bucketBCassBaseRat` / `bucketBCassExact` with `Art153_183_Cass.bandBase`
+    and `Art153_183_Cass.annualChargeBani` across 2025/2026 (`405000`) and 2027 (`432500`) minimum wages. -/
 theorem bucketBCass_agrees_with_art153_183_bandBase :
     (([405000, 432500] : List Nat).all fun mw =>
       ([0, 6 * mw - 1, 6 * mw, 12 * mw - 1, 12 * mw, 24 * mw - 1, 24 * mw, 30 * mw] : List Nat).all fun x =>
-        bucketBCassBaseRat mw (x : Rat) == (Art153_183_Cass_Gold.bandBase (mw : Bani) (x : Bani) : Rat) &&
-        bucketBCassExact mw (x : Rat) == Art153_183_Cass_Gold.annualChargeBani (mw : Bani) (x : Bani)) = true := by
+        bucketBCassBaseRat mw (x : Rat) == (RoFiscal.Articles.Art153_183_Cass.bandBase (mw : Bani) (x : Bani) : Rat) &&
+        bucketBCassExact mw (x : Rat) == RoFiscal.Articles.Art153_183_Cass.annualChargeBani (mw : Bani) (x : Bani)) = true := by
   decide +kernel
 
 private theorem bucketBCassExact_eq_bands (mw : Nat) (x : Rat) :
@@ -2049,7 +2049,7 @@ private theorem bucketBCassExact_eq_bands (mw : Nat) (x : Rat) :
        else if x < 12 * (mw : Rat) then 6 * (mw : Rat)
        else if x < 24 * (mw : Rat) then 12 * (mw : Rat)
        else 24 * (mw : Rat)) / 10 := by
-  unfold bucketBCassExact bucketBCassBaseRat D212_Gold.computeGoldBucketBCassBase D212_Gold.goldCassRate Rate.toRat
+  unfold bucketBCassExact bucketBCassBaseRat RoFiscal.Calculations.AnnualReturn.computeGoldBucketBCassBase RoFiscal.Calculations.AnnualReturn.goldCassRate Rate.toRat
   have h6 : ((6 * mw : Nat) : Rat) = 6 * (mw : Rat) := by simp [Rat.natCast_mul]
   have h12 : ((12 * mw : Nat) : Rat) = 12 * (mw : Rat) := by simp [Rat.natCast_mul]
   have h24 : ((24 * mw : Nat) : Rat) = 24 * (mw : Rat) := by simp [Rat.natCast_mul]
@@ -3181,4 +3181,4 @@ theorem other_income_of_each_year_sets_its_own_cass :
     asksPaymentYearOtherIncome (evalTargetNetPayout target2025) = true := by
   decide +kernel
 
-end RoFiscal.L2.CompanyPayout_Gold
+end RoFiscal.Calculations.CompanyPayout

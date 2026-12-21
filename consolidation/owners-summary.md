@@ -22,36 +22,36 @@ of one article in two modules are not always the same provision twice: Phase 2 r
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Rows |
 | --- | --- | --- | --- | --- |
-| 66 | 14 | 7 | Art58_72s1_Gold | 28 |
-| 8 | 13 | 2 | Art8_Gold | 96 |
-| 97 | 13 | 2 | Art94_97_Gold | 79 |
-| 45 | 12 | 4 | Art45_Gold | 106 |
-| 16 | 11 | 4 | Art16_Gold | 56 |
-| 31 | 11 | 4 | Art20_31_Gold | 61 |
-| 10 | 11 | 3 | Art9_12_Gold | 44 |
-| 135^1 | 11 | 2 | Art135_150_Cas_Gold | 34 |
-| 156 | 11 | 0 | Art153_183_Cass_Gold | 24 |
-| 174 | 10 | 3 | Art174_Gold | 65 |
-| 78 | 10 | 2 | Art78_82_Gold | 66 |
-| 310 | 10 | 2 | Art310_310s2_Sme_Gold | 72 |
-| 170 | 9 | 4 | Art153_183_Cass_Gold | 55 |
-| 291 | 9 | 3 | Art280_291_Gold | 155 |
-| 1 | 9 | 2 | Art1_8s1_221_222_Gold | 14 |
-| 42 | 9 | 1 | Art41_46_Gold | 55 |
-| 25 | 8 | 3 | Art25_Gold | 57 |
-| 123 | 8 | 3 | Art118_123_Gold | 18 |
-| 489 | 8 | 3 | Art489_495s2_Gold | 72 |
-| 41 | 8 | 2 | Art41_46_Gold | 65 |
-| 47 | 8 | 2 | Art46s1_57_Micro_Gold | 51 |
-| 60 | 8 | 2 | Art60_Gold | 58 |
-| 122 | 8 | 2 | Art118_123_Gold | 48 |
-| 155 | 8 | 2 | Art153_183_Cass_Gold | 19 |
-| 310^2 | 8 | 2 | Art310_310s2_Sme_Gold | 35 |
-| 457 | 8 | 2 | Art457_Gold | 61 |
-| 11 | 8 | 1 | Art9_12_Gold | 70 |
-| 138 | 8 | 0 | Art135_150_Cas_Gold | 21 |
-| 7 | 7 | 6 | Art1_8s1_221_222_Gold | 15 |
-| 268 | 7 | 4 | Art268_Gold | 32 |
+| 66 | 14 | 7 | Art58_72s1 | 28 |
+| 8 | 13 | 2 | Art8 | 96 |
+| 97 | 13 | 2 | Art94_97 | 79 |
+| 45 | 12 | 4 | Art45 | 106 |
+| 16 | 11 | 4 | Art16 | 56 |
+| 31 | 11 | 4 | Art20_31 | 61 |
+| 10 | 11 | 3 | Art9_12 | 44 |
+| 135^1 | 11 | 2 | Art135_150_Cas | 34 |
+| 156 | 11 | 0 | Art153_183_Cass | 24 |
+| 174 | 10 | 3 | Art174 | 65 |
+| 78 | 10 | 2 | Art78_82 | 66 |
+| 310 | 10 | 2 | Art310_310s2_SmallEnterprise | 72 |
+| 170 | 9 | 4 | Art153_183_Cass | 55 |
+| 291 | 9 | 3 | Art280_291 | 155 |
+| 1 | 9 | 2 | Art1_8s1_221_222 | 14 |
+| 42 | 9 | 1 | Art41_46 | 55 |
+| 25 | 8 | 3 | Art25 | 57 |
+| 123 | 8 | 3 | Art118_123 | 18 |
+| 489 | 8 | 3 | Art489_495s2 | 72 |
+| 41 | 8 | 2 | Art41_46 | 65 |
+| 47 | 8 | 2 | Art46s1_57_Micro | 51 |
+| 60 | 8 | 2 | Art60 | 58 |
+| 122 | 8 | 2 | Art118_123 | 48 |
+| 155 | 8 | 2 | Art153_183_Cass | 19 |
+| 310^2 | 8 | 2 | Art310_310s2_SmallEnterprise | 35 |
+| 457 | 8 | 2 | Art457 | 61 |
+| 11 | 8 | 1 | Art9_12 | 70 |
+| 138 | 8 | 0 | Art135_150_Cas | 21 |
+| 7 | 7 | 6 | Art1_8s1_221_222 | 15 |
+| 268 | 7 | 4 | Art268 | 32 |
 
 ## Articles the popular questions touch
 
@@ -59,311 +59,311 @@ of one article in two modules are not always the same provision twice: Phase 2 r
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 76 | 4 | 2 | Art76_Gold |  |
-| 77 | 4 | 3 | Art77_Gold |  |
-| 78 | 10 | 2 | Art78_82_Gold |  |
-| 135 | 2 | 1 | Art135_150_Cas_Gold |  |
-| 135^1 | 11 | 2 | Art135_150_Cas_Gold |  |
-| 135^2 | 1 | 1 | Art135_150_Cas_Gold |  |
-| 136 | 5 | 2 | Art135_150_Cas_Gold |  |
-| 137 | 2 | 1 | Art135_150_Cas_Gold |  |
-| 138 | 8 | 0 | Art135_150_Cas_Gold | the owner's rows are leads only |
-| 139 | 4 | 1 | Art135_150_Cas_Gold |  |
-| 139^1 | 2 | 1 | Art135_150_Cas_Gold |  |
-| 140 | 2 | 1 | Art135_150_Cas_Gold |  |
-| 141 | 2 | 1 | Art135_150_Cas_Gold |  |
-| 142 | 3 | 1 | Art135_150_Cas_Gold |  |
-| 143 | 3 | 1 | Art143_Gold |  |
-| 144 | 1 | 1 | Art135_150_Cas_Gold |  |
-| 145 | 1 | 1 | Art135_150_Cas_Gold |  |
-| 146 | 6 | 1 | Art146_Gold |  |
-| 147 | 3 | 1 | Art147_Gold |  |
-| 147^1 | 1 | 1 | Art135_150_Cas_Gold |  |
-| 148 | 6 | 2 | Art135_150_Cas_Gold |  |
-| 150 | 5 | 2 | Art135_150_Cas_Gold |  |
-| 156 | 11 | 0 | Art153_183_Cass_Gold | the owner's rows are leads only |
-| 168 | 6 | 3 | Art168_Gold |  |
-| 220^1 | 1 | 1 | Art157_220s5_CassCam_Gold |  |
-| 220^2 | 1 | 1 | Art157_220s5_CassCam_Gold |  |
-| 220^3 | 2 | 0 | Art219_220s8_Gold | the owner's rows are leads only |
-| 220^4 | 1 | 1 | Art157_220s5_CassCam_Gold |  |
-| 220^5 | 1 | 1 | Art157_220s5_CassCam_Gold |  |
-| 220^6 | 1 | 1 | Art219_220s8_Gold |  |
-| 220^7 | 1 | 0 | Art219_220s8_Gold | the owner's rows are leads only |
-| 220^8 | 4 | 2 | Art219_220s8_Gold |  |
+| 76 | 4 | 2 | Art76 |  |
+| 77 | 4 | 3 | Art77 |  |
+| 78 | 10 | 2 | Art78_82 |  |
+| 135 | 2 | 1 | Art135_150_Cas |  |
+| 135^1 | 11 | 2 | Art135_150_Cas |  |
+| 135^2 | 1 | 1 | Art135_150_Cas |  |
+| 136 | 5 | 2 | Art135_150_Cas |  |
+| 137 | 2 | 1 | Art135_150_Cas |  |
+| 138 | 8 | 0 | Art135_150_Cas | the owner's rows are leads only |
+| 139 | 4 | 1 | Art135_150_Cas |  |
+| 139^1 | 2 | 1 | Art135_150_Cas |  |
+| 140 | 2 | 1 | Art135_150_Cas |  |
+| 141 | 2 | 1 | Art135_150_Cas |  |
+| 142 | 3 | 1 | Art135_150_Cas |  |
+| 143 | 3 | 1 | Art143 |  |
+| 144 | 1 | 1 | Art135_150_Cas |  |
+| 145 | 1 | 1 | Art135_150_Cas |  |
+| 146 | 6 | 1 | Art146 |  |
+| 147 | 3 | 1 | Art147 |  |
+| 147^1 | 1 | 1 | Art135_150_Cas |  |
+| 148 | 6 | 2 | Art135_150_Cas |  |
+| 150 | 5 | 2 | Art135_150_Cas |  |
+| 156 | 11 | 0 | Art153_183_Cass | the owner's rows are leads only |
+| 168 | 6 | 3 | Art168 |  |
+| 220^1 | 1 | 1 | Art157_220s5_CassCam |  |
+| 220^2 | 1 | 1 | Art157_220s5_CassCam |  |
+| 220^3 | 2 | 0 | Art219_220s8 | the owner's rows are leads only |
+| 220^4 | 1 | 1 | Art157_220s5_CassCam |  |
+| 220^5 | 1 | 1 | Art157_220s5_CassCam |  |
+| 220^6 | 1 | 1 | Art219_220s8 |  |
+| 220^7 | 1 | 0 | Art219_220s8 | the owner's rows are leads only |
+| 220^8 | 4 | 2 | Art219_220s8 |  |
 
 ### Annual return
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 68 | 6 | 5 | Art68_Gold |  |
-| 68^1 | 3 | 2 | Art68s1_73_Gold |  |
-| 68^2 | 2 | 2 | Art58_72s1_Gold |  |
-| 68^3 | 2 | 2 | Art68s1_73_Gold |  |
-| 118 | 6 | 3 | Art118_123_Gold |  |
-| 148 | 6 | 2 | Art135_150_Cas_Gold |  |
-| 150 | 5 | 2 | Art135_150_Cas_Gold |  |
-| 151 | 6 | 3 | Art151_Gold |  |
-| 153 | 3 | 2 | Art153_183_Cass_Gold |  |
-| 154 | 4 | 3 | Art153_183_Cass_Gold |  |
-| 170 | 9 | 4 | Art153_183_Cass_Gold |  |
-| 173 | 2 | 0 | ProcSanctions_Gold | no article module implements Art. 173; the owner's rows are leads only |
-| 174 | 10 | 3 | Art174_Gold |  |
-| 174^1 | 5 | 2 | Art174_Gold | no article module named for Art. 174^1 implements it |
-| 175 | 1 | 0 | CPFBridge | no article module implements Art. 175; the owner's rows are leads only |
-| 176 | 1 | 1 | CPFBridge | no article module implements Art. 176 |
-| 180 | 5 | 2 | Art153_183_Cass_Gold |  |
+| 68 | 6 | 5 | Art68 |  |
+| 68^1 | 3 | 2 | Art68s1_73 |  |
+| 68^2 | 2 | 2 | Art58_72s1 |  |
+| 68^3 | 2 | 2 | Art68s1_73 |  |
+| 118 | 6 | 3 | Art118_123 |  |
+| 148 | 6 | 2 | Art135_150_Cas |  |
+| 150 | 5 | 2 | Art135_150_Cas |  |
+| 151 | 6 | 3 | Art151 |  |
+| 153 | 3 | 2 | Art153_183_Cass |  |
+| 154 | 4 | 3 | Art153_183_Cass |  |
+| 170 | 9 | 4 | Art153_183_Cass |  |
+| 173 | 2 | 0 | ProcSanctions | no article module implements Art. 173; the owner's rows are leads only |
+| 174 | 10 | 3 | Art174 |  |
+| 174^1 | 5 | 2 | Art174 | no article module named for Art. 174^1 implements it |
+| 175 | 1 | 0 | CpfBridge | no article module implements Art. 175; the owner's rows are leads only |
+| 176 | 1 | 1 | CpfBridge | no article module implements Art. 176 |
+| 180 | 5 | 2 | Art153_183_Cass |  |
 
 ### Investment and property
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 93 | 4 | 1 | Art83_98_Gold |  |
-| 94 | 2 | 2 | Art94_97_Gold |  |
-| 95 | 1 | 1 | Art83_98_Gold |  |
-| 95^1 | 1 | 1 | Art83_98_Gold |  |
-| 96 | 3 | 1 | Art83_98_Gold |  |
-| 96^1 | 5 | 2 | Art94_97_Gold |  |
-| 97 | 13 | 2 | Art94_97_Gold |  |
-| 97^1 | 2 | 1 | Art83_98_Gold |  |
-| 98 | 3 | 1 | Art83_98_Gold |  |
-| 99 | 2 | 1 | Art99_134_Gold |  |
-| 100 | 4 | 1 | Art100_110_Gold |  |
-| 101 | 3 | 1 | Art100_110_Gold |  |
-| 101^1 | 1 | 1 | CapGains_Gold | no article module implements Art. 101^1 |
-| 103 | 2 | 1 | Art99_134_Gold |  |
-| 104 | 2 | 2 | Art99_134_Gold |  |
-| 105 | 2 | 2 | Art100_110_Gold |  |
-| 106 | 2 | 1 | Art100_110_Gold |  |
-| 107 | 3 | 1 | Art100_110_Gold |  |
-| 108 | 3 | 2 | Art100_110_Gold |  |
-| 110 | 3 | 2 | Art100_110_Gold |  |
-| 111 | 4 | 2 | Art111_Gold |  |
-| 112 | 2 | 1 | Art99_134_Gold |  |
-| 113 | 2 | 1 | Art99_134_Gold |  |
-| 114 | 3 | 2 | Art99_134_Gold |  |
-| 115 | 3 | 1 | Art99_134_Gold |  |
-| 116 | 3 | 3 | Art116_131_Gold |  |
-| 117 | 2 | 1 | Art99_134_Gold |  |
-| 118 | 6 | 3 | Art118_123_Gold |  |
-| 119 | 2 | 2 | Art116_131_Gold |  |
-| 120 | 1 | 1 | NormeBridge | no article module implements Art. 120 |
-| 121 | 2 | 2 | Art99_134_Gold |  |
-| 122 | 8 | 2 | Art118_123_Gold |  |
-| 123 | 8 | 3 | Art118_123_Gold |  |
-| 123^1 | 3 | 2 | Art99_134_Gold |  |
+| 93 | 4 | 1 | Art83_98 |  |
+| 94 | 2 | 2 | Art94_97 |  |
+| 95 | 1 | 1 | Art83_98 |  |
+| 95^1 | 1 | 1 | Art83_98 |  |
+| 96 | 3 | 1 | Art83_98 |  |
+| 96^1 | 5 | 2 | Art94_97 |  |
+| 97 | 13 | 2 | Art94_97 |  |
+| 97^1 | 2 | 1 | Art83_98 |  |
+| 98 | 3 | 1 | Art83_98 |  |
+| 99 | 2 | 1 | Art99_134 |  |
+| 100 | 4 | 1 | Art100_110 |  |
+| 101 | 3 | 1 | Art100_110 |  |
+| 101^1 | 1 | 1 | CapitalGains | no article module implements Art. 101^1 |
+| 103 | 2 | 1 | Art99_134 |  |
+| 104 | 2 | 2 | Art99_134 |  |
+| 105 | 2 | 2 | Art100_110 |  |
+| 106 | 2 | 1 | Art100_110 |  |
+| 107 | 3 | 1 | Art100_110 |  |
+| 108 | 3 | 2 | Art100_110 |  |
+| 110 | 3 | 2 | Art100_110 |  |
+| 111 | 4 | 2 | Art111 |  |
+| 112 | 2 | 1 | Art99_134 |  |
+| 113 | 2 | 1 | Art99_134 |  |
+| 114 | 3 | 2 | Art99_134 |  |
+| 115 | 3 | 1 | Art99_134 |  |
+| 116 | 3 | 3 | Art116_131 |  |
+| 117 | 2 | 1 | Art99_134 |  |
+| 118 | 6 | 3 | Art118_123 |  |
+| 119 | 2 | 2 | Art116_131 |  |
+| 120 | 1 | 1 | MethodologicalNormsBridge | no article module implements Art. 120 |
+| 121 | 2 | 2 | Art99_134 |  |
+| 122 | 8 | 2 | Art118_123 |  |
+| 123 | 8 | 3 | Art118_123 |  |
+| 123^1 | 3 | 2 | Art99_134 |  |
 
 ### Micro and profit
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 7 | 7 | 6 | Art1_8s1_221_222_Gold |  |
-| 8 | 13 | 2 | Art8_Gold |  |
-| 8^1 | 3 | 2 | Art1_8s1_221_222_Gold |  |
-| 9 | 4 | 2 | Art9_12_Gold |  |
-| 10 | 11 | 3 | Art9_12_Gold |  |
-| 11 | 8 | 1 | Art9_12_Gold |  |
-| 12 | 7 | 2 | Art9_12_Gold |  |
-| 13 | 6 | 3 | Art13_19_Gold |  |
-| 14 | 7 | 2 | Art13_19_Gold |  |
-| 15 | 3 | 2 | Art13_19_Gold |  |
-| 16 | 11 | 4 | Art16_Gold |  |
-| 17 | 5 | 0 | CitIntlPillar2_Gold | no article module implements Art. 17; the owner's rows are leads only |
-| 18 | 4 | 1 | Art13_19_Gold |  |
-| 18^1 | 6 | 1 | Art13_19_Gold |  |
-| 18^3 | 3 | 1 | Art45_Gold | no article module named for Art. 18^3 implements it; the owner's rows are leads only |
-| 19 | 3 | 3 | Art13_19_Gold |  |
-| 20 | 4 | 3 | Art20_31_Gold |  |
-| 20^1 | 4 | 0 | Art13_19_Gold | no article module named for Art. 20^1 implements it; the owner's rows are leads only |
-| 21 | 3 | 2 | Art20_31_Gold |  |
-| 22 | 7 | 2 | Art20_31_Gold |  |
-| 22^1 | 2 | 2 | Art20_31_Gold |  |
-| 23 | 4 | 2 | Art20_31_Gold |  |
-| 24 | 2 | 2 | Art20_31_Gold |  |
-| 25 | 8 | 3 | Art25_Gold |  |
-| 26 | 5 | 2 | Art26_Gold |  |
+| 7 | 7 | 6 | Art1_8s1_221_222 |  |
+| 8 | 13 | 2 | Art8 |  |
+| 8^1 | 3 | 2 | Art1_8s1_221_222 |  |
+| 9 | 4 | 2 | Art9_12 |  |
+| 10 | 11 | 3 | Art9_12 |  |
+| 11 | 8 | 1 | Art9_12 |  |
+| 12 | 7 | 2 | Art9_12 |  |
+| 13 | 6 | 3 | Art13_19 |  |
+| 14 | 7 | 2 | Art13_19 |  |
+| 15 | 3 | 2 | Art13_19 |  |
+| 16 | 11 | 4 | Art16 |  |
+| 17 | 5 | 0 | CitIntlPillar2 | no article module implements Art. 17; the owner's rows are leads only |
+| 18 | 4 | 1 | Art13_19 |  |
+| 18^1 | 6 | 1 | Art13_19 |  |
+| 18^3 | 3 | 1 | Art45 | no article module named for Art. 18^3 implements it; the owner's rows are leads only |
+| 19 | 3 | 3 | Art13_19 |  |
+| 20 | 4 | 3 | Art20_31 |  |
+| 20^1 | 4 | 0 | Art13_19 | no article module named for Art. 20^1 implements it; the owner's rows are leads only |
+| 21 | 3 | 2 | Art20_31 |  |
+| 22 | 7 | 2 | Art20_31 |  |
+| 22^1 | 2 | 2 | Art20_31 |  |
+| 23 | 4 | 2 | Art20_31 |  |
+| 24 | 2 | 2 | Art20_31 |  |
+| 25 | 8 | 3 | Art25 |  |
+| 26 | 5 | 2 | Art26 |  |
 | 27 | 4 | 3 | AnnualReturn | no article module implements Art. 27 |
-| 28 | 5 | 2 | Art28_29_Gold |  |
-| 29 | 2 | 2 | Art28_29_Gold |  |
-| 30 | 2 | 2 | Art20_31_Gold |  |
-| 31 | 11 | 4 | Art20_31_Gold |  |
-| 32 | 3 | 2 | Art32_Gold |  |
-| 33 | 4 | 2 | Art33_40_Gold |  |
-| 34 | 4 | 2 | Art33_40_Gold |  |
-| 35 | 2 | 1 | Art33_40_Gold |  |
-| 36 | 3 | 1 | Art33_40_Gold |  |
-| 37 | 3 | 0 | Art33_40_Gold | the owner's rows are leads only |
-| 38 | 2 | 2 | Art33_40_Gold |  |
-| 39 | 3 | 1 | Art33_40_Gold |  |
-| 40 | 2 | 2 | Art33_40_Gold |  |
-| 40^1 | 2 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^2 | 4 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^3 | 4 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^4 | 2 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^5 | 2 | 1 | Art40s1_40s10_Atad_Gold |  |
-| 40^6 | 2 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^7 | 2 | 2 | Art40s1_40s10_Atad_Gold |  |
-| 40^8 | 1 | 1 | CitResidual_Gold | no article module implements Art. 40^8 |
-| 40^9 | 1 | 0 | Art40s1_40s10_Atad_Gold | the owner's rows are leads only |
-| 40^10 | 1 | 0 | Art40s1_40s10_Atad_Gold | the owner's rows are leads only |
-| 41 | 8 | 2 | Art41_46_Gold |  |
-| 42 | 9 | 1 | Art41_46_Gold |  |
-| 42^2 | 2 | 2 | Art42s1_42s11_Gold |  |
-| 42^3 | 2 | 1 | Art42s1_42s11_Gold |  |
-| 42^4 | 2 | 1 | Art42s1_42s11_Gold |  |
-| 42^5 | 4 | 2 | Art42s1_42s11_Gold |  |
-| 42^6 | 1 | 1 | Art42s1_42s11_Gold |  |
-| 42^7 | 2 | 1 | Art42s1_42s11_Gold |  |
-| 42^8 | 2 | 2 | Art42s1_42s11_Gold |  |
-| 42^9 | 2 | 1 | Art42s1_42s11_Gold |  |
-| 42^10 | 2 | 1 | Art42s1_42s11_Gold |  |
-| 43 | 3 | 3 | Art41_46_Gold |  |
-| 44 | 2 | 2 | Art41_46_Gold |  |
-| 45 | 12 | 4 | Art45_Gold |  |
-| 46 | 2 | 2 | Art41_46_Gold |  |
-| 46^1 | 4 | 2 | Art46s1_57_Micro_Gold |  |
-| 46^2 | 3 | 2 | Art46s2_Gold |  |
-| 47 | 8 | 2 | Art46s1_57_Micro_Gold |  |
-| 48 | 4 | 2 | Art48_Gold |  |
-| 49 | 1 | 1 | Art46s1_57_Micro_Gold |  |
-| 50 | 1 | 0 | Art48_Gold | no article module named for Art. 50 implements it; the owner's rows are leads only |
-| 51 | 6 | 2 | Art46s1_57_Micro_Gold |  |
-| 52 | 5 | 2 | Art46s1_57_Micro_Gold |  |
-| 53 | 3 | 1 | CitIntlPillar2_Gold | no article module implements Art. 53; the owner's rows are leads only |
-| 54 | 1 | 0 | NormeBridge | no article module implements Art. 54; the owner's rows are leads only |
-| 55 | 2 | 1 | CitResidual_Gold | no article module implements Art. 55 |
-| 56 | 3 | 1 | Art46s1_57_Micro_Gold |  |
-| 57 | 2 | 1 | Art46s1_57_Micro_Gold |  |
+| 28 | 5 | 2 | Art28_29 |  |
+| 29 | 2 | 2 | Art28_29 |  |
+| 30 | 2 | 2 | Art20_31 |  |
+| 31 | 11 | 4 | Art20_31 |  |
+| 32 | 3 | 2 | Art32 |  |
+| 33 | 4 | 2 | Art33_40 |  |
+| 34 | 4 | 2 | Art33_40 |  |
+| 35 | 2 | 1 | Art33_40 |  |
+| 36 | 3 | 1 | Art33_40 |  |
+| 37 | 3 | 0 | Art33_40 | the owner's rows are leads only |
+| 38 | 2 | 2 | Art33_40 |  |
+| 39 | 3 | 1 | Art33_40 |  |
+| 40 | 2 | 2 | Art33_40 |  |
+| 40^1 | 2 | 2 | Art40s1_40s10_Atad |  |
+| 40^2 | 4 | 2 | Art40s1_40s10_Atad |  |
+| 40^3 | 4 | 2 | Art40s1_40s10_Atad |  |
+| 40^4 | 2 | 2 | Art40s1_40s10_Atad |  |
+| 40^5 | 2 | 1 | Art40s1_40s10_Atad |  |
+| 40^6 | 2 | 2 | Art40s1_40s10_Atad |  |
+| 40^7 | 2 | 2 | Art40s1_40s10_Atad |  |
+| 40^8 | 1 | 1 | CitResidual | no article module implements Art. 40^8 |
+| 40^9 | 1 | 0 | Art40s1_40s10_Atad | the owner's rows are leads only |
+| 40^10 | 1 | 0 | Art40s1_40s10_Atad | the owner's rows are leads only |
+| 41 | 8 | 2 | Art41_46 |  |
+| 42 | 9 | 1 | Art41_46 |  |
+| 42^2 | 2 | 2 | Art42s1_42s11 |  |
+| 42^3 | 2 | 1 | Art42s1_42s11 |  |
+| 42^4 | 2 | 1 | Art42s1_42s11 |  |
+| 42^5 | 4 | 2 | Art42s1_42s11 |  |
+| 42^6 | 1 | 1 | Art42s1_42s11 |  |
+| 42^7 | 2 | 1 | Art42s1_42s11 |  |
+| 42^8 | 2 | 2 | Art42s1_42s11 |  |
+| 42^9 | 2 | 1 | Art42s1_42s11 |  |
+| 42^10 | 2 | 1 | Art42s1_42s11 |  |
+| 43 | 3 | 3 | Art41_46 |  |
+| 44 | 2 | 2 | Art41_46 |  |
+| 45 | 12 | 4 | Art45 |  |
+| 46 | 2 | 2 | Art41_46 |  |
+| 46^1 | 4 | 2 | Art46s1_57_Micro |  |
+| 46^2 | 3 | 2 | Art46s2 |  |
+| 47 | 8 | 2 | Art46s1_57_Micro |  |
+| 48 | 4 | 2 | Art48 |  |
+| 49 | 1 | 1 | Art46s1_57_Micro |  |
+| 50 | 1 | 0 | Art48 | no article module named for Art. 50 implements it; the owner's rows are leads only |
+| 51 | 6 | 2 | Art46s1_57_Micro |  |
+| 52 | 5 | 2 | Art46s1_57_Micro |  |
+| 53 | 3 | 1 | CitIntlPillar2 | no article module implements Art. 53; the owner's rows are leads only |
+| 54 | 1 | 0 | MethodologicalNormsBridge | no article module implements Art. 54; the owner's rows are leads only |
+| 55 | 2 | 1 | CitResidual | no article module implements Art. 55 |
+| 56 | 3 | 1 | Art46s1_57_Micro |  |
+| 57 | 2 | 1 | Art46s1_57_Micro |  |
 
 ### VAT
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 268 | 7 | 4 | Art268_Gold |  |
-| 269 | 2 | 2 | Art269_270s1_Gold |  |
-| 270 | 5 | 3 | Art269_270s1_Gold |  |
-| 270^1 | 2 | 1 | Art269_270s1_Gold |  |
-| 271 | 2 | 2 | Art271_279_Gold |  |
-| 272 | 1 | 1 | Art265_308_VatExempt_Gold |  |
-| 273 | 2 | 2 | Art271_279_Gold |  |
-| 274^1 | 2 | 2 | Art271_279_Gold |  |
-| 275 | 3 | 2 | Art271_279_Gold |  |
-| 276 | 1 | 1 | VatResidual_Gold | no article module implements Art. 276 |
-| 277 | 1 | 0 | VatResidual_Gold | no article module implements Art. 277; the owner's rows are leads only |
-| 278 | 2 | 2 | Art271_279_Gold |  |
-| 278^1 | 3 | 2 | Art271_279_Gold |  |
-| 279 | 1 | 1 | Art271_279_Gold |  |
-| 280 | 3 | 1 | Art280_291_Gold |  |
-| 281 | 4 | 1 | Art280_291_Gold |  |
-| 282 | 6 | 3 | Art280_291_Gold |  |
-| 283 | 3 | 1 | Art280_291_Gold |  |
-| 284 | 5 | 2 | Art280_291_Gold | the owner's rows are leads only |
-| 285 | 1 | 1 | VatResidual_Gold | no article module implements Art. 285 |
-| 286 | 4 | 2 | Art280_291_Gold |  |
-| 287 | 7 | 4 | Art280_291_Gold |  |
-| 288 | 2 | 1 | VatResidual_Gold | no article module implements Art. 288 |
-| 289 | 1 | 1 | VatResidual_Gold | no article module implements Art. 289 |
-| 290 | 2 | 2 | Art280_291_Gold |  |
-| 291 | 9 | 3 | Art280_291_Gold |  |
-| 292 | 4 | 1 | Art265_308_VatExempt_Gold |  |
-| 293 | 3 | 2 | Art265_308_VatExempt_Gold |  |
-| 294 | 6 | 3 | Art265_308_VatExempt_Gold |  |
-| 294^1 | 2 | 1 | Art265_308_VatExempt_Gold |  |
-| 295 | 3 | 3 | Art265_308_VatExempt_Gold |  |
-| 296 | 1 | 0 | VatResidual_Gold | no article module implements Art. 296; the owner's rows are leads only |
-| 297 | 5 | 3 | Art297_306_Gold |  |
-| 298 | 4 | 1 | Art298_Gold |  |
-| 299 | 3 | 2 | Art297_306_Gold |  |
-| 300 | 5 | 2 | Art300_Gold |  |
-| 301 | 2 | 1 | Art297_306_Gold |  |
-| 302 | 3 | 2 | Art297_306_Gold |  |
-| 303 | 4 | 2 | Art297_306_Gold |  |
-| 304 | 2 | 2 | Art297_306_Gold |  |
-| 305 | 4 | 3 | Art297_306_Gold |  |
-| 306 | 1 | 0 | Art297_306_Gold | the owner's rows are leads only |
-| 307 | 3 | 2 | Art307_Gold |  |
-| 308 | 2 | 2 | Art265_308_VatExempt_Gold |  |
-| 309 | 1 | 1 | VatResidual_Gold | no article module implements Art. 309 |
-| 310 | 10 | 2 | Art310_310s2_Sme_Gold |  |
-| 310^1 | 4 | 2 | Art310_310s2_Sme_Gold |  |
-| 310^2 | 8 | 2 | Art310_310s2_Sme_Gold |  |
-| 311 | 3 | 2 | Art311_315s6_SpecialVat_Gold |  |
-| 312 | 3 | 2 | Art311_315s6_SpecialVat_Gold |  |
-| 313 | 2 | 2 | Art313_Gold |  |
-| 314 | 4 | 2 | Art314_315s3_Gold |  |
-| 315 | 4 | 2 | Art314_315s3_Gold |  |
-| 315^1 | 3 | 2 | Art315s1_Gold |  |
-| 315^2 | 3 | 2 | Art315s2_Gold |  |
-| 315^3 | 3 | 2 | Art314_315s3_Gold |  |
-| 315^4 | 2 | 2 | Art311_315s6_SpecialVat_Gold |  |
-| 315^5 | 2 | 2 | Art311_315s6_SpecialVat_Gold |  |
-| 316 | 6 | 3 | Art316_317_Gold |  |
-| 317 | 5 | 2 | Art316_317_Gold |  |
-| 318 | 1 | 1 | Art318_325_VatAdmin_Gold |  |
-| 319 | 4 | 3 | Art319_Gold |  |
-| 320 | 1 | 1 | Art318_325_VatAdmin_Gold |  |
-| 321 | 1 | 1 | Art318_325_VatAdmin_Gold |  |
-| 321^2 | 1 | 1 | Art321s2_331_Gold |  |
-| 322 | 4 | 2 | Art322_326_Gold |  |
-| 323 | 3 | 1 | Art318_325_VatAdmin_Gold |  |
-| 324 | 6 | 2 | Art322_326_Gold |  |
-| 325 | 4 | 2 | Art318_325_VatAdmin_Gold |  |
-| 326 | 4 | 2 | Art322_326_Gold |  |
-| 327 | 1 | 1 | Art321s2_331_Gold |  |
-| 328 | 1 | 1 | Art321s2_331_Gold |  |
-| 330 | 1 | 1 | Art321s2_331_Gold |  |
-| 331 | 7 | 2 | Art321s2_331_Gold |  |
+| 268 | 7 | 4 | Art268 |  |
+| 269 | 2 | 2 | Art269_270s1 |  |
+| 270 | 5 | 3 | Art269_270s1 |  |
+| 270^1 | 2 | 1 | Art269_270s1 |  |
+| 271 | 2 | 2 | Art271_279 |  |
+| 272 | 1 | 1 | Art265_308_VatExempt |  |
+| 273 | 2 | 2 | Art271_279 |  |
+| 274^1 | 2 | 2 | Art271_279 |  |
+| 275 | 3 | 2 | Art271_279 |  |
+| 276 | 1 | 1 | VatResidual | no article module implements Art. 276 |
+| 277 | 1 | 0 | VatResidual | no article module implements Art. 277; the owner's rows are leads only |
+| 278 | 2 | 2 | Art271_279 |  |
+| 278^1 | 3 | 2 | Art271_279 |  |
+| 279 | 1 | 1 | Art271_279 |  |
+| 280 | 3 | 1 | Art280_291 |  |
+| 281 | 4 | 1 | Art280_291 |  |
+| 282 | 6 | 3 | Art280_291 |  |
+| 283 | 3 | 1 | Art280_291 |  |
+| 284 | 5 | 2 | Art280_291 | the owner's rows are leads only |
+| 285 | 1 | 1 | VatResidual | no article module implements Art. 285 |
+| 286 | 4 | 2 | Art280_291 |  |
+| 287 | 7 | 4 | Art280_291 |  |
+| 288 | 2 | 1 | VatResidual | no article module implements Art. 288 |
+| 289 | 1 | 1 | VatResidual | no article module implements Art. 289 |
+| 290 | 2 | 2 | Art280_291 |  |
+| 291 | 9 | 3 | Art280_291 |  |
+| 292 | 4 | 1 | Art265_308_VatExempt |  |
+| 293 | 3 | 2 | Art265_308_VatExempt |  |
+| 294 | 6 | 3 | Art265_308_VatExempt |  |
+| 294^1 | 2 | 1 | Art265_308_VatExempt |  |
+| 295 | 3 | 3 | Art265_308_VatExempt |  |
+| 296 | 1 | 0 | VatResidual | no article module implements Art. 296; the owner's rows are leads only |
+| 297 | 5 | 3 | Art297_306 |  |
+| 298 | 4 | 1 | Art298 |  |
+| 299 | 3 | 2 | Art297_306 |  |
+| 300 | 5 | 2 | Art300 |  |
+| 301 | 2 | 1 | Art297_306 |  |
+| 302 | 3 | 2 | Art297_306 |  |
+| 303 | 4 | 2 | Art297_306 |  |
+| 304 | 2 | 2 | Art297_306 |  |
+| 305 | 4 | 3 | Art297_306 |  |
+| 306 | 1 | 0 | Art297_306 | the owner's rows are leads only |
+| 307 | 3 | 2 | Art307 |  |
+| 308 | 2 | 2 | Art265_308_VatExempt |  |
+| 309 | 1 | 1 | VatResidual | no article module implements Art. 309 |
+| 310 | 10 | 2 | Art310_310s2_SmallEnterprise |  |
+| 310^1 | 4 | 2 | Art310_310s2_SmallEnterprise |  |
+| 310^2 | 8 | 2 | Art310_310s2_SmallEnterprise |  |
+| 311 | 3 | 2 | Art311_315s6_SpecialVat |  |
+| 312 | 3 | 2 | Art311_315s6_SpecialVat |  |
+| 313 | 2 | 2 | Art313 |  |
+| 314 | 4 | 2 | Art314_315s3 |  |
+| 315 | 4 | 2 | Art314_315s3 |  |
+| 315^1 | 3 | 2 | Art315s1 |  |
+| 315^2 | 3 | 2 | Art315s2 |  |
+| 315^3 | 3 | 2 | Art314_315s3 |  |
+| 315^4 | 2 | 2 | Art311_315s6_SpecialVat |  |
+| 315^5 | 2 | 2 | Art311_315s6_SpecialVat |  |
+| 316 | 6 | 3 | Art316_317 |  |
+| 317 | 5 | 2 | Art316_317 |  |
+| 318 | 1 | 1 | Art318_325_VatAdmin |  |
+| 319 | 4 | 3 | Art319 |  |
+| 320 | 1 | 1 | Art318_325_VatAdmin |  |
+| 321 | 1 | 1 | Art318_325_VatAdmin |  |
+| 321^2 | 1 | 1 | Art321s2_331 |  |
+| 322 | 4 | 2 | Art322_326 |  |
+| 323 | 3 | 1 | Art318_325_VatAdmin |  |
+| 324 | 6 | 2 | Art322_326 |  |
+| 325 | 4 | 2 | Art318_325_VatAdmin |  |
+| 326 | 4 | 2 | Art322_326 |  |
+| 327 | 1 | 1 | Art321s2_331 |  |
+| 328 | 1 | 1 | Art321s2_331 |  |
+| 330 | 1 | 1 | Art321s2_331 |  |
+| 331 | 7 | 2 | Art321s2_331 |  |
 
 ### Local taxes
 
 | Article | Modules, all rows | Modules, checked rows | Owner | Owner reason |
 | --- | --- | --- | --- | --- |
-| 455 | 3 | 2 | Art455_465_Gold |  |
-| 456 | 5 | 1 | Art455_465_Gold |  |
-| 457 | 8 | 2 | Art457_Gold |  |
-| 458 | 2 | 2 | Art455_465_Gold |  |
-| 459 | 2 | 1 | Art455_465_Gold |  |
-| 460 | 2 | 1 | Art460_Gold |  |
-| 461 | 2 | 1 | Art461_462_Gold |  |
-| 462 | 2 | 1 | Art461_462_Gold |  |
-| 463 | 4 | 1 | Art455_465_Gold |  |
-| 464 | 3 | 1 | Art455_465_Gold |  |
-| 465 | 4 | 2 | Art455_465_Gold |  |
-| 466 | 2 | 1 | Art466_471_Gold |  |
-| 467 | 3 | 1 | Art467_Gold |  |
-| 468 | 2 | 1 | Art453_476_Gold |  |
-| 469 | 4 | 2 | Art453_476_Gold |  |
-| 470 | 4 | 3 | Art453_476_Gold |  |
-| 471 | 2 | 2 | Art466_471_Gold |  |
-| 472 | 4 | 1 | Art453_476_Gold |  |
-| 473 | 2 | 1 | Art453_476_Gold |  |
-| 474 | 2 | 2 | Art453_476_Gold |  |
-| 475 | 2 | 2 | Art453_476_Gold |  |
-| 476 | 4 | 1 | Art453_476_Gold |  |
-| 477 | 3 | 2 | Art477_488_Gold |  |
-| 478 | 2 | 1 | Art478_Gold |  |
-| 479 | 3 | 2 | Art477_488_Gold |  |
-| 480 | 2 | 1 | Art477_488_Gold |  |
-| 481 | 1 | 0 | TitleIX_Rem_Gold | no article module implements Art. 481; the owner's rows are leads only |
-| 482 | 1 | 0 | TitleIX_Rem_Gold | no article module implements Art. 482; the owner's rows are leads only |
-| 483 | 1 | 0 | TitleIX_Rem_Gold | no article module implements Art. 483; the owner's rows are leads only |
-| 484 | 1 | 1 | Art477_488_Gold |  |
-| 485 | 2 | 0 | Art477_488_Gold | the owner's rows are leads only |
-| 486 | 1 | 1 | ProcSanctions_Gold | no article module implements Art. 486 |
-| 487 | 2 | 1 | Art477_488_Gold | the owner's rows are leads only |
-| 488 | 1 | 1 | Art477_488_Gold |  |
-| 489 | 8 | 3 | Art489_495s2_Gold |  |
-| 489^1 | 3 | 2 | Art489_495s2_Gold |  |
-| 490 | 1 | 1 | Art489_495s2_Gold |  |
-| 491 | 6 | 2 | Art489_495s2_Gold |  |
-| 493 | 1 | 1 | TitleIX_Exemptions_Gold | no article module implements Art. 493 |
-| 494 | 2 | 1 | Art489_495s2_Gold |  |
-| 495 | 2 | 2 | Art489_495s2_Gold |  |
-| 495^2 | 1 | 1 | TitleIX_Exemptions_Gold | no article module implements Art. 495^2 |
-| 496 | 3 | 2 | Art496_503_Gold |  |
-| 497 | 1 | 0 | TitleIX_X_Gold | no article module implements Art. 497; the owner's rows are leads only |
-| 498 | 3 | 2 | Art496_503_Gold |  |
-| 499 | 2 | 1 | Art499_Gold |  |
+| 455 | 3 | 2 | Art455_465 |  |
+| 456 | 5 | 1 | Art455_465 |  |
+| 457 | 8 | 2 | Art457 |  |
+| 458 | 2 | 2 | Art455_465 |  |
+| 459 | 2 | 1 | Art455_465 |  |
+| 460 | 2 | 1 | Art460 |  |
+| 461 | 2 | 1 | Art461_462 |  |
+| 462 | 2 | 1 | Art461_462 |  |
+| 463 | 4 | 1 | Art455_465 |  |
+| 464 | 3 | 1 | Art455_465 |  |
+| 465 | 4 | 2 | Art455_465 |  |
+| 466 | 2 | 1 | Art466_471 |  |
+| 467 | 3 | 1 | Art467 |  |
+| 468 | 2 | 1 | Art453_476 |  |
+| 469 | 4 | 2 | Art453_476 |  |
+| 470 | 4 | 3 | Art453_476 |  |
+| 471 | 2 | 2 | Art466_471 |  |
+| 472 | 4 | 1 | Art453_476 |  |
+| 473 | 2 | 1 | Art453_476 |  |
+| 474 | 2 | 2 | Art453_476 |  |
+| 475 | 2 | 2 | Art453_476 |  |
+| 476 | 4 | 1 | Art453_476 |  |
+| 477 | 3 | 2 | Art477_488 |  |
+| 478 | 2 | 1 | Art478 |  |
+| 479 | 3 | 2 | Art477_488 |  |
+| 480 | 2 | 1 | Art477_488 |  |
+| 481 | 1 | 0 | TitleIX_Rem | no article module implements Art. 481; the owner's rows are leads only |
+| 482 | 1 | 0 | TitleIX_Rem | no article module implements Art. 482; the owner's rows are leads only |
+| 483 | 1 | 0 | TitleIX_Rem | no article module implements Art. 483; the owner's rows are leads only |
+| 484 | 1 | 1 | Art477_488 |  |
+| 485 | 2 | 0 | Art477_488 | the owner's rows are leads only |
+| 486 | 1 | 1 | ProcSanctions | no article module implements Art. 486 |
+| 487 | 2 | 1 | Art477_488 | the owner's rows are leads only |
+| 488 | 1 | 1 | Art477_488 |  |
+| 489 | 8 | 3 | Art489_495s2 |  |
+| 489^1 | 3 | 2 | Art489_495s2 |  |
+| 490 | 1 | 1 | Art489_495s2 |  |
+| 491 | 6 | 2 | Art489_495s2 |  |
+| 493 | 1 | 1 | TitleIX_Exemptions | no article module implements Art. 493 |
+| 494 | 2 | 1 | Art489_495s2 |  |
+| 495 | 2 | 2 | Art489_495s2 |  |
+| 495^2 | 1 | 1 | TitleIX_Exemptions | no article module implements Art. 495^2 |
+| 496 | 3 | 2 | Art496_503 |  |
+| 497 | 1 | 0 | TitleIX_X | no article module implements Art. 497; the owner's rows are leads only |
+| 498 | 3 | 2 | Art496_503 |  |
+| 499 | 2 | 1 | Art499 |  |
 
 ## Articles with no article module
 
@@ -371,38 +371,38 @@ No declaration of an article module is placed on these articles.
 
 | Article | Owner | Modules |
 | --- | --- | --- |
-| 3 | ProcSanctions_Gold | BatchDProvenance, Compliance2026_Gold, ProcSanctions_Gold |
-| 17 | CitIntlPillar2_Gold | CitIntlPillar2_Gold, CitResidual_Gold, ProfitDeep_Gold, TitleII_III_Gold, CompanyPayout |
-| 27 | AnnualReturn | AnnualReturn, D212_SpecA, NormeBridge, DttCrossBorder_Gold |
-| 40^8 | CitResidual_Gold | CitResidual_Gold |
-| 53 | CitIntlPillar2_Gold | CitIntlPillar2_Gold, TitleII_III_Gold, NormeBridge |
-| 54 | NormeBridge | NormeBridge |
-| 55 | CitResidual_Gold | CitIntlPillar2_Gold, CitResidual_Gold |
-| 79 | NormeBridge | NormeBridge |
-| 87 | DttCrossBorder_Gold | DttCrossBorder_Gold |
-| 101^1 | CapGains_Gold | CapGains_Gold |
-| 120 | NormeBridge | NormeBridge |
+| 3 | ProcSanctions | BatchDProvenance, Compliance, ProcSanctions |
+| 17 | CitIntlPillar2 | CitIntlPillar2, CitResidual, ProfitDeep, TitleII_III, CompanyPayout |
+| 27 | AnnualReturn | AnnualReturn, D212_SpecA, MethodologicalNormsBridge, TreatyCrossBorder |
+| 40^8 | CitResidual | CitResidual |
+| 53 | CitIntlPillar2 | CitIntlPillar2, TitleII_III, MethodologicalNormsBridge |
+| 54 | MethodologicalNormsBridge | MethodologicalNormsBridge |
+| 55 | CitResidual | CitIntlPillar2, CitResidual |
+| 79 | MethodologicalNormsBridge | MethodologicalNormsBridge |
+| 87 | TreatyCrossBorder | TreatyCrossBorder |
+| 101^1 | CapitalGains | CapitalGains |
+| 120 | MethodologicalNormsBridge | MethodologicalNormsBridge |
 | 164 | CompanyPayout | CompanyPayout |
-| 167 | ProcSanctions_Gold | CitResidual_Gold, ProcSanctions_Gold |
-| 173 | ProcSanctions_Gold | CPFBridge, ProcSanctions_Gold |
-| 175 | CPFBridge | CPFBridge |
-| 176 | CPFBridge | CPFBridge |
-| 236 | TitleVI_Gold | TitleVI_Gold |
-| 276 | VatResidual_Gold | VatResidual_Gold |
-| 277 | VatResidual_Gold | VatResidual_Gold |
-| 285 | VatResidual_Gold | VatResidual_Gold |
-| 288 | VatResidual_Gold | VatResidual_Gold, VATDirectiveBridge |
-| 289 | VatResidual_Gold | VatResidual_Gold |
-| 296 | VatResidual_Gold | VatResidual_Gold |
-| 309 | VatResidual_Gold | VatResidual_Gold |
-| 481 | TitleIX_Rem_Gold | TitleIX_Rem_Gold |
-| 482 | TitleIX_Rem_Gold | TitleIX_Rem_Gold |
-| 483 | TitleIX_Rem_Gold | TitleIX_Rem_Gold |
-| 486 | ProcSanctions_Gold | ProcSanctions_Gold |
-| 493 | TitleIX_Exemptions_Gold | TitleIX_Exemptions_Gold |
-| 495^2 | TitleIX_Exemptions_Gold | TitleIX_Exemptions_Gold |
-| 497 | TitleIX_X_Gold | TitleIX_X_Gold |
-| 500^3 | TitleIIs1_Xs1_Gold | TitleIIs1_Xs1_Gold |
+| 167 | ProcSanctions | CitResidual, ProcSanctions |
+| 173 | ProcSanctions | CpfBridge, ProcSanctions |
+| 175 | CpfBridge | CpfBridge |
+| 176 | CpfBridge | CpfBridge |
+| 236 | TitleVI | TitleVI |
+| 276 | VatResidual | VatResidual |
+| 277 | VatResidual | VatResidual |
+| 285 | VatResidual | VatResidual |
+| 288 | VatResidual | VatResidual, VatDirectiveBridge |
+| 289 | VatResidual | VatResidual |
+| 296 | VatResidual | VatResidual |
+| 309 | VatResidual | VatResidual |
+| 481 | TitleIX_Rem | TitleIX_Rem |
+| 482 | TitleIX_Rem | TitleIX_Rem |
+| 483 | TitleIX_Rem | TitleIX_Rem |
+| 486 | ProcSanctions | ProcSanctions |
+| 493 | TitleIX_Exemptions | TitleIX_Exemptions |
+| 495^2 | TitleIX_Exemptions | TitleIX_Exemptions |
+| 497 | TitleIX_X | TitleIX_X |
+| 500^3 | TitleIIs1_Xs1 | TitleIIs1_Xs1 |
 
 ## Modules with the most unplaced declarations
 
@@ -410,23 +410,23 @@ No signal names an article for these declarations, so they have no row. Most are
 
 | Module | Unplaced |
 | --- | --- |
-| Compliance2026_Gold | 97 |
-| ProcSanctions_Gold | 89 |
-| DttCrossBorder_Gold | 75 |
+| Compliance | 97 |
+| ProcSanctions | 89 |
+| TreatyCrossBorder | 75 |
 | CompanyPayout | 47 |
-| TitleVIII_Gold | 37 |
-| TitleVII_Gold | 36 |
+| TitleVIII | 37 |
+| TitleVII | 36 |
 | Payslip | 35 |
-| VATSpecial_Gold | 31 |
+| VatSpecial | 31 |
 | BatchBProvenance | 30 |
-| Art321s2_331_Gold | 29 |
-| Art83_98_Gold | 29 |
-| VATDirectiveBridge_SpecB_Opus | 28 |
-| VatResidual_Gold | 28 |
-| PitSscResidual_Gold | 27 |
+| Art321s2_331 | 29 |
+| Art83_98 | 29 |
+| VatDirectiveBridge_SpecB | 28 |
+| VatResidual | 28 |
+| PitSscResidual | 27 |
 | BatchDProvenance | 26 |
-| CapGains_Gold | 25 |
+| CapitalGains | 25 |
 | BatchCProvenance | 24 |
-| Art99_134_Gold | 22 |
-| Art94_97_Gold | 20 |
-| TitleVI_Gold | 20 |
+| Art99_134 | 22 |
+| Art94_97 | 20 |
+| TitleVI | 20 |

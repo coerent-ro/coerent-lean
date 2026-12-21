@@ -1,9 +1,9 @@
 -- ABOUTME: Shared local-tax data types used by both municipal rate tables and Title IX rules.
--- ABOUTME: Keeps RoFiscal.L2.TitleIX_X_Gold fully qualified names without pulling L2 articles into Parameters.
+-- ABOUTME: Keeps RoFiscal.Articles.TitleIX_X fully qualified names without pulling L2 articles into Parameters.
 
 import Init.Data.Rat
 
-namespace RoFiscal.L2.TitleIX_X_Gold
+namespace RoFiscal.Articles.TitleIX_X
 
 /-- Local council rate evidence (exact rational ratios, e.g. `10 / 10000` for `0.10%`).
     `prior2025Rate` holds the rate of the floor year: 2025 for a 2026 assessment, 2026 for a later one
@@ -19,4 +19,4 @@ inductive LocalityRank where
   | rank0 | rankI | rankII | rankIII | rankIV | rankV
 deriving DecidableEq, Repr
 
-end RoFiscal.L2.TitleIX_X_Gold
+end RoFiscal.Articles.TitleIX_X

@@ -1,0 +1,60 @@
+# Reviewed placements for Wave 3.3b (modules and namespaces)
+law/NAMING.md	15	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/NAMING.md	58	30	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/app/backend/corpus.py	113	6	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/app/backend/corpus.py	116	6	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/consolidation/wave5-module-map.tsv	31	143	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/consolidation/wave5-module-map.tsv	32	143	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/consolidation/wave5-module-map.tsv	33	59	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/consolidation/wave5-module-map.tsv	33	150	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/consolidation/wave5-module-map.tsv	33	178	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/consolidation/wave5-module-map.tsv	34	139	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+law/consolidation/wave5-module-map.tsv	160	83	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/consolidation/wave5-module-map.tsv	176	65	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/lean/RoFiscal/Corpus/BatchCProvenance.lean	372	15	ANAF	inside a Lean string literal, which the compiled value holds	keep
+law/scripts/build_owners.py	82	6	RoFiscal.Procedure.CPF_Full	a prefix of the renamed RoFiscal.Procedure.CPF_Full_Gold	keep
+law/scripts/import_lint.py	40	6	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+law/scripts/legislative_ci.py	6201	26	ANAF.lean	ANAF is a plain word, RoFiscal.Examples.ANAF carries it	rename
+law/scripts/test_wave5_tooling.py	73	44	RoFiscal.L2.Art76	a prefix of the renamed RoFiscal.L2.Art76_Gold	keep
+law/scripts/test_wave5_tooling.py	162	91	RoFiscal.Articles.VATSpecial	a prefix of the renamed RoFiscal.Articles.VATSpecial_Gold	keep
+law/scripts/test_wave5_tooling.py	227	24	RoFiscal.Procedure.CPF_Full	a prefix of the renamed RoFiscal.Procedure.CPF_Full_Gold	keep
+app/data/issues_catalog.json	83	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	123	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	163	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	204	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	243	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	282	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	321	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	361	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	399	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	440	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	2244	9	ANAF	ANAF: ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+app/data/issues_catalog.json	2284	9	ANAF	ANAF: ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+app/data/issues_catalog.json	3313	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	3348	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/data/issues_catalog.json	3554	9	L1	L1: L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	359	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	399	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	445	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	486	27	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	524	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	562	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	606	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	1184	34	ANAF	ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+app/scripts/build_issues_catalog.py	1222	34	ANAF	ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+app/scripts/build_issues_catalog.py	2159	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	2195	23	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/scripts/build_issues_catalog.py	2394	43	L1	L1 is a plain word, RoFiscal.L1 carries it	keep
+app/tests/test_rule_catalog.py	245	13	ANAF	ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+app/tests/test_rule_catalog.py	245	47	ANAF	ANAF is a plain word, RoFiscal.Examples.ANAF carries it	keep
+scripts/gen_fc_residual_pins.py	614	63	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/account/index.html	338	1163	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/app/index.html	150	1325	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/app/index.html	150	1535	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/confidentialitate/index.html	142	961	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/content/text.json	156	11	Findings	Findings: Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/content/text.json	328	11	Findings	Findings: Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/content/text.json	1665	11	Findings	Findings: Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/index.html	364	1795	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/index.html	364	7996	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep
+site/integrations/index.html	210	1213	Findings	Findings is a plain word, RoFiscal.L1.Findings carries it	keep

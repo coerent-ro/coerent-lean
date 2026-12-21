@@ -41,8 +41,8 @@ class ImportLintTests(unittest.TestCase):
                         "import RoFiscal.Core.Time\n"
                         "import RoFiscal.Corpus.Model\n"
                     ),
-                    "RoFiscal/Procedure/CPFBridge.lean": "import RoFiscal.Core.Time\n",
-                    "RoFiscal/OtherActs/VATDirectiveBridge.lean": (
+                    "RoFiscal/Procedure/CpfBridge.lean": "import RoFiscal.Core.Time\n",
+                    "RoFiscal/OtherActs/VatDirectiveBridge.lean": (
                         "import RoFiscal.Core.Money\n"
                         "import RoFiscal.Parameters.Payroll\n"
                     ),
@@ -50,11 +50,11 @@ class ImportLintTests(unittest.TestCase):
                         "import RoFiscal.Core.Money\n"
                         "import RoFiscal.Parameters\n"
                         "import RoFiscal.Resolve.Resolve\n"
-                        "import RoFiscal.Procedure.CPFBridge\n"
+                        "import RoFiscal.Procedure.CpfBridge\n"
                     ),
                     "RoFiscal/Articles/Art78.lean": (
                         "import RoFiscal.Articles.Art76\n"
-                        "import RoFiscal.OtherActs.VATDirectiveBridge\n"
+                        "import RoFiscal.OtherActs.VatDirectiveBridge\n"
                     ),
                     "RoFiscal/Calculations/Payslip.lean": (
                         "import RoFiscal.Articles.Art76\n"
@@ -70,13 +70,13 @@ class ImportLintTests(unittest.TestCase):
                     "RoFiscal/CrossCheck/D212.lean": (
                         "import RoFiscal.Calculations.CompanyPayout\n"
                     ),
-                    "RoFiscal/Examples/ANAF.lean": (
+                    "RoFiscal/Examples/Anaf.lean": (
                         "import RoFiscal.Calculations.Payslip\n"
                     ),
                     "RoFiscal/Checks.lean": (
                         "import RoFiscal.Findings.Findings\n"
                         "import RoFiscal.CrossCheck.D212\n"
-                        "import RoFiscal.Examples.ANAF\n"
+                        "import RoFiscal.Examples.Anaf\n"
                     ),
                     "RoFiscal.lean": (
                         "import RoFiscal.Core.Time\n"
@@ -218,7 +218,7 @@ class ImportLintTests(unittest.TestCase):
                 {
                     "RoFiscal/Core/Time.lean": (
                         "-- import RoFiscal.Calculations.Payslip\n"
-                        "/- import RoFiscal.Examples.ANAF -/\n"
+                        "/- import RoFiscal.Examples.Anaf -/\n"
                         "/- outer /- import RoFiscal.Findings.Findings -/ still comment\n"
                         "import RoFiscal.Checks\n"
                         "-/\n"

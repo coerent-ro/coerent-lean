@@ -70,7 +70,7 @@ def parse_desig_to_nat(desig: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Engine 1: d212 (RoFiscal.L2.D212_Gold.evalD212Gold)
+# Engine 1: d212 (RoFiscal.Calculations.AnnualReturn.evalD212Gold)
 # ---------------------------------------------------------------------------
 class DividendItemInput(FactInput):
     gross_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
@@ -322,7 +322,7 @@ class D212Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 2: pfa_vs_micro (RoFiscal.L2.Z3Witnesses + RoFiscal.L2.D212_Gold)
+# Engine 2: pfa_vs_micro (RoFiscal.Findings.Z3Witnesses + RoFiscal.Calculations.AnnualReturn)
 # ---------------------------------------------------------------------------
 class PfaVsMicroInput(FactInput):
     annual_revenue_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
@@ -367,7 +367,7 @@ class PfaVsMicroInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 3: micro_eligibility (RoFiscal.L2.TitleII_III_Gold.evalMicroEligibilityGold)
+# Engine 3: micro_eligibility (RoFiscal.Articles.TitleII_III.evalMicroEligibilityGold)
 # ---------------------------------------------------------------------------
 class EmploymentContractInput(FactInput):
     kind: Literal["full_time_cim", "part_time_cim", "mandate_contract"]
@@ -764,7 +764,7 @@ class MicroEligibilityInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 4: profit_imca (RoFiscal.L2.TitleII_III_Gold.evalProfitTaxDue)
+# Engine 4: profit_imca (RoFiscal.Articles.TitleII_III.evalProfitTaxDue)
 # ---------------------------------------------------------------------------
 class LossVintageInput(FactInput):
     origin_year: CalendarYear = Field(..., ge=1000, le=9999)
@@ -944,7 +944,7 @@ class ProfitImcaInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 5: dividend_2025_vs_2026 (RoFiscal.L2.D212_Gold)
+# Engine 5: dividend_2025_vs_2026 (RoFiscal.Calculations.AnnualReturn)
 # ---------------------------------------------------------------------------
 class DividendCompareInput(FactInput):
     gross_dividend_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
@@ -972,7 +972,7 @@ class DividendCompareInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 6: cpf_deadlines_and_accessories (RoFiscal.L3.CPFBridge)
+# Engine 6: cpf_deadlines_and_accessories (RoFiscal.Procedure.CpfBridge)
 # ---------------------------------------------------------------------------
 class CpfDeadlinesAccessoriesInput(FactInput):
     declaration_kind: Literal["d100", "d101", "d101_modified", "d212", "assessment_decision"]
@@ -1057,7 +1057,7 @@ class CpfDeadlinesAccessoriesInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 7: cpf_prescription (RoFiscal.L3.CPFBridge)
+# Engine 7: cpf_prescription (RoFiscal.Procedure.CpfBridge)
 # ---------------------------------------------------------------------------
 class PrescriptionEventInput(FactInput):
     kind: Literal["interruption", "suspension"]
@@ -1110,7 +1110,7 @@ class CpfPrescriptionInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 8: vat_housing_and_sme (RoFiscal.L3.VATDirectiveBridge)
+# Engine 8: vat_housing_and_sme (RoFiscal.OtherActs.VatDirectiveBridge)
 # ---------------------------------------------------------------------------
 class VatHousingSmeInput(FactInput):
     query_kind: Literal["residential_housing", "legea_161_refund", "eu_sme_headroom", "cross_border_sme"]
@@ -1277,7 +1277,7 @@ class VatHousingSmeInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 9: corpus_lookup (RoFiscal.L1.Resolve + corpus13)
+# Engine 9: corpus_lookup (RoFiscal.Resolve.Resolve + corpus13)
 # ---------------------------------------------------------------------------
 class CorpusLookupInput(FactInput):
     article: str = Field(..., min_length=1, max_length=12)
@@ -1319,7 +1319,7 @@ class CorpusLookupInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 30: norme_lookup (RoFiscal.L3.NormeBridge.checkNormRef)
+# Engine 30: norme_lookup (RoFiscal.Examples.MethodologicalNormsBridge.checkNormRef)
 # ---------------------------------------------------------------------------
 _HG_TITLE_ROMAN: dict[int, str] = {
     1: "Titlul I",
@@ -1408,7 +1408,7 @@ class NormeLookupInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 10: title6_nonresidents (RoFiscal.L2.TitleVI_Gold.evalTitleVI)
+# Engine 10: title6_nonresidents (RoFiscal.Articles.TitleVI.evalTitleVI)
 # ---------------------------------------------------------------------------
 
 class Title6NonResidentsInput(WithholdingEvidence):
@@ -1519,7 +1519,7 @@ class Title6NonResidentsInput(WithholdingEvidence):
 
 
 # ---------------------------------------------------------------------------
-# Engine 11: title7_vat_operations (RoFiscal.L2.TitleVII_Gold)
+# Engine 11: title7_vat_operations (RoFiscal.Articles.TitleVII)
 # ---------------------------------------------------------------------------
 VatTerritory = Literal["romania", "other_eu", "non_eu"]
 
@@ -1749,7 +1749,7 @@ class Title7VatOperationsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 12: title8_excises (RoFiscal.L2.TitleVIII_Gold)
+# Engine 12: title8_excises (RoFiscal.Articles.TitleVIII)
 # ---------------------------------------------------------------------------
 ENERGY_QUANTITY_FIELDS = {
     "unleaded_petrol": "quantity_litres", "diesel": "quantity_litres",
@@ -2144,7 +2144,7 @@ class Title8ExcisesInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 13: title9_10_local_construction (RoFiscal.L2.TitleIX_X_Gold)
+# Engine 13: title9_10_local_construction (RoFiscal.Articles.TitleIX_X)
 # ---------------------------------------------------------------------------
 class Title910LocalConstructionInput(FactInput):
     HOME_FIELDS: ClassVar = ("home_sqm", "home_area_basis", "home_fabric", "home_utilities", "home_effective_year", "home_case")
@@ -2489,7 +2489,7 @@ class Title910LocalConstructionInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 14: payroll_2025_2026 (RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll)
+# Engine 14: payroll_2025_2026 (RoFiscal.Calculations.Payslip.evalMonthlyPayroll)
 # ---------------------------------------------------------------------------
 class Payroll20252026Input(FactInput):
     EVIDENCE: ClassVar = (
@@ -2729,7 +2729,7 @@ class Payroll20252026Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 15: capgains_crypto_pensions (RoFiscal.L2.CapGains_Gold)
+# Engine 15: capgains_crypto_pensions (RoFiscal.Articles.CapitalGains)
 # ---------------------------------------------------------------------------
 ISO2_PATTERN = re.compile(r"^[A-Z]{2}$")
 
@@ -3239,7 +3239,7 @@ class CapGainsCryptoPensionsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 16: profit_deep_atad (RoFiscal.L2.ProfitDeep_Gold)
+# Engine 16: profit_deep_atad (RoFiscal.Articles.ProfitDeep)
 # ---------------------------------------------------------------------------
 class ProfitDeepAtadInput(FactInput):
     mode: Literal[
@@ -3758,7 +3758,7 @@ class ProfitDeepAtadInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 17: banks_icas_luxury (RoFiscal.L2.TitleIIs1_Xs1_Gold)
+# Engine 17: banks_icas_luxury (RoFiscal.Articles.TitleIIs1_Xs1)
 # ---------------------------------------------------------------------------
 class BankShareObservation(FactInput):
     bank_lei: Decimal = Field(ge=0, le=10**12, decimal_places=2)
@@ -3984,7 +3984,7 @@ class BanksIcasLuxuryInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 18: title9_permits_ads_shows (RoFiscal.L2.TitleIX_Rem_Gold)
+# Engine 18: title9_permits_ads_shows (RoFiscal.Articles.TitleIX_Rem)
 # ---------------------------------------------------------------------------
 class Title9PermitsAdsShowsInput(FactInput):
     mode: Literal[

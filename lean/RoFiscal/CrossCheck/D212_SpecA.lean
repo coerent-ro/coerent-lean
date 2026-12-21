@@ -6,7 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.L2.D212_SpecA
+namespace RoFiscal.CrossCheck.D212_SpecA
 
 open RoFiscal.Core
 open RoFiscal.Corpus
@@ -956,4 +956,4 @@ theorem disputed_expense_asks_business_purpose :
      | _ => false) = true := by
   decide +kernel
 
-end RoFiscal.L2.D212_SpecA
+end RoFiscal.CrossCheck.D212_SpecA

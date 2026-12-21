@@ -105,7 +105,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
                     "RoFiscal/Corpus/CF/Archives.lean": "",
                     "RoFiscal/Resolve/Resolve.lean": "",
                     "RoFiscal/Parameters/MunicipalRates.lean": "",
-                    "RoFiscal/Articles/Art76_Gold.lean": "",
+                    "RoFiscal/Articles/Art76.lean": "",
                 },
             )
             self.assertEqual(gen_lean_corpus.resolve_output_path(wave5), wave5 / "RoFiscal/Corpus/CF.lean")
@@ -127,7 +127,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
                 {
                     "RoFiscal/Corpus/Model.lean": "",
                     "RoFiscal/Resolve/Resolve.lean": "",
-                    "RoFiscal/Articles/Art76_Gold.lean": "",
+                    "RoFiscal/Articles/Art76.lean": "",
                 },
             )
             self.assertEqual(
@@ -176,8 +176,8 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
 
         muni = build_municipal_rates.generate()
         self.assertIn("import RoFiscal.Parameters.LocalTypes", muni)
-        self.assertIn("namespace RoFiscal.L2.LocalProperty", muni)
-        self.assertIn("open RoFiscal.L2.TitleIX_X_Gold", muni)
+        self.assertIn("namespace RoFiscal.Articles.LocalProperty", muni)
+        self.assertIn("open RoFiscal.Articles.TitleIX_X", muni)
 
     def test_current_repo_check_flags_pass_without_drift(self) -> None:
         build_municipal_rates.main(["--check"])
@@ -223,7 +223,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
                     "RoFiscal/Corpus/CF/T01.lean": "",
                     "RoFiscal/Resolve/Resolve.lean": "",
                     "RoFiscal/Resolve/FcResidualPins.lean": "",
-                    "RoFiscal/Articles/Art76_Gold.lean": "def aCites : List Cite := []\n",
+                    "RoFiscal/Articles/Art76.lean": "def aCites : List Cite := []\n",
                     "RoFiscal/Calculations/Payslip.lean": (
                         "def pCites : List Cite := [\n"
                         "  { art := 7600, para := 100, textSha := 1 }\n"
@@ -241,7 +241,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             self.assertEqual(
                 mod.gold_cite_files(wave5),
                 [
-                    wave5 / "RoFiscal/Articles/Art76_Gold.lean",
+                    wave5 / "RoFiscal/Articles/Art76.lean",
                     wave5 / "RoFiscal/Calculations/Payslip.lean",
                     wave5 / "RoFiscal/Checks.lean",
                     wave5 / "RoFiscal/CrossCheck/D212_SpecA.lean",
@@ -280,7 +280,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
         self.assertNotIn("import RoFiscal.L1.Resolve", wave5_rendered)
         self.assertIn("namespace RoFiscal.Registry.FcResidualPins", wave5_rendered)
         self.assertIn("open RoFiscal.Generated.CF.All", wave5_rendered)
-        self.assertIn("open RoFiscal.L1", wave5_rendered)
+        self.assertIn("open RoFiscal.Resolve", wave5_rendered)
         self.assertIn("RoFiscal.Generated.CF.T01.tree", wave5_rendered)
         self.assertEqual(
             wave5_rendered.replace("import RoFiscal.Corpus.CF.", "import RoFiscal.Generated.CF.").replace(

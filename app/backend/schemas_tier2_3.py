@@ -29,7 +29,7 @@ from app.backend.schema_common import (
 ISO2_PATTERN = re.compile(r"^[A-Z]{2}$")
 ISO_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# Exact 90 bilateral DTT partner ISO2 codes pinned in RoFiscal.L2.DttCrossBorder_Gold.
+# Exact 90 bilateral DTT partner ISO2 codes pinned in RoFiscal.OtherActs.TreatyCrossBorder.
 OFFICIAL_DTT_ISO2_CODES: frozenset[str] = frozenset(
     {
         "AD", "AE", "AL", "AM", "AT", "AU", "AZ", "BA", "BD", "BE",
@@ -128,7 +128,7 @@ def _validate_required_mode_fields(engine: str, obj: Any) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Engine 19: vat_special_regimes (RoFiscal.L2.VATSpecial_Gold)
+# Engine 19: vat_special_regimes (RoFiscal.Articles.VatSpecial)
 # ---------------------------------------------------------------------------
 VAT_SPECIAL_REQUIRED: dict[str, tuple[str, ...]] = {
     "toms_art311": ("supply_date", "standalone_passenger_transport"),
@@ -434,7 +434,7 @@ class VatSpecialRegimesInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 20: cit_intl_and_pillar2 (RoFiscal.L2.CitIntlPillar2_Gold)
+# Engine 20: cit_intl_and_pillar2 (RoFiscal.Articles.CitIntlPillar2)
 # ---------------------------------------------------------------------------
 CIT_INTL_REQUIRED: dict[str, tuple[str, ...]] = {
     "cit_fiscal_group_art42": (
@@ -655,7 +655,7 @@ class CitIntlPillar2Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 21: dtt_and_eu_a1 (RoFiscal.L2.DttCrossBorder_Gold)
+# Engine 21: dtt_and_eu_a1 (RoFiscal.OtherActs.TreatyCrossBorder)
 # ---------------------------------------------------------------------------
 DTT_A1_REQUIRED: dict[str, tuple[str, ...]] = {
     "dtt_wht_country_lookup": (
@@ -970,7 +970,7 @@ class DttAndEuA1Input(WithholdingEvidence):
 
 
 # ---------------------------------------------------------------------------
-# Engine 22: title9_full_exemptions (RoFiscal.L2.TitleIX_Exemptions_Gold)
+# Engine 22: title9_full_exemptions (RoFiscal.Articles.TitleIX_Exemptions)
 # ---------------------------------------------------------------------------
 TITLE9_EXEMPT_REQUIRED: dict[str, tuple[str, ...]] = {
     "building_exemption_art456": ("building_ground", "base_tax_lei"),
@@ -1171,7 +1171,7 @@ class Title9FullExemptionsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 23: cpf_full_procedure (RoFiscal.L2.CPF_Full_Gold)
+# Engine 23: cpf_full_procedure (RoFiscal.Procedure.Cpf_Full)
 # ---------------------------------------------------------------------------
 CPF_FULL_REQUIRED: dict[str, tuple[str, ...]] = {
     "tax_inspection_art113_133": ("taxpayer_size", "inspection_start_date", "eval_date"),
@@ -1413,7 +1413,7 @@ class CpfFullProcedureInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 24: compliance_efactura_saft_etransport (RoFiscal.L2.Compliance2026_Gold)
+# Engine 24: compliance_efactura_saft_etransport (RoFiscal.OtherActs.Compliance)
 # ---------------------------------------------------------------------------
 COMPLIANCE_REQUIRED: dict[str, tuple[str, ...]] = {
     "ro_efactura_oug120": (
@@ -1665,7 +1665,7 @@ class Compliance2026Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 25: vat_residual_and_eu_sme (RoFiscal.L2.VatResidual_Gold)
+# Engine 25: vat_residual_and_eu_sme (RoFiscal.Articles.VatResidual)
 # ---------------------------------------------------------------------------
 VAT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
     "eu_sme_cross_border_art310_2": (
@@ -1841,7 +1841,7 @@ class VatResidualEuSmeInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 26: proc_sanctions (RoFiscal.L2.ProcSanctions_Gold)
+# Engine 26: proc_sanctions (RoFiscal.Procedure.ProcSanctions)
 # ---------------------------------------------------------------------------
 PROC_SANCTIONS_REQUIRED: dict[str, tuple[str, ...]] = {
     "cpf_nondecl_penalty_art181": ("undeclared_principal_lei", "delay_days", "nondecl_modifier"),
@@ -2056,7 +2056,7 @@ class ProcSanctionsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 27: cit_residual_and_bonus_3pct (RoFiscal.L2.CitResidual_Gold)
+# Engine 27: cit_residual_and_bonus_3pct (RoFiscal.Articles.CitResidual)
 # ---------------------------------------------------------------------------
 CIT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
     "bonification_3pct_oug8_2026": ("fy_start_year", "bonus_payer_kind", "annual_tax_or_micro_lei"),
@@ -2246,7 +2246,7 @@ class CitResidualBonus3PctInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 28: pit_ssc_residual_and_cei (RoFiscal.L2.PitSscResidual_Gold)
+# Engine 28: pit_ssc_residual_and_cei (RoFiscal.Articles.PitSscResidual)
 # ---------------------------------------------------------------------------
 PAYROLL_EMPLOYERS = ("public_institution", "nonprofit", "microenterprise", "profit_tax_company", "personal_employer")
 PAYROLL_FILING_FIELDS = (
@@ -2581,7 +2581,7 @@ class PitSscResidualCeiInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 29: company_payout_comparison (RoFiscal.L2.CompanyPayout_Gold)
+# Engine 29: company_payout_comparison (RoFiscal.Calculations.CompanyPayout)
 # ---------------------------------------------------------------------------
 BUDGET_DEFAULTS = {
     "working_days_per_month": 20, "monthly_fringe_benefits_lei": Decimal(0),

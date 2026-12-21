@@ -4,18 +4,18 @@
       "id": "payroll",
       "modules": [
         "RoFiscal.Calculations.Payslip",
-        "RoFiscal.Articles.Art60_Gold",
-        "RoFiscal.Articles.Art76_Gold",
-        "RoFiscal.Articles.Art77_Gold",
-        "RoFiscal.Articles.Art78_82_Gold",
-        "RoFiscal.Articles.Art135_150_Cas_Gold",
-        "RoFiscal.Articles.Art143_Gold",
-        "RoFiscal.Articles.Art146_Gold",
-        "RoFiscal.Articles.Art147_Gold",
-        "RoFiscal.Articles.Art153_183_Cass_Gold",
-        "RoFiscal.Articles.Art157_220s5_CassCam_Gold",
-        "RoFiscal.Articles.Art168_Gold",
-        "RoFiscal.Articles.Art219_220s8_Gold"
+        "RoFiscal.Articles.Art60",
+        "RoFiscal.Articles.Art76",
+        "RoFiscal.Articles.Art77",
+        "RoFiscal.Articles.Art78_82",
+        "RoFiscal.Articles.Art135_150_Cas",
+        "RoFiscal.Articles.Art143",
+        "RoFiscal.Articles.Art146",
+        "RoFiscal.Articles.Art147",
+        "RoFiscal.Articles.Art153_183_Cass",
+        "RoFiscal.Articles.Art157_220s5_CassCam",
+        "RoFiscal.Articles.Art168",
+        "RoFiscal.Articles.Art219_220s8"
       ],
       "label": {
         "ro": "Salarii",
@@ -40,19 +40,19 @@
         "RoFiscal.Calculations.AnnualReturn",
         "RoFiscal.Calculations.PfaOrMicro",
         "RoFiscal.CrossCheck.D212_",
-        "RoFiscal.Articles.PitSscResidual_",
-        "RoFiscal.Articles.Attire_",
-        "RoFiscal.Articles.Art58_72s1_Gold",
-        "RoFiscal.Articles.Art68_Gold",
-        "RoFiscal.Articles.Art68s1_73_Gold",
-        "RoFiscal.Articles.Art83_98_Gold",
-        "RoFiscal.Articles.Art84_Gold",
-        "RoFiscal.Articles.Art99_134_Gold",
-        "RoFiscal.Articles.Art116_131_Gold",
-        "RoFiscal.Articles.Art118_123_Gold",
-        "RoFiscal.Articles.Art133_Gold",
-        "RoFiscal.Articles.Art151_Gold",
-        "RoFiscal.Articles.Art174_Gold"
+        "RoFiscal.Articles.PitSscResidual",
+        "RoFiscal.Articles.Attire",
+        "RoFiscal.Articles.Art58_72s1",
+        "RoFiscal.Articles.Art68",
+        "RoFiscal.Articles.Art68s1_73",
+        "RoFiscal.Articles.Art83_98",
+        "RoFiscal.Articles.Art84",
+        "RoFiscal.Articles.Art99_134",
+        "RoFiscal.Articles.Art116_131",
+        "RoFiscal.Articles.Art118_123",
+        "RoFiscal.Articles.Art133",
+        "RoFiscal.Articles.Art151",
+        "RoFiscal.Articles.Art174"
       ],
       "label": {
         "ro": "Declarația unică: PFA, chirii, contribuții",
@@ -76,10 +76,10 @@
     {
       "id": "capgains",
       "modules": [
-        "RoFiscal.Articles.CapGains_",
-        "RoFiscal.Articles.Art94_97_Gold",
-        "RoFiscal.Articles.Art100_110_Gold",
-        "RoFiscal.Articles.Art111_Gold"
+        "RoFiscal.Articles.CapitalGains",
+        "RoFiscal.Articles.Art94_97",
+        "RoFiscal.Articles.Art100_110",
+        "RoFiscal.Articles.Art111"
       ],
       "label": {
         "ro": "Dividende, investiții, cripto și pensii",
@@ -102,11 +102,11 @@
     {
       "id": "micro",
       "modules": [
-        "RoFiscal.Articles.TitleII_III_",
+        "RoFiscal.Articles.TitleII_III",
         "RoFiscal.Calculations.CompanyPayout",
         "RoFiscal.CrossCheck.CompanyPayout_",
-        "RoFiscal.Articles.Art46s1_57_Micro_Gold",
-        "RoFiscal.Articles.Art48_Gold"
+        "RoFiscal.Articles.Art46s1_57_Micro",
+        "RoFiscal.Articles.Art48"
       ],
       "label": {
         "ro": "Microîntreprinderi, impozit pe profit și scoaterea banilor din firmă",
@@ -130,16 +130,16 @@
     {
       "id": "profit",
       "modules": [
-        "RoFiscal.Articles.ProfitDeep_",
-        "RoFiscal.Articles.CitResidual_",
-        "RoFiscal.Articles.Art13_19_Gold",
-        "RoFiscal.Articles.Art16_Gold",
-        "RoFiscal.Articles.Art20_31_Gold",
-        "RoFiscal.Articles.Art25_Gold",
-        "RoFiscal.Articles.Art26_Gold",
-        "RoFiscal.Articles.Art28_29_Gold",
-        "RoFiscal.Articles.Art41_46_Gold",
-        "RoFiscal.Articles.Art45_Gold"
+        "RoFiscal.Articles.ProfitDeep",
+        "RoFiscal.Articles.CitResidual",
+        "RoFiscal.Articles.Art13_19",
+        "RoFiscal.Articles.Art16",
+        "RoFiscal.Articles.Art20_31",
+        "RoFiscal.Articles.Art25",
+        "RoFiscal.Articles.Art26",
+        "RoFiscal.Articles.Art28_29",
+        "RoFiscal.Articles.Art41_46",
+        "RoFiscal.Articles.Art45"
       ],
       "label": {
         "ro": "Impozitul pe profit: cheltuieli, dobânzi și bonificația 3%",
@@ -162,14 +162,14 @@
     {
       "id": "groups",
       "modules": [
-        "RoFiscal.Articles.CitIntlPillar2_",
-        "RoFiscal.Articles.Art1_8s1_221_222_Gold",
-        "RoFiscal.Articles.Art8_Gold",
-        "RoFiscal.Articles.Art9_12_Gold",
-        "RoFiscal.Articles.Art32_Gold",
-        "RoFiscal.Articles.Art33_40_Gold",
-        "RoFiscal.Articles.Art40s1_40s10_Atad_Gold",
-        "RoFiscal.Articles.Art42s1_42s11_Gold"
+        "RoFiscal.Articles.CitIntlPillar2",
+        "RoFiscal.Articles.Art1_8s1_221_222",
+        "RoFiscal.Articles.Art8",
+        "RoFiscal.Articles.Art9_12",
+        "RoFiscal.Articles.Art32",
+        "RoFiscal.Articles.Art33_40",
+        "RoFiscal.Articles.Art40s1_40s10_Atad",
+        "RoFiscal.Articles.Art42s1_42s11"
       ],
       "label": {
         "ro": "Grupuri de firme și activitate în alte țări",
@@ -191,8 +191,8 @@
     {
       "id": "banks-luxury",
       "modules": [
-        "RoFiscal.Articles.TitleIIs1_Xs1_",
-        "RoFiscal.Articles.Art46s2_Gold"
+        "RoFiscal.Articles.TitleIIs1_Xs1",
+        "RoFiscal.Articles.Art46s2"
       ],
       "label": {
         "ro": "Bănci, energie și taxa pe lux",
@@ -214,11 +214,11 @@
     {
       "id": "nonresidents",
       "modules": [
-        "RoFiscal.Articles.TitleVI_",
-        "RoFiscal.OtherActs.DttCrossBorder_",
-        "RoFiscal.Articles.Art223_230_Gold",
-        "RoFiscal.Articles.Art226_237_Gold",
-        "RoFiscal.Articles.Art255_264_Gold"
+        "RoFiscal.Articles.TitleVI",
+        "RoFiscal.OtherActs.TreatyCrossBorder",
+        "RoFiscal.Articles.Art223_230",
+        "RoFiscal.Articles.Art226_237",
+        "RoFiscal.Articles.Art255_264"
       ],
       "label": {
         "ro": "Nerezidenți și tratate fiscale",
@@ -241,22 +241,22 @@
     {
       "id": "vat",
       "modules": [
-        "RoFiscal.Articles.TitleVII_",
-        "RoFiscal.Articles.VatResidual_",
-        "RoFiscal.Articles.Art265_308_VatExempt_Gold",
-        "RoFiscal.Articles.Art268_Gold",
-        "RoFiscal.Articles.Art271_279_Gold",
-        "RoFiscal.Articles.Art280_291_Gold",
-        "RoFiscal.Articles.Art297_306_Gold",
-        "RoFiscal.Articles.Art298_Gold",
-        "RoFiscal.Articles.Art300_Gold",
-        "RoFiscal.Articles.Art307_Gold",
-        "RoFiscal.Articles.Art316_317_Gold",
-        "RoFiscal.Articles.Art318_325_VatAdmin_Gold",
-        "RoFiscal.Articles.Art319_Gold",
-        "RoFiscal.Articles.Art321s2_331_Gold",
-        "RoFiscal.Articles.Art322_326_Gold",
-        "RoFiscal.Articles.Art332_334_VatTransition_Gold"
+        "RoFiscal.Articles.TitleVII",
+        "RoFiscal.Articles.VatResidual",
+        "RoFiscal.Articles.Art265_308_VatExempt",
+        "RoFiscal.Articles.Art268",
+        "RoFiscal.Articles.Art271_279",
+        "RoFiscal.Articles.Art280_291",
+        "RoFiscal.Articles.Art297_306",
+        "RoFiscal.Articles.Art298",
+        "RoFiscal.Articles.Art300",
+        "RoFiscal.Articles.Art307",
+        "RoFiscal.Articles.Art316_317",
+        "RoFiscal.Articles.Art318_325_VatAdmin",
+        "RoFiscal.Articles.Art319",
+        "RoFiscal.Articles.Art321s2_331",
+        "RoFiscal.Articles.Art322_326",
+        "RoFiscal.Articles.Art332_334_VatTransition"
       ],
       "label": {
         "ro": "TVA",
@@ -279,14 +279,14 @@
     {
       "id": "vat-special",
       "modules": [
-        "RoFiscal.Articles.VATSpecial_",
-        "RoFiscal.Articles.Art269_270s1_Gold",
-        "RoFiscal.Articles.Art310_310s2_Sme_Gold",
-        "RoFiscal.Articles.Art311_315s6_SpecialVat_Gold",
-        "RoFiscal.Articles.Art313_Gold",
-        "RoFiscal.Articles.Art314_315s3_Gold",
-        "RoFiscal.Articles.Art315s1_Gold",
-        "RoFiscal.Articles.Art315s2_Gold"
+        "RoFiscal.Articles.VatSpecial",
+        "RoFiscal.Articles.Art269_270s1",
+        "RoFiscal.Articles.Art310_310s2_SmallEnterprise",
+        "RoFiscal.Articles.Art311_315s6_SpecialVat",
+        "RoFiscal.Articles.Art313",
+        "RoFiscal.Articles.Art314_315s3",
+        "RoFiscal.Articles.Art315s1",
+        "RoFiscal.Articles.Art315s2"
       ],
       "label": {
         "ro": "TVA: regimuri speciale",
@@ -308,36 +308,36 @@
     {
       "id": "excise",
       "modules": [
-        "RoFiscal.Articles.TitleVIII_",
-        "RoFiscal.Articles.Art335_Gold",
-        "RoFiscal.Articles.Art335s1_344_Gold",
-        "RoFiscal.Articles.Art340_Gold",
-        "RoFiscal.Articles.Art342_Gold",
-        "RoFiscal.Articles.Art345_348_Gold",
-        "RoFiscal.Articles.Art349_353_Gold",
-        "RoFiscal.Articles.Art354_358_Gold",
-        "RoFiscal.Articles.Art359_359s1_Gold",
-        "RoFiscal.Articles.Art362_368_Gold",
-        "RoFiscal.Articles.Art367_369_Gold",
-        "RoFiscal.Articles.Art370_377_Gold",
-        "RoFiscal.Articles.Art378_385_Gold",
-        "RoFiscal.Articles.Art385s1_385s8_Gold",
-        "RoFiscal.Articles.Art386_393s1_Gold",
-        "RoFiscal.Articles.Art394_400_Gold",
-        "RoFiscal.Articles.Art395_Gold",
-        "RoFiscal.Articles.Art401_417_Gold",
-        "RoFiscal.Articles.Art402s1_411_Gold",
-        "RoFiscal.Articles.Art407_Gold",
-        "RoFiscal.Articles.Art412_419_Gold",
-        "RoFiscal.Articles.Art414s11_414s18_Gold",
-        "RoFiscal.Articles.Art414s2_414s10_Gold",
-        "RoFiscal.Articles.Art416_416s6_Gold",
-        "RoFiscal.Articles.Art420_427_Gold",
-        "RoFiscal.Articles.Art428_438_Gold",
-        "RoFiscal.Articles.Art435_Gold",
-        "RoFiscal.Articles.Art439_450_Gold",
-        "RoFiscal.Articles.Art440_452_Gold",
-        "RoFiscal.Articles.Art442_Gold"
+        "RoFiscal.Articles.TitleVIII",
+        "RoFiscal.Articles.Art335",
+        "RoFiscal.Articles.Art335s1_344",
+        "RoFiscal.Articles.Art340",
+        "RoFiscal.Articles.Art342",
+        "RoFiscal.Articles.Art345_348",
+        "RoFiscal.Articles.Art349_353",
+        "RoFiscal.Articles.Art354_358",
+        "RoFiscal.Articles.Art359_359s1",
+        "RoFiscal.Articles.Art362_368",
+        "RoFiscal.Articles.Art367_369",
+        "RoFiscal.Articles.Art370_377",
+        "RoFiscal.Articles.Art378_385",
+        "RoFiscal.Articles.Art385s1_385s8",
+        "RoFiscal.Articles.Art386_393s1",
+        "RoFiscal.Articles.Art394_400",
+        "RoFiscal.Articles.Art395",
+        "RoFiscal.Articles.Art401_417",
+        "RoFiscal.Articles.Art402s1_411",
+        "RoFiscal.Articles.Art407",
+        "RoFiscal.Articles.Art412_419",
+        "RoFiscal.Articles.Art414s11_414s18",
+        "RoFiscal.Articles.Art414s2_414s10",
+        "RoFiscal.Articles.Art416_416s6",
+        "RoFiscal.Articles.Art420_427",
+        "RoFiscal.Articles.Art428_438",
+        "RoFiscal.Articles.Art435",
+        "RoFiscal.Articles.Art439_450",
+        "RoFiscal.Articles.Art440_452",
+        "RoFiscal.Articles.Art442"
       ],
       "label": {
         "ro": "Accize",
@@ -359,18 +359,18 @@
     {
       "id": "local",
       "modules": [
-        "RoFiscal.Articles.TitleIX_X_",
+        "RoFiscal.Articles.TitleIX_X",
         "RoFiscal.Articles.LocalProperty",
-        "RoFiscal.Articles.Art453_476_Gold",
-        "RoFiscal.Articles.Art455_465_Gold",
-        "RoFiscal.Articles.Art457_Gold",
-        "RoFiscal.Articles.Art460_Gold",
-        "RoFiscal.Articles.Art461_462_Gold",
-        "RoFiscal.Articles.Art466_471_Gold",
-        "RoFiscal.Articles.Art467_Gold",
-        "RoFiscal.Articles.Art489_495s2_Gold",
-        "RoFiscal.Articles.Art496_503_Gold",
-        "RoFiscal.Articles.Art499_Gold"
+        "RoFiscal.Articles.Art453_476",
+        "RoFiscal.Articles.Art455_465",
+        "RoFiscal.Articles.Art457",
+        "RoFiscal.Articles.Art460",
+        "RoFiscal.Articles.Art461_462",
+        "RoFiscal.Articles.Art466_471",
+        "RoFiscal.Articles.Art467",
+        "RoFiscal.Articles.Art489_495s2",
+        "RoFiscal.Articles.Art496_503",
+        "RoFiscal.Articles.Art499"
       ],
       "label": {
         "ro": "Impozite locale: clădiri, teren, mașini",
@@ -392,9 +392,9 @@
     {
       "id": "local-fees",
       "modules": [
-        "RoFiscal.Articles.TitleIX_Rem_",
-        "RoFiscal.Articles.Art477_488_Gold",
-        "RoFiscal.Articles.Art478_Gold"
+        "RoFiscal.Articles.TitleIX_Rem",
+        "RoFiscal.Articles.Art477_488",
+        "RoFiscal.Articles.Art478"
       ],
       "label": {
         "ro": "Taxe locale: autorizații, reclamă, spectacole",
@@ -416,7 +416,7 @@
     {
       "id": "local-exemptions",
       "modules": [
-        "RoFiscal.Articles.TitleIX_Exemptions_"
+        "RoFiscal.Articles.TitleIX_Exemptions"
       ],
       "label": {
         "ro": "Scutiri și sancțiuni la impozitele locale",
@@ -438,7 +438,7 @@
     {
       "id": "e-invoicing",
       "modules": [
-        "RoFiscal.OtherActs.Compliance2026_"
+        "RoFiscal.OtherActs.Compliance"
       ],
       "label": {
         "ro": "e-Factura, e-Transport și SAF-T",
@@ -460,9 +460,9 @@
     {
       "id": "procedure",
       "modules": [
-        "RoFiscal.Procedure.CPF_Full_",
-        "RoFiscal.Procedure.ProcSanctions_",
-        "RoFiscal.Procedure.CPFBridge"
+        "RoFiscal.Procedure.Cpf_Full",
+        "RoFiscal.Procedure.ProcSanctions",
+        "RoFiscal.Procedure.CpfBridge"
       ],
       "label": {
         "ro": "Procedură fiscală: termene, inspecții, inactivitate și sancțiuni",
@@ -489,7 +489,7 @@
       "modules": [
         "RoFiscal.Resolve.",
         "RoFiscal.Corpus.Model",
-        "RoFiscal.Findings.L1Findings"
+        "RoFiscal.Findings.StructuralFindings"
       ],
       "label": {
         "ro": "Textul Codului fiscal",
@@ -511,7 +511,7 @@
     {
       "id": "norms",
       "modules": [
-        "RoFiscal.Examples.NormeBridge"
+        "RoFiscal.Examples.MethodologicalNormsBridge"
       ],
       "label": {
         "ro": "Normele de aplicare",
@@ -533,8 +533,9 @@
     {
       "id": "vat-directive",
       "modules": [
-        "RoFiscal.OtherActs.VATDirectiveBridge",
-        "RoFiscal.CrossCheck.VATDirectiveBridge_"
+        "RoFiscal.OtherActs.VatDirectiveBridge",
+        "RoFiscal.CrossCheck.VatDirectiveBridge_Equiv",
+        "RoFiscal.CrossCheck.VatDirectiveBridge_SpecB"
       ],
       "label": {
         "ro": "Directiva TVA a Uniunii Europene",
@@ -560,11 +561,14 @@
         "RoFiscal.Core.",
         "RoFiscal.Parameters",
         "RoFiscal.Checks",
-        "RoFiscal.Corpus.Batch",
-        "RoFiscal.Examples.ANAF",
-        "RoFiscal.Examples.HG111Examples",
+        "RoFiscal.Corpus.BatchAProvenance",
+        "RoFiscal.Corpus.BatchBProvenance",
+        "RoFiscal.Corpus.BatchCProvenance",
+        "RoFiscal.Corpus.BatchDProvenance",
+        "RoFiscal.Examples.Anaf",
+        "RoFiscal.Examples.Hg111Examples",
         "RoFiscal.Findings.Z3Witnesses",
-        "RoFiscal.Findings.NewFindings2026_Gold"
+        "RoFiscal.Findings.NewFindings"
       ],
       "label": {
         "ro": "Fundația comună",

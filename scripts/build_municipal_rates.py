@@ -38,8 +38,8 @@ def generate() -> str:
         "",
         "import RoFiscal.Parameters.LocalTypes",
         "",
-        "namespace RoFiscal.L2.LocalProperty",
-        "open RoFiscal.L2.TitleIX_X_Gold",
+        "namespace RoFiscal.Articles.LocalProperty",
+        "open RoFiscal.Articles.TitleIX_X",
         "",
         "inductive HomeRule where",
         "  | standard | permit | domicile | ordinal",
@@ -68,7 +68,7 @@ def generate() -> str:
             f"⟨some ({rational(current)}), some ({rational(prior)})⟩, "
             f".{row['home_rule']}, {land}⟩ -- {city}, {row['decision']}"
         )
-    return "\n".join([*lines, "  | _ => none", "", "end RoFiscal.L2.LocalProperty", ""])
+    return "\n".join([*lines, "  | _ => none", "", "end RoFiscal.Articles.LocalProperty", ""])
 
 
 def main(argv: list[str] | None = None) -> None:

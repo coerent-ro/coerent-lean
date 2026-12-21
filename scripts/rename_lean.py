@@ -86,7 +86,7 @@ STRING = r'"[^"\\]*(?:\\.[^"\\]*)*"'
 JSON_TOKEN = re.compile(STRING + r"|[{}\[\]]")
 TYPE_TOKEN = re.compile(" @?" + STRING)
 KEY_COLON = re.compile(r"\s*:")
-COMPOUND = re.compile(r"^.+[A-Z0-9_]")
+COMPOUND = re.compile(r"^(?=.*[a-z_]).+[A-Z0-9_]")
 IMPORT = re.compile(rf"^(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?({NAME.pattern})", re.M)
 COMMAND = re.compile(
     r"^[ \t]*(?:(?:noncomputable|public|private)[ \t]+)*(namespace|section|mutual|end)\b[ \t]*([^\s]*)"
@@ -164,7 +164,16 @@ class Tree:
 
 LAW = Tree(
     ROOT,
-    skip=("reports/", "provenance/", "references/", "data/raw/", "lean/.lake/", "scripts/rename_lean.py"),
+    skip=(
+        "reports/",
+        "provenance/",
+        "references/",
+        "data/raw/",
+        "lean/.lake/",
+        "consolidation/maps/",
+        "scripts/rename_lean.py",
+        "scripts/build_rename_map.py",
+    ),
     qualified_only=("data/",),
     columns={"app/backend/rules/entries.tsv": ("declaration",), "app/backend/rules/exports.tsv": ("declaration",)},
 )
@@ -649,6 +658,9 @@ def respell(token, old, names):
         return None
     parts, old_parts = body.split("."), old.split(".")
     if len(parts) > len(old_parts) or parts != old_parts[-len(parts) :]:
+        # Handle `export`-aliased qualified references (e.g. `TitleVII_Gold.decl` resolving to `VATSpecial_Gold.decl`).
+        if len(parts) >= 2 and parts[-1] == old_parts[-1]:
+            return lead + root + names.name(old)
         return None
     new = names.name(old)
     outer = ".".join(old_parts[: -len(parts)])
@@ -888,8 +900,10 @@ def plan_commands(path, text, code, names, world, plan):
                 found = set()
                 for depth in range(len(outer_parts), -1, -1):
                     outer = ".".join(outer_parts[:depth])
-                    if (outer + "." + word[0] if outer else word[0]) in world.namespaces:
-                        found.add(namespace_token(outer, word[0], names))
+                    full = outer + "." + word[0] if outer else word[0]
+                    if full in world.namespaces:
+                        spelled = namespace_token(outer, word[0], names)
+                        found.add(spelled if spelled is not None else names.name(full))
                 if len(found) == 1:
                     put(offset + word.start(), word[0], found.pop(), match[3])
                 elif len(found) > 1:
@@ -1504,7 +1518,9 @@ def compare(before, after, names):
         strings, found = declaration.get("value_strings", []), actual.get("value_strings", [])
         printed = [(a, b) for a, b in zip(strings, found, strict=False) if a != b]
         is_repr = is_generated_repr_helper(old) and is_generated_repr_helper(name)
-        if len(strings) != len(found) or any(rename_qualified(a, names) != b and (a, b) not in short for a, b in printed):
+        if len(strings) != len(found) or any(
+            names.name(a) != b and rename_qualified(a, names) != b and (a, b) not in short for a, b in printed
+        ):
             yield f"{declaration['kind']} {name}: a string in the compiled body changed, and not from an old name to its new name"
         elif printed:
             if not is_repr:

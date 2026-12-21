@@ -17,7 +17,7 @@ namespace RoFiscal.Registry.FcResidualPins
 
 open RoFiscal.Corpus
 open RoFiscal.Generated.CF.All
-open RoFiscal.L1
+open RoFiscal.Resolve
 
 /-!
 ## Residual Administrative (b), Definitional/Transitional (c), and Remaining-Paragraph Fiscal Code Pin Registry

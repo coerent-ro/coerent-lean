@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.L1
+namespace RoFiscal.Resolve
 
 open RoFiscal.Core
 open RoFiscal.Corpus
@@ -296,4 +296,4 @@ theorem lookupLiteralVersioned_m2_soundness_regressions :
     lookupLiteralWithPins miniTree pins ctxJan01 6800 403 (ymd 2027 1 1) (ymd 2026 12 10) = .ok := by
   decide +kernel
 
-end RoFiscal.L1
+end RoFiscal.Resolve

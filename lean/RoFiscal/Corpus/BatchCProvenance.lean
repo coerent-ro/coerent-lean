@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.BatchC.Provenance
+namespace RoFiscal.Corpus.BatchCProvenance
 
 open RoFiscal.Core
 
@@ -613,4 +613,4 @@ theorem batchC_statutory_constants_verified :
     cpfAppealDays = 45 := by
   decide +kernel
 
-end RoFiscal.BatchC.Provenance
+end RoFiscal.Corpus.BatchCProvenance

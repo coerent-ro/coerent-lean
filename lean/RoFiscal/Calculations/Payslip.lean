@@ -11,20 +11,20 @@ import RoFiscal.Corpus.CF.T05
 import RoFiscal.Corpus.CF.T06
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Corpus.BatchBProvenance
-import RoFiscal.Procedure.CPFBridge
+import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Payroll
-import RoFiscal.Articles.Art60_Gold
-import RoFiscal.Articles.Art76_Gold
-import RoFiscal.Articles.Art135_150_Cas_Gold
-import RoFiscal.Articles.Art77_Gold
-import RoFiscal.Articles.Art78_82_Gold
+import RoFiscal.Articles.Art60
+import RoFiscal.Articles.Art76
+import RoFiscal.Articles.Art135_150_Cas
+import RoFiscal.Articles.Art77
+import RoFiscal.Articles.Art78_82
 
-namespace RoFiscal.L2.Payroll_Gold
+namespace RoFiscal.Calculations.Payslip
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.BatchA.Provenance
-open RoFiscal.BatchB.Provenance
+open RoFiscal.Corpus.BatchAProvenance
+open RoFiscal.Corpus.BatchBProvenance
 
 /-!
 ## 1. Provenance Citations (177 Active Statutory Nodes: 54 in `T05` + 123 in `T06`)
@@ -453,14 +453,14 @@ def evalMinWage (s : PayrollSector) (d : Day) : Verdict Nat :=
   | some mw => .value mw
 
 /-- Annual Jan-1 national minimum wage selector (`Art. 135^1(3)`): delegates to
-    `Art135_150_Cas_Gold.jan1MinWageBani`. -/
+    `Art135_150_Cas.jan1MinWageBani`. -/
 def jan1MinWageBani (year : Nat) : Option Nat :=
-  Art135_150_Cas_Gold.jan1MinWageBani year
+  RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani year
 
 /-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` of `HG 1506/2024`. -/
 theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
     jan1MinWageBani year = some (mw2025GrossLei * 100) :=
-  Art135_150_Cas_Gold.jan1MinWageBani_eq year hyear
+  RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani_eq year hyear
 
 /-!
 ## 4. Non-Taxable Minimum-Wage Slice (`300 -> 200 lei`, `OUG 156/2024 Art. LXVI` & `OUG 89/2025 Art. III`)
@@ -884,9 +884,9 @@ Adjudicated resolutions (`DIV-07`, `DIV-08`, `DIV-09`, `DIV-10`, `DIV-11`, `DIV-
 -/
 
 /-- Public catalog adapter for the closed-form `Art. 77(4)` percentage in basis points;
-    delegates to `Art77_Gold.art77FormulaBps`. -/
+    delegates to `Art77.art77FormulaBps`. -/
 def art77FormulaBps (bracket dependants : Nat) : Nat :=
-  Art77_Gold.art77FormulaBps bracket dependants
+  RoFiscal.Articles.Art77.art77FormulaBps bracket dependants
 
 /-- Dependant specification under `Art. 77(5)-(9)` (`DIV-17`: includes `allocatedHere` for non-minor relatives). -/
 structure DependantSpec where
@@ -910,7 +910,7 @@ def isEligibleDependant (mwBani : Nat) (d : DependantSpec) : Bool :=
 
 def countEligibleDependants (mwBani : Nat) (ds : List DependantSpec) : Verdict Nat :=
   if !listUnique (ds.map (·.id)) then
-    .blocked (.outOfScope Art77_Gold.scopeIdDuplicateDependantId)
+    .blocked (.outOfScope RoFiscal.Articles.Art77.scopeIdDuplicateDependantId)
   else
     .value (ds.filter (isEligibleDependant mwBani)).length
 
@@ -976,15 +976,15 @@ def evalPersonalDeduction
         }
     | some true =>
         if !listUnique (inp.schoolChildren.map (·.id)) then
-          .blocked (.outOfScope Art77_Gold.scopeIdDuplicateChildId)
+          .blocked (.outOfScope RoFiscal.Articles.Art77.scopeIdDuplicateChildId)
         else
           Core.Verdict.bind (countEligibleDependants mwBani inp.dependants) fun depFromList =>
             let totalDeps := depFromList + inp.verifiedExtraDependantsCount
-            Core.Verdict.bind (Art77_Gold.art77DeductionBracket mwBani grossExactBani) fun rowOpt =>
+            Core.Verdict.bind (RoFiscal.Articles.Art77.art77DeductionBracket mwBani grossExactBani) fun rowOpt =>
               let basicExact : Rat :=
                 match rowOpt with
                 | none => 0
-                | some k => ((mwBani * Art77_Gold.art77TableLookupBps k totalDeps : Nat) : Rat) / 10000
+                | some k => ((mwBani * RoFiscal.Articles.Art77.art77TableLookupBps k totalDeps : Nat) : Rat) / 10000
               let basicRounded : Bani := roundArt66HalfDownRat basicExact
               let youthExact : Rat :=
                 if inp.employeeAgeYears < 26 && grossExactBani ≤ ((mwBani + 200000 : Nat) : Rat) then
@@ -1054,7 +1054,7 @@ structure PayrollInput where
   partTimeFloorStatus : Option PartTimeFloorFacts := none
   personal : PersonalDeductionInput
   empArt78Deductions : EmployeeArt78Input := {}
-  pitExemption : Art60_Gold.ActivePitExemption
+  pitExemption : RoFiscal.Articles.Art60.ActivePitExemption
   exemptFromCasArt141 : Bool
   /-- Optional verified D112 whole-leu `(casLei, cassLei)` override (`DIV-16`); defaults to D112 half-up rounding! -/
   postedEmployeeSocialLei : Option (Nat × Nat) := none
@@ -1353,25 +1353,25 @@ theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2
 
 /-- Universal equivalence of explicit 41-row `Art. 77(4)` table and closed-form formula across all 205 cells! -/
 theorem gold_art77_table_eq_formula_all_205_cells :
-    Art77_Gold.art77TableRowsBps.length = 41 ∧
+    RoFiscal.Articles.Art77.art77TableRowsBps.length = 41 ∧
     (List.range 41).all (fun k =>
       (List.range 6).all (fun deps =>
-        Art77_Gold.art77TableLookupBps k deps == art77FormulaBps k deps)) = true := by
+        RoFiscal.Articles.Art77.art77TableLookupBps k deps == art77FormulaBps k deps)) = true := by
   decide +kernel
 
 /-- Universal monotonicity of `Art. 77(4)` percentages in number of dependants. -/
 theorem gold_art77_monotone_in_dependants (k d1 d2 : Nat) (h : d1 ≤ d2) :
     art77FormulaBps k d1 ≤ art77FormulaBps k d2 := by
-  have hbase : Art77_Gold.art77BasePctBps d1 ≤ Art77_Gold.art77BasePctBps d2 := by
+  have hbase : RoFiscal.Articles.Art77.art77BasePctBps d1 ≤ RoFiscal.Articles.Art77.art77BasePctBps d2 := by
     match d1, d2 with
-    | 0, 0 | 1, 1 | 2, 2 | 3, 3 => simp [Art77_Gold.art77BasePctBps]
-    | 0, 1 | 0, 2 | 0, 3 | 0, _ + 4 => simp [Art77_Gold.art77BasePctBps]
-    | 1, 2 | 1, 3 | 1, _ + 4 => simp [Art77_Gold.art77BasePctBps]
-    | 2, 3 | 2, _ + 4 => simp [Art77_Gold.art77BasePctBps]
-    | 3, _ + 4 => simp [Art77_Gold.art77BasePctBps]
-    | _ + 4, _ + 4 => simp [Art77_Gold.art77BasePctBps]
+    | 0, 0 | 1, 1 | 2, 2 | 3, 3 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
+    | 0, 1 | 0, 2 | 0, 3 | 0, _ + 4 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
+    | 1, 2 | 1, 3 | 1, _ + 4 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
+    | 2, 3 | 2, _ + 4 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
+    | 3, _ + 4 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
+    | _ + 4, _ + 4 => simp [RoFiscal.Articles.Art77.art77BasePctBps]
     | _ + 1, 0 | _ + 2, 1 | _ + 3, 2 | _ + 4, 3 => omega
-  unfold art77FormulaBps Art77_Gold.art77FormulaBps
+  unfold art77FormulaBps RoFiscal.Articles.Art77.art77FormulaBps
   by_cases hk : k ≤ 40
   · simp only [hk, ↓reduceIte]; omega
   · simp [hk]
@@ -1379,7 +1379,7 @@ theorem gold_art77_monotone_in_dependants (k d1 d2 : Nat) (h : d1 ≤ d2) :
 /-- Universal anti-monotonicity of `Art. 77(4)` percentages in gross-salary bracket. -/
 theorem gold_art77_antitone_in_bracket (k1 k2 deps : Nat) (h : k1 ≤ k2) :
     art77FormulaBps k2 deps ≤ art77FormulaBps k1 deps := by
-  unfold art77FormulaBps Art77_Gold.art77FormulaBps
+  unfold art77FormulaBps RoFiscal.Articles.Art77.art77FormulaBps
   by_cases h2 : k2 ≤ 40
   · have h1 : k1 ≤ 40 := by omega
     simp only [h1, h2, ↓reduceIte]; omega
@@ -1551,11 +1551,11 @@ theorem gold_art78_zero_outside_base_function
     evalEmployeeArt78 d false grossRat none e = .value 0 := rfl
 
 /-- Universal `Art. 77(3)-(4)` zero basic deduction above `MW + 2,000 lei`:
-    for ANY `mwBani` and ANY `grossExactBani > mwBani + 200,000`, `Art77_Gold.art77DeductionBracket` returns `.value none`. -/
+    for ANY `mwBani` and ANY `grossExactBani > mwBani + 200,000`, `Art77.art77DeductionBracket` returns `.value none`. -/
 theorem gold_art77_bracket_none_above_ceiling (mwBani : Nat) (grossExactBani : Rat)
     (hgt : (mwBani : Rat) + 200000 < grossExactBani) :
-    Art77_Gold.art77DeductionBracket mwBani grossExactBani = .value none := by
-  unfold Art77_Gold.art77DeductionBracket
+    RoFiscal.Articles.Art77.art77DeductionBracket mwBani grossExactBani = .value none := by
+  unfold RoFiscal.Articles.Art77.art77DeductionBracket
   have h1 : ¬(grossExactBani - (mwBani : Rat) ≤ 0) := by grind
   have h2 : grossExactBani - (mwBani : Rat) > 200000 := by grind
   simp [h1, h2]
@@ -1585,7 +1585,7 @@ theorem evalMinWage_general_eq_eval (d : Day) :
   · have hgen : generalMinWageBani d = none := by
       unfold generalMinWageBani scheduledBani Schedule.on; simp [hd]
     rw [Core.eval_before_coverage _ _ hd]
-    simp [evalMinWage, sectorMinWageBani, hgen, beforeWageCoverage, Art135_150_Cas_Gold.beforeWageCoverage]
+    simp [evalMinWage, sectorMinWageBani, hgen, beforeWageCoverage, RoFiscal.Articles.Art135_150_Cas.beforeWageCoverage]
   · have hfirst := Int.not_lt.mp hd
     have hgen : generalMinWageBani d =
         some (RoFiscal.Parameters.Payroll.minimumGrossWage.stepOn d).value := by
@@ -1823,9 +1823,9 @@ theorem gold_reg_div07_and_div08_art77_rounding_and_gap :
         r.youthExactRat == 60750 &&
         r.supplementaryArt66Bani == 60700 &&
         r.totalAppliedBani == 161900) = true ∧
-    Art77_Gold.art77DeductionBracket 405000 405001 = .blocked (.disputed Art77_Gold.scopeIdArt77FractionalGrossGap) ∧
-    Art77_Gold.art77DeductionBracket 405000 405000 = .value (some 0) ∧
-    Art77_Gold.art77DeductionBracket 405000 405100 = .value (some 1) := by
+    RoFiscal.Articles.Art77.art77DeductionBracket 405000 405001 = .blocked (.disputed RoFiscal.Articles.Art77.scopeIdArt77FractionalGrossGap) ∧
+    RoFiscal.Articles.Art77.art77DeductionBracket 405000 405000 = .value (some 0) ∧
+    RoFiscal.Articles.Art77.art77DeductionBracket 405000 405100 = .value (some 1) := by
   decide +kernel
 
 /-- **Regression DIV-09, DIV-10, DIV-11 (`Art. 78(2) lit. a)` Union 1% Cap, `OUG 8/2026` Securities & Annual EUR Ledgers)**:
@@ -2307,4 +2307,4 @@ theorem payslips_after_exempt_amount_ends :
       r.pitDueBani == 52000) = true := by
   decide +kernel
 
-end RoFiscal.L2.Payroll_Gold
+end RoFiscal.Calculations.Payslip
