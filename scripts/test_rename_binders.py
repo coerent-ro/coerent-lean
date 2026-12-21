@@ -2,6 +2,7 @@
 # ABOUTME: Covers shadowing, named calls and patterns, defaults, terms/types mapping, and numeric-change failure.
 import copy
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -214,44 +215,26 @@ def compile_and_export(lean_path: Path, harness_path: Path) -> tuple[dict, dict]
     return decls, sigs
 
 
-def apply_binder_plan(lean_path: Path, decls: dict, names: rename_lean.Names, *, extra_files=None, positions=None):
-    """Runs problems + find_binders + plan_json/write_plan on temporary files."""
+def apply_binder_plan(
+    lean_path: Path,
+    decls: dict,
+    names: rename_lean.Names,
+    *,
+    extra_files=None,
+    positions=None,
+    const_files=None,
+    pre_edits=None,
+):
+    """Runs problems + production plan_binders + plan_json/write_plan on temporary files."""
     world = rename_lean.World(names, decls)
     world.module_files = {"RoFiscal.BinderTest": lean_path}
     faults = list(rename_lean.problems(names, world))
     if faults:
         return world, None, faults
     plan = rename_lean.Plan()
-    targets = [
-        {"owner": old.rpartition(".")[0], "arg": old.rpartition(".")[2], "kind": names.binder_kinds[old]}
-        for old in sorted(names.binders)
-    ]
-    occurrences = rename_lean.find_binders(
-        targets, [{"module": "RoFiscal.BinderTest", "path": str(lean_path)}]
-    )
-    text = lean_path.read_text(encoding="utf-8")
-    starts = rename_lean.line_starts(text)
-    b2c = rename_lean.byte_to_char_offsets(text)
-    found_binders = set()
-    for occ in occurrences:
-        start, end = b2c[occ["start"]], b2c[occ["stop"]]
-        owner, arg, role = occ["owner"], occ["arg"], occ["role"]
-        old = f"{owner}.{arg}"
-        new = names.binders[old]
-        assert text[start:end] == arg, f"span mismatch: {text[start:end]!r} != {arg!r}"
-        if role == "binder":
-            found_binders.add(old)
-        place = (lean_path.name, *rename_lean.locate(starts, start), arg)
-        punned_field = occ.get("punned_field")
-        if punned_field:
-            field_new = names.name(punned_field).rsplit(".", 1)[-1]
-            replacement = new if field_new == new else f"{field_new} := {new}"
-            plan.put(lean_path, start, end, replacement, ("Lean source", "binder pun"), place)
-        else:
-            plan.put(lean_path, start, end, new, ("Lean source", f"binder {role}"), place)
-    for old in sorted(names.binders):
-        if old not in found_binders:
-            plan.hits.append(rename_lean.Hit(old, 0, 0, old.rpartition(".")[2], "no binder found"))
+    for path, span, replacement in pre_edits or ():
+        plan.edits[path][span] = replacement
+    rename_lean.plan_binders(names, world, plan, const_files or {})
     if positions is not None:
         world.public = rename_lean.public_names(positions, names)
     for extra in extra_files or ():
@@ -677,6 +660,387 @@ end RoFiscal.BinderTest
             any("binders changed" in d for d in diffs_unrenamed),
             f"expected binder mismatch failure, got: {diffs_unrenamed}",
         )
+
+    def test_positional_numeric_comparison_and_repr_only_exception(self):
+        names = rename_lean.Names([
+            rename_lean.Row("field", "RoFiscal.BinderTest.TaxBox.tax", "taxValue"),
+        ])
+
+        def make_snap(decl_name, value_hash, layout_hash, strings, numbers):
+            decl = {
+                "kind": "def",
+                "module": "RoFiscal.BinderTest",
+                "type_pp": 'universes:0 @"Nat"',
+                "used_consts": [],
+                "value": value_hash,
+                "value_layout": layout_hash,
+                "value_consts": [],
+                "value_strings": strings,
+                "value_numbers": numbers,
+            }
+            return {
+                "version": 7,
+                "declarations": {decl_name: decl},
+                "graph": {"nodes": {f"RoFiscal.BinderTest:{decl_name}": ["def", "RoFiscal.BinderTest", decl_name]}, "edges": []},
+                "mutants": {},
+                "catalog": {
+                    "entries.tsv": [],
+                    "exports.tsv": [],
+                    "terms.json": [],
+                    "defaults.json": [],
+                    "types.json": [],
+                    "types.json:modules": [],
+                    "types.json:signatures": [],
+                    "dependencies.tsv": [],
+                },
+                "public": [],
+            }
+
+        # 1. Non-Repr function printing ("tax", 1, 2) -> ("taxValue", 2, 1) MUST fail.
+        before_fn = make_snap("RoFiscal.BinderTest.evalTax", "111", "999", ["tax"], [1, 2])
+        after_fn = make_snap("RoFiscal.BinderTest.evalTax", "222", "999", ["taxValue"], [2, 1])
+        diffs_fn = [d for d in rename_lean.compare(before_fn, after_fn, names) if not d.startswith("note: ")]
+        self.assertTrue(any("outside a generated Repr helper" in d for d in diffs_fn), diffs_fn)
+        self.assertTrue(any("compiled body changed in more than names" in d for d in diffs_fn), diffs_fn)
+
+        # 2. Generated Repr helper with reordered numbers [1, 2] -> [2, 1] MUST fail positional check.
+        repr_name = "RoFiscal.BinderTest.instReprTaxBox.repr"
+        before_repr = make_snap(repr_name, "111", "999", ["{ ", "tax", " := "], [1, 2])
+        after_repr_swap = make_snap(repr_name, "222", "999", ["{ ", "taxValue", " := "], [2, 1])
+        diffs_swap = [d for d in rename_lean.compare(before_repr, after_repr_swap, names) if not d.startswith("note: ")]
+        self.assertTrue(any("compiled body changed in more than names" in d for d in diffs_swap), diffs_swap)
+
+        # 3. Generated Repr helper where field indent grows positionally by len("taxValue") - len("tax") = 5 passes.
+        before_repr_ok = make_snap(repr_name, "111", "999", ["{ ", "tax", " := "], [7, 14])
+        after_repr_ok = make_snap(repr_name, "222", "999", ["{ ", "taxValue", " := "], [12, 14])
+        diffs_ok = [d for d in rename_lean.compare(before_repr_ok, after_repr_ok, names) if not d.startswith("note: ")]
+        self.assertEqual(diffs_ok, [])
+
+    def test_proof_graph_edge_checks_callee_module(self):
+        names = rename_lean.Names([])
+        decls = {
+            "RoFiscal.ModA.caller": {
+                "kind": "def",
+                "module": "RoFiscal.ModA",
+                "type_pp": 'universes:0 @"Nat"',
+                "used_consts": ["_private.RoFiscal.ModA.0.RoFiscal.Shared.helper"],
+                "value": "1",
+                "value_layout": "1",
+                "value_consts": ["_private.RoFiscal.ModA.0.RoFiscal.Shared.helper"],
+                "value_strings": [],
+                "value_numbers": [],
+            },
+            "_private.RoFiscal.ModA.0.RoFiscal.Shared.helper": {
+                "kind": "def",
+                "module": "RoFiscal.ModA",
+                "type_pp": 'universes:0 @"Nat"',
+                "used_consts": [],
+                "value": "2",
+                "value_layout": "2",
+                "value_consts": [],
+                "value_strings": [],
+                "value_numbers": [],
+            },
+            "_private.RoFiscal.ModB.0.RoFiscal.Shared.helper": {
+                "kind": "def",
+                "module": "RoFiscal.ModB",
+                "type_pp": 'universes:0 @"Nat"',
+                "used_consts": [],
+                "value": "3",
+                "value_layout": "3",
+                "value_consts": [],
+                "value_strings": [],
+                "value_numbers": [],
+            },
+        }
+        nodes = {
+            "RoFiscal.ModA:RoFiscal.ModA.caller": ["def", "RoFiscal.ModA", "RoFiscal.ModA.caller"],
+            "RoFiscal.ModA:RoFiscal.Shared.helper": ["def", "RoFiscal.ModA", "RoFiscal.Shared.helper"],
+            "RoFiscal.ModB:RoFiscal.Shared.helper": ["def", "RoFiscal.ModB", "RoFiscal.Shared.helper"],
+        }
+        base_catalog = {
+            "entries.tsv": [],
+            "exports.tsv": [],
+            "terms.json": [],
+            "defaults.json": [],
+            "types.json": [],
+            "types.json:modules": [],
+            "types.json:signatures": [],
+            "dependencies.tsv": [],
+        }
+        before = {
+            "version": 7,
+            "declarations": decls,
+            "graph": {"nodes": nodes, "edges": []},
+            "mutants": {},
+            "catalog": base_catalog,
+            "public": [],
+        }
+        # Added edge redirected to same-named private helper in ModB MUST fail.
+        after_wrong_mod = copy.deepcopy(before)
+        after_wrong_mod["graph"]["edges"] = [
+            [["RoFiscal.ModA", "RoFiscal.ModA.caller"], ["RoFiscal.ModB", "RoFiscal.Shared.helper"]]
+        ]
+        diffs_wrong = [d for d in rename_lean.compare(before, after_wrong_mod, names) if not d.startswith("note: ")]
+        self.assertTrue(any("graph edge added" in d and "RoFiscal.ModB" in d for d in diffs_wrong), diffs_wrong)
+
+        # Added edge pointing to the true compiled callee in ModA is accepted as a note.
+        after_right_mod = copy.deepcopy(before)
+        after_right_mod["graph"]["edges"] = [
+            [["RoFiscal.ModA", "RoFiscal.ModA.caller"], ["RoFiscal.ModA", "RoFiscal.Shared.helper"]]
+        ]
+        diffs_right = list(rename_lean.compare(before, after_right_mod, names))
+        self.assertEqual([d for d in diffs_right if not d.startswith("note: ")], [])
+        self.assertTrue(any(d.startswith("note: the source graph gains the edge") for d in diffs_right), diffs_right)
+
+    def test_product_descendant_binder_paths(self):
+        names = rename_lean.Names([
+            rename_lean.Row("parameter", "RoFiscal.BinderTest.countedIcaTurnover.xs", "acquisitions"),
+        ])
+        self.assertEqual(
+            names.binder("RoFiscal.BinderTest.countedIcaTurnover.xs"),
+            "RoFiscal.BinderTest.countedIcaTurnover.acquisitions",
+        )
+        self.assertEqual(
+            names.binder("RoFiscal.BinderTest.countedIcaTurnover.xs.first"),
+            "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.first",
+        )
+        self.assertEqual(
+            names.binder("RoFiscal.BinderTest.countedIcaTurnover.xs.second"),
+            "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.second",
+        )
+        self.assertEqual(
+            names.binder("RoFiscal.BinderTest.countedIcaTurnover.xs.second.first"),
+            "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.second.first",
+        )
+        # Verify plan_json rewrites product descendants in terms.json.
+        terms_path = self.tmp / "prod_terms.json"
+        terms_path.write_text(
+            json.dumps(
+                {
+                    "RoFiscal.BinderTest.countedIcaTurnover.xs": ["Acquisitions", "Achiziții", "lei"],
+                    "RoFiscal.BinderTest.countedIcaTurnover.xs.first": ["Category", "Categorie", "plain"],
+                    "RoFiscal.BinderTest.countedIcaTurnover.xs.second": ["Net value", "Valoare netă", "bani"],
+                    "RoFiscal.BinderTest.countedIcaTurnover.xs.second.first": ["Inner", "Interior", "plain"],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        world = rename_lean.World(names, {})
+        plan = rename_lean.Plan()
+        rename_lean.plan_json(terms_path, terms_path.name, terms_path.read_text(encoding="utf-8"), world, plan, "catalog table")
+        self.assertEqual(plan.hits, [])
+        rename_lean.write_plan(plan)
+        updated = json.loads(terms_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            set(updated),
+            {
+                "RoFiscal.BinderTest.countedIcaTurnover.acquisitions",
+                "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.first",
+                "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.second",
+                "RoFiscal.BinderTest.countedIcaTurnover.acquisitions.second.first",
+            },
+        )
+
+    def test_case_only_module_move_handling(self):
+        # 1. problems() accepts a case-only move on the same file (ANAF.lean -> Anaf.lean)
+        #    while still rejecting a collision with a distinct existing file.
+        anaf_path = rename_lean.LEAN / "RoFiscal/Examples/ANAF.lean"
+        self.assertTrue(anaf_path.is_file(), f"expected {anaf_path} to exist")
+        case_names = rename_lean.Names([
+            rename_lean.Row("module", "RoFiscal.Examples.ANAF", "RoFiscal.Examples.Anaf"),
+        ])
+        world = rename_lean.World(case_names, {})
+        faults = list(rename_lean.problems(case_names, world))
+        self.assertFalse(any("already exists" in f for f in faults), faults)
+
+        # Distinct existing file collision must still be refused.
+        other_mod = next(m for m in world.module_files if m != "RoFiscal.Examples.ANAF")
+        collide_names = rename_lean.Names([
+            rename_lean.Row("module", other_mod, "RoFiscal.Examples.ANAF"),
+        ])
+        collide_world = rename_lean.World(collide_names, {})
+        collide_faults = list(rename_lean.problems(collide_names, collide_world))
+        self.assertTrue(any("already exists" in f for f in collide_faults), collide_faults)
+
+        # 2. Two-step git mv handles case-only rename on case-insensitive macOS APFS.
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+            old_file = repo / "RoFiscal/Examples/ANAF.lean"
+            old_file.parent.mkdir(parents=True)
+            old_file.write_text("-- test\n", encoding="utf-8")
+            subprocess.run(["git", "add", "RoFiscal/Examples/ANAF.lean"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+            new_file = repo / "RoFiscal/Examples/Anaf.lean"
+            rename_lean.move_module_file(old_file, new_file, root=repo)
+            tracked = subprocess.check_output(["git", "ls-files"], cwd=repo, text=True).splitlines()
+            self.assertEqual(tracked, ["RoFiscal/Examples/Anaf.lean"])
+            self.assertEqual(os.listdir(old_file.parent), ["Anaf.lean"])
+
+    def test_opaque_and_instance_binder_renames_rejected(self):
+        decls = {
+            "RoFiscal.BinderTest.secretFn": {
+                "kind": "opaque",
+                "module": "RoFiscal.BinderTest",
+                "type_pp": 'universes:0 forall:explicit @"Nat" @"Nat"',
+                "used_consts": [],
+                "binders": ["x"],
+            },
+            "RoFiscal.BinderTest.instFoo": {
+                "kind": "instance",
+                "module": "RoFiscal.BinderTest",
+                "type_pp": 'universes:0 forall:explicit @"Nat" @"Nat"',
+                "used_consts": [],
+                "binders": ["x"],
+                "value": "1",
+                "value_layout": "1",
+                "value_consts": [],
+                "value_strings": [],
+                "value_numbers": [],
+            },
+        }
+        for target_name, kind_label in (
+            ("RoFiscal.BinderTest.secretFn.x", "opaque"),
+            ("RoFiscal.BinderTest.instFoo.x", "instance"),
+        ):
+            names = rename_lean.Names([rename_lean.Row("parameter", target_name, "amount")])
+            world = rename_lean.World(names, decls)
+            faults = list(rename_lean.problems(names, world))
+            self.assertTrue(
+                any(f"cannot rename parameter of {kind_label}" in f for f in faults),
+                f"expected problems() to reject {kind_label} binder rename, got {faults}",
+            )
+            snap = {
+                "version": 7,
+                "declarations": decls,
+                "graph": {"nodes": {}, "edges": []},
+                "mutants": {},
+                "catalog": {
+                    "entries.tsv": [],
+                    "exports.tsv": [],
+                    "terms.json": [],
+                    "defaults.json": [],
+                    "types.json": [],
+                    "types.json:modules": [],
+                    "types.json:signatures": [],
+                    "dependencies.tsv": [],
+                },
+                "public": [],
+            }
+            diffs = [d for d in rename_lean.compare(snap, snap, names) if not d.startswith("note: ")]
+            self.assertTrue(
+                any(f"binder rename on {kind_label} is rejected" in d for d in diffs),
+                f"expected compare() to reject {kind_label} binder rename, got {diffs}",
+            )
+
+    def test_cross_file_calls_and_simultaneous_field_binder_rename(self):
+        # 1. Cross-file named call using production plan_binders() against real compiled RoFiscal.Core.RatUtil.
+        caller_path = self.tmp / "cross_file_caller.lean"
+        caller_path.write_text(
+            "import RoFiscal.Core.RatUtil\n"
+            "namespace RoFiscal.BinderTest\n"
+            "def callBps : Rat := RoFiscal.Core.RatUtil.bpsToRat (bps := 500)\n"
+            "end RoFiscal.BinderTest\n",
+            encoding="utf-8",
+        )
+        rat_util_path = rename_lean.LEAN / "RoFiscal/Core/RatUtil.lean"
+        cross_decls = {
+            "RoFiscal.Core.RatUtil.bpsToRat": {
+                "kind": "def",
+                "module": "RoFiscal.Core.RatUtil",
+                "type_pp": "",
+                "used_consts": [],
+                "binders": ["bps"],
+            }
+        }
+        cross_names = rename_lean.Names([
+            rename_lean.Row("parameter", "RoFiscal.Core.RatUtil.bpsToRat.bps", "basisPoints"),
+        ])
+        cross_world = rename_lean.World(cross_names, cross_decls)
+        cross_plan = rename_lean.Plan()
+        rename_lean.plan_binders(
+            cross_names,
+            cross_world,
+            cross_plan,
+            {"RoFiscal.Core.RatUtil.bpsToRat": {caller_path}},
+        )
+        self.assertEqual(cross_plan.hits, [])
+        self.assertIn(rat_util_path, cross_plan.edits)
+        self.assertIn(caller_path, cross_plan.edits)
+        self.assertEqual(list(cross_plan.edits[caller_path].values()), ["basisPoints"])
+
+        # 2. Simultaneous field + binder rename on struct-literal pun `{ x, tag := 7 }`.
+        src = """import Init
+namespace RoFiscal.BinderTest
+
+structure Box where
+  x : Nat
+  tag : Nat
+
+def evalPun (x : Nat) : Nat :=
+  let box : Box := { x, tag := 7 }
+  box.x + box.tag
+
+end RoFiscal.BinderTest
+"""
+        # Case A: field Box.x -> amount, parameter evalPun.x -> grossIncome (different new names).
+        lean_a = self.tmp / "sim_field_binder_diff.lean"
+        lean_a.write_text(src, encoding="utf-8")
+        decls_a, _ = compile_and_export(lean_a, self.harness)
+        names_a = rename_lean.Names([
+            rename_lean.Row("field", "RoFiscal.BinderTest.Box.x", "amount"),
+            rename_lean.Row("parameter", "RoFiscal.BinderTest.evalPun.x", "grossIncome"),
+        ])
+        pun_offset = src.index("{ x, tag") + 2
+        field_decl_offset = src.index("  x : Nat") + 2
+        proj_offset = src.index("box.x") + 4
+        _, plan_a, faults_a = apply_binder_plan(
+            lean_a,
+            decls_a,
+            names_a,
+            pre_edits=[
+                (lean_a, (field_decl_offset, field_decl_offset + 1), "amount"),
+                (lean_a, (pun_offset, pun_offset + 1), "amount"),
+                (lean_a, (proj_offset, proj_offset + 1), "amount"),
+            ],
+        )
+        self.assertEqual(faults_a, [])
+        self.assertEqual(plan_a.hits, [])
+        rewritten_a = lean_a.read_text(encoding="utf-8")
+        self.assertIn("def evalPun (grossIncome : Nat) : Nat :=", rewritten_a)
+        self.assertIn("let box : Box := { amount := grossIncome, tag := 7 }", rewritten_a)
+        self.assertIn("box.amount + box.tag", rewritten_a)
+        compile_and_export(lean_a, self.harness)
+
+        # Case B: field Box.x -> amount, parameter evalPun.x -> amount (same new name -> stays punned).
+        lean_b = self.tmp / "sim_field_binder_same.lean"
+        lean_b.write_text(src, encoding="utf-8")
+        decls_b, _ = compile_and_export(lean_b, self.harness)
+        names_b = rename_lean.Names([
+            rename_lean.Row("field", "RoFiscal.BinderTest.Box.x", "amount"),
+            rename_lean.Row("parameter", "RoFiscal.BinderTest.evalPun.x", "amount"),
+        ])
+        _, plan_b, faults_b = apply_binder_plan(
+            lean_b,
+            decls_b,
+            names_b,
+            pre_edits=[
+                (lean_b, (field_decl_offset, field_decl_offset + 1), "amount"),
+                (lean_b, (pun_offset, pun_offset + 1), "amount"),
+                (lean_b, (proj_offset, proj_offset + 1), "amount"),
+            ],
+        )
+        self.assertEqual(faults_b, [])
+        self.assertEqual(plan_b.hits, [])
+        rewritten_b = lean_b.read_text(encoding="utf-8")
+        self.assertIn("def evalPun (amount : Nat) : Nat :=", rewritten_b)
+        self.assertIn("let box : Box := { amount, tag := 7 }", rewritten_b)
+        compile_and_export(lean_b, self.harness)
 
 
 if __name__ == "__main__":
