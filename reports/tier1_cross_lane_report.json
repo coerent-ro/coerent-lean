@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-21T01:53:48.838918+00:00",
-  "git_head": "40f6540af781e9fc1fb2e644147b82cd9d04ae03",
-  "total_duration_seconds": 2.115,
+  "generated_at_utc": "2026-12-21T02:22:20.327312+00:00",
+  "git_head": "513a4f9a96d09d6311445bb9d68736a716e732b4",
+  "total_duration_seconds": 2.092,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
@@ -65,7 +65,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "WorkingTime",
             "field": "fractionAtMinWage",
-            "line": 552,
+            "line": 553,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -74,15 +74,6 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "enrolledStudent",
-            "line": 772,
-            "type": "Option Bool",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PartTimeFloorFacts",
-            "field": "apprentice",
             "line": 773,
             "type": "Option Bool",
             "default": "none",
@@ -91,7 +82,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "disabilityOrReducedHoursRight",
+            "field": "apprentice",
             "line": 774,
             "type": "Option Bool",
             "default": "none",
@@ -100,7 +91,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "publicOldAgePension",
+            "field": "disabilityOrReducedHoursRight",
             "line": 775,
             "type": "Option Bool",
             "default": "none",
@@ -109,7 +100,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "specialOrNonIntegratedPension",
+            "field": "publicOldAgePension",
             "line": 776,
             "type": "Option Bool",
             "default": "none",
@@ -118,16 +109,16 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "cimContractCount",
+            "field": "specialOrNonIntegratedPension",
             "line": 777,
-            "type": "Option Nat",
+            "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "cumulativeCimBaseBani",
+            "field": "cimContractCount",
             "line": 778,
             "type": "Option Nat",
             "default": "none",
@@ -136,16 +127,16 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "evidencedStudent",
-            "line": 780,
-            "type": "Option Bool",
+            "field": "cumulativeCimBaseBani",
+            "line": 779,
+            "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "evidencedShortDay",
+            "field": "evidencedStudent",
             "line": 781,
             "type": "Option Bool",
             "default": "none",
@@ -154,7 +145,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "evidencedPension",
+            "field": "evidencedShortDay",
             "line": 782,
             "type": "Option Bool",
             "default": "none",
@@ -163,8 +154,17 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "evidencedMultipleCims",
+            "field": "evidencedPension",
             "line": 783,
+            "type": "Option Bool",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Calculations/Payslip.lean",
+            "struct": "PartTimeFloorFacts",
+            "field": "evidencedMultipleCims",
+            "line": 784,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -173,7 +173,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "earnedBaseSalaryExactBani",
-            "line": 1031,
+            "line": 1032,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -182,7 +182,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "femaleEmployee",
-            "line": 1046,
+            "line": 1047,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -191,7 +191,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "bnrEurRon4",
-            "line": 1051,
+            "line": 1052,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -200,7 +200,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "partTimeFloorStatus",
-            "line": 1053,
+            "line": 1054,
             "type": "Option PartTimeFloorFacts",
             "default": "none",
             "classification": "option_none"
@@ -209,7 +209,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "postedEmployeeSocialLei",
-            "line": 1059,
+            "line": 1060,
             "type": "Option (Nat \u00d7 Nat)",
             "default": "none",
             "classification": "option_none"
@@ -220,7 +220,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "dependants",
-            "line": 930,
+            "line": 931,
             "type": "List DependantSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -229,7 +229,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "verifiedExtraDependantsCount",
-            "line": 931,
+            "line": 932,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -238,7 +238,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "schoolChildren",
-            "line": 932,
+            "line": 933,
             "type": "List SchoolChildSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -247,15 +247,6 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "cashBonusesAndSporuriBani",
-            "line": 1032,
-            "type": "Nat",
-            "default": "0",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
-            "field": "publicFoodAllowanceBani",
             "line": 1033,
             "type": "Nat",
             "default": "0",
@@ -264,8 +255,17 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
+            "field": "publicFoodAllowanceBani",
+            "line": 1034,
+            "type": "Nat",
+            "default": "0",
+            "classification": "zero_amount_or_empty_collection"
+          },
+          {
+            "module": "RoFiscal/Calculations/Payslip.lean",
+            "struct": "PayrollInput",
             "field": "mealVouchersBani",
-            "line": 1038,
+            "line": 1039,
             "type": "List Nat",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -274,15 +274,6 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "holidayVouchersWithinCapBani",
-            "line": 1039,
-            "type": "Nat",
-            "default": "0",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
-            "field": "culturalAndNurseryVouchersBani",
             "line": 1040,
             "type": "Nat",
             "default": "0",
@@ -291,8 +282,17 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
+            "field": "culturalAndNurseryVouchersBani",
+            "line": 1041,
+            "type": "Nat",
+            "default": "0",
+            "classification": "zero_amount_or_empty_collection"
+          },
+          {
+            "module": "RoFiscal/Calculations/Payslip.lean",
+            "struct": "PayrollInput",
             "field": "occasionalGifts",
-            "line": 1047,
+            "line": 1048,
             "type": "List OccasionalGift",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -301,7 +301,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "fringeBenefits33",
-            "line": 1049,
+            "line": 1050,
             "type": "List FringeBenefitItem",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -310,7 +310,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "empArt78Deductions",
-            "line": 1055,
+            "line": 1056,
             "type": "EmployeeArt78Input",
             "default": "{}",
             "classification": "zero_amount_or_empty_collection"
@@ -975,7 +975,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.019,
+    "duration_seconds": 1.002,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
