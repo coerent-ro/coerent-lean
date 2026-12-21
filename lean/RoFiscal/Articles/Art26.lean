@@ -213,6 +213,7 @@ structure LegalReserveAndReductionResult where
   recapturedRevenueLikeLei : Option Rat
   exemptUtilityConsumedReserveLei : Option Rat
   closingDeductedReserveLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. a)`, `Art. 26(8)`, `Art. 26(10)`, and `HG 1/2016 Titlul II pct. 19(1)`:
@@ -242,7 +243,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
     | none => true
     | some tot => decide (openBal ≤ tot)
   if !totalValid then
-    ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none⟩
+    ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none, []⟩
   else
     let capitalReduced := decide (currCap < priorCap)
     let totalExcessOverNewCeil := RatUtil.clampNonneg (openBal - currCeil)
@@ -257,7 +258,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
       match f.exceptionCoveredLossAmountLei, f.utilityReserveUsedForShareLossLei with
       | some lossAmt, some usedAmt =>
           if lossAmt < 0 ∨ usedAmt < 0 ∨ openBal < usedAmt then
-            ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none⟩
+            ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none, []⟩
           else
             let eligibleExemptUse := RatUtil.minRat usedAmt lossAmt
             let unexemptDirectUse := usedAmt - eligibleExemptUse
@@ -274,11 +275,12 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
                 else if 0 < eligibleExemptUse then .calculatedRecaptureExemptByException
                 else .calculatedNoRecapture
               ⟨st, annCap, currCeil, some 0, some booked, some taxableRecapture,
-                some eligibleExemptUse, some balAfterReduction⟩
+                some eligibleExemptUse, some balAfterReduction, []⟩
             else
               match f.openingTotalLegalReserveLei with
               | none =>
-                  ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+                  ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none,
+                    [.inputFact "f_opening_total_legal_reserve_lei" []]⟩
               | some totalOpen =>
                   let remAnnCap := RatUtil.clampNonneg (annCap - priorYtd)
                   let room := RatUtil.clampNonneg (currCeil - RatUtil.clampNonneg (totalOpen - usedAmt))
@@ -288,62 +290,69 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
                     else if 0 < eligibleExemptUse then .calculatedRecaptureExemptByException
                     else .calculatedNoRecapture
                   ⟨st, annCap, currCeil, some ded, some (booked - ded), some taxableRecapture,
-                    some eligibleExemptUse, some (balAfterReduction + ded)⟩
+                    some eligibleExemptUse, some (balAfterReduction + ded), []⟩
       | _, _ =>
-          ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+          let missing : List FactKey :=
+            (if f.exceptionCoveredLossAmountLei.isNone then [.inputFact "f_exception_covered_loss_amount_lei" []] else []) ++
+            (if f.utilityReserveUsedForShareLossLei.isNone then [.inputFact "f_utility_reserve_used_for_share_loss_lei" []] else [])
+          ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none, missing⟩
     if hasCapCutExcess then
       if priorCeil < openBal then
         match f.priorExcessFromLawfulReorganization with
         | none =>
-            ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+            ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none,
+              [.inputFact "f_prior_excess_from_lawful_reorganization" []]⟩
         | some false =>
-            ⟨.requiresPriorExcessReconciliation, annCap, currCeil, none, none, none, none, none⟩
+            ⟨.requiresPriorExcessReconciliation, annCap, currCeil, none, none, none, none, none, []⟩
         | some true =>
             let attrExcess := RatUtil.clampNonneg (priorCeil - currCeil)
             if attrExcess == 0 then
               if f.reductionException == .utilitySupplierDebtConversionShareLoss then
                 applyUtilityConsumption 0 false
               else
-                ⟨.calculatedNoRecapture, annCap, currCeil, some 0, some booked, some 0, some 0, some openBal⟩
+                ⟨.calculatedNoRecapture, annCap, currCeil, some 0, some booked, some 0, some 0, some openBal, []⟩
             else
               match f.reductionException with
               | .unknown =>
-                  ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+                  ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none,
+                    [.inputFact "f_reduction_exception" []]⟩
               | .none =>
                   ⟨.calculatedWithCapitalReductionRecapture, annCap, currCeil,
-                    some 0, some booked, some attrExcess, some 0, some (openBal - attrExcess)⟩
+                    some 0, some booked, some attrExcess, some 0, some (openBal - attrExcess), []⟩
               | .statutoryReorganizationExcessOverOneFifth =>
                   ⟨.calculatedRecaptureExemptByException, annCap, currCeil,
-                    some 0, some booked, some 0, some 0, some openBal⟩
+                    some 0, some booked, some 0, some 0, some openBal, []⟩
               | .utilitySupplierDebtConversionShareLoss =>
                   applyUtilityConsumption attrExcess true
       else
         let attrExcess := totalExcessOverNewCeil
         match f.reductionException with
         | .unknown =>
-            ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+            ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none,
+              [.inputFact "f_reduction_exception" []]⟩
         | .none =>
             ⟨.calculatedWithCapitalReductionRecapture, annCap, currCeil,
-              some 0, some booked, some attrExcess, some 0, some (openBal - attrExcess)⟩
+              some 0, some booked, some attrExcess, some 0, some (openBal - attrExcess), []⟩
         | .statutoryReorganizationExcessOverOneFifth =>
             ⟨.calculatedRecaptureExemptByException, annCap, currCeil,
-              some 0, some booked, some 0, some 0, some openBal⟩
+              some 0, some booked, some 0, some 0, some openBal, []⟩
         | .utilitySupplierDebtConversionShareLoss =>
             applyUtilityConsumption attrExcess true
     else if f.reductionException == .utilitySupplierDebtConversionShareLoss then
       applyUtilityConsumption 0 false
     else if booked == 0 then
-      ⟨.calculatedNoRecapture, annCap, currCeil, some 0, some 0, some 0, some 0, some openBal⟩
+      ⟨.calculatedNoRecapture, annCap, currCeil, some 0, some 0, some 0, some 0, some openBal, []⟩
     else
       match f.openingTotalLegalReserveLei with
       | none =>
-          ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
+          ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none,
+            [.inputFact "f_opening_total_legal_reserve_lei" []]⟩
       | some totalOpen =>
           let remAnnCap := RatUtil.clampNonneg (annCap - priorYtd)
           let room := RatUtil.clampNonneg (currCeil - totalOpen)
           let ded := RatUtil.minRat booked (RatUtil.minRat remAnnCap room)
           ⟨.calculatedNoRecapture, annCap, currCeil,
-            some ded, some (booked - ded), some 0, some 0, some (openBal + ded)⟩
+            some ded, some (booked - ded), some 0, some 0, some (openBal + ded), []⟩
 
 theorem legal_reserve_reorganization_exception_zero_recapture (f : LegalReserveAndReductionFacts)
     (hEx : f.reductionException = .statutoryReorganizationExcessOverOneFifth)
@@ -408,6 +417,7 @@ structure WarrantyProvisionResult where
   statutoryLimitLei : Option Rat
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. b)` and `HG 1/2016 Titlul II pct. 19(2)`: quarterly/annual deduction of
@@ -427,13 +437,20 @@ def evalArt26PerformanceWarrantyProvision (f : WarrantyProvisionFacts) :
      f.fullRevenueBookedAndConfirmed == some false ||
      worksOk == some false ||
      exportDocsOk == some false then
-    ⟨.nonDeductibleConditionsNotMet, some 0, some 0, some booked⟩
+    ⟨.nonDeductibleConditionsNotMet, some 0, some 0, some booked, []⟩
   else if f.deliveredOrPerformedInCurrentPeriod == none ||
           f.warrantyGrantedForSubsequentPeriods == none ||
           f.fullRevenueBookedAndConfirmed == none ||
           worksOk == none ||
           exportDocsOk == none then
-    ⟨.needsEvidence, none, none, none⟩
+    let missing : List FactKey :=
+      (if f.deliveredOrPerformedInCurrentPeriod.isNone then [.inputFact "f_delivered_or_performed_in_current_period" []] else []) ++
+      (if f.warrantyGrantedForSubsequentPeriods.isNone then [.inputFact "f_warranty_granted_for_subsequent_periods" []] else []) ++
+      (if f.fullRevenueBookedAndConfirmed.isNone then [.inputFact "f_full_revenue_booked_and_confirmed" []] else []) ++
+      (if worksOk.isNone then [.inputFact "f_works_statements_confirmed_by_beneficiary" []] else []) ++
+      (if exportDocsOk.isNone then [.inputFact "f_has_complex_export_documentation" []] else []) ++
+      (if f.isComplexExport && f.complexExportParticipationShare.isNone then [.inputFact "f_complex_export_participation_share_pct" []] else [])
+    ⟨.needsEvidence, none, none, none, missing⟩
   else
     let shareOpt : Option Rat :=
       if f.isComplexExport then
@@ -442,14 +459,14 @@ def evalArt26PerformanceWarrantyProvision (f : WarrantyProvisionFacts) :
         | some r => some r.toRat
       else some 1
     match shareOpt with
-    | none => ⟨.needsEvidence, none, none, none⟩
+    | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_complex_export_participation_share_pct" []]⟩
     | some share =>
         if share < 0 ∨ 1 < share then
-          ⟨.invalidParticipationShare, none, none, none⟩
+          ⟨.invalidParticipationShare, none, none, none, []⟩
         else
           let lim := RatUtil.clampNonneg f.invoicedPeriodValueLei * f.contractOrTariffRate.toRat * share
           let ded := RatUtil.minRat booked lim
-          ⟨.calculated, some lim, some ded, some (booked - ded)⟩
+          ⟨.calculated, some lim, some ded, some (booked - ded), []⟩
 
 /-! ## 4. Receivable Impairment & Explicit `Art. 26(1)(c)` vs `Art. 26(11)` Statutory Conflict (`Art. 26(1)(c),(j),(11),(12)`) -/
 
@@ -485,6 +502,7 @@ structure ReceivableImpairmentFullResult where
   nonDeductibleLei : Option Rat
   altNarrowLitCReadingLei : Option Rat
   altResidualPara11ReadingLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. c), j)`, `Art. 26(11)`, `Art. 26(12)`, and `HG 1/2016 Titlul II pct. 19(3),(6)`:
@@ -506,35 +524,38 @@ def evalArt26ReceivableImpairmentFull (f : ReceivableImpairmentFullFacts) :
   let base := RatUtil.minRat booked gross
   match f.coveredBySpecialLitDEFHI with
   | none =>
-      ⟨.needsEvidence, base, none, none, none, none⟩
+      ⟨.needsEvidence, base, none, none, none, none, [.inputFact "f_covered_by_special_lit_defhi" []]⟩
   | some true =>
-      ⟨.governedBySpecialSectorRule, base, none, none, none, none⟩
+      ⟨.governedBySpecialSectorRule, base, none, none, none, none, []⟩
   | some false =>
       if f.isGuaranteedByThirdParty == some true || f.isAffiliatedDebtor == some true then
-        ⟨.nonDeductibleDisqualified, base, some 0, some booked, none, none⟩
+        ⟨.nonDeductibleDisqualified, base, some 0, some booked, none, none, []⟩
       else if f.isGuaranteedByThirdParty == none ||
               f.isAffiliatedDebtor == none then
-        ⟨.needsEvidence, base, none, none, none, none⟩
+        let missing : List FactKey :=
+          (if f.isGuaranteedByThirdParty.isNone then [.inputFact "f_is_guaranteed_by_third_party" []] else []) ++
+          (if f.isAffiliatedDebtor.isNone then [.inputFact "f_is_affiliated_debtor" []] else [])
+        ⟨.needsEvidence, base, none, none, none, none, missing⟩
       else if f.proceeding != .ordinary then
         if !f.isClientTradeReceivable && f.registeredDay < ymd 2016 1 1 then
-          ⟨.nonDeductiblePre2016NonClient, base, some 0, some booked, none, none⟩
+          ⟨.nonDeductiblePre2016NonClient, base, some 0, some booked, none, none, []⟩
         else
-          ⟨.deductible100PctLitJ, base, some base, some (booked - base), none, none⟩
+          ⟨.deductible100PctLitJ, base, some base, some (booked - base), none, none, []⟩
       else if f.daysOverdue ≤ 270 then
-        ⟨.nonDeductibleNotOver270Days, base, some 0, some booked, none, none⟩
+        ⟨.nonDeductibleNotOver270Days, base, some 0, some booked, none, none, []⟩
       else if f.isClientTradeReceivable then
         if f.registeredDay < ymd 2024 1 1 then
-          ⟨.pre2024HistoricalCohortRequired, base, none, none, none, none⟩
+          ⟨.pre2024HistoricalCohortRequired, base, none, none, none, none, []⟩
         else
           let ded := (30 / 100 : Rat) * base
-          ⟨.deductible30PctLitC, base, some ded, some (booked - ded), none, none⟩
+          ⟨.deductible30PctLitC, base, some ded, some (booked - ded), none, none, []⟩
       else
         if f.registeredDay < ymd 2016 1 1 then
-          ⟨.nonDeductiblePre2016NonClient, base, some 0, some booked, none, none⟩
+          ⟨.nonDeductiblePre2016NonClient, base, some 0, some booked, none, none, []⟩
         else if f.registeredDay < ymd 2024 1 1 then
-          ⟨.statutoryConflictLitCvsPara11HistoricalCohort, base, none, none, some 0, none⟩
+          ⟨.statutoryConflictLitCvsPara11HistoricalCohort, base, none, none, some 0, none, []⟩
         else
-          ⟨.statutoryConflictLitCvsPara11, base, none, none, some 0, some ((30 / 100 : Rat) * base)⟩
+          ⟨.statutoryConflictLitCvsPara11, base, none, none, some 0, some ((30 / 100 : Rat) * base), []⟩
 
 theorem receivable_full_disqualifier_beats_statutory_conflict (f : ReceivableImpairmentFullFacts)
     (hNotSector : f.coveredBySpecialLitDEFHI = some false)
@@ -636,6 +657,7 @@ structure SectoralProvisionResult where
   decision : SectoralProvisionStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. d)–i), k)–n)` and `HG 1/2016 Titlul II pct. 19(4),(5),(7),(8)`:
@@ -649,16 +671,23 @@ def evalArt26SectoralAndAssetImpairment (c : SectoralProvisionCase) : SectoralPr
   | .litD_paymentOrEmoneyOrStatutorySpecific eligOpt booked =>
       let raw := RatUtil.clampNonneg booked
       match eligOpt with
-      | none => ⟨.needsEvidence, none, none⟩
-      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
-      | some true => ⟨.deductible, some raw, some 0⟩
+      | none =>
+          ⟨.needsEvidence, none, none,
+            [.inputFact "c_lit_d_payment_or_emoney_or_statutory_specific_is_eligible_entity_under_law" []]⟩
+      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
+      | some true => ⟨.deductible, some raw, some 0, []⟩
   | .litE_creditInstitutionIfrsEcl instOpt ifrsOpt assetOpt booked =>
       let raw := RatUtil.clampNonneg booked
       if instOpt == some false || ifrsOpt == some false || assetOpt == some false then
-        ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       else if instOpt == some true && ifrsOpt == some true && assetOpt == some true then
-        ⟨.deductible, some raw, some 0⟩
-      else ⟨.needsEvidence, none, none⟩
+        ⟨.deductible, some raw, some 0, []⟩
+      else
+        let missing : List FactKey :=
+          (if instOpt.isNone then [.inputFact "c_lit_e_credit_institution_ifrs_ecl_is_credit_inst_or_ro_branch" []] else []) ++
+          (if ifrsOpt.isNone then [.inputFact "c_lit_e_credit_institution_ifrs_ecl_applies_ifrs" []] else []) ++
+          (if assetOpt.isNone then [.inputFact "c_lit_e_credit_institution_ifrs_ecl_is_qualifying_client_interbank_or_leasing_asset" []] else [])
+        ⟨.needsEvidence, none, none, missing⟩
   | .litF_nbfiGeneralRegisterIfrsEcl regOpt ifrsOpt cat booked =>
       let raw := RatUtil.clampNonneg booked
       let catOk := match cat with
@@ -669,62 +698,89 @@ def evalArt26SectoralAndAssetImpairment (c : SectoralProvisionCase) : SectoralPr
         | .loansNonRecourseExcluded
         | .counterpartyIsCreditInstitutionExcluded => false
       if !catOk || regOpt == some false || ifrsOpt == some false then
-        ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       else if regOpt == some true && ifrsOpt == some true then
-        ⟨.deductible, some raw, some 0⟩
-      else ⟨.needsEvidence, none, none⟩
+        ⟨.deductible, some raw, some 0, []⟩
+      else
+        let missing : List FactKey :=
+          (if regOpt.isNone then [.inputFact "c_lit_f_nbfi_general_register_ifrs_ecl_registered_in_general_register" []] else []) ++
+          (if ifrsOpt.isNone then [.inputFact "c_lit_f_nbfi_general_register_ifrs_ecl_applies_ifrs" []] else [])
+        ⟨.needsEvidence, none, none, missing⟩
   | .litG_insurerTechnicalReserves insOpt eqOpt gross ceded =>
       let g := RatUtil.clampNonneg gross
       if insOpt == some false || eqOpt == some true then
-        ⟨.nonDeductibleOrExcluded, some 0, some g⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some g, []⟩
       else if insOpt == some true && eqOpt == some false then
         let netDed := RatUtil.clampNonneg (g - RatUtil.clampNonneg ceded)
-        ⟨.deductible, some netDed, some (g - netDed)⟩
-      else ⟨.needsEvidence, none, none⟩
+        ⟨.deductible, some netDed, some (g - netDed), []⟩
+      else
+        let missing : List FactKey :=
+          (if insOpt.isNone then [.inputFact "c_lit_g_insurer_technical_reserves_is_insurer_or_reinsurer" []] else []) ++
+          (if eqOpt.isNone then [.inputFact "c_lit_g_insurer_technical_reserves_is_equalization_reserve" []] else [])
+        ⟨.needsEvidence, none, none, missing⟩
   | .litH_pensionAdministratorTechnicalProvisions admOpt lawOpt booked =>
       let raw := RatUtil.clampNonneg booked
       if admOpt == some false || lawOpt == some false then
-        ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       else if admOpt == some true && lawOpt == some true then
-        ⟨.deductible, some raw, some 0⟩
-      else ⟨.needsEvidence, none, none⟩
+        ⟨.deductible, some raw, some 0, []⟩
+      else
+        let missing : List FactKey :=
+          (if admOpt.isNone then [.inputFact "c_lit_h_pension_administrator_technical_provisions_is_pension_fund_administrator" []] else []) ++
+          (if lawOpt.isNone then [.inputFact "c_lit_h_pension_administrator_technical_provisions_constituted_under_law" []] else [])
+        ⟨.needsEvidence, none, none, missing⟩
   | .litI_asfFinancialMarketRiskProvisions asfOpt booked =>
       let raw := RatUtil.clampNonneg booked
       match asfOpt with
-      | none => ⟨.needsEvidence, none, none⟩
-      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
-      | some true => ⟨.deductible, some raw, some 0⟩
+      | none =>
+          ⟨.needsEvidence, none, none,
+            [.inputFact "c_lit_i_asf_financial_market_risk_provisions_constituted_under_asf_regulations" []]⟩
+      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
+      | some true => ⟨.deductible, some raw, some 0, []⟩
   | .litK_landfillClosurePostClosure opOpt booked limOpt =>
       let raw := RatUtil.clampNonneg booked
       if opOpt == some false then
-        ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       else match opOpt, limOpt with
         | some true, some lim =>
             let ded := RatUtil.minRat raw (RatUtil.clampNonneg lim)
-            ⟨.deductible, some ded, some (raw - ded)⟩
-        | _, _ => ⟨.needsEvidence, none, none⟩
+            ⟨.deductible, some ded, some (raw - ded), []⟩
+        | _, _ =>
+            let missing : List FactKey :=
+              (if opOpt.isNone then [.inputFact "c_lit_k_landfill_closure_post_closure_is_landfill_operator" []] else []) ++
+              (if limOpt.isNone then [.inputFact "c_lit_k_landfill_closure_post_closure_project_approved_tariff_share_limit_lei" []] else [])
+            ⟨.needsEvidence, none, none, missing⟩
   | .litL_romanianAirlineAircraftMaintenance airOpt aacrOpt booked limOpt =>
       let raw := RatUtil.clampNonneg booked
       if airOpt == some false || aacrOpt == some false then
-        ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+        ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       else match airOpt, aacrOpt, limOpt with
         | some true, some true, some lim =>
             let ded := RatUtil.minRat raw (RatUtil.clampNonneg lim)
-            ⟨.deductible, some ded, some (raw - ded)⟩
-        | _, _, _ => ⟨.needsEvidence, none, none⟩
+            ⟨.deductible, some ded, some (raw - ded), []⟩
+        | _, _, _ =>
+            let missing : List FactKey :=
+              (if airOpt.isNone then [.inputFact "c_lit_l_romanian_airline_aircraft_maintenance_is_romanian_airline" []] else []) ++
+              (if aacrOpt.isNone then [.inputFact "c_lit_l_romanian_airline_aircraft_maintenance_aacr_approved_maintenance_program" []] else []) ++
+              (if limOpt.isNone then [.inputFact "c_lit_l_romanian_airline_aircraft_maintenance_aacr_program_approved_limit_lei" []] else [])
+            ⟨.needsEvidence, none, none, missing⟩
   | .litM_oilGasGeologicalDevelopmentReserves authOpt booked =>
       let raw := RatUtil.clampNonneg booked
       match authOpt with
-      | none => ⟨.needsEvidence, none, none⟩
-      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
-      | some true => ⟨.deductibleWithFutureIncomeRecaptureLitM, some raw, some 0⟩
+      | none =>
+          ⟨.needsEvidence, none, none,
+            [.inputFact "c_lit_m_oil_gas_geological_development_reserves_authorized_by_normative_act" []]⟩
+      | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
+      | some true => ⟨.deductibleWithFutureIncomeRecaptureLitM, some raw, some 0, []⟩
   | .litN_depreciableFixedAssetImpairment ground booked =>
       let raw := RatUtil.clampNonneg booked
       match ground with
-      | .unknown => ⟨.needsEvidence, none, none⟩
-      | .none => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
+      | .unknown =>
+          ⟨.needsEvidence, none, none,
+            [.inputFact "c_lit_n_depreciable_fixed_asset_impairment_ground" []]⟩
+      | .none => ⟨.nonDeductibleOrExcluded, some 0, some raw, []⟩
       | .pct1CalamityOrForceMajeurePost2015 | .pct2InsuredFixedAsset =>
-          ⟨.deductible, some raw, some 0⟩
+          ⟨.deductible, some raw, some 0, []⟩
 
 /-! ## 6. Natural Resource Rehabilitation (`Art. 26(2)` 1%) & Deep-Water Offshore Petroleum (`Art. 26(3)` 10%) -/
 
@@ -754,6 +810,7 @@ structure ExtractiveProvisionResult where
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
   unbookedMandatoryShortfallLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(2)` (1% on exploitation/production), `Art. 26(3)` (10% offshore > 100 m exploration/production),
@@ -764,33 +821,40 @@ deriving DecidableEq, Repr
 def evalArt26NaturalResourceAndOffshoreProvision (f : ExtractiveProvisionFacts) :
     ExtractiveProvisionResult :=
   let booked := RatUtil.clampNonneg f.bookedProvisionLei
+  let needsDeepCheck := f.inOffshorePerimeter && f.isPetroleumAgreementHolder && decide (100 < f.maxWaterDepthMeters)
   if f.authorizedInMineralOrPetroleumExploitation == some false ||
      f.duringExploitationPeriod == some false then
-    ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
+    ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0, []⟩
   else if f.authorizedInMineralOrPetroleumExploitation == none ||
           f.duringExploitationPeriod == none then
-    ⟨.needsEvidence, none, none, none, none, none⟩
+    let missing : List FactKey :=
+      (if f.authorizedInMineralOrPetroleumExploitation.isNone then [.inputFact "f_authorized_in_mineral_or_petroleum_exploitation" []] else []) ++
+      (if needsDeepCheck && f.performsPetroleumOpsInDeepPerimeter.isNone then [.inputFact "f_performs_petroleum_ops_in_deep_perimeter" []] else []) ++
+      (if f.duringExploitationPeriod.isNone then [.inputFact "f_during_exploitation_period" []] else [])
+    ⟨.needsEvidence, none, none, none, none, none, missing⟩
   else
     let base := RatUtil.clampNonneg f.eligibleSegmentOperatingProfitLei
     if f.inOffshorePerimeter && decide (100 < f.maxWaterDepthMeters) then
       if !f.isPetroleumAgreementHolder then
-        ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
+        ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0, []⟩
       else
         match f.performsPetroleumOpsInDeepPerimeter with
-        | none => ⟨.needsEvidence, none, none, none, none, none⟩
-        | some false => ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, none, none,
+              [.inputFact "f_performs_petroleum_ops_in_deep_perimeter" []]⟩
+        | some false => ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0, []⟩
         | some true =>
             let mandatory := (10 / 100 : Rat) * base
             let ded := RatUtil.minRat booked mandatory
             let shortfall := RatUtil.clampNonneg (mandatory - booked)
             ⟨.para3_deepOffshoreOver100mPetroleum10Pct, some 10, some mandatory,
-              some ded, some (booked - ded), some shortfall⟩
+              some ded, some (booked - ded), some shortfall, []⟩
     else
       let mandatory := (1 / 100 : Rat) * base
       let ded := RatUtil.minRat booked mandatory
       let shortfall := RatUtil.clampNonneg (mandatory - booked)
       ⟨.para2_generalNaturalResources1Pct, some 1, some mandatory,
-        some ded, some (booked - ded), some shortfall⟩
+        some ded, some (booked - ded), some shortfall, []⟩
 
 theorem extractive_ignores_other_segments (f : ExtractiveProvisionFacts) (other : Rat) :
     evalArt26NaturalResourceAndOffshoreProvision { f with otherSegmentsOperatingProfitLei := other } =
@@ -822,6 +886,7 @@ structure RomatsaProvisionResult where
   deductibleQuarterProvisionLei : Option Rat
   permittedUtilizationLei : Option Rat
   excessUnpermittedUtilizationLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(4)`: computes ROMATSA's quarterly deductible air-route provision (`max(0, revenue - cost)`)
@@ -829,8 +894,8 @@ deriving DecidableEq, Repr
     EUROCONTROL tariff level. -/
 def evalArt26RomatsaProvision (f : RomatsaProvisionFacts) : RomatsaProvisionResult :=
   match f.isRomatsa with
-  | none => ⟨.needsEvidence, none, none, none, none⟩
-  | some false => ⟨.outsideArt26Para4NotRomatsa, some 0, some 0, some 0, some 0⟩
+  | none => ⟨.needsEvidence, none, none, none, none, [.inputFact "f_is_romatsa" []]⟩
+  | some false => ⟨.outsideArt26Para4NotRomatsa, some 0, some 0, some 0, some 0, []⟩
   | some true =>
       let maxProv := RatUtil.clampNonneg (RatUtil.clampNonneg f.quarterActualAirRouteRevenueLei - RatUtil.clampNonneg f.quarterActualAirRouteCostLei)
       let dedProv := RatUtil.minRat (RatUtil.clampNonneg f.bookedQuarterProvisionLei) maxProv
@@ -840,7 +905,7 @@ def evalArt26RomatsaProvision (f : RomatsaProvisionFacts) : RomatsaProvisionResu
       let maxPermittedUse := RatUtil.minRat availBal costAboveEurocontrol
       let reqUse := RatUtil.clampNonneg f.requestedUtilizationLei
       let permittedUse := RatUtil.minRat reqUse maxPermittedUse
-      ⟨.calculated, some maxProv, some dedProv, some permittedUse, some (reqUse - permittedUse)⟩
+      ⟨.calculated, some maxProv, some dedProv, some permittedUse, some (reqUse - permittedUse), []⟩
 
 /-! ## 8. Provision & Reserve Reduction, Cancellation & Reorganization Continuity (`Art. 26(5)` & `HG pct. 21`) -/
 
@@ -876,6 +941,7 @@ structure ProvisionReversalResult where
   carriedOverExemptLayerLei : Option Rat
   nonTaxablePortionLei : Option Rat
   requiresHgPct21TransferStatement : Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(5)`, `Arts. 32–33`, and `HG 1/2016 Titlul II pct. 21`: single non-contradictory
@@ -898,19 +964,21 @@ def evalArt26ProvisionReversalAndReorganization (f : ProvisionReversalFacts) : P
   match f.reason with
   | .mergerDivisionOrQualifyingBranchTransfer =>
       if f.transfereeAssumesUnderArt26 == some false && hasNonZeroAssumed then
-        ⟨.invalidAssumedAmount, none, none, none, false⟩
+        ⟨.invalidAssumedAmount, none, none, none, false, []⟩
       else if hasOutOfRangeAssumed then
-        ⟨.invalidAssumedAmount, none, none, none, true⟩
+        ⟨.invalidAssumedAmount, none, none, none, true, []⟩
       else if dedPortion == 0 then
-        ⟨.nonTaxableNeverDeducted, some 0, some 0, some red, false⟩
+        ⟨.nonTaxableNeverDeducted, some 0, some 0, some red, false, []⟩
       else
         match f.transfereeAssumesUnderArt26 with
-        | none => ⟨.needsEvidence, none, none, none, true⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, true, [.inputFact "f_transferee_assumes_under_art26" []]⟩
         | some false =>
-            ⟨.taxableInclusionRequired, some dedPortion, some 0, some nonDedPortion, false⟩
+            ⟨.taxableInclusionRequired, some dedPortion, some 0, some nonDedPortion, false, []⟩
         | some true =>
             match f.assumedDeductedPortionLei with
-            | none => ⟨.needsEvidence, none, none, none, true⟩
+            | none =>
+                ⟨.needsEvidence, none, none, none, true, [.inputFact "f_assumed_deducted_portion_lei" []]⟩
             | some assumedRaw =>
                 let unassumedTaxable := dedPortion - assumedRaw
                 let st :=
@@ -918,17 +986,17 @@ def evalArt26ProvisionReversalAndReorganization (f : ProvisionReversalFacts) : P
                   else if assumedRaw == 0 then .taxableInclusionRequired
                   else .partialReorganizationContinuity
                 ⟨st, some unassumedTaxable, some assumedRaw,
-                  some (nonDedPortion + assumedRaw), decide (0 < assumedRaw)⟩
+                  some (nonDedPortion + assumedRaw), decide (0 < assumedRaw), []⟩
   | .changeOfDestination
   | .distributionToParticipants
   | .liquidation
   | .otherReductionOrCancellation =>
       if f.transfereeAssumesUnderArt26 == some true || hasNonZeroAssumed then
-        ⟨.invalidReorganizationEvidence, none, none, none, false⟩
+        ⟨.invalidReorganizationEvidence, none, none, none, false, []⟩
       else if dedPortion == 0 then
-        ⟨.nonTaxableNeverDeducted, some 0, some 0, some red, false⟩
+        ⟨.nonTaxableNeverDeducted, some 0, some 0, some red, false, []⟩
       else
-        ⟨.taxableInclusionRequired, some dedPortion, some 0, some nonDedPortion, false⟩
+        ⟨.taxableInclusionRequired, some dedPortion, some 0, some nonDedPortion, false, []⟩
 
 /-! ## 9. Revaluation Reserves of Fixed Assets (`Art. 26(6)`) & IFRS Intangibles (`Art. 26(7)`) -/
 
@@ -964,6 +1032,7 @@ structure RevaluationReserveResult where
   taxableDepreciationComponentLei : Option Rat
   taxableDisposalComponentLei : Option Rat
   taxableConcurrentInclusionLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(6)`, `Art. 26(7)`, `Arts. 33–34`, and `HG 1/2016 Titlul II pct. 22`:
@@ -983,63 +1052,67 @@ def evalArt26RevaluationReserveTaxation (f : RevaluationReserveFacts) :
     match f.deductibleUntaxedDisposalComponentLei with
     | some comp =>
         if comp < 0 ∨ dispAmt < comp then
-          ⟨.invalidDisposalComponent, none, none, none⟩
+          ⟨.invalidDisposalComponent, none, none, none, []⟩
         else if f.disposalEventHasDeductibleExpense == some false && comp ≠ 0 then
-          ⟨.invalidDisposalComponent, none, none, none⟩
+          ⟨.invalidDisposalComponent, none, none, none, []⟩
         else if dispAmt == 0 then
           let dec :=
             if f.disposalEventHasDeductibleExpense == some false && depAmt == 0 then
               .nonTaxableBookOnlyRelease
             else .taxableConcurrently
-          ⟨dec, some depAmt, some 0, some depAmt⟩
+          ⟨dec, some depAmt, some 0, some depAmt, []⟩
         else
           match f.disposalEventHasDeductibleExpense with
-          | none => ⟨.needsEvidence, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, none, none, none, [.inputFact "f_disposal_event_has_deductible_expense" []]⟩
           | some false =>
               let dec := if depAmt == 0 then .nonTaxableBookOnlyRelease else .taxableConcurrently
-              ⟨dec, some depAmt, some 0, some depAmt⟩
+              ⟨dec, some depAmt, some 0, some depAmt, []⟩
           | some true =>
-              ⟨.taxableConcurrently, some depAmt, some comp, some (depAmt + comp)⟩
+              ⟨.taxableConcurrently, some depAmt, some comp, some (depAmt + comp), []⟩
     | none =>
         if dispAmt == 0 then
           let dec :=
             if f.disposalEventHasDeductibleExpense == some false && depAmt == 0 then
               .nonTaxableBookOnlyRelease
             else .taxableConcurrently
-          ⟨dec, some depAmt, some 0, some depAmt⟩
+          ⟨dec, some depAmt, some 0, some depAmt, []⟩
         else
           match f.disposalEventHasDeductibleExpense with
-          | none => ⟨.needsEvidence, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, none, none, none, [.inputFact "f_disposal_event_has_deductible_expense" []]⟩
           | some false =>
               let dec := if depAmt == 0 then .nonTaxableBookOnlyRelease else .taxableConcurrently
-              ⟨dec, some depAmt, some 0, some depAmt⟩
-          | some true => ⟨.needsEvidence, none, none, none⟩
+              ⟨dec, some depAmt, some 0, some depAmt, []⟩
+          | some true =>
+              ⟨.needsEvidence, none, none, none, [.inputFact "f_deductible_untaxed_disposal_component_lei" []]⟩
   match f.assetCategory with
   | .para6_tangibleFixedAssetOrLand =>
       if f.revaluationDay ≤ ymd 2004 1 1 then
-        ⟨.outsideArt26Para6PreOrOn2004Jan1, some 0, some 0, some 0⟩
+        ⟨.outsideArt26Para6PreOrOn2004Jan1, some 0, some 0, some 0, []⟩
       else if f.reorganizationGlobalValueMethod then
         match f.qualifiesArt33Or34Neutrality with
-        | none => ⟨.needsEvidence, none, none, none⟩
+        | none =>
+            ⟨.needsEvidence, none, none, none, [.inputFact "f_qualifies_art33_or34_neutrality" []]⟩
         | some true =>
             -- Neutrality exempts ONLY the transferred disposal component; prior depreciation remains taxable!
             let dec := if depAmt == 0 then .exemptReorganizationArt33Or34Neutrality else .taxableConcurrently
-            ⟨dec, some depAmt, some 0, some depAmt⟩
+            ⟨dec, some depAmt, some 0, some depAmt, []⟩
         | some false =>
             match f.deductibleUntaxedDisposalComponentLei with
             | none =>
-                ⟨.taxableConcurrently, some depAmt, some dispAmt, some (depAmt + dispAmt)⟩
+                ⟨.taxableConcurrently, some depAmt, some dispAmt, some (depAmt + dispAmt), []⟩
             | some comp =>
                 if comp < 0 ∨ dispAmt < comp then
-                  ⟨.invalidDisposalComponent, none, none, none⟩
+                  ⟨.invalidDisposalComponent, none, none, none, []⟩
                 else
-                  ⟨.taxableConcurrently, some depAmt, some comp, some (depAmt + comp)⟩
+                  ⟨.taxableConcurrently, some depAmt, some comp, some (depAmt + comp), []⟩
       else
         evalOrdinaryDisposal
   | .para7_ifrsIntangibleAsset =>
       match f.appliesIfrs with
-      | none => ⟨.needsEvidence, none, none, none⟩
-      | some false => ⟨.outsideArt26Para7NotIfrs, some 0, some 0, some 0⟩
+      | none => ⟨.needsEvidence, none, none, none, [.inputFact "f_applies_ifrs" []]⟩
+      | some false => ⟨.outsideArt26Para7NotIfrs, some 0, some 0, some 0, []⟩
       | some true => evalOrdinaryDisposal
 
 /-! ## 10. General Fiscal-Incentive Reserves & Banking FX Exemption (`Art. 26(9)` & `HG pct. 23`) -/
@@ -1070,6 +1143,7 @@ deriving DecidableEq, Repr
 structure GeneralIncentiveReserveResult where
   decision : GeneralIncentiveReserveStatus
   taxableRevenueLikeLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 26(9)` and `HG 1/2016 Titlul II pct. 23`: taxes the used/distributed portion on prohibited
@@ -1081,17 +1155,20 @@ def evalArt26FiscalIncentiveReserve (f : GeneralIncentiveReserveFacts) :
     GeneralIncentiveReserveResult :=
   let amt := RatUtil.clampNonneg f.reserveAmountLei
   match f.action with
-  | .maintainedUntilLiquidation => ⟨.exemptMaintainedUntilLiquidation, some 0⟩
-  | .maintainedUnchanged => ⟨.noTaxEventMaintained, some 0⟩
+  | .maintainedUntilLiquidation => ⟨.exemptMaintainedUntilLiquidation, some 0, []⟩
+  | .maintainedUnchanged => ⟨.noTaxEventMaintained, some 0, []⟩
   | .capitalIncrease | .distribution | .lossCoverage =>
       if f.isRoCreditInstOrRoBranchOfForeignBank == some false ||
          f.isLawfullyConstitutedCurrencyHoldingsFxReserve == some false then
-        ⟨.taxableMisuseRevenueLike, some amt⟩
+        ⟨.taxableMisuseRevenueLike, some amt, []⟩
       else if f.isRoCreditInstOrRoBranchOfForeignBank == some true &&
               f.isLawfullyConstitutedCurrencyHoldingsFxReserve == some true then
-        ⟨.exemptCreditInstitutionFxReserve, some 0⟩
+        ⟨.exemptCreditInstitutionFxReserve, some 0, []⟩
       else
-        ⟨.needsEvidence, none⟩
+        let missing : List FactKey :=
+          (if f.isRoCreditInstOrRoBranchOfForeignBank.isNone then [.inputFact "f_is_ro_credit_inst_or_ro_branch_of_foreign_bank" []] else []) ++
+          (if f.isLawfullyConstitutedCurrencyHoldingsFxReserve.isNone then [.inputFact "f_is_lawfully_constituted_currency_holdings_fx_reserve" []] else [])
+        ⟨.needsEvidence, none, missing⟩
 
 /-! ## 11. Full `Art. 26(9^1)` 5-Year Lockup with Separate Registration Order & Vintage Maturity (`OUG 8/2026`) -/
 
@@ -1139,6 +1216,7 @@ structure Art26s9s1FifoResult where
   nonTaxableUsedLei : Option Rat
   minPossibleTaxableLei : Option Rat
   maxPossibleTaxableLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def transitionCutoffYear (fiscalYearType : FiscalYearKind) : Nat :=
@@ -1314,9 +1392,9 @@ private def consumeDayGroups (useKind : FacilityReserveUse)
 def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
   let minCommencementYear := transitionCutoffYear f.fiscalYearType + 1
   if !credibleYear f.useFiscalYearEndYear || !f.tranches.all (trancheStructurallyValid f.fiscalYearType) then
-    ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
+    ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none, []⟩
   else if f.useFiscalYearEndYear < minCommencementYear then
-    ⟨.outsideOug8CommencementPre2026, 0, none, none, none, none, none, none⟩
+    ⟨.outsideOug8CommencementPre2026, 0, none, none, none, none, none, none, []⟩
   else
     let modCutoffInvalid : Bool :=
       match f.fiscalYearType, f.modifiedFiscalYear2026CutoffDay with
@@ -1327,16 +1405,16 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
       | none => false
       | some uDay => !useDayValidForFiscalYear f.fiscalYearType f.useFiscalYearEndYear uDay
     if modCutoffInvalid || useDayInvalid || f.amountUsedLei < 0 then
-      ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
+      ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none, []⟩
     else if !f.tranches.all (fun t => decide (t.constitutionFiscalYearEndYear ≤ f.useFiscalYearEndYear)) then
-      ⟨.invalidUseBeforeConstitution, 0, none, none, none, none, none, none⟩
+      ⟨.invalidUseBeforeConstitution, 0, none, none, none, none, none, none, []⟩
     else
       let regAfterUseCoarse : Bool :=
         match f.useDay with
         | some uDay => f.tranches.any (fun t => decide (uDay < t.registrationDay))
         | none => f.tranches.any (fun t => decide (ymd f.useFiscalYearEndYear 12 31 < t.registrationDay))
       if regAfterUseCoarse then
-        ⟨.invalidUseBeforeRegistration, 0, none, none, none, none, none, none⟩
+        ⟨.invalidUseBeforeRegistration, 0, none, none, none, none, none, none, []⟩
       else
         let regModInvalid : Bool :=
           match f.fiscalYearType, f.hasArt16IrregularFiscalYearChangeInWindow, f.modifiedFiscalYear2026CutoffDay with
@@ -1356,14 +1434,14 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
               f.tranches.any (fun t => decide (regularModFiscalYearEndDay cutoff f.useFiscalYearEndYear < t.registrationDay))
           | _, _, _, _ => false
         if regModInvalid then
-          ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
+          ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none, []⟩
         else if regAfterModUseEnd then
-          ⟨.invalidUseBeforeRegistration, 0, none, none, none, none, none, none⟩
+          ⟨.invalidUseBeforeRegistration, 0, none, none, none, none, none, none, []⟩
         else
           let totalAvail := (f.tranches.map (fun t => t.balanceLei)).sum
           let used := f.amountUsedLei
           if f.useKind == .retainedUntilLiquidation then
-            ⟨.calculatedFifo, totalAvail, some 0, some 0, some 0, some 0, none, none⟩
+            ⟨.calculatedFifo, totalAvail, some 0, some 0, some 0, some 0, none, none, []⟩
           else
             let needsModCutoff : Bool :=
               f.fiscalYearType == .modifiedFiscalYear &&
@@ -1384,14 +1462,20 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
               f.useDay == none &&
               f.tranches.any (fun t => decide (useWindowStart ≤ t.registrationDay))
             if needsModCutoff || needsUseDay then
-              ⟨.needsEvidence, totalAvail, none, none, none, none, none, none⟩
+              let missing : List FactKey :=
+                (if needsModCutoff then [.inputFact "f_modified_fiscal_year2026_cutoff_date" []] else []) ++
+                (if needsUseDay then [.inputFact "f_use_date" []] else []) ++
+                (if f.hasArt16IrregularFiscalYearChangeInWindow.isNone then [.inputFact "f_has_art16_irregular_fiscal_year_change_in_window" []] else [])
+              ⟨.needsEvidence, totalAvail, none, none, none, none, none, none, missing⟩
             else
               match f.hasArt16IrregularFiscalYearChangeInWindow with
-              | none => ⟨.needsEvidence, totalAvail, none, none, none, none, none, none⟩
-              | some true => ⟨.needsFiscalYearPeriodHistoryForArt16Change, totalAvail, none, none, none, none, none, none⟩
+              | none =>
+                  ⟨.needsEvidence, totalAvail, none, none, none, none, none, none,
+                    [.inputFact "f_has_art16_irregular_fiscal_year_change_in_window" []]⟩
+              | some true => ⟨.needsFiscalYearPeriodHistoryForArt16Change, totalAvail, none, none, none, none, none, none, []⟩
               | some false =>
                   if totalAvail < used then
-                    ⟨.invalidInsufficientReserveBalance, totalAvail, none, none, none, none, none, none⟩
+                    ⟨.invalidInsufficientReserveBalance, totalAvail, none, none, none, none, none, none, []⟩
                   else
                     let effCutoffDay : Day :=
                       match f.fiscalYearType with
@@ -1409,9 +1493,9 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
                     let dayGroups := days.map (fun d => activeLots.filter (fun l => l.effDay == d))
                     match consumeDayGroups f.useKind 0 0 0 used dayGroups with
                     | .exact within5 after5 tax =>
-                        ⟨.calculatedFifo, totalAvail, some within5, some after5, some tax, some (used - tax), none, none⟩
+                        ⟨.calculatedFifo, totalAvail, some within5, some after5, some tax, some (used - tax), none, none, []⟩
                     | .tie minTax maxTax =>
-                        ⟨.ambiguousFifoTieNeedsOrderingEvidence, totalAvail, none, none, none, none, some minTax, some maxTax⟩
+                        ⟨.ambiguousFifoTieNeedsOrderingEvidence, totalAvail, none, none, none, none, some minTax, some maxTax, []⟩
 
 /-! ## 12. Increase of Existing Provision or Reserve Treated as Constitution (`Art. 26(10)`) -/
 
@@ -1478,7 +1562,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 16000, some 0, some 0, some 3000, some 1000, some 16000⟩ ∧
+    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 16000, some 0, some 0, some 3000, some 1000, some 16000, []⟩ ∧
     -- Art. 26(8): XUNextUsed (16k carried into 80k -> 79k ordinary cut) -> ONLY 200 taxed!
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
@@ -1494,7 +1578,7 @@ theorem art26_worked_examples :
       reductionException := .none
       exceptionCoveredLossAmountLei := none
       utilityReserveUsedForShareLossLei := none
-    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 15800, some 0, some 0, some 200, some 0, some 15800⟩ ∧
+    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 15800, some 0, some 0, some 200, some 0, some 15800, []⟩ ∧
     -- Art. 26(8): unsupported prior excess (30k on 100k -> 99k, priorExcessFromLawfulReorganization = false) -> reconciliation!
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
@@ -1526,8 +1610,8 @@ theorem art26_worked_examples :
       reductionException := .none
       exceptionCoveredLossAmountLei := none
       utilityReserveUsedForShareLossLei := none
-    }) = ⟨.calculatedNoRecapture, 3500, 20000, some 0, some 4000, some 0, some 0, some 16000⟩ ∧
-    -- Art. 26(1)(c),(j): XRecordNone (guaranteed=true, sector=none) -> needsEvidence (NEVER premature 0!)
+    }) = ⟨.calculatedNoRecapture, 3500, 20000, some 0, some 4000, some 0, some 0, some 16000, []⟩ ∧
+    -- Art. 26(1)(c),(j): XRecordNone (guaranteed=true, sector=none) -> needsEvidence with exact sector key!
     (evalArt26ReceivableImpairmentFull {
       receivableGrossInclVatAndFxLei := 12000
       recordedAdjustmentLei := 8000
@@ -1538,7 +1622,7 @@ theorem art26_worked_examples :
       isGuaranteedByThirdParty := some true
       isAffiliatedDebtor := some false
       proceeding := .ordinary
-    }).status = .needsEvidence ∧
+    }).missingFacts = [.inputFact "f_covered_by_special_lit_defhi" []] ∧
     -- Art. 26(5): XDenied (assumption=false with assumed=2000) & XOtherYes rejected!
     (evalArt26ProvisionReversalAndReorganization ⟨10000, 3000, .mergerDivisionOrQualifyingBranchTransfer, some false, some 2000⟩).decision =
       .invalidAssumedAmount ∧
@@ -1546,13 +1630,13 @@ theorem art26_worked_examples :
       .invalidReorganizationEvidence ∧
     -- Art. 26(6): BookOnly / XTangibleNoDed (2004-01-02, dep 0, disp 900, no deductible expense) -> 0!
     (evalArt26RevaluationReserveTaxation ⟨.para6_tangibleFixedAssetOrLand, ymd 2004 1 2, none, 0, 900, some false, none, false, none⟩) =
-      ⟨.nonTaxableBookOnlyRelease, some 0, some 0, some 0⟩ ∧
+      ⟨.nonTaxableBookOnlyRelease, some 0, some 0, some 0, []⟩ ∧
     -- Art. 26(6): global-value neutral reorg exempts 900 disposal ONLY; prior 100 depreciation REMAINS taxable!
     (evalArt26RevaluationReserveTaxation ⟨.para6_tangibleFixedAssetOrLand, ymd 2004 1 2, none, 100, 900, none, none, true, some true⟩) =
-      ⟨.taxableConcurrently, some 100, some 0, some 100⟩ ∧
+      ⟨.taxableConcurrently, some 100, some 0, some 100, []⟩ ∧
     -- Art. 26(7): partial remaining untaxed deductible disposal component (400 of 900) + 100 dep -> 500!
     (evalArt26RevaluationReserveTaxation ⟨.para7_ifrsIntangibleAsset, ymd 2003 5 1, some true, 100, 900, some true, some 400, false, none⟩) =
-      ⟨.taxableConcurrently, some 100, some 400, some 500⟩ ∧
+      ⟨.taxableConcurrently, some 100, some 400, some 500, []⟩ ∧
     -- Art. 26(9^1): XLatePosted (2025 vintage booked 2026-03-15 per Art. 22(5)) accepted as non-transitional!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
@@ -1563,7 +1647,7 @@ theorem art26_worked_examples :
       hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2025, ymd 2026 3 15, none, 100⟩]
-    }) = ⟨.calculatedFifo, 100, some 0, some 100, some 50, some 50, none, none⟩ ∧
+    }) = ⟨.calculatedFifo, 100, some 0, some 100, some 50, some 50, none, none, []⟩ ∧
     -- Art. 26(9^1): XSameBook (2026 & 2027 booked together on 2027-12-31, no order, 100 dist in 2032) -> tie [50..100]!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
@@ -1574,7 +1658,7 @@ theorem art26_worked_examples :
       hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, none, 100⟩, ⟨2027, ymd 2027 12 31, none, 100⟩]
-    }) = ⟨.ambiguousFifoTieNeedsOrderingEvidence, 200, none, none, none, none, some 50, some 100⟩ ∧
+    }) = ⟨.ambiguousFifoTieNeedsOrderingEvidence, 200, none, none, none, none, some 50, some 100, []⟩ ∧
     -- Art. 26(9^1): XReversedMature (2027 booked FIRST seq 1, 2026 seq 2, 100 dist in 2032) -> 100!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
@@ -1585,7 +1669,7 @@ theorem art26_worked_examples :
       hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, some 2, 100⟩, ⟨2027, ymd 2027 12 31, some 1, 100⟩]
-    }) = ⟨.calculatedFifo, 200, some 100, some 0, some 100, some 0, none, none⟩ ∧
+    }) = ⟨.calculatedFifo, 200, some 100, some 0, some 100, some 0, none, none, []⟩ ∧
     -- Art. 26(9^1): XYearZero rejected!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
@@ -1612,7 +1696,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedRecaptureExemptByException, 0, 16000, some 0, some 0, some 0, some 1000, some 15000⟩ ∧
+    }) = ⟨.calculatedRecaptureExemptByException, 0, 16000, some 0, some 0, some 0, some 1000, some 15000, []⟩ ∧
     -- Art. 26(8): OneBanOverdraw (16,000.01 consumed from 16,000) rejected!
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
@@ -1644,7 +1728,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 5000
-    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 16000, some 0, some 0, some 4000, some 1000, some 15000⟩ ∧
+    }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 16000, some 0, some 0, some 4000, some 1000, some 15000, []⟩ ∧
     -- Art. 26(6)-(7): TZero & IZero (disposed=0 with remaining component 400) rejected!
     (evalArt26RevaluationReserveTaxation ⟨.para6_tangibleFixedAssetOrLand, ymd 2004 1 2, none, 100, 0, some true, some 400, false, none⟩).decision =
       .invalidDisposalComponent ∧
@@ -1691,7 +1775,7 @@ theorem art26_worked_examples :
       hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, some 1, 100⟩, ⟨2027, ymd 2027 12 31, some 2, 100⟩, ⟨2026, ymd 2027 12 31, none, 100⟩]
-    }) = ⟨.calculatedFifo, 300, some 0, some 100, some 50, some 50, none, none⟩ ∧
+    }) = ⟨.calculatedFifo, 300, some 0, some 100, some 50, some 50, none, none, []⟩ ∧
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
       modifiedFiscalYear2026CutoffDay := none
@@ -1701,7 +1785,7 @@ theorem art26_worked_examples :
       hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2027, ymd 2027 12 31, some 1, 100⟩, ⟨2026, ymd 2027 12 31, some 2, 100⟩, ⟨2027, ymd 2027 12 31, none, 100⟩]
-    }) = ⟨.calculatedFifo, 300, some 100, some 0, some 100, some 0, none, none⟩ ∧
+    }) = ⟨.calculatedFifo, 300, some 100, some 0, some 100, some 0, none, none, []⟩ ∧
     -- Art. 26(1)(a) & (8): utility replenishment after use on BOTH sides of ceiling (1-ban pair RechargeAt / RechargeOver / RechargePrior / RechargeNoTotal / RechargeNoRoom)
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
@@ -1717,7 +1801,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 500, some 0, some 0, some 1000, some 15500⟩ ∧
+    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 500, some 0, some 0, some 1000, some 15500, []⟩ ∧
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
       accountingProfitLei := 60000
@@ -1732,7 +1816,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 500, some 0, some 0, some 1000, some (1550001 / 100)⟩ ∧
+    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 500, some 0, some 0, some 1000, some (1550001 / 100), []⟩ ∧
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
       accountingProfitLei := 60000
@@ -1747,7 +1831,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 200, some 300, some 0, some 1000, some (1520001 / 100)⟩ ∧
+    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 200, some 300, some 0, some 1000, some (1520001 / 100), []⟩ ∧
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
       accountingProfitLei := 60000
@@ -1762,7 +1846,7 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }).status = .needsEvidence ∧
+    }).missingFacts = [.inputFact "f_opening_total_legal_reserve_lei" []] ∧
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
       accountingProfitLei := 60000
@@ -1777,7 +1861,20 @@ theorem art26_worked_examples :
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
-    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 0, some 500, some 0, some 1000, some 16000⟩ ∧
+    }) = ⟨.calculatedRecaptureExemptByException, 3500, 16000, some 0, some 500, some 0, some 1000, some 16000, []⟩ ∧
+    -- Art. 26 missing-fact reporting: unknown enum sentinels and conditional FIFO cutoff/use-day
+    (evalArt26SectoralAndAssetImpairment (.litN_depreciableFixedAssetImpairment .unknown 1000)).missingFacts =
+      [.inputFact "c_lit_n_depreciable_fixed_asset_impairment_ground" []] ∧
+    (evalArt26s9s1ReserveFifo {
+      fiscalYearType := .modifiedFiscalYear
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2032
+      useDay := none
+      useKind := .distributionToShareholders
+      hasArt16IrregularFiscalYearChangeInWindow := some false
+      amountUsedLei := 100
+      tranches := [⟨2026, ymd 2026 3 15, none, 100⟩]
+    }).missingFacts = [.inputFact "f_modified_fiscal_year2026_cutoff_date" []] ∧
     -- Art. 26(10): increasing reserve from 10k to 14k = 4k constitution, capped at 3k
     (evalArt26IncreaseEquivalence ⟨10000, 14000, 3000⟩) =
       ⟨.treatedAsConstitutionUnderArt26Para10, 4000, 3000, 1000⟩ := by
