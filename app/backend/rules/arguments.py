@@ -460,10 +460,11 @@ def review_assumptions(params: dict, requested_output: str | None) -> dict:
 class Arguments:
     """Collect all missing facts together while constructing the closed evaluator application."""
 
-    def __init__(self, values, missing, prefix=""):
+    def __init__(self, values, missing, prefix="", rule=None):
         self.values = values
         self.missing = missing
         self.prefix = prefix
+        self.rule = rule
         self.active = {}
         self.omitted = []
         self.matching_defaults = set()
@@ -515,7 +516,7 @@ class Arguments:
             item = f.inner()
             if _simple_list_item(item) is not None:
                 values = [
-                    Arguments({item.key: value}, self.missing).literal(item)
+                    Arguments({item.key: value}, self.missing, rule=self.rule).literal(item)
                     for value in rows
                 ]
             else:
@@ -523,7 +524,7 @@ class Arguments:
                 self.active[f.key] = []
                 for i, row in enumerate(rows):
                     inner = Arguments(
-                        dict(row), self.missing, f"{self.prefix}{f.key}[{i}]."
+                        dict(row), self.missing, f"{self.prefix}{f.key}[{i}].", rule=self.rule
                     )
                     values.append(inner.literal(item))
                     inner.reject_unused()
@@ -578,7 +579,7 @@ class Arguments:
         if unused and not self.missing:
             from app.backend.field_text import name_label
 
-            labels = [name_label(self.prefix + key) for key in unused]
+            labels = [name_label(self.prefix + key, rule=self.rule) for key in unused]
             raise fact_conflict(
                 "Check these facts against the selected option. "
                 + ", ".join(item["en"] for item in labels),
@@ -593,7 +594,7 @@ class RuleArguments(FactInput):
     @model_validator(mode="after")
     def _bind(self):
         missing = []
-        args = Arguments({k: v for k, v in self if k != "rule"}, missing)
+        args = Arguments({k: v for k, v in self if k != "rule"}, missing, rule=self.rule)
         literals = [args.literal(f) for f in inputs(self.rule)]
         if missing:
             if (self.rule == "evalArt317SpecialRegistrationAndScope"

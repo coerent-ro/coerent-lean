@@ -15672,6 +15672,10 @@
       "en": "We cannot answer right now. Try again in a few minutes.",
       "ro": "Nu putem răspunde acum. Încearcă din nou peste câteva minute."
     },
+    "problem.confirmation_expired": {
+      "en": "This confirmation was prepared before a calculation update; ask again to confirm with the current rules.",
+      "ro": "Această confirmare a fost pregătită înainte de o actualizare a calculelor; întreabă din nou pentru a confirma cu regulile actuale."
+    },
     "answer.unwritten": {
       "en": "The calculation is done, but we could not write the explanation. The calculated values are below.",
       "ro": "Calculul este gata, dar nu am putut scrie explicația. Valorile calculate sunt mai jos."

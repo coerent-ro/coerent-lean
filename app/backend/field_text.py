@@ -43,21 +43,29 @@ def _same_everywhere() -> dict[str, dict[str, str]]:
     return {value: texts[0] for value, texts in seen.items() if all(text == texts[0] for text in texts)}
 
 
+Text = dict[str, str]
+
 # Option values that read the same for every field that takes them; a result that echoes such a value uses it.
-VALUE_LABELS: dict[str, dict[str, str]] = _same_everywhere()
+VALUE_LABELS: dict[str, Text] = _same_everywhere()
 OPTIONS["norm_county"] = {
     code: {"ro": info["county"], "en": info["county"]} for code, info in county_directory().items()
 }
 OPTIONS["rule"] = {name: title(name) for name in NAMES}
+# Per-calculation labels and option sets keyed by rule selector, avoiding cross-rule overwrites on shared keys.
+RULE_LABELS: dict[str, dict[str, Text]] = {}
+RULE_OPTIONS: dict[str, dict[str, dict[str, Text]]] = {}
 for rule in NAMES:
+    rule_labels = RULE_LABELS.setdefault(rule, {})
+    rule_options = RULE_OPTIONS.setdefault(rule, {})
     for position in words(rule):
         LABELS[position.key] = position.label
+        rule_labels[position.key] = position.label
         if variants := options(position):
             OPTIONS[position.key] = variants
+            rule_options[position.key] = variants
 
 
 logger = logging.getLogger("rofiscal.display")
-Text = dict[str, str]
 
 # Keys and values that were shown without a written label. Tests read it; a release keeps it empty.
 FALLBACKS: set[tuple[str, str]] = set()
@@ -78,14 +86,34 @@ def tidy_label(kind: str, key: str) -> Text:
     return {"en": text, "ro": text}
 
 
-def name_label(key: str) -> Text:
+def field_options(key: str, *, rule: str | None = None) -> dict[str, Text]:
+    """The option labels for `key`, preferring calculation-scoped options when `rule` is given."""
+    if rule and (scoped := RULE_OPTIONS.get(rule)):
+        if found := scoped.get(key):
+            return found
+        if "." in key:
+            unindexed = ".".join(part.partition("[")[0] for part in key.split("."))
+            if found := scoped.get(unindexed):
+                return found
+    return OPTIONS.get(key, {})
+
+
+def name_label(key: str, *, rule: str | None = None) -> Text:
     """The label of an input or result field. A path such as `dividends[0].gross_lei` reads "Dividends 1 · Gross"."""
+    scoped = RULE_LABELS.get(rule) if rule else None
     if "." not in key and "[" not in key:
-        return LABELS.get(key) or tidy_label("name", key)
+        return (scoped.get(key) if scoped else None) or LABELS.get(key) or tidy_label("name", key)
+    if scoped:
+        if key in scoped:
+            return scoped[key]
+        if "." in key:
+            unindexed = ".".join(part.partition("[")[0] for part in key.split("."))
+            if unindexed in scoped:
+                return scoped[unindexed]
     parts = []
     for part in key.split("."):
         name, _, index = part.partition("[")
-        text = LABELS.get(name) or tidy_label("name", name)
+        text = (scoped.get(name) if scoped else None) or LABELS.get(name) or tidy_label("name", name)
         number = f" {int(index.rstrip(']')) + 1}" if index else ""
         parts.append({lang: text[lang] + number for lang in ("en", "ro")})
     return {lang: " · ".join(part[lang] for part in parts) for lang in ("en", "ro")}
