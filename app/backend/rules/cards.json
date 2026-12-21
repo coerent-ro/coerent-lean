@@ -885,7 +885,8 @@
       "result": "Eligibilitate pentru bonificația D212 de 3%",
       "excludes": "Valoarea bonificației și impozitul după bonificație"
     },
-    "related": "d212_bonus"
+    "related": "d212_bonus",
+    "route_article": "121"
   },
   "is_bound_and_jointly_liable": {
     "en": {
@@ -2902,7 +2903,8 @@
       "result": "Impozit exact pe pensia străină în lei",
       "excludes": "Evitarea dublei impuneri pentru veniturile din pensii"
     },
-    "related": "art131_foreign_relief"
+    "related": "art131_foreign_relief",
+    "tier": "primary"
   },
   "art131_foreign_relief": {
     "en": {
@@ -5498,14 +5500,14 @@
       "purpose": "Compute end-to-end FY 2026 natural-person residential or annex building tax under Art. 457(1)-(6^2) and HG pct. 8, 11(n), 28-36, validating territory-rank consistency (HG pct. 8(2)/33), relief-use compatibility (Art. 453(c),(f), Art. 456(2^4)-(3)), prior-year completion (Art. 461(2)), independent reinforced concrete frames and wall materials, cumulative utilities, guarded 1.4 area fallback, age/renovations and council rate authority; Art. 456 relief eligibility, Art. 489 surcharge adoption and effective annual decision timing are externally supplied",
       "evidence": "Reference year 2026, natural person owner, residential/annex use, territory and enacting council facts, 2026 and 2025 rates, direct fabric or mixed wall materials, four utilities as of 1 January, documented/section/usable area evidence, locality zone and rank, completion year, renovation records, Art. 456 relief and Art. 489 surcharges",
       "result": "Resolved building type, utilities, area breakdown, effective completion year, section taxable values, pre-surcharge tax and rounded annual tax (or both supplied-rate and 2025-floor taxes when Art. 457(1^1) omitted-year ambiguity is triggered)",
-      "excludes": "Covered-city home or land tax by fiscal zone (use local_property_tax); non-residential, mixed, or company buildings"
+      "excludes": "Municipal UAT residential building or land tax quotes (use local_property_tax); non-residential, mixed, or company buildings"
     },
     "ro": {
       "name": "Impozit complet clădire rezidențială persoane fizice Art. 457 alin. (1)-(6^2)",
       "purpose": "Calculează complet impozitul pe clădirile rezidențiale sau anexe ale persoanelor fizice pentru 2026 conform art. 457 alin. (1)-(6^2) și HG pct. 8, 11 lit. n), 28-36, validand coerenta localitate-rang (HG pct. 8 alin. (2)/33), compatibilitatea facilității cu destinația (art. 453 lit. c), f), art. 456 alin. (2^4)-(3)), finalizarea anterioară (art. 461 alin. (2)), cadrele din beton armat și pereții, utilitatile cumulative, factorul 1,4, vechimea/renovarile și autoritatea cotei; eligibilitatea scutirilor art. 456, majorările art. 489 și adoptarea la termen a hotărârii anuale sunt furnizate extern",
       "evidence": "Anul 2026, proprietar persoana fizică, destinație rezidențială/anexa, localitate și autoritate emitentă, cote 2026 și 2025, tip direct sau pereți micsti, patru instalații la 1 ianuarie, date suprafața, zona și rang, an terminare, renovari majore, facilitate art. 456 și majorari art. 489",
       "result": "Tipul clădirii, instalațiile, detalierea suprafețelor, anul efectiv al terminării, valorile impozabile pe secțiuni, impozitul pre-majorari și impozitul anual rotunjit (sau ambele variante când se activeaza ambiguitatea art. 457 alin. (1^1))",
-      "excludes": "Impozitul pe locuință sau teren pe zonă fiscală în orașe acoperite (folosește local_property_tax); clădiri PJ sau mixte"
+      "excludes": "Calculul impozitului local pe locuință sau teren pe UAT și zonă fiscală (folosește local_property_tax); clădiri PJ sau mixte"
     },
     "related": "building_tax_res_pf",
     "articles": [
@@ -7359,7 +7361,8 @@
     "related": "supply_vat",
     "articles": [
       "303"
-    ]
+    ],
+    "tier": "primary"
   },
   "art291s1_dac3_individual_ruling": {
     "en": {
@@ -10269,14 +10272,14 @@
       "purpose": "Calculate transmission deadline using the earlier of issue date and lawful limit",
       "evidence": "Invoice issue date, latest lawful issue date",
       "result": "Transmission deadline or unavailable assessment",
-      "excludes": "Full RO e-Factura scope, deadline, and fine check (use e_factura_summary); monthly late-transmission fines"
+      "excludes": "RO e-Factura scope, obligation, deadline, and fine questions (use e_factura_summary); monthly late-transmission fines"
     },
     "ro": {
       "name": "Termen transmitere RO e-Factura art. 10(7)",
       "purpose": "Calculează termenul transmiterii folosind data mai devreme dintre emitere și limita legală",
       "evidence": "Data emiterii facturii, termenul legal de emitere",
       "result": "Termen de transmitere sau evaluare indisponibila",
-      "excludes": "Verificarea completă RO e-Factura pentru sferă, termen și amenzi (folosește e_factura_summary); amenzi lunare"
+      "excludes": "Întrebări privind obligativitatea, sfera, termenul de 5 zile și amenzile RO e-Factura (folosește e_factura_summary)"
     },
     "related": "e_factura_late_month"
   },
@@ -12374,14 +12377,14 @@
       "purpose": "Retrieve the fixed maximum salary tax percentage redirectable to an NGO",
       "evidence": "None",
       "result": "Fixed maximum salary tax redirection percentage",
-      "excludes": "Form 230 redirection calculation and filing"
+      "excludes": "Personal 3.5% NGO redirection eligibility, amount, and Form 230 filing (use art123s1_redirection)"
     },
     "ro": {
       "name": "Formularul 230 procentul maxim de redirecționare",
       "purpose": "Furnizează procentul maxim fix din impozitul salarial redirectionabil către un ONG",
       "evidence": "Niciuna",
       "result": "Procentul maxim fix de redirecționare a impozitului pe salariu",
-      "excludes": "Calculul redirectionarii și depunerea Formularului 230"
+      "excludes": "Eligibilitatea, suma și depunerea Formularului 230 pentru redirecționarea de 3,5% către ONG (folosește art123s1_redirection)"
     },
     "related": "pit_ssc_residual_and_cei.form230_redirection_art123_1"
   },
@@ -15456,7 +15459,7 @@
   "art122_d212_filing": {
     "en": {
       "evidence": "Income year (2025 or later under OUG 128/2024), list of income items across Art. 122(1), foreign taxable pensions (Art. 130(4)), and domestic Art. 122(6) categories (with salaries limited to payer-reported salaries under Art. 122(6)(b)) with association, withholding-at-source, and reportability flags, any mid-year activity or rental lifecycle event (distinguishing non-final rentals from Art. 83(5) final-withholding leases), optional annual income norm and active days for proration, Title V CAS/CASS liability, and optional Art. 180/182^1 voluntary election status and filing date",
-      "excludes": "Title V CAS/CASS threshold computation and per-source attribution when both non-withheld and withheld sources are mixed, self-declared foreign-employer salaries (see Art. 82), Art. 122(8) OPANAF form schema generation, Law 207/2015 CPF claim-title enforcement effects, pre-2025 historical Art. 120/122 D212 rules, and years outside the verified 2025-2032 holiday calendar",
+      "excludes": "Weekend/holiday-shifted deadlines and CPF late-filing interest or penalties (use procedure: cpf_deadline_and_accessories); Title V CAS/CASS",
       "name": "Art. 122(1)-(4), (6)-(7), (9) Declaratia unica (D212) filing obligation and deadline",
       "purpose": "Determine whether a taxpayer must file the post-OUG 128/2024 annual Declaratia unica (D212) starting income year 2025 for income tax across the six Art. 122(1) categories (individual or association), taxable foreign pensions (Art. 130(4)), and non-final mid-year Art. 122(2) activity or rental events (separating final-withholding Art. 83(5) lease registrations), compute proportional income-norm reduction, apply all six domestic Art. 122(6)(a)-(f) PIT filing exemptions, isolate Art. 122(7) withheld-source Title V SSC obligations from other Title V duties (leaving attribution unresolved when withheld and non-withheld sources coexist alongside uncovered SSC, while settling overall D212 filing and deadline) and from current-year voluntary Art. 180 or dependent Art. 182^1 elections (distinguishing Art. 220^8(3) single 100% payment by 25 May 2026 for Art. 180 elections up to 31 July 2025 from the Art. 182/182^1 25%/75% split from 1 August 2025), compute the Art. 122(3) 25 May deadline under CPF Art. 75, and record Art. 122(9) fiscal claim title characterization for modeled filings",
       "result": "Whether mandatory annual D212 filing is required overall, for income tax, for Art. 122(7) withheld-source SSC, or for other Title V SSC, separate current-year voluntary Art. 180/182^1 election flag, payment schedule (single 100% Art. 220^8(3) vs 25%/75% split Art. 182), and payment deadline, Art. 122(6) PIT exemption status, Art. 83(5) lease-registration flag, counts of non-exempt and association-distributed sources, prorated annual income norm, adjusted 25 May filing deadline, and CPF fiscal claim title status for modeled filings"
@@ -15464,7 +15467,7 @@
     "related": "art122_disability_proration_and_deadline",
     "ro": {
       "evidence": "Anul realizării veniturilor (2025 sau ulterior conform OUG nr. 128/2024), lista elementelor de venit din categoriile art. 122 alin. (1), pensii impozabile din străinătate (art. 130 alin. (4)) și categoriile interne art. 122 alin. (6) (salariile fiind limitate la cele declarate de plătitor art. 122 alin. (6) lit. b)) cu indicatorii de asociere, reținere la sursă și raportabilitate, eventualul eveniment din cursul anului privind activitatea sau închirierea (separand chiriile fără reținere finală de înregistrarea contractelor cu impozit final art. 83 alin. (5)), norma anuală și zilele active pentru ajustare proportionala, statutul CAS/CASS și opțiunea curentă art. 180/182^1 împreună cu data depunerii opțiunii",
-      "excludes": "Calculul plafoanelor CAS/CASS din Titlul V și atribuirea pe sursă când coexista surse cu și fără reținere la sursă, salariile declarate individual de la angajatori străini (vezi art. 82), generarea formularului OPANAF din art. 122 alin. (8), efectele de executare ale titlului de creanta din Legea nr. 207/2015, regulile istorice pre-2025 art. 120/122 și anii în afara calendarului legal verificat 2025-2032",
+      "excludes": "Termene amânate la zi lucrătoare și dobânzi sau penalități CPF (folosește procedure: cpf_deadline_and_accessories); calculul CAS/CASS",
       "name": "Obligația și termenul depunerii Declarației unice D212 (art. 122 alin. (1)-(4), (6)-(7), (9))",
       "purpose": "Stabilește obligația depunerii anuale a Declarației unice (D212) după OUG nr. 128/2024 începând cu anul 2025 pentru impozitul pe venit în cele sase categorii ale art. 122 alin. (1) (individual sau în asociere), pensiile impozabile din străinătate (art. 130 alin. (4)) și evenimentele din cursul anului fără reținere finală din art. 122 alin. (2) (separand înregistrarea contractelor cu impozit final art. 83 alin. (5)), calculează reducerea proportionala a normei de venit, aplică toate cele sase exceptări interne din art. 122 alin. (6) lit. a)-f), izoleaza obligația art. 122 alin. (7) pe surse cu reținere la sursă de alte obligații din Titlul V (lăsând atribuirea nesolutionata când coexista surse cu și fără reținere, mentinand obligația generală D212 și termenul) și de opțiunea voluntară în anul curent art. 180 sau coasigurati art. 182^1 (distingand plată unică 100% până la 25 mai 2026 art. 220^8 alin. (3) exclusiv pentru optiunile art. 180 până la 31 iulie 2025 de transele 25%/75% art. 182/182^1 de la 1 august 2025), calculează termenul de 25 mai conform art. 122 alin. (3) și CPF art. 75 și stabilește încadrarea de titlu de creanta fiscală din art. 122 alin. (9) pentru declarațiile modelate",
       "result": "Dacă depunerea anuală obligatorie D212 este necesară în ansamblu, pentru impozitul pe venit, pentru contribuții art. 122 alin. (7) sau alte obligații Titlul V, indicatorul opțiunii curente art. 180/182^1, regimul de plată (plată unică 100% art. 220^8 alin. (3) sau tranșe 25%/75% art. 182) și termenul de plată, statutul exceptarii art. 122 alin. (6), indicatorul înregistrării art. 83 alin. (5), numărul surselor neexceptate și din asocieri, norma ajustată, termenul de 25 mai și statutul de titlu de creanta CPF"
@@ -15748,14 +15751,14 @@
       "purpose": "Evaluate cumulative eligibility for a single VAT fiscal group under Art. 269(9) and HG 1/2016 Title VII point 5(1)-(9), requiring at least two Romanian-established legally independent taxable persons, over-50% common capital (deemed close links under HG point 5(5)) plus explicit confirmation of close organizational, financial and economic links (Art. 269(9) / EU VAT Directive Art. 11), exclusive membership, identical tax period and minimum two-year commitment, and compute the 60-day ANAF decision deadline, effective group start date, and directed notice deadlines (at least 30 days before for HG point 5(9)(a), (c), (d), (e) including new member entry, or within 15 days after for point 5(9)(b) loss of conditions)",
       "evidence": "Formation date, member count, Romanian establishment, taxable person status, legal independence, over-50% common capital, explicit close-links confirmation, single-group exclusivity, identical tax period, commitment years, group tax period, ANAF complete application date, approval communication date, and notice event",
       "result": "VAT fiscal group eligibility status, directed statutory notice timing (30 days before vs 15 days after event), 60-day ANAF decision deadline, effective start date (1st of next month or quarter), and notice period in days",
-      "excludes": "Standard VAT fiscal group eligibility check (use art269_vat_group_eligibility); ANAF approval and consolidated D300"
+      "excludes": "VAT fiscal group eligibility, formation, and 2-year option checks (use art269_vat_group_eligibility); consolidated D300"
     },
     "ro": {
       "name": "Art. 269 alin. (9) eligibilitatea grupului fiscal unic TVA, data intrării în vigoare și termenele de notificare ANAF",
       "purpose": "Evaluează condițiile cumulative ale grupului fiscal unic TVA conform art. 269 alin. (9) și HG 1/2016 Titlul VII pct. 5 alin. (1)-(9), cerand minimum doua persoane impozabile independente stabilite în România, capital comun peste 50% (considerat relații strânse conform HG pct. 5 alin. (5)) și confirmarea explicita a relațiilor strânse organizatorice, financiare și economice (art. 269 alin. (9) / Directiva TVA art. 11), apartenenta exclusivă, aceeași perioada fiscală și angajament de cel puțin 2 ani, și calculează termenul ANAF de 60 de zile, data intrării în vigoare și direcția termenelor de notificare (cel puțin 30 de zile înainte pentru HG pct. 5 alin. (9) lit. a), c), d), e) inclusiv intrarea unui nou membru, sau în 15 zile după pentru lit. b) pierderea condițiilor)",
       "evidence": "Data constituirii, numărul membrilor, stabilirea în România, calitatea de persoane impozabile, independentă juridică, capitalul comun peste 50%, confirmarea relațiilor strânse, apartenenta exclusivă, aceeași perioada fiscală, durata opțiunii în ani, perioada fiscală a grupului, data cererii complete, data comunicării aprobării ANAF și evenimentul de notificare",
       "result": "Statutul eligibilitatii grupului fiscal, direcția și termenul notificării (30 zile înainte vs 15 zile după eveniment), termenul ANAF de 60 de zile, data intrării în vigoare (1 ale lunii sau trimestrului următor) și numărul de zile al notificării",
-      "excludes": "Verificarea standard a eligibilității grupului fiscal TVA (folosește art269_vat_group_eligibility); aprobare ANAF și D300"
+      "excludes": "Eligibilitatea, constituirea și opțiunea de 2 ani a grupului fiscal TVA (folosește art269_vat_group_eligibility); D300"
     },
     "related": "art269_taxable_person_status"
   },
@@ -16141,7 +16144,7 @@
   "art130_foreign_income_tax": {
     "en": {
       "evidence": "Income year, Romanian tax residence status under Art. 59, foreign income category and RON amounts (including monthly pension schedules with per-month Romanian CASS applicability under Arts. 153(2) and 155(1) for standard or private foreign pensions, D212 reporting flag for domestic parity exemptions, real-system expenses, or post-Art. 119 taxable capital gains after prior loss offsets), and qualified treaty relief method (none, credit with RON tax paid, or exemption)",
-      "excludes": "External determination of Art. 59 tax residence or treaty tie-breaker status, verification of foreign sickness/maternity insurance certificates under Arts. 153(2) and 155(1), zero-payment allowance claims where a pension right existed without payment, Art. 119 prior capital-loss carry-forward offsets (compute first with evalArt119AnnualNetCapitalGain and pass the post-offset taxable gain), foreign-currency FX conversion (handled by Art. 131), pre-2024 historical rate regimes, and filing years outside the verified 2025-2032 holiday calendar",
+      "excludes": "Foreign pensions (use art130_foreign_pension_pit); Art. 59 residence determination, Art. 119 loss offsets, and Art. 131 FX conversion",
       "name": "Art. 130(1)-(4) foreign-source income taxation, domestic parity, norm replacement and foreign pensions",
       "purpose": "Determine Romanian worldwide PIT liability on foreign-source income for Art. 59 residents (Art. 130(1)), extend domestic non-taxable/exempt parity with zero Romanian tax while distinguishing non-reportable income from exemptions declared via D212 (Art. 130(3)), replace domestic income norms with Art. 68 real-system or gross taxation and preserve D212 filing for reportable real-system fiscal losses (Art. 130(3^1), Art. 118(7)), sum dated monthly Art. 100(1) allowances strictly for months with a positive pension payment (2,000 lei Jan-Sep 2024; 3,000 lei from Oct 2024) with an annual ordinary PIT floor for standard (Art. 130(2^1)) and undocumented private (Art. 130(2^2)) foreign pensions while preserving monthly Art. 100(3),(5) taxation for documented private instalments and per-month Art. 157^6 CASS (Aug 2025 - Dec 2027) supporting full-year or partial-year foreign health cover under Arts. 153(2) and 155(1), apply Romanian category rates (8%/10%/16% dividends and 10%/16% post-Art. 119 capital gains, Art. 130(2)), and integrate treaty relief with the CPF Art. 75 adjusted 25 May D212 deadline (Art. 130(4))",
       "result": "Worldwide taxability, domestic-parity exemption flag, norm-replacement flag, undocumented private-pension fallback flag, gross RON income, deductions/allowances, reportable real-system fiscal loss, capped CASS deducted, taxable base, applied Romanian tax rate, Romanian tax before relief, treaty credit or exemption, exact and Art. 66 rounded net Romanian tax payable, D212 filing requirement, 25 May deadline, and payment destination"
@@ -16149,7 +16152,7 @@
     "related": "art131_foreign_tax_relief_and_fx",
     "ro": {
       "evidence": "Anul realizării venitului, statutul de rezidenta fiscală art. 59, categoria venitului extern și sumele în lei (inclusiv defalcarea lunară a pensiilor standard sau private cu aplicabilitatea lunară a CASS în România conform art. 153 alin. (2) și 155 alin. (1), indicatorul declarării D212 pentru scutirile prin paritate, cheltuielile în sistem real sau câștigul impozabil de capital după compensarea pierderilor art. 119) și metoda eligibilă de evitare a dublei impuneri (fără convenție, credit cu impozit plătit în lei sau scutire)",
-      "excludes": "Stabilirea externa a rezidenței fiscale art. 59 sau a criteriilor de departajare din tratat, verificarea certificatelor de asigurare de sănătate externa conform art. 153 alin. (2) și 155 alin. (1), plafoanele neimpozabile pentru luni fără nicio plată de pensie, compensarea pierderilor de capital reportate art. 119 (calculează mai intai cu evalArt119AnnualNetCapitalGain și introdu câștigul impozabil după compensare), conversia valutara BNR (tratată la art. 131), regimurile anterioare anului 2024 și anii în afara calendarului legal verificat 2025-2032",
+      "excludes": "Pensiile din străinătate (folosește art130_foreign_pension_pit); stabilirea rezidenței art. 59, pierderi art. 119 și conversia art. 131",
       "name": "Impozitarea veniturilor din străinătate: paritate, înlocuire norme și pensii externe (art. 130 alin. (1)-(4))",
       "purpose": "Determină impozitarea mondiala în România pentru rezidentii art. 59 (art. 130 alin. (1)), extinde paritatea neimpozabil/scutit din România cu impozit zero distingand veniturile nedeclarabile de scutirile raportate prin D212 (art. 130 alin. (3)), înlocuiește normele de venit interne cu sistemul real art. 68 sau venitul brut și păstrează declararea D212 pentru pierderile fiscale raportabile (art. 130 alin. (3^1), art. 118 alin. (7)), însumează plafoanele lunare datate art. 100 alin. (1) strict pentru lunile cu plată pozitivă de pensie (2.000 lei ian-sep 2024; 3.000 lei din oct 2024) cu baza anuală pentru pensiile standard (art. 130 alin. (2^1)) și private nedocumentate (art. 130 alin. (2^2)), pastrand calculul lunar art. 100 alin. (3),(5) pentru transele private documentate și CASS lunară datata art. 157^6 (august 2025 - decembrie 2027) cu aplicabilitate lunară pentru acoperire externa totală sau parțială în an conform art. 153 alin. (2) și 155 alin. (1), aplică cotele pe categorii din România (8%/10%/16% dividende și 10%/16% câștiguri de capital după art. 119, art. 130 alin. (2)) și integreaza metoda convenției cu termenul D212 de 25 mai (art. 130 alin. (4))",
       "result": "Impozitarea mondiala, indicatorul scutirii prin paritate, înlocuirea normei interne, impozitarea la brut a pensiei private nedocumentate, venitul brut în lei, deducerile/plafoanele, pierderea fiscală anuală raportabila, CASS dedusă, baza impozabilă, cota aplicată, impozitul român înainte de credit/scutire, creditul sau scutirea aplicată, impozitul net exact și rotunjit art. 66, obligația D212, termenul de 25 mai și destinația plății"
@@ -22988,14 +22991,14 @@
       "purpose": "Test territorial work-in-Romania and Romanian diplomatic/consular mission scope under Art. 82(1), verify qualifying institutional withholding opt-in under Art. 82(4), integrate Art. 78 monthly salary tax calculation for self-declared salaries (Art. 82(2)) and foreign third-party benefits with resident employer opt-in (Art. 82(2^1)-(2^2)), test treaty stay overrun and compute retrospective whole-period tax (Art. 82(3)) and calculate CPF Art. 75/155(2) deadlines",
       "evidence": "Work location, foreign pay, nationality, taxability, employer, election and communication. For each salary month provide gross pay, contributions, personal deduction, any additional Art. 78 deductions and employer changes. For treaty overruns give the threshold, days, date and all activity months with prior payments. For direct benefits give payment channel, election and payer frequency.",
       "result": "Scope, institutional election, monthly withholding, notification exemption, responsible party, taxable base, tax due, deadline and any excess tax paid over the supplied activity months",
-      "excludes": "Double-tax-treaty tie-breaker determination, diplomatic accreditation verification and Title V social security agreement analysis"
+      "excludes": "D112/D224 monthly filing deadline for foreign-employer salaries (use salary_filing_deadline); treaty tie-breaker and Title V"
     },
     "ro": {
       "name": "Impozitul pe salarii din străinătate, misiuni diplomatice și depășirea termenului din convenție (art. 82 alin. (1)-(4))",
       "purpose": "Verifică sfera de aplicare teritorială și a misiunilor diplomatice/consulare conform art. 82 alin. (1), valideaza eligibilitatea institutionala și comunicarea opțiunii de reținere conform art. 82 alin. (4), integreaza calculul impozitului lunar din art. 78 pentru autodeclararea salariilor (art. 82 alin. (2)) și a avantajelor de la terți nerezidenți cu opțiunea angajatorului rezident (art. 82 alin. (2^1)-(2^2)), testeaza depășirea perioadei din convenția de evitare a dublei impuneri cu impozitul retroactiv pe intreaga perioada (art. 82 alin. (3)) și stabilește termenele CPF art. 75/155(2)",
       "evidence": "Locul activității, plată din străinătate, cetatenia, impozabilitatea, angajatorul, opțiunea și comunicarea. Pentru fiecare luna indica brutul, contribuțiile, deducerea personală, celelalte deduceri din art. 78 și schimbarile de angajator. Pentru depășirea perioadei din convenție indica pragul, zilele, data și toate lunile de activitate cu plățile anterioare. Pentru avantaje directe indica modul de plată, opțiunea și frecvența plătitorului.",
       "result": "Încadrare, opțiunea instituției, reținerea lunară, excepția de la notificare, persoana obligată, baza impozabilă, impozitul datorat, termenul și eventualul impozit plătit în plus pentru lunile furnizate",
-      "excludes": "Determinarea rezidenței prin criteriile de departajare ale convențiilor, verificarea acreditarii diplomatice și analiza acordurilor de securitate socială din Titlul V"
+      "excludes": "Termenul lunar de depunere D112/D224 pentru angajatori străini (folosește salary_filing_deadline); rezidență și Titlul V"
     },
     "related": "art82_host_notification"
   },
@@ -23749,14 +23752,14 @@
       "purpose": "Compute D300 VAT payable, negative VAT carryforward, refundable VAT (subject to the 5,000 lei floor), and pre-insolvency amended prior-return refund split",
       "evidence": "Art. 316 registration and limitation status, output VAT, deductible VAT, prior credit, refund request flag, insolvency opening flag, inspection credits, and unpaid prior debits",
       "result": "VAT due, VAT carried forward, refundable VAT, and pre-insolvency prior-return refund",
-      "excludes": "RO e-TVA discrepancy notices under OUG 70/2024"
+      "excludes": "Standard D300 VAT return, refund, or carry-forward calculations (use d300); RO e-TVA notices under OUG 70/2024"
     },
     "ro": {
       "name": "Art. 303 regularizarea decontului D300, report și rambursare TVA",
       "purpose": "Calculează TVA de plată din decontul D300, soldul negativ reportat, TVA de rambursat (cu pragul de 5.000 lei) și suma aferentă decontului anterior pre-insolvență",
       "evidence": "Înregistrarea art. 316 și termenul de prescripție, TVA colectată, TVA deductibilă, soldul anterior, opțiunea de rambursare, insolvența, creditele de inspecție și debitele neachitate",
       "result": "TVA de plată, TVA reportată, TVA de rambursat și suma de rambursat prin rectificarea decontului anterior",
-      "excludes": "Notificările de conformare RO e-TVA conform OUG 70/2024"
+      "excludes": "Calculul standard D300 de TVA, rambursare sau report (folosește d300); notificările RO e-TVA conform OUG 70/2024"
     },
     "related": "e_tva_compliance_notice, art305_adjustment",
     "tier": "primary"
@@ -24329,7 +24332,8 @@
       "excludes": "Reținerea lunară pe fluturașul de salariu sau impozitul pe profit al societăților"
     },
     "related": "art122_d212_filing, dividend_annual, pfa_vs_micro",
-    "tier": "primary"
+    "tier": "primary",
+    "route_article": "122"
   },
   "daily_cash_discipline": {
     "en": {
