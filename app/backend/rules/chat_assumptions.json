@@ -234,6 +234,7 @@
   ],
   "dividend_withholding": [
     {
+      "replace_null": true,
       "when_present_any": [
         "inp_paid_date",
         "inp_at_payment_recipient_listed_ro_form",
@@ -248,6 +249,7 @@
       }
     },
     {
+      "replace_null": true,
       "when_present_any": [
         "inp_at_close_recipient_listed_ro_form",
         "inp_at_close_recipient_pays_cit_no_option",
@@ -407,6 +409,7 @@
   ],
   "multi_right_pensions_with_exemption": [
     {
+      "replace_null": true,
       "values": {
         "facts_has_severe_or_pronounced_disability": false
       }
@@ -636,6 +639,7 @@
   ],
   "survivor_pension_with_exemption": [
     {
+      "replace_null": true,
       "values": {
         "facts_has_severe_or_pronounced_disability": false
       }

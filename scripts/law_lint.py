@@ -1018,6 +1018,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             "requested_output",
             "copy_from",
             "year_bounds_from",
+            "replace_null",
         }
         allowed_yb_keys = {"from_field", "first_day", "last_day", "next_year_first_day", "begin_year", "end_year"}
         if not isinstance(assumptions, dict):
@@ -1035,6 +1036,8 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
                     unknown_keys = sorted(set(spec) - allowed_rule_keys)
                     if unknown_keys:
                         findings.append(f"chat_assumptions.json:{k}[{idx}]: unknown keys {unknown_keys}")
+                    if "replace_null" in spec and not isinstance(spec["replace_null"], bool):
+                        findings.append(f"chat_assumptions.json:{k}[{idx}].replace_null: expected bool")
                     if not any(fk in spec for fk in ("values", "copy_from", "year_bounds_from")):
                         findings.append(f"chat_assumptions.json:{k}[{idx}]: missing effect (values/copy_from/year_bounds_from)")
                     if "year_bounds_from" in spec:

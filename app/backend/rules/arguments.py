@@ -414,6 +414,14 @@ def _extract_calendar_year(value) -> int | None:
     return None
 
 
+def chat_assumption_replaces_null(rule: str, path: str) -> bool:
+    """Return True iff a confirmation assumption for `rule` opts in to replacing null on `path`."""
+    return any(
+        spec.get("replace_null") is True and path in spec.get("values", ())
+        for spec in _CHAT_ASSUMPTIONS.get(rule, ())
+    )
+
+
 def chat_assumptions_for(
     rule: str,
     params: dict,
@@ -465,12 +473,19 @@ def chat_assumptions_for(
         yb = spec.get("year_bounds_from")
         if yb is not None and yb["from_field"] in blocked:
             continue
+        replace_null = spec.get("replace_null") is True
+
+        def _can_fill(dst: str) -> bool:
+            if dst in blocked:
+                return False
+            return effective.get(dst) is None if replace_null else dst not in effective
+
         for dst, val in spec.get("values", {}).items():
-            if dst not in blocked and dst not in effective:
+            if _can_fill(dst):
                 out[dst] = copy.deepcopy(val)
                 effective[dst] = copy.deepcopy(val)
         for dst, src in (copy_from or {}).items():
-            if dst not in blocked and dst not in effective:
+            if _can_fill(dst):
                 src_val = effective.get(src)
                 if src_val is not None:
                     out[dst] = copy.deepcopy(src_val)
@@ -486,7 +501,7 @@ def chat_assumptions_for(
                     yb.get("end_year"): cal_year,
                 }
                 for dst, val in derived.items():
-                    if dst is not None and dst not in blocked and dst not in effective:
+                    if dst is not None and _can_fill(dst):
                         out[dst] = val
                         effective[dst] = val
     return out

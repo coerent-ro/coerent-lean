@@ -8,9 +8,15 @@ from pydantic import BaseModel, ValidationError
 
 from app.backend.corpus import coverage, proof_layer
 from app.backend.model_inputs import model_input_schema
-from app.backend.rules.arguments import chat_assumptions_for, model_for
+from app.backend.rules.arguments import (
+    _alternatives,
+    _scalar,
+    chat_assumption_replaces_null,
+    chat_assumptions_for,
+    model_for,
+)
 from app.backend.rules.cards import card_area, card_route_article, card_tier
-from app.backend.rules.contract import NAMES, public_rule_id, words
+from app.backend.rules.contract import NAMES, VERDICT, inputs, parts, public_rule_id, words
 from app.backend.schema_common import Calendar, calendar_of, dated_value
 from scripts.export_model_inputs import model_inputs
 
@@ -369,6 +375,26 @@ class ModelInputTests(unittest.TestCase):
                 return _base_type(typing.get_args(ann)[0])
             return ann
 
+        def _option_destinations(rule_name: str) -> frozenset[str]:
+            def walk(f, in_option: bool = False):
+                head = parts(f.ty)[0]
+                if head == "Option":
+                    yield from walk(f.inner(), in_option=True)
+                elif head == VERDICT:
+                    yield from walk(f.inner(), in_option=in_option)
+                elif head == "List" or _scalar(f) is not None:
+                    if in_option:
+                        yield f.key
+                else:
+                    variants = _alternatives(f)
+                    if len(variants) > 1 and in_option:
+                        yield f.key
+                    for ctor in variants:
+                        for child in f.children(ctor):
+                            yield from walk(child, in_option=in_option)
+
+            return frozenset(k for f in inputs(rule_name) for k in walk(f))
+
         allowed_spec_keys = frozenset({
             "requested_output",
             "when",
@@ -379,6 +405,7 @@ class ModelInputTests(unittest.TestCase):
             "values",
             "copy_from",
             "year_bounds_from",
+            "replace_null",
         })
         allowed_yb_keys = frozenset({
             "from_field",
@@ -438,10 +465,18 @@ class ModelInputTests(unittest.TestCase):
                         elif yk in ("begin_year", "end_year"):
                             TypeAdapter(model.model_fields[fv].annotation).validate_python(2026)
 
-                # Explicit null supplied for any destination must never be replaced.
+                # Explicit null supplied for any destination must never be replaced unless replace_null is opted in
+                # (which is restricted strictly to Lean Option destinations).
                 all_dsts = set(spec.get("values", ())) | set(spec.get("copy_from", ()))
                 if yb is not None:
                     all_dsts |= {fv for yk, fv in yb.items() if yk != "from_field"}
+                if "replace_null" in spec:
+                    self.assertIsInstance(spec["replace_null"], bool, (rule, spec))
+                replaces_null = spec.get("replace_null") is True
+                if replaces_null:
+                    opt_dsts = _option_destinations(rule)
+                    self.assertTrue(all_dsts, (rule, spec))
+                    self.assertLessEqual(all_dsts, opt_dsts, (rule, sorted(all_dsts - opt_dsts)))
                 req_out = spec.get("requested_output")
                 base_params: dict = {}
                 for k, v in spec.get("when", {}).items():
@@ -457,7 +492,40 @@ class ModelInputTests(unittest.TestCase):
                     probe = dict(base_params)
                     probe[dst] = None
                     res = chat_assumptions_for(rule, probe, set(), requested_output=req_out)
-                    self.assertNotIn(dst, res, (rule, dst, probe))
+                    if replaces_null:
+                        self.assertIn(dst, res, (rule, dst, probe))
+                        if dst in spec.get("values", ()):
+                            val = spec["values"][dst]
+                            self.assertEqual(res[dst], val, (rule, dst))
+                            self.assertTrue(chat_assumption_replaces_null(rule, dst), (rule, dst))
+                            # Explicit unknown still blocks even when replace_null is True.
+                            self.assertNotIn(
+                                dst,
+                                chat_assumptions_for(rule, probe, {dst}, requested_output=req_out),
+                                (rule, dst),
+                            )
+                            self.assertNotIn(
+                                dst,
+                                chat_assumptions_for(rule, dict(base_params), {dst}, requested_output=req_out),
+                                (rule, dst),
+                            )
+                            # Non-None contrary or identical values are never overwritten.
+                            if isinstance(val, bool):
+                                probe_contrary = {**base_params, dst: not val}
+                                self.assertNotIn(
+                                    dst,
+                                    chat_assumptions_for(rule, probe_contrary, set(), requested_output=req_out),
+                                    (rule, dst, probe_contrary),
+                                )
+                            probe_same = {**base_params, dst: val}
+                            self.assertNotIn(
+                                dst,
+                                chat_assumptions_for(rule, probe_same, set(), requested_output=req_out),
+                                (rule, dst, probe_same),
+                            )
+                    else:
+                        self.assertNotIn(dst, res, (rule, dst, probe))
+                        self.assertFalse(chat_assumption_replaces_null(rule, dst), (rule, dst))
                 wpa = list(spec.get("when_present_any", ()))
                 if len(wpa) > 1:
                     # Mixed known + unknown in when_present_any must block the rule.
@@ -823,6 +891,10 @@ class ModelInputTests(unittest.TestCase):
         self.assertEqual(card_area("pfa_vs_micro"), "micro")
         self.assertEqual(card_route_article("imca_advance_quarterly"), "41")
         self.assertEqual(card_area("art123s1_redirection"), "d212")
+        self.assertEqual(card_tier("d300"), "primary")
+        self.assertEqual(card_tier("art130_foreign_pension_pit"), "primary")
+        self.assertEqual(card_route_article("d212_filing"), "122")
+        self.assertEqual(card_route_article("is_anaf_bonus3_pct_eligible_on"), "121")
 
 
 if __name__ == "__main__":
