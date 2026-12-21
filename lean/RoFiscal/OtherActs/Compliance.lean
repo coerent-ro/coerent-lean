@@ -2368,4 +2368,263 @@ theorem saft_off_year_pre_rollout_suspension_exempt_witness :
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 
+/-!
+## 7. Combined Single-Call Calculations (`compliance_efactura_saft_etransport`)
+-/
+
+/-- Explicit zero-default input facts for combined RO e-Factura scope, 5-working-day deadline, and
+    optional `Art. 13^2` 15% off-system proportional fine. -/
+structure EFacturaSummaryFacts where
+  invoice : EFacturaInvoiceFacts
+  latestLegalIssue : Day
+  offSystemInvoiceTotalBani : Option Nat
+  offSystemConduct : EFacturaOffSystemConduct
+  constitutesCrime : Bool
+deriving DecidableEq, Repr
+
+/-- Combined certified result for RO e-Factura scope, transmission deadline, and optional 15% fine. -/
+structure EFacturaSummaryResult where
+  scope : EFacturaScope
+  transmissionDeadline : Option Day
+  offSystemFineExactBani : Option Rat
+deriving DecidableEq, Repr
+
+/-- Single-call RO e-Factura evaluator combining `evalEFacturaScope`, `evalEFacturaMandatoryDeadline`,
+    and optional `evalEFacturaOffSystemFineBani` with B2B establishment consistency guards. -/
+def evalEFacturaSummary (facts : EFacturaSummaryFacts) : Verdict EFacturaSummaryResult :=
+  if facts.invoice.issued < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
+  else if facts.invoice.relationship == .b2bEstablished && !facts.invoice.issuerEstablishedInRo then
+    .blocked (.conflict 120101 120101)
+  else if facts.invoice.relationship == .b2bNonEstablishedRoVat && facts.invoice.issuerEstablishedInRo then
+    .blocked (.conflict 120102 120102)
+  else
+    let scope := evalEFacturaScope facts.invoice
+    Core.Verdict.bind (evalEFacturaMandatoryDeadline facts.invoice facts.latestLegalIssue) fun deadline =>
+      match facts.offSystemInvoiceTotalBani with
+      | none =>
+          .value {
+            scope := scope
+            transmissionDeadline := deadline
+            offSystemFineExactBani := none
+          }
+      | some totalBani =>
+          Core.Verdict.bind
+            (evalEFacturaOffSystemFineBani {
+              invoice := facts.invoice
+              conduct := facts.offSystemConduct
+              invoiceTotalBani := totalBani
+              constitutesCrime := facts.constitutesCrime
+            }) fun fineExactBani =>
+            .value {
+              scope := scope
+              transmissionDeadline := deadline
+              offSystemFineExactBani := some fineExactBani
+            }
+
+/-- Explicit zero-default input facts for combined RO e-Transport UIT requirement, validity days,
+    and declaration sanction evaluation. -/
+structure ETransportSummaryFacts where
+  declaredStartDay : Day
+  vehicleMmtaKg : Nat
+  consignment : ETransportConsignmentFacts
+  exemptArt16 : Bool
+  offence : Option ETransportSanctionFacts
+deriving DecidableEq, Repr
+
+/-- Combined certified result for RO e-Transport UIT requirement, validity duration, and sanction. -/
+structure ETransportSummaryResult where
+  requiresUit : Bool
+  uitValidityDays : Nat
+  sanction : ETransportSanctionResult
+deriving DecidableEq, Repr
+
+/-- Single-call RO e-Transport evaluator combining UIT requirement, `Art. 11(2)` validity duration,
+    and `evalETransportDeclaration` with domestic-exemption, undeclared-value, and prior-sanction guards. -/
+def evalETransportSummary (facts : ETransportSummaryFacts) : Verdict ETransportSummaryResult :=
+  if facts.declaredStartDay < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
+  else if (facts.consignment.exemption == .agriculturalProducerExempt ||
+      facts.consignment.exemption == .cashAndCarrySelfTransport) &&
+      !facts.consignment.operation.isDomesticHighRisk then
+    .blocked (.conflict 412022 412022)
+  else
+    let offenceGuard : Option Blocker :=
+      match facts.offence with
+      | none => none
+      | some o =>
+          if o.offenseDay < coveredFrom then
+            some (.beforeCoverage coveredFrom)
+          else if o.undeclaredGoodsValueBani > facts.consignment.valueExclVatBani then
+            some (.conflict 412023 412023)
+          else if (eTransportEffectivePriorCount o.priorSanctions o.offenseDay).isNone then
+            some (.outOfScope 131)
+          else
+            none
+    match offenceGuard with
+    | some blocker => .blocked blocker
+    | none =>
+        let requiresUit := !facts.exemptArt16 &&
+          evalETransportRequiresUit facts.vehicleMmtaKg facts.consignment
+        let uitDays := eTransportUitValidityDays facts.consignment.operation
+        (evalETransportDeclaration facts.declaredStartDay requiresUit facts.offence).map fun sanc =>
+          {
+            requiresUit := requiresUit
+            uitValidityDays := uitDays
+            sanction := sanc
+          }
+
+private def civilMonthOfDay (d : Day) : CivilMonth :=
+  let (y, m, _) := RoFiscal.Core.dayToYmd d
+  if h : 1 ≤ m ∧ m ≤ 12 then ⟨y, m, h⟩ else ⟨y, 1, by omega⟩
+
+/-- Explicit zero-default input facts for combined SAF-T D406 requirement and `CPF Art. 337^1` sanction. -/
+structure SaftSummaryFacts where
+  taxpayer : SaftTaxpayerFacts
+  evalDay : Day
+  period : SaftReportingPeriod
+  violation : SaftViolation
+  initialInvalidFiledOn : Option Day
+  validFiledOn : Option Day
+  correctedBeforeNextDeadline : Bool
+  correctedNonImputableEvent : Bool
+deriving DecidableEq, Repr
+
+/-- Combined certified result for SAF-T D406 filing requirement, cadence, and `CPF Art. 337^1` fine band. -/
+structure SaftSummaryResult where
+  requiredOnEvalDay : Bool
+  cadence : SaftCadence
+  fineRangeLei : FineRangeLei
+deriving DecidableEq, Repr
+
+/-- Single-call SAF-T D406 evaluator deriving `firstLiableMonth` from `saftStartDay`, enforcing filing
+    evidence chronology guards, and returning requirement, cadence, and sanction band together. -/
+def evalSaftSummary (facts : SaftSummaryFacts) : Verdict SaftSummaryResult :=
+  if facts.period.endMonth.lastDay < coveredFrom || facts.evalDay < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
+  else if facts.violation == .incorrectOrIncomplete && facts.validFiledOn.isSome &&
+      !(facts.initialInvalidFiledOn.isSome || facts.correctedBeforeNextDeadline ||
+        facts.correctedNonImputableEvent) then
+    .blocked (.conflict 40603 40603)
+  else if (match facts.initialInvalidFiledOn, facts.validFiledOn with
+      | some dInit, some dValid => decide (dValid < dInit)
+      | _, _ => false) then
+    .blocked (.conflict 40604 40604)
+  else if facts.initialInvalidFiledOn.any (fun d => decide (facts.evalDay < d)) ||
+      facts.validFiledOn.any (fun d => decide (facts.evalDay < d)) then
+    .blocked (.conflict 40605 40605)
+  else
+    let firstLiableMonth := civilMonthOfDay (saftStartDay facts.taxpayer)
+    let required := evalSaftRequiredOn facts.taxpayer facts.evalDay
+    let filing : SaftFilingKind := .regular firstLiableMonth facts.period
+    (evalSaftSanction {
+      taxpayer := facts.taxpayer
+      liabilityDay := facts.evalDay
+      filing := filing
+      violation := facts.violation
+      assessedDay := facts.evalDay
+      initialInvalidFiledOn := facts.initialInvalidFiledOn
+      validFiledOn := facts.validFiledOn
+      correctedBeforeNextDeadline := facts.correctedBeforeNextDeadline
+      correctedNonImputableEvent := facts.correctedNonImputableEvent
+    }).map fun fine =>
+      {
+        requiredOnEvalDay := required
+        cadence := facts.period.cadence
+        fineRangeLei := fine
+      }
+
+theorem compliance_combined_summaries_verified :
+    let seller : EFacturaParty := ⟨false, false, none, true, false, .neither⟩
+    let buyer : EFacturaParty := ⟨false, false, none, true, false, .neither⟩
+    let inv : EFacturaInvoiceFacts := {
+      issued := ymd 2026 3 2
+      relationship := .b2bEstablished
+      issuerRole := .supplier
+      issuerEstablishedInRo := true
+      placeOfSupplyInRo := true
+      classifiedOrSpecialSecurityContract := false
+      supplierId := .other
+      seller := seller
+      buyer := buyer
+      document := .invoice
+      supply := .ordinary
+    }
+    let consignment : ETransportConsignmentFacts := {
+      operation := .ica
+      onRomanianPublicRoads := true
+      exemption := .none
+      grossGrams := 600000
+      valueExclVatBani := 2000000
+    }
+    let saftTaxpayer : SaftTaxpayerFacts := {
+      form := .listedPt3
+      cohort := .smallContinuing
+      registrationDay := ymd 2020 1 1
+      alreadyObligedSince := none
+      suspension := none
+    }
+    evalEFacturaSummary {
+      invoice := inv
+      latestLegalIssue := ymd 2026 3 15
+      offSystemInvoiceTotalBani := some 100000
+      offSystemConduct := .issuerFailedArt10_1
+      constitutesCrime := false
+    } = .value {
+      scope := .mandatoryBySupplier
+      transmissionDeadline := some (ymd 2026 3 9)
+      offSystemFineExactBani := some 15000
+    } ∧
+    evalEFacturaSummary {
+      invoice := { inv with issuerEstablishedInRo := false }
+      latestLegalIssue := ymd 2026 3 15
+      offSystemInvoiceTotalBani := none
+      offSystemConduct := .issuerFailedArt10_1
+      constitutesCrime := false
+    } = .blocked (.conflict 120101 120101) ∧
+    evalETransportSummary {
+      declaredStartDay := ymd 2026 6 1
+      vehicleMmtaKg := 3500
+      consignment := consignment
+      exemptArt16 := false
+      offence := none
+    } = .value {
+      requiresUit := true
+      uitValidityDays := 15
+      sanction := ⟨false, ⟨0, 0⟩, 0, 0⟩
+    } ∧
+    evalETransportSummary {
+      declaredStartDay := ymd 2026 6 1
+      vehicleMmtaKg := 3500
+      consignment := { consignment with exemption := .agriculturalProducerExempt }
+      exemptArt16 := false
+      offence := none
+    } = .blocked (.conflict 412022 412022) ∧
+    evalSaftSummary {
+      taxpayer := saftTaxpayer
+      evalDay := ymd 2026 6 15
+      period := .month ⟨2026, 4, by decide⟩
+      violation := .nonFiling
+      initialInvalidFiledOn := none
+      validFiledOn := none
+      correctedBeforeNextDeadline := false
+      correctedNonImputableEvent := false
+    } = .value {
+      requiredOnEvalDay := true
+      cadence := .monthly
+      fineRangeLei := ⟨1000, 5000⟩
+    } ∧
+    evalSaftSummary {
+      taxpayer := saftTaxpayer
+      evalDay := ymd 2026 6 15
+      period := .month ⟨2026, 4, by decide⟩
+      violation := .nonFiling
+      initialInvalidFiledOn := some (ymd 2026 6 20)
+      validFiledOn := none
+      correctedBeforeNextDeadline := false
+      correctedNonImputableEvent := false
+    } = .blocked (.conflict 40605 40605) := by
+  dsimp only
+  repeat' (first | (apply And.intro) | decide +kernel)
+
 end RoFiscal.OtherActs.Compliance

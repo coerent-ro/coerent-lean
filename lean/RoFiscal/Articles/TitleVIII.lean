@@ -2677,4 +2677,194 @@ theorem check_M2_art342_1s6_product_claim_compatibility :
       .blocked (.conflict 342105 342105) := by
   decide +kernel
 
+/-!
+## 11. Combined Single-Call Calculations (`title8_excises`)
+-/
+
+/-- Explicit zero-default input facts for combined Annex 1 energy excise rate and CPI indexation. -/
+structure EnergyExciseUnitRateFacts where
+  evalDate : Core.Date
+  product : EnergyProduct
+  cpiEvidence : Option CpiEvidence
+  dieselMarket : DieselMarket
+deriving DecidableEq, Repr
+
+/-- Combined certified result returning Annex 1 base rate, effective unit rate, and CPI indexation flags. -/
+structure EnergyExciseUnitRateResult where
+  annexBaseRateLei : Rat
+  effectiveUnitRateLei : Rat
+  isCpiFrozen : Bool
+  isCpiIndexed : Bool
+deriving DecidableEq, Repr
+
+/-- Single-call energy excise rate evaluator combining `annex1BaseEnergyRate`, CPI indexation status,
+    and `energyEffectiveUnitRate`. -/
+def evalEnergyExciseUnitRate (facts : EnergyExciseUnitRateFacts) :
+    Verdict EnergyExciseUnitRateResult :=
+  if facts.evalDate.serial < annexCoveredFrom then
+    .blocked (.beforeCoverage annexCoveredFrom)
+  else
+    Core.Verdict.bind (annex1BaseEnergyRate facts.evalDate.serial facts.product) fun baseRate =>
+      Core.Verdict.bind
+        (energyEffectiveUnitRate facts.evalDate facts.product facts.cpiEvidence facts.dieselMarket)
+        fun effRate =>
+          let frozen := isExemptFromCpiIndexation facts.evalDate facts.product
+          let zeroExempt := match facts.product with
+            | .keroseneNaturalPersonFuel => true
+            | .lpgHouseholdCylinder kg => decide (kg ≤ (125 : Rat) / 10)
+            | _ => false
+          let indexed := !frozen && !isLaw141_2025EnactedFuelRate facts.evalDate facts.product && !zeroExempt
+          .value {
+            annexBaseRateLei := baseRate
+            effectiveUnitRateLei := effRate
+            isCpiFrozen := frozen
+            isCpiIndexed := indexed
+          }
+
+/-- Explicit zero-default input facts for `Art. 448^3(5)` traveler personal-use non-harmonized tobacco limit. -/
+structure TravelerPersonalLimitFacts where
+  fromEuMemberState : Bool
+  isOccasionalPersonalTransport : Bool
+  item : TravelerNonHarmonizedItem
+deriving DecidableEq, Repr
+
+/-- Single-call `Art. 448^3(5)` traveler personal-use limit evaluator enforcing EU origin,
+    non-negative weight, and gram-vs-stick limit agreement for heated tobacco. -/
+def evalTravelerPersonalLimit (facts : TravelerPersonalLimitFacts) : Verdict Bool :=
+  if !facts.fromEuMemberState then
+    .blocked (.outOfScope 448301)
+  else
+    match facts.item with
+    | .heatedTobacco grams sticks =>
+        if grams < 0 then
+          .blocked (.conflict 44831 44831)
+        else if decide (grams > 250) != decide (sticks > 800) then
+          .blocked (.disputed 448302)
+        else
+          .value (isTravelerPersonalUseExemptArt448_3 facts.isOccasionalPersonalTransport facts.item)
+    | .chewingTobacco grams | .nasalTobacco grams =>
+        if grams < 0 then
+          .blocked (.conflict 44831 44831)
+        else
+          .value (isTravelerPersonalUseExemptArt448_3 facts.isOccasionalPersonalTransport facts.item)
+
+/-- Explicit zero-default input facts for `Art. 365` + `OUG 89/2025 Art. V` warehouse permit usability. -/
+structure WarehousePermitStatusFacts where
+  evalDay : Day
+  permit : WarehousePermit
+  matchesSiteAndProduct : Bool
+  isEnergyFuelOrAlcoholSubjectToOug89 : Option Bool
+  reapplicationFiledInWindow : Option Bool
+  coveredByArtVPara4Exception : Option Bool
+  reapplicationStillPending : Option Bool
+deriving DecidableEq, Repr
+
+/-- Single-call `Art. 365` warehouse permit evaluator enforcing application and renewal filing chronology. -/
+def evalWarehousePermitStatus (facts : WarehousePermitStatusFacts) : Verdict Bool :=
+  match facts.permit with
+  | .initialPending appDay =>
+      if facts.evalDay < appDay then
+        .blocked (.conflict 36501 36501)
+      else
+        evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
+          facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
+          facts.coveredByArtVPara4Exception facts.reapplicationStillPending
+  | .issued _ _ (some renDay) _ =>
+      if facts.evalDay < renDay then
+        .blocked (.conflict 36502 36502)
+      else
+        evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
+          facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
+          facts.coveredByArtVPara4Exception facts.reapplicationStillPending
+  | _ =>
+      evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
+        facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
+        facts.coveredByArtVPara4Exception facts.reapplicationStillPending
+
+/-- Effective date of `HG nr. 39/2026` amending `HG 1/2016` Title VIII pct. 165(6) for mixed vaping refills. -/
+def hg39_2026MixedRefillStartDay : Day := ymd 2026 2 2
+
+/-- Explicit zero-default input facts for `HG 1/2016 pct. 165(6)` (`HG 39/2026`) mixed vaping refill excise. -/
+structure MixedVapingRefillExciseFacts where
+  evalDate : Core.Date
+  operation : NonHarmonizedOperation
+  liquidMl : Rat
+  heatedTobaccoKg : Rat
+  substituteKg : Rat
+  stampsOnTobaccoLei : Rat
+deriving DecidableEq, Repr
+
+/-- Single-call `HG 39/2026` mixed vaping refill excise evaluator enforcing the `2026-02-02` effective
+    date and requiring at least two positive product components. -/
+def evalMixedVapingRefillExcise (facts : MixedVapingRefillExciseFacts) : Verdict Rat :=
+  if facts.evalDate.serial < hg39_2026MixedRefillStartDay then
+    .blocked (.outOfScope 439165)
+  else if facts.liquidMl < 0 || facts.heatedTobaccoKg < 0 ||
+      facts.substituteKg < 0 || facts.stampsOnTobaccoLei < 0 then
+    .blocked (.conflict 4425 439)
+  else
+    let positiveCount : Nat :=
+      (if facts.liquidMl > 0 then 1 else 0) +
+      (if facts.heatedTobaccoKg > 0 then 1 else 0) +
+      (if facts.substituteKg > 0 then 1 else 0)
+    if positiveCount < 2 then
+      .blocked (.conflict 439165 439165)
+    else
+      evalMixedVapingRefillLei facts.evalDate facts.operation
+        facts.liquidMl facts.heatedTobaccoKg facts.substituteKg facts.stampsOnTobaccoLei
+
+theorem title8_combined_operations_verified :
+    evalEnergyExciseUnitRate {
+      evalDate := ⟨2026, 5, 1⟩
+      product := .dieselPer1000L
+      cpiEvidence := none
+      dieselMarket := .domesticStandard none
+    } = .value {
+      annexBaseRateLei := (280429 : Rat) / 100
+      effectiveUnitRateLei := (250429 : Rat) / 100
+      isCpiFrozen := true
+      isCpiIndexed := false
+    } ∧
+    evalTravelerPersonalLimit {
+      fromEuMemberState := false
+      isOccasionalPersonalTransport := true
+      item := .chewingTobacco 100
+    } = .blocked (.outOfScope 448301) ∧
+    evalTravelerPersonalLimit {
+      fromEuMemberState := true
+      isOccasionalPersonalTransport := true
+      item := .heatedTobacco 300 500
+    } = .blocked (.disputed 448302) ∧
+    evalTravelerPersonalLimit {
+      fromEuMemberState := true
+      isOccasionalPersonalTransport := true
+      item := .heatedTobacco 250 800
+    } = .value true ∧
+    evalWarehousePermitStatus {
+      evalDay := ymd 2026 5 1
+      permit := .initialPending (ymd 2026 5 10)
+      matchesSiteAndProduct := true
+      isEnergyFuelOrAlcoholSubjectToOug89 := none
+      reapplicationFiledInWindow := none
+      coveredByArtVPara4Exception := none
+      reapplicationStillPending := none
+    } = .blocked (.conflict 36501 36501) ∧
+    evalMixedVapingRefillExcise {
+      evalDate := ⟨2026, 2, 1⟩
+      operation := .icaInRO
+      liquidMl := 10
+      heatedTobaccoKg := (1 : Rat) / 100
+      substituteKg := 0
+      stampsOnTobaccoLei := 0
+    } = .blocked (.outOfScope 439165) ∧
+    evalMixedVapingRefillExcise {
+      evalDate := ⟨2026, 3, 1⟩
+      operation := .icaInRO
+      liquidMl := 10
+      heatedTobaccoKg := 0
+      substituteKg := 0
+      stampsOnTobaccoLei := 0
+    } = .blocked (.conflict 439165 439165) := by
+  decide +kernel
+
 end RoFiscal.Articles.TitleVIII
