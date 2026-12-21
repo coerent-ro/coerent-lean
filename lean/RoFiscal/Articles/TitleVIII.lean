@@ -1540,11 +1540,11 @@ deriving DecidableEq, Repr
 /-- Exact `Art. 400(5)–(7)`, `Art. 443`, `Art. 448^2` relief ceiling (remediates **D15**):
     - Remission is permitted ONLY for `Art. 400(2)` (withdrawn alcohol/tobacco) and `Art. 400(4)` (returned to warehouse)!
     - Cumulative refunds can NEVER exceed `paidInRomaniaLei - previouslyRefundedLei`! -/
-def evalReliefCeilingLei (c : ReliefClaim) (mode : ReliefMode) : Verdict Rat :=
+def evalReliefCeilingLei (c : ReliefClaim) (reliefMode : ReliefMode) : Verdict Rat :=
   if c.requestedLei < 0 || c.previouslyRefundedLei < 0 ||
      c.paidInRomaniaLei < c.previouslyRefundedLei || c.outstandingUnpaidLei < 0 then
     .blocked (.conflict 4005 4005)
-  else if mode == .remission &&
+  else if reliefMode == .remission &&
           c.ground != .withdrawnAlcoholOrTobaccoArt400_2 &&
           c.ground != .returnedToWarehouseArt400_4 then
     .value 0
@@ -1555,7 +1555,7 @@ def evalReliefCeilingLei (c : ReliefClaim) (mode : ReliefMode) : Verdict Rat :=
   | some _, none => .blocked (.disputed 4006)
   | some true, some true =>
       .value (RatUtil.minRat c.requestedLei
-        (match mode with
+        (match reliefMode with
          | .refund => c.paidInRomaniaLei - c.previouslyRefundedLei
          | .remission => c.outstandingUnpaidLei))
   | _, _ => .value 0

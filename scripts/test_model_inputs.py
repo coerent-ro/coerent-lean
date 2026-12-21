@@ -3,7 +3,7 @@
 import typing
 import unittest
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.backend.engine_inputs import ENGINE_INPUT_MODELS
 from app.backend.model_inputs import model_input_schema
@@ -20,12 +20,15 @@ NOT_CALENDAR_YEARS = frozenset({
     "activeDaysInYear", "activeLettingDaysInYear", "activeMonthsInRegYear", "adjustmentPeriodYears", "ageYears",
     "antiqueAgeYears", "childAgeYears", "commitmentYears", "completedConsolidationYears",
     "consecutiveUncultivatedYears", "consecutiveUnworkedYears", "councilReliefDurationYearsArt489_1_1",
-    "cumulatedDaysInYear", "durationFiscalYears", "electionDurationYears", "firstFilingMonthInCurrentYear",
-    "firstModifiedFiscalYearStartMonth", "fiscalYearAfterAdmission", "fullMonthsInYear", "grantDurationYears", "holderAgeYears",
-    "incorporationMonthInYear", "maintenancesThisCalendarYear", "midYearArt150ExemptionMonth",
-    "midYearExemptionMonths", "offenceCountInCalendarYear", "offenceCountInYear", "operationsCountInCalendarYear",
-    "payerFiscalYearStartMonth", "periodYears", "priorYearOperatingMonthsCount", "renewalContinuationYears",
-    "resaleTransactionsInCalendarYear", "totalDaysInYear", "totalYearDays", "usefulLifeYears", "yearIndexInScope",
+    "cumulatedDaysInYear", "durationFiscalYears", "durationYears", "electionDurationYears", "employeeAgeYears",
+    "firstFilingMonthInCurrentYear", "firstModifiedFiscalYearStartMonth", "fiscalYearAfterAdmission",
+    "fullMonthsInYear", "grantDurationYears", "groupCommitmentYears", "holderAgeYears",
+    "incorporationMonthInYear", "longestYearlyStayDays", "maintenancesThisCalendarYear",
+    "midYearArt150ExemptionMonth", "midYearExemptionMonths", "offenceCountInCalendarYear",
+    "offenceCountInYear", "operationsCountInCalendarYear", "payerFiscalYearStartMonth",
+    "periodYears", "priorYearOperatingMonthsCount", "recipientAgeYears", "renewalContinuationYears",
+    "resaleTransactionsInCalendarYear", "taxYearDays", "totalDaysInYear", "totalYearDays",
+    "usefulLifeYears", "yearIndexInScope",
     "years", "yearsHeldAfterConstitution", "yearsSinceLastRecalculation",
 })
 
@@ -124,6 +127,74 @@ class ModelInputTests(unittest.TestCase):
                     undeclared.append(f"{rule}: {position.ref}")
         self.assertEqual(undeclared, [], "Declare each as a calendar year (CalendarYear, or unit \"year\" in "
                          "terms.json) or list it in NOT_CALENDAR_YEARS")
+
+    def test_all_catalog_rules_build_input_models_and_string_validators(self):
+        self.assertEqual(len(NAMES), 1379)
+        for rule in NAMES:
+            model = model_for(rule)
+            self.assertIn("rule", model.model_fields, rule)
+        # art69_income_norm accepts a 64-char lowercase hex SHA-256 schedule digest and rejects invalid text.
+        art69_model = model_for("art69_income_norm")
+        valid_sha = "a1b2c3d4" * 8
+        base_art69 = {
+            "rule": "art69_income_norm",
+            "facts_is_liberal_profession": False,
+            "facts_has_mixed_non_norm_activity": False,
+            "facts_prior_year_gross_lei": "0",
+            "facts_eval_year": 2026,
+        }
+        ok = art69_model.model_validate({
+            **base_art69,
+            "facts_activities": [
+                {
+                    "facts_activities_schedule_sha256": valid_sha,
+                    "facts_activities_in_norm_nomenclature": True,
+                    "facts_activities_schedule_checked": True,
+                }
+            ],
+        })
+        self.assertEqual(ok.facts_activities[0].facts_activities_schedule_sha256, valid_sha)
+        ok_empty = art69_model.model_validate({
+            **base_art69,
+            "facts_eval_year": 2025,
+            "facts_activities": [
+                {
+                    "facts_activities_schedule_sha256": "",
+                    "facts_activities_in_norm_nomenclature": True,
+                    "facts_activities_schedule_checked": True,
+                }
+            ],
+        })
+        self.assertEqual(ok_empty.facts_activities[0].facts_activities_schedule_sha256, "")
+        with self.assertRaises(ValidationError):
+            art69_model.model_validate({
+                **base_art69,
+                "facts_activities": [
+                    {
+                        "facts_activities_schedule_sha256": "RO",
+                        "facts_activities_in_norm_nomenclature": True,
+                        "facts_activities_schedule_checked": True,
+                    }
+                ],
+            })
+        # ISO-2 country-code String fields still enforce ^[A-Z]{2}$.
+        treaty_model = model_for("consulting_treaty")
+        base_treaty = {
+            "rule": "consulting_treaty",
+            "f_iso2": "DE",
+            "f_payment_date": "2026-03-15",
+            "f_gross_lei": "10000",
+            "f_ordinary_consultancy": True,
+            "f_performed_in_romania": False,
+            "f_romanian_permanent_establishment": "none",
+            "f_certificate_valid_at_payment": True,
+            "f_business_profits": "exclusive_residence",
+            "f_anti_abuse_passed": True,
+        }
+        ok_cc = treaty_model.model_validate(base_treaty)
+        self.assertEqual(ok_cc.f_iso2, "DE")
+        with self.assertRaises(ValidationError):
+            treaty_model.model_validate({**base_treaty, "f_iso2": valid_sha})
 
 
 if __name__ == "__main__":

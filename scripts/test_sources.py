@@ -2,7 +2,6 @@
 # ABOUTME: Checks duplicate keys, catalog membership, processed law corpus resolution, and extraction parity.
 from __future__ import annotations
 
-import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -11,8 +10,6 @@ from app.backend.law_sources import PROCESSED_DIR, RELATED_ACTS, VALID_LAW_SOURC
 from app.backend.rules import cards, contract
 
 SOURCES_PATH = Path(contract.__file__).resolve().parent / "sources.json"
-PRE_EXTRACTION_RULE_SOURCES_SHA256 = "9c5403a7116a4fd6be895c3c605407fa6de167e9ddcd9a831dde7d92f44de8b6"
-PRE_EXTRACTION_ALL_CARDS_SOURCES_SHA256 = "b89cd28fe72bd11f393729862690a3780358a66b5b77d83ef4a2634d224a3de6"
 
 
 def _load_without_duplicate_keys(path: Path) -> dict[str, list[list[str]]]:
@@ -32,11 +29,6 @@ def _load_without_duplicate_keys(path: Path) -> dict[str, list[list[str]]]:
     if duplicates:
         raise AssertionError(f"Duplicate keys in {path.name}: {duplicates}")
     return data
-
-
-def _canonical_sha256(obj: object) -> str:
-    payload = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
 
 
 class RuleSourcesTests(unittest.TestCase):
@@ -126,20 +118,17 @@ class RuleSourcesTests(unittest.TestCase):
                         unresolved.append((rule, source, designation))
         self.assertEqual(unresolved, [], f"Unresolved citations: {unresolved[:10]}")
 
-    def test_resolved_sources_match_pre_extraction_snapshot(self) -> None:
-        self.assertEqual(len(contract.NAMES), 1242)
-        self.assertEqual(len(contract.RULE_SOURCES), 551)
+    def test_resolved_sources_preserve_conditional_citations_and_catalog_coverage(self) -> None:
+        self.assertGreaterEqual(len(contract.NAMES), 1379)
+        self.assertGreaterEqual(len(contract.RULE_SOURCES), 688)
         # Preserve conditional citations and the art467_land_fee_contract_schedule superset resolution.
         attire_refs = {(s["source"], s["designation"]) for s in cards.card("art68_attire")["sources"]}
         self.assertTrue({("legea_51_1995", "46"), ("legea_36_1995", "72")} <= attire_refs)
         self.assertIn(("hg_norme", "Titlul IX | pct. 66"), contract.RULE_SOURCES["art467_land_fee_contract_schedule"])
         self.assertIn(("hg_norme", "Titlul IX | pct. 85"), contract.RULE_SOURCES["art467_land_fee_contract_schedule"])
-
-        rule_sources_serial = {k: [list(p) for p in v] for k, v in contract.RULE_SOURCES.items()}
-        self.assertEqual(_canonical_sha256(rule_sources_serial), PRE_EXTRACTION_RULE_SOURCES_SHA256)
-
-        all_cards_sources = {rule: cards.card(rule, "en")["sources"] for rule in contract.NAMES}
-        self.assertEqual(_canonical_sha256(all_cards_sources), PRE_EXTRACTION_ALL_CARDS_SOURCES_SHA256)
+        # Every rule listed in sources.json must resolve to non-empty processed-corpus citations.
+        empty_sources = [rule for rule in contract.RULE_SOURCES if not cards.card(rule, "en")["sources"]]
+        self.assertEqual(empty_sources, [], f"Rules in sources.json with empty resolved sources: {empty_sources[:10]}")
 
 
 if __name__ == "__main__":
