@@ -19,17 +19,7 @@ open RoFiscal.Core
 
 /-- Exact calendar `(year, month, day)` inverse of Howard Hinnant's `ymd` (used for `Art. 224(5)` unpaid-dividend FY-end deadlines). -/
 def civilYmdOfDay (z : Day) : Int × Nat × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := z' / 146097
-  let doe : Int := z' - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y0 : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let d : Nat := (doy - (153 * mp + 2) / 5 + 1).toNat
-  let m : Nat := (mp + (if mp < 10 then 3 else -9)).toNat
-  let y : Int := if m ≤ 2 then y0 + 1 else y0
-  (y, m, d)
+  Core.dayToYmd z
 
 /-- Exact statutory WHT rates (`Art. 224(4)`, `OUG 156/2024`, `Legea 141/2025`). -/
 def rate0Pct  : Rat := 0

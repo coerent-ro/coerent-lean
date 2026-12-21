@@ -1198,3 +1198,18 @@ theorem art494_fee_and_timing :
   decide +kernel
 
 end RoFiscal.L2.Art489_495s2_Gold
+
+namespace RoFiscal.L2.TitleIX_X_Gold
+
+open RoFiscal.Core
+
+/-- `Art. 489(2), (4)-(5)` local additional (`≤ 100%`) and neglected-property (`≤ 500%`) surcharges (`D16`).
+    NOTE (`HG 1/2016 pct. 11 lit. n) (ii), (iv)`, Opus `N2`): callers composing intermediate calculations MUST pass
+    an unrounded `*Exact` `baseTax` and apply whole-leu `roundHalfUpLei` ONCE AFTER the Art. 489 surcharge. -/
+def applyArt489Surcharge (baseTax : Rat) (additionalRate : Rat) (neglectedRate : Rat) : Verdict Rat :=
+  if baseTax < 0 then .blocked (.conflict 489 489)
+  else if additionalRate < 0 || 1 < additionalRate then .blocked (.conflict 4892 4892)
+  else if neglectedRate < 0 || 5 < neglectedRate then .blocked (.conflict 4894 4895)
+  else .value (baseTax * (1 + additionalRate) * (1 + neglectedRate))
+
+end RoFiscal.L2.TitleIX_X_Gold

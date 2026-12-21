@@ -556,13 +556,10 @@ def classifyGoods270 : GoodsEvent → SupplyOutcome
   | .shareholders deducted succ => if succ then .succession else if deducted then .deemedPaid else .excluded
   | .assets ro merger norme => if ro && (merger || norme) then .succession else .ordinary
 
-/-- Protocol gift non-supply cap per gift (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`): `100 lei = 10,000 bani` excl. VAT. -/
-def protocolGiftCapBani : Nat := 10000
-
 /-- **Div 5 Resolution (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`)**:
-    Delegates to `Art269_270s1_Gold.protocolExcessBase270WithCap` using `protocolGiftCapBani`. -/
+    Delegates to `Art269_270s1_Gold.protocolExcessBase270`. -/
 def protocolExcessBase270 (gifts : List (Nat × Bool)) : Nat :=
-  Art269_270s1_Gold.protocolExcessBase270WithCap protocolGiftCapBani gifts
+  Art269_270s1_Gold.protocolExcessBase270 gifts
 
 /-- **Div 5 Companion (`HG 1/2016 pct. 7(12)(b)`)**: delegates to `Art269_270s1_Gold.sponsorshipExcessBase270`. -/
 def sponsorshipExcessBase270 (turnoverBani : Nat) (gifts : List (Nat × Bool × Bool)) : Rat :=

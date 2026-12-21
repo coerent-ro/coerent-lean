@@ -252,15 +252,6 @@ def evalOwnerAnnualTax (fy : Int) (owned : Option Window) (liableShare : Option 
             if t < 0 then .blocked (.conflict 461 471)
             else .value (roundHalfUpLei (t * f) : Rat)
 
-/-- `Art. 489(2), (4)-(5)` local additional (`≤ 100%`) and neglected-property (`≤ 500%`) surcharges (`D16`).
-    NOTE (`HG 1/2016 pct. 11 lit. n) (ii), (iv)`, Opus `N2`): callers composing intermediate calculations MUST pass
-    an unrounded `*Exact` `baseTax` and apply whole-leu `roundHalfUpLei` ONCE AFTER the Art. 489 surcharge. -/
-def applyArt489Surcharge (baseTax : Rat) (additionalRate : Rat) (neglectedRate : Rat) : Verdict Rat :=
-  if baseTax < 0 then .blocked (.conflict 489 489)
-  else if additionalRate < 0 || 1 < additionalRate then .blocked (.conflict 4892 4892)
-  else if neglectedRate < 0 || 5 < neglectedRate then .blocked (.conflict 4894 4895)
-  else .value (baseTax * (1 + additionalRate) * (1 + neglectedRate))
-
 /-!
 ## 3. Title IX Chapter II — Building Tax (`Arts. 458–459`)
 -/
