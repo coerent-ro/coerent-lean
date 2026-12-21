@@ -2390,13 +2390,14 @@ structure EFacturaSummaryResult where
 deriving DecidableEq, Repr
 
 /-- Single-call RO e-Factura evaluator combining `evalEFacturaScope`, `evalEFacturaMandatoryDeadline`,
-    and optional `evalEFacturaOffSystemFineBani` with B2B establishment consistency guards. -/
+    and optional `evalEFacturaOffSystemFineBani` with `OUG 120/2021` Art. 10(1),(1^1) establishment guards. -/
 def evalEFacturaSummary (facts : EFacturaSummaryFacts) : Verdict EFacturaSummaryResult :=
   if facts.invoice.issued < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
   else if facts.invoice.relationship == .b2bEstablished && !facts.invoice.issuerEstablishedInRo then
     .blocked (.conflict 120101 120101)
-  else if facts.invoice.relationship == .b2bNonEstablishedRoVat && facts.invoice.issuerEstablishedInRo then
+  else if facts.invoice.relationship == .b2bNonEstablishedRoVat &&
+      (!facts.invoice.issuerEstablishedInRo || !facts.invoice.buyer.vatRegisteredArt316) then
     .blocked (.conflict 120102 120102)
   else
     let scope := evalEFacturaScope facts.invoice
@@ -2440,7 +2441,8 @@ structure ETransportSummaryResult where
 deriving DecidableEq, Repr
 
 /-- Single-call RO e-Transport evaluator combining UIT requirement, `Art. 11(2)` validity duration,
-    and `evalETransportDeclaration` with domestic-exemption, undeclared-value, and prior-sanction guards. -/
+    and `evalETransportDeclaration` with domestic-exemption, undeclared-value, UIT-expiry, and
+    prior-sanction guards. -/
 def evalETransportSummary (facts : ETransportSummaryFacts) : Verdict ETransportSummaryResult :=
   if facts.declaredStartDay < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
@@ -2449,30 +2451,30 @@ def evalETransportSummary (facts : ETransportSummaryFacts) : Verdict ETransportS
       !facts.consignment.operation.isDomesticHighRisk then
     .blocked (.conflict 412022 412022)
   else
-    let offenceGuard : Option Blocker :=
-      match facts.offence with
-      | none => none
-      | some o =>
-          if o.offenseDay < coveredFrom then
-            some (.beforeCoverage coveredFrom)
-          else if o.undeclaredGoodsValueBani > facts.consignment.valueExclVatBani then
-            some (.conflict 412023 412023)
-          else if (eTransportEffectivePriorCount o.priorSanctions o.offenseDay).isNone then
-            some (.outOfScope 131)
-          else
-            none
-    match offenceGuard with
-    | some blocker => .blocked blocker
-    | none =>
-        let requiresUit := !facts.exemptArt16 &&
-          evalETransportRequiresUit facts.vehicleMmtaKg facts.consignment
-        let uitDays := eTransportUitValidityDays facts.consignment.operation
-        (evalETransportDeclaration facts.declaredStartDay requiresUit facts.offence).map fun sanc =>
-          {
-            requiresUit := requiresUit
-            uitValidityDays := uitDays
-            sanction := sanc
-          }
+    let evalBody : Verdict ETransportSummaryResult :=
+      let requiresUit := !facts.exemptArt16 &&
+        evalETransportRequiresUit facts.vehicleMmtaKg facts.consignment
+      let uitDays := eTransportUitValidityDays facts.consignment.operation
+      (evalETransportDeclaration facts.declaredStartDay requiresUit facts.offence).map fun sanc =>
+        {
+          requiresUit := requiresUit
+          uitValidityDays := uitDays
+          sanction := sanc
+        }
+    match facts.offence with
+    | none => evalBody
+    | some o =>
+        if o.offenseDay < coveredFrom then
+          .blocked (.beforeCoverage coveredFrom)
+        else if o.undeclaredGoodsValueBani > facts.consignment.valueExclVatBani then
+          .blocked (.conflict 412023 412023)
+        else if o.offense == .expiredUitArt11_2 &&
+            o.offenseDay < eTransportUitExpiresExclusive facts.consignment.operation facts.declaredStartDay then
+          .blocked (.conflict 411102 411102)
+        else if (eTransportEffectivePriorCount o.priorSanctions o.offenseDay).isNone then
+          .blocked (.outOfScope 131)
+        else
+          evalBody
 
 private def civilMonthOfDay (d : Day) : CivilMonth :=
   let (y, m, _) := RoFiscal.Core.dayToYmd d
@@ -2624,6 +2626,101 @@ theorem compliance_combined_summaries_verified :
       correctedBeforeNextDeadline := false
       correctedNonImputableEvent := false
     } = .blocked (.conflict 40605 40605) := by
+  dsimp only
+  repeat' (first | (apply And.intro) | decide +kernel)
+
+/-- `OUG 120/2021` Art. 10(1^1) regression: an established Romanian supplier invoicing a non-established
+    RO-VAT buyer is mandatory under RO e-Factura (not `conflict 120102`), while a non-established issuer
+    or non-VAT-registered buyer contradicts `.b2bNonEstablishedRoVat`. -/
+theorem efactura_art10_1_1_established_issuer_mandatory :
+    let seller : EFacturaParty := ⟨false, false, none, true, false, .neither⟩
+    let buyer : EFacturaParty := ⟨false, false, none, true, false, .neither⟩
+    let inv : EFacturaInvoiceFacts := {
+      issued := ymd 2026 3 2
+      relationship := .b2bNonEstablishedRoVat
+      issuerRole := .supplier
+      issuerEstablishedInRo := true
+      placeOfSupplyInRo := true
+      classifiedOrSpecialSecurityContract := false
+      supplierId := .other
+      seller := seller
+      buyer := buyer
+      document := .invoice
+      supply := .ordinary
+    }
+    evalEFacturaSummary {
+      invoice := inv
+      latestLegalIssue := ymd 2026 3 15
+      offSystemInvoiceTotalBani := none
+      offSystemConduct := .issuerFailedArt10_1
+      constitutesCrime := false
+    } = .value {
+      scope := .mandatoryBySupplier
+      transmissionDeadline := some (ymd 2026 3 9)
+      offSystemFineExactBani := none
+    } ∧
+    evalEFacturaSummary {
+      invoice := { inv with issuerEstablishedInRo := false }
+      latestLegalIssue := ymd 2026 3 15
+      offSystemInvoiceTotalBani := none
+      offSystemConduct := .issuerFailedArt10_1
+      constitutesCrime := false
+    } = .blocked (.conflict 120102 120102) ∧
+    evalEFacturaSummary {
+      invoice := { inv with buyer := { buyer with vatRegisteredArt316 := false } }
+      latestLegalIssue := ymd 2026 3 15
+      offSystemInvoiceTotalBani := none
+      offSystemConduct := .issuerFailedArt10_1
+      constitutesCrime := false
+    } = .blocked (.conflict 120102 120102) := by
+  dsimp only
+  repeat' (first | (apply And.intro) | decide +kernel)
+
+/-- `OUG 41/2022` Art. 11(2) regression: an intra-EU acquisition declared on 1 June has 15-day UIT
+    validity (`[June 1, June 16)`), so an alleged expired-UIT offence on June 2 or June 15 blocks
+    as a factual conflict (`conflict 411102`) instead of imposing a fine, whereas June 16 is expired. -/
+theorem etransport_valid_uit_not_fined_as_expired :
+    let consignment : ETransportConsignmentFacts := {
+      operation := .ica
+      onRomanianPublicRoads := true
+      exemption := .none
+      grossGrams := 600000
+      valueExclVatBani := 2000000
+    }
+    let mkOff (d : Day) : ETransportSanctionFacts := {
+      offense := .expiredUitArt11_2
+      offender := .legalPerson
+      offenseDay := d
+      priorSanctions := []
+      accountingEvidence := ⟨false, false, false⟩
+      undeclaredGoodsValueBani := 2000000
+      constitutesCrime := false
+    }
+    evalETransportSummary {
+      declaredStartDay := ymd 2026 6 1
+      vehicleMmtaKg := 3500
+      consignment := consignment
+      exemptArt16 := false
+      offence := some (mkOff (ymd 2026 6 2))
+    } = .blocked (.conflict 411102 411102) ∧
+    evalETransportSummary {
+      declaredStartDay := ymd 2026 6 1
+      vehicleMmtaKg := 3500
+      consignment := consignment
+      exemptArt16 := false
+      offence := some (mkOff (ymd 2026 6 15))
+    } = .blocked (.conflict 411102 411102) ∧
+    evalETransportSummary {
+      declaredStartDay := ymd 2026 6 1
+      vehicleMmtaKg := 3500
+      consignment := consignment
+      exemptArt16 := false
+      offence := some (mkOff (ymd 2026 6 16))
+    } = .value {
+      requiresUit := true
+      uitValidityDays := 15
+      sanction := ⟨false, ⟨20000, 100000⟩, 0, 0⟩
+    } := by
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 

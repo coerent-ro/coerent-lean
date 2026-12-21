@@ -2697,11 +2697,13 @@ structure EnergyExciseUnitRateResult where
   isCpiIndexed : Bool
 deriving DecidableEq, Repr
 
-/-- Single-call energy excise rate evaluator combining `annex1BaseEnergyRate`, CPI indexation status,
-    and `energyEffectiveUnitRate`. -/
+/-- Single-call energy excise rate evaluator combining `annex1BaseEnergyRate`, CPI indexation status
+    (`Art. 342(1),(3)`), and `energyEffectiveUnitRate` with calendar-date validation. -/
 def evalEnergyExciseUnitRate (facts : EnergyExciseUnitRateFacts) :
     Verdict EnergyExciseUnitRateResult :=
-  if facts.evalDate.serial < annexCoveredFrom then
+  if !facts.evalDate.isValid then
+    .blocked (.outOfScope 1)
+  else if facts.evalDate.serial < annexCoveredFrom then
     .blocked (.beforeCoverage annexCoveredFrom)
   else
     Core.Verdict.bind (annex1BaseEnergyRate facts.evalDate.serial facts.product) fun baseRate =>
@@ -2713,7 +2715,14 @@ def evalEnergyExciseUnitRate (facts : EnergyExciseUnitRateFacts) :
             | .keroseneNaturalPersonFuel => true
             | .lpgHouseholdCylinder kg => decide (kg ≤ (125 : Rat) / 10)
             | _ => false
-          let indexed := !frozen && !isLaw141_2025EnactedFuelRate facts.evalDate facts.product && !zeroExempt
+          let cpiDeflated : Bool :=
+            match exciseCpiFactor.on facts.evalDate.serial with
+            | .inForce factor _ => decide (factor.toRat < 1)
+            | .beforeCoverage _ | .pendingAct _ =>
+                facts.cpiEvidence.any (fun c => decide (c.factor < 1))
+          let indexed := decide (baseRate > 0) && !frozen &&
+            !isLaw141_2025EnactedFuelRate facts.evalDate facts.product &&
+            !zeroExempt && !cpiDeflated
           .value {
             annexBaseRateLei := baseRate
             effectiveUnitRateLei := effRate
@@ -2794,10 +2803,12 @@ structure MixedVapingRefillExciseFacts where
   stampsOnTobaccoLei : Rat
 deriving DecidableEq, Repr
 
-/-- Single-call `HG 39/2026` mixed vaping refill excise evaluator enforcing the `2026-02-02` effective
-    date and requiring at least two positive product components. -/
+/-- Single-call `HG 39/2026` mixed vaping refill excise evaluator enforcing calendar-date validation,
+    the `2026-02-02` effective date, and requiring at least two positive product components. -/
 def evalMixedVapingRefillExcise (facts : MixedVapingRefillExciseFacts) : Verdict Rat :=
-  if facts.evalDate.serial < hg39_2026MixedRefillStartDay then
+  if !facts.evalDate.isValid then
+    .blocked (.outOfScope 1)
+  else if facts.evalDate.serial < hg39_2026MixedRefillStartDay then
     .blocked (.outOfScope 439165)
   else if facts.liquidMl < 0 || facts.heatedTobaccoKg < 0 ||
       facts.substituteKg < 0 || facts.stampsOnTobaccoLei < 0 then
@@ -2864,7 +2875,46 @@ theorem title8_combined_operations_verified :
       heatedTobaccoKg := 0
       substituteKg := 0
       stampsOnTobaccoLei := 0
-    } = .blocked (.conflict 439165 439165) := by
+    } = .blocked (.conflict 439165 439165) ∧
+    -- Invalid calendar dates (e.g. February 30) are rejected in both wrappers
+    evalEnergyExciseUnitRate {
+      evalDate := ⟨2026, 2, 30⟩
+      product := .dieselPer1000L
+      cpiEvidence := none
+      dieselMarket := .domesticStandard none
+    } = .blocked (.outOfScope 1) ∧
+    evalMixedVapingRefillExcise {
+      evalDate := ⟨2026, 2, 30⟩
+      operation := .icaInRO
+      liquidMl := 10
+      heatedTobaccoKg := (1 : Rat) / 100
+      substituteKg := 0
+      stampsOnTobaccoLei := 0
+    } = .blocked (.outOfScope 1) ∧
+    -- Art. 342(3) deflation (CPI factor < 1): base rate preserved and isCpiIndexed = false
+    evalEnergyExciseUnitRate {
+      evalDate := ⟨2027, 5, 1⟩
+      product := .electricityCommercialPerMWh
+      cpiEvidence := some ⟨2026, (99 : Rat) / 100⟩
+      dieselMarket := .otherDiesel
+    } = .value {
+      annexBaseRateLei := (237 : Rat) / 100
+      effectiveUnitRateLei := (237 : Rat) / 100
+      isCpiFrozen := false
+      isCpiIndexed := false
+    } ∧
+    -- Control: positive CPI factor (>= 1) applies indexation and reports isCpiIndexed = true
+    evalEnergyExciseUnitRate {
+      evalDate := ⟨2027, 5, 1⟩
+      product := .electricityCommercialPerMWh
+      cpiEvidence := some ⟨2026, (105 : Rat) / 100⟩
+      dieselMarket := .otherDiesel
+    } = .value {
+      annexBaseRateLei := (237 : Rat) / 100
+      effectiveUnitRateLei := (249 : Rat) / 100
+      isCpiFrozen := false
+      isCpiIndexed := true
+    } := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVIII

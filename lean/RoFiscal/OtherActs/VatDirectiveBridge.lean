@@ -1375,13 +1375,15 @@ structure CrossBorderSmallEnterpriseResult where
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 310^2 cross-border EU small-enterprise exemption eligibility, enforcing coverage,
-    Directive Art. 284(6) Union-vs-Romanian turnover consistency (`4.6480 RON/EUR`), and OG 22/2025 transition. -/
+    Art. 310^1(15) / Directive Art. 284c turnover sign consistency (actual turnover uses the
+    calendar-year opening ECB rate, not the fixed 2018-01-18 ceiling rate), and OG 22/2025 transition. -/
 def evalCrossBorderSmallEnterprise (facts : CrossBorderSmallEnterpriseFacts) :
     Verdict CrossBorderSmallEnterpriseResult :=
   if facts.evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
     .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
-  else if facts.priorYearRoBani * 10000 > facts.priorYearUnionEurCents * ecbRate2018_01_18_ron4 ||
-      facts.currentYearRoBani * 10000 > facts.currentYearUnionEurCents * ecbRate2018_01_18_ron4 then
+  else if roSmallEnterprise395kEffectiveDay ≤ facts.evalDay &&
+      ((facts.priorYearRoBani > 0 && facts.priorYearUnionEurCents == 0) ||
+       (facts.currentYearRoBani > 0 && facts.currentYearUnionEurCents == 0)) then
     .blocked (.conflict 310021 310021)
   else
     (crossBorderSmallEnterpriseVerdict facts.evalDay
@@ -1569,8 +1571,22 @@ theorem cross_border_small_enterprise_verified :
       hasConfirmedExIdentifier := true
     } ∧
     evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2026 3 15
+      priorYearUnionEurCents := 2000000
+      currentYearUnionEurCents := 2000000
+      priorYearRoBani := 9600000
+      currentYearRoBani := 9600000
+      hasConfirmedExIdentifier := true
+    } = .value {
+      eligible := true
+      unionCapEurCents := 10000000
+      roCapBani := 39500000
+      roThresholdEffectiveDay := ymd 2025 9 1
+      hasConfirmedExIdentifier := true
+    } ∧
+    evalCrossBorderSmallEnterprise {
       evalDay := ymd 2025 9 1
-      priorYearUnionEurCents := 1000000
+      priorYearUnionEurCents := 0
       currentYearUnionEurCents := 1000000
       priorYearRoBani := 5000000
       currentYearRoBani := 0
