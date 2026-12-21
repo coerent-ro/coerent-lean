@@ -1013,7 +1013,7 @@ structure LicFacts where
   d390Correct : Option Bool
   d390DeficiencyJustified : Option Bool
   hasJustifyingDocuments : Option Bool
-  isExciseGoods : Bool := false
+  isExciseGoods : Bool
   exciseTransportUnderTitleVIII : Option Bool := none
   customerIsNonTaxableLegalPerson : Option Bool := some false
 deriving DecidableEq, Repr
@@ -1094,13 +1094,13 @@ theorem art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDay ≤
                         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
                         isMarginSchemeArt312 := false, hasTransportProof := some true,
                         hasValidBuyerViesId := none, d390Correct := some true,
-                        d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
+                        d390DeficiencyJustified := none, hasJustifyingDocuments := some true , isExciseGoods := false } =
       .blocked (.missing [fkLicViesVatId]) ∧
     evalLicZeroRate d { destination := .otherEU ms, isNewMeansOfTransport := false,
                         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
                         isMarginSchemeArt312 := false, hasTransportProof := some true,
                         hasValidBuyerViesId := some true, d390Correct := some false,
-                        d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
+                        d390DeficiencyJustified := none, hasJustifyingDocuments := some true , isExciseGoods := false } =
       .blocked (.missing [fkLicD390Proof]) := by
   have h1 : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalExportZeroRate, evalLicZeroRate, allOfFacts, orFact, dedupKeys, dedupKeysFrom, h1]
@@ -1674,11 +1674,11 @@ structure PersonLiableFacts where
   buyerType : BuyerKind
   buyerEstablishedInRO : Bool
   buyerRegisteredArt316 : Bool
-  buyerRegisteredArt317 : Bool := false
-  isNetworkEnergyArt275_1ef : Bool := false
-  isTriangulationArt307_4 : Bool := false
-  isExitFromSuspensionRegimeArt307_5 : Bool := false
-  supplyCoveredByOssOrIoss : Bool := false -- Art. 307(6) sentence 2: THIS supply is an Art. 278(4)-(5) service or Art. 275(2)-(4) distance sale covered by supplier's OSS/IOSS scheme
+  buyerRegisteredArt317 : Bool
+  isNetworkEnergyArt275_1ef : Bool
+  isTriangulationArt307_4 : Bool
+  isExitFromSuspensionRegimeArt307_5 : Bool
+  supplyCoveredByOssOrIoss : Bool -- Art. 307(6) sentence 2: THIS supply is an Art. 278(4)-(5) service or Art. 275(2)-(4) distance sale covered by supplier's OSS/IOSS scheme
   domesticRC : DomesticReverseChargeFacts
 deriving DecidableEq, Repr
 
@@ -1797,6 +1797,7 @@ theorem art307_3_reconciled_across_all_three_evaluators :
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true, domesticRC := drc316
+        isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false
       } = .value .beneficiaryArt307_3) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
         taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := false,
@@ -1819,6 +1820,7 @@ theorem art307_3_reconciled_across_all_three_evaluators :
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true,
         domesticRC := { drc316 with supplierRegisteredArt316 := false }
+        isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false
       } = .value .exemptSmallEnterpriseArt310_2) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
         taxableHere := true, supplierOutside := true, supplier316 := false, supplierSmallEnterprise310_2 := true,
@@ -1841,6 +1843,7 @@ theorem art307_3_reconciled_across_all_three_evaluators :
         isB2BServiceArt278_2 := false, buyerType := .nonTaxableLegalPerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := true,
         isNetworkEnergyArt275_1ef := true, domesticRC := drcNo316
+        isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false
       } = .value .exemptSmallEnterpriseArt310_2) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
         taxableHere := true, supplierOutside := false, supplier316 := false, supplierSmallEnterprise310_2 := true,
@@ -1862,6 +1865,7 @@ theorem art307_3_reconciled_across_all_three_evaluators :
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true, domesticRC := drc316
+        isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false
       } = .blocked (.conflict 31002 316)) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
         taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := true,
@@ -1890,6 +1894,7 @@ theorem art307_3_reconciled_across_all_three_evaluators :
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true,
         domesticRC := { drc316 with chargeabilityDay := ymd 2025 8 31, supplierRegisteredArt316 := false }
+        isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false
       } = .blocked (.missing [.historicalText 31002 1])) := by
   decide +kernel
 
@@ -2038,11 +2043,11 @@ structure VatRegistrationFacts where
   exclusivelyExemptArt292 : Bool
   optedForNormalRegime : Bool
   qualifyingAnnualTurnoverBani : Nat
-  nonEstAppliesArt310_2 : Bool := false
-  nonEstBuyerLiableArt307 : Bool := false
-  preOperationDeclaredOverCap : Bool := false -- Art. 316(1)(a)(1): pre-operation declared turnover > 395,000 lei
-  usesOtherMsOssScheme : Bool := false        -- Art. 316(5): registered in another MS under Art. 314, 315, or 315^2
-  supplyCoveredByOtherMsOss : Bool := false   -- Art. 316(5): THIS RO supply is a B2C service / distance sale actually covered by that other-MS OSS/IOSS scheme
+  nonEstAppliesArt310_2 : Bool
+  nonEstBuyerLiableArt307 : Bool
+  preOperationDeclaredOverCap : Bool -- Art. 316(1)(a)(1): pre-operation declared turnover > 395,000 lei
+  usesOtherMsOssScheme : Bool        -- Art. 316(5): registered in another MS under Art. 314, 315, or 315^2
+  supplyCoveredByOtherMsOss : Bool   -- Art. 316(5): THIS RO supply is a B2C service / distance sale actually covered by that other-MS OSS/IOSS scheme
   /-- `OG 22/2025 Art. III(1)` (`G11`): whether the `395,000 lei` cap was already crossed in August 2025
       (`some true` fixes registration deadline and normal-regime start at `2025-09-10`; required during `2025-09-01..2025-09-09`
       whenever `crossingHistory` is omitted and turnover exceeds `395,000 lei`!). -/
@@ -2239,7 +2244,7 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationStat
 theorem vat_registration_before_og22_boundaries :
     let base : VatRegistrationFacts :=
       { actionDay := ymd 2025 3 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
-        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 29999999 }
+        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 29999999 , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false }
     evalVatRegistration { base with actionDay := ymd 2024 12 31 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalVatRegistration base = .value .noRegistrationNeededExemptSmallEnterpriseArt310 ∧
     evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000 } =
@@ -2358,7 +2363,7 @@ structure D300ReturnFacts where
   inputAdjustmentsRat : Rat
   priorPayableCarryRat : Rat
   priorNegativeCarryRat : Rat
-  isPreOpeningInsolvencyReturn : Bool := false -- Art. 303(7) final sentence: return preceding insolvency opening
+  isPreOpeningInsolvencyReturn : Bool -- Art. 303(7) final sentence: return preceding insolvency opening
   /-- `CPF Art. 219(1)` vs `ÎCCJ RIL 6/2026` (`M4`): whether the 5-year refund-claim limitation period
       under `CPF Art. 219(1)` has expired for the negative VAT balance (`none` = not assessed / threshold-only
       check; `some true` = refund claim prescribed while carryforward continues per `ÎCCJ RIL 6/2026`;
@@ -2609,19 +2614,19 @@ theorem div06_art294_new_transport_small_enterprise_and_justified_d390 :
         customerTaxableInOtherMemberState := some false, supplierIsArt310SmallEnterprise := true,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := none, d390Correct := none,
-        d390DeficiencyJustified := none, hasJustifyingDocuments := some true } = .value true ∧
+        d390DeficiencyJustified := none, hasJustifyingDocuments := some true , isExciseGoods := false } = .value true ∧
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := false,
         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
-        d390DeficiencyJustified := some true, hasJustifyingDocuments := some true } = .value true ∧
+        d390DeficiencyJustified := some true, hasJustifyingDocuments := some true , isExciseGoods := false } = .value true ∧
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := false,
         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
-        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value false := by
+        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true , isExciseGoods := false } = .value false := by
   decide +kernel
 
 /-- Regression D7 (`Art. 298` zero-VAT collapse + `Art. 299(1)` formal invoice gate + `Art. 300` pro-rata). -/
@@ -2629,16 +2634,16 @@ theorem div07_art298_collapse_and_art299_invoice :
     evalVehicleInputVat (ymd 2026 6 1)
       { vehicleId := 7, inputVatBani := 0, maxAuthorizedMassKg := 1800, seatCountInclDriver := 5,
         exception := .none, exclusiveBusinessUse := none, documentHeldArt299 := some true,
-        proRataPct := some 100 } = .value 0 ∧
+        proRataPct := some 100 , isExemptNoDeductActivity := false } = .value 0 ∧
     evalVehicleInputVat (ymd 2026 6 1)
       { vehicleId := 7, inputVatBani := 10000, maxAuthorizedMassKg := 1800, seatCountInclDriver := 5,
         exception := .none, exclusiveBusinessUse := none, documentHeldArt299 := some true,
-        proRataPct := some 100 } =
+        proRataPct := some 100 , isExemptNoDeductActivity := false } =
       .ask (.exclusiveBusinessUse 7) (.value 10000) (.value 5000) ∧
     evalVehicleInputVat (ymd 2026 6 1)
       { vehicleId := 7, inputVatBani := 10000, maxAuthorizedMassKg := 4000, seatCountInclDriver := 5,
         exception := .none, exclusiveBusinessUse := some false, documentHeldArt299 := some false,
-        proRataPct := some 100 } = .value 0 ∧
+        proRataPct := some 100 , isExemptNoDeductActivity := false } = .value 0 ∧
     evalGeneralInputVat (ymd 2026 6 1) .taxableOrZeroRated 21000 none 100 0 =
       .blocked (.missing [fkArt299InvoiceDoc]) ∧
     evalGeneralInputVat (ymd 2026 3 1) .exemptNoDeductArt292 100000 none 0 0 = .value 0 ∧
@@ -2711,14 +2716,14 @@ theorem div10_art307_non_established_art310s2_small_enterprise_fixed :
         supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := true, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
-        domesticRC := drcFalse } = .value .exemptSmallEnterpriseArt310_2 ∧
+        domesticRC := drcFalse , buyerRegisteredArt317 := false, isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false } = .value .exemptSmallEnterpriseArt310_2 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := true, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
-        domesticRC := drcFalse } = .value .beneficiaryArt307_2 := by
+        domesticRC := drcFalse , buyerRegisteredArt317 := false, isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false } = .value .beneficiaryArt307_2 := by
   decide +kernel
 
 /-- Regression D11 (`Art. 316(4)` non-established carveouts + `Art. 316(1^1)(d)` `r + 5` + `Art. 310(3)`):
@@ -2728,18 +2733,18 @@ theorem div11_art316_4_carveouts_and_art310_3_immunity :
     evalVatRegistration
       { actionDay := ymd 2026 6 1, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        nonEstAppliesArt310_2 := true } = .value .noRegistrationNeededNonEstArt310_2Or307 ∧
+        nonEstAppliesArt310_2 := true , nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } = .value .noRegistrationNeededNonEstArt310_2Or307 ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 1, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        nonEstBuyerLiableArt307 := true } = .value .noRegistrationNeededNonEstArt310_2Or307 ∧
+        nonEstBuyerLiableArt307 := true , nonEstAppliesArt310_2 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } = .value .noRegistrationNeededNonEstArt310_2Or307 ∧
     evalVatRegistration
       { actionDay := ymd 2026 3 2, establishedInRomania := false, exclusivelyExemptArt292 := false,
-        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000 } =
+        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000 , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } =
       .value (.mandatoryArt316 (some (ymd 2026 3 7))) ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 1, establishedInRomania := true, exclusivelyExemptArt292 := true,
-        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 999999999 } =
+        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 999999999 , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } =
       .value .noRegistrationNeededExemptArt292 ∧
     evalSmallEnterpriseExceeding310 false
       [⟨ymd 2026 2 10, 30000000, .qualifying⟩,
@@ -2759,10 +2764,10 @@ theorem div12_art322_bnr_new_registrant_ica_and_d300 :
     evalIcaMidYearPeriodSwitch .month2 = .biMonthlyM1M2ThenMonthlyFromM3 ∧
     (evalD300 { collectedVatRat := 0, deductibleVatRat := 500000, reverseChargeCollectedRat := 0,
                 reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0, priorPayableCarryRat := 0,
-                priorNegativeCarryRat := 0 }).canRequestRefund = false ∧
+                priorNegativeCarryRat := 0 , isPreOpeningInsolvencyReturn := false }).canRequestRefund = false ∧
     (evalD300 { collectedVatRat := 0, deductibleVatRat := 500001, reverseChargeCollectedRat := 0,
                 reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0, priorPayableCarryRat := 0,
-                priorNegativeCarryRat := 0 }).canRequestRefund = true := by
+                priorNegativeCarryRat := 0 , isPreOpeningInsolvencyReturn := false }).canRequestRefund = true := by
   decide +kernel
 
 /-!
@@ -2843,13 +2848,13 @@ theorem art294_export_and_lic_routes :
         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
-        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value false ∧
+        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true , isExciseGoods := false } = .value false ∧
     evalLicZeroRate (ymd 2026 6 15)
       { destination := .otherEU 4, isNewMeansOfTransport := true,
         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some false, d390Correct := some false,
-        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value true ∧
+        d390DeficiencyJustified := some false, hasJustifyingDocuments := some true , isExciseGoods := false } = .value true ∧
     evalLicZeroRate (ymd 2026 6 15)
       { destination := .otherEU 4, isNewMeansOfTransport := false,
         customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
@@ -2883,7 +2888,7 @@ theorem art307_consumer_network_and_conflict :
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .privateConsumer,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false,
-        domesticRC := drcPrivate } = .value .supplierArt307_1 ∧
+        domesticRC := drcPrivate , buyerRegisteredArt317 := false, isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false } = .value .supplierArt307_1 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
@@ -2891,14 +2896,14 @@ theorem art307_consumer_network_and_conflict :
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
         isNetworkEnergyArt275_1ef := true,
-        domesticRC := drcRegBoth } = .value .beneficiaryArt307_3 ∧
+        domesticRC := drcRegBoth , buyerRegisteredArt317 := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false } = .value .beneficiaryArt307_3 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := true, supplierRegisteredArt316 := false,
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
-        domesticRC := drcContradictory } = .blocked (.conflict 3071 3311) := by
+        domesticRC := drcContradictory , buyerRegisteredArt317 := false, isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false, supplyCoveredByOssOrIoss := false } = .blocked (.conflict 3071 3311) := by
   decide +kernel
 
 /-- **Audit BLOCKER 4 (`Art. 298` + `HG Titlul VII pct. 68(4)` pro-rata before 50% vehicle cap)**:
@@ -2934,21 +2939,21 @@ theorem art310_year_reset_and_art316_precedence :
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
         optedForNormalRegime := true, qualifyingAnnualTurnoverBani := 40000000,
-        crossingDay := some (ymd 2026 6 15) } =
+        crossingDay := some (ymd 2026 6 15) , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } =
       .value (.mandatoryArt316 (some (ymd 2026 6 15))) ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 0,
-        preOperationDeclaredOverCap := true } = .value (.mandatoryArt316 none) ∧
+        preOperationDeclaredOverCap := true , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false } = .value (.mandatoryArt316 none) ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := true } =
+        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := true , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false } =
       .value .noRegistrationNeededNonEstOssArt316_5 ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := false } =
+        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := false , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false } =
       .value (.mandatoryArt316 (some (ymd 2026 6 20))) := by
   decide +kernel
 
@@ -3089,12 +3094,12 @@ theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := false } =
+        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := false , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false } =
       .value (.mandatoryArt316 (some (ymd 2026 6 20))) ∧
     evalVatRegistration
       { actionDay := ymd 2026 6 15, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
-        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := true } =
+        usesOtherMsOssScheme := true, supplyCoveredByOtherMsOss := true , nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false } =
       .value .noRegistrationNeededNonEstOssArt316_5 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
@@ -3102,7 +3107,7 @@ theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
-        supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth } =
+        supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth , isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false } =
       .value .beneficiaryArt307_6 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
@@ -3110,7 +3115,7 @@ theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .privateConsumer,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
-        supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth } =
+        supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth , isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false } =
       .value .supplierArt307_1 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
@@ -3118,7 +3123,7 @@ theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
-        supplyCoveredByOssOrIoss := true, domesticRC := drcUnregBoth } =
+        supplyCoveredByOssOrIoss := true, domesticRC := drcUnregBoth , isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false } =
       .value .supplierArt307_1 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
@@ -3126,7 +3131,7 @@ theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
         supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .nonTaxableLegalPerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
-        supplyCoveredByOssOrIoss := true, domesticRC := drcBuyerReg } =
+        supplyCoveredByOssOrIoss := true, domesticRC := drcBuyerReg , isNetworkEnergyArt275_1ef := false, isTriangulationArt307_4 := false, isExitFromSuspensionRegimeArt307_5 := false } =
       .value .beneficiaryArt307_6 := by
   decide +kernel
 
@@ -3320,6 +3325,7 @@ theorem check_B5_courier_vehicle_requires_exclusive_use :
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
       exception := .emergencySecurityCourier, exclusiveBusinessUse := some false,
       documentHeldArt299 := some true, proRataPct := some 100
+      isExemptNoDeductActivity := false
     }
     evalVehicleInputVat d van = .value 10500 ∧
     evalVehicleInputVat d { van with exclusiveBusinessUse := some true } = .value 21000 ∧
@@ -3338,6 +3344,7 @@ theorem check_G09_no_fact_asserting_defaults_vehicle_and_export :
     let vanDefault : VehicleVatFacts := {
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
       exception := .none, exclusiveBusinessUse := some true
+      isExemptNoDeductActivity := false
     }
     let exportDefault : ExportFacts := {
       destination := .nonEU, isPrivatePleasureTransportEquipmentByBuyer := false,
@@ -3368,6 +3375,7 @@ theorem check_G10_sales_agent_single_vehicle_limit :
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
       exception := .salesPurchasingAgent, exclusiveBusinessUse := some false,
       documentHeldArt299 := some true, proRataPct := some 100
+      isExemptNoDeductActivity := false
     }
     let car2 : VehicleVatFacts := { car1 with vehicleId := 2 }
     let allocated : VehicleVatFacts := { car1 with agentAlreadyHasExemptVehicle := some true }
@@ -3459,6 +3467,7 @@ theorem check_G11_og22_aug2025_small_enterprise_transitional_window :
       actionDay := ymd 2025 9 2, establishedInRomania := true,
       exclusivelyExemptArt292 := false, optedForNormalRegime := false,
       qualifyingAnnualTurnoverBani := 40000000
+      nonEstAppliesArt310_2 := false, nonEstBuyerLiableArt307 := false, preOperationDeclaredOverCap := false, usesOtherMsOssScheme := false, supplyCoveredByOtherMsOss := false
     }
     let sep10Later : VatRegistrationFacts := {
       sep2Base with actionDay := ymd 2025 9 10, crossingHistory := some aug350Sep10_50
@@ -3578,6 +3587,7 @@ theorem check_M4_d300_iccj_ril_6_2026_vs_cpf219 :
       collectedVatRat := 0, deductibleVatRat := 0, reverseChargeCollectedRat := 0,
       reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0,
       priorPayableCarryRat := 0, priorNegativeCarryRat := 600000
+      isPreOpeningInsolvencyReturn := false
     }
     let sUnk := evalD300 base
     let sPresc := evalD300 { base with refundClaimPrescribedCpf219 := some true }
@@ -3952,6 +3962,7 @@ theorem check_title7_input_fact_missing :
       collectedVatRat := 0, deductibleVatRat := 0, reverseChargeCollectedRat := 0,
       reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0,
       priorPayableCarryRat := 0, priorNegativeCarryRat := 600000
+      isPreOpeningInsolvencyReturn := false
     }).refundPermittedAfterCpf219 =
       .blocked (.missing [.inputFact "f_refund_claim_prescribed_cpf219" []]) := by
   decide +kernel

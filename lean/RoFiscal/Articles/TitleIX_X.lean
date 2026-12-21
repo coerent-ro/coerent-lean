@@ -328,7 +328,7 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
 /-- Whole-leu rounded (`B1` fix!) `Art. 458(1)–(4)` PF non-residential building tax. -/
 def evalBuildingTaxNonResPF (refYear : Nat) (basis : IndividualBasis458)
     (residentialFallback : Rat) (notice : Delivery) (c : CouncilRate)
-    (relief : BuildingRelief456 := .none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+    (relief : BuildingRelief456) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   Core.Verdict.bind (evalBuildingTaxNonResPFExact refYear basis residentialFallback notice c relief documents)
     fun exact =>
     .value (roundHalfUpLei exact : Rat)
@@ -641,7 +641,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
 def evalLandTax (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (cat : LandUseCategory) (regime : LandRegime)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
-    (landRelief : LandRelief464 := .none) (taxYear : Nat := 2026)
+    (landRelief : LandRelief464) (taxYear : Nat := 2026)
     (disabilityTiming : Option DisabilityTiming := none)
     (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   Core.Verdict.bind (evalLandTaxExact hectares z r cat regime extraCouncilLeiHa religiousNonEconomic landRelief taxYear
@@ -827,7 +827,7 @@ def evalMotorcycleWithSidecarTax (motorcycleTax : Verdict Rat) : Verdict Rat :=
     `evalMotorcycleWithSidecarTaxExact` with a SINGLE `roundHalfUpLei` at the end (`HG pct. 11 lit. n) (ii)`,
     Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). -/
 def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion)
-    (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
+    (exempt469 : Option Bool) (disability : VehicleDisabilityRelief)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
   let mapMotoMissing {α : Type} : Verdict α → Verdict α
@@ -867,7 +867,7 @@ def trailerBase2016_470_7 (mtmaKg : Nat) : Verdict Rat :=
       and returns whole-leu `roundHalfUpLei amt`. -/
 def evalTrailerTax470_7 (mtmaKg : Nat) (taxYear : Nat := 2026)
     (indexed2026Amount : Option Rat := none)
-    (partOfArt470_6Combination : Bool := false) : Verdict Rat :=
+    (partOfArt470_6Combination : Bool) : Verdict Rat :=
   if taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if partOfArt470_6Combination then .blocked (.outOfScope 4706)
@@ -1189,7 +1189,7 @@ theorem art498_titleX_exact_rates (gross dep contractVal : Rat)
 
 private def sampleApt : Building457Facts :=
   { fabric := .typeA, allUtilities := true, floorArea := .builtSqm 100,
-    zone := .zoneA, rank := .rank0, refYear := 2026, effectiveYear := 2000 }
+    zone := .zoneA, rank := .rank0, refYear := 2026, effectiveYear := 2000, relief := .none }
 
 private def fixedCouncilRate (r : Rat) : CouncilRate := ⟨some r, some r⟩
 private def noCouncilRate : CouncilRate := ⟨none, none⟩
@@ -1209,7 +1209,7 @@ theorem check_D01_to_D04_pf_building_fixes :
     evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ =
       .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
     evalBuildingTaxResPF sampleApt ⟨some (8 / 10000), some (9 / 10000)⟩ = .blocked (.conflict 4571 2025) ∧
-    evalBuildingTaxNonResPF 2026 (.newBuild 2025 100000) 696020 .unknown ⟨some (50 / 10000), none⟩ =
+    evalBuildingTaxNonResPF 2026 (.newBuild 2025 100000) 696020 .unknown ⟨some (50 / 10000), none⟩ .none =
       .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
     -- D02
     evalResidentialBase457 { sampleApt with effectiveYear := 2027 } = .blocked (.conflict 457 457) ∧
@@ -1217,11 +1217,11 @@ theorem check_D01_to_D04_pf_building_fixes :
     evalArt457EffectiveCompletionYear 2000 2020 true 0 100000 = .blocked (.disputed 45762) ∧
     evalArt457EffectiveCompletionYear 1900 2025 true 200 300 = .value 2025 ∧
     -- D03
-    evalBuildingTaxNonResPF 2026 (.appraisal 2025 apr01 200000) 100000 oct31Delivery (fixedCouncilRate (50 / 10000)) =
+    evalBuildingTaxNonResPF 2026 (.appraisal 2025 apr01 200000) 100000 oct31Delivery (fixedCouncilRate (50 / 10000)) .none =
       .value 2000 ∧
-    evalBuildingTaxNonResPF 2026 (.appraisal 2020 mar31Delivery 200000) 100000 oct31Delivery noCouncilRate =
+    evalBuildingTaxNonResPF 2026 (.appraisal 2020 mar31Delivery 200000) 100000 oct31Delivery noCouncilRate .none =
       .value 2000 ∧
-    evalBuildingTaxNonResPF 2026 (.acquisition 2023 none (some 90000)) 100000 .unknown (fixedCouncilRate (50 / 10000)) =
+    evalBuildingTaxNonResPF 2026 (.acquisition 2023 none (some 90000)) 100000 .unknown (fixedCouncilRate (50 / 10000)) .none =
       .value 450 ∧
     -- D04 (whole-leu rounded & exact)
     evalBuildingTaxMixedPF 696020 (.declaredNonResBase 0) (fixedCouncilRate (10 / 10000)) noCouncilRate = .value 696 ∧
@@ -1261,19 +1261,19 @@ theorem check_D05_to_D06_pj_building_fixes :
 theorem check_D07_to_D09_land_tax_fixes :
     let cell : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 160, 400, true, some 380⟩
     -- D07
-    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell)) none (some false) = .value 380 ∧
+    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell)) none (some false) .none = .value 380 ∧
     evalLandTax 1 .zoneD .rankV .construction
-      (.builtUpAreaConstruction (some { cell with indexedIn2025 := false, chosenRate := none })) none (some false) =
+      (.builtUpAreaConstruction (some { cell with indexedIn2025 := false, chosenRate := none })) none (some false) .none =
       .value 400 ∧
     -- D08
-    evalLandTax 1 .zoneA .rank0 .arable (.builtUpAreaOther true none) (some 120) (some false) =
+    evalLandTax 1 .zoneA .rank0 .arable (.builtUpAreaOther true none) (some 120) (some false) .none =
       .blocked (.missing [FactKey.inputFact "regime_built_up_area_other_pj_has_agricultural_rev_exp" []]) ∧
-    evalLandTax (1 / 2) .zoneB .rankI .orchard (.builtUpAreaOther true (some true)) (some 150) (some false) =
+    evalLandTax (1 / 2) .zoneB .rankI .orchard (.builtUpAreaOther true (some true)) (some 150) (some false) .none =
       .value 180 ∧
     -- D09
-    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) none =
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) none .none =
       .blocked (.missing [FactKey.inputFact "religious_non_economic" []]) ∧
-    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea none (some true) = .value 0 := by
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea none (some true) .none = .value 0 := by
   decide +kernel
 
 /-- **R10–R16 (`D10`–`D16`)**: Vehicle tax, `OUG 7/2026` same-year sale, reliefs, trailers & surcharges:
@@ -1299,7 +1299,7 @@ theorem check_D10_to_D16_vehicle_and_relief_fixes :
       .value 25 ∧
     evalMotorcycleWithSidecarTax (evalMotorVehicleTaxExact .motorcycleTricycleQuad (some 600) (.combustion (some .euro6)) (some false)) =
       .value 74 ∧
-    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion (some .euro6)) (some false) =
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion (some .euro6)) (some false) .none =
       .value 74 ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some (1 / 2))
       (evalSidecarStandaloneTaxExact (evalMotorVehicleTaxExact .motorcycleTricycleQuad (some 600) (.combustion (some .euro6)) (some false))) =
@@ -1321,7 +1321,7 @@ theorem check_D10_to_D16_vehicle_and_relief_fixes :
     evalMotorVehicleTax .car (some 1999) (.combustion (some .euro6)) (some false) .severe 2026 (some .fullYearPriorDec31) = .value 126 ∧
     evalMotorVehicleTax .car (some 2000) (.combustion (some .euro6)) (some false) .severe = .value 251 ∧
     evalMotorVehicleTax .car none .electric (some false) = .value 40 ∧
-    evalTrailerTax470_7 3500 2026 (some 78) = .value 78 ∧
+    evalTrailerTax470_7 3500 2026 (some 78) false = .value 78 ∧
     evalArt461NonDeclarationSurcharge (ymd 2026 12 10) 1000 2 = 1600 ∧
     evalArt461NonDeclarationSurcharge (ymd 2026 12 11) 1000 2 = 1000 ∧
     evalArt489Surcharge 1000 (50 / 100) 2 = .value 4500 := by
@@ -1427,7 +1427,7 @@ theorem tax_years_follow_the_stored_law :
     car 2025 none = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     home 2025 none = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalMotorVehicleTax .car none .electric (some false) .none 2025 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    evalBuildingTaxNonResPF 2025 (.newBuild 2024 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) =
+    evalBuildingTaxNonResPF 2025 (.newBuild 2024 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) .none =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalBuildingTaxMixedPF 100000 (.declaredNonResBase 0) (fixedCouncilRate (10 / 10000)) noCouncilRate .none 2025 =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
@@ -1458,9 +1458,9 @@ theorem tax_years_follow_the_stored_law :
     car 2028 (some inflation) = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
     home 2030 (some none0) = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
     -- the rate floor: 2025 for 2026, 2026 from 2027, and a company from 2027
-    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown ⟨some (40 / 10000), some (50 / 10000)⟩ =
+    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown ⟨some (40 / 10000), some (50 / 10000)⟩ .none =
       .blocked (.conflict 4581 2026) ∧
-    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) = .value 500 ∧
+    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) .none = .value 500 ∧
     evalBuildingTaxPJ 2026 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate ⟨some (100 / 10000), none⟩ = .value 1000 ∧
     evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate ⟨some (100 / 10000), none⟩ =
       .blocked (.disputed 46010) ∧
@@ -1530,16 +1530,16 @@ theorem exemptions_ask_for_their_documents :
     - Indexed amount below 2016 base blocks `.conflict 4707 4911`.
     - Valid indexed 2026 amount returns whole-leu `roundHalfUpLei amt`. -/
 theorem check_B3_trailer_indexation_and_combination_guard :
-    evalTrailerTax470_7 750 = .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []]) ∧
-    evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1) (evalTrailerTax470_7 750) =
+    evalTrailerTax470_7 750 2026 none false = .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []]) ∧
+    evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1) (evalTrailerTax470_7 750 2026 none false) =
       .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []]) ∧
-    evalTrailerTax470_7 750 2026 (some 14) = .value 14 ∧
-    evalTrailerTax470_7 3500 2026 (some (796 / 10)) = .value 80 ∧
-    evalTrailerTax470_7 3500 2026 (some 40) = .blocked (.conflict 4707 4911) ∧
+    evalTrailerTax470_7 750 2026 (some 14) false = .value 14 ∧
+    evalTrailerTax470_7 3500 2026 (some (796 / 10)) false = .value 80 ∧
+    evalTrailerTax470_7 3500 2026 (some 40) false = .blocked (.conflict 4707 4911) ∧
     evalTrailerTax470_7 3500 2026 (some 80) true = .blocked (.outOfScope 4706) ∧
-    evalTrailerTax470_7 750 2025 (some 14) = .value 14 ∧
+    evalTrailerTax470_7 750 2025 (some 14) false = .value 14 ∧
     evalTrailerTax470_7 750 2024 (some 14) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalTrailerTax470_7 750 2027 (some 15) = .value 15 := by
+    evalTrailerTax470_7 750 2027 (some 15) false = .value 15 := by
   decide +kernel
 
 /-- **Opus BUGs Closure (`BL-03`, `BL-04`, `BL-05`, `BL-07`, `BL-10`, `VX-F2`, `VX-F5`, `VX-F7`)**:
@@ -1578,7 +1578,7 @@ theorem bugs_closure :
       .apuseniOrDanubeDeltaDomicile = .value 250 ∧
     evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell500)) none (some false)
       .domicileAccentuatedDisability 2026 (some .fullYearPriorDec31) = .value 375 ∧
-    evalLandTax (5 / 100) .zoneA .rankI .construction (.builtUpAreaConstruction (some cellBad)) none (some false) =
+    evalLandTax (5 / 100) .zoneA .rankI .construction (.builtUpAreaConstruction (some cellBad)) none (some false) .none =
       .blocked (.conflict 4652 4911) ∧
     -- VX-F2: Vehicle registration on Dec 31 & deregistration before tax year (Art. 471(1),(4))
     evalOwnerAnnualTax 2026 (some ⟨ymd 2025 11 15, none⟩) (some 1)
@@ -2420,13 +2420,13 @@ theorem titleIX_x_missing_facts_checks :
       = .blocked (.missing [FactKey.inputFact "owned_first_date" []])) ∧
     (evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) none (.value 100)
       = .blocked (.missing [FactKey.inputFact "liable_share_pct" []])) ∧
-    (evalBuildingTaxNonResPF 2026 .unknown 100000 .unknown noCouncilRate
+    (evalBuildingTaxNonResPF 2026 .unknown 100000 .unknown noCouncilRate .none
       = .blocked (.missing [FactKey.inputFact "basis" []])) ∧
-    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none none
+    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none none .none
       = .blocked (.missing [FactKey.inputFact "religious_non_economic" []])) ∧
-    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false)
+    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .none
       = .blocked (.missing [FactKey.inputFact "extra_council_lei_ha_lei" []])) ∧
-    (evalMotorcycleWithSidecarTaxFromSpec none (.combustion none) none
+    (evalMotorcycleWithSidecarTaxFromSpec none (.combustion none) none .none
       = .blocked (.missing [FactKey.inputFact "exempt469" []])) ∧
     (evalConstructionAssetTax
       ⟨1, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .own none none⟩

@@ -64,7 +64,7 @@ private def evalHome (year : Nat) (s : Schedule) (zone : LocalityZone) (h : Home
   else
     let b : Building457Facts := {
       fabric := h.fabric, allUtilities := h.allUtilities, floorArea := h.area, refYear := year,
-      effectiveYear := h.effectiveYear, rank := s.rank, zone := zone }
+      effectiveYear := h.effectiveYear, rank := s.rank, zone := zone, relief := .none }
     Core.Verdict.bind (homeTerms s.home s.rule h.treatment) fun (rate, increase) =>
     Core.Verdict.bind (requireDisputedFact 4571 rate.currentRate) fun ratio =>
     Core.Verdict.bind (evalBuildingTaxResPFExact b rate) fun exact =>

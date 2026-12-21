@@ -54,14 +54,22 @@ from .contract import (
     to_snake_case,
 )
 
-DEFAULTS = json.loads((HERE / "defaults.json").read_text())
+_ALL_DEFAULTS = json.loads((HERE / "defaults.json").read_text())
+DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k in TERMS}
+RULE_DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k not in TERMS}
 RESERVED_SELECTORS = frozenset({"rule"})
-# Only a portfolio needs distinct country and income groups. Chat proposes one group
-# for a single credit, leaving the public proof contract and portfolio keys intact.
+# Only a portfolio needs distinct country and income groups. Single-credit group defaults
+# live in defaults.json scoped strictly to evalArt131ForeignRelief; this view keeps callers working.
 SINGLE_CREDIT_GROUPS = {
-    "f_country_id": 1,
-    "f_income_kind_id": 1,
+    "f_country_id": RULE_DEFAULTS["RoFiscal.Articles.PitSscResidual.evalArt131ForeignRelief.f.countryId"],
+    "f_income_kind_id": RULE_DEFAULTS["RoFiscal.Articles.PitSscResidual.evalArt131ForeignRelief.f.incomeKindId"],
 }
+
+
+def _raw_default(field: Position):
+    if field.scoped_ref and field.scoped_ref in RULE_DEFAULTS:
+        return RULE_DEFAULTS[field.scoped_ref]
+    return DEFAULTS.get(field.ref)
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 SHA256_OR_EMPTY = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{64})?$")]
 TEXT_STRING = Annotated[str, Field(min_length=1, max_length=256)]
@@ -193,11 +201,12 @@ def _value_type(f: Position):
         return Annotated[StrictInt, Field(ge=1, le=9999)]
     if f.path in {"evalD212Bonus_filingDay", "isAnafBonus3PctEligibleOn_filingDay"}:
         return Annotated[date, Field(ge=date(2026, 1, 1))]
-    if (f.ty == BNR and f.ref in DEFAULTS) or f.path in {
+    raw_default = _raw_default(f)
+    if (f.ty == BNR and raw_default is not None) or f.path in {
         "evalIncomeNormD212Verdict_minimumWage",
         "evalDividendCassBase_minimumWage",
     }:
-        statutory_value = Decimal(str(DEFAULTS[f.ref]))
+        statutory_value = Decimal(str(raw_default))
         return Annotated[Decimal, Field(ge=statutory_value, le=statutory_value)]
     if f.ref in ISO_FIELDS:
         return Literal[tuple(CURRENCIES)]
@@ -379,8 +388,9 @@ def _schema_fields(roots):
                 desc = f"{parent_label} · {desc}"
             if variant is not None:
                 desc = f"[Only when {variant[0]} = {variant[1]}] {desc}"
-        if field.ref in DEFAULTS:
-            value = json.dumps(DEFAULTS[field.ref])
+        raw_default = _raw_default(field)
+        if raw_default is not None:
+            value = json.dumps(raw_default)
             desc += f". Standard value if unstated is {value}."
             desc_ro += f". Valoarea implicită este {value}."
         if field.key in RESERVED_SELECTORS:
@@ -396,8 +406,8 @@ def _schema_fields(roots):
                     "x-label-ro": field.label["ro"],
                     "x-description-ro": desc_ro,
                     **(
-                        {"x-confirmation-default": DEFAULTS[field.ref]}
-                        if field.ref in DEFAULTS
+                        {"x-confirmation-default": raw_default}
+                        if raw_default is not None
                         else {}
                     ),
                 },
@@ -408,7 +418,7 @@ def _schema_fields(roots):
 
 @cache
 def _default(field):
-    value = DEFAULTS.get(field.ref)
+    value = _raw_default(field)
     if value is not None and _scalar(field) is not None:
         return TypeAdapter(_scalar(field)).validate_python(value)
     return value
@@ -571,9 +581,10 @@ class Arguments:
         if len(variants) == 1:
             ctor = next(iter(variants))
         else:
-            if self.values.get(f.key) is None and f.ref in DEFAULTS:
+            raw_default = _raw_default(f)
+            if self.values.get(f.key) is None and raw_default is not None:
                 for option in variants:
-                    if public_enum_tag(option) == DEFAULTS[f.ref]:
+                    if public_enum_tag(option) == raw_default:
                         continue
                     if any(
                         self.values.get(n.key) is not None
@@ -724,10 +735,6 @@ class RuleArguments(FactInput):
 
     @property
     def matching_defaults(self):
-        if self.rule == "art131_foreign_relief":
-            return self._matching_defaults | {
-                key for key, value in SINGLE_CREDIT_GROUPS.items() if getattr(self, key) == value
-            }
         return self._matching_defaults
 
     @property

@@ -850,7 +850,8 @@ theorem d100_vector1_micro_1pct_art53_with_q4_fx :
         d_d_subsidies := 1000000
         d_n_romanianDividends := 1500000
         a_a_discountsReceived609 := 400000
-        a_b_q4OrFinalNetFxFav := 600000 }
+        a_b_q4OrFinalNetFxFav := 600000
+        switchingToProfitTaxFxGain := false }
     evalMicroEligibility mf = .value .eligible ∧
     RoFiscal.Articles.Art46s1_57_Micro.eligible47c 38000000 50000 = true ∧
     b.taxableBaseBani false = 10400000 ∧
@@ -1222,7 +1223,7 @@ theorem impact_2025_vs_2026_micro_eur80k_it_saves_2pct :
         route := .annual 2026 false true true none
         linkedGraph := g
         bnrClosePrevFiscalYear := some bnr50000 }
-    let b2026 : Art53Base := { totalRevenuesAnySource := (revBani : Int) }
+    let b2026 : Art53Base := { totalRevenuesAnySource := (revBani : Int), switchingToProfitTaxFxGain := false }
     let tax2025 : Rat := evalAnafMicroTaxRat revBani bnr50000 true (revBani : Int)
     let tax2026 : Rat := microTaxDue b2026 true
     isAnafMicroEligible revBani bnr50000 = true ∧

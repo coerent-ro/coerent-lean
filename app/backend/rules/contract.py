@@ -189,6 +189,7 @@ class Position:
     path: str
     ty: str
     public_path: str = ""
+    scoped_ref: str = ""
 
     @property
     def unit(self):
@@ -224,7 +225,7 @@ class Position:
         return {"en": en + suffix, "ro": ro + suffix}
 
     def inner(self):
-        return Position(self.ref, self.path, parts(self.ty)[1], self.public_path)
+        return Position(self.ref, self.path, parts(self.ty)[1], self.public_path, self.scoped_ref)
 
     def children(self, ctor: str):
         parent, tag = ctor.rsplit(".", 1)
@@ -234,6 +235,11 @@ class Position:
             self.public_path
             if tag == "mk"
             else self.public_path + "_" + to_snake_case(tag)
+        )
+        scoped_prefix = (
+            self.scoped_ref
+            if tag == "mk"
+            else (f"{self.scoped_ref}.{tag}" if self.scoped_ref else "")
         )
         for name, ty in choices(self.ty)[ctor]:
             ref = (
@@ -246,6 +252,7 @@ class Position:
                 prefix + "_" + name,
                 ty,
                 pub_prefix + "_" + to_snake_case(name),
+                f"{scoped_prefix}.{name}" if scoped_prefix else "",
             )
 
 
@@ -253,7 +260,8 @@ def inputs(rule):
     name = NAMES[rule]
     lean_rule = name.rsplit(".", 1)[1]
     for key, ty in RULES[name]["args"]:
-        yield Position(name + "." + key, lean_rule + "_" + key, ty, to_snake_case(key))
+        ref = name + "." + key
+        yield Position(ref, lean_rule + "_" + key, ty, to_snake_case(key), ref)
 
 
 def output(rule):

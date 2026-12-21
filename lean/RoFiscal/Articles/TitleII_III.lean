@@ -2041,7 +2041,7 @@ structure Art53Base where
   a_d_usedFacilityReserves : Nat := 0
   /-- Art. 53(2)(b) second sentence: microenterprise switching mid-year to profit tax under Art. 52 carries
       cumulative favourable FX into Title II as `elemente similare veniturilor` (blocked in standalone micro calc, G-31). -/
-  switchingToProfitTaxFxGain : Bool := false
+  switchingToProfitTaxFxGain : Bool
 deriving DecidableEq, Repr
 
 def Art53Base.deductionsTotal (b : Art53Base) : Nat :=
@@ -2112,11 +2112,11 @@ structure MicroQuarterExitEvents where
   quarter : MicroQuarter
   cumulatedTurnover : Art47ExitTurnover  -- excludes norm PFA (kept separate in `linkedNormPfaAnnualBani`)
   linkedNormPfaAnnualBani : Nat := 0     -- Art. 52(5^2): adjusted annual norm of linked norm-PFA
-  failedAnnualStatementsDeadline : Bool := false
-  employeeLostUnreplaced : Bool := false
-  newEntity90DayExpiredNoEmp : Bool := false
-  startedExcludedActivityFI : Bool := false
-  designatedExitMultiMicro : Bool := false
+  failedAnnualStatementsDeadline : Bool
+  employeeLostUnreplaced : Bool
+  newEntity90DayExpiredNoEmp : Bool
+  startedExcludedActivityFI : Bool
+  designatedExitMultiMicro : Bool
 deriving DecidableEq, Repr
 
 private def evalExitWithNormAdd (ev : MicroQuarterExitEvents) (rate : BnrRate) (normAddRat : Rat) :
@@ -2231,7 +2231,10 @@ def evalMicroExitSettlement (f : MicroExitSettlementFacts) : Verdict MicroExitSe
     { accountingTurnoverBani := 0 }
   let atExit := addExitTurnover before f.exitTurnover
   let switch := evalMicroQuarterExitDecision false (some rate)
-    { quarter := f.exitQuarter, cumulatedTurnover := atExit }
+    { quarter := f.exitQuarter, cumulatedTurnover := atExit
+      failedAnnualStatementsDeadline := false, employeeLostUnreplaced := false
+      newEntity90DayExpiredNoEmp := false, startedExcludedActivityFI := false
+      designatedExitMultiMicro := false }
   if !f.ordinaryExitConfirmed || !f.ordinaryProfitConfirmed then
     .blocked (.outOfScope 52061)
   else if f.previousQuarters.length + 1 != f.exitQuarter.toNat then
@@ -2316,7 +2319,7 @@ theorem reg7c_resume_activity_route :
     Exclusions exceeding revenues preserve signed `rawBaseBani = -500` while clamping `taxableBaseBani = 0`
     and `microTaxDue = 0`! -/
 theorem reg7d_art53_negative_base_clamped :
-    let b : Art53Base := { totalRevenuesAnySource := 1000, d_d_subsidies := 1500 }
+    let b : Art53Base := { totalRevenuesAnySource := 1000, d_d_subsidies := 1500, switchingToProfitTaxFxGain := false }
     b.rawBaseBani false = -500 ∧
     b.taxableBaseBani false = 0 ∧
     microTaxDue b false = 0 := by
@@ -2333,6 +2336,11 @@ theorem reg7e_art52_5_2_q2_norm_split :
       quarter := .q2
       cumulatedTurnover := { accountingTurnoverBani := 47000000 }
       linkedNormPfaAnnualBani := 8000000
+      failedAnnualStatementsDeadline := false
+      employeeLostUnreplaced := false
+      newEntity90DayExpiredNoEmp := false
+      startedExcludedActivityFI := false
+      designatedExitMultiMicro := false
     }
     let evQ1 : MicroQuarterExitEvents := { evQ2 with quarter := .q1 }
     evalMicroQuarterExitDecision false (some sampleBnrRate5) evQ2 =
@@ -3126,6 +3134,7 @@ theorem g28_to_g31_closures :
       d_m_foreignTreatyTaxed := 3000
       d_o_euSubsidiaryDividends := 3000
       d_mo_overlapEuDivInForeignTaxed := 3000
+      switchingToProfitTaxFxGain := false
     }
     let bSwitchFx : Art53Base := {
       totalRevenuesAnySource := 10000
@@ -3569,7 +3578,11 @@ theorem c_bug06_inactivity_art45_21_and_over100_graph :
     let evExcludedQ2 : MicroQuarterExitEvents := {
       quarter := .q2
       cumulatedTurnover := { accountingTurnoverBani := 0 }
+      failedAnnualStatementsDeadline := false
+      employeeLostUnreplaced := false
+      newEntity90DayExpiredNoEmp := false
       startedExcludedActivityFI := true
+      designatedExitMultiMicro := false
     }
     let fBank100m : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026

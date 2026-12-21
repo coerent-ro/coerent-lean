@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RULE_AREAS = ("Articles", "Calculations", "Procedure", "OtherActs")
 NON_RUNTIME_AREAS = ("CrossCheck", "Corpus")
 EM_DASH = "\u2014"
-MAX_LEGACY_STRUCT_DEFAULTS = 204
+MAX_LEGACY_STRUCT_DEFAULTS = 172
 ALLOWLIST_REL_PATH = Path("scripts/law_lint_allowlist.txt")
 ALL_CHECKS = (
     "time-discipline",
@@ -702,6 +702,43 @@ def _find_json_em_dashes(node: Any, prefix: str) -> list[str]:
     return hits
 
 
+def _is_valid_rule_scoped_default(
+    key: str,
+    rules: dict[str, dict[str, Any]],
+    ctors: dict[str, dict[str, list[list[str]]]],
+) -> bool:
+    for r, sig in rules.items():
+        prefix = r + "."
+        if not key.startswith(prefix):
+            continue
+        rest = key[len(prefix) :].split(".")
+        if len(rest) < 2:
+            continue
+        arg_name, *tail = rest
+        arg_ty = next((ty for a, ty in sig.get("args", ()) if a == arg_name), None)
+        if arg_ty is None:
+            continue
+        ty, idx = arg_ty, 0
+        while idx < len(tail):
+            while ty.startswith(("Option[", "List[", "RoFiscal.Core.Verdict[")) and ty.endswith("]"):
+                ty = ty[ty.index("[") + 1 : -1]
+            c_map = ctors.get(ty, {})
+            seg = tail[idx]
+            mk = c_map.get(f"{ty}.mk")
+            if mk is not None and any(fn == seg for fn, _ in mk):
+                ty = next(fty for fn, fty in mk if fn == seg)
+                idx += 1
+                continue
+            ctor_fields = c_map.get(f"{ty}.{seg}")
+            if ctor_fields is not None and idx + 1 < len(tail) and any(fn == tail[idx + 1] for fn, _ in ctor_fields):
+                ty = next(fty for fn, fty in ctor_fields if fn == tail[idx + 1])
+                idx += 2
+                continue
+            return False
+        return True
+    return False
+
+
 def check_catalog_metadata(root: Path) -> dict[str, Any]:
     rules_dir = root / "app" / "backend" / "rules"
     if not rules_dir.is_dir():
@@ -766,7 +803,12 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
         findings += [
             f"defaults.json: orphan key {k}"
             for k in sorted(defaults)
-            if (valid_keys is not None and k not in valid_keys) or (valid_keys is None and k.rsplit(".", 1)[0] not in catalog_decls)
+            if (
+                valid_keys is not None
+                and k not in valid_keys
+                and not _is_valid_rule_scoped_default(k, types.get("rules", {}), types.get("constructors", {}))
+            )
+            or (valid_keys is None and k.rsplit(".", 1)[0] not in catalog_decls)
         ]
 
     for opt_name in ("sources.json", "summaries.json"):

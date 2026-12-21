@@ -61,7 +61,7 @@ structure VehicleVatFacts where
   /-- `Art. 299(1)(a)` formal invoice held (`none` blocks `.missing [fkArt299InvoiceDoc]` — G09!). -/
   documentHeldArt299 : Option Bool := none
   /-- `Art. 297(4)`: wholly exempt activity => `0` before `Art. 298`! -/
-  isExemptNoDeductActivity : Bool := false
+  isExemptNoDeductActivity : Bool
   /-- `HG Titlul VII pct. 68(4)` & `Art. 300`: general deduction entitlement / pro-rata percentage (`0..100`)
       applied BEFORE the 50% cap (`none` blocks `.missing [fkArt300ProRataEntitlement]` — G09!). -/
   proRataPct : Option Nat := none
@@ -1517,7 +1517,7 @@ theorem art298_review_counterexamples_verified :
     (let c1 : RoFiscal.Articles.TitleVII.VehicleVatFacts := {
        vehicleId := 1, inputVatBani := 100000, maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
        exception := .salesPurchasingAgent, exclusiveBusinessUse := some false,
-       documentHeldArt299 := some true, proRataPct := some 100
+       documentHeldArt299 := some true, isExemptNoDeductActivity := false, proRataPct := some 100
      }
      let c2Claim : RoFiscal.Articles.TitleVII.VehicleVatFacts := { c1 with vehicleId := 2, agentAlreadyHasExemptVehicle := some false }
      let c1Cap : RoFiscal.Articles.TitleVII.VehicleVatFacts := { c1 with agentAlreadyHasExemptVehicle := some true }

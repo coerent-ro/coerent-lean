@@ -857,7 +857,7 @@ deriving DecidableEq, Repr
     - Supports `Art. 491(1)` indexation & versioned `Art. 489(1)–(2)` additional quotas (`DIV-02`, `DIV-04`, `DIV-05`, `BUG 9`). -/
 def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
-    (ex : DisplayExemptionArt479 := .none) : Verdict Rat :=
+    (ex : DisplayExemptionArt479) : Verdict Rat :=
   mapLocalRateMissing
     (FactKey.inputFact "ctx_cumulative_index_factor" [])
     (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
@@ -883,7 +883,7 @@ def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (bi
     call `evalTaxpayerDisplaySchedule` to aggregate all boards owed by the taxpayer to that local budget! -/
 def evalDisplayFee (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
-    (ex : DisplayExemptionArt479 := .none) : Verdict DisplayBoardFeeResult :=
+    (ex : DisplayExemptionArt479) : Verdict DisplayBoardFeeResult :=
   mapLocalRateMissing
     (FactKey.inputFact "ctx_cumulative_index_factor" [])
     (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
@@ -1272,7 +1272,7 @@ private def ctxLocal125Quota150 : LocalTaxContext := ⟨2026, some ((125 : Rat) 
 /-- **GOLD-REG-DIV-01..08**: Kernel-verified regressions for adjudicated divergences `DIV-01` through `DIV-08`. -/
 theorem divergences_01_to_08 :
     -- DIV-01: Art. 478(2) fractional display area 5.73m x 4.08m = 23.38 mp -> 24 mp billed (960 lei)
-    evalDisplayFeeExact .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl none =
+    evalDisplayFeeExact .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl none .none =
       .value 960 ∧
     -- DIV-02: Art. 489(1)-(2) additional quota +50% allows 11.25 lei urbanism & 4% advertising;
     -- omitting quota for rate in (hi, 2*hi] blocks `blockerMissingArt489Quota`; >100% quota blocks `.conflict 48902`!
@@ -1338,8 +1338,8 @@ theorem divergences_09_to_16 :
     evalDisplayFee .otherDisplayOrPanel 2 1 12 ctxLocal125NoHcl none (.publicInstitution none) =
       .blocked (.disputed 47901) ∧
     -- DIV-12: Art. 478(3) invalid display months & inverted month range block
-    evalDisplayFee .otherDisplayOrPanel 2 1 15 ctxLocal125NoHcl none = .blocked (.conflict 47802 47803) ∧
-    evalDisplayFee .otherDisplayOrPanel 2 1 0 ctxLocal125NoHcl none = .blocked (.conflict 47802 47803) ∧
+    evalDisplayFee .otherDisplayOrPanel 2 1 15 ctxLocal125NoHcl none .none = .blocked (.conflict 47802 47803) ∧
+    evalDisplayFee .otherDisplayOrPanel 2 1 0 ctxLocal125NoHcl none .none = .blocked (.conflict 47802 47803) ∧
     evalDisplayBilledMonths 4 9 = .value 6 ∧
     evalDisplayBilledMonths 10 3 = .blocked (.conflict 47803 153) ∧
     -- DIV-13: Harmonized whole-leu Art. 478(4) payment schedule (75 -> 38 + 37, 50.40 -> 50 single, 50.50 -> 26 + 25, 0 -> noneDue)
@@ -1397,7 +1397,7 @@ theorem end_to_end_scenarios :
     evalStreetNomenclatureCertFee ctxLocal125NoHcl = .value 11 ∧
     evalAgriculturalProducerCertFee ctxLocal125NoHcl = .value 100 ∧
     -- Per-board & aggregated outdoor display result on Norme pct. 152(3) example (24 mp x 40 lei = 960 -> 480 + 480)
-    evalDisplayFee .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl =
+    evalDisplayFee .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl none .none =
       .value ⟨24, 12, 960, 960, 960⟩ ∧
     evalTaxpayerDisplaySchedule ctxLocal125NoHcl
       [⟨.atPlaceOfEconomicActivity, (573 : Rat) / 100, (408 : Rat) / 100, 12, none, .none⟩] =
@@ -1496,7 +1496,7 @@ theorem bug6_bug7_bug8_trunc_and_display_agg :
     evalArt489SurchargePayable ((2067 : Rat) * ((5 : Rat) / 1000)) ((1 : Rat) / 2) 2026 =
       .value ⟨(6201 : Rat) / 400, (1033 : Rat) / 100, (3099 : Rat) / 200, 15⟩ ∧
     -- BUG 8: Art. 478(4) aggregate multiple boards per taxpayer/year/budget (30 + 30 = 60 -> 30 Mar + 30 Sep)
-    evalDisplayFee .atPlaceOfEconomicActivity 1 1 12 ctxLocal125Hcl (some 30) = .value ⟨1, 12, 30, 30, 30⟩ ∧
+    evalDisplayFee .atPlaceOfEconomicActivity 1 1 12 ctxLocal125Hcl (some 30) .none = .value ⟨1, 12, 30, 30, 30⟩ ∧
     evalTaxpayerDisplaySchedule ctxLocal125Hcl [board30, board30] =
       .value ⟨2, [⟨1, 12, 30, 30, 30⟩, ⟨1, 12, 30, 30, 30⟩], 60, 60,
         .twoWholeLeiInstalments 30 30 (ymd 2026 3 31) (ymd 2026 9 30)⟩ ∧
@@ -2204,7 +2204,7 @@ theorem titleIX_rem_missing_facts_checks :
       = .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []])) ∧
     (evalBuildingPermitRegularization .residentialOrAnnex 500 200000 (ymd 2026 6 1) (ymd 2026 9 1) none (some .noRelief)
       = .blocked (.missing [FactKey.inputFact "art457_taxable_value_opt_lei" []])) ∧
-    (evalDisplayFee .otherDisplayOrPanel 2 1 12 { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := none } none
+    (evalDisplayFee .otherDisplayOrPanel 2 1 12 { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := none } none .none
       = .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []])) ∧
     (evalBuildingPermit
       { fiscalYear := 2026, permitKind := .residentialOrAnnex, ownerKind := .naturalPerson,

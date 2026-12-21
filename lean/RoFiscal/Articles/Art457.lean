@@ -149,7 +149,7 @@ structure Building457Facts where
   rank             : LocalityRank
   refYear          : Nat := 2026
   effectiveYear    : Nat
-  relief           : BuildingRelief456 := .none
+  relief           : BuildingRelief456
   disabilityTiming : Option DisabilityTiming := none
   exemptionDocuments : ExemptionDocuments := {}
 deriving DecidableEq, Repr
