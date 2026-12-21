@@ -996,6 +996,37 @@ def test_input_fact_ci_rejects_non_leaf_container_and_raw_bani_keys(tmp_path: Pa
         assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
+def test_live_pydantic_same_module_cross_rule_swap_rejected() -> None:
+    rel = "Articles/TitleIIs1_Xs1.lean"
+    src_path = law_lint.ROOT / "lean" / "RoFiscal" / rel
+    raw = src_path.read_text(encoding="utf-8")
+    key_a = "anre_carve_out_vt_lei"
+    key_b = "f_following_year_turnover_interest_income_lei"
+    assert f'"{key_a}"' in raw and f'"{key_b}"' in raw
+
+    orig_entry = (rel, raw.splitlines(), law_lint.strip_lean(raw).splitlines())
+    assert law_lint._check_input_fact_paths(law_lint.ROOT, [orig_entry]) == []
+
+    placeholder = "__SWAP_SENTINEL__"
+    swapped = raw.replace(f'"{key_a}"', f'"{placeholder}"').replace(f'"{key_b}"', f'"{key_a}"').replace(
+        f'"{placeholder}"', f'"{key_b}"'
+    )
+    swapped_entry = (rel, swapped.splitlines(), law_lint.strip_lean(swapped).splitlines())
+    findings = law_lint._check_input_fact_paths(law_lint.ROOT, [swapped_entry])
+    joined = "\n".join(findings)
+    assert f"unknown FactKey.inputFact path '{key_b}' for RoFiscal.Articles.TitleIIs1_Xs1.evalIcasCumulativeTax" in joined, joined
+    assert f"unknown FactKey.inputFact path '{key_a}' for RoFiscal.Articles.TitleIIs1_Xs1.evalArt46s1BankTurnoverTax" in joined, joined
+
+    helper_key = "st_foreign_with_permanent_establishment_supplies_in_or_from_romania"
+    assert f'"{helper_key}"' in raw
+    helper_swapped = raw.replace(f'"{helper_key}"', f'"{key_b}"', 1)
+    helper_findings = law_lint._check_input_fact_paths(
+        law_lint.ROOT, [(rel, helper_swapped.splitlines(), law_lint.strip_lean(helper_swapped).splitlines())]
+    )
+    helper_joined = "\n".join(helper_findings)
+    assert f"unknown FactKey.inputFact path '{key_b}' for RoFiscal.Articles.TitleIIs1_Xs1.mapIcasLiabilityMissing" in helper_joined, helper_joined
+
+
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0

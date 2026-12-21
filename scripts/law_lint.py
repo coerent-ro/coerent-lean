@@ -66,9 +66,14 @@ _BASE_KNOWN_ACTS: frozenset[tuple[str, str]] = frozenset(
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
 BLOCK_TOK_RE = re.compile(r"/-|-/")
 TOP_DECL_RE = re.compile(
-    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped)\s+)*"
+    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped|partial)\s+)*"
     r"(theorem|lemma|example|def|abbrev|structure|inductive|instance|class|section|namespace|end|open|variable|universe|set_option)\b"
 )
+_DECL_NAME_RE = re.compile(
+    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped|partial)\s+)*"
+    r"(?:def|abbrev|instance)\s+([A-Za-z_][A-Za-z0-9_.']*)\b"
+)
+_IDENT_TOK_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_.']*\b")
 _CMP_OP = r"(?:==|!=|≠|<=|>=|≤|≥|(?<![-:=!<>])=(?![=>])|(?<![-=<|>])<(?![-=>|<])|(?<![-=<|>])>(?![-=>|<]))"
 _YEAR_LIT = r"\b(?:202[4-9]|203\d)\b"
 TIME_SMELL_RE = re.compile(
@@ -199,10 +204,79 @@ def _model_leaf_keys(model: type) -> set[str]:
     return keys
 
 
-def _load_module_input_keys(
-    root: Path, files: list[tuple[str, list[str], list[str]]]
-) -> Callable[[str], set[str]] | None:
-    """Return a lazy `module_name -> public_input_leaf_keys` lookup derived from arguments.model_for (or types.json leaf walk)."""
+def _scan_module_decls(
+    files: list[tuple[str, list[str], list[str]]]
+) -> tuple[
+    dict[str, tuple[str, str]],
+    dict[str, dict[str, set[str]]],
+    list[tuple[str, str, str | None, list[tuple[int, str]]]],
+]:
+    """Parse runtime Lean files into declaration bodies, intra-module name maps, and per-decl code lines."""
+    decl_clean_bodies: dict[str, tuple[str, str]] = {}
+    short_to_full: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    per_decl_code: list[tuple[str, str, str | None, list[tuple[int, str]]]] = []
+
+    for rel, raw_lines, clean_lines in files:
+        if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
+            continue
+        module_name = "RoFiscal." + rel.removesuffix(".lean").replace("/", ".")
+        code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
+        ns_stack: list[tuple[str, str]] = []
+        cur_decl: str | None = None
+        in_proof = False
+        file_bodies: dict[str, list[str]] = defaultdict(list)
+        file_code: dict[str | None, list[tuple[int, str]]] = defaultdict(list)
+
+        for idx, clean in enumerate(clean_lines, 1):
+            stripped = clean.lstrip(" \t")
+            if m := NAMESPACE_RE.match(stripped):
+                ns_stack.append(("ns", m.group(1)))
+                cur_decl = None
+                in_proof = False
+            elif m := SECTION_RE.match(stripped):
+                ns_stack.append(("sec", m.group(1) or ""))
+            elif END_SCOPE_RE.match(stripped):
+                if ns_stack:
+                    ns_stack.pop()
+                cur_decl = None
+                in_proof = False
+            elif stripped and (m := TOP_DECL_RE.match(stripped)):
+                kind = m.group(1)
+                in_proof = kind in ("theorem", "lemma", "example")
+                if not in_proof and (dm := _DECL_NAME_RE.match(stripped)):
+                    name = dm.group(1)
+                    prefix = ".".join(v for k, v in ns_stack if k == "ns")
+                    cur_decl = f"{prefix}.{name}" if prefix else f"{module_name}.{name}"
+                    short_to_full[module_name][name].add(cur_decl)
+                    if "." in name:
+                        short_to_full[module_name][name.rsplit(".", 1)[-1]].add(cur_decl)
+                    file_bodies[cur_decl].append(stripped[dm.end() :])
+                else:
+                    cur_decl = None
+            elif not in_proof and cur_decl is not None:
+                file_bodies[cur_decl].append(clean)
+
+            if not in_proof and idx - 1 < len(code_lines):
+                line = code_lines[idx - 1]
+                if "=>" in line and line.lstrip().startswith("|"):
+                    line = line.split("=>", 1)[1]
+                file_code[cur_decl].append((idx, line))
+
+        for decl, parts in file_bodies.items():
+            decl_clean_bodies[decl] = (module_name, "\n".join(parts))
+        for decl, lines in file_code.items():
+            per_decl_code.append((rel, module_name, decl, lines))
+
+    return decl_clean_bodies, short_to_full, per_decl_code
+
+
+def _load_decl_input_keys(
+    root: Path,
+    files: list[tuple[str, list[str], list[str]]],
+    decl_clean_bodies: dict[str, tuple[str, str]],
+    short_to_full: dict[str, dict[str, set[str]]],
+) -> Callable[[str, str | None], set[str]] | None:
+    """Return a lazy `(module_name, enclosing_decl) -> public_input_leaf_keys` lookup."""
     rules_dir = root / "app" / "backend" / "rules"
     types_path = rules_dir / "types.json"
     if not types_path.is_file():
@@ -233,14 +307,36 @@ def _load_module_input_keys(
     for decl in rules:
         mod_calcs[decl_to_module(decl)].add(decl)
 
+    dep_to_calcs: dict[str, set[str]] = defaultdict(set)
+    reverse_edges: dict[str, set[str]] = defaultdict(set)
     dep_path = rules_dir / "dependencies.tsv"
     if dep_path.is_file():
         with dep_path.open(encoding="utf-8", newline="") as f:
             for row in csv.DictReader(f, delimiter="\t"):
                 calc = row.get("calculation", "")
+                caller = row.get("caller", "")
                 decl = row.get("declaration", "")
                 if calc in rules and decl:
-                    mod_calcs[decl_to_module(decl)].add(calc)
+                    dep_to_calcs[decl].add(calc)
+                    reverse_edges[decl].add(calc)
+                    if caller:
+                        reverse_edges[decl].add(caller)
+
+    for caller_decl, (mod_name, body) in decl_clean_bodies.items():
+        mod_shorts = short_to_full.get(mod_name)
+        if not mod_shorts:
+            continue
+        for tok in set(_IDENT_TOK_RE.findall(body)):
+            if tok in mod_shorts:
+                for target in mod_shorts[tok]:
+                    if target != caller_decl:
+                        reverse_edges[target].add(caller_decl)
+            elif "." in tok:
+                tail = tok.rsplit(".", 1)[-1]
+                if tail in mod_shorts:
+                    for target in mod_shorts[tail]:
+                        if target != caller_decl and target.endswith("." + tok):
+                            reverse_edges[target].add(caller_decl)
 
     use_live_models = root.resolve() == ROOT.resolve()
     decl_to_rule_id = {decl: rule_id for rule_id, decl in contract.NAMES.items()} if use_live_models else {}
@@ -334,49 +430,70 @@ def _load_module_input_keys(
         rule_keys_cache[rule_decl] = keys
         return keys
 
-    module_keys_cache: dict[str, set[str]] = {}
+    owner_rules_cache: dict[str, set[str]] = {}
 
-    def keys_for_module(module_name: str) -> set[str]:
-        if module_name not in module_keys_cache:
-            allowed: set[str] = set()
-            for calc in mod_calcs.get(module_name, ()):
-                allowed.update(input_keys_for_rule(calc))
-            module_keys_cache[module_name] = allowed
-        return module_keys_cache[module_name]
+    def owner_rules_for_decl(decl: str) -> set[str]:
+        if decl in owner_rules_cache:
+            return owner_rules_cache[decl]
+        if decl in rules:
+            owner_rules_cache[decl] = {decl}
+            return owner_rules_cache[decl]
+        visited: set[str] = set()
+        stack = [decl]
+        owners: set[str] = set()
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            if cur in rules:
+                owners.add(cur)
+                continue
+            if cur in dep_to_calcs:
+                owners.update(dep_to_calcs[cur])
+            for parent in reverse_edges.get(cur, ()):
+                if parent not in visited:
+                    stack.append(parent)
+        owner_rules_cache[decl] = owners
+        return owners
 
-    return keys_for_module
+    decl_keys_cache: dict[tuple[str, str | None], set[str]] = {}
+
+    def keys_for_decl(module_name: str, decl: str | None) -> set[str]:
+        cache_key = (module_name, decl)
+        if cache_key in decl_keys_cache:
+            return decl_keys_cache[cache_key]
+        owners = owner_rules_for_decl(decl) if decl is not None else set()
+        if not owners:
+            single = mod_calcs.get(module_name, set())
+            if len(single) == 1:
+                owners = set(single)
+        allowed: set[str] = set()
+        for calc in owners:
+            allowed.update(input_keys_for_rule(calc))
+        decl_keys_cache[cache_key] = allowed
+        return allowed
+
+    return keys_for_decl
 
 
 def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[str]]]) -> list[str]:
     findings: list[str] = []
     lookup_loaded = False
-    keys_for_module: Callable[[str], set[str]] | None = None
-    for rel, raw_lines, clean_lines in files:
-        if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
-            continue
-        module_name = "RoFiscal." + rel.removesuffix(".lean").replace("/", ".")
-        code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
-        non_proof_items = list(non_proof_lines(raw_lines, clean_lines))
-        non_proof_map = {
-            ln: (
-                code_lines[ln - 1].split("=>", 1)[1]
-                if ("=>" in code_lines[ln - 1] and code_lines[ln - 1].lstrip().startswith("|"))
-                else code_lines[ln - 1]
-            )
-            for ln, _, _ in non_proof_items
-            if ln - 1 < len(code_lines)
-        }
-        # Reconstruct contiguous non-proof blocks so multiline `.inputFact\n  "path"` calls are scanned.
-        ordered_lns = sorted(non_proof_map)
+    keys_for_decl: Callable[[str, str | None], set[str]] | None = None
+    decl_clean_bodies, short_to_full, per_decl_code = _scan_module_decls(files)
+
+    for rel, module_name, enclosing_decl, line_items in per_decl_code:
+        # Reconstruct contiguous non-proof blocks within the same declaration so multiline `.inputFact\n  "path"` calls are scanned.
         blocks: list[tuple[list[int], str]] = []
         cur_lns: list[int] = []
         cur_parts: list[str] = []
-        for ln in ordered_lns:
+        for ln, text in line_items:
             if cur_lns and ln != cur_lns[-1] + 1:
                 blocks.append((cur_lns, "\n".join(cur_parts)))
                 cur_lns, cur_parts = [], []
             cur_lns.append(ln)
-            cur_parts.append(non_proof_map[ln])
+            cur_parts.append(text)
         if cur_lns:
             blocks.append((cur_lns, "\n".join(cur_parts)))
         for block_lns, block_text in blocks:
@@ -393,12 +510,13 @@ def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[s
                     )
                     continue
                 if not lookup_loaded:
-                    keys_for_module = _load_module_input_keys(root, files)
+                    keys_for_decl = _load_decl_input_keys(root, files, decl_clean_bodies, short_to_full)
                     lookup_loaded = True
-                if keys_for_module is not None and path_lit not in keys_for_module(module_name):
+                if keys_for_decl is not None and path_lit not in keys_for_decl(module_name, enclosing_decl):
+                    target_label = enclosing_decl or module_name
                     findings.append(
-                        f"{rel}:{lineno}: unknown FactKey.inputFact path {path_lit!r} for {module_name} "
-                        f"(not a public input key of any catalog calculation in or depending on this module)"
+                        f"{rel}:{lineno}: unknown FactKey.inputFact path {path_lit!r} for {target_label} "
+                        f"(not a public input key of the owning catalog calculation)"
                     )
     return findings
 
