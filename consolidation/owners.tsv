@@ -2577,8 +2577,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 93	(1)(e)	RoFiscal.Articles.CapitalGains.realizedInCeiAccount	RoFiscal.Articles.Art94_97	article	dependency	5	no		doc	lead
 93	(1)(a)	RoFiscal.Articles.CapitalGains.evalBrokerSaleWith	RoFiscal.Articles.CapitalGains	topic	dependency	2	no		doc	lead
 93	(1)(e)	RoFiscal.Articles.CapitalGains.evalBrokerSaleWith	RoFiscal.Articles.CapitalGains	topic	dependency	2	no		doc	lead
-93	(1)(a)	RoFiscal.Articles.CapitalGains.evalInterest	RoFiscal.Articles.CapitalGains	topic	catalog	0	no		card	checked
+93	(1)(a)	RoFiscal.Articles.CapitalGains.evalInterest	RoFiscal.Articles.CapitalGains	topic	catalog	1	no		card	checked
 93	(2)(g)	RoFiscal.Articles.CapitalGains.evalLiquidationWith	RoFiscal.Articles.CapitalGains	topic	dependency	2	no		doc	lead
+93		RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities	RoFiscal.Articles.CapitalGains.DepositComparison	topic	catalog	0	no		doc	lead
 93		RoFiscal.CrossCheck.D212_SpecB.v5	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 94	(1)-(8), (10)	RoFiscal.Articles.Art94_97.art94DeterminationDateMissingFact	RoFiscal.Articles.Art94_97	article		1	yes		section	lead
 94	(1)-(8), (10)	RoFiscal.Articles.Art94_97.art94IsGold	RoFiscal.Articles.Art94_97	article		1	yes		section	lead
@@ -2699,13 +2700,15 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 97	(8^1)-(8^2)	RoFiscal.Articles.CapitalGains.evalBrokerSaleWith	RoFiscal.Articles.CapitalGains	topic	dependency	2	no		doc	lead
 97		RoFiscal.Articles.CapitalGains.evalDividend	RoFiscal.Articles.CapitalGains	topic	catalog	0	no		card	checked
 97	(7)	RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
-97	(1)-(3)	RoFiscal.Articles.CapitalGains.evalInterest	RoFiscal.Articles.CapitalGains	topic	catalog	0	no		card	checked
+97	(1)-(3)	RoFiscal.Articles.CapitalGains.evalInterest	RoFiscal.Articles.CapitalGains	topic	catalog	1	no		card	checked
 97	(5)	RoFiscal.Articles.CapitalGains.evalLiquidationAnnual	RoFiscal.Articles.CapitalGains	topic	catalog	0	no		card	checked
 97	(5)	RoFiscal.Articles.CapitalGains.evalLiquidationWith	RoFiscal.Articles.CapitalGains	topic	dependency	2	no		doc	lead
 97		RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 97	(1)-(2)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 97	(2)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 97	(3)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
+97	(2)	RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositInterest	RoFiscal.Articles.CapitalGains.DepositComparison	topic	dependency	1	no		doc	lead
+97		RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities	RoFiscal.Articles.CapitalGains.DepositComparison	topic	catalog	0	no		doc	lead
 97	(7)	RoFiscal.Calculations.AnnualReturn.DividendDistribution.withholdingExactBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		doc	lead
 97	(7)	RoFiscal.Calculations.AnnualReturn.evalDividendAnnual	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		card	checked
 97	(7)	RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear	RoFiscal.Calculations.AnnualReturn	calculation	catalog	1	no		doc	lead
@@ -3576,7 +3579,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 135^1	(1)-(3)	RoFiscal.Articles.Art135_150_Cas.isBeforeWageCoverage	RoFiscal.Articles.Art135_150_Cas	article	dependency	2	yes		section	lead
 135^1	(3)	RoFiscal.Articles.Art135_150_Cas.minBase	RoFiscal.Articles.Art135_150_Cas	article	internal	1	yes		doc	lead
 135^1	(3)	RoFiscal.Articles.Art151.jan1MinimumWageBaniForYear	RoFiscal.Articles.Art151	article	dependency	3	no		doc	lead
-135^1	(3)	RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani	RoFiscal.Articles.Art153_183_Cass	article	dependency	14	no		doc	lead
+135^1	(3)	RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani	RoFiscal.Articles.Art153_183_Cass	article	dependency	15	no		doc	lead
 135^1	(3)	RoFiscal.Articles.Art174.jan1MinimumWageBaniForYear	RoFiscal.Articles.Art174	article	dependency	4	no		doc	lead
 135^1	(2)	RoFiscal.Calculations.Payslip.lowestActiveMinimumWageBani	RoFiscal.Articles.Art76	article	dependency	5	no		doc	lead
 135^1	(3)	RoFiscal.Calculations.AnnualReturn.TaxYear.toNat	RoFiscal.Calculations.AnnualReturn	calculation	internal	0	no		section	lead
@@ -3918,6 +3921,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 156		RoFiscal.Articles.Art168.art168StandardCassRate	RoFiscal.Articles.Art168	article	dependency	1	no		doc	lead
 156		RoFiscal.Articles.Art174.art174CassRate	RoFiscal.Articles.Art174	article	dependency	0	no		doc	lead
 156		RoFiscal.Articles.CapitalGains.pensionMonthlyCassExactBani	RoFiscal.Articles.CapitalGains	topic	dependency	5	no		doc	lead
+156		RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities	RoFiscal.Articles.CapitalGains.DepositComparison	topic	catalog	0	no		doc	lead
+156		RoFiscal.Articles.CapitalGains.DepositComparison.investmentCassExactBani	RoFiscal.Articles.CapitalGains.DepositComparison	topic	dependency	1	no		doc	lead
 156		RoFiscal.Calculations.CompanyPayout.bucketBCassExact	RoFiscal.Calculations.CompanyPayout	calculation	dependency	3	no		doc	lead
 156		RoFiscal.Calculations.Payslip.pitSalaryRate	RoFiscal.Calculations.Payslip	calculation	dependency	0	no		doc	lead
 156		RoFiscal.CrossCheck.D212_SpecA.cassRate	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		doc	lead
@@ -4028,11 +4033,13 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170	(1)-(4)	RoFiscal.Articles.Art153_183_Cass.keptBani	RoFiscal.Articles.Art153_183_Cass	article	internal	0	yes		section	lead
 170		RoFiscal.Articles.Art153_183_Cass.pfaBase	RoFiscal.Articles.Art153_183_Cass	article	internal	0	yes		doc	lead
 170		RoFiscal.Articles.Art153_183_Cass.pfaBaseForYear	RoFiscal.Articles.Art153_183_Cass	article	internal	0	yes		doc	lead
-170	(2)-(3)	RoFiscal.Calculations.AnnualReturn.computeBucketBCassBase	RoFiscal.Articles.Art153_183_Cass	article	dependency	5	yes		doc	lead
+170	(2)-(3)	RoFiscal.Calculations.AnnualReturn.computeBucketBCassBase	RoFiscal.Articles.Art153_183_Cass	article	dependency	6	yes		doc	lead
 170	(3)	RoFiscal.Articles.Art174.bucketBBandMultiplier	RoFiscal.Articles.Art174	article	dependency	2	no		doc	lead
 170	(1)	RoFiscal.Articles.Art174.cassCeilingForYear	RoFiscal.Articles.Art174	article	dependency	2	no		doc	lead
 170	(4)(d)	RoFiscal.Articles.Art94_97.dividendNetExactRat	RoFiscal.Articles.Art94_97	article	internal	1	no		doc	lead
 170		RoFiscal.Articles.Art94_97.netDividendBani	RoFiscal.Articles.Art94_97	article	internal	2	no		doc	lead
+170		RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities	RoFiscal.Articles.CapitalGains.DepositComparison	topic	catalog	0	no		doc	lead
+170	(2)-(4)	RoFiscal.Articles.CapitalGains.DepositComparison.investmentCassExactBani	RoFiscal.Articles.CapitalGains.DepositComparison	topic	dependency	1	no		doc	lead
 170		RoFiscal.Articles.PitSscResidual.evalArt84s1CompanyEur	RoFiscal.Articles.PitSscResidual	topic	catalog	0	no		card	checked
 170	(4)(d)	RoFiscal.Calculations.AnnualReturn.DividendDistribution.netForCassExactBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		doc	lead
 170	(1)	RoFiscal.Calculations.AnnualReturn.TaxYear.pfaCassCapMultiplier	RoFiscal.Calculations.AnnualReturn	calculation	dependency	0	no		doc	lead

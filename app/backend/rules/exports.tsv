@@ -772,6 +772,7 @@ RoFiscal.Articles.CapitalGains.Art111Exemption.isExempt	catalog
 RoFiscal.Articles.CapitalGains.Art114Letter.all	internal
 RoFiscal.Articles.CapitalGains.Art114Letter.listedArt114_2	internal
 RoFiscal.Articles.CapitalGains.BrokerLedger.empty	internal
+RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities	catalog
 RoFiscal.Articles.CapitalGains.capitalGain_cites	internal
 RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites	internal
 RoFiscal.Articles.CapitalGains.evalAgriculturalNormSummary	catalog

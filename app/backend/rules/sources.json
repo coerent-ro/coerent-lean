@@ -4991,6 +4991,18 @@
     ["fiscal_code", "476"],
     ["fiscal_code", "491"]
   ],
+  "deposit_vs_state_securities": [
+    ["fiscal_code", "93"],
+    ["fiscal_code", "97"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "155"],
+    ["fiscal_code", "156"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "135^1"],
+    ["fiscal_code", "66"],
+    ["hg_1506_2024", "page_1"],
+    ["hg_146_2026", "page_1"]
+  ],
   "interest": [
     ["fiscal_code", "93"],
     ["fiscal_code", "97"],

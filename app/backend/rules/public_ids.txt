@@ -933,6 +933,7 @@ delayed_romanian_permanent_establishment
 delivery_settlement_vat
 demolition_permit_fee
 demolition_permit_fee_exact
+deposit_vs_state_securities
 depreciation_start_year_month
 diplomatic_vehicle294_1
 direct_capital_gain_bucket

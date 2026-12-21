@@ -9033,6 +9033,44 @@
       "bonus_rounded_lei"
     ]
   },
+  "deposit_vs_state_securities": {
+    "fields": [
+      "gross_interest_lei",
+      "deposit_tax_lei",
+      "deposit_net_interest_lei",
+      "annual_cass_with_deposit_lei",
+      "annual_cass_with_state_securities_lei"
+    ],
+    "standalone_answer": true,
+    "variants": [
+      {
+        "when": {
+          "field": "illustration_only",
+          "eq": true
+        },
+        "template": {
+          "en": "Example with no other qualifying income. For a Romanian resident without a CASS exemption, the deposit yields {answer_gross_interest_lei} lei in gross interest. The tax is {answer_deposit_tax_lei} lei, leaving {answer_deposit_net_interest_lei} lei. Romanian government bond interest is tax-free and excluded from CASS. Annual CASS would be {answer_annual_cass_with_deposit_lei} lei with the deposit and {answer_annual_cass_with_state_securities_lei} lei with the bonds.",
+          "ro": "Exemplu fără alte venituri relevante. Pentru un rezident în România fără scutire de CASS, depozitul aduce o dobândă brută de {answer_gross_interest_lei} lei. Impozitul este de {answer_deposit_tax_lei} lei și rămân {answer_deposit_net_interest_lei} lei. Dobânda titlurilor de stat românești este neimpozabilă și nu intră în plafonul CASS. CASS anuală ar fi de {answer_annual_cass_with_deposit_lei} lei cu depozitul și de {answer_annual_cass_with_state_securities_lei} lei cu titlurile de stat."
+        }
+      },
+      {
+        "when": {
+          "field": "illustration_only",
+          "eq": false
+        },
+        "template": {
+          "en": "For a Romanian resident without a CASS exemption, the deposit yields {answer_gross_interest_lei} lei in gross interest. The tax is {answer_deposit_tax_lei} lei, leaving {answer_deposit_net_interest_lei} lei. Romanian government bond interest is tax-free and excluded from CASS. Annual CASS would be {answer_annual_cass_with_deposit_lei} lei with the deposit and {answer_annual_cass_with_state_securities_lei} lei with the bonds.",
+          "ro": "Pentru un rezident în România fără scutire de CASS, depozitul aduce o dobândă brută de {answer_gross_interest_lei} lei. Impozitul este de {answer_deposit_tax_lei} lei și rămân {answer_deposit_net_interest_lei} lei. Dobânda titlurilor de stat românești este neimpozabilă și nu intră în plafonul CASS. CASS anuală ar fi de {answer_annual_cass_with_deposit_lei} lei cu depozitul și de {answer_annual_cass_with_state_securities_lei} lei cu titlurile de stat."
+        }
+      }
+    ],
+    "caveats": [
+      {
+        "en": "The comparison uses a single gross interest credit in 2026. CASS depends on the total qualifying income before payments or credits, including net bank interest. A full exemption for this income removes that charge.",
+        "ro": "Comparația folosește o singură plată a dobânzii în 2026. CASS se calculează la totalul veniturilor relevante, inclusiv dobânda bancară netă, înainte de a scădea eventualele plăți. Dacă ai scutire integrală pentru aceste venituri, nu datorezi această contribuție."
+      }
+    ]
+  },
   "interest": {
     "fields": [
       "rate_rat_pct",

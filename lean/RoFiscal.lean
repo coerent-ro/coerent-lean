@@ -33,6 +33,7 @@ import RoFiscal.Articles.TitleIX_X
 import RoFiscal.Articles.LocalProperty
 import RoFiscal.Calculations.Payslip
 import RoFiscal.Articles.CapitalGains
+import RoFiscal.Articles.CapitalGains.DepositComparison
 import RoFiscal.Articles.ProfitDeep
 import RoFiscal.Articles.TitleIIs1_Xs1
 import RoFiscal.Articles.TitleIX_Rem

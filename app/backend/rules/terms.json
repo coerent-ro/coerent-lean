@@ -169269,6 +169269,81 @@
     "Art. 110 impozit progresiv pe venituri din jocuri de noroc",
     ""
   ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.incomeYear": [
+    "Year the bank credits the interest",
+    "Anul în care banca virează dobânda",
+    "year"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.principalBani": [
+    "Amount deposited",
+    "Suma depusă",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.creditedRate": [
+    "Gross return actually credited in that year in one payment",
+    "Dobânda brută virată efectiv în acel an într-o singură plată",
+    "rate"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.otherQualifyingIncomeBani": [
+    "Other income counted toward that year’s CASS thresholds, blank for an isolated example",
+    "Alte venituri care intră în plafonul CASS al anului, lasă liber pentru un exemplu separat",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.illustrationOnly": [
+    "Illustration excluding other income",
+    "Exemplu fără alte venituri",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.grossInterestBani": [
+    "Gross deposit interest",
+    "Dobânda brută a depozitului",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.depositTaxExactBani": [
+    "Exact deposit interest tax",
+    "Impozitul exact pe dobânda depozitului",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.depositNetInterestExactBani": [
+    "Deposit interest after income tax",
+    "Dobânda depozitului după impozit",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.stateInterestTaxBani": [
+    "Tax on government bond interest",
+    "Impozitul pe dobânda titlurilor de stat",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.firstThresholdBani": [
+    "First annual CASS threshold",
+    "Primul plafon anual de CASS",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.annualCassWithDepositExactBani": [
+    "Annual CASS with the deposit, before payments",
+    "CASS anuală cu depozitul, înainte de plăți",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.annualCassWithStateSecuritiesExactBani": [
+    "Annual CASS with the bonds, before payments",
+    "CASS anuală cu titlurile de stat, înainte de plăți",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.title": [
+    "Tax and CASS on a bank deposit vs Romanian government bonds",
+    "Impozit și CASS la depozit bancar sau titluri de stat românești",
+    ""
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.answer": [
+    "Comparison result",
+    "Rezultatul comparației",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.facts": [
+    "Romanian resident without a CASS exemption, one deposit credit",
+    "Rezident în România fără scutire de CASS, o singură plată a dobânzii",
+    "plain"
+  ],
   "RoFiscal.Articles.CapitalGains.evalInterest.answer": [
     "Calculation result",
     "Rezultatul calculului",

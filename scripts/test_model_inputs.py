@@ -121,7 +121,7 @@ class ModelInputTests(unittest.TestCase):
                          "terms.json) or list it in NOT_CALENDAR_YEARS")
 
     def test_all_catalog_rules_build_input_models_and_string_validators(self):
-        self.assertEqual(len(NAMES), 1381)
+        self.assertEqual(len(NAMES), 1382)
         for rule in NAMES:
             model = model_for(rule)
             self.assertIn("rule", model.model_fields, rule)
