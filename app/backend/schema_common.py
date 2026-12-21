@@ -1,19 +1,45 @@
-# ABOUTME: Shared Pydantic base model and exact numeric/tri-boolean validation helpers for all RoFiscal schemas.
-# ABOUTME: Kept dependency-free of engine models so schemas.py and schemas_tier2_3.py have zero circular imports.
+# ABOUTME: Shared Pydantic base model, dated-parameter lookup, and exact numeric/tri-boolean helpers for RoFiscal schemas.
+# ABOUTME: Kept dependency-free of calculation models so callers have zero circular imports.
 
 from __future__ import annotations
 
+import json
 import typing
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from enum import Enum
+from functools import cache
+from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticCustomError
 
+ROOT = Path(__file__).resolve().parent.parent.parent
 MAX_MONEY_LEI = Decimal("10000000000")  # 10 billion lei upper bound
 MAX_FX_RATE = Decimal("50.0000")
+
+
+@cache
+def _dated_parameters() -> dict[str, dict[str, Any]]:
+    """Each dated parameter of data/parameters by the name of its schedule. Lean reads the same tables."""
+    return {
+        parameter["name"]: parameter
+        for path in sorted((ROOT / "data" / "parameters").glob("*.json"))
+        for parameter in json.loads(path.read_text(encoding="utf-8"))["parameters"]
+    }
+
+
+def dated_value(name: str, day: date) -> str | None:
+    """The value of a dated parameter on a day, as its table writes it. None before the first value, where the
+    law holds none, and from the first day an act has not published."""
+    parameter = _dated_parameters()[name]
+    stop = parameter.get("published_before")
+    if stop and day >= date.fromisoformat(stop):
+        return None
+    started = [step for step in parameter["steps"] if date.fromisoformat(step["from"]) <= day]
+    return started[-1]["value"] if started else None
 
 
 class Calendar(Enum):

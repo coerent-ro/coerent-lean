@@ -1,22 +1,21 @@
 # ABOUTME: Exercises the entire calculation export without the hosted application.
 # ABOUTME: Checks field identity, bilingual metadata, statutory defaults and public references.
+from datetime import date
 import typing
 import unittest
 
 from pydantic import BaseModel, ValidationError
 
-from app.backend.engine_inputs import ENGINE_INPUT_MODELS
+from app.backend.corpus import coverage, proof_layer
 from app.backend.model_inputs import model_input_schema
 from app.backend.rules.arguments import model_for
 from app.backend.rules.contract import NAMES, public_rule_id, words
-from app.backend.schema_common import Calendar, calendar_of
+from app.backend.schema_common import Calendar, calendar_of, dated_value
 from scripts.export_model_inputs import model_inputs
 
 # Whole-number inputs whose name holds "year" and that are not calendar years: ages, durations, counts and months
-# within a year, and the place of a year within a period. Engine inputs by key, catalog inputs by Lean field name.
+# within a year, and the place of a year within a period, by Lean field name.
 NOT_CALENDAR_YEARS = frozenset({
-    "antique_age_years", "duration_years", "employee_age_years", "grant_duration_years", "group_commitment_years",
-    "holder_age_years", "longest_yearly_stay_days", "tax_year_days", "useful_life_years",
     "activeDaysInYear", "activeLettingDaysInYear", "activeMonthsInRegYear", "adjustmentPeriodYears", "ageYears",
     "antiqueAgeYears", "childAgeYears", "commitmentYears", "completedConsolidationYears",
     "consecutiveUncultivatedYears", "consecutiveUnworkedYears", "councilReliefDurationYearsArt489_1_1",
@@ -61,7 +60,7 @@ class ModelInputTests(unittest.TestCase):
 
     def test_selectors_resolve_to_the_correct_declarations(self):
         rules = self.data["rules"]
-        selector = self.data["engines"]["fiscal_rule"]["schema"]["properties"]["rule"]
+        selector = self.data["selector_schema"]["properties"]["rule"]
         self.assertListEqual(selector["enum"], list(rules))
         for rule, entry in rules.items():
             self.assertEqual(public_rule_id(entry["declaration"].rsplit(".", 1)[-1]), rule)
@@ -71,13 +70,8 @@ class ModelInputTests(unittest.TestCase):
             for node in [entry["schema"], *entry["schema"].get("$defs", {}).values()]:
                 self.assertLessEqual(node.get("properties", {}).keys(), fields | {"rule"}, rule)
 
-    def test_every_engine_rule_field_and_choice_has_both_languages(self):
+    def test_every_rule_field_and_choice_has_both_languages(self):
         for lang in ("en", "ro"):
-            for name, entry in self.data["engines"].items():
-                self.assertTrue(entry["label"][lang].strip(), name)
-                schema = entry["schema"]
-                for node in [schema, *schema.get("$defs", {}).values()]:
-                    self.assertLessEqual(node.get("properties", {}).keys(), self.data["labels"].keys())
             for name, entry in self.data["rules"].items():
                 card = entry["card"][lang]
                 for field in ("name", "purpose", "evidence", "result", "excludes"):
@@ -95,28 +89,19 @@ class ModelInputTests(unittest.TestCase):
                 for key, label in choices.items():
                     self.assertTrue(label[lang].strip(), (name, key, lang))
 
-    def test_model_defaults_preserve_proof_requirements(self):
-        schema = self.data["engines"]["pfa_vs_micro"]["schema"]
-        self.assertEqual(schema["properties"]["minimum_wage_jan1_lei"]["default"], "4050")
-        self.assertNotIn("minimum_wage_jan1_lei", schema["required"])
-        self.assertIn("minimum_wage_jan1_lei", ENGINE_INPUT_MODELS["pfa_vs_micro"].model_json_schema()["required"])
-        annual_return = self.data["engines"]["d212"]["schema"]
-        self.assertIsNone(annual_return["properties"]["minimum_wage_jan1_lei"].get("default"))
-        self.assertNotIn("minimum_wage_jan1_lei", annual_return["required"])
-        local = model_input_schema("title9_10_local_construction")
-        self.assertEqual(local["required"].count("start_year"), 1)
+    def test_model_defaults_and_dated_parameters_preserve_proof_requirements(self):
+        self.assertEqual(dated_value("minimumGrossWage", date(2026, 1, 1)), "4050")
         rule = self.data["rules"]["minimum_wage"]
+        self.assertEqual(model_input_schema("minimum_wage"), rule["schema"])
         self.assertEqual([arg[0] for arg in rule["signature"]["args"]], ["s", "d"])
         self.assertEqual(rule["schema"]["properties"]["s"]["x-confirmation-default"], "general")
         self.assertEqual(rule["positions"][-1]["unit"], "bani")
+        areas = coverage(proof_layer())
+        self.assertEqual(sum(area["calculations"] for area in areas), len(NAMES))
 
     def test_every_whole_number_named_after_a_year_says_whether_it_is_one(self):
         # The proof response marks an answer as projected from the years declared here, never from a key's spelling.
         undeclared = []
-        for engine, model in ENGINE_INPUT_MODELS.items():
-            for key, field in whole_number_fields(model):
-                if "year" in key and calendar_of(field) is not Calendar.YEAR and key not in NOT_CALENDAR_YEARS:
-                    undeclared.append(f"{engine}: {key}")
         for rule in NAMES:
             positions = {position.key: position for position in words(rule)}
             for key, field in whole_number_fields(model_for(rule)):

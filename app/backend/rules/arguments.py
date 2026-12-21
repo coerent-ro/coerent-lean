@@ -55,7 +55,7 @@ from .contract import (
 )
 
 DEFAULTS = json.loads((HERE / "defaults.json").read_text())
-RESERVED_SELECTORS = frozenset({"rule", "mode", "query_kind"})
+RESERVED_SELECTORS = frozenset({"rule"})
 # Only a portfolio needs distinct country and income groups. Chat proposes one group
 # for a single credit, leaving the public proof contract and portfolio keys intact.
 SINGLE_CREDIT_GROUPS = {
@@ -476,7 +476,7 @@ def review_assumptions(params: dict, requested_output: str | None) -> dict:
         values = {prefix + "allowance_paid_lei": "0", prefix + "transport_and_lodging_lei": "0",
                   prefix + "filing_regime": "domestic_employer_monthly_art80_1"}
         event = {
-            "employee_delegation_art76_2k_6": "decont_approval",
+            "employee_delegation_art76_2k_6": "settlement_statement_approval",
             "employee_secondment_or_mobile_art76_2k_7": "payment",
             "director_or_manager_travel_art76_2m_7": "payment",
         }.get(category)
