@@ -1781,7 +1781,8 @@ inductive SuspensiveDestination where
   | unregisteredRetailShop
 deriving DecidableEq, Repr
 
-def isPermittedSuspensiveMovement (_orig : SuspensiveOrigin) (dest : SuspensiveDestination)
+set_option linter.unusedVariables false in
+def isPermittedSuspensiveMovement (orig : SuspensiveOrigin) (dest : SuspensiveDestination)
     (hasValidExciseCodes : Bool) : Bool :=
   if !hasValidExciseCodes then false
   else match dest with

@@ -308,13 +308,13 @@ def evalIncomeNormD212Core (rule : TaxYear) (minimumWage : Nat) (baseNormBani : 
     emits `.ask .roundingScopeArt66` whenever either the 10% income tax OR the 3% OUG 8/2026
     bonificație (or CAS/CASS) lands on an exact 50-ban tie where `roundArt66HalfDownRat` and
     `roundHalfUpRat` diverge, collapsing cleanly to `.value` on all non-ties (including ANAF Ex. 1). -/
-def evalIncomeNormD212Verdict (rule : TaxYear) (minimumWage : Nat) (baseNormBani : Nat)
+def evalIncomeNormD212Verdict (taxYear : TaxYear) (minimumWage : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
     (filedAndPaidBy2026Apr15 : Bool) : Verdict IncomeNormResult :=
   let rArt66 :=
-    evalIncomeNormD212Core rule minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 true
+    evalIncomeNormD212Core taxYear minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 true
   let rHalfUp :=
-    evalIncomeNormD212Core rule minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 false
+    evalIncomeNormD212Core taxYear minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 false
   Verdict.collapse (.ask .roundingScopeArt66 (.value rArt66) (.value rHalfUp))
 
 /-- **Final Recheck Regression (Opus `F5` — Tie-Aware `evalIncomeNormD212Verdict`)**:

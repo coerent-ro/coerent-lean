@@ -1703,6 +1703,7 @@ inductive D212PitExemption where
   | finalWithholding | salaries | pensions | realEstateTransfer | prizesOrGambling | exemptProsumer
 deriving DecidableEq, Repr
 
+set_option linter.unusedVariables false in
 /-- **Div 7 Resolution (`Arts. 122(1),(6)-(7), 151, 174(2), 174^1(9)-(10), 180`)**:
     D212 filing is required iff the taxpayer has non-exempt PIT income (`hasOtherTaxableIncome`),
     has a reportable fiscal loss under `Art. 122(1)` (`hasReportableFiscalLossArt122_1`, e.g. real-system
@@ -1710,7 +1711,7 @@ deriving DecidableEq, Repr
     exercises an `Art. 180`/`182^1` option (`optedArt180Or182_sup1`), OR owes Title V SSC NOT covered
     by a matching final-withholding exemption (`owesSsc && !sscExemptByMatchingWithholding`).
     True inactivity (`false` on all triggers) returns `false`. -/
-def isD212FilingRequired (_exemptions : List D212PitExemption)
+def isD212FilingRequired (exemptions : List D212PitExemption)
     (hasOtherTaxableIncome : Bool) (hasReportableFiscalLossArt122_1 : Bool)
     (owesSsc : Bool) (sscExemptByMatchingWithholding : Bool)
     (optedArt180Or182_sup1 : Bool) : Bool :=
@@ -2111,8 +2112,8 @@ deriving DecidableEq, Repr
       `monthlyExemptArt100Bani` exemption SEPARATELY per fund (rejecting empty fund list!), so unused
       allowance or net contribution excess from one fund NEVER offsets another fund! -/
 def evalArt130ForeignPensionPit (monthlyExemptArt100Bani : Nat)
-    (mode : ForeignPensionMode) : Verdict Rat :=
-  match mode with
+    (foreignPensionMode : ForeignPensionMode) : Verdict Rat :=
+  match foreignPensionMode with
   | .standardOrUndocumented annualGrossBani pensionMonths annualCassBani =>
       if 12 < pensionMonths || (0 < annualGrossBani && pensionMonths == 0) then
         .blocked (.conflict BlockId.conflictArt130InvalidMonths 130021)

@@ -1862,7 +1862,7 @@ private def allocateSingleAccountMode (ctx : ExtinguishmentContext) (isArt1Pct36
       and mandatory age order inside `(6)(a),(c)` and `(6^1)(a)` against BOTH `(1)` and `(8)` choices (**R04, S02 & T05**);
     - returns `.blocked blockerAmbiguousArt165EqualAgeTie` whenever two or more positive obligations share
       the same priority key and age with insufficient remaining budget (**J06 & R12**). -/
-def evalAllocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : PaymentAccountMode)
+def evalAllocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (paymentAccountMode : PaymentAccountMode)
     (isArt1Pct36FeePayment : Bool) (allowFutureOnDebtorRequest : Bool)
     (choice : Art165TaxpayerChoice) (paymentBani : Nat)
     (obs : List FiscalObligation) : Verdict AllocationResult :=
@@ -1887,7 +1887,7 @@ def evalAllocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : Payme
     else if badTaxType then
       .blocked blockerUnknownArt165DesignationTarget
     else
-      match mode, ctx, choice with
+      match paymentAccountMode, ctx, choice with
       | .singleAccountArt163, .standardCentral, .byTaxTypeArt165_1 _
       | .singleAccountArt163, .localPropertyOwner, .byTaxTypeArt165_1 _
       | .singleAccountArt163, .subsidyPeriodPriority, .byTaxTypeArt165_1 _ =>

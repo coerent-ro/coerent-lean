@@ -885,11 +885,11 @@ deriving DecidableEq, Repr
     - `Art. 173(2)`: non-principal claims (fines/accessories/costs/confiscations) accrue ZERO accessories.
     - `Art. 180(2)` (**D7**): annulled dissolution restores continuous accrual through `settledDay`. -/
 def evalCentralAccessories (cal : WorkCalendar) (cat : FiscalClaimCategory) (principalBani : Nat)
-    (dueDay : Day) (mode : SettlementMode173) (subjectToNonDeclarationPenalty : Bool) :
+    (dueDay : Day) (settlementMode : SettlementMode173) (subjectToNonDeclarationPenalty : Bool) :
     Verdict CentralAccessoryResult := do
   if cat != .principal || principalBani == 0 then
     return { delayDays := 0, interestExactBani := 0, latePenaltyExactBani := 0 }
-  let (startDay, stopDay) ← match mode with
+  let (startDay, stopDay) ← match settlementMode with
     | .ordinary d | .compensation d => pure (dueDay, d)
     | .priorUnallocatedPayment pDay free later =>
         if pDay > later then invalidArg 173 else pure (dueDay, if free then pDay else later)
@@ -1858,14 +1858,14 @@ structure AmefReceiptDuties where
 deriving DecidableEq, Repr
 
 def evalAmefReceiptDutiesArt1 (onDay : Day) (retailOrPublicService exemptArt2 receiptArt2_sup1 : Bool)
-    (mode : AmefPaymentMode) (outlet : AmefOutletKind) (registerBroken : Bool) : Verdict AmefReceiptDuties := do
-  let isCash := mode == .cashOrMixed
-  if !retailOrPublicService || exemptArt2 || mode == .bankTransfer then
+    (amefPaymentMode : AmefPaymentMode) (outlet : AmefOutletKind) (registerBroken : Bool) : Verdict AmefReceiptDuties := do
+  let isCash := amefPaymentMode == .cashOrMixed
+  if !retailOrPublicService || exemptArt2 || amefPaymentMode == .bankTransfer then
     return { registerRequired := false, paperPrintMandatory := false, printOnClientRequest := false,
              invoiceOnRequest := false, manualReceipt := retailOrPublicService && exemptArt2 && receiptArt2_sup1 && isCash,
              specialLedger := false, notifyService := false }
   if outlet == .cardOnlyVending then
-    if mode != .cardOnly then return ← invalidArg 3
+    if amefPaymentMode != .cardOnly then return ← invalidArg 3
     if onDay < ymd 2024 12 26 then
       return ← (.blocked (.missing [.historicalText 3 203]) : Verdict AmefReceiptDuties)
     return { registerRequired := false, paperPrintMandatory := false, printOnClientRequest := false,
@@ -1875,7 +1875,7 @@ def evalAmefReceiptDutiesArt1 (onDay : Day) (retailOrPublicService exemptArt2 re
     return { registerRequired := true, paperPrintMandatory := false, printOnClientRequest := false,
              invoiceOnRequest := true, manualReceipt := true, specialLedger := outlet == .standard,
              notifyService := true }
-  let isCard := mode == .cardOnly
+  let isCard := amefPaymentMode == .cardOnly
   if isCard && onDay < ymd 2024 12 26 then
     return ← (.blocked (.missing [.historicalText 1 201]) : Verdict AmefReceiptDuties)
   return { registerRequired := true, paperPrintMandatory := hasPrinter && !isCard,

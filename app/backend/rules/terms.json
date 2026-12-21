@@ -31519,7 +31519,7 @@
     "Plată este o taxă conform art. 1 pct. 36",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.evalAllocatePaymentArt165Verdict.mode": [
+  "RoFiscal.Procedure.Cpf_Full.evalAllocatePaymentArt165Verdict.paymentAccountMode": [
     "Payment account type",
     "Tipul contului de plată",
     "plain"
@@ -44439,7 +44439,7 @@
     "Impozitul exact pe venitul din pensia din străinătate",
     "bani"
   ],
-  "RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit.mode": [
+  "RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit.foreignPensionMode": [
     "Foreign pension type",
     "Tipul pensiei din străinătate",
     "plain"
@@ -44969,7 +44969,7 @@
     "Expirarea reportării pierderii fiscale",
     "plain"
   ],
-  "RoFiscal.Articles.PitSscResidual.isD212FilingRequired._exemptions": [
+  "RoFiscal.Articles.PitSscResidual.isD212FilingRequired.exemptions": [
     "Income tax exemptions",
     "Scutiri de impozit pe venit",
     "plain"
@@ -48009,7 +48009,7 @@
     "Scutit conform art. 2",
     "plain"
   ],
-  "RoFiscal.Procedure.ProcSanctions.evalAmefReceiptDutiesArt1.mode": [
+  "RoFiscal.Procedure.ProcSanctions.evalAmefReceiptDutiesArt1.amefPaymentMode": [
     "Payment method",
     "Modalitatea de plată",
     "plain"
@@ -48084,7 +48084,7 @@
     "Data scadenței",
     "plain"
   ],
-  "RoFiscal.Procedure.ProcSanctions.evalCentralAccessories.mode": [
+  "RoFiscal.Procedure.ProcSanctions.evalCentralAccessories.settlementMode": [
     "Settlement method",
     "Modalitatea de stingere",
     "plain"
@@ -56604,7 +56604,7 @@
     "Extinderea de drept a garanției de accize asupra obligațiilor restante conform art. 348 Cod fiscal",
     "plain"
   ],
-  "RoFiscal.Articles.TitleVIII.isPermittedSuspensiveMovement._orig": [
+  "RoFiscal.Articles.TitleVIII.isPermittedSuspensiveMovement.orig": [
     "Movement origin",
     "Locul de expediere",
     "plain"
@@ -59544,7 +59544,7 @@
     "Plătitorul român pentru o entitate străină transparentă fiscal",
     "plain"
   ],
-  "RoFiscal.Articles.TitleVI.evalAnnualD207Disclosure._payerBearsTax": [
+  "RoFiscal.Articles.TitleVI.evalAnnualD207Disclosure.payerBearsTax": [
     "Payer bears the tax",
     "Impozitul este suportat de plătitor",
     "plain"
@@ -67709,7 +67709,7 @@
     "Salariul minim brut la 1 ianuarie",
     "bani"
   ],
-  "RoFiscal.Examples.Anaf.evalIncomeNormD212Verdict.rule": [
+  "RoFiscal.Examples.Anaf.evalIncomeNormD212Verdict.taxYear": [
     "Income year",
     "Anul veniturilor",
     "plain"

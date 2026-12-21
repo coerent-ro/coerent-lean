@@ -789,10 +789,11 @@ structure AnnualD207Disclosure where
   dueDay : Day
 deriving DecidableEq, Repr
 
+set_option linter.unusedVariables false in
 /-- Annual D207 disclosure (`Art. 231(1)` & `Art. 231(1^1)`): mandatory for Title VI Cap. I withholding
     regimes INCLUDING payer-borne tax (`payerBearsTax = true`) and 0%-exempt incomes; excludes salaries. -/
 def evalAnnualD207Disclosure (incomeYear beneficiaryId : Nat) (agent : WithholdingAgent)
-    (_payerBearsTax : Bool) (isTitleVICapI isSalary : Bool) : Option AnnualD207Disclosure :=
+    (payerBearsTax : Bool) (isTitleVICapI isSalary : Bool) : Option AnnualD207Disclosure :=
   if isTitleVICapI && !isSalary then
     some ⟨beneficiaryId, agent, d207AnnualDeadline incomeYear⟩
   else
