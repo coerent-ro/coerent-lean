@@ -268,7 +268,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
       mfUsualDeadlineMet := .notApplicable
       mfLatestDeadlineMet := .notApplicable
       proceduralTimingStatus := .notApplicable }
-  else if f.applicationYear < 2026 then
+  else if (match RoFiscal.Parameters.Excise.exciseCpiFactor.on (ymd (f.applicationYear : Int) 1 1) with | .beforeCoverage _ => true | _ => false) then
     { status := .historicalScheduleOutsideScope
       nominalScheduleEffectiveDay := .notApplicable
       insCommunicationDeadline := .notApplicable
@@ -312,7 +312,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           mfLatestDeadlineMet := .notApplicable
           proceduralTimingStatus := .notApplicable }
     | .fuelRows10To12PetrolDiesel =>
-        if f.applicationYear == 2026 then
+        if f.applicationYear == 2026 then -- statutory-date: Legea nr. 141/2025 Art. V(1)
           { status := .frozenByLaw141_2025ArtV_1
             nominalScheduleEffectiveDay := .determined (ymd 2026 1 1)
             insCommunicationDeadline := .notApplicable
@@ -463,11 +463,12 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
             mfUsualDeadlineMet := mfUsualMet
             mfLatestDeadlineMet := mfLatestMet
             proceduralTimingStatus := timingOut }
-        else if f.applicationYear == 2026 then
-          -- Pinned official INS 2026 CPI factor (`1.6202`) per `TitleVIII.insCpiEvidence`.
+        else match RoFiscal.Parameters.Excise.exciseCpiFactor.on (ymd (f.applicationYear : Int) 1 1) with
+        | .inForce pinnedRate _ =>
+          let pinnedFactor : Rat := pinnedRate.toRat
           match f.cpiFactor with
           | some factor =>
-              if factor != RoFiscal.Articles.TitleVIII.insCpiEvidence.factor then
+              if factor != pinnedFactor then
                 let (insMet, mfUsualMet, mfLatestMet, _, _) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false
                 { status := .contradictsPinned2026Cpi
@@ -485,7 +486,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               else
                 let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-                let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.insCpiEvidence.factor
+                let unrounded := f.annex1BaseRateLei * pinnedFactor
                 let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
                 { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                   nominalScheduleEffectiveDay := .determined effDay
@@ -502,7 +503,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           | none =>
               let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                 evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-              let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.insCpiEvidence.factor
+              let unrounded := f.annex1BaseRateLei * pinnedFactor
               let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
               { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                 nominalScheduleEffectiveDay := .determined effDay
@@ -516,7 +517,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                 mfUsualDeadlineMet := mfUsualMet
                 mfLatestDeadlineMet := mfLatestMet
                 proceduralTimingStatus := timingOut }
-        else match f.cpiFactor with
+        | .beforeCoverage _ | .pendingAct _ => match f.cpiFactor with
         | none =>
             let (insMet, mfUsualMet, mfLatestMet, timingOut, _) :=
               evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false

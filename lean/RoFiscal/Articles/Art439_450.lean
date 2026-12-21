@@ -305,8 +305,10 @@ deriving DecidableEq, Repr
     and Art. 445(d) separate invoice disclosure for producer-sellers under Art. 319) together with
     Art. 447(1) monthly 25th payment deadlines adjusted by CPF Arts. 75 and 155(2) over 2025-2032.
     A chargeability date before 1 January 2025 is before coverage. -/
+private abbrev firstCoveredYear439 : Nat := 2025
+
 def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Art445And447Result :=
-  if f.chargeabilityDate.year < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
+  if f.chargeabilityDate.year < firstCoveredYear439 then .blocked (.beforeCoverage (ymd firstCoveredYear439 1 1)) else
   match f.operationRole with
   | .unknownOperation =>
       .value {

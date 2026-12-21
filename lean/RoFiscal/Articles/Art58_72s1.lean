@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art68s1_73
 import RoFiscal.Articles.Art94_97
+import RoFiscal.Parameters.Income
 import RoFiscal.Procedure.CpfBridge
 
 namespace RoFiscal.Articles.PitSscResidual
@@ -463,20 +464,48 @@ def art64RatePct : Art64RateRule → Nat
   | .otherSources16PctArt115_1b => 16
   | .unidentifiedSource70PctArt117 => 70
 
+private abbrev firstCoveredTaxYear58 : Nat := 2025
+
 private def isArt64CategoryRateYearValid (cat : Art61IncomeCategory) (rr : Art64RateRule) (yr : Nat) : Bool :=
+  let jan1 := ymd (yr : Int) 1 1
   match rr with
   | .general10PctArt64_1 => cat != .realEstateTransferArt111
-  | .dividend8Pct2024 => cat == .investmentsArt91 && yr == 2024
-  | .dividend10Pct2025 => cat == .investmentsArt91 && yr == 2025
-  | .dividend16Pct2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
-  | .brokerCapitalGain1PctOver365dPre2026 => cat == .investmentsArt91 && decide (2023 ≤ yr && yr ≤ 2025)
+  | .dividend8Pct2024 =>
+      cat == .investmentsArt91 &&
+      match RoFiscal.Parameters.Income.interimDividendTaxRate.on jan1 with
+      | .inForce (some r) _ => r.toRat == (2 / 25 : Rat)
+      | _ => false
+  | .dividend10Pct2025 =>
+      cat == .investmentsArt91 &&
+      match RoFiscal.Parameters.Income.dividendTaxRate.on jan1 with
+      | .inForce r _ => r.toRat == (1 / 10 : Rat)
+      | _ => false
+  | .dividend16Pct2026Plus =>
+      cat == .investmentsArt91 &&
+      match RoFiscal.Parameters.Income.dividendTaxRate.on jan1 with
+      | .inForce r _ => r.toRat == (4 / 25 : Rat)
+      | _ => false
+  | .brokerCapitalGain1PctOver365dPre2026 =>
+      cat == .investmentsArt91 && decide (2023 ≤ yr) &&
+      (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.stepOn jan1).value.toRat == (1 / 100 : Rat)
   | .brokerCapitalGain3PctShortPre2026OrLong2026 => cat == .investmentsArt91 && decide (2023 ≤ yr)
-  | .brokerCapitalGain6PctShort2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
+  | .brokerCapitalGain6PctShort2026Plus =>
+      cat == .investmentsArt91 &&
+      match RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.on jan1 with
+      | .inForce r _ => r.toRat == (3 / 50 : Rat)
+      | _ => false
   | .directCapitalGainOrVirtualCurrency16Pct2026Plus =>
-      (cat == .investmentsArt91 || cat == .otherSourcesArt114_117) && decide (2026 ≤ yr)
+      (cat == .investmentsArt91 || cat == .otherSourcesArt114_117) &&
+      match RoFiscal.Parameters.Income.annualCapitalGainTaxRate.on jan1 with
+      | .inForce r _ => r.toRat == (4 / 25 : Rat)
+      | _ => false
   | .realEstate1PctOver3Yr | .realEstate3PctUpTo3Yr =>
       cat == .realEstateTransferArt111 && decide (2023 ≤ yr)
-  | .otherSources16PctArt115_1b => cat == .otherSourcesArt114_117 && decide (2026 ≤ yr)
+  | .otherSources16PctArt115_1b =>
+      cat == .otherSourcesArt114_117 &&
+      match RoFiscal.Parameters.Income.participantPersonalBenefitTaxRate.on jan1 with
+      | .inForce r _ => r.toRat == (4 / 25 : Rat)
+      | _ => false
   | .unidentifiedSource70PctArt117 => cat == .otherSourcesArt114_117
 
 def evalArt62Case : Art62NonTaxableCase → Bool × Bool
@@ -514,7 +543,7 @@ def evalArt62Case : Art62NonTaxableCase → Bool × Bool
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`. -/
 def evalArt61To66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Result :=
-  if inp.taxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
+  if inp.taxYear < firstCoveredTaxYear58 then .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1)) else
   let (nonTax, to111) := evalArt62Case inp.art62Case
   let fidGate : Verdict Unit := match inp.fiducieCase with
     | .noneNotFiducie => .value ()
@@ -644,8 +673,8 @@ deriving DecidableEq, Repr
     not give, so they are out of scope (`8501`). From 2026 more rooms than the maximum are accommodation
     of `Art. 67(1^1)`. -/
 def evalArt67And67s1IndependentDefAndSource (inp : Art67_67s1Facts) : Verdict Art67_67s1Result :=
-  if inp.incomeYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.incomeYear < firstCoveredTaxYear58 then
+    .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1))
   else
   let wordingOf2025 : Bool := decide (ymd inp.incomeYear 1 1 < RoFiscal.Articles.PitSscResidual.law239WordingFirstDay)
   let kind : Art67ActivityKind :=
@@ -839,7 +868,7 @@ private def maxRemitDueArt68s2 : List Art68s2PaymentRow → Verdict (Option Day)
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 68^2(1)-(5)` (ANRP Law 165/2013 assigned claims). -/
 def evalArt68s2AnrpIndependentAdvance (inp : Art68s2AnrpFacts) : Verdict Art68s2AnrpResult :=
-  if inp.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
+  if inp.incomeYear < firstCoveredTaxYear58 then .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1)) else
   let cnt : Nat := countArt7Pct3Criteria inp.criteria
   let qualIndep : Bool := !inp.isInitialOwnerOrHeir && decide (4 ≤ cnt)
   let assocRules : Bool := qualIndep && inp.realizedInAssociation
@@ -939,10 +968,10 @@ def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Facts) : Verdict Art69s1
     year.any fun y => filed.any fun d => decide (d < ymd ((y : Int) + 1) 1 1)
   let optionFacts := inp.optionStartYear.isSome || inp.optionD212FiledDay.isSome ||
     inp.requestedReversionYear.isSome || inp.reversionD212FiledDay.isSome
-  if inp.evalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
-  else if inp.optionStartYear.any (· < 2025) then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.evalYear < firstCoveredTaxYear58 then
+    .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1))
+  else if inp.optionStartYear.any (· < firstCoveredTaxYear58) then
+    .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1))
   else if (!inp.optedRealSystemArt69s1 && optionFacts) ||
       (!inp.eligibleForIncomeNormsArt69 && inp.optedRealSystemArt69s1) ||
       (inp.requestedReversionYear.isNone && inp.reversionD212FiledDay.isSome) then
@@ -1120,8 +1149,8 @@ deriving DecidableEq, Repr
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 70, 71 & 72^1(1)-(4)`. -/
 def evalArt70To72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_72s1Result :=
   let isIp := inp.ipRightKind != .notIntellectualProperty
-  if inp.incomeYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.incomeYear < firstCoveredTaxYear58 then
+    .blocked (.beforeCoverage (ymd firstCoveredTaxYear58 1 1))
   else if isIp && inp.recipientResidentInRomania.isNone then
     .blocked (.missing [.transitionalAct 71000001])
   else if isIp && inp.recipientResidentInRomania == some false then

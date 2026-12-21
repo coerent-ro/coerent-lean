@@ -158,9 +158,16 @@ structure DividendDistribution where
   isInterimDistribution : Bool := false
 deriving DecidableEq, Repr
 
+/-- Whether `interimDividendTaxRate` carries a prior-year transitional step for distributions made in `distributedYear`. -/
+private def hasPriorYearInterimDividendTransition (distributedYear : Nat) : Bool :=
+  distributedYear > 0 &&
+  match RoFiscal.Parameters.Income.interimDividendTaxRate.on (ymd ((distributedYear - 1 : Nat) : Int) 1 1) with
+  | .inForce (some _) _ => true
+  | _ => false
+
 /-- Effective statutory dividend withholding rate in percent (`Art. 97(7)`, `OUG 156/2024 Art. LXV(5)`,
     `Legea 141/2025 Art. VII(1)(c),(2)`, `G05`):
-    - Interim distribution in 2025 or 2026 missing `distributingEntityFiscalYearStartYear` (`none`) blocks
+    - Interim distribution in a transition year missing `distributingEntityFiscalYearStartYear` (`none`) blocks
       with `.blocked (.missing [.historicalText 97 7])` instead of silently assuming `16%`/`10%`.
     - An interim distribution in the year after the one in which its fiscal year began takes the dated
       schedule `interimDividendTaxRate` on 1 January of that first year: the `8%` of
@@ -171,7 +178,7 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
   let byDistributionYear :=
     (evalDividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
   if d.isInterimDistribution && d.distributingEntityFiscalYearStartYear.isNone &&
-      (d.distributedYear == 2025 || d.distributedYear == 2026) then
+      hasPriorYearInterimDividendTransition d.distributedYear then
     .blocked (.missing [.historicalText 97 7])
   else match d.isInterimDistribution, d.distributingEntityFiscalYearStartYear with
   | true, some fyStart =>
@@ -341,14 +348,14 @@ def hasMissingInterimDividendFiscalYear (divs : List DividendDistribution) : Boo
     d.distributingEntityFiscalYearStartYear.isNone &&
     d.explicitWithheldBani.isNone &&
     decide (0 < d.grossBani) &&
-    (d.distributedYear == 2025 || d.distributedYear == 2026))
+    hasPriorYearInterimDividendTransition d.distributedYear)
 
 /-- True iff any pre-2025 dividend (`distributedYear < 2025`, covering BOTH unpaid 2018–2024 and
     pre-2018 `≤ 2017` paid/unpaid distributions) with `grossBani > 0` lacks `explicitWithheldBani`.
     No rate is stored for such a distribution, so the annual return answers it with `beforeCoverage`. -/
 def hasHistoricalPreCoverageDividendMissingEvidence (divs : List DividendDistribution) : Bool :=
   divs.any (fun d =>
-    decide (d.distributedYear < 2025) &&
+    decide (d.distributedYear < 2025) && -- statutory-date: OUG nr. 156/2024 Art. LXIV pct. 9, Art. LXV(4)
     decide (0 < d.grossBani) &&
     d.explicitWithheldBani.isNone)
 

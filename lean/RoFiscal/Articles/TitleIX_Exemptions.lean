@@ -8,6 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T10
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Corpus.BatchCProvenance
+import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Articles.Art455_465
 import RoFiscal.Articles.Art489_495s2
@@ -1208,7 +1209,7 @@ def evalGreenhouseSilo456_3 (taxYear : Nat) (kind : FarmBuilding456_3)
   if taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then .blocked (.beforeCoverage RoFiscal.Articles.TitleIX_X.firstCoveredDay)
   else if kind == .other then .value 1
   else
-    let red : Rat := if taxYear ≤ 2027 then 1 else 1 / 2
+    let red : Rat := (RoFiscal.Parameters.LocalTaxes.greenhouseBuildingTaxReduction.stepOn (ymd (taxYear : Int) 1 1)).value.toRat
     Core.Verdict.bind (evalCarveOutExemptFraction otherEconArea) fun ex => .value (1 - ex * red)
 
 /-- `Art. 457(6^2)` major renovation record (`OUG 9/2026 Art. VII pct. 3`). Zero defaults. -/
@@ -1304,7 +1305,7 @@ def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Optio
     (nonMedicalEconArea : AreaCarveOut) : Verdict Rat :=
   if taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
-  else if 2026 ≤ taxYear then .blocked (.outOfScope taxYear)
+  else if RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear ≤ taxYear then .blocked (.outOfScope taxYear)
   else
     Core.Verdict.bind (Ev.ofOption 45600 100 isPrivateHealthUnit).toVerdict fun ok =>
       if !ok then .value 1 else evalCarveOutTaxableFraction nonMedicalEconArea
@@ -1436,7 +1437,7 @@ def evalArt489SurchargedTax (fiscalYear : Nat) (baseTax : Rat) (isJudicialStampD
     force strictly downward (`0 ≤ proposed < original`, `DIV-13`). -/
 def evalOug9DownwardQuotaRevision (fiscalYear : Nat) (within15DayPeriod : Bool)
     (originalRate proposedRate : Rat) : Bool :=
-  fiscalYear == 2026 && within15DayPeriod && 0 ≤ proposedRate && proposedRate < originalRate
+  fiscalYear == 2026 && within15DayPeriod && 0 ≤ proposedRate && proposedRate < originalRate -- statutory-date: OUG nr. 9/2026 Art. VIII
 
 /-- Enumerated filing-obligation reference in `Art. 493(2)(a)–(b)` (`DIV-14`). Zero defaults. -/
 structure FilingReference493 where
@@ -1701,7 +1702,7 @@ def evalRegularization (fiscalYear : Nat) (coveredByAmendment : Bool)
     (alreadyPaid recalculatedDue arrears : Rat) : Verdict RegularizationResult :=
   if fiscalYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1))
-  else if fiscalYear != 2026 then
+  else if fiscalYear != 2026 then -- statutory-date: OUG nr. 9/2026 Art. IX, OUG nr. 26/2026 Art. III
     .blocked (.outOfScope fiscalYear)
   else if alreadyPaid < 0 || recalculatedDue < 0 || arrears < 0 then
     .blocked (.conflict 9 26)
@@ -1883,7 +1884,7 @@ theorem hp67_historical_rejects_2026_plus (fy : Nat) (hFy : 2026 ≤ fy)
   have hCov : ¬ (fy < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear) := by
     simp only [RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear]; omega
   unfold evalHP67HistoricalPrivateHealth
-  simp [hCov, hFy]
+  simp [hCov, hFy, RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear]
 
 /-- Universal invariant 12 (`DIV-10`): `HP 94/2026` does not establish a duty to accept when land is already in the Land Book. -/
 theorem hp94_registered_land_outside_holding (earlier : List EarlierLandDeclarationHP94) :

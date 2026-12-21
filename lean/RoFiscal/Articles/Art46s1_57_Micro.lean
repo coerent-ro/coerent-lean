@@ -383,6 +383,14 @@ def evalPreviousYearEndEurRate (fiscalYear : Nat) (givenRate : Option Rat) : Ver
   | .pendingAct _, some rate => if rate ≤ 0 then .blocked (.conflict 52102 52102) else .value rate
   | _, _ => Core.Verdict.bind (published.eval yearEnd) fun ron4 => .value ((ron4 : Rat) / 10000)
 
+/-- Minimum count of fixed-asset or land transfers in a fiscal year that triggers adding transfer revenues
+    to the Art. 52(1) exit turnover ceiling under `Art. 54(1)`: 1 in FY 2025 (`OUG nr. 115/2023 Art. LIII pct. 41`)
+    and 2 (> 1) from FY 2026 (`OUG nr. 8/2026 Art. 6 pct. 24, Art. 10(3)`). -/
+private def art54TransferInclusionMinCount : Schedule Nat :=
+  { name := "art54TransferInclusionMinCount"
+    earliest := { first := ymd 2025 1 1, value := 1, source := ⟨"OUG nr. 115/2023", "art. LIII pct. 41, art. 54 alin. (1)"⟩ }
+    later := [{ first := ymd 2026 1 1, value := 2, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 24, art. 10 alin. (3), art. 54 alin. (1)"⟩ }] }
+
 /-- `Art. 52(1)-(7), 54(1), 54(3), 55(1)`, `OUG 115/2023 pct. 38, 41`, `OUG 8/2026 Art. 6 pct. 20, 21, 24 & Art. 10`,
     `HG Titlul III pct. 4^1`, `CPF Arts. 75, 82(6), 86, 88`, `CPC Art. 181(1) pt. 2 & (2)`:
     - FY `2025` Art. 54(1) cap basis uses Art. 53 taxable revenues (including even 1 taxable fixed-asset/land sale)
@@ -417,8 +425,9 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
                       (ldCnt == 0 && match ldRevOpt with | some r => r > 0 | none => false) then
                 .blocked (.conflict 52103 52103)
               else
-                let needFa : Bool := if yr == 2025 then faCnt ≥ 1 else faCnt > 1
-                let needLd : Bool := if yr == 2025 then ldCnt ≥ 1 else ldCnt > 1
+                let minTransfers : Nat := (art54TransferInclusionMinCount.stepOn (ymd (yr : Int) 1 1)).value
+                let needFa : Bool := faCnt ≥ minTransfers
+                let needLd : Bool := ldCnt ≥ minTransfers
                 if (needFa && faRevOpt.isNone) || (needLd && ldRevOpt.isNone) then
                   .value ⟨.needsEvidence, none, none, none, none, none, none⟩
                 else
@@ -475,10 +484,10 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
           | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
           | some true => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
           | some false =>
-              if yr == 2025 then
+              if yr == 2025 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 21, Art. 10(1)
                 -- Pre-OUG 8/2026 rule (OUG 115/2023 pct. 38): CIT applies starting in the SAME quarter.
                 .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, none, none, none, none⟩
-              else if yr == 2026 && q == 1 then
+              else if yr == 2026 && q == 1 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 21, Art. 10(1)
                 -- OUG 8/2026 Art. 6 pct. 21 entered into force on 25 Feb 2026 (Art. 10(1)).
                 match cessDateOpt with
                 | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
@@ -594,9 +603,10 @@ structure Art49And53Result where
   deriving Repr, DecidableEq
 
 private def isValidArt51RateForYear (yr rate : Nat) : Bool :=
-  if yr ≥ 2026 then rate == 1
-  else if yr == 2025 then rate == 1 || rate == 3
-  else false
+  match RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate.on (ymd (yr : Int) 1 1) with
+  | .inForce (some higher) _ => rate == 1 || rate == higher.num * 100 / higher.den
+  | .inForce none _ => rate == 1
+  | .beforeCoverage _ | .pendingAct _ => false
 
 /-- `Art. 49, 51(1), 53(1)-(2)` & `HG Titlul III pct. 5`:
     - Enforces `Art. 51(1)` statutory rates: flat **1%** from FY `2026` onward, `1%` or `3%` for FY `2025`
@@ -742,7 +752,7 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
       else if q == 3 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 10 25)) fun d =>
           .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
-      else if yr ≤ 2025 then
+      else if yr ≤ 2025 then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
         match oug153Opt with
         | none => .value ⟨.needsEvidence, none, none⟩
         | some true =>
@@ -976,7 +986,13 @@ theorem art51_1_rejects_repealed_3pct_from_2026
       ⟨yr, .standardQuarterQ1ToQ3StayingMicro, some rev, some ded, some d709, some d609, some res, none, none, some 3⟩ =
       .blocked (.conflict 51001 51001) := by
   have h1 : ¬ yr < 2025 := by omega
-  simp [evalArt49And53MicroTaxBaseAndTransitionFx, isValidArt51RateForYear, firstCoveredFiscalYear, hlo, h1]
+  have hday26 : ymd 2026 1 1 ≤ ymd (yr : Int) 1 1 := ymd_jan1_le (by omega)
+  have hday25 : ymd 2025 1 1 ≤ ymd (yr : Int) 1 1 := ymd_jan1_le (by omega)
+  have hnot25 : ¬ ymd (yr : Int) 1 1 < ymd 2025 1 1 := Int.not_lt.mpr hday25
+  have hrate : isValidArt51RateForYear yr 3 = false := by
+    unfold isValidArt51RateForYear Schedule.on Schedule.stepOn
+    simp [RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate, hnot25, hday26]
+  simp [evalArt49And53MicroTaxBaseAndTransitionFx, firstCoveredFiscalYear, h1, hrate]
 
 /-- **U8 (`Art. 46^1(4^2)`)**: For any H2 2025 booking date `opDay ∈ [2025-07-01, 2025-12-31]` and
     any non-zero delta `d` where both original (`orig ≥ 0`) and adjusted (`orig + d ≥ 0`) H1 2025 bases

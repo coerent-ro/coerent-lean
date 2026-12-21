@@ -279,7 +279,7 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84UseAgriculturalLease)
   else if f.isShortTermRoomRental then
-    if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1])
+    if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1]) -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     else .blocked (.outOfScope scopeIdArt84ShortTermRoomExclusion)
   else if f.isIndependentActivity || f.fromPersonalPatrimony == some false then
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
@@ -681,7 +681,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84s1AgriculturalLeaseExcluded)
   else if f.isShortTermRoomRental then
-    if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1])
+    if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1]) -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     else .blocked (.outOfScope scopeIdArt84s1ShortTermExcluded)
   else if f.payerKeepsAccountingRecords == some false then
     .blocked (.outOfScope scopeIdArt84s1NotAccountingEntity)
@@ -861,7 +861,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art8
     else
       match f.arrangement with
       | .shortTermRooms1To7Art85 =>
-          if f.incomeYear < 2026 then
+          if f.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b) (Art. 85)
             .blocked (.missing [.historicalText 85 1])
           else
             Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
@@ -877,7 +877,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art8
                 payerAnnualArt132s2DueDay := none
                 payerMustIssueCertificateOnRequest := some false }
       | .shortTermOver7OrTourismArt68s3 =>
-          if f.incomeYear < 2026 then
+          if f.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 5, Art. XIII(2)(b) (Art. 68^3)
             .blocked (.missing [.historicalText 85 1])
           else
             Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>

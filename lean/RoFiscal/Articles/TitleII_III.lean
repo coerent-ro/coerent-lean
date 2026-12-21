@@ -269,7 +269,7 @@ deriving DecidableEq, Repr
 
 /-- Carryforward horizon per Art. 31(1) (5 periods post-2024) and Art. 31(7) (7 periods pre-2024). -/
 def lossHorizonYears (originFiscalYearStartYear : Nat) : Nat :=
-  if originFiscalYearStartYear < 2024 then 7 else 5
+  if originFiscalYearStartYear < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
 
 /-- Insertion-sort helper ordering loss vintages ascending by `originPeriod` (oldest first). -/
 def insertLossVintage (v : LossVintage) : List LossVintage → List LossVintage
@@ -641,7 +641,7 @@ def isQ4InterimDay (fiscalYear : FiscalYear) (day : Day) : Bool :=
     even when `cmp = .ordinary`! -/
 def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)
     (period : SettlementPeriod) : Bool :=
-  decide (2026 ≤ fiscalYear.startYear) &&
+  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)
   (cmp == .ordinary) &&
   (period == .annualFinal) &&
   isPeriodEndDay fiscalYear day
@@ -671,7 +671,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
     .blocked (.missing [.historicalText 18 1])
   else if !isFiscalYearWellFormed f.fiscalYear f.assessmentDay then
     .blocked (.conflict 1601 1606)
-  else if f.fiscalYear.isModified && f.fiscalYear.startYear == 2027 && decide (f.fiscalYear.endDayExcl ≤ ymd 2028 1 1) then
+  else if f.fiscalYear.isModified && f.fiscalYear.startYear == 2027 && decide (f.fiscalYear.endDayExcl ≤ ymd 2028 1 1) then -- statutory-date: OUG nr. 89/2025 Art. I pct. 1 (Art. 18^1(17))
     .blocked (.disputed 1817)
   else if f.imcaMembers.isEmpty then
     .blocked (.outOfScope 1801)
@@ -1817,7 +1817,7 @@ def evalWindowedStaffing (limit routeCode : Nat)
     `2026-03-31` late-filing grace! -/
 def annualFilingSatisfied (taxYear : Nat) (hasOblig filedOnTime : Bool) (filedDay : Option Day) : Bool :=
   !hasOblig || filedOnTime ||
-  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false)
+  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
 
 private def dedupDisqualifiersAux (seen : List MicroDisqualificationReason) :
     List MicroDisqualificationReason → List MicroDisqualificationReason
@@ -4037,7 +4037,7 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
               | none => inp.statementsFiledDay
             conflictingDays ||
             (!hasFilingObligation && effFiledDay.isSome) ||
-            (hasFilingObligation && taxYear == 2026 &&
+            (hasFilingObligation && taxYear == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
               match effFiledDay with
               | some fd => filedOnTime != decide (fd ≤ ymd 2026 3 31)
               | none => false)
@@ -4045,7 +4045,7 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
         | .resumeActivity filingConditionMet _ =>
             match inp.statementsFiledDay, f.registrationDay with
             | some fd, some rd =>
-                (Core.dayToYmd rd).1 == 2026 && filingConditionMet != decide (fd ≤ ymd 2026 3 31)
+                (Core.dayToYmd rd).1 == 2026 && filingConditionMet != decide (fd ≤ ymd 2026 3 31) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
             | _, _ => false
       let staffingDay : Option Day :=
         match f.route with

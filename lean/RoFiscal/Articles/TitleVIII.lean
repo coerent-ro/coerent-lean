@@ -1071,7 +1071,7 @@ def isEnergyRow10To12 : EnergyProduct → Bool
     to Annex 1 rows **10–12** (petrol, diesel, and `Art. 355(5)` diesel-assimilated heavy oil).
     NEVER applies in `2025` or `2027+`; rows **13–18** are ALWAYS CPI-indexed under `Art. 342(1)`! -/
 def isExemptFromCpiIndexation (d : Core.Date) (prod : EnergyProduct) : Bool :=
-  d.year == 2026 && isEnergyRow10To12 prod
+  d.year == 2026 && isEnergyRow10To12 prod -- statutory-date: Legea nr. 141/2025 Art. V(1)
 
 /-- Whether `d` falls in the `Legea 141/2025 Art. II pct. 49` & `Art. VII(1)` mid-year enacted
     window (`2025-08-01 .. 2025-12-31`) for rows **10–12**, whose `2025` annex column was

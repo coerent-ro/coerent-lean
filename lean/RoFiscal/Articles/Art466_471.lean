@@ -201,7 +201,7 @@ def evalArt466LandOwnershipAndEventLiability
     (scenario : Art466LiabilityScenario) : Verdict Art466OwnershipLiabilityResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -490,7 +490,7 @@ def evalArt471VehicleAnnualLiability
     (scenario : Art471LiabilityScenario) : Verdict Art471AnnualLiabilityResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -767,7 +767,10 @@ theorem art471_leasing_lessee_attribution
         some (ymd ((civilFromDays cDay).1 + 1) 1 1), true⟩ := by
   have hNotLo : ¬ ((fy : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear) := by
     unfold RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear; omega
-  have hNotHi : ¬ (2032 < fy) := by omega
+  have hNotHi : ¬ (RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fy : Int) 1 1) := by
+    have hLe : ymd (fy : Int) 1 1 ≤ ymd 2032 1 1 := ymd_jan1_le (by omega)
+    have hMax : ymd 2032 1 1 ≤ RoFiscal.Procedure.CpfBridge.holidayTableMaxDay := by decide +kernel
+    exact Int.not_lt.mpr (Int.le_trans hLe hMax)
   have hLater : (civilFromDays cDay).1 < (fy : Int) := by omega
   unfold evalArt471VehicleAnnualLiability
   simp [hNotLo, hNotHi, hLater]

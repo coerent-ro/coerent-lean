@@ -784,7 +784,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
             else .value (f.ceiDContributionsBani : Rat)
     Core.Verdict.bind ceiDVerdict fun dCeiD =>
       let occVerdict : Verdict Nat :=
-        if f.occupationalPensionBani == 0 || f.incomeYear < 2026 then .value 0
+        if f.occupationalPensionBani == 0 || f.incomeYear < 2026 then .value 0 -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 27, Art. 10(6) (Art. 68(5))
         else match f.occupationalPensionPaymentDay with
           | none => .blocked (.missing [.transitionalAct 82026])
           | some pd =>
@@ -792,7 +792,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
               else .value f.occupationalPensionBani
       Core.Verdict.bind occVerdict fun eligOcc =>
         let peppVerdict : Verdict Nat :=
-          if f.peppContributionBani == 0 || f.incomeYear < 2026 then .value 0
+          if f.peppContributionBani == 0 || f.incomeYear < 2026 then .value 0 -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 27, Art. 10(6) (Art. 68(5))
           else match f.peppPaymentDay with
             | none => .blocked (.missing [.transitionalAct 82026])
             | some pd =>
@@ -800,7 +800,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
                 else .value f.peppContributionBani
         Core.Verdict.bind peppVerdict fun eligPepp =>
           let etfVerdict : Verdict Nat :=
-            if f.personalEtfAcqBani == 0 || f.incomeYear < 2026 || !f.etfHasArt96_sup1_IntermediaryProof then
+            if f.personalEtfAcqBani == 0 || f.incomeYear < 2026 || !f.etfHasArt96_sup1_IntermediaryProof then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 28, Art. 10(7) (Art. 68(5))
               .value 0
             else match f.etfPaymentDay, f.etfSettlementDay with
               | none, _ | _, none => .blocked (.missing [.transitionalAct 82026])
@@ -1078,7 +1078,7 @@ deriving DecidableEq, Repr
 def evalArt68s3ShortTermAccommodation (f : Art68s3AccommFacts) : Verdict ShortTermAccommResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if f.incomeYear < 2026 then
+  else if f.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 5, Art. XIII(2)(b) (Art. 68^3)
     .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let gross := RatUtil.clampNonneg ((f.grossReceiptsBani : Rat) - (f.platformCommissionRetainedBani : Rat))
@@ -2718,7 +2718,7 @@ def evalArt220s8Art180OptionDue (optionDay : Day) : Verdict (Option Day) :=
 
 /-- `Art. 220^8(1), (5)-(7)`: Whether realization-year historical rules apply (requiring historical text). -/
 def isArt220s8HistoricalRealizationRulesApplied (incomeYear : Int) (touristRentalOrIndependentCass : Bool) : Bool :=
-  incomeYear == 2024 || (incomeYear == 2025 && touristRentalOrIndependentCass)
+  incomeYear == 2024 || (incomeYear == 2025 && touristRentalOrIndependentCass) -- statutory-date: Codul fiscal Art. 220^8(1),(5)-(7) (Legea nr. 239/2025)
 
 /-!
 ## 9. Deferred `Legea nr. 202/2026` CEI-S & CEI-D Accounts (Strictly Gated `≥ 2027-01-01`, **Div 13**)
@@ -4413,7 +4413,7 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
     .blocked (.beforeCoverage firstCoveredDay)
   else if facts.activities.isEmpty then
     .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906)
-  else if facts.evalYear == 2026 && facts.activities.any (fun a => a.scheduleSha256.isEmpty) then
+  else if facts.evalYear == 2026 && facts.activities.any (fun a => a.scheduleSha256.isEmpty) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
     .blocked (.conflict 690601 690601)
   else
     let eligibility : Art69EligibilityFacts := {
@@ -4435,9 +4435,9 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
         let expectedDays : Nat := if isLeapYear incomeYear then 366 else 365
         if facts.totalDaysInYear.any (· != expectedDays) then
           .blocked (.conflict 690501 690501)
-        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
           .blocked (.conflict 690601 690601)
-        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
           .blocked (.missing [.transitionalAct 69020001])
         else
           let confirmedNorms : List Art69ActivityNorm :=

@@ -376,7 +376,7 @@ deriving DecidableEq, Repr
 
 /-- Statutory loss carryforward horizon (`Art. 31(1),(7)`): `7` years for pre-2024, `5` years for `2024+`. -/
 def art31LossWindowYears (originYear : Nat) : Nat :=
-  if originYear < 2024 then 7 else 5
+  if originYear < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
 
 private def insertVintageAsc (v : LossVintage) : List LossVintage → List LossVintage
   | [] => [v]
@@ -1434,7 +1434,7 @@ deriving DecidableEq, Repr
 def evalSbieRates (fiscalYearStart : Core.Date) (reading : Option Art52DateReading) : Verdict (Nat × Nat) :=
   if !validCivilDate fiscalYearStart || fiscalYearStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
-  else if (fiscalYearStart.month == 12 && fiscalYearStart.day == 31) || fiscalYearStart.year > 2033 then
+  else if (fiscalYearStart.month == 12 && fiscalYearStart.day == 31) || fiscalYearStart.year > 2033 then -- statutory-date: Legea nr. 431/2023 Art. 52(1)-(2), Art. 32(4)-(5)
     sbieTransitionalRatesBps fiscalYearStart.year.toNat
   else match reading with
     | none => .blocked (.disputed 5201)

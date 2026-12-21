@@ -294,7 +294,7 @@ private def validateSourceCarriedLosses (fiscalYear : Nat) (s : Art118SourceEntr
       match s.annualResult with
       | .netProfit _ => .value ()
       | .currentYearFiscalLoss l isDefinitive =>
-          if isDefinitive && !(fiscalYear == 2025 && s.jurisdiction == .romania) then
+          if isDefinitive && !(fiscalYear == 2025 && s.jurisdiction == .romania) then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 17 (Art. 133(35))
             .blocked (.conflict clauseIdArt118InvalidDefinitiveLossFlag clauseIdArt118InvalidDefinitiveLossFlag)
           else if l > 0 && !isDefinitive then
             .blocked (.conflict clauseIdArt118RentalLossDisallowed clauseIdArt118RentalLossDisallowed)
@@ -302,7 +302,7 @@ private def validateSourceCarriedLosses (fiscalYear : Nat) (s : Art118SourceEntr
             .value ()
   else
     let allowsDefinitive133_34 : Bool :=
-      fiscalYear == 2025 && s.jurisdiction == .romania && s.category == .independentActivityRealArt61_a
+      fiscalYear == 2025 && s.jurisdiction == .romania && s.category == .independentActivityRealArt61_a -- statutory-date: Legea nr. 239/2025 Art. XII pct. 17 (Art. 133(34))
     let curUnmarkedPositiveLoss : Bool :=
       match s.annualResult with
       | .currentYearFiscalLoss l false => l > 0
@@ -353,8 +353,10 @@ private def evalSingleSourceLosses (fiscalYear : Nat) (s : Art118SourceEntry) :
     loss carry-forward enforcing personal non-transferability (`118(5)(b)`), preserved negative
     current-year losses, proportional CAS (`118(2^2)`) & CASS excluding `Art. 174(6)` top-up
     (`118(2^3)`), and recalculated-income caps (`118(2^4)`). -/
+private def firstCoveredYear118 : Nat := 2025
+
 def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableFacts) : Verdict Art118AnnualTaxableResult :=
-  if inp.fiscalYear < 2025 then
+  if inp.fiscalYear < firstCoveredYear118 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if !art118SourcesUnique inp.sources then
     .blocked (.conflict clauseIdArt118DuplicateSourceId clauseIdArt118DuplicateSourceId)
@@ -620,7 +622,7 @@ deriving DecidableEq, Repr
     by 25 May 2026 for elections up to 31 July 2025 from the `Art. 182`/`182^1` 25%/75% split from
     1 August 2025), `122(3)` CPF Art. 75 May 25 deadline, and `122(9)` CPF fiscal claim title. -/
 def evalArt122D212Filing (inp : Art122D212FilingFacts) : Verdict Art122D212FilingResult :=
-  if inp.incomeYear < 2025 then
+  if inp.incomeYear < firstCoveredYear118 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if inp.incomeItems.any (fun it => it.kind == .exemptFinalWithholdingArt122_6a && it.hasReportableIncomeOrFiscalLoss && !it.taxWithheldAtSource) then
     .blocked (.conflict clauseIdArt122FinalWithholdingNotWithheld clauseIdArt122FinalWithholdingNotWithheld)
@@ -667,7 +669,7 @@ def evalArt122D212Filing (inp : Art122D212FilingFacts) : Verdict Art122D212Filin
     -- Never let a voluntary Art. 180/182^1 election bypass unknown mandatory Title V liability;
     -- also clarify the 2025 election date because Art. 220^8(3) (Art. 180 only) vs Art. 182/182^1 split changes on 2025-08-01.
     let needElecDay2025 : Bool :=
-      inp.optedTitleVSscArt180Or182_1 && inp.incomeYear == 2025 && inp.voluntarySscElectionDay.isNone
+      inp.optedTitleVSscArt180Or182_1 && inp.incomeYear == 2025 && inp.voluntarySscElectionDay.isNone -- statutory-date: Codul fiscal Art. 220^8(3) (Legea nr. 141/2025)
     let missingKeys : List FactKey :=
       (if inp.owesTitleVCasOrCass.isNone then [factKeyArt122TitleVSscStatus] else []) ++
       (if needElecDay2025 then [factKeyArt122VoluntaryElectionDay] else [])
@@ -877,13 +879,13 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxFacts) : Verdict Art123A
     inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (x < 0)) ||
     inp.ipFlatRateArt72_1NetUnitsLei.any (fun x => decide (x < 0)) ||
     decide (inp.art114_2k1AnrpTaxableIncomeLei < 0)
-  if inp.incomeYear < 2025 then
+  if inp.incomeYear < firstCoveredYear118 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if hasNegative then
     .blocked (.conflict clauseIdArt123NegativeBase clauseIdArt123NegativeBase)
   else if inp.isFinalWithholdingRentalArt84Or84s1 && inp.nonWithheldRentalNetUnitsLei.any (fun x => decide (0 < x)) then
     .blocked (.outOfScope scopeIdArt123FinalWithholdingRental)
-  else if inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
+  else if inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.law239WordingFirstDay)
   else
     -- `Art. 123(1^2)`: the rate of the income year, asked only when a capital gain is taxed.

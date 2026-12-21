@@ -505,7 +505,7 @@ def evalArt133SecuritiesAndLosses (inp : Art133SecLossScenario) :
   | .pre2024RentalAnd2023LossExtinction_24 year carried loss2023 =>
       let total := carried + loss2023
       .value { blankSecLoss with
-        obligationsInForceAtRealizationPreserved := some (decide (year < 2024))
+        obligationsInForceAtRealizationPreserved := some (decide (year < 2024)) -- statutory-date: Codul fiscal Art. 133(24) (OUG nr. 115/2023)
         lossExtinguishedDefinitive := some (decide (0 < total))
         lossCanCarryforward := some false
         definitiveLossExactBani := some (total : Rat) }
@@ -602,7 +602,7 @@ def evalArt133LeasesNotariesAndRealOption (inp : Art133LeaseOptionScenario) :
           .value { blankLeaseOption with
             exemptFromCoOwnerHolderDesignationArt133s29 := some (ongoing && registered == some true) }
   | .pre2025RealSystemOptionRenewalAndExit_30 start year requestsReversion =>
-      if 2025 ≤ start then
+      if 2025 ≤ start then -- statutory-date: OUG nr. 128/2024 Art. I pct. 18 (Art. 133(30))
         .blocked (.conflict scopeIdArt133InvalidRealOptionYear 13330)
       else
         let elapsed : Nat := year - start
@@ -648,7 +648,7 @@ private def dismembermentDuty (beneficiary payer : Bool) (due : Option Day) :
     lossCanCarryforwardTo2026 := none }
 
 private def touristTransitionalLoss (year lossBani : Nat) : Verdict Art133DismemberTouristResult :=
-  if year != 2025 then
+  if year != 2025 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 17 (Art. 133(34)-(35))
     .blocked (.outOfScope scopeIdArt133TouristYearMismatch)
   else
     .value {

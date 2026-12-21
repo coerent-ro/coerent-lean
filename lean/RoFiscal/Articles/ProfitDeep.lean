@@ -1,6 +1,7 @@
 -- ABOUTME: Canonical Gold engine for Legea 227/2015 Title II Profit Tax Deep Rules (Arts. 25, 26, 28, 32, 33, 40^1-40^5).
 -- ABOUTME: Synthesizes SpecA & SpecB (Astra) via all 16 adjudicated divergences with Verdict discipline, 130 kernel-fresh T02 cites, and conservation proofs.
 
+import RoFiscal.Core.Dated
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
@@ -495,7 +496,7 @@ def depreciationSchedule (cat : DepreciationAssetCategory) (m : DepreciationMeth
     (value electedRate : Rat) (lifeYears fiscalYear : Nat) (businessUse newInWindow : Bool) : List Rat :=
   let life := if cat == .software then 3 else lifeYears
   if !depreciableAsset cat value life fiscalYear businessUse ||
-      !isDepreciationMethodPermitted cat m (newInWindow && fiscalYear == 2026) then []
+      !isDepreciationMethodPermitted cat m (newInWindow && fiscalYear == 2026) then [] -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 8, Art. 10(2) (Art. 28(8^1))
   else match m with
   | .linear => List.replicate life (value / (life : Rat))
   | .decliningBalance => decliningSchedule value life
@@ -2069,25 +2070,29 @@ structure Art28DepreciationResult where
   subsequentAnnual : Option Rat
 deriving DecidableEq, Repr
 
+private def fixedAssetEntryThresholdSchedule : Schedule Rat :=
+  { name := "fixedAssetEntryThreshold"
+    earliest := { first := ymd 2025 1 1, value := 2500, source := ⟨"Legea nr. 227/2015", "art. 28 alin. (2) lit. b); HG nr. 276/2013"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := 5000, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 7, art. 10 alin. (2)"⟩ }
+    ]
+    publishedBefore := some (ymd 2027 1 1) }
+
 /-- Dated `Art. 28(2) lit. b)` tangible fixed-asset entry threshold:
-    `2,500 lei` for FY 2025, `5,000 lei` for FY 2026 (`OUG 8/2026 Art. 6 pct. 9, Art. 10(2)`),
+    `2,500 lei` for FY 2025, `5,000 lei` for FY 2026 (`OUG 8/2026 Art. 6 pct. 7, Art. 10(2)`),
     and for FY 2027+ awaits annual inflation indexation by Government Decision unless supplied explicitly. -/
 private def evalDatedFixedAssetThreshold (fiscalYearStartYear : Nat)
     (indexedThresholdLei : Option Rat) : Verdict Rat :=
-  if fiscalYearStartYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
-  else if fiscalYearStartYear == 2025 then
-    match indexedThresholdLei with
-    | some t => if t == 2500 then .value 2500 else .blocked (.conflict 2802 2802)
-    | none => .value 2500
-  else if fiscalYearStartYear == 2026 then
-    match indexedThresholdLei with
-    | some t => if t == 5000 then .value 5000 else .blocked (.conflict 2802 2802)
-    | none => .value 5000
-  else
-    match indexedThresholdLei with
-    | some t => if 0 < t then .value t else .blocked (.conflict 2802 2802)
-    | none => .blocked (.pendingAct "fixedAssetEntryThreshold" (ymd 2027 1 1))
+  match fixedAssetEntryThresholdSchedule.on (ymd (fiscalYearStartYear : Int) 1 1) with
+  | .beforeCoverage coveredFrom => .blocked (.beforeCoverage coveredFrom)
+  | .inForce scheduled _ =>
+      match indexedThresholdLei with
+      | some t => if t == scheduled then .value scheduled else .blocked (.conflict 2802 2802)
+      | none => .value scheduled
+  | .pendingAct stop =>
+      match indexedThresholdLei with
+      | some t => if 0 < t then .value t else .blocked (.conflict 2802 2802)
+      | none => .blocked (.pendingAct fixedAssetEntryThresholdSchedule.name stop)
 
 private def depreciableAssetAtThreshold (cat : DepreciationAssetCategory) (value : Rat)
     (lifeYears : Nat) (businessUse : Bool) (thresholdLei : Rat) : Bool :=
@@ -2101,7 +2106,7 @@ private def depreciationScheduleAtThreshold (cat : DepreciationAssetCategory) (m
     (thresholdLei : Rat) : List Rat :=
   let life := if cat == .software then 3 else lifeYears
   if !depreciableAssetAtThreshold cat value life businessUse thresholdLei ||
-      !isDepreciationMethodPermitted cat m (newInWindow && fiscalYear == 2026) then []
+      !isDepreciationMethodPermitted cat m (newInWindow && fiscalYear == 2026) then [] -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 8, Art. 10(2) (Art. 28(8^1))
   else match m with
   | .linear => List.replicate life (value / (life : Rat))
   | .decliningBalance => decliningSchedule value life
@@ -2116,9 +2121,11 @@ private def depreciationScheduleAtThreshold (cat : DepreciationAssetCategory) (m
     (`≥ 2` years for non-linear methods, fixed 3-year software life), and statutory year-one rate ceilings
     (`≤ 50%` accelerated, `≤ 65%` super-accelerated), then certifies threshold, eligibility, permitted method,
     and full-year schedule. -/
+private def firstCoveredYear28 : Nat := 2025
+
 def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28DepreciationResult :=
-  if f.fiscalYearStartYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.fiscalYearStartYear < firstCoveredYear28 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear28 1 1))
   else if f.entryValue < 0 then
     .blocked (.conflict 2802 2802)
   else
@@ -2164,7 +2171,7 @@ def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28Depreciati
           Core.Verdict.bind rateAndNewV fun (y1Rate, newInWindow) =>
             let thr := thrOpt.getD 0
             let isDep := depreciableAssetAtThreshold f.assetCategory f.entryValue life f.usedInBusiness thr
-            let perm := isDepreciationMethodPermitted f.assetCategory f.method (newInWindow && f.fiscalYearStartYear == 2026)
+            let perm := isDepreciationMethodPermitted f.assetCategory f.method (newInWindow && f.fiscalYearStartYear == 2026) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 8, Art. 10(2) (Art. 28(8^1))
             let sched := depreciationScheduleAtThreshold f.assetCategory f.method f.entryValue y1Rate life
               f.fiscalYearStartYear f.usedInBusiness newInWindow thr
             let y1 : Rat := sched.headD 0
@@ -2231,8 +2238,8 @@ def evalArt28VehicleDepreciation (f : Art28VehicleDepreciationFacts) : Verdict M
         if !usedInBiz then .blocked (.conflict 2802 2814)
         else evalM1CarDepreciation raw f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
     | .straightLineAsset entryVal life fiscalYearStart usedInBiz indexedThr =>
-        if fiscalYearStart < 2025 then
-          .blocked (.beforeCoverage (ymd 2025 1 1))
+        if fiscalYearStart < firstCoveredYear28 then
+          .blocked (.beforeCoverage (ymd firstCoveredYear28 1 1))
         else if entryVal < 0 || life == 0 then
           .blocked (.conflict 2802 2802)
         else

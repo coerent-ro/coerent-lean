@@ -2167,7 +2167,7 @@ def evalProtectedSourceEligible78 (onDay : Day) : ProtectedUnitSource78 → Verd
   | .ownWorkEligibility combined => .value combined
   | .ownWork auth part labor => .value (auth && part && labor)
   | .organizationResale auth org part labor pct rep =>
-      if onDay < ymd 2025 10 20 then .blocked (.missing [.historicalText 78 402])
+      if onDay < ymd 2025 10 20 then .blocked (.missing [.historicalText 78 402]) -- statutory-date: Legea nr. 153/2025 Art. unic pct. 2 (Legea nr. 448/2006 Art. 78(4^3))
       else if pct < 0 || pct > 100 then invalidArg 78
       else .value (auth && org && part && labor && pct ≥ 75 && rep)
 

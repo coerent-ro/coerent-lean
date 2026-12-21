@@ -1395,10 +1395,10 @@ def evalArt151PaymentBonusAndCnppFrameworkForCoveredYear (f : Art151FrameworkFac
     bonusRoundedBani := bRd
     omfProcedureWindowDaysArt151_15 := omfDays
     anafTransmitsToCnppUnderProtocolArt151_16 := true
-    nominalD212DueDay := if f.incomeYear ≥ 2025 then some nomDay else none
-    adjustedD212DueDay := if f.incomeYear ≥ 2025 then adjDay else none
+    nominalD212DueDay := if f.incomeYear ≥ 2025 then some nomDay else none -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
+    adjustedD212DueDay := if f.incomeYear ≥ 2025 then adjDay else none -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
   }
-  if f.incomeYear < 2025 then
+  if f.incomeYear < 2025 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
     mk .beforeOug128Post2025Regime none none none none
   else if f.taxpayerMustFileD212 && f.taxpayerRequestedWithholdingStatement &&
           f.hasQualifyingIpOrSportsPayer.isNone then
@@ -2357,8 +2357,10 @@ def evalArt151MultiSourceReconciliation (f : Art151ReconciliationFacts) : Verdic
 /-- Public rule of `evalArt151PaymentBonusAndCnppFrameworkForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
+private abbrev firstCoveredYear151 : Nat := 2025
+
 def evalArt151PaymentBonusAndCnppFramework (f : Art151FrameworkFacts) : Verdict Art151FrameworkResult :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear151 then .blocked (.beforeCoverage (ymd firstCoveredYear151 1 1))
   else .value (evalArt151PaymentBonusAndCnppFrameworkForCoveredYear f)
 
 /-- Income of 2024 is before the first stored minimum wage for the annual self-assessment, and an
