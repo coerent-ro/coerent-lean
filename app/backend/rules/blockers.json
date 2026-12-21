@@ -5009,16 +5009,16 @@
       "ro": "Blocat: termenul de prescripție de 10 ani conform art. 110 alin. (3) din CPF necesită o hotărâre penală definitivă care să stabilească infracțiunea fiscală."
     },
     "13703": {
-      "en": "Blocked: confirm whether any statutory disqualifier under Law 137/2024 Art. 3 applies to the beneficiary.",
-      "ro": "Blocat: confirmă dacă intervine vreo cauză legală de excludere prevăzută de art. 3 din Legea 137/2024."
+      "en": "Blocked: confirm whether any statutory disqualifier under Law 137/2026 Art. 3 applies to the beneficiary.",
+      "ro": "Blocat: confirmă dacă intervine vreo cauză legală de excludere prevăzută de art. 3 din Legea 137/2026."
     },
     "13706": {
-      "en": "Blocked: confirm whether the beneficiary holds the required SSRML certificate under Law 137/2024 Art. 6.",
-      "ro": "Blocat: confirmă dacă beneficiarul deține certificatul eliberat de SSRML cerut de art. 6 din Legea 137/2024."
+      "en": "Blocked: confirm whether the beneficiary holds the required SSRML certificate under Law 137/2026 Art. 6.",
+      "ro": "Blocat: confirmă dacă beneficiarul deține certificatul eliberat de SSRML cerut de art. 6 din Legea 137/2026."
     },
     "13708": {
-      "en": "Blocked: identify the single chosen exempt vehicle or asset designated by the beneficiary under Law 137/2024 Art. 8.",
-      "ro": "Blocat: indică unicul vehicul sau bun desemnat ca scutit de beneficiar conform art. 8 din Legea 137/2024."
+      "en": "Blocked: identify the single designated exempt asset (dwelling and attached land, adapted car, motor tricycle, or registration-fee adapted car) and confirm whether it is owned by the beneficiary or co-owned with their spouse under Law 137/2026 Art. 8(1)(f).",
+      "ro": "Blocat: indică unicul bun desemnat ca scutit (locuința și terenul aferent, autoturismul hycomat sau hidramat, mototriciclul ori autoturismul scutit de taxa de înmatriculare) și confirmă dacă se află în proprietatea beneficiarului ori în coproprietate cu soțul sau soția conform art. 8 alin. (1) lit. f) din Legea 137/2026."
     },
     "14104": {
       "en": "Blocked: confirm whether works remained unstarted, no extension was requested, and non-commencement was certified by the authority to determine permit fee refundability (HG 1/2016 pct. 141).",
@@ -5333,8 +5333,8 @@
       "ro": "Blocat: art. 455 alin. (2) și HG 1/2016 Titlul IX pct. 15 alin. (2) impun confirmarea dacă acesta este un contract direct cu persoana de drept public sau o retransmitere privată ulterioară (unde prima persoană de drept privat rămâne obligată)."
     },
     "45611": {
-      "en": "Blocked: provide both the issue date and the filing date of the supporting documents for the Art. 456 building tax exemption or reduction.",
-      "ro": "Blocat: indică atât data emiterii, cât și data depunerii documentelor justificative pentru scutirea sau reducerea de impozit pe clădiri conform art. 456."
+      "en": "Blocked: provide both the issue date and the filing date of the supporting documents for the mandatory local building, land, or vehicle tax exemption (Arts. 456(1^1), 464(1^1), 469(1^1)).",
+      "ro": "Blocat: indică atât data emiterii, cât și data depunerii documentelor justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
     "45701": {
       "en": "Blocked: Art. 457(1) and HG 1/2016 pct. 28 require knowing owner capacity, building use, enacting council authority and whether an effective annual council decision was adopted.",
@@ -6379,8 +6379,8 @@
       "ro": "Blocat: data plății sau a calculului de accesorii este după 31 decembrie 2032, dincolo de calendarul verificat al sărbătorilor legale din România."
     },
     "2232": {
-      "en": "Blocked: nonresident gambling winnings follow the separate gambling tax scale rather than the general Title VI withholding calculator (Art. 223).",
-      "ro": "Blocat: câștigurile din jocuri de noroc ale nerezidenților urmează baremul specific jocurilor de noroc, nu calculul general din Titlul VI (art. 223)."
+      "en": "Blocked: under Art. 223(2), this nonresident income is excluded from Title VI withholding and taxed under Title II or Title IV instead (such as income attributable to a Romanian permanent establishment under Art. 223(2)(a) or Romanian gambling winnings under Art. 223(2)(i)).",
+      "ro": "Blocat: potrivit art. 223 alin. (2), acest venit al nerezidentului este exclus din impozitarea cu reținere la sursă din Titlul VI și urmează regimul din Titlul II sau Titlul IV (precum veniturile atribuibile unui sediu permanent în România conform art. 223 alin. (2) lit. a) sau câștigurile din jocuri de noroc practicate în România conform art. 223 alin. (2) lit. i))."
     },
     "2245": {
       "en": "Blocked: the year-end unpaid-dividend rule applies only to dividends and requires the next fiscal year to start on the first day of a month (Art. 224(5)).",
@@ -6463,8 +6463,8 @@
       "ro": "Blocat: deoarece plafonul de camere în scop turistic a fost depășit anterior, contribuabilul rămâne în sistemul real al activităților independente și nu sub regimul art. 85."
     },
     "8501": {
-      "en": "Blocked: renting more than the statutory maximum number of tourist rooms moves the activity out of the Art. 85 flat-rate or norm regime into independent-activity taxation.",
-      "ro": "Blocat: închirierea unui număr de camere în scop turistic peste plafonul legal scoate activitatea din regimul art. 85 și o încadrează la venituri din activități independente."
+      "en": "Blocked: the number of short-term tourist rooms is outside the statutory Art. 85 range (1 to 5 rooms in 2025, 1 to 7 rooms from 2026). In 2025, exceeding 5 rooms stays on the annual income norm for the year it is first exceeded and moves to Chapter II independent-activity taxation starting with the following fiscal year (Art. 83(4)-(5)), which requires knowing when the threshold was first exceeded; from 2026, more than 7 rooms are taxed as independent-activity accommodation in the same year (Art. 83(4), Art. 68^3).",
+      "ro": "Blocat: numărul de camere închiriate pe termen scurt se află în afara intervalului legal al art. 85 (1 până la 5 camere în 2025, 1 până la 7 camere din 2026). În 2025, depășirea plafonului de 5 camere rămâne la norma anuală de venit pentru anul primei depășiri și trece la activități independente din cap. II abia începând cu anul fiscal următor (art. 83 alin. (4)-(5)), ceea ce depinde de anul primei depășiri; din 2026, peste 7 camere trec la activități independente chiar din anul respectiv (art. 83 alin. (4), art. 68^3)."
     },
     "10102": {
       "en": "Blocked: Art. 101(2) as worded until 12 March 2025 taxes the non-contributory part of a pension at 10%, 15% and 20% against the average wage of the 2025 state social insurance budget law, which is not stored. Only a pension without a non-contributory part is computed for those days.",
@@ -6635,8 +6635,8 @@
       "ro": "Blocat: Regula de la art. 452 alin. (4) acoperă fapte de la 1 ianuarie 2016 conform art. 501."
     },
     "45611": {
-      "en": "Blocked: the exemption supporting documents were issued after 31 December of the prior year, lodged after the first payment term, or lodged before issue (Art. 456).",
-      "ro": "Blocat: documentele justificative pentru scutire au fost emise după 31 decembrie a anului precedent, depuse după primul termen de plată sau depuse înainte de emitere (art. 456)."
+      "en": "Blocked: the supporting documents for the mandatory local building, land, or vehicle tax exemption were issued after 31 December of the prior year, lodged after the first payment term, or lodged before issue (Arts. 456(1^1), 464(1^1), 469(1^1)).",
+      "ro": "Blocat: documentele justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport au fost emise după 31 decembrie a anului precedent, depuse după primul termen de plată sau depuse înainte de emitere (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
     "46102": {
       "en": "Blocked: Law 82/1991 Art. 27(3)-(4) excludes credit institutions from the ordinary Art. 16(5) modified fiscal year option; Art. 46^1 quarterly deadlines modeled here cover calendar fiscal years.",
