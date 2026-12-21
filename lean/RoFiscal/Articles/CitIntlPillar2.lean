@@ -175,9 +175,9 @@ theorem citIntlPillar2_pillar2_provenance_verified :
 ## 1. Common Exact-Arithmetic, Calendar & Verdict Primitives
 -/
 
-/-- Require an `Option α` fact or block with the statutory article/paragraph reference. -/
-def requireHistoricalFact (art para : Nat) : Option α → Verdict α
-  | none => .blocked (.missing [.historicalText art para])
+/-- Require an `Option α` input fact or block with its public `FactKey.inputFact`. -/
+private def requireInputFact (path : String) (rowIndices : List Nat := []) : Option α → Verdict α
+  | none => .blocked (.missing [.inputFact path rowIndices])
   | some x => .value x
 
 /-- Standard Romanian corporate income tax rate (`Art. 17` Legea 227/2015): `16%`. -/
@@ -292,10 +292,10 @@ structure FiscalGroupElection where
   members : List FiscalGroupMember
 deriving DecidableEq, Repr
 
-private def subsidiaryHoldingEligible (e : FiscalGroupElection) (m : FiscalGroupMember) : Verdict Bool :=
+private def subsidiaryHoldingEligible (e : FiscalGroupElection) (idx : Nat) (m : FiscalGroupMember) : Verdict Bool :=
   if m.role != .subsidiary then .value true
   else
-    Core.Verdict.bind (requireHistoricalFact 4202 1 m.holding) fun h =>
+    Core.Verdict.bind (requireInputFact "e_members_holding" [idx] m.holding) fun h =>
       if !validCivilDate h.continuousFrom || h.participationPct < 0 || h.participationPct > 100 ||
           h.votesPct < 0 || h.votesPct > 100 then
         .blocked (.conflict 4202 4203)
@@ -305,9 +305,25 @@ private def subsidiaryHoldingEligible (e : FiscalGroupElection) (m : FiscalGroup
           decide (h.continuousFrom.serial ≤ e.filedDate.serial) &&
           decide ((monthsLater h.continuousFrom 12).serial ≤ e.nextFiscalYearStart.serial))
 
-private def allVerdictsTrue (xs : List (Verdict Bool)) : Verdict Bool :=
-  if xs.contains (.value false) then .value false
-  else xs.foldr (fun v acc => Core.Verdict.bind v fun ok => if ok then acc else .value false) (.value true)
+private def combineHoldingVerdicts (xs : List (Verdict Bool)) (missingAcc : List FactKey := []) : Verdict Bool :=
+  match xs with
+  | [] =>
+      if missingAcc.isEmpty then .value true
+      else .blocked (.missing missingAcc)
+  | .value true :: rest => combineHoldingVerdicts rest missingAcc
+  | .value false :: _ => .value false
+  | .blocked (.missing ks) :: rest => combineHoldingVerdicts rest (missingAcc ++ ks)
+  | .blocked b :: _ => .blocked b
+  | .ask q y n :: _ => .ask q y n
+
+private def evalHoldingVerdicts (e : FiscalGroupElection) (idx : Nat) : List FiscalGroupMember → List (Verdict Bool)
+  | [] => []
+  | m :: ms => subsidiaryHoldingEligible e idx m :: evalHoldingVerdicts e (idx + 1) ms
+
+private def allHoldingVerdictsTrue (e : FiscalGroupElection) : Verdict Bool :=
+  let vs := evalHoldingVerdicts e 0 e.members
+  if vs.contains (.value false) then .value false
+  else combineHoldingVerdicts vs []
 
 /-- G5 (`Art. 16`): Validates internal `FiscalYear` consistency and half-open membership
     `fy.startDay ≤ day < fy.endDayExcl`, requiring `fiscalYear.startDay` to fall in `fiscalYear.startYear`. -/
@@ -360,7 +376,7 @@ def evalFiscalGroupEligibility (e : FiscalGroupElection) : Verdict Bool :=
             !m.underArt18SpecialTax && !m.inDissolutionOrLiquidation) then
       .value false
     else
-      allVerdictsTrue (e.members.map (subsidiaryHoldingEligible e))
+      allHoldingVerdictsTrue e
 
 /-- Loss carryforward vintage (`Art. 31(1),(7),(8)` & `Art. 42^7`). -/
 structure LossVintage where
@@ -550,7 +566,7 @@ def evalFiscalGroupWithImcaFloor (ordinaryV : Verdict ConsolidatedCitResult)
     (imca : GroupImcaFloorFacts) : Verdict FiscalGroupFinalTaxResult :=
   Core.Verdict.bind ordinaryV fun ord =>
     match imca with
-    | .unknown => .blocked (.missing [.historicalText 1801 1])
+    | .unknown => .blocked (.missing [.inputFact "imca" []])
     | .notApplicable =>
         .value { ordinaryOutcome := ord
                  comparisonCit := ord.grossConsolidatedCit
@@ -888,7 +904,7 @@ deriving DecidableEq, Repr
 def evalArt38TaxableInRomania : Art38SourceKind → Verdict Bool
   | .roRealEstateOrRights | .roNaturalResources => .value true
   | .roShareSale true _ _ _ => .value false
-  | .roShareSale false true true roRight => requireHistoricalFact 38 1 roRight
+  | .roShareSale false true true roRight => requireInputFact "a_ro_share_sale_romania_may_tax_under_treaty" [] roRight
   | .roShareSale false _ _ _ => .value true
 
 /-- Double-taxation relief route under `Art. 39`. -/
@@ -943,7 +959,7 @@ private def ftcGrossCreditFold (buckets : List ForeignTaxBucket) : Verdict Rat :
   buckets.foldr (fun b acc =>
     if !b.route.isCreditEligible || b.foreignTaxPaid == 0 then acc
     else
-      Core.Verdict.bind (requireHistoricalFact 39 6 b.paymentDocument) fun hasDoc =>
+      Core.Verdict.bind (requireInputFact "payment_document" [] b.paymentDocument) fun hasDoc =>
         if !hasDoc then acc
         else Core.Verdict.bind acc fun prior =>
           .value (prior + evalOrdinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid))
@@ -988,7 +1004,7 @@ def evalForeignTaxCredits (currentYear : Nat) (domesticCitBeforeCredit : Rat)
 /-- Romanian residual CIT on an outward foreign PE of a Romanian company (`Art. 39(2),(7)`). -/
 def evalOutwardForeignPermanentEstablishmentTax (currentYear countryId : Nat) (treatyMethod : Option ForeignReliefRoute)
     (permanentEstablishmentProfit foreignTaxPaid : Rat) (paymentDocument : Option Bool) : Verdict Rat :=
-  Core.Verdict.bind (requireHistoricalFact 39 1 treatyMethod) fun route =>
+  Core.Verdict.bind (requireInputFact "treaty_method" [] treatyMethod) fun route =>
     match route with
     | .exemptTreatyPermanentEstablishment => .value 0
     | .romanianPEofEEA .. => .blocked (.conflict 39 3)
@@ -1271,7 +1287,7 @@ def evalTransferPricing (inp : TpFacts) : Verdict TpResult :=
       .value { primaryTaxBaseDelta := 0, counterpartyCorrespondingDelta := some 0,
                economicDoubleTaxationRisk := false }
     else
-      Core.Verdict.bind (requireHistoricalFact 11 4 inp.benchmark) fun b =>
+      Core.Verdict.bind (requireInputFact "inp_benchmark" [] inp.benchmark) fun b =>
         if b.median < b.lowerQuartile || b.upperQuartile < b.median then
           .blocked (.conflict 11 4)
         else
@@ -1347,7 +1363,7 @@ def pillar2ScopeThresholdEur (y : PriorFiscalYearScopeRecord) : Rat :=
 /-- `Art. 2(3)` EUR-to-RON conversion using the December prior-year ECB average FX rate,
     blocking honestly if missing (`none`) or non-positive. -/
 def evalPillar2ThresholdInRon (thresholdEur : Rat) (priorDecemberEcbAvgFx : Option Rat) : Verdict Rat :=
-  Core.Verdict.bind (requireHistoricalFact 2 3 priorDecemberEcbAvgFx) fun fx =>
+  Core.Verdict.bind (requireInputFact "prior_december_ecb_avg_fx" [] priorDecemberEcbAvgFx) fun fx =>
     if fx ≤ 0 then .blocked (.conflict 2 3) else .value (thresholdEur * fx)
 
 /-- `Art. 2(4)` excluded entity categories (`lit. a)` mandatory; `lit. b)-c)` waivable via 5-year election `Art. 2(5)`). -/
@@ -1379,7 +1395,7 @@ def evalPillar2Scope (isRomanianConstituent isMneOrLargeDomestic : Bool)
   if !isRomanianConstituent || !isMneOrLargeDomestic then .value false
   else if !excludedCategoryValid cat then .blocked (.conflict 2 4)
   else if isPillar2ExcludedEntity cat electIn5Yr then .value false
-  else if preceding4FYs.length != 4 then .blocked (.missing [.historicalText 2 1])
+  else if preceding4FYs.length != 4 then .blocked (.missing [.inputFact "preceding4_f_ys" []])
   else if preceding4FYs.any (fun y => !y.daysConsistent || y.consolidatedRevenueEur < 0) then
     .blocked (.conflict 2 2)
   else
@@ -1567,7 +1583,11 @@ deriving DecidableEq, Repr
 def evalPillar2DeMinimis (elected ordinaryNonInvestmentNonStateless : Bool)
     (current : GlobeYearFigures) (prior1 prior2 : PriorYearPresence) : Verdict Bool :=
   if !elected || !ordinaryNonInvestmentNonStateless then .value false
-  else if prior1 == .unknown || prior2 == .unknown then .blocked (.missing [.historicalText 34 2])
+  else if prior1 == .unknown || prior2 == .unknown then
+    let missing : List FactKey :=
+      (if prior1 == .unknown then [.inputFact "prior1" []] else []) ++
+      (if prior2 == .unknown then [.inputFact "prior2" []] else [])
+    .blocked (.missing missing)
   else
     let activeYears : List GlobeYearFigures :=
       current :: ([prior1, prior2].filterMap fun
@@ -1617,7 +1637,7 @@ def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourFacts) : Verdict Bool :=
       f.fiscalYearEndInclusive.serial > ymd 2028 6 30 then
     .value false
   else
-    Core.Verdict.bind (requireHistoricalFact 36 20 f.isTransparentUpeWithNonQualifyingOwnerArt36_20) fun barredArt36_20 =>
+    Core.Verdict.bind (requireInputFact "f_is_transparent_upe_with_non_qualifying_owner_art36_20" [] f.isTransparentUpeWithNonQualifyingOwnerArt36_20) fun barredArt36_20 =>
       if barredArt36_20 then .value false
       else
         Core.Verdict.bind (cbcrSimplifiedEtrHurdle f.fiscalYearStart.year.toNat) fun hurdle =>
@@ -1626,7 +1646,7 @@ def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourFacts) : Verdict Bool :=
             (f.adjustedPbtEur > 0 && f.simplifiedCoveredTaxesEur ≥ f.adjustedPbtEur * hurdle) then
           .value true
         else
-          Core.Verdict.bind (requireHistoricalFact 36 10 f.sbieWithDisclosuresArt36_10) fun sbie =>
+          Core.Verdict.bind (requireInputFact "f_sbie_with_disclosures_art36_10_eur" [] f.sbieWithDisclosuresArt36_10) fun sbie =>
             if sbie < 0 then .blocked (.conflict 36 10)
             else .value (decide (f.adjustedPbtEur ≤ sbie))
 
@@ -1885,7 +1905,7 @@ def evalPillar2FullAssessment (f : Pillar2FullAssessmentFacts) : Verdict ChargeW
                           else
                             .value w
                 match f.domesticQdmttPool with
-                | .unknown => .blocked (.missing [.historicalText 17 2])
+                | .unknown => .blocked (.missing [.inputFact "f_domestic_qdmtt_pool" []])
                 | .noDomesticEntities =>
                     -- Foreign jurisdiction assessment: `Art. 53(1)` domestic exclusion NEVER clears foreign IIR (`Art. 8(1)`)!
                     settleWithQdmtt 0
@@ -2120,7 +2140,7 @@ private theorem ftcGrossCreditFold_bounds :
       simp only [List.foldr_cons] at h
       change (if !b.route.isCreditEligible || b.foreignTaxPaid == 0 then ftcGrossCreditFold bs
               else
-                Core.Verdict.bind (requireHistoricalFact 39 6 b.paymentDocument) fun hasDoc =>
+                Core.Verdict.bind (requireInputFact "payment_document" [] b.paymentDocument) fun hasDoc =>
                   if !hasDoc then ftcGrossCreditFold bs
                   else Core.Verdict.bind (ftcGrossCreditFold bs) fun prior =>
                     .value (prior + evalOrdinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid)) = .value gross at h
@@ -2134,15 +2154,15 @@ private theorem ftcGrossCreditFold_bounds :
           · rfl
         cases hdoc : b.paymentDocument with
         | none =>
-            simp [hdoc, requireHistoricalFact, Core.Verdict.bind] at h
+            simp [hdoc, requireInputFact, Core.Verdict.bind] at h
         | some hasDoc =>
             cases hasDoc with
             | false =>
-                simp only [hdoc, requireHistoricalFact, Core.Verdict.bind, Bool.not_false, ↓reduceIte] at h
+                simp only [hdoc, requireInputFact, Core.Verdict.bind, Bool.not_false, ↓reduceIte] at h
                 have ⟨h0, hle⟩ := ftcGrossCreditFold_bounds bs gross hbs h
                 exact ⟨h0, Rat.le_trans hle hfilter_le⟩
             | true =>
-                simp only [hdoc, requireHistoricalFact, Core.Verdict.bind, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+                simp only [hdoc, requireInputFact, Core.Verdict.bind, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
                 generalize htail : ftcGrossCreditFold bs = v at h
                 cases v with
                 | blocked _ => simp [Core.Verdict.bind] at h
@@ -2270,9 +2290,9 @@ theorem evalTransferPricing_corresponding_zero_sum (inp : TpFacts) (out : TpResu
         rw [← heq]
         simp
       · cases hb : inp.benchmark with
-        | none => simp [hb, requireHistoricalFact, Core.Verdict.bind] at h
+        | none => simp [hb, requireInputFact, Core.Verdict.bind] at h
         | some b =>
-            simp only [hb, requireHistoricalFact, Core.Verdict.bind] at h
+            simp only [hb, requireInputFact, Core.Verdict.bind] at h
             split at h
             · contradiction
             · injection h with heq
@@ -2467,7 +2487,7 @@ theorem div01_to_div04_fiscal_group :
     -- Div 2: Leap-year 2024-01-02..2025-01-01 fails 12-month test; 2024-01-01 passes; missing holding blocks!
     evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subLeapFail]⟩ = .value false ∧
     evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subLeapPass]⟩ = .value true ∧
-    evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subMissing]⟩ = .blocked (.missing [.historicalText 4202 1]) ∧
+    evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subMissing]⟩ = .blocked (.missing [.inputFact "e_members_holding" [1]]) ∧
     -- Div 3: Exact Rat FIFO recovery across pre-2024 (7yr) & 2024+ (5yr) vintages:
     recoverLosses 2026 105 [⟨2024, 50⟩, ⟨2021, 40⟩] = .value ⟨(147 : Rat) / 2, [⟨2024, (33 : Rat) / 2⟩]⟩ ∧
     -- Div 4: >= 75% no exit, < 25% safe harbour + inspection, reorg mid-year + inspection, < 2 remaining -> allMembersAndResponsible, signed diff!
@@ -2489,10 +2509,10 @@ theorem div05_to_div07_permanent_establishment_and_ftc :
     let bDE : ForeignTaxBucket := ⟨3, 1, .treatyCredit, 1000, 250, 2026, some true⟩
     let bBG : ForeignTaxBucket := ⟨4, 1, .treatyCredit, 1000, 100, 2026, some true⟩
     -- Div 5:
-    evalArt38TaxableInRomania (.roShareSale false true true none) = .blocked (.missing [.historicalText 38 1]) ∧
+    evalArt38TaxableInRomania (.roShareSale false true true none) = .blocked (.missing [.inputFact "a_ro_share_sale_romania_may_tax_under_treaty" []]) ∧
     evalArt38TaxableInRomania (.roShareSale true false false none) = .value false ∧
     -- Div 6:
-    evalForeignTaxCredits 2026 500 [bMissing] false = .blocked (.missing [.historicalText 39 6]) ∧
+    evalForeignTaxCredits 2026 500 [bMissing] false = .blocked (.missing [.inputFact "payment_document" []]) ∧
     evalForeignTaxCredits 2026 500 [bExemptLoss] false = .value ⟨0, 0, 0, 100, 0, 0, 0⟩ ∧
     evalForeignTaxCredits 2026 500 [bDE, bBG] false = .value ⟨260, 90, 0, 0, 0, 0, 0⟩ ∧
     -- Div 7:
@@ -2525,7 +2545,7 @@ theorem div08_to_div10_art22_and_tp :
     evalArt22YearEndReserve ((125 : Rat) / 2) 1 (-10) = .value 0 ∧
     -- Div 10:
     evalAffiliatedArt7Pct26 affVotes = .value true ∧
-    evalTransferPricing tpMissing = .blocked (.missing [.historicalText 11 4]) ∧
+    evalTransferPricing tpMissing = .blocked (.missing [.inputFact "inp_benchmark" []]) ∧
     evalTransferPricing tpBuyer = .value ⟨40, none, true⟩ ∧
     evalTransferPricing tpBuyerCorr = .value ⟨40, some (-40), false⟩ ∧
     evalCrossBorderTreatyArtificiality 42 true true = .ask (.artificialTransaction 42) (.value false) (.value true) := by
@@ -2546,7 +2566,7 @@ theorem div11_to_div17_pillar2 :
     pillar2ScopeThresholdEur leapFY = 750000000 ∧
     pillar2ScopeThresholdEur shortFY = 373950000 ∧
     evalPillar2Scope true true .ordinary false [leapFY, smallFY, shortFY, smallFY] = .value true ∧
-    evalPillar2ThresholdInRon 750000000 none = .blocked (.missing [.historicalText 2 3]) ∧
+    evalPillar2ThresholdInRon 750000000 none = .blocked (.missing [.inputFact "prior_december_ecb_avg_fx" []]) ∧
     -- Div 12:
     evalSbieExclusion ⟨2026, 1, 1⟩ none false ⟨100, 50, 150⟩ = .blocked (.disputed 5201) ∧
     evalSbieExclusion ⟨2026, 1, 1⟩ (some .annualRowByStartYear) false ⟨100, 50, 150⟩ = .value ((168 : Rat) / 10) ∧
@@ -2567,9 +2587,9 @@ theorem div11_to_div17_pillar2 :
     evalInitialPhaseExclusion .domesticArt8_2Or10_2OrQdmtt false 1 6 50000000 = .value true ∧
     evalInitialPhaseExclusion .foreignIirArt8_1Or10_1 false 1 2 0 = .value false ∧
     -- Div 16:
-    evalPillar2DeMinimis true true ⟨5000000, 500000⟩ .unknown .absent = .blocked (.missing [.historicalText 34 2]) ∧
+    evalPillar2DeMinimis true true ⟨5000000, 500000⟩ .unknown .absent = .blocked (.missing [.inputFact "prior1" []]) ∧
     evalTransitionalCbcrSafeHarbour ⟨⟨2023, 1, 1⟩, ⟨2023, 12, 31⟩, true, true, false, some false, false, 5000000, 500000, 100000, some 0⟩ = .value false ∧
-    evalTransitionalCbcrSafeHarbour ⟨⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, true, true, false, some false, false, 20000000, 5000000, 500000, none⟩ = .blocked (.missing [.historicalText 36 10]) ∧
+    evalTransitionalCbcrSafeHarbour ⟨⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, true, true, false, some false, false, 20000000, 5000000, 500000, none⟩ = .blocked (.missing [.inputFact "f_sbie_with_disclosures_art36_10_eur" []]) ∧
     -- Div 17:
     evalPillar2FilingDeadline ⟨2025, 6, 15⟩ .globeInfoReturnAndIirUtpr false false = .value ⟨2026, 9, 15⟩ ∧
     evalPillar2FilingDeadline ⟨2025, 12, 31⟩ .qdmttReturnAndArt49Notif false true = .value ⟨2027, 6, 30⟩ ∧
@@ -2678,7 +2698,7 @@ theorem fgik_G2_to_G9_closed :
     (Core.Verdict.bind (evalFiscalGroupWithImcaFloor art22Ord (.applicable imcaNoCreds))
       (fun r => .value (r.comparisonCit, r.imcaApplied, r.finalTaxDue))) = .value (1120000, false, 920000) ∧
     -- Unknown floor blocks, negative floor conflicts, notApplicable stays on ordinary branch:
-    evalFiscalGroupWithImcaFloor ordZero .unknown = .blocked (.missing [.historicalText 1801 1]) ∧
+    evalFiscalGroupWithImcaFloor ordZero .unknown = .blocked (.missing [.inputFact "imca" []]) ∧
     evalFiscalGroupWithImcaFloor ordZero (.applicable ⟨-1, 0, 0, 0⟩) = .blocked (.conflict 1801 4205) ∧
     (Core.Verdict.bind (evalFiscalGroupWithImcaFloor ordZero .notApplicable)
       (fun r => .value (r.imcaApplied, r.finalTaxDue))) = .value (false, 0) ∧
@@ -2732,10 +2752,10 @@ theorem fgik_G2_to_G9_closed :
       .value ⟨0, 0, 150, 0⟩ ∧
     -- G7 assertions (`Art. 36(20)`): transparent UPE w/ non-qualifying owner bars relief; none blocks; false permits!
     evalTransitionalCbcrSafeHarbour (cbcrBase (some true)) = .value false ∧
-    evalTransitionalCbcrSafeHarbour (cbcrBase none) = .blocked (.missing [.historicalText 36 20]) ∧
+    evalTransitionalCbcrSafeHarbour (cbcrBase none) = .blocked (.missing [.inputFact "f_is_transparent_upe_with_non_qualifying_owner_art36_20" []]) ∧
     evalTransitionalCbcrSafeHarbour (cbcrBase (some false)) = .value true ∧
     -- G8 assertions (`Arts. 17(2),(4)-(5)`): `.unknown` domestic pool blocks; `.present` keeps QDMTT due; `.noDomesticEntities` = 0!
-    evalPillar2FullAssessment (fullBase .unknown true) = .blocked (.missing [.historicalText 17 2]) ∧
+    evalPillar2FullAssessment (fullBase .unknown true) = .blocked (.missing [.inputFact "f_domestic_qdmtt_pool" []]) ∧
     evalPillar2FullAssessment (fullBase (.present pool1000) true) = .value ⟨150, 0, 0, 0⟩ ∧
     evalPillar2FullAssessment (fullBase .noDomesticEntities true) = .value ⟨0, 0, 0, 0⟩ ∧
     -- G9 assertions (`Art. 36(14)-(18^1)`): permanent simplified safe harbour zeroes top-up even when 2026 transitional 17% fails!
@@ -2771,7 +2791,7 @@ def evalPillar2ChargeWaterfall (f : Pillar2ChargeWaterfallFacts) : Verdict Charg
     .blocked (.conflict 12 16)
   else if f.qdmttSafeHarbour && decide (0 < f.ordinaryPool.additionalCurrentTopUpArt33) &&
       f.uncollectedAdditionalArt33.isNone then
-    .blocked (.missing [.transitionalAct 4311705])
+    .blocked (.missing [.inputFact "f_uncollected_additional_art33_lei" []])
   else
     evalPillar2ChargeOrder f.fiscalYearStart f.ordinaryPool f.qualifiedDomesticTopUp f.qdmttSafeHarbour
       (f.uncollectedAdditionalArt33.getD 0) f.netIirRatio f.allUpeInterestUnderQualifiedIir f.utprAppliesToGroup
@@ -2788,12 +2808,23 @@ theorem pillar2ChargeWaterfall_guards_sanity :
       fiscalYearStart := ⟨2025, 1, 1⟩, ordinaryPool := pool, qualifiedDomesticTopUp := 50,
       qdmttSafeHarbour := true, uncollectedAdditionalArt33 := none,
       netIirRatio := 1, allUpeInterestUnderQualifiedIir := true, utprAppliesToGroup := true
-    } = .blocked (.missing [.transitionalAct 4311705]) ∧
+    } = .blocked (.missing [.inputFact "f_uncollected_additional_art33_lei" []]) ∧
     evalPillar2ChargeWaterfall {
       fiscalYearStart := ⟨2025, 1, 1⟩, ordinaryPool := pool, qualifiedDomesticTopUp := 50,
       qdmttSafeHarbour := true, uncollectedAdditionalArt33 := some 10,
       netIirRatio := 1, allUpeInterestUnderQualifiedIir := true, utprAppliesToGroup := true
     } = .value { qdmtt := 50, iir := 10, utprPool := 0, unallocated := 0 } := by
+  decide +kernel
+
+theorem cit_intl_pillar2_missing_facts_examples :
+    evalOutwardForeignPermanentEstablishmentTax 2026 1 none 1000 100 none =
+      .blocked (.missing [.inputFact "treaty_method" []]) ∧
+    evalOutwardForeignPermanentEstablishmentTax 2026 1 (some .treatyCredit) 1000 100 none =
+      .blocked (.missing [.inputFact "payment_document" []]) ∧
+    evalPillar2Scope true true .ordinary false [] =
+      .blocked (.missing [.inputFact "preceding4_f_ys" []]) ∧
+    evalPillar2DeMinimis true true ⟨5000000, 500000⟩ .unknown .unknown =
+      .blocked (.missing [.inputFact "prior1" [], .inputFact "prior2" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.CitIntlPillar2

@@ -390,7 +390,12 @@ export RoFiscal.Articles.Art25
 
 /-- Single-item convenience wrapper delegating to `Art25.evalSponsorship`. -/
 def evalSponsorship (inp : SponsorshipFacts) : Verdict SponsorshipResult :=
-  RoFiscal.Articles.Art25.evalSponsorship inp
+  match RoFiscal.Articles.Art25.evalSponsorship inp with
+  | .blocked (.missing [k]) =>
+      if k == fkAnafRegisterAtContractDate then
+        .blocked (.missing [.inputFact "inp_registered_in_anaf_at_contract" []])
+      else .blocked (.missing [k])
+  | other => other
 
 theorem sponsorships_zero_expense_zero_carryforward_and_bounds (turnover citBeforeCredit : Rat)
     (items : List SponsorshipItem) (r : SponsorshipResult)
@@ -408,8 +413,28 @@ theorem sponsorship_zero_expense_zero_carryforward_and_bounds (inp : Sponsorship
     r.carryforward = 0 ∧
     r.taxCredit ≤ r.turnoverCap ∧
     r.taxCredit ≤ r.citCap ∧
-    r.taxCredit ≤ RatUtil.clampNonneg inp.sponsorshipAmount :=
-  RoFiscal.Articles.Art25.sponsorship_zero_expense_zero_carryforward_and_bounds inp r h
+    r.taxCredit ≤ RatUtil.clampNonneg inp.sponsorshipAmount := by
+  unfold evalSponsorship at h
+  cases h0 : RoFiscal.Articles.Art25.evalSponsorship inp with
+  | value r' =>
+      rw [h0] at h
+      have hr : r' = r := Verdict.value.inj h
+      subst hr
+      exact RoFiscal.Articles.Art25.sponsorship_zero_expense_zero_carryforward_and_bounds inp r' h0
+  | blocked b =>
+      rw [h0] at h
+      cases b with
+      | missing ks =>
+          cases ks with
+          | nil => simp at h
+          | cons k rest =>
+              cases rest with
+              | nil =>
+                  dsimp only at h
+                  split at h <;> simp at h
+              | cons _ _ => simp at h
+      | _ => simp at h
+  | ask _ _ _ => rw [h0] at h; simp at h
 
 /-! ## 4. Reserves & Provisions (`Art. 26`) -/
 
@@ -715,7 +740,7 @@ def evalAssetReorganization (inp : ReorganizationAssetFacts) : Verdict Reorganiz
       match inp.isFraudOrTaxEvasion with
       | some true  => .value (computeReorganizationAssetResult inp false)
       | some false => .blocked (.disputed 3205)
-      | none       => .blocked (.disputed 3207)
+      | none       => .blocked (.missing [.inputFact "inp_is_fraud_or_tax_evasion" []])
     else
       let structurallyOk := contribOk && peOk && inp.continuesTaxValuesAndDepreciation
       if !structurallyOk then
@@ -724,12 +749,12 @@ def evalAssetReorganization (inp : ReorganizationAssetFacts) : Verdict Reorganiz
         match inp.isFraudOrTaxEvasion with
         | some true  => .value (computeReorganizationAssetResult inp false)
         | some false => .value (computeReorganizationAssetResult inp true)
-        | none       => .blocked (.disputed 3207)
+        | none       => .blocked (.missing [.inputFact "inp_is_fraud_or_tax_evasion" []])
 
 /-- Gold `Art. 32(1) lit. e), (4), (6) lit. c)` & `Art. 33(2) pct. 6, (8)` share exchange neutrality:
     enforces `obtainsOrIncreasesMajority`, `<= 10%` cash boot, domestic exact `newBasis = oldBasis` vs
-    EU `newBasis ≤ oldBasis`, and `.blocked (.disputed 3207)` when the legally established
-    `Art. 32(7)` / `Art. 33(12)(a)` fraud/tax-evasion finding is unknown. -/
+    EU `newBasis ≤ oldBasis`, and `.blocked (.missing [.inputFact "is_fraud_or_tax_evasion" []])` when the
+    legally established `Art. 32(7)` / `Art. 33(12)(a)` fraud/tax-evasion finding is unknown. -/
 def evalShareExchange (txnId : Nat) (scope : ReorganizationTerritorialScope)
     (losesEmpRep equivEuRep obtainsOrIncreasesMajority : Bool)
     (cash nominal oldBasis newBasis : Rat) (isFraudOrTaxEvasion : Option Bool) : Verdict Bool :=
@@ -743,7 +768,7 @@ def evalShareExchange (txnId : Nat) (scope : ReorganizationTerritorialScope)
   else match isFraudOrTaxEvasion with
     | some true  => .value false
     | some false => .value true
-    | none       => .blocked (.disputed 3207)
+    | none       => .blocked (.missing [.inputFact "is_fraud_or_tax_evasion" []])
 
 /-- Gold `Art. 33(11)` SE/SCE registered office transfer from Romania to another EU Member State. -/
 def evalRegisteredOfficeMove (qualifyingOfficeMove inRomanianPermanentEstablishment contributesToRoTaxBase
@@ -1391,11 +1416,11 @@ private def evalCfcIncluded (inp : CfcFacts) : Verdict CfcResult :=
     .value (mkCfcResult true false false inp)
   else
     match inp.hasApplicableTreatyArt39 with
-    | none => .blocked (.missing [.historicalText 39 1])
+    | none => .blocked (.missing [.inputFact "inp_has_applicable_treaty_art39" []])
     | some false => .value (mkCfcResult true false false inp)
     | some true =>
         match inp.foreignTaxProofArt39_6 with
-        | none => .blocked (.missing [.historicalText 39 6])
+        | none => .blocked (.missing [.inputFact "inp_foreign_tax_proof_art39_6" []])
         | some false => .value (mkCfcResult true false false inp)
         | some true => .value (mkCfcResult true false true inp)
 
@@ -1568,7 +1593,7 @@ theorem check_D1_to_D5 :
     evalSponsorship {
       sponsorshipAmount := 10000, turnover := 1000000, citBeforeCredit := 20000,
       beneficiaryKind := .nonProfitOrCult, registeredInAnafAtContract := none } =
-      .blocked (.missing [fkAnafRegisterAtContractDate]) ∧
+      .blocked (.missing [.inputFact "inp_registered_in_anaf_at_contract" []]) ∧
     -- D4: Legal reserve capped at actual bookedAddition
     (evalLegalReserve {
       accountingProfit := 95000, citExpense := 5000, bookedAddition := 2000,
@@ -1939,8 +1964,8 @@ theorem check_B5_G1_closed :
       .blocked (.missing [.historicalText 28 14]) ∧
     -- t6b G1: Art. 40^5(11) & Art. 39(1),(6) CFC foreign tax credit gate
     evalCfcInclusion (mkCfc (some false) (some true)) = .value ⟨true, false, 1000, 160, 0, 160, 0⟩ ∧
-    evalCfcInclusion (mkCfc none (some true)) = .blocked (.missing [.historicalText 39 1]) ∧
-    evalCfcInclusion (mkCfc (some true) none) = .blocked (.missing [.historicalText 39 6]) ∧
+    evalCfcInclusion (mkCfc none (some true)) = .blocked (.missing [.inputFact "inp_has_applicable_treaty_art39" []]) ∧
+    evalCfcInclusion (mkCfc (some true) none) = .blocked (.missing [.inputFact "inp_foreign_tax_proof_art39_6" []]) ∧
     evalCfcInclusion (mkCfc (some true) (some false)) = .value ⟨true, false, 1000, 160, 0, 160, 0⟩ ∧
     evalCfcInclusion (mkCfc (some true) (some true)) = .value ⟨true, false, 1000, 160, 50, 110, 0⟩ := by
   decide +kernel
@@ -2005,7 +2030,7 @@ theorem art32_reorganization_worked_examples :
       cedentTaxLoss := 0, beneficiaryHoldingInCedent := (10001 / 10000 : Rat)
     } = .blocked (.conflict 3205 3205) ∧
     evalShareExchange 1 (.domesticRO true) false false true 100 1000 100 100 none =
-      .blocked (.disputed 3207) ∧
+      .blocked (.missing [.inputFact "is_fraud_or_tax_evasion" []]) ∧
     evalAssetReorganization {
       txnId := 3, scope := .domesticRO true, deal := .absorptionBySoleOwner,
       contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
@@ -2146,7 +2171,7 @@ def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28Depreciati
           | some u => if u == 3 then .value 3 else .blocked (.conflict 2809 2809)
         else
           match f.usefulLifeYears with
-          | none => .blocked (.missing [.historicalText 28 2])
+          | none => .blocked (.missing [.inputFact "f_useful_life_years" []])
           | some 0 => .blocked (.conflict 2802 2802)
           | some u => .value u
       Core.Verdict.bind lifeV fun life =>
@@ -2158,13 +2183,17 @@ def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28Depreciati
             | .linear | .decliningBalance => .value (0, false)
             | .accelerated =>
                 match f.electedYearOneRate with
-                | none => .blocked (.missing [.historicalText 28 8])
+                | none => .blocked (.missing [.inputFact "f_elected_year_one_rate_pct" []])
                 | some r =>
                     if r < 0 || (50 / 100 : Rat) < r then .blocked (.conflict 2808 2808)
                     else .value (r, false)
             | .superAccelerated2026 =>
                 match f.electedYearOneRate, f.isNewCommissionedInWindow with
-                | none, _ | _, none => .blocked (.missing [.historicalText 28 8])
+                | none, _ | _, none =>
+                    let m : List FactKey :=
+                      (if f.electedYearOneRate.isNone then [.inputFact "f_elected_year_one_rate_pct" []] else []) ++
+                      (if f.isNewCommissionedInWindow.isNone then [.inputFact "f_is_new_commissioned_in_window" []] else [])
+                    .blocked (.missing m)
                 | some r, some isNew =>
                     if r < 0 || (65 / 100 : Rat) < r then .blocked (.conflict 2808 28081)
                     else .value (r, isNew)
@@ -2225,6 +2254,10 @@ structure Art28VehicleDepreciationFacts where
   exclusiveBusinessUse : Option Bool
 deriving DecidableEq, Repr
 
+private def mapVehicleMissing {α : Type} : Verdict α → Verdict α
+  | .blocked (.missing [.historicalText 28 14]) => .blocked (.missing [.inputFact "f_exclusive_service_use" []])
+  | other => other
+
 /-- Combined `Art. 28(2),(12)(j),(14)` vehicle monthly depreciation calculation:
     computes monthly straight-line depreciation using the dated `Art. 28(2)(b)` threshold when asset
     parameters are given, enforces service-vs-business exclusivity and business-use guards, and applies
@@ -2236,7 +2269,7 @@ def evalArt28VehicleDepreciation (f : Art28VehicleDepreciationFacts) : Verdict M
     match f.monthlyBasis with
     | .directMonthly raw usedInBiz =>
         if !usedInBiz then .blocked (.conflict 2802 2814)
-        else evalM1CarDepreciation raw f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+        else mapVehicleMissing (evalM1CarDepreciation raw f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse)
     | .straightLineAsset entryVal life fiscalYearStart usedInBiz indexedThr =>
         if fiscalYearStart < firstCoveredYear28 then
           .blocked (.beforeCoverage (ymd firstCoveredYear28 1 1))
@@ -2249,7 +2282,7 @@ def evalArt28VehicleDepreciation (f : Art28VehicleDepreciationFacts) : Verdict M
             match sched.head? with
             | none => .blocked (.outOfScope 2802)
             | some annual =>
-                evalM1CarDepreciation (annual / 12) f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+                mapVehicleMissing (evalM1CarDepreciation (annual / 12) f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse)
 
 /-- Input record for `Art. 28(12)(j),(14)` & `HG 1/2016 Title II pt. 27` M1 vehicle disposal deductibility (zero defaults). -/
 structure Art28VehicleDisposalFacts where
@@ -2268,8 +2301,8 @@ def evalArt28VehicleDisposal (f : Art28VehicleDisposalFacts) : Verdict Rat :=
   if f.exclusiveServiceUse == some true && f.exclusiveBusinessUse == some false then
     .blocked (.conflict 2814 2503)
   else
-    m1CarDisposalDeductible f.remainingUnamortized f.remainingMonths
-      f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+    mapVehicleMissing (m1CarDisposalDeductible f.remainingUnamortized f.remainingMonths
+      f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse)
 
 private def validControlRights (r : ControlRightsPct) : Bool :=
   decide (0 ≤ r.votesPct ∧ r.votesPct ≤ 100) &&
@@ -2420,6 +2453,33 @@ theorem art28_post2026_pendingAct_and_cfc_bounds :
     evalArt40s5Cfc { cfcBase with
       subject := .company { votesPct := 80, capitalPct := 80, profitsPct := 80 } 80
       listedRevenueFromTaxpayerAndAssoc := 90000 } = .blocked (.conflict 4005 40053) := by
+  decide +kernel
+
+/-- Kernel-checked missing-fact reporting in `ProfitDeep`. -/
+theorem profit_deep_missing_facts_examples :
+    evalAssetReorganization {
+      txnId := 1, scope := .domesticRO true, deal := .merger 0 1000,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
+      continuesTaxValuesAndDepreciation := true, losesExistingEmployeeRepresentation := false,
+      equivalentEuRepresentationRulesApply := false, isFraudOrTaxEvasion := none,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
+      cedentTaxLoss := 0, beneficiaryHoldingInCedent := 0
+    } = .blocked (.missing [.inputFact "inp_is_fraud_or_tax_evasion" []]) ∧
+    evalArt28Depreciation {
+      fiscalYearStartYear := 2026, entryValue := 10000, assetCategory := .techEquipmentSub21,
+      method := .superAccelerated2026, usefulLifeYears := some 5, electedYearOneRate := none,
+      usedInBusiness := true, isNewCommissionedInWindow := none, indexedThresholdLei := none
+    } = .blocked (.missing [.inputFact "f_elected_year_one_rate_pct" [], .inputFact "f_is_new_commissioned_in_window" []]) ∧
+    evalArt28VehicleDepreciation {
+      monthlyBasis := .directMonthly 2500 true, isM1 := true, seats := 2,
+      activity := .emergencySecurityCourier, isExtraManagementCar := false,
+      exclusiveServiceUse := none, exclusiveBusinessUse := none
+    } = .blocked (.missing [.inputFact "f_exclusive_service_use" []]) ∧
+    evalArt28VehicleDisposal {
+      remainingUnamortized := 25000, remainingMonths := 10, isM1 := true, seats := 2,
+      activity := .emergencySecurityCourier, isExtraManagementCar := false,
+      exclusiveServiceUse := none, exclusiveBusinessUse := none
+    } = .blocked (.missing [.inputFact "f_exclusive_service_use" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.ProfitDeep
