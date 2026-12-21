@@ -614,6 +614,16 @@ theorem centralBudgetEffectiveDeadline_dec25_2025_2026 :
     centralBudgetEffectiveDeadline (ymd 2026 12 25) = .value (ymd 2026 12 21) := by
   decide +kernel
 
+/-- CPF-integrated monthly 25th payment/filing deadline (`CPF Art. 155(2)`, `CPF Art. 75`,
+    `CPC Art. 181(2)`):
+    - For November (`month == 11`): December 21 (or previous working day if non-working) per `CPF Art. 155(2)`.
+    - For December (`month == 12`): January 25 of `year + 1` rolled to next working day.
+    - For all other months: 25th of `month + 1` rolled to next working day. -/
+def following25WorkingDay (year month : Nat) : Verdict Day :=
+  if month == 11 then prevWorkingDayVerdict (ymd (year : Int) 12 21)
+  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
+  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
+
 /-- Statutory D100 filing & payment regime selector (CPF Arts. 154-155, CF Arts. 41(1), 41(8), 56(1), OUG 153/2020 Arts. I(13), VI).
     Selecting the tax claim & payment system BEFORE rolling the date prevents conflating Q4 micro
     (25 June of Y+1 for 2021-2025 under OUG 153/2020 Art. VI, reverting to 25 Jan of Y+1 from FY 2026+),

@@ -1,14 +1,14 @@
 -- ABOUTME: Implements Fiscal Code Arts. 440, 441, 443, 444, 444^1, 446, 448, 448^2, 451, 451^1, and 452 (Title VIII Chapter II non-harmonized excises & Chapter III sanctions/crimes).
 -- ABOUTME: Incorporates HG 1/2016 Title VIII pct. 165-170^3, CPF Arts. 75 and 155(2) (2025-2032 holiday guard), exact Art. 452(1)(h)/(m) thresholds, and universal Lean kernel proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.Verdict
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art440_452_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-!
 ## 1. Articles 440 & 441 — Non-Harmonized Excises Chargeable Event & Exigibility

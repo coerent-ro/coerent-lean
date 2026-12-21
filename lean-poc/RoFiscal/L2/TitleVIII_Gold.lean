@@ -11,6 +11,7 @@ import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.BatchB.Provenance
 import RoFiscal.Parameters.Excise
+import RoFiscal.L2.Art439_450_Gold
 
 namespace RoFiscal.L2.TitleVIII_Gold
 
@@ -312,17 +313,6 @@ def roundHalfUpCents (x : Rat) : Rat :=
   if 0 ≤ x then (((100 * x + 1 / 2).floor : Int) : Rat) / 100
   else -((((100 * (-x) + 1 / 2).floor : Int) : Rat) / 100)
 
-/-- Validated civil calendar date (prevents invalid calendar dates such as Feb 30). -/
-structure CivilDate where
-  year : Nat
-  month : Nat
-  day : Nat
-  valid : validDate (year : Int) month day = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (d : CivilDate) : Day :=
-  ymd (d.year : Int) d.month d.day
-
 /-- Validated calendar month (`1 ≤ month ≤ 12`). -/
 structure TaxMonth where
   year : Nat
@@ -497,15 +487,7 @@ def exceedsCigaretteForestallingCap (announcedAtLeast3MonthsAhead : Bool)
     decide (cigaretteForestallingCap prior12MonthAvgQty < monthlyReleaseQty)
   else false
 
-/-- CPF-integrated monthly 25th payment deadline (`Art. 345(1)`, `Art. 447(1)`, `CPF Art. 155(2)`,
-    `CPF Art. 75`, `CPC Art. 181(2)` — remediates **D7**):
-    - For November (`month == 11`): December 21 (or previous working day if non-working) per `CPF Art. 155(2)`!
-    - For December (`month == 12`): January 25 of `year + 1` rolled to next working day!
-    - For all other months: 25th of `month + 1` rolled to next working day! -/
-def following25WorkingDay (year month : Nat) : Verdict Day :=
-  if month == 11 then prevWorkingDayVerdict (ymd (year : Int) 12 21)
-  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
-  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
+export RoFiscal.L3.CPFBridge (following25WorkingDay)
 
 /-- Exact inverse of Howard Hinnant's `ymd` to detect whether a civil `Day` falls on 25 December
     (for `CPF Art. 155(2)` pullback to 21 December). -/
