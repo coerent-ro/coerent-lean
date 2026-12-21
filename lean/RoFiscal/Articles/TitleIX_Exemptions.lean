@@ -2212,4 +2212,184 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
     RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (evalOug9_2026PublicationDay + 16) = .value (ymd 2026 3 16) := by
   decide +kernel
 
+/-!
+## 11. Combined Certified Exemption Amount Calculations (`Arts. 456, 464, 469, 476, 485`)
+-/
+
+/-- Shared certified result for Title IX local-tax exemptions and reductions,
+    preserving taxable multiplier, exempt amount, and net tax due in lei. -/
+structure LocalExemptionAmountResult where
+  taxableMultiplier : Rat
+  exemptAmountLei : Rat
+  netTaxLei : Rat
+deriving DecidableEq, Repr
+
+private def evalExemptionAmount (baseTaxLei : Rat) (multVerdict : Verdict Rat) :
+    Verdict LocalExemptionAmountResult :=
+  if baseTaxLei < 0 then
+    .blocked (.conflict 456 4891)
+  else
+    Core.Verdict.bind multVerdict fun mult =>
+      let netTax := baseTaxLei * mult
+      .value
+        { taxableMultiplier := mult
+          exemptAmountLei := baseTaxLei - netTax
+          netTaxLei := netTax }
+
+/-- Single-record input for mandatory building exemptions (`Art. 456(1), (1^1)`). -/
+structure BuildingMandatoryExemptionFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  ground : BuildingMandatory456_1
+  documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments
+deriving DecidableEq, Repr
+
+/-- Evaluates a mandatory building exemption (`Art. 456(1)`), enforcing relief-year coverage,
+    `Art. 456(1^1)` supporting documents, and certified exempt and payable amounts. -/
+def evalBuildingMandatoryExemption (facts : BuildingMandatoryExemptionFacts) :
+    Verdict LocalExemptionAmountResult :=
+  evalExemptionAmount facts.baseTaxLei <|
+    inLocalReliefYear facts.taxYear <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+        evalBuildingMandatory456_1 facts.ground
+
+/-- Single-record input for mandatory land exemptions (`Art. 464(1), (1^1)`). -/
+structure LandMandatoryExemptionFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  ground : LandMandatory464_1
+  documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments
+deriving DecidableEq, Repr
+
+/-- Evaluates a mandatory land exemption (`Art. 464(1)`), enforcing relief-year coverage,
+    `Art. 464(1^1)` supporting documents, and certified exempt and payable amounts. -/
+def evalLandMandatoryExemption (facts : LandMandatoryExemptionFacts) :
+    Verdict LocalExemptionAmountResult :=
+  evalExemptionAmount facts.baseTaxLei <|
+    inLocalReliefYear facts.taxYear <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+        evalLandMandatory464_1 facts.ground
+
+/-- Single-record input for mandatory vehicle exemptions (`Art. 469(1), (1^1)`). -/
+structure VehicleMandatoryExemptionFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  ground : VehicleMandatory469_1
+  documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments
+deriving DecidableEq, Repr
+
+/-- Evaluates a mandatory vehicle exemption (`Art. 469(1)`), enforcing relief-year coverage,
+    `Art. 469(1^1)` supporting documents, and certified exempt and payable amounts. -/
+def evalVehicleMandatoryExemption (facts : VehicleMandatoryExemptionFacts) :
+    Verdict LocalExemptionAmountResult :=
+  evalExemptionAmount facts.baseTaxLei <|
+    inLocalReliefYear facts.taxYear <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+        evalVehicleMandatory469_1 facts.ground
+
+/-- Single-record input for mandatory permit and certificate fee exemptions (`Art. 476(1)`). -/
+structure PermitMandatoryExemptionFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  documentKind : Option PermitDocKind476
+  ground : PermitMandatory476_1
+  qualifies : Option Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates a mandatory permit or urbanism certificate exemption (`Art. 476(1)`), preserving
+    the `storedTextFirstYear` coverage boundary and certifying exempt and payable amounts. -/
+def evalPermitMandatoryExemption (facts : PermitMandatoryExemptionFacts) :
+    Verdict LocalExemptionAmountResult :=
+  evalExemptionAmount facts.baseTaxLei <|
+    inLocalReliefYear facts.taxYear (firstYear := RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear) <|
+      evalPermitMandatory476_1 facts.documentKind facts.ground facts.qualifies
+
+/-- Single-record input for discretionary local special-tax exemptions (`Art. 485(1), Art. 489^1`). -/
+structure SpecialTaxExemptionFacts where
+  baseTaxLei : Rat
+  grant : LocalCouncilGrant
+  ground : SpecialTaxDiscretionary485_1
+deriving Repr
+
+/-- Evaluates a discretionary local special-tax exemption (`Art. 485(1)`), rejecting contradictory
+    non-adopted decisions carrying an adoption date and certifying exempt and payable amounts. -/
+def evalSpecialTaxExemption (facts : SpecialTaxExemptionFacts) :
+    Verdict LocalExemptionAmountResult :=
+  if facts.grant.hclAdopted == some false && facts.grant.adoptionDate.isSome then
+    .blocked (.conflict 48911 48911)
+  else
+    evalExemptionAmount facts.baseTaxLei <|
+      evalSpecialTaxDiscretionary485_1 facts.grant facts.ground
+
+/-- Single-record input for annual disability local-tax reduction (`Arts. 456(2^5)-(2^8)`, `OUG 9/2026`). -/
+structure DisabilityReliefAmountFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  beneficiary : DisabilityBeneficiary
+  asset : DisabilityReliefAsset
+  timing : DisabilityAnnualTiming
+deriving DecidableEq, Repr
+
+/-- Evaluates annual disability local-tax reduction (`Arts. 456(2^5)-(2^8)`), rejecting certificates
+    whose validity ends before the filing month and certifying exempt and payable amounts. -/
+def evalDisabilityReliefAmount (facts : DisabilityReliefAmountFacts) :
+    Verdict LocalExemptionAmountResult :=
+  let invalidValidityRange : Bool :=
+    match facts.timing with
+    | .filedInYear filingMonth validThroughMonth => decide (validThroughMonth < filingMonth)
+    | _ => false
+  if invalidValidityRange then
+    .blocked (.conflict 45628 45628)
+  else
+    evalExemptionAmount facts.baseTaxLei <|
+      evalDisabilityAnnual facts.taxYear facts.beneficiary facts.asset facts.timing
+
+/-- Single-record input for Apuseni (`HG 323/1996`) and Danube Delta (`HG 395/1996`) 50% reductions. -/
+structure ApuseniDeltaReliefAmountFacts where
+  taxYear : Nat
+  baseTaxLei : Rat
+  zone : SpecialGeoZone
+  asset : ApuseniDeltaAsset
+deriving DecidableEq, Repr
+
+/-- Evaluates Apuseni or Danube Delta 50% reduction (`Arts. 456(2^4), 464(2^4), 469(8), 485(2)`),
+    preserving the applicable statutory coverage year and certifying exempt and payable amounts. -/
+def evalApuseniDeltaReliefAmount (facts : ApuseniDeltaReliefAmountFacts) :
+    Verdict LocalExemptionAmountResult :=
+  let firstYear : Nat :=
+    match facts.asset with
+    | .specialTax485_2 _ _ => RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear
+    | _ => RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear
+  evalExemptionAmount facts.baseTaxLei <|
+    inLocalReliefYear facts.taxYear (firstYear := firstYear) <|
+      evalApuseniDeltaReduction facts.zone facts.asset
+
+theorem titleIX_exemption_amounts_sanity :
+    evalBuildingMandatoryExemption
+      { taxYear := 2026
+        baseTaxLei := 2000
+        ground := .c_religiousWorshipOrParish (some true) ⟨100, 0⟩
+        documents := {} } =
+      .value { taxableMultiplier := 0, exemptAmountLei := 2000, netTaxLei := 0 } ∧
+    evalBuildingMandatoryExemption
+      { taxYear := 2027
+        baseTaxLei := 2000
+        ground := .c_religiousWorshipOrParish (some true) ⟨100, 0⟩
+        documents := {} } =
+      .blocked (.disputed 45611) ∧
+    evalDisabilityReliefAmount
+      { taxYear := 2026
+        baseTaxLei := 1200
+        beneficiary := .person .severe
+        asset := .domicileBuilding (some true) ⟨1, 0, 0⟩
+        timing := .filedInYear 8 6 } =
+      .blocked (.conflict 45628 45628) ∧
+    evalApuseniDeltaReliefAmount
+      { taxYear := 2025
+        baseTaxLei := 500
+        zone := .apuseniHg323
+        asset := .specialTax485_2 (some true) (some true) } =
+      .value { taxableMultiplier := 1 / 2, exemptAmountLei := 250, netTaxLei := 250 } := by
+  decide +kernel
+
 end RoFiscal.Articles.TitleIX_Exemptions
