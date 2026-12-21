@@ -396,19 +396,23 @@ def public_positions():
 
     rows = []
     for rule, full in contract.NAMES.items():
+        lean_rule = full.rsplit(".", 1)[1]
         expected = [position.path for position in contract.words(rule)]
         found = []
         roots = [
-            (contract.Position(full + "." + key, rule + "_" + key, ty), [[rule, full], [key, full + "." + key]])
+            (
+                contract.Position(full + "." + key, lean_rule + "_" + key, ty, contract.to_snake_case(key)),
+                [[lean_rule, full], [key, full + "." + key]],
+            )
             for key, ty in contract.RULES[full]["args"]
         ]
-        roots.append((contract.output(rule), [[rule, full], ["answer", None]]))
+        roots.append((contract.output(rule), [[lean_rule, full], ["answer", None]]))
         for root, components in roots:
             for position, parts, tags in walk(root, components):
                 if "_".join(text for text, _ in parts) != position.path:
                     raise ValueError(f"{position.path}: the key does not follow from its components")
                 found.append(position.path)
-                unit = position.key[len(position.path) :]
+                unit = f"_{position._key_suffix}" if position._key_suffix else ""
                 rows.append({"parts": parts, "unit": unit, "tags": tags, "type": position.ty})
         if found != expected:
             raise ValueError(f"{rule}: the catalog walks other positions than this tool")

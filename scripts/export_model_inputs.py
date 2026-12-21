@@ -8,7 +8,7 @@ from pathlib import Path
 
 from app.backend.counties import county_directory
 from app.backend.engine_inputs import CALCULATION_SELECTORS, ENGINE_INPUT_MODELS
-from app.backend.field_text import ENGINES, LABELS, OPTIONS
+from app.backend.field_text import ENGINES, LABELS, OPTIONS, RULE_LABELS, RULE_OPTIONS
 from app.backend.law_sources import VALID_LAW_SOURCES, VERIFIED_TOPIC_ARTICLES
 from app.backend.model_inputs import AMENDED, AMENDMENT, SNAPSHOT, model_input_schema
 from app.backend.rules.cards import card, route_label
@@ -27,6 +27,8 @@ def rule_inputs(rule: str) -> dict:
         "route": route_label(rule),
         "card": {lang: card(rule, lang) for lang in ("en", "ro")},
         "schema": model_input_schema("fiscal_rule", rule),
+        "labels": RULE_LABELS[rule],
+        "options": RULE_OPTIONS[rule],
     }
 
 

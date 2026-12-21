@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from app.backend.engine_inputs import ENGINE_INPUT_MODELS
 from app.backend.model_inputs import model_input_schema
 from app.backend.rules.arguments import model_for
-from app.backend.rules.contract import NAMES, words
+from app.backend.rules.contract import NAMES, public_rule_id, words
 from app.backend.schema_common import Calendar, calendar_of
 from scripts.export_model_inputs import model_inputs
 
@@ -61,10 +61,10 @@ class ModelInputTests(unittest.TestCase):
         selector = self.data["engines"]["fiscal_rule"]["schema"]["properties"]["rule"]
         self.assertListEqual(selector["enum"], list(rules))
         for rule, entry in rules.items():
-            self.assertEqual(entry["declaration"].rsplit(".", 1)[-1], rule)
+            self.assertEqual(public_rule_id(entry["declaration"].rsplit(".", 1)[-1]), rule)
             self.assertEqual(entry["schema"]["properties"]["rule"]["const"], rule)
             fields = {position["key"] for position in entry["positions"]}
-            self.assertLessEqual(fields, self.data["labels"].keys())
+            self.assertLessEqual(fields, entry["labels"].keys())
             for node in [entry["schema"], *entry["schema"].get("$defs", {}).values()]:
                 self.assertLessEqual(node.get("properties", {}).keys(), fields | {"rule"}, rule)
 
@@ -81,6 +81,11 @@ class ModelInputTests(unittest.TestCase):
                     self.assertTrue(card[field].strip(), (name, field, lang))
                 for ref in card["sources"]:
                     self.assertIn(ref["source"], self.data["law"]["sources"], name)
+                for key, label in entry["labels"].items():
+                    self.assertTrue(label[lang].strip(), (name, key, lang))
+                for key, choices in entry["options"].items():
+                    for choice, label in choices.items():
+                        self.assertTrue(label[lang].strip(), (name, key, choice, lang))
             for name, label in self.data["labels"].items():
                 self.assertTrue(label[lang].strip(), (name, lang))
             for name, choices in self.data["options"].items():
@@ -97,9 +102,9 @@ class ModelInputTests(unittest.TestCase):
         self.assertNotIn("minimum_wage_jan1_lei", annual_return["required"])
         local = model_input_schema("title9_10_local_construction")
         self.assertEqual(local["required"].count("start_year"), 1)
-        rule = self.data["rules"]["evalMinimumWage"]
+        rule = self.data["rules"]["minimum_wage"]
         self.assertEqual([arg[0] for arg in rule["signature"]["args"]], ["s", "d"])
-        self.assertEqual(rule["schema"]["properties"]["evalMinimumWage_s"]["x-confirmation-default"], "general")
+        self.assertEqual(rule["schema"]["properties"]["s"]["x-confirmation-default"], "general")
         self.assertEqual(rule["positions"][-1]["unit"], "bani")
 
     def test_every_whole_number_named_after_a_year_says_whether_it_is_one(self):

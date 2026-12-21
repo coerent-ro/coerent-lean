@@ -50,14 +50,17 @@ from .contract import (
     choices,
     inputs,
     parts,
+    public_enum_tag,
+    to_snake_case,
 )
 
 DEFAULTS = json.loads((HERE / "defaults.json").read_text())
+RESERVED_SELECTORS = frozenset({"rule", "mode", "query_kind"})
 # Only a portfolio needs distinct country and income groups. Chat proposes one group
 # for a single credit, leaving the public proof contract and portfolio keys intact.
 SINGLE_CREDIT_GROUPS = {
-    "evalArt131ForeignRelief_f_countryId": 1,
-    "evalArt131ForeignRelief_f_incomeKindId": 1,
+    "f_country_id": 1,
+    "f_income_kind_id": 1,
 }
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 MONTH = "RoFiscal.OtherActs.Compliance.CivilMonth"
@@ -109,7 +112,10 @@ for name, signature in RULES.items():
 
 # A single fact supplies both tests. The tax point and the supply date can differ.
 REPEATED = {
-    "evalPersonLiable_f_domesticRC_" + name: "evalPersonLiable_f_" + name
+    "evalPersonLiable_f_domesticRC_" + name: (
+        "evalPersonLiable_f_" + name,
+        "f_" + to_snake_case(name),
+    )
     for name in (
         "placeInRomania",
         "isTaxableOp",
@@ -117,7 +123,10 @@ REPEATED = {
         "buyerRegisteredArt316",
     )
 }
-REPEATED["evalTitleVIRouted_s_beneficiary"] = "evalTitleVIRouted_f_beneficiaryKind"
+REPEATED["evalTitleVIRouted_s_beneficiary"] = (
+    "evalTitleVIRouted_f_beneficiaryKind",
+    "f_beneficiary_kind",
+)
 
 
 class RuleSelection(FactInput):
@@ -242,7 +251,7 @@ def _simple_list_item(item):
         return scalar
     variants = _alternatives(item)
     if variants and not any(variants.values()):
-        return Literal[tuple(c.rsplit(".", 1)[1] for c in variants)]
+        return Literal[tuple(public_enum_tag(c) for c in variants)]
     return None
 
 
@@ -295,10 +304,10 @@ def _fields_with_context(f, *, optional_records: tuple[str, ...] = (), parent_la
     if not variants:
         raise ValueError(f"No input adapter for {f.ty}")
     if len(variants) > 1:
-        yield f, Literal[tuple(c.rsplit(".", 1)[1] for c in variants)], (optional_records, parent_label, variant)
+        yield f, Literal[tuple(public_enum_tag(c) for c in variants)], (optional_records, parent_label, variant)
     rec_label = f.label["en"] if f.ref in TERMS else parent_label
     for ctor in variants:
-        tag = ctor.rsplit(".", 1)[1]
+        tag = public_enum_tag(ctor)
         next_variant = (f.key, tag) if len(variants) > 1 else variant
         for child in f.children(ctor):
             yield from _fields_with_context(child, optional_records=optional_records, parent_label=rec_label, variant=next_variant)
@@ -354,6 +363,8 @@ def _schema_fields(roots):
             value = json.dumps(DEFAULTS[field.ref])
             desc += f". Standard value if unstated is {value}."
             desc_ro += f". Valoarea implicită este {value}."
+        if field.key in RESERVED_SELECTORS:
+            raise ValueError(f"Input {field.key!r} collides with a reserved selector.")
         if field.key in fields:
             raise ValueError(f"Duplicate input {field.key}")
         fields[field.key] = (
@@ -421,38 +432,38 @@ def _literal(field, value):
 def review_assumptions(params: dict, requested_output: str | None) -> dict:
     """Only for editable chat proposals. A ceiling uses a baseline with no payments or allocation."""
     rule = params["rule"]
-    if rule == "evalArt317SpecialRegistrationAndScope":
-        op = "supplyEuB2bServiceArt278_2"
-        applicant = rule + "_a_"
-        service = rule + "_op_" + op + "_"
-        if params.get(rule + "_op") != op or params.get(service + "isTaxablePersonApplicant") is not True:
+    if rule == "art317_special_registration_and_scope":
+        op = "supply_eu_b2b_service_art278_2"
+        applicant = "a_"
+        service = "op_" + op + "_"
+        if params.get("op") != op or params.get(service + "is_taxable_person_applicant") is not True:
             return {}
-        values = {applicant + "isRoNonTaxableLegalPerson": False, applicant + "alreadyRequestedArt317": False}
-        if params.get(applicant + "hasBusinessSeatInRo") is True:
-            values.update({applicant + "appliesInboundSmallEnterpriseArt310_2": False,
-                           applicant + "appliesFarmerSchemeArt315_1": False,
-                           applicant + "hasRoFixedEstablishment": False,
-                           service + "suppliedFromRoFixedEstablishment": False})
+        values = {applicant + "is_ro_non_taxable_legal_person": False, applicant + "already_requested_art317": False}
+        if params.get(applicant + "has_business_seat_in_ro") is True:
+            values.update({applicant + "applies_inbound_small_enterprise_art310_2": False,
+                           applicant + "applies_farmer_scheme_art315_1": False,
+                           applicant + "has_ro_fixed_establishment": False,
+                           service + "supplied_from_ro_fixed_establishment": False})
         return values
     if requested_output != "ceiling":
         return {}
-    if rule == "evalArt76FringeOrderAndCap" and not params.get(rule + "_orderedItems"):
-        return {rule + "_orderedItems": [], rule + "_receivesMealVouchers": False,
-                rule + "_receivesHolidayVouchers": False}
-    if rule == "evalArt76TravelAllowances":
-        prefix = rule + "_f_"
+    if rule == "art76_fringe_order_and_cap" and not params.get("ordered_items"):
+        return {"ordered_items": [], "receives_meal_vouchers": False,
+                "receives_holiday_vouchers": False}
+    if rule == "art76_travel_allowances":
+        prefix = "f_"
         category = params.get(prefix + "category")
-        values = {prefix + "allowancePaidBani_lei": "0", prefix + "transportAndLodgingBani_lei": "0",
-                  prefix + "filingRegime": "domesticEmployerMonthlyArt80_1"}
+        values = {prefix + "allowance_paid_lei": "0", prefix + "transport_and_lodging_lei": "0",
+                  prefix + "filing_regime": "domestic_employer_monthly_art80_1"}
         event = {
-            "employeeDelegationArt76_2k_6": "decontApproval",
-            "employeeSecondmentOrMobileArt76_2k_7": "payment",
-            "directorOrManagerTravelArt76_2m_7": "payment",
+            "employee_delegation_art76_2k_6": "decont_approval",
+            "employee_secondment_or_mobile_art76_2k_7": "payment",
+            "director_or_manager_travel_art76_2m_7": "payment",
         }.get(category)
         if event:
-            for part in ("Year", "Month"):
-                if value := params.get(prefix + "travel" + part):
-                    values[prefix + "category_" + category + "_" + event + part] = value
+            for part in ("year", "month"):
+                if value := params.get(prefix + "travel_" + part):
+                    values[prefix + "category_" + category + "_" + event + "_" + part] = value
         return values
     return {}
 
@@ -473,7 +484,7 @@ class Arguments:
         value = self.values.get(f.key)
         default = _default(f)
         if (f.ref == "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani"
-                and _safe_pos_decimal(self.values.get("evalArt174IndependentCassAndReconciliation_f_sportsContractGrossBani_lei"))):
+                and _safe_pos_decimal(self.values.get("f_sports_contract_gross_lei"))):
             default = None
         if value is None:
             value = default
@@ -488,7 +499,8 @@ class Arguments:
         if f.ref in FIXED_ARGUMENTS:
             return FIXED_ARGUMENTS[f.ref]
         if f.path in REPEATED:
-            f = Position(f.ref, REPEATED[f.path], f.ty)
+            target_path, target_public_path = REPEATED[f.path]
+            f = Position(f.ref, target_path, f.ty, target_public_path)
         head = parts(f.ty)[0]
         if head == "Proof":
             return "(by decide)"
@@ -541,7 +553,7 @@ class Arguments:
         else:
             if self.values.get(f.key) is None and f.ref in DEFAULTS:
                 for option in variants:
-                    if option.rsplit(".", 1)[1] == DEFAULTS[f.ref]:
+                    if public_enum_tag(option) == DEFAULTS[f.ref]:
                         continue
                     if any(
                         self.values.get(n.key) is not None
@@ -553,7 +565,7 @@ class Arguments:
             tag = self._value(f)
             if tag is None:
                 return ""
-            ctor = next(c for c in variants if c.rsplit(".", 1)[1] == tag)
+            ctor = next(c for c in variants if public_enum_tag(c) == tag)
         args = [self.literal(child) for child in f.children(ctor)]
         if (
             f.ty
@@ -564,7 +576,7 @@ class Arguments:
             }
             and not self.missing
         ):
-            if self.active[f.path + "_shareNum"] > self.active[f.path + "_shareDen"]:
+            if self.active[f.public_path + "_share_num"] > self.active[f.public_path + "_share_den"]:
                 raise fact_conflict(
                     "The ownership share cannot exceed 100%.",
                     "Cota de proprietate nu poate depăși 100%.",
@@ -597,90 +609,83 @@ class RuleArguments(FactInput):
         args = Arguments({k: v for k, v in self if k != "rule"}, missing, rule=self.rule)
         literals = [args.literal(f) for f in inputs(self.rule)]
         if missing:
-            if (self.rule == "evalArt317SpecialRegistrationAndScope"
-                    and args.active.get(self.rule + "_op") == "supplyEuB2bServiceArt278_2"):
+            if (self.rule == "art317_special_registration_and_scope"
+                    and args.active.get("op") == "supply_eu_b2b_service_art278_2"):
                 # The business seat and registration status determine which establishment facts matter.
-                profile = {self.rule + "_a_" + key for key in (
-                    "actuallyRegisteredUnderArt316", "obligedToRegisterUnderArt316",
-                    "alreadyRegisteredUnderArt317", "hasBusinessSeatInRo",
+                profile = {"a_" + key for key in (
+                    "actually_registered_under_art316", "obliged_to_register_under_art316",
+                    "already_registered_under_art317", "has_business_seat_in_ro",
                 )}
                 missing = [key for key in missing if key in profile] or missing
             raise fact_missing(*dict.fromkeys(missing))
         args.reject_unused()
-        if self.rule == "evalArt424MarkingIssuanceAndReturn":
+        if self.rule == "art424_marking_issuance_and_return":
             days = [
-                args.active[self.rule + "_f_" + key]
+                args.active["f_" + key]
                 for key in (
-                    "completeOrderNoteDate",
-                    "printerOrderReceiptDate",
-                    "printerReleaseDate",
-                    "markingsAcquisitionDate",
-                    "unusedMarkingsCheckDate",
+                    "complete_order_note_date",
+                    "printer_order_receipt_date",
+                    "printer_release_date",
+                    "markings_acquisition_date",
+                    "unused_markings_check_date",
                 )
-                if self.rule + "_f_" + key in args.active
+                if "f_" + key in args.active
             ]
             if days != sorted(days):
                 raise fact_conflict(
                     "Enter filing, printer receipt, release, acquisition and stock check dates in chronological order for one lot.",
                     "Introdu in ordine cronologica datele depunerii, primirii la tipografie, eliberarii, achizitiei si verificarii aceluiasi lot.",
                 )
-        if self.rule in {"evalD212Bonus", "isAnafBonus3PctEligibleOn"}:
-            if args.active[self.rule + "_incomeYear"] != 2025:
+        if self.rule in {"d212_bonus", "is_anaf_bonus3_pct_eligible_on"}:
+            if args.active["income_year"] != 2025:
                 raise fact_conflict(
                     "The D212 discount under Art. 8 of OUG 8/2026 covers income earned in 2025.",
                     "Bonificația D212 din art. 8 al OUG 8/2026 privește veniturile din 2025.",
                 )
-        if self.rule in {"evalDeliverySettlementVat", "evalRegularizationDelta"}:
-            if (
-                args.active[self.rule + "_advDay"]
-                > args.active[self.rule + "_deliveryDay"]
-            ):
+        if self.rule in {"delivery_settlement_vat", "regularization_delta"}:
+            if args.active["adv_date"] > args.active["delivery_date"]:
                 raise fact_conflict(
                     "The advance cannot follow delivery.",
                     "Data avansului nu poate fi după data livrării.",
                 )
             if (
-                self.rule == "evalDeliverySettlementVat"
-                and self.evalDeliverySettlementVat_advBaseBani_lei
-                > self.evalDeliverySettlementVat_totalBaseBani_lei
+                self.rule == "delivery_settlement_vat"
+                and self.adv_base_lei > self.total_base_lei
             ):
                 raise fact_conflict(
                     "The advance exceeds the total price before VAT.",
                     "Avansul depășește prețul total fără TVA.",
                 )
         if (
-            self.rule == "evalDividendCassBase"
-            and self.evalDividendCassBase_withheldBani_lei is not None
-            and self.evalDividendCassBase_withheldBani_lei
-            > self.evalDividendCassBase_grossBani_lei
+            self.rule == "dividend_cass_base"
+            and self.withheld_lei is not None
+            and self.withheld_lei > self.gross_lei
         ):
             raise fact_conflict(
                 "Withheld tax exceeds the gross dividend.",
                 "Impozitul reținut depășește dividendul brut.",
             )
         if self.rule in {
-            "evalAnafMicroRate",
-            "evalAnafMicroTaxRat",
-            "evalAnafMicroTaxQuarterlyScheduleRat",
+            "anaf_micro_rate",
+            "anaf_micro_tax_rat",
+            "anaf_micro_tax_quarterly_schedule_rat",
         }:
-            if self.rule == "evalAnafMicroTaxQuarterlyScheduleRat":
-                turnover = sum(
-                    self.evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani_lei
-                )
+            if self.rule == "anaf_micro_tax_quarterly_schedule_rat":
+                turnover = sum(self.quarterly_bases_lei)
             else:
-                turnover = args.active[self.rule + "_ytdRevBani_lei"]
-            if turnover > 250000 * args.active[self.rule + "_rate"]:
+                turnover = args.active["ytd_rev_lei"]
+            if turnover > 250000 * args.active["rate"]:
                 raise fact_conflict(
                     "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
                     "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit.",
                 )
-        if self.rule == "evalArt111TransferTaxRate":
+        if self.rule == "art111_transfer_tax_rate":
             first, last = (
-                ("acqDate", "transferDate")
-                if self.evalArt111TransferTaxRate_a == "interVivos"
-                else ("deathDate", "finalizationDate")
+                ("acq_date", "transfer_date")
+                if self.a == "inter_vivos"
+                else ("death_date", "finalization_date")
             )
-            prefix = "evalArt111TransferTaxRate_a_" + self.evalArt111TransferTaxRate_a + "_"
+            prefix = "a_" + self.a + "_"
             if args.active[prefix + first] > args.active[prefix + last]:
                 raise fact_conflict(
                     "The transfer cannot precede acquisition or death.",
@@ -699,7 +704,7 @@ class RuleArguments(FactInput):
 
     @property
     def matching_defaults(self):
-        if self.rule == "evalArt131ForeignRelief":
+        if self.rule == "art131_foreign_relief":
             return self._matching_defaults | {
                 key for key, value in SINGLE_CREDIT_GROUPS.items() if getattr(self, key) == value
             }

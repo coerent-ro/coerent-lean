@@ -288,10 +288,16 @@ def catalog_dispositions() -> dict[str, str]:
 
 
 def card_names() -> dict[str, str]:
-    """English card name per qualified rule; cards.json is keyed by the rule's short name, unique in types.json."""
+    """English card name per qualified rule; cards.json is keyed by the rule's public ID, unique in types.json."""
+    from app.backend.rules.contract import public_rule_id
+
     cards = json.loads((RULES / "cards.json").read_text(encoding="utf-8"))
     rules = json.loads((RULES / "types.json").read_text(encoding="utf-8"))["rules"]
-    return {name: cards[name.rsplit(".", 1)[1]]["en"]["name"] for name in rules if name.rsplit(".", 1)[1] in cards}
+    return {
+        name: cards[key]["en"]["name"]
+        for name in rules
+        if (key := public_rule_id(name.rsplit(".", 1)[1])) in cards
+    }
 
 
 def parameter_placements() -> dict[str, list[Placement]]:

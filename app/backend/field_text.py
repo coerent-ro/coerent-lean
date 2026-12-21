@@ -58,10 +58,8 @@ for rule in NAMES:
     rule_labels = RULE_LABELS.setdefault(rule, {})
     rule_options = RULE_OPTIONS.setdefault(rule, {})
     for position in words(rule):
-        LABELS[position.key] = position.label
         rule_labels[position.key] = position.label
         if variants := options(position):
-            OPTIONS[position.key] = variants
             rule_options[position.key] = variants
 
 
@@ -87,14 +85,18 @@ def tidy_label(kind: str, key: str) -> Text:
 
 
 def field_options(key: str, *, rule: str | None = None) -> dict[str, Text]:
-    """The option labels for `key`, preferring calculation-scoped options when `rule` is given."""
-    if rule and (scoped := RULE_OPTIONS.get(rule)):
+    """The option labels for `key`, scoped to `rule` for catalog calculations so engine options never leak."""
+    if rule and rule in RULE_OPTIONS:
+        if key == "rule":
+            return OPTIONS["rule"]
+        scoped = RULE_OPTIONS[rule]
         if found := scoped.get(key):
             return found
         if "." in key:
             unindexed = ".".join(part.partition("[")[0] for part in key.split("."))
             if found := scoped.get(unindexed):
                 return found
+        return {}
     return OPTIONS.get(key, {})
 
 

@@ -3290,7 +3290,7 @@ class ProfitDeepAtadInput(FactInput):
     # Art. 26 reserves & receivables
     art26_subkind: Literal["legal_reserve", "receivable_impairment"] | None = Field(
         default=None,
-        description="Art. 26 subkind. Legacy receivable_impairment applies only to pre-screened ordinary taxpayers outside Art. 26(1)(d)-(f),(h)-(i); use evalArt26ReceivableImpairmentFull for unscreened or special-sector screening.",
+        description="Art. 26 subkind. Legacy receivable_impairment applies only to pre-screened ordinary taxpayers outside Art. 26(1)(d)-(f),(h)-(i); use art26_receivable_impairment_full for unscreened or special-sector screening.",
     )
     booked_reserve_addition_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     opening_reserve_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)

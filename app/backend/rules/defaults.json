@@ -101,7 +101,7 @@
   "RoFiscal.Articles.TitleVI.TitleVIFacts.payerBearsTax": false,
   "RoFiscal.Articles.TitleVI.TitleVIFacts.specificExemption": "none",
   "RoFiscal.Articles.TitleVI.TitleVIFacts.txnId": 1,
-  "RoFiscal.Articles.TitleVI.evalTitleVIRouted.phase": "atSource",
+  "RoFiscal.Articles.TitleVI.evalTitleVIRouted.phase": "at_source",
   "RoFiscal.Examples.Anaf.evalIncomeNormD212Verdict.minimumWage": 4050,
   "RoFiscal.Examples.Anaf.isAnafMicroEligible.rate": "4.9741",
   "RoFiscal.Examples.Anaf.evalAnafMicroRate.rate": "4.9741",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -12,7 +13,25 @@ _TYPES = json.loads((HERE / "types.json").read_text())
 RULES = _TYPES["rules"]
 CTORS = _TYPES["constructors"]
 TERMS = json.loads((HERE / "terms.json").read_text())
-NAMES = {name.rsplit(".", 1)[1]: name for name in RULES}
+
+
+def to_snake_case(name: str) -> str:
+    step = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
+    step = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", step)
+    return re.sub(r"__+", "_", step).lower()
+
+
+def public_rule_id(lean_short: str) -> str:
+    if lean_short.startswith("eval") and len(lean_short) > 4 and lean_short[4].isupper():
+        lean_short = lean_short[4:]
+    return to_snake_case(lean_short)
+
+
+def public_enum_tag(ctor_or_tag: str) -> str:
+    return to_snake_case(ctor_or_tag.rsplit(".", 1)[-1])
+
+
+NAMES = {public_rule_id(name.rsplit(".", 1)[1]): name for name in RULES}
 if len(NAMES) != len(RULES):
     raise ValueError("Every chat calculation needs a unique selector.")
 _RAW_MODULES = _TYPES.get("modules", {})
@@ -27,19 +46,19 @@ MONTHLY_WITHHOLDING_DEADLINE_SOURCES = (("cpf", "155"), *DEADLINE_SOURCES)
 # Transition of the Art. 224(4)(b) rate: OUG 156/2024 Art. LXV(4)-(5) and Law 141/2025 Art. VII(1)(h), (2).
 DIVIDEND_RATE_SOURCES = (("oug_156_2024", "page_19"), ("legea_141_2025", "page_14"))
 EXCISE_SOURCES = {
-    "evalArts335s1And337TerritoriesAndUcc": (
+    "arts335s1_and337_territories_and_ucc": (
         ("fiscal_code", "335^1"), ("fiscal_code", "337"), ("fiscal_code", "336"),
     ),
-    "evalArts336_338_339ChargeableEventAndChargeability": (
+    "arts336_338_339_chargeable_event_and_chargeability": (
         ("fiscal_code", "336"), ("fiscal_code", "338"), ("fiscal_code", "339"),
         ("fiscal_code", "340"), ("hg_norme", "Titlul VIII | pct. 1"),
     ),
-    "evalArts341And344ExcisePayersAndObligations": (
+    "arts341_and344_excise_payers_and_obligations": (
         ("fiscal_code", "341"), ("fiscal_code", "344"), ("fiscal_code", "340"),
         ("fiscal_code", "412"), ("hg_norme", "Titlul VIII | pct. 3"),
     ),
-    "evalArt342s1SpecialFuelIndexation": (("fiscal_code", "342^1"), ("fiscal_code", "342")),
-    "evalArt343CigaretteWapAndRetailPricing": (
+    "art342s1_special_fuel_indexation": (("fiscal_code", "342^1"), ("fiscal_code", "342")),
+    "art343_cigarette_wap_and_retail_pricing": (
         ("fiscal_code", "343"), ("fiscal_code", "354"), ("fiscal_code", "342"),
         ("hg_norme", "Titlul VIII | pct. 5"), ("hg_norme", "Titlul VIII | pct. 6"),
         ("legea_141_2025", "page_11"), ("legea_141_2025", "page_14"),
@@ -47,7 +66,7 @@ EXCISE_SOURCES = {
     ),
 }
 CONSIGNEE_SOURCES = {
-    "evalArt370And371ConsigneeScopeAndActivity": (
+    "art370_and371_consignee_scope_and_activity": (
         ("fiscal_code", "370"),
         ("fiscal_code", "371"),
         ("fiscal_code", "336"),
@@ -58,14 +77,14 @@ CONSIGNEE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 43"),
         ("hg_norme", "Titlul VIII | pct. 124"),
     ),
-    "evalArt372ConsigneeAuthorizationConditions": (
+    "art372_consignee_authorization_conditions": (
         ("fiscal_code", "372"),
         ("fiscal_code", "364"),
         ("cpf", "157"),
         ("hg_norme", "Titlul VIII | pct. 42"),
         ("hg_norme", "Titlul VIII | pct. 43"),
     ),
-    "evalArt373And374IssuanceAmendmentAndRefusal": (
+    "art373_and374_issuance_amendment_and_refusal": (
         ("fiscal_code", "373"),
         ("fiscal_code", "374"),
         ("fiscal_code", "359"),
@@ -75,7 +94,7 @@ CONSIGNEE_SOURCES = {
         ("cpf", "281"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt375CoreObligationsAndLocations": (
+    "art375_core_obligations_and_locations": (
         ("fiscal_code", "375"),
         ("fiscal_code", "372"),
         ("fiscal_code", "377"),
@@ -84,15 +103,15 @@ CONSIGNEE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 46"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt375HighRiskConsigneeAndCessation": (
+    "art375_high_risk_consignee_and_cessation": (
         ("fiscal_code", "375"),
         ("fiscal_code", "367"),
         ("fiscal_code", "348"),
         ("fiscal_code", "359"),
         ("cpf", "157"),
     ),
-    "evalArt376ConsigneeNonTransferability": (("fiscal_code", "376"), ("fiscal_code", "370")),
-    "evalArt377ConsigneeRevocationAndAppeals": (
+    "art376_consignee_non_transferability": (("fiscal_code", "376"), ("fiscal_code", "370")),
+    "art377_consignee_revocation_and_appeals": (
         ("fiscal_code", "377"),
         ("fiscal_code", "375"),
         ("fiscal_code", "348"),
@@ -105,58 +124,58 @@ CONSIGNEE_SOURCES = {
     ),
 }
 CONSIGNOR_SOURCES = {
-    "evalArt378And379ConsignorScopeAndActivity": (
+    "art378_and379_consignor_scope_and_activity": (
         ("fiscal_code", "378"), ("fiscal_code", "379"), ("fiscal_code", "336"), ("fiscal_code", "359"),
         ("hg_norme", "Titlul VIII | pct. 47"), ("hg_norme", "Titlul VIII | pct. 48"),
     ),
-    "evalArt380ConsignorAuthorizationConditions": (
+    "art380_consignor_authorization_conditions": (
         ("fiscal_code", "380"), ("fiscal_code", "359"), ("fiscal_code", "364"),
         ("hg_norme", "Titlul VIII | pct. 48"), ("hg_norme", "Titlul VIII | pct. 49"),
     ),
-    "evalArt381And382ConsignorIssuanceAmendmentAndRefusal": (
+    "art381_and382_consignor_issuance_amendment_and_refusal": (
         ("fiscal_code", "381"), ("fiscal_code", "382"), ("fiscal_code", "359"),
         ("hg_norme", "Titlul VIII | pct. 50"), ("hg_norme", "Titlul VIII | pct. 51"),
         ("cpf", "281"), *DEADLINE_SOURCES,
     ),
-    "evalArt383ConsignorObligationsAndReporting": (
+    "art383_consignor_obligations_and_reporting": (
         ("fiscal_code", "383"), ("fiscal_code", "385"), ("fiscal_code", "348"),
         ("hg_norme", "Titlul VIII | pct. 8"), ("hg_norme", "Titlul VIII | pct. 50"),
         ("hg_norme", "Titlul VIII | pct. 52"), *DEADLINE_SOURCES,
     ),
-    "evalArt384ConsignorNonTransferability": (("fiscal_code", "384"),),
-    "evalArt385ConsignorRevocationAndAppeals": (
+    "art384_consignor_non_transferability": (("fiscal_code", "384"),),
+    "art385_consignor_revocation_and_appeals": (
         ("fiscal_code", "385"), ("fiscal_code", "383"), ("fiscal_code", "359"), ("fiscal_code", "364"),
         ("cpf", "47"), ("cpf", "278"), ("cpf", "281"),
     ),
 }
 EXPORTER_SOURCES = {
-    "evalArt385s1_385s2ExporterScopeAndActivity": (
+    "art385s1_385s2_exporter_scope_and_activity": (
         ("fiscal_code", "385^1"),
         ("fiscal_code", "385^2"),
         ("fiscal_code", "435"),
         ("hg_norme", "Titlul VIII | pct. 52^1"),
     ),
-    "evalArt385s3ExporterRegistrationConditions": (
+    "art385s3_exporter_registration_conditions": (
         ("fiscal_code", "385^3"),
         ("fiscal_code", "364"),
         ("hg_norme", "Titlul VIII | pct. 52^2"),
     ),
-    "evalArt385s4_385s5ExporterIssuanceAmendmentAndRefusal": (
+    "art385s4_385s5_exporter_issuance_amendment_and_refusal": (
         ("fiscal_code", "385^4"),
         ("fiscal_code", "385^5"),
         ("hg_norme", "Titlul VIII | pct. 52^3"),
         ("hg_norme", "Titlul VIII | pct. 52^4"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt385s6ExporterObligationsAndReporting": (
+    "art385s6_exporter_obligations_and_reporting": (
         ("fiscal_code", "385^6"),
         ("fiscal_code", "385^8"),
         ("hg_norme", "Titlul VIII | pct. 52^3"),
         ("hg_norme", "Titlul VIII | pct. 52^5"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt385s7ExporterNonTransferability": (("fiscal_code", "385^7"),),
-    "evalArt385s8ExporterRevocationAndAppeals": (
+    "art385s7_exporter_non_transferability": (("fiscal_code", "385^7"),),
+    "art385s8_exporter_revocation_and_appeals": (
         ("fiscal_code", "385^8"),
         ("fiscal_code", "385^6"),
         ("fiscal_code", "364"),
@@ -179,7 +198,7 @@ def _title_ix_sources(articles, points):
 
 
 RULE_SOURCES = {
-    "evalArt311TravelAgencyScopeMarginInvoicingAndRecords": (
+    "art311_travel_agency_scope_margin_invoicing_and_records": (
         ("fiscal_code", "311"),
         ("fiscal_code", "286"),
         ("fiscal_code", "291"),
@@ -187,7 +206,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 85"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt312SecondHandArtEligibilityMarginAndExclusion": (
+    "art312_second_hand_art_eligibility_margin_and_exclusion": (
         ("fiscal_code", "312"),
         ("fiscal_code", "289"),
         ("fiscal_code", "291"),
@@ -197,49 +216,49 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 86"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt312DeductionOptionInvoicingRecordsAndAuctions": (
+    "art312_deduction_option_invoicing_records_and_auctions": (
         ("fiscal_code", "312"),
         ("fiscal_code", "322"),
         ("fiscal_code", "323"),
         ("hg_norme", "Titlul VII | pct. 86"),
     ),
-    "evalArt315s4SpecialSchemeFxAndWholeLeuRounding": (
+    "art315s4_special_scheme_fx_and_whole_leu_rounding": (
         ("fiscal_code", "315^4"),
         ("fiscal_code", "315^2"),
         ("fiscal_code", "315^3"),
     ),
-    "evalArt315s5And315s6SgrCommencementScopeAndCentralizer": (
+    "art315s5_and315s6_sgr_commencement_scope_and_centralizer": (
         ("fiscal_code", "315^5"),
         ("fiscal_code", "315^6"),
         ("fiscal_code", "291"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt314NonUnionOssRegistrationAndExclusion": (
+    "art314_non_union_oss_registration_and_exclusion": (
         ("fiscal_code", "314"), ("fiscal_code", "278"),
     ),
-    "evalArt314NonUnionOssReturnCorrectionRecoveryRecords": (
+    "art314_non_union_oss_return_correction_recovery_records": (
         *(("fiscal_code", article) for article in ("314", "301", "302", "316", "323")),
         ("hg_norme", "Titlul VII | pct. 74"),
         ("hg_norme", "Titlul VII | pct. 102^1"),
     ),
-    "evalArt315UnionOssEligibilityMsidAndExclusion": (
+    "art315_union_oss_eligibility_msid_and_exclusion": (
         *(("fiscal_code", article) for article in ("315", "266", "270", "275", "278", "310^1", "314", "316", "317")),
         ("hg_norme", "Titlul VII | pct. 7"),
     ),
-    "evalArt315UnionOssReturnAndPayment": (
+    "art315_union_oss_return_and_payment": (
         *(("fiscal_code", article) for article in ("315", "270", "316", "317")),
         ("hg_norme", "Titlul VII | pct. 7"),
     ),
-    "evalArt315UnionOssCorrectionRecoveryRecords": (
+    "art315_union_oss_correction_recovery_records": (
         *(("fiscal_code", article) for article in ("315", "302", "316", "323")),
         ("hg_norme", "Titlul VII | pct. 72"),
         ("hg_norme", "Titlul VII | pct. 102^1"),
     ),
-    "evalArt315s3SpecialImportVatMechanism": (
+    "art315s3_special_import_vat_mechanism": (
         *(("fiscal_code", article) for article in ("315^3", "289", "291", "315^2", "315^4")),
         ("hg_norme", "Titlul VII | pct. 7"),
     ),
-    "evalArt322VatFiscalPeriodAndDeclarations": (
+    "art322_vat_fiscal_period_and_declarations": (
         ("fiscal_code", "322"),
         ("fiscal_code", "316"),
         ("fiscal_code", "310"),
@@ -247,13 +266,13 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt322IcaMonthlySwitchAndReversion": (
+    "art322_ica_monthly_switch_and_reversion": (
         ("fiscal_code", "322"),
         ("fiscal_code", "323"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt324SpecialReturnAndEventFilings": (
+    "art324_special_return_and_event_filings": (
         ("fiscal_code", "324"),
         ("fiscal_code", "285"),
         ("fiscal_code", "310"),
@@ -264,7 +283,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt324CashAccountingNotificationsAndRegister": (
+    "art324_cash_accounting_notifications_and_register": (
         ("fiscal_code", "324"),
         ("fiscal_code", "282"),
         ("fiscal_code", "297"),
@@ -272,7 +291,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 104"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt326VatPaymentAndImportSettlement": (
+    "art326_vat_payment_and_import_settlement": (
         ("fiscal_code", "326"),
         ("fiscal_code", "323"),
         ("fiscal_code", "324"),
@@ -286,25 +305,25 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt457PredominantBuildingFabric": (
+    "art457_predominant_building_fabric": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 32"),
     ),
-    "evalArt457GrossFloorArea": (
+    "art457_gross_floor_area": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 34"),
         ("hg_norme", "Titlul IX | pct. 35"),
     ),
-    "evalArt457EffectiveAge": (
+    "art457_effective_age": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 36"),
     ),
-    "evalArt457RateAuthority": (
+    "art457_rate_authority": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 28"),
     ),
-    "evalArt457ResidentialTax": (
+    "art457_residential_tax": (
         ("fiscal_code", "457"),
         ("fiscal_code", "456"),
         ("fiscal_code", "489"),
@@ -319,23 +338,23 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 35"),
         ("hg_norme", "Titlul IX | pct. 36"),
     ),
-    "evalArt499AdministrationAndBudget": (
+    "art499_administration_and_budget": (
         ("fiscal_code", "499"),
         ("fiscal_code", "496"),
     ),
-    "evalArt499ModifiedFiscalYearEligibility": (
+    "art499_modified_fiscal_year_eligibility": (
         ("fiscal_code", "499"),
         ("fiscal_code", "16"),
         ("fiscal_code", "498"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt499EarlyPaymentBonus": (
+    "art499_early_payment_bonus": (
         ("fiscal_code", "499"),
         ("fiscal_code", "498"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt499ConstructionTaxSchedule": (
+    "art499_construction_tax_schedule": (
         ("fiscal_code", "499"),
         ("fiscal_code", "498"),
         ("fiscal_code", "496"),
@@ -344,24 +363,24 @@ RULE_SOURCES = {
         ("cpf", "101"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt460TaxableValue": (
+    "art460_taxable_value": (
         ("fiscal_code", "460"),
         ("hg_norme", "Titlul IX | pct. 38"),
         ("hg_norme", "Titlul IX | pct. 39"),
         ("hg_norme", "Titlul IX | pct. 53"),
     ),
-    "evalArt460RevaluationObligation": (
+    "art460_revaluation_obligation": (
         ("fiscal_code", "460"),
         ("fiscal_code", "456"),
         ("fiscal_code", "462"),
         ("hg_norme", "Titlul IX | pct. 39"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt460RateAuthority": (
+    "art460_rate_authority": (
         ("fiscal_code", "460"),
         ("fiscal_code", "455"),
     ),
-    "evalArt460CorporateTax": (
+    "art460_corporate_tax": (
         ("fiscal_code", "460"),
         ("fiscal_code", "456"),
         ("hg_norme", "Titlul IX | pct. 11"),
@@ -369,19 +388,19 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 42"),
         ("hg_norme", "Titlul IX | pct. 47"),
     ),
-    "evalArt460OwnerTaxDifference": (
+    "art460_owner_tax_difference": (
         ("fiscal_code", "460"),
         ("fiscal_code", "455"),
         ("fiscal_code", "456"),
         ("hg_norme", "Titlul IX | pct. 11"),
     ),
-    "evalArt461OwnershipAndEventLiability": (
+    "art461_ownership_and_event_liability": (
         ("fiscal_code", "461"),
         ("fiscal_code", "455"),
         ("hg_norme", "Titlul IX | pct. 50"),
         ("hg_norme", "Titlul IX | pct. 55"),
     ),
-    "evalArt461NewBuildAndDeclaration": (
+    "art461_new_build_and_declaration": (
         ("fiscal_code", "461"),
         ("fiscal_code", "455"),
         ("hg_norme", "Titlul IX | pct. 51"),
@@ -392,7 +411,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 58"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt461BuildingFeeDeclaration": (
+    "art461_building_fee_declaration": (
         ("fiscal_code", "461"),
         ("fiscal_code", "455"),
         ("hg_norme", "Titlul IX | pct. 56"),
@@ -400,14 +419,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 60"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt462BuildingTaxSchedule": (
+    "art462_building_tax_schedule": (
         ("fiscal_code", "462"),
         ("fiscal_code", "455"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 62"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt462BuildingFeeContractSchedule": (
+    "art462_building_fee_contract_schedule": (
         ("fiscal_code", "462"),
         ("fiscal_code", "455"),
         ("fiscal_code", "461"),
@@ -415,14 +434,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 62"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt466LandOwnershipAndEventLiability": (
+    "art466_land_ownership_and_event_liability": (
         ("fiscal_code", "466"),
         ("fiscal_code", "463"),
         ("hg_norme", "Titlul IX | pct. 88"),
         ("hg_norme", "Titlul IX | pct. 89"),
         ("hg_norme", "Titlul IX | pct. 90"),
     ),
-    "evalArt466LandTaxDeclaration": (
+    "art466_land_tax_declaration": (
         ("fiscal_code", "466"),
         ("fiscal_code", "463"),
         ("hg_norme", "Titlul IX | pct. 88"),
@@ -431,7 +450,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 91"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt466LandFeeDeclaration": (
+    "art466_land_fee_declaration": (
         ("fiscal_code", "466"),
         ("fiscal_code", "463"),
         ("fiscal_code", "467"),
@@ -439,14 +458,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 92"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt467LandTaxSchedule": (
+    "art467_land_tax_schedule": (
         ("fiscal_code", "467"),
         ("fiscal_code", "463"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 93"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt467LandFeeContractSchedule": (
+    "art467_land_fee_contract_schedule": (
         ("fiscal_code", "467"),
         ("fiscal_code", "463"),
         ("fiscal_code", "466"),
@@ -454,7 +473,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 67"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt471VehicleAnnualLiability": (
+    "art471_vehicle_annual_liability": (
         ("fiscal_code", "471"),
         ("fiscal_code", "468"),
         ("hg_norme", "Titlul IX | pct. 126"),
@@ -462,7 +481,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 131"),
         ("hg_norme", "Titlul IX | pct. 135"),
     ),
-    "evalArt471VehicleDeclaration": (
+    "art471_vehicle_declaration": (
         ("fiscal_code", "471"),
         ("fiscal_code", "468"),
         ("hg_norme", "Titlul IX | pct. 127"),
@@ -473,20 +492,20 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 135"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt478Liability": (
+    "art478_liability": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
         ("hg_norme", "Titlul IX | pct. 151"),
     ),
-    "evalArt478DeclarationDeadline": (
+    "art478_declaration_deadline": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
         ("hg_norme", "Titlul IX | pct. 151"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt478DisplayBoard": (
+    "art478_display_board": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
@@ -498,7 +517,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 153"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt478LocalBudgetSchedule": (
+    "art478_local_budget_schedule": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
@@ -510,45 +529,45 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 153"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt332PreAccessionImmovableLettingAdjustment": (
+    "art332_pre_accession_immovable_letting_adjustment": (
         ("fiscal_code", "332"),
         ("fiscal_code", "292"),
         ("fiscal_code", "305"),
         ("hg_norme", "Titlul VII | pct. 57"),
     ),
-    "evalArt332PreAccessionBuildingSaleAdjustment": (
+    "art332_pre_accession_building_sale_adjustment": (
         ("fiscal_code", "332"),
         ("fiscal_code", "292"),
         ("fiscal_code", "305"),
         ("hg_norme", "Titlul VII | pct. 58"),
     ),
-    "evalArt332TransitionalContractsCertificatesAnd2013Theft": (
+    "art332_transitional_contracts_certificates_and2013_theft": (
         ("fiscal_code", "332"),
         ("fiscal_code", "305"),
         ("fiscal_code", "333"),
         ("hg_norme", "Titlul VII | pct. 110"),
     ),
-    "evalArt333PreAndPostAccessionCustomsAndDeemedImports": (
+    "art333_pre_and_post_accession_customs_and_deemed_imports": (
         ("fiscal_code", "333"),
         ("fiscal_code", "294"),
         ("fiscal_code", "295"),
         ("hg_norme", "Titlul VII | pct. 110"),
     ),
-    "evalArt362WarehouseRegimeAndRetail": (
+    "art362_warehouse_regime_and_retail": (
         ("fiscal_code", "362"),
         ("fiscal_code", "342"),
         ("fiscal_code", "394"),
         ("hg_norme", "Titlul VIII | pct. 21"),
     ),
-    "evalArt363WarehouseApplicationMode": (("fiscal_code", "363"), ("hg_norme", "Titlul VIII | pct. 22")),
-    "evalArt364AuthorizationConditions": (
+    "art363_warehouse_application_mode": (("fiscal_code", "363"), ("hg_norme", "Titlul VIII | pct. 22")),
+    "art364_authorization_conditions": (
         ("fiscal_code", "364"),
         ("fiscal_code", "362"),
         ("fiscal_code", "439"),
         ("hg_norme", "Titlul VIII | pct. 30"),
         ("hg_norme", "Titlul VIII | pct. 31"),
     ),
-    "evalArt365And366IssuanceAmendmentRenewalAndRefusal": (
+    "art365_and366_issuance_amendment_renewal_and_refusal": (
         ("fiscal_code", "365"),
         ("fiscal_code", "366"),
         ("hg_norme", "Titlul VIII | pct. 32"),
@@ -556,12 +575,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 35"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt368AuthorizationNonTransferability": (("fiscal_code", "368"), ("fiscal_code", "363")),
-    "evalArt439ProductScopeAndSugar": (
+    "art368_authorization_non_transferability": (("fiscal_code", "368"), ("fiscal_code", "363")),
+    "art439_product_scope_and_sugar": (
         ("fiscal_code", "439"),
         ("hg_norme", "Titlul VIII | pct. 165"),
     ),
-    "evalArt445And447ObligationsAndDeadlines": (
+    "art445_and447_obligations_and_deadlines": (
         ("fiscal_code", "445"),
         ("fiscal_code", "447"),
         ("fiscal_code", "441"),
@@ -572,7 +591,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt448s1WarehouseException": (
+    "art448s1_warehouse_exception": (
         ("fiscal_code", "448^1"),
         ("fiscal_code", "439"),
         ("fiscal_code", "345"),
@@ -581,21 +600,21 @@ RULE_SOURCES = {
         ("cpf", "75"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt448s3PrivateIndividualTobacco": (
+    "art448s3_private_individual_tobacco": (
         ("fiscal_code", "448^3"),
         ("fiscal_code", "439"),
     ),
-    "evalArt449ExciseContraventionSanction": (
+    "art449_excise_contravention_sanction": (
         ("fiscal_code", "449"),
         ("fiscal_code", "340"),
         ("fiscal_code", "435"),
         ("fiscal_code", "452"),
     ),
-    "evalArt450CompetenceAndAddressee": (
+    "art450_competence_and_addressee": (
         ("fiscal_code", "450"),
         ("fiscal_code", "449"),
     ),
-    "evalArt394EnergyException": (
+    "art394_energy_exception": (
         ("fiscal_code", "394"),
         ("fiscal_code", "355"),
         ("fiscal_code", "340"),
@@ -603,12 +622,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 72"),
         ("hg_norme", "Titlul VIII | pct. 73"),
     ),
-    "evalArt394EnergyNonProduction": (("fiscal_code", "394"),),
-    "evalArt396TravellerDutyFreeExemption": (
+    "art394_energy_non_production": (("fiscal_code", "394"),),
+    "art396_traveller_duty_free_exemption": (
         ("fiscal_code", "396"),
         ("fiscal_code", "337"),
     ),
-    "evalArt397AlcoholExemption": (
+    "art397_alcohol_exemption": (
         ("fiscal_code", "397"),
         ("fiscal_code", "335"),
         ("hg_norme", "Titlul VIII | pct. 78"),
@@ -617,17 +636,17 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 83"),
         ("hg_norme", "Titlul VIII | pct. 90"),
     ),
-    "evalArt397AlcoholOperationsAndMovement": (
+    "art397_alcohol_operations_and_movement": (
         ("fiscal_code", "397"),
         ("hg_norme", "Titlul VIII | pct. 79"),
         ("hg_norme", "Titlul VIII | pct. 89"),
     ),
-    "evalArt398TobaccoTestingExemption": (
+    "art398_tobacco_testing_exemption": (
         ("fiscal_code", "398"),
         ("fiscal_code", "354"),
         ("hg_norme", "Titlul VIII | pct. 91"),
     ),
-    "evalArt399EnergyAndElectricityExemption": (
+    "art399_energy_and_electricity_exemption": (
         ("fiscal_code", "399"),
         ("fiscal_code", "355"),
         ("hg_norme", "Titlul VIII | pct. 92"),
@@ -641,7 +660,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 114"),
         ("hg_norme", "Titlul VIII | pct. 115"),
     ),
-    "evalArt400ExciseRefundOrRemission": (
+    "art400_excise_refund_or_remission": (
         ("fiscal_code", "400"),
         ("hg_norme", "Titlul VIII | pct. 119"),
         ("hg_norme", "Titlul VIII | pct. 120"),
@@ -649,47 +668,47 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 122"),
         ("hg_norme", "Titlul VIII | pct. 123"),
     ),
-    "evalArt354ManufacturedTobacco": (
+    "art354_manufactured_tobacco": (
         ("fiscal_code", "354"), ("fiscal_code", "335"), ("hg_norme", "Titlul VIII | pct. 13"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt355EnergyProductScopeAndExcise": (
+    "art355_energy_product_scope_and_excise": (
         ("fiscal_code", "355"), ("fiscal_code", "335"), ("hg_norme", "Titlul VIII | pct. 14"),
     ),
-    "evalArt355Para8OnsiteEnergyConsumption": (
+    "art355_para8_onsite_energy_consumption": (
         ("fiscal_code", "355"), ("fiscal_code", "338"), ("hg_norme", "Titlul VIII | pct. 14"),
         ("hg_norme", "Titlul VIII | pct. 15"), ("hg_norme", "Titlul VIII | pct. 16"),
         *DEADLINE_SOURCES,
     ),
-    "evalArts356_358NetworkAndSolidFuels": (
+    "arts356_358_network_and_solid_fuels": (
         ("fiscal_code", "356"), ("fiscal_code", "357"), ("fiscal_code", "358"),
         ("fiscal_code", "336"), ("fiscal_code", "338"), ("fiscal_code", "339"), ("fiscal_code", "355"),
         ("hg_norme", "Titlul VIII | pct. 14"), ("hg_norme", "Titlul VIII | pct. 15"),
         ("hg_norme", "Titlul VIII | pct. 16"), ("hg_norme", "Titlul VIII | pct. 17"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt345PaymentAndArt346DeclarationDeadlines": (
+    "art345_payment_and_art346_declaration_deadlines": (
         ("fiscal_code", "345"), ("fiscal_code", "346"), ("fiscal_code", "340"), ("cpf", "155"), *DEADLINE_SOURCES,
     ),
-    "evalArt345AdvancePaymentAndFuelDensity": (
+    "art345_advance_payment_and_fuel_density": (
         ("fiscal_code", "345"), ("fiscal_code", "355"), ("fiscal_code", "354"), ("oug_13_2026", "III"),
         ("cpf", "155"), *DEADLINE_SOURCES,
     ),
-    "evalArt347FiscalProvenanceDocuments": (
+    "art347_fiscal_provenance_documents": (
         ("fiscal_code", "347"), ("fiscal_code", "319"), ("hg_norme", "Titlul VIII | pct. 7"),
     ),
-    "evalArt348ExciseGuarantees": (
+    "art348_excise_guarantees": (
         ("fiscal_code", "348"), ("hg_norme", "Titlul VIII | pct. 8"), ("hg_norme", "Titlul VIII | pct. 30"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt401SuspensiveRouteAndLifecycle": (
+    "art401_suspensive_route_and_lifecycle": (
         ("fiscal_code", "401"),
         ("fiscal_code", "336"),
         ("fiscal_code", "395"),
         ("fiscal_code", "405"),
         ("hg_norme", "Titlul VIII | pct. 126"),
     ),
-    "evalArt401DirectDeliveryEligibility": (
+    "art401_direct_delivery_eligibility": (
         ("fiscal_code", "401"),
         ("fiscal_code", "336"),
         ("fiscal_code", "354"),
@@ -699,7 +718,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 124"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt402EadSubmissionAndTransport": (
+    "art402_ead_submission_and_transport": (
         ("fiscal_code", "402"),
         ("fiscal_code", "401"),
         ("fiscal_code", "336"),
@@ -707,17 +726,17 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 126"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt402EadCancellationOrRedirection": (
+    "art402_ead_cancellation_or_redirection": (
         ("fiscal_code", "402"),
         ("fiscal_code", "401"),
         ("fiscal_code", "336"),
     ),
-    "evalArt402UncertainConsigneeWaterway": (
+    "art402_uncertain_consignee_waterway": (
         ("fiscal_code", "402"),
         ("fiscal_code", "401"),
         ("hg_norme", "Titlul VIII | pct. 126"),
     ),
-    "evalArt415DutyPaidMovementAndGuarantee": (
+    "art415_duty_paid_movement_and_guarantee": (
         ("fiscal_code", "415"),
         ("fiscal_code", "414"),
         ("fiscal_code", "414^1"),
@@ -728,35 +747,35 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 138"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt415CertifiedRoleByNotification": (
+    "art415_certified_role_by_notification": (
         ("fiscal_code", "415"),
         ("fiscal_code", "336"),
         ("hg_norme", "Titlul VIII | pct. 137"),
     ),
-    "evalArt417InboundDistanceSale": (
+    "art417_inbound_distance_sale": (
         ("fiscal_code", "417"),
         ("fiscal_code", "413"),
         ("fiscal_code", "414"),
         ("hg_norme", "Titlul VIII | pct. 139"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt417OutboundDistanceSaleRefund": (
+    "art417_outbound_distance_sale_refund": (
         ("fiscal_code", "417"),
         ("hg_norme", "Titlul VIII | pct. 139"),
         *DEADLINE_SOURCES,
         ("cpf", "219"),
     ),
-    "evalArt402s1ExportEadProcessing": (
+    "art402s1_export_ead_processing": (
         ("fiscal_code", "402^1"),
         ("fiscal_code", "401"),
         ("fiscal_code", "402"),
         ("hg_norme", "Titlul VIII | pct. 126^1"),
     ),
-    "evalArt403EnergyMovementSplitting": (
+    "art403_energy_movement_splitting": (
         ("fiscal_code", "403"),
         ("hg_norme", "Titlul VIII | pct. 127"),
     ),
-    "evalArt404ReceiptReportAndConfirmation": (
+    "art404_receipt_report_and_confirmation": (
         ("fiscal_code", "404"),
         ("fiscal_code", "336"),
         ("fiscal_code", "395"),
@@ -764,12 +783,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 128"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt405ExportReportFormalities": (
+    "art405_export_report_formalities": (
         ("fiscal_code", "405"),
         ("fiscal_code", "401"),
         ("hg_norme", "Titlul VIII | pct. 129"),
     ),
-    "evalArt406DispatchOutageFallback": (
+    "art406_dispatch_outage_fallback": (
         ("fiscal_code", "406"),
         ("fiscal_code", "401"),
         ("fiscal_code", "402"),
@@ -779,7 +798,7 @@ RULE_SOURCES = {
         ("fiscal_code", "405"),
         ("hg_norme", "Titlul VIII | pct. 130"),
     ),
-    "evalArt408AlternativeClosureProof": (
+    "art408_alternative_closure_proof": (
         ("fiscal_code", "408"),
         ("fiscal_code", "401"),
         ("fiscal_code", "404"),
@@ -788,51 +807,51 @@ RULE_SOURCES = {
         ("fiscal_code", "407"),
         ("hg_norme", "Titlul VIII | pct. 132"),
     ),
-    "evalArt410SimplifiedProceduresScope": (
+    "art410_simplified_procedures_scope": (
         ("fiscal_code", "410"),
         ("fiscal_code", "402"),
         ("fiscal_code", "408"),
     ),
-    "evalArt411SimplifiedCustomsSuspension": (
+    "art411_simplified_customs_suspension": (
         ("fiscal_code", "411"),
         ("fiscal_code", "402"),
     ),
-    "evalArt416EsadSubmissionAndRedirection": (
+    "art416_esad_submission_and_redirection": (
         ("fiscal_code", "416"),
         ("fiscal_code", "415"),
         ("hg_norme", "Titlul VIII | pct. 138"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt416s1ReceiptReportAndRefund": (
+    "art416s1_receipt_report_and_refund": (
         ("fiscal_code", "416^1"),
         ("fiscal_code", "416"),
         ("hg_norme", "Titlul VIII | pct. 138^1"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt416s2DispatchOutageFallback": (
+    "art416s2_dispatch_outage_fallback": (
         ("fiscal_code", "416^2"),
         ("fiscal_code", "416"),
         ("fiscal_code", "415"),
         ("hg_norme", "Titlul VIII | pct. 138^2"),
     ),
-    "evalArt416s3FallbackReceiptReport": (
+    "art416s3_fallback_receipt_report": (
         ("fiscal_code", "416^3"),
         ("fiscal_code", "416^1"),
         ("fiscal_code", "416^2"),
         ("hg_norme", "Titlul VIII | pct. 138^3"),
     ),
-    "evalArt416s4AlternativeDeliveryProof": (
+    "art416s4_alternative_delivery_proof": (
         ("fiscal_code", "416^4"),
         ("fiscal_code", "416^1"),
         ("fiscal_code", "416^3"),
         ("hg_norme", "Titlul VIII | pct. 138^4"),
     ),
-    "evalArt416s5To416s6SimplifiedAndRoTransit": (
+    "art416s5_to416s6_simplified_and_ro_transit": (
         ("fiscal_code", "416^5"),
         ("fiscal_code", "416^6"),
         ("fiscal_code", "415"),
     ),
-    "evalArt412SuspensiveIrregularity": (
+    "art412_suspensive_irregularity": (
         ("fiscal_code", "412"),
         ("fiscal_code", "340"),
         ("fiscal_code", "348"),
@@ -842,14 +861,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 134"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt413PrivateIndividualExcise": (
+    "art413_private_individual_excise": (
         ("fiscal_code", "413"),
         ("fiscal_code", "414"),
         ("fiscal_code", "414^1"),
         ("fiscal_code", "417"),
         ("hg_norme", "Titlul VIII | pct. 135"),
     ),
-    "evalArt414DutyPaidMovement": (
+    "art414_duty_paid_movement": (
         ("fiscal_code", "414"),
         ("fiscal_code", "414^1"),
         ("fiscal_code", "413"),
@@ -860,7 +879,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 135"),
         ("hg_norme", "Titlul VIII | pct. 136"),
     ),
-    "evalArt414Para7OriginRefund": (
+    "art414_para7_origin_refund": (
         ("fiscal_code", "414"),
         ("fiscal_code", "400"),
         ("fiscal_code", "416"),
@@ -868,7 +887,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 122"),
         ("cpf", "168"),
     ),
-    "evalArt418TransitDestructionAndLoss": (
+    "art418_transit_destruction_and_loss": (
         ("fiscal_code", "418"),
         ("fiscal_code", "340"),
         ("fiscal_code", "354"),
@@ -877,7 +896,7 @@ RULE_SOURCES = {
         ("fiscal_code", "417"),
         ("hg_norme", "Titlul VIII | pct. 140"),
     ),
-    "evalArt419DutyPaidIrregularity": (
+    "art419_duty_paid_irregularity": (
         ("fiscal_code", "419"),
         ("fiscal_code", "414"),
         ("fiscal_code", "414^1"),
@@ -888,64 +907,64 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 141"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt468To472VehicleTaxLiabilityBudgetAndPayment": (
+    "art468_to472_vehicle_tax_liability_budget_and_payment": (
         *local_tax_sources(("468", "472", "471"), (11, 94, 137)),
         *DEADLINE_SOURCES,
     ),
-    "evalArt469VehicleExemptionsAndDisabilityAnnual": (
+    "art469_vehicle_exemptions_and_disability_annual": (
         *local_tax_sources(("469", "489^1"), (102, 104, 110)),
         ("oug_52_2026", "I"),
     ),
-    "evalArt470HeavyFreightAndCombinationsTax": local_tax_sources(("470", "491", "489"), (11, 113, 116, 117, 119)),
-    "evalArt470WatercraftAndDocBasisTax": local_tax_sources(("470", "491", "489"), (11, 98, 121)),
-    "evalArt473To476PermitsDrillingHorecaAndGovernance": (
+    "art470_heavy_freight_and_combinations_tax": local_tax_sources(("470", "491", "489"), (11, 113, 116, 117, 119)),
+    "art470_watercraft_and_doc_basis_tax": local_tax_sources(("470", "491", "489"), (11, 98, 121)),
+    "art473_to476_permits_drilling_horeca_and_governance": (
         *local_tax_sources(("473", "474", "475", "476", "491", "489", "489^1"), (11, 138, 141, 144, 148)),
         *DEADLINE_SOURCES,
     ),
-    "evalArt455To463PropertyTaxVsFeeAndBudget": _title_ix_sources(
+    "art455_to463_property_tax_vs_fee_and_budget": _title_ix_sources(
         (455, 463, 456, 464), (16, 17, 18, 19, 20, 66, 68, 69, 85)
     ),
-    "evalArt455To463PropertyFeeProration": _title_ix_sources((455, 463), (17, 19, 67, 85)),
-    "evalArt456BuildingExemptionsAndGreenhouse": _title_ix_sources((456, "489^1"), (20, 24)),
-    "evalArt458And459IndividualNonResAndMixedBuilding": (
+    "art455_to463_property_fee_proration": _title_ix_sources((455, 463), (17, 19, 67, 85)),
+    "art456_building_exemptions_and_greenhouse": _title_ix_sources((456, "489^1"), (20, 24)),
+    "art458_and459_individual_non_res_and_mixed_building": (
         *_title_ix_sources((458, 459, 457, 462, 456), (11, 16, 38, 39, 46)),
         *DEADLINE_SOURCES,
     ),
-    "evalArt464LandOptionalExemptionsAndProcedure": _title_ix_sources((464, 456, "489^1"), (77,)),
-    "evalArt465LandGovernanceCorporateExceptionAndRegister": _title_ix_sources((465, 464), (83, 84)),
-    "evalArt13And14CitTaxpayerAndTerritorialScope": (
+    "art464_land_optional_exemptions_and_procedure": _title_ix_sources((464, 456, "489^1"), (77,)),
+    "art465_land_governance_corporate_exception_and_register": _title_ix_sources((465, 464), (83, 84)),
+    "art13_and14_cit_taxpayer_and_territorial_scope": (
         ("fiscal_code", "13"), ("fiscal_code", "14"), ("hg_norme", "Titlul II | pct. 1"),
         ("fiscal_code", "12"), ("fiscal_code", "40^7"), ("fiscal_code", "15"),
     ),
-    "evalArt15SpecialNonprofitRulesAndArt18NightVenues": (
+    "art15_special_nonprofit_rules_and_art18_night_venues": (
         ("fiscal_code", "15"), ("fiscal_code", "18"), ("fiscal_code", "17"),
         ("hg_norme", "Titlul II | pct. 2"), ("hg_norme", "Titlul II | pct. 3"),
         ("hg_norme", "Titlul II | pct. 4"),
     ),
-    "evalArt18s1ImcaRateScopeCreditsAndGroup": (
+    "art18s1_imca_rate_scope_credits_and_group": (
         ("fiscal_code", "18^1"), ("hg_norme", "Titlul II | pct. 4^1"),
         ("fiscal_code", "20"), ("fiscal_code", "20^1"), ("fiscal_code", "22"),
         ("fiscal_code", "25"), ("fiscal_code", "39"), ("fiscal_code", "42^5"),
         ("oug_153_2020", "page_6"), ("oug_8_2026", "page_21"),
     ),
-    "evalArt18s1AnreExclusionAndAssetRetention": (
+    "art18s1_anre_exclusion_and_asset_retention": (
         ("fiscal_code", "18^1"), ("hg_norme", "Titlul II | pct. 4^1"),
         ("cpf", "105"), ("cpf", "173"),
     ),
-    "evalArt19FiscalResultErrorsInventoryRegisterAndFvoci": (
+    "art19_fiscal_result_errors_inventory_register_and_fvoci": (
         ("fiscal_code", "19"), ("fiscal_code", "23"), ("fiscal_code", "25"),
         ("fiscal_code", "31"), ("cpf", "105"), ("cpf", "283"),
         ("hg_norme", "Titlul II | pct. 5"), ("hg_norme", "Titlul II | pct. 6"),
         ("hg_norme", "Titlul II | pct. 7"), ("hg_norme", "Titlul II | pct. 8"),
     ),
-    "evalArt318VatPrefixDeregistrationAndCodeCommunication": (
+    "art318_vat_prefix_deregistration_and_code_communication": (
         ("fiscal_code", "318"),
         ("fiscal_code", "316"),
         ("fiscal_code", "317"),
         ("fiscal_code", "307"),
         ("fiscal_code", "308"),
     ),
-    "evalArt320SelfInvoicingAndAdjustmentDeadlines": (
+    "art320_self_invoicing_and_adjustment_deadlines": (
         ("fiscal_code", "320"),
         ("fiscal_code", "287"),
         ("fiscal_code", "307"),
@@ -954,13 +973,13 @@ RULE_SOURCES = {
         ("fiscal_code", "331"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt320SpecialStockAndAssetTransferDocuments": (
+    "art320_special_stock_and_asset_transfer_documents": (
         ("fiscal_code", "320"),
         ("fiscal_code", "270"),
         ("fiscal_code", "271"),
         ("fiscal_code", "319"),
     ),
-    "evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms": (
+    "art321_and321_1_vat_ledgers_prosumer_jv_call_off_and_platforms": (
         ("fiscal_code", "321"),
         ("fiscal_code", "321^1"),
         ("fiscal_code", "270^1"),
@@ -968,7 +987,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 102"),
         ("hg_norme", "Titlul VII | pct. 102^1"),
     ),
-    "evalArt323VatReturnFilingDeadlineContentsAndCorrection": (
+    "art323_vat_return_filing_deadline_contents_and_correction": (
         ("fiscal_code", "323"),
         ("fiscal_code", "301"),
         ("fiscal_code", "310"),
@@ -976,7 +995,7 @@ RULE_SOURCES = {
         *DEADLINE_SOURCES,
         ("cpf", "155"),
     ),
-    "evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline": (
+    "art325_d390_recapitulative_statement_scope_uk_rule_and_deadline": (
         ("fiscal_code", "325"),
         ("fiscal_code", "270^1"),
         ("fiscal_code", "276"),
@@ -987,8 +1006,8 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 105"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt453And454TitleIXDefinitionsAndScope": local_tax_sources(("453", "454"), range(1, 8)),
-    "evalArt386And387ImporterScopeExemptionAndMarking": (
+    "art453_and454_title_ix_definitions_and_scope": local_tax_sources(("453", "454"), range(1, 8)),
+    "art386_and387_importer_scope_exemption_and_marking": (
         ("fiscal_code", "386"),
         ("fiscal_code", "387"),
         ("fiscal_code", "391"),
@@ -997,13 +1016,13 @@ RULE_SOURCES = {
         ("fiscal_code", "359"),
         ("hg_norme", "Titlul VIII | pct. 54"),
     ),
-    "evalArt388ImporterAuthorizationConditions": (
+    "art388_importer_authorization_conditions": (
         ("fiscal_code", "388"),
         ("fiscal_code", "364"),
         ("cpf", "157"),
         ("hg_norme", "Titlul VIII | pct. 55"),
     ),
-    "evalArt389And390ImporterIssuanceAmendmentAndRefusal": (
+    "art389_and390_importer_issuance_amendment_and_refusal": (
         ("fiscal_code", "389"),
         ("fiscal_code", "390"),
         ("fiscal_code", "359"),
@@ -1011,7 +1030,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 57"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt391CoreObligationsLocationsAndReporting": (
+    "art391_core_obligations_locations_and_reporting": (
         ("fiscal_code", "391"),
         ("fiscal_code", "386"),
         ("fiscal_code", "393"),
@@ -1020,7 +1039,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 58"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt391HighRiskImporterAndCessation": (
+    "art391_high_risk_importer_and_cessation": (
         ("fiscal_code", "391"),
         ("fiscal_code", "367"),
         ("fiscal_code", "359"),
@@ -1028,8 +1047,8 @@ RULE_SOURCES = {
         ("cpf", "75"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt392ImporterNonTransferability": (("fiscal_code", "392"),),
-    "evalArt393ImporterRevocationAndAppeals": (
+    "art392_importer_non_transferability": (("fiscal_code", "392"),),
+    "art393_importer_revocation_and_appeals": (
         ("fiscal_code", "393"),
         ("fiscal_code", "391"),
         ("fiscal_code", "364"),
@@ -1038,7 +1057,7 @@ RULE_SOURCES = {
         ("cpf", "157"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt414s2To414s5RegistrationAndDispatch": (
+    "art414s2_to414s5_registration_and_dispatch": (
         ("fiscal_code", "414^2"),
         ("fiscal_code", "414^3"),
         ("fiscal_code", "414^4"),
@@ -1049,7 +1068,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 136^1"),
         ("hg_norme", "Titlul VIII | pct. 136^2"),
     ),
-    "evalArt414s6To414s7IssuanceAmendmentAndRejection": (
+    "art414s6_to414s7_issuance_amendment_and_rejection": (
         ("fiscal_code", "414^6"),
         ("fiscal_code", "414^7"),
         ("fiscal_code", "414^2"),
@@ -1057,7 +1076,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 136^4"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt414s8OngoingObligationsAndLocations": (
+    "art414s8_ongoing_obligations_and_locations": (
         ("fiscal_code", "414^8"),
         ("fiscal_code", "414^5"),
         ("fiscal_code", "414^2"),
@@ -1065,10 +1084,10 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 136^3"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt414s9NonTransferability": (
+    "art414s9_non_transferability": (
         ("fiscal_code", "414^9"),
     ),
-    "evalArt414s10RevocationNoticeAndService": (
+    "art414s10_revocation_notice_and_service": (
         ("fiscal_code", "414^10"),
         ("fiscal_code", "414^2"),
         ("fiscal_code", "414^8"),
@@ -1076,7 +1095,7 @@ RULE_SOURCES = {
         ("cpf", "75"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt414s11To414s13RegistrationAndConditions": (
+    "art414s11_to414s13_registration_and_conditions": (
         ("fiscal_code", "414^11"),
         ("fiscal_code", "414^12"),
         ("fiscal_code", "414^13"),
@@ -1088,7 +1107,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 136^7"),
         ("hg_norme", "Titlul VIII | pct. 137"),
     ),
-    "evalArt414s14To414s15IssuanceAmendmentAndRejection": (
+    "art414s14_to414s15_issuance_amendment_and_rejection": (
         ("fiscal_code", "414^14"),
         ("fiscal_code", "414^15"),
         ("fiscal_code", "414^12"),
@@ -1098,24 +1117,24 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 136^9"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt414s16ConsignorChangeObligation": (
+    "art414s16_consignor_change_obligation": (
         ("fiscal_code", "414^16"),
         ("fiscal_code", "414^2"),
         ("hg_norme", "Titlul VIII | pct. 136^10"),
         ("hg_norme", "Titlul VIII | pct. 136^8"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt414s17NonTransferability": (
+    "art414s17_non_transferability": (
         ("fiscal_code", "414^17"),
     ),
-    "evalArt414s18RevocationNoticeAndService": (
+    "art414s18_revocation_notice_and_service": (
         ("fiscal_code", "414^18"),
         ("fiscal_code", "414^2"),
         ("fiscal_code", "414^16"),
         ("cpf", "47"),
         ("cpf", "268"),
     ),
-    "evalArt271SupplyOfServicesClassification": (
+    "art271_supply_of_services_classification": (
         ("fiscal_code", "271"),
         ("fiscal_code", "270"),
         ("fiscal_code", "298"),
@@ -1123,18 +1142,18 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 7"),
         ("hg_norme", "Titlul VII | pct. 8"),
     ),
-    "evalArt273IcaAndImportRefund": (
+    "art273_ica_and_import_refund": (
         ("fiscal_code", "273"),
         ("fiscal_code", "270"),
         ("fiscal_code", "293"),
         ("hg_norme", "Titlul VII | pct. 10"),
     ),
-    "evalArt274s1VouchersSpvMpvAndIntermediaries": (
+    "art274s1_vouchers_spv_mpv_and_intermediaries": (
         ("fiscal_code", "274^1"),
         ("fiscal_code", "268"),
         ("hg_norme", "Titlul VII | pct. 10^1"),
     ),
-    "evalArt275To277GoodsChainIcaAndImportPlace": (
+    "art275_to277_goods_chain_ica_and_import_place": (
         ("fiscal_code", "275"),
         ("fiscal_code", "276"),
         ("fiscal_code", "277"),
@@ -1151,7 +1170,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 13"),
         ("hg_norme", "Titlul VII | pct. 82"),
     ),
-    "evalArt278ServicePlaceAndUseAndEnjoyment": (
+    "art278_service_place_and_use_and_enjoyment": (
         ("fiscal_code", "278"),
         ("fiscal_code", "266"),
         ("fiscal_code", "278^1"),
@@ -1166,7 +1185,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 21"),
         ("hg_norme", "Titlul VII | pct. 22"),
     ),
-    "evalArt278s1EuThresholdAndArt279CalafatVidinOverride": (
+    "art278s1_eu_threshold_and_art279_calafat_vidin_override": (
         ("fiscal_code", "278^1"),
         ("fiscal_code", "279"),
         ("fiscal_code", "275"),
@@ -1174,30 +1193,30 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 11"),
         ("hg_norme", "Titlul VII | pct. 22"),
     ),
-    "evalArt1And2ScopeTreatyPriorityAndTaxCatalogue": (
+    "art1_and2_scope_treaty_priority_and_tax_catalogue": (
         ("fiscal_code", "1"),
         ("fiscal_code", "2"),
         ("fiscal_code", "220^6"),
         ("hg_norme", "Titlul I | pct. 6"),
     ),
-    "evalArt4FiscalCodeAmendmentCommencement": (
+    "art4_fiscal_code_amendment_commencement": (
         ("fiscal_code", "4"),
     ),
-    "evalArt5And6ImplementingNormsAndCompetence": (
+    "art5_and6_implementing_norms_and_competence": (
         ("fiscal_code", "5"),
         ("fiscal_code", "6"),
         ("cpf", "5"),
     ),
-    "evalArt7RoyaltyDefinitionAndExclusions": (
+    "art7_royalty_definition_and_exclusions": (
         ("fiscal_code", "7"),
         ("hg_norme", "Titlul VI | pct. 2"),
     ),
-    "evalArt8s1ForeignEntityPoemProcedureAndObligations": (
+    "art8s1_foreign_entity_poem_procedure_and_obligations": (
         ("fiscal_code", "8^1"),
         ("fiscal_code", "230"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt221And222NonResidentTaxpayerAndGrossBaseScope": (
+    "art221_and222_non_resident_taxpayer_and_gross_base_scope": (
         ("fiscal_code", "221"),
         ("fiscal_code", "222"),
         ("fiscal_code", "223"),
@@ -1209,7 +1228,7 @@ RULE_SOURCES = {
     ),
     **CONSIGNOR_SOURCES,
     **EXPORTER_SOURCES,
-    "evalArt420ExemptEndUserMovement": (
+    "art420_exempt_end_user_movement": (
         ("fiscal_code", "420"),
         ("fiscal_code", "402"),
         ("fiscal_code", "394"),
@@ -1221,7 +1240,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 145"),
         ("hg_norme", "Titlul VIII | pct. 146"),
     ),
-    "evalArt421To423MarkingScopeAndValidity": (
+    "art421_to423_marking_scope_and_validity": (
         ("fiscal_code", "421"),
         ("fiscal_code", "422"),
         ("fiscal_code", "423"),
@@ -1232,7 +1251,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 148"),
         ("hg_norme", "Titlul VIII | pct. 149"),
     ),
-    "evalArt424MarkingIssuanceAndReturn": (
+    "art424_marking_issuance_and_return": (
         ("fiscal_code", "424"),
         ("fiscal_code", "421"),
         ("hg_norme", "Titlul VIII | pct. 150"),
@@ -1242,27 +1261,27 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 6"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt425FuelMarkingScopeAndExceptions": (
+    "art425_fuel_marking_scope_and_exceptions": (
         ("fiscal_code", "425"),
         ("fiscal_code", "355"),
         ("fiscal_code", "426"),
         ("fiscal_code", "427"),
     ),
-    "evalArt426FuelMarkerDyeAndSupplierReg": (
+    "art426_fuel_marker_dye_and_supplier_reg": (
         ("fiscal_code", "426"),
         ("fiscal_code", "427"),
         ("fiscal_code", "355"),
         ("hg_norme", "Titlul VIII | pct. 154"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt427FuelMarkingComplianceAndDieselRate": (
+    "art427_fuel_marking_compliance_and_diesel_rate": (
         ("fiscal_code", "427"),
         ("fiscal_code", "425"),
         ("fiscal_code", "426"),
         ("fiscal_code", "355"),
         ("hg_norme", "Titlul VIII | pct. 155"),
     ),
-    "evalArt428To430MarineDieselMarking": (
+    "art428_to430_marine_diesel_marking": (
         ("fiscal_code", "428"),
         ("fiscal_code", "429"),
         ("fiscal_code", "430"),
@@ -1273,12 +1292,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 157"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt431ConfiscatedTobaccoDestruction": (
+    "art431_confiscated_tobacco_destruction": (
         ("fiscal_code", "431"),
         ("hg_norme", "Titlul VIII | pct. 158"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt432To434ControlsSuspensionAndFuelImport": (
+    "art432_to434_controls_suspension_and_fuel_import": (
         ("fiscal_code", "432"),
         ("fiscal_code", "433"),
         ("fiscal_code", "434"),
@@ -1286,49 +1305,49 @@ RULE_SOURCES = {
         ("cpf", "157"),
         ("cpf", "158"),
     ),
-    "evalArt436ExciseBankSettlement": (
+    "art436_excise_bank_settlement": (
         ("fiscal_code", "436"),
     ),
-    "evalArt437StatePropertyAndEnforcementDisposal": (
+    "art437_state_property_and_enforcement_disposal": (
         ("fiscal_code", "437"),
         ("fiscal_code", "431"),
     ),
-    "evalArt438BankruptcyExciseDisposal": (
+    "art438_bankruptcy_excise_disposal": (
         ("fiscal_code", "438"),
         ("fiscal_code", "437"),
         ("fiscal_code", "319"),
     ),
     **CONSIGNEE_SOURCES,
-    "evalArt33CrossBorderReorganization": (
+    "art33_cross_border_reorganization": (
         ("fiscal_code", "33"),
         ("fiscal_code", "31"),
         ("hg_norme", "Titlul II | pct. 33"),
         ("hg_norme", "Titlul II | pct. 34"),
         ("hg_norme", "Titlul II | pct. 35"),
     ),
-    "evalArt33SeSceOfficeTransfer": (
+    "art33_se_sce_office_transfer": (
         ("fiscal_code", "33"),
     ),
-    "evalArt34AssociationFiscalResult": (
+    "art34_association_fiscal_result": (
         ("fiscal_code", "34"),
         ("fiscal_code", "17"),
         ("fiscal_code", "35"),
         ("fiscal_code", "39"),
         ("hg_norme", "Titlul II | pct. 36"),
     ),
-    "evalArt35EntityAssimilation": (
+    "art35_entity_assimilation": (
         ("fiscal_code", "35"),
         ("fiscal_code", "24"),
         ("fiscal_code", "33"),
     ),
-    "evalArt36And37RomanianPermanentEstablishmentCit": (
+    "art36_and37_romanian_permanent_establishment_cit": (
         ("fiscal_code", "36"),
         ("fiscal_code", "37"),
         ("fiscal_code", "8"),
         ("fiscal_code", "17"),
         ("hg_norme", "Titlul II | pct. 37"),
     ),
-    "evalArt38ForeignDirectSourceCit": (
+    "art38_foreign_direct_source_cit": (
         ("fiscal_code", "38"),
         ("fiscal_code", "17"),
         ("fiscal_code", "23"),
@@ -1337,7 +1356,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul II | pct. 38"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt39DoubleTaxationRelief": (
+    "art39_double_taxation_relief": (
         ("fiscal_code", "39"),
         ("fiscal_code", "17"),
         ("fiscal_code", "23"),
@@ -1345,73 +1364,73 @@ RULE_SOURCES = {
         ("fiscal_code", "35"),
         ("hg_norme", "Titlul II | pct. 39"),
     ),
-    "evalArt40ForeignPermanentEstablishmentLossIsolation": (
+    "art40_foreign_permanent_establishment_loss_isolation": (
         ("fiscal_code", "40"),
         ("fiscal_code", "31"),
         ("hg_norme", "Titlul II | pct. 40"),
         ("hg_norme", "Titlul II | pct. 33"),
     ),
     **EXCISE_SOURCES,
-    "evalMicroExitSettlement": tuple(
+    "micro_exit_settlement": tuple(
         ("fiscal_code", article) for article in ("52", "54", "47", "53", "51", "17", "19")
     ),
-    "evalConsultingTreaty": tuple(
+    "consulting_treaty": tuple(
         ("fiscal_code", article) for article in ("223", "224", "230", "231")
     ),
-    "evalArt25Shareholder": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 17")),
-    "evalArt60DisabilityExemption": (
+    "art25_shareholder": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 17")),
+    "art60_disability_exemption": (
         ("fiscal_code", "60"),
         ("fiscal_code", "105"),
         ("fiscal_code", "111"),
         ("hg_norme", "Titlul IV | pct. 1"),
     ),
-    "evalArt60DisabilityAnnualProration": (
+    "art60_disability_annual_proration": (
         ("fiscal_code", "60"),
         ("fiscal_code", "66"),
         ("fiscal_code", "122"),
         ("hg_norme", "Titlul IV | pct. 1"),
     ),
-    "evalArt60RdInnovationExemption": (
+    "art60_rd_innovation_exemption": (
         ("fiscal_code", "60"),
         ("fiscal_code", "66"),
         ("fiscal_code", "76"),
     ),
-    "evalArt60ProsumerExemption": (
+    "art60_prosumer_exemption": (
         ("fiscal_code", "60"),
     ),
-    "evalArt68Purchase": PFA_EXPENSE_SOURCES,
-    "evalArt68Attire": PFA_EXPENSE_SOURCES,
-    "evalArt68RealSystem": PFA_EXPENSE_SOURCES,
-    "evalArt68RegimeAndRegister": (
+    "art68_purchase": PFA_EXPENSE_SOURCES,
+    "art68_attire": PFA_EXPENSE_SOURCES,
+    "art68_real_system": PFA_EXPENSE_SOURCES,
+    "art68_regime_and_register": (
         *PFA_EXPENSE_SOURCES,
         ("fiscal_code", "68^1"),
         ("fiscal_code", "68^3"),
         ("fiscal_code", "69"),
     ),
-    "evalArt68GrossIncome": PFA_EXPENSE_SOURCES,
-    "evalArt68CategoryExpense": (
+    "art68_gross_income": PFA_EXPENSE_SOURCES,
+    "art68_category_expense": (
         *PFA_EXPENSE_SOURCES,
         ("fiscal_code", "28"),
         ("fiscal_code", "133"),
     ),
-    "evalArt68Exclusion": PFA_EXPENSE_SOURCES,
-    "evalArt68FormTransformation": (
+    "art68_exclusion": PFA_EXPENSE_SOURCES,
+    "art68_form_transformation": (
         *PFA_EXPENSE_SOURCES,
         ("fiscal_code", "133"),
     ),
-    "evalLeaseRegistration": (("fiscal_code", "83"), ("opanaf_161_2025", "page_5"), *DEADLINE_SOURCES),
-    "evalSaftSectionDeadline": (("opanaf_1783_2021", "annex_4"), *DEADLINE_SOURCES),
-    "evalArt84Rental": (("fiscal_code", "84"), ("fiscal_code", "84^1")),
-    "evalArt77DependantEligibility": (
+    "lease_registration": (("fiscal_code", "83"), ("opanaf_161_2025", "page_5"), *DEADLINE_SOURCES),
+    "saft_section_deadline": (("opanaf_1783_2021", "annex_4"), *DEADLINE_SOURCES),
+    "art84_rental": (("fiscal_code", "84"), ("fiscal_code", "84^1")),
+    "art77_dependant_eligibility": (
         ("fiscal_code", "77"),
         ("fiscal_code", "62"),
         ("hg_norme", "Titlul IV | pct. 13"),
     ),
-    "evalArt77SupportPeriod": (
+    "art77_support_period": (
         ("fiscal_code", "77"),
         ("hg_norme", "Titlul IV | pct. 13"),
     ),
-    "evalArt77SupplementaryDeduction": (
+    "art77_supplementary_deduction": (
         ("fiscal_code", "77"),
         ("fiscal_code", "59"),
         ("fiscal_code", "66"),
@@ -1419,7 +1438,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 14"),
         ("hg_norme", "Titlul IV | pct. 16"),
     ),
-    "evalArt77PersonalDeduction": (
+    "art77_personal_deduction": (
         ("fiscal_code", "77"),
         ("fiscal_code", "59"),
         ("fiscal_code", "62"),
@@ -1428,52 +1447,52 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 14"),
         ("hg_norme", "Titlul IV | pct. 16"),
     ),
-    "evalArt8PremisesAndReorganizationPermanentEstablishment": (
+    "art8_premises_and_reorganization_permanent_establishment": (
         ("fiscal_code", "8"),
         ("fiscal_code", "33"),
         ("hg_norme", "Titlul I | pct. 3"),
     ),
-    "evalArt8ConstructionSitePermanentEstablishment": (
+    "art8_construction_site_permanent_establishment": (
         ("fiscal_code", "8"),
         ("hg_norme", "Titlul I | pct. 3"),
         ("hg_norme", "Titlul II | pct. 37"),
     ),
-    "evalArt8AgentPermanentEstablishment": (
+    "art8_agent_permanent_establishment": (
         ("fiscal_code", "8"),
         ("hg_norme", "Titlul I | pct. 3"),
         ("legea_213_2026", "I"),
         ("legea_213_2026", "II"),
     ),
-    "evalArt8ControlRelationPermanentEstablishment": (("fiscal_code", "8"), ("hg_norme", "Titlul I | pct. 3")),
-    "evalArt8ContractRegistrationDuty": (("fiscal_code", "8"), ("hg_norme", "Titlul I | pct. 3")),
-    "evalArt28AssetQualificationAndBasis": (
+    "art8_control_relation_permanent_establishment": (("fiscal_code", "8"), ("hg_norme", "Titlul I | pct. 3")),
+    "art8_contract_registration_duty": (("fiscal_code", "8"), ("hg_norme", "Titlul I | pct. 3")),
+    "art28_asset_qualification_and_basis": (
         ("fiscal_code", "28"),
         ("fiscal_code", "16"),
         ("fiscal_code", "45"),
         ("hg_norme", "Titlul II | pct. 28"),
         ("hg_norme", "Titlul II | pct. 31"),
     ),
-    "evalArt28MethodsAndSuperAccelerated": (
+    "art28_methods_and_super_accelerated": (
         ("fiscal_code", "28"),
         ("fiscal_code", "22"),
         ("hg_norme", "Titlul II | pct. 25"),
     ),
-    "evalArt28IntangiblesAndFormation": (("fiscal_code", "28"),),
-    "evalArt28SpecialRulesAndConservation": (
+    "art28_intangibles_and_formation": (("fiscal_code", "28"),),
+    "art28_special_rules_and_conservation": (
         ("fiscal_code", "28"),
         ("fiscal_code", "32"),
         ("fiscal_code", "33"),
         ("hg_norme", "Titlul II | pct. 26"),
     ),
-    "evalArt28M1CarDisposalComponentsAndIfrs": (
+    "art28_m1_car_disposal_components_and_ifrs": (
         ("fiscal_code", "28"),
         ("fiscal_code", "25"),
         ("hg_norme", "Titlul II | pct. 27"),
         ("hg_norme", "Titlul II | pct. 29"),
         ("hg_norme", "Titlul II | pct. 30"),
     ),
-    "evalArt28NaturalResourcesAndDeepWater": (("fiscal_code", "28"),),
-    "evalArt29LeasingFullTaxTreatment": (
+    "art28_natural_resources_and_deep_water": (("fiscal_code", "28"),),
+    "art29_leasing_full_tax_treatment": (
         ("fiscal_code", "29"),
         ("fiscal_code", "28"),
         ("fiscal_code", "25"),
@@ -1481,7 +1500,7 @@ RULE_SOURCES = {
         ("fiscal_code", "40^2"),
         ("fiscal_code", "45"),
     ),
-    "evalArt316RegistrationObligation": (
+    "art316_registration_obligation": (
         ("fiscal_code", "316"),
         ("fiscal_code", "292"),
         ("fiscal_code", "294"),
@@ -1492,7 +1511,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 88"),
         ("hg_norme", "Titlul VII | pct. 89"),
     ),
-    "evalArt316CancellationAndRestoration": (
+    "art316_cancellation_and_restoration": (
         ("fiscal_code", "316"),
         ("fiscal_code", "11"),
         ("fiscal_code", "310"),
@@ -1501,20 +1520,20 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 88"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt316ErrorCorrection": (
+    "art316_error_correction": (
         ("fiscal_code", "316"),
         ("fiscal_code", "297"),
         ("fiscal_code", "299"),
         ("fiscal_code", "301"),
         ("fiscal_code", "310"),
     ),
-    "evalArt316ChangeAndCessationNotice": (
+    "art316_change_and_cessation_notice": (
         ("fiscal_code", "316"),
         ("hg_norme", "Titlul VII | pct. 88"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt317SpecialRegistrationAndScope": (
+    "art317_special_registration_and_scope": (
         ("fiscal_code", "317"),
         ("fiscal_code", "268"),
         ("fiscal_code", "278"),
@@ -1526,7 +1545,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 3"),
         ("hg_norme", "Titlul VII | pct. 90"),
     ),
-    "evalArt317DeemedElectionCancellationAndInactivity": (
+    "art317_deemed_election_cancellation_and_inactivity": (
         ("fiscal_code", "317"),
         ("fiscal_code", "316"),
         ("fiscal_code", "268"),
@@ -1534,78 +1553,78 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 3"),
         ("hg_norme", "Titlul VII | pct. 90"),
     ),
-    "evalArt298ExceptionAndCap": (
+    "art298_exception_and_cap": (
         ("fiscal_code", "298"),
         ("hg_norme", "Titlul VII | pct. 68"),
     ),
-    "evalArt298VehicleDeduction": (
+    "art298_vehicle_deduction": (
         *(("fiscal_code", article) for article in ("298", "282", "297", "299", "300", "301", "305", "311", "312", "313", "316", "324", "331", "501")),
         ("hg_norme", "Titlul VII | pct. 67"),
         ("hg_norme", "Titlul VII | pct. 68"),
         ("hg_norme", "Titlul VII | pct. 71"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt32BranchAndDefinitions": (
+    "art32_branch_and_definitions": (
         ("fiscal_code", "32"),
         ("hg_norme", "Titlul II | pct. 34"),
     ),
-    "evalArt32AssetTransferNeutrality": (("fiscal_code", "32"),),
-    "evalArt32ParticipantSharesAndBasis": (("fiscal_code", "32"),),
-    "evalArt32ParticipationCancellation": (("fiscal_code", "32"),),
-    "evalArt32ProvisionReserveTransfer": (
+    "art32_asset_transfer_neutrality": (("fiscal_code", "32"),),
+    "art32_participant_shares_and_basis": (("fiscal_code", "32"),),
+    "art32_participation_cancellation": (("fiscal_code", "32"),),
+    "art32_provision_reserve_transfer": (
         ("fiscal_code", "32"),
         ("fiscal_code", "26"),
     ),
-    "evalArt32DepreciationGainAndLossContinuity": (
+    "art32_depreciation_gain_and_loss_continuity": (
         ("fiscal_code", "32"),
         ("fiscal_code", "28"),
         ("fiscal_code", "31"),
         ("hg_norme", "Titlul II | pct. 33"),
     ),
-    "evalArt48AnnualEntryOption": (
+    "art48_annual_entry_option": (
         ("fiscal_code", "48"),
         ("fiscal_code", "47"),
         ("fiscal_code", "55"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt48VoluntaryOptOut": (
+    "art48_voluntary_opt_out": (
         ("fiscal_code", "48"),
         ("fiscal_code", "52"),
         ("fiscal_code", "55"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt48HorecaPriorMicroRule": (("fiscal_code", "48"), ("fiscal_code", "54")),
-    "evalArt48TemporaryInactivityAndResumption": (
+    "art48_horeca_prior_micro_rule": (("fiscal_code", "48"), ("fiscal_code", "54")),
+    "art48_temporary_inactivity_and_resumption": (
         ("fiscal_code", "48"),
         ("fiscal_code", "47"),
         ("fiscal_code", "52"),
     ),
-    "evalArt48NewEntityStartupWindow": (
+    "art48_new_entity_startup_window": (
         ("fiscal_code", "48"),
         ("fiscal_code", "47"),
         ("fiscal_code", "52"),
     ),
-    "evalArt48EmploymentSuspensionAndMedicalLeave": (
+    "art48_employment_suspension_and_medical_leave": (
         ("fiscal_code", "48"),
         ("fiscal_code", "47"),
         ("fiscal_code", "51"),
         ("fiscal_code", "52"),
     ),
-    "evalArt45LegacyPre2020Transitions": (
+    "art45_legacy_pre2020_transitions": (
         ("fiscal_code", "45"),
         ("fiscal_code", "22"),
         ("fiscal_code", "37"),
     ),
-    "evalArt45IfrsLeasingCutoff": (
+    "art45_ifrs_leasing_cutoff": (
         ("fiscal_code", "45"),
         ("fiscal_code", "29"),
     ),
-    "evalArt45FiscalGroupCommencementAndOug153": (
+    "art45_fiscal_group_commencement_and_oug153": (
         ("fiscal_code", "45"),
         ("fiscal_code", "16"),
         ("oug_153_2020", "overview"),
     ),
-    "evalArt45FilingAndPaymentDeadlines": (
+    "art45_filing_and_payment_deadlines": (
         ("fiscal_code", "45"),
         ("fiscal_code", "16"),
         ("fiscal_code", "41"),
@@ -1615,33 +1634,33 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt45Oug115_2023CutoffsAndCashRegisters": (
+    "art45_oug115_2023_cutoffs_and_cash_registers": (
         ("fiscal_code", "45"),
         ("fiscal_code", "18^1"),
         ("fiscal_code", "25"),
         ("fiscal_code", "26"),
     ),
-    "evalArt45BorrowingCostCapAllocation": (
+    "art45_borrowing_cost_cap_allocation": (
         ("fiscal_code", "45"),
         ("fiscal_code", "18^1"),
         ("fiscal_code", "40^2"),
         ("fiscal_code", "46^2"),
     ),
-    "evalArt45TitleIIs1ExemptionRetentionAndGroup": (
+    "art45_title_i_is1_exemption_retention_and_group": (
         ("fiscal_code", "45"),
         ("fiscal_code", "18^1"),
         ("fiscal_code", "28"),
         ("fiscal_code", "46^1"),
         ("fiscal_code", "46^2"),
     ),
-    "evalArt467LandTaxSchedule": (
+    "art467_land_tax_schedule": (
         ("fiscal_code", "467"),
         ("fiscal_code", "463"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 93"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt467LandFeeContractSchedule": (
+    "art467_land_fee_contract_schedule": (
         ("fiscal_code", "467"),
         ("fiscal_code", "463"),
         ("fiscal_code", "466"),
@@ -1651,23 +1670,23 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 85"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt499AdministrationAndBudget": (
+    "art499_administration_and_budget": (
         ("fiscal_code", "499"),
         ("fiscal_code", "496"),
     ),
-    "evalArt499ModifiedFiscalYearEligibility": (
+    "art499_modified_fiscal_year_eligibility": (
         ("fiscal_code", "499"),
         ("fiscal_code", "16"),
         ("fiscal_code", "498"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt499EarlyPaymentBonus": (
+    "art499_early_payment_bonus": (
         ("fiscal_code", "499"),
         ("fiscal_code", "498"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt499ConstructionTaxSchedule": (
+    "art499_construction_tax_schedule": (
         ("fiscal_code", "499"),
         ("fiscal_code", "498"),
         ("fiscal_code", "496"),
@@ -1676,67 +1695,67 @@ RULE_SOURCES = {
         ("cpf", "101"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt268DomesticScope": (
+    "art268_domestic_scope": (
         *(("fiscal_code", article) for article in ("268", "269", "270", "271", "272", "275", "278", "297", "298", "299", "300", "501")),
         ("hg_norme", "Titlul VII | pct. 3"),
     ),
-    "evalArt268IcaThresholdTurnover": (
+    "art268_ica_threshold_turnover": (
         *(("fiscal_code", article) for article in ("268", "273", "275", "312", "317")),
         ("hg_norme", "Titlul VII | pct. 3"),
     ),
-    "evalArt268IcaOptionAndLockIn": (
+    "art268_ica_option_and_lock_in": (
         *(("fiscal_code", article) for article in ("268", "310^2", "316", "317", "501")),
         ("hg_norme", "Titlul VII | pct. 3"),
         ("hg_norme", "Titlul VII | pct. 90"),
     ),
-    "evalArt268IcaScope": (
+    "art268_ica_scope": (
         *(("fiscal_code", article) for article in ("268", "266", "273", "275", "276", "294", "307", "312", "316", "317", "319", "501")),
         ("hg_norme", "Titlul VII | pct. 3"),
     ),
-    "evalArt268OperationTreatment": (
+    "art268_operation_treatment": (
         *(("fiscal_code", article) for article in ("268", "291", "292", "292^1", "293", "294", "295", "296", "297", "310", "310^2", "315^1", "501")),
         ("hg_norme", "Titlul VII | pct. 3"),
     ),
-    "evalArt26LegalReserveAndCapitalReduction": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
-    "evalArt26PerformanceWarrantyProvision": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
-    "evalArt26ReceivableImpairmentFull": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
-    "evalArt26SectoralAndAssetImpairment": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
-    "evalArt26NaturalResourceAndOffshoreProvision": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 20")),
-    "evalArt26ProvisionReversalAndReorganization": (
+    "art26_legal_reserve_and_capital_reduction": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
+    "art26_performance_warranty_provision": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
+    "art26_receivable_impairment_full": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
+    "art26_sectoral_and_asset_impairment": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 19")),
+    "art26_natural_resource_and_offshore_provision": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 20")),
+    "art26_provision_reversal_and_reorganization": (
         ("fiscal_code", "26"),
         ("fiscal_code", "23"),
         ("fiscal_code", "32"),
         ("hg_norme", "Titlul II | pct. 21"),
     ),
-    "evalArt26RevaluationReserveTaxation": (
+    "art26_revaluation_reserve_taxation": (
         ("fiscal_code", "26"),
         ("fiscal_code", "33"),
         ("fiscal_code", "34"),
         ("hg_norme", "Titlul II | pct. 22"),
     ),
-    "evalArt26FiscalIncentiveReserve": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 23")),
-    "evalArt84s1CompanyEur": tuple(
+    "art26_fiscal_incentive_reserve": (("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 23")),
+    "art84s1_company_eur": tuple(
         ("fiscal_code", article) for article in ("84^1", "83", "66", "156", "170", "174^1")
     ),
-    "evalArt457PredominantBuildingFabric": (
+    "art457_predominant_building_fabric": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 32"),
     ),
-    "evalArt457GrossFloorArea": (
+    "art457_gross_floor_area": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 34"),
         ("hg_norme", "Titlul IX | pct. 35"),
     ),
-    "evalArt457EffectiveAge": (
+    "art457_effective_age": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 36"),
     ),
-    "evalArt457RateAuthority": (
+    "art457_rate_authority": (
         ("fiscal_code", "457"),
         ("hg_norme", "Titlul IX | pct. 28"),
     ),
-    "evalArt457ResidentialTax": (
+    "art457_residential_tax": (
         ("fiscal_code", "457"),
         ("fiscal_code", "456"),
         ("fiscal_code", "489"),
@@ -1751,24 +1770,24 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 35"),
         ("hg_norme", "Titlul IX | pct. 36"),
     ),
-    "evalArt460TaxableValue": (
+    "art460_taxable_value": (
         ("fiscal_code", "460"),
         ("hg_norme", "Titlul IX | pct. 38"),
         ("hg_norme", "Titlul IX | pct. 39"),
         ("hg_norme", "Titlul IX | pct. 53"),
     ),
-    "evalArt460RevaluationObligation": (
+    "art460_revaluation_obligation": (
         ("fiscal_code", "460"),
         ("fiscal_code", "456"),
         ("fiscal_code", "462"),
         ("hg_norme", "Titlul IX | pct. 39"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt460RateAuthority": (
+    "art460_rate_authority": (
         ("fiscal_code", "460"),
         ("fiscal_code", "455"),
     ),
-    "evalArt460CorporateTax": (
+    "art460_corporate_tax": (
         ("fiscal_code", "460"),
         ("fiscal_code", "456"),
         ("hg_norme", "Titlul IX | pct. 11"),
@@ -1776,26 +1795,26 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 42"),
         ("hg_norme", "Titlul IX | pct. 47"),
     ),
-    "evalArt460OwnerTaxDifference": (
+    "art460_owner_tax_difference": (
         ("fiscal_code", "460"),
         ("fiscal_code", "455"),
         ("fiscal_code", "456"),
         ("hg_norme", "Titlul IX | pct. 11"),
     ),
-    "evalArt478Liability": (
+    "art478_liability": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
         ("hg_norme", "Titlul IX | pct. 151"),
     ),
-    "evalArt478DeclarationDeadline": (
+    "art478_declaration_deadline": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
         ("hg_norme", "Titlul IX | pct. 151"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt478DisplayBoard": (
+    "art478_display_board": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
@@ -1807,7 +1826,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 153"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt478LocalBudgetSchedule": (
+    "art478_local_budget_schedule": (
         ("fiscal_code", "478"),
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
@@ -1819,44 +1838,44 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 153"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt395Exemption": (("fiscal_code", "395"), ("hg_norme", "Titlul VIII | pct. 74")),
-    "evalArt395ExemptionCertificate": (
+    "art395_exemption": (("fiscal_code", "395"), ("hg_norme", "Titlul VIII | pct. 74")),
+    "art395_exemption_certificate": (
         ("fiscal_code", "395"),
         ("hg_norme", "Titlul VIII | pct. 74"),
     ),
-    "evalArt395GrantingProcedure": (
+    "art395_granting_procedure": (
         ("fiscal_code", "395"),
         ("hg_norme", "Titlul VIII | pct. 74"),
         ("hg_norme", "Titlul VIII | pct. 75"),
         ("hg_norme", "Titlul VIII | pct. 76"),
         ("hg_norme", "Titlul VIII | pct. 77"),
     ),
-    "evalArt395NatoMovementProcedures": (
+    "art395_nato_movement_procedures": (
         ("fiscal_code", "395"),
         ("fiscal_code", "401"),
         ("fiscal_code", "402"),
         ("fiscal_code", "407"),
         ("hg_norme", "Titlul VIII | pct. 74"),
     ),
-    "evalArt395ThirdCountryImport": (
+    "art395_third_country_import": (
         ("fiscal_code", "395"),
         ("fiscal_code", "336"),
         ("fiscal_code", "337"),
     ),
-    "evalArt25SalaryExpense": (("fiscal_code", "25"), ("fiscal_code", "76"), ("hg_norme", "Titlul II | pct. 14")),
-    "evalArt25SocialEligibility": (("fiscal_code", "25"), ("fiscal_code", "76")),
-    "evalArt25HousingAndPremises": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 15")),
-    "evalArt25NonTaxableExpenseAllocation": (
+    "art25_salary_expense": (("fiscal_code", "25"), ("fiscal_code", "76"), ("hg_norme", "Titlul II | pct. 14")),
+    "art25_social_eligibility": (("fiscal_code", "25"), ("fiscal_code", "76")),
+    "art25_housing_and_premises": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 15")),
+    "art25_non_taxable_expense_allocation": (
         ("fiscal_code", "25"),
         ("fiscal_code", "23"),
         ("fiscal_code", "19"),
         ("hg_norme", "Titlul II | pct. 17"),
     ),
-    "evalArt25SponsorshipRedirection": (("fiscal_code", "25"), ("fiscal_code", "42"), ("fiscal_code", "18^1")),
-    "evalArt25SponsorshipRefundRecapture": (("fiscal_code", "25"), ("fiscal_code", "45")),
-    "evalArt25InventoryAndAssetLoss": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 17")),
-    "evalArt25ReceivableWriteOff": (("fiscal_code", "25"), ("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 17")),
-    "evalArt307Liability": (
+    "art25_sponsorship_redirection": (("fiscal_code", "25"), ("fiscal_code", "42"), ("fiscal_code", "18^1")),
+    "art25_sponsorship_refund_recapture": (("fiscal_code", "25"), ("fiscal_code", "45")),
+    "art25_inventory_and_asset_loss": (("fiscal_code", "25"), ("hg_norme", "Titlul II | pct. 17")),
+    "art25_receivable_write_off": (("fiscal_code", "25"), ("fiscal_code", "26"), ("hg_norme", "Titlul II | pct. 17")),
+    "art307_liability": (
         *(("fiscal_code", article) for article in ("307", "266", "268", "275", "278", "295", "309", "310^2", "314", "315", "315^1", "315^2", "317", "319", "331")),
         ("hg_norme", "Titlul VII | pct. 3"),
         ("hg_norme", "Titlul VII | pct. 66"),
@@ -1864,37 +1883,37 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 89"),
         ("hg_norme", "Titlul VII | pct. 90"),
     ),
-    "evalArt307Triangulation": (
+    "art307_triangulation": (
         ("fiscal_code", "307"),
         ("fiscal_code", "268"),
         ("fiscal_code", "276"),
         ("fiscal_code", "319"),
         ("hg_norme", "Titlul VII | pct. 3"),
     ),
-    "evalArt307RegimeExit": (
+    "art307_regime_exit": (
         ("fiscal_code", "307"),
         ("fiscal_code", "295"),
         ("fiscal_code", "309"),
         ("hg_norme", "Titlul VII | pct. 66"),
         ("hg_norme", "Titlul VII | pct. 81"),
     ),
-    "evalArt307FiscalRep": (
+    "art307_fiscal_rep": (
         ("fiscal_code", "307"),
         ("fiscal_code", "266"),
         ("fiscal_code", "316"),
         ("hg_norme", "Titlul VII | pct. 89"),
     ),
-    "evalArt16ModifiedFiscalYearOption": (("fiscal_code", "16"), *DEADLINE_SOURCES),
-    "evalArt16ModifiedFiscalYearChange": (("fiscal_code", "16"), *DEADLINE_SOURCES),
-    "evalArt16ModifiedFiscalYearToMicro": (
+    "art16_modified_fiscal_year_option": (("fiscal_code", "16"), *DEADLINE_SOURCES),
+    "art16_modified_fiscal_year_change": (("fiscal_code", "16"), *DEADLINE_SOURCES),
+    "art16_modified_fiscal_year_to_micro": (
         ("fiscal_code", "16"),
         ("fiscal_code", "47"),
         ("fiscal_code", "48"),
         *DEADLINE_SOURCES,
     ),
-    "evalModifiedFiscalYearOptionDeadline": (("fiscal_code", "16"), *DEADLINE_SOURCES),
-    "evalRevertToCalendarNoticeDue": (("fiscal_code", "16"), *DEADLINE_SOURCES),
-    "evalArt407DestinationFallback": (
+    "modified_fiscal_year_option_deadline": (("fiscal_code", "16"), *DEADLINE_SOURCES),
+    "revert_to_calendar_notice_due": (("fiscal_code", "16"), *DEADLINE_SOURCES),
+    "art407_destination_fallback": (
         ("fiscal_code", "407"),
         ("fiscal_code", "336"),
         ("fiscal_code", "401"),
@@ -1904,7 +1923,7 @@ RULE_SOURCES = {
         ("fiscal_code", "395"),
         ("hg_norme", "Titlul VIII | pct. 131"),
     ),
-    "evalArt407DestinationRecovery": (
+    "art407_destination_recovery": (
         ("fiscal_code", "407"),
         ("fiscal_code", "336"),
         ("fiscal_code", "404"),
@@ -1912,7 +1931,7 @@ RULE_SOURCES = {
         ("fiscal_code", "395"),
         ("hg_norme", "Titlul VIII | pct. 128"),
     ),
-    "evalArt407ExportFallback": (
+    "art407_export_fallback": (
         ("fiscal_code", "407"),
         ("fiscal_code", "401"),
         ("fiscal_code", "402^1"),
@@ -1921,18 +1940,18 @@ RULE_SOURCES = {
         ("fiscal_code", "408"),
         ("hg_norme", "Titlul VIII | pct. 131"),
     ),
-    "evalArt407ExportRecovery": (
+    "art407_export_recovery": (
         ("fiscal_code", "407"),
         ("fiscal_code", "402^1"),
         ("fiscal_code", "405"),
         ("fiscal_code", "406"),
     ),
-    "evalArt111DationInPayment": (
+    "art111_dation_in_payment": (
         ("fiscal_code", "111"),
         ("hg_norme", "Titlul IV | pct. 33"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt111SuccessionTax": (
+    "art111_succession_tax": (
         ("fiscal_code", "111"),
         ("fiscal_code", "60"),
         ("legea_170_2026", "III"),
@@ -1940,57 +1959,57 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 33"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt111MarketFloorAndBudget": (
+    "art111_market_floor_and_budget": (
         ("fiscal_code", "111"),
         ("hg_norme", "Titlul IV | pct. 33"),
     ),
-    "evalArt111OrdinaryDeadlines": (
+    "art111_ordinary_deadlines": (
         ("fiscal_code", "111"),
         ("hg_norme", "Titlul IV | pct. 33"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt111SuspensiveTransfer": (
+    "art111_suspensive_transfer": (
         ("fiscal_code", "111"),
         ("fiscal_code", "133"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt300TaxpayerStatus": (
+    "art300_taxpayer_status": (
         ("fiscal_code", "300"),
         ("fiscal_code", "269"),
         ("hg_norme", "Titlul VII | pct. 70"),
     ),
-    "evalArt300MixedAndInvestment": (
+    "art300_mixed_and_investment": (
         ("fiscal_code", "300"),
         ("fiscal_code", "305"),
         ("hg_norme", "Titlul VII | pct. 70"),
         ("hg_norme", "Titlul VII | pct. 79"),
     ),
-    "evalArt300TurnoverExclusionsAndProRata": (
+    "art300_turnover_exclusions_and_pro_rata": (
         *(("fiscal_code", article) for article in ("300", "270", "271", "287", "292", "323")),
         ("hg_norme", "Titlul VII | pct. 70"),
     ),
-    "evalArt300ProvisionalAndNotice": (
+    "art300_provisional_and_notice": (
         *(("fiscal_code", article) for article in ("300", "316", "322", "323")),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt300YearEndAndPoolRegularization": (
+    "art300_year_end_and_pool_regularization": (
         ("fiscal_code", "300"),
         ("fiscal_code", "323"),
     ),
-    "evalArt300CapitalGoodAnnualAdjustment": (
+    "art300_capital_good_annual_adjustment": (
         ("fiscal_code", "300"),
         ("fiscal_code", "305"),
         ("fiscal_code", "323"),
         ("hg_norme", "Titlul VII | pct. 79"),
     ),
-    "evalArt300SpecialProRata": (
+    "art300_special_pro_rata": (
         ("fiscal_code", "300"),
         ("hg_norme", "Titlul VII | pct. 70"),
     ),
-    "evalArt442SingleProductExcise": (
+    "art442_single_product_excise": (
         ("fiscal_code", "442"),
         ("fiscal_code", "439"),
         ("fiscal_code", "443"),
@@ -2001,7 +2020,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 166"),
         ("hg_norme", "Titlul VIII | pct. 170^3"),
     ),
-    "evalArt442MixedRefillExcise": (
+    "art442_mixed_refill_excise": (
         ("fiscal_code", "442"),
         ("fiscal_code", "439"),
         ("fiscal_code", "443"),
@@ -2012,7 +2031,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 166"),
         ("hg_norme", "Titlul VIII | pct. 170^3"),
     ),
-    "evalArt442OralNicotineExcise": (
+    "art442_oral_nicotine_excise": (
         ("fiscal_code", "442"),
         ("fiscal_code", "439"),
         ("fiscal_code", "443"),
@@ -2020,17 +2039,17 @@ RULE_SOURCES = {
         ("fiscal_code", "448^2"),
         ("hg_norme", "Titlul VIII | pct. 166"),
     ),
-    "evalArt40s1AtadDefinitions": (
+    "art40s1_atad_definitions": (
         ("fiscal_code", "40^1"),
         ("fiscal_code", "40^6"),
         ("fiscal_code", "40^7"),
     ),
-    "evalArt40s2BorrowingLimitsAndCarryforward": (
+    "art40s2_borrowing_limits_and_carryforward": (
         ("fiscal_code", "40^2"),
         ("fiscal_code", "40^1"),
         ("fiscal_code", "7"),
     ),
-    "evalArt40s3ExitTaxInstalmentsAndInbound": (
+    "art40s3_exit_tax_instalments_and_inbound": (
         ("fiscal_code", "40^3"),
         ("fiscal_code", "40^1"),
         ("fiscal_code", "31"),
@@ -2041,56 +2060,56 @@ RULE_SOURCES = {
         ("cpf", "193"),
         ("cpf", "197"),
     ),
-    "evalArt40s4GaarDisregardAndRecomputation": (
+    "art40s4_gaar_disregard_and_recomputation": (
         ("fiscal_code", "40^4"),
         ("fiscal_code", "11"),
         ("fiscal_code", "17"),
         ("fiscal_code", "31"),
     ),
-    "evalArt40s5CfcControlPeriodAndRelief": (
+    "art40s5_cfc_control_period_and_relief": (
         ("fiscal_code", "40^5"),
         ("fiscal_code", "39"),
         ("fiscal_code", "40"),
     ),
-    "evalArt40s6HybridMismatchesExtended": (
+    "art40s6_hybrid_mismatches_extended": (
         ("fiscal_code", "40^6"),
         ("fiscal_code", "40^1"),
     ),
-    "evalArt40s7_9_10ReverseHybridAndAtadFramework": (
+    "art40s7_9_10_reverse_hybrid_and_atad_framework": (
         ("fiscal_code", "40^7"),
         ("fiscal_code", "40^9"),
         ("fiscal_code", "40^10"),
         ("fiscal_code", "40^1"),
     ),
-    "evalArt313QualificationAndNonNumismatic": (
+    "art313_qualification_and_non_numismatic": (
         ("fiscal_code", "313"),
         ("fiscal_code", "312"),
         ("hg_norme", "Titlul VII | pct. 86"),
         ("hg_norme", "Titlul VII | pct. 87"),
     ),
-    "evalArt313ExemptionScope": (
+    "art313_exemption_scope": (
         *(("fiscal_code", article) for article in ("313", "268", "270", "271", "312", "501")),
         ("hg_norme", "Titlul VII | pct. 86"),
         ("hg_norme", "Titlul VII | pct. 87"),
     ),
-    "evalArt313OptionAndNotice": (
+    "art313_option_and_notice": (
         *(("fiscal_code", article) for article in ("313", "282", "294", "297", "307", "310", "310^2", "316", "331", "501")),
         ("hg_norme", "Titlul VII | pct. 87"),
     ),
-    "evalArt313SpecificDeduction": (
+    "art313_specific_deduction": (
         *(("fiscal_code", article) for article in ("313", "269", "297", "301", "316", "501")),
         ("hg_norme", "Titlul VII | pct. 87"),
     ),
-    "evalArt313RecordKeeping": (
+    "art313_record_keeping": (
         ("fiscal_code", "313"),
         ("fiscal_code", "501"),
     ),
-    "evalArt42s4MemberEntryExitReorganizationAndNotifications": (
+    "art42s4_member_entry_exit_reorganization_and_notifications": (
         ("fiscal_code", "42^4"),
         ("cpf", "75"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability": (
+    "art42s6_42s9_42s10_compliance_deadlines_tp_and_joint_liability": (
         ("fiscal_code", "42^6"),
         ("fiscal_code", "42^9"),
         ("fiscal_code", "42^10"),
@@ -2101,20 +2120,20 @@ RULE_SOURCES = {
         ("cpf", "155"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt315s2ScopeMsidAndAllIn": tuple(
+    "art315s2_scope_msid_and_all_in": tuple(
         ("fiscal_code", article) for article in ("315^2", "266", "275", "307", "315^3", "315^4", "316")
     ),
-    "evalArt315s2DeregistrationAndExclusion": (
+    "art315s2_deregistration_and_exclusion": (
         ("fiscal_code", "315^2"),
     ),
-    "evalArt315s2ReturnComputationFxAndImport": tuple(
+    "art315s2_return_computation_fx_and_import": tuple(
         ("fiscal_code", article) for article in ("315^2", "293", "315^4", "316")
     ),
-    "evalArt315s2ReturnCorrection": (
+    "art315s2_return_correction": (
         ("fiscal_code", "315^2"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt315s2VatRecoveryAndRecords": (
+    "art315s2_vat_recovery_and_records": (
         ("fiscal_code", "315^2"),
         ("fiscal_code", "302"),
         ("fiscal_code", "316"),
@@ -2122,7 +2141,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 72"),
         ("hg_norme", "Titlul VII | pct. 74"),
     ),
-    "evalArt41SystemSettlementBudgetAndModifiedStub": (
+    "art41_system_settlement_budget_and_modified_stub": (
         ("fiscal_code", "41"),
         ("fiscal_code", "42"),
         ("fiscal_code", "45"),
@@ -2131,7 +2150,7 @@ RULE_SOURCES = {
         ("cpc_134_2010", "181"),
         ("oug_153_2020", "overview"),
     ),
-    "evalArt42AnnualReturnSponsorshipAndRedirection": (
+    "art42_annual_return_sponsorship_and_redirection": (
         ("fiscal_code", "42"),
         ("fiscal_code", "41"),
         ("fiscal_code", "45"),
@@ -2139,25 +2158,25 @@ RULE_SOURCES = {
         ("cpf", "155"),
         ("oug_153_2020", "overview"),
     ),
-    "evalArt43DomesticCorporateDividendWithholding": (
+    "art43_domestic_corporate_dividend_withholding": (
         ("fiscal_code", "43"),
         ("cpf", "75"),
         ("cpf", "155"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt46s2ScopeAndTemporalRegime": (
+    "art46s2_scope_and_temporal_regime": (
         ("fiscal_code", "46^2"),
         ("fiscal_code", "15"),
         ("fiscal_code", "16"),
         ("og_3_2025", "overview"),
     ),
-    "evalArt46s2AncillaryExemptionAndEntry": (("fiscal_code", "46^2"),),
-    "evalArt46s2BaseIndicatorsAndAnreCarveOut": (
+    "art46s2_ancillary_exemption_and_entry": (("fiscal_code", "46^2"),),
+    "art46s2_base_indicators_and_anre_carve_out": (
         ("fiscal_code", "46^2"),
         ("fiscal_code", "23"),
         ("fiscal_code", "24"),
     ),
-    "evalArt46s2DeadlinesAndFiling": (
+    "art46s2_deadlines_and_filing": (
         ("fiscal_code", "46^2"),
         ("fiscal_code", "16"),
         ("fiscal_code", "41"),
@@ -2167,18 +2186,18 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt46s2RetentionClawback": (
+    "art46s2_retention_clawback": (
         ("fiscal_code", "46^2"),
         ("fiscal_code", "45"),
     ),
-    "evalArt46s2NonResidentRepGuaranteeAndSanctions": (
+    "art46s2_non_resident_rep_guarantee_and_sanctions": (
         ("fiscal_code", "46^2"),
         ("og_3_2025", "overview"),
         ("cpf", "155"),
         ("cpf", "211"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt496And497ConstructionScopeAndAssetEligibility": (
+    "art496_and497_construction_scope_and_asset_eligibility": (
         ("fiscal_code", "496"),
         ("fiscal_code", "497"),
         ("fiscal_code", "498"),
@@ -2188,7 +2207,7 @@ RULE_SOURCES = {
         ("oug_21_2025", "overview"),
         ("oug_89_2025", "overview"),
     ),
-    "evalArt498ConstructionBaseMidYearAndCitDeductibility": (
+    "art498_construction_base_mid_year_and_cit_deductibility": (
         ("fiscal_code", "498"),
         ("fiscal_code", "496"),
         ("fiscal_code", "497"),
@@ -2198,7 +2217,7 @@ RULE_SOURCES = {
         ("oug_21_2025", "overview"),
         ("oug_89_2025", "overview"),
     ),
-    "evalArt500SpecialHighValueAssetTax": (
+    "art500_special_high_value_asset_tax": (
         ("fiscal_code", "500^1"),
         ("fiscal_code", "500^2"),
         ("fiscal_code", "500^3"),
@@ -2208,12 +2227,12 @@ RULE_SOURCES = {
         ("cpf", "47"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt501And502EntryIntoForceAndRepeals": (
+    "art501_and502_entry_into_force_and_repeals": (
         ("fiscal_code", "501"),
         ("fiscal_code", "502"),
         ("legea_239_2025", "overview"),
     ),
-    "evalArt319GoverningLawAndRecognition": (
+    "art319_governing_law_and_recognition": (
         ("fiscal_code", "319"),
         ("fiscal_code", "266"),
         ("fiscal_code", "275"),
@@ -2222,7 +2241,7 @@ RULE_SOURCES = {
         ("oug_120_2021", "overview"),
         ("hg_norme", "Titlul VII | pct. 98"),
     ),
-    "evalArt319IssuanceObligationAndDeadlines": (
+    "art319_issuance_obligation_and_deadlines": (
         ("fiscal_code", "319"),
         ("fiscal_code", "270"),
         ("fiscal_code", "273"),
@@ -2238,7 +2257,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 95"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt319SimplifiedAndDelegatedBilling": (
+    "art319_simplified_and_delegated_billing": (
         ("fiscal_code", "319"),
         ("fiscal_code", "290"),
         ("fiscal_code", "310"),
@@ -2248,7 +2267,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 94"),
         ("hg_norme", "Titlul VII | pct. 96"),
     ),
-    "evalArt319InvoiceContentAndCurrency": (
+    "art319_invoice_content_and_currency": (
         ("fiscal_code", "319"),
         ("fiscal_code", "266"),
         ("fiscal_code", "290"),
@@ -2261,38 +2280,38 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 97"),
         ("hg_norme", "Titlul VII | pct. 109"),
     ),
-    "evalArt319StorageAccessAndNotification": (
+    "art319_storage_access_and_notification": (
         ("fiscal_code", "319"),
         ("fiscal_code", "266"),
         ("hg_norme", "Titlul VII | pct. 99"),
     ),
-    "evalArt315s1EligibilityAndDualActivity": (
+    "art315s1_eligibility_and_dual_activity": (
         *(("fiscal_code", article) for article in ("315^1", "292", "310", "316", "321", "323")),
         ("hg_norme", "Titlul VII | pct. 87^1"),
     ),
-    "evalArt315s1CompensationInvoiceAndBuyer": (
+    "art315s1_compensation_invoice_and_buyer": (
         *(("fiscal_code", article) for article in ("315^1", "266", "270", "278", "294", "297", "299", "301", "307", "316", "319")),
         ("hg_norme", "Titlul VII | pct. 87^1"),
     ),
-    "evalArt315s1IcaThresholdOptionAndCrossBorder": (
+    "art315s1_ica_threshold_option_and_cross_border": (
         *(("fiscal_code", article) for article in ("315^1", "268", "278", "307", "317", "324", "325")),
         ("hg_norme", "Titlul VII | pct. 87^1"),
     ),
-    "evalArt315s1ExitReentryAndDeregistration": (
+    "art315s1_exit_reentry_and_deregistration": (
         *(("fiscal_code", article) for article in ("315^1", "310", "316", "322", "323")),
         ("hg_norme", "Titlul VII | pct. 87^1"),
         ("hg_norme", "Titlul VII | pct. 83"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt153CassTaxpayerAndPayerStatus": (
+    "art153_cass_taxpayer_and_payer_status": (
         ("fiscal_code", "153"),
         ("fiscal_code", "154"),
         ("fiscal_code", "155"),
         ("hg_norme", "Titlul V | pct. 9"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt154And155CassExemptionAndScope": (
+    "art154_and155_cass_exemption_and_scope": (
         ("fiscal_code", "154"),
         ("fiscal_code", "155"),
         ("fiscal_code", "60"),
@@ -2301,7 +2320,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul V | pct. 10"),
         ("legea_141_2025", "overview"),
     ),
-    "evalArt169CassD112FilingAndDeadline": (
+    "art169_cass_d112_filing_and_deadline": (
         ("fiscal_code", "169"),
         ("fiscal_code", "168"),
         ("fiscal_code", "147"),
@@ -2310,7 +2329,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt170AnnualCassBaseComposition": (
+    "art170_annual_cass_base_composition": (
         ("fiscal_code", "170"),
         ("fiscal_code", "155"),
         ("fiscal_code", "156"),
@@ -2321,7 +2340,7 @@ RULE_SOURCES = {
         ("hg_1506_2024", "overview"),
         ("legea_239_2025", "overview"),
     ),
-    "evalArt180To183OptionalCassAndDeathCessation": (
+    "art180_to183_optional_cass_and_death_cessation": (
         ("fiscal_code", "180"),
         ("fiscal_code", "182"),
         ("fiscal_code", "182^1"),
@@ -2335,7 +2354,7 @@ RULE_SOURCES = {
         ("cpf", "168"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt118AnnualTaxableIncome": (
+    "art118_annual_taxable_income": (
         ("fiscal_code", "118"),
         ("fiscal_code", "61"),
         ("fiscal_code", "130"),
@@ -2346,7 +2365,7 @@ RULE_SOURCES = {
         ("fiscal_code", "174"),
         ("hg_norme", "Titlul IV | pct. 35"),
     ),
-    "evalArt122D212Filing": (
+    "art122_d212_filing": (
         ("fiscal_code", "122"),
         ("fiscal_code", "83"),
         ("fiscal_code", "130"),
@@ -2357,7 +2376,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 38"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt122DisabilityProrationAndDeadline": (
+    "art122_disability_proration_and_deadline": (
         ("fiscal_code", "122"),
         ("fiscal_code", "60"),
         ("fiscal_code", "66"),
@@ -2365,7 +2384,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 38"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt123AnnualTaxAndPayment": (
+    "art123_annual_tax_and_payment": (
         ("fiscal_code", "123"),
         ("fiscal_code", "118"),
         ("fiscal_code", "119"),
@@ -2381,19 +2400,19 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 39"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt321s2PaymentScope": (
+    "art321s2_payment_scope": (
         ("fiscal_code", "321^2"),
     ),
-    "evalArt321s2QuarterlyThreshold": (
+    "art321s2_quarterly_threshold": (
         ("fiscal_code", "321^2"),
     ),
-    "evalArt321s2RetentionAndReporting": (
+    "art321s2_retention_and_reporting": (
         ("fiscal_code", "321^2"),
     ),
-    "evalArt321s2RecordContent": (
+    "art321s2_record_content": (
         ("fiscal_code", "321^2"),
     ),
-    "evalArt327TaxpayerResponsibility": (
+    "art327_taxpayer_responsibility": (
         ("fiscal_code", "327"),
         ("fiscal_code", "323"),
         ("fiscal_code", "324"),
@@ -2402,20 +2421,20 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt328DatabaseScope": (
+    "art328_database_scope": (
         ("fiscal_code", "328"),
     ),
-    "evalArt330InvoiceCorrection": (
+    "art330_invoice_correction": (
         ("fiscal_code", "330"),
         ("fiscal_code", "319"),
         ("fiscal_code", "320"),
         ("hg_norme", "Titlul VII | pct. 108"),
     ),
-    "evalArt330AdjustmentDocument": (
+    "art330_adjustment_document": (
         ("fiscal_code", "330"),
         ("fiscal_code", "287"),
     ),
-    "evalArt330LaterCorrection": (
+    "art330_later_correction": (
         ("fiscal_code", "330"),
         ("fiscal_code", "310"),
         ("og_22_2025", "III"),
@@ -2423,57 +2442,57 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 108"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt331ReverseChargeScope": (
+    "art331_reverse_charge_scope": (
         ("fiscal_code", "331"),
         ("oug_52_2026", "I"),
         ("oug_52_2026", "XV"),
         ("fiscal_code", "316"),
         ("hg_norme", "Titlul VII | pct. 109"),
     ),
-    "evalArt331InvoiceAndReturn": (
+    "art331_invoice_and_return": (
         ("fiscal_code", "331"),
         ("hg_norme", "Titlul VII | pct. 109"),
     ),
-    "evalArt331OmittedReverseCharge": (
+    "art331_omitted_reverse_charge": (
         ("fiscal_code", "331"),
         ("fiscal_code", "330"),
         ("hg_norme", "Titlul VII | pct. 109"),
         ("hg_norme", "Titlul VII | pct. 108"),
     ),
-    "evalArt331EnergyTraderDeclaration": (
+    "art331_energy_trader_declaration": (
         ("fiscal_code", "331"),
         ("oug_52_2026", "I"),
         ("oug_52_2026", "XV"),
         ("fiscal_code", "330"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt269TaxablePersonStatus": (
+    "art269_taxable_person_status": (
         *(("fiscal_code", article) for article in ("269", "292", "310", "316", "501")),
         ("hg_norme", "Titlul VII | pct. 4"),
         ("hg_norme", "Titlul VII | pct. 6"),
     ),
-    "evalArt269VatFiscalGroup": (
+    "art269_vat_fiscal_group": (
         ("fiscal_code", "269"),
         ("fiscal_code", "501"),
         ("hg_norme", "Titlul VII | pct. 5"),
     ),
-    "evalArt270SupplyAndDeemedOperations": (
+    "art270_supply_and_deemed_operations": (
         *(("fiscal_code", article) for article in ("270", "266", "271", "304", "305", "306", "316", "324", "501")),
         ("hg_norme", "Titlul VII | pct. 7"),
     ),
-    "evalArt270FreeGoodsProtocolAndSponsorship": (
+    "art270_free_goods_protocol_and_sponsorship": (
         *(("fiscal_code", article) for article in ("270", "275", "278", "319")),
         ("hg_norme", "Titlul VII | pct. 7"),
         ("hg_norme", "Titlul VII | pct. 92"),
     ),
-    "evalArt270IntraEuSupplyTransferAndNonTransfer": (
+    "art270_intra_eu_supply_transfer_and_non_transfer": (
         *(("fiscal_code", article) for article in ("270", "275", "294", "501")),
         ("hg_norme", "Titlul VII | pct. 7"),
     ),
-    "evalArt270s1CallOffStock": tuple(
+    "art270s1_call_off_stock": tuple(
         ("fiscal_code", article) for article in ("270^1", "270", "273", "294", "316", "317", "321", "325")
     ),
-    "evalArt310DomesticSmallEnterpriseExemptionAndTurnover": (
+    "art310_domestic_small_enterprise_exemption_and_turnover": (
         ("fiscal_code", "310"),
         ("fiscal_code", "266"),
         ("fiscal_code", "268"),
@@ -2483,7 +2502,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 83"),
         ("og_22_2025", "overview"),
     ),
-    "evalArt310LateRegistrationDeregistrationAndReentry": (
+    "art310_late_registration_deregistration_and_reentry": (
         ("fiscal_code", "310"),
         ("fiscal_code", "316"),
         ("fiscal_code", "317"),
@@ -2494,14 +2513,14 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt310s1OutboundEuSmallEnterpriseScheme": (
+    "art310s1_outbound_eu_small_enterprise_scheme": (
         ("fiscal_code", "310^1"),
         ("fiscal_code", "310"),
         ("fiscal_code", "266"),
         ("og_22_2025", "overview"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt310s2InboundEuSmallEnterpriseInRomania": (
+    "art310s2_inbound_eu_small_enterprise_in_romania": (
         ("fiscal_code", "310^2"),
         ("fiscal_code", "310"),
         ("fiscal_code", "316"),
@@ -2509,28 +2528,28 @@ RULE_SOURCES = {
         ("fiscal_code", "323"),
         ("og_22_2025", "overview"),
     ),
-    "evalArt9CurrencyAndFxConversion": (
+    "art9_currency_and_fx_conversion": (
         ("fiscal_code", "9"),
         ("fiscal_code", "314"),
         ("fiscal_code", "315"),
         ("fiscal_code", "315^2"),
     ),
-    "evalArt10CashAndInKindIncome": (
+    "art10_cash_and_in_kind_income": (
         ("fiscal_code", "10"),
     ),
-    "evalArt11DirectTaxScopeAndCjeuCaseLaw": (
+    "art11_direct_tax_scope_and_cjeu_case_law": (
         ("fiscal_code", "11"),
     ),
-    "evalArt11InactiveAndCancelledVatConsequences": (
+    "art11_inactive_and_cancelled_vat_consequences": (
         ("fiscal_code", "11"),
         ("fiscal_code", "316"),
         ("cpf", "92"),
         ("hg_norme", "Titlul I | pct. 5^1"),
     ),
-    "evalArt12NonResidentRomanianSource": (
+    "art12_non_resident_romanian_source": (
         ("fiscal_code", "12"),
     ),
-    "evalArt116OtherSourceD212": (
+    "art116_other_source_d212": (
         ("fiscal_code", "116"),
         ("fiscal_code", "114"),
         ("fiscal_code", "115"),
@@ -2539,7 +2558,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 38"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt119AnnualNetCapitalGain": (
+    "art119_annual_net_capital_gain": (
         ("fiscal_code", "119"),
         ("fiscal_code", "91"),
         ("fiscal_code", "96"),
@@ -2550,7 +2569,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 39"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt125AssociationRegime": (
+    "art125_association_regime": (
         ("fiscal_code", "125"),
         ("fiscal_code", "107"),
         ("fiscal_code", "69"),
@@ -2559,7 +2578,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 41"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt130ForeignIncomeTax": (
+    "art130_foreign_income_tax": (
         ("fiscal_code", "130"),
         ("fiscal_code", "59"),
         ("fiscal_code", "64"),
@@ -2572,7 +2591,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 45"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt131ForeignTaxReliefAndFx": (
+    "art131_foreign_tax_relief_and_fx": (
         ("fiscal_code", "131"),
         ("fiscal_code", "59"),
         ("fiscal_code", "61"),
@@ -2582,7 +2601,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 46"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt297DeductionScopeAndPreReg": (
+    "art297_deduction_scope_and_pre_reg": (
         *(
             ("fiscal_code", article)
             for article in ("297", "270", "271", "286", "292", "292^1", "294", "295", "296", "301", "302", "310", "316")
@@ -2591,7 +2610,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 83"),
         ("hg_norme", "Titlul VII | pct. 84"),
     ),
-    "evalArt299And301ExerciseAndFormalities": (
+    "art299_and301_exercise_and_formalities": (
         *(
             ("fiscal_code", article)
             for article in ("299", "301", "273", "297", "300", "307", "316", "319", "320", "326")
@@ -2600,7 +2619,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 69"),
         ("hg_norme", "Titlul VII | pct. 71"),
     ),
-    "evalArt302NonRegisteredAndCrossBorderRefund": (
+    "art302_non_registered_and_cross_border_refund": (
         *(("fiscal_code", article) for article in ("302", "292", "294", "297", "310", "314", "315^2", "316")),
         ("hg_norme", "Titlul VII | pct. 72"),
         ("hg_norme", "Titlul VII | pct. 73"),
@@ -2608,20 +2627,20 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 75"),
         ("hg_norme", "Titlul VII | pct. 76"),
     ),
-    "evalArt303D300RegularizationReorganizationAndUnregisteredArt294": (
+    "art303_d300_regularization_reorganization_and_unregistered_art294": (
         *(("fiscal_code", article) for article in ("303", "294", "316", "323")),
         ("cpf", "157"),
     ),
-    "evalArt304NonCapitalAdjustment": (
+    "art304_non_capital_adjustment": (
         *(("fiscal_code", article) for article in ("304", "270", "271", "287", "305")),
         ("hg_norme", "Titlul VII | pct. 78"),
     ),
-    "evalArt305And306CapitalAndTransitionalAdjustment": (
+    "art305_and306_capital_and_transitional_adjustment": (
         *(("fiscal_code", article) for article in ("305", "306", "270", "287", "292", "297", "298", "300", "310")),
         ("hg_norme", "Titlul VII | pct. 79"),
         ("hg_norme", "Titlul VII | pct. 80"),
     ),
-    "evalArt280And281ChargeableEventAndRegime": (
+    "art280_and281_chargeable_event_and_regime": (
         ("fiscal_code", "280"),
         ("fiscal_code", "281"),
         ("fiscal_code", "282"),
@@ -2641,7 +2660,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt282CashAccountingLifecycleAndAdjustments": (
+    "art282_cash_accounting_lifecycle_and_adjustments": (
         ("fiscal_code", "282"),
         ("fiscal_code", "270"),
         ("fiscal_code", "287"),
@@ -2650,7 +2669,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 25"),
         ("hg_norme", "Titlul VII | pct. 26"),
     ),
-    "evalArt286To289TaxableBaseAndAdjustments": (
+    "art286_to289_taxable_base_and_adjustments": (
         ("fiscal_code", "286"),
         ("fiscal_code", "287"),
         ("fiscal_code", "288"),
@@ -2663,13 +2682,13 @@ RULE_SOURCES = {
         ("cpf", "75"),
         ("cpc_134_2010", "181"),
     ),
-    "evalArt290ForeignCurrencyConversion": (
+    "art290_foreign_currency_conversion": (
         ("fiscal_code", "290"),
         ("fiscal_code", "282"),
         ("fiscal_code", "287"),
         ("hg_norme", "Titlul VII | pct. 35"),
     ),
-    "evalArt291VatRateAndRegularization": (
+    "art291_vat_rate_and_regularization": (
         ("fiscal_code", "291"),
         ("fiscal_code", "280"),
         ("fiscal_code", "282"),
@@ -2680,7 +2699,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 38"),
         ("hg_norme", "Titlul VII | pct. 39"),
     ),
-    "evalArt99To108DefinitionsAndRealSystem": (
+    "art99_to108_definitions_and_real_system": (
         ("fiscal_code", "99"),
         ("fiscal_code", "105"),
         ("fiscal_code", "110"),
@@ -2695,7 +2714,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 28"),
         ("hg_norme", "Titlul IV | pct. 32"),
     ),
-    "evalArt112And113NotaryRectificationAndReturn": (
+    "art112_and113_notary_rectification_and_return": (
         ("fiscal_code", "112"),
         ("cpf", "167"),
         ("cpf", "168"),
@@ -2704,7 +2723,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt114And115OtherSourceScopeAndWithholding": (
+    "art114_and115_other_source_scope_and_withholding": (
         ("fiscal_code", "114"),
         ("fiscal_code", "105"),
         ("fiscal_code", "116"),
@@ -2717,17 +2736,17 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 34"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt117UnidentifiedSourceAssessment": (
+    "art117_unidentified_source_assessment": (
         ("fiscal_code", "117"),
         ("fiscal_code", "66"),
     ),
-    "evalArt121To124BonusCoOwnershipAndFinalization": (
+    "art121_to124_bonus_co_ownership_and_finalization": (
         ("fiscal_code", "121"),
         ("fiscal_code", "124"),
         ("hg_norme", "Titlul IV | pct. 37^1"),
         ("hg_norme", "Titlul IV | pct. 40"),
     ),
-    "evalArt123s1RedirectionFull": (
+    "art123s1_redirection_full": (
         ("fiscal_code", "123^1"),
         ("fiscal_code", "80"),
         ("fiscal_code", "78"),
@@ -2737,7 +2756,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt126To129NonResidentIndividuals": (
+    "art126_to129_non_resident_individuals": (
         ("fiscal_code", "126"),
         ("fiscal_code", "78"),
         ("fiscal_code", "82"),
@@ -2762,46 +2781,46 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 44"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt132PayerWithholdingReturns": (
+    "art132_payer_withholding_returns": (
         ("fiscal_code", "132"),
         ("fiscal_code", "80"),
         ("fiscal_code", "84^1"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt20And20s1RdIncentivesAndTaxCredit": (
+    "art20_and20s1_rd_incentives_and_tax_credit": (
         ("fiscal_code", "20"),
         ("fiscal_code", "20^1"),
     ),
-    "evalArt21IfrsAndArt30Fiducie": (
+    "art21_ifrs_and_art30_fiducie": (
         ("fiscal_code", "21"),
         ("fiscal_code", "30"),
         ("hg_norme", "Titlul II | pct. 9"),
         ("hg_norme", "Titlul II | pct. 10"),
     ),
-    "evalArt22ReinvestedProfitAndArt22s1Innovation": (
+    "art22_reinvested_profit_and_art22s1_innovation": (
         ("fiscal_code", "22"),
         ("fiscal_code", "22^1"),
         ("fiscal_code", "26"),
         ("hg_norme", "Titlul II | pct. 11"),
     ),
-    "evalArt23NonTaxableAndArt24EuDividends": (
+    "art23_non_taxable_and_art24_eu_dividends": (
         ("fiscal_code", "23"),
         ("fiscal_code", "24"),
         ("hg_norme", "Titlul II | pct. 12"),
     ),
-    "evalArt31FiscalLossRecoveryAndSpecialRegimes": (
+    "art31_fiscal_loss_recovery_and_special_regimes": (
         ("fiscal_code", "31"),
         ("hg_norme", "Titlul II | pct. 33"),
     ),
-    "evalArt58And59TaxpayerAndResidenceScope": (
+    "art58_and59_taxpayer_and_residence_scope": (
         ("fiscal_code", "58"),
         ("fiscal_code", "59"),
         ("fiscal_code", "7"),
         ("fiscal_code", "129"),
         ("fiscal_code", "230"),
     ),
-    "evalArt61To66TitleIVGeneralRules": (
+    "art61_to66_title_iv_general_rules": (
         ("fiscal_code", "61"),
         ("fiscal_code", "62"),
         ("fiscal_code", "63"),
@@ -2817,7 +2836,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 3"),
         ("hg_norme", "Titlul IV | pct. 4"),
     ),
-    "evalArt67And67s1IndependentDefAndSource": (
+    "art67_and67s1_independent_def_and_source": (
         ("fiscal_code", "67"),
         ("fiscal_code", "67^1"),
         ("fiscal_code", "68^3"),
@@ -2826,7 +2845,7 @@ RULE_SOURCES = {
         ("fiscal_code", "85"),
         ("hg_norme", "Titlul IV | pct. 6"),
     ),
-    "evalArt68s2AnrpIndependentAdvance": (
+    "art68s2_anrp_independent_advance": (
         ("fiscal_code", "68^2"),
         ("fiscal_code", "7"),
         ("fiscal_code", "122"),
@@ -2837,7 +2856,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt69s1_69s2NormOptionAndTax": (
+    "art69s1_69s2_norm_option_and_tax": (
         ("fiscal_code", "69^1"),
         ("fiscal_code", "69^2"),
         ("fiscal_code", "68"),
@@ -2848,7 +2867,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 4"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt70To72s1IntellectualProperty": (
+    "art70_to72s1_intellectual_property": (
         ("fiscal_code", "70"),
         ("fiscal_code", "71"),
         ("fiscal_code", "72^1"),
@@ -2861,44 +2880,44 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 9"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt135TitleVScopeAndMinimumWage": (
+    "art135_title_v_scope_and_minimum_wage": (
         ("fiscal_code", "135"),
         ("fiscal_code", "135^1"),
         ("fiscal_code", "135^2"),
     ),
-    "evalArt136And137CasTaxpayerAndScope": (
+    "art136_and137_cas_taxpayer_and_scope": (
         ("fiscal_code", "136"),
         ("fiscal_code", "137"),
         ("hg_norme", "Titlul V | pct. 2"),
     ),
-    "evalArt139And140SalaryAndEmployerCasBase": (
+    "art139_and140_salary_and_employer_cas_base": (
         ("fiscal_code", "139"),
         ("fiscal_code", "140"),
         ("fiscal_code", "138"),
         ("hg_norme", "Titlul V | pct. 3"),
         ("hg_norme", "Titlul V | pct. 4"),
     ),
-    "evalArt141And142CasExemptionsAndExclusions": (
+    "art141_and142_cas_exemptions_and_exclusions": (
         ("fiscal_code", "141"),
         ("fiscal_code", "142"),
         ("hg_norme", "Titlul V | pct. 4^1"),
         ("hg_norme", "Titlul V | pct. 5"),
     ),
-    "evalArt144And145SpecialInstitutionalCasBase": (
+    "art144_and145_special_institutional_cas_base": (
         ("fiscal_code", "144"),
         ("fiscal_code", "145"),
         ("fiscal_code", "143"),
         ("fiscal_code", "146"),
         ("fiscal_code", "135^1"),
     ),
-    "evalArt139s1And147s1ForeignBoardCasAndD212": (
+    "art139s1_and147s1_foreign_board_cas_and_d212": (
         ("fiscal_code", "139^1"),
         ("fiscal_code", "147^1"),
         ("fiscal_code", "146"),
         ("fiscal_code", "122"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt148To150AnnualCasBaseAndExemptions": (
+    "art148_to150_annual_cas_base_and_exemptions": (
         ("fiscal_code", "148"),
         ("fiscal_code", "150"),
         ("fiscal_code", "135^1"),
@@ -2906,14 +2925,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul V | pct. 7"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt265To267VatDefinitionsNewMeansAndTerritory": (
+    "art265_to267_vat_definitions_new_means_and_territory": (
         ("fiscal_code", "266"),
         # Art. 267(1^1) incorporates the OUG 105/2001 frontier. No separate OUG pin.
         ("fiscal_code", "267"),
         ("hg_norme", "Titlul VII | pct. 1"),
         ("hg_norme", "Titlul VII | pct. 2"),
     ),
-    "evalArt272To274And283BarterImportAndIcsChargeability": (
+    "art272_to274_and283_barter_import_and_ics_chargeability": (
         ("fiscal_code", "272"),
         ("fiscal_code", "274"),
         ("fiscal_code", "283"),
@@ -2924,7 +2943,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 9"),
         ("hg_norme", "Titlul VII | pct. 27"),
     ),
-    "evalArt292And292_1DomesticAndPlatformVatExemptions": (
+    "art292_and292_1_domestic_and_platform_vat_exemptions": (
         ("fiscal_code", "292"),
         ("fiscal_code", "292^1"),
         ("fiscal_code", "270"),
@@ -2937,7 +2956,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 58"),
         ("hg_norme", "Titlul VII | pct. 59"),
     ),
-    "evalArt293ImportAndIcaExemptionsAndCovidClawback": (
+    "art293_import_and_ica_exemptions_and_covid_clawback": (
         ("fiscal_code", "293"),
         ("fiscal_code", "302"),
         ("fiscal_code", "278"),
@@ -2950,7 +2969,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 63"),
         ("hg_norme", "Titlul VII | pct. 64"),
     ),
-    "evalArt294ExportIcsCertificateCovidAndProstheses": (
+    "art294_export_ics_certificate_covid_and_prostheses": (
         ("fiscal_code", "294"),
         ("fiscal_code", "292"),
         ("fiscal_code", "325"),
@@ -2958,7 +2977,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 65^1"),
         ("cpf", "128"),
     ),
-    "evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep": (
+    "art294s1_diplomatic_vehicle_art295_customs_and_art308_fiscal_rep": (
         ("fiscal_code", "294^1"),
         ("fiscal_code", "295"),
         ("fiscal_code", "308"),
@@ -2972,13 +2991,13 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VII | pct. 66"),
         ("hg_norme", "Titlul VII | pct. 89"),
     ),
-    "evalArt157SalaryCassBaseAndTravelCeiling": (
+    "art157_salary_cass_base_and_travel_ceiling": (
         ("fiscal_code", "157"),
         ("fiscal_code", "156"),
         ("fiscal_code", "142"),
         ("hg_norme", "Titlul V | pct. 11"),
     ),
-    "evalArt157s1To157s9SpecialCassBases": (
+    "art157s1_to157s9_special_cass_bases": (
         ("fiscal_code", "153"),
         ("fiscal_code", "155"),
         ("fiscal_code", "168"),
@@ -2991,39 +3010,39 @@ RULE_SOURCES = {
         ("fiscal_code", "157^9"),
         ("fiscal_code", "156"),
     ),
-    "evalArt169s1To182s1CassDeclarationsAndDependantOption": (
+    "art169s1_to182s1_cass_declarations_and_dependant_option": (
         ("fiscal_code", "169^1"),
         ("fiscal_code", "169^2"),
         ("fiscal_code", "182^1"),
         ("fiscal_code", "122"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt216To218CrossBorderSscRegistrationAndBase": (
+    "art216_to218_cross_border_ssc_registration_and_base": (
         ("fiscal_code", "216"),
         ("fiscal_code", "217"),
         ("fiscal_code", "218"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt220s1And220s2CamTaxpayerAndScope": (
+    "art220s1_and220s2_cam_taxpayer_and_scope": (
         ("fiscal_code", "220^1"),
         ("fiscal_code", "220^2"),
         ("fiscal_code", "60"),
         ("hg_norme", "Titlul V | pct. 30"),
     ),
-    "evalArt220s4And220s5CamBaseAndBudgetExclusions": (
+    "art220s4_and220s5_cam_base_and_budget_exclusions": (
         ("fiscal_code", "220^4"),
         ("fiscal_code", "220^5"),
         ("fiscal_code", "220^3"),
         ("fiscal_code", "142"),
         ("hg_norme", "Titlul V | pct. 31"),
     ),
-    "evalArt46s1BankTurnoverDeclarationAndH1Rectification": (
+    "art46s1_bank_turnover_declaration_and_h1_rectification": (
         ("fiscal_code", "46^1"),
         ("cpf", "155"),
         ("legea_82_1991", "overview"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt47And50MicroFiscalYearAndEligibilityRules": (
+    "art47_and50_micro_fiscal_year_and_eligibility_rules": (
         ("fiscal_code", "47"),
         ("fiscal_code", "50"),
         ("fiscal_code", "54"),
@@ -3034,7 +3053,7 @@ RULE_SOURCES = {
         ("oug_156_2024", "overview"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt52MicroMidYearExitTriggersAndSettlement": (
+    "art52_micro_mid_year_exit_triggers_and_settlement": (
         ("fiscal_code", "52"),
         ("fiscal_code", "47"),
         ("fiscal_code", "54"),
@@ -3048,7 +3067,7 @@ RULE_SOURCES = {
         ("og_16_2022", "overview"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt49And53MicroTaxBaseAndTransitionFx": (
+    "art49_and53_micro_tax_base_and_transition_fx": (
         ("fiscal_code", "49"),
         ("fiscal_code", "51"),
         ("fiscal_code", "53"),
@@ -3058,7 +3077,7 @@ RULE_SOURCES = {
         ("oug_89_2025", "overview"),
         ("og_16_2022", "overview"),
     ),
-    "evalArt56MicroFilingPaymentRedirectionAndTransitional": (
+    "art56_micro_filing_payment_redirection_and_transitional": (
         ("fiscal_code", "56"),
         ("fiscal_code", "55"),
         ("fiscal_code", "52"),
@@ -3068,21 +3087,21 @@ RULE_SOURCES = {
         ("og_16_2022", "overview"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt57MicroDepreciationAndDividendWithholdingApplicability": (
+    "art57_micro_depreciation_and_dividend_withholding_applicability": (
         ("fiscal_code", "57"),
         ("fiscal_code", "28"),
         ("fiscal_code", "43"),
         ("legea_141_2025", "overview"),
         ("oug_156_2024", "overview"),
     ),
-    "evalArt83RentalScopeAndShortTerm": (
+    "art83_rental_scope_and_short_term": (
         ("fiscal_code", "83"),
         ("fiscal_code", "85"),
         ("fiscal_code", "89"),
         ("fiscal_code", "68^3"),
         ("hg_norme", "Titlul IV | pct. 19"),
     ),
-    "evalArt85ShortTermRoomsAnnual": (
+    "art85_short_term_rooms_annual": (
         ("fiscal_code", "85"),
         ("fiscal_code", "83"),
         ("fiscal_code", "122"),
@@ -3091,14 +3110,14 @@ RULE_SOURCES = {
         ("fiscal_code", "66"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt91To93InvestmentScopeAndExemptions": (
+    "art91_to93_investment_scope_and_exemptions": (
         ("fiscal_code", "91"),
         ("fiscal_code", "92"),
         ("fiscal_code", "93"),
         ("fiscal_code", "7"),
         ("hg_norme", "Titlul IV | pct. 22"),
     ),
-    "evalArt95DerivativesGainLoss": (
+    "art95_derivatives_gain_loss": (
         ("fiscal_code", "95"),
         ("fiscal_code", "95^1"),
         ("fiscal_code", "96"),
@@ -3106,7 +3125,7 @@ RULE_SOURCES = {
         ("fiscal_code", "97"),
         ("hg_norme", "Titlul IV | pct. 24"),
     ),
-    "evalArt96s1IntermediaryAndGoldObligations": (
+    "art96s1_intermediary_and_gold_obligations": (
         ("fiscal_code", "96^1"),
         ("fiscal_code", "94"),
         ("fiscal_code", "95"),
@@ -3116,7 +3135,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt96To98AnnualDirectPortfolio": (
+    "art96_to98_annual_direct_portfolio": (
         ("fiscal_code", "96"),
         ("fiscal_code", "98"),
         ("fiscal_code", "119"),
@@ -3127,7 +3146,7 @@ RULE_SOURCES = {
         ("fiscal_code", "66"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt97s1ForeignMarketBondInterest": (
+    "art97s1_foreign_market_bond_interest": (
         ("fiscal_code", "97^1"),
         ("fiscal_code", "97"),
         ("fiscal_code", "93"),
@@ -3137,25 +3156,25 @@ RULE_SOURCES = {
         ("fiscal_code", "66"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt489LocalSurchargesAndNeglectedProperty": (
+    "art489_local_surcharges_and_neglected_property": (
         ("fiscal_code", "489"),
         ("fiscal_code", "494"),
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 167"),
         ("hg_norme", "Titlul IX | pct. 168"),
     ),
-    "evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension": (
+    "art489s1_and489s2_local_relief_and_adoption_transfer_suspension": (
         ("fiscal_code", "489^1"),
         ("fiscal_code", "489^2"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt491LocalTaxInflationAndHgvEuroIndexation": (
+    "art491_local_tax_inflation_and_hgv_euro_indexation": (
         ("fiscal_code", "491"),
         ("fiscal_code", "457"),
         ("fiscal_code", "465"),
         ("fiscal_code", "470"),
     ),
-    "evalArt490To492And493CompetenceAndContraventionRegime": (
+    "art490_to492_and493_competence_and_contravention_regime": (
         ("fiscal_code", "490"),
         ("fiscal_code", "492"),
         ("fiscal_code", "493"),
@@ -3163,7 +3182,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 171"),
         ("og_2_2001", "overview"),
     ),
-    "evalArt494BudgetAllocationAndFreeInfoDuty": (
+    "art494_budget_allocation_and_free_info_duty": (
         ("fiscal_code", "494"),
         ("fiscal_code", "470"),
         ("fiscal_code", "486"),
@@ -3172,7 +3191,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 170"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt495To495_2TransitionalLocalTaxRules": (
+    "art495_to495_2_transitional_local_tax_rules": (
         ("fiscal_code", "495"),
         ("fiscal_code", "495^1"),
         ("fiscal_code", "495^2"),
@@ -3183,14 +3202,14 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 11"),
         ("hg_norme", "Titlul IX | pct. 171"),
     ),
-    "evalArt440And441NonHarmonizedTaxableEventAndChargeability": (
+    "art440_and441_non_harmonized_taxable_event_and_chargeability": (
         ("fiscal_code", "440"),
         ("fiscal_code", "441"),
         ("fiscal_code", "439"),
         ("hg_norme", "Titlul VIII | pct. 165"),
         ("fiscal_code", "501"),
     ),
-    "evalArt443And448_2NonHarmonizedExciseRefunds": (
+    "art443_and448_2_non_harmonized_excise_refunds": (
         ("fiscal_code", "443"),
         ("fiscal_code", "448^2"),
         ("fiscal_code", "439"),
@@ -3203,7 +3222,7 @@ RULE_SOURCES = {
         ("fiscal_code", "444^1"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt444And446TaxpayerAuthorizationRepAndMonthlyReturn": (
+    "art444_and446_taxpayer_authorization_rep_and_monthly_return": (
         ("fiscal_code", "444"),
         ("fiscal_code", "446"),
         ("fiscal_code", "448^1"),
@@ -3214,7 +3233,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 165"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt444s1NonHarmonizedStampMarking": (
+    "art444s1_non_harmonized_stamp_marking": (
         ("fiscal_code", "444^1"),
         ("fiscal_code", "439"),
         ("fiscal_code", "444"),
@@ -3222,13 +3241,13 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt448And451EnforcementSanctionsAndRegister": (
+    "art448_and451_enforcement_sanctions_and_register": (
         ("fiscal_code", "448"),
         ("fiscal_code", "451"),
         ("fiscal_code", "451^1"),
         ("fiscal_code", "449"),
     ),
-    "evalArt452ExciseCriminalOffences": (
+    "art452_excise_criminal_offences": (
         ("fiscal_code", "452"),
         ("fiscal_code", "449"),
         ("fiscal_code", "425"),
@@ -3241,7 +3260,7 @@ RULE_SOURCES = {
         ("fiscal_code", "444^1"),
         ("fiscal_code", "501"),
     ),
-    "evalArt477AdvertisingServicesTaxAndSchedule": (
+    "art477_advertising_services_tax_and_schedule": (
         ("fiscal_code", "477"),
         ("fiscal_code", "479"),
         ("fiscal_code", "489"),
@@ -3250,12 +3269,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 169"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt479AdvertisingExemptions": (
+    "art479_advertising_exemptions": (
         ("fiscal_code", "479"),
         ("fiscal_code", "477"),
         ("fiscal_code", "478"),
     ),
-    "evalArt480To483ShowTaxAndCompliance": (
+    "art480_to483_show_tax_and_compliance": (
         ("fiscal_code", "480"),
         ("fiscal_code", "481"),
         ("fiscal_code", "482"),
@@ -3270,7 +3289,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 169"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt484To487SpecialAndOtherLocalTaxes": (
+    "art484_to487_special_and_other_local_taxes": (
         ("fiscal_code", "484"),
         ("fiscal_code", "485"),
         ("fiscal_code", "486"),
@@ -3285,13 +3304,13 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IX | pct. 166"),
         ("hg_norme", "Titlul IX | pct. 169"),
     ),
-    "evalArt488FiduciaryLocalTaxAllocation": (
+    "art488_fiduciary_local_tax_allocation": (
         ("fiscal_code", "488"),
         ("hg_norme", "Titlul IX | pct. 14"),
         ("hg_norme", "Titlul IX | pct. 65"),
         ("hg_norme", "Titlul IX | pct. 94"),
     ),
-    "evalArt226And227NetRegularizationAndPerformers": (
+    "art226_and227_net_regularization_and_performers": (
         ("fiscal_code", "226"),
         ("fiscal_code", "227"),
         ("fiscal_code", "66"),
@@ -3305,10 +3324,10 @@ RULE_SOURCES = {
         ("cpc_134_2010", "181"),
         ("codul_muncii", "139"),
     ),
-    "evalArt228NonTaxableIncomes": (
+    "art228_non_taxable_incomes": (
         ("fiscal_code", "228"),
     ),
-    "evalArt229NonResidentExemptions": (
+    "art229_non_resident_exemptions": (
         ("fiscal_code", "229"),
         ("fiscal_code", "43"),
         ("fiscal_code", "255"),
@@ -3316,7 +3335,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VI | pct. 15"),
         ("hg_norme", "Titlul VI | pct. 16"),
     ),
-    "evalArt231And232AnnualD207AndTaxCertificate": (
+    "art231_and232_annual_d207_and_tax_certificate": (
         ("fiscal_code", "231"),
         ("fiscal_code", "232"),
         ("fiscal_code", "224"),
@@ -3325,7 +3344,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VI | pct. 23"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt233And234TransparentAndForeignAssociations": (
+    "art233_and234_transparent_and_foreign_associations": (
         ("fiscal_code", "233"),
         ("fiscal_code", "234"),
         ("fiscal_code", "224"),
@@ -3334,7 +3353,7 @@ RULE_SOURCES = {
         ("cpc_134_2010", "181"),
         ("codul_muncii", "139"),
     ),
-    "evalArt235To237RepresentativeOfficeTaxAndCompliance": (
+    "art235_to237_representative_office_tax_and_compliance": (
         ("fiscal_code", "235"),
         ("fiscal_code", "236"),
         ("fiscal_code", "237"),
@@ -3342,12 +3361,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VI | pct. 26"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt256And257InterestAndRoyaltyClassification": (
+    "art256_and257_interest_and_royalty_classification": (
         ("fiscal_code", "256"),
         ("fiscal_code", "257"),
         ("fiscal_code", "259"),
     ),
-    "evalArt258To263EuCompanyAndAssociation": (
+    "art258_to263_eu_company_and_association": (
         ("fiscal_code", "255"),
         ("fiscal_code", "258"),
         ("fiscal_code", "263"),
@@ -3355,11 +3374,11 @@ RULE_SOURCES = {
         ("fiscal_code", "501"),
         ("hg_norme", "Titlul VI | pct. 17"),
     ),
-    "evalArt255PermanentEstablishmentAttributionAndScopeBoundaries": (
+    "art255_permanent_establishment_attribution_and_scope_boundaries": (
         ("fiscal_code", "255"),
         ("fiscal_code", "258"),
     ),
-    "evalArt255AttestationNoticeAndRefund": (
+    "art255_attestation_notice_and_refund": (
         ("fiscal_code", "255"),
         ("fiscal_code", "258"),
         ("fiscal_code", "229"),
@@ -3371,12 +3390,12 @@ RULE_SOURCES = {
         ("cpc_134_2010", "181"),
         ("codul_muncii", "139"),
     ),
-    "evalArt259To261ExclusionsArmsLengthAndDelimitation": (
+    "art259_to261_exclusions_arms_length_and_delimitation": (
         ("fiscal_code", "259"),
         ("fiscal_code", "260"),
         ("fiscal_code", "261"),
     ),
-    "evalArt359CompetentAuthorizingAuthority": (
+    "art359_competent_authorizing_authority": (
         ("fiscal_code", "359"),
         ("hg_norme", "Titlul VIII | pct. 17^1"),
         ("hg_norme", "Titlul VIII | pct. 17^2"),
@@ -3387,38 +3406,38 @@ RULE_SOURCES = {
         ("fiscal_code", "378"),
         ("fiscal_code", "386"),
     ),
-    "evalArt359CommissionCompositionAndSecretariat": (
+    "art359_commission_composition_and_secretariat": (
         ("fiscal_code", "359"),
         ("fiscal_code", "359^1"),
     ),
-    "evalArt359s1CommissionInfoAndMeetingPowers": (
+    "art359s1_commission_info_and_meeting_powers": (
         ("fiscal_code", "359^1"),
         ("hg_norme", "Titlul VIII | pct. 17^2"),
     ),
-    "evalArt367CoreObligationsAndReporting": (
+    "art367_core_obligations_and_reporting": (
         ("fiscal_code", "367"), ("fiscal_code", "348"), ("fiscal_code", "364"), ("fiscal_code", "369"),
         ("hg_norme", "Titlul VIII | pct. 37"), ("hg_norme", "Titlul VIII | pct. 39"), *DEADLINE_SOURCES,
     ),
-    "evalArt367HighRiskAndCessation": (
+    "art367_high_risk_and_cessation": (
         ("fiscal_code", "367"), ("fiscal_code", "348"), ("fiscal_code", "349"), ("fiscal_code", "353"),
         ("cpf", "157"), ("hg_norme", "Titlul VIII | pct. 29"), ("cpf", "75"), ("cpc_134_2010", "181"),
     ),
-    "evalArt367CorporateAndAssetDisposal": (
+    "art367_corporate_and_asset_disposal": (
         ("fiscal_code", "367"), ("cpf", "75"), ("cpc_134_2010", "181"),
     ),
-    "evalArt367SmallProducerExcessObligations": (
+    "art367_small_producer_excess_obligations": (
         ("fiscal_code", "367"), ("fiscal_code", "342"), ("fiscal_code", "353"),
         ("hg_norme", "Titlul VIII | pct. 4"), ("hg_norme", "Titlul VIII | pct. 5"), *DEADLINE_SOURCES,
     ),
-    "evalArt369SanctionGroundsAndEffects": (
+    "art369_sanction_grounds_and_effects": (
         ("fiscal_code", "369"), ("hg_norme", "Titlul VIII | pct. 40"), ("cpf", "47"),
         ("fiscal_code", "367"), ("fiscal_code", "364"), ("fiscal_code", "452"),
     ),
-    "evalArt369SurrenderReauthorizationAndStock": (
+    "art369_surrender_reauthorization_and_stock": (
         ("fiscal_code", "369"), ("hg_norme", "Titlul VIII | pct. 40"), ("fiscal_code", "340"),
         ("cpf", "75"), ("cpc_134_2010", "181"),
     ),
-    "evalArt435WholesaleRetailRegistrationAndExemptions": (
+    "art435_wholesale_retail_registration_and_exemptions": (
         ("fiscal_code", "435"),
         ("fiscal_code", "355"),
         ("fiscal_code", "359"),
@@ -3426,33 +3445,33 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul VIII | pct. 160"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt435WholesaleGuaranteesAndAssets": (
+    "art435_wholesale_guarantees_and_assets": (
         ("fiscal_code", "435"),
         ("fiscal_code", "348"),
     ),
-    "evalArt435HighRiskWholesalerRegime": (
+    "art435_high_risk_wholesaler_regime": (
         ("fiscal_code", "435"),
         ("fiscal_code", "359"),
         ("fiscal_code", "367"),
         ("fiscal_code", "348"),
         ("cpf", "157"),
     ),
-    "evalArt435HighRiskRevocationAndAppeal": (
+    "art435_high_risk_revocation_and_appeal": (
         ("fiscal_code", "435"),
         ("cpf", "47"),
     ),
-    "evalArt435AlcoholAndMarkingRestrictions": (
+    "art435_alcohol_and_marking_restrictions": (
         ("fiscal_code", "435"),
         ("fiscal_code", "421"),
         ("hg_norme", "Titlul VIII | pct. 160"),
     ),
-    "evalArt435RawTobaccoTradingAndSanction": (
+    "art435_raw_tobacco_trading_and_sanction": (
         ("fiscal_code", "435"),
         ("fiscal_code", "342"),
         ("fiscal_code", "354"),
         ("hg_norme", "Titlul VIII | pct. 162"),
     ),
-    "evalArt435EnergyResiduesAndDiscrepancies": (
+    "art435_energy_residues_and_discrepancies": (
         ("fiscal_code", "435"),
         ("fiscal_code", "345"),
         ("fiscal_code", "355"),
@@ -3462,7 +3481,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt219And220CrossBorderForeignIncomeDuties": (
+    "art219_and220_cross_border_foreign_income_duties": (
         ("fiscal_code", "219"),
         ("fiscal_code", "220"),
         ("fiscal_code", "216"),
@@ -3475,7 +3494,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt220s6CamDutyBaseAndDistribution": (
+    "art220s6_cam_duty_base_and_distribution": (
         ("fiscal_code", "220^6"),
         ("fiscal_code", "220^7"),
         ("fiscal_code", "220^1"),
@@ -3488,7 +3507,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt220s6And220s7RetroactiveCamAndRectifyingD112": (
+    "art220s6_and220s7_retroactive_cam_and_rectifying_d112": (
         ("fiscal_code", "220^6"),
         ("fiscal_code", "220^7"),
         ("fiscal_code", "220^3"),
@@ -3496,43 +3515,43 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt220s8TransitionalRegimeAndDeadlines": (
+    "art220s8_transitional_regime_and_deadlines": (
         ("fiscal_code", "220^8"),
         ("fiscal_code", "180"),
         ("fiscal_code", "174"),
     ),
-    "evalArt223SourceRoutingAndLiquidation": (
+    "art223_source_routing_and_liquidation": (
         *(("fiscal_code", article) for article in ("223", "76", "78", "82", "100", "110")),
         *(("hg_norme", f"Titlul VI | pct. {point}") for point in range(1, 7)),
     ),
-    "evalArt224WithholdingRatesGrossUpAndPayerDuty": (
+    "art224_withholding_rates_gross_up_and_payer_duty": (
         *(("fiscal_code", article) for article in ("224", "223", "225", "226", "227")),
         *(("hg_norme", f"Titlul VI | pct. {point}") for point in range(7, 12)),
         *DIVIDEND_RATE_SOURCES,
         *MONTHLY_WITHHOLDING_DEADLINE_SOURCES,
     ),
-    "evalArt224BankAndCapitalizedInterestWithholding": (
+    "art224_bank_and_capitalized_interest_withholding": (
         *(("fiscal_code", article) for article in ("224", "223", "230")),
         *(("hg_norme", f"Titlul VI | pct. {point}") for point in range(9, 12)),
         *MONTHLY_WITHHOLDING_DEADLINE_SOURCES,
     ),
-    "evalArt225EuEeaCorporateInterestAndNetOption": (
+    "art225_eu_eea_corporate_interest_and_net_option": (
         *(("fiscal_code", article) for article in ("225", "224", "230", "17")),
         ("hg_norme", "Titlul VI | pct. 12"),
     ),
-    "evalArt230TreatyEuRateCertAndRefund": (
+    "art230_treaty_eu_rate_cert_and_refund": (
         *(("fiscal_code", article) for article in ("230", "224", "223")),
         *(("hg_norme", f"Titlul VI | pct. {point}") for point in (9, 18, 19)),
         *DIVIDEND_RATE_SOURCES,
         ("cpf", "168"),
     ),
-    "evalArt230BrokerResidenceAndTemplates": (
+    "art230_broker_residence_and_templates": (
         *(("fiscal_code", article) for article in ("230", "97", "96^1", "132")),
         ("hg_norme", "Titlul VI | pct. 20"),
         ("legea_239_2025", "page_35"),
         *MONTHLY_WITHHOLDING_DEADLINE_SOURCES,
     ),
-    "evalArt68s1SportsContract": (
+    "art68s1_sports_contract": (
         ("fiscal_code", "68^1"),
         ("fiscal_code", "66"),
         ("fiscal_code", "122"),
@@ -3542,7 +3561,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt68s3Accommodation": (
+    "art68s3_accommodation": (
         ("fiscal_code", "68^3"),
         ("fiscal_code", "66"),
         ("fiscal_code", "68"),
@@ -3553,7 +3572,7 @@ RULE_SOURCES = {
         ("fiscal_code", "133"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt69IncomeNorms": (
+    "art69_income_norms": (
         ("fiscal_code", "69"),
         ("fiscal_code", "66"),
         ("fiscal_code", "67"),
@@ -3563,7 +3582,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 8"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt72IpWithholding": (
+    "art72_ip_withholding": (
         ("fiscal_code", "72"),
         ("fiscal_code", "66"),
         ("fiscal_code", "72^1"),
@@ -3574,7 +3593,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt73IpRealSystemOption": (
+    "art73_ip_real_system_option": (
         ("fiscal_code", "73"),
         ("fiscal_code", "66"),
         ("fiscal_code", "68"),
@@ -3586,7 +3605,7 @@ RULE_SOURCES = {
         ("legea_82_1991", "1"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt78MonthlyTax": (
+    "art78_monthly_tax": (
         ("fiscal_code", "78"),
         ("fiscal_code", "66"),
         ("fiscal_code", "82"),
@@ -3594,7 +3613,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 14"),
         ("hg_norme", "Titlul IV | pct. 16"),
     ),
-    "evalArt78SpecialPayments": (
+    "art78_special_payments": (
         ("fiscal_code", "78"),
         ("fiscal_code", "66"),
         ("fiscal_code", "82"),
@@ -3605,7 +3624,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 14"),
         ("hg_norme", "Titlul IV | pct. 16"),
     ),
-    "evalArt78AnnualTaxAndCertificate": (
+    "art78_annual_tax_and_certificate": (
         ("fiscal_code", "78"),
         ("fiscal_code", "81"),
         ("fiscal_code", "66"),
@@ -3613,7 +3632,7 @@ RULE_SOURCES = {
         ("fiscal_code", "123^1"),
         ("hg_norme", "Titlul IV | pct. 17"),
     ),
-    "evalArt80PaymentAndD112Cadence": (
+    "art80_payment_and_d112_cadence": (
         ("fiscal_code", "80"),
         ("fiscal_code", "81"),
         ("fiscal_code", "147"),
@@ -3622,7 +3641,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 16"),
         ("hg_norme", "Titlul IV | pct. 17"),
     ),
-    "evalArt82ForeignAndMissionSalary": (
+    "art82_foreign_and_mission_salary": (
         ("fiscal_code", "82"),
         ("fiscal_code", "78"),
         ("fiscal_code", "66"),
@@ -3634,12 +3653,12 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 16"),
         ("hg_norme", "Titlul IV | pct. 18"),
     ),
-    "evalArt82HostNotification": (
+    "art82_host_notification": (
         ("fiscal_code", "82"),
         *DEADLINE_SOURCES,
         ("hg_norme", "Titlul IV | pct. 18"),
     ),
-    "evalArt100PrivatePensionFund": (
+    "art100_private_pension_fund": (
         ("fiscal_code", "100"),
         ("fiscal_code", "101"),
         ("fiscal_code", "60"),
@@ -3653,7 +3672,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt101PensionTaxAndSpecialPayments": (
+    "art101_pension_tax_and_special_payments": (
         ("fiscal_code", "101"),
         ("fiscal_code", "100"),
         ("fiscal_code", "60"),
@@ -3667,12 +3686,12 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt105NonTaxableAgriculturalIncome": (
+    "art105_non_taxable_agricultural_income": (
         ("fiscal_code", "105"),
         ("fiscal_code", "107"),
         ("hg_norme", "Titlul IV | pct. 29"),
     ),
-    "evalArt106And107AgriculturalNormCalamityAndFiling": (
+    "art106_and107_agricultural_norm_calamity_and_filing": (
         ("fiscal_code", "106"),
         ("fiscal_code", "107"),
         ("fiscal_code", "105"),
@@ -3684,18 +3703,18 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 31"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt110PrizeAndGamblingWithholding": (
+    "art110_prize_and_gambling_withholding": (
         ("fiscal_code", "110"),
         ("fiscal_code", "108"),
         ("fiscal_code", "66"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt76QualificationAndExemptions": (
+    "art76_qualification_and_exemptions": (
         ("fiscal_code", "76"),
         ("hg_norme", "Titlul IV | pct. 12"),
     ),
-    "evalArt76TravelAllowances": (
+    "art76_travel_allowances": (
         ("fiscal_code", "76"),
         ("fiscal_code", "80"),
         ("fiscal_code", "82"),
@@ -3703,18 +3722,18 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt76BenefitMonthAttribution": (
+    "art76_benefit_month_attribution": (
         ("fiscal_code", "76"),
         ("fiscal_code", "80"),
         ("fiscal_code", "82"),
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt76FringeOrderAndCap": (
+    "art76_fringe_order_and_cap": (
         ("fiscal_code", "76"),
         ("hg_norme", "Titlul IV | pct. 12"),
     ),
-    "evalArt84OrdinaryRentalAnnual": (
+    "art84_ordinary_rental_annual": (
         ("fiscal_code", "84"),
         ("fiscal_code", "83"),
         ("fiscal_code", "66"),
@@ -3725,7 +3744,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 40"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt84AgriculturalLease": (
+    "art84_agricultural_lease": (
         ("fiscal_code", "84"),
         ("fiscal_code", "83"),
         ("fiscal_code", "66"),
@@ -3735,7 +3754,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt84s1LegalEntityRental": (
+    "art84s1_legal_entity_rental": (
         ("fiscal_code", "84^1"),
         ("fiscal_code", "83"),
         ("fiscal_code", "66"),
@@ -3745,7 +3764,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt84RentalRecordsAndFiling": (
+    "art84_rental_records_and_filing": (
         ("fiscal_code", "84"),
         ("fiscal_code", "84^1"),
         ("fiscal_code", "85"),
@@ -3754,14 +3773,14 @@ RULE_SOURCES = {
         ("fiscal_code", "132"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt94GainLossAndTiming": (
+    "art94_gain_loss_and_timing": (
         ("fiscal_code", "94"),
         ("fiscal_code", "96^1"),
         ("fiscal_code", "32"),
         ("fiscal_code", "33"),
         ("hg_norme", "Titlul IV | pct. 23"),
     ),
-    "evalArt97InterestAndRegularization": (
+    "art97_interest_and_regularization": (
         ("fiscal_code", "97"),
         ("fiscal_code", "93"),
         ("fiscal_code", "66"),
@@ -3771,7 +3790,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt97DividendAndLiquidation": (
+    "art97_dividend_and_liquidation": (
         ("fiscal_code", "97"),
         ("fiscal_code", "94"),
         ("fiscal_code", "66"),
@@ -3783,7 +3802,7 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt97BrokerWithholding": (
+    "art97_broker_withholding": (
         ("fiscal_code", "97"),
         ("fiscal_code", "96^1"),
         ("fiscal_code", "94"),
@@ -3796,14 +3815,14 @@ RULE_SOURCES = {
         ("cpf", "155"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt133Legacy2015_2018Commencement": (
+    "art133_legacy2015_2018_commencement": (
         ("fiscal_code", "133"),
         ("fiscal_code", "68"),
         ("fiscal_code", "118"),
         ("fiscal_code", "97"),
         ("fiscal_code", "66"),
     ),
-    "evalArt133Filing2017_2018AndBonuses": (
+    "art133_filing2017_2018_and_bonuses": (
         ("fiscal_code", "133"),
         ("fiscal_code", "122"),
         ("fiscal_code", "130"),
@@ -3811,7 +3830,7 @@ RULE_SOURCES = {
         ("hg_norme", "Titlul IV | pct. 37^1"),
         ("hg_norme", "Titlul V | pct. 16^1"),
     ),
-    "evalArt133Transition2020_2022": (
+    "art133_transition2020_2022": (
         ("fiscal_code", "133"),
         ("fiscal_code", "68"),
         ("fiscal_code", "68^2"),
@@ -3821,7 +3840,7 @@ RULE_SOURCES = {
         ("fiscal_code", "114"),
         ("fiscal_code", "125"),
     ),
-    "evalArt133SecuritiesAndLosses": (
+    "art133_securities_and_losses": (
         ("fiscal_code", "133"),
         ("fiscal_code", "96^1"),
         ("fiscal_code", "97"),
@@ -3834,7 +3853,7 @@ RULE_SOURCES = {
         ("fiscal_code", "123"),
         ("fiscal_code", "130"),
     ),
-    "evalArt133LeasesNotariesAndRealOption": (
+    "art133_leases_notaries_and_real_option": (
         ("fiscal_code", "133"),
         ("fiscal_code", "83"),
         ("fiscal_code", "69^1"),
@@ -3842,7 +3861,7 @@ RULE_SOURCES = {
         ("fiscal_code", "122"),
         *DEADLINE_SOURCES,
     ),
-    "evalArt133DismembermentAndTourist": (
+    "art133_dismemberment_and_tourist": (
         ("fiscal_code", "133"),
         ("fiscal_code", "111"),
         ("fiscal_code", "68^3"),
@@ -3876,8 +3895,38 @@ UNITS = {
     "cents": "eur",
     "rate": "pct",
     "percent": "pct",
+    "date": "date",
+    "year": "year",
+}
+_UNIT_TAILS = {
+    "lei": ("_exact_bani", "_bani", "_lei", "_ron"),
+    "eur": ("_cents", "_eur"),
+    "pct": ("_pct", "_percent"),
+    "date": ("_date", "_day"),
+    "year": ("_year",),
+    "major": ("_exact_minor", "_minor_units", "_minor", "_major"),
 }
 SCALE = {"hundredths": 100, "currency": 100, "bani": 100, "cents": 100, "ron4": 10000}
+
+
+def normalize_field_key(base: str, suffix: str | None) -> str:
+    if not suffix:
+        return base
+    for tail in _UNIT_TAILS.get(suffix, ()):
+        if base.endswith(tail) and len(base) > len(tail):
+            base = base[: -len(tail)]
+            break
+        if base == tail.lstrip("_"):
+            return suffix
+    if base == suffix or base.endswith("_" + suffix):
+        return base
+    return f"{base}_{suffix}"
+
+
+def _unwrapped_type(ty: str) -> str:
+    while parts(ty)[0] in ("List", "Option", VERDICT):
+        ty = parts(ty)[1]
+    return ty
 
 
 EVIDENCE_LISTING_RULES = frozenset(
@@ -3920,6 +3969,7 @@ class Position:
     ref: str
     path: str
     ty: str
+    public_path: str = ""
 
     @property
     def unit(self):
@@ -3932,9 +3982,20 @@ class Position:
         return TERMS[self.ref][2].removeprefix("signed_")
 
     @property
+    def _key_suffix(self) -> str | None:
+        inner = _unwrapped_type(self.ty)
+        head = parts(inner)[0]
+        if head == DAY or head.rsplit(".", 1)[-1] in DATES:
+            return "date"
+        if inner == BANI:
+            return "lei"
+        if inner == RATIO:
+            return "pct"
+        return UNITS.get(self.unit)
+
+    @property
     def key(self):
-        suffix = UNITS.get(self.unit)
-        return self.path + ("_" + suffix if suffix else "")
+        return normalize_field_key(self.public_path, self._key_suffix)
 
     @property
     def label(self):
@@ -3944,30 +4005,42 @@ class Position:
         return {"en": en + suffix, "ro": ro + suffix}
 
     def inner(self):
-        return Position(self.ref, self.path, parts(self.ty)[1])
+        return Position(self.ref, self.path, parts(self.ty)[1], self.public_path)
 
     def children(self, ctor: str):
         parent, tag = ctor.rsplit(".", 1)
         owner = parent if tag == "mk" else ctor
         prefix = self.path if tag == "mk" else self.path + "_" + tag
+        pub_prefix = (
+            self.public_path
+            if tag == "mk"
+            else self.public_path + "_" + to_snake_case(tag)
+        )
         for name, ty in choices(self.ty)[ctor]:
             ref = (
                 self.ref
                 if parent == "Sum"
                 else (self.ref if parent == "Prod" else owner) + "." + name
             )
-            yield Position(ref, prefix + "_" + name, ty)
+            yield Position(
+                ref,
+                prefix + "_" + name,
+                ty,
+                pub_prefix + "_" + to_snake_case(name),
+            )
 
 
 def inputs(rule):
     name = NAMES[rule]
+    lean_rule = name.rsplit(".", 1)[1]
     for key, ty in RULES[name]["args"]:
-        yield Position(name + "." + key, rule + "_" + key, ty)
+        yield Position(name + "." + key, lean_rule + "_" + key, ty, to_snake_case(key))
 
 
 def output(rule):
     name = NAMES[rule]
-    return Position(name + ".answer", rule + "_answer", RULES[name]["out"])
+    lean_rule = name.rsplit(".", 1)[1]
+    return Position(name + ".answer", lean_rule + "_answer", RULES[name]["out"], "answer")
 
 
 def options(field):
@@ -3998,7 +4071,7 @@ def options(field):
             "inr": {"en": "Major offence", "ro": "Contravenție majoră"},
         }
     return {
-        ctor.rsplit(".", 1)[1]: {"en": TERMS[ctor][0], "ro": TERMS[ctor][1]}
+        public_enum_tag(ctor): {"en": TERMS[ctor][0], "ro": TERMS[ctor][1]}
         for ctor in choices(field.ty)
         if ctor != field.ty + ".mk"
     }
