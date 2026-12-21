@@ -693,7 +693,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
        | _ => false) then
     .blocked (.conflict 1801 1806)
   else if f.sponsorshipActualBani > 0 && f.sponsorshipBeneficiaryRegistered.isNone then
-    .blocked (.missing [.historicalText 2500 401])
+    .blocked (.missing [.inputFact "f_sponsorship_beneficiary_registered" []])
   else
   -- Step 1: Art. 19(1) + Art. 20 (deducted ONCE; supports standalone or per-member mixed fiscal-group R&D elections)
   let rdExtraDeductionBani : Nat :=
@@ -1915,7 +1915,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
                     let v30 := window 30
                     let v90 := window 90
                     if v30 == v90 then v90
-                    else .blocked (.missing [.historicalText 48 3])
+                    else .blocked (.missing [.inputFact "inp_facts_registration_date" []])
               match empVerdict with
               | .blocked b =>
                   if !commonDs.isEmpty && (b == .disputed 4701 || b == .disputed 4803 || b == .disputed 48031 ||
@@ -3941,13 +3941,13 @@ theorem check_G01_G02_closed :
         accountingRevenues := 10000000, accountingExpenses := 9050000, nonDeductibleExpenses := 50000 }
       sponsorshipActualBani := 50000 }
     -- G01: day 45 without registrationDay blocks; pre-Feb-25 ineligible; post-Feb-25 eligible
-    evalMicroEligibility startup = .blocked (.missing [.historicalText 48 3]) ∧
+    evalMicroEligibility startup = .blocked (.missing [.inputFact "inp_facts_registration_date" []]) ∧
     evalMicroEligibility { startup with registrationDay := some (ymd 2026 1 5) } =
       .value (.ineligible [.noQualifyingEmployee]) ∧
     evalMicroEligibility { startup with registrationDay := some (ymd 2026 2 25) } =
       .value .eligible ∧
     -- G02: omitted ANAF register status blocks; some true -> 1,280 lei; some false -> 1,600 lei
-    evalProfitTaxDue sponsor = .blocked (.missing [.historicalText 2500 401]) ∧
+    evalProfitTaxDue sponsor = .blocked (.missing [.inputFact "f_sponsorship_beneficiary_registered" []]) ∧
     (evalProfitTaxDue { sponsor with sponsorshipBeneficiaryRegistered := some true }).map (·.finalTaxDueRat) =
       .value 128000 ∧
     (evalProfitTaxDue { sponsor with sponsorshipBeneficiaryRegistered := some false }).map (·.finalTaxDueRat) =
@@ -4061,7 +4061,7 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
             | .inForce scheduledWage _ =>
                 if f.minimumWageBani != scheduledWage then some (.conflict 5104 4701) else none
             | .beforeCoverage _ | .pendingAct _ =>
-                if hasMandate && f.minimumWageBani == 0 then some (.missing [.historicalText 51 4]) else none
+                if hasMandate && f.minimumWageBani == 0 then some (.missing [.inputFact "inp_facts_minimum_wage_lei" []]) else none
         | none =>
             if !(RoFiscal.Parameters.Payroll.minimumGrossWage.steps.any (fun s => s.value == f.minimumWageBani)) then
               some (.conflict 5104 4701)
@@ -4296,6 +4296,23 @@ theorem profitImca_standalone_cannot_bypass_cit_via_group_loss :
       .blocked (.conflict 1808 1809) ∧
     (evalProfitImca lossGroup).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
       .value (true, 10000) := by
+  decide +kernel
+
+theorem title_ii_iii_missing_facts_examples :
+    let sponsor : ProfitFacts := {
+      fiscalYear := mkCalendarFiscalYear 2026
+      assessmentDay := ymd 2026 12 31
+      currentPeriodOrdinal := 2026
+      settlementPeriod := .annualFinal
+      imcaMembers := [{ memberId := 1, prevYearVT := 500000000, currentIndicators := { vtBani := 100000000 } }]
+      imcaComparator := .ordinary
+      groupConsolidatedLoss := false
+      bnrClosePrevFiscalYear := some ⟨50000, by decide⟩
+      resultInputs := { accountingRevenues := 100000000, accountingExpenses := 0 }
+      accountingTurnoverBani := 100000000
+      sponsorshipActualBani := 500000
+      sponsorshipBeneficiaryRegistered := none }
+    evalProfitImca sponsor = .blocked (.missing [.inputFact "f_sponsorship_beneficiary_registered" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleII_III
