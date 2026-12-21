@@ -148,6 +148,10 @@
       "en": "Blocked: confirm whether the research and development project satisfies the Art. 20(3) industrial-research or experimental-development qualification criteria.",
       "ro": "Blocat: confirmă dacă proiectul de cercetare-dezvoltare îndeplinește criteriile de cercetare industrială sau dezvoltare experimentală din art. 20 alin. (3)."
     },
+    "historicalText:20901:2": {
+      "en": "Blocked: for simplified payment rescheduling applications filed on or after the Law 239/2025 effective date by a legal person or association, provide the incorporation date to verify the statutory seniority requirement (CPF Art. 209^1(2)).",
+      "ro": "Blocat: pentru cererile de eșalonare la plată în formă simplificată depuse de la data intrării în vigoare a Legii 239/2025 de o persoană juridică sau asociere, indică data înființării pentru verificarea condiției legale de vechime (CPF art. 209^1 alin. (2))."
+    },
     "historicalText:2100:0": {
       "en": "Blocked: confirm whether the IFRS retained-earnings expense adjustment was tax-deductible under Art. 21.",
       "ro": "Blocat: confirmă dacă ajustarea rezultatului reportat IFRS de natura cheltuielilor a fost deductibilă fiscal conform art. 21."
@@ -327,6 +331,14 @@
     "historicalText:28:14": {
       "en": "Blocked: confirm whether the M1 passenger vehicle is used exclusively for business activities to decide if the 1,500 lei monthly depreciation cap applies (Art. 28(14)).",
       "ro": "Blocat: confirmă dacă autoturismul din categoria M1 este utilizat exclusiv în scopul activității economice pentru a stabili dacă se aplică plafonul lunar de amortizare de 1.500 lei (art. 28 alin. (14))."
+    },
+    "historicalText:28:2": {
+      "en": "Blocked: provide the normal useful life in years for this non-software depreciable asset to compute the tax depreciation schedule (Art. 28(2)).",
+      "ro": "Blocat: indică durata normală de funcționare în ani pentru acest mijloc fix amortizabil (altul decât software) pentru calculul graficului de amortizare fiscală (art. 28 alin. (2))."
+    },
+    "historicalText:28:8": {
+      "en": "Blocked: provide the elected first-year depreciation rate (and, for super-accelerated depreciation, confirm whether the asset is new and commissioned within the statutory window) under Art. 28(8).",
+      "ro": "Blocat: indică cota de amortizare aleasă pentru primul an (iar pentru amortizarea superaccelerată, confirmă dacă activul este nou și pus în funcțiune în fereastra legală) conform art. 28 alin. (8)."
     },
     "historicalText:290:100": {
       "en": "Blocked: import VAT foreign-currency conversion must use the customs exchange rate set under Union Customs Code rules rather than the BNR rate (Art. 290(1)).",
@@ -512,6 +524,10 @@
       "en": "Blocked: confirm whether supporting documents were filed within the deadline and prior-year local tax was paid on time (Art. 456(4), Art. 489^1).",
       "ro": "Blocat: confirmă dacă documentele justificative au fost depuse în termen și dacă impozitul local din anul anterior a fost achitat la scadență (art. 456 alin. (4), art. 489^1)."
     },
+    "historicalText:460:6": {
+      "en": "Blocked: when reporting a corporate building valuation under Art. 460(6), provide both the valuation reference year and the date the valuation report was filed.",
+      "ro": "Blocat: atunci când declari o evaluare a clădirii unei persoane juridice conform art. 460 alin. (6), indică atât anul de referință al evaluării, cât și data depunerii raportului de evaluare."
+    },
     "historicalText:46100:101": {
       "en": "Blocked. Art. 461(1^1) was introduced by OUG 7/2026, in force since 25 February 2026, and does not establish building tax for fiscal year 2025. Check ownership under Art. 461(1) and, for a building without a permit, HG 1/2016 Title IX point 55(2).",
       "ro": "Blocat. Art. 461 alin. (1^1) a fost introdus prin OUG 7/2026, în vigoare din 25 februarie 2026, și nu stabilește impozitul pe clădiri pentru anul fiscal 2025. Verifică proprietatea conform art. 461 alin. (1) și, pentru o clădire fără autorizație, HG 1/2016 Titlul IX pct. 55 alin. (2)."
@@ -519,6 +535,10 @@
     "historicalText:46100:400": {
       "en": "Blocked. The 30% surcharge in Art. 461(4) was introduced by OUG 7/2026, in force since 25 February 2026, and cannot be applied to an earlier filing, assessment or law version. Remove the surcharge check to obtain the declaration deadline.",
       "ro": "Blocat. Majorarea de 30% din art. 461 alin. (4) a fost introdusă prin OUG 7/2026, în vigoare din 25 februarie 2026, și nu se poate aplica unei depuneri, impuneri sau versiuni legale anterioare. Elimină verificarea majorării pentru a obține termenul de declarare."
+    },
+    "historicalText:462:2": {
+      "en": "Blocked: provide the full advance payment date whenever an early-payment local tax bonus rate is supplied (Arts. 462(2), 467(2), 472(2)).",
+      "ro": "Blocat: indică data plății integrale anticipate ori de câte ori furnizezi o cotă de bonificație pentru impozitele locale (art. 462 alin. (2), art. 467 alin. (2), art. 472 alin. (2))."
     },
     "historicalText:46400:100": {
       "en": "Blocked: confirm the factual eligibility conditions for the mandatory land-tax exemption under Art. 464(1).",
@@ -531,6 +551,10 @@
     "historicalText:46400:204": {
       "en": "Blocked: confirm ownership, domicile address and actual residence in the Apuseni Mountains or Danube Delta for the 50% land-tax reduction (Art. 464(2^4)).",
       "ro": "Blocat: confirmă proprietatea, domiciliul și locuirea efectivă în Munții Apuseni sau Delta Dunării pentru reducerea de 50% a impozitului pe teren (art. 464 alin. (2^4))."
+    },
+    "historicalText:465:2": {
+      "en": "Blocked: confirm whether the declared land plot is built-up urban land with buildings before computing local land tax (Art. 465(2)).",
+      "ro": "Blocat: confirmă dacă terenul declarat este teren intravilan cu construcții înainte de calculul impozitului local pe teren (art. 465 alin. (2))."
     },
     "historicalText:46600:100": {
       "en": "Blocked: confirm whether the de facto land possessor filed a declaration in their own name and proved possession under Art. 466(1) and ICCJ HP 94.",
@@ -563,6 +587,10 @@
     "historicalText:47600:200": {
       "en": "Blocked: confirm the natural-person owner, funding, works and Ministry of Culture endorsement conditions for the Art. 476(2) permit-fee reduction.",
       "ro": "Blocat: confirmă condițiile privind proprietarul persoană fizică, finanțarea, lucrările și avizul pentru reducerea taxei de autorizare conform art. 476 alin. (2)."
+    },
+    "historicalText:478:2": {
+      "en": "Blocked: specify the display placement type (at the business premises or in another public location) required to apply the local advertising display tax rate (Art. 478(2)).",
+      "ro": "Blocat: indică tipul amplasării panoului de afișaj (la locul desfășurării activității sau în alt loc public) necesar pentru stabilirea taxei locale de afișaj în scop de reclamă și publicitate (art. 478 alin. (2))."
     },
     "historicalText:48500:100": {
       "en": "Blocked: confirm the institution's qualification for the local special-tax reduction under Art. 485(1).",
@@ -607,6 +635,10 @@
     "historicalText:5100:401": {
       "en": "Blocked: FY 2025 non-listed microenterprise revenue above 60,000 EUR (298,446 lei) requires the revenue of each quarter (Art. 51(4^1)).",
       "ro": "Blocat: veniturile de peste 60.000 EUR (298.446 lei) ale unei microîntreprinderi fără cod CAEN listat în anul fiscal 2025 cer venitul fiecărui trimestru (art. 51(4^1))."
+    },
+    "historicalText:51:4": {
+      "en": "Blocked: provide the applicable statutory national minimum gross wage to test whether the mandate contract satisfies the microenterprise employee condition outside the covered wage schedule (Arts. 47, 51(4)).",
+      "ro": "Blocat: indică salariul de bază minim brut pe țară aplicabil pentru a verifica dacă contractul de mandat îndeplinește condiția de salariat al microîntreprinderii în afara grilei salariale acoperite (art. 47, art. 51 alin. (4))."
     },
     "historicalText:5:1": {
       "en": "Blocked: RO e-TVA compliance notice obligations during the window after OUG 89/2025 repealed Art. 7 and before OUG 13/2026 depend on transitional rules not stored.",
@@ -659,6 +691,10 @@
     "historicalText:8:2": {
       "en": "Blocked: county council and Bucharest General Council contraventional fine ceilings before 25 February 2026 depend on wording prior to OUG 7/2026 Art. IX (OG 2/2001 Art. 8(2)).",
       "ro": "Blocat: plafoanele amenzilor stabilite prin hotărâri ale consiliului județean sau CGMB înainte de 25 februarie 2026 depind de forma anterioară art. IX din OUG 7/2026 (OG 2/2001 art. 8 alin. (2))."
+    },
+    "historicalText:92:3": {
+      "en": "Blocked: confirm whether and on what date ANAF communicated the mandatory pre-declaration cure notice before declaring the taxpayer fiscally inactive (CPF Art. 92(3)).",
+      "ro": "Blocat: confirmă dacă și la ce dată a comunicat ANAF notificarea prealabilă obligatorie de remediere înainte de declararea contribuabilului inactiv fiscal (CPF art. 92 alin. (3))."
     },
     "historicalText:94:1100": {
       "en": "Blocked: under Art. 94(11) a liquidation or a capital reduction is taxed on the distribution above the contribution or fiscal value of the shares. State that contribution or fiscal value.",
@@ -852,13 +888,29 @@
       "en": "Blocked. The contribution floor exception requires supporting documents under Art. 146(5^8).",
       "ro": "Blocat. Excepția de la baza minimă de calcul al contribuțiilor necesită documente justificative conform art. 146 alin. (5^8)."
     },
+    "transitionalAct:15103001": {
+      "en": "Blocked: provide the annual pension income received whenever a pension start month or pre-pension independent-activity CAS income is declared (Art. 151(3)).",
+      "ro": "Blocat: indică venitul anual din pensii încasat ori de câte ori declari luna începerii pensiei sau venitul din activități independente realizat înainte de pensionare pentru CAS (art. 151 alin. (3))."
+    },
+    "transitionalAct:15103002": {
+      "en": "Blocked: provide the month the pension started whenever pre-pension independent-activity CAS income is declared (Art. 151(3)).",
+      "ro": "Blocat: indică luna în care a început pensia ori de câte ori declari venitul din activități independente realizat înainte de pensionare pentru CAS (art. 151 alin. (3))."
+    },
     "transitionalAct:15606602": {
       "en": "Blocked: the 300/200 lei non-taxable minimum-wage slice needs confirmation that the base salary was not reduced (OUG 156/2024 Art. LXVI(2) / OUG 89/2025 Art. III(2)).",
       "ro": "Blocat: suma neimpozabilă de 300/200 lei aferentă salariului minim cere confirmarea că salariul de bază nu a fost redus (OUG 156/2024 art. LXVI(2) / OUG 89/2025 art. III(2))."
     },
+    "transitionalAct:15706001": {
+      "en": "Blocked: confirm whether the adult pensioner benefits from a personal CASS exemption under Art. 154 when monthly gross pension exceeds the non-taxable ceiling and pension CASS applies (Arts. 154, 157^6).",
+      "ro": "Blocat: confirmă dacă pensionarul major beneficiază de o scutire personală de CASS conform art. 154 atunci când pensia lunară brută depășește plafonul neimpozabil și se datorează CASS pe pensii (art. 154, art. 157^6)."
+    },
     "transitionalAct:1612026": {
       "en": "Blocked: transitional housing VAT relief during the Law 161/2026 window requires confirming the transitional contract and advance-payment conditions.",
       "ro": "Blocat: regimul tranzitoriu de TVA pentru locuințe din fereastra Legii 161/2026 necesită confirmarea condițiilor tranzitorii privind antecontractul și avansul."
+    },
+    "transitionalAct:17407001": {
+      "en": "Blocked: provide outside gross salary income for the tax year to determine whether the 6-minimum-wage minimum CASS base applies to a PFA whose net profit is positive but below 6 minimum wages (Art. 174(7)).",
+      "ro": "Blocat: indică venitul brut salarial din afara PFA pentru anul fiscal, pentru a stabili dacă se aplică baza minimă de CASS de 6 salarii minime unui PFA cu profit net pozitiv sub 6 salarii minime (art. 174 alin. (7))."
     },
     "transitionalAct:2020502": {
       "en": "Blocked: state whether the account holder may still contribute to a CEI-D account. Contributions stop when pension rights open or at age 65 (Legea 202/2026 Art. 5(2)).",
@@ -976,6 +1028,22 @@
       "en": "Blocked: provide the output VAT collected on the sale of the capital good to apply the Art. 305(4) adjustment cap.",
       "ro": "Blocat: indică TVA colectată la vânzarea bunului de capital pentru aplicarea plafonului de ajustare din art. 305 alin. (4)."
     },
+    "transitionalAct:310014": {
+      "en": "Blocked: specify whether the host EU Member State uses EUR or a non-EUR national currency to validate outbound cross-border small-enterprise VAT thresholds (Art. 310^1).",
+      "ro": "Blocat: precizează dacă statul membru UE gazdă utilizează EUR sau o monedă națională non-EUR pentru verificarea plafoanelor regimului transfrontalier de scutire TVA pentru întreprinderi mici (art. 310^1)."
+    },
+    "transitionalAct:310015": {
+      "en": "Blocked: identify the other EU Member State (ISO code) involved in the cross-border small-enterprise VAT exemption check (Arts. 310^1, 310^2).",
+      "ro": "Blocat: indică celălalt stat membru UE (cod ISO) implicat în verificarea regimului transfrontalier de scutire TVA pentru întreprinderi mici (art. 310^1, art. 310^2)."
+    },
+    "transitionalAct:310023": {
+      "en": "Blocked: confirm whether the cross-border EX small-enterprise VAT exemption has ceased when an active EX registration is declared for the host Member State (Arts. 310^1, 310^2).",
+      "ro": "Blocat: confirmă dacă regimul transfrontalier de scutire TVA cu cod EX a încetat atunci când este declarată o înregistrare EX activă pentru statul membru gazdă (art. 310^1, art. 310^2)."
+    },
+    "transitionalAct:310024": {
+      "en": "Blocked: provide the effective date of the host Member State notification granting the cross-border EX small-enterprise VAT exemption (Arts. 310^1, 310^2).",
+      "ro": "Blocat: indică data de la care produce efecte notificarea statului membru gazdă privind acordarea regimului transfrontalier de scutire TVA cu cod EX (art. 310^1, art. 310^2)."
+    },
     "transitionalAct:31006": {
       "en": "Blocked: Art. 310(6) and Art. 316(1)(b) need the day the turnover reached the 300,000 lei ceiling. The registration date follows from that day, not from the day of the request.",
       "ro": "Blocat: art. 310 alin. (6) și art. 316 alin. (1) lit. b) cer ziua în care cifra de afaceri a atins plafonul de 300.000 lei. Data înregistrării decurge din acea zi, nu din ziua cererii."
@@ -1023,6 +1091,10 @@
     "transitionalAct:31211": {
       "en": "Blocked: confirm whether any Art. 312(11) statutory exclusion (such as new means of transport) disqualifies the margin scheme.",
       "ro": "Blocat: confirmă dacă intervine vreo excludere legală din art. 312 alin. (11) (precum mijloacele de transport noi) care înlătură regimul marjei."
+    },
+    "transitionalAct:312291": {
+      "en": "Blocked: confirm whether the second-hand item is a qualifying book or publication eligible for the reduced VAT rate under Art. 291 before applying reduced-rate margin VAT (Art. 312).",
+      "ro": "Blocat: confirmă dacă bunul second-hand reprezintă o carte sau o publicație eligibilă pentru cota redusă de TVA conform art. 291 înainte de aplicarea cotei reduse în regimul marjei (art. 312)."
     },
     "transitionalAct:31304": {
       "en": "Blocked: confirm whether the investment-gold buyer is a taxable person for the Art. 313(4)-(5) option to tax.",
@@ -1128,6 +1200,10 @@
       "en": "Blocked: provide the annual corporate income tax return filing date for the modified fiscal year to determine the Q4 ICAS deadline (Art. 42, Art. 46^2).",
       "ro": "Blocat: indică termenul de depunere a declarației anuale de impozit pe profit pentru anul fiscal modificat pentru a stabili scadența ICAS pe trimestrul 4 (art. 42, art. 46^2)."
     },
+    "transitionalAct:4311705": {
+      "en": "Blocked: under the QDMTT safe harbour, disclose the uncollected additional current top-up tax under Art. 33 when the ordinary jurisdictional pool reports positive Art. 33 additional top-up tax (Law 431/2023 Art. 17(5)).",
+      "ro": "Blocat: în cadrul regimului QDMTT Safe Harbour, declară impozitul suplimentar curent adițional necolectat conform art. 33 atunci când jurisdicția raportează un impozit suplimentar adițional pozitiv la art. 33 (Legea 431/2023 art. 17 alin. (5))."
+    },
     "transitionalAct:45628": {
       "en": "Blocked: state the disability certificate timing (held on 31 December of the prior year, filed during the year with validity period, or unfiled) under Art. 456.",
       "ro": "Blocat: indică momentul certificatului de handicap (deținut la 31 decembrie a anului anterior, depus în cursul anului cu perioada de valabilitate sau nedepus) conform art. 456."
@@ -1180,6 +1256,10 @@
       "en": "Blocked: the Art. 491(1) post-2016 local fee evaluation requires the cumulative indexation factor.",
       "ro": "Blocat: evaluarea taxei locale după 2016 conform art. 491(1) cere factorul cumulat de indexare."
     },
+    "transitionalAct:50001": {
+      "en": "Blocked: confirm whether the local tax authority valuation notice is valid for this individual residential building exceeding the 2,500,000 lei threshold (Arts. 500^1-500^2).",
+      "ro": "Blocat: confirmă dacă înștiințarea autorității fiscale locale privind valoarea impozabilă este validă pentru această clădire rezidențială deținută de o persoană fizică peste pragul de 2.500.000 lei (art. 500^1-500^2)."
+    },
     "transitionalAct:50002": {
       "en": "Blocked: the Art. 500^2(a) tax on high-value residential buildings (>2.5M lei) requires the taxable value communicated in the local tax authority notice.",
       "ro": "Blocat: impozitul pe clădirile rezidențiale de valoare mare (>2,5M lei) de la art. 500^2(a) cere valoarea impozabilă comunicată în înștiințarea autorității fiscale locale."
@@ -1215,6 +1295,10 @@
     "transitionalAct:6001001": {
       "en": "Blocked: state on how many days of the income year the owner of the independent income was a person with a severe or pronounced disability (Art. 60 pt. 1). Write 0 if on none.",
       "ro": "Blocat: indică în câte zile ale anului de realizare a venitului titularul venitului din activități independente a fost persoană cu handicap grav sau accentuat (art. 60 pct. 1). Scrie 0 dacă în nicio zi."
+    },
+    "transitionalAct:6001003": {
+      "en": "Blocked: confirm whether the pensioner has a severe or pronounced disability qualifying for the personal income tax exemption under Art. 60 pct. 1.",
+      "ro": "Blocat: confirmă dacă pensionarul are un handicap grav sau accentuat eligibil pentru scutirea de impozit pe venit prevăzută de art. 60 pct. 1."
     },
     "transitionalAct:60030001": {
       "en": "Blocked: the Art. 60 pct. 3 R&D salary exemption requires confirming whether the project qualifies under OG 57/2002 and the joint Finance and Research ministerial order.",
@@ -1263,6 +1347,10 @@
     "transitionalAct:69010003": {
       "en": "Blocked: under Art. 69^1(3), provide the starting fiscal year of the real-system option before evaluating the 2-year consecutive cycle.",
       "ro": "Blocat: conform art. 69^1 alin. (3), furnizează anul fiscal de început al opțiunii pentru sistem real înainte de evaluarea ciclului de 2 ani consecutivi."
+    },
+    "transitionalAct:69020001": {
+      "en": "Blocked: provide the county income-norm schedule page reference for every reported 2026 activity when the Art. 69 income-norm regime applies.",
+      "ro": "Blocat: indică pagina din nomenclatorul județean al normelor de venit pentru fiecare activitate raportată pentru anul 2026 atunci când se aplică regimul pe normă de venit conform art. 69."
     },
     "transitionalAct:71000001": {
       "en": "Blocked. Was the IP recipient a Romanian tax resident for this income? Payer residence determines source under Art. 71.",
@@ -1428,6 +1516,14 @@
       "en": "Blocked. Confirm whether the contributions include pension contributions due for earlier salary months.",
       "ro": "Blocat. Confirmă dacă suma include CAS datorată pentru lunile salariale anterioare."
     },
+    "transitionalAct:80020001": {
+      "en": "Blocked: provide the profit-tax employer's prior-year revenue in EUR to determine whether D112 payroll returns are filed quarterly or monthly (Arts. 80(2), 147(4)-(7)).",
+      "ro": "Blocat: indică veniturile din anul anterior în EUR ale angajatorului plătitor de impozit pe profit pentru a stabili dacă declarația D112 se depune trimestrial sau lunar (art. 80 alin. (2), art. 147 alin. (4)-(7))."
+    },
+    "transitionalAct:80020002": {
+      "en": "Blocked: provide the employer's prior-year average employee count to determine whether D112 payroll returns are filed quarterly or monthly (Arts. 80(2), 147(4)-(7)).",
+      "ro": "Blocat: indică numărul mediu de salariați din anul anterior al angajatorului pentru a stabili dacă declarația D112 se depune trimestrial sau lunar (art. 80 alin. (2), art. 147 alin. (4)-(7))."
+    },
     "transitionalAct:80020101": {
       "en": "Blocked: checking the Art. 80(2)(b) 100,000 EUR prior-year revenue ceiling from RON financial statements under Art. 147(7) requires the BNR EUR/RON exchange rate.",
       "ro": "Blocat: verificarea plafonului de 100.000 EUR din art. 80 alin. (2) lit. b) pe baza situațiilor financiare în lei conform art. 147 alin. (7) necesită cursul de schimb BNR EUR/RON."
@@ -1483,6 +1579,10 @@
     "transitionalAct:8305001": {
       "en": "Blocked: Art. 83(5) as worded in 2025 moves rooms that passed five in an earlier fiscal year to the real system of chapter II. State whether the rooms let passed five in a year before the income year.",
       "ro": "Blocat: art. 83 alin. (5) în forma din 2025 trece în sistem real, potrivit cap. II, camerele care au depășit numărul de 5 într-un an fiscal anterior. Precizează dacă numărul camerelor închiriate a depășit 5 într-un an anterior anului de realizare a venitului."
+    },
+    "transitionalAct:84010008": {
+      "en": "Blocked: specify the rental income taxation method (self-assessed vs legal-person withholding) whenever positive net rental income is declared on the Annual Return (Art. 84^1(8)).",
+      "ro": "Blocat: precizează modalitatea de impozitare a veniturilor din chirii (autoimpunere sau reținere la sursă de către persoana juridică) ori de câte ori declari venit net pozitiv din cedarea folosinței bunurilor în Declarația unică (art. 84^1 alin. (8))."
     },
     "transitionalAct:8501001": {
       "en": "Blocked: give the number of rooms in personal homes that the owner lets (Art. 85(1)).",
@@ -1722,6 +1822,10 @@
       "en": "Blocked: entity top-up tax and lower-tier IIR offset must be non-negative, and no lower-tier offset applies to the parent's own low-tax liability (Law 431/2023 Arts. 12-13).",
       "ro": "Blocat: impozitul suplimentar al entității și compensarea IIR de nivel inferior trebuie să fie nenegative, iar impozitul propriu al societății-mamă nu admite compensare de nivel inferior (Legea 431/2023 art. 12-13)."
     },
+    "12:16": {
+      "en": "Blocked: Pillar 2 facts cannot mark all UPE ownership interests as covered by a qualified IIR while supplying a net IIR inclusion ratio of 0 (Law 431/2023 Arts. 12, 16).",
+      "ro": "Blocat: datele Pilonul 2 nu pot indica faptul că toate participațiile societății-mamă finale sunt acoperite de un IIR calificat, în timp ce rata netă de includere IIR este 0 (Legea 431/2023 art. 12, art. 16)."
+    },
     "12:17": {
       "en": "Blocked: the net IIR inclusion ratio must lie between 0 and 1, and uncollected additional Art. 33 top-up tax must lie between 0 and total additional Art. 33 top-up tax (Law 431/2023 Arts. 12, 17).",
       "ro": "Blocat: ponderea netă de includere IIR trebuie să fie între 0 și 1, iar impozitul adițional necolectat conform art. 33 trebuie să fie între 0 și totalul impozitului adițional din art. 33 (Legea 431/2023 art. 12, art. 17)."
@@ -1858,6 +1962,18 @@
       "en": "Blocked: the prior unallocated payment date cannot be later than the subsequent settlement date (CPF Art. 173).",
       "ro": "Blocat: data plății anterioare nealocate nu poate fi ulterioară datei stingerii ulterioare (CPF art. 173)."
     },
+    "174:156": {
+      "en": "Blocked: for a tax assessment decision, the underlying obligation due date from which late-payment interest accrues cannot be later than the decision communication date (CPF Arts. 156, 174).",
+      "ro": "Blocat: pentru o decizie de impunere, scadența obligației principale de la care curg dobânzile nu poate fi ulterioară datei comunicării deciziei (CPF art. 156, art. 174)."
+    },
+    "174:174": {
+      "en": "Blocked: the principal tax amount for computing late-payment accessories must be strictly positive (CPF Art. 174).",
+      "ro": "Blocat: suma obligației fiscale principale pentru calculul accesoriilor de întârziere trebuie să fie strict pozitivă (CPF art. 174)."
+    },
+    "175:175": {
+      "en": "Blocked: the D212 filed-by-25-May flag applies only to an Annual Return (D212) without a custom due-date override (CPF Art. 175(1)(d)).",
+      "ro": "Blocat: indicatorul depunerii D212 până la 25 mai se aplică numai pentru Declarația unică (D212) fără o dată de scadență suprascrisă manual (CPF art. 175 alin. (1) lit. d))."
+    },
     "177:177": {
       "en": "Blocked: the final settlement date after bank debit failure cannot precede the account debit date (CPF Art. 177).",
       "ro": "Blocat: data decontării efective după neexecutarea bancară nu poate preceda data debitării contului (CPF art. 177)."
@@ -1882,9 +1998,49 @@
       "en": "Blocked: the beneficiary kind in the income-source record contradicts the beneficiary kind in the Title VI withholding facts (Arts. 223, 224).",
       "ro": "Blocat: tipul beneficiarului din încadrarea sursei de venit contrazice tipul beneficiarului din datele de reținere din Titlul VI (art. 223, art. 224)."
     },
+    "223:800": {
+      "en": "Blocked: income cannot be effectively connected to a Romanian permanent establishment when the nonresident beneficiary has no permanent establishment in Romania (Arts. 8, 223).",
+      "ro": "Blocat: venitul nu poate fi atribuibil efectiv unui sediu permanent din România atunci când beneficiarul nerezident nu are un sediu permanent în România (art. 8, art. 223)."
+    },
+    "223:2232": {
+      "en": "Blocked: Title VI nonresident gambling withholding under Art. 223 applies only to natural-person beneficiaries, not legal persons.",
+      "ro": "Blocat: reținerea la sursă pentru veniturile din jocuri de noroc ale nerezidenților conform art. 223 se aplică numai beneficiarilor persoane fizice, nu persoanelor juridice."
+    },
+    "224:228": {
+      "en": "Blocked: the negative-interest flag can only be set when the nonresident income category is interest (Arts. 224, 228).",
+      "ro": "Blocat: indicatorul de dobândă negativă poate fi setat numai atunci când categoria de venit a nerezidentului este dobândă (art. 224, art. 228)."
+    },
     "225:227": {
       "en": "Blocked: the net-basis regularization title does not match the beneficiary type, or the assessed tax or withholding credit is negative (Arts. 225, 227).",
       "ro": "Blocat: titlul de impozitare ales la regularizarea pe baza netă nu corespunde tipului beneficiarului, ori impozitul stabilit sau creditul de reținere este negativ (art. 225, art. 227)."
+    },
+    "227:227": {
+      "en": "Blocked: the total tax claims plus forced-execution costs used for the CPF Art. 227(1) 150% seizure ceiling cannot be negative.",
+      "ro": "Blocat: totalul creanțelor fiscale și cheltuielilor de executare utilizat pentru plafonul de sechestru de 150% conform art. 227 alin. (1) din CPF nu poate fi negativ."
+    },
+    "229:224": {
+      "en": "Blocked: Parent-Subsidiary dividend exemption claims require a legal-person recipient, dividend income, and residence in an EU Member State (for the EU regime) or non-EU EEA state (for the EEA regime) (Arts. 224, 229).",
+      "ro": "Blocat: scutirea de impozit pe dividende din regimul mamă-fiică impune un beneficiar persoană juridică, venit din dividende și rezidență într-un stat membru UE (pentru regimul UE) sau SEE non-UE (pentru regimul SEE) (art. 224, art. 229)."
+    },
+    "229:230": {
+      "en": "Blocked: a Parent-Subsidiary dividend exemption claim conflicts with declaring that the recipient is not a qualifying company (Arts. 229, 230).",
+      "ro": "Blocat: solicitarea scutirii pentru dividende din regimul mamă-fiică este în conflict cu declararea faptului că beneficiarul nu este o societate eligibilă (art. 229, art. 230)."
+    },
+    "229:1102": {
+      "en": "Blocked: an EU or EEA directive withholding exemption cannot be claimed for a transaction confirmed to be artificial under Art. 11(1)-(2) (Arts. 11, 229).",
+      "ro": "Blocat: scutirea de reținere la sursă din directivele UE sau SEE nu poate fi invocată pentru o tranzacție confirmată ca artificială conform art. 11 alin. (1)-(2) (art. 11, art. 229)."
+    },
+    "229:2241": {
+      "en": "Blocked: an EU or EEA directive withholding exemption cannot be claimed when the recipient is confirmed not to be the beneficial owner of the income (Arts. 224, 229, 255).",
+      "ro": "Blocat: scutirea de reținere la sursă din directivele UE sau SEE nu poate fi invocată atunci când se confirmă că destinatarul nu este beneficiarul efectiv al venitului (art. 224, art. 229, art. 255)."
+    },
+    "229:2291": {
+      "en": "Blocked: reported capital participation, voting power, indirect capital, or foreign-government ownership shares cannot exceed 100% (Art. 229).",
+      "ro": "Blocat: procentele declarate privind participarea la capital, drepturile de vot, deținerea indirectă sau participația statului străin nu pot depăși 100% (art. 229)."
+    },
+    "229:2302": {
+      "en": "Blocked: the shareholding percentage and continuous holding start date stated for treaty relief conflict with those stated for the EU/EEA directive claim (Arts. 229, 230).",
+      "ro": "Blocat: cota de participare și data de început a deținerii neîntrerupte declarate pentru aplicarea convenției intră în conflict cu cele declarate pentru scutirea din directiva UE/SEE (art. 229, art. 230)."
     },
     "230:115": {
       "en": "Blocked: foreign government ownership percentage in the dividend recipient cannot exceed 100% (Art. 230).",
@@ -1894,9 +2050,37 @@
       "en": "Blocked: voting power or capital participation share cannot exceed 100% (Art. 230).",
       "ro": "Blocat: procentul drepturilor de vot sau al participației la capital nu poate depăși 100% (art. 230)."
     },
+    "230:224": {
+      "en": "Blocked: a verified double-taxation treaty rate cap cannot be supplied when no bilateral tax treaty exists with Romania (Arts. 224, 230).",
+      "ro": "Blocat: o cotă plafonată verificată dintr-o convenție de evitare a dublei impuneri nu poate fi furnizată atunci când nu există o convenție bilaterală cu România (art. 224, art. 230)."
+    },
+    "230:1102": {
+      "en": "Blocked: the income cannot simultaneously be a tax-deductible profit-sharing payment and covered by the German reciprocity declaration under the bilateral treaty (Art. 230).",
+      "ro": "Blocat: venitul nu poate fi simultan o participare la profit deductibilă fiscal și acoperit de declarația germană de reciprocitate în baza convenției bilaterale (art. 230)."
+    },
+    "230:2302": {
+      "en": "Blocked: the tax residency certificate either has an invalid validity interval or is confirmed not valid on the withholding date while a verified treaty cap is claimed (Art. 230(2)).",
+      "ro": "Blocat: certificatul de rezidență fiscală fie are o perioadă de valabilitate invalidă, fie este confirmat ca nevalabil la data reținerii la sursă în timp ce se invocă o cotă redusă din convenție (art. 230 alin. (2))."
+    },
     "236:237": {
       "en": "Blocked: the active months of a foreign representative office must lie between 1 and 12 with the end month on or after the start month (Arts. 236, 237).",
       "ro": "Blocat: lunile de funcționare ale reprezentanței străine trebuie să fie între 1 și 12, iar luna de sfârșit trebuie să fie cel puțin egală cu luna de început (art. 236, art. 237)."
+    },
+    "255:224": {
+      "en": "Blocked: the Chapter V Interest and Royalties interest flag can only be set when the income category is interest (Arts. 224, 255).",
+      "ro": "Blocat: indicatorul de dobândă din Capitolul V (dobânzi și redevențe) poate fi setat numai atunci când categoria de venit este dobândă (art. 224, art. 255)."
+    },
+    "255:229": {
+      "en": "Blocked: an Interest and Royalties Directive exemption claim requires a legal-person beneficiary, interest or royalty income, and residence in an EU Member State (Art. 255).",
+      "ro": "Blocat: scutirea din Directiva privind dobânzile și redevențele impune un beneficiar persoană juridică, venit din dobânzi sau redevențe și rezidență într-un stat membru UE (art. 255)."
+    },
+    "255:2554": {
+      "en": "Blocked: an Interest and Royalties Directive exemption cannot be claimed when the directive claim marks the recipient as not being the beneficial owner (Art. 255(4)).",
+      "ro": "Blocat: scutirea din Directiva privind dobânzile și redevențele nu poate fi invocată atunci când cererea indică faptul că destinatarul nu este beneficiarul efectiv (art. 255 alin. (4))."
+    },
+    "259:255": {
+      "en": "Blocked: the arm's-length ceiling amount for interest or royalties cannot exceed the gross payment amount (Arts. 255, 259).",
+      "ro": "Blocat: plafonul determinat la valoarea de piață pentru dobânzi sau redevențe nu poate depăși suma brută a plății (art. 255, art. 259)."
     },
     "291:291": {
       "en": "Blocked: the DAC reporting period start date cannot be later than its end date (CPF Art. 291).",
@@ -2018,6 +2202,10 @@
       "en": "Blocked: the base motor-vehicle table tax amount cannot be negative (Art. 470).",
       "ro": "Blocat: impozitul de bază din tabelul pentru mijloacele de transport nu poate fi negativ (art. 470)."
     },
+    "472:472": {
+      "en": "Blocked: the full advance payment date for local tax instalments and early-payment bonus must fall within the assessed tax year (Arts. 462, 467, 472).",
+      "ro": "Blocat: data plății integrale anticipate pentru ratele și bonificația impozitelor locale trebuie să fie în cursul anului fiscal evaluat (art. 462, art. 467, art. 472)."
+    },
     "483:483": {
       "en": "Blocked: the month for computing the following-month 10th deadline must be between 1 and 12 (Arts. 477(7), 483(1)).",
       "ro": "Blocat: luna pentru calculul termenului din data de 10 a lunii următoare trebuie să fie între 1 și 12 (art. 477 alin. (7), art. 483 alin. (1))."
@@ -2078,13 +2266,25 @@
       "en": "Blocked: quantity and market price for in-kind income valuation cannot be negative (Art. 10(2)).",
       "ro": "Blocat: cantitatea și prețul pieței pentru evaluarea veniturilor în natură nu pot fi negative (art. 10 alin. (2))."
     },
+    "1052:1061": {
+      "en": "Blocked: plant crops marked as fodder for own norm-taxed or exempt livestock under Art. 105(2) conflict with reporting zero livestock held (Arts. 105(2), 106(1)).",
+      "ro": "Blocat: culturile vegetale marcate ca furaje pentru animale proprii impuse la normă sau scutite conform art. 105 alin. (2) sunt în conflict cu raportarea a zero animale deținute (art. 105 alin. (2), art. 106 alin. (1))."
+    },
     "1101:1101": {
       "en": "Blocked: the Art. 11(1) artificial-transaction profit adjustment cannot be negative.",
       "ro": "Blocat: ajustarea de profit pentru tranzacții artificiale conform art. 11 alin. (1) nu poate fi negativă."
     },
+    "1101:1103": {
+      "en": "Blocked: a non-zero artificial-transaction profit adjustment requires identifying the corresponding artificial transaction (Art. 11(1)).",
+      "ro": "Blocat: o ajustare nenulă a rezultatului fiscal pentru o tranzacție artificială necesită indicarea identificatorului tranzacției artificiale (art. 11 alin. (1))."
+    },
     "1102:1102": {
       "en": "Blocked: the criminal offense date supplied for the 10-year tax prescription rule is not a valid calendar date (CPF Art. 110(2)).",
       "ro": "Blocat: data faptei penale indicată pentru termenul de prescripție fiscală de 10 ani nu este o dată calendaristică validă (CPF art. 110 alin. (2))."
+    },
+    "1109:1109": {
+      "en": "Blocked: for OUG 28/1999 Art. 11 cash-register sanctions, the knowledge reference date cannot precede the sanction date.",
+      "ro": "Blocat: pentru sancțiunile privind casele de marcat conform art. 11 din OUG 28/1999, data de referință a evaluării nu poate preceda data sancționării."
     },
     "1111:1111": {
       "en": "Blocked: the prescription interruption event date is not a valid calendar date (CPF Art. 111(1)).",
@@ -2093,6 +2293,10 @@
     "1112:1112": {
       "en": "Blocked: a prescription suspension end date must be strictly later than its start date (CPF Art. 111(2)).",
       "ro": "Blocat: data de sfârșit a suspendării prescripției trebuie să fie strict ulterioară datei de început (CPF art. 111 alin. (2))."
+    },
+    "1116:1114": {
+      "en": "Blocked: a suspensive-condition real-estate transfer under Art. 111(6^1) must involve a dismemberment of ownership rather than full ownership.",
+      "ro": "Blocat: transferul imobiliar sub condiție suspensivă conform art. 111 alin. (6^1) trebuie să privească un dezmembrământ al dreptului de proprietate, nu proprietatea deplină."
     },
     "1182:1184": {
       "en": "Blocked: prior-year losses carried forward across multiple independent activities contain invalid or mismatched entries (Art. 118).",
@@ -2150,6 +2354,10 @@
       "en": "Blocked: the corporate fiscal year bounds and assessment date are inconsistent (Art. 16).",
       "ro": "Blocat: limitele anului fiscal al societății și data evaluării sunt inconsistente (art. 16)."
     },
+    "1601:1806": {
+      "en": "Blocked: the corporate income tax settlement period (annual final vs interim quarter) conflicts with whether the assessment date is the final day of the fiscal year (Arts. 16, 18^1).",
+      "ro": "Blocat: tipul perioadei de regularizare a impozitului pe profit (anual final sau trimestru intermediar) este în conflict cu faptul dacă data evaluării este ultima zi a anului fiscal (art. 16, art. 18^1)."
+    },
     "1605:1002": {
       "en": "Blocked: the prior tax year start date must strictly precede the current fiscal year start date when verifying treaty dividend holding periods.",
       "ro": "Blocat: data de început a anului fiscal anterior trebuie să preceadă strict data de început a anului fiscal curent la verificarea deținerii pentru dividende conform convenției."
@@ -2157,6 +2365,10 @@
     "1700:1180": {
       "en": "Blocked: supply net income entries when declaring multiple independent activities, and do not mix them with single-activity gross and deductible figures (Arts. 118, 170).",
       "ro": "Blocat: indică veniturile nete pe activități când declari mai multe activități independente și nu le combina cu cifrele brute și deductibile ale unei singure activități (art. 118, art. 170)."
+    },
+    "1801:1805": {
+      "en": "Blocked: for quarterly IMCA advance comparisons, cumulative year-to-date advances cannot be less than the current quarter advance, and in Q1 both values must be equal (Art. 18^1).",
+      "ro": "Blocat: în comparația plăților anticipate trimestriale pentru IMCA, plățile anticipate cumulate de la începutul anului nu pot fi mai mici decât cele ale trimestrului curent, iar în trimestrul 1 cele două valori trebuie să fie egale (art. 18^1)."
     },
     "1801:1806": {
       "en": "Blocked: cumulative quarterly advance comparators cannot be used on a period-end IMCA assessment date (Art. 18^1).",
@@ -2174,9 +2386,21 @@
       "en": "Blocked: optional CASS already paid under Art. 180 exceeds the statutory maximum ceiling for the income year (Arts. 174, 180).",
       "ro": "Blocat: contribuția CASS opțională deja plătită conform art. 180 depășește plafonul maxim legal pentru anul de venit (art. 174, art. 180)."
     },
+    "1802:1802": {
+      "en": "Blocked: same-year optional CASS paid cannot be positive when the taxpayer did not exercise the Art. 180 optional CASS election in that year.",
+      "ro": "Blocat: CASS opțională plătită în același an nu poate fi pozitivă atunci când contribuabilul nu și-a exercitat opțiunea CASS prevăzută de art. 180 în anul respectiv."
+    },
+    "1808:1801": {
+      "en": "Blocked: for a corporate fiscal group, explicit consolidated accounting revenues conflict with the sum of the IMCA members' current-period total revenues (Art. 18^1(8)).",
+      "ro": "Blocat: pentru un grup fiscal în domeniul impozitului pe profit, veniturile contabile consolidate declarate explicit sunt în conflict cu suma veniturilor totale curente ale membrilor IMCA (art. 18^1 alin. (8))."
+    },
     "1808:1808": {
       "en": "Blocked: fiscal group members in the IMCA calculation must have unique member identifiers (Art. 18^1(8)).",
       "ro": "Blocat: membrii grupului fiscal din calculul IMCA trebuie să aibă identificatoare unice (art. 18^1 alin. (8))."
+    },
+    "1808:1809": {
+      "en": "Blocked: the fiscal-group consolidated loss flag conflicts with the fiscal result derived from the group's revenues, expenses, R&D extra deduction, and artificial-transaction adjustment (Art. 18^1(8)).",
+      "ro": "Blocat: indicatorul de pierdere consolidată a grupului fiscal este în conflict cu rezultatul fiscal derivat din veniturile, cheltuielile, deducerea suplimentară de cercetare-dezvoltare și ajustarea tranzacției artificiale (art. 18^1 alin. (8))."
     },
     "2001:100": {
       "en": "Blocked: a taxpayer cannot elect both the Art. 20 50% R&D extra deduction and the Art. 20^1 10% R&D tax credit for the same fiscal year.",
@@ -2202,6 +2426,10 @@
       "en": "Blocked by an input conflict: the legal reserve attributable to reinvested profit cannot exceed the reinvested profit (Art. 22(5)).",
       "ro": "Blocat de un conflict între date: rezerva legală aferentă profitului reinvestit nu poate depăși profitul reinvestit (art. 22(5))."
     },
+    "2245:224": {
+      "en": "Blocked: dividend timing details (year-end unpaid or interim dividend schedule) can only be supplied when the nonresident income category is dividends (Art. 224(5)).",
+      "ro": "Blocat: detaliile privind momentul distribuirii dividendelor (neplătite la sfârșitul anului sau interimare) pot fi furnizate numai atunci când categoria de venit a nerezidentului este dividende (art. 224 alin. (5))."
+    },
     "2245:2245": {
       "en": "Blocked: the payer fiscal year bounds and dividend distribution date are inconsistent (Art. 224(5)).",
       "ro": "Blocat: limitele exercițiului financiar al plătitorului și data distribuirii dividendelor sunt inconsistente (art. 224 alin. (5))."
@@ -2209,6 +2437,10 @@
     "2300:0": {
       "en": "Blocked: both the participation acquisition date and the reference date must be valid calendar dates to test the one-year holding period (Arts. 23, 24, 43).",
       "ro": "Blocat: atât data dobândirii participației, cât și data de referință trebuie să fie date calendaristice valide pentru verificarea perioadei de deținere de un an (art. 23, art. 24, art. 43)."
+    },
+    "2301:2301": {
+      "en": "Blocked: a forced-execution mediation status cannot be supplied without a prior mediation notification date (CPF Art. 230^1).",
+      "ro": "Blocat: stadiul medierii în executarea silită nu poate fi furnizat fără o dată anterioară a notificării privind intenția de mediere (CPF art. 230^1)."
     },
     "2302:2245": {
       "en": "Blocked: the retroactive reassessment date cannot precede the income payment date (Arts. 224(5), 230(2)).",
@@ -2229,6 +2461,38 @@
     "2601:2611": {
       "en": "Blocked by statutory conflict between OUG 115/2023 client-only Art. 26(1) lit. c) and unamended Art. 26(11) / HG 1/2016 Titlul II pct. 19(3)(a) for ordinary overdue non-client receivables registered from 2016-01-01; use the full Art. 26 receivable impairment calculation to view both competing readings.",
       "ro": "Blocat de conflictul legislativ dintre art. 26 alin. (1) lit. c) limitat la clienți prin OUG 115/2023 și art. 26 alin. (11) / HG 1/2016 Titlul II pct. 19 alin. (3) lit. a) nemodificate pentru creanțe obișnuite restante ne-client înregistrate de la 2016-01-01; folosește calculul complet al ajustărilor de creanțe din art. 26 pentru ambele interpretări."
+    },
+    "2802:2802": {
+      "en": "Blocked: fixed-asset depreciation inputs are invalid: entry value cannot be negative, useful life must be at least 1 year, and any supplied entry threshold must match the statutory threshold for 2025 (2,500 lei) or 2026 (5,000 lei) or be strictly positive for later years (Art. 28(2)).",
+      "ro": "Blocat: datele pentru amortizarea mijloacelor fixe sunt invalide: valoarea de intrare nu poate fi negativă, durata normală de funcționare trebuie să fie de cel puțin 1 an, iar plafonul indicat trebuie să corespundă plafonului legal din 2025 (2.500 lei) sau 2026 (5.000 lei), ori să fie strict pozitiv pentru anii următori (art. 28 alin. (2))."
+    },
+    "2802:2814": {
+      "en": "Blocked: direct monthly vehicle depreciation cannot be evaluated under Art. 28(14) when the vehicle is declared not used for economic activity (Art. 28(2)).",
+      "ro": "Blocat: amortizarea lunară directă a vehiculului nu poate fi evaluată conform art. 28 alin. (14) atunci când vehiculul este declarat ca nefiind utilizat în scopul activității economice (art. 28 alin. (2))."
+    },
+    "2805:2805": {
+      "en": "Blocked: declining-balance, accelerated, and super-accelerated tax depreciation methods require a useful life of at least 2 years (Art. 28(5)).",
+      "ro": "Blocat: metodele de amortizare fiscală degresivă, accelerată și superaccelerată necesită o durată normală de funcționare de cel puțin 2 ani (art. 28 alin. (5))."
+    },
+    "2808:2808": {
+      "en": "Blocked: the elected first-year accelerated depreciation rate must be between 0% and 50% (Art. 28(8)).",
+      "ro": "Blocat: cota aleasă pentru primul an de amortizare accelerată trebuie să fie cuprinsă între 0% și 50% (art. 28 alin. (8))."
+    },
+    "2808:28081": {
+      "en": "Blocked: the elected first-year super-accelerated depreciation rate must be between 0% and 65% (Art. 28(8^1)).",
+      "ro": "Blocat: cota aleasă pentru primul an de amortizare superaccelerată trebuie să fie cuprinsă între 0% și 65% (art. 28 alin. (8^1))."
+    },
+    "2809:2809": {
+      "en": "Blocked: computer software tax depreciation is fixed at a 3-year useful life under Art. 28(9); a different useful life conflicts with the statutory rule.",
+      "ro": "Blocat: amortizarea fiscală a programelor informatice are o durată fixă de 3 ani conform art. 28 alin. (9); o altă durată de funcționare intră în conflict cu regula legală."
+    },
+    "2814:2503": {
+      "en": "Blocked: a vehicle cannot simultaneously be declared used exclusively for service purposes under Art. 28(14) and not used exclusively for business activities under Art. 25(3)(l).",
+      "ro": "Blocat: un vehicul nu poate fi declarat simultan ca utilizat exclusiv în interes de serviciu conform art. 28 alin. (14) și ca nefiind utilizat exclusiv în scopul activității economice conform art. 25 alin. (3) lit. l)."
+    },
+    "2814:2814": {
+      "en": "Blocked: the supplied vehicle characteristics (not M1, more than 9 seats, exempt activity, or extra management car) contradict the ordinary capped M1 passenger-car monthly depreciation cap rule (Art. 28(14)).",
+      "ro": "Blocat: caracteristicile declarate ale vehiculului (nu este categoria M1, peste 9 locuri, activitate exceptată sau autoturism suplimentar de conducere) contrazic regula plafonului lunar ordinar de amortizare pentru autoturisme M1 (art. 28 alin. (14))."
     },
     "2825:2825": {
       "en": "Blocked by contradictory cash-accounting facts: the ceiling crossing date conflicts with the evaluation date or the turnover.",
@@ -2350,9 +2614,29 @@
       "en": "Blocked: foreign permanent establishment loss vintage amounts cannot be negative (Art. 40).",
       "ro": "Blocat: valorile pierderilor reportate ale sediului permanent din străinătate nu pot fi negative (art. 40)."
     },
+    "4002:4001": {
+      "en": "Blocked: associated-enterprise control-right percentages (voting rights, capital, and profit entitlement) in the ATAD borrowing-cost calculation must each lie between 0% and 100% (Arts. 40^1, 40^2).",
+      "ro": "Blocat: procentele drepturilor de control pentru întreprinderile asociate (drepturi de vot, capital și drept la profit) din calculul costurilor excedentare ale îndatorării ATAD trebuie să fie fiecare între 0% și 100% (art. 40^1, art. 40^2)."
+    },
+    "4002:4002": {
+      "en": "Blocked: positive affiliated non-asset borrowing costs (current or carried forward) require at least one statutory associated-enterprise link of 25% or more (Art. 40^2).",
+      "ro": "Blocat: costurile excedentare ale îndatorării aferente entităților afiliate (curente sau reportate) necesită cel puțin o legătură legală de întreprindere asociată de minimum 25% (art. 40^2)."
+    },
+    "4003:4003": {
+      "en": "Blocked: in the ATAD exit-tax instalment eligibility check, reporting a positive age in days for other tax arrears conflicts with reporting zero or negative other tax arrears (Art. 40^3).",
+      "ro": "Blocat: în verificarea eligibilității pentru eșalonarea impozitării la ieșire ATAD, indicarea unei vechimi pozitive în zile pentru alte restanțe fiscale intră în conflict cu declararea unor restanțe nule sau negative (art. 40^3)."
+    },
+    "4005:4001": {
+      "en": "Blocked: in the ATAD CFC calculation, control rights and taxpayer participation must lie between 0% and 100%, and taxpayer participation cannot exceed the highest control-right percentage (Arts. 40^1, 40^5).",
+      "ro": "Blocat: în calculul societăților străine controlate (CFC) ATAD, drepturile de control și cota de participare a contribuabilului trebuie să fie între 0% și 100%, iar participația contribuabilului nu poate depăși cel mai mare procent al drepturilor de control (art. 40^1, art. 40^5)."
+    },
     "4005:4005": {
       "en": "Blocked: excise refund or remission amounts must be non-negative and previously refunded excise cannot exceed excise paid in Romania (Art. 400).",
       "ro": "Blocat: sumele solicitate la restituire sau remitere trebuie să fie nenegative, iar acciza restituită anterior nu poate depăși acciza plătită în România (art. 400)."
+    },
+    "4005:40053": {
+      "en": "Blocked: in the ATAD CFC calculation, listed passive revenues must respect the ordering: listed revenues from taxpayer and associates <= total listed revenues <= total entity revenues, and undistributed listed income <= total listed revenues (Art. 40^5(3)).",
+      "ro": "Blocat: în calculul CFC ATAD, veniturile pasive trebuie să respecte ierarhia: veniturile listate de la contribuabil și asociați <= totalul veniturilor listate <= veniturile totale ale entității, iar venitul listat nedistribuit <= totalul veniturilor listate (art. 40^5 alin. (3))."
     },
     "4006:300": {
       "en": "Blocked: the imported-mismatch deduction denial applies only to a Romanian payer, not a payee role (Art. 40^6(3)).",
@@ -2389,6 +2673,10 @@
     "4100:2000": {
       "en": "Blocked: the consumer price index factor for updating corporate tax prepayments must be strictly positive (Art. 41(20)).",
       "ro": "Blocat: indicele prețurilor de consum pentru actualizarea plăților anticipate de impozit pe profit trebuie să fie strict pozitiv (art. 41 alin. (20))."
+    },
+    "4100:4200": {
+      "en": "Blocked: the fiscal-year start date year for the Art. 42 D101 deadline conflicts with the fiscal-year start year supplied for Art. 41 quarterly prepayments.",
+      "ro": "Blocat: anul datei de început a anului fiscal pentru termenul D101 din art. 42 este în conflict cu anul de început al anului fiscal furnizat pentru plățile anticipate trimestriale din art. 41."
     },
     "4200:100": {
       "en": "Blocked: the fiscal year start and end dates for the D101 annual return deadline must be valid and in chronological order (Art. 42).",
@@ -2514,9 +2802,33 @@
       "en": "Blocked: the reference date for the bank turnover tax falls outside the stated fiscal year (Art. 46^1, Art. 16).",
       "ro": "Blocat: data de referință pentru impozitul suplimentar pe cifra de afaceri a băncilor se află în afara anului fiscal indicat (art. 46^1, art. 16)."
     },
+    "4601:4601": {
+      "en": "Blocked: bank market-share observations under Art. 46^1 must have strictly positive total banking-sector net assets at least equal to the bank's own net assets.",
+      "ro": "Blocat: observațiile privind cota de piață bancară conform art. 46^1 trebuie să indice active nete totale ale sectorului bancar strict pozitive și cel puțin egale cu activele nete proprii ale băncii."
+    },
+    "4601:46013": {
+      "en": "Blocked: the reference date for the Art. 46^1 bank turnover tax quote must match the closing date of the selected fiscal quarter.",
+      "ro": "Blocat: data de referință pentru calculul impozitului pe cifra de afaceri al instituțiilor de credit conform art. 46^1 trebuie să coincidă cu ultima zi a trimestrului fiscal selectat."
+    },
+    "4601:460141": {
+      "en": "Blocked: second-half 2025 split-turnover inputs for the Art. 46^1 bank tax can only be supplied when the fiscal period spans 1 July 2025.",
+      "ro": "Blocat: datele privind împărțirea cifrei de afaceri pentru semestrul II 2025 în calculul impozitului bancar conform art. 46^1 pot fi furnizate numai atunci când perioada fiscală traversează data de 1 iulie 2025."
+    },
+    "4602:4602": {
+      "en": "Blocked: the declared ANRE regulated-activity status conflicts with the reported regulated and unregulated ICAS turnover lines (Art. 46^2).",
+      "ro": "Blocat: statutul ANRE declarat privind activitățile reglementate este în conflict cu liniile de venituri reglementate și nereglementate raportate pentru ICAS (art. 46^2)."
+    },
+    "4602:46022": {
+      "en": "Blocked: ICAS turnover and deduction lines cannot be negative, and subtracted revenues (VS) cannot exceed total revenues (VT) in either the regulated or unregulated pool (Art. 46^2(2)).",
+      "ro": "Blocat: liniile de venituri și deduceri ICAS nu pot fi negative, iar veniturile care se scad (VS) nu pot depăși veniturile totale (VT) nici în componenta reglementată, nici în cea nereglementată (art. 46^2 alin. (2))."
+    },
     "4606:4606": {
       "en": "Blocked: the prior valuation effective year for a legal-person building must be strictly earlier than the tax year (Art. 460(6)).",
       "ro": "Blocat: anul anterior de referință al evaluării clădirii persoanei juridice trebuie să fie strict anterior anului fiscal (art. 460 alin. (6))."
+    },
+    "4608:4608": {
+      "en": "Blocked: corporate building tax valuation-notice inputs are inconsistent: a notice date was supplied while marking the notice as not received, or the notice date falls after the tax year (Art. 460(8)).",
+      "ro": "Blocat: datele privind înștiințarea de evaluare pentru impozitul pe clădirile persoanelor juridice sunt inconsistente: a fost indicată o dată a înștiințării deși aceasta este marcată ca neprimită, ori data înștiințării este ulterioară anului fiscal (art. 460 alin. (8))."
     },
     "4611:4612": {
       "en": "Blocked: the asset ownership interval is malformed because the end date precedes the start date (Arts. 461, 466, 471).",
@@ -2566,6 +2878,22 @@
       "en": "Blocked: incoming ownership shares for an entity in the microenterprise linked-enterprise graph cannot exceed 100% (Art. 47(1^1)).",
       "ro": "Blocat: cotele de participare deținute într-o entitate din graful întreprinderilor legate nu pot depăși 100% (art. 47 alin. (1^1))."
     },
+    "4701:4704": {
+      "en": "Blocked: every PFA link in the microenterprise linked-enterprise graph must connect an existing node to a node typed as an actual-receipts or income-norm PFA (Art. 47(1^1)).",
+      "ro": "Blocat: fiecare legătură PFA din graful întreprinderilor legate pentru microîntreprinderi trebuie să lege un nod existent de un nod de tip PFA în sistem real sau pe normă de venit (art. 47 alin. (1^1))."
+    },
+    "4701:4705": {
+      "en": "Blocked: every control edge in the microenterprise linked-enterprise graph must reference existing holder and target nodes (Art. 47(1^1)).",
+      "ro": "Blocat: fiecare relație de control din graful întreprinderilor legate pentru microîntreprinderi trebuie să indice noduri existente pentru deținător și entitatea deținută (art. 47 alin. (1^1))."
+    },
+    "4701:4711": {
+      "en": "Blocked: the microenterprise linked-enterprise graph must contain unique node IDs, include the subject entity, and match the entity's Romanian legal-person status (Art. 47(1^1)).",
+      "ro": "Blocat: graful întreprinderilor legate pentru microîntreprinderi trebuie să conțină identificatori unici de nod, să includă entitatea analizată și să corespundă statutului acesteia de persoană juridică română (art. 47 alin. (1^1))."
+    },
+    "4701:8006": {
+      "en": "Blocked: OUG 8/2026 microenterprise ceiling additions for single-asset fixed-asset sales cannot be positive for tax years before that rule took effect (Art. 47(1)).",
+      "ro": "Blocat: ajustările plafonului de microîntreprindere introduse prin OUG 8/2026 pentru vânzarea unui mijloc fix nu pot fi pozitive pentru anii fiscali anteriori intrării în vigoare a regulii (art. 47 alin. (1))."
+    },
     "4702:4709": {
       "en": "Blocked: engine displacement for a combustion or hybrid vehicle must be strictly positive (Art. 470(2), (9)).",
       "ro": "Blocat: capacitatea cilindrică a unui vehicul cu combustie internă sau hibrid trebuie să fie strict pozitivă (art. 470 alin. (2), (9))."
@@ -2573,6 +2901,10 @@
     "4703:4703": {
       "en": "Blocked: CO2 emissions and base vehicle tax cannot be negative, and the local council hybrid reduction rate cannot exceed 30% (Art. 470(3)).",
       "ro": "Blocat: emisiile de CO2 și impozitul de bază nu pot fi negative, iar reducerea consiliului local pentru vehicule hibride nu poate depăși 30% (art. 470 alin. (3))."
+    },
+    "4703:4707": {
+      "en": "Blocked: for a secondary insurance or reinsurance intermediary, total revenues must be strictly positive and at least equal to distribution revenues (Art. 47(3)).",
+      "ro": "Blocat: pentru un intermediar secundar în asigurări sau reasigurări, veniturile totale trebuie să fie strict pozitive și cel puțin egale cu veniturile din activitatea de distribuție (art. 47 alin. (3))."
     },
     "4704:4704": {
       "en": "Blocked: the base motorcycle tax cannot be negative when calculating the 50% standalone sidecar tax (Art. 470(4)).",
@@ -2590,6 +2922,18 @@
       "en": "Blocked by an input conflict: Art. 471(1^1) requires non-negative annual tax and acquisition, Romanian registration and sale dates in non-decreasing order within the assessed fiscal year.",
       "ro": "Blocat de un conflict al datelor de intrare: art. 471 alin. (1^1) necesită impozit anual nenegativ și datele de dobândire, înmatriculare în România și înstrăinare în ordine crescătoare în cadrul anului fiscal evaluat."
     },
+    "4801:4803": {
+      "en": "Blocked: an annual microenterprise eligibility check cannot carry newly-incorporated registration or first-qualifying-hire date fields (Arts. 48(1), 48(3)).",
+      "ro": "Blocat: verificarea anuală a eligibilității pentru regimul microîntreprinderilor nu poate conține câmpurile privind data înființării sau data primei angajări eligibile specifice entităților nou-înființate (art. 48 alin. (1), art. 48 alin. (3))."
+    },
+    "4802:4701": {
+      "en": "Blocked: annual financial-statement filing dates and on-time filing flags conflict with the selected microenterprise eligibility route or the 31 March 2026 filing deadline (Arts. 47(1), 48).",
+      "ro": "Blocat: datele de depunere a situațiilor financiare anuale și indicatorii de depunere la termen intră în conflict cu ruta de eligibilitate microîntreprindere selectată sau cu termenul de 31 martie 2026 (art. 47 alin. (1), art. 48)."
+    },
+    "4803:4701": {
+      "en": "Blocked: the sole-microenterprise designation flag (at registration vs by 31 March) conflicts with the selected microenterprise eligibility route (Arts. 47(1), 48(3)).",
+      "ro": "Blocat: indicatorul de desemnare ca unică microîntreprindere (la înființare față de termenul de 31 martie) intră în conflict cu ruta de eligibilitate selectată (art. 47 alin. (1), art. 48 alin. (3))."
+    },
     "4803:4803": {
       "en": "Blocked: the first qualifying hire date cannot precede the company incorporation or resumption date (Art. 48(3)).",
       "ro": "Blocat: data primei angajări eligibile nu poate preceda data înființării sau a reluării activității societății (art. 48 alin. (3))."
@@ -2598,6 +2942,10 @@
       "en": "Blocked: the activity-resumption microenterprise route applies only to a company that was already an existing microenterprise (Art. 48(3^2)).",
       "ro": "Blocat: regula de reluare a activității pentru microîntreprinderi se aplică numai societăților care aveau deja statut de microîntreprindere (art. 48 alin. (3^2))."
     },
+    "4823:4823": {
+      "en": "Blocked: temporary inactivity under Art. 48(2^3) applies only to an existing microenterprise evaluated on the annual eligibility route.",
+      "ro": "Blocat: inactivitatea temporară conform art. 48 alin. (2^3) se aplică numai unei microîntreprinderi existente evaluate pe ruta anuală de eligibilitate."
+    },
     "4823:5204": {
       "en": "Blocked by conflicting inactivity facts: Art. 48(2^3) preserves microenterprise status during ONRC-registered temporary inactivity while Art. 52(4) applies to an active excluded Art. 47(3)(f)-(i) activity. Clarify whether activity was resumed or no excluded business took place.",
       "ro": "Blocat de fapte contradictorii privind inactivitatea: art. 48 alin. (2^3) menține regimul micro pe durata inactivității temporare înscrise la ONRC, în timp ce art. 52 alin. (4) vizează începerea unei activități excluse art. 47 alin. (3) lit. f)-i). Clarificați dacă activitatea a fost reluată sau nu s-a desfășurat activitate exclusă."
@@ -2605,6 +2953,10 @@
     "4831:4831": {
       "en": "Blocked by invalid absence duration: employment suspension under Art. 48(3^1) and temporary incapacity medical leave under Art. 48(3^3) require at least 1 absence day (0 days is valid only for same-day Art. 52(3) replacement).",
       "ro": "Blocat de durata invalidă a absenței: suspendarea raportului de muncă art. 48 alin. (3^1) și concediul medical art. 48 alin. (3^3) necesită cel puțin 1 zi de absența (0 zile este valid doar pentru înlocuirea în aceeași zi conform art. 52 alin. (3))."
+    },
+    "4832:4701": {
+      "en": "Blocked: on the resume-activity microenterprise route, the annual financial-statement filing date cannot be later than the staffing verification date (Arts. 47, 48(3^2)).",
+      "ro": "Blocat: pe ruta de reluare a activității pentru microîntreprinderi, data depunerii situațiilor financiare anuale nu poate fi ulterioară datei verificării condiției de salariat (art. 47, art. 48 alin. (3^2))."
     },
     "4891:4891": {
       "en": "Blocked: a discretionary local tax relief grant under Art. 489^1 must have a duration of 1 or 2 fiscal years.",
@@ -2641,6 +2993,18 @@
     "4981:49812": {
       "en": "Blocked: accumulated depreciation for a construction under Title X must be non-negative and cannot exceed gross book value (Art. 498).",
       "ro": "Blocat: amortizarea cumulată a unei construcții din Titlul X trebuie să fie nenegativă și nu poate depăși valoarea brută contabilă (art. 498)."
+    },
+    "5101:5101": {
+      "en": "Blocked: transitional dual-rate microenterprise inputs (listed CAEN flags or quarterly breakdowns) cannot be supplied for a tax year that has a single flat microenterprise tax rate (Art. 51(1)).",
+      "ro": "Blocat: datele tranzitorii ale regimului cu două cote de impozit micro (indicatori CAEN listați sau defalcări trimestriale) nu pot fi furnizate pentru un an fiscal cu o singură cotă unică (art. 51 alin. (1))."
+    },
+    "5101:5102": {
+      "en": "Blocked: annual and quarterly listed-CAEN microenterprise rate flags cannot both be supplied at the same time (Art. 51(1)).",
+      "ro": "Blocat: indicatorul anual și indicatorul trimestrial privind codurile CAEN listate pentru cota de impozit micro nu pot fi furnizați simultan (art. 51 alin. (1))."
+    },
+    "5104:4701": {
+      "en": "Blocked: the supplied national minimum gross wage conflicts with the statutory minimum wage schedule in force on the microenterprise staffing verification date (Arts. 47, 51(4)).",
+      "ro": "Blocat: salariul minim brut pe țară furnizat este în conflict cu grila legală a salariului minim în vigoare la data verificării condiției de salariat al microîntreprinderii (art. 47, art. 51 alin. (4))."
     },
     "5104:5104": {
       "en": "Blocked: part-time employment contracts in the microenterprise employee check have invalid fraction or salary parameters (Art. 51(4)).",
@@ -2702,9 +3066,29 @@
       "en": "Blocked: the contribution payment date cannot fall after the end of the salary income month (Art. 78(2)).",
       "ro": "Blocat: data plății contribuției nu poate fi ulterioară sfârșitului lunii de venit salarial (art. 78 alin. (2))."
     },
+    "8501:8501": {
+      "en": "Blocked: platform commissions retained for short-term room rentals cannot exceed the gross rental receipts (Art. 85).",
+      "ro": "Blocat: comisioanele reținute de platformă pentru închirierea pe termen scurt a camerelor nu pot depăși încasările brute din închiriere (art. 85)."
+    },
     "8905:8905": {
       "en": "Blocked: stating that no transitional reapplication was filed conflicts with stating that a transitional reapplication is still pending (OUG 89/2025 Art. V).",
       "ro": "Blocat: declararea că nu a fost depusă cerere de reautorizare intră în conflict cu declararea că cererea este încă în curs de soluționare (OUG 89/2025 art. V)."
+    },
+    "9203:9203": {
+      "en": "Blocked: a pre-declaration fiscal-inactivity notice communication date cannot be supplied when the notice is marked as not communicated (CPF Art. 92(3)).",
+      "ro": "Blocat: data comunicării notificării prealabile privind inactivitatea fiscală nu poate fi furnizată atunci când notificarea este marcată ca necomunicată (CPF art. 92 alin. (3))."
+    },
+    "9411:9411": {
+      "en": "Blocked: a distribution marked as a pure return of share-capital contribution cannot exceed the stated contribution or fiscal value basis (Art. 94(11)).",
+      "ro": "Blocat: o distribuire marcată drept restituire pură a aportului la capitalul social nu poate depăși valoarea declarată a aportului sau valoarea fiscală (art. 94 alin. (11))."
+    },
+    "9707:1704": {
+      "en": "Blocked: the dividend payment or income year cannot precede the year in which the dividend was distributed (Arts. 97(7), 170(4)).",
+      "ro": "Blocat: anul plății sau anul de venit al dividendului nu poate preceda anul în care dividendul a fost distribuit (art. 97 alin. (7), art. 170 alin. (4))."
+    },
+    "9707:4701": {
+      "en": "Blocked: the dividend distribution year cannot precede the company's tax year in the payout comparison (Arts. 47, 97(7)).",
+      "ro": "Blocat: anul distribuirii dividendelor nu poate preceda anul fiscal al societății în comparația variantelor de retragere a veniturilor (art. 47, art. 97 alin. (7))."
     },
     "9707:9707": {
       "en": "Blocked: the dividend distribution year cannot be later than the income year (Art. 97(7)).",
@@ -2714,6 +3098,14 @@
       "en": "Blocked: dividend tax withheld cannot exceed the gross dividend distributed (Art. 97(7)).",
       "ro": "Blocat: impozitul pe dividende reținut nu poate depăși dividendul brut distribuit (art. 97 alin. (7))."
     },
+    "9707:9709": {
+      "en": "Blocked: a distributing entity's fiscal-year start year for interim-dividend rate protection can only be supplied when the dividend is an interim distribution (Art. 97(7)).",
+      "ro": "Blocat: anul de început al exercițiului financiar al entității distribuitoare pentru protecția cotei la dividende interimare poate fi furnizat numai atunci când dividendul este o distribuire interimară (art. 97 alin. (7))."
+    },
+    "9707:9710": {
+      "en": "Blocked: for an interim dividend distribution, the distributing entity's fiscal-year start year must be either the distribution year or the immediately preceding year (Art. 97(7)).",
+      "ro": "Blocat: pentru o distribuire interimară de dividende, anul de început al exercițiului financiar al entității distribuitoare trebuie să fie anul distribuirii sau anul imediat precedent (art. 97 alin. (7))."
+    },
     "11004:11004": {
       "en": "Blocked: specify the gambling category (ordinary, casino, poker, slot machine, or lottery) to apply the Art. 110 tax scale.",
       "ro": "Blocat: indică categoria de joc de noroc (obișnuit, cazinou, poker, slot-machine sau loterie) pentru aplicarea grilei din art. 110."
@@ -2722,9 +3114,29 @@
       "en": "Blocked: the real estate transfer date cannot precede the acquisition or contract date (Art. 111).",
       "ro": "Blocat: data transferului imobiliar nu poate preceda data dobândirii sau a contractului (art. 111)."
     },
+    "11111:11111": {
+      "en": "Blocked: a prescription interruption event date cannot be later than the assessment date (CPF Art. 111(1)).",
+      "ro": "Blocat: data unui eveniment de întrerupere a prescripției nu poate fi ulterioară datei evaluării (CPF art. 111 alin. (1))."
+    },
+    "11121:11121": {
+      "en": "Blocked: a prescription suspension period cannot start after the assessment date (CPF Art. 111(2)).",
+      "ro": "Blocat: o perioadă de suspendare a prescripției nu poate începe după data evaluării (CPF art. 111 alin. (2))."
+    },
     "11201:11301": {
       "en": "Blocked. Reconcile the tax difference, error, intent and reported transactions.",
       "ro": "Blocat. Verifică diferența de impozit, eroarea, intenția și tranzacțiile declarate."
+    },
+    "11804:11804": {
+      "en": "Blocked: every carried-forward tax loss vintage must originate in a year strictly earlier than the current assessment year (Art. 118(4)).",
+      "ro": "Blocat: fiecare tranșă de pierdere fiscală reportată trebuie să provină dintr-un an strict anterior anului fiscal curent evaluat (art. 118 alin. (4))."
+    },
+    "12031:12031": {
+      "en": "Blocked: cash financing tranches grouped by contravention resolution under Law 70/2015 Art. 12 and ICCJ HP 51/2026 can only be supplied for the associate or individual financing channel.",
+      "ro": "Blocat: tranșele de finanțare în numerar grupate pe rezoluții contravenționale conform art. 12 din Legea 70/2015 și Deciziei ICCJ HP 51/2026 pot fi furnizate numai pentru canalul de finanțare din partea asociaților sau persoanelor fizice."
+    },
+    "12032:12032": {
+      "en": "Blocked: the sum of cash financing tranches grouped by contravention resolution must match the daily cash excess computed from the counterparty payments under Law 70/2015 Art. 12.",
+      "ro": "Blocat: suma tranșelor de finanțare în numerar grupate pe rezoluții contravenționale trebuie să coincidă cu excedentul zilnic de numerar calculat din plățile pe contrapărți conform art. 12 din Legea 70/2015."
     },
     "12101:12101": {
       "en": "Blocked: the early-payment bonification rate under Art. 121 cannot exceed 10%.",
@@ -2782,6 +3194,10 @@
       "en": "Blocked. Reconcile tax actually withheld with the legal regime, including the Art. 84^1(8) exception.",
       "ro": "Blocat. Verifică impozitul reținut efectiv față de regimul legal, inclusiv excepția de la art. 84^1 alin. (8)."
     },
+    "14657:7710": {
+      "en": "Blocked: the employee age supplied in the part-time SSC floor status conflicts with the employee age in personal payroll facts (Arts. 77, 146(5^7)).",
+      "ro": "Blocat: vârsta salariatului furnizată în datele privind baza minimă de contribuții part-time intră în conflict cu vârsta salariatului din datele personale ale statului de plată (art. 77, art. 146 alin. (5^7))."
+    },
     "14802:14802": {
       "en": "Blocked: the chosen CAS contribution base cannot be below the mandatory 12-wage or 24-wage floor for the realized income (Art. 148(2)).",
       "ro": "Blocat: baza de calcul CAS aleasă nu poate fi sub plafonul obligatoriu de 12 sau 24 de salarii minime aferent venitului realizat (art. 148 alin. (2))."
@@ -2793,6 +3209,14 @@
     "15103:15103": {
       "en": "Blocked: the number of mid-year CAS exemption months cannot exceed 12 (Art. 151(3)).",
       "ro": "Blocat: numărul de luni cu scutire CAS în cursul anului nu poate depăși 12 (art. 151 alin. (3))."
+    },
+    "15401:15706": {
+      "en": "Blocked: a minor pension recipient under age 18 is statutorily exempt from CASS under Art. 154(1)(a) and cannot be marked as not personally CASS-exempt.",
+      "ro": "Blocat: un beneficiar minor de pensie cu vârsta sub 18 ani este scutit legal de CASS conform art. 154 alin. (1) lit. a) și nu poate fi marcat ca nefiind scutit personal de CASS."
+    },
+    "15666:7701": {
+      "en": "Blocked: the minimum-wage tax-exempt salary slice cannot be claimed when the employment contract is not at the employee's primary job (Art. 77, OUG 156/2024).",
+      "ro": "Blocat: suma neimpozabilă din salariul minim nu poate fi aplicată atunci când contractul de muncă nu este la funcția de bază a salariatului (art. 77, OUG 156/2024)."
     },
     "16206:16207": {
       "en": "Blocked: the Platts reduction publication supplied does not match the official unit, validity window, percentage, or reduction amount under Law 162/2026.",
@@ -2806,9 +3230,21 @@
       "en": "Blocked: optional dependant CASS under Art. 182^1 requires at least one dependant and a payer earning qualifying income subject to CASS.",
       "ro": "Blocat: opțiunea CASS pentru persoane în întreținere conform art. 182^1 necesită cel puțin o persoană în întreținere și un plătitor cu venituri din categoriile eligibile."
     },
+    "20901:20901": {
+      "en": "Blocked: simplified payment rescheduling inputs conflict: either excluded prior-revoked or state-aid debts remain positive while marked as paid, or bankruptcy/dissolution flags contradict the insolvency status (CPF Art. 209^1).",
+      "ro": "Blocat: datele pentru eșalonarea la plată în formă simplificată sunt în conflict: fie obligațiile excluse (eșalonări pierdute anterior sau ajutoare de stat) sunt pozitive deși marcate ca achitate, fie indicatorii de faliment/dizolvare contrazic statutul de insolvență (CPF art. 209^1)."
+    },
     "27401:27401": {
       "en": "Blocked: The same goods cannot enter the EU both in and outside free circulation under Art. 274.",
       "ro": "Blocat: Aceleași bunuri nu pot intră în UE atât în liberă circulație, cât și în afara ei conform art. 274."
+    },
+    "28251:28251": {
+      "en": "Blocked: a cash-accounting VAT ceiling crossing date can only be supplied for a taxpayer already applying the cash-accounting VAT system (Art. 282(5)).",
+      "ro": "Blocat: data depășirii plafonului pentru sistemul TVA la încasare poate fi furnizată numai pentru o persoană impozabilă care aplică deja sistemul TVA la încasare (art. 282 alin. (5))."
+    },
+    "28252:28252": {
+      "en": "Blocked: the cash-accounting VAT ceiling crossing date must fall within the evaluation year or between October and December of the immediately preceding year (Art. 282(5)).",
+      "ro": "Blocat: data depășirii plafonului TVA la încasare trebuie să fie în anul evaluat sau în perioada octombrie-decembrie a anului imediat precedent (art. 282 alin. (5))."
     },
     "28301:28301": {
       "en": "Blocked: Art. 283(1) requires a valid calendar month from 1 to 12 for the chargeable event.",
@@ -2817,6 +3253,14 @@
     "28303:28303": {
       "en": "Blocked: The invoice date conflicts with the stated issuance status by the Art. 283 cutoff.",
       "ro": "Blocat: Data facturii contrazice informația privind emiterea până la termenul de la art. 283."
+    },
+    "28702:28702": {
+      "en": "Blocked: deferred cash-accounting VAT and the requested Art. 287 reduction amount cannot be negative (Arts. 282(10), 287).",
+      "ro": "Blocat: TVA neexigibilă din sistemul TVA la încasare și suma reducerii solicitate conform art. 287 nu pot fi negative (art. 282 alin. (10), art. 287)."
+    },
+    "28704:28704": {
+      "en": "Blocked: for a bad-debt adjustment under Art. 287(d) in the cash-accounting VAT system, the VAT reduction cannot exceed the deferred VAT remaining on the invoice (Art. 282(10)).",
+      "ro": "Blocat: pentru ajustarea creanțelor neîncasate conform art. 287 lit. d) în sistemul TVA la încasare, reducerea de TVA nu poate depăși TVA neexigibilă rămasă pe factură (art. 282 alin. (10))."
     },
     "29101:29101": {
       "en": "Blocked: the underlying transaction amount in EUR for a DAC3 individual cross-border ruling cannot be negative (CPF Art. 291^1).",
@@ -2841,6 +3285,14 @@
     "29301:29301": {
       "en": "Blocked: the IOSS customs identification date contradicts the same-day timing flag relative to the import declaration date (Art. 293(1)(d^1)).",
       "ro": "Blocat: data comunicării codului IOSS în vamă contrazice indicatorul de ordine din aceeași zi față de data declarației de import (art. 293 alin. (1) lit. d^1))."
+    },
+    "29801:29801": {
+      "en": "Blocked: the vehicle input VAT amount supplied for the Art. 298 deduction calculation cannot be negative.",
+      "ro": "Blocat: suma TVA deductibile aferente vehiculului furnizată pentru calculul deducerii conform art. 298 nu poate fi negativă."
+    },
+    "30302:30302": {
+      "en": "Blocked: in the D300 VAT return settlement, non-overdue or creditor-table excluded prior debits cannot exceed total unpaid prior and assessed VAT balances due (Art. 303).",
+      "ro": "Blocat: în regularizarea decontului D300 de TVA, debitele excluse (neajunse la scadență sau înscrise la masa credală) nu pot depăși soldurile anterioare și diferențele de TVA neachitate (art. 303)."
     },
     "30504:30505": {
       "en": "Blocked: the output VAT collected on the capital good sale cannot be negative when capping an Art. 305(4)-(5) adjustment.",
@@ -3074,6 +3526,14 @@
       "en": "Blocked: intended shipment excise and evaluated prejudice amounts for a high-risk excise guarantee cannot be negative (Art. 348).",
       "ro": "Blocat: acciza aferentă expedierii planificate și prejudiciul evaluat pentru garanția operatorului cu risc ridicat nu pot fi negative (art. 348)."
     },
+    "36501:36501": {
+      "en": "Blocked: for a pending initial excise warehouse permit under Art. 365, the evaluation date cannot precede the permit application date.",
+      "ro": "Blocat: pentru o cerere inițială de autorizație de antrepozit fiscal aflată în curs conform art. 365, data evaluării nu poate preceda data depunerii cererii."
+    },
+    "36502:36502": {
+      "en": "Blocked: for an issued excise warehouse permit with a renewal filing under Art. 365, the evaluation date cannot precede the renewal filing date.",
+      "ro": "Blocat: pentru o autorizație de antrepozit fiscal emisă cu cerere de reînnoire conform art. 365, data evaluării nu poate preceda data depunerii cererii de reînnoire."
+    },
     "40100:40100": {
       "en": "Blocked: the forward working-day deadline calculation exceeded the verified holiday calendar span (Art. 401).",
       "ro": "Blocat: calculul termenului în zile lucrătoare înainte a depășit intervalul verificat al calendarului sărbătorilor legale (art. 401)."
@@ -3093,6 +3553,18 @@
     "40602:40602": {
       "en": "Blocked by contradictory recovery facts: a draft e-AD can be submitted and validated only after EMCS is available again, and only a submitted draft can be validated (Art. 406(2)-(3)).",
       "ro": "Blocat din cauza unor date contradictorii: proiectul e-AD poate fi depus și validat numai după ce EMCS redevine disponibil, iar validarea presupune depunerea proiectului (art. 406 alin. (2)-(3))."
+    },
+    "40603:40603": {
+      "en": "Blocked: an incorrect or incomplete SAF-T D406 violation cannot supply a valid filing date without either an initial invalid filing date or an applicable statutory correction exception (CPF Art. 337^1).",
+      "ro": "Blocat: o abatere SAF-T D406 privind depunerea incorectă sau incompletă nu poate include o dată de depunere validă fără o dată inițială de depunere invalidă sau fără o cauză legală de remediere (CPF art. 337^1)."
+    },
+    "40604:40604": {
+      "en": "Blocked: the valid SAF-T D406 filing date cannot precede the initial invalid filing date (CPF Art. 337^1).",
+      "ro": "Blocat: data depunerii valide a declarației SAF-T D406 nu poate preceda data depunerii inițiale invalide (CPF art. 337^1)."
+    },
+    "40605:40605": {
+      "en": "Blocked: SAF-T D406 filing dates (initial invalid or valid) cannot be later than the evaluation date (CPF Art. 337^1).",
+      "ro": "Blocat: datele de depunere a declarației SAF-T D406 (inițială invalidă sau validă) nu pot fi ulterioare datei evaluării (CPF art. 337^1)."
     },
     "41500:41500": {
       "en": "Blocked: the reference excise basis for duty-paid movement guarantees cannot be negative (Art. 415).",
@@ -3241,6 +3713,14 @@
     "46011:46011": {
       "en": "Blocked by an input conflict: Art. 460(11) requires a positive authorized works value and cannot silently reconcile differing figures between the permit application annex and the attached project.",
       "ro": "Blocat de un conflict al datelor: art. 460 alin. (11) cere o valoare pozitivă a lucrărilor autorizate și nu poate alege între sume diferite din anexa cererii și proiectul anexat."
+    },
+    "46061:46061": {
+      "en": "Blocked: when evaluating corporate building revaluation status under Art. 460(6), the valuation report filing date must fall within the assessed tax year.",
+      "ro": "Blocat: la evaluarea actualizării valorii impozabile a clădirii unei persoane juridice conform art. 460 alin. (6), data depunerii raportului de evaluare trebuie să fie în cursul anului fiscal evaluat."
+    },
+    "46062:46062": {
+      "en": "Blocked: for corporate building tax, an explicit revaluation status cannot be supplied together with raw revaluation history fields (prior effective year, valuation reference year, or filing date) (Art. 460(6)).",
+      "ro": "Blocat: pentru impozitul pe clădirile persoanelor juridice, un statut explicit de reevaluare nu poate fi furnizat simultan cu datele brute ale istoricului de reevaluare (anul anterior efectiv, anul de referință sau data depunerii) (art. 460 alin. (6))."
     },
     "46101:46101": {
       "en": "Blocked: Art. 46^1(3) requires a valid calendar quarter from 1 to 4.",
@@ -3446,6 +3926,10 @@
       "en": "Blocked: the usable surface area for the HoReCa operating visa fee must be strictly positive (Art. 475(3)).",
       "ro": "Blocat: suprafața unității pentru taxa de viză anuală HoReCa trebuie să fie strict pozitivă (art. 475 alin. (3))."
     },
+    "47601:47601": {
+      "en": "Blocked: natural-person mandatory building-permit fee exemptions (war veterans, widows, or politically persecuted persons) cannot be claimed by a legal-person owner (Art. 476(1)).",
+      "ro": "Blocat: scutirile obligatorii de la taxa de autorizare destinate persoanelor fizice (veterani de război, văduve sau persoane persecutate politic) nu pot fi invocate de un proprietar persoană juridică (art. 476 alin. (1))."
+    },
     "47602:148": {
       "en": "Blocked: the Art. 476(2)(a) historical-monument owner reduction applies only to natural persons and conflicts with a legal-person owner.",
       "ro": "Blocat: reducerea pentru proprietarii de monumente istorice conform art. 476 alin. (2) lit. a) se aplică numai persoanelor fizice și intră în conflict cu un proprietar persoană juridică."
@@ -3498,6 +3982,14 @@
       "en": "Blocked: the aggregated display-board fee cannot be negative when building the payment schedule (Art. 478(4)).",
       "ro": "Blocat: taxa cumulată pentru afișaj nu poate fi negativă la stabilirea graficului de plată (art. 478 alin. (4))."
     },
+    "47806:47806": {
+      "en": "Blocked: the advertising display placement date cannot be after the fiscal year, and billed months cannot exceed the months remaining in the year from the placement month (Art. 478).",
+      "ro": "Blocat: data amplasării panoului de afișaj nu poate fi ulterioară anului fiscal, iar numărul de luni taxate nu poate depăși lunile rămase din an începând cu luna amplasării (art. 478)."
+    },
+    "47901:47901": {
+      "en": "Blocked: the public-institution advertising display exemption conflicts with declaring that the taxpayer is not a public institution or with conflicting economic-activity advertising flags (Art. 479).",
+      "ro": "Blocat: scutirea pentru instituții publice privind taxa de afișaj este în conflict cu declararea faptului că entitatea nu este instituție publică sau cu indicatori contradictorii privind reclama pentru activități economice (art. 479)."
+    },
     "48001:48102": {
       "en": "Blocked by a statutory scope conflict: non-artistic entertainment activity under Art. 480(1) cannot be assessed at a 5% rate when council classification under Art. 481(2)(b) is denied.",
       "ro": "Blocat prin conflict legal: o activitate distractivă neartistică din art. 480 alin. (1) nu poate fi impusă la cota de 5% dacă încadrarea consiliului conform art. 481 alin. (2) lit. b) este infirmată."
@@ -3521,6 +4013,10 @@
     "48106:48106": {
       "en": "Blocked by an input conflict: the VAT rate included in ticket receipts must lie between 0% and 100%.",
       "ro": "Blocat prin conflict de date: cota de TVA inclusă în încasările din bilete trebuie să fie între 0% și 100%."
+    },
+    "48200:48200": {
+      "en": "Blocked: prior registration of a humanitarian sponsorship contract can only be declared when the event is a humanitarian show (Art. 482).",
+      "ro": "Blocat: înregistrarea prealabilă a unui contract de sponsorizare umanitară poate fi declarată numai atunci când evenimentul este un spectacol cu scop umanitar (art. 482)."
     },
     "48301:48301": {
       "en": "Blocked by an input conflict: the show event month must lie between 1 and 12 under Art. 483(1).",
@@ -3561,6 +4057,10 @@
     "48902:48902": {
       "en": "Blocked: the local council additional quota under Art. 489(2) is negative or exceeds the statutory ceiling for the fiscal year.",
       "ro": "Blocat: cota adițională a consiliului local conform art. 489 alin. (2) este negativă sau depășește plafonul legal pentru anul fiscal."
+    },
+    "48911:48911": {
+      "en": "Blocked: a local council discretionary special-tax exemption decision marked as not adopted cannot carry an adoption date (Arts. 485(1), 489).",
+      "ro": "Blocat: o hotărâre a consiliului local privind o scutire discreționară de taxă specială marcată ca neadoptată nu poate avea o dată de adoptare (art. 485 alin. (1), art. 489)."
     },
     "48913:48913": {
       "en": "Blocked: prior-year collected local revenue and total planned discretionary tax relief cannot be negative (Art. 489^1(3)).",
@@ -3638,6 +4138,14 @@
       "en": "Blocked: Art. 50(2) incorporation and cessation dates must fall within the stated calendar year and incorporation cannot follow cessation.",
       "ro": "Blocat: Datele de înființare și încetare conform art. 50 alin. (2) trebuie să fie în anul calendaristic indicat, iar înființarea nu poate fi ulterioară încetării."
     },
+    "50001:50002": {
+      "en": "Blocked: for the special tax on high-value residential buildings, the Art. 457 taxable value conflicts with the taxable value communicated in the local tax authority notice (Arts. 500^1-500^2).",
+      "ro": "Blocat: pentru impozitul special pe clădirile rezidențiale de valoare mare, valoarea impozabilă determinată conform art. 457 este în conflict cu valoarea impozabilă comunicată în înștiințarea autorității fiscale locale (art. 500^1-500^2)."
+    },
+    "50001:50003": {
+      "en": "Blocked: the residential building ownership share fraction for the Art. 500^1-500^3 special tax must have a positive denominator and a share not exceeding 100%.",
+      "ro": "Blocat: fracția cotei de proprietate asupra clădirii rezidențiale pentru impozitul special din art. 500^1-500^3 trebuie să aibă numitor pozitiv și o cotă care să nu depășească 100%."
+    },
     "51001:51001": {
       "en": "Blocked: invalid Art. 51(1) microenterprise tax rate (flat 1% from 2026 onward; 1% or 3% in 2025).",
       "ro": "Blocat: Cota de impozit microîntreprinderi invalidă conform art. 51 alin. (1) (cota unică 1% din 2026; 1% sau 3% în 2025)."
@@ -3706,6 +4214,14 @@
       "en": "Blocked: confirm whether the Annual Return (D212) for reverting from actual system to income norm was filed on time (Art. 69^1).",
       "ro": "Blocat: confirmă dacă Declarația unică (D212) pentru revenirea de la sistemul real la norma de venit a fost depusă în termen (art. 69^1)."
     },
+    "70301:680202": {
+      "en": "Blocked: the number of Art. 7 pct. 3 independent-activity criteria met for ANRP claim rights cannot exceed the 7 statutory criteria (Arts. 7 pct. 3, 68^2).",
+      "ro": "Blocat: numărul criteriilor de activitate independentă din art. 7 pct. 3 îndeplinite pentru drepturile de creanță ANRP nu poate depăși cele 7 criterii legale (art. 7 pct. 3, art. 68^2)."
+    },
+    "88312:88312": {
+      "en": "Blocked: the cross-border posting start date under EU Reg. 883/2004 Art. 12 cannot be later than the evaluation date.",
+      "ro": "Blocat: data de început a detașării transfrontaliere conform art. 12 din Regulamentul UE 883/2004 nu poate fi ulterioară datei evaluării."
+    },
     "88312:883874": {
       "en": "Blocked: the work activity date cannot precede the posting start date (Regulation 883/2004 Art. 12, Art. 87b(4)).",
       "ro": "Blocat: data desfășurării activității nu poate preceda data de început a detașării (Regulamentul 883/2004 art. 12, art. 87b alin. (4))."
@@ -3714,33 +4230,133 @@
       "en": "Blocked: every acquisition lot in the broker ledger must be dated on or before the sale date (Art. 97(8^1)).",
       "ro": "Blocat: fiecare lot de achiziție din registrul brokerului trebuie să aibă data anterioară sau egală cu data vânzării (art. 97 alin. (8^1))."
     },
+    "98705:98705": {
+      "en": "Blocked: an issued A1 portable document under EU Reg. 987/2009 Art. 5 must have both a start date and a non-earlier end date (open-ended or inverted windows are invalid).",
+      "ro": "Blocat: un formular portabil A1 emis conform art. 5 din Regulamentul UE 987/2009 trebuie să aibă atât o dată de început, cât și o dată de sfârșit neanterioară (intervalele deschise sau inversate sunt invalide)."
+    },
+    "98716:98716": {
+      "en": "Blocked: an institutional social-security determination under EU Reg. 987/2009 Art. 16 cannot have a validity end date earlier than its start date.",
+      "ro": "Blocat: o determinare instituțională de securitate socială conform art. 16 din Regulamentul UE 987/2009 nu poate avea data de sfârșit anterioară datei de început."
+    },
+    "100011:100011": {
+      "en": "Blocked: the monthly gross pension amount cannot be negative (Art. 100).",
+      "ro": "Blocat: pensia lunară brută nu poate fi negativă (art. 100)."
+    },
+    "101051:101051": {
+      "en": "Blocked: the total monthly survivor pension amount must be strictly positive (Art. 101(5)).",
+      "ro": "Blocat: suma totală lunară a pensiei de urmaș trebuie să fie strict pozitivă (art. 101 alin. (5))."
+    },
+    "101052:101052": {
+      "en": "Blocked: the number of survivor pension heirs exceeds the supported computational bound of 1,000,000 (Art. 101(5)).",
+      "ro": "Blocat: numărul urmașilor beneficiari ai pensiei de urmaș depășește limita de calcul admisă de 1.000.000 (art. 101 alin. (5))."
+    },
+    "106021:106021": {
+      "en": "Blocked: the declared number of days in the agricultural tax year conflicts with the calendar year length (365 days, or 366 in a leap year) (Art. 106(2)).",
+      "ro": "Blocat: numărul declarat de zile din anul fiscal agricol este în conflict cu durata anului calendaristic (365 de zile, sau 366 în an bisect) (art. 106 alin. (2))."
+    },
+    "106031:106031": {
+      "en": "Blocked: every reported agricultural plant or animal entry must have strictly positive area or headcount and a strictly positive local income norm (Art. 106(3)).",
+      "ro": "Blocat: fiecare cultură vegetală sau categorie de animale declarată trebuie să aibă o suprafață sau un efectiv strict pozitiv și o normă locală de venit strict pozitivă (art. 106 alin. (3))."
+    },
+    "106051:106051": {
+      "en": "Blocked: the attested agricultural calamity damage percentage cannot exceed 100% (Art. 106(5)).",
+      "ro": "Blocat: procentul atestat de calamitate agricolă nu poate depăși 100% (art. 106 alin. (5))."
+    },
+    "111041:111041": {
+      "en": "Blocked: the declared real-estate transfer value and the notary market-study minimum value cannot be negative (Art. 111(4)).",
+      "ro": "Blocat: valoarea declarată a transferului imobiliar și valoarea minimă din studiul de piață al notarilor nu pot fi negative (art. 111 alin. (4))."
+    },
+    "111601:111602": {
+      "en": "Blocked: suspensive-condition recipient and payer-accounting fields cannot be supplied for a real-estate transfer that is not a suspensive dismemberment (Art. 111(6^1)).",
+      "ro": "Blocat: câmpurile privind beneficiarul condiției suspensive și evidența contabilă a plătitorului nu pot fi furnizate pentru un transfer imobiliar care nu este un dezmembrământ sub condiție suspensivă (art. 111 alin. (6^1))."
+    },
     "114205:114206": {
       "en": "Blocked. The volumes or the value attributed to excess timber are inconsistent.",
       "ro": "Blocat. Volumele sau valoarea atribuită masei lemnoase peste plafon sunt incompatibile."
+    },
+    "116022:116022": {
+      "en": "Blocked: the declared expected virtual-currency transaction count cannot be 0 in the annual virtual-currency tax calculation (Art. 116(2)).",
+      "ro": "Blocat: numărul estimat declarat de tranzacții cu monedă virtuală nu poate fi 0 în calculul impozitului anual pe câștigurile din monedă virtuală (art. 116 alin. (2))."
+    },
+    "116032:11502": {
+      "en": "Blocked: an ANRP claim operation cannot report positive documented acquisition costs while marked as lacking expense substantiation (Arts. 115, 116).",
+      "ro": "Blocat: o operațiune cu drepturi de creanță ANRP nu poate declara cheltuieli de achiziție documentate pozitive în timp ce este marcată fără documente justificative ale cheltuielilor (art. 115, art. 116)."
     },
     "116032:116032": {
       "en": "Blocked: for each ANRP operation with expense substantiation, the total claim value must be positive and at least equal to the gross payment (Art. 116).",
       "ro": "Blocat: pentru fiecare operațiune ANRP cu cheltuieli justificate, valoarea totală a creanței trebuie să fie pozitivă și cel puțin egală cu suma brută încasată (art. 116)."
     },
+    "116032:680203": {
+      "en": "Blocked: for every ANRP claim operation, the total claim-right value must be strictly positive and at least equal to the gross payment received (Arts. 68^2, 116).",
+      "ro": "Blocat: pentru fiecare operațiune cu drepturi de creanță ANRP, valoarea totală a dreptului de creanță trebuie să fie strict pozitivă și cel puțin egală cu plata brută încasată (art. 68^2, art. 116)."
+    },
     "117001:117001": {
       "en": "Blocked. The 70% rate under Art. 117 requires an assessment decision issued from 1 July 2024 and no earlier than the income year.",
       "ro": "Blocat. Cota de 70% de la art. 117 necesită o decizie de impunere emisă de la 1 iulie 2024 și nu mai devreme de anul venitului."
+    },
+    "118041:118041": {
+      "en": "Blocked: current-year net income and remaining carried-forward loss vintage amounts cannot be negative in the Art. 118 loss carryforward calculation.",
+      "ro": "Blocat: venitul net al anului curent și soldurile pierderilor fiscale reportate nu pot fi negative în calculul reportării pierderilor conform art. 118."
+    },
+    "120101:120101": {
+      "en": "Blocked: a B2B established-party RO e-Factura relationship conflicts with declaring that the invoice issuer is not established in Romania (OUG 120/2021 Art. 10(1)).",
+      "ro": "Blocat: relația RO e-Factura B2B între persoane stabilite în România intră în conflict cu declararea faptului că emitentul facturii nu este stabilit în România (OUG 120/2021 art. 10 alin. (1))."
+    },
+    "120102:120102": {
+      "en": "Blocked: a B2B RO e-Factura relationship with a non-established Romanian VAT-registered counterparty requires an issuer established in Romania and a buyer registered for VAT under Art. 316 (OUG 120/2021 Art. 10(1^1)).",
+      "ro": "Blocat: relația RO e-Factura B2B cu un beneficiar nestabilit dar înregistrat în scopuri de TVA în România impune un emitent stabilit în România și un cumpărător înregistrat în scopuri de TVA conform art. 316 (OUG 120/2021 art. 10 alin. (1^1))."
     },
     "130021:130021": {
       "en": "Blocked: the number of foreign pension months must be between 0 and 12, and must be positive when gross foreign pension income is positive (Art. 130).",
       "ro": "Blocat: numărul de luni cu pensie din străinătate trebuie să fie între 0 și 12 și trebuie să fie pozitiv când pensia brută din străinătate este pozitivă (art. 130)."
     },
+    "150011:151031": {
+      "en": "Blocked: full-year pensioner or own-system CAS exemption under Art. 150(1) conflicts with declaring a mid-year pension start month after January under Art. 151(3).",
+      "ro": "Blocat: scutirea de CAS pe întregul an pentru pensionari sau sisteme proprii de asigurări conform art. 150 alin. (1) este în conflict cu declararea unei luni de începere a pensiei după ianuarie conform art. 151 alin. (3)."
+    },
+    "150011:151032": {
+      "en": "Blocked: pre-pension independent-activity CAS income cannot be supplied when the taxpayer is exempt from CAS for the entire year or started receiving a pension in January (Arts. 150(1), 151(3)).",
+      "ro": "Blocat: venitul din activități independente realizat înainte de pensionare pentru CAS nu poate fi furnizat atunci când contribuabilul este scutit de CAS pe întregul an sau a devenit pensionar în luna ianuarie (art. 150 alin. (1), art. 151 alin. (3))."
+    },
     "151031:15103": {
       "en": "Blocked: the chosen CAS contribution base cannot be lower than the prorated mid-year statutory floor (Art. 151(3)).",
       "ro": "Blocat: baza de calcul CAS aleasă nu poate fi mai mică decât plafonul minim legal recalculat proporțional (art. 151 alin. (3))."
+    },
+    "151031:151031": {
+      "en": "Blocked: the pension start month must be a valid calendar month between 1 and 12 (Art. 151(3)).",
+      "ro": "Blocat: luna în care a început pensia trebuie să fie o lună calendaristică validă între 1 și 12 (art. 151 alin. (3))."
+    },
+    "151033:151033": {
+      "en": "Blocked: pre-pension independent-activity CAS income cannot exceed total independent-activity and CAS-eligible intellectual-property income declared for the year (Art. 151(3)).",
+      "ro": "Blocat: venitul din activități independente realizat înainte de pensionare pentru CAS nu poate depăși venitul total din activități independente și drepturi de proprietate intelectuală eligibile CAS declarat pentru întregul an (art. 151 alin. (3))."
+    },
+    "154011:157061": {
+      "en": "Blocked: the pension recipient's declared age cannot exceed 130 years (Arts. 154, 157^6).",
+      "ro": "Blocat: vârsta declarată a beneficiarului de pensie nu poate depăși 130 de ani (art. 154, art. 157^6)."
+    },
+    "157061:157061": {
+      "en": "Blocked: the multi-right pension calculation requires at least two separate pension rights, each with a strictly positive monthly gross amount (Art. 157^6).",
+      "ro": "Blocat: calculul pentru pensii cumulate din mai multe drepturi necesită cel puțin două drepturi distincte de pensie, fiecare cu o sumă lunară brută strict pozitivă (art. 157^6)."
     },
     "165012:165012": {
       "en": "Blocked: the number of meal vouchers granted cannot exceed the number of days worked (Law 165/2018 Art. 12).",
       "ro": "Blocat: numărul de tichete de masă acordate nu poate depăși numărul de zile lucrate (Legea 165/2018 art. 12)."
     },
+    "170011:118021": {
+      "en": "Blocked: a single independent-activity income source must be reported in the main PFA field rather than as a single-element multi-activity list (Arts. 118, 170).",
+      "ro": "Blocat: o singură sursă de venit din activități independente trebuie declarată în câmpul principal PFA, nu ca listă multi-activitate cu un singur element (art. 118, art. 170)."
+    },
+    "170021:174071": {
+      "en": "Blocked: when dividends are paid in the same year as the company's fiscal year, the payment-year other Bucket B income cannot differ from the fiscal-year other Bucket B income (Arts. 170(2), 174).",
+      "ro": "Blocat: atunci când dividendele sunt plătite în același an cu anul fiscal al societății, celelalte venituri din categoria B din anul plății nu pot diferi de cele din anul fiscal (art. 170 alin. (2), art. 174)."
+    },
     "202031:20203": {
       "en": "Blocked: an employer cannot contribute to a CEI-S account; employer contributions under Law 202/2026 are permitted only for CEI-D accounts.",
       "ro": "Blocat: angajatorul nu poate contribui la un cont CEI-S; contribuțiile angajatorului conform Legii 202/2026 sunt permise numai pentru conturile CEI-D."
+    },
+    "202041:202051": {
+      "en": "Blocked: a CEI personal investment savings account holder under Law 202/2026 must be an adult aged between 18 and 120 years (Civil Code Art. 38, Law 202/2026).",
+      "ro": "Blocat: titularul unui Cont de Economisire și Investiții (CEI) conform Legii 202/2026 trebuie să fie o persoană majoră cu vârsta între 18 și 120 de ani (Codul civil art. 38, Legea 202/2026)."
     },
     "266201:266201": {
       "en": "Blocked: Participation in this supply requires a Romanian fixed establishment under Art. 266(2).",
@@ -3753,6 +4369,10 @@
     "266302:266302": {
       "en": "Blocked: Art. 266(3) technical dimensions, age in months, and mileage or hours must be non-negative.",
       "ro": "Blocat: Dimensiunile tehnice, vechimea în luni și kilometrajul sau orele de funcționare conform Art. 266 alin. (3) trebuie să fie nenegative."
+    },
+    "269091:269091": {
+      "en": "Blocked: the VAT group close-links indicator conflicts with whether the declared minimum common capital ownership exceeds 50% (Art. 269(9)).",
+      "ro": "Blocat: indicatorul privind legăturile strânse ale grupului fiscal de TVA este în conflict cu faptul dacă participația minimă comună declarată la capital depășește 50% (art. 269 alin. (9))."
     },
     "271001:271001": {
       "en": "Blocked: Art. 271(1) and (3) classify an Art. 270 supply of goods as outside services, so it cannot carry a named Art. 271(3) service category.",
@@ -3902,6 +4522,10 @@
       "en": "Blocked by an input conflict: a pre-supply receipt entered as payment for this supply cannot also be marked as unrelated to the price (Art. 282(2)(b)).",
       "ro": "Blocat de un conflict de date: o sumă încasată înainte de livrare sau prestare și declarată ca plată a prețului nu poate fi în același timp străină de preț (art. 282 alin. (2) lit. b))."
     },
+    "284061:284061": {
+      "en": "Blocked: the EU small-enterprise domestic headroom check requires the exact statutory 18 January 2018 ECB EUR/RON reference rate of 4.6480 (EU VAT Directive Art. 284(6)).",
+      "ro": "Blocat: verificarea marjei plafonului intern pentru întreprinderi mici UE impune exact cursul de referință legal BCE EUR/RON din 18 ianuarie 2018 de 4,6480 (Directiva TVA UE art. 284 alin. (6))."
+    },
     "284101:284101": {
       "en": "Blocked by an input conflict: equivalent domestic supply date for the intra-Community acquisition under Art. 284(1) must be a valid calendar date.",
       "ro": "Blocat de un conflict de date: data livrării similare interne pentru achiziția intracomunitară conform art. 284 alin. (1) trebuie să fie o dată calendaristică validă."
@@ -3958,6 +4582,14 @@
       "en": "Blocked by an input conflict: under Art. 282(9)-(10) and Art. 290(2), the original base transaction chargeability date cannot be later than the Art. 287 adjustment date.",
       "ro": "Blocat de un conflict de date: conform art. 282 alin. (9)-(10) și art. 290 alin. (2), data exigibilității operațiunii de bază nu poate fi ulterioară datei ajustării art. 287."
     },
+    "291021:291021": {
+      "en": "Blocked: the buyer's no-prior-reduced-VAT-housing declarations are inconsistent: the transitional flag is confirmed while the general Art. 291 flag is denied.",
+      "ro": "Blocat: declarațiile cumpărătorului privind absența unei achiziții anterioare de locuință cu TVA redus sunt inconsistente: condiția tranzitorie este confirmată, în timp ce condiția generală din art. 291 este infirmată."
+    },
+    "291022:291022": {
+      "en": "Blocked: the housing advance-payment contract date conflicts with the pre-transition advance-contract indicator around the 1 August 2025 VAT transition date (Law 141/2025).",
+      "ro": "Blocat: data contractului de avans pentru locuință intră în conflict cu indicatorul existenței unui contract de avans anterior tranziției din 1 august 2025 (Legea 141/2025)."
+    },
     "291101:291101": {
       "en": "Blocked by an input conflict: Art. 291 rate reference date must be a valid calendar date.",
       "ro": "Blocat de un conflict de date: data de referință a cotei TVA conform art. 291 trebuie să fie o dată calendaristică validă."
@@ -3989,6 +4621,26 @@
     "294102:294102": {
       "en": "Blocked: Art. 294^1(1) early ordinary disposal repayment requires a strictly positive relieved VAT amount.",
       "ro": "Blocat: Plata TVA aferente scutirii la înstrăinarea anticipată conform Art. 294^1 alin. (1) necesită o sumă strict pozitivă de TVA scutită."
+    },
+    "310012:310012": {
+      "en": "Blocked: for outbound EU cross-border small-enterprise VAT eligibility, prior-year or current-year turnover in the host Member State cannot exceed total EU turnover (or be positive when EU turnover is zero) (Art. 310^1).",
+      "ro": "Blocat: pentru eligibilitatea regimului transfrontalier de scutire TVA din România către alt stat membru UE, cifra de afaceri din anul anterior sau curent în statul membru gazdă nu poate depăși cifra de afaceri totală în UE (sau nu poate fi pozitivă când cifra de afaceri UE este zero) (art. 310^1)."
+    },
+    "310013:310013": {
+      "en": "Blocked: host Member State prior-year and current-year small-enterprise VAT ceilings must be strictly positive and, when denominated in EUR, cannot exceed the EU Directive Art. 284 / Art. 288a maximum ceilings (Art. 310^1).",
+      "ro": "Blocat: plafoanele naționale pentru întreprinderi mici din statul membru gazdă (anul anterior și anul curent) trebuie să fie strict pozitive și, dacă sunt exprimate în EUR, nu pot depăși plafoanele maxime din art. 284 și art. 288a ale Directivei TVA (art. 310^1)."
+    },
+    "310015:310015": {
+      "en": "Blocked: the other Member State code in the cross-border small-enterprise VAT check must be a valid EU Member State other than Romania (Arts. 310^1, 310^2).",
+      "ro": "Blocat: codul celuilalt stat membru în verificarea regimului transfrontalier de scutire TVA pentru întreprinderi mici trebuie să fie un stat membru UE valid, diferit de România (art. 310^1, art. 310^2)."
+    },
+    "310021:310021": {
+      "en": "Blocked: Romanian turnover converted at the opening-year exchange rate cannot exceed total Union turnover in either the prior year or the current year (Art. 310^2).",
+      "ro": "Blocat: cifra de afaceri din România convertită la cursul de la începutul anului nu poate depăși cifra de afaceri totală la nivelul Uniunii nici în anul anterior, nici în anul curent (art. 310^2)."
+    },
+    "310022:310022": {
+      "en": "Blocked: an EX small-enterprise VAT number cannot be marked as valid for the host Member State when no EX number is held (Arts. 310^1, 310^2).",
+      "ro": "Blocat: un cod de scutire EX pentru întreprinderi mici nu poate fi marcat ca valabil pentru statul membru gazdă atunci când contribuabilul nu deține un cod EX (art. 310^1, art. 310^2)."
     },
     "310101:310101": {
       "en": "Blocked by an input conflict: all domestic SME turnover components under Art. 310(2) must be non-negative.",
@@ -4062,6 +4714,26 @@
       "en": "Blocked by an input conflict: both ceiling-breach dates under Art. 310^2(3)(a)-(b) must fall in the same current calendar year; a breach in the prior calendar year contradicts the prior-year turnover totals and triggers the Art. 310^2(4) exclusion.",
       "ro": "Blocat de un conflict de date: ambele date de depășire a plafoanelor conform art. 310^2 alin. (3) lit. a)-b) trebuie să fie în același an calendaristic curent; o depășire în anul calendaristic precedent contravine cifrelor de afaceri ale anului precedent și declanșează excluderea art. 310^2 alin. (4)."
     },
+    "311011:311011": {
+      "en": "Blocked: in the Art. 311 travel-agency margin scheme, an operator cannot simultaneously act merely as an intermediary under Art. 286(4)(e) and act in its own name toward the traveller.",
+      "ro": "Blocat: în regimul special pentru agențiile de turism din art. 311, un operator nu poate acționa simultan doar ca intermediar conform art. 286 alin. (4) lit. e) și în nume propriu față de călător."
+    },
+    "311051:311051": {
+      "en": "Blocked: for a mixed EU and non-EU travel package under Art. 311(5), the non-EU proportion must be strictly between 0% and 100%.",
+      "ro": "Blocat: pentru un pachet turistic mixt (în UE și în afara UE) conform art. 311 alin. (5), ponderea părții din afara UE trebuie să fie strict cuprinsă între 0% și 100%."
+    },
+    "312012:312012": {
+      "en": "Blocked: the standard VAT rate track under Art. 312 conflicts with confirming that the second-hand item is a qualifying Art. 291 reduced-rate publication.",
+      "ro": "Blocat: selectarea cotei standard de TVA în regimul marjei din art. 312 este în conflict cu confirmarea faptului că bunul second-hand este o publicație eligibilă pentru cota redusă conform art. 291."
+    },
+    "313011:313011": {
+      "en": "Blocked: an investment gold coin's mint year cannot be later than the year of supply (Art. 313(1)).",
+      "ro": "Blocat: anul baterii unei monede de aur de investiții nu poate fi ulterior anului livrării (art. 313 alin. (1))."
+    },
+    "313316:313316": {
+      "en": "Blocked: in the Art. 313 investment gold VAT check, a buyer confirmed as VAT-registered under Art. 316 cannot simultaneously be declared a non-taxable person.",
+      "ro": "Blocat: în verificarea regimului TVA pentru aurul de investiții conform art. 313, un cumpărător confirmat ca înregistrat în scopuri de TVA conform art. 316 nu poate fi declarat simultan persoană neimpozabilă."
+    },
     "316021:316022": {
       "en": "Blocked by an input conflict: Art. 310^2 requires a business seat in another EU Member State, whereas choosing Romania as the Art. 315 OSS Member State of identification via a Romanian fixed establishment under Art. 316(2^1) and Art. 315(1)(b)-(2) requires the business seat to be outside the EU.",
       "ro": "Blocat de un conflict de date: art. 310^2 impune sediul activității economice în alt stat membru UE, în timp ce alegerea României ca stat membru de înregistrare OSS art. 315 printr-un sediu fix din România conform art. 316 alin. (2^1) și art. 315 alin. (1) lit. b)-(2) impune ca sediul să fie în afara UE."
@@ -4110,6 +4782,14 @@
       "en": "Blocked by an input conflict: under Art. 319(23) and HG 1/2016 pct. 97(6), reporting non-zero collected or adjusted VAT on the invoice contradicts stating that the operation is not a taxable non-reverse-charge supply.",
       "ro": "Blocat de un conflict de date: conform art. 319 alin. (23) și HG nr. 1/2016 pct. 97 alin. (6), raportarea unei TVA colectate sau de regularizat nenule pe factură contravine declarației că operațiunea nu este taxabilă fără taxare inversă."
     },
+    "331021:331021": {
+      "en": "Blocked: the electricity market-operator or single-acquirer reverse-charge route applies only to the electricity-trader category (Art. 331(2)(e)).",
+      "ro": "Blocat: ruta de taxare inversă prin operatorul pieței de energie electrică sau achizitorul unic se aplică numai categoriei comercianților de energie electrică (art. 331 alin. (2) lit. e))."
+    },
+    "331022:331022": {
+      "en": "Blocked: the centralized natural-gas market-operator reverse-charge route applies only to the natural-gas trader category (Art. 331(2)(e^1)).",
+      "ro": "Blocat: ruta de taxare inversă prin operatorul pieței centralizate de gaze naturale se aplică numai categoriei comercianților de gaze naturale (art. 331 alin. (2) lit. e^1))."
+    },
     "342103:342103": {
       "en": "Blocked: small independent producer production volumes (own, cooperative, contract household and traditional non-sale) cannot be negative (Art. 342).",
       "ro": "Blocat: volumele de producție ale micului producător independent (propriu, cooperativă, prestări și producție tradițională fără vânzare) nu pot fi negative (art. 342)."
@@ -4142,6 +4822,22 @@
       "en": "Blocked by contradictory facts: an export under Art. 401(2)(a)(3) completes only when the goods leave the EU, so a completed movement cannot also be one whose goods will no longer leave (Arts. 401(8), 402^1(5)).",
       "ro": "Blocat din cauza unor date contradictorii: exportul prevăzut la art. 401 alin. (2) lit. a) pct. 3 se încheie numai când produsele părăsesc UE, deci o deplasare încheiată nu poate avea produse care nu mai urmează să iasă (art. 401 alin. (8), art. 402^1 alin. (5))."
     },
+    "411102:411102": {
+      "en": "Blocked: an RO e-Transport expired-UIT offence under OUG 41/2022 Art. 11(2) cannot occur on a date when the UIT validity window has not yet expired.",
+      "ro": "Blocat: contravenția RO e-Transport privind codul UIT expirat conform art. 11 alin. (2) din OUG 41/2022 nu poate exista la o dată la care termenul de valabilitate al codului UIT nu a expirat încă."
+    },
+    "412022:412022": {
+      "en": "Blocked: the agricultural-producer and cash-and-carry self-transport RO e-Transport exemptions apply only to domestic high-risk road transports (OUG 41/2022).",
+      "ro": "Blocat: scutirile RO e-Transport pentru producătorii agricoli și transportul propriu cash-and-carry se aplică numai transporturilor rutiere interne de bunuri cu risc fiscal ridicat (OUG 41/2022)."
+    },
+    "412023:412023": {
+      "en": "Blocked: the value of undeclared goods in an RO e-Transport offence cannot exceed the total consignment value excluding VAT (OUG 41/2022).",
+      "ro": "Blocat: valoarea bunurilor nedeclarate într-o contravenție RO e-Transport nu poate depăși valoarea totală fără TVA a partidei transportate (OUG 41/2022)."
+    },
+    "439165:439165": {
+      "en": "Blocked: the mixed vaping refill excise calculation under HG 39/2026 requires at least two strictly positive product components among e-liquid, heated tobacco, and nicotine substitutes (Art. 439).",
+      "ro": "Blocat: calculul accizei pentru rezervele mixte de vapat conform HG 39/2026 necesită cel puțin două componente strict pozitive dintre lichid de vapat, tutun încălzit și produse fără tutun cu nicotină (art. 439)."
+    },
     "461011:461011": {
       "en": "Blocked by an input conflict: building ownership end date cannot precede the start date (Art. 461(1)).",
       "ro": "Blocat de un conflict de date: data încetării proprietății asupra clădirii nu poate preceda data de început (art. 461 alin. (1))."
@@ -4150,9 +4846,17 @@
       "en": "Blocked by an input conflict: the four quarterly revenues for 2025 do not add up to the annual revenue.",
       "ro": "Blocat de un conflict între date: veniturile celor patru trimestre din 2025 nu dau împreună venitul anual."
     },
+    "520501:520502": {
+      "en": "Blocked: the supplied previous year-end BNR EUR/RON exchange rate conflicts with the published statutory BNR year-end fixing for that tax year (Art. 52(5)).",
+      "ro": "Blocat: cursul de schimb BNR EUR/RON de la închiderea exercițiului financiar anterior furnizat intră în conflict cu cursul oficial BNR publicat pentru acel an fiscal (art. 52 alin. (5))."
+    },
     "522026:2": {
       "en": "Blocked: OUG 52/2026 Art. II(2) lets the council add one supplementary rate, equal to the inflation rate. Give that rate, or 0 when the council adopted none.",
       "ro": "Blocat: OUG 52/2026 art. II alin. (2) permite consiliului local să adauge o singură cotă suplimentară, egală cu rata inflației. Indică această cotă sau 0 dacă nu a fost adoptată niciuna."
+    },
+    "531303:531303": {
+      "en": "Blocked: an employee's age cannot be below 15 years under Labour Code Art. 13.",
+      "ro": "Blocat: vârsta unui salariat nu poate fi mai mică de 15 ani conform art. 13 din Codul muncii."
     },
     "590401:590401": {
       "en": "Blocked: under Art. 59(4)-(7), the departure scenario must match the selected taxpayer residence category.",
@@ -4178,6 +4882,10 @@
       "en": "Blocked: under Art. 65(2), the taxpayer's date of death must fall within the evaluated calendar tax year.",
       "ro": "Blocat: conform art. 65 alin. (2), data decesului contribuabilului trebuie să fie cuprinsă în anul fiscal calendaristic evaluat."
     },
+    "680201:680201": {
+      "en": "Blocked: the Art. 68^2 ANRP claim-right settlement requires at least one ANRP payment operation.",
+      "ro": "Blocat: regularizarea drepturilor de creanță ANRP conform art. 68^2 necesită cel puțin o operațiune de încasare ANRP."
+    },
     "680501:680501": {
       "en": "Blocked. Every ANRP payment must fall in the declared income year. Separate payments by year before settlement under Art. 68^2(5).",
       "ro": "Blocat. Fiecare plată ANRP trebuie să aparțină anului de venit declarat. Separă plățile pe ani înainte de regularizarea prevăzută la art. 68^2 alin. (5)."
@@ -4197,6 +4905,18 @@
     "690104:690104": {
       "en": "Blocked. An annual D212 election or reversion under Art. 69^1 must follow the end of the income year it reports.",
       "ro": "Blocat. Declarația anuală D212 pentru opțiune sau revenire conform art. 69^1 se depune după încheierea anului de venit declarat."
+    },
+    "690501:690501": {
+      "en": "Blocked: the declared number of days in the year for the Art. 69 income-norm calculation conflicts with the calendar year length (365 days, or 366 in a leap year).",
+      "ro": "Blocat: numărul declarat de zile din an pentru calculul normei de venit conform art. 69 este în conflict cu durata anului calendaristic (365 de zile, sau 366 în an bisect)."
+    },
+    "690601:690601": {
+      "en": "Blocked: every 2026 county income-norm activity requires a non-empty schedule SHA-256 digest and a strictly positive schedule page number (Art. 69).",
+      "ro": "Blocat: fiecare activitate din nomenclatorul județean al normelor de venit pe 2026 necesită amprenta SHA-256 nevidă a nomenclatorului și un număr de pagină strict pozitiv (art. 69)."
+    },
+    "770701:771002": {
+      "en": "Blocked: the count of eligible dependants declared for payroll personal deductions cannot be less than the count of enrolled minor children declared (Art. 77(6), (7), (10)(b)).",
+      "ro": "Blocat: numărul persoanelor aflate în întreținere eligibile declarate pentru deducerile personale salariale nu poate fi mai mic decât numărul copiilor minori școlarizați declarați (art. 77 alin. (6), (7) și (10) lit. b))."
     },
     "780206:780206": {
       "en": "Blocked: a securities acquisition marked as settled in the income month cannot have a payment date after the end of that month (Art. 78(2)).",
@@ -4222,6 +4942,10 @@
       "en": "Blocked: duplicate calendar months in the Art. 78(5) annual salary tax ledger are not allowed.",
       "ro": "Blocat: nu sunt permise luni calendaristice duplicate în evidența anuală a impozitului pe salarii conform art. 78 alin. (5)."
     },
+    "800201:147061": {
+      "en": "Blocked: prior-year EUR revenue and average employee count cannot be negative when determining D112 payroll filing cadence (Arts. 80(2), 147(4)-(7)).",
+      "ro": "Blocat: veniturile din anul anterior în EUR și numărul mediu de salariați nu pot fi negative la stabilirea periodicității depunerii D112 (art. 80 alin. (2), art. 147 alin. (4)-(7))."
+    },
     "820201:820201": {
       "en": "Blocked. Mediation or an election by a resident employer requires a Romanian resident employer.",
       "ro": "Blocat. Plată prin angajatorul rezident sau opțiunea acestuia presupune un angajator rezident fiscal român."
@@ -4237,6 +4961,30 @@
     "820501:820501": {
       "en": "Blocked: under Art. 82(5), the cessation of activity date cannot precede the original commencement date.",
       "ro": "Blocat: conform art. 82 alin. (5), data încetării activității nu poate preceda data inițială a începerii activității."
+    },
+    "930105:202200": {
+      "en": "Blocked: CEI holding-period dividend exemption under Law 202/2026 cannot be claimed for dividends distributed before the CEI regime entered into force (Art. 93(1), Law 202/2026).",
+      "ro": "Blocat: scutirea pentru dividendele realizate în perioada de deținere în contul CEI conform Legii 202/2026 nu poate fi invocată pentru dividende distribuite înainte de intrarea în vigoare a regimului CEI (art. 93 alin. (1), Legea 202/2026)."
+    },
+    "930105:970701": {
+      "en": "Blocked: dividend tax withheld cannot be positive when the dividend is exempt during CEI holding under Law 202/2026 (Arts. 93(1), 97(7)).",
+      "ro": "Blocat: impozitul pe dividende reținut la sursă nu poate fi pozitiv atunci când dividendul este scutit în perioada de deținere în contul CEI conform Legii 202/2026 (art. 93 alin. (1), art. 97 alin. (7))."
+    },
+    "941101:941101": {
+      "en": "Blocked: liquidation or capital-reduction distribution amounts and contribution or fiscal-value basis cannot be negative (Art. 94(11)).",
+      "ro": "Blocat: sumele distribuite din lichidare sau reducerea capitalului social și valoarea aportului ori valoarea fiscală nu pot fi negative (art. 94 alin. (11))."
+    },
+    "941102:941102": {
+      "en": "Blocked: a liquidation or capital-reduction event cannot be marked simultaneously as a capital reduction and as a pure contribution return (Art. 94(11)).",
+      "ro": "Blocat: o operațiune de lichidare sau reducere a capitalului social nu poate fi marcată simultan ca reducere de capital și ca restituire pură a aportului (art. 94 alin. (11))."
+    },
+    "970811:970811": {
+      "en": "Blocked: broker capital-gains calculation requires at least one acquisition lot, strictly positive lot quantities, and lot and sale quantities not exceeding 100,000,000 units (Art. 97(8^1)).",
+      "ro": "Blocat: calculul câștigurilor de capital prin intermediari necesită cel puțin un lot de achiziție, cantități strict pozitive ale loturilor și cantități de achiziție și vânzare care să nu depășească 100.000.000 de unități (art. 97 alin. (8^1))."
+    },
+    "970812:970812": {
+      "en": "Blocked: broker sale gross proceeds and selling fees cannot be negative (Art. 97(8^1)).",
+      "ro": "Blocat: prețul brut de vânzare și comisioanele de vânzare prin intermediar nu pot fi negative (art. 97 alin. (8^1))."
     },
     "1000201:1000201": {
       "en": "Blocked: each pension fund under Art. 100(2)-(5) must have a unique fund identifier so non-taxable allowances are not duplicated.",
@@ -4465,6 +5213,10 @@
     "2021907:2021907": {
       "en": "Blocked: when changing primary employer mid-month, provide proof of the CEI-D deduction already granted by the prior employer (Law 202/2026).",
       "ro": "Blocat: la schimbarea angajatorului cu funcția de bază în cursul lunii, prezintă dovada deducerii CEI-D deja acordate de angajatorul anterior (Legea 202/2026)."
+    },
+    "2021907:2021908": {
+      "en": "Blocked: a positive prior-employer monthly CEI deduction proof can only be supplied when the employee changed primary employer mid-month (Law 202/2026 Art. 19 pct. 7, Art. 78(2)(a)(vii)).",
+      "ro": "Blocat: o dovadă pozitivă privind deducerea lunară CEI aplicată la angajatorul anterior poate fi furnizată numai atunci când salariatul și-a schimbat funcția de bază în cursul lunii (Legea 202/2026 art. 19 pct. 7, art. 78 alin. (2) lit. a) pct. (vii))."
     },
     "6803001:6803001": {
       "en": "Blocked: retained intermediary or platform commission under Art. 68^3(3) cannot exceed the gross receipt amount.",
@@ -4844,6 +5596,10 @@
       "en": "Blocked: a one-year holding period starting on 29 February lands on the 28 February versus 1 March boundary in a non-leap year, which is an open statutory issue (Arts. 23, 24, 43).",
       "ro": "Blocat: perioada de deținere de un an începută la 29 februarie ajunge la limita dintre 28 februarie și 1 martie într-un an nebisect, aspect normativ deschis (art. 23, art. 24, art. 43)."
     },
+    "2801": {
+      "en": "Blocked: confirm explicitly whether the general OG 2/2001 Arts. 28 and 31 early-payment and 15-day court-appeal rules apply to this non-fiscal contravention sector.",
+      "ro": "Blocat: confirmă explicit dacă regulile generale din art. 28 și art. 31 ale OG 2/2001 privind plata la jumătate din minim și plângerea contravențională în 15 zile se aplică acestui domeniu contravențional."
+    },
     "3205": {
       "en": "Blocked by the open Art. 32(5) statutory question: for a domestic qualifying non-fraudulent reorganization with >10% beneficiary holding where tax-base contribution or tax-value continuity fails, the Fiscal Code does not settle whether cancellation income is exempt; use the Art. 32(5) participation cancellation calculation to view both competing readings.",
       "ro": "Blocat de întrebarea legislativă deschisă din art. 32 alin. (5): într-o reorganizare internă eligibilă fără fraudă cu participație >10% în care contribuția la baza impozabilă sau continuitatea valorilor fiscale eșuează, Codul fiscal nu stabilește dacă venitul din anularea participației este scutit; folosiți calculul dedicat art. 32 alin. (5) pentru a vedea ambele interpretări."
@@ -5039,6 +5795,14 @@
     "17001": {
       "en": "Blocked: provide the date associates returned excess interim dividends or the date annual financial statements were approved (CPF Art. 170^1(1)).",
       "ro": "Blocat: indică data restituirii dividendelor interimare de către asociați sau data aprobării situațiilor financiare anuale (CPF art. 170^1 alin. (1))."
+    },
+    "17401": {
+      "en": "Blocked: computing late-payment accessories for a tax assessment decision requires supplying the statutory due date of the underlying tax obligation from which interest runs (CPF Art. 174).",
+      "ro": "Blocat: calculul accesoriilor pentru o decizie de impunere necesită indicarea scadenței legale a obligației fiscale principale de la care curg dobânzile (CPF art. 174)."
+    },
+    "17501": {
+      "en": "Blocked: confirm whether the Annual Return (D212) was filed by 25 May so the statutory interest accrual start date can be determined under CPF Art. 175(1)(d).",
+      "ro": "Blocat: confirmă dacă Declarația unică (D212) a fost depusă până la 25 mai pentru a stabili data legală de la care curg dobânzile conform art. 175 alin. (1) lit. d) din CPF."
     },
     "18103": {
       "en": "Blocked: when tax evasion proceedings are pending in court, non-declaration penalties under CPF Art. 181 cannot be settled until the final judgment.",
@@ -5324,6 +6088,10 @@
       "en": "Blocked: specify the EU Member State where the duty-paid excise movement irregularity was detected (Art. 419(2)).",
       "ro": "Blocat: indică statul membru UE în care a fost constatată neregula privind deplasarea cu accize plătite (art. 419 alin. (2))."
     },
+    "45214": {
+      "en": "Blocked: for a modified fiscal year closing in 2026 or earlier where OUG 153/2020 Art. I(13) does not apply, the D101 filing deadline cannot be resolved automatically under the permanent 6th-month rule of Art. 42(2).",
+      "ro": "Blocat: pentru un an fiscal modificat închis în anul 2026 sau anterior căruia nu i se aplică art. I alin. (13) din OUG 153/2020, termenul de depunere D101 nu poate fi stabilit automat prin regula permanentă a celei de-a șasea luni din art. 42 alin. (2)."
+    },
     "45502": {
       "en": "Blocked: Art. 455(2) requires knowing whether the building belongs to the public or private domain of the state or UAT and whether the contractual holder is a public-law entity.",
       "ro": "Blocat: art. 455 alin. (2) cere să se precizeze dacă clădirea aparține domeniului public sau privat al statului ori UAT și dacă titularul contractual este o persoană de drept public."
@@ -5503,6 +6271,10 @@
     "47141": {
       "en": "Blocked: Art. 471(4^1) requires confirming whether the prior deregistration was voluntary on the taxpayer's request.",
       "ro": "Blocat: art. 471 alin. (4^1) necesită confirmarea faptului că radierea anterioară a fost voluntară la cererea contribuabilului."
+    },
+    "47202": {
+      "en": "Blocked: provide the taxpayer's other motor-vehicle tax due in the same administrative-territorial unit (0 if none) before computing the aggregate early-payment bonus or instalment schedule (Art. 472(2)).",
+      "ro": "Blocat: indică impozitul aferent celorlalte mijloace de transport datorat în aceeași unitate administrativ-teritorială (0 dacă nu există) înainte de calculul bonificației agregate sau al ratelor de plată (art. 472 alin. (2))."
     },
     "47407": {
       "en": "Blocked: provide the Art. 457 taxable building value floor required for natural-person residential building permit fees (Art. 474(7)).",
@@ -5732,6 +6504,10 @@
       "en": "Blocked: computing the exact 5-year prescription end date under Art. 16(7) hits a leap-day calendar boundary.",
       "ro": "Blocat: calculul datei exacte de împlinire a termenului de prescripție de 5 ani conform art. 16 alin. (7) ajunge la o limită de an bisect."
     },
+    "161021": {
+      "en": "Blocked: confirm whether standard VAT was actually paid on the qualifying municipal housing delivery during the Law 161/2025 transitional refund window.",
+      "ro": "Blocat: confirmă dacă s-a plătit efectiv TVA la cota standard pentru livrarea de locuință eligibilă din municipiul calificat în fereastra tranzitorie de restituire prevăzută de Legea 161/2025."
+    },
     "200107": {
       "en": "Blocked: computing the exact 4-year R&D credit limitation end date under Art. 20^1(5)-(7) hits a leap-day calendar boundary.",
       "ro": "Blocat: calculul datei exacte de expirare a termenului de 4 ani pentru creditul de cercetare-dezvoltare conform art. 20^1 alin. (5)-(7) ajunge la o limită de an bisect."
@@ -5916,6 +6692,10 @@
       "en": "Blocked: Art. 290(2) requires selecting whether the fallback exchange-rate source (when the commercial bank rate is not in the contract) is BNR or ECB.",
       "ro": "Blocat: art. 290 alin. (2) cere alegerea sursei cursului de rezerva (BNR sau BCE) atunci când cursul băncii comerciale nu este prevăzut în contract."
     },
+    "291023": {
+      "en": "Blocked: confirm whether the buyer has made no prior reduced-VAT residential purchase since 1 January 2023 before granting the pre-transition reduced housing VAT rate (Art. 291(2)(m)).",
+      "ro": "Blocat: confirmă dacă cumpărătorul nu a mai achiziționat anterior o locuință cu cotă redusă de TVA începând cu 1 ianuarie 2023 înainte de acordarea cotei reduse de TVA pentru locuințe (art. 291 alin. (2) lit. m))."
+    },
     "291101": {
       "en": "Blocked: Art. 291(4) requires the complete date of the early Art. 282(2) chargeability trigger.",
       "ro": "Blocat: art. 291 alin. (4) cere data completă a evenimentului de exigibilitate anticipată conform art. 282 alin. (2)."
@@ -6035,6 +6815,10 @@
     "310204": {
       "en": "Blocked: Art. 310^2(2)-(3) requires the date on which the Member State of establishment communicated or confirmed the EX code before certifying inbound exemption cessation.",
       "ro": "Blocat: art. 310^2 alin. (2)-(3) cere data la care statul membru de stabilire a comunicat sau a confirmat codul EX înainte de certificarea încetării scutirii în România."
+    },
+    "312086": {
+      "en": "Blocked: confirm that the goods qualify as eligible second-hand goods under HG 1/2016 Title VII pct. 86(2) before applying the Art. 312 margin scheme.",
+      "ro": "Blocat: confirmă că bunurile îndeplinesc condițiile de bunuri second-hand eligibile conform HG 1/2016 Titlul VII pct. 86 alin. (2) înainte de aplicarea regimului marjei din art. 312."
     },
     "316021": {
       "en": "Blocked: Art. 316(2^1) and Art. 315(1)(b)-(2) require confirming whether the business seat is outside the European Union before electing Romania as the Art. 315 OSS Member State of identification via a Romanian fixed establishment.",
@@ -6168,6 +6952,10 @@
       "en": "Blocked: confirm whether the statutory conditions for the 50-litre household own-fruit alcohol exemption are satisfied (Art. 342(1^6)).",
       "ro": "Blocat: confirmă dacă sunt îndeplinite condițiile legale pentru scutirea de 50 de litri de alcool din fructe proprii în gospodărie (art. 342 alin. (1^6))."
     },
+    "448302": {
+      "en": "Blocked: for heated tobacco brought from another EU Member State, the reported weight in grams (250 g threshold) and stick count (800 sticks threshold) give opposite outcomes under Art. 448^3(5).",
+      "ro": "Blocat: pentru tutunul încălzit adus din alt stat membru UE, greutatea declarată în grame (pragul de 250 g) și numărul de rezerve (pragul de 800 bucăți) conduc la rezultate opuse conform art. 448^3 alin. (5)."
+    },
     "460071": {
       "en": "Blocked: Art. 460(7^1) requires knowing whether the building is exempt under Art. 456(1).",
       "ro": "Blocat: art. 460 alin. (7^1) necesită stabilirea încadrării clădirii în scutirea prevăzută la art. 456 alin. (1)."
@@ -6191,6 +6979,10 @@
     "470206": {
       "en": "Blocked by a live 2026 statutory drafting gap: Art. 470(2) passenger-car table row 5 ends at 3,000 cmc while row 6 reads 'peste 3.001 cmc' (> 3,001), leaving exact 3,001 cmc uncovered.",
       "ro": "Blocat de o lacună de redactare în vigoare pentru 2026: în tabelul pentru autoturisme de la art. 470(2), rândul 5 se termină la 3.000 cmc, iar rândul 6 prevede 'peste 3.001 cmc' (> 3.001), așa că exact 3.001 cmc nu este acoperit."
+    },
+    "474071": {
+      "en": "Blocked: provide the building permit fee already paid at issuance to compute the Art. 474(7) regularization balance.",
+      "ro": "Blocat: indică taxa de autorizare deja plătită la emitere pentru calculul diferenței de regularizare conform art. 474 alin. (7)."
     },
     "498121": {
       "en": "Blocked: Art. 498(1)(a) and HG Titlul X pct. 2(1) require confirming whether the reported off-balance-sheet construction amount is already included in the starting own-patrimony gross balance.",
@@ -6506,6 +7298,10 @@
       "en": "Blocked: the tax ledger contains duplicate obligation identifiers, preventing unambiguous CPF Art. 165 payment allocation.",
       "ro": "Blocat: evidența fiscală conține identificatoare duplicate de obligații, ceea ce împiedică alocarea neambiguă a plății conform art. 165 din CPF."
     },
+    "18406": {
+      "en": "Blocked: withholding-tax and gambling-tax debt lines belong to the simplified rescheduling exclusion checks and are outside this classic CPF Arts. 184-206 payment rescheduling evaluator.",
+      "ro": "Blocat: obligațiile fiscale cu reținere la sursă și din jocuri de noroc aparțin regulilor specifice eșalonării simplificate și nu intră în sfera acestui calcul pentru eșalonarea clasică din CPF art. 184-206."
+    },
     "19705": {
       "en": "Blocked: non-EU budget claims transmitted for recovery under a special statutory interest regime follow that specific law rather than CPF rescheduling interest (CPF Arts. 197(5), 209^7(5)).",
       "ro": "Blocat: creanțele bugetare transmise spre recuperare cu un regim legal special de dobânzi urmează legea specială, nu regimul din CPF (CPF art. 197 alin. (5), art. 209^7 alin. (5))."
@@ -6549,6 +7345,10 @@
     "30102": {
       "en": "Blocked: the date the correction invoice was received is not a valid calendar date (Art. 301(2)).",
       "ro": "Blocat: data primirii facturii de corecție nu este o dată calendaristică validă (art. 301 alin. (2))."
+    },
+    "30301": {
+      "en": "Blocked: the Art. 303 D300 VAT return settlement applies only to taxpayers validly registered for VAT under Art. 316 filing within the statutory scope.",
+      "ro": "Blocat: regularizarea decontului de TVA D300 conform art. 303 se aplică numai persoanelor impozabile înregistrate valid în scopuri de TVA conform art. 316 în sfera legală aplicabilă."
     },
     "30504": {
       "en": "Blocked: the annual VAT pro-rata percentage supplied for a capital-good adjustment must not exceed 100% (Arts. 300(15), 305).",
@@ -6638,6 +7438,10 @@
       "en": "Blocked: the supporting documents for the mandatory local building, land, or vehicle tax exemption were issued after 31 December of the prior year, lodged after the first payment term, or lodged before issue (Arts. 456(1^1), 464(1^1), 469(1^1)).",
       "ro": "Blocat: documentele justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport au fost emise după 31 decembrie a anului precedent, depuse după primul termen de plată sau depuse înainte de emitere (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
+    "45901": {
+      "en": "Blocked: this Art. 459 mixed-use building tax calculator covers only ordinary individual building owners.",
+      "ro": "Blocat: acest calcul al impozitului pe clădirile cu destinație mixtă conform art. 459 acoperă doar proprietarii persoane fizice obișnuite."
+    },
     "46102": {
       "en": "Blocked: Law 82/1991 Art. 27(3)-(4) excludes credit institutions from the ordinary Art. 16(5) modified fiscal year option; Art. 46^1 quarterly deadlines modeled here cover calendar fiscal years.",
       "ro": "Blocat: Legea 82/1991 art. 27 alin. (3)-(4) exclude instituțiile de credit de la opțiunea obișnuită de an fiscal modificat din Art. 16 alin. (5); termenele trimestriale Art. 46^1 modelate aici acoperă anii fiscali calendaristici."
@@ -6726,6 +7530,10 @@
       "en": "Blocked. The treaty register cannot confirm an applicable agreement for this country and payment date. Check the current treaty text and any suspension.",
       "ro": "Blocat. Registrul nu confirmă o convenție aplicabilă pentru această țară la data plății. Verifică textul actual al convenției și eventualele suspendări."
     },
+    "278011": {
+      "en": "Blocked: electronically supplied services where both supplier and beneficiary are located in unspecified identical non-Romanian EU Member States are outside Romanian territorial VAT scope (Arts. 278, 278^1).",
+      "ro": "Blocat: serviciile furnizate pe cale electronică în care atât prestatorul, cât și beneficiarul sunt stabiliți în același stat membru UE nespecificat din afara României sunt în afara sferei teritoriale a TVA din România (art. 278, art. 278^1)."
+    },
     "278101": {
       "en": "Blocked. The combined goods and services regime in Art. 278^1 applies from 1 July 2021. Check earlier periods under the rules then in force.",
       "ro": "Blocat. Regimul comun pentru bunuri și servicii din art. 278^1 se aplică de la 1 iulie 2021. Verifică perioadele anterioare conform regulilor de atunci."
@@ -6734,9 +7542,21 @@
       "en": "Blocked: Art. 282(10) expressly enumerates cash-accounting adjustments only for Art. 287(a)-(e) and provides no statutory allocation rule for Art. 287(f) unpaid individual receivables.",
       "ro": "Blocat: art. 282 alin. (10) enumeră expres ajustările în sistemul TVA la încasare numai pentru art. 287 lit. a)-e) și nu prevede o regula legală de alocare pentru creanțele neîncasate de la persoane fizice conform art. 287 lit. f)."
     },
+    "287011": {
+      "en": "Blocked: the Art. 282(10) cash-accounting VAT reduction applies only after a statutory Art. 287 taxable-base adjustment event is established.",
+      "ro": "Blocat: reducerea TVA neexigibile în sistemul TVA la încasare conform art. 282 alin. (10) se aplică numai după constatarea unui caz legal de ajustare a bazei de impozitare potrivit art. 287."
+    },
     "310199": {
       "en": "Blocked: counting working days under Art. 310^1(11) or (16) exceeds the verified 2025-2032 Romanian public holiday calendar.",
       "ro": "Blocat: calculul zilelor lucrătoare conform art. 310^1 alin. (11) sau (16) depășește calendarul verificat al sărbătorilor legale din România 2025-2032."
+    },
+    "311012": {
+      "en": "Blocked: standalone passenger transport supplied without other travel services is outside the Art. 311 special travel-agency margin scheme (HG 1/2016 Title VII pct. 85(6)).",
+      "ro": "Blocat: transportul de pasageri furnizat separat, fără alte servicii turistice, nu intră sub incidența regimului special pentru agențiile de turism prevăzut de art. 311 (HG 1/2016 Titlul VII pct. 85 alin. (6))."
+    },
+    "312011": {
+      "en": "Blocked: reduced-rate margin VAT under Art. 312 applies only to qualifying Art. 291 books and publications sold as second-hand goods.",
+      "ro": "Blocat: cota redusă de TVA în regimul marjei conform art. 312 se aplică numai cărților și publicațiilor eligibile potrivit art. 291 vândute ca bunuri second-hand."
     },
     "313041": {
       "en": "Blocked: an unregistered supplier's VAT mechanism on opted investment gold depends on Romanian establishment (Art. 307(6)) and small-enterprise exemption status (Art. 310(10)(b) or Art. 310^2). Use the Art. 313 option and notice evaluator.",
@@ -6745,6 +7565,14 @@
     "313042": {
       "en": "Blocked: for non-investment or raw gold supplied by an unregistered supplier, VAT liability and invoicing depend on Romanian establishment (Art. 307(6)) and small-enterprise exemption status (Art. 310(10)(b) or Art. 310^2). Use the Art. 307 person-liable evaluator.",
       "ro": "Blocat: pentru aurul care nu este aur de investiții sau aurul brut livrat de un furnizor neînregistrat, obligația de plată și facturarea TVA depind de stabilirea în România (art. 307 alin. (6)) și de scutirea pentru întreprinderi mici (art. 310 alin. (10) lit. b) sau art. 310^2). Folosește evaluatorul art. 307 privind persoana obligată la plată."
+    },
+    "439165": {
+      "en": "Blocked: the mixed vaping refill excise calculation under HG 39/2026 applies only on or after its 2 February 2026 effective date (Art. 439).",
+      "ro": "Blocat: calculul accizei pentru rezervele mixte de vapat conform HG 39/2026 se aplică numai de la data intrării în vigoare, 2 februarie 2026 (art. 439)."
+    },
+    "448301": {
+      "en": "Blocked: the Art. 448^3(5) personal-use non-harmonized excise traveler allowances apply only to goods transported from another EU Member State.",
+      "ro": "Blocat: plafoanele de uz personal pentru călători privind produsele supuse accizelor nearmonizate conform art. 448^3 alin. (5) se aplică numai bunurilor transportate dintr-un alt stat membru UE."
     },
     "452103": {
       "en": "Blocked: the Art. 45(21^3) transitional depreciation rule applies only to fixed assets valued between 2,500 lei and 5,000 lei held at the 2025 or modified-2026 cutoff.",
@@ -6909,6 +7737,10 @@
     "1330011": {
       "en": "Blocked: Art. 133(34)-(35) covers only tourist letting income realized in 2025.",
       "ro": "Blocat: art. 133 alin. (34)-(35) privește numai veniturile din închiriere turistică realizate în anul 2025."
+    },
+    "1532020": {
+      "en": "Blocked: corporate profit tax prepayment reductions under OUG 153/2020 are outside the scope of this Art. 41 / Art. 42 prepayment and D101 deadline calculation.",
+      "ro": "Blocat: reducerile plăților anticipate de impozit pe profit conform OUG 153/2020 sunt în afara sferei acestui calcul de plăți anticipate și termen D101 conform art. 41 și art. 42."
     },
     "2022026": {
       "en": "Blocked: CEI savings and investment accounts and their tax rules start on 1 January 2027 (Legea 202/2026 Art. 18 and 20). A contribution, a withdrawal or account income dated earlier is not computed.",
