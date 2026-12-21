@@ -12,6 +12,8 @@ import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L2.Art100_110_Gold
 import RoFiscal.L2.Art111_Gold
 import RoFiscal.L2.Art99_134_Gold
+import RoFiscal.L2.Art133_Gold
+import RoFiscal.L2.Art116_131_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
@@ -331,10 +333,6 @@ def scopeArt60SuspensiveInheritancePriority : Nat := 60010511
 def clauseBrokerFifoChronology : Nat := 97081
 def clauseBrokerWacPool : Nat := 97082
 def clauseDividendDualProtection : Nat := 9707
-
-/-- Nonnegative integer clamp `max(0, x)` on `Int`. -/
-def intMaxZero (x : Int) : Int :=
-  if x ≤ 0 then 0 else x
 
 private theorem rat_sub_zero (x : Rat) : x - 0 = x := by
   rw [Rat.sub_eq_add_neg]
@@ -756,21 +754,6 @@ def art94FiscalValueBani : AcquisitionBasisKind → Int
   | .inheritanceDocumented p f => p + f
   | .inheritanceUndocumented => 0
   | .donation => 0
-
-/-- Statutory carryforward horizon (`Art. 119(2),(3)(a),(4)`): `5` consecutive fiscal years (from 2024+). -/
-def art119CarryforwardYears : Nat := 5
-
-/-- Transitional carryforward horizon (`Art. 133(27)`): pre-2024 losses outstanding at `2023-12-31`
-    retain the remainder of `7` consecutive fiscal years subject to the `70%` annual cap. -/
-def art133_27LegacyCarryforwardYears : Nat := 7
-
-/-- Statutory carryforward horizon by loss origin year (`7` years for `≤ 2023` per `Art. 133(27)`,
-    `5` years for `≥ 2024` per `Art. 119(2),(4)`). -/
-def carryforwardHorizonYears (lossYear : Nat) : Nat :=
-  if lossYear ≤ 2023 then art133_27LegacyCarryforwardYears else art119CarryforwardYears
-
-/-- Statutory annual offset cap (`Art. 119(2),(4)` & `Art. 133(27)`): `70%` of current-year annual net gain. -/
-def art119OffsetCapRate : Rate := rate70Pct
 
 /-- Statutory nature and source of direct capital gain/loss (`Art. 91 lit. c)-d)` & `Art. 119(4)`). -/
 inductive DirectGainNature where
@@ -1994,96 +1977,6 @@ def evalAnrpRegularization (instalmentReceivedBani totalClaimEntitlementBani tot
       finalNetBaseExactBani := netBase
       finalD212TaxExactBani := finalTax
       regularizationDeltaExactBani := finalTax - advance }
-
-/-! ### 8.1 Crypto / Virtual Currency (`Art. 114(2) lit. m)` & `Art. 116(2^1)`) -/
-
-/-- Single virtual-currency transaction (`Art. 116(2^1)`). Zero defaults! -/
-structure CryptoSale where
-  salePriceBani : Int
-  acquisitionPriceBani : Int
-  directFeesBani : Int
-deriving DecidableEq, Repr
-
-def gainOnCryptoSaleBani (tx : CryptoSale) : Int :=
-  intMaxZero (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)
-
--- A representative for the annual calculation, not a claim about transaction prices.
-def cryptoSaleFromNetGain (gainBani : Int) : CryptoSale :=
-  { salePriceBani := gainBani, acquisitionPriceBani := 0, directFeesBani := 0 }
-
-theorem cryptoSaleFromNetGain_equiv (tx : CryptoSale) :
-    gainOnCryptoSaleBani (cryptoSaleFromNetGain
-      (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)) =
-    gainOnCryptoSaleBani tx := by
-  simp [gainOnCryptoSaleBani, cryptoSaleFromNetGain]
-
-/-- The rate in force on gains from transfers of virtual currency in an income year, read from the
-    dated schedule `virtualCurrencyGainTaxRate` on 1 January of that year: `10%` for gains of 2025
-    (`Art. 116(2) lit. c)` as in force during 2025) and `16%` for gains from 1 January 2026
-    (`Legea 239/2025 Art. XII pct. 13-14`, `Art. XIII alin. (2) lit. d)`). A year before the schedule
-    starts blocks with `.beforeCoverage`. -/
-def evalCryptoGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
-  RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd incomeYear 1 1)
-
-def cryptoDeMinimisTxLimitBani : Int := 20000
-def cryptoDeMinimisAnnualCapBani : Int := 60000
-
-def cryptoTotalGainsBani : List CryptoSale → Int
-  | [] => 0
-  | tx :: txs => gainOnCryptoSaleBani tx + cryptoTotalGainsBani txs
-
-def cryptoTaxableUnderCapBani : List CryptoSale → Int
-  | [] => 0
-  | tx :: txs =>
-      let g := gainOnCryptoSaleBani tx
-      (if g < cryptoDeMinimisTxLimitBani then 0 else g) + cryptoTaxableUnderCapBani txs
-
-def cryptoAnnualTaxableGainsBani (txs : List CryptoSale) : Int :=
-  let total := cryptoTotalGainsBani txs
-  if total ≤ cryptoDeMinimisAnnualCapBani then cryptoTaxableUnderCapBani txs
-  else total
-
-structure CryptoAnnualResult where
-  totalPositiveGainsBani : Int
-  taxableBaseBani : Int
-  rateRat : Rat
-  taxExactBani : Rat
-  taxArt66RoundedBani : Bani
-  channel : CollectionChannel
-deriving DecidableEq, Repr
-
-/-- The fact listing the virtual-currency transactions of the income year (`Art. 116(2^1)`). -/
-def fkCryptoTransactions : FactKey := .transitionalAct 11602101
-
-/-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at a given rate, with the `< 200 / ≤ 600` cliff. -/
-def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :=
-  let total := cryptoTotalGainsBani txs
-  let base := cryptoAnnualTaxableGainsBani txs
-  let tax := if base ≤ 0 then 0 else r.exactBani base
-  { totalPositiveGainsBani := total
-    taxableBaseBani := base
-    rateRat := r.toRat
-    taxExactBani := tax
-    taxArt66RoundedBani := roundArt66HalfDownRat tax
-    channel := if base ≤ 0 then .exemptZero else .selfAssessmentD212 }
-
-/-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
-    the rate in force for the income year. A year before the rate schedule starts blocks with
-    `.beforeCoverage`, before the transactions are asked. -/
-def evalCryptoAnnualInForce (incomeYear : Nat) (txs : Option (List CryptoSale)) : Verdict CryptoAnnualResult :=
-  (evalCryptoGainsTaxRate incomeYear).bind fun r =>
-  match txs with
-  | none => .blocked (.missing [fkCryptoTransactions])
-  | some txs => .value (cryptoAnnualAtRate r txs)
-
-/-- Gains of 2024 are before coverage, gains of 2025 are taxed at `10%`, and gains of 2026 and 2027 at
-    `16%`. -/
-theorem evalCryptoGainsTaxRate_scheduled :
-    evalCryptoGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalCryptoGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
-    (evalCryptoGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
-    (evalCryptoGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
-  decide +kernel
 
 /-! ### 8.2 Unidentified-Source Income (`Art. 117`) -/
 
