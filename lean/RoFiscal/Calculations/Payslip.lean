@@ -2319,7 +2319,7 @@ theorem payslips_after_exempt_amount_ends :
 def evalPayslip (facts : PayrollFacts) : Verdict PayrollResult :=
   match lowestActiveMinimumWageBani facts.incomeMonthDay, sectorMinimumWageBani facts.sector facts.incomeMonthDay with
   | none, _ | _, none => .blocked beforeWageCoverage
-  | some _, some _ =>
+  | some lowestMW, some _ =>
       if facts.personal.employeeAgeYears < 15 then
         .blocked (.conflict 531303 531303)
       else
@@ -2332,9 +2332,10 @@ def evalPayslip (facts : PayrollFacts) : Verdict PayrollResult :=
         else
           let enrolledMinorChildrenCount : Nat :=
             (facts.personal.schoolChildren.filter fun c => c.ageYears < 18 && c.enrolled).length
-          let declaredDependantsCount : Nat :=
-            facts.personal.dependants.length + facts.personal.verifiedExtraDependantsCount
-          if declaredDependantsCount < enrolledMinorChildrenCount then
+          let eligibleDependantsCount : Nat :=
+            (facts.personal.dependants.filter (isEligibleDependant lowestMW)).length +
+            facts.personal.verifiedExtraDependantsCount
+          if eligibleDependantsCount < enrolledMinorChildrenCount then
             .blocked (.conflict 770701 771002)
           else
             evalMonthlyPayroll facts
@@ -2439,11 +2440,30 @@ def evalSalaryFilingDeadline (facts : SalaryFilingDeadlineFacts) : Verdict Salar
 theorem payslip_and_salary_filing_deadline_sanity :
     let child8 : SchoolChildSpec :=
       { id := 1, ageYears := 8, enrolled := true, designatedToThisParentAndEmployer := true }
+    let ineligibleDep : DependantSpec :=
+      { id := 99, ownMinorChild := false, spouseOrKinThroughSecondDegree := false,
+        supportedDuringMonth := false, allocatedHere := false,
+        countableMonthlyIncomeBani := 0, hillOrPlainAgriculturalForestM2 := 0,
+        mountainAgriculturalForestM2 := 0 }
+    let eligibleMinorDep : DependantSpec :=
+      { id := 1, ownMinorChild := true, spouseOrKinThroughSecondDegree := false,
+        supportedDuringMonth := true, allocatedHere := true,
+        countableMonthlyIncomeBani := 0, hillOrPlainAgriculturalForestM2 := 0,
+        mountainAgriculturalForestM2 := 0 }
     let base4050 := fullTimePayslip (ymd 2026 3 1) 405000
     evalPayslip { base4050 with personal := { base4050.personal with employeeAgeYears := 2 } } =
       .blocked (.conflict 531303 531303) ∧
     evalPayslip { base4050 with personal := { base4050.personal with schoolChildren := [child8] } } =
       .blocked (.conflict 770701 771002) ∧
+    evalPayslip { base4050 with
+      personal := { base4050.personal with dependants := [ineligibleDep], schoolChildren := [child8] } } =
+      .blocked (.conflict 770701 771002) ∧
+    (match evalPayslip { base4050 with
+        personal := { base4050.personal with
+          dependants := [eligibleMinorDep]
+          schoolChildren := [child8] } } with
+     | .value r => r.pitDueBani == 13200
+     | _ => false) = true ∧
     (match evalPayslip { base4050 with
         personal := { base4050.personal with
           verifiedExtraDependantsCount := 1

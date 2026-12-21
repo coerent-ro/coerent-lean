@@ -4367,10 +4367,11 @@ theorem public_rules_before_2025_are_before_coverage
 -/
 
 /-- One reported activity row for `Art. 69` / `Art. 69^1` income-norm eligibility and calculation,
-    preserving per-activity nomenclature eligibility, ANAF county schedule evidence digest, and
-    optional confirmed schedule norm figures. -/
+    preserving per-activity nomenclature eligibility, ANAF county schedule evidence digest and
+    1-based PDF page number (required for stored 2026 county schedules), and optional confirmed norm figures. -/
 structure Art69ReportedActivity where
   scheduleSha256 : String
+  schedulePage : Option Nat := none
   inNormNomenclature : Bool
   scheduleChecked : Bool
   norm : Option Art69ActivityNorm
@@ -4392,24 +4393,28 @@ structure Art69IncomeNormFacts where
   totalDaysInYear : Option Nat := none
 deriving Repr
 
-/-- Certified combined outcome of `Art. 69` income-norm eligibility, schedule evidence digests,
-    and norm PIT calculation. -/
+/-- Certified combined outcome of `Art. 69` income-norm eligibility, schedule evidence digests
+    and PDF page numbers, and norm PIT calculation. -/
 structure Art69IncomeNormResult where
   regime : IndependentRegime
   normAvailable : Bool
   scheduleSha256s : List String
+  schedulePages : List (Option Nat)
   tax : Option Art69NormTaxResult
 deriving DecidableEq, Repr
 
 /-- Single-record catalog entrypoint combining `evalArt69NormEligibility` and `evalArt69NormTax`:
     computes nomenclature eligibility across every reported activity, preserves county schedule
-    SHA-256 digests, requires schedule confirmation when `.incomeNorm` applies, and validates
-    calendar year day count. -/
+    SHA-256 digests and PDF pages, enforces non-empty schedule digest and positive schedule page
+    evidence for stored 2026 county schedules (`data/processed/county_norms_2026/index.json`),
+    requires schedule confirmation when `.incomeNorm` applies, and validates calendar year day count. -/
 def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNormResult :=
   if facts.evalYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if facts.activities.isEmpty then
     .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906)
+  else if facts.evalYear == 2026 && facts.activities.any (fun a => a.scheduleSha256.isEmpty) then
+    .blocked (.conflict 690601 690601)
   else
     let eligibility : Art69EligibilityFacts := {
       isLiberalProfession := facts.isLiberalProfession
@@ -4423,12 +4428,17 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
       evalYear := facts.evalYear
     }
     let digests : List String := facts.activities.map (·.scheduleSha256)
+    let pages : List (Option Nat) := facts.activities.map (·.schedulePage)
     (evalArt69NormEligibility eligibility).bind fun regime =>
       if regime == .incomeNorm then
         let incomeYear : Nat := facts.evalYear.toNat
         let expectedDays : Nat := if isLeapYear incomeYear then 366 else 365
         if facts.totalDaysInYear.any (· != expectedDays) then
           .blocked (.conflict 690501 690501)
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then
+          .blocked (.conflict 690601 690601)
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then
+          .blocked (.missing [.transitionalAct 69020001])
         else
           let confirmedNorms : List Art69ActivityNorm :=
             if facts.activities.all (fun a => a.scheduleChecked && a.norm.isSome) then
@@ -4440,9 +4450,11 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
             jan1MinimumWageBani := facts.jan1MinimumWageBani
             totalDaysInYear := expectedDays
           }).map fun taxRes =>
-            { regime := .incomeNorm, normAvailable := true, scheduleSha256s := digests, tax := some taxRes }
+            { regime := .incomeNorm, normAvailable := true,
+              scheduleSha256s := digests, schedulePages := pages, tax := some taxRes }
       else
-        .value { regime := regime, normAvailable := false, scheduleSha256s := digests, tax := none }
+        .value { regime := regime, normAvailable := false,
+                 scheduleSha256s := digests, schedulePages := pages, tax := none }
 
 /-- Single-record catalog facts for `Art. 68^2` / `Art. 115(2^1)` ANRP advance & annual settlement,
     supporting `annualRealSystemPitDueBani = none` when the independent-activity annual assessment
@@ -4480,7 +4492,7 @@ def evalArt68s2AnrpSettlement (facts : Art68s2AnrpSettlementFacts) : Verdict Art
   else if facts.operations.any (fun op => 0 < op.documentedTotalCostBani && !op.hasExpenseSubstantiation) then
     .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 11502)
   else if facts.operations.any (fun op => op.totalClaimRightValueBani == 0 || op.totalClaimRightValueBani < op.grossPaymentBani) then
-    .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 116032)
+    .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 680203)
   else if !facts.isOriginalOwnerOrHeir && 4 ≤ facts.art7CriteriaMetCount && facts.annualRealSystemPitDueBani.isNone then
     let totalCecAdvance : Rat :=
       RatUtil.sumRat (facts.operations.map fun op => applyRateRat pitStandardRate (op.grossPaymentBani : Rat))
@@ -4593,29 +4605,60 @@ theorem pit_ssc_residual_combined_catalog_sanity :
     (match evalArt69IncomeNorm {
         isLiberalProfession := false, hasMixedNonNormActivity := false
         priorYearGrossBani := 0, evalYear := 2026
-        activities := [{ scheduleSha256 := "sha-cj", inNormNomenclature := true,
+        activities := [{ scheduleSha256 := "sha-cj", schedulePage := some 1, inNormNomenclature := true,
                          scheduleChecked := true, norm := some normOk }]
       } with
      | .value r =>
          r.regime == .incomeNorm && r.normAvailable && r.scheduleSha256s == ["sha-cj"] &&
+         r.schedulePages == [some 1] &&
+         (match r.tax with | some t => t.annualPitExactBani == 500000 | none => false)
+     | _ => false) = true ∧
+    evalArt69IncomeNorm {
+      isLiberalProfession := false, hasMixedNonNormActivity := false
+      priorYearGrossBani := 0, evalYear := 2026
+      activities := [{ scheduleSha256 := "", schedulePage := some 1, inNormNomenclature := true,
+                       scheduleChecked := true, norm := some normOk }]
+    } = .blocked (.conflict 690601 690601) ∧
+    evalArt69IncomeNorm {
+      isLiberalProfession := false, hasMixedNonNormActivity := false
+      priorYearGrossBani := 0, evalYear := 2026
+      activities := [{ scheduleSha256 := "sha-cj", schedulePage := none, inNormNomenclature := true,
+                       scheduleChecked := true, norm := some normOk }]
+    } = .blocked (.missing [.transitionalAct 69020001]) ∧
+    evalArt69IncomeNorm {
+      isLiberalProfession := false, hasMixedNonNormActivity := false
+      priorYearGrossBani := 0, evalYear := 2026
+      activities := [{ scheduleSha256 := "sha-cj", schedulePage := some 0, inNormNomenclature := true,
+                       scheduleChecked := true, norm := some normOk }]
+    } = .blocked (.conflict 690601 690601) ∧
+    (match evalArt69IncomeNorm {
+        isLiberalProfession := false, hasMixedNonNormActivity := false
+        priorYearGrossBani := 0, evalYear := 2025
+        activities := [{ scheduleSha256 := "", schedulePage := none, inNormNomenclature := true,
+                         scheduleChecked := true, norm := some normOk }]
+      } with
+     | .value r =>
+         r.regime == .incomeNorm && r.normAvailable &&
          (match r.tax with | some t => t.annualPitExactBani == 500000 | none => false)
      | _ => false) = true ∧
     (match evalArt69IncomeNorm {
         isLiberalProfession := false, hasMixedNonNormActivity := false
         priorYearGrossBani := 0, evalYear := 2026
         activities := [
-          { scheduleSha256 := "sha-cj", inNormNomenclature := true, scheduleChecked := true, norm := some normOk },
-          { scheduleSha256 := "sha-tm", inNormNomenclature := false, scheduleChecked := false, norm := none }
+          { scheduleSha256 := "sha-cj", schedulePage := some 1, inNormNomenclature := true,
+            scheduleChecked := true, norm := some normOk },
+          { scheduleSha256 := "sha-tm", schedulePage := none, inNormNomenclature := false,
+            scheduleChecked := false, norm := none }
         ]
       } with
      | .value r =>
          r.regime == .mandatoryRealSystem && !r.normAvailable &&
-         r.scheduleSha256s == ["sha-cj", "sha-tm"] && r.tax == none
+         r.scheduleSha256s == ["sha-cj", "sha-tm"] && r.schedulePages == [some 1, none] && r.tax == none
      | _ => false) = true ∧
     evalArt69IncomeNorm {
       isLiberalProfession := false, hasMixedNonNormActivity := false
       priorYearGrossBani := 0, evalYear := 2026
-      activities := [{ scheduleSha256 := "sha-cj", inNormNomenclature := true,
+      activities := [{ scheduleSha256 := "sha-cj", schedulePage := some 1, inNormNomenclature := true,
                        scheduleChecked := false, norm := none }]
     } = .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906) ∧
     (match evalArt68s2AnrpSettlement {
@@ -4641,6 +4684,11 @@ theorem pit_ssc_residual_combined_catalog_sanity :
                        documentedTotalCostBani := 500000, hasExpenseSubstantiation := false }]
       isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 2
     } = .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 11502) ∧
+    evalArt68s2AnrpSettlement {
+      operations := [{ grossPaymentBani := 1000000, totalClaimRightValueBani := 500000,
+                       documentedTotalCostBani := 0, hasExpenseSubstantiation := false }]
+      isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 2
+    } = .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 680203) ∧
     evalArt118LossCarryforwardValidated {
       currentYear := 2023, incomeCategory := .independentActivitiesRealSystem
       sameSourceEligible := true, currentNetExactBani := 1000000

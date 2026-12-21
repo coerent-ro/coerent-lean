@@ -1426,14 +1426,24 @@ def evalPfaBudget (year : Nat) (minimumWageJan1Bani : Nat)
     straddlesCassThresholdUnderLeiRounding := false
     straddlesArt77FractionalGap := false }
 
-/-- Select the highest-net eligible route (tie-break order: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
+/-- Insert an eligible budget route descending by `netInPocketRat`, preserving tie order
+    (`microSrl`, `profitSrl`, `pfa`, `salary`). -/
+private def insertRouteDescNet (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
+  | [] => [r]
+  | x :: xs =>
+      if x.netInPocketRat ≤ r.netInPocketRat then r :: x :: xs
+      else x :: insertRouteDescNet r xs
+
+/-- Rank eligible budget routes descending by `netInPocketRat` (tie-break order: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
+private def rankBudgetRoutes (m p s f : RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
+  ([m, p, f, s].filter (·.eligible)).foldr insertRouteDescNet []
+
+/-- Select the highest-net eligible route directly from `rankBudgetRoutes`
+    (tie-break order: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
 def selectBestBudgetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Rat :=
-  let routes : List RoutePayoutBreakdown := [m, p, f, s].filter (·.eligible)
-  match routes with
+  match rankBudgetRoutes m p s f with
   | [] => (.pfa, f.netInPocketRat)
-  | r0 :: rs =>
-      let best := rs.foldl (fun acc r => if acc.netInPocketRat < r.netInPocketRat then r else acc) r0
-      (best.route, best.netInPocketRat)
+  | best :: _ => (best.route, best.netInPocketRat)
 
 /-- The other `Art. 155(1)(c)-(h)` income of the year the dividend is paid, which `Art. 170(2)` adds to the dividend
     "în anul de realizare a veniturilor". A dividend paid in the fiscal year uses the fiscal year's amount. One paid
@@ -1718,14 +1728,28 @@ def solveMicroRevenueForPreTaxNeed (higherRateTier : Option (Rat × Nat)) (hasLi
         let revHigher : Rat := neededPostMicroTax / (1 - higherRate)
         (revHigher, revHigher * higherRate)
 
-/-- Select the lowest-total-tax eligible route for `target_net_payout` (tie-break: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
+/-- Insert an eligible target-net route ascending by `companyBudgetRat`, then `totalTaxRat`,
+    preserving tie order (`microSrl`, `profitSrl`, `pfa`, `salary`). -/
+private def insertRouteAscTargetCost (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
+  | [] => [r]
+  | x :: xs =>
+      if r.companyBudgetRat < x.companyBudgetRat ||
+          (r.companyBudgetRat == x.companyBudgetRat && r.totalTaxRat ≤ x.totalTaxRat) then
+        r :: x :: xs
+      else
+        x :: insertRouteAscTargetCost r xs
+
+/-- Rank eligible target-net routes ascending by `companyBudgetRat`, then `totalTaxRat`
+    (tie-break order: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
+private def rankTargetRoutes (m p s f : RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
+  ([m, p, f, s].filter (·.eligible)).foldr insertRouteAscTargetCost []
+
+/-- Select the lowest-cost eligible route for `target_net_payout` directly from `rankTargetRoutes`
+    (tie-break: `microSrl`, `profitSrl`, `pfa`, `salary`). -/
 def selectLowestCostTargetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Rat × Rat :=
-  let routes : List RoutePayoutBreakdown := [m, p, f, s].filter (·.eligible)
-  match routes with
+  match rankTargetRoutes m p s f with
   | [] => (.profitSrl, p.totalTaxRat, p.companyBudgetRat)
-  | r0 :: rs =>
-      let best := rs.foldl (fun acc r => if r.totalTaxRat < acc.totalTaxRat then r else acc) r0
-      (best.route, best.totalTaxRat, best.companyBudgetRat)
+  | best :: _ => (best.route, best.totalTaxRat, best.companyBudgetRat)
 
 /-- Master Mode 2 entrypoint (`target_net_payout`): reverse-solves the exact minimum upfront pre-tax
     company profit / revenue / lawful full-time payroll budget and total taxes needed to put `targetNetBani`
@@ -3361,24 +3385,6 @@ private def TargetNetPayoutSummaryFacts.toTargetFacts
   paymentYearOtherBucketBIncomeBani := facts.paymentYearOtherBucketBIncomeBani
 }
 
-private def insertRouteDescNet (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
-  | [] => [r]
-  | x :: xs =>
-      if x.netInPocketRat ≤ r.netInPocketRat then r :: x :: xs
-      else x :: insertRouteDescNet r xs
-
-private def sortRoutesDescNet (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
-  routes.foldr insertRouteDescNet []
-
-private def insertRouteAscBudget (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
-  | [] => [r]
-  | x :: xs =>
-      if r.companyBudgetRat ≤ x.companyBudgetRat then r :: x :: xs
-      else x :: insertRouteAscBudget r xs
-
-private def sortRoutesAscBudget (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
-  routes.foldr insertRouteAscBudget []
-
 private def routeBeats (a b : RoutePayoutBreakdown) : Option Bool :=
   if a.eligible && b.eligible then some (decide (b.netInPocketRat < a.netInPocketRat)) else none
 
@@ -3410,8 +3416,8 @@ def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetSummaryFacts) :
       .blocked (.conflict 15666 7701)
     else
       (evalCompanyPayoutBudget facts.toBudgetFacts).map fun res =>
-        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
-        let eligRoutes : List RoutePayoutBreakdown := sortRoutesDescNet (allRoutes.filter (·.eligible))
+        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.pfa, res.salary]
+        let eligRoutes : List RoutePayoutBreakdown := rankBudgetRoutes res.microSrl res.profitSrl res.salary res.pfa
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
         let tiedBest : List PayoutRouteId :=
           (eligRoutes.filter fun r => r.netInPocketRat == res.bestNetRat).map (·.route)
@@ -3450,8 +3456,8 @@ def evalTargetNetPayoutSummary (facts : TargetNetPayoutSummaryFacts) :
       .blocked (.conflict 15666 7701)
     else
       (evalTargetNetPayout facts.toTargetFacts).map fun res =>
-        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
-        let eligRoutes : List RoutePayoutBreakdown := sortRoutesAscBudget (allRoutes.filter (·.eligible))
+        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.pfa, res.salary]
+        let eligRoutes : List RoutePayoutBreakdown := rankTargetRoutes res.microSrl res.profitSrl res.salary res.pfa
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
         let minBudgetOpt : Option Rat := eligRoutes.head?.map (·.companyBudgetRat)
         let tiedCheapest : List PayoutRouteId :=
@@ -3540,10 +3546,32 @@ theorem payout_summary_ranking_and_guards :
      | _ => false) = true ∧
     (match evalTargetNetPayoutSummary (mkTargetSummary 10000000 0) with
      | .value r =>
+         r.rankedEligibleRoutes.head? == some r.lowestCostRoute &&
          r.rankedEligibleRoutes.length == 4 &&
          !r.tiedCheapestRoutes.isEmpty &&
          r.ineligibleRoutes.isEmpty
      | _ => false) = true ∧
+    (let mkRoute (id : PayoutRouteId) (net budget tax : Rat) : RoutePayoutBreakdown := {
+        route := id, eligible := true, ineligibilityReason := none,
+        companyBudgetRat := budget, corporateTaxRat := 0, dividendOrGrossRat := budget,
+        withholdingOrPayrollTaxRat := tax, personalCasRat := 0, personalCassRat := 0,
+        retainedReserveRat := 0, art22SpecialReserveRat := 0, sponsorshipOutlayRat := 0,
+        sponsorshipCreditRat := 0, totalTaxRat := tax, bonusReceivableRat := 0,
+        effectiveNetTaxAfterBonusRat := tax, netInPocketRat := net, effectiveTaxRateBps := 0,
+        deltaVsBestRat := 0, straddlesCassThresholdUnderLeiRounding := false,
+        straddlesArt77FractionalGap := false }
+      let m := mkRoute .microSrl 5000000 10000000 5000000
+      let p := mkRoute .profitSrl 5100000 9900000 4800000
+      let s := mkRoute .salary 5714550 9000000 3285450
+      let f := mkRoute .pfa 5714550 9000000 3285450
+      let rankedB := (rankBudgetRoutes m p s f).map (·.route)
+      let rankedT := (rankTargetRoutes m p s f).map (·.route)
+      rankedB == [.pfa, .salary, .profitSrl, .microSrl] &&
+      (selectBestBudgetRoute m p s f).1 == .pfa &&
+      rankedB.head? == some (selectBestBudgetRoute m p s f).1 &&
+      rankedT == [.pfa, .salary, .profitSrl, .microSrl] &&
+      (selectLowestCostTargetRoute m p s f).1 == .pfa &&
+      rankedT.head? == some (selectLowestCostTargetRoute m p s f).1) = true ∧
     evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with
       paymentYearOtherBucketBIncomeBani := some 2500000 } =
       .blocked (.conflict 170021 174071) ∧

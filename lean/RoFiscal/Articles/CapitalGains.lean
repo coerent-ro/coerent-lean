@@ -3893,7 +3893,9 @@ deriving DecidableEq, Repr
 def evalBrokerSaleFromLots (facts : BrokerSaleFromLotsFacts) : Verdict BrokerSaleResult :=
   (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval facts.sale.saleDay).bind fun _ =>
   (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval facts.sale.saleDay).bind fun _ =>
-  if facts.acquisitionLots.isEmpty || facts.acquisitionLots.any (fun lot => lot.qty == 0) then
+  if facts.acquisitionLots.isEmpty ||
+      facts.acquisitionLots.any (fun lot => lot.qty == 0 || 100000000 < lot.qty) ||
+      100000000 < facts.sale.qtySold then
     .blocked (.conflict 970811 970811)
   else if facts.sale.grossProceedsBani < 0 || facts.sale.sellFeeBani < 0 then
     .blocked (.conflict 970812 970812)
@@ -3908,28 +3910,31 @@ private def evalPensionExemptions (monthDay : Day) (allowanceBani largestGrossBa
     (recipientAgeYears : Option Nat)
     (hasSevereOrPronouncedDisability personalCassExempt nonContributoryPart : Option Bool) :
     Verdict (Bool × Bool) :=
-  let isMinor : Bool := recipientAgeYears.any (· < 18)
-  if isMinor && personalCassExempt == some false then
-    .blocked (.conflict 15401 15706)
+  if recipientAgeYears.any (130 < ·) then
+    .blocked (.conflict 154011 157061)
   else
-    let needsDisabilityForPreFlatNonContrib : Bool :=
-      decide (monthDay < pensionFlatRateFrom) &&
-      decide (pensionArt101NonTaxableCeilingExactBani < (largestGrossBani : Rat)) &&
-      nonContributoryPart != some false
-    let needsDisability : Bool :=
-      hasSevereOrPronouncedDisability.isNone &&
-      (decide (allowanceBani < largestGrossBani) || needsDisabilityForPreFlatNonContrib)
-    let needsCassAnswer : Bool :=
-      decide (allowanceBani < largestGrossBani) &&
-      pensionCassAppliesOn monthDay && !isMinor && personalCassExempt.isNone
-    let missingKeys : List FactKey :=
-      (if needsDisability then [.transitionalAct 6001003] else []) ++
-      (if needsCassAnswer then [.transitionalAct 15706001] else [])
-    if !missingKeys.isEmpty then
-      .blocked (.missing missingKeys)
+    let isMinor : Bool := recipientAgeYears.any (· < 18)
+    if isMinor && personalCassExempt == some false then
+      .blocked (.conflict 15401 15706)
     else
-      .value (hasSevereOrPronouncedDisability.getD false,
-              pensionCassExemptArt154 recipientAgeYears (personalCassExempt.getD false))
+      let needsDisabilityForPreFlatNonContrib : Bool :=
+        decide (monthDay < pensionFlatRateFrom) &&
+        decide (pensionArt101NonTaxableCeilingExactBani < (largestGrossBani : Rat)) &&
+        nonContributoryPart != some false
+      let needsDisability : Bool :=
+        hasSevereOrPronouncedDisability.isNone &&
+        (decide (allowanceBani < largestGrossBani) || needsDisabilityForPreFlatNonContrib)
+      let needsCassAnswer : Bool :=
+        decide (allowanceBani < largestGrossBani) &&
+        pensionCassAppliesOn monthDay && !isMinor && personalCassExempt.isNone
+      let missingKeys : List FactKey :=
+        (if needsDisability then [.transitionalAct 6001003] else []) ++
+        (if needsCassAnswer then [.transitionalAct 15706001] else [])
+      if !missingKeys.isEmpty then
+        .blocked (.missing missingKeys)
+      else
+        .value (hasSevereOrPronouncedDisability.getD false,
+                pensionCassExemptArt154 recipientAgeYears (personalCassExempt.getD false))
 
 /-- Single-record catalog facts for survivor pension per heir combining `evalSurvivorPensionPerHeir`
     with `pensionCassExemptArt154` minor/personal CASS exemption resolution. -/
@@ -3950,6 +3955,8 @@ def evalSurvivorPensionWithExemption (facts : SurvivorPensionFacts) : Verdict Pe
   (evalPensionAllowanceAndRate facts.monthDay).bind fun (thr, _) =>
     if facts.totalSurvivorPensionBani ≤ 0 then
       .blocked (.conflict 101051 101051)
+    else if 1000000 < facts.survivorCount then
+      .blocked (.conflict 101052 101052)
     else if facts.survivorCount == 0 || facts.totalSurvivorPensionBani % (facts.survivorCount : Int) != 0 then
       .blocked (.outOfScope scopeSurvivorSplit)
     else
@@ -4151,6 +4158,26 @@ theorem capital_gains_combined_catalog_sanity :
       sale := { saleDay := ymd 2026 3 1, qtySold := 10, grossProceedsBani := 1500000,
                 sellFeeBani := 0, isPublicDebtTitle := false }
     } = .blocked (.conflict 970811 970811) ∧
+    evalBrokerSaleFromLots {
+      acquisitionLots := [{ acquiredDay := ymd 2024 1 10, qty := 100000001, totalCostBani := 1000000 }]
+      sale := { saleDay := ymd 2026 3 1, qtySold := 10, grossProceedsBani := 1500000,
+                sellFeeBani := 0, isPublicDebtTitle := false }
+    } = .blocked (.conflict 970811 970811) ∧
+    evalBrokerSaleFromLots {
+      acquisitionLots := [{ acquiredDay := ymd 2024 1 10, qty := 10, totalCostBani := 1000000 }]
+      sale := { saleDay := ymd 2026 3 1, qtySold := 100000001, grossProceedsBani := 1500000,
+                sellFeeBani := 0, isPublicDebtTitle := false }
+    } = .blocked (.conflict 970811 970811) ∧
+    evalPublicMonthlyPension {
+      monthDay := ymd 2026 6 1
+      grossPensionBani := 250000
+      recipientAgeYears := some 131
+    } = .blocked (.conflict 154011 157061) ∧
+    evalSurvivorPensionWithExemption {
+      monthDay := ymd 2026 6 1
+      totalSurvivorPensionBani := 100000100
+      survivorCount := 1000001
+    } = .blocked (.conflict 101052 101052) ∧
     evalBrokerSaleFromLots {
       acquisitionLots := [{ acquiredDay := ymd 2024 1 10, qty := 10, totalCostBani := 1000000 }]
       sale := { saleDay := ymd 2026 3 1, qtySold := 10, grossProceedsBani := -100,
