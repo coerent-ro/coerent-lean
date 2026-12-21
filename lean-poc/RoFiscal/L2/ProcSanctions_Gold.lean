@@ -11,6 +11,7 @@ import RoFiscal.Generated.CF.T10
 import RoFiscal.BatchC.Provenance
 import RoFiscal.BatchD.Provenance
 import RoFiscal.L3.CPFBridge
+import RoFiscal.L2.Art412_419_Gold
 
 namespace RoFiscal.L2.ProcSanctions_Gold
 
@@ -279,27 +280,6 @@ structure FineRangeLei where
 deriving DecidableEq, Repr
 
 def zeroFine : FineRangeLei := { minLei := 0, maxLei := 0 }
-
-/-- Validated civil calendar date `(year, month, day)`. -/
-structure CivilDate where
-  year : Int
-  month : Nat
-  day : Nat
-  valid : validDate year month day = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (x : CivilDate) : Day := ymd x.year x.month x.day
-def CivilDate.monthIdx (x : CivilDate) : Int := 12 * x.year + x.month - 1
-def CivilDate.monthLast (x : CivilDate) : Day := ymd x.year x.month (daysInMonth x.year x.month)
-
-def dayFromMonthIdx (idx : Int) (day : Nat) : Day :=
-  let m := (idx % 12).toNat + 1
-  let y := idx / 12
-  ymd y m (Nat.min day (daysInMonth y m))
-
-/-- Add `n` calendar months clamping day to end of target month (`CPC Art. 181(1) pct. 3`). -/
-def CivilDate.addMonths (x : CivilDate) (n : Nat) : Day :=
-  dayFromMonthIdx (x.monthIdx + n) x.day
 
 /-- Covered working-day calendar for `CPF Art. 75` & `Legea 82/1991 Art. 36`. -/
 structure WorkCalendar where
@@ -1347,8 +1327,6 @@ def evalPersonalExciseArt413 (q : PersonalCarry413) (isIndividual forPersonalUse
   let occ ← requireKnown 41301 occasional
   let own ← requireKnown 41302 ownUseEvidence
   return if occ && own then .acquisitionStateOnly else .commercialChargeableInRomania
-
-abbrev MemberStateId := Nat
 
 inductive Proof412 where
   | completion

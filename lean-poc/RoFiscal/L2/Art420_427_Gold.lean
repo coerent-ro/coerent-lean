@@ -3,14 +3,12 @@
 
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.Compliance2026_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art420_427_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.Compliance2026_Gold
 
 /-- The unnumbered Art. 422 uses the article digest. All other pins are paragraph digests. -/
 def markingCites : List RoFiscal.Corpus.Cite := [
@@ -313,7 +311,7 @@ private def calendarDay : Verdict Day → Option Day
   | _ => none
 
 private def workingDeadline (day : Option Day) (n : Nat) : Option Day :=
-  day.bind fun d => calendarDay (addWorkingDaysVerdict d n)
+  day.bind fun d => calendarDay (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d n)
 
 private def sixMonths (day : Option Day) : Option Day :=
   day.bind fun d => calendarDay (nextWorkingDayVerdict (addMonthsToDay d 6))
