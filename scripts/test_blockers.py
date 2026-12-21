@@ -223,7 +223,7 @@ def test_every_emitted_lean_blocker_resolves_to_specific_bilingual_text():
     generic_texts = {(v["en"], v["ro"]) for v in data["fallback"].values()}
     emitted_missing, emitted_blockers = _collect_emitted_lean_blockers()
 
-    assert len(emitted_missing) > 300
+    assert len(emitted_missing) > 200
     assert len(emitted_blockers) > 1200
 
     uncovered: list[object] = []

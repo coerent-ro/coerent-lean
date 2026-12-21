@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import time
+import typing
 from collections import defaultdict
 from collections.abc import Callable, Set as AbstractSet
 from functools import cache
@@ -104,7 +105,7 @@ BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
 FACTKEY_0_RE = re.compile(r"\.(bnrFixingCloseFiscalYear|dividendPaidStatus|dividendWithholdingEvidence)\b")
 FACTKEY_1_RE = re.compile(rf"\.transitionalAct\s+{BLOCKER_ARG}")
 FACTKEY_2_RE = re.compile(rf"\.historicalText\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
-FACTKEY_INPUT_RE = re.compile(r'\.inputFact\s*(?:\(\s*)?"([^"]*)"')
+FACTKEY_INPUT_RE = re.compile(r'(?:\.inputFact|requireInputFact)\s*(?:\(\s*)?"([^"]*)"')
 SNAKE_CASE_PATH_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 
 
@@ -180,10 +181,28 @@ def _is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
     )
 
 
+def _model_leaf_keys(model: type) -> set[str]:
+    from pydantic import BaseModel
+
+    keys: set[str] = set()
+    for field_name, field_info in model.model_fields.items():
+        if field_name == "rule":
+            continue
+        keys.add(field_name)
+        stack = [field_info.annotation]
+        while stack:
+            ann = stack.pop()
+            if isinstance(ann, type) and issubclass(ann, BaseModel):
+                keys.update(_model_leaf_keys(ann))
+            else:
+                stack.extend(typing.get_args(ann))
+    return keys
+
+
 def _load_module_input_keys(
     root: Path, files: list[tuple[str, list[str], list[str]]]
 ) -> Callable[[str], set[str]] | None:
-    """Return a lazy `module_name -> public_input_keys` lookup derived from contract.py + types.json + dependencies.tsv."""
+    """Return a lazy `module_name -> public_input_leaf_keys` lookup derived from arguments.model_for (or types.json leaf walk)."""
     rules_dir = root / "app" / "backend" / "rules"
     types_path = rules_dir / "types.json"
     if not types_path.is_file():
@@ -223,6 +242,19 @@ def _load_module_input_keys(
                 if calc in rules and decl:
                     mod_calcs[decl_to_module(decl)].add(calc)
 
+    use_live_models = root.resolve() == ROOT.resolve()
+    decl_to_rule_id = {decl: rule_id for rule_id, decl in contract.NAMES.items()} if use_live_models else {}
+    arguments_mod = None
+    if use_live_models:
+        from app.backend.rules import arguments as arguments_mod
+
+    scalar_types = frozenset(
+        {"Bool", "Char", "String", "Nat", "Int", "Rat", contract.DAY, contract.ENTITY, contract.MEMBER, contract.BANI, contract.BNR, contract.RATIO}
+    )
+
+    def is_scalar_ty(ty: str) -> bool:
+        return ty in scalar_types or ty.rsplit(".", 1)[-1] in contract.DATES or ty.endswith(".CivilMonth")
+
     def choices_for(ty: str) -> dict[str, list[list[str]]]:
         head, *args = contract.parts(ty)
         if head == "Prod":
@@ -258,29 +290,42 @@ def _load_module_input_keys(
     def input_keys_for_rule(rule_decl: str) -> set[str]:
         if rule_decl in rule_keys_cache:
             return rule_keys_cache[rule_decl]
+        if use_live_models and arguments_mod is not None and rule_decl in decl_to_rule_id:
+            keys = _model_leaf_keys(arguments_mod.model_for(decl_to_rule_id[rule_decl]))
+            rule_keys_cache[rule_decl] = keys
+            return keys
         keys: set[str] = set()
 
         def walk(ref: str, ty: str, public_path: str) -> None:
             head = contract.parts(ty)[0]
             if head in ("Proof", "Function", contract.WORK_CALENDAR):
                 return
-            if head in ("List", "Option", contract.VERDICT):
+            if head in ("Option", contract.VERDICT):
                 walk(ref, contract.parts(ty)[1], public_path)
                 return
-            keys.add(field_key(ref, ty, public_path))
-            if (
-                head.rsplit(".", 1)[-1] in contract.DATES
-                or head in (contract.RATIO, contract.BNR)
-                or head.endswith(".CivilMonth")
-            ):
+            if head == "List":
+                keys.add(field_key(ref, ty, public_path))
+                item_ty = contract.parts(ty)[1]
+                if not is_scalar_ty(item_ty):
+                    item_variants = {
+                        c: flds for c, flds in choices_for(item_ty).items() if all(fty != item_ty for _, fty in flds)
+                    }
+                    if not (item_variants and not any(item_variants.values())):
+                        walk(ref, item_ty, public_path)
                 return
-            for ctor, fields in choices_for(ty).items():
+            if is_scalar_ty(ty):
+                keys.add(field_key(ref, ty, public_path))
+                return
+            variants = {
+                c: flds for c, flds in choices_for(ty).items() if all(fty != ty for _, fty in flds)
+            }
+            if len(variants) > 1:
+                keys.add(field_key(ref, ty, public_path))
+            for ctor, fields in variants.items():
                 parent, tag = ctor.rsplit(".", 1)
                 owner = parent if tag == "mk" else ctor
                 pub_prefix = public_path if tag == "mk" else public_path + "_" + contract.to_snake_case(tag)
                 for fname, fty in fields:
-                    if fty == ty:
-                        continue
                     cref = ref if parent == "Sum" else (ref if parent == "Prod" else owner) + "." + fname
                     walk(cref, fty, pub_prefix + "_" + contract.to_snake_case(fname))
 
@@ -336,7 +381,9 @@ def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[s
             blocks.append((cur_lns, "\n".join(cur_parts)))
         for block_lns, block_text in blocks:
             for m in FACTKEY_INPUT_RE.finditer(block_text):
-                if not _is_ctor_dot(block_text, m.start(), "FactKey"):
+                if block_text[m.start()] == "." and not _is_ctor_dot(block_text, m.start(), "FactKey"):
+                    continue
+                if block_text[m.start()] != "." and m.start() > 0 and block_text[m.start() - 1] in _IDENT_CHARS:
                     continue
                 lineno = block_lns[block_text.count("\n", 0, m.start())]
                 path_lit = m.group(1)

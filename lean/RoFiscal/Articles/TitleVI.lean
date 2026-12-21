@@ -176,7 +176,7 @@ def fkArmsLengthSplit               : FactKey := .historicalText 259 2
 def fkBnrPaymentDayRate             : FactKey := .historicalText 224 5
 def fkPrescriptionWithinLimit              : FactKey := .inputFact "within_prescription" []
 private def fkRoutedPrescriptionWithinLimit : FactKey := .inputFact "phase_reassess_within_prescription" []
-def fkTitleVIDividendTiming                : FactKey := .inputFact "f_dividend_timing" []
+def fkTitleVIDividendTiming                : FactKey := .inputFact "f_dividend_timing_distribution_date" []
 private def fkTitleVIDividendInterimFiscalYear : FactKey := .inputFact "f_dividend_timing_interim_fiscal_year_start_year" []
 private def fkTitleVIDividendModifiedCutoff : FactKey := .inputFact "f_dividend_timing_first_day_of_modified_fiscal_year_starting2026_date" []
 def fkNetRegularizationResidence    : FactKey := .historicalText 225 2
@@ -2761,7 +2761,7 @@ theorem titleVI_routed_prescription_and_dividend_child_missing_keys :
     evalTreatyRegularization royFacts (ymd 2026 8 1) none 1600 =
       .blocked (.missing [.inputFact "within_prescription" []]) ∧
     evalTitleVI divBase =
-      .blocked (.missing [.inputFact "f_dividend_timing" []]) ∧
+      .blocked (.missing [.inputFact "f_dividend_timing_distribution_date" []]) ∧
     evalTitleVI divMissingInterim =
       .blocked (.missing [.inputFact "f_dividend_timing_interim_fiscal_year_start_year" []]) ∧
     evalTitleVIWithholding divMissingInterim =

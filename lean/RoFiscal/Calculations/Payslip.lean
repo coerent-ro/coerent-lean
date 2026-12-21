@@ -1203,7 +1203,7 @@ private def fringeKeysForPayslip : FringeFactKeys := {
 
 private def employeeArt78PayslipKeys : EmployeeArt78FactKeys := {
   unionDuesDoc := .inputFact "facts_emp_art78_deductions_union_dues_paid_lei" []
-  priorEmployerCert := .inputFact "facts_emp_art78_deductions" []
+  priorEmployerCert := .inputFact "facts_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" []
   bnrEurRon4 := .inputFact "facts_bnr_eur_ron4" []
   voluntaryPensionDocs := .inputFact "facts_emp_art78_deductions_voluntary_pension_qualifying_documentation" []
   voluntaryPensionPrior := .inputFact "facts_emp_art78_deductions_voluntary_pension_prior_used_eur" []
@@ -1335,8 +1335,19 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
           else
             match inp.partTimeFloorStatus with
             | none =>
-                .blocked (.missing [if useCatalogKeys then .inputFact "facts_part_time_floor_status" []
-                  else factKeyPartTimeFloorStatus])
+                if useCatalogKeys then
+                  .blocked (.missing [
+                    .inputFact "facts_part_time_floor_status_employee_age_years" [],
+                    .inputFact "facts_part_time_floor_status_enrolled_student" [],
+                    .inputFact "facts_part_time_floor_status_apprentice" [],
+                    .inputFact "facts_part_time_floor_status_disability_or_reduced_hours_right" [],
+                    .inputFact "facts_part_time_floor_status_public_old_age_pension" [],
+                    .inputFact "facts_part_time_floor_status_special_or_non_integrated_pension" [],
+                    .inputFact "facts_part_time_floor_status_employment_contract_count" [],
+                    .inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []
+                  ])
+                else
+                  .blocked (.missing [factKeyPartTimeFloorStatus])
             | some facts =>
                 Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay facts) fun isEx =>
                   if isEx then .value (0, 0, 0, 0)

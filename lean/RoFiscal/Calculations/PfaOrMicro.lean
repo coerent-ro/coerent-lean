@@ -355,10 +355,20 @@ private def remapPfaVsMicroTaxBlocker (facts : PfaVsMicroFacts) : Verdict Rat �
         else if k == RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalQuarterlySplit then
           let missingRev :=
             if facts.microTransitionalQuarterlyRevenuesBani.isSome then []
-            else [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]
+            else [
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+            ]
           let missingCaen :=
             if facts.microTransitionalQuarterlyListedCaen.isSome || facts.microTransitionalHasListedCaen.isSome then []
-            else [.inputFact "facts_micro_transitional_quarterly_listed_caen" []]
+            else [
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_second" []
+            ]
           missingRev ++ missingCaen
         else [k]
       .blocked (.missing (keys.flatMap expandKey))
@@ -509,11 +519,21 @@ theorem pfa_vs_micro_winner_and_guards :
     evalPfaVsMicro {
       taxYear := 2025, annualRevenueBani := 40000000, annualExpensesBani := 0
       microTransitionalHasListedCaen := some false
-    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) ∧
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) ∧
     evalPfaVsMicro {
       taxYear := 2025, annualRevenueBani := 10000000, annualExpensesBani := 0
       microTransitionalQuarterlyListedCaen := some (true, false, false, false)
-    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) ∧
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) ∧
     (match evalPfaVsMicro {
         taxYear := 2026, annualRevenueBani := 2000000, annualExpensesBani := 0
         outsideSalaryBani := some 123456 } with

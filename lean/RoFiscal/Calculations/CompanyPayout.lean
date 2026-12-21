@@ -3401,10 +3401,20 @@ private def remapCompanyPayoutSummaryBlocker
         else if k == factKeyMicroTransitionalQuarterlySplit && includeQuarterlySplit then
           let missingRev :=
             if quarterlyRevenuesSupplied then []
-            else [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]
+            else [
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+              .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+            ]
           let missingCaen :=
             if quarterlyListedCaenSupplied || annualListedCaenSupplied then []
-            else [.inputFact "facts_micro_transitional_quarterly_listed_caen" []]
+            else [
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_first" [],
+              .inputFact "facts_micro_transitional_quarterly_listed_caen_second_second_second" []
+            ]
           missingRev ++ missingCaen
         else if k == factKeySponsorshipNgoRegistered then
           [.inputFact "facts_sponsorship_ngo_registered" []]
@@ -3628,12 +3638,22 @@ theorem payout_summary_ranking_and_guards :
       mkBudgetSummary 40000000 0 with
         taxYear := 2025, dividendDistributionYear := 2025,
         microTransitionalHasListedCaen := some false
-    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) ∧
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) ∧
     evalCompanyPayoutBudgetSummary {
       mkBudgetSummary 10000000 0 with
         taxYear := 2025, dividendDistributionYear := 2025,
         microTransitionalQuarterlyListedCaen := some (true, false, false, false)
-    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) := by
+    } = .blocked (.missing [
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_first_lei" [],
+      .inputFact "facts_micro_transitional_quarterly_revenues_bani_second_second_second_lei" []
+    ]) := by
   decide +kernel
 
 end RoFiscal.Calculations.CompanyPayout

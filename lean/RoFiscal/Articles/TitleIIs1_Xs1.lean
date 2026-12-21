@@ -1041,7 +1041,19 @@ def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (f
         match prof.anreStatus with
         | .mixedRegulated =>
             match anreCarveOut with
-            | none => .blocked (.missing [.inputFact "anre_carve_out" []])
+            | none =>
+                .blocked (.missing [
+                  .inputFact "anre_carve_out_vt_lei" [],
+                  .inputFact "anre_carve_out_vs_non_taxable_art23_24_lei" [],
+                  .inputFact "anre_carve_out_vs_product_inventory_cost_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_wip_services_cost_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_self_constructed_asset_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_subsidy_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_insurance_indemnity_rev_lei" [],
+                  .inputFact "anre_carve_out_vs_excise_offset_rev_lei" [],
+                  .inputFact "anre_carve_out_i_assets_in_progress_lei" [],
+                  .inputFact "anre_carve_out_a_depreciation_post2025_lei" []
+                ])
             | some carve => icasFromRawBase (icasRawBaseBani (applyAnreCarveOut ind carve)) negPolicy
         | _ => icasFromRawBase (icasRawBaseBani ind) negPolicy
 
@@ -2104,7 +2116,18 @@ theorem check_div_04_anre_carveout_and_para1_3 :
         anreStatus := .unregulated, para1_sup3_Sales := .mixedListedAndMotorFuelRevenue }
     let supOnlyAnc : IcasQuarterProfile := { supMixed with para1_sup3_Sales := .onlyListedAncillaryRevenue }
     evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind none =
-      .blocked (.missing [.inputFact "anre_carve_out" []]) ∧
+      .blocked (.missing [
+        .inputFact "anre_carve_out_vt_lei" [],
+        .inputFact "anre_carve_out_vs_non_taxable_art23_24_lei" [],
+        .inputFact "anre_carve_out_vs_product_inventory_cost_rev_lei" [],
+        .inputFact "anre_carve_out_vs_wip_services_cost_rev_lei" [],
+        .inputFact "anre_carve_out_vs_self_constructed_asset_rev_lei" [],
+        .inputFact "anre_carve_out_vs_subsidy_rev_lei" [],
+        .inputFact "anre_carve_out_vs_insurance_indemnity_rev_lei" [],
+        .inputFact "anre_carve_out_vs_excise_offset_rev_lei" [],
+        .inputFact "anre_carve_out_i_assets_in_progress_lei" [],
+        .inputFact "anre_carve_out_a_depreciation_post2025_lei" []
+      ]) ∧
     evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind (some ind) = .value 0 ∧
     evalIcasCumulativeTax (.roLegalPerson false) supMixed (mkCalendarFiscalYear 2026) ind none none =
       .blocked (.disputed 460213) ∧
@@ -2844,9 +2867,33 @@ def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQ
       | .blocked (.missing [.transitionalAct 460104]) =>
           .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []])
       | .blocked (.missing [.transitionalAct 460101]) =>
-          .blocked (.missing [.inputFact "f_following_year_turnover" []])
+          .blocked (.missing [
+            .inputFact "f_following_year_turnover_interest_income_lei" [],
+            .inputFact "f_following_year_turnover_dividend_income_lei" [],
+            .inputFact "f_following_year_turnover_fee_commission_income_lei" [],
+            .inputFact "f_following_year_turnover_derecognition_non_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_held_for_trading_net_lei" [],
+            .inputFact "f_following_year_turnover_mandatorily_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_designated_fvtpl_net_lei" [],
+            .inputFact "f_following_year_turnover_hedge_accounting_net_lei" [],
+            .inputFact "f_following_year_turnover_fx_differences_net_lei" [],
+            .inputFact "f_following_year_turnover_non_financial_derecognition_net_lei" [],
+            .inputFact "f_following_year_turnover_other_operating_income_lei" []
+          ])
       | .blocked (.missing [.transitionalAct 460141]) =>
-          .blocked (.missing [.inputFact "f_second_half_split_turnover" []])
+          .blocked (.missing [
+            .inputFact "f_second_half_split_turnover_interest_income_lei" [],
+            .inputFact "f_second_half_split_turnover_dividend_income_lei" [],
+            .inputFact "f_second_half_split_turnover_fee_commission_income_lei" [],
+            .inputFact "f_second_half_split_turnover_derecognition_non_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_held_for_trading_net_lei" [],
+            .inputFact "f_second_half_split_turnover_mandatorily_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_designated_fvtpl_net_lei" [],
+            .inputFact "f_second_half_split_turnover_hedge_accounting_net_lei" [],
+            .inputFact "f_second_half_split_turnover_fx_differences_net_lei" [],
+            .inputFact "f_second_half_split_turnover_non_financial_derecognition_net_lei" [],
+            .inputFact "f_second_half_split_turnover_other_operating_income_lei" []
+          ])
       | other => other
 
 /-- Input record for `Art. 46^2` ICAS oil & gas turnover tax calculation (zero defaults). -/

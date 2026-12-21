@@ -892,6 +892,110 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
+def test_input_fact_ci_rejects_non_leaf_container_and_raw_bani_keys(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "app/backend/rules/entries.tsv",
+        "declaration\tcoverage\n"
+        "RoFiscal.Articles.Sample.evalSample\tcatalog\n"
+        "RoFiscal.Articles.LeafGuard.evalLeafGuard\tcatalog\n",
+    )
+    _write(
+        tmp_path / "app/backend/rules/types.json",
+        json.dumps(
+            {
+                "rules": {
+                    "RoFiscal.Articles.Sample.evalSample": {
+                        "args": [["f", "RoFiscal.Articles.Sample.SampleFacts"]],
+                        "out": "Nat",
+                    },
+                    "RoFiscal.Articles.LeafGuard.evalLeafGuard": {
+                        "args": [
+                            ["relOpt", "Option[RoFiscal.Articles.LeafGuard.ReliefFacts]"],
+                            ["items", "List[RoFiscal.Articles.LeafGuard.ItemFacts]"],
+                            ["quarterlyRevsBani", "Option[Prod[Nat,Nat]]"],
+                        ],
+                        "out": "Nat",
+                    },
+                },
+                "modules": {
+                    "RoFiscal.Articles.Sample.evalSample": "RoFiscal.Articles.Sample",
+                    "RoFiscal.Articles.LeafGuard.evalLeafGuard": "RoFiscal.Articles.LeafGuard",
+                },
+                "constructors": {
+                    "RoFiscal.Articles.Sample.SampleFacts": {
+                        "RoFiscal.Articles.Sample.SampleFacts.mk": [
+                            ["amountBani", "Nat"],
+                            ["optFlag", "Option[Bool]"],
+                        ]
+                    },
+                    "RoFiscal.Articles.LeafGuard.ReliefFacts": {
+                        "RoFiscal.Articles.LeafGuard.ReliefFacts.mk": [
+                            ["mandatory", "List[Bool]"],
+                        ]
+                    },
+                    "RoFiscal.Articles.LeafGuard.ItemFacts": {
+                        "RoFiscal.Articles.LeafGuard.ItemFacts.mk": [
+                            ["foreignTaxPaidRonBani", "Option[Nat]"],
+                        ]
+                    },
+                },
+            }
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/cards.json",
+        json.dumps(
+            {
+                "sample": {
+                    "en": {"name": "Sample rule", "purpose": "Compute sample value"},
+                    "ro": {"name": "Regulă exemplu", "purpose": "Calculează valoarea exemplu"},
+                    "related": "",
+                },
+                "leaf_guard": {
+                    "en": {"name": "Leaf guard", "purpose": "Verify leaf-only inputFact keys"},
+                    "ro": {"name": "Gardă frunze", "purpose": "Verifică doar cheile frunză inputFact"},
+                    "related": "",
+                },
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        json.dumps(
+            {
+                "RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "plain"],
+                "RoFiscal.Articles.LeafGuard.ReliefFacts.mandatory": ["Mandatory reliefs", "Scutiri obligatorii", "plain"],
+                "RoFiscal.Articles.LeafGuard.ItemFacts.foreignTaxPaidRonBani": ["Foreign tax paid", "Impozit străin plătit", "bani"],
+                "RoFiscal.Articles.LeafGuard.evalLeafGuard.quarterlyRevsBani.first": ["Q1 revenue", "Venit T1", "bani"],
+                "RoFiscal.Articles.LeafGuard.evalLeafGuard.quarterlyRevsBani.second": ["Q2 revenue", "Venit T2", "bani"],
+            },
+            ensure_ascii=False,
+        ),
+    )
+    mod_path = tmp_path / "lean/RoFiscal/Articles/LeafGuard.lean"
+    _write(
+        mod_path,
+        "-- ABOUTME: Verifies leaf-only inputFact enforcement in law_lint.\n"
+        "-- ABOUTME: Valid public leaf keys pass while container structs and raw _bani keys fail.\n"
+        'def evalLeafGuard : Verdict Nat := .blocked (.missing [.inputFact "rel_opt_mandatory" [], .inputFact "items_foreign_tax_paid_ron_lei" [0], .inputFact "quarterly_revs_bani_first_lei" []])\n',
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+
+    for bad_key in ("rel_opt", "items_foreign_tax_paid_ron_bani", "quarterly_revs_bani"):
+        _write(
+            mod_path,
+            "-- ABOUTME: Verifies non-leaf container and raw _bani keys fail law_lint --ci.\n"
+            "-- ABOUTME: Regression guard against leaking struct containers or raw bani keys.\n"
+            f'def evalLeafGuard : Verdict Nat := .blocked (.missing [.inputFact "{bad_key}" []])\n',
+        )
+        res = law_lint.check_blocker_coverage(tmp_path)
+        joined = "\n".join(res["findings"])
+        assert f"unknown FactKey.inputFact path '{bad_key}'" in joined, joined
+        assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0

@@ -295,15 +295,23 @@ deriving DecidableEq, Repr
 private def subsidiaryHoldingEligible (e : FiscalGroupElection) (idx : Nat) (m : FiscalGroupMember) : Verdict Bool :=
   if m.role != .subsidiary then .value true
   else
-    Core.Verdict.bind (requireInputFact "e_members_holding" [idx] m.holding) fun h =>
-      if !validCivilDate h.continuousFrom || h.participationPct < 0 || h.participationPct > 100 ||
-          h.votesPct < 0 || h.votesPct > 100 then
-        .blocked (.conflict 4202 4203)
-      else
-        .value (h.ownerId == e.controllingOwnerId &&
-          decide (max h.participationPct h.votesPct ≥ 75) &&
-          decide (h.continuousFrom.serial ≤ e.filedDate.serial) &&
-          decide ((monthsLater h.continuousFrom 12).serial ≤ e.nextFiscalYearStart.serial))
+    match m.holding with
+    | none =>
+        .blocked (.missing [
+          .inputFact "e_members_holding_owner_id" [idx],
+          .inputFact "e_members_holding_participation_pct" [idx],
+          .inputFact "e_members_holding_votes_pct" [idx],
+          .inputFact "e_members_holding_continuous_from_date" [idx]
+        ])
+    | some h =>
+        if !validCivilDate h.continuousFrom || h.participationPct < 0 || h.participationPct > 100 ||
+            h.votesPct < 0 || h.votesPct > 100 then
+          .blocked (.conflict 4202 4203)
+        else
+          .value (h.ownerId == e.controllingOwnerId &&
+            decide (max h.participationPct h.votesPct ≥ 75) &&
+            decide (h.continuousFrom.serial ≤ e.filedDate.serial) &&
+            decide ((monthsLater h.continuousFrom 12).serial ≤ e.nextFiscalYearStart.serial))
 
 private def combineHoldingVerdicts (xs : List (Verdict Bool)) (missingAcc : List FactKey := []) : Verdict Bool :=
   match xs with
@@ -1287,27 +1295,34 @@ def evalTransferPricing (inp : TpFacts) : Verdict TpResult :=
       .value { primaryTaxBaseDelta := 0, counterpartyCorrespondingDelta := some 0,
                economicDoubleTaxationRisk := false }
     else
-      Core.Verdict.bind (requireInputFact "inp_benchmark" [] inp.benchmark) fun b =>
-        if b.median < b.lowerQuartile || b.upperQuartile < b.median then
-          .blocked (.conflict 11 4)
-        else
-          let needsAdj : Bool :=
-            inp.mode == .estimateMissingDocumentation ||
-            decide (inp.observedPrice < b.lowerQuartile) ||
-            decide (b.upperQuartile < inp.observedPrice)
-          let primaryDelta : Rat :=
-            if !needsAdj then 0
-            else match inp.testedSide with
-              | .sellerIncome => b.median - inp.observedPrice
-              | .buyerExpense => inp.observedPrice - b.median
-          if inp.domesticOrTreatyCorrespondingApplies then
-            .value { primaryTaxBaseDelta := primaryDelta,
-                     counterpartyCorrespondingDelta := some (-primaryDelta),
-                     economicDoubleTaxationRisk := false }
+      match inp.benchmark with
+      | none =>
+          .blocked (.missing [
+            .inputFact "inp_benchmark_lower_quartile_lei" [],
+            .inputFact "inp_benchmark_median_lei" [],
+            .inputFact "inp_benchmark_upper_quartile_lei" []
+          ])
+      | some b =>
+          if b.median < b.lowerQuartile || b.upperQuartile < b.median then
+            .blocked (.conflict 11 4)
           else
-            .value { primaryTaxBaseDelta := primaryDelta,
-                     counterpartyCorrespondingDelta := none,
-                     economicDoubleTaxationRisk := decide (primaryDelta ≠ 0) }
+            let needsAdj : Bool :=
+              inp.mode == .estimateMissingDocumentation ||
+              decide (inp.observedPrice < b.lowerQuartile) ||
+              decide (b.upperQuartile < inp.observedPrice)
+            let primaryDelta : Rat :=
+              if !needsAdj then 0
+              else match inp.testedSide with
+                | .sellerIncome => b.median - inp.observedPrice
+                | .buyerExpense => inp.observedPrice - b.median
+            if inp.domesticOrTreatyCorrespondingApplies then
+              .value { primaryTaxBaseDelta := primaryDelta,
+                       counterpartyCorrespondingDelta := some (-primaryDelta),
+                       economicDoubleTaxationRisk := false }
+            else
+              .value { primaryTaxBaseDelta := primaryDelta,
+                       counterpartyCorrespondingDelta := none,
+                       economicDoubleTaxationRisk := decide (primaryDelta ≠ 0) }
 
 /-- `Art. 11(1)-(3)` cross-border artificial transaction DTT exclusion: never silently collapses
     the open-textured `artificialTransaction` judgment to a Boolean. -/
@@ -2290,9 +2305,9 @@ theorem evalTransferPricing_corresponding_zero_sum (inp : TpFacts) (out : TpResu
         rw [← heq]
         simp
       · cases hb : inp.benchmark with
-        | none => simp [hb, requireInputFact, Core.Verdict.bind] at h
+        | none => simp [hb] at h
         | some b =>
-            simp only [hb, requireInputFact, Core.Verdict.bind] at h
+            simp only [hb] at h
             split at h
             · contradiction
             · injection h with heq
@@ -2487,7 +2502,13 @@ theorem div01_to_div04_fiscal_group :
     -- Div 2: Leap-year 2024-01-02..2025-01-01 fails 12-month test; 2024-01-01 passes; missing holding blocks!
     evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subLeapFail]⟩ = .value false ∧
     evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subLeapPass]⟩ = .value true ∧
-    evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subMissing]⟩ = .blocked (.missing [.inputFact "e_members_holding" [1]]) ∧
+    evalFiscalGroupEligibility ⟨.domesticParent, 1, true, 1, true, false, ⟨2024, 10, 28⟩, fy24, ⟨2025, 1, 1⟩, [parentM, subMissing]⟩ =
+      .blocked (.missing [
+        .inputFact "e_members_holding_owner_id" [1],
+        .inputFact "e_members_holding_participation_pct" [1],
+        .inputFact "e_members_holding_votes_pct" [1],
+        .inputFact "e_members_holding_continuous_from_date" [1]
+      ]) ∧
     -- Div 3: Exact Rat FIFO recovery across pre-2024 (7yr) & 2024+ (5yr) vintages:
     recoverLosses 2026 105 [⟨2024, 50⟩, ⟨2021, 40⟩] = .value ⟨(147 : Rat) / 2, [⟨2024, (33 : Rat) / 2⟩]⟩ ∧
     -- Div 4: >= 75% no exit, < 25% safe harbour + inspection, reorg mid-year + inspection, < 2 remaining -> allMembersAndResponsible, signed diff!
@@ -2545,7 +2566,12 @@ theorem div08_to_div10_art22_and_tp :
     evalArt22YearEndReserve ((125 : Rat) / 2) 1 (-10) = .value 0 ∧
     -- Div 10:
     evalAffiliatedArt7Pct26 affVotes = .value true ∧
-    evalTransferPricing tpMissing = .blocked (.missing [.inputFact "inp_benchmark" []]) ∧
+    evalTransferPricing tpMissing =
+      .blocked (.missing [
+        .inputFact "inp_benchmark_lower_quartile_lei" [],
+        .inputFact "inp_benchmark_median_lei" [],
+        .inputFact "inp_benchmark_upper_quartile_lei" []
+      ]) ∧
     evalTransferPricing tpBuyer = .value ⟨40, none, true⟩ ∧
     evalTransferPricing tpBuyerCorr = .value ⟨40, some (-40), false⟩ ∧
     evalCrossBorderTreatyArtificiality 42 true true = .ask (.artificialTransaction 42) (.value false) (.value true) := by
