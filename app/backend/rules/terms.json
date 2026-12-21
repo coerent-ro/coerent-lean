@@ -39779,32 +39779,32 @@
     "Scutirea de CAS pe tot anul pentru pensionari conform art. 150 alin. (1)",
     "plain"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.answer": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.answer": [
     "CASS assessment base",
     "Baza de calcul pentru CASS",
     "bani"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.grossBani": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.grossBani": [
     "Gross dividend",
     "Dividend brut",
     "bani"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.isPaid": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.isPaid": [
     "Dividend paid in the income year",
     "Dividend plătit în anul de venit",
     "plain"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.mw": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.mw": [
     "Gross minimum wage on 1 January",
     "Salariul minim brut la 1 ianuarie",
     "bani"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.title": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.title": [
     "CASS assessment base for one dividend using actual tax withheld, 2025 or 2026",
     "Baza CASS pentru un dividend cu impozit reținut cunoscut, 2025 sau 2026",
     "plain"
   ],
-  "RoFiscal.L2.Dividend.evalDividendCassBase.withheldBani": [
+  "RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase.withheldBani": [
     "Tax actually withheld",
     "Impozit reținut efectiv",
     "bani"
@@ -49879,17 +49879,17 @@
     "Impozit pe profit cotizații deductibile către ONG conform art. 25(4) lit. k)",
     "plain"
   ],
-  "RoFiscal.L2.Rounding.evalTitleIVTaxRounded.answer": [
+  "RoFiscal.L2.Art58_72s1_Gold.evalTitleIVTaxRounded.answer": [
     "Rounded income tax",
     "Impozitul pe venit rotunjit",
     "bani"
   ],
-  "RoFiscal.L2.Rounding.evalTitleIVTaxRounded.netTaxableBani": [
+  "RoFiscal.L2.Art58_72s1_Gold.evalTitleIVTaxRounded.netTaxableBani": [
     "Net taxable income or loss",
     "Venit net impozabil sau pierdere",
     "signed_bani"
   ],
-  "RoFiscal.L2.Rounding.evalTitleIVTaxRounded.title": [
+  "RoFiscal.L2.Art58_72s1_Gold.evalTitleIVTaxRounded.title": [
     "Rounding the 10% personal income tax under Art. 66",
     "Rotunjirea impozitului pe venit de 10% conform art. 66",
     "plain"

@@ -20,9 +20,7 @@ EXCLUDED_SPEC_RE = re.compile(r"_(?:Spec(?:[A-Z0-9]|_|$)|Equiv(?:_|$)|CrossCheck
 EXTRA_CATALOG_MODULES = frozenset(
     {
         "RoFiscal.Parameters.LocalTypes",
-        # Legacy paths retained while L2/L3/Oracles modules are still in place.
-        "RoFiscal.L2.Dividend",
-        "RoFiscal.L2.Rounding",
+        # Legacy paths retained while L3/Oracles modules are still in place.
         "RoFiscal.L3.CPFBridge",
         "RoFiscal.L3.VATDirectiveBridge",
         "RoFiscal.Oracles.ANAF",

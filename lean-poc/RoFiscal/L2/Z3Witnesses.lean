@@ -202,12 +202,12 @@ theorem z3_query2b_pfa_vs_micro_crossovers_2026 :
 /-! ### Query 3 — Dividend 16% Withholding & CASS Multi-Bucket Isolation Witnesses -/
 
 /-- Query 3(a) point-witness replay: 1-ban dividend cliff crossings for 6 MW, 12 MW, and 24 MW under
-    `RoFiscal.L2.Dividend`'s integer-floor withholding model (`taxWithheldBani = gross * 16 / 100`,
+    `RoFiscal.L2.Art94_97_Gold`'s integer-floor withholding model (`taxWithheldBani = gross * 16 / 100`,
     `mw = 405,000` bani):
     - 6 MW:  `28,928.55 -> 28,928.56` lei causes `-2,429.99` lei cash-kept drop
     - 12 MW: `57,857.13 -> 57,857.14` lei causes `-2,429.99` lei cash-kept drop
     - 24 MW: `115,714.27 -> 115,714.28` lei causes `-4,859.99` lei cash-kept drop
-    Model caveat: integer-floor withholding (`gross * 16 / 100`) is a `RoFiscal.L2.Dividend` model choice
+    Model caveat: integer-floor withholding (`gross * 16 / 100`) is a `RoFiscal.L2.Art94_97_Gold` model choice
     without an explicit statutory rounding clause; contrast exact-rational withholding in Query 3(b)
     (which crosses 6 MW at `28,928.57 -> 28,928.58` lei) and whole-leu tax withholding (which hits
     6 MW at `28,928.00` lei where rounded 16% tax is `4,628` lei -> net `24,300.00` lei, dips back below

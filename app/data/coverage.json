@@ -39,7 +39,6 @@
       "modules": [
         "RoFiscal.L2.D212_",
         "RoFiscal.L2.PfaOrMicro_",
-        "RoFiscal.L2.CAS",
         "RoFiscal.L2.PitSscResidual_",
         "RoFiscal.L2.Attire_",
         "RoFiscal.L2.Art58_72s1_Gold",
@@ -77,7 +76,6 @@
       "id": "capgains",
       "modules": [
         "RoFiscal.L2.CapGains_",
-        "RoFiscal.L2.Dividend",
         "RoFiscal.L2.Art94_97_Gold",
         "RoFiscal.L2.Art100_110_Gold",
         "RoFiscal.L2.Art111_Gold"
@@ -104,7 +102,6 @@
       "id": "micro",
       "modules": [
         "RoFiscal.L2.TitleII_III_",
-        "RoFiscal.L2.Micro",
         "RoFiscal.L2.CompanyPayout_",
         "RoFiscal.L2.Art46s1_57_Micro_Gold",
         "RoFiscal.L2.Art48_Gold"
@@ -563,7 +560,6 @@
         "RoFiscal.Checks",
         "RoFiscal.Batch",
         "RoFiscal.Oracles.",
-        "RoFiscal.L2.Rounding",
         "RoFiscal.L2.Z3Witnesses",
         "RoFiscal.L2.NewFindings2026_Gold"
       ],

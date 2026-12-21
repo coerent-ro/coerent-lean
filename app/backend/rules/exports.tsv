@@ -77,7 +77,7 @@ RoFiscal.L2.Art153_183_Cass_Gold.evalArt154And155CassExemptionAndScope	catalog
 RoFiscal.L2.Art153_183_Cass_Gold.evalArt169CassD112FilingAndDeadline	catalog
 RoFiscal.L2.Art153_183_Cass_Gold.evalArt170AnnualCassBaseComposition	catalog
 RoFiscal.L2.Art153_183_Cass_Gold.evalArt180To183OptionalCassAndDeathCessation	catalog
-RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase	internal
+RoFiscal.L2.Art153_183_Cass_Gold.evalDividendCassBase	catalog
 RoFiscal.L2.Art153_183_Cass_Gold.groupCHAggregate	internal
 RoFiscal.L2.Art153_183_Cass_Gold.groupCHSettlementLei	internal
 RoFiscal.L2.Art153_183_Cass_Gold.keptBani	internal
@@ -392,7 +392,7 @@ RoFiscal.L2.Art58_72s1_Gold.evalArt67_67s1IndependentDefAndSource	catalog
 RoFiscal.L2.Art58_72s1_Gold.evalArt68s2AnrpIndependentAdvance	catalog
 RoFiscal.L2.Art58_72s1_Gold.evalArt69s1_69s2NormOptionAndTax	catalog
 RoFiscal.L2.Art58_72s1_Gold.evalArt70_72s1IntellectualProperty	catalog
-RoFiscal.L2.Art58_72s1_Gold.evalTitleIVTaxRounded	internal
+RoFiscal.L2.Art58_72s1_Gold.evalTitleIVTaxRounded	catalog
 RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate	internal
 RoFiscal.L2.Art58_72s1_Gold.roundArt66NatBani	internal
 RoFiscal.L2.Art60_Gold.evalArt60DisabilityAnnualProration	catalog
@@ -652,13 +652,6 @@ RoFiscal.L2.D212_Gold.extractArt66Branch	internal
 RoFiscal.L2.D212_Gold.goldIncomeTaxRate	catalog
 RoFiscal.L2.D212_Gold.goldMw4050	internal
 RoFiscal.L2.D212_Gold.isCasExemptArt150_1	catalog
-RoFiscal.L2.Dividend.cassInvestmentDueExactRat	internal
-RoFiscal.L2.Dividend.cassOnNetBani	internal
-RoFiscal.L2.Dividend.dividendNetExactRat	internal
-RoFiscal.L2.Dividend.evalDividendCassBase	catalog
-RoFiscal.L2.Dividend.keptBani	internal
-RoFiscal.L2.Dividend.netDividendBani	internal
-RoFiscal.L2.Dividend.taxWithheldBani	internal
 RoFiscal.L2.DttCrossBorder_Gold.AppliedWhtBasis.code	internal
 RoFiscal.L2.DttCrossBorder_Gold.CoordMemberState.toIso2	internal
 RoFiscal.L2.DttCrossBorder_Gold.DttEntry.hasCommissionsCap	internal
@@ -797,7 +790,6 @@ RoFiscal.L2.ProfitDeep_Gold.m1CarDisposalDeductible	adapter reference
 RoFiscal.L2.ProfitDeep_Gold.ngoDuesDeductible	catalog
 RoFiscal.L2.ProfitDeep_Gold.profitDeep_cites	internal
 RoFiscal.L2.ProfitDeep_Gold.ratSum	internal
-RoFiscal.L2.Rounding.evalTitleIVTaxRounded	catalog
 RoFiscal.L2.TitleII_III_Gold.Art47ExitTurnover.forMidYearCap	catalog
 RoFiscal.L2.TitleII_III_Gold.EmployeeGrace.satisfies	internal
 RoFiscal.L2.TitleII_III_Gold.LinkedGraphGold.directShareByKind	catalog

@@ -388,11 +388,11 @@ theorem hg_conflict_01_substantive_witness :
     some normOutput ≠ live2026Output := by
   decide +kernel
 
-/-- **Substantive Conflict Witness `HG-CONFLICT-02` (`Titlul V | pct. 8` vs live 2026 `L2.CAS`)**:
+/-- **Substantive Conflict Witness `HG-CONFLICT-02` (`Titlul V | pct. 8` vs live 2026 `Art135_150_Cas_Gold`)**:
     Under HG 1/2016 `Titlul V | pct. 8` (single 12-MW CAS floor tied to repealed `Art. 120` estimated income,
     missing the 24-MW floor), a PFA with `100,000 lei` (`10,000,000 bani`) net income in 2026 (`mw = 4,050 lei`,
     `24 MW = 97,200 lei`) faces a minimum statutory CAS of `25% × 12 MW = 12,150 lei` (`1,215,000 bani`).
-    Under live 2026 `RoFiscal.L2.CAS.minDueExact` (`Art. 148(2)(b)` 24-MW floor), the exact same PFA owes
+    Under live 2026 `RoFiscal.L2.Art135_150_Cas_Gold.minDueExact` (`Art. 148(2)(b)` 24-MW floor), the exact same PFA owes
     **`24,300 lei`** (`2,430,000 bani`), proving `normOutput ≠ live2026Output`! -/
 theorem hg_conflict_02_substantive_witness :
     let mwBani : Bani := 405000
@@ -403,10 +403,10 @@ theorem hg_conflict_02_substantive_witness :
     normOutputBani ≠ live2026OutputBani := by
   decide +kernel
 
-/-- **Substantive Conflict Witness `HG-CONFLICT-03` (`Titlul V | pct. 16` vs live 2026 `L2.CASS`)**:
+/-- **Substantive Conflict Witness `HG-CONFLICT-03` (`Titlul V | pct. 16` vs live 2026 `Art153_183_Cass_Gold`)**:
     Under HG 1/2016 `Titlul V | pct. 16` (flat 12-MW estimated CASS tied to repealed `Art. 120`), annual CASS
     above the 12-MW threshold is flat `10% × 12 MW = 4,860 lei` (`486,000 bani`).
-    Live 2026 `RoFiscal.L2.CASS` contradicts this on BOTH buckets:
+    Live 2026 `RoFiscal.L2.Art153_183_Cass_Gold` contradicts this on BOTH buckets:
     1. Independent activity (`Art. 170(1)` + `Art. 174(6)` 6–72 MW realised net): `200,000 lei` PFA net yields
        **`20,000 lei`** (`2,000,000 bani`) CASS, NOT `4,860 lei` (`486,000 ≠ 2,000,000`)!
     2. Bucket B `lit. c)–h)` rental income (`Art. 170(3)` 6/12/24 MW bands): `100,000 lei` net rent (`≥ 24 MW`)
