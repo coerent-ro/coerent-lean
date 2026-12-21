@@ -275,7 +275,11 @@ structure Art336_338_339Result where
   romanianRateScheduleApplies : Option Bool
   art336BuyerOrUserValid : Option Bool
   art336ChannelOrStatusValid : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
 
 /-- The combined distributor/wholesaler category only suffices when all of its buyers are excluded. -/
 private def art336Buyer (f : Art336_338_339Facts) : Option Bool := do
@@ -316,7 +320,7 @@ def evalArts336_338_339ChargeableEventAndChargeability (f : Art336_338_339Facts)
   let details := f.releaseDay.isSome || f.releaseMemberState.isSome
   let released := f.releaseForConsumptionOccurred
   if (!entered && (released == some true || details)) || (released == some false && details) then
-    ⟨.invalidInput, none, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, none, []⟩
   else
     let buyer := art336Buyer f
     let role := art336Channel f buyer
@@ -329,6 +333,27 @@ def evalArts336_338_339ChargeableEventAndChargeability (f : Art336_338_339Facts)
         .enteredRegimeAndChargeable
       else .needsEvidence
     let state := if released == some true then f.releaseMemberState else none
+    let missingFacts : List FactKey :=
+      if status != .needsEvidence then []
+      else
+        let relMissing :=
+          if entered then
+            missingIfNone (.inputFact "f_release_for_consumption_occurred" []) f.releaseForConsumptionOccurred ++
+            (if f.releaseForConsumptionOccurred == some true then
+              missingIfNone (.inputFact "f_release_date" []) f.releaseDay ++
+              missingIfNone (.inputFact "f_release_member_state" []) f.releaseMemberState
+            else [])
+          else []
+        let buyerMissing :=
+          if f.art336RoleCheck != .notEnergyWholesalerCheck && buyer.isNone then
+            [.inputFact "f_art336_counterparty" []]
+          else []
+        let supplierMissing :=
+          match f.art336RoleCheck with
+          | .energyWholesalerWithStorageArt336_1_1 | .energyWholesalerWithoutStorageArt336_1_2 =>
+              missingIfNone (.inputFact "f_art336_supplier" []) f.art336Supplier
+          | _ => []
+        (relMissing ++ buyerMissing ++ supplierMissing).eraseDups
     { status := status
       subjectToExciseRegimeArt338 := some entered
       exciseChargeableArt339_1 := if entered then released else some false
@@ -336,7 +361,8 @@ def evalArts336_338_339ChargeableEventAndChargeability (f : Art336_338_339Facts)
       applicableRateScheduleDay := if released == some true then f.releaseDay else none
       romanianRateScheduleApplies := state.map (· == .romania)
       art336BuyerOrUserValid := buyer
-      art336ChannelOrStatusValid := role }
+      art336ChannelOrStatusValid := role
+      missingFacts := missingFacts }
 
 /-!
 ## 4. Rule 3 — Excise Payers, Joint & Several Liability & Taxpayer Obligations (`Arts. 341(1)–(2), 344(1)–(2)` + HG pct. 3)
@@ -399,6 +425,7 @@ structure Art341_344Result where
   maxRecoverableFromEachDebtorLei : Option Rat
   registrationCompliantArt344_1 : Option Bool
   coreResponsibilitiesCompliantArt344_2 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- HG pt. 3(1) concerns Art. 412(2),(4) losses received in Romania. For internal
@@ -422,7 +449,7 @@ def evalArts341And344ExcisePayersAndObligations (f : Art341_344Facts) : Art341_3
   let movement := f.scenario == .irregularityDuringSuspendedMovementArt341_1_a_2
   if f.liableDebtorsCount == 0 || f.totalExciseDebtLei.any (· < 0) ||
       (movement && !joint && f.participantKnewOrShouldHaveKnownIrregularity == some true) then
-    ⟨.invalidInput, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, []⟩
   else
     let duties := match f.calculationCorrect, f.paidByLegalDeadline, f.returnFiledByLegalDeadline with
       | some false, _, _ | _, some false, _ | _, _, some false => some false
@@ -442,13 +469,34 @@ def evalArts341And344ExcisePayersAndObligations (f : Art341_344Facts) : Art341_3
       | .otherReleaseArt340_4_to_7Art341_1_e => (some .personCausingReleaseArt340_4_to_7, some false)
       | .dutyPaidIntraEuCommercialArt341_1_f => (some .certifiedConsigneeArt414, some false)
       | .smallIndependentStillWineProducerArt341_1_g => (some .smallIndependentStillWineProducerArt342_20, some false)
-    { status := if payer.isNone || others.isNone then .needsEvidence else .determined
+    let status := if payer.isNone || others.isNone then Art341_344Status.needsEvidence else .determined
+    let missingFacts : List FactKey :=
+      if status != .needsEvidence then []
+      else
+        let base :=
+          missingIfNone (.inputFact "f_participant_knew_or_should_have_known_irregularity" [])
+            f.participantKnewOrShouldHaveKnownIrregularity ++
+          missingIfNone (.inputFact "f_movement_wholly_in_romania" []) f.movementWhollyInRomania ++
+          missingIfNone (.inputFact "f_irregularity_detected_at_domestic_receipt_hg_pct3" [])
+            f.irregularityDetectedAtDomesticReceiptHgPct3
+        let receiptEv :=
+          if f.irregularityDetectedAtDomesticReceiptHgPct3 == some true &&
+              f.dispatchAuthorityProofExcludesOrigin != some false &&
+              f.noEvidenceOfIrregularityInTransit != some false then
+            missingIfNone (.inputFact "f_dispatch_authority_proof_excludes_origin" [])
+              f.dispatchAuthorityProofExcludesOrigin ++
+            missingIfNone (.inputFact "f_no_evidence_of_irregularity_in_transit" [])
+              f.noEvidenceOfIrregularityInTransit
+          else []
+        (base ++ receiptEv).eraseDups
+    { status := status
       primaryPayer := payer
       otherParticipantsAlsoLiable := others
       jointAndSeveralLiabilityArt341_2 := some joint
       maxRecoverableFromEachDebtorLei := f.totalExciseDebtLei
       registrationCompliantArt344_1 := f.registeredWithCompetentAuthority
-      coreResponsibilitiesCompliantArt344_2 := duties }
+      coreResponsibilitiesCompliantArt344_2 := duties
+      missingFacts := missingFacts }
 
 /-!
 ## 5. Rule 4 — Special 2024 Two-Stage Fuel CPI Indexation (`Art. 342^1(1)–(2)`)
@@ -483,6 +531,7 @@ structure Art342s1Result where
   updatedExciseRateLei : Option Rat
   art342_1PublicationRulesApply : Bool
   mfPublicationTimely : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def indexedFuelRate (base cpi share : Rat) : Rat :=
@@ -497,18 +546,23 @@ def evalArt342s1SpecialFuelIndexation (f : Art342s1Facts) : Art342s1Result :=
   let early := f.mfPublishedByOct20_2023 == some true
   if f.column3BaseRateLei < 0 || f.cpiIncreasePct < 0 ||
       (early && f.mfPublishedByDec31_2023 == some false) then
-    ⟨.invalidInput, none, none, false, none⟩
+    ⟨.invalidInput, none, none, false, none, []⟩
   else if f.annex1Item == .otherAnnex1Item || f.chargeabilityDay < ymd 2024 1 1 ||
       f.chargeabilityDay ≥ ymd 2025 1 1 then
-    ⟨.notApplicableOutside2024OrItems10To12, none, none, false, none⟩
+    ⟨.notApplicableOutside2024OrItems10To12, none, none, false, none, []⟩
   else
     let first := f.chargeabilityDay < ymd 2024 7 1
     let share : Rat := if first then 50 else 100
+    let missingFacts : List FactKey :=
+      if f.mfPublishedByOct20_2023 == some false then
+        missingIfNone (.inputFact "f_mf_published_by_dec31_2023" []) f.mfPublishedByDec31_2023
+      else []
     { status := if first then .appliedFirstTranche50PctH1_2024 else .appliedSecondTranche100PctH2_2024
       appliedCpiSharePct := some share
       updatedExciseRateLei := some (indexedFuelRate f.column3BaseRateLei f.cpiIncreasePct share)
       art342_1PublicationRulesApply := true
-      mfPublicationTimely := if early then some true else f.mfPublishedByDec31_2023 }
+      mfPublicationTimely := if early then some true else f.mfPublishedByDec31_2023
+      missingFacts := missingFacts }
 
 /-!
 ## 6. Rule 5 — Cigarette WAP, Specific Calibration, Full Ad Valorem Schedule & Retail Price Controls (`Art. 343(1)–(11)` + HG pct. 5–6)
@@ -576,6 +630,7 @@ structure Art343Result where
   declarationAndLeadTimeCompliantArt343_8 : Option Bool := none
   retailPriceCompliance : Art343PriceComplianceStatus := .priceCheckNotRequested
   salePermitted : Option Bool := none
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- CPF Art. 75 and CPC Art. 181(2). Never return an unchecked day beyond the holiday table. -/
@@ -632,18 +687,18 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
   let day := f.chargeabilityDay
   let outsideYear := fun d => d < ymd y 1 1 || d ≥ ymd (y + 1) 1 1
   if outsideYear day || f.wapEstablishedDay.any outsideYear || art343InvalidAmounts f then
-    return { status := .invalidInput }
+    return { status := .invalidInput, missingFacts := [] }
   let rate := RoFiscal.Articles.TitleVIII.cigaretteAdValoremRate day
   let wap := f.priorYearTotalRetailValueInclTaxesLei.bind fun value =>
     f.priorYearTotalReleasedThousands.map (value / ·)
   let statutory := RoFiscal.Articles.TitleVIII.enactedSpecificExcisePer1000 day
   if statutory.any (fun s => f.specificExcisePer1000Lei.any (· != s)) ||
       f.annex1TotalExcisePer1000Lei.any (· != enactedFloor) then
-    return { status := .invalidInput }
+    return { status := .invalidInput, missingFacts := [] }
   let floor := some enactedFloor
   let effective := statutory <|> f.specificExcisePer1000Lei
   let calibrated := floor.bind fun x => wap.map (x - rate * ·)
-  if calibrated.any (· < 0) then return { status := .invalidInput }
+  if calibrated.any (· < 0) then return { status := .invalidInput, missingFacts := [] }
   let lotRequested := f.physicalPacks.isSome || f.rollsPerPack.isSome ||
     f.rollLengthMultiplier.isSome || f.markingStampsCostLei.isSome
   let lot : Option RoFiscal.Articles.TitleVIII.CigaretteBreakdown := do
@@ -651,7 +706,7 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
       (← effective) rate (← f.declaredRetailPricePerPackLei) (← floor)
   if lot.any (fun l => f.markingStampsCostLei.any (· > l.dueLei)) ||
       (lotRequested && f.retailPriceEstablishedAndDeclared == some false) then
-    return { status := .invalidInput }
+    return { status := .invalidInput, missingFacts := [] }
   let net := lot.bind fun l => f.markingStampsCostLei.map (l.dueLei - ·)
   let compliant := art343Declaration f
   let outcome := art343Retail f compliant
@@ -664,6 +719,58 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     (f.actualSalePricePerPackLei.isNone && compliant.isNone &&
       (f.retailPriceEstablishedAndDeclared.isSome || f.retailPricePublicizedPerNorms.isSome ||
        f.declarationLeadBusinessDays.isSome))
+  let missingFacts : List FactKey :=
+    if !missing then []
+    else
+      let wapMissing :=
+        if f.priorYearTotalRetailValueInclTaxesLei.isSome || f.priorYearTotalReleasedThousands.isSome then
+          missingIfNone (.inputFact "f_prior_year_total_retail_value_incl_taxes_lei" [])
+            f.priorYearTotalRetailValueInclTaxesLei ++
+          missingIfNone (.inputFact "f_prior_year_total_released_thousands" [])
+            f.priorYearTotalReleasedThousands
+        else []
+      let lotMissing :=
+        if lotRequested then
+          missingIfNone (.inputFact "f_physical_packs" []) f.physicalPacks ++
+          missingIfNone (.inputFact "f_rolls_per_pack" []) f.rollsPerPack ++
+          missingIfNone (.inputFact "f_roll_length_multiplier" []) f.rollLengthMultiplier ++
+          missingIfNone (.inputFact "f_marking_stamps_cost_lei" []) f.markingStampsCostLei ++
+          missingIfNone (.inputFact "f_declared_retail_price_per_pack_lei" []) f.declaredRetailPricePerPackLei ++
+          (if floor.isNone then
+            missingIfNone (.inputFact "f_annex1_total_excise_per1000_lei" []) f.annex1TotalExcisePer1000Lei
+          else []) ++
+          (if effective.isNone then
+            missingIfNone (.inputFact "f_specific_excise_per1000_lei" []) f.specificExcisePer1000Lei
+          else [])
+        else []
+      let priceMissing :=
+        match outcome with
+        | .needsDeclaredPriceEvidence =>
+            missingIfNone (.inputFact "f_retail_price_established_and_declared" [])
+              f.retailPriceEstablishedAndDeclared ++
+            missingIfNone (.inputFact "f_declared_retail_price_per_pack_lei" [])
+              f.declaredRetailPricePerPackLei
+        | .needsBuyerKind =>
+            missingIfNone (.inputFact "f_buyer_kind" []) f.buyerKind
+        | .needsDeclarationCompliance =>
+            missingIfNone (.inputFact "f_retail_price_established_and_declared" [])
+              f.retailPriceEstablishedAndDeclared ++
+            missingIfNone (.inputFact "f_retail_price_publicized_per_norms" [])
+              f.retailPricePublicizedPerNorms ++
+            missingIfNone (.inputFact "f_declaration_lead_business_days" [])
+              f.declarationLeadBusinessDays
+        | .priceCheckNotRequested =>
+            if (f.retailPriceEstablishedAndDeclared.isSome || f.retailPricePublicizedPerNorms.isSome ||
+                f.declarationLeadBusinessDays.isSome) && compliant.isNone then
+              missingIfNone (.inputFact "f_retail_price_established_and_declared" [])
+                f.retailPriceEstablishedAndDeclared ++
+              missingIfNone (.inputFact "f_retail_price_publicized_per_norms" [])
+                f.retailPricePublicizedPerNorms ++
+              missingIfNone (.inputFact "f_declaration_lead_business_days" [])
+                f.declarationLeadBusinessDays
+            else []
+        | _ => []
+      (wapMissing ++ lotMissing ++ priceMissing).eraseDups
   let establishment := workingDeadline (ymd y 2 15)
   -- CPC Art. 181(1) pt. 2 excludes both endpoints of the fifteen-day interval.
   let publication := f.wapEstablishedDay.bind fun d => workingDeadline (d + 16)
@@ -687,7 +794,8 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     netPayableAfterStampsLei := net
     declarationAndLeadTimeCompliantArt343_8 := compliant
     retailPriceCompliance := outcome
-    salePermitted := permission }
+    salePermitted := permission
+    missingFacts := missingFacts }
 
 /-- Art. 343 on the exigibility day. A day before the stored Annex 1 floor (`cigaretteTotalExciseFloorPer1000`) is
     before coverage, tested first: the floor in force earlier is not stored, so no floor the user attests stands in. -/
@@ -823,6 +931,26 @@ theorem art343_attested_floor_before_stored_annex_is_before_coverage :
         actualSalePricePerPackLei := none
         buyerKind := none
       } == .blocked (.beforeCoverage (ymd 2025 8 1))) = true := by
+  decide +kernel
+
+theorem art335s1_344_missing_facts_branches :
+    (evalArt342s1SpecialFuelIndexation {
+      annex1Item := .item11UnleadedPetrol
+      chargeabilityDay := ymd 2024 3 15
+      column3BaseRateLei := 2000
+      cpiIncreasePct := 20
+      mfPublishedByOct20_2023 := some false
+      mfPublishedByDec31_2023 := none
+    }).missingFacts = [.inputFact "f_mf_published_by_dec31_2023" []] ∧
+    (evalArts336_338_339ChargeableEventAndChargeability {
+      chargeableEventKind := .productionOrExtractionInEu
+      releaseForConsumptionOccurred := some true
+      releaseDay := none
+      releaseMemberState := none
+      art336RoleCheck := .notEnergyWholesalerCheck
+      art336Counterparty := none
+      art336Supplier := none
+    }).missingFacts = [.inputFact "f_release_date" [], .inputFact "f_release_member_state" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art335s1_344

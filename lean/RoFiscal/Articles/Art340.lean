@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
@@ -209,6 +210,9 @@ structure Art340ReleaseEventFacts where
   vesselAircraftOperationKind : Option Art340VesselAircraftOp
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art340ReleaseEventResult where
   status : Art340ReleaseStatus
   isReleaseForConsumption : Art340BoolStatus
@@ -217,6 +221,7 @@ structure Art340ReleaseEventResult where
   exitTimingBasisArt340_3 : Art340ExitTimingBasis
   releaseDay : Art340DateStatus
   contraryUseEventDayArt340_4 : Art340DateStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkRelRes
@@ -226,14 +231,93 @@ private def mkRelRes
     (exp12 : Art340BoolStatus := .notApplicable)
     (basis : Art340ExitTimingBasis := .notApplicable)
     (day : Art340DateStatus := .notApplicable)
-    (contraryDay : Art340DateStatus := .notApplicable) : Art340ReleaseEventResult :=
+    (contraryDay : Art340DateStatus := .notApplicable)
+    (missing : List FactKey := []) : Art340ReleaseEventResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , excisePaymentTriggeredArt340_4 := pay4
   , assimilatedToExportArt340_12 := exp12
   , exitTimingBasisArt340_3 := basis
   , releaseDay := day
-  , contraryUseEventDayArt340_4 := contraryDay }
+  , contraryUseEventDayArt340_4 := contraryDay
+  , missingFacts := missing }
+
+private def art340ReleaseMissingFacts (f : Art340ReleaseEventFacts) : List FactKey :=
+  match f.eventKind with
+  | .exitFromSuspension =>
+      match f.exitTimingScenario with
+      | none => [.inputFact "f_exit_timing_scenario" []]
+      | some .otherExitFromSuspension =>
+          missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      | some _ =>
+          missingIfNone (.inputFact "f_receipt_and_origin_conditions_met_art340_3" [])
+            f.receiptAndOriginConditionsMetArt340_3 ++
+          missingIfNone (.inputFact "f_event_date" []) f.eventDay
+  | .holdingOrStorageOutsideSuspension =>
+      if f.exciseAlreadyCollectedUnderEuAndChapterI == some false then
+        missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      else
+        missingIfNone (.inputFact "f_excise_already_collected_under_eu_and_chapter_i" [])
+          f.exciseAlreadyCollectedUnderEuAndChapterI
+  | .productionOrTransformationOutsideSuspension =>
+      missingIfNone (.inputFact "f_event_date" []) f.eventDay
+  | .importOrIrregularEntry =>
+      match f.entryKind with
+      | none => [.inputFact "f_entry_kind" []]
+      | some .regularImport =>
+          if f.placedImmediatelyUnderSuspension == some false then
+            missingIfNone (.inputFact "f_event_date" []) f.eventDay
+          else
+            missingIfNone (.inputFact "f_placed_immediately_under_suspension" [])
+              f.placedImmediatelyUnderSuspension
+      | some .irregularEntry =>
+          match f.ucc124ExtinguishmentGround with
+          | some .noneOrNotExtinguished
+          | some .ucc124_1_hNonComplianceWithoutSignificantEffectNotArt340_1_d
+          | some .otherUccGroundOutsideArt340_1_d =>
+              missingIfNone (.inputFact "f_event_date" []) f.eventDay
+          | _ =>
+              missingIfNone (.inputFact "f_ucc124_extinguishment_ground" []) f.ucc124ExtinguishmentGround
+  | .warehouseInternalUse =>
+      if f.usedAsRawMaterialInWarehouse == some false then
+        missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      else
+        missingIfNone (.inputFact "f_used_as_raw_material_in_warehouse" []) f.usedAsRawMaterialInWarehouse
+  | .commercialHoldingFromOtherEuMs =>
+      if f.releasedInOtherEuMs == some true &&
+          f.euHoldingPurpose == some .establishedCommercialHoldingArt414_417 &&
+          f.exciseCollectedInRomania == some false then
+        missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      else
+        missingIfNone (.inputFact "f_released_in_other_eu_ms" []) f.releasedInOtherEuMs ++
+        missingIfNone (.inputFact "f_eu_holding_purpose" []) f.euHoldingPurpose ++
+        missingIfNone (.inputFact "f_excise_collected_in_romania" []) f.exciseCollectedInRomania
+  | .exemptOrExceptedProductUse =>
+      if f.productHeldUnderExemptionOrExceptionArt340_4 == some true &&
+          f.usedContraryToExemptionOrException == some true then
+        missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      else
+        missingIfNone (.inputFact "f_product_held_under_exemption_or_exception_art340_4" [])
+          f.productHeldUnderExemptionOrExceptionArt340_4 ++
+        missingIfNone (.inputFact "f_used_contrary_to_exemption_or_exception" [])
+          f.usedContraryToExemptionOrException
+  | .energyProductOfferOrFuelUse =>
+      if f.isEnergyProduct.isNone then
+        [.inputFact "f_is_energy_product" []]
+      else if f.excisePreviouslyChargeable == some false &&
+          f.offeredOrUsedAsMotorOrHeatingFuel == some true then
+        missingIfNone (.inputFact "f_event_date" []) f.eventDay
+      else
+        missingIfNone (.inputFact "f_excise_previously_chargeable" []) f.excisePreviouslyChargeable ++
+        missingIfNone (.inputFact "f_offered_or_used_as_motor_or_heating_fuel" [])
+          f.offeredOrUsedAsMotorOrHeatingFuel
+  | .suspendedMovementFromWarehouse =>
+      missingIfNone (.inputFact "f_suspended_destination" []) f.suspendedDestination ++
+      missingIfNone (.inputFact "f_section16_conditions_met" []) f.section16ConditionsMet
+  | .energyFuelingNonEuVesselOrAircraft =>
+      missingIfNone (.inputFact "f_is_energy_product" []) f.isEnergyProduct ++
+      missingIfNone (.inputFact "f_destination_outside_eu" []) f.destinationOutsideEu ++
+      missingIfNone (.inputFact "f_vessel_aircraft_operation_kind" []) f.vesselAircraftOperationKind
 
 /-- Evaluates `Art. 340(1)-(5), (9), (12)`:
     - `(1)(a)` + `(3)(a)-(c)`: requires explicit exit scenario and event date; distinguishes registered
@@ -255,7 +339,7 @@ private def mkRelRes
     - `(12)`: separates sentence-1 warehouse movement non-release + export assimilation from sentence-2
       direct fueling export assimilation; never fabricates release when non-EU destination or energy
       status is false, and keeps export assimilation pending when evidence is missing. -/
-def evalArt340ReleaseEvent (f : Art340ReleaseEventFacts) : Art340ReleaseEventResult :=
+private def evalArt340ReleaseEventCore (f : Art340ReleaseEventFacts) : Art340ReleaseEventResult :=
   match f.eventKind with
   | .exitFromSuspension =>
       match f.exitTimingScenario with
@@ -402,6 +486,10 @@ def evalArt340ReleaseEvent (f : Art340ReleaseEventFacts) : Art340ReleaseEventRes
       | _, _, _ =>
           mkRelRes .needsEvidence .pendingEvidence .notApplicable .pendingEvidence .notApplicable .pendingEvidence
 
+def evalArt340ReleaseEvent (f : Art340ReleaseEventFacts) : Art340ReleaseEventResult :=
+  let res := evalArt340ReleaseEventCore f
+  if res.status == .needsEvidence then { res with missingFacts := art340ReleaseMissingFacts f } else res
+
 /-!
 ## 4. Warehouse Revocation, Annulment, Rejected Trial Production & Expiry (`Art. 340(6), (6^1), (7), (8)`)
 -/
@@ -457,6 +545,7 @@ structure Art340WarehouseTerminationResult where
   statedChargeabilityDateApplies : Art340BoolStatus
   chargeabilityDay : Art340DateStatus
   art365_8ExtensionActive : Art340BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkWhRes
@@ -464,12 +553,62 @@ private def mkWhRes
     (isRel : Art340BoolStatus)
     (dateApplies : Art340BoolStatus := .notApplicable)
     (day : Art340DateStatus := .notApplicable)
-    (ext : Art340BoolStatus := .notApplicable) : Art340WarehouseTerminationResult :=
+    (ext : Art340BoolStatus := .notApplicable)
+    (missing : List FactKey := []) : Art340WarehouseTerminationResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , statedChargeabilityDateApplies := dateApplies
   , chargeabilityDay := day
-  , art365_8ExtensionActive := ext }
+  , art365_8ExtensionActive := ext
+  , missingFacts := missing }
+
+private def art340WarehouseTerminationMissingFacts (f : Art340WarehouseTerminationFacts) : List FactKey :=
+  if f.excisableStockHeldAtWarehouseAtRelevantTime.isNone || f.excisePreviouslyChargeable.isNone then
+    missingIfNone (.inputFact "f_excisable_stock_held_at_warehouse_at_relevant_time" [])
+      f.excisableStockHeldAtWarehouseAtRelevantTime ++
+    missingIfNone (.inputFact "f_excise_previously_chargeable" []) f.excisePreviouslyChargeable
+  else
+    match f.terminationKind with
+    | .revocationArt340_6 =>
+        if f.decisionCommunicationDay.isNone || f.decisionEffectiveDay.isNone then
+          missingIfNone (.inputFact "f_decision_communication_date" []) f.decisionCommunicationDay ++
+          missingIfNone (.inputFact "f_decision_effective_date" []) f.decisionEffectiveDay
+        else
+          missingIfNone (.inputFact "f_meets_legal_marketing_conditions_art340_8" [])
+            f.meetsLegalMarketingConditionsArt340_8
+    | .annulmentArt340_6 =>
+        if f.decisionCommunicationDay.isNone then
+          [.inputFact "f_decision_communication_date" []]
+        else
+          missingIfNone (.inputFact "f_meets_legal_marketing_conditions_art340_8" [])
+            f.meetsLegalMarketingConditionsArt340_8
+    | .rejectedTrialProductionArt340_6_1 =>
+        if f.isTrialProductionByProposedWarehousekeeper.isNone then
+          [.inputFact "f_is_trial_production_by_proposed_warehousekeeper" []]
+        else if f.rejectionDecisionEffectsEstablishedArt366 != some true || f.decisionEffectiveDay.isNone then
+          missingIfNone (.inputFact "f_rejection_decision_effects_established_art366" [])
+            f.rejectionDecisionEffectsEstablishedArt366 ++
+          missingIfNone (.inputFact "f_decision_effective_date" []) f.decisionEffectiveDay
+        else
+          missingIfNone (.inputFact "f_meets_trial_stock_releasability_conditions_art340_6_1" [])
+            f.meetsTrialStockReleasabilityConditionsArt340_6_1
+    | .authorizationExpiryArt340_7 =>
+        if f.asOfDay.isNone || f.authorizationExpiryDay.isNone then
+          missingIfNone (.inputFact "f_as_of_date" []) f.asOfDay ++
+          missingIfNone (.inputFact "f_authorization_expiry_date" []) f.authorizationExpiryDay
+        else if f.newAuthorizationIssued.isNone then
+          [.inputFact "f_new_authorization_issued" []]
+        else
+          match f.reauthorizationStatus with
+          | none => [.inputFact "f_reauthorization_status" []]
+          | some .writtenApplicationFiledPendingResolution =>
+              missingIfNone (.inputFact "f_reauthorization_application_date" []) f.reauthorizationApplicationDay ++
+              missingIfNone (.inputFact "f_written_reauth_compliant_with_hg35" []) f.writtenReauthCompliantWithHg35
+          | some .writtenApplicationFiledAndResolved =>
+              missingIfNone (.inputFact "f_reauthorization_application_date" []) f.reauthorizationApplicationDay ++
+              missingIfNone (.inputFact "f_reauthorization_resolved_date" []) f.reauthorizationResolvedDay ++
+              missingIfNone (.inputFact "f_written_reauth_compliant_with_hg35" []) f.writtenReauthCompliantWithHg35
+          | some .noWrittenApplicationFiled => []
 
 /-- Evaluates `Art. 340(6), (6^1), (7), (8)` with `Art. 365(7)-(8)` and `Art. 369(6)`:
     - Requires actual excisable stock possession at the warehouse/site at the relevant time AND prior
@@ -488,7 +627,7 @@ private def mkWhRes
       (never treating omitted filing date as `invalidInput`!) while retaining vetoes for known reversed
       dates, future filing dates, and incompatible status/date combinations; if a timely renewal was
       refused before original expiry, earliest chargeability day is `max resDay (exp + 1) = exp + 1`. -/
-def evalArt340WarehouseTerminationRelease (f : Art340WarehouseTerminationFacts) : Art340WarehouseTerminationResult :=
+private def evalArt340WarehouseTerminationReleaseCore (f : Art340WarehouseTerminationFacts) : Art340WarehouseTerminationResult :=
   match f.excisableStockHeldAtWarehouseAtRelevantTime with
   | some false => mkWhRes .noReleaseNoStockHeld .no
   | none => mkWhRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
@@ -602,6 +741,10 @@ def evalArt340WarehouseTerminationRelease (f : Art340WarehouseTerminationFacts) 
               | _, _ =>
                   mkWhRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
 
+def evalArt340WarehouseTerminationRelease (f : Art340WarehouseTerminationFacts) : Art340WarehouseTerminationResult :=
+  let res := evalArt340WarehouseTerminationReleaseCore f
+  if res.status == .needsEvidence then { res with missingFacts := art340WarehouseTerminationMissingFacts f } else res
+
 /-!
 ## 5. Destruction / Irrecoverable Loss Under Suspension & Art. 348 Guarantee Release (`Art. 340(10), (11^3)`)
 -/
@@ -656,6 +799,7 @@ structure Art340DestructionResult where
   taxableQty : Art340QtyStatus
   guaranteeReleaseEligibleArt340_11_3 : Art340BoolStatus
   guaranteeReleasedLei : Art340AmountStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkDestRes
@@ -664,13 +808,15 @@ private def mkDestRes
     (exempt : Art340QtyStatus := .notApplicable)
     (taxable : Art340QtyStatus := .notApplicable)
     (guarElig : Art340BoolStatus := .notApplicable)
-    (guarLei : Art340AmountStatus := .notApplicable) : Art340DestructionResult :=
+    (guarLei : Art340AmountStatus := .notApplicable)
+    (missing : List FactKey := []) : Art340DestructionResult :=
   { status := status
   , isReleaseForConsumption := isRel
   , exemptLostQty := exempt
   , taxableQty := taxable
   , guaranteeReleaseEligibleArt340_11_3 := guarElig
-  , guaranteeReleasedLei := guarLei }
+  , guaranteeReleasedLei := guarLei
+  , missingFacts := missing }
 
 /-- Evaluates `Art. 340(10)` and `Art. 340(11^3)`:
     - Enforces strict extent bounds (`totalLoss` requires `lostQty = totalConsignmentQty`;
@@ -700,6 +846,10 @@ def evalArt340DestructionAndGuarantee (f : Art340DestructionFacts) : Art340Destr
       mkDestRes .outsideSuspensionScopeNotArt340_10 .notApplicable
   | none =>
       mkDestRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
+        (missingIfNone (.inputFact "f_under_excise_suspension" []) f.underExciseSuspension ++
+         missingIfNone (.inputFact "f_unusable_as_excisable_products" []) f.unusableAsExcisableProducts ++
+         missingIfNone (.inputFact "f_competent_ms_determination" []) f.competentMsDetermination ++
+         missingIfNone (.inputFact "f_proof_accepted_by_competent_authority" []) f.proofAcceptedByCompetentAuthority)
   | some true =>
       if f.cause == .otherCause then
         mkDestRes .art340_10ExclusionNotMetReferOtherRulesOrAssessment .pendingEvidence .notApplicable .pendingEvidence .no .notApplicable
@@ -715,20 +865,27 @@ def evalArt340DestructionAndGuarantee (f : Art340DestructionFacts) : Art340Destr
               mkDestRes .excludedFromReleaseNoGuaranteePosted .no (.determined f.lostQty) (.determined 0) .notApplicable .notApplicable
           | none =>
               mkDestRes .excludedFromReleaseNeedGuaranteeEvidence .no (.determined f.lostQty) (.determined 0) .pendingEvidence .pendingEvidence
+                [.inputFact "f_art348_guarantee_posted" []]
           | some true =>
               match f.appropriateGuaranteeEvidencePresented with
               | some false =>
                   mkDestRes .excludedFromReleaseGuaranteeEvidenceAbsent .no (.determined f.lostQty) (.determined 0) .no (.determined 0)
               | none =>
                   mkDestRes .excludedFromReleaseNeedGuaranteeEvidence .no (.determined f.lostQty) (.determined 0) .pendingEvidence .pendingEvidence
+                    [.inputFact "f_appropriate_guarantee_evidence_presented" []]
               | some true =>
                   match f.allocatedGuaranteeForLostGoodsLei with
                   | some alloc =>
                       mkDestRes .excludedFromReleaseGuaranteeReleased .no (.determined f.lostQty) (.determined 0) .yes (.determined alloc)
                   | none =>
                       mkDestRes .excludedFromReleaseGuaranteeEligibleAmountPending .no (.determined f.lostQty) (.determined 0) .yes .pendingEvidence
+                        [.inputFact "f_allocated_guarantee_for_lost_goods_lei" []]
       | _, _, _ =>
           mkDestRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
+            (missingIfNone (.inputFact "f_under_excise_suspension" []) f.underExciseSuspension ++
+             missingIfNone (.inputFact "f_unusable_as_excisable_products" []) f.unusableAsExcisableProducts ++
+             missingIfNone (.inputFact "f_competent_ms_determination" []) f.competentMsDetermination ++
+             missingIfNone (.inputFact "f_proof_accepted_by_competent_authority" []) f.proofAcceptedByCompetentAuthority)
 
 /-!
 ## 6. Partial Natural Loss During Suspended Movements (`Art. 340(11^1), (11^2)`)
@@ -773,6 +930,7 @@ structure Art340PartialNaturalLossResult where
   exemptLossQty : Art340QtyStatus
   taxableReleasedQty : Art340QtyStatus
   knownExcessAboveThresholdQty : Art340QtyStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkNatRes
@@ -780,12 +938,23 @@ private def mkNatRes
     (thresh : Art340QtyStatus := .notApplicable)
     (exempt : Art340QtyStatus := .notApplicable)
     (taxable : Art340QtyStatus := .notApplicable)
-    (excess : Art340QtyStatus := .notApplicable) : Art340PartialNaturalLossResult :=
+    (excess : Art340QtyStatus := .notApplicable)
+    (missing : List FactKey := []) : Art340PartialNaturalLossResult :=
   { status := status
   , effectiveThresholdQty := thresh
   , exemptLossQty := exempt
   , taxableReleasedQty := taxable
-  , knownExcessAboveThresholdQty := excess }
+  , knownExcessAboveThresholdQty := excess
+  , missingFacts := missing }
+
+private def art340PartialNaturalLossMissingFacts (f : Art340PartialNaturalLossFacts) : List FactKey :=
+  missingIfNone (.inputFact "f_under_excise_suspension" []) f.underExciseSuspension ++
+  missingIfNone (.inputFact "f_due_to_nature_of_products" []) f.dueToNatureOfProducts ++
+  (if f.productCategory == .otherExcisableProductWithEvidencedThreshold then
+    missingIfNone (.inputFact "f_threshold_technical_evidence_verified" []) f.thresholdTechnicalEvidenceVerified ++
+    missingIfNone (.inputFact "f_common_partial_loss_threshold_qty" []) f.commonPartialLossThresholdQty
+  else []) ++
+  missingIfNone (.inputFact "f_fraud_or_irregularity_suspected" []) f.fraudOrIrregularitySuspected
 
 /-- Evaluates `Art. 340(11^1)` (intra-EU suspended movement) and `Art. 340(11^2)` (domestic suspended movement):
     - Enforces genuinely partial loss (`0 < partialLossQty < totalDispatchedQty`).
@@ -812,12 +981,14 @@ def evalArt340PartialNaturalLoss (f : Art340PartialNaturalLossFacts) : Art340Par
       mkNatRes .outsideSuspensionScopeNotArt340_11
   | none =>
       mkNatRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
+        (art340PartialNaturalLossMissingFacts f)
   | some true =>
       match f.dueToNatureOfProducts with
       | some false =>
           mkNatRes .notDueToNatureReferArt340_10OrOtherRules .notApplicable .notApplicable .pendingEvidence .notApplicable
       | none =>
           mkNatRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
+            (art340PartialNaturalLossMissingFacts f)
       | some true =>
           let effThreshOpt : Option Rat :=
             match f.productCategory with
@@ -848,11 +1019,13 @@ def evalArt340PartialNaturalLoss (f : Art340PartialNaturalLossFacts) : Art340Par
                   match effThreshOpt with
                   | none =>
                       mkNatRes .needsEvidence .pendingEvidence .pendingEvidence .pendingEvidence .pendingEvidence
+                        (art340PartialNaturalLossMissingFacts f)
                   | some thresh =>
                       let excess : Rat := RatUtil.clampNonneg (f.partialLossQty - thresh)
                       match f.fraudOrIrregularitySuspected with
                       | none =>
                           mkNatRes .needsEvidence (.determined thresh) .pendingEvidence .pendingEvidence (.determined excess)
+                            (art340PartialNaturalLossMissingFacts f)
                       | some false =>
                           if f.partialLossQty ≤ thresh then
                             mkNatRes .fullyExcludedWithinThreshold (.determined thresh) (.determined f.partialLossQty) (.determined 0) (.determined 0)
@@ -908,6 +1081,7 @@ structure Art340ForestallingResult where
   monthlyCapCigarettes : Art340QtyStatus
   excessCigarettes : Art340QtyStatus
   capExceeded : Art340BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 340(13)` and `Art. 340(14)` with `OUG 68/2025 Art. I pct. 1 & Art. V(1)(b)`:
@@ -944,7 +1118,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
     , prior12MonthMonthlyAverage := .notApplicable
     , monthlyCapCigarettes := .notApplicable
     , excessCigarettes := .notApplicable
-    , capExceeded := .notApplicable }
+    , capExceeded := .notApplicable
+    , missingFacts := [] }
   else if f.releaseDay < art340_13_14CommencementDay then
     { status := .notApplicableBeforeCommencement2026_07_01
     , art340_14ThreeMonthNoticeMet := .notApplicable
@@ -956,7 +1131,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
     , prior12MonthMonthlyAverage := .notApplicable
     , monthlyCapCigarettes := .notApplicable
     , excessCigarettes := .notApplicable
-    , capExceeded := .notApplicable }
+    , capExceeded := .notApplicable
+    , missingFacts := [] }
   else if f.operatorRole == .otherOperator then
     { status := .notApplicableOperatorOutsideArt340_13
     , art340_14ThreeMonthNoticeMet := noticeOutcome
@@ -968,7 +1144,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
     , prior12MonthMonthlyAverage := .notApplicable
     , monthlyCapCigarettes := .notApplicable
     , excessCigarettes := .notApplicable
-    , capExceeded := .notApplicable }
+    , capExceeded := .notApplicable
+    , missingFacts := [] }
   else if effDom != 1 || backwardNoticeMet != forwardNoticeMet || f.releaseDay < f.increaseEnactedDay then
     { status := .referAmbiguousCalendarOrPreEnactmentRelease
     , art340_14ThreeMonthNoticeMet := noticeOutcome
@@ -980,7 +1157,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
     , prior12MonthMonthlyAverage := .pendingEvidence
     , monthlyCapCigarettes := .pendingEvidence
     , excessCigarettes := .pendingEvidence
-    , capExceeded := .pendingEvidence }
+    , capExceeded := .pendingEvidence
+    , missingFacts := [] }
   else if !backwardNoticeMet then
     let inCtrl : Bool := decide (ctrlStart ≤ f.releaseDay && f.releaseDay ≤ ctrlEnd)
     { status := .notApplicableNoticeUnder3Months
@@ -993,7 +1171,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
     , prior12MonthMonthlyAverage := .notApplicable
     , monthlyCapCigarettes := .notApplicable
     , excessCigarettes := .notApplicable
-    , capExceeded := .notApplicable }
+    , capExceeded := .notApplicable
+    , missingFacts := [] }
   else
     let inCtrl : Bool := decide (ctrlStart ≤ f.releaseDay && f.releaseDay ≤ ctrlEnd)
     if !inCtrl then
@@ -1007,7 +1186,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
       , prior12MonthMonthlyAverage := .notApplicable
       , monthlyCapCigarettes := .notApplicable
       , excessCigarettes := .notApplicable
-      , capExceeded := .notApplicable }
+      , capExceeded := .notApplicable
+      , missingFacts := [] }
     else match f.prior12MonthsEvidencedForSameOperatorAndWindow with
     | some false =>
         { status := .priorHistoryNotEvidencedReferAudit
@@ -1020,7 +1200,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
         , prior12MonthMonthlyAverage := .pendingEvidence
         , monthlyCapCigarettes := .pendingEvidence
         , excessCigarettes := .pendingEvidence
-        , capExceeded := .pendingEvidence }
+        , capExceeded := .pendingEvidence
+        , missingFacts := [] }
     | none =>
         { status := .needsEvidence
         , art340_14ThreeMonthNoticeMet := .yes
@@ -1032,7 +1213,11 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
         , prior12MonthMonthlyAverage := .pendingEvidence
         , monthlyCapCigarettes := .pendingEvidence
         , excessCigarettes := .pendingEvidence
-        , capExceeded := .pendingEvidence }
+        , capExceeded := .pendingEvidence
+        , missingFacts :=
+            [.inputFact "f_prior12_months_evidenced_for_same_operator_and_window" []] ++
+            missingIfNone (.inputFact "f_prior12_months_total_cigarettes" []) f.prior12MonthsTotalCigarettes ++
+            missingIfNone (.inputFact "f_monthly_released_cigarettes" []) f.monthlyReleasedCigarettes }
     | some true =>
         match f.prior12MonthsTotalCigarettes, f.monthlyReleasedCigarettes with
         | some tot12, some monthly =>
@@ -1050,7 +1235,8 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
             , prior12MonthMonthlyAverage := .determined avg
             , monthlyCapCigarettes := .determined cap
             , excessCigarettes := .determined exc
-            , capExceeded := if over then .yes else .no }
+            , capExceeded := if over then .yes else .no
+            , missingFacts := [] }
         | _, _ =>
             { status := .needsEvidence
             , art340_14ThreeMonthNoticeMet := .yes
@@ -1062,7 +1248,10 @@ def evalArt340CigaretteForestalling (f : Art340ForestallingFacts) : Art340Forest
             , prior12MonthMonthlyAverage := .pendingEvidence
             , monthlyCapCigarettes := .pendingEvidence
             , excessCigarettes := .pendingEvidence
-            , capExceeded := .pendingEvidence }
+            , capExceeded := .pendingEvidence
+            , missingFacts :=
+                missingIfNone (.inputFact "f_prior12_months_total_cigarettes" []) f.prior12MonthsTotalCigarettes ++
+                missingIfNone (.inputFact "f_monthly_released_cigarettes" []) f.monthlyReleasedCigarettes }
 
 /-!
 ## 8. Universal Kernel-Checked Lean Proofs & Counterexample Regressions
@@ -1417,6 +1606,21 @@ theorem art340_final_approval_checks :
     f5Contrary.status = .excisePaymentDueOnContraryUseArt340_4 ∧
     f5Contrary.releaseDay = .notApplicable ∧
     f5Contrary.contraryUseEventDayArt340_4 = .determined (ymd 2026 9 10) := by
+  decide +kernel
+
+theorem art340_missing_facts_branches :
+    (evalArt340CigaretteForestalling {
+      operatorRole := .authorizedWarehousekeeper
+      increaseEffectiveDay := ymd 2026 11 1
+      increaseEnactedDay := ymd 2026 7 1
+      releaseDay := ymd 2026 9 10
+      prior12MonthsEvidencedForSameOperatorAndWindow := none
+      prior12MonthsTotalCigarettes := none
+      monthlyReleasedCigarettes := some 100
+    }).missingFacts = [
+      .inputFact "f_prior12_months_evidenced_for_same_operator_and_window" [],
+      .inputFact "f_prior12_months_total_cigarettes" []
+    ] := by
   decide +kernel
 
 end RoFiscal.Articles.Art340

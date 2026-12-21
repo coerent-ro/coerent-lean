@@ -218,6 +218,9 @@ structure Art345_346Facts where
   paymentDay : Option Day
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art345_346Result where
   status : Art345_346Status
   paymentDeadline : Option Day
@@ -228,6 +231,7 @@ structure Art345_346Result where
   declarationTimely : Option Bool
   annualSettlementDeadlineArt346_4 : Option Day
   cpfArt155_2Dec21PullbackApplied : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Entry into force of Law 227/2015 (`Art. 501`). -/
@@ -261,7 +265,8 @@ def evalArt345PaymentAndArt346DeclarationDeadlines (f : Art345_346Facts) : Art34
       declarationClearDaysDeadlineArt346_3 := none
       declarationTimely := none
       annualSettlementDeadlineArt346_4 := none
-      cpfArt155_2Dec21PullbackApplied := false }
+      cpfArt155_2Dec21PullbackApplied := false
+      missingFacts := [] }
   -- A zero month is identified by any day within it. Every other trigger is a dated event.
   let earliestAct : Day := if f.situation == .zeroExciseMonthArt346_1 then ymd y m 1 else f.triggerDay
   let precedesEvent (d : Option Day) : Bool := d.any (fun x => decide (x < earliestAct))
@@ -308,7 +313,11 @@ def evalArt345PaymentAndArt346DeclarationDeadlines (f : Art345_346Facts) : Art34
       declarationClearDaysDeadlineArt346_3 := clearDue
       declarationTimely := declTimely
       annualSettlementDeadlineArt346_4 := annualDue
-      cpfArt155_2Dec21PullbackApplied := paymentNominal.any isDec25Day || declNominal.any isDec25Day }
+      cpfArt155_2Dec21PullbackApplied := paymentNominal.any isDec25Day || declNominal.any isDec25Day
+      missingFacts :=
+        if st == .needsEvidence then
+          missingIfNone (.inputFact "f_return_filed_date" []) f.returnFiledDay
+        else [] }
 
 /-!
 ## 4. Rule 2 — Advance Payment Before Dispatch, Orders, Calibrated Vessels & +15°C Fuel Density (`Art. 345(3)–(10)`)
@@ -394,6 +403,7 @@ structure Art345AdvanceResult where
   orderAndDocumentRulesCompliantArt345_5_to_7 : Option Bool
   transferNoteEndorsementCompliantArt345_3_4 : Option Bool
   invoiceSeparateExciseCompliantArt345_9 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def undeterminedAdvance (st : Art345AdvanceStatus) : Art345AdvanceResult :=
@@ -410,7 +420,8 @@ private def undeterminedAdvance (st : Art345AdvanceStatus) : Art345AdvanceResult
     payerAndTreasuryRuleCompliantArt345_4 := none
     orderAndDocumentRulesCompliantArt345_5_to_7 := none
     transferNoteEndorsementCompliantArt345_3_4 := none
-    invoiceSeparateExciseCompliantArt345_9 := none }
+    invoiceSeparateExciseCompliantArt345_9 := none
+    missingFacts := [] }
 
 /-- Entry into force of `OUG 123/2024`, which set the wording of `Art. 345(3^4)`, `(4)`, `(5)` and introduced `(3^5)`. -/
 private def oug123_2024InForceDay : Day := ymd 2024 10 24
@@ -517,6 +528,58 @@ def evalArt345AdvancePaymentAndFuelDensity (f : Art345AdvanceFacts) : Art345Adva
               | none => if f.deliveredQtyOrActualTempLitres.isSome then .needsEvidence else .dispatchPermitted
     let reconciled := covered && isSale
     let reconDue := if reconciled then cpfAdjustedDeadline (nominal25OfFollowingMonth f.dispatchDay) else none
+    let missingFacts : List FactKey :=
+      if st != .needsEvidence then []
+      else if reqAdvOpt.isNone then
+        if f.dispatchDay < oug13_2026InForceDay then
+          missingIfNone (.inputFact "f_warehouse_current_authorization_date" []) f.warehouseCurrentAuthorizationDay
+        else
+          missingIfNone (.inputFact "f_warehouse_first_authorization_date" []) f.warehouseFirstAuthorizationDay
+      else
+        let fuelLitres :=
+          if isFuel then
+            missingIfNone (.inputFact "f_fuel_quantity_expressed_in_litres" []) f.fuelQuantityExpressedInLitres
+          else []
+        let orderDutyMissing :=
+          if ordDutyOpt.isNone then
+            missingIfNone (.inputFact "f_ordered_qty_or_actual_temp_litres" []) f.orderedQtyOrActualTempLitres ++
+            missingIfNone (.inputFact "f_unit_excise_rate_per_unit_lei" []) f.unitExciseRatePerUnitLei ++
+            (if isFuel && f.fuelQuantityExpressedInLitres != some false then
+              missingIfNone (.inputFact "f_order_density_correction_to15_c" []) f.orderDensityCorrectionTo15C
+            else [])
+          else []
+        let prepaidMissing :=
+          if ordDutyOpt != some 0 then
+            missingIfNone (.inputFact "f_supplier_holds_payment_proof_before_dispatch" [])
+              f.supplierHoldsPaymentProofBeforeDispatch ++
+            missingIfNone (.inputFact "f_prepaid_duty_amount_lei" []) f.prepaidDutyAmountLei
+          else []
+        let dispatchMissing :=
+          if !isSale then
+            missingIfNone (.inputFact "f_transfer_note_has_excise_paid_endorsement" [])
+              f.transferNoteHasExcisePaidEndorsement
+          else
+            missingIfNone (.inputFact "f_payer_identity" []) f.payerIdentity ++
+            missingIfNone (.inputFact "f_buyer_order_exists" []) f.buyerOrderExists ++
+            missingIfNone (.inputFact "f_order_uses_annex1_unit" []) f.orderUsesAnnex1Unit ++
+            missingIfNone (.inputFact "f_calibrated_vessel_delivery" []) f.calibratedVesselDelivery ++
+            (if f.payerIdentity != some .supplierItself then
+              missingIfNone (.inputFact "f_buyer_paid_into_supplier_treasury_account" [])
+                f.buyerPaidIntoSupplierTreasuryAccount ++
+              missingIfNone (.inputFact "f_supplier_doc_has_supplier_id_cif_treasury_account" [])
+                f.supplierDocHasSupplierIdCifTreasuryAccount
+            else []) ++
+            (if f.calibratedVesselDelivery == some true then
+              missingIfNone (.inputFact "f_order_matches_calibrated_vessel_capacity" [])
+                f.orderMatchesCalibratedVesselCapacity
+            else []) ++
+            missingIfNone (.inputFact "f_supplier_doc_has_product_qty_excise" [])
+              f.supplierDocHasProductQtyExcise ++
+            (if isFuel && f.deliveredQtyOrActualTempLitres.isSome then
+              missingIfNone (.inputFact "f_excise_shown_separately_on_buyer_invoice" [])
+                f.exciseShownSeparatelyOnBuyerInvoice
+            else [])
+        (fuelLitres ++ orderDutyMissing ++ prepaidMissing ++ dispatchMissing).eraseDups
     { status := st
       advancePaymentRequired := reqAdvOpt
       within36CalendarMonthsArt345_3_5 := within36Opt
@@ -534,7 +597,8 @@ def evalArt345AdvancePaymentAndFuelDensity (f : Art345AdvanceFacts) : Art345Adva
       orderAndDocumentRulesCompliantArt345_5_to_7 := if covered && isSale then orderDocOk else none
       transferNoteEndorsementCompliantArt345_3_4 :=
         if covered && !isSale then f.transferNoteHasExcisePaidEndorsement else none
-      invoiceSeparateExciseCompliantArt345_9 := if invoiceDue then f.exciseShownSeparatelyOnBuyerInvoice else none }
+      invoiceSeparateExciseCompliantArt345_9 := if invoiceDue then f.exciseShownSeparatelyOnBuyerInvoice else none
+      missingFacts := missingFacts }
 
 /-!
 ## 5. Rule 3 — Fiscal Provenance & Transport Documents Outside Tax Warehouse (`Art. 347` + HG 1/2016 pct. 7)
@@ -586,6 +650,7 @@ structure Art347Result where
   status : Art347Status
   requiredDocKind : Art347RequiredDocKind
   provenanceCompliant : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 347` & `HG 1/2016 pct. 7` provenance documents for excisable goods transported or held
@@ -619,12 +684,40 @@ def evalArt347FiscalProvenanceDocuments (f : Art347Facts) : Art347Result :=
     | .dutySuspendedMovementFromRO => (.printedEadOrArcCode, [transport])
     | .dutyPaidIntraEuCommercialMovement => (.invoiceAndSimplifiedEsad, [transport, f.hasArt319Invoice])
   let ok := allRequirementsMet checks
-  { status := match ok with
-      | some true => .compliant
-      | some false => .nonCompliantMissingDocumentOrEndorsement
-      | none => .needsEvidence
+  let st : Art347Status := match ok with
+    | some true => .compliant
+    | some false => .nonCompliantMissingDocumentOrEndorsement
+    | none => .needsEvidence
+  let missingFacts : List FactKey :=
+    if st != .needsEvidence then []
+    else
+      let codedMissing :=
+        missingIfNone (.inputFact "f_has_art319_invoice" []) f.hasArt319Invoice ++
+        missingIfNone (.inputFact "f_invoice_has_excise_code" []) f.invoiceHasExciseCode ++
+        missingIfNone (.inputFact "f_goods_are_cigarettes" []) f.goodsAreCigarettes ++
+        (if f.goodsAreCigarettes == some true then
+          missingIfNone (.inputFact "f_invoice_has_cigarette_declared_price" []) f.invoiceHasCigaretteDeclaredPrice
+        else [])
+      let scenMissing :=
+        match f.scenario with
+        | .warehouseReleaseToClient =>
+            codedMissing ++ missingIfNone (.inputFact "f_invoice_excise_statement" []) f.invoiceExciseStatement
+        | .warehouseTransferToOwnStorage =>
+            missingIfNone (.inputFact "f_later_client_invoice_issued" []) f.laterClientInvoiceIssued ++
+            (if f.laterClientInvoiceIssued == some true then
+              codedMissing ++ missingIfNone (.inputFact "f_invoice_excise_statement" []) f.invoiceExciseStatement
+            else [])
+        | .registeredConsigneeDeliveryToClient => codedMissing
+        | .dutyPaidIntraEuCommercialMovement =>
+            missingIfNone (.inputFact "f_has_art319_invoice" []) f.hasArt319Invoice
+        | _ => []
+      (scenMissing ++
+        missingIfNone (.inputFact "f_has_transport_doc_with_mandatory_endorsement" [])
+          f.hasTransportDocWithMandatoryEndorsement).eraseDups
+  { status := st
     requiredDocKind := required
-    provenanceCompliant := ok }
+    provenanceCompliant := ok
+    missingFacts := missingFacts }
 
 /-!
 ## 6. Rule 4 — Excise Guarantees, High-Risk 120% & 5-Day/30-Day Extension, Owner/Dual Roles & Annual Review (`Art. 348(1)–(8)` + HG pct. 8)
@@ -713,6 +806,7 @@ structure Art348GuaranteeResult where
   annualReviewDeadlineOutsideHolidayCalendar : Bool
   annualReviewDeclarationTimely : Option Bool
   annualReviewUpdateRequiredArt348_8 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Maximum warehousekeeper guarantee by product group (`HG 1/2016 pct. 8(14)`). -/
@@ -796,7 +890,8 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
       annualReviewDeadlineHgPct8_30 := none
       annualReviewDeadlineOutsideHolidayCalendar := false
       annualReviewDeclarationTimely := none
-      annualReviewUpdateRequiredArt348_8 := none }
+      annualReviewUpdateRequiredArt348_8 := none
+      missingFacts := [] }
   let cap := maxCapForGroup f.productGroupCap
   let categoryOutsideGroup : Bool := f.productionFloorCategory.any (fun c => RoFiscal.Articles.TitleVIII.maxWarehouseGuaranteeLei c != cap)
   let reviewFiledTooEarly : Bool := f.annualReviewDeclarationFiledDay.any (fun d => decide (d < ymd (y + 1) 1 1))
@@ -842,6 +937,50 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
       | some false, _ => .providerNotAcceptedArt348_3
       | some true, some _ => .evaluated
       | _, _ => .needsEvidence
+    let missingFacts : List FactKey :=
+      if st != .needsEvidence then []
+      else
+        let provMissing :=
+          if f.guaranteeProvider != .operatorItselfArt348_1 then
+            missingIfNone (.inputFact "f_owner_provider_accepted_under_norms" []) f.ownerProviderAcceptedUnderNorms
+          else []
+        let reqMissing :=
+          if required.isNone then
+            let baseMissing :=
+              if highRiskActive then
+                missingIfNone (.inputFact "f_intended_receipt_or_shipment_excise_lei" [])
+                  f.intendedReceiptOrShipmentExciseLei ++
+                missingIfNone (.inputFact "f_criminal_indications_found" []) f.criminalIndicationsFound ++
+                (if f.criminalIndicationsFound == some true then
+                  missingIfNone (.inputFact "f_evaluated_prejudice_lei" []) f.evaluatedPrejudiceLei
+                else [])
+              else
+                missingIfNone (.inputFact "f_annual_or_movement_excise_base_lei" []) f.annualOrMovementExciseBaseLei
+            let minMissing :=
+              if isWhRole && minimum.isNone then
+                (if f.operatorRole != .fiscalWarehouseStorage then
+                  missingIfNone (.inputFact "f_production_floor_category" []) f.productionFloorCategory
+                else []) ++
+                (if f.operatorRole != .fiscalWarehouseProduction then
+                  missingIfNone (.inputFact "f_storage_annualized_quarterly_limit_excise_lei" [])
+                    f.storageAnnualizedQuarterlyLimitExciseLei
+                else [])
+              else []
+            let dualMissing :=
+              if isDual then
+                missingIfNone (.inputFact "f_non_own_warehouse_suspended_excise_lei" [])
+                  f.nonOwnWarehouseSuspendedExciseLei
+              else []
+            let cleanMissing :=
+              if isDual || (!highRiskActive && f.operatorRole != .registeredConsigneeOccasional) then
+                missingIfNone (.inputFact "f_clean_consecutive_months" []) f.cleanConsecutiveMonths ++
+                (if f.cleanConsecutiveMonths.getD 0 ≥ 24 then
+                  missingIfNone (.inputFact "f_reduction_decision_in_force" []) f.reductionDecisionInForce
+                else [])
+              else []
+            baseMissing ++ minMissing ++ dualMissing ++ cleanMissing
+          else []
+        (provMissing ++ reqMissing).eraseDups
     { status := st
       guaranteeFormValidArt348_1 := formOk
       providerAcceptedArt348_1_or_3 := providerOk
@@ -859,7 +998,8 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
         match f.annualReviewDeclarationFiledDay, reviewDue with
         | some filed, some due => some (decide (filed ≤ due))
         | _, _ => none
-      annualReviewUpdateRequiredArt348_8 := f.businessVolumeOrExciseChanged }
+      annualReviewUpdateRequiredArt348_8 := f.businessVolumeOrExciseChanged
+      missingFacts := missingFacts }
 
 /-!
 ## 7. Kernel-Verified Universal and Boundary Theorems
@@ -947,6 +1087,29 @@ theorem art348_high_risk_warehouse_keeps_statutory_minimum_and_5_day_threshold :
       annualReviewDeclarationFiledDay := none }
     r.requiredGuaranteeLei = some 9476027 ∧ r.autoExtendsOverAnafArrears = some true ∧
       r.highRiskReleaseArt348_1_2_or_1_5 = .notPermittedObligationsUnmet := by
+  decide +kernel
+
+theorem art345_348_missing_facts_branches :
+    (evalArt345PaymentAndArt346DeclarationDeadlines {
+      payerRole := .otherExcisePayer
+      situation := .holdingOrProductionArt340_1_bcArt345_2_d
+      triggerDay := ymd 2026 5 10
+      returnFiledDay := none
+      paymentDay := none
+    }).missingFacts = [.inputFact "f_return_filed_date" []] ∧
+    (evalArt347FiscalProvenanceDocuments {
+      scenario := .dutyPaidIntraEuCommercialMovement
+      goodsAreCigarettes := none
+      hasTransportDocWithMandatoryEndorsement := none
+      laterClientInvoiceIssued := none
+      hasArt319Invoice := none
+      invoiceHasExciseCode := none
+      invoiceExciseStatement := none
+      invoiceHasCigaretteDeclaredPrice := none
+    }).missingFacts = [
+      .inputFact "f_has_art319_invoice" [],
+      .inputFact "f_has_transport_doc_with_mandatory_endorsement" []
+    ] := by
   decide +kernel
 
 end RoFiscal.Articles.Art345_348
