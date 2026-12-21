@@ -411,19 +411,17 @@ def check_languages(label: str, pair: dict | None) -> None:
 
 
 def coverage(proof: dict) -> list[dict]:
-    """Each area of app/data/coverage.json with its theorem count, whether it was written twice and the two
-    versions proved equivalent (an _Equiv module exists), and the publication date recorded for that area.
+    """Each area of app/data/coverage.json with its theorem and calculation counts, whether it was written twice and
+    the two versions proved equivalent (an _Equiv module exists), and the publication date recorded for that area.
 
-    Every Lean module belongs to exactly one area, so the areas' theorems add up to the whole proof graph. Raises
-    ValueError when a module belongs to no area or to two, when an area matches no module, or when the areas do not
-    list every engine of the API exactly once.
+    Every Lean module and every catalog calculation belongs to exactly one area, so the areas' theorems and
+    calculations add up to the whole proof graph and catalog. Raises ValueError when a module or catalog calculation
+    belongs to no area or to two, or when an area matches no module.
     """
-    from app.backend.engine_inputs import ENGINE_INPUT_MODELS
+    from app.backend.rules.contract import NAMES
 
     areas = json.loads((ROOT / "app/data/coverage.json").read_text(encoding="utf-8"))["areas"]
-    listed = [e for a in areas for e in a["engines"]]
-    if sorted(listed) != sorted(ENGINE_INPUT_MODELS):
-        raise ValueError(f"coverage.json engines {sorted(listed)} differ from the API's {sorted(ENGINE_INPUT_MODELS)}")
+
     def _matches(module: str, spec: str) -> bool:
         if spec.endswith((".", "_")):
             return module.startswith(spec)
@@ -433,6 +431,20 @@ def coverage(proof: dict) -> list[dict]:
     wrong = {m: ids for m, ids in owners.items() if len(ids) != 1}
     if wrong:
         raise ValueError(f"coverage.json: each Lean module needs exactly one area, these have {wrong}")
+
+    decl_module = {d[0]: proof["modules"][d[2]] for d in proof["decls"]}
+    unowned = {
+        rule: decl
+        for rule, decl in NAMES.items()
+        if decl not in decl_module or len(owners.get(decl_module[decl], ())) != 1
+    }
+    if unowned:
+        raise ValueError(f"coverage.json: each catalog calculation needs one owning area, these do not: {unowned}")
+
+    area_rules: dict[str, list[str]] = {a["id"]: [] for a in areas}
+    for rule, decl in NAMES.items():
+        area_rules[owners[decl_module[decl]][0]].append(rule)
+
     theorem = proof["kinds"].index("theorem")
     out = []
     for area in areas:
@@ -444,8 +456,9 @@ def coverage(proof: dict) -> list[dict]:
         names = [proof["modules"][i] for i in modules]
         out.append(
             {
-                **{k: area[k] for k in ("id", "label", "detail", "law", "engines")},
+                **{k: area[k] for k in ("id", "label", "detail", "law", "modules")},
                 "shared": area.get("shared", False),
+                "calculations": len(area_rules[area["id"]]),
                 "theorems": sum(1 for d in proof["decls"] if d[1] == theorem and d[2] in modules),
                 "twice": any(m.endswith("_Equiv") for m in names),
                 "added": date.fromisoformat(area["added"]).isoformat(),
