@@ -86,7 +86,12 @@ FORM_OR_ACT_NUMBER = re.compile(r"(D|Oug|Og|Hg|Legea|Law|Opanaf|Omfp)\d+$")
 GOLD = re.compile(r"(?i)gold")
 DATE_STRUCTURE = re.compile(r"^structure\s+(\w+)[^\n]*\n((?:[ \t]+[^\n]*\n)+)", re.M)
 DATE_FIELDS = [re.compile(rf"^\s*\(?\s*({names})\s*:", re.M) for names in ("year|y", "month|m", "day|d")]
-GOLD_AS_SUBJECT = re.compile(r"313|SpecialVat|VATSpecial|Art83_98|Art96")
+GOLD_SUBJECT_STEM = re.compile(r"(?:^|_)Art0?313(?:_|$)")
+GOLD_PROCESS = re.compile(r"(?i)(?:_gold(?:_|$)|gold_(?:cites|citations|regressions|audit|div\d|reg_|mutant_))")
+DOMAIN_GOLD = re.compile(
+    r"(?i)(?:investmentGold|goldBar|goldCoin|gold_coin|goldRaw|goldSupplier|goldPrincipal"
+    r"|goldIntermediary|optToTaxGold|goldObligations|brokerGold|isGold\b)"
+)
 COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.S)
 
 MODEL_WORDS = r"Opus|Astra\d*|Neon|Carbon"
@@ -94,7 +99,7 @@ PROCESS_WORDS = re.compile(
     rf"(?i)({MODEL_WORDS}|audit|lane_[a-z]\b|blocker\d|regression|\breg_|wave|tier\d|phase\d|round\d|_v\d\b)"
 )
 ACT_NUMBER = re.compile(r"(?i)(oug|og|hg|legea|law|l|opanaf|omfp|reg|dir)_?\d+_(19|20)\d\d")
-YEAR = re.compile(r"20(2[4-9]|3\d)")
+YEAR = re.compile(r"(?<!\d)20(2[4-9]|3\d)(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))?(?!\d)")
 OTHER_VERB = re.compile(r"^(resolve|check|compute|apply|classify|assess|determine|ask)(?=[A-Z_])")
 RETIRED_TYPE_SUFFIX = re.compile(r"(Inputs?|Outcome|Decision|Assessment|Output|Report|Type|State)$")
 DATE_HELPER = re.compile(r"^(isLeapYear|isLeap|dayToYmd|civilFromDay|daysInMonth)$")
@@ -221,7 +226,10 @@ def findings():
                 found["private-date-helper"].append(where)
             if kind in ("theorem", "lemma") and PROCESS_WORDS.search(name):
                 found["theorem-process-word"].append(where)
-            if GOLD.search(name) and not GOLD_AS_SUBJECT.search(stem):
+            if GOLD.search(name) and (
+                GOLD_PROCESS.search(name)
+                or (not GOLD_SUBJECT_STEM.search(stem) and not DOMAIN_GOLD.search(name))
+            ):
                 found["declaration-gold"].append(where)
             if kind not in ("theorem", "lemma") and time_scoped(name):
                 found["declaration-year"].append(where)
@@ -235,7 +243,7 @@ def findings():
                 if all(fields.search(body) for fields in DATE_FIELDS):
                     found["private-date-type"].append(f"{relative}: {name}")
     for name in catalog_ids():
-        if SUPERSCRIPT.search(name) or re.search(r"Art\d+_\d", name):
+        if SUPERSCRIPT.search(name) or re.search(r"Art\d+_(?!\d+Days?(?=[A-Z_]|$))\d", name):
             found["public-id-article-notation"].append(name)
         elif (
             re.search(r"(?<![A-Za-z]t)(?<!\d)\d{2,3}$", name)

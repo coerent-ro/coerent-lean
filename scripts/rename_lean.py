@@ -107,6 +107,7 @@ MAP_KINDS = (
     "constructor_argument",
 )
 BINDER_KINDS = ("parameter", "constructor_argument")
+PARAMETER_OWNER_KINDS = {"def", "abbrev"}
 COMPILED_KINDS = {
     "type": {"structure", "inductive"},
     "constructor": {"ctor"},
@@ -198,10 +199,21 @@ class Names:
         return new
 
     def binder(self, old):
-        """The new qualified name of a parameter or constructor argument, or of any declaration."""
+        """The new qualified name of a parameter or constructor argument (including Prod descendants), or of any declaration."""
         if old in self.binders:
             parent, _, _ = old.rpartition(".")
             return self.name(parent) + "." + self.binders[old]
+        if self.binders:
+            head, tail = old, []
+            while "." in head:
+                parent, _, last = head.rpartition(".")
+                if last not in ("first", "second"):
+                    break
+                tail.append(last)
+                head = parent
+                if head in self.binders:
+                    owner, _, _ = head.rpartition(".")
+                    return self.name(owner) + "." + self.binders[head] + "." + ".".join(reversed(tail))
         return self.name(old)
 
     def derive(self, old, new):
@@ -471,6 +483,15 @@ class World:
         return self.names.modules.get(entity, entity) if new == entity else new
 
 
+def is_case_only_move(old_path, new_path):
+    """True when `old_path` and `new_path` name the same path differing only in letter case."""
+    if str(old_path) == str(new_path):
+        return False
+    if str(old_path).lower() == str(new_path).lower():
+        return True
+    return old_path.exists() and new_path.exists() and os.path.samefile(old_path, new_path)
+
+
 def problems(names, world):
     """Why the map cannot be applied as written."""
     user_kinds = defaultdict(set)
@@ -490,10 +511,12 @@ def problems(names, world):
         elif row.new == row.old.rsplit(".", 1)[-1]:
             yield f"{row.kind} {row.old}: the new name equals the old one"
         if row.kind == "module":
-            if row.old not in world.module_files:
+            source = world.module_files.get(row.old)
+            if source is None:
                 yield f"module {row.old}: no such file under {LEAN.name}"
             target = LEAN / (row.new.replace(".", "/") + ".lean")
-            if target.exists() and row.new not in names.modules:
+            same_file = source is not None and is_case_only_move(source, target)
+            if target.exists() and not same_file and row.new not in names.modules:
                 yield f"module {row.old}: {target.relative_to(ROOT)} already exists"
             if (row.old in world.namespaces or row.old in world.users) and names.namespaces.get(row.old) != row.new:
                 yield f"module {row.old}: it is a namespace too, add a namespace row with the same new name"
@@ -516,6 +539,8 @@ def problems(names, world):
                     yield f"{row.kind} {row.old}: no such function {owner} in the compiled RoFiscal"
                 elif len(matching) > 1:
                     yield f"{row.kind} {row.old}: {owner} is defined in several modules"
+                elif matching[0][1] not in PARAMETER_OWNER_KINDS:
+                    yield f"{row.kind} {row.old}: cannot rename parameter of {matching[0][1]} {owner} (body/binder verification only covers def and abbrev)"
                 else:
                     binders = matching[0][2]
                     count = binders.count(arg)
@@ -557,7 +582,7 @@ def problems(names, world):
         entries = [
             entry
             for entry in world.user_binders.get(owner, [])
-            if (entry[1] in COMPILED_KINDS["function"] if kind == "parameter" else entry[1] == "ctor" and not entry[3])
+            if (entry[1] in PARAMETER_OWNER_KINDS if kind == "parameter" else entry[1] == "ctor" and not entry[3])
         ]
         if len(entries) != 1:
             continue
@@ -698,6 +723,7 @@ def plan_binders(names, world, plan, const_files):
     """Rewrites function parameters and inductive constructor arguments via Lean's InfoTree."""
     targets = []
     files_by_path = {}
+    path_to_module = {path: mod for mod, path in world.module_files.items()}
     for old, new in sorted(names.binders.items()):
         owner, _, arg = old.rpartition(".")
         kind = names.binder_kinds[old]
@@ -705,7 +731,7 @@ def plan_binders(names, world, plan, const_files):
         entries = [
             entry
             for entry in world.user_binders.get(owner, [])
-            if (entry[1] in COMPILED_KINDS["function"] if kind == "parameter" else entry[1] == "ctor" and not entry[3])
+            if (entry[1] in PARAMETER_OWNER_KINDS if kind == "parameter" else entry[1] == "ctor" and not entry[3])
         ]
         if len(entries) == 1:
             module = entries[0][0]
@@ -718,22 +744,29 @@ def plan_binders(names, world, plan, const_files):
                 continue
             # Another module can only name a foreign parameter or constructor argument with `(arg := ...)`.
             if named_re.search(corpus.strip_comments(path.read_text(encoding="utf-8"))):
-                module = ".".join(path.relative_to(LEAN).with_suffix("").parts)
+                if path in path_to_module:
+                    module = path_to_module[path]
+                elif path.is_relative_to(LEAN):
+                    module = ".".join(path.relative_to(LEAN).with_suffix("").parts)
+                else:
+                    module = path.stem
                 files_by_path[path] = module
     if not targets or not files_by_path:
         return
     file_specs = [
-        {"module": module, "path": str(path.relative_to(LEAN))}
+        {"module": module, "path": str(path.relative_to(LEAN)) if path.is_relative_to(LEAN) else str(path)}
         for path, module in sorted(files_by_path.items())
     ]
     occurrences = find_binders(targets, file_specs)
     cache = {}
     found_binders = set()
     for occ in occurrences:
-        path = LEAN / occ["path"]
+        occ_path = Path(occ["path"])
+        path = occ_path if occ_path.is_absolute() else LEAN / occ_path
         if path not in cache:
             text = path.read_text(encoding="utf-8")
-            cache[path] = (text, line_starts(text), byte_to_char_offsets(text), LAW.shown(path))
+            shown = LAW.shown(path) if path.is_relative_to(ROOT) else path.name
+            cache[path] = (text, line_starts(text), byte_to_char_offsets(text), shown)
         text, starts, b2c, shown = cache[path]
         start, end = b2c[occ["start"]], b2c[occ["stop"]]
         owner, arg, role = occ["owner"], occ["arg"], occ["role"]
@@ -1311,6 +1344,27 @@ def report(plan, faults, names):
             print("\t".join(map(str, (*hit.place, hit.why))))
 
 
+def move_module_file(old, new, *, root=ROOT):
+    """Moves a tracked file with git mv, using a two-step move for case-only renames on case-insensitive filesystems."""
+    old_rel = str(old.relative_to(root))
+    new_rel = str(new.relative_to(root))
+    if is_case_only_move(old, new):
+        suffix = 0
+        while True:
+            tag = f".{old.stem}.rename-tmp{suffix or ''}{old.suffix}"
+            tmp = old.with_name(tag)
+            if not tmp.exists():
+                break
+            suffix += 1
+        tmp_rel = str(tmp.relative_to(root))
+        subprocess.run(["git", "mv", old_rel, tmp_rel], cwd=root, check=True)
+        new.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "mv", tmp_rel, new_rel], cwd=root, check=True)
+    else:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "mv", old_rel, new_rel], cwd=root, check=True)
+
+
 def write_plan(plan):
     for path, edits in plan.edits.items():
         text = read_text(path)
@@ -1322,8 +1376,7 @@ def write_plan(plan):
             position = end
         write_text(path, "".join(parts) + text[position:])
     for old, new in plan.moves.items():
-        new.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "mv", str(old.relative_to(ROOT)), str(new.relative_to(ROOT))], cwd=ROOT, check=True)
+        move_module_file(old, new, root=ROOT)
         # A moved module would leave its compiled files behind under the old name.
         stem = old.relative_to(LEAN).with_suffix("")
         for folder in (BUILD / "lib/lean", BUILD / "ir"):
@@ -1379,6 +1432,16 @@ def derive_generated(before, after, names):
     return derived
 
 
+def is_generated_repr_helper(name):
+    """Whether `name` is a compiler-generated Repr / reprPrec helper."""
+    parts = user_name(name).split(".")
+    return (
+        any(part.startswith("instRepr") for part in parts)
+        or parts[-1] == "reprPrec"
+        or (len(parts) >= 2 and parts[-2] == "reprPrec")
+    )
+
+
 def compare(before, after, names):
     """Yields every difference between the two recorded states that the map does not explain."""
     for mutant, spec in before["mutants"].items():
@@ -1415,10 +1478,12 @@ def compare(before, after, names):
             window = slice(max(0, i - 30), i + 100)
             yield f"{declaration['kind']} {name}: elaborated type changed at {i}\n  expected {expected[window]}\n  found    {found[window]}"
         old_user = user_name(old)
+        if old_user in binder_owners and declaration["kind"] in ("opaque", "instance"):
+            yield f"{declaration['kind']} {name}: binder rename on {declaration['kind']} is rejected because body/binder verification is uncovered"
         if "binders" in declaration and (
             declaration["kind"] == "ctor"
             or (
-                declaration["kind"] in ("def", "abbrev", "opaque")
+                declaration["kind"] in PARAMETER_OWNER_KINDS
                 and ((declaration["module"], old_user) in before_user_decls or old_user in binder_owners)
             )
         ):
@@ -1437,19 +1502,24 @@ def compare(before, after, names):
             yield f"{declaration['kind']} {name}: the compiled body names other constants, or in another order"
         strings, found = declaration.get("value_strings", []), actual.get("value_strings", [])
         printed = [(a, b) for a, b in zip(strings, found, strict=False) if a != b]
+        is_repr = is_generated_repr_helper(old) and is_generated_repr_helper(name)
         if len(strings) != len(found) or any(rename_qualified(a, names) != b and (a, b) not in short for a, b in printed):
             yield f"{declaration['kind']} {name}: a string in the compiled body changed, and not from an old name to its new name"
         elif printed:
-            printing.append(name)
+            if not is_repr:
+                yield f"{declaration['kind']} {name}: a string in the compiled body changed outside a generated Repr helper"
+            else:
+                printing.append(name)
         if declaration.get("value") != actual.get("value"):
             # A derived Repr instance indents each field by the length of its name, so that number follows the name.
-            widths = {len(b) - len(a) for a, b in printed}
-            was, now = set(declaration.get("value_numbers", [])), set(actual.get("value_numbers", []))
+            widths = {len(b) - len(a) for a, b in printed if len(b) != len(a)}
+            was, now = declaration.get("value_numbers", []), actual.get("value_numbers", [])
             if (
-                name in printing[-1:]
+                is_repr
+                and name in printing[-1:]
                 and declaration.get("value_layout") == actual.get("value_layout")
-                and all(any(y - x in widths for x in was) for y in now - was)
-                and all(any(y - x in widths for y in now) for x in was - now)
+                and len(was) == len(now)
+                and all(y == x or (y - x) in widths for x, y in zip(was, now))
             ):
                 widened.append(name)
             else:
@@ -1470,15 +1540,28 @@ def compare(before, after, names):
     for _, module, name in after["graph"]["nodes"].values():
         after_modules_by_name[name].append(module)
 
-    def uses(user, used, user_module=None):
+    def uses(user, used, user_module=None, used_module=None):
         """Whether the compiled `user` depends on `used`. The source graph is read from text and can miss that."""
         modules = [user_module] if user_module else after_modules_by_name.get(user, [""])
         for module in modules:
             for candidate in (f"_private.{module}.0.{user}", user) if module else (user,):
                 compiled = after["declarations"].get(candidate)
                 if compiled is not None and (not user_module or compiled.get("module") == user_module):
-                    if used in {user_name(name) for name in compiled["used_consts"]}:
-                        return True
+                    for dep_kernel in compiled["used_consts"]:
+                        if user_name(dep_kernel) != used:
+                            continue
+                        if used_module is None:
+                            return True
+                        dep_decl = after["declarations"].get(dep_kernel)
+                        if dep_decl is not None:
+                            if dep_decl.get("module") == used_module:
+                                if not (dep_kernel.startswith("_private.") and ".0." in dep_kernel):
+                                    return True
+                                priv_mod = dep_kernel.removeprefix("_private.").split(".0.", 1)[0]
+                                if priv_mod == used_module:
+                                    return True
+                        elif dep_kernel.startswith(f"_private.{used_module}.0."):
+                            return True
         return False
 
     yield from differences("graph node", nodes(before["graph"], True), nodes(after["graph"], False))
@@ -1490,7 +1573,7 @@ def compare(before, after, names):
     for edge in sorted((renamed_edges - edges).elements()):
         yield f"graph edge removed: {edge}"
     for (user_mod, user), (used_mod, used) in sorted((edges - renamed_edges).elements()):
-        if uses(user, used, user_mod):
+        if uses(user, used, user_mod, used_mod):
             yield f"note: the source graph gains the edge {user} -> {used}, which the compiled {user} has: the new name is no longer ambiguous in the text"
         else:
             yield f"graph edge added: {((user_mod, user), (used_mod, used))}"
