@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from app.backend.corpus import lean_files, strip_comments  # noqa: E402  (needs ROOT on sys.path)
 
-LEAN_DIR = ROOT / "lean-poc"
+LEAN_DIR = ROOT / "lean"
 OUT_REPORT = ROOT / "reports/full_audit_report.json"
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}

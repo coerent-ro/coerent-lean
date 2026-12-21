@@ -25,7 +25,7 @@ class Wave5CorpusTests(unittest.TestCase):
             base = Path(tmp)
 
             legacy = _write_files(
-                base / "legacy" / "lean-poc",
+                base / "legacy" / "lean",
                 {
                     "RoFiscal/Generated/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Generated/CF.lean": "import RoFiscal.Generated.CF.T01\n",
@@ -50,7 +50,7 @@ class Wave5CorpusTests(unittest.TestCase):
             )
 
             wave5_gen = _write_files(
-                base / "wave5_gen" / "lean-poc",
+                base / "wave5_gen" / "lean",
                 {
                     "RoFiscal/Corpus/Generated/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Corpus/Generated/CF.lean": "import RoFiscal.Corpus.Generated.CF.T01\n",
@@ -74,12 +74,12 @@ class Wave5CorpusTests(unittest.TestCase):
                 wave5_gen / "RoFiscal/Articles/Art76.lean",
             )
             src = corpus.theorem_source("RoFiscal.Findings.L1Findings.f1", "RoFiscal.Findings.L1Findings", wave5_gen)
-            self.assertEqual(src["lean_file"], "lean-poc/RoFiscal/Findings/L1Findings.lean")
+            self.assertEqual(src["lean_file"], "lean/RoFiscal/Findings/L1Findings.lean")
             self.assertEqual(src["lean_line"], 2)
             self.assertIn("theorem f1", src["lean_src"])
 
             wave5_cf = _write_files(
-                base / "wave5_cf" / "lean-poc",
+                base / "wave5_cf" / "lean",
                 {
                     "RoFiscal/Corpus/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Corpus/CF.lean": "import RoFiscal.Corpus.CF.T01\n",
@@ -122,7 +122,7 @@ class Wave5RuleCatalogTests(unittest.TestCase):
     def test_select_declarations_on_wave5_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             lean_root = _write_files(
-                Path(tmp) / "lean-poc",
+                Path(tmp) / "lean",
                 {
                     "RoFiscal/Core/Money.lean": "namespace RoFiscal.Core\ndef Bani := Int\nend RoFiscal.Core\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\ndef artCount : Nat := 1\nend RoFiscal.Corpus\n",
@@ -258,7 +258,7 @@ class Wave5OwnersTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             lean_root = _write_files(
-                Path(tmp) / "lean-poc",
+                Path(tmp) / "lean",
                 {
                     "RoFiscal/Corpus/Generated/CF/T01.lean": "def ignored1 : Nat := 1\n",
                     "RoFiscal/Corpus/CF/T02.lean": "def ignored2 : Nat := 2\n",

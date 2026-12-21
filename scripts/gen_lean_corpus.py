@@ -15,7 +15,7 @@ MANIFEST_JSONL = ROOT / "provenance/manifest.jsonl"
 
 
 def resolve_output_path(lean_root: Path | None = None) -> Path:
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Corpus/CF.lean").is_file() or (ro / "Corpus/CF").is_dir():
         return ro / "Corpus/CF.lean"
     if (ro / "Generated/CF.lean").is_file() or (ro / "Generated/CF").is_dir():

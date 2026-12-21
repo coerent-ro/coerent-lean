@@ -60,7 +60,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
-LEAN = next(p for p in (ROOT / "lean", ROOT / "lean-poc") if p.is_dir())
+LEAN = ROOT / "lean"
 RULES = ROOT / "app/backend/rules"
 EXCEPTIONS = Path(__file__).with_name("naming_exceptions.tsv")
 GLOSSARY = ROOT / "data/glossary.tsv"

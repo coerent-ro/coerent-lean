@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).absolute().parent.parent.parent
-LEAN = ROOT / "lean-poc"
+LEAN = ROOT / "lean"
 FC_OFFICIAL_PATH = ROOT / "data/processed/fiscal_code_official.json"
 # The day the last amendment applied to dated lookups took effect; amendment_act names it from the version data.
 FC_LOOKUP_KNOWLEDGE_CUT = date(2026, 12, 11)

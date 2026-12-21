@@ -1,6 +1,6 @@
 # ABOUTME: Applies a reviewed rename map to Lean sources, the rule catalog and every text that names a Lean declaration.
 # ABOUTME: Proves afterwards that compiled signatures, the proof graph and the public keys differ by the map alone.
-"""Run from the repository root with Lean built (cd lean-poc && lake build RoFiscal rofiscal).
+"""Run from the repository root with Lean built (cd lean && lake build RoFiscal rofiscal).
 
     python -m scripts.rename_lean plan MAP      # say what would change and what blocks it, write nothing
     python -m scripts.rename_lean apply MAP     # record the compiled state, then rewrite
@@ -163,7 +163,7 @@ class Tree:
 
 LAW = Tree(
     ROOT,
-    skip=("reports/", "provenance/", "references/", "data/raw/", "lean-poc/.lake/", "scripts/rename_lean.py"),
+    skip=("reports/", "provenance/", "references/", "data/raw/", "lean/.lake/", "scripts/rename_lean.py"),
     qualified_only=("data/",),
     columns={"app/backend/rules/entries.tsv": ("declaration",), "app/backend/rules/exports.tsv": ("declaration",)},
 )
@@ -246,7 +246,7 @@ def read_json(path):
 
 def require_current_build():
     if subprocess.run(["lake", "--no-build", "--quiet", "build", "RoFiscal"], cwd=LEAN).returncode:
-        raise ValueError("build the current sources first with (cd lean-poc && lake build RoFiscal rofiscal)")
+        raise ValueError("build the current sources first with (cd lean && lake build RoFiscal rofiscal)")
 
 
 def compiled_declarations():

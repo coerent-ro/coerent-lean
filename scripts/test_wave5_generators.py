@@ -47,7 +47,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             base = Path(tmp)
 
             legacy = _write_files(
-                base / "legacy/lean-poc",
+                base / "legacy/lean",
                 {
                     "RoFiscal/Corpus/Model.lean": "",
                     "RoFiscal/Generated/CF.lean": "",
@@ -72,7 +72,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             )
 
             partial = _write_files(
-                base / "partial/lean-poc",
+                base / "partial/lean",
                 {
                     "RoFiscal/Corpus/Model.lean": "",
                     "RoFiscal/Corpus/CF.lean": "",
@@ -97,7 +97,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             )
 
             wave5 = _write_files(
-                base / "wave5/lean-poc",
+                base / "wave5/lean",
                 {
                     "RoFiscal/Corpus/Model.lean": "",
                     "RoFiscal/Corpus/CF.lean": "",
@@ -123,7 +123,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             )
 
             fresh_wave5 = _write_files(
-                base / "fresh_wave5/lean-poc",
+                base / "fresh_wave5/lean",
                 {
                     "RoFiscal/Corpus/Model.lean": "",
                     "RoFiscal/Resolve/Resolve.lean": "",
@@ -193,7 +193,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             legacy = _write_files(
-                base / "legacy/lean-poc",
+                base / "legacy/lean",
                 {
                     "RoFiscal/Generated/CF/T01.lean": "",
                     "RoFiscal/L1/Resolve.lean": "",
@@ -218,7 +218,7 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             )
 
             wave5 = _write_files(
-                base / "wave5/lean-poc",
+                base / "wave5/lean",
                 {
                     "RoFiscal/Corpus/CF/T01.lean": "",
                     "RoFiscal/Resolve/Resolve.lean": "",

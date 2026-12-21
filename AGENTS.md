@@ -4,4 +4,4 @@ Keep public copy and user-facing data available in English and Romanian. Write R
 
 Preserve canonical identifiers, Lean source, original statutory quotations, citations, digests, dates, numeric precision and user messages. Keep translated headings and explanations separate from source evidence. Never call a hosted model from the public data API or MCP to produce a translation.
 
-Run `lake build RoFiscal` from lean-poc and `python -m scripts.build_rule_catalog --check` from the root after a rule change. Keep the public model inputs self-contained. Keep provider instructions, user data, site code and deployments in the private repository.
+Run `lake build RoFiscal` from `lean` and `python -m scripts.build_rule_catalog --check` from the root after a rule change. Keep the public model inputs self-contained. Keep provider instructions, user data, site code and deployments in the private repository.

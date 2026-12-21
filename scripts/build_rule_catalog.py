@@ -96,7 +96,7 @@ def inspect_rules():
         names.flush()
         result = subprocess.run(
             ["lake", "env", "lean", "../scripts/inspect_rules.lean"],
-            cwd=ROOT / "lean-poc",
+            cwd=ROOT / "lean",
             env={**os.environ, "ROFISCAL_DECLARATIONS": names.name},
             text=True,
             stdout=subprocess.PIPE,

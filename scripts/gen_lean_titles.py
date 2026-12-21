@@ -25,7 +25,7 @@ TRIAGED_REFS_JSON = ROOT / "data/processed/l1_triaged_refs.json"
 
 def resolve_cf_layout(lean_root: Path | None = None) -> tuple[Path, str]:
     """Return (out_dir, module_prefix) for the active legacy or Wave 5 CF layout."""
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Corpus/CF").is_dir() or (ro / "Corpus/CF.lean").is_file():
         return ro / "Corpus/CF", "RoFiscal.Corpus.CF"
     if (ro / "Generated/CF").is_dir() or (ro / "Generated/CF.lean").is_file():

@@ -14,7 +14,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = ROOT / "provenance/manifest.jsonl"
-DEFAULT_LEAN_DIR = ROOT / "lean-poc"
+DEFAULT_LEAN_DIR = ROOT / "lean"
 
 TITLE_INDEX = {
     "Titlul I": 1,
@@ -506,7 +506,7 @@ def main() -> None:
         description="Verify Lean `lake exe rofiscal --roundtrip` corpus output against provenance/manifest.jsonl."
     )
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="Path to provenance/manifest.jsonl")
-    parser.add_argument("--lean-dir", type=Path, default=DEFAULT_LEAN_DIR, help="Path to lean-poc Lake workspace")
+    parser.add_argument("--lean-dir", type=Path, default=DEFAULT_LEAN_DIR, help="Path to lean Lake workspace")
     parser.add_argument(
         "--roundtrip-file",
         type=Path,

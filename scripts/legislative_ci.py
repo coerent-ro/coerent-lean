@@ -49,7 +49,7 @@ BATCH_C_DTT_JSON = ROOT / "data/processed/batch_c_dtt.json"
 BATCH_D_RAW_DIR = ROOT / "data/raw/batch_d"
 BATCH_D_ACTS_JSON = ROOT / "data/processed/batch_d_acts.json"
 BATCH_D_LAWS_JSON = ROOT / "data/processed/batch_d_laws.json"
-LEAN_DIR = ROOT / "lean-poc"
+LEAN_DIR = ROOT / "lean"
 BATCH_A_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchAProvenance.lean"
 BATCH_B_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchBProvenance.lean"
 BATCH_C_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchCProvenance.lean"
@@ -6523,7 +6523,7 @@ def simulate_dividend_profile(gross_lei: int, mw_lei: int = MW_2026_LEI) -> dict
 def simulate_oug() -> dict[str, Any]:
     """
     Non-destructive in-memory OUG dry-run simulation (`OUG_SIM_2026_999`, effective `2027-01-01`).
-    NEVER modifies files under data/ or lean-poc/.
+    NEVER modifies files under data/ or lean/.
     """
     if not OFFICIAL_JSON.exists():
         raise RuntimeError(f"Missing official corpus JSON: {OFFICIAL_JSON}")

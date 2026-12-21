@@ -1,5 +1,5 @@
 -- ABOUTME: Blind Phase 2 specification of the annual D212 engine (Titlul IV/V) for PFA sistem real, CAS, CASS and c)-h) income.
--- ABOUTME: Written by Claude Opus 5.5 from the 2026 snapshot text and lean-poc/RoFiscal/Core only, without reading any L2 file.
+-- ABOUTME: Written by Claude Opus 5.5 from the 2026 snapshot text and lean/RoFiscal/Core only, without reading any L2 file.
 
 /-
 Reading set: Art. 64, 66, 68, 97, 135^1, 138, 148, 151, 155, 156, 170, 174, 174^1 from

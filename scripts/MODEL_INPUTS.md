@@ -2,10 +2,10 @@
 
 ## English
 
-Use Python 3.14 with Pydantic 2.14.4 and the Lean version in `lean-poc/lean-toolchain`. Run these commands at the repository root.
+Use Python 3.14 with Pydantic 2.14.4 and the Lean version in `lean/lean-toolchain`. Run these commands at the repository root.
 
 ```sh
-(cd lean-poc && lake build RoFiscal)
+(cd lean && lake build RoFiscal)
 python -m scripts.build_rule_catalog --check
 python -m unittest scripts.test_model_inputs
 python -m scripts.export_model_inputs --output /tmp/inputs.json
@@ -20,7 +20,7 @@ The hosted application uses these same schema builders and directories from the 
 
 ## Română
 
-Folosește Python 3.14 cu Pydantic 2.14.4 și versiunea Lean din `lean-poc/lean-toolchain`. Rulează comenzile de mai sus din rădăcina proiectului.
+Folosește Python 3.14 cu Pydantic 2.14.4 și versiunea Lean din `lean/lean-toolchain`. Rulează comenzile de mai sus din rădăcina proiectului.
 
 Când modifici o declarație, verifică `app/backend/rules/entries.tsv` și `exports.tsv`, apoi rulează `python -m scripts.build_rule_catalog`. Verifică modificările din `types.json` și `dependencies.tsv`. Actualizează validarea datelor, fișele regulilor și etichetele câmpurilor în ambele limbi înainte să repeți verificările.
 

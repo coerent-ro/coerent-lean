@@ -14,7 +14,7 @@ Enforced layers (imports may only go downward or within the same layer without c
     Layer 5: Findings, CrossCheck, Examples
 
 Exempt aggregation roots:
-    RoFiscal (lean-poc/RoFiscal.lean) and RoFiscal.Checks (lean-poc/RoFiscal/Checks.lean).
+    RoFiscal (lean/RoFiscal.lean) and RoFiscal.Checks (lean/RoFiscal/Checks.lean).
     No regular module may import either root; only RoFiscal may import RoFiscal.Checks.
 """
 
@@ -60,18 +60,15 @@ def normalize_module_name(token: str) -> str:
 
 
 def default_lean_root() -> Path:
-    for candidate in (ROOT / "lean", ROOT / "lean-poc"):
-        if candidate.is_dir():
-            return candidate
-    return ROOT / "lean-poc"
+    return ROOT / "lean"
 
 
 def resolve_lean_root(root: Path) -> Path:
     if (root / "RoFiscal").is_dir() or (root / "RoFiscal.lean").is_file():
         return root
-    for candidate in (root / "lean", root / "lean-poc"):
-        if (candidate / "RoFiscal").is_dir() or (candidate / "RoFiscal.lean").is_file():
-            return candidate
+    candidate = root / "lean"
+    if (candidate / "RoFiscal").is_dir() or (candidate / "RoFiscal.lean").is_file():
+        return candidate
     return root
 
 
@@ -370,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
         "--root",
         type=Path,
         default=None,
-        help="Lean source root containing RoFiscal/ (default: auto-detected lean/ or lean-poc/).",
+        help="Lean source root containing RoFiscal/ (default: lean/).",
     )
     parser.add_argument(
         "--check",

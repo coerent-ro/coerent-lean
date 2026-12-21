@@ -12,7 +12,7 @@ from app.backend.municipal import CITIES, YEAR  # noqa: E402
 
 
 def resolve_output_path(lean_root: Path | None = None) -> Path:
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Parameters/MunicipalRates.lean").is_file():
         return ro / "Parameters/MunicipalRates.lean"
     if (ro / "L2/MunicipalRates.lean").is_file():
