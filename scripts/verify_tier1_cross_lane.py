@@ -829,8 +829,8 @@ theorem inv22_titleVIII_ins2026_matches_batchB_provenance :
     RoFiscal.Articles.TitleVIII.ins2026.factor =
       (RoFiscal.Corpus.BatchBProvenance.insCpi2026FactorBps : Rat) / 10000 ∧
     RoFiscal.Articles.TitleVIII.ins2026.factor = (16202 : Rat) / 10000 ∧
-    RoFiscal.Articles.TitleVIII.applyCpiIndexation 100 none ⟨2026, 3, 1, by decide⟩ = .value ((16202 : Rat) / 100) ∧
-    RoFiscal.Articles.TitleVIII.applyCpiIndexation 100 (some ⟨2025, 1⟩) ⟨2026, 3, 1, by decide⟩ =
+    RoFiscal.Articles.TitleVIII.applyCpiIndexation 100 none ⟨2026, 3, 1⟩ = .value ((16202 : Rat) / 100) ∧
+    RoFiscal.Articles.TitleVIII.applyCpiIndexation 100 (some ⟨2025, 1⟩) ⟨2026, 3, 1⟩ =
       .blocked (.conflict 3421 3423) := by
   decide +kernel
 """,
@@ -841,7 +841,7 @@ theorem inv22_titleVIII_ins2026_matches_batchB_provenance :
         "description": "TitleVIII OMF 377/2026 cigarette specific rate (584.025), Annex 2 Row 7 chewing tobacco, and Legea 162/HG 937 crisis windows match Corpus.BatchBProvenance.",
         "code": """
 theorem inv23_titleVIII_excise_rates_and_crisis_dates_match_batchB :
-    (match RoFiscal.Articles.TitleVIII.evalCigaretteExcise ⟨2026, 4, 1, by decide⟩ .exitFromSuspension
+    (match RoFiscal.Articles.TitleVIII.evalCigaretteExcise ⟨2026, 4, 1⟩ .exitFromSuspension
         { physicalPacks := 50, rollsPerPack := 20, rollLengthMmExclFilter := some 80,
           declaredRetailPricePerPack := some 50,
           isConfiscatedUnknownRsp := false, isNonTobaccoMedical := false,
@@ -1230,7 +1230,7 @@ theorem inv46_proc_sanctions_etva_and_disability_match_batchD :
       .arts5_7_8_16RepealedByOug13_2026 ∧
     RoFiscal.Corpus.BatchDProvenance.disabilityMinEmployees = 50 ∧
     RoFiscal.Corpus.BatchDProvenance.disabilityQuotaPct = 4 ∧
-    (match RoFiscal.Procedure.ProcSanctions.evalDisabilityQuotaArt78 ⟨2026, 1, 1, by decide⟩
+    (match RoFiscal.Procedure.ProcSanctions.evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩
         ⟨105, 5, 1, false, false, 4050⟩ .optionA_fullBudget with
       | .value r => r.quotaRequired == 4 && r.unfilledPositions == 3 && r.monthlyBudgetDueLei == 12150
       | _ => false) = true := by
