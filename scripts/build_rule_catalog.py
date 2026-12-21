@@ -182,6 +182,12 @@ def catalog(rows):
         for name, route in coverage.items()
         if route == "catalog"
     }
+    modules = {}
+    for name in rules:
+        module = functions[name].get("module")
+        if not module:
+            raise ValueError(f"Missing declaring module for catalog rule {name}")
+        modules[name] = module
     constructors = {}
 
     def visit(ty):
@@ -200,7 +206,7 @@ def catalog(rows):
         for _, arg in signature["args"]:
             visit(arg)
         visit(signature["out"])
-    return {"rules": rules, "constructors": constructors}, dependencies
+    return {"rules": rules, "modules": modules, "constructors": constructors}, dependencies
 
 
 def build_catalog(*, check: bool):

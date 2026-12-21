@@ -85,17 +85,36 @@ class Wave5CorpusTests(unittest.TestCase):
                     "RoFiscal/Corpus/CF.lean": "import RoFiscal.Corpus.CF.T01\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\nstructure ArtRec where\n  id : Nat\nend RoFiscal.Corpus\n",
                     "RoFiscal/Corpus/BatchAProvenance.lean": "namespace RoFiscal.Corpus.BatchAProvenance\ndef sha : Nat := 1\nend RoFiscal.Corpus.BatchAProvenance\n",
+                    "RoFiscal/Calculations/CompanyPayout.lean": "namespace RoFiscal.L2.CompanyPayout_Gold\ndef route : Nat := 1\nend RoFiscal.L2.CompanyPayout_Gold\n",
+                    "RoFiscal/Resolve/Census13.lean": "namespace RoFiscal.L1.Census13\ndef total : Nat := 1\nend RoFiscal.L1.Census13\n",
                 },
             )
             self.assertEqual(corpus.generated_cf_dir(wave5_cf), wave5_cf / "RoFiscal/Corpus/CF")
             cf_proof = corpus.proof_layer(wave5_cf)
             self.assertEqual(
                 cf_proof["modules"],
-                ["RoFiscal.Corpus.BatchAProvenance", "RoFiscal.Corpus.Model"],
+                [
+                    "RoFiscal.Calculations.CompanyPayout",
+                    "RoFiscal.Corpus.BatchAProvenance",
+                    "RoFiscal.Corpus.Model",
+                    "RoFiscal.Resolve.Census13",
+                ],
             )
             self.assertEqual(
                 corpus.module_source_path("RoFiscal.Generated.CF.T01", wave5_cf),
                 wave5_cf / "RoFiscal/Corpus/CF/T01.lean",
+            )
+            self.assertEqual(
+                corpus.module_source_path("RoFiscal.BatchA.Provenance", wave5_cf),
+                wave5_cf / "RoFiscal/Corpus/BatchAProvenance.lean",
+            )
+            self.assertEqual(
+                corpus.module_source_path("RoFiscal.L2.CompanyPayout_Gold", wave5_cf),
+                wave5_cf / "RoFiscal/Calculations/CompanyPayout.lean",
+            )
+            self.assertEqual(
+                corpus.module_source_path("RoFiscal.L1.Census13", wave5_cf),
+                wave5_cf / "RoFiscal/Resolve/Census13.lean",
             )
 
 
