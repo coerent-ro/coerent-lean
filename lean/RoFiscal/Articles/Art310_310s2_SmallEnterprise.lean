@@ -263,7 +263,8 @@ private def art310StartupEstCheck
   else match estOpt with
   | some est => .value (some (decide (est ≥ domesticSmallEnterpriseCeilingArt310Bani)))
   | none =>
-      if estRo && !opts && !actualExceeds then .blocked (.disputed 310106)
+      if estRo && !opts && !actualExceeds then
+        .blocked (.missing [.inputFact "declared_startup_estimate_art310_4_lei" []])
       else .value none
 
 def evalArt310DomesticSmallEnterpriseExemptionAndTurnover
@@ -440,7 +441,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
         let regWindowV : Verdict (Bool × Day) :=
           if crossDay < og22EffectiveDay then
             match augDualOpt with
-            | none => .blocked (.disputed 310108)
+            | none => .blocked (.missing [.inputFact "sc_late_registration_regularization_art310_6s1_to_6s3_crossed_legacy300k_ceiling_in_august2025_not_before_art_iii_1" []])
             | some false => .blocked (beforeOg22Blocker crossDay)
             | some true => .value (true, og22AugustDualCrossingRegDay)
           else
@@ -500,7 +501,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
               .value true
             else if reqY == 2025 && priorBani > legacySmallEnterpriseCeiling300kBani then -- statutory-date: OG nr. 22/2025 Art. III(2)
               match cohortOpt with
-              | none => .blocked (.disputed 310107)
+              | none => .blocked (.missing [.inputFact "sc_deregistration_to_small_enterprise_art310_7_and_9_og22_transitional2025_cohort" []])
               | some .incorporatedBefore2025RegBySep1For300kArtIII_2 => .value true
               | some .incorporatedIn2025RegBySep1For300kArtIII_3 => .blocked (.conflict 310103 310103)
               | some .otherRegistrationNotArtIII_2_3 => .value false
@@ -542,7 +543,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                   }
                 else
                   match art317Opt with
-                  | none => .blocked (.disputed 310101)
+                  | none => .blocked (.missing [.inputFact "sc_deregistration_to_small_enterprise_art310_7_and_9_obligated_or_opting_for_art317" []])
                   | some needs317 =>
                       let decStat := lastDayOfMonth reqY reqM
                       Core.Verdict.bind (evalNextWorkingDayVerdict decStat) fun decEff =>
@@ -596,7 +597,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
           .blocked (beforeOg22Blocker crossDay)
         else if turnBani ≤ domesticSmallEnterpriseCeilingArt310Bani then
           if isAug2025 && turnBani > legacySmallEnterpriseCeiling300kBani && augDualOpt.isNone then
-            .blocked (.disputed 310109)
+            .blocked (.missing [.inputFact "sc_reentry_after_small_enterprise_deregistration_art310_8_crossed_legacy300k_ceiling_in_august2025_not_before_art_iii_1" []])
           else
             .value {
               action := .reentryNotTriggeredWithinCeiling
@@ -613,7 +614,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
               art317EffectiveDay := none
             }
         else if isAug2025 && augDualOpt.isNone then
-          .blocked (.disputed 310109)
+          .blocked (.missing [.inputFact "sc_reentry_after_small_enterprise_deregistration_art310_8_crossed_legacy300k_ceiling_in_august2025_not_before_art_iii_1" []])
         else
           let (act, effRegDay) : Art310LifecycleAction × Day :=
             if isAug2025 then (.reentryRegistrationOg22ArtIII_1Sep10, og22AugustDualCrossingRegDay)
@@ -735,6 +736,7 @@ structure Art310_1Result where
   voluntaryCessationEffectiveDay : Option Day
   euBreach15WorkingDayDeadline : Option Day
   removesExSuffixImmediately : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- **Rule 3 (`Art. 310^1(1)-(3), (5)-(13), (15)-(17)`, post-OG 22/2025 from `2025-09-01`)**:
@@ -786,6 +788,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
             voluntaryCessationEffectiveDay := none
             euBreach15WorkingDayDeadline := none
             removesExSuffixImmediately := false
+            missingFacts := []
           }
         else if withinDestCeilOpt == some false then
           .value {
@@ -804,9 +807,10 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
             voluntaryCessationEffectiveDay := none
             euBreach15WorkingDayDeadline := none
             removesExSuffixImmediately := false
+            missingFacts := []
           }
         else match curEuOpt with
-        | none => .blocked (.disputed 310110)
+        | none => .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_ecb_jan1_or_next_pub_ron_per_eur" []])
         | some curEuEur =>
             if curEuEur > euSmallEnterpriseCeilingArt310s1Eur then
               .value {
@@ -825,9 +829,10 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                 voluntaryCessationEffectiveDay := none
                 euBreach15WorkingDayDeadline := none
                 removesExSuffixImmediately := false
+                missingFacts := []
               }
             else match withinDestCeilOpt with
-            | none => .blocked (.disputed 310120)
+            | none => .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_within_destination_ms_national_ceilings_art310_1_1b" []])
             | some false =>
                 .value {
                   decision := .ineligibleDestinationMsNationalCeilingExceededArt310_1_1b
@@ -845,6 +850,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                   voluntaryCessationEffectiveDay := none
                   euBreach15WorkingDayDeadline := none
                   removesExSuffixImmediately := false
+                  missingFacts := []
                 }
             | some true =>
                 -- F5: OPANAF 2509/2025 pt. 12(1)-(2): Art. 316 VAT code + EX ONLY for Art. 316; otherwise CIF/CUI + EX.
@@ -888,23 +894,24 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                     voluntaryCessationEffectiveDay := none
                     euBreach15WorkingDayDeadline := none
                     removesExSuffixImmediately := false
+                    missingFacts := []
                   }
                 else if idCompOpt.isNone then
-                  .blocked (.disputed 310111)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_mandatory_identification_fields_complete" []])
                 else if isUpdate && exIncOpt.isNone then
-                  .blocked (.disputed 310112)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_ex_code_included_in_update" []])
                 else if perMsNeedsUncoveredAsk then
-                  .blocked (.disputed 310123)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_uncovered_current_period_per_ms_turnover_to_update_disclosed_opanaf2509_pt22" []])
                 else if perMsNeedsFullAsk then
-                  .blocked (.disputed 310122)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_per_member_state_prior_and_pre_notif_turnover_disclosed_art310_1_3cd" []])
                 else if !waivesDup && twoYrReqOpt.isNone then
-                  .blocked (.disputed 310113)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_destination_ms_requires_two_prior_years_art288a" []])
                 else if twoYrReqOpt == some true && !waivesDup && twoYrDiscOpt.isNone then
-                  .blocked (.disputed 310114)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_two_years_prior_turnover_disclosed" []])
                 else if sectReqOpt.isNone then
-                  .blocked (.disputed 310115)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_destination_ms_uses_sectoral_ceilings_art310_1_7" []])
                 else if sectReqOpt == some true && sectDiscOpt.isNone then
-                  .blocked (.disputed 310116)
+                  .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_sectoral_breakdown_disclosed" []])
                 else
                   -- F4 (UpdOptOut): when `isUpdate && priorQOk`, lawful omission of already-filed 2-year history
                   -- under Art. 310^1(9) is valid (`waivesDup = true`); absence from both records fails above!
@@ -928,6 +935,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                     voluntaryCessationEffectiveDay := none
                     euBreach15WorkingDayDeadline := none
                     removesExSuffixImmediately := false
+                    missingFacts := []
                   }
   | .exCodeCommencementAndExtensionArt310_1_10_to_12 isUpd recDay fraudExt commDayOpt =>
       if recDay < og22EffectiveDay then .blocked (beforeOg22Blocker recDay)
@@ -955,6 +963,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                   voluntaryCessationEffectiveDay := none
                   euBreach15WorkingDayDeadline := none
                   removesExSuffixImmediately := false
+                  missingFacts := []
                 }
           | none =>
               .value {
@@ -975,6 +984,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                 voluntaryCessationEffectiveDay := none
                 euBreach15WorkingDayDeadline := none
                 removesExSuffixImmediately := false
+                missingFacts := []
               }
   | .quarterlyReportArt310_1_13_15 rYear rQ roQLei otherQEur ecbOpt hasSect sectIncOpt exIncOpt perMsZerosOpt breachCrossOpt =>
       let badEcb : Bool :=
@@ -1008,6 +1018,10 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
             | some bd => Core.Verdict.bind (addWorkingDaysVerdict bd 15) (fun d15 => .value (some d15))
             | none => .value none
           Core.Verdict.bind br15V fun br15Opt =>
+            let miss : List FactKey :=
+              if basis == .quarterlyReportSignalsEu100kBreachFinalReportArt310_1_16 && breachCrossOpt.isNone then
+                [.inputFact "sc_quarterly_report_art310_1_13_15_eu100k_breach_crossing_day_if_exceeded_art310_1_16_date" []]
+              else []
             .value {
               decision := basis
               annualEuTurnoverCurrentYearEur := none
@@ -1024,6 +1038,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
               voluntaryCessationEffectiveDay := none
               euBreach15WorkingDayDeadline := br15Opt
               removesExSuffixImmediately := true
+              missingFacts := miss
             }
         -- Art. 310^1(16), OPANAF 2509/2025 pt. 31(2): in Q1, turnover through
         -- the crossing date is also the entire calendar year's turnover to date.
@@ -1032,7 +1047,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
         else if breachCrossOpt.isSome && rQ > 1 then
           makeBreach .reportedAnnualEu100kBreachArt310_1_16
         else match totalQOpt with
-        | none => .blocked (.disputed 310110)
+        | none => .blocked (.missing [.inputFact "sc_quarterly_report_art310_1_13_15_ecb_jan1_or_next_pub_ron_per_eur" []])
         | some totalQ =>
             if breachCrossOpt.isSome then
               .blocked (.conflict 310124 310124)
@@ -1053,10 +1068,14 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                 voluntaryCessationEffectiveDay := none
                 euBreach15WorkingDayDeadline := none
                 removesExSuffixImmediately := false
+                missingFacts := []
               }
-            else if exIncOpt.isNone then .blocked (.disputed 310117)
-            else if hasSect && sectIncOpt.isNone then .blocked (.disputed 310118)
-            else if perMsZerosOpt.isNone then .blocked (.disputed 310121)
+            else if exIncOpt.isNone then
+              .blocked (.missing [.inputFact "sc_quarterly_report_art310_1_13_15_ex_code_included_on_report" []])
+            else if hasSect && sectIncOpt.isNone then
+              .blocked (.missing [.inputFact "sc_quarterly_report_art310_1_13_15_sectoral_breakdown_included" []])
+            else if perMsZerosOpt.isNone then
+              .blocked (.missing [.inputFact "sc_quarterly_report_art310_1_13_15_per_member_state_with_zeros_disclosed_art310_1_13" []])
             else
               -- F4 (Q3, SplitZero): OPANAF 2509/2025 B.1-B.2 always requires per-state reporting including explicit '0'
               -- for every EU Member State with no supplies in the quarter!
@@ -1076,6 +1095,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                 voluntaryCessationEffectiveDay := none
                 euBreach15WorkingDayDeadline := none
                 removesExSuffixImmediately := false
+                missingFacts := []
               }
   | .updateCessationBreachAndDeactivationArt310_1_8_16_17 trig ey em ed contOtherMs qToBreachOpt =>
       if !validDate ey em ed then .blocked (.conflict 310114 310114)
@@ -1087,7 +1107,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
             -- Art. 310^1(16) & (17)(a), OPANAF 2509/2025 pts. 31-33:
             -- 15 working days from taxpayer's breach date + quarter-to-breach report; ANAF removes EX suffix immediately upon receipt/detection.
             match qToBreachOpt with
-            | none => .blocked (.disputed 310119)
+            | none => .blocked (.missing [.inputFact "sc_update_cessation_breach_and_deactivation_art310_1_8_16_17_quarter_to_breach_turnover_included" []])
             | some qIncluded =>
                 Core.Verdict.bind (addWorkingDaysVerdict evDay 15) fun due15 =>
                   let dec :=
@@ -1109,6 +1129,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
                     voluntaryCessationEffectiveDay := none
                     euBreach15WorkingDayDeadline := some due15
                     removesExSuffixImmediately := true
+                    missingFacts := []
                   }
         | .voluntaryWithdrawalByTaxpayerArt310_1_17c =>
             -- F3 (OPANAF 2509/2025 Annex 1 pt. 29(1)-(5)):
@@ -1135,6 +1156,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
               voluntaryCessationEffectiveDay := some cessDay
               euBreach15WorkingDayDeadline := none
               removesExSuffixImmediately := !contOtherMs
+              missingFacts := []
             }
         | .destinationMsIneligibleOrCeasedArt310_1_17b | .activityCessationArt310_1_17d =>
             let forceDeact := trig == .activityCessationArt310_1_17d || !contOtherMs
@@ -1157,6 +1179,7 @@ def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdic
               voluntaryCessationEffectiveDay := none
               euBreach15WorkingDayDeadline := none
               removesExSuffixImmediately := forceDeact
+              missingFacts := []
             }
 
 /-! ## 6. Rule 4 — Inbound EU SME Exemption in Romania (`Art. 310^2(1)–(6)`) -/
@@ -1294,7 +1317,7 @@ def evalArt310s2InboundEuSmallEnterpriseInRomania
         else if art310_2ChronoContradiction exCodeCommunicatedOrConfirmedDay cessationEvent cessEvDayOpt then
           .blocked (.conflict 310204 310204)
         else match notifiedEstablishmentMs with
-            | none => .blocked (.disputed 310201)
+            | none => .blocked (.missing [.inputFact "notified_establishment_ms" []])
             | some false =>
                 .value {
                   status := .notNotifiedEstablishmentMsArt310_2_2
@@ -1335,11 +1358,11 @@ def evalArt310s2InboundEuSmallEnterpriseInRomania
                           }
                     | _ =>
                         -- F6 (CommOnly): omitted EX date alongside a cessation event is missing evidence, not conflict!
-                        .blocked (.disputed 310204)
+                        .blocked (.missing [.inputFact "ex_code_communicated_or_confirmed_date" []])
                 | some commDay =>
                     if art310_2NeedsBothBreachDates cessationEvent curEuExceeded curRoExceeded then
                       -- F6 (InBothEu / InBothRo): when BOTH ceilings are exceeded, require both breach dates so the earlier governs!
-                      .blocked (.disputed 310202)
+                      .blocked (.missing [.inputFact "cessation_event" []])
                     else match cessationEvent with
                     | .eu100kCeilingExceededArt310_2_3a bDay | .ro395kCeilingExceededArt310_2_3b bDay =>
                         .value {
@@ -1379,7 +1402,7 @@ def evalArt310s2InboundEuSmallEnterpriseInRomania
                     | .noneActive =>
                         if !curCeilingsOk then
                           -- F6 (InNoBre): active EX communicated and current ceiling exceeded -> ask for breach date!
-                          .blocked (.disputed 310203)
+                          .blocked (.missing [.inputFact "cessation_event" []])
                         else
                           .value {
                             status := .exemptInRomaniaActiveArt310_2
@@ -1595,8 +1618,8 @@ theorem art310_310s2_kernel_checks :
            evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true none false true false 0 0 20000000 0 0 0 0,
            evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true (some 39500000) false true false 0 0 20000000 0 0 0 0,
            evalArt310DomesticSmallEnterpriseExemptionAndTurnover true false none false true false 0 0 50000000 0 0 0 0 with
-      | .blocked (.disputed 310106), .value oStartOk, .value oStartFail, .value oVehOver,
-        .blocked (.disputed 310106), .value oOnly21, .value oExclNonStart =>
+      | .blocked (.missing [.inputFact "declared_startup_estimate_art310_4_lei" []]), .value oStartOk, .value oStartFail, .value oVehOver,
+        .blocked (.missing [.inputFact "declared_startup_estimate_art310_4_lei" []]), .value oOnly21, .value oExclNonStart =>
           oStartOk.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == true && oStartOk.exceeds395kCeiling == false &&
           oStartOk.startupEstimateFailsStrictArt310_4Below395k == some false &&
           oStartFail.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == false && oStartFail.exceeds395kCeiling == false &&
@@ -1626,9 +1649,9 @@ theorem art310_310s2_kernel_checks :
             (.reentryAfterSmallEnterpriseDeregistrationArt310_8 (ymd 2025 8 31) 40000000 (some true)),
           evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 102000 10000000 20000000
             (some true) (some (ymd 2025 8 20)) (.eu100kCeilingExceededArt310_2_3a (ymd 2026 7 14)) with
-      | .blocked (.disputed 310107), .value oSepNA, .value oSepOK,
-        .blocked (.disputed 310108), .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]), .value oAugSep10,
-        .blocked (.disputed 310109), .value oReentrySep10, .value oPostBr =>
+      | .blocked (.missing [.inputFact "sc_deregistration_to_small_enterprise_art310_7_and_9_og22_transitional2025_cohort" []]), .value oSepNA, .value oSepOK,
+        .blocked (.missing [.inputFact "sc_late_registration_regularization_art310_6s1_to_6s3_crossed_legacy300k_ceiling_in_august2025_not_before_art_iii_1" []]), .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]), .value oAugSep10,
+        .blocked (.missing [.inputFact "sc_reentry_after_small_enterprise_deregistration_art310_8_crossed_legacy300k_ceiling_in_august2025_not_before_art_iii_1" []]), .value oReentrySep10, .value oPostBr =>
           oSepNA.action == .deregistrationIneligibleCeilingExceeded &&
           oSepOK.action == .deregistrationRequestEligibleArt310_7 &&
           oAugSep10.action == .exOfficioRegistrationOg22ArtIII_1Sep10 &&
@@ -1667,8 +1690,10 @@ theorem art310_310s2_kernel_checks :
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 100000 10000 0 0 0 none 120000
               none none none none none false false none none none none) with
       | .value oVol3, .value oQ3, .value oQlarge, .value oQ101, .value oQlargeDated,
-        .value oAnn101, .value oUpdYear2Ok, .blocked (.disputed 310123),
-        .blocked (.disputed 310122), .value oPriorFx =>
+        .value oAnn101, .value oUpdYear2Ok,
+        .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_uncovered_current_period_per_ms_turnover_to_update_disclosed_opanaf2509_pt22" []]),
+        .blocked (.missing [.inputFact "sc_eu_turnover_and_prior_notification_art310_1_2_to_7_9_15_per_member_state_prior_and_pre_notif_turnover_disclosed_art310_1_3cd" []]),
+        .value oPriorFx =>
           oVol3.decision == .voluntaryWithdrawalRemoveExImmediatelyQuarterlyCessationArt310_1_8_17c &&
           oVol3.voluntaryCessationEffectiveDay == some (ymd 2026 5 1) &&
           oVol3.removesExSuffixImmediately == true &&
@@ -1678,9 +1703,11 @@ theorem art310_310s2_kernel_checks :
           oQlarge.decision == .quarterlyReportSignalsEu100kBreachFinalReportArt310_1_16 &&
           oQlarge.quarterlyReportStrictDueDay == none &&
           oQlarge.removesExSuffixImmediately == true &&
+          oQlarge.missingFacts == [.inputFact "sc_quarterly_report_art310_1_13_15_eu100k_breach_crossing_day_if_exceeded_art310_1_16_date" []] &&
           oQ101.decision == .quarterlyReportSignalsEu100kBreachFinalReportArt310_1_16 &&
           oQ101.quarterTotalEuTurnoverEur == none && oQ101.quarterlyReportStrictDueDay == none &&
           oQlargeDated.euBreach15WorkingDayDeadline == some (ymd 2026 8 31) &&
+          oQlargeDated.missingFacts == [] &&
           oAnn101.decision == .ineligibleNotEstablishedOrEu100kExceeded && oAnn101.annualEuTurnoverCurrentYearEur == none &&
           oUpdYear2Ok.decision == .priorNotificationUpdateValidConfirmExistingExCode &&
           oUpdYear2Ok.exCodeFormat == some .romanianFiscalIdCodePlusEx &&
@@ -1700,8 +1727,8 @@ theorem art310_310s2_kernel_checks :
           evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 50000 10000000 10000000 (some true) none
             (.voluntaryNoticeToEstablishmentMsArt310_2_3c 2026 3 15) with
       | .blocked (.conflict 310206 310206), .blocked (.conflict 310206 310206),
-        .blocked (.conflict 310207 310207), .blocked (.disputed 310202), .value oBoth,
-        .blocked (.disputed 310203), .blocked (.disputed 310204) =>
+        .blocked (.conflict 310207 310207), .blocked (.missing [.inputFact "cessation_event" []]), .value oBoth,
+        .blocked (.missing [.inputFact "cessation_event" []]), .blocked (.missing [.inputFact "ex_code_communicated_or_confirmed_date" []]) =>
           oBoth.status == .ceasedOnCeilingBreachDayArt310_2_3ab &&
           oBoth.exemptionCommencementDay == some (ymd 2025 8 20) &&
           oBoth.cessationEffectiveDay == some (ymd 2026 7 2)

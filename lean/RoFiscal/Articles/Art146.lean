@@ -233,7 +233,16 @@ structure Art146DutyResult where
   effectiveCadence : Option Art146PaymentCadence
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art146DutyMissingFacts (st : Art146DutyStatus) : List FactKey :=
+  match st with
+  | .needsRomanianNexusAndLiabilityCheck => [.inputFact "f_romanian_salary_nexus_and_cas_due" []]
+  | .needsForeignEmployerPresenceCheck => [.inputFact "f_foreign_employer_has_ro_presence" []]
+  | .needsAgreementConfirmation => [.inputFact "f_agreement_with_foreign_employer" []]
+  | .needsEmployerElectionConfirmation => [.inputFact "f_employer_elects_third_party_cas" []]
+  | _ => []
 
 /-- True iff `arr` is one of the three third-party routes under Art. 146(2^1)-(2^3). -/
 def Art146ArrangementKind.isThirdParty : Art146ArrangementKind → Bool
@@ -259,6 +268,7 @@ def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Verdict Art146DutyResul
     effectiveCadence := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art146DutyMissingFacts st
   }
   let ok (party : Art146LiableParty) (withholds ownOrEmp joint elected : Bool)
       (effCad : Art146PaymentCadence) (dueY dueM : Nat) (nomDay : Day) : Art146DutyResult :=
@@ -278,7 +288,8 @@ def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Verdict Art146DutyResul
       thirdPartyIncomeExtensionApplied := some tpExt
       effectiveCadence := some effCad
       nominalDueDay := some nomDay
-      adjustedDueDay := adj }
+      adjustedDueDay := adj
+      missingFacts := [] }
   -- 1. Validate calendar month
   match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
   | none, _ | _, none => .value (noResult .invalidReferenceMonth)
@@ -449,6 +460,7 @@ structure Art146InstitutionalSourcesResult where
   totalCappedBaseBani : Option Nat
   totalCasDueExactBani : Option Rat
   totalCasDueRoundedBani : Option Bani
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Art. 146(6) & (5): For persons under Art. 136 lit. d)-f) in one reference month, aggregate rows by `sourceId`
@@ -465,6 +477,9 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
     totalCappedBaseBani := none
     totalCasDueExactBani := none
     totalCasDueRoundedBani := none
+    missingFacts := match st with
+      | .needsAverageGrossSalary => [.inputFact "f_avg_gross_salary_lei" []]
+      | _ => []
   }
   match f.category with
   | .notArt136dToF => emptyRes .outsideArt146_6Scope
@@ -490,6 +505,7 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
               totalCappedBaseBani := some totalCapped
               totalCasDueExactBani := some casExact
               totalCasDueRoundedBani := some casRounded
+              missingFacts := []
             }
 
 /-!
@@ -594,7 +610,24 @@ structure Art146FloorResult where
   actualEmployeeCasExactBani : Option Rat
   employerCasTopUpExactBani : Option Rat
   employerCasTopUpD112RoundedBani : Option Bani
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art146FloorMissingFacts (f : Art146FloorFacts) (st : Art146FloorStatus) : List FactKey :=
+  match st with
+  | .needsSupportingDocsConfirmation =>
+      let m0 := if f.exemptionGround == .publicOldAgePensionerLitD && f.specialOrNonIntegratedPension.isNone
+        then [.inputFact "f_special_or_non_integrated_pension" []] else []
+      let m1 := if f.supportingDocsProvided.isNone
+        then [.inputFact "f_supporting_docs_provided" []] else []
+      m0 ++ m1
+  | .needsMinisterialOrderProcedure =>
+      let m0 := if f.cumulativeEmploymentContractBaseBani.isNone
+        then [.inputFact "f_cumulative_employment_contract_base_lei" []] else []
+      let m1 := if f.supportingDocsProvided.isNone
+        then [.inputFact "f_supporting_docs_provided" []] else []
+      m0 ++ m1
+  | _ => []
 
 /-- Art. 146(5^6), (5^7), (5^8): Assess the dated CAS minimum-base floor on full-time or part-time CIM
     contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 floor reduction,
@@ -615,6 +648,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
     actualEmployeeCasExactBani := actCasOpt
     employerCasTopUpExactBani := none
     employerCasTopUpD112RoundedBani := none
+    missingFacts := art146FloorMissingFacts f st
   }
   if !f.isEmploymentContract then
     .value (noAmounts .notSubjectNonEmploymentContract false false)
@@ -637,6 +671,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
             actualEmployeeCasExactBani := some 0
             employerCasTopUpExactBani := some 0
             employerCasTopUpD112RoundedBani := some 0
+            missingFacts := []
           }
         else
           let effectiveMinWage : Nat := mwBani - redBani
@@ -661,6 +696,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
             actualEmployeeCasExactBani := some actualCas
             employerCasTopUpExactBani := topEx
             employerCasTopUpD112RoundedBani := topRd
+            missingFacts := art146FloorMissingFacts f st
           }
           -- When actual employee CAS already meets or exceeds the prorated floor (both exact and D112),
           -- no employer top-up is due regardless of exemptions or birthday-month ambiguity!
@@ -823,7 +859,24 @@ structure Art146RetroactiveResult where
   totalCasDueRoundedBani : Option Bani
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art146RetroTrancheMissing (idx : Nat) : List Art146RetroactiveTranche → List FactKey
+  | [] => []
+  | t :: rest =>
+      let here := if t.allocatedBaseBani > 0 && t.periodAvgGrossSalaryBani.isNone
+        then [.inputFact "f_tranches_period_avg_gross_salary_lei" [idx]] else []
+      here ++ art146RetroTrancheMissing (idx + 1) rest
+
+private def art146RetroMissingFacts (f : Art146RetroactiveFacts)
+    (st : Art146RetroactiveStatus) : List FactKey :=
+  match st with
+  | .needsPeriodAverageGrossSalary => art146RetroTrancheMissing 0 f.tranches
+  | .needsQualifyingBasisConfirmation => [.inputFact "f_qualifying_legal_basis_confirmed" []]
+  | .needsOug158Art40Confirmation => [.inputFact "f_within_oug158_art40_term" []]
+  | .needsSicknessPayerScope => [.inputFact "f_sickness_payer_scope" []]
+  | _ => []
 
 /-- True iff `r` equals `numPct / 100` (exact rational check). -/
 def rateIsPct (r : Rate) (numPct : Nat) : Bool :=
@@ -937,6 +990,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
     totalCasDueRoundedBani := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art146RetroMissingFacts f st
   }
   match nominalDue25 f.triggerYear f.triggerMonth false with
   | none => noRes .invalidTriggerMonth
@@ -1008,6 +1062,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
                               totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
                               nominalDueDay := some nomDay
                               adjustedDueDay := adj
+                              missingFacts := []
                             }
                         | some .art136dToFInstitution =>
                             if f.tranches.any (fun t => t.allocatedBaseBani > 0 && t.periodAvgGrossSalaryBani.isNone) then
@@ -1043,6 +1098,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
                                     totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
                                     nominalDueDay := some nomDay
                                     adjustedDueDay := adj
+                                    missingFacts := []
                                   }
                         | none => noRes .needsSicknessPayerScope
                     | .cumulativeUnemploymentArt146_10 =>
@@ -1079,6 +1135,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
                                 totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
                                 nominalDueDay := some nomDay
                                 adjustedDueDay := adj
+                                missingFacts := []
                               }
                     | .judicialWorkingConditionsReclassArt146_9_2 =>
                         -- Compute exact employer differential: (revisedRate - priorRate) * allocatedBaseBani!
@@ -1102,6 +1159,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
                           totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
                           nominalDueDay := some nomDay
                           adjustedDueDay := adj
+                          missingFacts := []
                         }
                     | .judicialSalaryArrearsArt146_9 | .statutorySalaryArrearsArt146_9_1 =>
                         let totalBase : Nat := f.tranches.foldl (fun acc t => acc + t.allocatedBaseBani) 0
@@ -1122,6 +1180,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146Retroa
                           totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
                           nominalDueDay := some nomDay
                           adjustedDueDay := adj
+                          missingFacts := []
                         }
 
 /-!
@@ -1159,7 +1218,19 @@ structure Art146ForeignMgmtResult where
   annualCasDueRoundedBani : Option Bani
   nominalPaymentDueDay : Option Day
   adjustedPaymentDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art146ForeignMgmtMissingFacts (f : Art146ForeignMgmtFacts)
+    (st : Art146ForeignMgmtStatus) : List FactKey :=
+  match st with
+  | .needsSocialSecurityCoordination | .needsAnnualGrossAmount =>
+      let m0 := if f.roSocialSecurityApplicable.isNone
+        then [.inputFact "f_ro_social_security_applicable" []] else []
+      let m1 := if f.annualGrossRemunerationBani.isNone
+        then [.inputFact "f_annual_gross_remuneration_lei" []] else []
+      m0 ++ m1
+  | _ => []
 
 /-- Art. 146(12):
     Avoids false `0%` on unresolved inputs, preserves known 25% rate once Romanian social security
@@ -1174,6 +1245,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
     annualCasDueRoundedBani := none
     nominalPaymentDueDay := none
     adjustedPaymentDueDay := none
+    missingFacts := art146ForeignMgmtMissingFacts f st
   }
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPermanentEstablishment) then
     .value (noCalc .outsideArt146_12Scope none)
@@ -1190,6 +1262,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
         annualCasDueRoundedBani := some 0
         nominalPaymentDueDay := none
         adjustedPaymentDueDay := none
+        missingFacts := []
       }
     | some true =>
         match f.annualGrossRemunerationBani with
@@ -1213,6 +1286,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
               annualCasDueRoundedBani := some (roundHalfUpRat casExact)
               nominalPaymentDueDay := some nomDue
               adjustedPaymentDueDay := adjDue
+              missingFacts := []
             }
 
 /-!
@@ -1478,6 +1552,20 @@ theorem art146_approval_pass_checks :
     f4ZeroBefore10 = f4ZeroAfter10 ∧
     f4ZeroBefore11.map (·.status) = .value (.calculated) ∧
     f4ZeroBefore11.map (·.totalCasDueExactBani) = .value (some (25000 : Rat)) := by
+  decide +kernel
+
+theorem art146_missing_facts_examples :
+    let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
+    (evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, none, [⟨1, 500000⟩]⟩).missingFacts =
+      [.inputFact "f_avg_gross_salary_lei" []] ∧
+    (evalArt146FloorAndExemptions ⟨true, false, 2026, 5, 20, 20, 100000, .publicOldAgePensionerLitD, .aboveLimit, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_special_or_non_integrated_pension" [], .inputFact "f_supporting_docs_provided" []] ∧
+    (evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 5, 1, 0, r25, none, none⟩,
+      ⟨2026, 5, 2, 100000, r25, none, none⟩
+    ]⟩).map (·.missingFacts) = .value [.inputFact "f_tranches_period_avg_gross_salary_lei" [1]] ∧
+    (evalArt146ForeignManagementCas ⟨true, true, true, none, none, 2026⟩).map (·.missingFacts) =
+      .value [.inputFact "f_ro_social_security_applicable" [], .inputFact "f_annual_gross_remuneration_lei" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art146

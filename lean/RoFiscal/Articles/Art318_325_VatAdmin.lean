@@ -192,7 +192,22 @@ inductive Art318OutcomeStatus where
 
 structure Art318Result where
   outcomeStatus : Art318OutcomeStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art318MissingFacts (f : Art318Facts) : List FactKey :=
+  match f.track with
+  | .vatPrefixValidationArt318_1 vatPrefix =>
+      if vatPrefix.isNone then [.inputFact "f_track_vat_prefix_validation_art318_1_vat_prefix" []] else []
+  | .deregistrationLiabilityAndReregistrationArt318_2 cancelled priorAct mustRegister =>
+      (if cancelled.isNone then [.inputFact "f_track_deregistration_liability_and_reregistration_art318_2_vat_registration_was_cancelled" []] else []) ++
+      (if priorAct.isNone then [.inputFact "f_track_deregistration_liability_and_reregistration_art318_2_action_occurred_before_cancellation_date" []] else []) ++
+      (if mustRegister.isNone then [.inputFact "f_track_deregistration_liability_and_reregistration_art318_2_statutory_registration_conditions_subsequently_met" []] else [])
+  | .vatCodeCommunicationDutyArt318_4 regime scenario =>
+      (if regime.isNone then [.inputFact "f_track_vat_code_communication_duty_art318_4_registration_regime" []] else []) ++
+      (if regime == some .specialArt317Registrant && scenario.isNone then
+        [.inputFact "f_track_vat_code_communication_duty_art318_4_counterparty_scenario" []]
+       else [])
 
 /-- Evaluates Art. 318(1) VAT ID prefixes (`RO`, ISO 3166-1 alpha-2 EU codes, Greek `EL`, Northern Ireland `XI`),
     Art. 318(2) survival of liability for pre-cancellation acts and of the duty to request registration, and
@@ -200,34 +215,34 @@ structure Art318Result where
 def evalArt318VatPrefixDeregistrationAndCodeCommunication (f : Art318Facts) :
     Verdict Art318Result :=
   match f.track with
-  | .vatPrefixValidationArt318_1 none => .value ⟨.needsEvidence⟩
+  | .vatPrefixValidationArt318_1 none => .value ⟨.needsEvidence, art318MissingFacts f⟩
   | .vatPrefixValidationArt318_1 (some pfx) =>
       match pfx with
-      | .roRomaniaIso3166Art318_1 => .value ⟨.validRomaniaRoPrefixArt318_1⟩
+      | .roRomaniaIso3166Art318_1 => .value ⟨.validRomaniaRoPrefixArt318_1, []⟩
       | .standardOtherEuMemberStateIso3166
       | .elGreeceAlternativeArt318_1
-      | .xiNorthernIrelandGoodsArt318_1 => .value ⟨.validEuMemberStateElOrXiPrefixArt318_1⟩
+      | .xiNorthernIrelandGoodsArt318_1 => .value ⟨.validEuMemberStateElOrXiPrefixArt318_1, []⟩
       | .gbUnitedKingdomNonEu | .otherNonEuOrInvalidPrefix =>
-          .value ⟨.invalidOrNonEuVatPrefixArt318_1⟩
+          .value ⟨.invalidOrNonEuVatPrefixArt318_1, []⟩
   | .deregistrationLiabilityAndReregistrationArt318_2 cancelled priorAct mustRegister =>
       match cancelled, priorAct, mustRegister with
-      | some false, _, _ => .value ⟨.notCancelledNoArt318_2Trigger⟩
+      | some false, _, _ => .value ⟨.notCancelledNoArt318_2Trigger, []⟩
       | some true, some true, some true =>
-          .value ⟨.liabilityForPriorActsSurvivesAndMustRequestRegistrationArt318_2⟩
-      | some true, some true, some false => .value ⟨.liabilityForPriorActsSurvivesCancellationArt318_2⟩
-      | some true, some false, some true => .value ⟨.mustRequestRegistrationDespiteCancellationArt318_2⟩
-      | some true, some false, some false => .value ⟨.noPriorActAndRegistrationConditionsNotMetArt318_2⟩
-      | _, _, _ => .value ⟨.needsEvidence⟩
+          .value ⟨.liabilityForPriorActsSurvivesAndMustRequestRegistrationArt318_2, []⟩
+      | some true, some true, some false => .value ⟨.liabilityForPriorActsSurvivesCancellationArt318_2, []⟩
+      | some true, some false, some true => .value ⟨.mustRequestRegistrationDespiteCancellationArt318_2, []⟩
+      | some true, some false, some false => .value ⟨.noPriorActAndRegistrationConditionsNotMetArt318_2, []⟩
+      | _, _, _ => .value ⟨.needsEvidence, art318MissingFacts f⟩
   | .vatCodeCommunicationDutyArt318_4 regime scenario =>
       match regime, scenario with
-      | some .unregistered, _ => .value ⟨.noArt318_4DutyToCommunicateVatCode⟩
-      | some .normalArt316Registrant, _ => .value ⟨.mustCommunicateVatCodeToAllPartnersArt318_4_a⟩
+      | some .unregistered, _ => .value ⟨.noArt318_4DutyToCommunicateVatCode, []⟩
+      | some .normalArt316Registrant, _ => .value ⟨.mustCommunicateVatCodeToAllPartnersArt318_4_a, []⟩
       | some .specialArt317Registrant, some .supplierWhereRecipientLiableUnderArt307_2_to_6Or308
       | some .specialArt317Registrant, some .euTaxableCustomerReverseChargeServicesArt307_2Equiv =>
-          .value ⟨.mustCommunicateArt317VatCodeForSpecifiedCrossBorderOrLiabilityArt318_4_b⟩
+          .value ⟨.mustCommunicateArt317VatCodeForSpecifiedCrossBorderOrLiabilityArt318_4_b, []⟩
       | some .specialArt317Registrant, some .otherTransactionOutsideArt318_4_b =>
-          .value ⟨.noArt318_4DutyToCommunicateVatCode⟩
-      | _, _ => .value ⟨.needsEvidence⟩
+          .value ⟨.noArt318_4DutyToCommunicateVatCode, []⟩
+      | _, _ => .value ⟨.needsEvidence, art318MissingFacts f⟩
 
 /-!
 ## 2. Article 320(1)–(4) — Recipient Self-Invoicing for Missing Invoices, Advances, Base Adjustments & Cross-References
@@ -271,13 +286,49 @@ structure Art320SelfInvoiceResult where
   outcomeStatus : Art320SelfInvoiceOutcomeStatus
   selfInvoiceDeadline : Option Day
   selfInvoiceDeadlineStatus : VatDeadlineStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
-private def selfInvoiceBy15th (status : Art320SelfInvoiceOutcomeStatus) (year month : Option Nat) :
+private def art320SelfInvoiceMissingFacts (f : Art320SelfInvoiceFacts) : List FactKey :=
+  match f.track with
+  | .missingSupplierInvoiceOrAdvanceArt320_1_2_4 liable307 liable308 held advance sameMonth year month later xref =>
+      (if held.isNone then [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_in_possession_of_supplier_invoice" []] else []) ++
+      (if held == some true && later.isNone then
+        [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_supplier_invoice_later_received" []]
+       else []) ++
+      (if held == some false || later == some true then
+        (if (held == some false || liable307 != some true) && advance.isNone then
+          [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_is_advance_payment_not_final_event" []]
+         else []) ++
+        (if liable307.isNone then
+          [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_liable_under_art307_2_to_4_6" []]
+         else []) ++
+        (if advance == some false && liable307 != some true && liable308.isNone then
+          [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_liable_under_art308_ica" []]
+         else [])
+       else []) ++
+      (if held == some true && later == some true then
+        if xref.isNone then [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_reciprocal_cross_references_recorded_art320_4" []] else []
+       else if held == some false then
+        (if advance == some true && sameMonth.isNone then
+          [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_chargeable_event_occurred_in_same_month_as_advance" []]
+         else []) ++
+        (if year.isNone then [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_event_or_advance_year" []] else []) ++
+        (if month.isNone then [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_event_or_advance_month" []] else [])
+       else [])
+  | .correctiveSelfInvoiceForBaseAdjustmentArt320_3 adjustment liable correctionHeld year month =>
+      (if adjustment.isNone then [.inputFact "f_track_corrective_self_invoice_for_base_adjustment_art320_3_is_art287_a_b_c_or_e_adjustment_event" []] else []) ++
+      (if liable.isNone then [.inputFact "f_track_corrective_self_invoice_for_base_adjustment_art320_3_liable_under_art307_2_to_4_6_or_art331" []] else []) ++
+      (if correctionHeld.isNone then [.inputFact "f_track_corrective_self_invoice_for_base_adjustment_art320_3_supplier_issued_art330_2_correction_invoice" []] else []) ++
+      (if year.isNone then [.inputFact "f_track_corrective_self_invoice_for_base_adjustment_art320_3_adjustment_event_year" []] else []) ++
+      (if month.isNone then [.inputFact "f_track_corrective_self_invoice_for_base_adjustment_art320_3_adjustment_event_month" []] else [])
+
+private def selfInvoiceBy15th (status : Art320SelfInvoiceOutcomeStatus) (year month : Option Nat)
+    (missing : List FactKey) :
     Verdict Art320SelfInvoiceResult :=
   match year, month with
-  | some y, some m => withDeadline (followingMonthWorkingDay y m 15) (fun day why => ⟨status, day, why⟩)
-  | _, _ => .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩
+  | some y, some m => withDeadline (followingMonthWorkingDay y m 15) (fun day why => ⟨status, day, why, []⟩)
+  | _, _ => .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence, missing⟩
 
 /-- Evaluates Art. 320(1) missing-invoice self-invoicing, Art. 320(2) advance self-invoicing with the
     same-month chargeable-event exception, Art. 320(3) corrective self-invoicing for Art. 287(a)-(c),(e)
@@ -286,9 +337,9 @@ private def selfInvoiceBy15th (status : Art320SelfInvoiceOutcomeStatus) (year mo
 def evalArt320SelfInvoicingAndAdjustmentDeadlines (f : Art320SelfInvoiceFacts) :
     Verdict Art320SelfInvoiceResult :=
   let needs : Verdict Art320SelfInvoiceResult :=
-    .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩
+    .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence, art320SelfInvoiceMissingFacts f⟩
   let noDuty : Verdict Art320SelfInvoiceResult :=
-    .value ⟨.noSelfInvoiceRequiredSupplierInvoiceHeldOrOutsideScope, none, .notApplicable⟩
+    .value ⟨.noSelfInvoiceRequiredSupplierInvoiceHeldOrOutsideScope, none, .notApplicable, []⟩
   match f.track with
   | .missingSupplierInvoiceOrAdvanceArt320_1_2_4 liable307 liable308 held advance sameMonth year month later xref =>
       let finalLiability := either liable307 liable308
@@ -306,18 +357,18 @@ def evalArt320SelfInvoicingAndAdjustmentDeadlines (f : Art320SelfInvoiceFacts) :
         | some true, some false => noDuty
         | some true, some true =>
             match liable, xref with
-            | some true, some true => .value ⟨.crossReferencesCompliantArt320_4, none, .notApplicable⟩
+            | some true, some true => .value ⟨.crossReferencesCompliantArt320_4, none, .notApplicable, []⟩
             | some true, some false =>
-                .value ⟨.missingReciprocalCrossReferencesOnInvoiceAndSelfInvoiceArt320_4, none, .notApplicable⟩
+                .value ⟨.missingReciprocalCrossReferencesOnInvoiceAndSelfInvoiceArt320_4, none, .notApplicable, []⟩
             | _, _ => needs
         | some false, _ =>
             match liable, advance, sameMonth with
             | some true, some false, _ =>
-                selfInvoiceBy15th .mustSelfInvoiceBy15thOfFollowingMonthArt320_1 year month
+                selfInvoiceBy15th .mustSelfInvoiceBy15thOfFollowingMonthArt320_1 year month (art320SelfInvoiceMissingFacts f)
             | some true, some true, some true =>
-                selfInvoiceBy15th .advanceSameMonthExceptionGovernedByArt320_1 year month
+                selfInvoiceBy15th .advanceSameMonthExceptionGovernedByArt320_1 year month (art320SelfInvoiceMissingFacts f)
             | some true, some true, some false =>
-                selfInvoiceBy15th .mustSelfInvoiceAdvanceBy15thOfFollowingMonthArt320_2 year month
+                selfInvoiceBy15th .mustSelfInvoiceAdvanceBy15thOfFollowingMonthArt320_2 year month (art320SelfInvoiceMissingFacts f)
             | _, _, _ => needs
   | .correctiveSelfInvoiceForBaseAdjustmentArt320_3 adjustment liable correctionHeld year month =>
       if invalidPeriod year month then .blocked invalidPeriodBlocker
@@ -326,7 +377,7 @@ def evalArt320SelfInvoicingAndAdjustmentDeadlines (f : Art320SelfInvoiceFacts) :
         | some false => noDuty
         | none => needs
         | some true =>
-            selfInvoiceBy15th .mustIssueCorrectiveSelfInvoiceForBaseAndVatAdjustmentArt320_3 year month
+            selfInvoiceBy15th .mustIssueCorrectiveSelfInvoiceForBaseAndVatAdjustmentArt320_3 year month (art320SelfInvoiceMissingFacts f)
 
 /-!
 ## 3. Article 320(5)–(12) — Testing/Conformity/Consignment/Call-Off Documents & Art. 320(12) Asset Transfer Document
@@ -378,7 +429,45 @@ inductive Art320SpecialDocOutcomeStatus where
 
 structure Art320SpecialDocResult where
   outcomeStatus : Art320SpecialDocOutcomeStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art320SpecialDocMissingFacts (f : Art320SpecialDocFacts) : List FactKey :=
+  match f.track with
+  | .testingConsignmentOrCallOffArt320_5_to_11 kind established toOtherEu simplified roRecipient
+      movementDoc returned returnDoc owned invoiceRefs =>
+      (if kind.isNone then [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_stock_kind" []] else []) ++
+      (if established.isNone then [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_supplier_established_in_romania" []] else []) ++
+      (if kind == some .consignmentOrCallOffStock then
+        (if toOtherEu.isNone then [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_dispatched_from_romania_to_other_eu_ms" []] else []) ++
+        (if (toOtherEu == some true || established == some false) && simplified.isNone then
+          [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_simplification_measures_apply" []]
+         else [])
+       else []) ++
+      (if established == some false && roRecipient.isNone then
+        [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_recipient_is_taxable_person_receiving_in_romania" []]
+       else []) ++
+      (if established.isSome then
+        (if movementDoc.isNone then [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_movement_document_complete_art320_5_9" []] else []) ++
+        (if returnDoc != some true && returned.isNone then
+          [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_goods_returned_partially_or_fully" []]
+         else []) ++
+        (if returned == some true && returnDoc.isNone then
+          [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_return_document_complete_art320_6_10" []]
+         else []) ++
+        (if invoiceRefs != some true && owned.isNone then
+          [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_ownership_transferred_to_recipient" []]
+         else []) ++
+        (if owned == some true && invoiceRefs.isNone then
+          [.inputFact "f_track_testing_consignment_or_call_off_art320_5_to_11_invoice_references_documents_art320_7_10" []]
+         else [])
+       else [])
+  | .assetTransferDocumentArt320_12 isTransfer copies numberAndDates parties descriptionAndValue =>
+      (if isTransfer.isNone then [.inputFact "f_track_asset_transfer_document_art320_12_is_art270_7_or_art271_6_asset_transfer" []] else []) ++
+      (if copies.isNone then [.inputFact "f_track_asset_transfer_document_art320_12_each_party_receives_copy" []] else []) ++
+      (if numberAndDates.isNone then [.inputFact "f_track_asset_transfer_document_art320_12_has_sequential_number_issue_and_transfer_dates_art320_12_a_b" []] else []) ++
+      (if parties.isNone then [.inputFact "f_track_asset_transfer_document_art320_12_has_party_details_and_art316_vat_ids_art320_12_c" []] else []) ++
+      (if descriptionAndValue.isNone then [.inputFact "f_track_asset_transfer_document_art320_12_has_exact_description_and_transfer_value_art320_12_d_e" []] else [])
 
 /-- Evaluates Art. 320(5)-(11) and Art. 320(12). Consignment or call-off goods sent from Romania to a Member
     State without simplification need a transfer self-invoice instead of documents (Art. 320(8)), whoever the
@@ -389,7 +478,7 @@ structure Art320SpecialDocResult where
 def evalArt320SpecialStockAndAssetTransferDocuments (f : Art320SpecialDocFacts) :
     Verdict Art320SpecialDocResult :=
   match f.track with
-  | .testingConsignmentOrCallOffArt320_5_to_11 none _ _ _ _ _ _ _ _ _ => .value ⟨.needsEvidence⟩
+  | .testingConsignmentOrCallOffArt320_5_to_11 none _ _ _ _ _ _ _ _ _ => .value ⟨.needsEvidence, art320SpecialDocMissingFacts f⟩
   | .testingConsignmentOrCallOffArt320_5_to_11 (some kind) established toOtherEu simplified roRecipient
       movementDoc returned returnDoc owned invoiceRefs =>
       let isStock := kind == .consignmentOrCallOffStock
@@ -397,21 +486,21 @@ def evalArt320SpecialStockAndAssetTransferDocuments (f : Art320SpecialDocFacts) 
         both movementDoc (both (either (returned.map not) returnDoc) (either (owned.map not) invoiceRefs))
       let judge (compliant nonCompliant : Art320SpecialDocOutcomeStatus) : Verdict Art320SpecialDocResult :=
         match documents with
-        | some true => .value ⟨compliant⟩
-        | some false => .value ⟨nonCompliant⟩
-        | none => .value ⟨.needsEvidence⟩
+        | some true => .value ⟨compliant, []⟩
+        | some false => .value ⟨nonCompliant, []⟩
+        | none => .value ⟨.needsEvidence, art320SpecialDocMissingFacts f⟩
       if toOtherEu == some true && roRecipient == some true then .blocked (.conflict 32009 32009)
       else
         match (if isStock then both toOtherEu (simplified.map not) else some false), established with
-        | some true, _ => .value ⟨.exemptDocsMustSelfInvoiceTransferUnderArt319_9Art320_8⟩
-        | none, _ | some false, none => .value ⟨.needsEvidence⟩
+        | some true, _ => .value ⟨.exemptDocsMustSelfInvoiceTransferUnderArt319_9Art320_8, []⟩
+        | none, _ | some false, none => .value ⟨.needsEvidence, art320SpecialDocMissingFacts f⟩
         | some false, some true =>
             judge .supplierDocumentsCompliantArt320_5_6_7 .supplierDocumentsNonCompliantArt320_5_6_7
         | some false, some false =>
-            if roRecipient == some false then .value ⟨.nonEstablishedSupplierExemptNoRoRecipientArt320_9⟩
+            if roRecipient == some false then .value ⟨.nonEstablishedSupplierExemptNoRoRecipientArt320_9, []⟩
             else if isStock && simplified == some false then
-              .value ⟨.noRoRecipientDocDutyNoSimplificationAppliesArt320_11⟩
-            else if roRecipient.isNone || (isStock && simplified.isNone) then .value ⟨.needsEvidence⟩
+              .value ⟨.noRoRecipientDocDutyNoSimplificationAppliesArt320_11, []⟩
+            else if roRecipient.isNone || (isStock && simplified.isNone) then .value ⟨.needsEvidence, art320SpecialDocMissingFacts f⟩
             else
               judge
                 (if isStock then .roRecipientDocumentsCompliantUnderSimplificationArt320_9_10_11
@@ -419,10 +508,10 @@ def evalArt320SpecialStockAndAssetTransferDocuments (f : Art320SpecialDocFacts) 
                 .roRecipientDocumentsNonCompliantArt320_9_10
   | .assetTransferDocumentArt320_12 isTransfer copies numberAndDates parties descriptionAndValue =>
       match isTransfer, both (both copies numberAndDates) (both parties descriptionAndValue) with
-      | some false, _ => .value ⟨.notAnArt270_7Or271_6AssetTransfer⟩
-      | some true, some true => .value ⟨.assetTransferDocumentCompleteArt320_12⟩
-      | some true, some false => .value ⟨.assetTransferDocumentIncompleteOrMissingCopyArt320_12⟩
-      | _, _ => .value ⟨.needsEvidence⟩
+      | some false, _ => .value ⟨.notAnArt270_7Or271_6AssetTransfer, []⟩
+      | some true, some true => .value ⟨.assetTransferDocumentCompleteArt320_12, []⟩
+      | some true, some false => .value ⟨.assetTransferDocumentIncompleteOrMissingCopyArt320_12, []⟩
+      | _, _ => .value ⟨.needsEvidence, art320SpecialDocMissingFacts f⟩
 
 /-!
 ## 4. Articles 321(1)–(7) & 321^1(1)–(4) — VAT Ledgers, 27 kW Prosumer Exception, Joint Venture, Call-Off & Platform 10-Year Registers
@@ -477,7 +566,33 @@ inductive Art321OutcomeStatus where
 structure Art321Result where
   outcomeStatus : Art321OutcomeStatus
   platformRegisterRetentionEndDateArt321_1_3 : Option Day
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art321MissingFacts (f : Art321Facts) : List FactKey :=
+  match f.track with
+  | .generalLedgersAndProsumerExceptionArt321_1_to_4 prosumer contracted power10 established otherDuty records =>
+      (if otherDuty.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_vat_liable_registered_or_ica_acquirer_art321_2_3" []] else []) ++
+      (if otherDuty != some true then
+        (if established.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_taxable_person_established_in_romania_art321_1" []] else []) ++
+        (if prosumer != some false && contracted != some false then
+          (if prosumer.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_is_individual_prosumer_outside_oug44_2008" []] else []) ++
+          (if contracted.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_supplies_contracted_electricity_provider" []] else []) ++
+          (if power10.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_installed_renewable_power_tenths_of_kw" []] else [])
+         else [])
+       else []) ++
+      (if records.isNone then [.inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_keeps_complete_records_incl_nontransfer_and_received_goods_registers" []] else [])
+  | .jointVentureArt321_5 nonTaxableVenture accountingAssociate =>
+      (if nonTaxableVenture.isNone then [.inputFact "f_track_joint_venture_art321_5_is_non_taxable_joint_venture_art321_5" []] else []) ++
+      (if accountingAssociate.isNone then [.inputFact "f_track_joint_venture_art321_5_is_associate_accounting_for_income_and_expenses" []] else [])
+  | .callOffStockRegisterArt321_6_7 participates role register =>
+      (if participates.isNone then [.inputFact "f_track_call_off_stock_register_art321_6_7_participates_in_art270_1_call_off_stock" []] else []) ++
+      (if role.isNone then [.inputFact "f_track_call_off_stock_register_art321_6_7_call_off_role" []] else []) ++
+      (if register.isNone then [.inputFact "f_track_call_off_stock_register_art321_6_7_keeps_reg282_art54a_call_off_register" []] else [])
+  | .electronicInterfaceFacilitatorRegisterArt321_1_1_to_4 facilitates year register =>
+      (if facilitates.isNone then [.inputFact "f_track_electronic_interface_facilitator_register_art321_1_1_to_4_facilitates_eu_b2c_supply_taxable_in_ro_art321_1_1" []] else []) ++
+      (if year.isNone then [.inputFact "f_track_electronic_interface_facilitator_register_art321_1_1_to_4_operation_year" []] else []) ++
+      (if register.isNone then [.inputFact "f_track_electronic_interface_facilitator_register_art321_1_1_to_4_keeps_reg282_art54c_register_and_electronic_availability_on_request" []] else [])
 
 /-- Evaluates Art. 321(1)-(4) VAT recordkeeping and the Art. 321(1^1) 27-kilowatt individual prosumer
     exception, Art. 321(5) joint-venture VAT associate allocation, Art. 321(6)-(7) call-off stock
@@ -486,7 +601,8 @@ structure Art321Result where
     The prosumer exception derogates from Art. 321(1) only, so Art. 321(2)-(3) records stay due. -/
 def evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms (f : Art321Facts) :
     Verdict Art321Result :=
-  let finding (status : Art321OutcomeStatus) : Verdict Art321Result := .value ⟨status, none⟩
+  let finding (status : Art321OutcomeStatus) : Verdict Art321Result := .value ⟨status, none, []⟩
+  let needs : Verdict Art321Result := .value ⟨.needsEvidence, none, art321MissingFacts f⟩
   match f.track with
   | .generalLedgersAndProsumerExceptionArt321_1_to_4 prosumer contracted power10 established otherDuty records =>
       let exempt := both (both prosumer contracted) (power10.map (fun p => decide (p ≤ 270)))
@@ -495,7 +611,7 @@ def evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms (f : Art321Facts) 
         match records with
         | some true => finding .vatLedgersAndSpecialRegistersCompliantArt321_1_to_4
         | some false => finding .vatLedgersOrRegistersNonCompliantArt321_1_to_4
-        | none => finding .needsEvidence
+        | none => needs
       if power10 == some 0 then .blocked (.outOfScope 32102)
       else
         match either dutyUnder1 otherDuty with
@@ -503,13 +619,13 @@ def evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms (f : Art321Facts) 
         | some false =>
             if exempt == some true then finding .exemptIndividualProsumerUpTo27KwArt321_1_1
             else finding .outsideArt321Or321_1RegisterScope
-        | none => finding .needsEvidence
+        | none => needs
   | .jointVentureArt321_5 nonTaxableVenture accountingAssociate =>
       match nonTaxableVenture, accountingAssociate with
       | some false, _ => finding .outsideArt321Or321_1RegisterScope
       | some true, some true => finding .jvVatRightsAndObligationsRestWithAccountingAssociateArt321_5
       | some true, some false => finding .jvOtherAssociateNotVatObligorArt321_5
-      | _, _ => finding .needsEvidence
+      | _, _ => needs
   | .callOffStockRegisterArt321_6_7 participates role register =>
       match participates, role, register with
       | some false, _, _ => finding .outsideArt321Or321_1RegisterScope
@@ -521,15 +637,15 @@ def evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms (f : Art321Facts) 
           finding .callOffRecipientRegisterCompliantReg282Art54a_2Art321_7
       | some true, some .recipientArt321_7, some false =>
           finding .callOffRecipientRegisterMissingOrIncompleteArt321_7
-      | _, _, _ => finding .needsEvidence
+      | _, _, _ => needs
   | .electronicInterfaceFacilitatorRegisterArt321_1_1_to_4 facilitates year register =>
       match facilitates, year, register with
       | some false, _, _ => finding .outsideArt321Or321_1RegisterScope
       | some true, some 0, _ => .blocked invalidPeriodBlocker
       | some true, some y, some kept =>
           .value ⟨if kept then .platformRegisterRequiredWith10YearRetentionArt321_1
-                  else .platformRegisterNonCompliantArt321_1, some (ymd ((y : Int) + 10) 12 31)⟩
-      | _, _, _ => finding .needsEvidence
+                  else .platformRegisterNonCompliantArt321_1, some (ymd ((y : Int) + 10) 12 31), []⟩
+      | _, _, _ => needs
 
 /-!
 ## 5. Article 323(1)–(4) — VAT Return (D300) Filing Deadline (CPF Art. 75 & Art. 155(2)), Contents, Regularization & Art. 310(6^2) Exemption
@@ -557,7 +673,18 @@ structure Art323VatReturnResult where
   outcomeStatus : Art323OutcomeStatus
   d300FilingDeadline : Option Day
   d300FilingDeadlineStatus : VatDeadlineStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art323MissingFacts (f : Art323VatReturnFacts) : List FactKey :=
+  (if f.registeredUnderArt316.isNone then [.inputFact "f_registered_under_art316" []] else []) ++
+  (if f.coveredByArt310_6_2ExemptionArt323_4.isNone then [.inputFact "f_covered_by_art310_6_2_exemption_art323_4" []] else []) ++
+  (if f.periodEndYear.isNone then [.inputFact "f_period_end_year" []] else []) ++
+  (if f.periodEndMonth.isNone then [.inputFact "f_period_end_month" []] else []) ++
+  (if f.includesRequiredDeductibleAndCollectedVatArt323_2.isNone then [.inputFact "f_includes_required_deductible_and_collected_vat_art323_2" []] else []) ++
+  (if f.includesRequiredDeductibleAndCollectedVatArt323_2 != some false && f.hasPriorPeriodErrorsToCorrectArt323_3.isNone then
+    [.inputFact "f_has_prior_period_errors_to_correct_art323_3" []]
+   else [])
 
 /-- Evaluates Art. 323(1)-(4): Art. 310(6^2) filing exemption (Art. 323(4)), D300 filing deadline on the
     25th of the following month with CPF Art. 75 rollover and CPF Art. 155(2) Dec 21/19 pullback for
@@ -565,23 +692,23 @@ structure Art323VatReturnResult where
     earlier returns on the regularization rows of a later one (Art. 323(3)). -/
 def evalArt323VatReturnFilingDeadlineContentsAndCorrection (f : Art323VatReturnFacts) :
     Verdict Art323VatReturnResult :=
-  let needs : Verdict Art323VatReturnResult := .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩
+  let needs : Verdict Art323VatReturnResult := .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence, art323MissingFacts f⟩
   if f.coveredByArt310_6_2ExemptionArt323_4 == some true then
-    .value ⟨.exemptFromFilingD300UnderArt323_4ApplyArt310_6_3, none, .notApplicable⟩
+    .value ⟨.exemptFromFilingD300UnderArt323_4ApplyArt310_6_3, none, .notApplicable, []⟩
   else if f.registeredUnderArt316 == some false then
-    .value ⟨.notRegisteredUnderArt316NoD300Duty, none, .notApplicable⟩
+    .value ⟨.notRegisteredUnderArt316NoD300Duty, none, .notApplicable, []⟩
   else if invalidPeriod f.periodEndYear f.periodEndMonth then .blocked invalidPeriodBlocker
   else if f.registeredUnderArt316.isNone || f.coveredByArt310_6_2ExemptionArt323_4.isNone then needs
   else
     match f.periodEndYear, f.periodEndMonth, f.includesRequiredDeductibleAndCollectedVatArt323_2,
         f.hasPriorPeriodErrorsToCorrectArt323_3 with
     | some y, some m, some false, _ =>
-        withDeadline (following25WorkingDay y m) (⟨.d300IncompleteMissingArt323_2Elements, ·, ·⟩)
+        withDeadline (following25WorkingDay y m) (⟨.d300IncompleteMissingArt323_2Elements, ·, ·, []⟩)
     | some y, some m, some true, some true =>
         withDeadline (following25WorkingDay y m)
-          (⟨.mustFileD300PriorErrorsMayUseRegularizationRowsArt323_3, ·, ·⟩)
+          (⟨.mustFileD300PriorErrorsMayUseRegularizationRowsArt323_3, ·, ·, []⟩)
     | some y, some m, some true, some false =>
-        withDeadline (following25WorkingDay y m) (⟨.mustFileD300CompleteByDeadlineArt323_1_2, ·, ·⟩)
+        withDeadline (following25WorkingDay y m) (⟨.mustFileD300CompleteByDeadlineArt323_1_2, ·, ·, []⟩)
     | _, _, _, _ => needs
 
 /-!
@@ -622,7 +749,29 @@ structure Art325D390Result where
   outcomeStatus : Art325OutcomeStatus
   d390FilingDeadline : Option Day
   d390FilingDeadlineStatus : VatDeadlineStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art325MissingFacts (f : Art325D390Facts) : List FactKey :=
+  let base : List FactKey :=
+    (if f.registeredUnderArt316Or317.isNone then [.inputFact "f_registered_under_art316_or317" []] else []) ++
+    (if f.counterpartyTerritory.isNone then [.inputFact "f_counterparty_territory" []] else [])
+  match f.counterpartyTerritory with
+  | some .euMemberStateOtherThanRo | some .northernIrelandGoodsTransportXiArt325_1_2_2_1 =>
+      let anyEventTrue :=
+        f.hasReportableArt325_1OperationInMonth == some true ||
+        f.hasArt270_1CallOffDispatchOrIdChangeInMonthArt325_1_1 == some true ||
+        f.hasArt287_288AdjustmentCommunicatedInMonthArt325_3_k == some true
+      base ++
+      (if !anyEventTrue then
+        (if f.hasReportableArt325_1OperationInMonth.isNone then [.inputFact "f_has_reportable_art325_1_operation_in_month" []] else []) ++
+        (if f.hasArt270_1CallOffDispatchOrIdChangeInMonthArt325_1_1.isNone then [.inputFact "f_has_art270_1_call_off_dispatch_or_id_change_in_month_art325_1_1" []] else []) ++
+        (if f.hasArt287_288AdjustmentCommunicatedInMonthArt325_3_k.isNone then [.inputFact "f_has_art287_288_adjustment_communicated_in_month_art325_3_k" []] else [])
+       else []) ++
+      (if f.reportingYear.isNone then [.inputFact "f_reporting_year" []] else []) ++
+      (if f.reportingMonth.isNone then [.inputFact "f_reporting_month" []] else []) ++
+      (if f.includesAllRequiredArt325_3VatIdsAndTotals.isNone then [.inputFact "f_includes_all_required_art325_3_vat_ids_and_totals" []] else [])
+  | _ => base
 
 /-- Evaluates Art. 325(1), (1^1), (1^2), (2), (2^1), (3), and (4): Art. 316/317 scope, UK/Northern Ireland
     goods-only exception, third-country operations outside the statement, reportable Art. 325(1)(a)-(f) /
@@ -632,9 +781,9 @@ structure Art325D390Result where
     21 December rule of CPF Art. 155(2) covers fiscal claims, and the statement declares none. -/
 def evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline (f : Art325D390Facts) :
     Verdict Art325D390Result :=
-  let needs : Verdict Art325D390Result := .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩
+  let needs : Verdict Art325D390Result := .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence, art325MissingFacts f⟩
   let noStatement (status : Art325OutcomeStatus) : Verdict Art325D390Result :=
-    .value ⟨status, none, .notApplicable⟩
+    .value ⟨status, none, .notApplicable, []⟩
   match f.registeredUnderArt316Or317, f.counterpartyTerritory with
   | some false, _ => noStatement .notRegisteredUnderArt316Or317NoD390Duty
   | none, _ | some true, none => needs
@@ -656,8 +805,8 @@ def evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline (f : Art325D390F
             let status : Art325OutcomeStatus :=
               if complete then .mustFileCompleteD390Art325 else .d390RequiredButMissingArt325_3VatIdsOrTotals
             match f.anafOrderFilingDayArt325_2 with
-            | none => .value ⟨status, none, .setByAnafOrderDayNotSuppliedArt325_2⟩
-            | some day => withDeadline (followingMonthWorkingDay y m day) (⟨status, ·, ·⟩)
+            | none => .value ⟨status, none, .setByAnafOrderDayNotSuppliedArt325_2, [.inputFact "f_anaf_order_filing_day_art325_2" []]⟩
+            | some day => withDeadline (followingMonthWorkingDay y m day) (⟨status, ·, ·, []⟩)
         | _, _, _, _ => needs
 
 /-!
@@ -668,13 +817,13 @@ theorem art318_2_prior_act_liability_always_survives (rereg : Bool) :
     evalArt318VatPrefixDeregistrationAndCodeCommunication
       ⟨.deregistrationLiabilityAndReregistrationArt318_2 (some true) (some true) (some rereg)⟩ =
     .value ⟨if rereg then .liabilityForPriorActsSurvivesAndMustRequestRegistrationArt318_2
-            else .liabilityForPriorActsSurvivesCancellationArt318_2⟩ := by
+            else .liabilityForPriorActsSurvivesCancellationArt318_2, []⟩ := by
   cases rereg <;> rfl
 
 theorem art318_4_a_art316_registrant_always_communicates (scenario : Option Art318CounterpartyScenario) :
     evalArt318VatPrefixDeregistrationAndCodeCommunication
       ⟨.vatCodeCommunicationDutyArt318_4 (some .normalArt316Registrant) scenario⟩ =
-    .value ⟨.mustCommunicateVatCodeToAllPartnersArt318_4_a⟩ := by
+    .value ⟨.mustCommunicateVatCodeToAllPartnersArt318_4_a, []⟩ := by
   rfl
 
 /-- Holding the invoice settles nothing until it is known whether it arrived after a self-invoice. -/
@@ -682,7 +831,8 @@ theorem art320_4_unstated_later_receipt_never_settled
     (l307 advance sameMonth xref : Option Bool) (h : l307 ≠ some false) :
     evalArt320SelfInvoicingAndAdjustmentDeadlines
       ⟨.missingSupplierInvoiceOrAdvanceArt320_1_2_4 l307 none (some true) advance sameMonth none none none xref⟩ =
-    .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩ := by
+    .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence,
+            [.inputFact "f_track_missing_supplier_invoice_or_advance_art320_1_2_4_supplier_invoice_later_received" []]⟩ := by
   revert h
   rcases l307 with _ | _ | _ <;> rcases advance with _ | _ | _ <;> intro h <;> first | rfl | exact absurd rfl h
 
@@ -691,7 +841,7 @@ theorem art320_8_no_simplification_eu_stock_always_requires_transfer_self_invoic
     evalArt320SpecialStockAndAssetTransferDocuments
       ⟨.testingConsignmentOrCallOffArt320_5_to_11 (some .consignmentOrCallOffStock) established
         (some true) (some false) none movement returned returnDoc owned refs⟩ =
-    .value ⟨.exemptDocsMustSelfInvoiceTransferUnderArt319_9Art320_8⟩ := by
+    .value ⟨.exemptDocsMustSelfInvoiceTransferUnderArt319_9Art320_8, []⟩ := by
   rfl
 
 theorem art321_1_1_prosumer_up_to_27kw_exempt_without_other_duty
@@ -699,7 +849,7 @@ theorem art321_1_1_prosumer_up_to_27kw_exempt_without_other_duty
     evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms
       ⟨.generalLedgersAndProsumerExceptionArt321_1_to_4
         (some true) (some true) (some p10) established (some false) records⟩ =
-    .value ⟨.exemptIndividualProsumerUpTo27KwArt321_1_1, none⟩ := by
+    .value ⟨.exemptIndividualProsumerUpTo27KwArt321_1_1, none, []⟩ := by
   rcases established with _ | _ | _ <;>
     simp [evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms, both, either, h0, hp]
 
@@ -707,21 +857,21 @@ theorem art321_1_3_platform_retention_always_10_years_year_end (y : Nat) (kept :
     evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms
       ⟨.electronicInterfaceFacilitatorRegisterArt321_1_1_to_4 (some true) (some (y + 1)) (some kept)⟩ =
     .value ⟨if kept then .platformRegisterRequiredWith10YearRetentionArt321_1
-            else .platformRegisterNonCompliantArt321_1, some (ymd (((y + 1 : Nat) : Int) + 10) 12 31)⟩ := by
+            else .platformRegisterNonCompliantArt321_1, some (ymd (((y + 1 : Nat) : Int) + 10) 12 31), []⟩ := by
   rfl
 
 theorem art323_4_art310_6_2_always_exempt_from_d300
     (reg : Option Bool) (y m : Option Nat) (c e : Option Bool) :
     evalArt323VatReturnFilingDeadlineContentsAndCorrection
       ⟨reg, some true, y, m, c, e⟩ =
-    .value ⟨.exemptFromFilingD300UnderArt323_4ApplyArt310_6_3, none, .notApplicable⟩ := by
+    .value ⟨.exemptFromFilingD300UnderArt323_4ApplyArt310_6_3, none, .notApplicable, []⟩ := by
   rfl
 
 theorem art325_uk_non_ni_goods_never_reportable_in_d390
     (y m day : Option Nat) (o c a t : Option Bool) :
     evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline
       ⟨some true, y, m, some .unitedKingdomGreatBritainNonNi, o, c, a, t, day⟩ =
-    .value ⟨.excludedUkOperationOutsideNorthernIrelandGoodsArt325_1_2_2_1, none, .notApplicable⟩ := by
+    .value ⟨.excludedUkOperationOutsideNorthernIrelandGoodsArt325_1_2_2_1, none, .notApplicable, []⟩ := by
   rfl
 
 /-- Art. 325(2): without the day set by the ANAF order no D390 date is ever given. -/
@@ -744,24 +894,35 @@ example : followingMonthWorkingDay 2026 13 15 = .blocked (.outOfScope 32001) := 
 example : followingMonthWorkingDay 2026 1 30 = .blocked (.outOfScope 32503) := by decide +kernel
 example : evalArt323VatReturnFilingDeadlineContentsAndCorrection
             ⟨some true, some false, some 2025, some 11, some true, some false⟩ =
-          .value ⟨.mustFileD300CompleteByDeadlineArt323_1_2, some (ymd 2025 12 19), .determined⟩ := by
+          .value ⟨.mustFileD300CompleteByDeadlineArt323_1_2, some (ymd 2025 12 19), .determined, []⟩ := by
   decide +kernel
 example : evalArt323VatReturnFilingDeadlineContentsAndCorrection
             ⟨some true, some false, some 2026, some 3, some true, none⟩ =
-          .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence⟩ := by decide +kernel
+          .value ⟨.needsEvidence, none, .undeterminedNeedsEvidence,
+                  [.inputFact "f_has_prior_period_errors_to_correct_art323_3" []]⟩ := by decide +kernel
 example : evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline
             ⟨some true, some 2025, some 11, some .northernIrelandGoodsTransportXiArt325_1_2_2_1,
              some true, some false, some false, some true, some 25⟩ =
-          .value ⟨.mustFileCompleteD390Art325, some (ymd 2025 12 29), .determined⟩ := by decide +kernel
+          .value ⟨.mustFileCompleteD390Art325, some (ymd 2025 12 29), .determined, []⟩ := by decide +kernel
+example : evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline
+            ⟨some true, some 2025, some 11, some .northernIrelandGoodsTransportXiArt325_1_2_2_1,
+             some true, some false, some false, some true, none⟩ =
+          .value ⟨.mustFileCompleteD390Art325, none, .setByAnafOrderDayNotSuppliedArt325_2,
+                  [.inputFact "f_anaf_order_filing_day_art325_2" []]⟩ := by decide +kernel
 example : evalArt325D390RecapitulativeStatementScopeUkRuleAndDeadline
             ⟨some true, none, none, some .otherNonEuThirdCountry, none, none, none, none, none⟩ =
-          .value ⟨.thirdCountryOperationOutsideD390ScopeArt325_1, none, .notApplicable⟩ := by decide +kernel
+          .value ⟨.thirdCountryOperationOutsideD390ScopeArt325_1, none, .notApplicable, []⟩ := by decide +kernel
 example : evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms
             ⟨.generalLedgersAndProsumerExceptionArt321_1_to_4 none none none (some true) none (some false)⟩ =
-          .value ⟨.needsEvidence, none⟩ := by decide +kernel
+          .value ⟨.needsEvidence, none, [
+            .inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_vat_liable_registered_or_ica_acquirer_art321_2_3" [],
+            .inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_is_individual_prosumer_outside_oug44_2008" [],
+            .inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_supplies_contracted_electricity_provider" [],
+            .inputFact "f_track_general_ledgers_and_prosumer_exception_art321_1_to_4_installed_renewable_power_tenths_of_kw" []
+          ]⟩ := by decide +kernel
 example : evalArt321And321_1VatLedgersProsumerJvCallOffAndPlatforms
             ⟨.generalLedgersAndProsumerExceptionArt321_1_to_4
               (some true) (some true) (some 280) (some false) (some false) (some false)⟩ =
-          .value ⟨.outsideArt321Or321_1RegisterScope, none⟩ := by decide +kernel
+          .value ⟨.outsideArt321Or321_1RegisterScope, none, []⟩ := by decide +kernel
 
 end RoFiscal.Articles.Art318_325_VatAdmin

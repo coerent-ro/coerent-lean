@@ -234,7 +234,51 @@ structure DeductionScope297Result where
   preRegistrationAdjustmentRequired : Option Bool
   /-- `Art. 297(8)`: whether tax authorities have the statutory power to refuse deduction based on proved fraud knowledge. -/
   taxAuthorityMayRefuseArt297_8 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art297DeductionScopeMissingFacts (f : DeductionScope297Facts) : List FactKey :=
+  if f.fraudRefusalProvenBeyondDoubtArt297_8 == some true then
+    if f.taxAuthorityActuallyRefusedDeductionArt297_8.isNone then
+      [.inputFact "f_tax_authority_actually_refused_deduction_art297_8" []]
+    else []
+  else
+    let base : List FactKey :=
+      (if f.fraudRefusalProvenBeyondDoubtArt297_8.isNone then [.inputFact "f_fraud_refusal_proven_beyond_doubt_art297_8" []] else []) ++
+      (if f.isPassThroughAmountArt297_7a.isNone then [.inputFact "f_is_pass_through_amount_art297_7a" []] else []) ++
+      (if f.isAlcoholOrTobaccoArt297_7b.isNone then [.inputFact "f_is_alcohol_or_tobacco_art297_7b" []] else []) ++
+      (if f.isAlcoholOrTobaccoArt297_7b == some true && f.alcoholTobaccoException.isNone then
+        [.inputFact "f_alcohol_tobacco_exception" []]
+       else [])
+    let extra : List FactKey := match f.intendedUse with
+      | .abroadEconomicActivityArt297_4b =>
+          (if f.appliesSmallEnterpriseRegimeAbroad.isNone then [.inputFact "f_applies_small_enterprise_regime_abroad" []] else []) ++
+          (if f.wouldBeDeductibleIfPerformedInRomania.isNone then [.inputFact "f_would_be_deductible_if_performed_in_romania" []] else [])
+      | .financialOrInsuranceNonEuOrExportArt297_4d =>
+          (if f.disclosedIntermediaryForSuchOperations.isNone then [.inputFact "f_disclosed_intermediary_for_such_operations" []] else []) ++
+          (if f.clientOutsideEuOrDirectExportLink.isNone then [.inputFact "f_client_outside_eu_or_direct_export_link" []] else []) ++
+          (if f.disclosedIntermediaryForSuchOperations == some true && f.underlyingOperationQualifiesArt292_2a1To5Or2b.isNone then
+            [.inputFact "f_underlying_operation_qualifies_art292_2a1_to5_or2b" []]
+           else [])
+      | .goingConcernTransferArt270_7_271_6Art297_4e =>
+          if f.vatWouldHaveAppliedToTransfer.isNone then [.inputFact "f_vat_would_have_applied_to_transfer" []] else []
+      | .excludedFreeGoodsOrServicesArt270_8_271_5Art297_5 =>
+          if f.doesNotContraveneArt297_4.isNone then [.inputFact "f_does_not_contravene_art297_4" []] else []
+      | .preRegistrationPurchaseArt297_6 =>
+          (if f.subsequentlyRegisteredArt316.isNone then [.inputFact "f_subsequently_registered_art316" []] else []) ++
+          (if f.intendedForArt297_4OperationsAfterReg.isNone then [.inputFact "f_intended_for_art297_4_operations_after_reg" []] else []) ++
+          (if f.withinArt301_2PrescriptionPeriod.isNone then [.inputFact "f_within_art301_2_prescription_period" []] else []) ++
+          (if f.alreadyClaimedOrRefundedUnderArt302.isNone then [.inputFact "f_already_claimed_or_refunded_under_art302" []] else []) ++
+          (if f.appliedSmallEnterpriseExemptionArt310BeforeReg.isNone then [.inputFact "f_applied_small_enterprise_exemption_art310_before_reg" []] else []) ++
+          (if f.appliedSmallEnterpriseExemptionArt310BeforeReg == some false &&
+              f.preparatoryIntentConfirmedByObjectiveEvidenceHg67_4.isNone then
+            [.inputFact "f_preparatory_intent_confirmed_by_objective_evidence_hg67_4" []]
+           else if f.appliedSmallEnterpriseExemptionArt310BeforeReg == some true &&
+              f.goodsInStockOrCapitalAssetsOrUnusedServicesAtReg.isNone then
+            [.inputFact "f_goods_in_stock_or_capital_assets_or_unused_services_at_reg" []]
+           else [])
+      | _ => []
+    base ++ extra
 
 /-- Evaluates `Art. 297(4)-(8)`, `HG 1/2016 pct. 67(4),(14)-(16)` and `HG pct. 83(11)-(12)/84`:
     - Separates the tax authorities' statutory power to refuse upon proved fraud (`Art. 297(8)`) from an actual refusal;
@@ -246,20 +290,20 @@ def evalArt297DeductionScopeAndPreReg (f : DeductionScope297Facts) : Verdict Ded
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.fraudRefusalProvenBeyondDoubtArt297_8 == some true then
     match f.taxAuthorityActuallyRefusedDeductionArt297_8 with
-    | some true => .value ⟨.refusedFraudProvenBeyondDoubtArt297_8, some false, none, some true⟩
-    | some false => .value ⟨.authorityEmpoweredToRefuseFraudArt297_8, none, none, some true⟩
-    | none => .value ⟨.missingDeductionScopeEvidence, none, none, some true⟩
+    | some true => .value ⟨.refusedFraudProvenBeyondDoubtArt297_8, some false, none, some true, []⟩
+    | some false => .value ⟨.authorityEmpoweredToRefuseFraudArt297_8, none, none, some true, []⟩
+    | none => .value ⟨.missingDeductionScopeEvidence, none, none, some true, art297DeductionScopeMissingFacts f⟩
   else if f.fraudRefusalProvenBeyondDoubtArt297_8 == some false &&
           f.taxAuthorityActuallyRefusedDeductionArt297_8 == some true then
-    .value ⟨.conflictingArt297Facts, none, none, some false⟩
+    .value ⟨.conflictingArt297Facts, none, none, some false, []⟩
   else if f.isPassThroughAmountArt297_7a == some true then
-    .value ⟨.deniedPassThroughAmountArt297_7a, some false, none, f.fraudRefusalProvenBeyondDoubtArt297_8⟩
+    .value ⟨.deniedPassThroughAmountArt297_7a, some false, none, f.fraudRefusalProvenBeyondDoubtArt297_8, []⟩
   else if f.isAlcoholOrTobaccoArt297_7b == some true &&
           (f.alcoholTobaccoException == some .noStatutoryException ||
            f.alcoholTobaccoException == some .protocolOrSponsorshipNotInArt297_7b) then
-    .value ⟨.deniedAlcoholOrTobaccoArt297_7b, some false, none, f.fraudRefusalProvenBeyondDoubtArt297_8⟩
+    .value ⟨.deniedAlcoholOrTobaccoArt297_7b, some false, none, f.fraudRefusalProvenBeyondDoubtArt297_8, []⟩
   else if f.isAlcoholOrTobaccoArt297_7b == some true && f.alcoholTobaccoException.isNone then
-    .value ⟨.missingDeductionScopeEvidence, none, none, f.fraudRefusalProvenBeyondDoubtArt297_8⟩
+    .value ⟨.missingDeductionScopeEvidence, none, none, f.fraudRefusalProvenBeyondDoubtArt297_8, art297DeductionScopeMissingFacts f⟩
   else
     let commonMissing :=
       f.fraudRefusalProvenBeyondDoubtArt297_8.isNone ||
@@ -268,87 +312,87 @@ def evalArt297DeductionScopeAndPreReg (f : DeductionScope297Facts) : Verdict Ded
     let mayRef := f.fraudRefusalProvenBeyondDoubtArt297_8
     match f.intendedUse with
     | .exemptWithoutDeductionOrNonEconomic =>
-        .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+        .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
     | .taxableOperationsArt297_4a | .exemptWithDeductionArt292_1_294_295_296Art297_4c =>
-        if commonMissing then .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
-        else .value ⟨.deductibleUnderArt297_4, some true, some false, some false⟩
+        if commonMissing then .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
+        else .value ⟨.deductibleUnderArt297_4, some true, some false, some false, []⟩
     | .abroadEconomicActivityArt297_4b =>
         if f.appliesSmallEnterpriseRegimeAbroad == some true ||
            f.wouldBeDeductibleIfPerformedInRomania == some false then
-          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
         else if commonMissing || f.appliesSmallEnterpriseRegimeAbroad.isNone ||
                 f.wouldBeDeductibleIfPerformedInRomania.isNone then
-          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
         else
-          .value ⟨.deductibleUnderArt297_4, some true, some false, some false⟩
+          .value ⟨.deductibleUnderArt297_4, some true, some false, some false, []⟩
     | .financialOrInsuranceNonEuOrExportArt297_4d =>
         if f.clientOutsideEuOrDirectExportLink == some false then
-          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
         else match f.disclosedIntermediaryForSuchOperations with
-          | none => .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+          | none => .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
           | some false =>
               if commonMissing || f.clientOutsideEuOrDirectExportLink.isNone then
-                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
               else
-                .value ⟨.deductibleUnderArt297_4, some true, some false, some false⟩
+                .value ⟨.deductibleUnderArt297_4, some true, some false, some false, []⟩
           | some true =>
               if f.underlyingOperationQualifiesArt292_2a1To5Or2b == some false then
-                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
               else if commonMissing || f.clientOutsideEuOrDirectExportLink.isNone ||
                       f.underlyingOperationQualifiesArt292_2a1To5Or2b.isNone then
-                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
               else
-                .value ⟨.deductibleUnderArt297_4, some true, some false, some false⟩
+                .value ⟨.deductibleUnderArt297_4, some true, some false, some false, []⟩
     | .goingConcernTransferArt270_7_271_6Art297_4e =>
         if f.vatWouldHaveAppliedToTransfer == some false then
-          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
         else if commonMissing || f.vatWouldHaveAppliedToTransfer.isNone then
-          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
         else
-          .value ⟨.deductibleUnderArt297_4, some true, some false, some false⟩
+          .value ⟨.deductibleUnderArt297_4, some true, some false, some false, []⟩
     | .excludedFreeGoodsOrServicesArt270_8_271_5Art297_5 =>
         if f.doesNotContraveneArt297_4 == some false then
-          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef⟩
+          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, none, mayRef, []⟩
         else if commonMissing || f.doesNotContraveneArt297_4.isNone then
-          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+          .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
         else
-          .value ⟨.deductibleUnderArt297_5FreeGoodsOrServices, some true, some false, some false⟩
+          .value ⟨.deductibleUnderArt297_5FreeGoodsOrServices, some true, some false, some false, []⟩
     | .preRegistrationPurchaseArt297_6 =>
         if f.withinArt301_2PrescriptionPeriod == some false then
-          .value ⟨.deniedPreRegistrationPrescriptionExpiredArt297_6, some false, some false, mayRef⟩
+          .value ⟨.deniedPreRegistrationPrescriptionExpiredArt297_6, some false, some false, mayRef, []⟩
         else if f.alreadyClaimedOrRefundedUnderArt302 == some true then
-          .value ⟨.deniedPreRegistrationAlreadyClaimedArt302Hg67_15, some false, some false, mayRef⟩
+          .value ⟨.deniedPreRegistrationAlreadyClaimedArt302Hg67_15, some false, some false, mayRef, []⟩
         else if f.subsequentlyRegisteredArt316 == some false ||
                 f.intendedForArt297_4OperationsAfterReg == some false then
-          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef⟩
+          .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef, []⟩
         else match f.appliedSmallEnterpriseExemptionArt310BeforeReg with
-          | none => .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+          | none => .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
           | some false =>
               -- Ordinary pre-registration (HG pct. 67(4),(14)-(16)): documented preparatory purchases
               -- qualify even if services were already consumed before Art. 316 registration; no SME transition adjustment.
               if f.preparatoryIntentConfirmedByObjectiveEvidenceHg67_4 == some false then
-                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef⟩
+                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef, []⟩
               else if commonMissing || f.subsequentlyRegisteredArt316.isNone ||
                       f.intendedForArt297_4OperationsAfterReg.isNone ||
                       f.withinArt301_2PrescriptionPeriod.isNone ||
                       f.alreadyClaimedOrRefundedUnderArt302.isNone ||
                       f.preparatoryIntentConfirmedByObjectiveEvidenceHg67_4.isNone then
-                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
               else
-                .value ⟨.deductibleOrdinaryPreRegistrationArt297_6Hg67_14, some true, some false, some false⟩
+                .value ⟨.deductibleOrdinaryPreRegistrationArt297_6Hg67_14, some true, some false, some false, []⟩
           | some true =>
               -- SME transition (Art. 310(11) & HG pct. 83(11)-(12), 84): requires inventory / unexpired capital assets /
               -- unused services at registration; positive adjustment entered in the first or a subsequent D300 within prescription.
               if f.goodsInStockOrCapitalAssetsOrUnusedServicesAtReg == some false then
-                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef⟩
+                .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef, []⟩
               else if commonMissing || f.subsequentlyRegisteredArt316.isNone ||
                       f.intendedForArt297_4OperationsAfterReg.isNone ||
                       f.withinArt301_2PrescriptionPeriod.isNone ||
                       f.alreadyClaimedOrRefundedUnderArt302.isNone ||
                       f.goodsInStockOrCapitalAssetsOrUnusedServicesAtReg.isNone then
-                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
+                .value ⟨.missingDeductionScopeEvidence, none, none, mayRef, art297DeductionScopeMissingFacts f⟩
               else
-                .value ⟨.deductibleSmallEnterpriseTransitionPreRegistrationArt297_6Hg83, some true, some true, some false⟩
+                .value ⟨.deductibleSmallEnterpriseTransitionPreRegistrationArt297_6Hg83, some true, some true, some false, []⟩
 
 /-!
 ## 2. `Art. 299(1)-(2)` & `Art. 301(1)-(3)` (`HG pct. 69, 71`): Documentary Formalities, Exercise Timing & Prescription
@@ -436,7 +480,91 @@ structure ExerciseAndDocs299_301Result where
   computedCorrectiveInvoiceCutoffDay : Option Day
   /-- `HG pct. 69(8)-(9)`: substantive documents are met but missing D300 output reporting requires correction without forfeiting the deduction right. -/
   d300ReportingCorrectionRequiredHg69_8 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art299ImportPaidMissingFacts (f : ExerciseAndDocs299_301Facts) : List FactKey :=
+  (if f.holdsSingleAuthOrNoCustomsDeclarationDuty.isNone then [.inputFact "f_holds_single_auth_or_no_customs_declaration_duty" []] else []) ++
+  (if f.hasImportVatPaymentProof.isNone then [.inputFact "f_has_import_vat_payment_proof" []] else []) ++
+  (if f.holdsSingleAuthOrNoCustomsDeclarationDuty == some true && f.hasImportVatExciseDeclaration.isNone then
+    [.inputFact "f_has_import_vat_excise_declaration" []]
+   else if f.holdsSingleAuthOrNoCustomsDeclarationDuty == some false && f.hasCustomsImportDeclarationOrActNamingImporter.isNone then
+    [.inputFact "f_has_customs_import_declaration_or_act_naming_importer" []]
+   else [])
+
+private def art299ImportDeferredMissingFacts (f : ExerciseAndDocs299_301Facts) : List FactKey :=
+  (if f.hasCustomsImportDeclarationOrActNamingImporter.isNone then [.inputFact "f_has_customs_import_declaration_or_act_naming_importer" []] else []) ++
+  (if f.customsDeclarationOrActStatesVatDueArt299_1d.isNone then [.inputFact "f_customs_declaration_or_act_states_vat_due_art299_1d" []] else []) ++
+  (if f.recordedOutputVatInChargeabilityD300.isNone then [.inputFact "f_recorded_output_vat_in_chargeability_d300" []] else [])
+
+private def art299And301MissingFacts (f : ExerciseAndDocs299_301Facts) (over3Yrs : Bool) : List FactKey :=
+  let base : List FactKey :=
+    (if f.taxpayerRegisteredArt316.isNone then [.inputFact "f_taxpayer_registered_art316" []] else []) ++
+    (if f.substantiveEntitlementArt297To300.isNone then [.inputFact "f_substantive_entitlement_art297_to300" []] else []) ++
+    (if f.formalitiesMetDay.isNone then [.inputFact "f_formalities_met_date" []] else [])
+  let routeFacts : List FactKey := match f.route with
+    | .domesticStandardOrCashVatArt299_1a =>
+        (if f.hasArt319Invoice.isNone then [.inputFact "f_has_art319_invoice" []] else []) ++
+        (if f.cashVatAppliesArt297_2_3.isNone then [.inputFact "f_cash_vat_applies_art297_2_3" []] else []) ++
+        (if f.cashVatAppliesArt297_2_3 == some true && f.hasPaymentProofArt299_1a.isNone then
+          [.inputFact "f_has_payment_proof_art299_1a" []]
+         else [])
+    | .reverseChargeArt307_2To6Art299_1b | .icaArt299_1e =>
+        if !(f.hasArt319Invoice == some true || f.hasArt320_1SelfInvoice == some true) then
+          (if f.hasArt319Invoice.isNone then [.inputFact "f_has_art319_invoice" []] else []) ++
+          (if f.hasArt320_1SelfInvoice.isNone then [.inputFact "f_has_art320_1_self_invoice" []] else [])
+        else if f.recordedOutputVatInChargeabilityD300.isNone then
+          [.inputFact "f_recorded_output_vat_in_chargeability_d300" []]
+        else []
+    | .importPaidVatArt299_1c =>
+        art299ImportPaidMissingFacts f
+    | .importDeferredVatArt326_4_5Art299_1d =>
+        art299ImportDeferredMissingFacts f
+    | .deemedIcaTransferArt273_2aArt299_1f =>
+        if !(f.hasOriginMsArt319_9Document == some true || f.hasArt320_1SelfInvoice == some true) then
+          (if f.hasOriginMsArt319_9Document.isNone then [.inputFact "f_has_origin_ms_art319_9_document" []] else []) ++
+          (if f.hasArt320_1SelfInvoice.isNone then [.inputFact "f_has_art320_1_self_invoice" []] else [])
+        else if f.recordedOutputVatInChargeabilityD300.isNone then
+          [.inputFact "f_recorded_output_vat_in_chargeability_d300" []]
+        else []
+    | .alternativeDocumentHg69Art299_2 =>
+        (if f.holdsAlternativeDocumentUnderHg69.isNone then [.inputFact "f_holds_alternative_document_under_hg69" []] else []) ++
+        (if f.hg69AlternativeDocKind.isNone then [.inputFact "f_hg69_alternative_doc_kind" []] else []) ++
+        (match f.hg69AlternativeDocKind with
+         | some .simplifiedInvoiceOrFiscalReceiptHg69_3_6 =>
+             (if f.alternativeDocShowsBeneficiaryVatCodeAndVatHg69.isNone then [.inputFact "f_alternative_doc_shows_beneficiary_vat_code_and_vat_hg69" []] else []) ++
+             (if f.cashVatAppliesArt297_2_3.isNone then [.inputFact "f_cash_vat_applies_art297_2_3" []] else []) ++
+             (if f.cashVatAppliesArt297_2_3 == some true && f.hasPaymentProofArt299_1a.isNone then
+               [.inputFact "f_has_payment_proof_art299_1a" []]
+              else [])
+         | some .supplierDuplicateReplacingLostOriginalHg69_4 =>
+             (if f.cashVatAppliesArt297_2_3.isNone then [.inputFact "f_cash_vat_applies_art297_2_3" []] else []) ++
+             (if f.cashVatAppliesArt297_2_3 == some true && f.hasPaymentProofArt299_1a.isNone then
+               [.inputFact "f_has_payment_proof_art299_1a" []]
+              else [])
+         | some .customsDuplicateOrStampedAutomatedImportDeclarationHg69_4_5 =>
+             (if f.importIsDeferredArt326_4_5.isNone then [.inputFact "f_import_is_deferred_art326_4_5" []] else []) ++
+             (match f.importIsDeferredArt326_4_5 with
+              | some false => art299ImportPaidMissingFacts f
+              | some true => art299ImportDeferredMissingFacts f
+              | none => [])
+         | none => [])
+  let nominalPlus1Yr : Day := (RoFiscal.Articles.VatResidual.dateShift (dayToDate297 f.entitlementDay) 12).serial
+  let needsCorrFlag : Bool :=
+    f.correctiveInvoiceReceivedDay.isSome ||
+    decide (f.prescriptionEndDay < f.returnFilingDay) ||
+    decide (nominalPlus1Yr < f.returnFilingDay)
+  let corrFacts : List FactKey :=
+    (if needsCorrFlag && f.isCorrectiveInvoiceFromSupplierArt301_2.isNone then
+      [.inputFact "f_is_corrective_invoice_from_supplier_art301_2" []]
+     else []) ++
+    (if f.isCorrectiveInvoiceFromSupplierArt301_2 == some true && f.correctiveInvoiceReceivedDay.isNone then
+      [.inputFact "f_corrective_invoice_received_date" []]
+     else []) ++
+    (if over3Yrs && f.hg71_3RegisteredMailNotificationAndCopiesSent.isNone then
+      [.inputFact "f_hg71_3_registered_mail_notification_and_copies_sent" []]
+     else [])
+  base ++ routeFacts ++ corrFacts
 
 private inductive Docs299Status where
   | met
@@ -555,27 +683,27 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
       | some rd => decide (f.returnFilingDay < rd) || decide (rd < f.entitlementDay)
       | none => false
     if f.returnFilingDay < f.entitlementDay || f.prescriptionEndDay < f.entitlementDay || corrDayConflict then
-      .value ⟨.conflictingExerciseFacts, docsOk, some over3Yrs, none, none, none⟩
+      .value ⟨.conflictingExerciseFacts, docsOk, some over3Yrs, none, none, none, []⟩
     else if f.taxpayerRegisteredArt316 == some false then
-      .value ⟨.cannotExerciseNotRegisteredArt316, docsOk, some over3Yrs, some false, none, none⟩
+      .value ⟨.cannotExerciseNotRegisteredArt316, docsOk, some over3Yrs, some false, none, none, []⟩
     else if f.substantiveEntitlementArt297To300 == some false then
-      .value ⟨.deniedNoSubstantiveEntitlementArt297To300, docsOk, some over3Yrs, some false, none, none⟩
+      .value ⟨.deniedNoSubstantiveEntitlementArt297To300, docsOk, some over3Yrs, some false, none, none, []⟩
     else match docsOutcome with
       | .missingDoc =>
-          .value ⟨.deniedMissingRequiredArt299Documents, some false, some over3Yrs, some false, none, some false⟩
+          .value ⟨.deniedMissingRequiredArt299Documents, some false, some over3Yrs, some false, none, some false, []⟩
       | .metNeedsD300ReportingHg69_8 =>
-          .value ⟨.substantiveDocsMetD300ReportingCorrectionRequiredHg69_8, some true, some over3Yrs, some false, none, some true⟩
+          .value ⟨.substantiveDocsMetD300ReportingCorrectionRequiredHg69_8, some true, some over3Yrs, some false, none, some true, []⟩
       | .metD300ReportingUnknown | .incomplete =>
-          .value ⟨.missingExerciseOrDocumentEvidence, docsOk, some over3Yrs, none, none, none⟩
+          .value ⟨.missingExerciseOrDocumentEvidence, docsOk, some over3Yrs, none, none, none, art299And301MissingFacts f over3Yrs⟩
       | .met =>
           if f.taxpayerRegisteredArt316.isNone || f.substantiveEntitlementArt297To300.isNone then
-            .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+            .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
           else match f.formalitiesMetDay with
             | none =>
-                .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+                .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
             | some fmDay =>
                 if f.returnFilingDay < fmDay then
-                  .value ⟨.deniedFormalitiesNotMetByFilingDay, some true, some over3Yrs, some false, none, some false⟩
+                  .value ⟨.deniedFormalitiesNotMetByFilingDay, some true, some over3Yrs, some false, none, some false, []⟩
                 else
                   -- Helper: enforce HG pct. 71(3) >3 consecutive years notice on ALL branches before certifying!
                   let finalizeAllowed (st : ExerciseAndDocs299_301Status) (cutoffOpt : Option Day) :
@@ -583,28 +711,28 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
                     if over3Yrs then
                       match f.hg71_3RegisteredMailNotificationAndCopiesSent with
                       | some true =>
-                          .value ⟨st, some true, some true, some true, cutoffOpt, some false⟩
+                          .value ⟨st, some true, some true, some true, cutoffOpt, some false, []⟩
                       | some false =>
-                          .value ⟨.deniedMissingOver3YearsHg71_3NotificationArt301_3, some true, some true, some false, cutoffOpt, some false⟩
+                          .value ⟨.deniedMissingOver3YearsHg71_3NotificationArt301_3, some true, some true, some false, cutoffOpt, some false, []⟩
                       | none =>
-                          .value ⟨.missingExerciseOrDocumentEvidence, some true, some true, none, cutoffOpt, some false⟩
+                          .value ⟨.missingExerciseOrDocumentEvidence, some true, some true, none, cutoffOpt, some false, art299And301MissingFacts f over3Yrs⟩
                     else
-                      .value ⟨st, some true, some false, some true, cutoffOpt, some false⟩
+                      .value ⟨st, some true, some false, some true, cutoffOpt, some false, []⟩
                   -- Whenever a corrective invoice from the supplier applies (within OR past prescription),
                   -- enforce the exact 1-year cutoff computed by VatResidual.art301CorrectionExpiryVerdict!
                   if f.isCorrectiveInvoiceFromSupplierArt301_2.isNone && f.correctiveInvoiceReceivedDay.isSome then
-                    .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+                    .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
                   else if f.isCorrectiveInvoiceFromSupplierArt301_2 == some true then
                     match f.correctiveInvoiceReceivedDay with
                     | none =>
-                        .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+                        .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
                     | some recvDay =>
                         match RoFiscal.Articles.VatResidual.art301CorrectionExpiryVerdict (dayToDate297 recvDay) with
                         | .blocked b => .blocked b
                         | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                         | .value cutoff =>
                             if cutoff < f.returnFilingDay then
-                              .value ⟨.deniedPrescribedOrCorrectiveForfeitedArt301_2, some true, some over3Yrs, some false, some cutoff, some false⟩
+                              .value ⟨.deniedPrescribedOrCorrectiveForfeitedArt301_2, some true, some over3Yrs, some false, some cutoff, some false, []⟩
                             else if f.prescriptionEndDay < f.returnFilingDay then
                               finalizeAllowed .exercisablePostPrescriptionCorrectiveInvoiceArt301_2 (some cutoff)
                             else
@@ -624,7 +752,7 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
                         | .value earliestCutoff => decide (earliestCutoff < f.returnFilingDay)
                         | _ => true
                     if f.isCorrectiveInvoiceFromSupplierArt301_2.isNone && correctiveCouldBeExpired then
-                      .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+                      .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
                     else
                       let st := if over3Yrs then .exercisableDelayedOver3YearsHg71_3MetArt301_3
                                 else .exercisableSamePeriodOrWithinPrescriptionArt301_1_2
@@ -633,9 +761,9 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
                     -- Past prescription with isCorrectiveInvoiceFromSupplierArt301_2 ≠ some true:
                     match f.isCorrectiveInvoiceFromSupplierArt301_2 with
                     | some false =>
-                        .value ⟨.deniedPrescribedOrCorrectiveForfeitedArt301_2, some true, some over3Yrs, some false, none, some false⟩
+                        .value ⟨.deniedPrescribedOrCorrectiveForfeitedArt301_2, some true, some over3Yrs, some false, none, some false, []⟩
                     | _ =>
-                        .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false⟩
+                        .value ⟨.missingExerciseOrDocumentEvidence, some true, some over3Yrs, none, none, some false, art299And301MissingFacts f over3Yrs⟩
 
 /-!
 ## 3. `Art. 302(1)-(3)` (`HG pct. 72-76`): Non-Registered / Non-Established / Outbound EU Refunds & Recovery
@@ -730,10 +858,84 @@ structure Refund302Result where
   cappedRefundBaniArt302_1c : Option Rat
   /-- `Art. 302(3)`: total recoverable amount (`principal + interest + penalties`). -/
   totalRecoverableBaniArt302_3 : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyRefund302 (st : Refund302Status) : Refund302Result :=
-  ⟨st, none, none, none⟩
+private def emptyRefund302 (st : Refund302Status) (missing : List FactKey := []) : Refund302Result :=
+  ⟨st, none, none, none, missing⟩
+
+private def art302PeriodMissingFacts (f : Refund302Facts) : List FactKey :=
+  let spanFacts : List FactKey := match f.claimStartMonth, f.claimEndMonth with
+    | some _, none => [.inputFact "f_claim_end_month" []]
+    | none, some _ => [.inputFact "f_claim_start_month" []]
+    | none, none =>
+        (if f.claimDurationMonths.isNone then [.inputFact "f_claim_duration_months" []] else []) ++
+        (match f.claimDurationMonths with
+         | some dur =>
+             if dur != 12 then
+               (if f.isRemainderOfCalendarYear.isNone then [.inputFact "f_is_remainder_of_calendar_year" []] else []) ++
+               (if f.isRemainderOfCalendarYear == some false then
+                 match f.refundPeriodYear with
+                 | some refYr =>
+                     if yearOfDay f.operationDay == (refYr : Int) then [.inputFact "f_claim_end_month" []] else []
+                 | none => []
+                else [])
+             else []
+         | none => [])
+    | some _, some _ => []
+  spanFacts ++
+  (if f.claimedAmountEurCents.isNone then [.inputFact "f_claimed_amount_eur" []] else []) ++
+  (if f.refundPeriodYear.isNone then [.inputFact "f_refund_period_year" []] else [])
+
+private def art302RefundMissingFacts (f : Refund302Facts) : List FactKey :=
+  match f.route with
+  | .euEstablishedInRoArt302_1a =>
+      (if f.establishedInRomania.isNone then [.inputFact "f_established_in_romania" []] else []) ++
+      (if f.establishedInOtherEuMs.isNone then [.inputFact "f_established_in_other_eu_ms" []] else []) ++
+      (if f.registeredOrObligatedArt316InRo.isNone then [.inputFact "f_registered_or_obligated_art316_in_ro" []] else []) ++
+      (if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b.isNone then [.inputFact "f_had_disqualifying_supplies_in_ro_hg72_1c_74_1b" []] else []) ++
+      (if f.claimContainsExcludedVatHg72_2_74_2.isNone then [.inputFact "f_claim_contains_excluded_vat_hg72_2_74_2" []] else []) ++
+      (if f.hasDeductionRightInHomeMsHg72_5.isNone then [.inputFact "f_has_deduction_right_in_home_ms_hg72_5" []] else []) ++
+      (if f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3.isNone then [.inputFact "f_claimed_purchases_used_for_qualifying_deductible_ops_hg72_3_74_3" []] else []) ++
+      art302PeriodMissingFacts f
+  | .nonEuEstablishedInRoArt302_1b =>
+      (if f.establishedInRomania.isNone then [.inputFact "f_established_in_romania" []] else []) ++
+      (if f.establishedInOtherEuMs.isNone then [.inputFact "f_established_in_other_eu_ms" []] else []) ++
+      (if f.registeredOrObligatedArt316InRo.isNone then [.inputFact "f_registered_or_obligated_art316_in_ro" []] else []) ++
+      (if f.subjectToTenYearFraudRefundBarHg74_16.isNone then [.inputFact "f_subject_to_ten_year_fraud_refund_bar_hg74_16" []] else []) ++
+      (if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b.isNone then [.inputFact "f_had_disqualifying_supplies_in_ro_hg72_1c_74_1b" []] else []) ++
+      (if f.claimContainsExcludedVatHg72_2_74_2.isNone then [.inputFact "f_claim_contains_excluded_vat_hg72_2_74_2" []] else []) ++
+      (if f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3.isNone then [.inputFact "f_claimed_purchases_used_for_qualifying_deductible_ops_hg72_3_74_3" []] else []) ++
+      (if f.usesSpecialSchemeArt314Or315_2.isNone then [.inputFact "f_uses_special_scheme_art314_or315_2" []] else []) ++
+      (if f.usesSpecialSchemeArt314Or315_2 == some false then
+        (if f.reciprocityExistsForThirdCountry.isNone then [.inputFact "f_reciprocity_exists_for_third_country" []] else []) ++
+        (if f.fiscalRepresentativeAppointedInRoHg74.isNone then [.inputFact "f_fiscal_representative_appointed_in_ro_hg74" []] else [])
+       else []) ++
+      art302PeriodMissingFacts f
+  | .unregisteredNewVehicleIcsArt302_1c =>
+      (if f.registeredOrObligatedArt316InRo.isNone then [.inputFact "f_registered_or_obligated_art316_in_ro" []] else []) ++
+      (if f.exemptNewVehicleIcsPerformedArt294_2.isNone then [.inputFact "f_exempt_new_vehicle_ics_performed_art294_2" []] else []) ++
+      (if f.icsDeliveryDay.isNone then [.inputFact "f_ics_delivery_date" []] else []) ++
+      (if f.vatPaidOnAcquisitionBani.isNone then [.inputFact "f_vat_paid_on_acquisition_lei" []] else []) ++
+      (if f.hypotheticalOutputVatOnIcsBani.isNone then [.inputFact "f_hypothetical_output_vat_on_ics_lei" []] else [])
+  | .roEstablishedUnregisteredArt297_4dArt302_1d =>
+      (if f.establishedInRomania.isNone then [.inputFact "f_established_in_romania" []] else []) ++
+      (if f.registeredOrObligatedArt316InRo.isNone then [.inputFact "f_registered_or_obligated_art316_in_ro" []] else []) ++
+      (if f.relatesToArt297_4dOrHg76Operations.isNone then [.inputFact "f_relates_to_art297_4d_or_hg76_operations" []] else [])
+  | .roEstablishedClaimingInOtherEuMsArt302_2 =>
+      (if f.establishedInRomania.isNone then [.inputFact "f_established_in_romania" []] else []) ++
+      (if f.isVatTaxablePersonInPeriodHg73_15a.isNone then [.inputFact "f_is_vat_taxable_person_in_period_hg73_15a" []] else []) ++
+      (if f.onlyArt292ExemptOpsInPeriodHg73_15b.isNone then [.inputFact "f_only_art292_exempt_ops_in_period_hg73_15b" []] else []) ++
+      (if f.appliedArt310SmallEnterpriseInPeriodHg73_15c.isNone then [.inputFact "f_applied_art310_small_enterprise_in_period_hg73_15c" []] else []) ++
+      (if f.performsDeductibleOperationsInRoHg73.isNone then [.inputFact "f_performs_deductible_operations_in_ro_hg73" []] else []) ++
+      art302PeriodMissingFacts f
+  | .improperOrFraudulentRefundRecoveryArt302_3 =>
+      (if f.obtainedByFraudOrImproperMethodArt302_3.isNone then [.inputFact "f_obtained_by_fraud_or_improper_method_art302_3" []] else []) ++
+      (if f.obtainedByFraudOrImproperMethodArt302_3 == some true then
+        (if f.erroneousRefundPrincipalBani.isNone then [.inputFact "f_erroneous_refund_principal_lei" []] else []) ++
+        (if f.accruedInterestBani.isNone then [.inputFact "f_accrued_interest_lei" []] else []) ++
+        (if f.imposedPenaltiesBani.isNone then [.inputFact "f_imposed_penalties_lei" []] else [])
+       else [])
 
 private inductive PeriodCheck302 where
   | ok
@@ -842,40 +1044,40 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
         | periodRes =>
             if f.establishedInRomania == some true || f.establishedInOtherEuMs == some false ||
                f.registeredOrObligatedArt316InRo == some true then
-              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
+              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none, []⟩
             else if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b == some true ||
                     f.claimContainsExcludedVatHg72_2_74_2 == some true then
-              .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none⟩
+              .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none, []⟩
             else if f.hasDeductionRightInHomeMsHg72_5 == some false ||
                     f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 == some false then
-              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
+              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none, []⟩
             else match periodRes with
-              | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩
-              | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none⟩
+              | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none, []⟩
+              | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none, []⟩
               | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
-              | .missing => .value (emptyRefund302 .missingRefund302Evidence)
+              | .missing => .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
               | .ok =>
                   match f.establishedInRomania, f.establishedInOtherEuMs, f.registeredOrObligatedArt316InRo,
                         f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b, f.claimContainsExcludedVatHg72_2_74_2,
                         f.hasDeductionRightInHomeMsHg72_5, f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 with
                   | some false, some true, some false, some false, some false, some true, some true =>
-                      .value ⟨.eligibleForRefundArt302, some true, none, none⟩
+                      .value ⟨.eligibleForRefundArt302, some true, none, none, []⟩
                   | _, _, _, _, _, _, _ =>
-                      .value (emptyRefund302 .missingRefund302Evidence)
+                      .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
     | .nonEuEstablishedInRoArt302_1b =>
         match checkHgPeriodDeadlineThreshold302 f with
         | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
         | periodRes =>
             if f.establishedInRomania == some true || f.establishedInOtherEuMs == some true ||
                f.registeredOrObligatedArt316InRo == some true then
-              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
+              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none, []⟩
             else if f.subjectToTenYearFraudRefundBarHg74_16 == some true then
-              .value ⟨.ineligibleTenYearFraudBarHg74_16, some false, none, none⟩
+              .value ⟨.ineligibleTenYearFraudBarHg74_16, some false, none, none, []⟩
             else if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b == some true ||
                     f.claimContainsExcludedVatHg72_2_74_2 == some true then
-              .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none⟩
+              .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none, []⟩
             else if f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 == some false then
-              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
+              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none, []⟩
             else
               -- Separate ordinary third-country reciprocity + fiscal rep from Art. 314(12)/315^2(24) + HG pct. 74(5) waiver!
               let schemeOrRecipRep : Option Bool :=
@@ -889,84 +1091,84 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
                       | _, _ => none
                 | none => none
               if schemeOrRecipRep == some false then
-                .value ⟨.ineligibleMissingReciprocityOrFiscalRepArt302_1b, some false, none, none⟩
+                .value ⟨.ineligibleMissingReciprocityOrFiscalRepArt302_1b, some false, none, none, []⟩
               else match periodRes with
-                | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩
-                | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none⟩
+                | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none, []⟩
+                | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none, []⟩
                 | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
-                | .missing => .value (emptyRefund302 .missingRefund302Evidence)
+                | .missing => .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
                 | .ok =>
                     match f.establishedInRomania, f.establishedInOtherEuMs, f.registeredOrObligatedArt316InRo,
                           f.subjectToTenYearFraudRefundBarHg74_16, f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b,
                           f.claimContainsExcludedVatHg72_2_74_2, f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3,
                           schemeOrRecipRep with
                     | some false, some false, some false, some false, some false, some false, some true, some true =>
-                        .value ⟨.eligibleForRefundArt302, some true, none, none⟩
+                        .value ⟨.eligibleForRefundArt302, some true, none, none, []⟩
                     | _, _, _, _, _, _, _, _ =>
-                        .value (emptyRefund302 .missingRefund302Evidence)
+                        .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
     | .unregisteredNewVehicleIcsArt302_1c =>
         if f.registeredOrObligatedArt316InRo == some true then
-          .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
+          .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none, []⟩
         else if f.exemptNewVehicleIcsPerformedArt294_2 == some false then
-          .value ⟨.ineligibleNewVehicleNotYetDeliveredOrNotExemptArt302_1c, some false, none, none⟩
+          .value ⟨.ineligibleNewVehicleNotYetDeliveredOrNotExemptArt302_1c, some false, none, none, []⟩
         else match f.icsDeliveryDay with
           | some delDay =>
               if f.operationDay < delDay then
-                .value ⟨.ineligibleNewVehicleNotYetDeliveredOrNotExemptArt302_1c, some false, none, none⟩
+                .value ⟨.ineligibleNewVehicleNotYetDeliveredOrNotExemptArt302_1c, some false, none, none, []⟩
               else match f.registeredOrObligatedArt316InRo, f.exemptNewVehicleIcsPerformedArt294_2,
                          f.vatPaidOnAcquisitionBani, f.hypotheticalOutputVatOnIcsBani with
                 | some false, some true, some paid, some hyp =>
                     let capped : Rat := (if paid ≤ hyp then paid else hyp : Nat)
-                    .value ⟨.eligibleForRefundArt302, some true, some capped, none⟩
+                    .value ⟨.eligibleForRefundArt302, some true, some capped, none, []⟩
                 | _, _, _, _ =>
-                    .value (emptyRefund302 .missingRefund302Evidence)
+                    .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
           | none =>
-              .value (emptyRefund302 .missingRefund302Evidence)
+              .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
     | .roEstablishedUnregisteredArt297_4dArt302_1d =>
         if f.establishedInRomania == some false || f.registeredOrObligatedArt316InRo == some true then
-          .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
+          .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none, []⟩
         else if f.relatesToArt297_4dOrHg76Operations == some false then
-          .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
+          .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none, []⟩
         else match f.establishedInRomania, f.registeredOrObligatedArt316InRo, f.relatesToArt297_4dOrHg76Operations with
-          | some true, some false, some true => .value ⟨.eligibleForRefundArt302, some true, none, none⟩
-          | _, _, _ => .value (emptyRefund302 .missingRefund302Evidence)
+          | some true, some false, some true => .value ⟨.eligibleForRefundArt302, some true, none, none, []⟩
+          | _, _, _ => .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
     | .roEstablishedClaimingInOtherEuMsArt302_2 =>
         -- Outbound EU refund (`Art. 302(2)` & `HG pct. 73(11)-(15)`): enforces forwarding bars, Sept 30 deadline, period & EUR 400/50 floor!
         match checkHgPeriodDeadlineThreshold302 f with
         | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
         | periodRes =>
             if f.establishedInRomania == some false then
-              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
+              .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none, []⟩
             else if f.isVatTaxablePersonInPeriodHg73_15a == some false ||
                     f.onlyArt292ExemptOpsInPeriodHg73_15b == some true ||
                     f.appliedArt310SmallEnterpriseInPeriodHg73_15c == some true then
-              .value ⟨.ineligibleForwardingBarHg73_15, some false, none, none⟩
+              .value ⟨.ineligibleForwardingBarHg73_15, some false, none, none, []⟩
             else if f.performsDeductibleOperationsInRoHg73 == some false then
-              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
+              .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none, []⟩
             else match periodRes with
-              | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩
-              | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none⟩
+              | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none, []⟩
+              | .ineligible => .value ⟨.ineligibleBelowMinimumThresholdOrLateFilingHg72_74, some false, none, none, []⟩
               | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
-              | .missing => .value (emptyRefund302 .missingRefund302Evidence)
+              | .missing => .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
               | .ok =>
                   match f.establishedInRomania, f.isVatTaxablePersonInPeriodHg73_15a,
                         f.onlyArt292ExemptOpsInPeriodHg73_15b, f.appliedArt310SmallEnterpriseInPeriodHg73_15c,
                         f.performsDeductibleOperationsInRoHg73 with
                   | some true, some true, some false, some false, some true =>
-                      .value ⟨.eligibleForRefundArt302, some true, none, none⟩
+                      .value ⟨.eligibleForRefundArt302, some true, none, none, []⟩
                   | _, _, _, _, _ =>
-                      .value (emptyRefund302 .missingRefund302Evidence)
+                      .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
     | .improperOrFraudulentRefundRecoveryArt302_3 =>
         match f.obtainedByFraudOrImproperMethodArt302_3 with
-        | none => .value (emptyRefund302 .missingRefund302Evidence)
-        | some false => .value ⟨.noImproperRefundRecoveryArt302_3, none, none, some 0⟩
+        | none => .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
+        | some false => .value ⟨.noImproperRefundRecoveryArt302_3, none, none, some 0, []⟩
         | some true =>
             match f.erroneousRefundPrincipalBani, f.accruedInterestBani, f.imposedPenaltiesBani with
             | some p, some i, some pen =>
                 let tot : Rat := ((p + i + pen : Nat) : Rat)
-                .value ⟨.recoveryEnforcedArt302_3, some false, none, some tot⟩
+                .value ⟨.recoveryEnforcedArt302_3, some false, none, some tot, []⟩
             | _, _, _ =>
-                .value (emptyRefund302 .missingRefund302Evidence)
+                .value (emptyRefund302 .missingRefund302Evidence (art302RefundMissingFacts f))
 
 /-!
 ## 4. `Art. 303(2)-(5),(7)-(10),(12)`: D300 Regularization, Waiver, Merger/Demerger Balance Transfer & Unregistered `Art. 294` Refund
@@ -1061,10 +1263,58 @@ structure Art303Result where
   allocatedPendingRefundTransferBani : Option Rat
   /-- `Art. 303(8)`: waived negative balance eligible for restoration in the D300 of the fiscal period following notification. -/
   waivedAmountRestorableInFollowingPeriodBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyArt303 (st : Art303Status) : Art303Result :=
-  ⟨st, none, none, none, none, none, none, none, none, none, none⟩
+private def emptyArt303 (st : Art303Status) (missing : List FactKey := []) : Art303Result :=
+  ⟨st, none, none, none, none, none, none, none, none, none, none, missing⟩
+
+private def art303MissingFacts (f : Art303Facts) : List FactKey :=
+  match f.mode with
+  | .d300RegularizationAndRefundElectionArt303_2To7 =>
+      let base : List FactKey :=
+        (if f.taxpayerRegisteredArt316.isNone then [.inputFact "f_taxpayer_registered_art316" []] else []) ++
+        (if f.currentPeriodOutputVatBani.isNone then [.inputFact "f_current_period_output_vat_lei" []] else []) ++
+        (if f.currentPeriodDeductibleVatBani.isNone then [.inputFact "f_current_period_deductible_vat_lei" []] else []) ++
+        (if f.priorNegativeBalanceBani.isNone then [.inputFact "f_prior_negative_balance_lei" []] else []) ++
+        (if f.priorNegativeAlreadyRequestedRefund.isNone then [.inputFact "f_prior_negative_already_requested_refund" []] else []) ++
+        (if f.insolvencyOpenedInCurrentPeriod.isNone then [.inputFact "f_insolvency_opened_in_current_period" []] else []) ++
+        (if f.inspectionNegativeDiffCommunicatedByFilingBani.isNone then [.inputFact "f_inspection_negative_diff_communicated_by_filing_lei" []] else []) ++
+        (if f.inspectionNegativeDiffStayedByCourt.isNone then [.inputFact "f_inspection_negative_diff_stayed_by_court" []] else []) ++
+        (if f.priorUnpaidPayableByFilingBani.isNone then [.inputFact "f_prior_unpaid_payable_by_filing_lei" []] else []) ++
+        (if f.inspectionUnpaidPayableCommunicatedByFilingBani.isNone then [.inputFact "f_inspection_unpaid_payable_communicated_by_filing_lei" []] else []) ++
+        (if f.nonOverdueCpf157_2ExcludedBani.isNone then [.inputFact "f_non_overdue_cpf157_2_excluded_lei" []] else []) ++
+        (if f.creditorTableLaw85_2014ExcludedBani.isNone then [.inputFact "f_creditor_table_law85_2014_excluded_lei" []] else [])
+      if !base.isEmpty then base
+      else if f.electsRefundInD300Checkbox.isNone then [.inputFact "f_elects_refund_in_d300_checkbox" []]
+      else []
+  | .refundWaiverNotificationArt303_8 =>
+      (if f.taxpayerRegisteredArt316.isNone then [.inputFact "f_taxpayer_registered_art316" []] else []) ++
+      (if f.waiverNotificationDay.isNone then [.inputFact "f_waiver_notification_date" []] else []) ++
+      (if f.waivedRequestedNegativeBani.isNone then [.inputFact "f_waived_requested_negative_lei" []] else []) ++
+      (if f.refundOrInspectionDecisionCommunicated.isNone then [.inputFact "f_refund_or_inspection_decision_communicated" []] else []) ++
+      (if f.refundOrInspectionDecisionCommunicated == some true && f.refundOrInspectionDecisionCommunicatedDay.isNone then
+        [.inputFact "f_refund_or_inspection_decision_communicated_date" []]
+       else []) ++
+      (match f.waiverNotificationDay with
+       | some notifDay =>
+           if notifDay < f.operationDay && f.returnIsForPeriodFollowingWaiverNotification.isNone then
+             [.inputFact "f_return_is_for_period_following_waiver_notification" []]
+           else []
+       | none => [])
+  | .mergerBalanceTransferArt303_9 =>
+      (if f.transferablePayableVatBani.isNone then [.inputFact "f_transferable_payable_vat_lei" []] else []) ++
+      (if f.transferableUnrequestedNegativeVatBani.isNone then [.inputFact "f_transferable_unrequested_negative_vat_lei" []] else []) ++
+      (if f.transferablePendingRefundClaimBani.isNone then [.inputFact "f_transferable_pending_refund_claim_lei" []] else [])
+  | .demergerBalanceTransferArt303_10 =>
+      (if f.transferablePayableVatBani.isNone then [.inputFact "f_transferable_payable_vat_lei" []] else []) ++
+      (if f.transferableUnrequestedNegativeVatBani.isNone then [.inputFact "f_transferable_unrequested_negative_vat_lei" []] else []) ++
+      (if f.transferablePendingRefundClaimBani.isNone then [.inputFact "f_transferable_pending_refund_claim_lei" []] else []) ++
+      (if f.demergerShareNumerator.isNone then [.inputFact "f_demerger_share_numerator" []] else []) ++
+      (if f.demergerShareDenominator.isNone then [.inputFact "f_demerger_share_denominator" []] else [])
+  | .unregisteredArt294ExemptRefundArt303_12 =>
+      (if f.taxpayerRegisteredArt316.isNone then [.inputFact "f_taxpayer_registered_art316" []] else []) ++
+      (if f.art294ExemptLetter.isNone then [.inputFact "f_art294_exempt_letter" []] else [])
 
 def art303RefundThresholdBani : Nat := 500000 -- 5,000.00 lei (Art. 303(7))
 
@@ -1106,31 +1356,31 @@ def evalArt303D300RegularizationReorganizationAndUnregisteredArt294 (f : Art303F
                 if cumNeg < cumPay then
                   let netPay : Rat := ((cumPay - cumNeg : Nat) : Rat)
                   .value ⟨.d300NetVatPayableDue, some (cumNeg : Rat), some (cumPay : Rat),
-                          some netPay, some 0, some 0, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                          some netPay, some 0, some 0, some (priorInsolvCorr : Rat), none, none, none, none, []⟩
                 else if cumPay == cumNeg then
                   .value ⟨.d300BalancedZero, some (cumNeg : Rat), some (cumPay : Rat),
-                          some 0, some 0, some 0, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                          some 0, some 0, some 0, some (priorInsolvCorr : Rat), none, none, none, none, []⟩
                 else
                   let netNegNat : Nat := cumNeg - cumPay
                   let netNeg : Rat := (netNegNat : Rat)
                   if netNegNat ≤ art303RefundThresholdBani then
                     .value ⟨.d300MandatoryCarryforwardAtOrBelow5000LeiArt303_7,
                             some (cumNeg : Rat), some (cumPay : Rat), some 0, some netNeg,
-                            some netNeg, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                            some netNeg, some (priorInsolvCorr : Rat), none, none, none, none, []⟩
                   else match f.electsRefundInD300Checkbox with
                     | none =>
                         .value ⟨.missingArt303Evidence, some (cumNeg : Rat), some (cumPay : Rat),
-                                some 0, some netNeg, none, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                                some 0, some netNeg, none, some (priorInsolvCorr : Rat), none, none, none, none, art303MissingFacts f⟩
                     | some true =>
                         .value ⟨.d300RefundElectedOver5000LeiArt303_7,
                                 some (cumNeg : Rat), some (cumPay : Rat), some 0, some netNeg,
-                                some 0, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                                some 0, some (priorInsolvCorr : Rat), none, none, none, none, []⟩
                     | some false =>
                         .value ⟨.d300VoluntaryCarryforwardOver5000LeiArt303_7,
                                 some (cumNeg : Rat), some (cumPay : Rat), some 0, some netNeg,
-                                some netNeg, some (priorInsolvCorr : Rat), none, none, none, none⟩
+                                some netNeg, some (priorInsolvCorr : Rat), none, none, none, none, []⟩
           | _, _, _, _, _, _, _, _, _, _, _, _ =>
-              .value (emptyArt303 .missingArt303Evidence)
+              .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
     | .refundWaiverNotificationArt303_8 =>
         if f.taxpayerRegisteredArt316 == some false then
           .value (emptyArt303 .requiresArt316RegistrationForD300)
@@ -1149,40 +1399,40 @@ def evalArt303D300RegularizationReorganizationAndUnregisteredArt294 (f : Art303F
                     | some decDay => some (decide (notifDay ≤ decDay))
                     | none => none
                 match timely with
-                | none => .value (emptyArt303 .missingArt303Evidence)
+                | none => .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
                 | some false =>
                     .value ⟨.waiverTooLateAfterDecisionCommunicatedArt303_8, none, none, none, none,
-                            some 0, none, none, none, none, some 0⟩
+                            some 0, none, none, none, none, some 0, []⟩
                 | some true =>
                     -- Art. 303(8): restoration occurs ONLY in the D300 for the fiscal period FOLLOWING actual notification!
                     if f.operationDay ≤ notifDay && f.returnIsForPeriodFollowingWaiverNotification == some true then
                       .value (emptyArt303 .conflictingArt303Facts)
                     else if f.operationDay < notifDay then
                       .value ⟨.waiverNotYetNotifiedOnEvaluatedDayArt303_8, none, none, none, none,
-                              some 0, none, none, none, none, some (amt : Rat)⟩
+                              some 0, none, none, none, none, some (amt : Rat), []⟩
                     else if f.operationDay == notifDay then
                       .value ⟨.waiverAcceptedDeferredToFollowingPeriodArt303_8, none, none, none, none,
-                              some 0, none, none, none, none, some (amt : Rat)⟩
+                              some 0, none, none, none, none, some (amt : Rat), []⟩
                     else match f.returnIsForPeriodFollowingWaiverNotification with
                       | some true =>
                           .value ⟨.waiverValidRestoresCreditInFollowingPeriodArt303_8, none, none, none, none,
-                                  some (amt : Rat), none, none, none, none, some (amt : Rat)⟩
+                                  some (amt : Rat), none, none, none, none, some (amt : Rat), []⟩
                       | some false =>
                           .value ⟨.waiverAcceptedDeferredToFollowingPeriodArt303_8, none, none, none, none,
-                                  some 0, none, none, none, none, some (amt : Rat)⟩
+                                  some 0, none, none, none, none, some (amt : Rat), []⟩
                       | none =>
                           .value ⟨.missingArt303Evidence, none, none, none, none,
-                                  none, none, none, none, none, some (amt : Rat)⟩
+                                  none, none, none, none, none, some (amt : Rat), art303MissingFacts f⟩
           | _, _, _, _, _ =>
-              .value (emptyArt303 .missingArt303Evidence)
+              .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
     | .mergerBalanceTransferArt303_9 =>
         match f.transferablePayableVatBani, f.transferableUnrequestedNegativeVatBani,
               f.transferablePendingRefundClaimBani with
         | some pay, some unreq, some pend =>
             .value ⟨.mergerBalancesTransferred100PctArt303_9, none, none, none, none, none, none,
-                    some (pay : Rat), some (unreq : Rat), some (pend : Rat), none⟩
+                    some (pay : Rat), some (unreq : Rat), some (pend : Rat), none, []⟩
         | _, _, _ =>
-            .value (emptyArt303 .missingArt303Evidence)
+            .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
     | .demergerBalanceTransferArt303_10 =>
         match f.transferablePayableVatBani, f.transferableUnrequestedNegativeVatBani,
               f.transferablePendingRefundClaimBani, f.demergerShareNumerator, f.demergerShareDenominator with
@@ -1194,9 +1444,9 @@ def evalArt303D300RegularizationReorganizationAndUnregisteredArt294 (f : Art303F
               let allocUnreq : Rat := mkRat ((unreq * num : Nat) : Int) den
               let allocPend : Rat := mkRat ((pend * num : Nat) : Int) den
               .value ⟨.demergerBalancesAllocatedProportionallyArt303_10, none, none, none, none, none, none,
-                      some allocPay, some allocUnreq, some allocPend, none⟩
+                      some allocPay, some allocUnreq, some allocPend, none, []⟩
         | _, _, _, _, _ =>
-            .value (emptyArt303 .missingArt303Evidence)
+            .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
     | .unregisteredArt294ExemptRefundArt303_12 =>
         if f.taxpayerRegisteredArt316 == some true then
           .value (emptyArt303 .unregisteredArt294RefundIneligibleArt303_12)
@@ -1207,7 +1457,7 @@ def evalArt303D300RegularizationReorganizationAndUnregisteredArt294 (f : Art303F
           | some false, some _ =>
               .value (emptyArt303 .unregisteredArt294RefundEligibleArt303_12)
           | _, _ =>
-              .value (emptyArt303 .missingArt303Evidence)
+              .value (emptyArt303 .missingArt303Evidence (art303MissingFacts f))
 
 /-!
 ## 5. `Art. 304(1)-(2)` (`HG pct. 78`): Adjustment of Deductible VAT on Services & Non-Capital Goods
@@ -1258,7 +1508,29 @@ structure NonCapitalAdj304Result where
   adjustmentPermitted : Option Bool
   /-- Signed VAT adjustment in bani (`positive` = additional deduction in taxpayer favor; `negative` = payback to state). -/
   signedAdjustmentBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art304MissingFacts (f : NonCapitalAdj304Facts) : List FactKey :=
+  let gate : List FactKey :=
+    (if f.selfSupplyRulesApply.isNone then [.inputFact "f_self_supply_rules_apply" []] else []) ++
+    (if f.isCapitalGoodArt305.isNone then [.inputFact "f_is_capital_good_art305" []] else [])
+  if !gate.isEmpty then gate
+  else
+    let amounts : List FactKey :=
+      (if f.initiallyDeductedVatBani.isNone then [.inputFact "f_initially_deducted_vat_lei" []] else []) ++
+      (if f.revisedAllowableVatBani.isNone then [.inputFact "f_revised_allowable_vat_lei" []] else [])
+    match f.cause with
+    | .destroyedOrLostGoodsArt304_2a =>
+        if f.lossOrDestructionProperlyDemonstrated.isNone then [.inputFact "f_loss_or_destruction_properly_demonstrated" []]
+        else amounts
+    | .stolenGoodsArt304_2a =>
+        if f.theftProvenByJudicialAuthorityActs.isNone then [.inputFact "f_theft_proven_by_judicial_authority_acts" []]
+        else amounts
+    | .postFilingElementChangeOrArt287Art304_1b =>
+        if f.isAnnualProRataRegularizationHg78_5b.isNone then [.inputFact "f_is_annual_pro_rata_regularization_hg78_5b" []]
+        else amounts
+    | _ => amounts
 
 /-- Evaluates `Art. 304(1)-(2)` and `HG 1/2016 pct. 78` for services and non-capital goods,
     separating permitted positive corrections from mandatory negative adjustments (`HG pct. 78(4),(6)`). -/
@@ -1266,58 +1538,58 @@ def evalArt304NonCapitalAdjustment (f : NonCapitalAdj304Facts) : Verdict NonCapi
   if f.eventDay < firstCoveredDay then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.selfSupplyRulesApply == some true then
-    .value ⟨.governedBySelfSupplyNotArt304, some false, some false, some 0⟩
+    .value ⟨.governedBySelfSupplyNotArt304, some false, some false, some 0, []⟩
   else if f.isCapitalGoodArt305 == some true then
-    .value ⟨.governedByArt305CapitalGoodsNotArt304, some false, some false, none⟩
+    .value ⟨.governedByArt305CapitalGoodsNotArt304, some false, some false, none, []⟩
   else if f.selfSupplyRulesApply.isNone || f.isCapitalGoodArt305.isNone then
-    .value ⟨.missingArt304Evidence, none, none, none⟩
+    .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
   else
     let classifyDelta (initV revV : Nat) : NonCapitalAdj304Result :=
       let delta : Rat := ((revV : Int) - (initV : Int) : Rat)
       if revV < initV then
-        ⟨.mandatoryNegativeAdjustmentInStateFavorArt304_1, some true, some true, some delta⟩
+        ⟨.mandatoryNegativeAdjustmentInStateFavorArt304_1, some true, some true, some delta, []⟩
       else if initV < revV then
-        ⟨.optionalPositiveAdjustmentInTaxpayerFavorArt304_1, some false, some true, some delta⟩
+        ⟨.optionalPositiveAdjustmentInTaxpayerFavorArt304_1, some false, some true, some delta, []⟩
       else
-        ⟨.noAdjustmentZeroDifferenceArt304_1, some false, some false, some 0⟩
+        ⟨.noAdjustmentZeroDifferenceArt304_1, some false, some false, some 0, []⟩
     match f.cause with
     | .freeGoodsOrServicesArt270_8_271_5Art304_2b =>
-        .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0⟩
+        .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0, []⟩
     | .destroyedOrLostGoodsArt304_2a =>
         match f.lossOrDestructionProperlyDemonstrated with
-        | some true => .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0⟩
-        | none => .value ⟨.missingArt304Evidence, none, none, none⟩
+        | some true => .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0, []⟩
+        | none => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
         | some false =>
             match f.initiallyDeductedVatBani, f.revisedAllowableVatBani with
             | some initV, some revV =>
-                if initV < revV then .value ⟨.conflictingArt304Facts, none, none, none⟩
+                if initV < revV then .value ⟨.conflictingArt304Facts, none, none, none, []⟩
                 else .value (classifyDelta initV revV)
-            | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
+            | _, _ => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
     | .stolenGoodsArt304_2a =>
         match f.theftProvenByJudicialAuthorityActs with
-        | some true => .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0⟩
-        | none => .value ⟨.missingArt304Evidence, none, none, none⟩
+        | some true => .value ⟨.noAdjustmentExemptedUnderArt304_2, some false, some false, some 0, []⟩
+        | none => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
         | some false =>
             match f.initiallyDeductedVatBani, f.revisedAllowableVatBani with
             | some initV, some revV =>
-                if initV < revV then .value ⟨.conflictingArt304Facts, none, none, none⟩
+                if initV < revV then .value ⟨.conflictingArt304Facts, none, none, none, []⟩
                 else .value (classifyDelta initV revV)
-            | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
+            | _, _ => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
     | .initialDeductionErrorArt304_1a
     | .lostOrGainedDeductionUndeliveredGoodsOrUnusedServicesArt304_1c =>
         if f.isAnnualProRataRegularizationHg78_5b == some true then
-          .value ⟨.conflictingArt304Facts, none, none, none⟩
+          .value ⟨.conflictingArt304Facts, none, none, none, []⟩
         else match f.initiallyDeductedVatBani, f.revisedAllowableVatBani with
           | some initV, some revV => .value (classifyDelta initV revV)
-          | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
+          | _, _ => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
     | .postFilingElementChangeOrArt287Art304_1b =>
         match f.isAnnualProRataRegularizationHg78_5b with
-        | none => .value ⟨.missingArt304Evidence, none, none, none⟩
-        | some true => .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩
+        | none => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
+        | some true => .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none, []⟩
         | some false =>
             match f.initiallyDeductedVatBani, f.revisedAllowableVatBani with
             | some initV, some revV => .value (classifyDelta initV revV)
-            | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
+            | _, _ => .value ⟨.missingArt304Evidence, none, none, none, art304MissingFacts f⟩
 
 /-!
 ## 6. `Art. 305(1)-(8),(5^1)` & `Art. 306(1)-(2)` (`HG pct. 79-80`): Capital Goods Period, Stateful Adjustments, Register & Transitional Rules
@@ -1461,10 +1733,118 @@ structure Art305_306Result where
   includesPreAccessionVatArt305_3 : Option Bool
   /-- Exact signed total VAT adjustment in bani across all processed events (`positive` = taxpayer favor, `negative` = state favor). -/
   totalSignedAdjustmentBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def emptyArt305 (st : Art305_306Status) : Art305_306Result :=
-  ⟨st, none, none, none, none, none, none, none, none, none⟩
+private def emptyArt305 (st : Art305_306Status) (missing : List FactKey := []) : Art305_306Result :=
+  ⟨st, none, none, none, none, none, none, none, none, none, missing⟩
+
+private def scanArt305EventMissingFacts (endYrExclOpt : Option Nat) (initPrOpt : Option Nat)
+    (idx : Nat) : List CapitalAdjEvent305 → List FactKey
+  | [] => []
+  | ev :: rest =>
+      let expiredNon287 : Bool := match endYrExclOpt with
+        | some endYrExcl =>
+            let evYrInt := yearOfDay ev.eventDay
+            decide (0 ≤ evYrInt) && decide (endYrExcl ≤ evYrInt.toNat) &&
+            ev.kind != .art287TaxableBaseAdjustmentArt305_4e_5e
+        | none => false
+      if expiredNon287 then
+        scanArt305EventMissingFacts endYrExclOpt initPrOpt (idx + 1) rest
+      else
+        let rowMissing : List FactKey := match ev.kind with
+          | .annualNegativeUseChangeArt305_4a_5a | .annualPositiveUseChangeArt305_4c_5c =>
+              if ev.affectedSharePct.isNone then [.inputFact "f_events_affected_share_pct" [idx]] else []
+          | .annualProRataDeltaArt305_4b_5b =>
+              (if initPrOpt.isNone then [.inputFact "f_initial_pro_rata_pct" []] else []) ++
+              (if ev.newProRataPct.isNone then [.inputFact "f_events_new_pro_rata_pct" [idx]] else [])
+          | .lumpSumPositiveTaxableSaleArt305_4c_5c =>
+              if ev.collectedVatOnTaxableSaleBani.isNone then [.inputFact "f_events_collected_vat_on_taxable_sale_lei" [idx]] else []
+          | .art287TaxableBaseAdjustmentArt305_4e_5e =>
+              if ev.art287VatDeltaBani.isNone then [.inputFact "f_events_art287_vat_delta_lei" [idx]] else []
+          | _ => []
+        if !rowMissing.isEmpty then rowMissing
+        else scanArt305EventMissingFacts endYrExclOpt initPrOpt (idx + 1) rest
+
+private def art305And306MissingFacts (f : Art305_306Facts) : List FactKey :=
+  match f.mode with
+  | .capitalGoodQualificationStartAndRegisterArt305_1To3_8 =>
+      match f.assetClass with
+      | none => [.inputFact "f_asset_class" []]
+      | some .immovableModernization20YrArt305_1a_2b_3d =>
+          (if f.modernizationValueBani.isNone then [.inputFact "f_modernization_value_lei" []] else []) ++
+          (if f.postModernizationTotalValueBani.isNone then [.inputFact "f_post_modernization_total_value_lei" []] else []) ++
+          (if f.modernizationByLessee.isNone then [.inputFact "f_modernization_by_lessee" []] else []) ++
+          (if f.firstUseOrChargeableEventYear.isNone then [.inputFact "f_first_use_or_chargeable_event_year" []] else []) ++
+          (if f.modernizationByLessee == some false && f.isLeasedOrMadeAvailable.isNone then
+            [.inputFact "f_is_leased_or_made_available" []]
+           else []) ++
+          (if f.chargeabilityYear.isNone then [.inputFact "f_chargeability_year" []] else []) ++
+          (if f.maintainsCapitalGoodsRegisterAndDocsArt305_8.isNone then [.inputFact "f_maintains_capital_goods_register_and_docs_art305_8" []] else [])
+      | some cls =>
+          (if f.isLeasedOrMadeAvailable.isNone then [.inputFact "f_is_leased_or_made_available" []] else []) ++
+          (if f.originYearArt305_3.isNone then [.inputFact "f_origin_year_art305_3_year" []] else []) ++
+          (match f.originYearArt305_3 with
+           | some origYr =>
+               if cls != .tangibleFixedAssetOther5YrArt305_2a && origYr < 2007 && f.firstUseOrChargeableEventYear.isNone then
+                 [.inputFact "f_first_use_or_chargeable_event_year" []]
+               else []
+           | none => []) ++
+          (if f.chargeabilityYear.isNone then [.inputFact "f_chargeability_year" []] else []) ++
+          (if f.maintainsCapitalGoodsRegisterAndDocsArt305_8.isNone then [.inputFact "f_maintains_capital_goods_register_and_docs_art305_8" []] else [])
+  | .capitalGoodSuccessiveEventsArt305_4To7 =>
+      let base : List FactKey :=
+        (if f.selfSupplyRulesApply.isNone then [.inputFact "f_self_supply_rules_apply" []] else []) ++
+        (if f.adjustmentPeriodYears.isNone then [.inputFact "f_adjustment_period_years" []] else []) ++
+        (if f.adjustmentStartYear.isNone then [.inputFact "f_adjustment_start_year" []] else []) ++
+        (if f.totalAssetVatBani.isNone then [.inputFact "f_total_asset_vat_lei" []] else []) ++
+        (if f.initiallyDeductedVatBani.isNone then [.inputFact "f_initially_deducted_vat_lei" []] else []) ++
+        (if f.events.isNone then [.inputFact "f_events" []] else []) ++
+        (if f.cashVatAppliedArt297_2_3.isNone then [.inputFact "f_cash_vat_applied_art297_2_3" []] else []) ++
+        (if f.cashVatAppliedArt297_2_3 == some true && f.vatPaidToSupplierBani.isNone then
+          [.inputFact "f_vat_paid_to_supplier_lei" []]
+         else [])
+      if !base.isEmpty then base
+      else
+        let endYrExclOpt : Option Nat := match f.adjustmentStartYear, f.adjustmentPeriodYears with
+          | some sy, some per => some (sy + per)
+          | _, _ => none
+        scanArt305EventMissingFacts endYrExclOpt f.initialProRataPct 0 (f.events.getD [])
+  | .transitionalUnamortizedAssetArt306_1_2 =>
+      let base : List FactKey :=
+        (if f.transitionalEventDay.isNone then [.inputFact "f_transitional_event_date" []] else []) ++
+        (if f.transitionalAcquisitionDay.isNone then [.inputFact "f_transitional_acquisition_date" []] else []) ++
+        (if f.isLeasedOrMadeAvailable.isNone then [.inputFact "f_is_leased_or_made_available" []] else []) ++
+        (if f.isLeasedOrMadeAvailable == some true then
+          (if f.leasedAssetMinUsefulLifeUnder5YearsArt306_1b.isNone then [.inputFact "f_leased_asset_min_useful_life_under5_years_art306_1b" []] else []) ++
+          (if f.remainingUnamortizedUsesHypotheticalMinLifeHg80_5.isNone then [.inputFact "f_remaining_unamortized_uses_hypothetical_min_life_hg80_5" []] else [])
+         else if f.isLeasedOrMadeAvailable == some false then
+          (if f.normalTaxUsefulLifeUnder5Years.isNone then [.inputFact "f_normal_tax_useful_life_under5_years" []] else [])
+         else []) ++
+        (if f.remainingUnamortizedValueBani.isNone then [.inputFact "f_remaining_unamortized_value_lei" []] else []) ++
+        (if f.initialAssetValueBani.isNone then [.inputFact "f_initial_asset_value_lei" []] else [])
+      if f.remainingUnamortizedValueBani == some 0 then base
+      else
+        base ++
+        (if f.transitionalEventQualifiesArt305_4.isNone then [.inputFact "f_transitional_event_qualifies_art305_4" []] else []) ++
+        (if f.transitionalEventExemptedArt305_4d.isNone then [.inputFact "f_transitional_event_exempted_art305_4d" []] else []) ++
+        (if f.cashVatAppliedArt297_2_3.isNone then [.inputFact "f_cash_vat_applied_art297_2_3" []] else []) ++
+        (if f.totalAssetVatBani.isNone then [.inputFact "f_total_asset_vat_lei" []] else []) ++
+        (if f.initiallyDeductedVatBani.isNone then [.inputFact "f_initially_deducted_vat_lei" []] else []) ++
+        (if f.adjustmentIsInStateFavor.isNone then [.inputFact "f_adjustment_is_in_state_favor" []] else []) ++
+        (if f.cashVatAppliedArt297_2_3 == some true && f.vatPaidToSupplierBani.isNone then
+          [.inputFact "f_vat_paid_to_supplier_lei" []]
+         else []) ++
+        (if f.adjustmentIsInStateFavor == some true then
+          (if f.newDeductibleEntitlementPctArt306.isNone then [.inputFact "f_new_deductible_entitlement_pct_art306_pct" []] else [])
+         else if f.adjustmentIsInStateFavor == some false then
+          (if f.transitionalEventIsTaxableSale.isNone then [.inputFact "f_transitional_event_is_taxable_sale" []] else []) ++
+          (if f.transitionalEventIsTaxableSale == some true && f.transitionalCollectedVatOnSaleBani.isNone then
+            [.inputFact "f_transitional_collected_vat_on_sale_lei" []]
+           else if f.transitionalEventIsTaxableSale == some false && f.newDeductibleEntitlementPctArt306.isNone then
+            [.inputFact "f_new_deductible_entitlement_pct_art306_pct" []]
+           else [])
+         else [])
 
 private structure FoldState305 where
   /-- Per-year currently deducted VAT in bani across `[startYr, startYr + period - 1]`. -/
@@ -1663,15 +2043,15 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
       if f.modernizationByLessee == some true && f.isLeasedOrMadeAvailable == some false then
         .value (emptyArt305 .conflictingArt305_306Facts)
       else match f.assetClass with
-      | none => .value (emptyArt305 .missingArt305_306Evidence)
+      | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
       | some .repairsMaintenanceOrSparePartsExcludedArt305_1d
       | some .reusablePackagingExcludedArt305_1c =>
           .value ⟨.notCapitalGoodExcludedArt305_1, some false, some .excludedNotCapitalGood,
-                  some 0, none, none, none, none, none, none⟩
+                  some 0, none, none, none, none, none, none, []⟩
       | some cls =>
           if cls == .tangibleFixedAssetOther5YrArt305_2a && f.recordedAsInventoryInAccounting == some true then
             .value ⟨.notCapitalGoodExcludedArt305_1, some false, some .excludedNotCapitalGood,
-                    some 0, none, none, none, none, none, none⟩
+                    some 0, none, none, none, none, none, none, []⟩
           else
           let period : Nat := if cls == .tangibleFixedAssetOther5YrArt305_2a then 5 else 20
           let modCheck : Option (Option Bool) :=
@@ -1683,10 +2063,10 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
               | _, _ => none
           match modCheck with
           | some none => .value (emptyArt305 .conflictingArt305_306Facts)
-          | none => .value (emptyArt305 .missingArt305_306Evidence)
+          | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
           | some (some false) =>
               .value ⟨.notCapitalGoodExcludedArt305_1, some false, some .excludedNotCapitalGood,
-                      some 0, none, none, none, none, none, none⟩
+                      some 0, none, none, none, none, none, none, []⟩
           | some (some true) =>
               let ownerOpt : Option CapitalOwnerRule305_1b :=
                 if cls == .immovableModernization20YrArt305_1a_2b_3d then
@@ -1733,7 +2113,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
               | some ownerRule, some (some (startYr, accYr)) =>
                   if accYr < 2007 then
                     .value ⟨.preAccessionNotSubjectToArt305_3, some false, some ownerRule,
-                            some 0, none, none, none, none, some false, none⟩
+                            some 0, none, none, none, none, some false, none, []⟩
                   else
                     let endYr := startYr + period - 1
                     let retainThrough := endYr + 5
@@ -1753,28 +2133,28 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                           | some true =>
                               .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some ownerRule,
                                       some period, some startYr, some endYr, some exYr, some retainThrough,
-                                      incPreAccOpt, none⟩
+                                      incPreAccOpt, none, []⟩
                           | some false =>
                               .value ⟨.capitalGoodQualifiedRegisterNonCompliantArt305_8, some true, some ownerRule,
                                       some period, some startYr, some endYr, some exYr, some retainThrough,
-                                      incPreAccOpt, none⟩
+                                      incPreAccOpt, none, []⟩
                           | none =>
                               .value ⟨.missingArt305_306Evidence, some true, some ownerRule,
                                       some period, some startYr, some endYr, some exYr, some retainThrough,
-                                      incPreAccOpt, none⟩
+                                      incPreAccOpt, none, art305And306MissingFacts f⟩
                     | none =>
                         .value ⟨.missingArt305_306Evidence, some true, some ownerRule,
                                 some period, some startYr, some endYr, none, some retainThrough,
-                                none, none⟩
+                                none, none, art305And306MissingFacts f⟩
               | _, _ =>
-                  .value (emptyArt305 .missingArt305_306Evidence)
+                  .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
   | .capitalGoodSuccessiveEventsArt305_4To7 =>
       -- Each adjustment follows the law of its event day, so an event before coverage is refused first.
       if (f.events.getD []).any (fun ev => decide (ev.eventDay < firstCoveredDay)) then
         .blocked (.beforeCoverage firstCoveredDay)
       else if f.selfSupplyRulesApply == some true then
         .value ⟨.governedBySelfSupplyNotArt305, none, none, f.adjustmentPeriodYears,
-                f.adjustmentStartYear, none, none, none, none, some 0⟩
+                f.adjustmentStartYear, none, none, none, none, some 0, []⟩
       else match f.selfSupplyRulesApply, f.adjustmentPeriodYears, f.adjustmentStartYear,
                  f.totalAssetVatBani, f.initiallyDeductedVatBani, f.events with
         | some false, some period, some startYr, some totVat, some initDed, some evs =>
@@ -1803,7 +2183,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
               .value (emptyArt305 .conflictingArt305_306Facts)
             else match f.cashVatAppliedArt297_2_3 with
               | none =>
-                  .value (emptyArt305 .missingArt305_306Evidence)
+                  .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
               | some cashVat =>
                   let eligibleVatOpt : Option (Option Nat) :=
                     if !cashVat then
@@ -1818,7 +2198,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                       | some paid => if totVat < paid || paid < initDed then some none else some (some paid)
                   match eligibleVatOpt with
                   | some none => .value (emptyArt305 .conflictingArt305_306Facts)
-                  | none => .value (emptyArt305 .missingArt305_306Evidence)
+                  | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                   | some (some eligibleVat) =>
                       let prConflict : Bool := match f.initialProRataPct with
                         | some pr =>
@@ -1847,27 +2227,27 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                         }
                         match foldEvents305 period startYr f.initialProRataPct initState sortedEvs with
                         | .conflict => .value (emptyArt305 .conflictingArt305_306Facts)
-                        | .missing => .value (emptyArt305 .missingArt305_306Evidence)
+                        | .missing => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                         | .needsAllocation => .value (emptyArt305 .supplierCorrectionNeedsAllocationArt305_4e)
                         | .ok finalSt =>
                             .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none,
-                                    some period, some startYr, some endYr, none, some (endYr + 5), none, some finalSt.cumDelta⟩
+                                    some period, some startYr, some endYr, none, some (endYr + 5), none, some finalSt.cumDelta, []⟩
         | _, _, _, _, _, _ =>
-            .value (emptyArt305 .missingArt305_306Evidence)
+            .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
   | .transitionalUnamortizedAssetArt306_1_2 =>
       match f.transitionalEventDay with
-      | none => .value (emptyArt305 .missingArt305_306Evidence)
+      | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
       | some evDay =>
           if evDay < firstCoveredDay then
             .blocked (.beforeCoverage firstCoveredDay)
           else match f.transitionalAcquisitionDay with
-            | none => .value (emptyArt305 .missingArt305_306Evidence)
+            | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
             | some acqDay =>
                 if evDay < acqDay then
                   .value (emptyArt305 .conflictingArt305_306Facts)
                 else if acqDay < roEuAccessionDay || art306CutoffDay < acqDay then
                   .value ⟨.ineligibleForArt306TransitionalRule, some false, none, none, none, none,
-                          none, none, none, some 0⟩
+                          none, none, none, some 0, []⟩
                 else
                   -- Distinguish leased minimum-life test (`Art. 306(1)(b)`) from owned asset normal-life test (`Art. 306(1)(a)`)
                   let lifeUnder5Opt : Option Bool :=
@@ -1876,10 +2256,10 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                     | some false => f.normalTaxUsefulLifeUnder5Years
                     | none => none
                   match lifeUnder5Opt with
-                  | none => .value (emptyArt305 .missingArt305_306Evidence)
+                  | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                   | some false =>
                       .value ⟨.ineligibleForArt306TransitionalRule, some false, none, none, none, none,
-                              none, none, none, some 0⟩
+                              none, none, none, some 0, []⟩
                   | some true =>
                       -- Check leased hypothetical depreciation rule (`HG pct. 80(5)`) and value bounds FIRST,
                       -- so established full amortization (`remainingUnamortizedValueBani = 0`) short-circuits without asking event questions!
@@ -1888,7 +2268,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                         .value (emptyArt305 .conflictingArt305_306Facts)
                       else if f.isLeasedOrMadeAvailable == some true &&
                               f.remainingUnamortizedUsesHypotheticalMinLifeHg80_5.isNone then
-                        .value (emptyArt305 .missingArt305_306Evidence)
+                        .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                       else if f.initialAssetValueBani == some 0 then
                         .value (emptyArt305 .conflictingArt305_306Facts)
                       else match f.initialAssetValueBani, f.remainingUnamortizedValueBani with
@@ -1897,14 +2277,14 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                             else if rv == 0 then
                               -- HG pct. 80(4): established full amortization short-circuits directly to 0!
                               .value ⟨.transitionalFullyAmortizedNoAdjustmentArt306, some true, none, none, none, none,
-                                      none, none, none, some 0⟩
+                                      none, none, none, some 0, []⟩
                             else if f.transitionalEventQualifiesArt305_4 == some false ||
                                     f.transitionalEventExemptedArt305_4d == some true then
                               .value ⟨.noAdjustmentArt306EventNotSubjectOrExempt, some true, none, none, none, none,
-                                      none, none, none, some 0⟩
+                                      none, none, none, some 0, []⟩
                             else if f.transitionalEventQualifiesArt305_4.isNone ||
                                     f.transitionalEventExemptedArt305_4d.isNone then
-                              .value (emptyArt305 .missingArt305_306Evidence)
+                              .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                             else if (f.transitionalEventIsTaxableSale == some false && f.transitionalCollectedVatOnSaleBani.isSome) ||
                                     ((f.transitionalEventIsTaxableSale == some true || f.transitionalCollectedVatOnSaleBani.isSome) &&
                                      f.adjustmentIsInStateFavor == some true) then
@@ -1929,11 +2309,11 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                                             else some (some paid)
                                     match eligibleVatOpt with
                                     | some none => .value (emptyArt305 .conflictingArt305_306Facts)
-                                    | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                    | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                     | some (some eligibleVat) =>
                                         if inStateFavor then
                                           match f.newDeductibleEntitlementPctArt306 with
-                                          | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                          | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                           | some newPct =>
                                               if 100 < newPct then
                                                 .value (emptyArt305 .conflictingArt305_306Facts)
@@ -1945,35 +2325,35 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                                                 else
                                                   let negAdj : Rat := entDelta * mkRat (rv : Int) iv
                                                   .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none,
-                                                          none, none, none, none, some negAdj⟩
+                                                          none, none, none, none, some negAdj, []⟩
                                         else
                                           match f.transitionalEventIsTaxableSale with
-                                          | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                          | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                           | some true =>
                                               -- Taxable sale: 100% taxable output capped at collected output VAT (`HG pct. 80(2)(c)`)
                                               match f.newDeductibleEntitlementPctArt306 with
                                               | some p =>
                                                   if p != 100 then .value (emptyArt305 .conflictingArt305_306Facts)
                                                   else match f.transitionalCollectedVatOnSaleBani with
-                                                    | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                                    | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                                     | some saleCap =>
                                                         let rawGain : Rat := mkRat (((eligibleVat - initDed) * rv : Nat) : Int) iv
                                                         let capRat : Rat := (saleCap : Rat)
                                                         let cappedGain : Rat := if capRat < rawGain then capRat else rawGain
                                                         .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none,
-                                                                none, none, none, none, some cappedGain⟩
+                                                                none, none, none, none, some cappedGain, []⟩
                                               | none =>
                                                   match f.transitionalCollectedVatOnSaleBani with
-                                                  | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                                  | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                                   | some saleCap =>
                                                       let rawGain : Rat := mkRat (((eligibleVat - initDed) * rv : Nat) : Int) iv
                                                       let capRat : Rat := (saleCap : Rat)
                                                       let cappedGain : Rat := if capRat < rawGain then capRat else rawGain
                                                       .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none,
-                                                              none, none, none, none, some cappedGain⟩
+                                                              none, none, none, none, some cappedGain, []⟩
                                           | some false =>
                                               match f.newDeductibleEntitlementPctArt306 with
-                                              | none => .value (emptyArt305 .missingArt305_306Evidence)
+                                              | none => .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                                               | some newPct =>
                                                   if 100 < newPct then
                                                     .value (emptyArt305 .conflictingArt305_306Facts)
@@ -1985,20 +2365,20 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                                                     else
                                                       let gainAdj : Rat := entDelta * mkRat (rv : Int) iv
                                                       .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none,
-                                                              none, none, none, none, some gainAdj⟩
+                                                              none, none, none, none, some gainAdj, []⟩
                               | _, _, _, _ =>
-                                  .value (emptyArt305 .missingArt305_306Evidence)
+                                  .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
                         | none, some 0 =>
                             -- Fully amortized asset short-circuits to 0 even if initial asset value and event flags are omitted
                             .value ⟨.transitionalFullyAmortizedNoAdjustmentArt306, some true, none, none, none, none,
-                                    none, none, none, some 0⟩
+                                    none, none, none, some 0, []⟩
                         | _, _ =>
                             if f.transitionalEventQualifiesArt305_4 == some false ||
                                f.transitionalEventExemptedArt305_4d == some true then
                               .value ⟨.noAdjustmentArt306EventNotSubjectOrExempt, some true, none, none, none, none,
-                                      none, none, none, some 0⟩
+                                      none, none, none, some 0, []⟩
                             else
-                              .value (emptyArt305 .missingArt305_306Evidence)
+                              .value (emptyArt305 .missingArt305_306Evidence (art305And306MissingFacts f))
 
 /-!
 ## 7. Universal Kernel-Verified Invariants & Statutory Boundary Proofs (`Arts. 297, 299, 301-306`)
@@ -2013,7 +2393,7 @@ theorem art297_8_proven_fraud_actual_refusal_denies (f : DeductionScope297Facts)
     (hFraud : f.fraudRefusalProvenBeyondDoubtArt297_8 = some true)
     (hRefused : f.taxAuthorityActuallyRefusedDeductionArt297_8 = some true) :
     evalArt297DeductionScopeAndPreReg f =
-      .value ⟨.refusedFraudProvenBeyondDoubtArt297_8, some false, none, some true⟩ := by
+      .value ⟨.refusedFraudProvenBeyondDoubtArt297_8, some false, none, some true, []⟩ := by
   unfold evalArt297DeductionScopeAndPreReg
   simp [hDate, hFraud, hRefused]
 
@@ -2029,7 +2409,7 @@ theorem art302_1c_new_vehicle_refund_capped_on_2026_06_15 (paid hyp : Nat) :
       icsDeliveryDay := some (ymd 2026 6 15),
       vatPaidOnAcquisitionBani := some paid,
       hypotheticalOutputVatOnIcsBani := some hyp
-    } = .value ⟨.eligibleForRefundArt302, some true, some ((if paid ≤ hyp then paid else hyp : Nat) : Rat), none⟩ := by
+    } = .value ⟨.eligibleForRefundArt302, some true, some ((if paid ≤ hyp then paid else hyp : Nat) : Rat), none, []⟩ := by
   have h1 : ¬ ymd 2026 6 15 < firstCoveredDay := by decide
   have h2 : ¬ ymd 2026 6 15 < ymd 2026 6 15 := by decide
   unfold evalArt302NonRegisteredAndCrossBorderRefund
@@ -2046,7 +2426,7 @@ theorem art303_9_merger_transfers_full_balances_on_2026_06_15 (pay unreq pend : 
       transferableUnrequestedNegativeVatBani := some unreq,
       transferablePendingRefundClaimBani := some pend
     } = .value ⟨.mergerBalancesTransferred100PctArt303_9, none, none, none, none, none, none,
-                some (pay : Rat), some (unreq : Rat), some (pend : Rat), none⟩ := by
+                some (pay : Rat), some (unreq : Rat), some (pend : Rat), none, []⟩ := by
   have h1 : ¬ ymd 2026 6 15 < firstCoveredDay := by decide
   unfold evalArt303D300RegularizationReorganizationAndUnregisteredArt294
   simp [h1]
@@ -2066,7 +2446,7 @@ theorem art305_8_five_year_asset_register_retention (origYr exYr : Nat)
       maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
     } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
                 some 5, some origYr, some (origYr + 5 - 1), some exYr, some (origYr + 5 - 1 + 5),
-                some false, none⟩ := by
+                some false, none, []⟩ := by
   have hNotLt1 : ¬ origYr < 2007 := by omega
   have hNotLt2 : ¬ origYr < exYr := by omega
   unfold evalArt305And306CapitalAndTransitionalAdjustment
@@ -2082,7 +2462,7 @@ theorem art302_305_refund_year_and_capped_sale :
         performsDeductibleOperationsInRoHg73 := some true, claimStartMonth := some 9,
         claimEndMonth := some 12, claimedAmountEurCents := some 5000,
         filedWithinStatutoryDeadlineHg72_74 := some true
-      } = .value ⟨.missingRefund302Evidence, none, none, none⟩) ∧
+      } = .value ⟨.missingRefund302Evidence, none, none, none, [.inputFact "f_refund_period_year" []]⟩) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
@@ -2094,7 +2474,7 @@ theorem art302_305_refund_year_and_capped_sale :
           { eventDay := ymd 2025 4 1, kind := .lumpSumPositiveTaxableSaleArt305_4c_5c,
             collectedVatOnTaxableSaleBani := some 35000 }]
       } = .value ⟨.supplierCorrectionNeedsAllocationArt305_4e, none, none, none, none, none,
-                  none, none, none, none⟩) := by
+                  none, none, none, none, []⟩) := by
   decide +kernel
 
 /-- **Kernel-Verified Regression & Boundary Suite (`Arts. 297, 299, 301-306`)**:
@@ -2126,7 +2506,7 @@ theorem art297_306_statutory_boundaries_verified :
         intendedForArt297_4OperationsAfterReg := some true,
         withinArt301_2PrescriptionPeriod := some true,
         alreadyClaimedOrRefundedUnderArt302 := some false
-      } = .value ⟨.deductibleOrdinaryPreRegistrationArt297_6Hg67_14, some true, some false, some false⟩) ∧
+      } = .value ⟨.deductibleOrdinaryPreRegistrationArt297_6Hg67_14, some true, some false, some false, []⟩) ∧
     -- 1b. Art. 297(7)(b) alcohol for protocol/sponsorship is DENIED
     (evalArt297DeductionScopeAndPreReg {
         operationDay := d2026, intendedUse := .excludedFreeGoodsOrServicesArt270_8_271_5Art297_5,
@@ -2135,7 +2515,7 @@ theorem art297_306_statutory_boundaries_verified :
         isAlcoholOrTobaccoArt297_7b := some true,
         alcoholTobaccoException := some .protocolOrSponsorshipNotInArt297_7b,
         doesNotContraveneArt297_4 := some true
-      } = .value ⟨.deniedAlcoholOrTobaccoArt297_7b, some false, none, some false⟩) ∧
+      } = .value ⟨.deniedAlcoholOrTobaccoArt297_7b, some false, none, some false, []⟩) ∧
     -- 2a. Art. 299(1)(c) simplified/single-auth without VAT/excise declaration is DENIED even if customs decl flag is true
     (evalArt299And301ExerciseAndFormalities {
         route := .importPaidVatArt299_1c,
@@ -2146,7 +2526,7 @@ theorem art297_306_statutory_boundaries_verified :
         holdsSingleAuthOrNoCustomsDeclarationDuty := some true,
         hasImportVatExciseDeclaration := some false,
         hasImportVatPaymentProof := some true
-      } = .value ⟨.deniedMissingRequiredArt299Documents, some false, some false, some false, none, some false⟩) ∧
+      } = .value ⟨.deniedMissingRequiredArt299Documents, some false, some false, some false, none, some false, []⟩) ∧
     -- 2b. Art. 301(2) Saturday anniversary (2025-03-21 -> Sat 2026-03-21) rolls to Mon 2026-03-23 and PASSES
     (evalArt299And301ExerciseAndFormalities {
         route := .domesticStandardOrCashVatArt299_1a,
@@ -2156,7 +2536,7 @@ theorem art297_306_statutory_boundaries_verified :
         hasArt319Invoice := some true, cashVatAppliesArt297_2_3 := some false,
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2025 3 21)
-      } = .value ⟨.exercisableSamePeriodOrWithinPrescriptionArt301_1_2, some true, some false, some true, some (ymd 2026 3 23), some false⟩) ∧
+      } = .value ⟨.exercisableSamePeriodOrWithinPrescriptionArt301_1_2, some true, some false, some true, some (ymd 2026 3 23), some false, []⟩) ∧
     -- 3. Art. 301(2)+(3) post-prescription corrective invoice (2019 -> 2026) DENIED when HG 71(3) notice is false
     (evalArt299And301ExerciseAndFormalities {
         route := .domesticStandardOrCashVatArt299_1a,
@@ -2167,7 +2547,7 @@ theorem art297_306_statutory_boundaries_verified :
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2026 2 1),
         hg71_3RegisteredMailNotificationAndCopiesSent := some false
-      } = .value ⟨.deniedMissingOver3YearsHg71_3NotificationArt301_3, some true, some true, some false, some (ymd 2027 2 1), some false⟩) ∧
+      } = .value ⟨.deniedMissingOver3YearsHg71_3NotificationArt301_3, some true, some true, some false, some (ymd 2027 2 1), some false, []⟩) ∧
     -- 4. Art. 302(1)(b) non-EU Art. 314/315^2 special-scheme claimant with fiscalRep=false & 4-month remainder EUR 100 PASSES;
     --    premature Sep-Dec 2025 claim filed 2025-02-15 is DENIED; 10-year fraud bar is DENIED
     (evalArt302NonRegisteredAndCrossBorderRefund {
@@ -2183,7 +2563,7 @@ theorem art297_306_statutory_boundaries_verified :
         fiscalRepresentativeAppointedInRoHg74 := some false,
         refundPeriodYear := some 2025, claimDurationMonths := some 4, isRemainderOfCalendarYear := some true,
         claimedAmountEurCents := some 10000, filedWithinStatutoryDeadlineHg72_74 := some true
-      } = .value ⟨.eligibleForRefundArt302, some true, none, none⟩) ∧
+      } = .value ⟨.eligibleForRefundArt302, some true, none, none, []⟩) ∧
     (evalArt302NonRegisteredAndCrossBorderRefund {
         operationDay := ymd 2025 2 15, route := .euEstablishedInRoArt302_1a,
         establishedInRomania := some false, establishedInOtherEuMs := some true,
@@ -2194,7 +2574,7 @@ theorem art297_306_statutory_boundaries_verified :
         claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 := some true,
         refundPeriodYear := some 2025, claimStartMonth := some 9, claimEndMonth := some 12,
         claimedAmountEurCents := some 5000
-      } = .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩) ∧
+      } = .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none, []⟩) ∧
     -- 5a. Art. 303(12) EU institutions (letter k) DENIED
     (evalArt303D300RegularizationReorganizationAndUnregisteredArt294 {
         operationDay := d2026, mode := .unregisteredArt294ExemptRefundArt303_12,
@@ -2209,19 +2589,19 @@ theorem art297_306_statutory_boundaries_verified :
         refundOrInspectionDecisionCommunicated := some false,
         waivedRequestedNegativeBani := some 550000
       } = .value ⟨.waiverNotYetNotifiedOnEvaluatedDayArt303_8, none, none, none, none,
-                  some 0, none, none, none, none, some 550000⟩) ∧
+                  some 0, none, none, none, none, some 550000, []⟩) ∧
     -- 6. Art. 304(1) positive error (+100.25 lei) is PERMITTED; year-end definitive pro-rata refers to Art. 300
     (evalArt304NonCapitalAdjustment {
         eventDay := d2026, selfSupplyRulesApply := some false, isCapitalGoodArt305 := some false,
         cause := .initialDeductionErrorArt304_1a,
         initiallyDeductedVatBani := some 100000, revisedAllowableVatBani := some 110025
-      } = .value ⟨.optionalPositiveAdjustmentInTaxpayerFavorArt304_1, some false, some true, some 10025⟩) ∧
+      } = .value ⟨.optionalPositiveAdjustmentInTaxpayerFavorArt304_1, some false, some true, some 10025, []⟩) ∧
     (evalArt304NonCapitalAdjustment {
         eventDay := ymd 2025 12 31, selfSupplyRulesApply := some false, isCapitalGoodArt305 := some false,
         cause := .postFilingElementChangeOrArt287Art304_1b,
         isAnnualProRataRegularizationHg78_5b := some true,
         initiallyDeductedVatBani := some 100000, revisedAllowableVatBani := some 110000
-      } = .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩) ∧
+      } = .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none, []⟩) ∧
     -- 7a. Art. 305(4)-(7) successive events: a sequence with an event before 2025 is before coverage, whether it is
     --     SME entry and exit, an Art. 287 credit with a 2025 exempt sale, or same-day opposite transitions
     (evalArt305And306CapitalAndTransitionalAdjustment {
@@ -2296,7 +2676,7 @@ theorem art297_306_statutory_boundaries_verified :
         originYearArt305_3 := some 2020, firstUseOrChargeableEventYear := some 2025,
         chargeabilityYear := some 2020, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
       } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
-                  some 20, some 2020, some 2039, some 2020, some 2044, some false, none⟩) ∧
+                  some 20, some 2020, some 2039, some 2020, some 2044, some false, none, []⟩) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodQualificationStartAndRegisterArt305_1To3_8,
         assetClass := some .immovableModernization20YrArt305_1a_2b_3d,
@@ -2305,7 +2685,7 @@ theorem art297_306_statutory_boundaries_verified :
         originYearArt305_3 := some 2020, firstUseOrChargeableEventYear := some 2025,
         chargeabilityYear := some 2025, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
       } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
-                  some 20, some 2025, some 2044, some 2025, some 2049, some false, none⟩) ∧
+                  some 20, some 2025, some 2044, some 2025, some 2049, some false, none, []⟩) ∧
     -- 10. Art. 306(1)-(2) partial gain, full gain and consumed value, each with an event of 2017, are before coverage
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .transitionalUnamortizedAssetArt306_1_2,
@@ -2338,6 +2718,30 @@ theorem art297_306_statutory_boundaries_verified :
         isLeasedOrMadeAvailable := some false, normalTaxUsefulLifeUnder5Years := some true,
         initialAssetValueBani := some 1000000, remainingUnamortizedValueBani := some 0
       } = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
+  decide +kernel
+
+example :
+    (match evalArt297DeductionScopeAndPreReg {
+      operationDay := ymd 2026 6 15, intendedUse := .taxableOperationsArt297_4a,
+      fraudRefusalProvenBeyondDoubtArt297_8 := some true
+    } with
+    | .value r => r.missingFacts == [.inputFact "f_tax_authority_actually_refused_deduction_art297_8" []]
+    | _ => false) = true := by
+  decide +kernel
+
+example :
+    (match evalArt305And306CapitalAndTransitionalAdjustment {
+      mode := .capitalGoodSuccessiveEventsArt305_4To7,
+      selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
+      adjustmentStartYear := some 2025, totalAssetVatBani := some 500000,
+      initiallyDeductedVatBani := some 500000, cashVatAppliedArt297_2_3 := some false,
+      events := some [
+        { eventDay := ymd 2025 6 1, kind := .nonEconomicUseArt298CappedVehicleExempt },
+        { eventDay := ymd 2026 6 1, kind := .annualNegativeUseChangeArt305_4a_5a }
+      ]
+    } with
+    | .value r => r.missingFacts == [.inputFact "f_events_affected_share_pct" [1]]
+    | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art297_306

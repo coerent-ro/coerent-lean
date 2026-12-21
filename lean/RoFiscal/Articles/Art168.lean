@@ -223,7 +223,16 @@ structure Art168DutyResult where
   effectiveCadence : Option Art168PaymentCadence
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art168DutyMissingFacts (st : Art168DutyStatus) : List FactKey :=
+  match st with
+  | .needsRomanianNexusAndLiabilityCheck => [.inputFact "f_romanian_nexus_and_cass_due" []]
+  | .needsForeignEmployerPresenceCheck => [.inputFact "f_foreign_employer_has_ro_presence" []]
+  | .needsAgreementConfirmation => [.inputFact "f_agreement_with_foreign_employer" []]
+  | .needsEmployerElectionConfirmation => [.inputFact "f_employer_elects_third_party_cass" []]
+  | _ => []
 
 /-- Art. 168(1), (1^3)-(1^6), (2), (2^1)-(2^3), (3), (4), (8): Allocate CASS calculation, withholding,
     and payment duties with the statutory commencement gates inside coverage:
@@ -247,6 +256,7 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Verdict Art168DutyResu
     effectiveCadence := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art168DutyMissingFacts st
   }
   let okDue (party : Art168LiableParty) (inc : Art168IncidenceTreatment)
       (withholdsOpt : Option Bool) (calcPay elected : Bool)
@@ -267,7 +277,8 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Verdict Art168DutyResu
       thirdPartyIncomeExtensionApplied := some tpExt
       effectiveCadence := some effCad
       nominalDueDay := some nomDay
-      adjustedDueDay := adj }
+      adjustedDueDay := adj
+      missingFacts := [] }
   let okNoArt168Due (party : Art168LiableParty) (inc : Art168IncidenceTreatment)
       (withholdsOpt : Option Bool) (elected : Bool := false) : Art168DutyResult :=
     let tpExt : Bool :=
@@ -281,7 +292,8 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Verdict Art168DutyResu
       thirdPartyIncomeExtensionApplied := some tpExt
       effectiveCadence := some .notApplicableNoSeparateArt168Deadline
       nominalDueDay := none
-      adjustedDueDay := none }
+      adjustedDueDay := none
+      missingFacts := [] }
   match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
   | none, _ | _, none => .value (noResult .invalidReferenceMonth)
   | some (mY, mM, mNom), some (qY, qM, qNom) =>
@@ -493,7 +505,14 @@ structure Art168SuspensionResult where
   cassDueRoundedBani : Option Bani
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art168SuspensionMissingFacts (st : Art168SuspensionStatus) : List FactKey :=
+  match st with
+  | .needsSuspensionConfirmation => [.inputFact "f_lawfully_suspended_from_office" []]
+  | .needsNoSalaryIncomeConfirmation => [.inputFact "f_realized_salary_income_in_month" []]
+  | _ => []
 
 /-- Art. 168(1^1), (1^2), (5) & Art. 157^1:
     - Reads the gross minimum wage of the month FIRST, so a month before the first stored wage is answered
@@ -513,6 +532,7 @@ def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Verdict Art
     cassDueRoundedBani := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art168SuspensionMissingFacts st
   }
   match nominalDue25 f.incomeYear f.incomeMonth false with
   | none => noRes .invalidReferenceMonth
@@ -547,6 +567,7 @@ def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Verdict Art
                       cassDueRoundedBani := some (roundHalfUpRat cassExact)
                       nominalDueDay := some nomDay
                       adjustedDueDay := adj
+                      missingFacts := []
                     }
 
 /-!
@@ -632,7 +653,14 @@ structure Art168SpecialBaseResult where
   totalTaxableCassBaseBani : Option Nat
   totalCassDueExactBani : Option Rat
   totalCassDueRoundedBani : Option Bani
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art168SpecialBaseMissingFacts (st : Art168SpecialBaseStatus) : List FactKey :=
+  match st with
+  | .needsMedicalLeaveCodeConfirmation => [.inputFact "f_medical_leave_code" []]
+  | .needsCassLiabilityConfirmation => [.inputFact "f_cass_liability_confirmed" []]
+  | _ => []
 
 /-- Art. 168(5) & Arts. 156, 157^4-157^9: Compute 10% monthly CASS across all enumerated monthly bases
     with exact commencement gates (`2024-04` for OUG 34/2024 medical leave codes 01/07/10 and OUG 26/2024
@@ -649,6 +677,7 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
     totalTaxableCassBaseBani := none
     totalCassDueExactBani := none
     totalCassDueRoundedBani := none
+    missingFacts := art168SpecialBaseMissingFacts st
   }
   if f.incomeMonth < 1 || f.incomeMonth > 12 then
     .value (noRes .invalidReferenceMonth)
@@ -690,7 +719,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
                   totalGrossBani := some totGross
                   totalTaxableCassBaseBani := some totGross
                   totalCassDueExactBani := some cassExact
-                  totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
+                  totalCassDueRoundedBani := some (roundHalfUpRat cassExact)
+                  missingFacts := [] }
       | .permanentMissionSalaryArt157_5 =>
             match f.cassLiabilityConfirmed with
             | none => noRes .needsCassLiabilityConfirmation
@@ -703,7 +733,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
                   totalGrossBani := some totGross
                   totalTaxableCassBaseBani := some totGross
                   totalCassDueExactBani := some cassExact
-                  totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
+                  totalCassDueRoundedBani := some (roundHalfUpRat cassExact)
+                  missingFacts := [] }
       | .medicalLeaveAllowanceArt157_4_CnasOrAnofm =>
             match f.medicalLeaveCode with
             | none => noRes .needsMedicalLeaveCodeConfirmation
@@ -715,7 +746,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
                   totalGrossBani := some totGross
                   totalTaxableCassBaseBani := some 0
                   totalCassDueExactBani := some 0
-                  totalCassDueRoundedBani := some 0 }
+                  totalCassDueRoundedBani := some 0
+                  missingFacts := [] }
             | some .code01OrdinaryIllness | some .code07Quarantine | some .code10ReducedWorkTime =>
                 match f.cassLiabilityConfirmed with
                 | none => noRes .needsCassLiabilityConfirmation
@@ -728,7 +760,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
                       totalGrossBani := some totGross
                       totalTaxableCassBaseBani := some totGross
                       totalCassDueExactBani := some cassExact
-                      totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
+                      totalCassDueRoundedBani := some (roundHalfUpRat cassExact)
+                      missingFacts := [] }
       | .pensionIncomeArt157_6 =>
           if !inLaw141PensionCassWindow f.incomeYear f.incomeMonth then
             { status := .exemptPensionOutsideLaw141Window
@@ -737,7 +770,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
               totalGrossBani := some totGross
               totalTaxableCassBaseBani := some 0
               totalCassDueExactBani := some 0
-              totalCassDueRoundedBani := none }
+              totalCassDueRoundedBani := none
+              missingFacts := [] }
           else
             match f.cassLiabilityConfirmed with
             | none => noRes .needsCassLiabilityConfirmation
@@ -755,7 +789,8 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
                   totalTaxableCassBaseBani := some totTaxable
                   totalCassDueExactBani := some cassExact
                   -- Omitted on pension paths to avoid conflicting with CapitalGains Art. 66 .50 tie-rounding!
-                  totalCassDueRoundedBani := none }
+                  totalCassDueRoundedBani := none
+                  missingFacts := [] }
 
 /-!
 ## 6. Art. 168(6^1) — Dated CIM CASS Minimum-Base Floor (Art. 146(5^6)-(5^9) & OMF 1855/2022 at 10%)
@@ -804,7 +839,24 @@ structure Art168FloorResult where
   actualEmployeeCassExactBani : Option Rat
   employerCassTopUpExactBani : Option Rat
   employerCassTopUpD112RoundedBani : Option Bani
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art168FloorMissingFacts (f : Art168FloorFacts) (st : Art168FloorStatus) : List FactKey :=
+  match st with
+  | .needsSupportingDocsConfirmation =>
+      let m0 := if f.exemptionGround == .publicOldAgePensionerLitD && f.specialOrNonIntegratedPension.isNone
+        then [.inputFact "f_special_or_non_integrated_pension" []] else []
+      let m1 := if f.supportingDocsProvided.isNone
+        then [.inputFact "f_supporting_docs_provided" []] else []
+      m0 ++ m1
+  | .needsMinisterialOrderProcedure =>
+      let m0 := if f.cumulativeEmploymentContractBaseBani.isNone
+        then [.inputFact "f_cumulative_employment_contract_base_lei" []] else []
+      let m1 := if f.supportingDocsProvided.isNone
+        then [.inputFact "f_supporting_docs_provided" []] else []
+      m0 ++ m1
+  | _ => []
 
 /-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts. A month before
     the first stored minimum wage is answered with `beforeCoverage`:
@@ -827,6 +879,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
     actualEmployeeCassExactBani := none
     employerCassTopUpExactBani := none
     employerCassTopUpD112RoundedBani := none
+    missingFacts := art168FloorMissingFacts f st
   }
   if !f.isEmploymentContract then
     .value (noAmounts .notSubjectNonEmploymentContract false false)
@@ -849,6 +902,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
             actualEmployeeCassExactBani := some 0
             employerCassTopUpExactBani := some 0
             employerCassTopUpD112RoundedBani := some 0
+            missingFacts := []
           }
         else
           let effectiveMinWage : Nat := mwBani - redBani
@@ -871,6 +925,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
             actualEmployeeCassExactBani := some actualCass
             employerCassTopUpExactBani := topEx
             employerCassTopUpD112RoundedBani := topRd
+            missingFacts := art168FloorMissingFacts f st
           }
           if diff ≤ 0 && topUpD112 == 0 then
             mkKnown .aboveFloorNoTopUpDue false false (some 0) (some 0)
@@ -1007,6 +1062,7 @@ structure Art168RetroactiveResult where
   totalCassDueRoundedBani : Option Bani
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- True iff `kind` represents pension arrears (`(7^2)`) or cumulative pensions (`(10)`). -/
@@ -1109,6 +1165,56 @@ def validArt168RetroRate (kind : Art168RetroactiveKind) (t : Art168RetroactiveTr
     all non-period-exempt buckets, refer unreconciled prior pension withholding (NEVER certifying withholding
     above current payout!), and omit `.50` tie-rounding on pension paths. A payment month or a reference
     month before the first stored CASS rate is answered with `beforeCoverage`. -/
+private def addRetroIdxBucket
+    (acc : List ((Nat × Nat × Nat) × Nat × List Art168RetroactiveTranche))
+    (idx : Nat) (row : Art168RetroactiveTranche) :
+    List ((Nat × Nat × Nat) × Nat × List Art168RetroactiveTranche) :=
+  let key := (row.refYear, row.refMonth, row.rightId)
+  match acc with
+  | [] => [(key, idx, [row])]
+  | (k, fIdx, rows) :: rest =>
+      if k == key then (k, fIdx, rows ++ [row]) :: rest
+      else (k, fIdx, rows) :: addRetroIdxBucket rest idx row
+
+private def buildRetroIdxBuckets (idx : Nat)
+    (acc : List ((Nat × Nat × Nat) × Nat × List Art168RetroactiveTranche)) :
+    List Art168RetroactiveTranche →
+    List ((Nat × Nat × Nat) × Nat × List Art168RetroactiveTranche)
+  | [] => acc
+  | row :: rest => buildRetroIdxBuckets (idx + 1) (addRetroIdxBucket acc idx row) rest
+
+private def art168RetroMissingFacts (f : Art168RetroactiveFacts)
+    (st : Art168RetroactiveStatus) : List FactKey :=
+  match st with
+  | .needsQualifyingBasisConfirmation => [.inputFact "f_legal_basis" []]
+  | .needsReferenceMonthExemptionCheck =>
+      let buckets := buildRetroIdxBuckets 0 [] f.tranches
+      buckets.foldl (fun acc (_, firstIdx, rows) =>
+        match rows with
+        | [] => acc
+        | r0 :: _ =>
+            if isPeriodExemptArt168Retro f.kind r0 then acc
+            else if rows.all (·.incomeExemptUnderArt154InMonth.isNone) then
+              acc ++ [.inputFact "f_tranches_income_exempt_under_art154_in_month" [firstIdx]]
+            else acc) []
+  | .needsPriorPensionPaymentHistory =>
+      if !f.kind.isPension then []
+      else
+        let buckets := buildRetroIdxBuckets 0 [] f.tranches
+        buckets.foldl (fun acc (_, firstIdx, rows) =>
+          match rows with
+          | [] => acc
+          | r0 :: _ =>
+              if isPeriodExemptArt168Retro f.kind r0 then acc
+              else if rows.any (·.incomeExemptUnderArt154InMonth == some true) then acc
+              else
+                let m1 := if rows.all (·.priorPaidGrossSameMonthBani.isNone)
+                  then [.inputFact "f_tranches_prior_paid_gross_same_month_lei" [firstIdx]] else []
+                let m2 := if rows.all (·.priorWithheldCassSameMonthBani.isNone)
+                  then [.inputFact "f_tranches_prior_withheld_cass_same_month_lei" [firstIdx]] else []
+                acc ++ m1 ++ m2) []
+  | _ => []
+
 def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Verdict Art168RetroactiveResult :=
   let distinctOpt : Option Nat :=
     if f.tranches.isEmpty then none else some (countDistinctRetroKeys f.tranches)
@@ -1122,6 +1228,7 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Verdict Art168Retro
     totalCassDueRoundedBani := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art168RetroMissingFacts f st
   }
   match nominalDue25 f.paymentYear f.paymentMonth false with
   | none => .value (noRes .invalidPaymentMonth none)
@@ -1235,6 +1342,7 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Verdict Art168Retro
                                 totalCassDueRoundedBani := if f.kind.isPension then none else some 0
                                 nominalDueDay := none
                                 adjustedDueDay := none
+                                missingFacts := []
                               }
                             else
                               let adj := adjustedDue25 dueY dueM
@@ -1254,6 +1362,7 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Verdict Art168Retro
                                   if f.kind.isPension then none else some (roundHalfUpRat totCassExact)
                                 nominalDueDay := some nomDay
                                 adjustedDueDay := adj
+                                missingFacts := []
                               }
 
 /-!
@@ -1291,7 +1400,18 @@ structure Art168ForeignMgmtResult where
   annualCassDueRoundedBani : Option Bani
   nominalPaymentDueDay : Option Day
   adjustedPaymentDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art168ForeignMgmtMissingFacts (f : Art168ForeignMgmtFacts)
+    (st : Art168ForeignMgmtStatus) : List FactKey :=
+  match st with
+  | .needsSocialSecurityCoordination | .needsAnnualGrossAmount =>
+      (if f.roSocialSecurityApplicable.isNone
+       then [.inputFact "f_ro_social_security_applicable" []] else []) ++
+      (if f.annualGrossRemunerationBani.isNone
+       then [.inputFact "f_annual_gross_remuneration_lei" []] else [])
+  | _ => []
 
 /-- Art. 168(11) & Art. 157^2:
     Calculates 10% annual CASS on the Art. 157^2 gross base payable by the Art. 122 D212 deadline,
@@ -1307,6 +1427,7 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Verdict Art16
     annualCassDueRoundedBani := none
     nominalPaymentDueDay := none
     adjustedPaymentDueDay := none
+    missingFacts := art168ForeignMgmtMissingFacts f st
   }
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPermanentEstablishment) then
     .value (noCalc .outsideArt168_11Scope none)
@@ -1323,6 +1444,7 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Verdict Art16
         annualCassDueRoundedBani := some 0
         nominalPaymentDueDay := none
         adjustedPaymentDueDay := none
+        missingFacts := []
       }
     | some true =>
         match f.annualGrossRemunerationBani with
@@ -1346,6 +1468,7 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Verdict Art16
               annualCassDueRoundedBani := some (roundHalfUpRat cassExact)
               nominalPaymentDueDay := some nomDue
               adjustedPaymentDueDay := adjDue
+              missingFacts := []
             }
 
 /-!
@@ -1461,6 +1584,19 @@ theorem art168_core_examples :
     retBadRate.map (·.status) = .value (.invalidHistoricalCassRate) ∧
     retChildOk.map (·.totalTaxableCassBaseBani) = .value (some 200000) ∧
     retChildOk.map (·.totalCassDueExactBani) = .value (some (20000 : Rat)) := by
+  decide +kernel
+
+theorem art168_missing_facts_examples :
+    (evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, none, some false, 2026, 5⟩).map (·.missingFacts) =
+      .value [.inputFact "f_lawfully_suspended_from_office" []] ∧
+    (evalArt168SpecialBaseCass ⟨.medicalLeaveAllowanceArt157_4_CnasOrAnofm, none, 2026, 5, none, [⟨1, 300000⟩]⟩).map (·.missingFacts) =
+      .value [.inputFact "f_medical_leave_code" []] ∧
+    (evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 8, some .finalCourtJudgment,
+      [⟨2025, 7, 1, 200000, none, none, none, none⟩, ⟨2025, 8, 2, 400000, none, none, some false, none⟩], none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_tranches_prior_paid_gross_same_month_lei" [1],
+              .inputFact "f_tranches_prior_withheld_cass_same_month_lei" [1]] ∧
+    (evalArt168ForeignManagementCass ⟨true, true, true, none, none, 2026⟩).map (·.missingFacts) =
+      .value [.inputFact "f_ro_social_security_applicable" [], .inputFact "f_annual_gross_remuneration_lei" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art168

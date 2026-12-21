@@ -224,7 +224,7 @@ def fkExportTransportRoute     : FactKey := .transitionalAct 29409
 def fkArt305SaleOutputVat      : FactKey := .transitionalAct 30504
 def fkOg22_2025Crossing      : FactKey := .transitionalAct 222025
 def fkSmallEnterpriseCeilingCrossingDay    : FactKey := .transitionalAct 31006
-def fkCpf219RefundPrescription : FactKey := .transitionalAct 21901
+def fkCpf219RefundPrescription : FactKey := .inputFact "f_refund_claim_prescribed_cpf219" []
 
 /-- Tri-state disjunction: `some true` on either side decides `true`; two `some false` decide `false`. -/
 def orFact : Option Bool → Option Bool → Option Bool
@@ -306,7 +306,12 @@ def evalTaxableOpInRO (d : Day) (f : TaxableOpFacts) : Verdict Bool :=
   | .value res =>
       match res.inScope with
       | some b => .value b
-      | none => .blocked (.missing [FactKey.historicalText 268 1])
+      | none =>
+          allOfFacts [
+            (f.forConsideration, .inputFact "f_for_consideration" []),
+            (f.placeInRomania, .inputFact "f_place_in_romania" []),
+            (f.byTaxablePersonActingAsSuch, .inputFact "f_by_taxable_person_acting_as_such" []),
+            (f.fromEconomicActivity, .inputFact "f_from_economic_activity" [])]
 
 /-- Art. 268(4)(b) ICA exemption threshold (`EUR 10,000`), delegating to `Art268`. -/
 def evalArt268IcaThresholdEurCents : Nat := RoFiscal.Articles.Art268.art268IcaThresholdEurCents
@@ -3932,6 +3937,23 @@ theorem title7_combined_operations_verified :
       buyerOnAnafTraderList := none
       energyTraderRoute := .marketOperatorOrSingleAcquirer
     } = .blocked (.conflict 331021 331021) := by
+  decide +kernel
+
+theorem check_title7_input_fact_missing :
+    evalTaxableOpInRO (ymd 2026 3 15) {
+      forConsideration := some true
+      placeInRomania := none
+      byTaxablePersonActingAsSuch := some true
+      fromEconomicActivity := none
+    } = .blocked (.missing [
+      .inputFact "f_place_in_romania" [],
+      .inputFact "f_from_economic_activity" []]) ∧
+    (evalD300 {
+      collectedVatRat := 0, deductibleVatRat := 0, reverseChargeCollectedRat := 0,
+      reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0,
+      priorPayableCarryRat := 0, priorNegativeCarryRat := 600000
+    }).refundPermittedAfterCpf219 =
+      .blocked (.missing [.inputFact "f_refund_claim_prescribed_cpf219" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVII

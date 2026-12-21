@@ -56,7 +56,11 @@ inductive Art332LettingOutcomeStatus where
 structure Art332LettingResult where
   outcomeStatus : Art332LettingOutcomeStatus
   modernizationExceedsTwentyPercent : Option Bool
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
+  if o.isNone then [fk] else []
 
 /-- Evaluates Art. 332(1)-(7): pre-accession immovable letting/leasing adjustments under Art. 292(2)(e),
     enforcing the exact 20% threshold excluding land and the Art. 332(1)(e) pre-accession start /
@@ -64,40 +68,56 @@ structure Art332LettingResult where
 def evalArt332PreAccessionImmovableLettingAdjustment (f : Art332LettingFacts) :
     Verdict Art332LettingResult :=
   match f.builtOrAcquiredOrModernizedBeforeAccessionArt332_1 with
-  | none => .value ⟨.needsEvidence, none⟩
-  | some false => .value ⟨.outsidePreAccessionArt332Scope, none⟩
+  | none =>
+      .value ⟨.needsEvidence, none,
+        [.inputFact "f_built_or_acquired_or_modernized_before_accession_art332_1" []]⟩
+  | some false => .value ⟨.outsidePreAccessionArt332Scope, none, []⟩
   | some true =>
       match f.hasPostAccessionModernizationArt332_1_d, f.hadPriorInputVatDeductionRight, f.electsTaxationOptionForArt292_2_eLetting with
       | some false, some true, some false =>
-          .value ⟨.specialNormsAdjustmentPriorDeductionExemptLettingArt332_2, none⟩
+          .value ⟨.specialNormsAdjustmentPriorDeductionExemptLettingArt332_2, none, []⟩
       | some false, some false, some true =>
-          .value ⟨.specialNormsPositiveAdjustmentNoPriorDeductionTaxedLettingArt332_3, none⟩
+          .value ⟨.specialNormsPositiveAdjustmentNoPriorDeductionTaxedLettingArt332_3, none, []⟩
       | _, some true, some true | _, some false, some false =>
-          .value ⟨.noArt332LettingAdjustmentTriggered, none⟩
+          .value ⟨.noArt332LettingAdjustmentTriggered, none, []⟩
       | some true, some hadDed, some _ =>
           match f.modernizationValueBani, f.postModernizationPropertyExclLandValueBani with
           | some modV, some propV =>
               if propV == 0 then
-                .value ⟨.needsEvidence, none⟩
+                .value ⟨.needsEvidence, none,
+                  [.inputFact "f_post_modernization_property_excl_land_value_lei" []]⟩
               else
                 let over20 := exceedsTwentyPercent modV propV
                 if over20 then
                   if hadDed then
-                    .value ⟨.fullArt305AdjustmentModernizationOver20PctExemptLettingArt332_5, some true⟩
+                    .value ⟨.fullArt305AdjustmentModernizationOver20PctExemptLettingArt332_5, some true, []⟩
                   else
-                    .value ⟨.fullArt305PositiveAdjustmentModernizationOver20PctTaxedLettingArt332_7, some true⟩
+                    .value ⟨.fullArt305PositiveAdjustmentModernizationOver20PctTaxedLettingArt332_7, some true, []⟩
                 else
                   match f.postAccessionWorkBegunBeforeAndFinishedAfterAccessionArt332_1_e with
                   | some true =>
                       if hadDed then
-                        .value ⟨.specialNormsAdjustmentModernizationAtMost20PctExemptLettingArt332_4, some false⟩
+                        .value ⟨.specialNormsAdjustmentModernizationAtMost20PctExemptLettingArt332_4, some false, []⟩
                       else
-                        .value ⟨.specialNormsPositiveAdjustmentModernizationAtMost20PctTaxedLettingArt332_6, some false⟩
+                        .value ⟨.specialNormsPositiveAdjustmentModernizationAtMost20PctTaxedLettingArt332_6, some false, []⟩
                   | some false =>
-                      .value ⟨.workOutsideArt332_4_6, some false⟩
-                  | none => .value ⟨.needsEvidence, some false⟩
-          | _, _ => .value ⟨.needsEvidence, none⟩
-      | _, _, _ => .value ⟨.needsEvidence, none⟩
+                      .value ⟨.workOutsideArt332_4_6, some false, []⟩
+                  | none =>
+                      .value ⟨.needsEvidence, some false,
+                        [.inputFact "f_post_accession_work_begun_before_and_finished_after_accession_art332_1_e" []]⟩
+          | _, _ =>
+              .value ⟨.needsEvidence, none,
+                optMissing f.modernizationValueBani (.inputFact "f_modernization_value_lei" []) ++
+                optMissing f.postModernizationPropertyExclLandValueBani
+                  (.inputFact "f_post_modernization_property_excl_land_value_lei" [])⟩
+      | _, _, _ =>
+          .value ⟨.needsEvidence, none,
+            optMissing f.hasPostAccessionModernizationArt332_1_d
+              (.inputFact "f_has_post_accession_modernization_art332_1_d" []) ++
+            optMissing f.hadPriorInputVatDeductionRight
+              (.inputFact "f_had_prior_input_vat_deduction_right" []) ++
+            optMissing f.electsTaxationOptionForArt292_2_eLetting
+              (.inputFact "f_elects_taxation_option_for_art292_2_e_letting" [])⟩
 
 /-!
 ## 2. Article 332(1), (8)–(14) — Pre-Accession Building & Land Disposal Adjustments (5-Year Cap vs Full Art. 305 & Art. 332(14) New-Building Exclusion)
@@ -133,6 +153,7 @@ inductive Art332SaleOutcomeStatus where
 structure Art332SaleResult where
   outcomeStatus : Art332SaleOutcomeStatus
   applicableAdjustmentPeriodYears : Option Nat
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 332(8)-(14) pre-accession building/non-buildable land sale adjustments: enforces
@@ -141,47 +162,65 @@ structure Art332SaleResult where
 def evalArt332PreAccessionBuildingSaleAdjustment (f : Art332SaleFacts) :
     Verdict Art332SaleResult :=
   if f.isNewBuildingUnderArt292_2_fArt332_14 == some true then
-    .value ⟨.excludedNewBuildingUnderArt332_14, none⟩
+    .value ⟨.excludedNewBuildingUnderArt332_14, none, []⟩
   else if f.isNewBuildingUnderArt292_2_fArt332_14.isNone then
-    .value ⟨.needsEvidence, none⟩
+    .value ⟨.needsEvidence, none, [.inputFact "f_is_new_building_under_art292_2_f_art332_14" []]⟩
   else
     match f.builtOrAcquiredOrModernizedBeforeAccessionArt332_1 with
-    | none => .value ⟨.needsEvidence, none⟩
-    | some false => .value ⟨.outsidePreAccessionArt332Scope, none⟩
+    | none =>
+        .value ⟨.needsEvidence, none,
+          [.inputFact "f_built_or_acquired_or_modernized_before_accession_art332_1" []]⟩
+    | some false => .value ⟨.outsidePreAccessionArt332Scope, none, []⟩
     | some true =>
         match f.hasPostAccessionModernizationArt332_1_d, f.hadPriorInputVatDeductionRight, f.electsTaxationOptionForArt292_2_fSale with
         | some false, some true, some false =>
-            .value ⟨.adjustDeductedVatUnderArt305CappedAt5YearsArt332_8, some 5⟩
+            .value ⟨.adjustDeductedVatUnderArt305CappedAt5YearsArt332_8, some 5, []⟩
         | some false, some false, some true =>
-            .value ⟨.adjustUndeductedVatUnderArt305CappedAt5YearsArt332_9, some 5⟩
+            .value ⟨.adjustUndeductedVatUnderArt305CappedAt5YearsArt332_9, some 5, []⟩
         | _, some true, some true | _, some false, some false =>
-            .value ⟨.noArt332SaleAdjustmentTriggered, none⟩
+            .value ⟨.noArt332SaleAdjustmentTriggered, none, []⟩
         | some true, some hadDed, some _ =>
             match f.modernizationValueBani, f.postModernizationBuildingExclLandValueBani with
             | some modV, some bldV =>
                 if bldV == 0 then
-                  .value ⟨.needsEvidence, none⟩
+                  .value ⟨.needsEvidence, none,
+                    [.inputFact "f_post_modernization_building_excl_land_value_lei" []]⟩
                 else if exceedsTwentyPercent modV bldV then
                   if hadDed then
-                    .value ⟨.adjustPreAndPostVatFullArt305ModernizationOver20PctArt332_11, some 20⟩
+                    .value ⟨.adjustPreAndPostVatFullArt305ModernizationOver20PctArt332_11, some 20, []⟩
                   else
-                    .value ⟨.adjustPreAndPostUndeductedVatFullArt305Over20PctArt332_13, some 20⟩
+                    .value ⟨.adjustPreAndPostUndeductedVatFullArt305Over20PctArt332_13, some 20, []⟩
                 else
                   match f.postAccessionWorkBegunBeforeAndFinishedAfterAccessionArt332_1_e with
                   | some true =>
                       if hadDed then
-                        .value ⟨.adjustPreAndPostVatCappedAt5YearsModernizationAtMost20PctArt332_10, some 5⟩
+                        .value ⟨.adjustPreAndPostVatCappedAt5YearsModernizationAtMost20PctArt332_10, some 5, []⟩
                       else
                         -- Unlike (9), (10), (11) and (13), (12) omits acquisition.
                         match f.builtOrTransformedOrModernizedBeforeAccessionArt332_12 with
                         | some true =>
-                            .value ⟨.adjustPreAndPostUndeductedVatCappedAt5YearsAtMost20PctArt332_12, some 5⟩
-                        | some false => .value ⟨.acquisitionAloneInsufficientArt332_12, none⟩
-                        | none => .value ⟨.needsEvidence, none⟩
-                  | some false => .value ⟨.workOutsideArt332_10_12, none⟩
-                  | none => .value ⟨.needsEvidence, none⟩
-            | _, _ => .value ⟨.needsEvidence, none⟩
-        | _, _, _ => .value ⟨.needsEvidence, none⟩
+                            .value ⟨.adjustPreAndPostUndeductedVatCappedAt5YearsAtMost20PctArt332_12, some 5, []⟩
+                        | some false => .value ⟨.acquisitionAloneInsufficientArt332_12, none, []⟩
+                        | none =>
+                            .value ⟨.needsEvidence, none,
+                              [.inputFact "f_built_or_transformed_or_modernized_before_accession_art332_12" []]⟩
+                  | some false => .value ⟨.workOutsideArt332_10_12, none, []⟩
+                  | none =>
+                      .value ⟨.needsEvidence, none,
+                        [.inputFact "f_post_accession_work_begun_before_and_finished_after_accession_art332_1_e" []]⟩
+            | _, _ =>
+                .value ⟨.needsEvidence, none,
+                  optMissing f.modernizationValueBani (.inputFact "f_modernization_value_lei" []) ++
+                  optMissing f.postModernizationBuildingExclLandValueBani
+                    (.inputFact "f_post_modernization_building_excl_land_value_lei" [])⟩
+        | _, _, _ =>
+            .value ⟨.needsEvidence, none,
+              optMissing f.hasPostAccessionModernizationArt332_1_d
+                (.inputFact "f_has_post_accession_modernization_art332_1_d" []) ++
+              optMissing f.hadPriorInputVatDeductionRight
+                (.inputFact "f_had_prior_input_vat_deduction_right" []) ++
+              optMissing f.electsTaxationOptionForArt292_2_fSale
+                (.inputFact "f_elects_taxation_option_for_art292_2_f_sale" [])⟩
 
 /-!
 ## 3. Article 332(15)–(25) — Transitional Contracts, Leasing, Exemption Certificates, Construction, JVs & 2013 Theft Cancellation
@@ -237,6 +276,7 @@ inductive Art332TransitionalOutcomeStatus where
 
 structure Art332TransitionalResult where
   outcomeStatus : Art332TransitionalOutcomeStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 332(15)-(25): pre-2007 installment sales and leasing interest exclusion, imported
@@ -247,51 +287,62 @@ def evalArt332TransitionalContractsCertificatesAnd2013Theft (f : Art332Transitio
     Verdict Art332TransitionalResult :=
   let datedException (outcome : Art332TransitionalOutcomeStatus) : Verdict Art332TransitionalResult :=
     match f.relevantDateOrAddendumDate with
-    | none => .value ⟨.needsEvidence⟩
-    | some d => .value ⟨if d < euAccessionDate then outcome else .specialConditionsNotMet⟩
+    | none => .value ⟨.needsEvidence, [.inputFact "f_relevant_date_or_addendum_date" []]⟩
+    | some d => .value ⟨if d < euAccessionDate then outcome else .specialConditionsNotMet, []⟩
   match f.contractOrScenarioKind with
-  | .unknown => .value ⟨.needsEvidence⟩
+  | .unknown => .value ⟨.needsEvidence, [.inputFact "f_contract_or_scenario_kind" []]⟩
   | .instalmentSaleConcludedBy2006_12_31Art332_15
   | .leasingContractConcludedBy2006_12_31Art332_15 =>
       if f.continuesAfterAccessionArt332_15 == some false ||
           f.relevantDateOrAddendumDate.any (· ≥ euAccessionDate) then
-        .value ⟨.specialConditionsNotMet⟩
-      else if f.continuesAfterAccessionArt332_15.isNone then .value ⟨.needsEvidence⟩
+        .value ⟨.specialConditionsNotMet, []⟩
+      else if f.continuesAfterAccessionArt332_15.isNone then
+        .value ⟨.needsEvidence,
+          optMissing f.relevantDateOrAddendumDate (.inputFact "f_relevant_date_or_addendum_date" []) ++
+          [.inputFact "f_continues_after_accession_art332_15" []]⟩
       else if f.contractOrScenarioKind == .instalmentSaleConcludedBy2006_12_31Art332_15 then
         datedException .instalmentVatChargeableOnContractualDueDatesArt332_15
       else datedException .leasingInterestExcludedFromVatBaseArt332_15
   | .preAccessionImportedLeasedMovablesBoughtAfterAccessionArt332_16 =>
       match f.romanianLessorAndUserArt332_16 with
-      | some true => .value ⟨.importAtLeaseCompletionOnResidualValueArt332_16⟩
-      | some false => .value ⟨.specialConditionsNotMet⟩
-      | none => .value ⟨.needsEvidence⟩
+      | some true => .value ⟨.importAtLeaseCompletionOnResidualValueArt332_16, []⟩
+      | some false => .value ⟨.specialConditionsNotMet, []⟩
+      | none => .value ⟨.needsEvidence, [.inputFact "f_romanian_lessor_and_user_art332_16" []]⟩
   | .capitalGoodCommissionedIn2006Art332_17 =>
       -- The selected scenario already establishes the year. Check any supplied exact date.
       if f.relevantDateOrAddendumDate.any (fun d => d < ymd 2006 1 1 || d ≥ euAccessionDate) then
-        .value ⟨.specialConditionsNotMet⟩
-      else .value ⟨.capitalGoodSubjectToArt305AdjustmentRegimeArt332_17⟩
+        .value ⟨.specialConditionsNotMet, []⟩
+      else .value ⟨.capitalGoodSubjectToArt305AdjustmentRegimeArt332_17, []⟩
   | .preAccessionAidExemptionCertificateArt332_18 =>
       match f.isAddendumOrCertificateSupplement, f.relevantDateOrAddendumDate with
       | some true, some d =>
           if d > euAccessionDate then
-            .value ⟨.certificateSupplementProhibitedAfter2007_01_01Art332_18⟩
-          else .value ⟨.supplementOutsideProhibitionArt332_18⟩
-      | some false, _ => .value ⟨.preAccessionExemptionCertificateRemainsValidArt332_18⟩
-      | _, _ => .value ⟨.needsEvidence⟩
+            .value ⟨.certificateSupplementProhibitedAfter2007_01_01Art332_18, []⟩
+          else .value ⟨.supplementOutsideProhibitionArt332_18, []⟩
+      | some false, _ => .value ⟨.preAccessionExemptionCertificateRemainsValidArt332_18, []⟩
+      | none, _ =>
+          .value ⟨.needsEvidence, [.inputFact "f_is_addendum_or_certificate_supplement" []]⟩
+      | some true, none =>
+          .value ⟨.needsEvidence, [.inputFact "f_relevant_date_or_addendum_date" []]⟩
   | .sameAmountContractorCorrectionArt332_18 =>
-      .value ⟨.taxAuthorityMayCorrectContractorsOnRequestArt332_18⟩
+      .value ⟨.taxAuthorityMayCorrectContractorsOnRequestArt332_18, []⟩
   | .firmResearchOrMonumentContractConcludedBy2006_12_31Art332_19_20 =>
       match f.isAddendumOrCertificateSupplement with
       | some false => datedException .contractEffectiveDateLawArt332_19
       | some true =>
           match f.originalContractDateArt332_20, f.relevantDateOrAddendumDate with
           | some original, some d =>
-              if original ≥ euAccessionDate || d < original then .value ⟨.specialConditionsNotMet⟩
+              if original ≥ euAccessionDate || d < original then .value ⟨.specialConditionsNotMet, []⟩
               else if d ≥ euAccessionDate then
-                .value ⟨.addendumFrom2007_01_01GovernedByPostAccessionLawArt332_20⟩
-              else .value ⟨.contractEffectiveDateLawArt332_19⟩
-          | _, _ => .value ⟨.needsEvidence⟩
-      | none => .value ⟨.needsEvidence⟩
+                .value ⟨.addendumFrom2007_01_01GovernedByPostAccessionLawArt332_20, []⟩
+              else .value ⟨.contractEffectiveDateLawArt332_19, []⟩
+          | _, _ =>
+              .value ⟨.needsEvidence,
+                optMissing f.relevantDateOrAddendumDate (.inputFact "f_relevant_date_or_addendum_date" []) ++
+                optMissing f.originalContractDateArt332_20
+                  (.inputFact "f_original_contract_date_art332_20_date" [])⟩
+      | none =>
+          .value ⟨.needsEvidence, [.inputFact "f_is_addendum_or_certificate_supplement" []]⟩
   | .constructionPerformanceGuaranteeInvoicedBy2006_12_31Art332_21 =>
       datedException .guaranteeCreationDateLawForChargeabilityArt332_21
   | .generalContractorPre2007DeliveryVatElectionArt332_22 =>
@@ -300,14 +351,16 @@ def evalArt332TransitionalContractsCertificatesAnd2013Theft (f : Art332Transitio
       datedException .jvRemainsDistinctTaxablePersonUntilContractCompletionArt332_23
   | .otherOngoingContractPostAccessionArt332_24 =>
       match f.ongoingAtAccessionWithoutArt332Or333Exception with
-      | some true => .value ⟨.governedByTitleViiPostAccessionGeneralRuleArt332_24⟩
-      | some false => .value ⟨.specialConditionsNotMet⟩
-      | none => .value ⟨.needsEvidence⟩
+      | some true => .value ⟨.governedByTitleViiPostAccessionGeneralRuleArt332_24, []⟩
+      | some false => .value ⟨.specialConditionsNotMet, []⟩
+      | none =>
+          .value ⟨.needsEvidence, [.inputFact "f_ongoing_at_accession_without_art332_or333_exception" []]⟩
   | .stolenGoodsVatAdjustedIn2013Art332_25 =>
       match f.hasFinalJudicialJudgmentProvingTheftArt332_25 with
-      | some true => .value ⟨.mayCancel2013StolenGoodsVatAdjustmentOnFinalJudgmentDateArt332_25⟩
-      | some false => .value ⟨.cannotCancel2013AdjustmentWithoutFinalJudicialJudgmentArt332_25⟩
-      | none => .value ⟨.needsEvidence⟩
+      | some true => .value ⟨.mayCancel2013StolenGoodsVatAdjustmentOnFinalJudgmentDateArt332_25, []⟩
+      | some false => .value ⟨.cannotCancel2013AdjustmentWithoutFinalJudicialJudgmentArt332_25, []⟩
+      | none =>
+          .value ⟨.needsEvidence, [.inputFact "f_has_final_judicial_judgment_proving_theft_art332_25" []]⟩
 
 /-!
 ## 4. Article 333(1)–(3) — Pre/Post-Accession Suspensive Customs Regimes, Deemed Imports & Chargeable-Event Exclusions
@@ -367,6 +420,7 @@ inductive Art333OutcomeStatus where
 
 structure Art333Result where
   outcomeStatus : Art333OutcomeStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 333(1)-(3): continuity of pre-accession suspensive customs provisions for Bulgarian/EU
@@ -379,14 +433,19 @@ def evalArt333PreAndPostAccessionCustomsAndDeemedImports (f : Art333Facts) :
     else if [origin, entry, remained].contains none then none
     else some true
   match f.track with
-  | .unknown => .value ⟨.needsEvidence⟩
+  | .unknown => .value ⟨.needsEvidence, [.inputFact "f_track" []]⟩
   | .suspensiveRegimeContinuityArt333_1 orig ent rem =>
       match placement orig ent rem with
-      | some true => .value ⟨.preAccessionSuspensiveProvisionsContinueUntilExitArt333_1⟩
-      | some false => .value ⟨.outsideArt333_1SuspensiveContinuity⟩
-      | none => .value ⟨.needsEvidence⟩
+      | some true => .value ⟨.preAccessionSuspensiveProvisionsContinueUntilExitArt333_1, []⟩
+      | some false => .value ⟨.outsideArt333_1SuspensiveContinuity, []⟩
+      | none =>
+          .value ⟨.needsEvidence,
+            optMissing orig (.inputFact "f_track_suspensive_regime_continuity_art333_1_originated_in_bulgaria_or_pre_accession_eu" []) ++
+            optMissing ent (.inputFact "f_track_suspensive_regime_continuity_art333_1_entered_ro_and_placed_in_suspensive_regime_before_accession" []) ++
+            optMissing rem (.inputFact "f_track_suspensive_regime_continuity_art333_1_remained_in_regime_at_accession_date" [])⟩
   | .deemedImportAndChargeableEventExclusionArt333_2_3 kind eventDate orig ent rem transit
       exempt notImported exportGoods transport returned evidence taxed noRelief firstUse vat =>
+      let fkExport := FactKey.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_dispatched_outside_post_accession_eu_art333_3_a" []
       let qualifies : Option Bool :=
         match kind with
         | .unknown => none
@@ -401,34 +460,75 @@ def evalArt333PreAndPostAccessionCustomsAndDeemedImports (f : Art333Facts) :
             else if exempt == some true && notImported == some true then some true
             else none
       if qualifies == some false || eventDate.any (· < euAccessionDate) then
-        .value ⟨.notAnArt333_2DeemedImport⟩
-      else if qualifies.isNone || eventDate.isNone then .value ⟨.needsEvidence⟩
+        .value ⟨.notAnArt333_2DeemedImport, []⟩
+      else if qualifies.isNone || eventDate.isNone then
+        let mf : List FactKey :=
+          match kind with
+          | .unknown =>
+              [.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_event_kind" []]
+          | .exitFromPreAccessionTemporaryAdmissionArt333_2_a
+          | .exitFromPreAccessionSuspensiveCustomsRegimeArt333_2_b =>
+              optMissing eventDate (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_event_date" []) ++
+              optMissing orig (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_originated_in_bulgaria_or_pre_accession_eu" []) ++
+              optMissing ent (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_entered_ro_and_placed_in_suspensive_regime_before_accession" []) ++
+              optMissing rem (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_remained_in_regime_at_accession_date" [])
+          | .completionOfPreAccessionInternalTransitOrPostalArt333_2_c
+          | .irregularityDuringInternalOrExternalTransitInRoArt333_2_e =>
+              optMissing eventDate (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_event_date" []) ++
+              optMissing transit (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_qualifying_transit_art333_2_c_d" [])
+          | .postAccessionUseOfPreAccessionExemptEuOrBgGoodsArt333_2_f =>
+              optMissing eventDate (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_event_date" []) ++
+              optMissing exempt (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_exempt_or_likely_exempt_art294_1_a_b" []) ++
+              optMissing notImported (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_not_imported_before_accession_in_bulgaria_or_eu" [])
+          | _ =>
+              optMissing eventDate (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_event_date" [])
+        .value ⟨.needsEvidence, mf⟩
       else if exportGoods == some true then
-        .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_a_ExportOutsideEu⟩
+        .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_a_ExportOutsideEu, []⟩
       else
         let noOtherExclusion : Verdict Art333Result :=
-          if exportGoods == some false then .value ⟨.deemedImportWithoutArt333_3Exclusion⟩
-          else .value ⟨.needsEvidence⟩
+          if exportGoods == some false then .value ⟨.deemedImportWithoutArt333_3Exclusion, []⟩
+          else .value ⟨.needsEvidence, [fkExport]⟩
         if kind != .exitFromPreAccessionTemporaryAdmissionArt333_2_a then noOtherExclusion
         else
           match transport with
-          | none => .value ⟨.needsEvidence⟩
+          | none =>
+              .value ⟨.needsEvidence,
+                if exportGoods.isNone then [fkExport]
+                else [.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_is_means_of_transport" []]⟩
           | some false =>
               if returned == some false then noOtherExclusion
               else if returned == some true && evidence == some true then
-                .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_b_ReturnedNonTransportGoods⟩
+                .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_b_ReturnedNonTransportGoods, []⟩
               else if evidence == some false && exportGoods == some false then
-                .value ⟨.directReturnNotProvedPoint110_3⟩
-              else .value ⟨.needsEvidence⟩
+                .value ⟨.directReturnNotProvedPoint110_3, []⟩
+              else
+                let mf :=
+                  if exportGoods.isNone then [fkExport]
+                  else if returned.isNone then
+                    [.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_non_transport_goods_returned_to_exporter_ms_art333_3_b" []]
+                  else
+                    [.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_direct_return_evidence_point110_3" []]
+                .value ⟨.needsEvidence, mf⟩
           | some true =>
               -- Point 110(4) sets a strict 1,000 lei limit only for the deemed condition.
               let deemed := firstUse.any (· < art333TransportPre1999Cutoff) && vat.any (· < 100000)
               if taxed == some true || noRelief == some true || deemed then
-                .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_c_QualifyingTransportEquipment⟩
+                .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_c_QualifyingTransportEquipment, []⟩
               else if taxed == some false && noRelief == some false &&
                       (firstUse.any (· ≥ art333TransportPre1999Cutoff) || vat.any (· ≥ 100000)) then
                 noOtherExclusion
-              else .value ⟨.needsEvidence⟩
+              else
+                let historyMissing :=
+                  optMissing taxed (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_acquired_or_imported_under_normal_taxation_before_accession" []) ++
+                  optMissing noRelief (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_no_export_exemption_or_refund" [])
+                let mf :=
+                  if exportGoods.isNone then [fkExport]
+                  else if !historyMissing.isEmpty then historyMissing
+                  else
+                    optMissing firstUse (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_first_use_date" []) ++
+                    optMissing vat (.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_import_vat_lei" [])
+                .value ⟨.needsEvidence, mf⟩
 
 /-!
 ## 5. Universal Lean Proofs & Kernel Regressions
@@ -437,7 +537,7 @@ def evalArt333PreAndPostAccessionCustomsAndDeemedImports (f : Art333Facts) :
 theorem art332_14_new_building_always_excludes_paragraphs_8_to_13
     (b m e had opt basis : Option Bool) (mv bv : Option Nat) :
     evalArt332PreAccessionBuildingSaleAdjustment ⟨some true, b, m, e, mv, bv, had, opt, basis⟩ =
-    .value ⟨.excludedNewBuildingUnderArt332_14, none⟩ := by
+    .value ⟨.excludedNewBuildingUnderArt332_14, none, []⟩ := by
   rfl
 
 theorem art332_1_e_exact_20pct_boundary (modV propV : Nat) (hp : propV > 0) :
@@ -449,14 +549,14 @@ theorem art332_18_supplement_after_accession_prohibited
     (d : Day) (hd : d > euAccessionDate) (t : Option Bool) :
     evalArt332TransitionalContractsCertificatesAnd2013Theft
       ⟨.preAccessionAidExemptionCertificateArt332_18, some d, some true, t, none, none, none, none⟩ =
-    .value ⟨.certificateSupplementProhibitedAfter2007_01_01Art332_18⟩ := by
+    .value ⟨.certificateSupplementProhibitedAfter2007_01_01Art332_18, []⟩ := by
   simp [evalArt332TransitionalContractsCertificatesAnd2013Theft, hd]
 
 theorem art332_20_addendum_from_2007_always_post_accession_law
     (d original : Day) (hd : d ≥ euAccessionDate) (ho : original < euAccessionDate) (t : Option Bool) :
     evalArt332TransitionalContractsCertificatesAnd2013Theft
       ⟨.firmResearchOrMonumentContractConcludedBy2006_12_31Art332_19_20, some d, some true, t, none, none, some original, none⟩ =
-    .value ⟨.addendumFrom2007_01_01GovernedByPostAccessionLawArt332_20⟩ := by
+    .value ⟨.addendumFrom2007_01_01GovernedByPostAccessionLawArt332_20, []⟩ := by
   simp [evalArt332TransitionalContractsCertificatesAnd2013Theft, hd]
   exact ⟨ho, Int.le_trans (Int.le_of_lt ho) hd⟩
 
@@ -464,7 +564,7 @@ theorem art332_25_2013_theft_final_judgment_cancels_adjustment
     (d : Option Day) (s : Option Bool) :
     evalArt332TransitionalContractsCertificatesAnd2013Theft
       ⟨.stolenGoodsVatAdjustedIn2013Art332_25, d, s, some true, none, none, none, none⟩ =
-    .value ⟨.mayCancel2013StolenGoodsVatAdjustmentOnFinalJudgmentDateArt332_25⟩ := by
+    .value ⟨.mayCancel2013StolenGoodsVatAdjustmentOnFinalJudgmentDateArt332_25, []⟩ := by
   rfl
 
 theorem art333_3_a_export_outside_eu_eliminates_chargeable_event
@@ -473,7 +573,7 @@ theorem art333_3_a_export_outside_eu_eliminates_chargeable_event
       ⟨.deemedImportAndChargeableEventExclusionArt333_2_3
         .exitFromPreAccessionSuspensiveCustomsRegimeArt333_2_b (some d)
         (some true) (some true) (some true) none none none (some true) tr ret none none none none none⟩ =
-    .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_a_ExportOutsideEu⟩ := by
+    .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_a_ExportOutsideEu, []⟩ := by
   simp [evalArt333PreAndPostAccessionCustomsAndDeemedImports, hd]
 
 -- Kernel regressions
@@ -481,18 +581,57 @@ example : exceedsTwentyPercent 20000 100000 = false := by decide +kernel
 example : exceedsTwentyPercent 20001 100000 = true := by decide +kernel
 example : (evalArt332PreAccessionBuildingSaleAdjustment
             ⟨some false, some true, some true, some true, some 20000, some 100000, some true, some false, none⟩) =
-          .value ⟨.adjustPreAndPostVatCappedAt5YearsModernizationAtMost20PctArt332_10, some 5⟩ := by decide +kernel
+          .value ⟨.adjustPreAndPostVatCappedAt5YearsModernizationAtMost20PctArt332_10, some 5, []⟩ := by decide +kernel
 example : (evalArt332PreAccessionBuildingSaleAdjustment
             ⟨some false, some true, some true, some true, some 20001, some 100000, some true, some false, none⟩) =
-          .value ⟨.adjustPreAndPostVatFullArt305ModernizationOver20PctArt332_11, some 20⟩ := by decide +kernel
+          .value ⟨.adjustPreAndPostVatFullArt305ModernizationOver20PctArt332_11, some 20, []⟩ := by decide +kernel
 example : (evalArt332TransitionalContractsCertificatesAnd2013Theft
             ⟨.leasingContractConcludedBy2006_12_31Art332_15, some (ymd 2006 12 31), none, none, some true, none, none, none⟩) =
-          .value ⟨.leasingInterestExcludedFromVatBaseArt332_15⟩ := by decide +kernel
+          .value ⟨.leasingInterestExcludedFromVatBaseArt332_15, []⟩ := by decide +kernel
 example : (evalArt333PreAndPostAccessionCustomsAndDeemedImports
             ⟨.deemedImportAndChargeableEventExclusionArt333_2_3
               .exitFromPreAccessionTemporaryAdmissionArt333_2_a (some (ymd 2007 3 1))
               (some true) (some true) (some true) none none none (some false) (some true)
               none none (some false) (some false) (some (ymd 1998 12 31)) (some 99999)⟩) =
-          .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_c_QualifyingTransportEquipment⟩ := by decide +kernel
+          .value ⟨.deemedImportButNoChargeableEventUnderArt333_3_c_QualifyingTransportEquipment, []⟩ := by decide +kernel
+
+-- Missing-fact reporting regressions
+example :
+    (match evalArt332PreAccessionImmovableLettingAdjustment
+        ⟨some true, some true, none, some 10000, some 100000, some true, some false⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.modernizationExceedsTwentyPercent == some false &&
+         r.missingFacts == [.inputFact "f_post_accession_work_begun_before_and_finished_after_accession_art332_1_e" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt332PreAccessionBuildingSaleAdjustment
+        ⟨some false, some true, some true, some true, some 10000, some 100000, some false, some true, none⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.missingFacts == [.inputFact "f_built_or_transformed_or_modernized_before_accession_art332_12" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt332TransitionalContractsCertificatesAnd2013Theft
+        ⟨.firmResearchOrMonumentContractConcludedBy2006_12_31Art332_19_20, none, some true, none, none, none, none, none⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.missingFacts == [.inputFact "f_relevant_date_or_addendum_date" [],
+                            .inputFact "f_original_contract_date_art332_20_date" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt333PreAndPostAccessionCustomsAndDeemedImports
+        ⟨.deemedImportAndChargeableEventExclusionArt333_2_3
+          .exitFromPreAccessionTemporaryAdmissionArt333_2_a (some (ymd 2007 3 1))
+          (some true) (some true) (some true) none none none (some false) (some true)
+          none none (some false) (some false) none none⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.missingFacts == [.inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_first_use_date" [],
+                            .inputFact "f_track_deemed_import_and_chargeable_event_exclusion_art333_2_3_import_vat_lei" []]
+     | _ => false) = true := by decide +kernel
 
 end RoFiscal.Articles.Art332_334_VatTransition

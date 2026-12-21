@@ -133,7 +133,19 @@ structure Art143UnemploymentResult where
   budgetBorneCasBani : Option Rat
   withheldFromBenefitBani : Option Rat
   netBenefitAfterCasBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art143UnemploymentMissingFacts (f : Art143UnemploymentFacts)
+    (st : Art143UnemploymentStatus) : List FactKey :=
+  match st with
+  | .needsStatutoryDepartureCheck | .needsMonthlyEntitlementAmount | .needsAverageGrossSalary =>
+      let m1 := if f.monthlyEntitlementBani.isNone then [.inputFact "f_monthly_entitlement_lei" []] else []
+      let m2 := if f.avgGrossSalaryBani.isNone && f.monthlyEntitlementBani != some 0
+        then [.inputFact "f_avg_gross_salary_lei" []] else []
+      let m3 := if f.statutoryDeparture.isNone then [.inputFact "f_statutory_departure" []] else []
+      m1 ++ m2 ++ m3
+  | _ => []
 
 /-- Art. 143(1)-(3), (5) & Art. 146(6): Monthly CAS base, strict `5 * G` per-place ceiling, and full
     unemployment insurance budget funding at 25% normal working conditions rate for ONE entitlement month
@@ -159,6 +171,7 @@ def evalArt143UnemploymentCas (f : Art143UnemploymentFacts) : Art143Unemployment
     budgetBorneCasBani := none
     withheldFromBenefitBani := none
     netBenefitAfterCasBani := none
+    missingFacts := art143UnemploymentMissingFacts f st
   }
   match f.entitlementKind with
   | .outsideArt136d =>
@@ -200,6 +213,7 @@ def evalArt143UnemploymentCas (f : Art143UnemploymentFacts) : Art143Unemployment
                   budgetBorneCasBani := some 0
                   withheldFromBenefitBani := some 0
                   netBenefitAfterCasBani := some 0
+                  missingFacts := []
                 }
               | none => {
                   status := .calculated
@@ -214,6 +228,7 @@ def evalArt143UnemploymentCas (f : Art143UnemploymentFacts) : Art143Unemployment
                   budgetBorneCasBani := some 0
                   withheldFromBenefitBani := some 0
                   netBenefitAfterCasBani := some 0
+                  missingFacts := []
                 }
           | some amt =>
               match f.avgGrossSalaryBani with
@@ -247,6 +262,7 @@ def evalArt143UnemploymentCas (f : Art143UnemploymentFacts) : Art143Unemployment
                       budgetBorneCasBani := some casExact
                       withheldFromBenefitBani := some 0
                       netBenefitAfterCasBani := some (amt : Rat)
+                      missingFacts := []
                     }
 
 /-!
@@ -305,7 +321,18 @@ structure Art143SicknessResult where
   withheldFromBenefitBani : Option Rat
   budgetBorneCasBani : Option Rat
   netBenefitAfterCasBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art143SicknessMissingFacts (f : Art143SicknessFacts)
+    (st : Art143SicknessStatus) : List FactKey :=
+  match st with
+  | .needsSicknessBenefitAmount | .needsAverageGrossSalary =>
+      let m1 := if f.sicknessBenefitBani.isNone then [.inputFact "f_sickness_benefit_lei" []] else []
+      let m2 := if f.avgGrossSalaryBani.isNone && f.sicknessBenefitBani != some 0
+        then [.inputFact "f_avg_gross_salary_lei" []] else []
+      m1 ++ m2
+  | _ => []
 
 /-- Art. 143(4) & Art. 146(5)-(6): During medical leave of unemployed persons (excluding occupational accidents
     and occupational diseases), Art. 143(4) sets the raw monthly base to the social health insurance allowance,
@@ -331,6 +358,7 @@ def evalArt143SicknessCas (f : Art143SicknessFacts) : Art143SicknessResult :=
     withheldFromBenefitBani := none
     budgetBorneCasBani := none
     netBenefitAfterCasBani := none
+    missingFacts := art143SicknessMissingFacts f st
   }
   let excluded (st : Art143SicknessStatus) : Art143SicknessResult := {
     status := st
@@ -345,6 +373,7 @@ def evalArt143SicknessCas (f : Art143SicknessFacts) : Art143SicknessResult :=
     withheldFromBenefitBani := some 0
     budgetBorneCasBani := some 0
     netBenefitAfterCasBani := f.sicknessBenefitBani.map (fun amt => (amt : Rat))
+    missingFacts := []
   }
   if !f.recipientIsUnemployed then
     partialRes .outsideScopeNotUnemployed .notApplicableUnderArt143 none none none none
@@ -379,6 +408,7 @@ def evalArt143SicknessCas (f : Art143SicknessFacts) : Art143SicknessResult :=
                 withheldFromBenefitBani := some 0
                 budgetBorneCasBani := some 0
                 netBenefitAfterCasBani := some 0
+                missingFacts := []
               }
             | none => {
                 status := .calculated
@@ -393,6 +423,7 @@ def evalArt143SicknessCas (f : Art143SicknessFacts) : Art143SicknessResult :=
                 withheldFromBenefitBani := some 0
                 budgetBorneCasBani := some 0
                 netBenefitAfterCasBani := some 0
+                missingFacts := []
               }
         | some amt =>
             match f.avgGrossSalaryBani with
@@ -425,6 +456,7 @@ def evalArt143SicknessCas (f : Art143SicknessFacts) : Art143SicknessResult :=
                     withheldFromBenefitBani := some casExact
                     budgetBorneCasBani := some 0
                     netBenefitAfterCasBani := some netExact
+                    missingFacts := []
                   }
 
 /-!
@@ -684,6 +716,22 @@ theorem art143_sickness_examples :
     sAccident.status = .excludedOccupationalAccident ∧ sAccident.withheldFromBenefitBani = some 0 ∧
     sAccident.netBenefitAfterCasBani = some 240000 ∧
     sDisease.status = .excludedOccupationalDisease ∧ sDisease.netBenefitAfterCasBani = none := by
+  decide +kernel
+
+theorem art143_missing_facts_examples :
+    (evalArt143UnemploymentCas ⟨.unemploymentBenefit, none, 0, none, none⟩).missingFacts =
+      [.inputFact "f_monthly_entitlement_lei" [], .inputFact "f_avg_gross_salary_lei" [],
+       .inputFact "f_statutory_departure" []] ∧
+    (evalArt143UnemploymentCas ⟨.unemploymentBenefit, some 0, 0, none, none⟩).missingFacts =
+      [.inputFact "f_statutory_departure" []] ∧
+    (evalArt143UnemploymentCas ⟨.unemploymentBenefit, some 500000, 0, none, some false⟩).missingFacts =
+      [.inputFact "f_avg_gross_salary_lei" []] ∧
+    (evalArt143UnemploymentCas ⟨.outsideArt136d, none, 0, none, none⟩).missingFacts = [] ∧
+    (evalArt143SicknessCas ⟨true, .ordinarySicknessOrMaternity, none, 0, none⟩).missingFacts =
+      [.inputFact "f_sickness_benefit_lei" [], .inputFact "f_avg_gross_salary_lei" []] ∧
+    (evalArt143SicknessCas ⟨true, .ordinarySicknessOrMaternity, some 500000, 0, none⟩).missingFacts =
+      [.inputFact "f_avg_gross_salary_lei" []] ∧
+    (evalArt143SicknessCas ⟨true, .unknownCause, none, 0, none⟩).missingFacts = [] := by
   decide +kernel
 
 end RoFiscal.Articles.Art143

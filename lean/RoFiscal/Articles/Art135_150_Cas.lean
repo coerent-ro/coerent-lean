@@ -271,7 +271,40 @@ structure Art135ScopeResult where
   statutoryOverrideApplied : Art135CasTriStatus
   jan1RuleIgnoresMidYearChanges : Art135CasTriStatus
   foreignRoutingRule : Art135ForeignRoutingRule
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art135ScopeMissingFacts (f : Art135ScopeFacts)
+    (st : Art135ScopeStatus) : List FactKey :=
+  match st with
+  | .needsNormativeActApprovalConfirmation =>
+      let isAnnual := match f.purpose with
+        | .annualJan1Art148CasThresholds
+        | .annualJan1Art151CasAnnual
+        | .annualJan1Art170CassThresholds
+        | .annualJan1Art174CassIndependent
+        | .annualJan1Art174_1CassOtherIncome => true
+        | _ => false
+      if isAnnual then
+        if f.approvedByGovernmentDecisionHg.isNone
+        then [.inputFact "f_approved_by_government_decision_hg" []] else []
+      else
+        if f.approvedByHgOrNormativeAct.isNone
+        then [.inputFact "f_approved_by_hg_or_normative_act" []] else []
+  | .needsSpecificWagePurpose => [.inputFact "f_purpose" []]
+  | .needsConcurrentMinWagesList =>
+      if f.concurrentMinWagesBani.isEmpty
+      then [.inputFact "f_concurrent_min_wages_lei" []] else []
+  | .needsForeignIncomeNature =>
+      if f.foreignIncomeNature == .notApplicableDomestic
+      then [.inputFact "f_foreign_income_nature" []] else []
+  | .needsJan1HgMinimumWageForYear =>
+      if f.suppliedJan1HgMinimumWageBani.isNone
+      then [.inputFact "f_supplied_jan1_hg_minimum_wage_lei" []] else []
+  | .needsSocialSecurityCoordinationCheck =>
+      if f.roSocialSecurityCoordinationApplies.isNone
+      then [.inputFact "f_ro_social_security_coordination_applies" []] else []
+  | _ => []
 
 /-- Arts. 135, 135^1(1)-(3) & 135^2:
     - Art. 135 confirms Art. 2(2) CAS, CASS, and CAM as mandatory social contributions under Title V.
@@ -299,6 +332,7 @@ def evalArt135TitleVScopeAndMinimumWage (f : Art135ScopeFacts) : Verdict Art135S
     statutoryOverrideApplied := ovr
     jan1RuleIgnoresMidYearChanges := jan1Ign
     foreignRoutingRule := fr
+    missingFacts := art135ScopeMissingFacts f st
   }
   if f.contributionKind == .nonTitleVContributionOrTax then
     .value (mk .outsideTitleVScope)
@@ -460,7 +494,27 @@ structure Art136_137Result where
   digitalNomadExcluded : Art135CasTriStatus
   prosumerExcluded : Art135CasTriStatus
   art60PitExemptionPreservesCas : Art135CasTriStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art136_137MissingFacts (f : Art136_137Facts)
+    (st : Art136_137Status) : List FactKey :=
+  match st with
+  | .needsCoordinationCheck =>
+      if f.roSocialSecurityCoordinationApplies.isNone
+      then [.inputFact "f_ro_social_security_coordination_applies" []] else []
+  | .needsDigitalNomadDetails =>
+      if f.isDigitalNomadOug194.isNone then [.inputFact "f_is_digital_nomad_oug194" []]
+      else if f.daysPresentInRoLast12Months.isNone then [.inputFact "f_days_present_in_ro_last12_months" []]
+      else []
+  | .needsRomanianDeclarationObligationCheck =>
+      if f.hasRomanianDeclarationObligation.isNone
+      then [.inputFact "f_has_romanian_declaration_obligation" []] else []
+  | .needsProsumerQualificationDetails =>
+      (if f.prosumerOrganizedUnderOug44.isNone then [.inputFact "f_prosumer_organized_under_oug44" []] else []) ++
+      (if f.prosumerHasSupplyContract.isNone then [.inputFact "f_prosumer_has_supply_contract" []] else []) ++
+      (if f.prosumerInstalledPowerKwHundredths.isNone then [.inputFact "f_prosumer_installed_power_kw_hundredths" []] else [])
+  | _ => []
 
 /-- Arts. 136 & 137(1)-(2):
     - Classifies ALL 6 taxpayer/payer categories under Art. 136 (`lit. a)-f)`), including the OUG 194/2002
@@ -482,6 +536,7 @@ def evalArt136And137CasTaxpayerAndScope (f : Art136_137Facts) : Verdict Art136_1
     digitalNomadExcluded := dig
     prosumerExcluded := pros
     art60PitExemptionPreservesCas := art60
+    missingFacts := art136_137MissingFacts f st
   }
   Core.Verdict.bind (evalCasYearCovered f.taxYear) fun _ =>
     .value <|
@@ -668,7 +723,33 @@ structure Art139_140Result where
   employerSpecialAndOtherBaseTotalBani : Option Nat
   employerTotalCasBaseArt140Bani : Option Nat
   employerCasDueExactBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art139_140MissingFacts (f : Art139_140Facts)
+    (st : Art139_140Status) : List FactKey :=
+  match st with
+  | .needsDelegationKind => [.inputFact "f_delegation_kind" []]
+  | .needsCoordinationCheck =>
+      if f.roSocialSecurityCoordinationApplies.isNone
+      then [.inputFact "f_ro_social_security_coordination_applies" []] else []
+  | .needsTravelDurationOver12hCheck =>
+      if f.travelDurationOver12Hours.isNone
+      then [.inputFact "f_travel_duration_over12_hours" []] else []
+  | .needsDelegationParameters =>
+      let foreignPayer := f.delegationKind == .foreignEmployeeInRomaniaLitK ||
+                          f.delegationKind == .foreignAdminDirectorInRomaniaLitM
+      let base :=
+        (if f.publicDailyDiurnaBani.isNone then [.inputFact "f_public_daily_diurna_lei" []] else []) ++
+        (if f.travelDays.isNone then [.inputFact "f_travel_days" []] else [])
+      if foreignPayer then base
+      else
+        base ++
+        (if f.baseSalaryOrRemunerationForCapBani.isNone
+         then [.inputFact "f_base_salary_or_remuneration_for_cap_lei" []] else []) ++
+        (if f.workingDaysInMonth.isNone
+         then [.inputFact "f_working_days_in_month" []] else [])
+  | _ => []
 
 /-- Art. 139(1)(j)-(m) and Art. 142(g)-(j). Travel days are calendar days, whereas
     the remuneration cap uses the working days of the whole month. -/
@@ -723,6 +804,7 @@ def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art
     employerSpecialAndOtherBaseTotalBani := none
     employerTotalCasBaseArt140Bani := none
     employerCasDueExactBani := none
+    missingFacts := art139_140MissingFacts f st
   }
   Core.Verdict.bind (RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd f.taxYear 1 1)) fun casRate =>
     .value <|
@@ -848,7 +930,31 @@ structure Art141_142Result where
   applicableCeilingBani : Option Rat
   excludedAmountBani : Option Rat
   taxableExcessInCasBaseBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art141_142MissingFacts (f : Art141_142Facts)
+    (st : Art141_142Status) : List FactKey :=
+  match st with
+  | .needsGiftAmountsPerRecipient => [.inputFact "f_gift_amounts_per_recipient_lei" []]
+  | .needsOwnSystemCompulsoryObligationCheck =>
+      if f.ownSystemCompulsoryForActivity.isNone
+      then [.inputFact "f_own_system_compulsory_for_activity" []] else []
+  | .needsStatutoryConditionConfirmation =>
+      if f.statutoryConditionsMet.isNone
+      then [.inputFact "f_statutory_conditions_met" []] else []
+  | .needsCapParametersForArt142Item =>
+      match f.art142Item with
+      | .holidayGiftOccasionLitB =>
+          if f.recipientCountForGift.isNone then [.inputFact "f_recipient_count_for_gift" []] else []
+      | .firstYearInstallationAllowanceLitM =>
+          if f.hiringBaseSalaryForLitMBani.isNone then [.inputFact "f_hiring_base_salary_for_lit_m_lei" []] else []
+      | .monthly33PctCappedBenefitLitAA1 =>
+          (if f.monthlyBaseSalaryFor33PctBani.isNone then [.inputFact "f_monthly_base_salary_for33_pct_lei" []] else []) ++
+          (if f.itemSpecificSubCapBani.isNone then [.inputFact "f_item_specific_sub_cap_lei" []] else [])
+      | _ =>
+          if f.itemSpecificSubCapBani.isNone then [.inputFact "f_item_specific_sub_cap_lei" []] else []
+  | _ => []
 
 /-- Arts. 141 & 142:
     - Evaluates ALL four Art. 141 specific CAS exemptions (`lit. a)` BASS benefits, `lit. b)` own-system
@@ -868,6 +974,7 @@ def evalArt141And142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict A
     applicableCeilingBani := capOpt
     excludedAmountBani := exclOpt
     taxableExcessInCasBaseBani := taxOpt
+    missingFacts := art141_142MissingFacts f st
   }
   Core.Verdict.bind (evalCasYearCovered f.taxYear) fun _ =>
     .value <|
@@ -1047,7 +1154,21 @@ structure Art144_145Result where
   casDueRoundedBani : Option Bani
   withheldFromBenefitBani : Option Rat
   netBenefitAfterWithholdingBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art144_145MissingFacts (f : Art144_145Facts)
+    (st : Art144_145Status) : List FactKey :=
+  match st with
+  | .needsMonthlyAmount =>
+      if f.monthlyReferenceAmountBani.isNone then [.inputFact "f_monthly_reference_amount_lei" []] else []
+  | .needsAverageGrossSalaryBass =>
+      if f.avgGrossSalaryBassBani.isNone then [.inputFact "f_avg_gross_salary_bass_lei" []] else []
+  | .needsLowestMinimumWageForSpouseCap =>
+      if f.lowestActiveMinimumWageBani.isNone then [.inputFact "f_lowest_active_minimum_wage_lei" []] else []
+  | .needsDiplomaticSuspensionDurationDays =>
+      if f.diplomaticTrainingSuspensionDays.isNone then [.inputFact "f_diplomatic_training_suspension_days" []] else []
+  | _ => []
 
 /-- Arts. 144 & 145(1)-(2) (coordinated with Art. 135^1(2), Art. 136(e)-(f), Art. 138(a), Art. 143(2), Art. 146(6)):
     - Art. 144 (`OUG 158/2005` `Art. 1(2)`, `Art. 23(2)`, `Art. 32` paid by CNAS under `Art. 136(e)`):
@@ -1072,6 +1193,7 @@ def evalArt144And145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict 
     casDueRoundedBani := none
     withheldFromBenefitBani := none
     netBenefitAfterWithholdingBani := none
+    missingFacts := art144_145MissingFacts f st
   }
   let finish (inc : Art144_145CasIncidence) (ck : Art144_145CeilingKind)
       (amt cap : Nat) (isWithheld : Bool) : Art144_145Result :=
@@ -1093,6 +1215,7 @@ def evalArt144And145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict 
       casDueRoundedBani := some casRound
       withheldFromBenefitBani := some withheld
       netBenefitAfterWithholdingBani := some netBen
+      missingFacts := []
     }
   Core.Verdict.bind (evalCasYearCovered f.taxYear) fun _ =>
     .value <|
@@ -1192,7 +1315,19 @@ structure Art139_1Result where
   annualCasDueRoundedBani : Option Bani
   nominalD212DueDay : Option Day
   adjustedD212DueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art139_1MissingFacts (f : Art139_1Facts)
+    (st : Art139_1Status) : List FactKey :=
+  match st with
+  | .needsSocialSecurityCoordinationCheck =>
+      if f.roSocialSecurityCoordinationApplies.isNone
+      then [.inputFact "f_ro_social_security_coordination_applies" []] else []
+  | .needsAnnualGrossRemuneration =>
+      if f.annualGrossCashAndBenefitsBani.isNone
+      then [.inputFact "f_annual_gross_cash_and_benefits_lei" []] else []
+  | _ => []
 
 /-- Arts. 139^1 & 147^1 (introduced by Law 296/2020 effective from income year 2021):
     Establishes the annual gross CAS base (`Art. 139^1`) and mandatory Art. 122 D212 declaration duty
@@ -1211,6 +1346,7 @@ def evalArt139s1And147s1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art
     annualCasDueRoundedBani := none
     nominalD212DueDay := none
     adjustedD212DueDay := none
+    missingFacts := art139_1MissingFacts f st
   }
   let qualifyingArrangement : Bool :=
     f.role != .nonQualifyingRole && f.activityPerformedAbroad && !f.payerHasRoPermanentEstablishment && !f.payerIsRoTaxResident
@@ -1249,6 +1385,7 @@ def evalArt139s1And147s1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art
               annualCasDueRoundedBani := some 0
               nominalD212DueDay := none
               adjustedD212DueDay := none
+              missingFacts := []
             }
         | some gross =>
             let casExact : Rat := art135StandardCasRate.exactBani (gross : Bani)
@@ -1267,6 +1404,7 @@ def evalArt139s1And147s1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art
               annualCasDueRoundedBani := some casRound
               nominalD212DueDay := some nomDue
               adjustedD212DueDay := adjDue
+              missingFacts := []
             }
 
 /-!
@@ -1335,7 +1473,25 @@ structure Art148_150Result where
   casDue25RoundedBani : Option Bani
   nominalD212OptionDeadline : Option Day
   adjustedD212OptionDeadline : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art148_150MissingFacts (f : Art148_150Facts)
+    (st : Art148_150Status) : List FactKey :=
+  match st with
+  | .needsJan1HgMinimumWageForYear =>
+      if f.suppliedJan1HgMinimumWageBani.isNone
+      then [.inputFact "f_supplied_jan1_hg_minimum_wage_lei" []] else []
+  | .needsOwnSystemNoPublicObligationConfirmation =>
+      if f.noCompulsoryPublicPensionObligationArt150_1.isNone
+      then [.inputFact "f_no_compulsory_public_pension_obligation_art150_1" []] else []
+  | .needsChosenCasBase =>
+      if f.chosenAnnualBaseBani.isNone
+      then [.inputFact "f_chosen_annual_base_lei" []] else []
+  | .needsVoluntaryOptionD212FilingDate =>
+      if f.voluntaryOptionD212FiledDay.isNone
+      then [.inputFact "f_voluntary_option_d212_filed_date" []] else []
+  | _ => []
 
 /-- Arts. 148(1)-(4) & 150(1)-(2) (coordinated with Art. 135^1(3) & Art. 122(3)):
     - Checks Art. 150(1) pensioner and own-system exemptions (requiring explicit confirmation of absence of
@@ -1363,6 +1519,7 @@ def evalArt148To150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Ar
     casDue25RoundedBani := casRnd
     nominalD212OptionDeadline := nomD
     adjustedD212OptionDeadline := adjD
+    missingFacts := art148_150MissingFacts f st
   }
   if isBeforeWageCoverage f.incomeYear then
     .blocked beforeWageCoverage
@@ -1819,5 +1976,29 @@ theorem net_of_cas_drops_at_24 (mw : Bani) (hmw : 0 < mw) :
     24 * mw - minDueBani mw (24 * mw) < (24 * mw - 1) - minDueBani mw (24 * mw - 1) := by
   have hc := cliff24 mw hmw
   grind
+
+theorem art135_150_missing_facts_examples :
+    (evalArt135TitleVScopeAndMinimumWage
+      ⟨.casPublicPension, .generalDefinitionArt135_1_1, 2026, none, none, [], none, none, .notApplicableDomestic, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_approved_by_hg_or_normative_act" []] ∧
+    (evalArt136And137CasTaxpayerAndScope
+      ⟨.nonResidentIndividualLitB, .salaryOrAssimilatedLitA, 2026, some true, none, none, none, none, none, none, false⟩).map (·.missingFacts) =
+      .value [.inputFact "f_is_digital_nomad_oug194" []] ∧
+    (evalArt139And140SalaryAndEmployerCasBase
+      ⟨2026, some true, false, 100000, 0, false, false, true, .foreignEmployeeInRomaniaLitK, 50000, none, none, none, none, none, 0, [], none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_public_daily_diurna_lei" [], .inputFact "f_travel_days" []] ∧
+    (evalArt141And142CasExemptionsAndExclusions
+      ⟨2026, .noneArt141, none, .monthly33PctCappedBenefitLitAA1, some true, 50000, none, none, none, none, 0, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_monthly_base_salary_for33_pct_lei" [], .inputFact "f_item_specific_sub_cap_lei" []] ∧
+    (evalArt144And145SpecialInstitutionalCasBase
+      ⟨.accompanyingSpouseSuspendedArt145_1_b, 2026, some 500000, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_lowest_active_minimum_wage_lei" []] ∧
+    (evalArt139s1And147s1ForeignBoardCasAndD212
+      ⟨.administrator, true, false, false, 2026, some true, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_annual_gross_cash_and_benefits_lei" []] ∧
+    (evalArt148To150AnnualCasBaseAndExemptions
+      ⟨2026, none, false, true, none, false, 0, 0, 0, 0, false, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_no_compulsory_public_pension_obligation_art150_1" []] := by
+  decide +kernel
 
 end RoFiscal.Articles.Art135_150_Cas

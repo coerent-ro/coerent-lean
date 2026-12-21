@@ -193,70 +193,6 @@ theorem art321s2_331_pins_verified :
     energyCodePins.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T09.tree) = true := by
   decide +kernel
 
-/-- Facts an evaluator can still need. Each constructor is named after the optional input it asks for. -/
-inductive MissingFact where
-  | payerLocatorCountry
-  | payerProviderCountry
-  | payeeLocatorCountry
-  | payeeProviderCountry
-  | anotherPayeeProviderInMemberState
-  | identifiersBelongToSamePayee
-  | romaniaRole
-  | correctVatLei
-  | declaredVatLei
-  | paidByDeadlineLei
-  | recapitulativeDueDay
-  | filingDay
-  | filedWithCompetentAuthority
-  | transmittedToRecipient
-  | selfInvoiceWhollyCancelled
-  | taxRegimeChanges
-  | originalNumberAndDateStated
-  | negativeValuesMarked
-  | originalInformationRestated
-  | correctInformationStated
-  | issuedConcurrently
-  | discountGrantedDirectlyToCustomer
-  | vatAssessedAndPayable
-  | assessmentDay
-  | annotatedAfterInspection
-  | operationDay
-  | thresholdExceededDay
-  | normalRegimeAppliedFromDay
-  | registrationCompletedDay
-  | placeInRomania
-  | taxableOperation
-  | supplierRegisteredArt316
-  | buyerRegisteredArt316
-  | cnCode
-  | cropIntendedForFinalConsumers
-  | ingotOnlyFromListedMetalWaste
-  | buyerEnvironmentalPermitCopyHeld
-  | acquiredForDismantlingOrTreatment
-  | realEstateTaxed
-  | supplierOptedToTaxGold
-  | goldFinenessPerMille
-  | phoneSupplyForm
-  | soldBeforeIntegration
-  | invoiceElectronicsBaseLei
-  | buyerEstablishedInRomania
-  | energyBuyerRoute
-  | buyerHoldsAnreLicence
-  | buyerHoldsMarketAdministrationLicence
-  | soldOnDayAheadOrIntradayMarket
-  | buyerIsTransactionCounterparty
-  | buyerOnAnafList
-  | buyerDeclarationReceived
-  | invoiceShowsCollectedVat
-  | invoiceStatesReverseCharge
-  | correctedUnderArt330
-  | deductedVatLei
-  | sellerReceivedEstimateDeclaration
-  | declarationFiled
-  | declarationDay
-  | conditionMetFromDay
-deriving DecidableEq, Repr
-
 private def yearOf (d : Day) : Int := (Core.dayToYmd d).1
 
 /-- Coverage starts on 1 January, so a quarter is covered exactly when its year is. -/
@@ -286,7 +222,7 @@ private theorem positivePart_nonneg (a : Rat) : 0 ≤ positivePart a := by
   · exact Rat.le_refl
 
 /-- Facts absent from the input, in the order they should be asked. -/
-private def absentFacts : List (Bool × MissingFact) → List MissingFact
+private def absentFacts : List (Bool × FactKey) → List FactKey
   | [] => []
   | (known, fact) :: rest => if known then absentFacts rest else fact :: absentFacts rest
 
@@ -351,7 +287,7 @@ structure CrossBorderPaymentResult where
   crossBorder : Option Bool
   countsTowardThreshold : Option Bool
   recordableOnceThresholdExceeded : Option Bool
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Codes are read without regard to case. `EL` and `UK` are the codes the Union uses for Greece and the
@@ -424,12 +360,12 @@ def evalArt321s2PaymentScope (f : CrossBorderPaymentFacts) : CrossBorderPaymentR
               if f.payeeProviderCountry.any (!isCountryCode ·) then
                 ⟨.countryCodeNotRecognised, payer, payee, some true, some true, none, []⟩
               else ⟨.needsEvidence, payer, payee, some true, some true, none,
-                if f.payeeProviderCountry.isNone then [.payeeProviderCountry]
-                else [.anotherPayeeProviderInMemberState]⟩
+                if f.payeeProviderCountry.isNone then [.inputFact "f_payee_provider_country" []]
+                else [.inputFact "f_another_payee_provider_in_member_state" []]⟩
     | _, _ =>
         ⟨.needsEvidence, payer, payee, none, none, none,
-          (if payer.isNone then [.payerLocatorCountry, .payerProviderCountry] else []) ++
-          (if payee.isNone then [.payeeLocatorCountry, .payeeProviderCountry] else [])⟩
+          (if payer.isNone then [.inputFact "f_payer_locator_country" [], .inputFact "f_payer_provider_country" []] else []) ++
+          (if payee.isNone then [.inputFact "f_payee_locator_country" [], .inputFact "f_payee_provider_country" []] else [])⟩
 
 /-! ## 3. Quarterly threshold (Art. 321^2(2), (4), (5), (6)) -/
 
@@ -590,7 +526,7 @@ structure PaymentRecordDutyResult where
   retainThroughDay : Option Day
   reportingDeadlineDay : Option Day
   breaches : List PaymentRecordBreach
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def quarterOf (d : Day) : Nat := (monthOf d + 2) / 3
@@ -609,7 +545,7 @@ private def recordDuty (f : PaymentRecordDutyFacts) : PaymentRecordDutyResult :=
     let retain := ymd (y + 3) 12 31
     let formatBreach := if f.keptElectronically == some false then [PaymentRecordBreach.notKeptElectronically] else []
     match f.romaniaRole with
-    | none => ⟨.needsEvidence, some retain, none, formatBreach, [.romaniaRole]⟩
+    | none => ⟨.needsEvidence, some retain, none, formatBreach, [.inputFact "f_romania_role" []]⟩
     | some .neitherHomeNorHost => ⟨.retainWithoutRomanianReporting, some retain, none, formatBreach, []⟩
     | some _ =>
         let due := reportingDeadline y quarter
@@ -921,7 +857,7 @@ structure InvoiceCorrectionResult where
   vatChangeLei : Option Rat
   changesVatReturn : Option Bool
   defects : List CorrectionDefect
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def defectWhen : List (Bool × CorrectionDefect) → List CorrectionDefect
@@ -930,7 +866,7 @@ private def defectWhen : List (Bool × CorrectionDefect) → List CorrectionDefe
 
 /-- Checks the correction document against its route. Only facts the chosen form needs are requested. -/
 private def checkCorrection (f : InvoiceCorrectionFacts) (route : CorrectionRoute) (form : CorrectionForm) :
-    List CorrectionDefect × List MissingFact :=
+    List CorrectionDefect × List FactKey :=
   let onlyNegative := route == .negativeSelfInvoiceOnly
   if (form == .negativeDocumentOnly) != onlyNegative then ([.formDoesNotMatchRoute], [])
   else
@@ -943,17 +879,17 @@ private def checkCorrection (f : InvoiceCorrectionFacts) (route : CorrectionRout
       (!onlyNegative && f.correctInformationStated == some false, .correctInformationNotStated),
       (paired && f.issuedConcurrently == some false, .documentsNotConcurrent)],
      absentFacts [
-      (f.originalNumberAndDateStated.isSome, .originalNumberAndDateStated),
-      (f.negativeValuesMarked.isSome, .negativeValuesMarked),
-      (!combined || f.originalInformationRestated.isSome, .originalInformationRestated),
-      (onlyNegative || f.correctInformationStated.isSome, .correctInformationStated),
-      (!paired || f.issuedConcurrently.isSome, .issuedConcurrently)])
+      (f.originalNumberAndDateStated.isSome, .inputFact "f_original_number_and_date_stated" []),
+      (f.negativeValuesMarked.isSome, .inputFact "f_negative_values_marked" []),
+      (!combined || f.originalInformationRestated.isSome, .inputFact "f_original_information_restated" []),
+      (onlyNegative || f.correctInformationStated.isSome, .inputFact "f_correct_information_stated" []),
+      (!paired || f.issuedConcurrently.isSome, .inputFact "f_issued_concurrently" [])])
 
 def evalArt330InvoiceCorrection (f : InvoiceCorrectionFacts) : InvoiceCorrectionResult :=
   let baseChange := f.correctBaseLei - f.originalBaseLei
   let vatChange := f.correctVatLei - f.originalVatLei
   let sameAmounts := baseChange == 0 && vatChange == 0
-  let stop (s : InvoiceCorrectionStatus) (missing : List MissingFact) : InvoiceCorrectionResult :=
+  let stop (s : InvoiceCorrectionStatus) (missing : List FactKey) : InvoiceCorrectionResult :=
     ⟨s, none, none, none, none, none, none, [], missing⟩
   let corrected (route : CorrectionRoute) : InvoiceCorrectionResult :=
     let askRegime := f.document == .invoiceOrEquivalentDocument && sameAmounts
@@ -961,7 +897,7 @@ def evalArt330InvoiceCorrection (f : InvoiceCorrectionFacts) : InvoiceCorrection
       if !sameAmounts then some true
       else if askRegime then f.taxRegimeChanges
       else none
-    let regimeMissing := absentFacts [(!askRegime || f.taxRegimeChanges.isSome, .taxRegimeChanges)]
+    let regimeMissing := absentFacts [(!askRegime || f.taxRegimeChanges.isSome, .inputFact "f_tax_regime_changes" [])]
     let (defects, formMissing) := match f.formUsed with
       | none => ([], [])
       | some form => checkCorrection f route form
@@ -982,14 +918,14 @@ def evalArt330InvoiceCorrection (f : InvoiceCorrectionFacts) : InvoiceCorrection
       else match f.document with
         | .invoiceOrEquivalentDocument =>
             match f.transmittedToRecipient with
-            | none => stop .needsEvidence [.transmittedToRecipient]
+            | none => stop .needsEvidence [.inputFact "f_transmitted_to_recipient" []]
             | some false =>
                 ⟨.routeDetermined, some .cancelAndIssueNewInvoice, none, none,
                   some baseChange, some vatChange, none, [], []⟩
             | some true => corrected .combinedOrConcurrentCorrection
         | .selfInvoice =>
             match f.selfInvoiceWhollyCancelled with
-            | none => stop .needsEvidence [.selfInvoiceWhollyCancelled]
+            | none => stop .needsEvidence [.inputFact "f_self_invoice_wholly_cancelled" []]
             | some true =>
                 if f.correctBaseLei != 0 || f.correctVatLei != 0 then stop .invalidInput []
                 else corrected .negativeSelfInvoiceOnly
@@ -1037,7 +973,7 @@ structure AdjustmentDocumentResult where
   invoiceValueLei : Option Rat
   negativeValueOrMentionRequired : Option Bool
   sendToRecipient : Option Bool
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Only letters d) and f) of Art. 287 provide for undoing an earlier adjustment, for example when the
@@ -1051,13 +987,13 @@ private def adjustmentDocument (f : TaxableAmountAdjustmentFacts) : AdjustmentDo
   let invoice : AdjustmentDocumentResult :=
     ⟨.documentDetermined, some .adjustmentInvoice, some signed, some reduces,
       some (f.ground != .litDBankruptcyOrReorganization), []⟩
-  let stop (s : AdjustmentDocumentStatus) (missing : List MissingFact) : AdjustmentDocumentResult :=
+  let stop (s : AdjustmentDocumentStatus) (missing : List FactKey) : AdjustmentDocumentResult :=
     ⟨s, none, none, none, none, missing⟩
   if f.adjustmentLei ≤ 0 then stop .invalidInput []
   else if !reduces && !f.ground.allowsIncrease then stop .increaseNotProvidedByArt287 []
   else if f.ground != .litCLaterPriceReduction then invoice
   else match f.discountGrantedDirectlyToCustomer with
-    | none => stop .needsEvidence [.discountGrantedDirectlyToCustomer]
+    | none => stop .needsEvidence [.inputFact "f_discount_granted_directly_to_customer" []]
     | some true => invoice
     | some false =>
         ⟨.documentDetermined, some .summaryDocumentPerFiscalPeriod, none, none, none, []⟩
@@ -1109,7 +1045,7 @@ structure LaterCorrectionResult where
   oneYearDeductionNominalDay : Option Day
   oneYearDeductionLimitDay : Option Day
   normalRegimeDueFromDay : Option Day
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- OG 22/2025 inserted Art. 330(3^1) and Art. 310(6^2). -/
@@ -1131,7 +1067,7 @@ private def oneYearAfter (d : Day) : Day :=
 private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :=
   let nominal := f.recipientReceiptDay.map oneYearAfter
   let limit := nominal.bind rollForward
-  let stop (s : LaterCorrectionStatus) (missing : List MissingFact) : LaterCorrectionResult :=
+  let stop (s : LaterCorrectionStatus) (missing : List FactKey) : LaterCorrectionResult :=
     ⟨s, none, none, none, none, none, none, missing⟩
   if f.recipientReceiptDay.any (fun d => decide (d < f.correctionInvoiceDay)) then stop .invalidInput []
   else match f.basis with
@@ -1152,10 +1088,10 @@ private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :
           stop .notAllowedBeforeRegistration []
         else
           let missing := absentFacts [
-            (f.thresholdExceededDay.isSome, .thresholdExceededDay),
-            (f.normalRegimeAppliedFromDay.isSome, .normalRegimeAppliedFromDay),
-            (f.registrationCompletedDay.isSome, .registrationCompletedDay),
-            (f.operationDay.isSome, .operationDay)]
+            (f.thresholdExceededDay.isSome, .inputFact "f_threshold_exceeded_date" []),
+            (f.normalRegimeAppliedFromDay.isSome, .inputFact "f_normal_regime_applied_from_date" []),
+            (f.registrationCompletedDay.isSome, .inputFact "f_registration_completed_date" []),
+            (f.operationDay.isSome, .inputFact "f_operation_date" [])]
           if !missing.isEmpty then stop .needsEvidence missing
           else if f.registrationCompletedDay == some f.correctionInvoiceDay then stop .sameDayOrderNeedsReview []
           else ⟨.checkedConditionsMet, none, none, some true, nominal, limit, due, []⟩
@@ -1166,9 +1102,9 @@ private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :
         else if f.annotatedAfterInspection == some false then stop .inspectionMentionMissing []
         else
           let missing := absentFacts [
-            (f.vatAssessedAndPayable.isSome, .vatAssessedAndPayable),
-            (f.assessmentDay.isSome, .assessmentDay),
-            (f.annotatedAfterInspection.isSome, .annotatedAfterInspection)]
+            (f.vatAssessedAndPayable.isSome, .inputFact "f_vat_assessed_and_payable" []),
+            (f.assessmentDay.isSome, .inputFact "f_assessment_date" []),
+            (f.annotatedAfterInspection.isSome, .inputFact "f_annotated_after_inspection" [])]
           if !missing.isEmpty then stop .needsEvidence missing
           else ⟨.checkedConditionsMet, some true, some false, some true, nominal, limit, none, []⟩
 
@@ -1288,7 +1224,7 @@ structure ReverseChargeScopeResult where
   buyerLiableForVat : Option Bool
   failedCondition : Option ReverseChargeFailure
   temporaryMeasureEndDay : Option Day
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def ReverseChargeItem.category : ReverseChargeItem → Option RoFiscal.Articles.TitleVII.ReverseChargeCategory
@@ -1366,11 +1302,12 @@ private def validCnCode (code : Nat) : Bool := decide (1000000 ≤ code ∧ code
 /-- A condition of the regime: its known outcome, the input that settles it and the reason when it fails. -/
 private structure ReverseChargeCondition where
   met : Option Bool
-  fact : MissingFact
+  fact : FactKey
   failure : ReverseChargeFailure
 
 private def electronicsConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCondition :=
-  [⟨f.invoiceElectronicsBaseLei.map (fun b => decide (22500 ≤ b)), .invoiceElectronicsBaseLei, .electronicsBelow22500Lei⟩]
+  [⟨f.invoiceElectronicsBaseLei.map (fun b => decide (22500 ≤ b)),
+    .inputFact "f_invoice_electronics_base_lei" [], .electronicsBelow22500Lei⟩]
 
 /-- Letters e) and l) treat four buyers as traders: the licensed operator of the electricity markets for day-ahead and
     intraday transactions, the single purchaser of electricity, the licensed operator of the gas markets where it is
@@ -1378,54 +1315,64 @@ private def electronicsConditions (f : ReverseChargeScopeFacts) : List ReverseCh
     administer the market. -/
 private def energyConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCondition :=
   let established : ReverseChargeCondition :=
-    ⟨f.buyerEstablishedInRomania, .buyerEstablishedInRomania, .energyBuyerNotEstablishedInRomania⟩
+    ⟨f.buyerEstablishedInRomania, .inputFact "f_buyer_established_in_romania" [], .energyBuyerNotEstablishedInRomania⟩
   let licence : ReverseChargeCondition :=
-    ⟨f.buyerHoldsAnreLicence, .buyerHoldsAnreLicence, .energyBuyerWithoutLicence⟩
+    ⟨f.buyerHoldsAnreLicence, .inputFact "f_buyer_holds_anre_licence" [], .energyBuyerWithoutLicence⟩
   let marketLicence : ReverseChargeCondition :=
-    ⟨f.buyerHoldsMarketAdministrationLicence, .buyerHoldsMarketAdministrationLicence,
+    ⟨f.buyerHoldsMarketAdministrationLicence, .inputFact "f_buyer_holds_market_administration_licence" [],
       .energyBuyerWithoutMarketAdministrationLicence⟩
   match f.energyBuyerRoute with
-  | none => [established, ⟨none, .energyBuyerRoute, .energyBuyerNotOnAnafList⟩]
+  | none => [established, ⟨none, .inputFact "f_energy_buyer_route" [], .energyBuyerNotOnAnafList⟩]
   | some .electricityMarketOperator =>
       [established, marketLicence,
-        ⟨f.soldOnDayAheadOrIntradayMarket, .soldOnDayAheadOrIntradayMarket, .notSoldOnDayAheadOrIntradayMarket⟩]
+        ⟨f.soldOnDayAheadOrIntradayMarket, .inputFact "f_sold_on_day_ahead_or_intraday_market" [],
+          .notSoldOnDayAheadOrIntradayMarket⟩]
   | some .electricitySinglePurchaser => [established]
   | some .gasMarketOperator =>
       [established, marketLicence,
-        ⟨f.buyerIsTransactionCounterparty, .buyerIsTransactionCounterparty, .energyBuyerNotCounterparty⟩]
+        ⟨f.buyerIsTransactionCounterparty, .inputFact "f_buyer_is_transaction_counterparty" [],
+          .energyBuyerNotCounterparty⟩]
   | some .annualDeclarationAndAnafList =>
-      [established, licence, ⟨f.buyerOnAnafList, .buyerOnAnafList, .energyBuyerNotOnAnafList⟩]
+      [established, licence, ⟨f.buyerOnAnafList, .inputFact "f_buyer_on_anaf_list" [], .energyBuyerNotOnAnafList⟩]
   | some .licenceObtainedInDeliveryYear =>
-      [established, licence, ⟨f.buyerDeclarationReceived, .buyerDeclarationReceived, .energyBuyerDeclarationMissing⟩]
+      [established, licence,
+        ⟨f.buyerDeclarationReceived, .inputFact "f_buyer_declaration_received" [], .energyBuyerDeclarationMissing⟩]
 
 private def itemConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCondition :=
   match f.item with
   | .litA4Ingots =>
-      [⟨f.ingotOnlyFromListedMetalWaste, .ingotOnlyFromListedMetalWaste, .ingotCompositionNotEligible⟩]
+      [⟨f.ingotOnlyFromListedMetalWaste, .inputFact "f_ingot_only_from_listed_metal_waste" [],
+        .ingotCompositionNotEligible⟩]
   | .assetForDismantlingOrElectronicWaste =>
-      [⟨f.buyerEnvironmentalPermitCopyHeld, .buyerEnvironmentalPermitCopyHeld, .environmentalPermitMissing⟩,
-       ⟨f.acquiredForDismantlingOrTreatment, .acquiredForDismantlingOrTreatment, .notAcquiredForDismantlingOrTreatment⟩]
+      [⟨f.buyerEnvironmentalPermitCopyHeld, .inputFact "f_buyer_environmental_permit_copy_held" [],
+        .environmentalPermitMissing⟩,
+       ⟨f.acquiredForDismantlingOrTreatment, .inputFact "f_acquired_for_dismantling_or_treatment" [],
+        .notAcquiredForDismantlingOrTreatment⟩]
   | .litCCerealsAndTechnicalCrops =>
-      [⟨f.cnCode.map listedCropCode, .cnCode, .nomenclatureCodeNotListed⟩,
-       ⟨f.cropIntendedForFinalConsumers.map (!·), .cropIntendedForFinalConsumers, .cropForFinalConsumers⟩]
-  | .litGBuildingsAndLand => [⟨f.realEstateTaxed, .realEstateTaxed, .realEstateExempt⟩]
-  | .litHInvestmentGold => [⟨f.supplierOptedToTaxGold, .supplierOptedToTaxGold, .goldNotTaxedByOption⟩]
+      [⟨f.cnCode.map listedCropCode, .inputFact "f_cn_code" [], .nomenclatureCodeNotListed⟩,
+       ⟨f.cropIntendedForFinalConsumers.map (!·), .inputFact "f_crop_intended_for_final_consumers" [],
+        .cropForFinalConsumers⟩]
+  | .litGBuildingsAndLand => [⟨f.realEstateTaxed, .inputFact "f_real_estate_taxed" [], .realEstateExempt⟩]
+  | .litHInvestmentGold =>
+      [⟨f.supplierOptedToTaxGold, .inputFact "f_supplier_opted_to_tax_gold" [], .goldNotTaxedByOption⟩]
   | .litHRawOrSemiFinishedGold =>
-      [⟨f.goldFinenessPerMille.map (fun g => decide (325 ≤ g)), .goldFinenessPerMille, .goldBelow325PerMille⟩]
+      [⟨f.goldFinenessPerMille.map (fun g => decide (325 ≤ g)),
+        .inputFact "f_gold_fineness_per_mille" [], .goldBelow325PerMille⟩]
   | .litIMobilePhones =>
       ⟨f.phoneSupplyForm.map (fun p => p == .voiceCapableDevice || p == .deviceWithAccessoriesInOnePackage),
-        .phoneSupplyForm, .notVoiceCapablePhone⟩ :: electronicsConditions f
+        .inputFact "f_phone_supply_form" [], .notVoiceCapablePhone⟩ :: electronicsConditions f
   | .litJIntegratedCircuits =>
-      ⟨f.soldBeforeIntegration, .soldBeforeIntegration, .circuitAlreadyIntegrated⟩ :: electronicsConditions f
+      ⟨f.soldBeforeIntegration, .inputFact "f_sold_before_integration" [], .circuitAlreadyIntegrated⟩ ::
+        electronicsConditions f
   | .litKConsolesTabletsLaptops => electronicsConditions f
   | .litEElectricity | .litLNaturalGas => energyConditions f
   | _ => []
 
 private def commonConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCondition :=
-  [⟨f.placeInRomania, .placeInRomania, .placeOutsideRomania⟩,
-   ⟨f.taxableOperation, .taxableOperation, .operationNotTaxable⟩,
-   ⟨f.supplierRegisteredArt316, .supplierRegisteredArt316, .supplierNotRegisteredArt316⟩,
-   ⟨f.buyerRegisteredArt316, .buyerRegisteredArt316, .buyerNotRegisteredArt316⟩]
+  [⟨f.placeInRomania, .inputFact "f_place_in_romania" [], .placeOutsideRomania⟩,
+   ⟨f.taxableOperation, .inputFact "f_taxable_operation" [], .operationNotTaxable⟩,
+   ⟨f.supplierRegisteredArt316, .inputFact "f_supplier_registered_art316" [], .supplierNotRegisteredArt316⟩,
+   ⟨f.buyerRegisteredArt316, .inputFact "f_buyer_registered_art316" [], .buyerNotRegisteredArt316⟩]
 
 /-- The facts as the reviewed `evalDomesticReverseCharge` takes them. An unknown yes/no fact is passed as no. -/
 private def reviewedFacts (f : ReverseChargeScopeFacts) : RoFiscal.Articles.TitleVII.DomesticReverseChargeFacts :=
@@ -1511,7 +1458,7 @@ structure ReverseChargeEntryResult where
   deductibleVatLei : Option Rat
   netVatPayableLei : Option Rat
   invoiceDefects : List ReverseChargeInvoiceDefect
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Romanian VAT rates from 2023, when the covered wording of Art. 331(2)(e) starts. -/
@@ -1531,8 +1478,8 @@ def evalArt331InvoiceAndReturn (f : ReverseChargeEntryFacts) : ReverseChargeEntr
       (if f.invoiceShowsCollectedVat == some true then [.supplierShowedCollectedVat] else []) ++
       (if f.invoiceStatesReverseCharge == some false then [.reverseChargeMentionMissing] else [])
     let missing := absentFacts [
-      (f.invoiceShowsCollectedVat.isSome, .invoiceShowsCollectedVat),
-      (f.invoiceStatesReverseCharge.isSome, .invoiceStatesReverseCharge)]
+      (f.invoiceShowsCollectedVat.isSome, .inputFact "f_invoice_shows_collected_vat" []),
+      (f.invoiceStatesReverseCharge.isSome, .inputFact "f_invoice_states_reverse_charge" [])]
     let status : ReverseChargeEntryStatus :=
       if !defects.isEmpty then .invoiceNeedsCorrection
       else if !missing.isEmpty then .needsEvidence
@@ -1575,7 +1522,7 @@ structure OmittedReverseChargeResult where
   deductionRightDenied : Option Bool
   deductionToReverseLei : Option Rat
   invoiceCorrectionNeeded : Option Bool
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Art. 331(4) makes both parties responsible. HG point 109(4) denies the deduction right when the supplier
@@ -1593,14 +1540,14 @@ def evalArt331OmittedReverseCharge (f : OmittedReverseChargeFacts) : OmittedReve
       ⟨.reverseChargeNotOmitted, some .supplierAndBuyer, some false, some 0, some false, []⟩
     else ⟨.onlyMentionMissing, some .supplierAndBuyer, some false, some 0, some true, []⟩
   else match f.correctedUnderArt330 with
-    | none => ⟨.needsEvidence, some .supplierAndBuyer, none, none, none, [.correctedUnderArt330]⟩
+    | none => ⟨.needsEvidence, some .supplierAndBuyer, none, none, none, [.inputFact "f_corrected_under_art330" []]⟩
     | some true => ⟨.correctedReverseChargeEntriesApply, some .supplierAndBuyer, none, none, some false, []⟩
     | some false =>
         if f.invoiceStatesReverseCharge then
           ⟨.contradictoryInvoiceNeedsReview, some .supplierAndBuyer, none, none, some true, []⟩
         else if f.buyerDeductedChargedVat then
           match f.deductedVatLei with
-          | none => ⟨.needsEvidence, some .supplierAndBuyer, some true, none, some true, [.deductedVatLei]⟩
+          | none => ⟨.needsEvidence, some .supplierAndBuyer, some true, none, some true, [.inputFact "f_deducted_vat_lei" []]⟩
           | some deducted => ⟨.buyerLosesDeduction, some .supplierAndBuyer, some true, some deducted, some true, []⟩
         else ⟨.chargedVatNotDeductedCorrectionOpen, some .supplierAndBuyer, none, some 0, some true, []⟩
 
@@ -1648,7 +1595,7 @@ structure EnergyTraderResult where
   declarationWorkingDueDay : Option Day
   anafListPublicationDay : Option Day
   ownConsumptionShare : Option Rat
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Whether a filing on `filed` was late. Without a working-day date only an early filing is certain. -/
@@ -1671,12 +1618,12 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
     let share := f.ownConsumptionQuantity / f.purchasedQuantity
     let isTrader := f.mainlyResellsPurchasedEnergy && decide (share ≤ 1 / 100)
     if ly == y then
-      let answer (s : EnergyTraderStatus) (missing : List MissingFact) : EnergyTraderResult :=
+      let answer (s : EnergyTraderStatus) (missing : List FactKey) : EnergyTraderResult :=
         ⟨s, some .estimateSentToSeller, some f.licenceValidFromDay, some (ymd y 12 31),
           none, none, none, some share, missing⟩
       if !isTrader then answer .buyerIsNotTrader []
       else match f.sellerReceivedEstimateDeclaration with
-        | none => answer .needsEvidence [.sellerReceivedEstimateDeclaration]
+        | none => answer .needsEvidence [.inputFact "f_seller_received_estimate_declaration" []]
         | some true => answer .supplierAppliesReverseCharge []
         | some false => answer .supplierChargesVatNoCorrectionGround []
     else
@@ -1684,7 +1631,7 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
       let nominal := if december then ymd y 1 20 else ymd (y - 1) 12 10
       let working := rollForward nominal
       let periodEnd := if december then ymd (y - 1) 12 31 else ymd (y - 1) 11 30
-      let answer (s : EnergyTraderStatus) (missing : List MissingFact) : EnergyTraderResult :=
+      let answer (s : EnergyTraderStatus) (missing : List FactKey) : EnergyTraderResult :=
         ⟨s, some (if december then .decemberLicenceDeclarationBy20January else .annualDeclarationBy10December),
           some (if december then f.licenceValidFromDay else ymd (y - 1) 1 1),
           some periodEnd,
@@ -1702,13 +1649,13 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
       else if f.declarationDay.any (fun filed => decide (ymd y 12 1 ≤ filed)) then
         answer .declarationYearNeedsReview []
       else match f.buyerOnAnafList with
-        | none => answer .needsEvidence [.buyerOnAnafList]
+        | none => answer .needsEvidence [.inputFact "f_buyer_on_anaf_list" []]
         | some true => answer .supplierAppliesReverseCharge []
         | some false =>
             match f.declarationFiled, f.declarationDay with
             | some false, _ => answer .supplierChargesVatNoCorrectionGround []
-            | none, none => answer .needsEvidence [.declarationFiled]
-            | some true, none => answer .needsEvidence [.declarationDay]
+            | none, none => answer .needsEvidence [.inputFact "f_declaration_filed" []]
+            | some true, none => answer .needsEvidence [.inputFact "f_declaration_date" []]
             | _, some filed =>
                 match filedLate nominal working filed with
                 | none => answer .supplierChargesVatDeclarationTimingOpen []
@@ -1718,7 +1665,7 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
                 | some true =>
                     if filed < f.deliveryDay then answer .supplierChargesVatCorrectionWindowUnclear []
                     else match f.conditionMetFromDay with
-                      | none => answer .needsEvidence [.conditionMetFromDay]
+                      | none => answer .needsEvidence [.inputFact "f_condition_met_from_date" []]
                       | some start =>
                           if start ≤ f.deliveryDay then answer .supplierChargesVatCorrectionAllowed []
                           else answer .supplierChargesVatNoCorrectionGround []
@@ -2126,7 +2073,7 @@ theorem reverse_charge_scope_examples :
     (reverseChargeScope { scope (ymd 2026 12 15) .litIMobilePhones with
       buyerRegisteredArt316 := some false, invoiceElectronicsBaseLei := none }).missingFacts = [] ∧
     (reverseChargeScope { scope (ymd 2026 12 15) .litIMobilePhones with
-      invoiceElectronicsBaseLei := none }).missingFacts = [.invoiceElectronicsBaseLei] := by
+      invoiceElectronicsBaseLei := none }).missingFacts = [.inputFact "f_invoice_electronics_base_lei" []] := by
   decide +kernel
 
 private def coded (item : ReverseChargeItem) (code : Nat) : ReverseChargeScopeStatus :=
@@ -2176,7 +2123,7 @@ theorem energy_market_route_examples :
     (energy .litLNaturalGas .gasMarketOperator (some true) (some true)).status = .reverseChargeApplies ∧
     -- The trading licence in these facts does not stand in for the market administration licence.
     (energy .litLNaturalGas .gasMarketOperator none none).missingFacts =
-      [.buyerHoldsMarketAdministrationLicence, .buyerIsTransactionCounterparty] ∧
+      [.inputFact "f_buyer_holds_market_administration_licence" [], .inputFact "f_buyer_is_transaction_counterparty" []] ∧
     (energy .litLNaturalGas .gasMarketOperator (some false) none).failedCondition =
       some .energyBuyerWithoutMarketAdministrationLicence ∧
     (energy .litLNaturalGas .gasMarketOperator (some true) (some false)).failedCondition =
@@ -2258,7 +2205,7 @@ theorem omitted_reverse_charge_examples :
     omitted true (some 3780) =
       ⟨.buyerLosesDeduction, some .supplierAndBuyer, some true, some 3780, some true, []⟩ ∧
     omitted true none =
-      ⟨.needsEvidence, some .supplierAndBuyer, some true, none, some true, [.deductedVatLei]⟩ ∧
+      ⟨.needsEvidence, some .supplierAndBuyer, some true, none, some true, [.inputFact "f_deducted_vat_lei" []]⟩ ∧
     (omitted true (some 6301)).status = .invalidInput ∧ (omitted false (some 1)).status = .invalidInput ∧
     (omitted false none).deductionToReverseLei = some 0 := by
   decide +kernel

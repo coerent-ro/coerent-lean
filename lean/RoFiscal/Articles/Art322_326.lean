@@ -198,19 +198,21 @@ def evalArt322VatFiscalPeriodAndDeclarations
       | .inForce ron4 _ => some ((ron4 : Rat) / 10000)
       | _ => bnrRateDec31PriorYear
     -- An ICA under (2), (4) or (5) need not be taxable in Romania. Only (7) adds that test.
-    let period (turnover : Rat) (months : Nat) (monthlyOverride : Option Bool) (icaId : Nat)
-        (atRegistration annualDeclaration : Bool) (dereg : Option Bool)
+    let period (turnover : Rat) (months : Nat) (monthlyOverride : Option Bool) (icaFactOpt : Option FactKey)
+        (atRegistration annualDeclaration : Bool) (dereg : Option Bool) (deregFactOpt : Option FactKey)
         (priorActual : Option Rat) : Verdict Art322PeriodResult :=
       let ceiling := rateOpt.map fun rate => ceilingEurArt322 * rate * months / 12
       let within := ceiling.map fun limit => decide (turnover ≤ limit)
       if rateOpt.any (· ≤ 0) then .blocked (.conflict 32202 32202)
       else if monthlyOverride != some true && within.isNone then
         Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFiscalYear])
-      else if within == some true && monthlyOverride.isNone then .blocked (.disputed icaId)
+      else if within == some true && monthlyOverride.isNone then
+        .blocked (.missing (icaFactOpt.toList))
       else
         let quarterly := within == some true && monthlyOverride == some false
         let jan := quarterly && annualDeclaration
-        if jan && dereg.isNone then .blocked (.disputed 32206)
+        if jan && dereg.isNone then
+          .blocked (.missing (deregFactOpt.toList))
         else
           let waived := jan && dereg == some true
           let required := jan && !waived
@@ -233,20 +235,30 @@ def evalArt322VatFiscalPeriodAndDeclarations
     match scenario with
     | .existingRegisteredAnnualArt322_2 breakdown ica dereg =>
         Core.Verdict.bind (validateAndSumTurnover322 breakdown) fun turnover =>
-          period turnover 12 ica 32202 false true dereg (some turnover)
+          period turnover 12 ica
+            (some (.inputFact "scenario_existing_registered_annual_art322_2_had_prior_year_romanian_taxable_ica" []))
+            false true dereg
+            (some (.inputFact "scenario_existing_registered_annual_art322_2_requesting_art316_deregistration_for_art310" []))
+            (some turnover)
     | .midYearNewRegistrantArt322_3 regMonth estTurnover exOfficio =>
         if regMonth < 1 || 12 < regMonth || estTurnover < 0 then .blocked (.conflict 32203 32203)
         else
           -- HG 103(1) overrides the ceiling comparison for the year of ex officio registration.
-          period estTurnover (13 - regMonth) (some exOfficio) 32203 (!exOfficio) false none none
+          period estTurnover (13 - regMonth) (some exOfficio) none (!exOfficio) false none none none
     | .midYearSmallEnterpriseRegistrationArt322_4 activeMonths actualTurnover ica =>
         if activeMonths < 1 || 12 < activeMonths || actualTurnover < 0 then .blocked (.conflict 32204 32204)
-        else period (actualTurnover * 12 / activeMonths) 12 ica 32204 true false none none
+        else period (actualTurnover * 12 / activeMonths) 12 ica
+          (some (.inputFact "scenario_mid_year_small_enterprise_registration_art322_4_had_pre_registration_ica_in_reg_year" []))
+          true false none none none
     | .yearAfterMidYearRegistrationArt322_5 activeMonths breakdown ica dereg =>
         if activeMonths < 1 || 12 < activeMonths then .blocked (.conflict 32205 32205)
         else
           Core.Verdict.bind (validateAndSumTurnover322 breakdown) fun actual =>
-            period (actual * 12 / activeMonths) 12 ica 32205 false true dereg (some actual)
+            period (actual * 12 / activeMonths) 12 ica
+              (some (.inputFact "scenario_year_after_mid_year_registration_art322_5_had_reg_year_romanian_taxable_ica" []))
+              false true dereg
+              (some (.inputFact "scenario_year_after_mid_year_registration_art322_5_requesting_art316_deregistration_for_art310" []))
+              (some actual)
 
 /-! ## 4. Rule 2 — ICA Monthly Switch & Subsequent Reversion (`Art. 322(7)-(8)`) -/
 
@@ -316,7 +328,7 @@ def evalArt322IcaMonthlySwitchAndReversion
         }
     | .quarterly =>
         match icaTaxableInRomania with
-        | none => .blocked (.disputed 32207)
+        | none => .blocked (.missing [.inputFact "ica_taxable_in_romania" []])
         | some false =>
             .value {
               switchTriggered := false
@@ -355,10 +367,14 @@ def evalArt322IcaMonthlySwitchAndReversion
                       match rev.hadIcaInFollowingYear, rev.followingYearTurnoverWithin100kEur with
                       | some true, _ | _, some false =>
                           .value (.remainsMonthlyDueToFollowingYearIcaOrTurnover revYear)
-                      | none, _ | _, none => .blocked (.disputed 32208)
+                      | none, _ | _, none =>
+                          let miss : List FactKey :=
+                            (if rev.hadIcaInFollowingYear.isNone then [.inputFact "reversion_evidence_had_ica_in_following_year" []] else []) ++
+                            (if rev.followingYearTurnoverWithin100kEur.isNone then [.inputFact "reversion_evidence_following_year_turnover_within100k_eur" []] else [])
+                          .blocked (.missing miss)
                       | some false, some true =>
                           match rev.requestingArt316DeregistrationForArt310 with
-                          | none => .blocked (.disputed 32206)
+                          | none => .blocked (.missing [.inputFact "reversion_evidence_requesting_art316_deregistration_for_art310" []])
                           | some true => .value (.revertsToQuarterlyExemptDeregisteringArt310 revYear)
                           | some false =>
                               let statJan25 := ymd (revYear : Int) 1 25
@@ -511,24 +527,30 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
               -- The last sentence of (2) also covers non-taxable Art. 317 registrants owing VAT.
               match reg317 with
               | some b => .value b
-              | none => .blocked (.disputed 32423)
+              | none => .blocked (.missing [.inputFact "scenario_special_return_d301_art324_1_2_category_art324_1_a_ica_other_by_art317_is_registered_art317" []])
           | .art324_1_a_icaOtherByArt317 reg317 false taxable =>
               match reg317, taxable with
               | some false, _ | _, some false => .value false
               | some true, some true => .value true
-              | _, _ => .blocked (.disputed 32401)
+              | _, _ =>
+                  let miss : List FactKey :=
+                    (if reg317.isNone then [.inputFact "scenario_special_return_d301_art324_1_2_category_art324_1_a_ica_other_by_art317_is_registered_art317" []] else []) ++
+                    (if taxable.isNone then [.inputFact "scenario_special_return_d301_art324_1_2_category_art324_1_a_ica_other_by_art317_is_taxable_person" []] else [])
+                  .blocked (.missing miss)
           | .art324_1_b_newMeansOfTransportIca | .art324_1_d_art307_2_to_4_or_6 => .value true
           | .art324_1_c_exciseProductsIca person =>
               match person with
-              | none => .blocked (.disputed 32401)
+              | none => .blocked (.missing [.inputFact "scenario_special_return_d301_art324_1_2_category_art324_1_c_excise_products_ica_is_taxable_or_non_taxable_legal_person" []])
               | some b => .value b
           | .art324_1_e_art307_5 impOrIca =>
               match impOrIca with
-              | none => .blocked (.disputed 32401)
+              | none => .blocked (.missing [.inputFact "scenario_special_return_d301_art324_1_2_category_art324_1_e_art307_5_is_import_or_ica" []])
               | some b => .value (!b)
         Core.Verdict.bind eligible fun req =>
           if !req then noFiling
-          else if excluded.isNone then .blocked (.disputed (if vehicle then 32422 else 32401))
+          else if excluded.isNone then
+            .blocked (.missing [if vehicle then .inputFact "scenario_special_return_d301_art324_1_2_registered_art316_for_vehicle" []
+                                else .inputFact "scenario_special_return_d301_art324_1_2_registered_or_required_art316" []])
           else
             Core.Verdict.bind (nextMonth25thDeadlines y m) fun (stat, eff) =>
               .value ⟨true, .specialVatReturnD301Anaf, .anafCompetentTaxAuthority,
@@ -539,10 +561,11 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else if hadDomOpsOpt == some false || turnover - ticketRev ≥ ceilingLeiArt324Annual then noFiling
       else
         match reg316Dec31Opt with
-        | none => .blocked (.disputed 32404)
+        | none => .blocked (.missing [.inputFact "scenario_annual_below300k_notification_art324_4_5_registered_art316_on_dec31_ref_year" []])
         | some registered =>
             if registered && turnover ≥ ceilingLeiArt324Annual then noFiling
-            else if hadDomOpsOpt.isNone then .blocked (.disputed 32404)
+            else if hadDomOpsOpt.isNone then
+              .blocked (.missing [.inputFact "scenario_annual_below300k_notification_art324_4_5_had_reportable_domestic_operations_hg104_3" []])
             else
               let stat := ymd ((refYear + 1 : Nat) : Int) 2 25
               Core.Verdict.bind (centralMandatoryDueDay stat) fun eff =>
@@ -554,7 +577,11 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else
         match reg316Opt, hadDepOpt with
         | some false, _ | _, some false => noFiling
-        | none, _ | _, none => .blocked (.disputed 32406)
+        | none, _ | _, none =>
+            let miss : List FactKey :=
+              (if reg316Opt.isNone then [.inputFact "scenario_international_road_transport_art324_6_registered_art316" []] else []) ++
+              (if hadDepOpt.isNone then [.inputFact "scenario_international_road_transport_art324_6_had_departures_from_romania" []] else [])
+            .blocked (.missing miss)
         | some true, some true =>
             let stat := ymd ((refYear + 1 : Nat) : Int) 2 25
             Core.Verdict.bind (centralMandatoryDueDay stat) fun eff =>
@@ -573,7 +600,11 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else
         match reg316Opt, willRegOpt with
         | some true, _ | _, some true => noFiling
-        | none, _ | _, none => .blocked (.disputed 32408)
+        | none, _ | _, none =>
+            let miss : List FactKey :=
+              (if reg316Opt.isNone then [.inputFact "scenario_non_registering_asset_transfer_art324_8_registered_art316" []] else []) ++
+              (if willRegOpt.isNone then [.inputFact "scenario_non_registering_asset_transfer_art324_8_will_register_art316_from_transfer" []] else [])
+            .blocked (.missing miss)
         | some false, some false =>
             Core.Verdict.bind (nextMonth25thDeadlines y m) fun (stat, eff) =>
               .value ⟨true, .assetTransferRecipientDeclarationArt324_8, .anafCompetentTaxAuthority,
@@ -583,7 +614,7 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else if !hasAdj then noFiling
       else
         match cancGOpt with
-        | none => .blocked (.disputed 32409)
+        | none => .blocked (.missing [.inputFact "scenario_post_cancellation_adjustment_art324_9_cancelled_under_art316_11_g" []])
         | some false => noFiling
         | some true =>
             Core.Verdict.bind (nextMonth25thDeadlines y m) fun (stat, eff) =>
@@ -594,7 +625,7 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else if !hasCur && !hasCash then noFiling
       else
         match cancAEHOpt with
-        | none => .blocked (.disputed 32410)
+        | none => .blocked (.missing [.inputFact "scenario_cancelled_code_collected_vat_art324_10_cancelled_under_art316_11_a_to_e_or_h" []])
         | some false => noFiling
         | some true =>
             Core.Verdict.bind (nextMonth25thDeadlines y m) fun (stat, eff) =>
@@ -606,7 +637,11 @@ def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
       else
         match cancGOpt, appliedCashOpt with
         | some false, _ | _, some false => noFiling
-        | none, _ | _, none => .blocked (.disputed 32411)
+        | none, _ | _, none =>
+            let miss : List FactKey :=
+              (if cancGOpt.isNone then [.inputFact "scenario_post316_11_g_cash_accounting_collected_vat_art324_11_cancelled_under_art316_11_g" []] else []) ++
+              (if appliedCashOpt.isNone then [.inputFact "scenario_post316_11_g_cash_accounting_collected_vat_art324_11_applied_cash_accounting_before_cancel" []] else [])
+            .blocked (.missing miss)
         | some true, some true =>
             Core.Verdict.bind (nextMonth25thDeadlines y m) fun (stat, eff) =>
               .value ⟨true, .postCancellationCashAccountingDeclarationArt324_11, .anafCompetentTaxAuthority,
@@ -719,7 +754,9 @@ private def optInAfterRegistration (y m : Nat) (prior : Option Rat) (current : R
     else
       Core.Verdict.bind (evalNextWorkingDayVerdict stat) fun eff =>
         match filed with
-        | none => .blocked (.disputed 32412)
+        | none =>
+            .blocked (.missing [if newRegistrant then .inputFact "scenario_opt_in_new_registrant_later_in_reg_year_art324_12_notification_filed_date" []
+                                else .inputFact "scenario_opt_in_existing_taxpayer_art324_12_notification_filed_date" []])
         | some day =>
             let cap := cashAccountingCeilingForDay day
             let excluded := excludedEntry cap
@@ -730,8 +767,11 @@ private def optInAfterRegistration (y m : Nat) (prior : Option Rat) (current : R
             else if day < ymd (py : Int) 1 1 || publication.any (· < day) then
               .blocked (.conflict 32417 32417)
             else if current > cap then .value excluded
-            else if prior.isNone then .blocked (.disputed 32418)
-            else if day < ymd (py : Int) pm 1 && periodMonths.isNone then .blocked (.disputed 32417)
+            else if prior.isNone then
+              .blocked (.missing [.inputFact "scenario_opt_in_new_registrant_later_in_reg_year_art324_12_prior_year_turnover_lei" []])
+            else if day < ymd (py : Int) pm 1 && periodMonths.isNone then
+              .blocked (.missing [if newRegistrant then .inputFact "scenario_opt_in_new_registrant_later_in_reg_year_art324_12_filing_period_months" []
+                                  else .inputFact "scenario_opt_in_existing_taxpayer_art324_12_filing_period_months" []])
             else
               let months := periodMonths.getD 1
               if ![1, 2, 3, 6, 12].contains months || pm < months ||
@@ -774,11 +814,13 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
         if filed.any (· ≤ periodEnd) || (filed.isSome && notFiled == some true) then
           .blocked (.conflict 32419 32419)
         else if protectedBand then .value notice
-        else if filed.isNone && removal.isNone && notFiled.isNone then .blocked (.disputed 32419)
-        else if filed.isNone && notFiled == some false then .blocked (.disputed 32420)
+        else if filed.isNone && removal.isNone && notFiled.isNone then
+          .blocked (.missing [.inputFact "scenario_ceiling_breach_exit_art324_14_notification_not_filed" []])
+        else if filed.isNone && notFiled == some false then
+          .blocked (.missing [.inputFact "scenario_ceiling_breach_exit_art324_14_notification_filed_date" []])
         else
           match followingMonths with
-          | none => .blocked (.disputed 32414)
+          | none => .blocked (.missing [.inputFact "scenario_ceiling_breach_exit_art324_14_following_period_months" []])
           | some months =>
               if ![1, 2, 3, 6, 12].contains months ||
                   (months == 2 && m % 3 != 0) || (months != 2 && m % months != 0) then
@@ -799,7 +841,7 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
                   let registerDay := if filed.any (· < exitDay) then some exitDay
                                      else latePeriodEnd.map (· + 1)
                   match registerDay with
-                  | none => .blocked (.disputed 32421)
+                  | none => .blocked (.missing [.inputFact "scenario_ceiling_breach_exit_art324_14_late_filing_period_end_date" []])
                   | some day =>
                       if filed.any (· ≥ day) then .blocked (.conflict 32419 32419)
                       else .value { exiting with
@@ -831,7 +873,8 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
         .value { (excludedEntry cap) with
           notificationRequired := true, notificationStatutoryDeadlineDay := some regDay
           notificationEffectiveDeadlineDay := some regDay, notificationTimely := some false }
-      else if prior.isNone then .blocked (.disputed 32418)
+      else if prior.isNone then
+        .blocked (.missing [.inputFact "scenario_opt_in_new_registrant_at_registration_art324_12_prior_year_turnover_lei" []])
       else
         let priorCap := if regDay < ymd 2027 1 1 then 4500000
                         else if regDay < ymd 2028 1 1 then 5000000 else 5500000
@@ -968,7 +1011,7 @@ def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
       if vatLei < 0 || permDed < 0 || m < 1 || 12 < m then .blocked (.conflict 32602 32602)
       else
         match reg316Opt with
-        | none => .blocked (.disputed 32602)
+        | none => .blocked (.missing [.inputFact "scenario_reverse_charge_or_ica_art326_2_registered_art316" []])
         | some false => .blocked (.outOfScope 32602)
         | some true => bookEntry .d300ReverseChargeBookEntryArt326_2 y m vatLei permDed
   | .importSettlementArt326_3_and_5 isExempt deferOpt isSpec chargeDay d300Y d300M vatLei permDed =>
@@ -977,15 +1020,20 @@ def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
         .value { settlementMode := .exemptImportNoVatDue, netCashVatDueLei := some 0 }
       else
         match deferOpt with
-        | none => .blocked (.disputed 32603)
+        | none => .blocked (.missing [.inputFact "scenario_import_settlement_art326_3_and_5_qualifies_for_art326_4_deferral" []])
         | some true =>
             match d300Y, d300M, permDed with
             | some dy, some dm, some permitted => bookEntry .deferredImportD300BookEntryArt326_5 dy dm vatLei permitted
-            | _, _, _ => .blocked (.disputed 32605)
+            | _, _, _ =>
+                let miss : List FactKey :=
+                  (if d300Y.isNone then [.inputFact "scenario_import_settlement_art326_3_and_5_d300_period_end_year" []] else []) ++
+                  (if d300M.isNone then [.inputFact "scenario_import_settlement_art326_3_and_5_d300_period_end_month" []] else []) ++
+                  (if permDed.isNone then [.inputFact "scenario_import_settlement_art326_3_and_5_permitted_deductible_art297_301_lei" []] else [])
+                .blocked (.missing miss)
         | some false =>
             if isSpec then
               match chargeDay with
-              | none => .blocked (.disputed 32604)
+              | none => .blocked (.missing [.inputFact "scenario_import_settlement_art326_3_and_5_art285_chargeability_date" []])
               | some cd =>
                   .value { settlementMode := .payCustomsByArt324_7ImportDeclarationDateArt326_3
                            netCashVatDueLei := some vatLei
@@ -997,9 +1045,18 @@ def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
               distanceSale == some true || exempt == some false then
         -- Failing HG 91 does not establish a separate Art. 316 duty or any amount payable.
         .value { settlementMode := .outsideArt326_6Decision }
-      else if estRo.isNone || liable.isNone then .blocked (.disputed 32606)
-      else if priorIca.isNone || distanceSale.isNone then .blocked (.disputed 32607)
-      else if exempt.isNone then .blocked (.disputed 32608)
+      else if estRo.isNone || liable.isNone then
+        let miss : List FactKey :=
+          (if estRo.isNone then [.inputFact "scenario_occasional_non_established_art326_6_established_in_romania" []] else []) ++
+          (if liable.isNone then [.inputFact "scenario_occasional_non_established_art326_6_liable_under_art307_1" []] else [])
+        .blocked (.missing miss)
+      else if priorIca.isNone || distanceSale.isNone then
+        let miss : List FactKey :=
+          (if priorIca.isNone then [.inputFact "scenario_occasional_non_established_art326_6_preceded_by_romanian_ica" []] else []) ++
+          (if distanceSale.isNone then [.inputFact "scenario_occasional_non_established_art326_6_is_distance_sale" []] else [])
+        .blocked (.missing miss)
+      else if exempt.isNone then
+        .blocked (.missing [.inputFact "scenario_occasional_non_established_art326_6_exempt_from_registration_art318_3" []])
       else .value { settlementMode := .anafOccasionalPaymentDecisionArt326_6
                     netCashVatDueLei := some vatLei, mustSendDecisionCopyWithInvoiceHg91_4 := true }
 
@@ -1171,6 +1228,14 @@ example :
          d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1 && d3 == ymd 2025 1 1 &&
          r.registerEffectiveOrCorrectionDay == some (ymd 2025 2 1)
      | _, _, _, _ => false) = true := by
+  decide +kernel
+
+example :
+    (evalArt322IcaMonthlySwitchAndReversion .quarterly 2026 3 none none =
+      .blocked (.missing [.inputFact "ica_taxable_in_romania" []])) ∧
+    (evalArt326VatPaymentAndImportSettlement
+        (.occasionalNonEstablishedArt326_6 none (some true) 1 none none 3800 none) =
+      .blocked (.missing [.inputFact "scenario_occasional_non_established_art326_6_established_in_romania" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art322_326

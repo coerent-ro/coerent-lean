@@ -471,6 +471,7 @@ structure Art174SportsWithholdingResult where
   payerMustIssueFebStatementArt174_13 : Option Bool
   febStatementNominalDay : Option Day
   febStatementAdjustedDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 174(5), (13)` & `Art. 68^1(2), 147(1), 153(2)`: Compute sports-contract 10% CASS withholding
@@ -496,6 +497,9 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
     payerMustIssueFebStatementArt174_13 := whOpt
     febStatementNominalDay := none
     febStatementAdjustedDay := none
+    missingFacts := match st with
+      | .needsCassApplicabilityArt153_2 => [.inputFact "f_cass_applicable_art153_2" []]
+      | _ => []
   }
   if !f.payerHasBookkeepingDutyArt68_1_2 || f.payeeIsAssociationOrBookkeepingEntity then
     noRes .outsideArt68_1WithholdingScope (some false)
@@ -537,6 +541,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                     payerMustIssueFebStatementArt174_13 := some withheldEarlier
                     febStatementNominalDay := if withheldEarlier then some febNom else none
                     febStatementAdjustedDay := if withheldEarlier then febAdj else none
+                    missingFacts := []
                   }
                 else
                   let annualCap : Nat := ceiling * mw
@@ -565,6 +570,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                     payerMustIssueFebStatementArt174_13 := some true
                     febStatementNominalDay := some febNom
                     febStatementAdjustedDay := febAdj
+                    missingFacts := []
                   }
 
 /-!
@@ -636,7 +642,15 @@ structure Art174_1WithholdingResult where
   d112AdjustedDueDay : Option Day
   d212NominalDueDay : Option Day
   d212AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art174_1WithholdingMissingFacts (st : Art174_1WithholdingStatus) : List FactKey :=
+  match st with
+  | .needsSalaryOrPensionStatusArt154_1_h1 => [.inputFact "f_has_salary_or_pension_art154_1_h1" []]
+  | .needsDesignatedPayerSelection => [.inputFact "f_designated_payer_id" []]
+  | .needsContractClauseConfirmation => [.inputFact "f_contract_specifies_withholding_clause" []]
+  | _ => []
 
 /-- `Art. 174^1(3), (4), (5), (8)` & `Art. 154(1)(h^1), 170(3)`: Drop categories without CASS withholding and
     salaried/pensioner IP income under `Art. 154(1)(h^1)`, aggregate the rest by `payerId`, determine single-payer
@@ -671,6 +685,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
     d112AdjustedDueDay := none
     d212NominalDueDay := none
     d212AdjustedDueDay := none
+    missingFacts := art174_1WithholdingMissingFacts st
   }
   if f.sources.isEmpty then
     noRes .invalidPayerList
@@ -816,7 +831,17 @@ structure Art174_1ReconciliationResult where
   cassWithheldAboveAnnualDueBani : Option Rat
   d212NominalDueDay : Option Day
   d212AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art174_1ReconciliationMissingFacts (st : Art174_1ReconciliationStatus) : List FactKey :=
+  match st with
+  | .needsSalaryOrPensionStatusArt154_1_h1 => [.inputFact "f_has_salary_or_pension_art154_1_h1" []]
+  | .needsSameYearArt180OptionStatus => [.inputFact "f_opted_art180_same_year" []]
+  | .needsArt180BucketACreditCheck => [.inputFact "f_art180_already_credited_under_art174_9" []]
+  | .needsWithheldBandConfirmation => [.inputFact "f_withheld_band_multiplier_minimum_wage" []]
+  | .needsSourceEstimateConfirmation => [.inputFact "f_any_payer_estimated_at_least6_minimum_wage" []]
+  | _ => []
 
 /-- `Art. 174^1(1)-(2), (6)-(11)` & `Art. 154(1)(h^1), 170(2)-(4), 180`: Pool Bucket B `(c)-(h)` realized
     income (excluding salaried/pensioner IP), apply `0 / 6 / 12 / 24 MW` bands, resolve `Art. 174^1(2)`
@@ -848,6 +873,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
     cassWithheldAboveAnnualDueBani := none
     d212NominalDueDay := none
     d212AdjustedDueDay := none
+    missingFacts := art174_1ReconciliationMissingFacts st
   }
   match jan1MinimumWageBaniForYear f.incomeYear with
   | none => noRes .outsideSupportedMinimumWageYear
@@ -912,6 +938,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
                   cassWithheldAboveAnnualDueBani := some (RatUtil.subNonneg (withheld : Rat) owedBesides180)
                   d212NominalDueDay := if duty == .required then some nomDay else none
                   d212AdjustedDueDay := if duty == .required then adjDay else none
+                  missingFacts := []
                 }
               -- Art. 174^1(9): earners of other (c)-(h) income file unless band and amount both match
               let dutyFromOtherIncome : Art174_1D212Duty :=
@@ -998,7 +1025,18 @@ structure Art174FrameworkResult where
   omfProcedureWindowDaysArt174_18 : Option Nat
   nominalD212DueDay : Option Day
   adjustedD212DueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq
+
+private def art174FrameworkMissingFacts (f : Art174FrameworkFacts)
+    (st : Art174FrameworkStatus) : List FactKey :=
+  match st with
+  | .needsBudgetLawBonusConfirmation => [.inputFact "f_annual_budget_law_grants_bonus" []]
+  | .needsBonusRateOrAmount =>
+      (if f.budgetLawBonusRate.isNone then [.inputFact "f_budget_law_bonus_rate_pct" []] else []) ++
+      (if f.bonusConditionsMet.isNone then [.inputFact "f_bonus_conditions_met" []] else []) ++
+      (if f.cassOwedAndPaidBani.isNone then [.inputFact "f_cass_owed_and_paid_lei" []] else [])
+  | _ => []
 
 /-- `Art. 174(14)-(18)` & `Art. 174^1(12)`: State the D212 tax-claim title (`(14)`, a property of the return
     itself), the May 25 payment deadline (`(15)`), payment at any time up to it (`(16)`), the optional annual
@@ -1017,6 +1055,7 @@ def evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear
     omfProcedureWindowDaysArt174_18 := none
     nominalD212DueDay := none
     adjustedD212DueDay := none
+    missingFacts := []
   }
   match d212DueDatesForYear f.incomeYear with
   | (_, none) => noRes .outsideSupportedPaymentYear
@@ -1037,6 +1076,7 @@ def evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear
           omfProcedureWindowDaysArt174_18 := if f.annualBudgetLawGrantsBonus == some true then some 60 else none
           nominalD212DueDay := some nomDay
           adjustedD212DueDay := some dueDay
+          missingFacts := art174FrameworkMissingFacts f st
         }
         match f.annualBudgetLawGrantsBonus with
         | none => mk .needsBudgetLawBonusConfirmation
@@ -1365,5 +1405,18 @@ theorem art174_rules_block_income_before_coverage :
   · intro f h
     unfold evalArt174And174_1PaymentTitleBonusFramework
     simp [h]
+
+theorem art174_remaining_missing_facts_examples :
+    (evalArt174SportsWithholdingD112AndFebStatement
+      ⟨2026, 5, true, false, none, 0, 100000⟩).map (·.missingFacts) =
+      .value [.inputFact "f_cass_applicable_art153_2" []] ∧
+    (evalArt174s1SourceWithholdingAndD112
+      ⟨2026, 5, none, [⟨1, .intellectualPropertyArt72_2, 3000000⟩], none, none, 0, 100000⟩).map (·.missingFacts) =
+      .value [.inputFact "f_has_salary_or_pension_art154_1_h1" []] ∧
+    (evalArt174And174_1PaymentTitleBonusFramework
+      ⟨.independentActivitiesArt174, 2026, none, some true, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_budget_law_bonus_rate_pct" [], .inputFact "f_bonus_conditions_met" [],
+              .inputFact "f_cass_owed_and_paid_lei" []] := by
+  decide +kernel
 
 end RoFiscal.Articles.Art174

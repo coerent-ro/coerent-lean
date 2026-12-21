@@ -174,7 +174,11 @@ def fkHoldingPeriodInterestRoyalty  : FactKey := .historicalText 255 10
 def fkInterestRoyaltyAttestation    : FactKey := .historicalText 255 11
 def fkArmsLengthSplit               : FactKey := .historicalText 259 2
 def fkBnrPaymentDayRate             : FactKey := .historicalText 224 5
-def fkPrescriptionWithinLimit       : FactKey := .historicalText 230 4
+def fkPrescriptionWithinLimit              : FactKey := .inputFact "within_prescription" []
+private def fkRoutedPrescriptionWithinLimit : FactKey := .inputFact "phase_reassess_within_prescription" []
+def fkTitleVIDividendTiming                : FactKey := .inputFact "f_dividend_timing" []
+private def fkTitleVIDividendInterimFiscalYear : FactKey := .inputFact "f_dividend_timing_interim_fiscal_year_start_year" []
+private def fkTitleVIDividendModifiedCutoff : FactKey := .inputFact "f_dividend_timing_first_day_of_modified_fiscal_year_starting2026_date" []
 def fkNetRegularizationResidence    : FactKey := .historicalText 225 2
 def fkEuEquivalentAgreementTerms    : FactKey := .historicalText 230 101
 
@@ -1017,10 +1021,20 @@ def buildResult (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
 def evalDomesticRate (f : TitleVIFacts) (certValid : Option Bool) : Verdict (AppliedRegime × Rat) :=
   if f.incomeKind == .dividends then
     match f.dividendTiming with
-    | none => .blocked (.missing [fkDividendTransitionalRule])
+    | none => .blocked (.missing [fkTitleVIDividendTiming])
     | some dt =>
         Core.Verdict.bind (validateDividendTimingForPayment dt f.paymentDate.serial) fun _ =>
-          Core.Verdict.bind (dividendDomesticRate dt) (fun r => .value (.domesticDividendArt224_4_b, r))
+          match dividendDomesticRate dt with
+          | .blocked (.missing [k]) =>
+              if k == fkDividendTransitionalRule then
+                if dt.isInterimDistribution && dt.interimFiscalYearStartYear.isNone then
+                  .blocked (.missing [fkTitleVIDividendInterimFiscalYear])
+                else if dt.firstDayOfModifiedFiscalYearStarting2026.isNone then
+                  .blocked (.missing [fkTitleVIDividendModifiedCutoff])
+                else
+                  .blocked (.missing [k])
+              else .blocked (.missing [k])
+          | other => Core.Verdict.bind other (fun r => .value (.domesticDividendArt224_4_b, r))
   else if f.beneficiaryKind == .naturalPerson &&
           f.incomeKind.eligibleFor10PctIndividualEUOrTreaty &&
           (f.residencyZone == .euMemberState || f.hasTreatyWithRomania) then
@@ -1085,7 +1099,7 @@ def evalNormalTitleVI (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
     let dividendTimingGate : Verdict Unit :=
       if f.incomeKind == .dividends then
         match f.dividendTiming with
-        | none => .blocked (.missing [fkDividendTransitionalRule])
+        | none => .blocked (.missing [fkTitleVIDividendTiming])
         | some dt => validateDividendTimingForPayment dt f.paymentDate.serial
       else
         .value ()
@@ -1207,7 +1221,13 @@ def evalTitleVIRouted (s : SourceFacts) (f : TitleVIFacts)
     | .nonTaxableArt228 _ =>
         buildResult f .nonTaxableArt228 rate0Pct f.agreedAmountMinor false false
     | .titleVICapI k =>
-        evalTitleVI { f with incomeKind := k } phase
+        match evalTitleVI { f with incomeKind := k } phase with
+        | .blocked (.missing [fk]) =>
+            if fk == fkPrescriptionWithinLimit then
+              .blocked (.missing [fkRoutedPrescriptionWithinLimit])
+            else
+              .blocked (.missing [fk])
+        | other => other
 
 /-!
 ## 8. Post-Withholding Settlements, Unpaid Dividends (`Art. 224(5)`), and Rep Office Tax (`Arts. 235–237`)
@@ -1276,7 +1296,7 @@ def evalUnpaidDividendYearEnd (f : TitleVIFacts) (nextFiscalYearStart : Core.Dat
     .blocked (.outOfScope 2245)
   else
     match f.dividendTiming with
-    | none => .blocked (.missing [fkDividendTransitionalRule])
+    | none => .blocked (.missing [fkTitleVIDividendTiming])
     | some dt =>
         -- B3 (`Art. 224(5)`): validate `dt` (`distributionDay ∈ payerFiscalYear` + modified-FY cutoff consistency)
         -- AND exact continuity `nextFYStart.serial == dt.payerFiscalYear.endDayExcl`!
@@ -1785,7 +1805,7 @@ theorem equivalent_eu_agreement_state_blocks_universal (f : TitleVIFacts) (asOf 
 theorem dividend_omitted_timing_blocks_universal (f : TitleVIFacts) (certValid : Option Bool)
     (hDiv : f.incomeKind = .dividends)
     (hNone : f.dividendTiming = none) :
-    evalDomesticRate f certValid = .blocked (.missing [fkDividendTransitionalRule]) := by
+    evalDomesticRate f certValid = .blocked (.missing [fkTitleVIDividendTiming]) := by
   unfold evalDomesticRate
   simp [hDiv, hNone]
 
@@ -2253,8 +2273,8 @@ theorem check_T6_04_default_dividend_timing_tracks_paymentDate :
       mkDivOmitted p with dividendTiming := some { distributionDay := p.serial, payerFiscalYear := fy }
     }
     evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkDividendTransitionalRule]) ∧
-    evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkDividendTransitionalRule]) ∧
+    evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkTitleVIDividendTiming]) ∧
+    evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkTitleVIDividendTiming]) ∧
     (match evalTitleVI (mkDivExplicit d2025 (mkCalendarFiscalYear 2025)) with
      | .value r => r.appliedRegime == .domesticDividendArt224_4_b && r.effectiveRate == rate10Pct && r.taxRonExactBani == 10000
      | _ => false) = true ∧
@@ -2521,7 +2541,7 @@ theorem check_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
     }
     let psDefault : ParentSubEUInfo := {}
     let irDefault : InterestRoyaltiesInfo := {}
-    evalTitleVI nrOmittedTiming = .blocked (.missing [fkDividendTransitionalRule]) ∧
+    evalTitleVI nrOmittedTiming = .blocked (.missing [fkTitleVIDividendTiming]) ∧
     evalTitleVI royaltyDefault = .blocked (.missing [fkPaymentAccountEOI]) ∧
     (match evalTitleVI { royaltyDefault with paymentAccountHasEOI := some false, isArtificialTxn := some true } with
      | .value r => r.appliedRegime == .antiHaven50PctArt224_4_c && r.effectiveRate == rate50Pct && r.taxRonExactBani == 500000
@@ -2658,6 +2678,63 @@ theorem titleVIWithholding_guards_invalid_combinations :
      | .ask (.artificialTransaction 1) (.value rYes) (.value rNo) =>
          rYes.effectiveRate == rate16Pct && rNo.effectiveRate == (5 / 100 : Rat)
      | _ => false) = true := by
+  decide +kernel
+
+theorem titleVI_routed_prescription_and_dividend_child_missing_keys :
+    let royFacts : TitleVIFacts := {
+      incomeKind := .royaltiesResident
+      beneficiaryKind := .legalPerson
+      residencyZone := .thirdCountry
+      agreedAmountMinor := 10000
+      paymentDate := ⟨2026, 6, 15⟩
+      paymentAccountHasEOI := some true
+      isArtificialTxn := some false
+    }
+    let roySource : SourceFacts := {
+      kind := .royaltiesResident
+      payer := .romanianResident
+      beneficiary := .legalPerson
+    }
+    let divBase : TitleVIFacts := {
+      incomeKind := .dividends
+      beneficiaryKind := .legalPerson
+      residencyZone := .thirdCountry
+      agreedAmountMinor := 10000
+      paymentDate := ⟨2026, 6, 15⟩
+    }
+    let mod25 := mkModifiedFiscalYear 2025 7 1 2026 7 1
+    let divMissingInterim : TitleVIFacts := {
+      divBase with
+      dividendTiming := some {
+        distributionDay := ymd 2026 6 15
+        payerFiscalYear := mkCalendarFiscalYear 2026
+        isInterimDistribution := true
+        interimFiscalYearStartYear := none
+      }
+    }
+    let divMissingModifiedCutoff : TitleVIFacts := {
+      divBase with
+      dividendTiming := some {
+        distributionDay := ymd 2026 6 15
+        payerFiscalYear := mod25
+        isInterimDistribution := false
+        firstDayOfModifiedFiscalYearStarting2026 := none
+      }
+    }
+    evalTitleVIRouted roySource royFacts (.reassess (ymd 2026 8 1) none) =
+      .blocked (.missing [.inputFact "phase_reassess_within_prescription" []]) ∧
+    evalTreatyRegularization royFacts (ymd 2026 8 1) none 1600 =
+      .blocked (.missing [.inputFact "within_prescription" []]) ∧
+    evalTitleVI divBase =
+      .blocked (.missing [.inputFact "f_dividend_timing" []]) ∧
+    evalTitleVI divMissingInterim =
+      .blocked (.missing [.inputFact "f_dividend_timing_interim_fiscal_year_start_year" []]) ∧
+    evalTitleVIWithholding divMissingInterim =
+      .blocked (.missing [.inputFact "f_dividend_timing_interim_fiscal_year_start_year" []]) ∧
+    evalTitleVI divMissingModifiedCutoff =
+      .blocked (.missing [.inputFact "f_dividend_timing_first_day_of_modified_fiscal_year_starting2026_date" []]) ∧
+    evalTitleVIRouted { roySource with kind := .dividends } divMissingModifiedCutoff =
+      .blocked (.missing [.inputFact "f_dividend_timing_first_day_of_modified_fiscal_year_starting2026_date" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVI

@@ -294,7 +294,29 @@ structure Art151AnnualResult where
   earlyPaymentAllowedArt151_13 : Option Bool
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art151AnnualMissingFacts (f : Art151AnnualFacts)
+    (st : Art151AnnualStatus) : List FactKey :=
+  match st with
+  | .needsArt150ExemptionCheck =>
+      if f.fullYearExemptArt150_1.isNone then [.inputFact "f_full_year_exempt_art150_1" []] else []
+  | .needsEmployeeSalaryStatusArt150_2 =>
+      if f.alsoEmployeeSalaryArt150_2.isNone then [.inputFact "f_also_employee_salary_art150_2" []] else []
+  | .needsMidYearArt150ExemptionCheck =>
+      if f.enteredMidYearArt150Exemption.isNone then [.inputFact "f_entered_mid_year_art150_exemption" []] else []
+  | .needsMidYearExemptionMonth =>
+      if f.midYearArt150ExemptionMonth.isNone then [.inputFact "f_mid_year_art150_exemption_month" []] else []
+  | .needsMidYearExemptionGround =>
+      if f.midYearExemptionGround.isNone then [.inputFact "f_mid_year_exemption_ground" []] else []
+  | .needsPreExemptionIncomeAmount =>
+      if f.preExemptionApplicableIncomeBani.isNone then [.inputFact "f_pre_exemption_applicable_income_lei" []] else []
+  | .needsChosenAnnualBase =>
+      if f.chosenAnnualBaseBani.isNone then [.inputFact "f_chosen_annual_base_lei" []] else []
+  | .referToPayerWithholdingReconciliation =>
+      if f.settledUnderArt151_6_7Withholding.isNone then [.inputFact "f_settled_under_art151_6_7_withholding" []] else []
+  | _ => []
 
 /-- Art. 151(1)-(4), (12)-(13) & Arts. 148, 150, 122(3): Compute annual CAS on independent activities/gross
     sports contracts and/or net IP income within Romanian CAS scope, enforcing source-specific Art. 150(1)/(2)
@@ -320,6 +342,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
     earlyPaymentAllowedArt151_13 := none
     nominalDueDay := if showDue then some nomDay else none
     adjustedDueDay := if showDue then adjDay else none
+    missingFacts := art151AnnualMissingFacts f st
   }
   let zeroDue (st : Art151AnnualStatus) (mw inc floor : Nat) : Art151AnnualResult :=
     if f.settledUnderArt151_6_7Withholding == some true then
@@ -341,6 +364,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
       earlyPaymentAllowedArt151_13 := some false
       nominalDueDay := none
       adjustedDueDay := none
+      missingFacts := []
     }
   let calcDue (mw inc floor chosen maxGross3 minGross3 : Nat) (voluntaryOptIn midYearExempt : Bool) : Art151AnnualResult :=
     let hasWithholdingSource : Bool := maxGross3 > 0
@@ -448,6 +472,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
           earlyPaymentAllowedArt151_13 := some (!settledNoD212)
           nominalDueDay := if settledNoD212 then none else some nomDay
           adjustedDueDay := if settledNoD212 then none else adjDay
+          missingFacts := []
         }
   let evalFullYear (mw fullCounted countedIp : Nat) : Art151AnnualResult :=
     let mw12 : Nat := 12 * mw
@@ -686,7 +711,29 @@ structure Art151WithholdingResult where
   d112AdjustedDueDay : Option Day
   d212NominalDueDay : Option Day
   d212AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art151WithholdingMissingFacts
+    (exemptOpt : Option Bool) (realizedCumOpt : Option Nat) (desIdOpt : Option Nat)
+    (clauseOpt : Option Bool) (chosenBaseOpt : Option Nat)
+    (st : Art151WithholdingStatus) (floorOpt : Option Nat) : List FactKey :=
+  if floorOpt.isNone &&
+     (st == .noWithholdingFileD212Art151_10 || st == .designatedPayerRealizedBelow12MinimumWageArt151_7) then
+    if realizedCumOpt.isNone then [.inputFact "f_realized_cumulative_applicable_lei" []] else []
+  else
+    match st with
+    | .needsArt150ExemptionCheck =>
+        if exemptOpt.isNone then [.inputFact "f_exempt_under_art150" []] else []
+    | .noPayerWithholdingNeedsRealizedTotalForArt151_10 =>
+        if realizedCumOpt.isNone then [.inputFact "f_realized_cumulative_applicable_lei" []] else []
+    | .needsDesignatedPayerSelection =>
+        if desIdOpt.isNone then [.inputFact "f_designated_payer_id" []] else []
+    | .needsContractClauseConfirmation =>
+        if clauseOpt.isNone then [.inputFact "f_contract_specifies_withholding_and_base" []] else []
+    | .needsContractChosenBase =>
+        if chosenBaseOpt.isNone then [.inputFact "f_contract_chosen_base_lei" []] else []
+    | _ => []
 
 /-- Art. 151(5), (6), (7), (8), (10): Merge payers by `payerId`, require BOTH halves of Art. 151(10)
     (each source estimate `< 12 MW` AND realized cumulative applicable income `≥ 12 MW`), separate the
@@ -719,6 +766,9 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
     d112AdjustedDueDay := none
     d212NominalDueDay := none
     d212AdjustedDueDay := none
+    missingFacts := art151WithholdingMissingFacts
+      f.exemptUnderArt150 f.realizedCumulativeApplicableBani f.designatedPayerId
+      f.contractSpecifiesWithholdingAndBase f.contractChosenBaseBani st floorOpt
   }
   if f.sourceKind == .otherNotWithholdingSubject then
     noRes .outsideArt151WithholdingScope (some false) none
@@ -901,6 +951,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                                           d112AdjustedDueDay := none
                                           d212NominalDueDay := none
                                           d212AdjustedDueDay := none
+                                          missingFacts := []
                                         }
                                       else
                                         let d112Adj := adjustedDue25 d112Y d112M
@@ -926,6 +977,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                                           d112AdjustedDueDay := d112Adj
                                           d212NominalDueDay := none
                                           d212AdjustedDueDay := none
+                                          missingFacts := []
                                         }
 
 /-!
@@ -994,7 +1046,36 @@ structure Art151ReconciliationResult where
   additionalD212PayableRoundedBani : Option Bani
   d212NominalDueDay : Option Day
   d212AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art151ReconciliationSourceMissing (ipExempt : Bool) (idx : Nat) :
+    List Art151ReconciliationSource → List FactKey
+  | [] => []
+  | s :: rest =>
+      let here :=
+        if ipExempt && s.sourceKind == .intellectualPropertyArt72_2 then []
+        else if s.estimatedAnnualBani.isNone then
+          [.inputFact "f_realized_ip_and_sports_sources_estimated_annual_lei" [idx]]
+        else []
+      here ++ art151ReconciliationSourceMissing ipExempt (idx + 1) rest
+
+private def art151ReconciliationMissingFacts (f : Art151ReconciliationFacts)
+    (st : Art151ReconciliationStatus) : List FactKey :=
+  match st with
+  | .needsSourceEstimatesForArt151_10 =>
+      art151ReconciliationSourceMissing (f.alsoEmployeeSalaryArt150_2 == some true) 0 f.realizedIpAndSportsSources
+  | .needsArt150ExemptionCheck =>
+      if f.exemptFullYearArt150_1.isNone then [.inputFact "f_exempt_full_year_art150_1" []] else []
+  | .needsEmployeeSalaryStatusArt150_2 =>
+      if f.alsoEmployeeSalaryArt150_2.isNone then [.inputFact "f_also_employee_salary_art150_2" []] else []
+  | .needsWithheldBaseAmount =>
+      if f.withheldBaseBani.isNone then [.inputFact "f_withheld_base_lei" []] else []
+  | .needsChosenReconciliationBase =>
+      if f.chosenReconciliationBaseBani.isNone then [.inputFact "f_chosen_reconciliation_base_lei" []] else []
+  | .needsIndependentArt122DutyForStatementArt151_11 =>
+      if f.hasIndependentArt122D212Obligation.isNone then [.inputFact "f_has_independent_art122_d212_obligation" []] else []
+  | _ => []
 
 /-- Aggregate per-payer `(payerId, realizedTotalBani, maxGrossTimes3)` across reconciliation sources so
     Art. 151(7) multi-payer credits cannot pool gross across ineligible (< 12 MW) payers. -/
@@ -1042,6 +1123,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
     additionalD212PayableRoundedBani := none
     d212NominalDueDay := if showDue then some nomDay else none
     d212AdjustedDueDay := if showDue then adjDay else none
+    missingFacts := art151ReconciliationMissingFacts f st
   }
   if f.realizedIpAndSportsSources.any (fun s => s.sourceKind == .otherNotWithholdingSubject) then
     mkRes .invalidSourceKind none
@@ -1241,6 +1323,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
                           additionalD212PayableRoundedBani := some (roundHalfUpRat addPay)
                           d212NominalDueDay := some nomDay
                           d212AdjustedDueDay := adjDay
+                          missingFacts := []
                         }
                 let floor : Nat := floorIfDue
                 if !f.payerWithholdingApplied then
@@ -1366,7 +1449,23 @@ structure Art151FrameworkResult where
   anafTransmitsToCnppUnderProtocolArt151_16 : Bool
   nominalD212DueDay : Option Day
   adjustedD212DueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq
+
+private def art151FrameworkMissingFacts (f : Art151FrameworkFacts)
+    (st : Art151FrameworkStatus) : List FactKey :=
+  match st with
+  | .needsQualifyingPayerConfirmationArt151_11 =>
+      if f.hasQualifyingIpOrSportsPayer.isNone then [.inputFact "f_has_qualifying_ip_or_sports_payer" []] else []
+  | .needsArt148ScopeConfirmationArt151_13 =>
+      if f.inArt148_1Or4Scope.isNone then [.inputFact "f_in_art148_1_or4_scope" []] else []
+  | .needsBudgetLawBonusConfirmation =>
+      [.inputFact "f_annual_budget_law_grants_bonus" []]
+  | .needsBonusRateOrAmount =>
+      (if f.budgetLawBonusRate.isNone then [.inputFact "f_budget_law_bonus_rate_pct" []] else []) ++
+      (if f.bonusConditionsMet.isNone then [.inputFact "f_bonus_conditions_met" []] else []) ++
+      (if f.casOwedAndPaidBani.isNone then [.inputFact "f_cas_owed_and_paid_lei" []] else [])
+  | _ => []
 
 /-- Statutory 10% maximum CAS bonus rate (`Art. 151(14)`). -/
 def art151MaxBonusRat : Rat := (10 : Rat) / (100 : Rat)
@@ -1397,6 +1496,7 @@ def evalArt151PaymentBonusAndCnppFrameworkForCoveredYear (f : Art151FrameworkFac
     anafTransmitsToCnppUnderProtocolArt151_16 := true
     nominalD212DueDay := if f.incomeYear ≥ 2025 then some nomDay else none -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
     adjustedD212DueDay := if f.incomeYear ≥ 2025 then adjDay else none -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
+    missingFacts := art151FrameworkMissingFacts f st
   }
   if f.incomeYear < 2025 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 21, Art. II(2) (Art. 151)
     mk .beforeOug128Post2025Regime none none none none
@@ -2380,5 +2480,20 @@ theorem art151_rules_block_income_before_coverage :
   · intro f h
     unfold evalArt151PaymentBonusAndCnppFramework
     simp [h]
+
+theorem art151_missing_facts_examples :
+    (evalArt151AnnualSelfAssessment
+      ⟨2026, .fullYearActive, 10000000, 0, 0, none, none, none, none, none, none, false, none, 0, none, 0⟩).map (·.missingFacts) =
+      .value [.inputFact "f_full_year_exempt_art150_1" []] ∧
+    (evalArt151MultiSourceReconciliation
+      ⟨2026, some false, some true, 0,
+        [⟨1, .intellectualPropertyArt72_2, none, 6000000⟩, ⟨2, .sportsContractArt68_1_2, none, 6000000⟩],
+        false, none, 0, none, false, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_realized_ip_and_sports_sources_estimated_annual_lei" [1]] ∧
+    (evalArt151PaymentBonusAndCnppFramework
+      ⟨true, 2026, some true, none, some true, none, none, none, false, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_budget_law_bonus_rate_pct" [], .inputFact "f_bonus_conditions_met" [],
+              .inputFact "f_cas_owed_and_paid_lei" []] := by
+  decide +kernel
 
 end RoFiscal.Articles.Art151

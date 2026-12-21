@@ -151,7 +151,11 @@ structure Art311Result where
   invoiceDisclosureRule : Art311InvoiceDisclosureRule
   taxableBaseBani : Option Nat
   outputVatBani : Option Nat
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
+  if o.isNone then [fk] else []
 
 /-- Evaluates Art. 311(1) travel-agency/tour-operator definition, Art. 311(9) Art. 286(4)(e) intermediary
     exclusion, Art. 311(4)-(5) & HG 1/2016 Titlul VII pct. 85(3)-(4) VAT-inclusive traveler price margin
@@ -163,88 +167,119 @@ structure Art311Result where
 def evalArt311TravelAgencyScopeMarginInvoicingAndRecords (f : Art311Facts) :
     Verdict Art311Result :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none⟩
+  | .unknown =>
+      .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none, [.inputFact "f_track" []]⟩
   | .travelAgencyDefinitionAndIntermediaryExclusionArt311_1_9 isAgOpt interOpt =>
       if interOpt == some true then
-        .value ⟨.excludedIntermediaryUnderArt286_4_eArt311_9, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none⟩
+        .value ⟨.excludedIntermediaryUnderArt286_4_eArt311_9, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none, []⟩
       else if isAgOpt == some false then
-        .value ⟨.notATravelAgencyUnderArt311_1, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none⟩
+        .value ⟨.notATravelAgencyUnderArt311_1, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none, []⟩
       else if isAgOpt == some true && interOpt == some false then
         -- Agency status alone does not establish a special-regime single service.
-        .value ⟨.qualifiesAsTravelAgencyUnderArt311_1, .dependsOnServiceRegime, .dependsOnServiceRegime, none, none⟩
+        .value ⟨.qualifiesAsTravelAgencyUnderArt311_1, .dependsOnServiceRegime, .dependsOnServiceRegime, none, none, []⟩
       else
-        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none⟩
+        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none,
+          optMissing isAgOpt (.inputFact "f_track_travel_agency_definition_and_intermediary_exclusion_art311_1_9_supplies_or_intermediates_travel_services_or_tour_operator_art311_1" []) ++
+          optMissing interOpt (.inputFact "f_track_travel_agency_definition_and_intermediary_exclusion_art311_1_9_acts_strictly_as_intermediary_under_art286_4_e_art311_9" [])⟩
   | .tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payInclOpt costOpt geo nonEuOpt dayOpt allocationOpt =>
       let deny6 := Art311DirectCostInputVatRule.deductionAndRefundDeniedSubjectToArt297_4Art311_6
       let ban8 := Art311InvoiceDisclosureRule.prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8
       if dayOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
       else match geo with
       | .whollyOutsideEu =>
-          .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5, deny6, ban8, some 0, some 0⟩
+          .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5, deny6, ban8, some 0, some 0, []⟩
       | .unknown =>
-          .value ⟨.needsEvidence, deny6, ban8, none, none⟩
+          .value ⟨.needsEvidence, deny6, ban8, none, none,
+            [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_trip_geography" []]⟩
       | .whollyInsideEu | .mixedInsideAndOutsideEu =>
-          let pending (status : Art311OutcomeStatus) : Verdict Art311Result :=
-            .value ⟨status, deny6, ban8, none, none⟩
+          let pending (status : Art311OutcomeStatus) (mf : List FactKey) : Verdict Art311Result :=
+            .value ⟨status, deny6, ban8, none, none, mf⟩
           -- HG nr. 1/2016 Titlul VII pct. 85(3) lit. d): the margin bears the standard rate of the supply day.
           let tax (gross : Nat) (status : Art311OutcomeStatus) : Verdict Art311Result :=
             match dayOpt with
-            | none => pending .needsEvidence
+            | none =>
+                pending .needsEvidence
+                  [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_supply_date" []]
             | some day =>
                 (ratePctOn .standard day (.outOfScope 31191)).bind fun rate =>
                   let vat := (extractInsideVatBani (gross : Int) rate).toNat
-                  .value ⟨status, deny6, ban8, some (gross - vat), some vat⟩
+                  .value ⟨status, deny6, ban8, some (gross - vat), some vat, []⟩
           if geo == .mixedInsideAndOutsideEu && allocationOpt == some false then
-            pending .mixedTripAllocationNotEstablishedArt311_5
+            pending .mixedTripAllocationNotEstablishedArt311_5 []
           else match payInclOpt, costOpt with
           | some payIncl, some cost =>
               if payIncl < cost then
-                pending .tomsNegativeMarginUnresolvedInPrimaryStatuteArt311_4
+                pending .tomsNegativeMarginUnresolvedInPrimaryStatuteArt311_4 []
               else if geo == .whollyInsideEu then
                 tax (payIncl - cost) .tomsTaxableMarginInsideEuArt311_4
               else if cost == 0 || nonEuOpt.any (· > cost) then
-                pending .invalidNonEuCostShareArt311_5
+                pending .invalidNonEuCostShareArt311_5 []
               else
                 -- Art. 311(5) exempts the non-EU part without prescribing a cost ratio.
                 match nonEuOpt, allocationOpt with
                 | some nonEuCost, some true =>
                     let euGross := ((payIncl - cost) * (cost - nonEuCost) + cost / 2) / cost
                     tax euGross .tomsMixedProportionalMarginArt311_5
-                | none, _ => pending .tomsMixedTripNeedsNonEuCostShareArt311_5
-                | _, _ => pending .needsEvidence
-          | _, _ => pending .needsEvidence
+                | none, none =>
+                    pending .tomsMixedTripNeedsNonEuCostShareArt311_5
+                      [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_direct_costs_support_margin_allocation_art311_5" []]
+                | none, _ =>
+                    pending .tomsMixedTripNeedsNonEuCostShareArt311_5
+                      [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_non_eu_direct_costs_incl_vat_lei" []]
+                | _, _ =>
+                    pending .needsEvidence
+                      [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_direct_costs_support_margin_allocation_art311_5" []]
+          | _, _ =>
+              pending .needsEvidence
+                (optMissing payInclOpt (.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_customer_payment_incl_vat_lei" []) ++
+                 optMissing costOpt (.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_direct_third_party_costs_incl_vat_lei" []))
   | .normalRegimeComponentInvoicingAndSeparateRecordsArt311_7_11_12 normOpt compCostOpt margOpt compRateOpt bothOpt addRecOpt sepRecOpt =>
       if normOpt == some true then
-        let result (status : Art311OutcomeStatus) (base vat : Option Nat) : Verdict Art311Result :=
-          .value ⟨status, .governedByNormalRegimeRules, .mustInvoiceEachComponentSeparatelyAtItsOwnRateArt311_11, base, vat⟩
+        let result (status : Art311OutcomeStatus) (base vat : Option Nat) (mf : List FactKey) : Verdict Art311Result :=
+          .value ⟨status, .governedByNormalRegimeRules, .mustInvoiceEachComponentSeparatelyAtItsOwnRateArt311_11, base, vat, mf⟩
         let missingBooks := addRecOpt == some false || sepRecOpt == some false
         let booksKnown := missingBooks || (addRecOpt == some true && sepRecOpt == some true)
         if compRateOpt.any (fun r => r != 0 && !goodsOrComponentRate r) then
           .blocked (.outOfScope 31192)
-        else if bothOpt.isNone || (bothOpt == some true && !booksKnown) then
+        else if bothOpt.isNone then
           result .needsEvidence none none
+            [.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_performs_both_normal_and_special_regime_operations" []]
+        else if bothOpt == some true && !booksKnown then
+          result .needsEvidence none none
+            (optMissing addRecOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_keeps_additional_toms_records_art311_7" []) ++
+             optMissing sepRecOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_keeps_separate_accounting_records_per_regime_art311_12" []))
         else
           let failed := bothOpt == some true && missingBooks
+          let compMissing :=
+            optMissing compCostOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_component_cost_ex_vat_lei" []) ++
+            optMissing margOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_allocated_agency_margin_lei" []) ++
+            optMissing compRateOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_component_vat_rate_pct" [])
           match compCostOpt, margOpt, compRateOpt with
           | some c, some m, some rate =>
               let base := c + m
               let status := if failed then Art311OutcomeStatus.recordsNonCompliantMissingAdditionalOrSeparateBooksArt311_7_12
                 else Art311OutcomeStatus.normalRegimeComponentBaseIncludesMarginArt311_11
-              result status (some base) (some (computeForwardVatBani base rate))
+              result status (some base) (some (computeForwardVatBani base rate)) []
           | none, none, none =>
-              if failed then result .recordsNonCompliantMissingAdditionalOrSeparateBooksArt311_7_12 none none
-              else if bothOpt == some true then result .normalRegimeRecordsCompliantArt311_7_12 none none
-              else result .needsEvidence none none
-          | _, _, _ => result .needsEvidence none none
+              if failed then result .recordsNonCompliantMissingAdditionalOrSeparateBooksArt311_7_12 none none []
+              else if bothOpt == some true then result .normalRegimeRecordsCompliantArt311_7_12 none none []
+              else result .needsEvidence none none compMissing
+          | _, _, _ => result .needsEvidence none none compMissing
       else if normOpt == some false then
         if addRecOpt == some false || (bothOpt == some true && sepRecOpt == some false) then
-          .value ⟨.recordsNonCompliantMissingAdditionalOrSeparateBooksArt311_7_12, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none⟩
+          .value ⟨.recordsNonCompliantMissingAdditionalOrSeparateBooksArt311_7_12, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none, []⟩
         else if addRecOpt == some true && (bothOpt == some false || sepRecOpt == some true) then
-          .value ⟨.normalRegimeRecordsCompliantArt311_7_12, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none⟩
+          .value ⟨.normalRegimeRecordsCompliantArt311_7_12, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none, []⟩
         else
-          .value ⟨.needsEvidence, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none⟩
+          .value ⟨.needsEvidence, .deductionAndRefundDeniedSubjectToArt297_4Art311_6, .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8, none, none,
+            optMissing addRecOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_keeps_additional_toms_records_art311_7" []) ++
+            optMissing bothOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_performs_both_normal_and_special_regime_operations" []) ++
+            (if bothOpt == some true then
+              optMissing sepRecOpt (.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_keeps_separate_accounting_records_per_regime_art311_12" [])
+             else [])⟩
       else
-        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none⟩
+        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none,
+          [.inputFact "f_track_normal_regime_component_invoicing_and_separate_records_art311_7_11_12_validly_applies_normal_taxation_under_art311_10" []]⟩
 
 /-!
 ## 2. Article 312(1)–(5), (11) — Second-Hand/Art/Collectibles/Antiques Qualification, Channels, Exclusions, Margin Base & Exempt Exports
@@ -332,6 +367,7 @@ structure Art312EligibilityResult where
   computedPriceOrEffectivePurchaseBani : Option Nat
   taxableMarginExVatBani : Option Nat
   outputVatBani : Option Nat
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 312(1) goods/dealer/auctioneer definitions and selling/purchase price components
@@ -343,7 +379,7 @@ structure Art312EligibilityResult where
 def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityFacts) :
     Verdict Art312EligibilityResult :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, none, [.inputFact "f_track" []]⟩
   | .goodsQualificationAndPriceComponentsArt312_1 cat ageOpt artSub copiesOpt dealerOpt baseOpt incOpt redOpt =>
       let invalidPrice : Bool :=
         match baseOpt, incOpt, redOpt with
@@ -356,64 +392,91 @@ def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityF
           match baseOpt, incOpt, redOpt with
           | some b, some i, some r => some (b + i - r)
           | _, _, _ => none
+        let goodsMissing : List FactKey :=
+          (if cat == .unknown then [.inputFact "f_track_goods_qualification_and_price_components_art312_1_category" []] else []) ++
+          optMissing dealerOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_acts_as_taxable_dealer_or_public_auction_organizer_art312_1_e_f" []) ++
+          (match cat with
+           | .antiqueArt312_1_c =>
+               optMissing ageOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_antique_age_years" [])
+           | .workOfArtArt312_1_a =>
+               match artSub with
+               | none | some .unknown =>
+                   [.inputFact "f_track_goods_qualification_and_price_components_art312_1_work_of_art_subtype" []]
+               | some .tapestryOrCopperEnamelMax8CopiesArt312_1_a_4_6
+               | some .artistPhotographMax30CopiesArt312_1_a_7 =>
+                   optMissing copiesOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_edition_copy_count_if_tapestry_enamel_photo" [])
+               | _ => []
+           | _ => []) ++
+          (if baseOpt.isSome || incOpt.isSome || redOpt.isSome then
+             optMissing baseOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_base_consideration_lei" []) ++
+             optMissing incOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_linked_subsidies_and_incidental_charges_lei" []) ++
+             optMissing redOpt (.inputFact "f_track_goods_qualification_and_price_components_art312_1_price_reductions_lei" [])
+           else [])
         if dealerOpt == some false then
-            .value ⟨.notATaxableDealerArt312_1, computedPrice, none, none⟩
+            .value ⟨.notATaxableDealerArt312_1, computedPrice, none, none, []⟩
           else if computedPrice.isNone && (baseOpt.isSome || incOpt.isSome || redOpt.isSome) then
-            .value ⟨.needsEvidence, none, none, none⟩
+            .value ⟨.needsEvidence, none, none, none, goodsMissing⟩
           else
             match cat with
-            | .unknown => .value ⟨.needsEvidence, computedPrice, none, none⟩
+            | .unknown => .value ⟨.needsEvidence, computedPrice, none, none, goodsMissing⟩
             | .excludedPreciousStonesOrNormItem =>
-                .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none⟩
+                .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none, []⟩
             | .antiqueArt312_1_c =>
                 match ageOpt, dealerOpt with
                 | some age, some true =>
                     if age > 100 then
-                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
+                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none, []⟩
                     else
-                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none⟩
-                | _, _ => .value ⟨.needsEvidence, computedPrice, none, none⟩
+                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none, []⟩
+                | _, _ => .value ⟨.needsEvidence, computedPrice, none, none, goodsMissing⟩
             | .workOfArtArt312_1_a =>
                 match artSub, copiesOpt, dealerOpt with
                 | none, _, _ | some .unknown, _, _ =>
-                    .value ⟨.needsEvidence, computedPrice, none, none⟩
+                    .value ⟨.needsEvidence, computedPrice, none, none, goodsMissing⟩
                 | some .paintingPrintSculptureOrCeramicNoCopyCapArt312_1_a_1_2_3_5, _, some true =>
-                    .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
+                    .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none, []⟩
                 | some .tapestryOrCopperEnamelMax8CopiesArt312_1_a_4_6, some c, some true =>
                     if c == 0 then
                       .blocked (.conflict 31291 31291)
                     else if c ≤ 8 then
-                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
+                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none, []⟩
                     else
-                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none⟩
+                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none, []⟩
                 | some .artistPhotographMax30CopiesArt312_1_a_7, some c, some true =>
                     if c == 0 then
                       .blocked (.conflict 31291 31291)
                     else if c ≤ 30 then
-                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
+                      .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none, []⟩
                     else
-                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none⟩
-                | _, _, _ => .value ⟨.needsEvidence, computedPrice, none, none⟩
+                      .value ⟨.disqualifiedGoodAgeCopyLimitOrExcludedItemArt312_1, computedPrice, none, none, []⟩
+                | _, _, _ => .value ⟨.needsEvidence, computedPrice, none, none, goodsMissing⟩
             | .collectibleArt312_1_b | .secondHandGoodsArt312_1_d =>
                 if dealerOpt == some true then
-                  .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
+                  .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none, []⟩
                 else
-                  .value ⟨.needsEvidence, computedPrice, none, none⟩
+                  .value ⟨.needsEvidence, computedPrice, none, none, goodsMissing⟩
   | .eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch opt3Opt exclAOpt exclBOpt ex5Opt sellOpt buyOpt impVatOpt classOpt dayOpt =>
       if dayOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
       else if exclAOpt == some true || exclBOpt == some true then
-        .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩
+        .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none, []⟩
       else if ch == .otherIneligibleChannel || (requiresMarginOption ch && opt3Opt == some false) then
-        .value ⟨.ineligibleAcquisitionChannelOrOptionNotExercisedArt312_2_3, none, none, none⟩
+        .value ⟨.ineligibleAcquisitionChannelOrOptionNotExercisedArt312_2_3, none, none, none, []⟩
       else if ch != .directImportArtCollectibleAntiqueArt312_3_a && (exclAOpt.isNone || exclBOpt.isNone) then
-        .value ⟨.needsEvidence, none, none, none⟩
+        .value ⟨.needsEvidence, none, none, none,
+          optMissing exclAOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_acquired_from_art293_or_294_exempt_or_refunded_supplier_art312_11_a" []) ++
+          optMissing exclBOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_is_exempt_ics_of_new_means_of_transport_art312_11_b" [])⟩
       else
-        if ch == .unknown || (requiresMarginOption ch && opt3Opt.isNone) then
-          .value ⟨.needsEvidence, none, none, none⟩
+        if ch == .unknown then
+          .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_channel" []]⟩
+        else if requiresMarginOption ch && opt3Opt.isNone then
+          .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_option_exercised_for_art312_3_channel" []]⟩
         else if ex5Opt == some true then
-          .value ⟨.marginSchemeExemptExportOrPrivilegedSupplyArt312_5, none, some 0, some 0⟩
+          .value ⟨.marginSchemeExemptExportOrPrivilegedSupplyArt312_5, none, some 0, some 0, []⟩
         else if ex5Opt.isNone then
-          .value ⟨.needsEvidence, none, none, none⟩
+          .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_qualifies_for_art312_5_exemption_list_art294_1_a_b_h_n_p" []]⟩
         else
           let effBuyOpt : Option Nat :=
             match ch, buyOpt, impVatOpt with
@@ -424,19 +487,27 @@ def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityF
           match sellOpt, effBuyOpt with
           | some sell, some effBuy =>
               if sell < effBuy then
-                .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some effBuy, some 0, some 0⟩
+                .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some effBuy, some 0, some 0, []⟩
               else if sell == effBuy then
-                .value ⟨.marginSchemeZeroMarginNoVatArt312_4, some effBuy, some 0, some 0⟩
+                .value ⟨.marginSchemeZeroMarginNoVatArt312_4, some effBuy, some 0, some 0, []⟩
               else if let (some cls, some day) := (classOpt, dayOpt) then
                 -- HG nr. 1/2016 Titlul VII pct. 86 lit. c): the margin bears the rate of the good on the supply day.
                 (ratePctOn cls day (.outOfScope 31293)).bind fun rate =>
                   let grossMargin := sell - effBuy
                   let vat := (extractInsideVatBani (grossMargin : Int) rate).toNat
                   let netMargin := grossMargin - vat
-                  .value ⟨.marginSchemeTaxablePositiveMarginArt312_4, some effBuy, some netMargin, some vat⟩
+                  .value ⟨.marginSchemeTaxablePositiveMarginArt312_4, some effBuy, some netMargin, some vat, []⟩
               else
-                .value ⟨.needsEvidence, effBuyOpt, none, none⟩
-          | _, _ => .value ⟨.needsEvidence, effBuyOpt, none, none⟩
+                .value ⟨.needsEvidence, effBuyOpt, none, none,
+                  optMissing classOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_rate_class" []) ++
+                  optMissing dayOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_supply_date" [])⟩
+          | _, _ =>
+              .value ⟨.needsEvidence, effBuyOpt, none, none,
+                optMissing sellOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_selling_price_lei" []) ++
+                optMissing buyOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_purchase_or_art289_import_base_lei" []) ++
+                (if ch == .directImportArtCollectibleAntiqueArt312_3_a then
+                   optMissing impVatOpt (.inputFact "f_track_eligibility_channels_exclusions_and_margin_base_art312_2_3_4_5_11_import_vat_due_or_paid_if_art312_3_a_lei" [])
+                 else [])⟩
 
 /-!
 ## 3. Article 312(6)–(10), (12)–(15) — Dealer/Buyer Deduction, Art. 312(9) Deduction Date, Invoicing, Mixed-Regime Records & Public Auctions
@@ -506,6 +577,7 @@ structure Art312ComplianceResult where
   buyerDeductionRight : Art312BuyerDeductionRight
   invoiceVatRule : Art312InvoiceVatRule
   dealerDeductionEntitlementDateArt312_9 : Option Day
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 312(6)-(10), (12)-(15) across ALL Art. 312(2)-(3) channels: validates channel
@@ -516,19 +588,22 @@ structure Art312ComplianceResult where
 def evalArt312DeductionOptionInvoicingRecordsAndAuctions (f : Art312ComplianceFacts) :
     Verdict Art312ComplianceResult :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none⟩
+  | .unknown =>
+      .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none, [.inputFact "f_track" []]⟩
   | .dealerAndBuyerDeductionTimingAndInvoicingArt312_6_7_8_9_10_12 ch normalOpt ex5Opt chgDateOpt excludedOpt opt3Opt =>
-      let pending : Verdict Art312ComplianceResult :=
-        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none⟩
+      let pending (mf : List FactKey) : Verdict Art312ComplianceResult :=
+        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none, mf⟩
       -- Art. 312(9): the deduction right arises on the chargeability day, so that day is tested first.
       if chgDateOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
       else if ch == .otherIneligibleChannel then
-        .value ⟨.ineligibleAcquisitionChannelNormalVatRulesApplyArt312_2_3_7, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none⟩
+        .value ⟨.ineligibleAcquisitionChannelNormalVatRulesApplyArt312_2_3_7, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none, []⟩
       else if excludedOpt == some true then
-        .value ⟨.excludedFromMarginSchemeUnderArt312_11, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none⟩
+        .value ⟨.excludedFromMarginSchemeUnderArt312_11, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none, []⟩
       -- A dealer's own direct import of art cannot be an EU purchase or a new vehicle.
-      else if ch == .unknown || (ch != .directImportArtCollectibleAntiqueArt312_3_a && excludedOpt.isNone) then
-        pending
+      else if ch == .unknown then
+        pending [.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_channel" []]
+      else if ch != .directImportArtCollectibleAntiqueArt312_3_a && excludedOpt.isNone then
+        pending [.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_excluded_under_art312_11" []]
       else if normalOpt == some true || (requiresMarginOption ch && opt3Opt == some false) then
         let normalStatus (elected : Art312ComplianceOutcomeStatus) :=
           if normalOpt == some true then elected else .normalTaxationWithoutMarginOptionArt312_3
@@ -538,20 +613,34 @@ def evalArt312DeductionOptionInvoicingRecordsAndAuctions (f : Art312ComplianceFa
             let status := if chgDateOpt.isSome then
                 normalStatus .normalTaxationElectedDealerDeductionAllowedOnOutputChargeabilityDateArt312_7_8_9
               else Art312ComplianceOutcomeStatus.needsEvidence
-            .value ⟨status, .allowedOnOutputVatChargeabilityDateArt312_8_9, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, chgDateOpt⟩
+            let mf := optMissing chgDateOpt
+              (.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_output_vat_chargeability_date" [])
+            .value ⟨status, .allowedOnOutputVatChargeabilityDateArt312_8_9, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, chgDateOpt, mf⟩
         | _ =>
-            .value ⟨normalStatus .normalTaxationElectedNoArt312_8InputDeductionChannelArt312_7, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none⟩
-      else if normalOpt.isNone || (requiresMarginOption ch && opt3Opt.isNone) then
-        pending
+            .value ⟨normalStatus .normalTaxationElectedNoArt312_8InputDeductionChannelArt312_7, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none, []⟩
+      else if normalOpt.isNone then
+        pending [.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_dealer_elects_normal_taxation_art312_7" []]
+      else if requiresMarginOption ch && opt3Opt.isNone then
+        pending [.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_option_exercised_for_art312_3_channel" []]
       else
         let status := match ex5Opt with
           | none => Art312ComplianceOutcomeStatus.needsEvidence
           | some true => Art312ComplianceOutcomeStatus.marginSchemeExemptExportBuyerDeductionDeniedNoSeparateVatArt312_5_10_12
           | some false => Art312ComplianceOutcomeStatus.marginSchemeAppliesDealerAndBuyerDeductionDeniedNoSeparateVatArt312_6_10_12
-        .value ⟨status, .deniedUnderArt312_6, .deniedUnderArt312_10, .separateVatDisclosureProhibitedArt312_12, none⟩
+        let mf := optMissing ex5Opt
+          (.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_supply_is_art312_5_exempt_under_margin_scheme" [])
+        .value ⟨status, .deniedUnderArt312_6, .deniedUnderArt312_10, .separateVatDisclosureProhibitedArt312_12, none, mf⟩
   | .returnPeriodRecordsMixedRegimeAndAuctionsArt312_13_14_15 auctOpt mixedOpt perVatOpt recOpt sepRecOpt =>
+      let recMissing : List FactKey :=
+        optMissing auctOpt (.inputFact "f_track_return_period_records_mixed_regime_and_auctions_art312_13_14_15_acts_as_public_auction_organizer_art312_15" []) ++
+        optMissing mixedOpt (.inputFact "f_track_return_period_records_mixed_regime_and_auctions_art312_13_14_15_performs_both_normal_and_special_regime_operations_art312_14" []) ++
+        optMissing perVatOpt (.inputFact "f_track_return_period_records_mixed_regime_and_auctions_art312_13_14_15_establishes_margin_vat_per_art322_323_period" []) ++
+        optMissing recOpt (.inputFact "f_track_return_period_records_mixed_regime_and_auctions_art312_13_14_15_keeps_margin_scheme_records_art312_13" []) ++
+        (if mixedOpt == some true then
+           optMissing sepRecOpt (.inputFact "f_track_return_period_records_mixed_regime_and_auctions_art312_13_14_15_keeps_separate_records_per_regime_art312_14" [])
+         else [])
       let pending : Verdict Art312ComplianceResult :=
-        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none⟩
+        .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none, recMissing⟩
       match auctOpt, mixedOpt with
       | some isAuct, some mixed =>
           let checks := if mixed then [perVatOpt, recOpt, sepRecOpt] else [perVatOpt, recOpt]
@@ -568,9 +657,9 @@ def evalArt312DeductionOptionInvoicingRecordsAndAuctions (f : Art312ComplianceFa
                       .splitPerRegimeDeniedOnMarginNormalOnStandardArt312_6_14,
                       .splitPerRegimeDeniedOnMarginNormalOnStandardArt312_10_14,
                       .splitPerRegimeNoSeparateVatOnMarginStandardOnNormalArt312_12_14,
-                      none⟩
+                      none, []⟩
             else
-              .value ⟨status, .deniedUnderArt312_6, .deniedUnderArt312_10, .separateVatDisclosureProhibitedArt312_12, none⟩
+              .value ⟨status, .deniedUnderArt312_6, .deniedUnderArt312_10, .separateVatDisclosureProhibitedArt312_12, none, []⟩
       | _, _ => pending
 
 /-!
@@ -605,6 +694,7 @@ structure Art315_4FxResult where
   expectedOctoberRateDay : Option Day
   roundedCeilingLei : Option Nat
   roundingDirection : Art315_4RoundingDirection
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 315^4(1)-(2): blocks an `applicableYear` before coverage (the rate applies from
@@ -615,16 +705,16 @@ structure Art315_4FxResult where
 def evalArt315s4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
     Verdict Art315_4FxResult :=
   match f.applicableYear with
-  | none => .value ⟨.needsEvidence, none, none, .undetermined⟩
+  | none => .value ⟨.needsEvidence, none, none, .undetermined, [.inputFact "f_applicable_year" []]⟩
   | some yr =>
       if ymd yr 1 1 < firstCoveredDay then
         .blocked (.beforeCoverage firstCoveredDay)
       else
         let expectedDay := firstWorkingDayOfOctober (yr - 1)
         if f.rateReferenceDate.any (· != expectedDay) then
-          .value ⟨.invalidRateDateNotFirstWorkingDayOfPrecedingOctoberArt315_4_1, some expectedDay, none, .undetermined⟩
+          .value ⟨.invalidRateDateNotFirstWorkingDayOfPrecedingOctoberArt315_4_1, some expectedDay, none, .undetermined, []⟩
         else if f.eurToRonRateTenThousandths == some 0 then
-          .value ⟨.invalidZeroExchangeRateArt315_4_1, some expectedDay, none, .undetermined⟩
+          .value ⟨.invalidZeroExchangeRateArt315_4_1, some expectedDay, none, .undetermined, []⟩
         else
           match f.rateReferenceDate, f.eurToRonRateTenThousandths with
           | some _, some rate4 =>
@@ -639,8 +729,11 @@ def evalArt315s4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
                 | some consBani =>
                     if consBani ≤ roundedLei * 100 then Art315_4OutcomeStatus.validRateConvertedAndWithinEur150ThresholdArt315_4
                     else Art315_4OutcomeStatus.validRateConvertedAndExceedsEur150ThresholdArt315_4
-              .value ⟨status, some expectedDay, some roundedLei, dir⟩
-          | _, _ => .value ⟨.needsEvidence, some expectedDay, none, .undetermined⟩
+              .value ⟨status, some expectedDay, some roundedLei, dir, []⟩
+          | _, _ =>
+              .value ⟨.needsEvidence, some expectedDay, none, .undetermined,
+                optMissing f.rateReferenceDate (.inputFact "f_rate_reference_date" []) ++
+                optMissing f.eurToRonRateTenThousandths (.inputFact "f_eur_to_ron_rate_ten_thousandths" [])⟩
 
 /-!
 ## 5. Articles 315^5(1), (2), (7) & 315^6 — SGR Commencement (1 Jan 2025), HG 1074/2021 Definitions, Chain Exclusion & Year-End Centralizing Document
@@ -695,6 +788,7 @@ structure Art315_5Result where
   outcomeStatus : Art315_5OutcomeStatus
   netVatBaseOrSignedDiffExVatBani : Option Int
   signedCollectedVatBani : Option Int
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Evaluates Art. 315^6 (1 January 2025 statutory commencement of Art. 315^5), Art. 315^5(1) HG 1074/2021
@@ -708,31 +802,43 @@ structure Art315_5Result where
 def evalArt315s5And315s6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
     Verdict Art315_5Result :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, [.inputFact "f_track" []]⟩
   | .sgrDefinitionsAndChainExclusionArt315_5_1_2 opDateOpt role isSgrOpt grossOpt depOpt =>
       match opDateOpt with
-      | none => .value ⟨.needsEvidence, none, none⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none,
+            [.inputFact "f_track_sgr_definitions_and_chain_exclusion_art315_5_1_2_operation_date" []]⟩
       | some d =>
           if d < firstCoveredDay then
             .blocked (.beforeCoverage firstCoveredDay)
           else if isSgrOpt == some false || role == some .otherNonSgrEntity then
-            .value ⟨.outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1, none, none⟩
+            .value ⟨.outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1, none, none, []⟩
           else
             match role, isSgrOpt with
             | some .producer, some true | some .distributor, some true | some .retailer, some true =>
                 match grossOpt, depOpt with
                 | some g, some dep =>
                     if dep > g then
-                      .value ⟨.invalidDepositExceedsGrossAmountArt315_5_2, none, none⟩
+                      .value ⟨.invalidDepositExceedsGrossAmountArt315_5_2, none, none, []⟩
                     else
-                      .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none⟩
-                | _, _ => .value ⟨.needsEvidence, none, none⟩
+                      .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none, []⟩
+                | _, _ =>
+                    .value ⟨.needsEvidence, none, none,
+                      optMissing grossOpt (.inputFact "f_track_sgr_definitions_and_chain_exclusion_art315_5_1_2_gross_amount_incl_deposit_lei" []) ++
+                      optMissing depOpt (.inputFact "f_track_sgr_definitions_and_chain_exclusion_art315_5_1_2_sgr_deposit_lei" [])⟩
             | some .sgrAdministratorHg1074Art18, some true =>
-                .value ⟨.sgrAdministratorSubjectToYearEndCentralizerArt315_5_3_to_7, none, none⟩
-            | _, _ => .value ⟨.needsEvidence, none, none⟩
+                .value ⟨.sgrAdministratorSubjectToYearEndCentralizerArt315_5_3_to_7, none, none, []⟩
+            | _, _ =>
+                .value ⟨.needsEvidence, none, none,
+                  (if role.isNone || role == some .unknown then
+                     [.inputFact "f_track_sgr_definitions_and_chain_exclusion_art315_5_1_2_actor_role" []]
+                   else []) ++
+                  optMissing isSgrOpt (.inputFact "f_track_sgr_definitions_and_chain_exclusion_art315_5_1_2_is_hg1074_sgr_packaging_and_deposit_art315_5_1" [])⟩
   | .sgrAdministratorCentralizingDocumentArt315_5_7 yrOpt ordOpt chgOpt diffOpt recOpt retOpt rateOpt dOpt =>
       match yrOpt with
-      | none => .value ⟨.needsEvidence, none, none⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none,
+            [.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_settlement_year" []]⟩
       | some yr =>
           if ymd yr 12 31 < firstCoveredDay then
             .blocked (.beforeCoverage firstCoveredDay)
@@ -743,6 +849,14 @@ def evalArt315s5And315s6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
               else
                 let elements := [ordOpt, chgOpt, diffOpt, dOpt]
                 let incomplete := elements.contains (some false)
+                let docMissing :=
+                  optMissing ordOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_has_sequential_order_number_art315_5_7_a" []) ++
+                  optMissing chgOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_has_chargeability_date_art315_5_7_b" []) ++
+                  optMissing diffOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_states_signed_difference_ex_vat_art315_5_7_c" []) ++
+                  optMissing recOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_deposits_received_lei" []) ++
+                  optMissing retOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_deposits_returned_lei" []) ++
+                  optMissing rateOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_applied_vat_rate_pct" []) ++
+                  optMissing dOpt (.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_states_vat_rate_and_signed_vat_in_lei_art315_5_7_d" [])
                 match recOpt, retOpt, rateOpt with
                 | some recB, some retB, some rate =>
                     let grossDiff : Int := (recB : Int) - (retB : Int)
@@ -753,11 +867,12 @@ def evalArt315s5And315s6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
                       else if grossDiff < 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteNegativeVatReductionArt315_5_7
                       else if grossDiff == 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7
                       else Art315_5OutcomeStatus.sgrCentralizingDocumentCompletePositiveVatArt315_5_7
-                    .value ⟨status, some (grossDiff - vat), some vat⟩
+                    let mf := if status == .needsEvidence then docMissing else []
+                    .value ⟨status, some (grossDiff - vat), some vat, mf⟩
                 | _, _, _ =>
                     if incomplete then
-                      .value ⟨.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7, none, none⟩
-                    else .value ⟨.needsEvidence, none, none⟩
+                      .value ⟨.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7, none, none, []⟩
+                    else .value ⟨.needsEvidence, none, none, docMissing⟩
 
 /-!
 ## 6. Universal Lean Proofs & Kernel Regressions
@@ -766,7 +881,7 @@ def evalArt315s5And315s6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
 theorem art311_intermediary_under_286_4_e_always_excluded (isAg : Option Bool) :
     evalArt311TravelAgencyScopeMarginInvoicingAndRecords
       ⟨.travelAgencyDefinitionAndIntermediaryExclusionArt311_1_9 isAg (some true)⟩ =
-    .value ⟨.excludedIntermediaryUnderArt286_4_eArt311_9, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none⟩ := by
+    .value ⟨.excludedIntermediaryUnderArt286_4_eArt311_9, .notApplicableOutsideToms, .notApplicableOutsideToms, none, none, []⟩ := by
   rfl
 
 theorem art311_outside_eu_always_exempt_even_on_negative_margin
@@ -777,7 +892,7 @@ theorem art311_outside_eu_always_exempt_even_on_negative_margin
     .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5,
             .deductionAndRefundDeniedSubjectToArt297_4Art311_6,
             .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8,
-            some 0, some 0⟩ := by
+            some 0, some 0, []⟩ := by
   simp only [evalArt311TravelAgencyScopeMarginInvoicingAndRecords, hd]
   rfl
 
@@ -786,7 +901,7 @@ theorem art312_exclusion_11_a_always_blocks_margin_scheme
     (r : Option Art291RateClass) (day : Option Day) (hd : day.any (· < firstCoveredDay) = false) :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch o3 (some true) eb e5 s b iv r day⟩ =
-    .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩ := by
+    .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none, []⟩ := by
   simp only [evalArt312SecondHandArtEligibilityMarginAndExclusion, hd]
   rfl
 
@@ -797,7 +912,7 @@ theorem art312_import_loss_has_no_output_vat
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11
         .directImportArtCollectibleAntiqueArt312_3_a (some true) none none (some false)
         (some sale) (some base) (some importVat) rate day⟩ =
-    .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some (base + importVat), some 0, some 0⟩ := by
+    .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some (base + importVat), some 0, some 0, []⟩ := by
   simp [evalArt312SecondHandArtEligibilityMarginAndExclusion, requiresMarginOption, hd, loss]
 
 theorem art312_ineligible_channel_never_applies_margin_or_art312_7
@@ -810,7 +925,7 @@ theorem art312_ineligible_channel_never_applies_margin_or_art312_7
             .noSpecialArt312_8DeductionGround,
             .governedByNormalVatRules,
             .standardNormalRegimeInvoicingApplies,
-            none⟩ := by
+            none, []⟩ := by
   simp only [evalArt312DeductionOptionInvoicingRecordsAndAuctions, hd]
   rfl
 
@@ -823,8 +938,8 @@ theorem art312_normal_option_direct_import_links_deduction_to_output_chargeabili
             .allowedOnOutputVatChargeabilityDateArt312_8_9,
             .governedByNormalVatRules,
             .standardNormalRegimeInvoicingApplies,
-            some d⟩ := by
-  simp [evalArt312DeductionOptionInvoicingRecordsAndAuctions, hd, requiresMarginOption]
+            some d, []⟩ := by
+  simp [evalArt312DeductionOptionInvoicingRecordsAndAuctions, optMissing, hd, requiresMarginOption]
 
 theorem art315_4_whole_leu_rounding_half_up_exact (raw : Nat) :
     roundArt315_4ToWholeLeu raw =
@@ -845,7 +960,7 @@ theorem art315_5_chain_exclusion_never_emits_zero_vat
     (d : Day) (hd : ¬ d < firstCoveredDay) (g dep : Nat) (hdep : ¬ dep > g) :
     evalArt315s5And315s6SgrCommencementScopeAndCentralizer
       ⟨.sgrDefinitionsAndChainExclusionArt315_5_1_2 (some d) (some .retailer) (some true) (some g) (some dep)⟩ =
-    .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none⟩ := by
+    .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none, []⟩ := by
   simp [evalArt315s5And315s6SgrCommencementScopeAndCentralizer, hd, hdep]
 
 -- Kernel regressions
@@ -861,11 +976,12 @@ example :
     .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5,
             .deductionAndRefundDeniedSubjectToArt297_4Art311_6,
             .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8,
-            some 0, some 0⟩ := by decide +kernel
+            some 0, some 0, []⟩ := by decide +kernel
 example :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.goodsQualificationAndPriceComponentsArt312_1 .workOfArtArt312_1_a none (some .artistPhotographMax30CopiesArt312_1_a_7) none (some true) none none none⟩ =
-    .value ⟨.needsEvidence, none, none, none⟩ := by decide +kernel
+    .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_goods_qualification_and_price_components_art312_1_edition_copy_count_if_tapestry_enamel_photo" []]⟩ := by decide +kernel
 example :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.goodsQualificationAndPriceComponentsArt312_1 .workOfArtArt312_1_a none (some .artistPhotographMax30CopiesArt312_1_a_7) (some 0) (some true) none none none⟩ =
@@ -875,11 +991,47 @@ example :
     .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
 example :
     evalArt315s4SpecialSchemeFxAndWholeLeuRounding ⟨some 2026, some (ymd 2025 10 1), some 0, none⟩ =
-    .value ⟨.invalidZeroExchangeRateArt315_4_1, some (ymd 2025 10 1), none, .undetermined⟩ := by decide +kernel
+    .value ⟨.invalidZeroExchangeRateArt315_4_1, some (ymd 2025 10 1), none, .undetermined, []⟩ := by decide +kernel
 example :
     evalArt315s5And315s6SgrCommencementScopeAndCentralizer
       ⟨.sgrAdministratorCentralizingDocumentArt315_5_7 (some 2025) (some true) (some true) (some true) (some 100000) (some 100000) (some 21) (some true)⟩ =
-    .value ⟨.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7, some 0, some 0⟩ := by decide +kernel
+    .value ⟨.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7, some 0, some 0, []⟩ := by decide +kernel
+
+-- Missing-fact reporting regressions
+example :
+    (match evalArt311TravelAgencyScopeMarginInvoicingAndRecords
+        ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 (some 200000) (some 100000) .mixedInsideAndOutsideEu none none (some true)⟩ with
+     | .value r =>
+         r.outcomeStatus == .tomsMixedTripNeedsNonEuCostShareArt311_5 &&
+         r.missingFacts == [.inputFact "f_track_toms_margin_exemption_input_vat_and_invoicing_art311_4_5_6_8_non_eu_direct_costs_incl_vat_lei" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt312DeductionOptionInvoicingRecordsAndAuctions
+        ⟨.dealerAndBuyerDeductionTimingAndInvoicingArt312_6_7_8_9_10_12
+          .directImportArtCollectibleAntiqueArt312_3_a (some true) none none none none⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.missingFacts == [.inputFact "f_track_dealer_and_buyer_deduction_timing_and_invoicing_art312_6_7_8_9_10_12_output_vat_chargeability_date" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315s4SpecialSchemeFxAndWholeLeuRounding ⟨some 2026, none, none, none⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.expectedOctoberRateDay == some (ymd 2025 10 1) &&
+         r.missingFacts == [.inputFact "f_rate_reference_date" [],
+                            .inputFact "f_eur_to_ron_rate_ten_thousandths" []]
+     | _ => false) = true := by decide +kernel
+
+example :
+    (match evalArt315s5And315s6SgrCommencementScopeAndCentralizer
+        ⟨.sgrAdministratorCentralizingDocumentArt315_5_7 (some 2025) (some true) none (some true) (some 121000) (some 100000) (some 21) (some true)⟩ with
+     | .value r =>
+         r.outcomeStatus == .needsEvidence &&
+         r.signedCollectedVatBani.isSome &&
+         r.missingFacts == [.inputFact "f_track_sgr_administrator_centralizing_document_art315_5_7_has_chargeability_date_art315_5_7_b" []]
+     | _ => false) = true := by decide +kernel
 
 /-- The TOMS margin bears the standard rate of its supply day, and an art. 312 margin the rate of its
     class on that day: 121 lei of margin with VAT holds 21 lei in 2027 and 19.32 lei only at 19% in 2025. -/
