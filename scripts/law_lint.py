@@ -104,7 +104,7 @@ BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
 FACTKEY_0_RE = re.compile(r"\.(bnrFixingCloseFiscalYear|dividendPaidStatus|dividendWithholdingEvidence)\b")
 FACTKEY_1_RE = re.compile(rf"\.transitionalAct\s+{BLOCKER_ARG}")
 FACTKEY_2_RE = re.compile(rf"\.historicalText\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
-FACTKEY_INPUT_RE = re.compile(r'\.inputFact\s+"([^"]*)"')
+FACTKEY_INPUT_RE = re.compile(r'\.inputFact\s*(?:\(\s*)?"([^"]*)"')
 SNAKE_CASE_PATH_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 
 
@@ -311,14 +311,34 @@ def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[s
             continue
         module_name = "RoFiscal." + rel.removesuffix(".lean").replace("/", ".")
         code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
-        for lineno, _, _ in non_proof_lines(raw_lines, clean_lines):
-            if lineno - 1 >= len(code_lines):
-                continue
-            line = code_lines[lineno - 1]
-            rhs = line.split("=>", 1)[1] if ("=>" in line and line.lstrip().startswith("|")) else line
-            for m in FACTKEY_INPUT_RE.finditer(rhs):
-                if not _is_ctor_dot(rhs, m.start(), "FactKey"):
+        non_proof_items = list(non_proof_lines(raw_lines, clean_lines))
+        non_proof_map = {
+            ln: (
+                code_lines[ln - 1].split("=>", 1)[1]
+                if ("=>" in code_lines[ln - 1] and code_lines[ln - 1].lstrip().startswith("|"))
+                else code_lines[ln - 1]
+            )
+            for ln, _, _ in non_proof_items
+            if ln - 1 < len(code_lines)
+        }
+        # Reconstruct contiguous non-proof blocks so multiline `.inputFact\n  "path"` calls are scanned.
+        ordered_lns = sorted(non_proof_map)
+        blocks: list[tuple[list[int], str]] = []
+        cur_lns: list[int] = []
+        cur_parts: list[str] = []
+        for ln in ordered_lns:
+            if cur_lns and ln != cur_lns[-1] + 1:
+                blocks.append((cur_lns, "\n".join(cur_parts)))
+                cur_lns, cur_parts = [], []
+            cur_lns.append(ln)
+            cur_parts.append(non_proof_map[ln])
+        if cur_lns:
+            blocks.append((cur_lns, "\n".join(cur_parts)))
+        for block_lns, block_text in blocks:
+            for m in FACTKEY_INPUT_RE.finditer(block_text):
+                if not _is_ctor_dot(block_text, m.start(), "FactKey"):
                     continue
+                lineno = block_lns[block_text.count("\n", 0, m.start())]
                 path_lit = m.group(1)
                 if not SNAKE_CASE_PATH_RE.fullmatch(path_lit):
                     findings.append(

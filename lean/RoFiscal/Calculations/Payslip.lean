@@ -1162,7 +1162,8 @@ private def fmtBaniAsLei (bani : Nat) : String :=
   else if rem < 10 then toString lei ++ ".0" ++ toString rem
   else toString lei ++ "." ++ toString rem
 
-private def payslipAssumptions (fr33 : Fringe33Result) (empCeiDeductedBani : Nat) : List Core.Assumption :=
+private def payslipAssumptions (fr33 : Fringe33Result) (empCeiDeductedBani empCeiPaidBani : Nat) :
+    List Core.Assumption :=
   let employerCeiDExempt : Bool :=
     fr33.allocated.any fun item =>
       item.kind == .ceiDeductibleAccount && 0 < item.exemptWithin33CapExactBani
@@ -1172,7 +1173,7 @@ private def payslipAssumptions (fr33 : Fringe33Result) (empCeiDeductedBani : Nat
     if empCeiDeductedBani > 0 then
       { key := "payslip_art78_deductions_union_health_and_cei_d"
         field := some "facts_emp_art78_deductions_cei_deductible_account_paid_lei"
-        value := some (fmtBaniAsLei empCeiDeductedBani) }
+        value := some (fmtBaniAsLei empCeiPaidBani) }
     else
       { key := "payslip_art78_deductions_union_and_health" }
   ] ++
@@ -1395,7 +1396,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
               totalVouchersFaceValueBani := totalVouchersFace
               employeeTotalNetValueBani := empTotalNetVal
               totalEmployerCostBani := totalEmpCost
-              assumptions := payslipAssumptions fr33 0
+              assumptions := payslipAssumptions fr33 0 0
             }
         | .none =>
             Core.Verdict.bind
@@ -1463,7 +1464,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 totalVouchersFaceValueBani := totalVouchersFace
                 employeeTotalNetValueBani := empTotalNetVal
                 totalEmployerCostBani := totalEmpCost
-                assumptions := payslipAssumptions fr33 empCeiDeductedBani
+                assumptions := payslipAssumptions fr33 empCeiDeductedBani inp.empArt78Deductions.ceiDeductibleAccount.paidBani
               }
 
 /-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
