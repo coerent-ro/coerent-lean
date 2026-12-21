@@ -700,12 +700,12 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 26	(1) lit. a)	RoFiscal.L2.ProfitDeep_Gold.evalLegalReserve	RoFiscal.Articles.ProfitDeep_Gold	topic	adapter reference	0	no		doc	lead
 26	(1) lit. c)	RoFiscal.L2.ProfitDeep_Gold.evalReceivableImpairment	RoFiscal.Articles.ProfitDeep_Gold	topic	adapter reference	0	no		doc	lead
 26		RoFiscal.L3.CPFBridge.assessmentDecisionDueDate	RoFiscal.Procedure.CPFBridge	procedure	internal	0	no		doc	lead
-27		RoFiscal.L3.NormeBridge.allPinnedNormRefs	RoFiscal.Examples.NormeBridge	foundation		0	yes	no article module implements Art. 27	doc	lead
-27		RoFiscal.L3.NormeBridge.anchoredArt27NormRef	RoFiscal.Examples.NormeBridge	foundation		1	yes	no article module implements Art. 27	name	checked
-27		RoFiscal.L3.NormeBridge.staleRepealedArticleNormRefs	RoFiscal.Examples.NormeBridge	foundation		1	yes	no article module implements Art. 27	doc	lead
-27		RoFiscal.L2.D212_Gold.refIdArt68_5_n_Art27_7_b	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		name	checked
+27		RoFiscal.L2.D212_Gold.refIdArt68_5_n_Art27_7_b	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	yes	no article module implements Art. 27	name	checked
 27	(7)(b)	RoFiscal.L2.D212_SpecA.evalD212	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		doc	lead
 27		RoFiscal.L2.D212_SpecA.refIdArt68_5_n_Art27_7_b	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		name	checked
+27		RoFiscal.L3.NormeBridge.allPinnedNormRefs	RoFiscal.Examples.NormeBridge	foundation		0	no		doc	lead
+27		RoFiscal.L3.NormeBridge.anchoredArt27NormRef	RoFiscal.Examples.NormeBridge	foundation		1	no		name	checked
+27		RoFiscal.L3.NormeBridge.staleRepealedArticleNormRefs	RoFiscal.Examples.NormeBridge	foundation		1	no		doc	lead
 27		RoFiscal.L2.DttCrossBorder_Gold.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.DttCrossBorder_Gold	other_act	internal	0	no		section	lead
 27	(1)	RoFiscal.L2.DttCrossBorder_Gold.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.DttCrossBorder_Gold	other_act	internal	0	no		section	lead
 27		RoFiscal.L2.DttCrossBorder_Gold.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.DttCrossBorder_Gold	other_act	dependency	0	no		section	lead
@@ -1846,7 +1846,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 63		RoFiscal.L2.PitSscResidual_Gold.BlockId.outOfScopeArt63_2NonNotaryLawyer	RoFiscal.Articles.PitSscResidual_Gold	topic	dependency	1	no		name	checked
 63		RoFiscal.L2.PitSscResidual_Gold.evalArt63Fiducie	RoFiscal.Articles.PitSscResidual_Gold	topic	catalog	0	no		card	checked
 64		RoFiscal.L2.Art58_72s1_Gold.clauseIdArt64InvalidCategoryRateYear	RoFiscal.Articles.Art58_72s1_Gold	article	dependency	1	yes		name	checked
-64		RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate	RoFiscal.Articles.Art58_72s1_Gold	article	internal	0	yes		doc	lead
+64		RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate	RoFiscal.Articles.Art58_72s1_Gold	article	internal	1	yes		doc	lead
 64		RoFiscal.L2.Art58_72s1_Gold.isArt64CategoryRateYearValid	RoFiscal.Articles.Art58_72s1_Gold	article		1	yes		name	checked
 64	(1)	RoFiscal.L2.PitSscResidual_Gold.art64StandardPit	RoFiscal.Articles.PitSscResidual_Gold	topic	dependency	1	no		doc	lead
 64		RoFiscal.L2.D212_Gold.goldIncomeTaxRate	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		card	checked
@@ -3758,7 +3758,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170	(1)-(4)	RoFiscal.L2.Art153_183_Cass_Gold.keptBani	RoFiscal.Articles.Art153_183_Cass_Gold	article	internal	0	yes		section	lead
 170		RoFiscal.L2.Art153_183_Cass_Gold.pfaBase	RoFiscal.Articles.Art153_183_Cass_Gold	article	internal	0	yes		doc	lead
 170		RoFiscal.L2.Art153_183_Cass_Gold.pfaBaseForYear	RoFiscal.Articles.Art153_183_Cass_Gold	article	internal	0	yes		doc	lead
-170	(2)-(3)	RoFiscal.L2.D212_Gold.computeGoldBucketBCassBase	RoFiscal.Articles.Art153_183_Cass_Gold	article	dependency	4	yes		doc	lead
+170	(2)-(3)	RoFiscal.L2.D212_Gold.computeGoldBucketBCassBase	RoFiscal.Articles.Art153_183_Cass_Gold	article	dependency	5	yes		doc	lead
 170	(3)	RoFiscal.L2.Art174_Gold.bucketBBandMultiplier	RoFiscal.Articles.Art174_Gold	article	dependency	2	no		doc	lead
 170	(1)	RoFiscal.L2.Art174_Gold.healthContributionCeilingForYear	RoFiscal.Articles.Art174_Gold	article	dependency	2	no		doc	lead
 170	(4)(d)	RoFiscal.L2.Art94_97_Gold.dividendNetExactRat	RoFiscal.Articles.Art94_97_Gold	article	internal	1	no		doc	lead
@@ -4401,11 +4401,12 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 282	(2)	RoFiscal.L3.VATDirectiveBridge.wholePercent	RoFiscal.OtherActs.VATDirectiveBridge	other_act	dependency	1	no		section	lead
 282	(2)(a)	RoFiscal.L3.VATDirectiveBridge.wholePercent	RoFiscal.OtherActs.VATDirectiveBridge	other_act	dependency	1	no		section	lead
 282		RoFiscal.Parameters.Vat.cashAccountingVatCeiling	RoFiscal.Parameters.Vat	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
-283	(1)	RoFiscal.Oracles.HG111Examples.CalDate.toDay	RoFiscal.Examples.HG111Examples	foundation	dependency	0	yes	no article module implements Art. 283; the owner's rows are leads only	section	lead
-283		RoFiscal.Oracles.HG111Examples.evalIcChargeability	RoFiscal.Examples.HG111Examples	foundation	catalog	1	yes	no article module implements Art. 283; the owner's rows are leads only	doc	lead
-283	(1)	RoFiscal.Oracles.HG111Examples.fifteenthOfNextMonth	RoFiscal.Examples.HG111Examples	foundation	dependency	2	yes	no article module implements Art. 283; the owner's rows are leads only	doc	lead
+283		RoFiscal.L2.Art280_291_Gold.icsChargeabilityArt283	RoFiscal.Articles.Art280_291_Gold	article	dependency	2	yes		name	checked
 283	(1)-(2)	RoFiscal.L2.VatResidual_Gold.icSupplyClock283	RoFiscal.Articles.VatResidual_Gold	topic	dependency	1	no		doc	lead
 283		RoFiscal.L2.VatResidual_Gold.vendingClock282	RoFiscal.Articles.VatResidual_Gold	topic	catalog	0	no		section	lead
+283	(1)	RoFiscal.Oracles.HG111Examples.CalDate.toDay	RoFiscal.Examples.HG111Examples	foundation	dependency	0	no		section	lead
+283		RoFiscal.Oracles.HG111Examples.evalIcChargeability	RoFiscal.Examples.HG111Examples	foundation	catalog	1	no		doc	lead
+283	(1)	RoFiscal.Oracles.HG111Examples.fifteenthOfNextMonth	RoFiscal.Examples.HG111Examples	foundation	dependency	1	no		doc	lead
 284	(2)	RoFiscal.L2.Art280_291_Gold.paymentExigibilityForTaxableIca	RoFiscal.Articles.Art280_291_Gold	article		1	yes	the owner's rows are leads only	doc	lead
 284		RoFiscal.L2.Art280_291_Gold.pinMatchesT08	RoFiscal.Articles.Art280_291_Gold	article		0	yes	the owner's rows are leads only	section	lead
 284	(1)-(2)	RoFiscal.L2.VatResidual_Gold.icSupplyClock283	RoFiscal.Articles.VatResidual_Gold	topic	dependency	1	no		doc	lead
@@ -4417,7 +4418,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 284	(2)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.scopeStart	RoFiscal.CrossCheck.VATDirectiveBridge_SpecB_Opus	spec		5	no		doc	lead
 284	(2)	RoFiscal.Oracles.HG111Examples.CalDate.toDay	RoFiscal.Examples.HG111Examples	foundation	dependency	0	no		section	lead
 284		RoFiscal.Oracles.HG111Examples.evalIcChargeability	RoFiscal.Examples.HG111Examples	foundation	catalog	1	no		doc	lead
-284	(2)	RoFiscal.Oracles.HG111Examples.fifteenthOfNextMonth	RoFiscal.Examples.HG111Examples	foundation	dependency	2	no		doc	lead
+284	(2)	RoFiscal.Oracles.HG111Examples.fifteenthOfNextMonth	RoFiscal.Examples.HG111Examples	foundation	dependency	1	no		doc	lead
 284		RoFiscal.Oracles.HG111Examples.uninvoicedIcChargeability	RoFiscal.Examples.HG111Examples	foundation	catalog	0	no		card	checked
 284	(6)	RoFiscal.L3.VATDirectiveBridge.ecbRate2018_01_18_ron4	RoFiscal.OtherActs.VATDirectiveBridge	other_act	internal	0	no		section	lead
 284	(6)	RoFiscal.L3.VATDirectiveBridge.euSmeDomesticCapEur	RoFiscal.OtherActs.VATDirectiveBridge	other_act	adapter reference	1	no		section	lead
@@ -6873,7 +6874,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474		RoFiscal.L2.Art453_476_Gold.inOrder	RoFiscal.Articles.Art453_476_Gold	article		1	yes		section	lead
 474		RoFiscal.L2.Art453_476_Gold.permitAnswer	RoFiscal.Articles.Art453_476_Gold	article		4	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
-474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1745	yes		section	lead
+474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1747	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.evalDrillingExcavationFee	RoFiscal.Articles.Art453_476_Gold	article	dependency	2	yes		doc	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.evalDrillingExcavationFeeExact	RoFiscal.Articles.Art453_476_Gold	article	dependency	1	yes		doc	lead
@@ -6919,7 +6920,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475		RoFiscal.L2.Art453_476_Gold.inOrder	RoFiscal.Articles.Art453_476_Gold	article		1	yes		section	lead
 475		RoFiscal.L2.Art453_476_Gold.permitAnswer	RoFiscal.Articles.Art453_476_Gold	article		4	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
-475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1745	yes		section	lead
+475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1747	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.evalHorecaOperatingVisaFee	RoFiscal.Articles.Art453_476_Gold	article	adapter reference	1	yes		doc	lead
 475	(3)	RoFiscal.L2.TitleIX_Rem_Gold.evalHorecaOperatingVisaFeeExact	RoFiscal.Articles.Art453_476_Gold	article	adapter reference	0	yes		doc	lead
@@ -6938,7 +6939,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 476	(1)-(2)	RoFiscal.L2.Art453_476_Gold.permitReliefCheck	RoFiscal.Articles.Art453_476_Gold	article		1	yes		doc	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
 476	(1)–(2)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.noRelief	RoFiscal.Articles.Art453_476_Gold	article	internal	1	yes		doc	lead
-476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1745	yes		section	lead
+476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.Articles.Art453_476_Gold	article	internal	1747	yes		section	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476_Gold	article	internal	0	yes		section	lead
 476	(1)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.covers	RoFiscal.Articles.Art453_476_Gold	article	dependency	0	yes		doc	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.blockerMissingArt476Relief	RoFiscal.Articles.Art453_476_Gold	article	dependency	2	yes		name	checked

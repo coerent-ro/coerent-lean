@@ -244,11 +244,17 @@ class Wave5OwnersTests(unittest.TestCase):
             Art(499): [
                 (Declaration("RoFiscal.Procedure.ProcSanctions.h", "RoFiscal.Procedure.ProcSanctions", "procedure", "catalog", 1, (Placement(Art(499), "", "name"),)), Placement(Art(499), "", "name")),
             ],
+            Art(283): [
+                (Declaration("RoFiscal.Examples.HG111Examples.a", "RoFiscal.Examples.HG111Examples", "foundation", "catalog", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+                (Declaration("RoFiscal.Examples.HG111Examples.b", "RoFiscal.Examples.HG111Examples", "foundation", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+                (Declaration("RoFiscal.Articles.VatResidual_Gold.c", "RoFiscal.Articles.VatResidual_Gold", "topic", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+            ],
         }
         owned = build_owners.owners(rows)
         self.assertEqual(owned[art76][0], "RoFiscal.Calculations.Payslip")
         self.assertEqual(owned[Art(268)][0], "RoFiscal.OtherActs.VATDirectiveBridge")
         self.assertEqual(owned[Art(499)][0], "RoFiscal.Procedure.ProcSanctions")
+        self.assertEqual(owned[Art(283)][0], "RoFiscal.Articles.VatResidual_Gold")
 
         with tempfile.TemporaryDirectory() as tmp:
             lean_root = _write_files(

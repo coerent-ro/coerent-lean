@@ -8,6 +8,8 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Payroll
+import RoFiscal.Articles.Art58_72s1_Gold
+import RoFiscal.Articles.Art118_123_Gold
 import RoFiscal.Articles.Art153_183_Cass_Gold
 
 namespace RoFiscal.L2.D212_Gold
@@ -94,14 +96,14 @@ theorem ruleSetForIncomeYear_seventyTwoWages : ruleSetForIncomeYear 2026 = .valu
 theorem ruleSetForIncomeYear_afterLastStep : ruleSetForIncomeYear 2027 = .value .y2026 := by
   decide +kernel
 
-/-- Art. 138 lit. a): 25% CAS rate. -/
-def goldCasRate : Rate := { num := 25, den := 100, den_pos := by omega }
+/-- Art. 138 lit. a): 25% CAS rate, read from `Parameters.Payroll.casEmployeeRate`. -/
+def goldCasRate : Rate := RoFiscal.Parameters.Payroll.casEmployeeRate.earliest.value
 
-/-- Art. 64(1) & Art. 123(1): 10% personal income tax rate. -/
-def goldIncomeTaxRate : Rate := { num := 10, den := 100, den_pos := by omega }
+/-- Art. 64(1) & Art. 123(1): 10% personal income tax rate, read from `Art58_72s1_Gold.incomeTaxRate`. -/
+def goldIncomeTaxRate : Rate := RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate
 
-/-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses. -/
-def goldLossCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
+/-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses, read from `Art118_123_Gold`. -/
+def goldLossCapRate : Rate := RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate
 
 /-- Dividend tax rate of `Art. 97(7)` for dividends distributed in a year, read from the dated
     schedule: `10%` from 1 January 2025 (`OUG 156/2024 Art. LXIV pct. 9`) and `16%` from 1 January 2026

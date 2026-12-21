@@ -4,6 +4,8 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Parameters.Vat
+import RoFiscal.Articles.Art280_291_Gold
 
 namespace RoFiscal.Oracles.HG111Examples
 
@@ -619,44 +621,66 @@ structure IcChargeabilityResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 283 alin. (1)` & `Art. 284 alin. (2)`: taxable event is delivery date; chargeability arises on
-    invoice date if issued on or before the 15th of the month following delivery, else on that 15th day. -/
-def evalIcChargeability (delivery invoice : CalDate) : IcChargeabilityResult :=
-  let cap := fifteenthOfNextMonth delivery
-  let useInvoice := decide (invoice.toDay ≤ cap.toDay)
-  let eff := if useInvoice then invoice else cap
-  { taxableEventDay := delivery.toDay
-    chargeabilityDay := eff.toDay
-    reportYear := eff.year
-    reportMonth := eff.month }
+    invoice date if issued on or before the 15th of the month following delivery, else on that 15th day.
+    Delegates chargeability calculation to `Art280_291_Gold.icsChargeabilityArt283` and enforces the same
+    `2025-01-01` coverage floor (`beforeCoverage`) as `Art280_291_Gold`. -/
+def evalIcChargeability (delivery invoice : CalDate) : Verdict IcChargeabilityResult :=
+  let firstCoveredDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
+  let deliveryDay := delivery.toDay
+  let invoiceDay := invoice.toDay
+  if deliveryDay < firstCoveredDay || invoiceDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
+    let (chDay, _) := RoFiscal.L2.Art280_291_Gold.icsChargeabilityArt283 deliveryDay (some invoiceDay) none
+    let (ry, rm, _) := Core.dayToYmd chDay
+    .value { taxableEventDay := deliveryDay
+             chargeabilityDay := chDay
+             reportYear := ry.toNat
+             reportMonth := rm }
 
 /-- The Art. 284(2) fallback applies when no invoice was issued by the statutory cut-off. -/
-def uninvoicedIcChargeability (delivery : CalDate) : IcChargeabilityResult :=
+def uninvoicedIcChargeability (delivery : CalDate) : Verdict IcChargeabilityResult :=
   evalIcChargeability delivery (fifteenthOfNextMonth delivery)
 
 theorem uninvoicedIcChargeability_december :
-    (uninvoicedIcChargeability ⟨2025, 12, 12⟩).chargeabilityDay = ymd 2026 1 15 := by
+    uninvoicedIcChargeability ⟨2025, 12, 12⟩ =
+      .value { taxableEventDay := ymd 2025 12 12
+               chargeabilityDay := ymd 2026 1 15
+               reportYear := 2026
+               reportMonth := 1 } ∧
+    uninvoicedIcChargeability ⟨2024, 12, 12⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- HG #47 (`Titlul VII pct. 28`, Exemplul nr. 1): delivery 25.01.2016, invoice 12.02.2016 (before 15.02.2016)
-    -> taxable event 25.01.2016, chargeability 12.02.2016, reported in February 2016 on both sides. -/
+/-- HG #47 (`Titlul VII pct. 28`, Exemplul nr. 1): pre-2025 dates block with `beforeCoverage`, while covered
+    dates (delivery 25.01.2026, invoice 12.02.2026, before 15.02.2026) report in February 2026 on both sides. -/
 theorem hg_oracle_047_ic_chargeability_next_month :
-    let r := evalIcChargeability { year := 2016, month := 1, day := 25 }
-                                 { year := 2016, month := 2, day := 12 }
-    r.taxableEventDay = ymd 2016 1 25 ∧
-    r.chargeabilityDay = ymd 2016 2 12 ∧
-    r.reportYear = 2016 ∧
-    r.reportMonth = 2 := by
+    evalIcChargeability { year := 2016, month := 1, day := 25 }
+                        { year := 2016, month := 2, day := 12 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIcChargeability { year := 2024, month := 11, day := 30 }
+                        { year := 2024, month := 12, day := 10 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIcChargeability { year := 2026, month := 1, day := 25 }
+                        { year := 2026, month := 2, day := 12 } =
+      .value { taxableEventDay := ymd 2026 1 25
+               chargeabilityDay := ymd 2026 2 12
+               reportYear := 2026
+               reportMonth := 2 } := by
   decide +kernel
 
-/-- HG #48 (`Titlul VII pct. 28`, Exemplul nr. 2): delivery 25.01.2016, invoice 29.01.2016 (same month)
-    -> taxable event 25.01.2016, chargeability 29.01.2016, reported in January 2016 on both sides. -/
+/-- HG #48 (`Titlul VII pct. 28`, Exemplul nr. 2): pre-2025 dates block with `beforeCoverage`, while covered
+    dates (delivery 25.01.2026, invoice 29.01.2026, same month) report in January 2026 on both sides. -/
 theorem hg_oracle_048_ic_chargeability_same_month :
-    let r := evalIcChargeability { year := 2016, month := 1, day := 25 }
-                                 { year := 2016, month := 1, day := 29 }
-    r.taxableEventDay = ymd 2016 1 25 ∧
-    r.chargeabilityDay = ymd 2016 1 29 ∧
-    r.reportYear = 2016 ∧
-    r.reportMonth = 1 := by
+    evalIcChargeability { year := 2016, month := 1, day := 25 }
+                        { year := 2016, month := 1, day := 29 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIcChargeability { year := 2026, month := 1, day := 25 }
+                        { year := 2026, month := 1, day := 29 } =
+      .value { taxableEventDay := ymd 2026 1 25
+               chargeabilityDay := ymd 2026 1 29
+               reportYear := 2026
+               reportMonth := 1 } := by
   decide +kernel
 
 /-! ### Oracle #54 (Titlul VII pct. 31, Exemplul nr. 1): Commissionaire Freight Re-Invoicing (`Art. 271(2)`, `Art. 278(2)`) -/

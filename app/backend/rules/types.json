@@ -1236,11 +1236,11 @@
     "RoFiscal.Oracles.ANAF.microTax2025Rat": {"args": [["ytdRevBani", "Nat"], ["rate", "RoFiscal.Core.BnrRate"], ["isListedCaen3Pct", "Bool"], ["baseBani", "RoFiscal.Core.Bani"]], "out": "Rat"},
     "RoFiscal.Oracles.ANAF.optionalCass2026": {"args": [], "out": "RoFiscal.Oracles.ANAF.OptionalCass2026Amounts"},
     "RoFiscal.Oracles.HG111Examples.evalDistributionToAssociates": {"args": [["vatRegistered", "Bool"], ["inputVatDeducted", "Bool"]], "out": "RoFiscal.Oracles.HG111Examples.DistributionVatStatus"},
-    "RoFiscal.Oracles.HG111Examples.evalIcChargeability": {"args": [["delivery", "RoFiscal.Oracles.HG111Examples.CalDate"], ["invoice", "RoFiscal.Oracles.HG111Examples.CalDate"]], "out": "RoFiscal.Oracles.HG111Examples.IcChargeabilityResult"},
+    "RoFiscal.Oracles.HG111Examples.evalIcChargeability": {"args": [["delivery", "RoFiscal.Oracles.HG111Examples.CalDate"], ["invoice", "RoFiscal.Oracles.HG111Examples.CalDate"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Oracles.HG111Examples.IcChargeabilityResult]"},
     "RoFiscal.Oracles.HG111Examples.evalImcaAdvanceQuarterly": {"args": [["advQ1", "RoFiscal.Core.Bani"], ["advQ2", "RoFiscal.Core.Bani"], ["advQ3", "RoFiscal.Core.Bani"], ["imcaCumQ1", "RoFiscal.Core.Bani"], ["imcaCumQ2", "RoFiscal.Core.Bani"], ["imcaCumQ3", "RoFiscal.Core.Bani"]], "out": "RoFiscal.Oracles.HG111Examples.ImcaAdvanceQuarterlyResult"},
     "RoFiscal.Oracles.HG111Examples.evalReverseChargeInvoice": {"args": [["bothVatRegistered", "Bool"], ["invoiceDay", "RoFiscal.Core.Day"], ["lines", "List[RoFiscal.Oracles.HG111Examples.InvoiceLine]"]], "out": "RoFiscal.Oracles.HG111Examples.ReverseChargeInvoiceResult"},
     "RoFiscal.Oracles.HG111Examples.evalStateDomainBuildingTax": {"args": [["inStateOrUatDomain", "Bool"], ["usedForEconomicOrLeisure", "Bool"], ["withPublicLawEntity", "Bool"]], "out": "RoFiscal.Oracles.HG111Examples.StateBuildingTaxResult"},
-    "RoFiscal.Oracles.HG111Examples.uninvoicedIcChargeability": {"args": [["delivery", "RoFiscal.Oracles.HG111Examples.CalDate"]], "out": "RoFiscal.Oracles.HG111Examples.IcChargeabilityResult"},
+    "RoFiscal.Oracles.HG111Examples.uninvoicedIcChargeability": {"args": [["delivery", "RoFiscal.Oracles.HG111Examples.CalDate"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Oracles.HG111Examples.IcChargeabilityResult]"},
     "RoFiscal.Oracles.HG111Examples.weightedPlatoForReleases": {"args": [["batches", "List[RoFiscal.Oracles.HG111Examples.MeasuredBeerBatch]"]], "out": "Rat"}
   },
   "modules": {

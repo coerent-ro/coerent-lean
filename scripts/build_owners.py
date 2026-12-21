@@ -431,13 +431,16 @@ def owners(rows: dict[Article, list[tuple[Declaration, Placement]]]) -> dict[Art
                 width = sum(span[0] <= a <= span[1] for a in fiscal_code_articles())
                 covering.append(((width,) + weight(module), module))
         articles = sorted((weight(m), m) for m, r in rounds.items() if r == "article")
-        others = sorted((weight(m), m) for m, r in rounds.items() if r in FALLBACK_ROUNDS)
+        others = sorted((weight(m), m) for m, r in rounds.items() if r in FALLBACK_ROUNDS and r != "foundation")
+        foundations = sorted((weight(m), m) for m, r in rounds.items() if r == "foundation")
         if covering:
             out[article] = (min(covering)[1], "")
         elif articles:
             out[article] = (articles[0][1], f"no article module named for Art. {article} implements it")
         elif others:
             out[article] = (others[0][1], f"no article module implements Art. {article}")
+        elif foundations:
+            out[article] = (foundations[0][1], f"no article module implements Art. {article}")
         else:
             out[article] = ("", f"only parameters or second specifications implement Art. {article}")
         owner, reason = out[article]

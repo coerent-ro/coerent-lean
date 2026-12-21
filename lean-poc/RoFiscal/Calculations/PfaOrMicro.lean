@@ -237,11 +237,17 @@ theorem pfa_or_micro_dated_verdict_guards :
     evalPfaOrMicroSigned 2025 mw25 30000000 0 (micro2025HasListedCaen := some false) =
       .blocked (.missing [CompanyPayout_Gold.factKeyMicro2025QuarterlySplit]) ∧
     isValueCap (evalPfaOrMicroSigned 2025 mw25 20000000 0 (micro2025HasListedCaen := some false)) 124352500 = true ∧
-    -- 2027: pending BNR year-end rate, statutory wage check, and explicit given rate
+    -- 2027: pending BNR year-end rate, zero-FX rejection (conflict 52102), statutory wage check, and explicit given rate
     evalPfaOrMicroSigned 2027 mw27 10000000 0 =
       .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
     evalMicroSrlNetKeptExact 2027 mw27 10000000 0 =
       .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalPfaOrMicroSigned 2027 mw27 10000000 0 (givenRon4 := some 0) =
+      .blocked (.conflict 52102 52102) ∧
+    evalMicroSrlNetKeptExact 2027 mw27 10000000 0 (givenRon4 := some 0) =
+      .blocked (.conflict 52102 52102) ∧
+    evalMicroCapBani 2027 (givenRon4 := some 0) =
+      .blocked (.conflict 52102 52102) ∧
     evalPfaOrMicroSigned 2027 mw25 10000000 0 (givenRon4 := some 51000) =
       .blocked (.outOfScope CompanyPayout_Gold.scopeIdInvalidMinWage) ∧
     isValueCap (evalPfaOrMicroSigned 2027 mw27 10000000 0 (givenRon4 := some 51000)) 51000000 = true ∧

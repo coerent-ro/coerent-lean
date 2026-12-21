@@ -380,6 +380,21 @@ private def resolveArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Opti
         let invoice := earlierOptDay invOpt earlyInvoiceDay
         .value (some ev, some (minOptDay cap15 invoice), true, false, true, invoice)
 
+/-- `Art. 283 alin. (1)-(2)`: chargeability date and trigger for an exempt intra-Community supply
+    (date of invoice/self-invoice issued on or before the 15th of the month following the chargeable event,
+    otherwise that 15th day; advances under `Art. 282(2)(b)` do not trigger chargeability). -/
+def icsChargeabilityArt283 (evDay : Day) (crossInvOpt earlyInvoiceDay : Option Day) :
+    Day × Art282ExigibilityTrigger :=
+  let (ey, em, _) := Core.dayToYmd evDay
+  let (ny, nm) := nextMonthYM ey em
+  let cap15 := ymd ny nm 15
+  let qualInvOpt := earlierOptDay crossInvOpt earlyInvoiceDay
+  match qualInvOpt with
+  | some invD =>
+      if invD ≤ cap15 then (invD, .icsInvoiceOrSelfInvoiceArt283_1)
+      else (cap15, .icsFifteenthNextMonthArt283_1)
+  | none => (cap15, .icsFifteenthNextMonthArt283_1)
+
 /-- **Rule 1 (`Arts. 280(3)–(7)`, `281(1)–(4),(6)–(8),(10)–(12)`, `282(1)–(3),(6)`, `283(1)–(2)`, `284(1)–(2)`, `322(7)`, `324(1)`)**:
     Determines the VAT chargeable event, tax chargeability date & trigger (including `Art. 283(1)-(2)` exempt ICS
     15th-of-following-month chargeability and advance exclusion, `Art. 284(2)` ICA invoice/15th trigger,
@@ -435,16 +450,7 @@ def evalArt280_281ChargeableEventAndRegime
           if usesCashAccountingArt282_3 || isVendingMachineSale then
             .blocked (.conflict 282110 282110)
           else
-            let (ey, em, _) := Core.dayToYmd evDay
-            let (ny, nm) := nextMonthYM ey em
-            let cap15 := ymd ny nm 15
-            let qualInvOpt := earlierOptDay crossInvOpt earlyInvoiceDay
-            let (chDay, trig) : Day × Art282ExigibilityTrigger :=
-              match qualInvOpt with
-              | some invD =>
-                  if invD ≤ cap15 then (invD, .icsInvoiceOrSelfInvoiceArt283_1)
-                  else (cap15, .icsFifteenthNextMonthArt283_1)
-              | none => (cap15, .icsFifteenthNextMonthArt283_1)
+            let (chDay, trig) := icsChargeabilityArt283 evDay crossInvOpt earlyInvoiceDay
             .value {
               chargeableEventDay := some evDay
               taxChargeabilityDay := some chDay

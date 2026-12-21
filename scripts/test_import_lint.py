@@ -307,6 +307,43 @@ class ImportLintTests(unittest.TestCase):
                 out_bad,
             )
 
+    def test_guillemet_quoted_imports_are_resolved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_files(
+                root,
+                {
+                    "RoFiscal.lean": "import RoFiscal.Checks\n",
+                    "RoFiscal/Checks.lean": "import RoFiscal.Core.Time\n",
+                    "RoFiscal/Core/Time.lean": "def t := 0\n",
+                    "RoFiscal/Articles/Art76.lean": "import RoFiscal.Core.Time\n",
+                    "RoFiscal/Calculations/PfaOrMicro.lean": (
+                        "import RoFiscal.«Articles».Art76\n"
+                        "import «RoFiscal».«Core».«Time»\n"
+                    ),
+                },
+            )
+            code_ok, out_ok = _run_cli(root)
+            self.assertEqual(code_ok, 0, out_ok)
+
+            _write_files(
+                root,
+                {
+                    "RoFiscal/Articles/Art76.lean": "import RoFiscal.«Calculations».PfaOrMicro\n",
+                    "RoFiscal/Core/Time.lean": "import «RoFiscal».«Checks»\n",
+                },
+            )
+            code_bad, out_bad = _run_cli(root)
+            self.assertEqual(code_bad, 1, out_bad)
+            self.assertIn(
+                "upward-import: RoFiscal.Articles.Art76 -> RoFiscal.Calculations.PfaOrMicro (layer 3 -> layer 4)",
+                out_bad,
+            )
+            self.assertIn(
+                "forbidden-root-import: RoFiscal.Core.Time -> RoFiscal.Checks",
+                out_bad,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

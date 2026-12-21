@@ -1385,7 +1385,8 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
   have hnetRat : (29160000 : Rat) ≤ (net : Rat) :=
     Rat.intCast_le_intCast.mpr hnet_ge
   have hloss0 : computeGoldLossUsed net inp.priorLossCarryforwardBani = 0 := by
-    simp only [computeGoldLossUsed, hnotle, ↓reduceIte, hloss, RoFiscal.L2.D212_Gold.ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
+    simp only [computeGoldLossUsed, hnotle, ↓reduceIte, hloss, RoFiscal.L2.D212_Gold.ratMin, RatUtil.minRat,
+               goldLossCapRate, RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate, Rate.toRat]
     have h0le : ((0 : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat)) := by
       grind
     simp only [h0le, ↓reduceIte]
@@ -1397,7 +1398,8 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
   have hcasDue_bound : casDueVal ≤ 2430000 := by
     have hbRat : ((computeGoldCasBaseProrated mw4050Bani casInc (casApplicableMonthsArt151_3 inp) inp.casElectedBani : Nat) : Rat) ≤ (9720000 : Rat) :=
       Rat.natCast_le_natCast.mpr hcasBase_le
-    simp only [casDueVal, goldCasRate, Rate.exactBani, Rate.toRat, Rat.intCast_natCast]
+    simp only [casDueVal, goldCasRate, RoFiscal.Parameters.Payroll.casEmployeeRate,
+               Rate.exactBani, Rate.toRat, Rat.intCast_natCast]
     grind
   have hcass25_val : goldCassRate.exactBani ((24300000 : Nat) : Int) = 2430000 := by decide +kernel
   have hcass26_val : goldCassRate.exactBani ((29160000 : Nat) : Int) = 2916000 := by decide +kernel

@@ -692,12 +692,16 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
   have hCasDueSpecA : g.casDueExactBani = aA.casExactBani := by
     change goldCasRate.exactBani (g.casBaseBani : Int) =
       RoFiscal.L2.D212_SpecA.casRate.exactBani (aA.casBaseBani : Int)
-    rw [hCasBaseSpecA]; rfl
+    rw [hCasBaseSpecA]
+    simp only [goldCasRate, RoFiscal.Parameters.Payroll.casEmployeeRate,
+      RoFiscal.L2.D212_SpecA.casRate, Rate.exactBani, Rate.toRat]
+    grind
   have hCasDueOpus : g.casDueExactBani = rB.cas := by
     change goldCasRate.exactBani (g.casBaseBani : Int) =
       RoFiscal.BlindD212Opus.casDue rB.casBase
     rw [hCasBaseOpus]
-    simp only [goldCasRate, Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.casDue]
+    simp only [goldCasRate, RoFiscal.Parameters.Payroll.casEmployeeRate,
+      Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.casDue]
     grind
   -- 4. Bucket A PFA CASS base, Art. 174(1) CASS, & Art. 174(6) floor top-up
   have hCapSpecA : y.pfaCassCapMultiplier = RoFiscal.L2.D212_SpecA.pfaCassCapMultiplier y.toSpecA := by
@@ -907,6 +911,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
         simp only [computeGoldLossUsed, RoFiscal.L2.D212_SpecA.computePfaNetRecalculated,
                    hle, ↓reduceIte, ratMin, RatUtil.minRat, RoFiscal.L2.D212_SpecA.ratMin,
                    RoFiscal.L2.D212_SpecA.applyRateRat, goldLossCapRate,
+                   RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate,
                    RoFiscal.L2.D212_SpecA.lossCarryforwardCapRate, Rate.toRat]
         rfl
       have hRecalcNN : 0 ≤ g.recalcNetExactBani := by
@@ -915,7 +920,8 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
             else (effectivePfaNetBani (s.toD212Input y) 0 : Rat) -
                  computeGoldLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani := rfl
         rw [hdef, hnetEq]
-        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
+        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate,
+                   RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate, Rate.toRat]
         have hnet_pos : (0 : Rat) < (net : Rat) := Rat.intCast_lt_intCast.mpr hpos
         by_cases hm : ((s.priorLossBani : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat))
         · simp only [hm, ↓reduceIte]; grind
@@ -995,7 +1001,8 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
           RoFiscal.BlindD212Opus.lossUsed net ⟨(s.priorLossBani : Int)⟩
         rw [hnetEq]
         simp only [computeGoldLossUsed, RoFiscal.BlindD212Opus.lossUsed, hle, ↓reduceIte,
-                   ratMin, RatUtil.minRat, min, goldLossCapRate, Rate.toRat, Rat.intCast_natCast]
+                   ratMin, RatUtil.minRat, min, goldLossCapRate,
+                   RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate, Rate.toRat, Rat.intCast_natCast]
         have h70 : (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat)) = (net : Rat) * 70 / 100 := by grind
         simp only [h70]
       have hRecalcEq : g.recalcNetExactBani = (net : Rat) - rB.lossUsed := by
@@ -1010,7 +1017,8 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
             else (effectivePfaNetBani (s.toD212Input y) 0 : Rat) -
                  computeGoldLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani := rfl
         rw [hdef, hnetEq]
-        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
+        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate,
+                   RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate, Rate.toRat]
         have hnet_pos : (0 : Rat) < (net : Rat) := Rat.intCast_lt_intCast.mpr hpos
         by_cases hm : ((s.priorLossBani : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat))
         · simp only [hm, ↓reduceIte]; grind

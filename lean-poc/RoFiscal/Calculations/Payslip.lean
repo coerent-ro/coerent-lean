@@ -316,14 +316,15 @@ def roundHalfUpToBan (q : Rat) : Bani :=
 def day2026Jan1 : Day := ymd 2026 1 1
 def day2026Jul1 : Day := ymd 2026 7 1
 
-/-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`). -/
-def pitSalaryRate : Rate := { num := 10, den := 100, den_pos := by omega }
-def casEmployeeRate : Rate := { num := 25, den := 100, den_pos := by omega }
+/-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`),
+    read from `Parameters.Payroll`. -/
+def pitSalaryRate : Rate := RoFiscal.Parameters.Payroll.salaryIncomeTaxRate.earliest.value
+def casEmployeeRate : Rate := RoFiscal.Parameters.Payroll.casEmployeeRate.earliest.value
 def casEmployerNormalRate : Rate := { num := 0, den := 100, den_pos := by omega }
-def casEmployerDeosebiteRate : Rate := { num := 4, den := 100, den_pos := by omega }
-def casEmployerSpecialeRate : Rate := { num := 8, den := 100, den_pos := by omega }
-def cassEmployeeRate : Rate := { num := 10, den := 100, den_pos := by omega }
-def camEmployerRate : Rate := { num := 225, den := 10000, den_pos := by omega }
+def casEmployerDeosebiteRate : Rate := RoFiscal.Parameters.Payroll.casEmployerArduousConditionsRate.earliest.value
+def casEmployerSpecialeRate : Rate := RoFiscal.Parameters.Payroll.casEmployerSpecialConditionsRate.earliest.value
+def cassEmployeeRate : Rate := RoFiscal.Parameters.Payroll.cassEmployeeRate.earliest.value
+def camEmployerRate : Rate := RoFiscal.Parameters.Payroll.camRate.earliest.value
 
 /-! ### Typed `Blocker` Scope & Missing-Fact Keys (Zero Fact-Asserting Defaults!) -/
 

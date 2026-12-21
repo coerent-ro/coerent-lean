@@ -49,6 +49,16 @@ IMPORT_MODIFIERS: frozenset[str] = frozenset({"public", "meta", "private"})
 ROFISCAL_MODULE_RE = re.compile(r"^RoFiscal(?:\.[A-Za-z0-9_']+)*$")
 
 
+def normalize_module_name(token: str) -> str:
+    """Strip Lean guillemet quotes (`«...»`) from module path segments."""
+    segments: list[str] = []
+    for part in token.split("."):
+        if len(part) >= 2 and part.startswith("«") and part.endswith("»"):
+            part = part[1:-1]
+        segments.append(part)
+    return ".".join(segments)
+
+
 def default_lean_root() -> Path:
     for candidate in (ROOT / "lean", ROOT / "lean-poc"):
         if candidate.is_dir():
@@ -149,7 +159,7 @@ def parse_rofiscal_imports(text: str) -> list[str]:
             j += 1
         if j >= n:
             break
-        target = tokens[j]
+        target = normalize_module_name(tokens[j])
         if ROFISCAL_MODULE_RE.fullmatch(target) and target not in imports:
             imports.append(target)
         i = j + 1

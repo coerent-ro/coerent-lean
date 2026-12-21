@@ -17,6 +17,7 @@ import RoFiscal.Corpus.CF.T06
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Corpus.BatchBProvenance
 import RoFiscal.Calculations.AnnualReturn
+import RoFiscal.Articles.Art153_183_Cass_Gold
 import RoFiscal.Articles.TitleII_III_Gold
 import RoFiscal.Calculations.Payslip
 import RoFiscal.Articles.CitResidual_Gold
@@ -190,10 +191,16 @@ def evalPayoutYearCoverage (taxYear dividendYear : Nat) : Verdict Nat :=
 
 /-- BNR reference rate of the euro on the last day of the year before the fiscal year, with four decimals.
     `Art. 47(1)(c)` converts the ceiling at the rate valid at the close of the financial year in which the
-    revenue was recorded. Where the bank has not published that rate, the rate the user gives stands in, or
+    revenue was recorded. Where the bank has not published that rate, the rate the user gives stands in
+    (rejecting zero as conflict `52102`, matching `Art46s1_57_Micro_Gold.evalPreviousYearEndEurRate`), or
     the result is the `pendingAct` blocker. A given rate never replaces a published one. -/
 def evalPreviousYearEndEurRon4 (taxYear : Nat) (givenRon4 : Option Nat) : Verdict Nat :=
-  RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr givenRon4 (ymd ((taxYear : Int) - 1) 12 31)
+  let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
+  let yearEnd : Day := ymd ((taxYear : Int) - 1) 12 31
+  match published.on yearEnd, givenRon4 with
+  | .pendingAct _, some ron4 =>
+      if ron4 == 0 then .blocked (.conflict 52102 52102) else .value ron4
+  | _, _ => published.eval yearEnd
 
 /-- An amount in euro as bani at a rate with four decimals. -/
 def eurToBani (eur ron4 : Nat) : Nat :=
@@ -474,17 +481,15 @@ deriving DecidableEq, Repr
 ## 4. Bucket B CASS Step Function, Incremental CASS, Cliff Paradox & Exact Fixed-Point Inverse
 -/
 
-/-- Exact `Art. 170(2)-(3)` Bucket B annual CASS base in bani (`0 / 6 / 12 / 24 × mw`), aligned with `D212_Gold`. -/
+/-- Exact `Art. 170(2)-(3)` Bucket B annual CASS base in bani (`0 / 6 / 12 / 24 × mw`), delegating to
+    `RoFiscal.Articles.Art153_183_Cass_Gold` (`D212_Gold.computeGoldBucketBCassBase`). -/
 def bucketBCassBaseRat (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  let mwR : Rat := (mw : Rat)
-  if cumulExactBani < 6 * mwR then 0
-  else if cumulExactBani < 12 * mwR then 6 * mwR
-  else if cumulExactBani < 24 * mwR then 12 * mwR
-  else 24 * mwR
+  (D212_Gold.computeGoldBucketBCassBase mw cumulExactBani : Rat)
 
-/-- Exact `Art. 156` & `Art. 174^1(1)` Bucket B annual CASS charge (`10%` of band base, in exact `Rat` bani). -/
+/-- Exact `Art. 156` & `Art. 174^1(1)` Bucket B annual CASS charge (`10%` of band base, in exact `Rat` bani),
+    delegating to `RoFiscal.Articles.Art153_183_Cass_Gold` (`D212_Gold.goldCassRate`). -/
 def bucketBCassExact (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  bucketBCassBaseRat mw cumulExactBani / 10
+  bucketBCassBaseRat mw cumulExactBani * D212_Gold.goldCassRate.toRat
 
 /-- Incremental Bucket B CASS triggered specifically by an additional net dividend `netDiv ≥ 0`
     on top of pre-existing `otherBucketB ≥ 0` Bucket B income. -/
@@ -2016,6 +2021,7 @@ theorem payout_year_values_outside_the_published_years :
     evalPayoutYearCoverage 2025 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalPayoutYearCoverage 2027 2027 = .value 100000 ∧
     evalPreviousYearEndEurRon4 2027 none = .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalPreviousYearEndEurRon4 2027 (some 0) = .blocked (.conflict 52102 52102) ∧
     evalPreviousYearEndEurRon4 2027 (some 51000) = .value 51000 ∧
     evalPreviousYearEndEurRon4 2026 (some 51000) = .value bnr2025CloseEurRon4 ∧
     RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2027 = some (mw2026Jul1GrossLei * 100) ∧
@@ -2027,6 +2033,35 @@ theorem payout_year_values_outside_the_published_years :
     pfaCassCapMul 2027 = 72 ∧
     mealVoucherMonthRuns 2027 = [(6, false, mealVoucherCapOmf1254Bani), (6, true, mealVoucherCapOmf1254Bani)] := by
   decide +kernel
+
+/-- Exact agreement of delegated `bucketBCassBaseRat` / `bucketBCassExact` with `Art153_183_Cass_Gold.bandBase`
+    and `Art153_183_Cass_Gold.annualChargeBani` across 2025/2026 (`405000`) and 2027 (`432500`) minimum wages. -/
+theorem bucketBCass_agrees_with_art153_183_bandBase :
+    (([405000, 432500] : List Nat).all fun mw =>
+      ([0, 6 * mw - 1, 6 * mw, 12 * mw - 1, 12 * mw, 24 * mw - 1, 24 * mw, 30 * mw] : List Nat).all fun x =>
+        bucketBCassBaseRat mw (x : Rat) == (Art153_183_Cass_Gold.bandBase (mw : Bani) (x : Bani) : Rat) &&
+        bucketBCassExact mw (x : Rat) == Art153_183_Cass_Gold.annualChargeBani (mw : Bani) (x : Bani)) = true := by
+  decide +kernel
+
+private theorem bucketBCassExact_eq_bands (mw : Nat) (x : Rat) :
+    bucketBCassExact mw x =
+      (if x < 6 * (mw : Rat) then 0
+       else if x < 12 * (mw : Rat) then 6 * (mw : Rat)
+       else if x < 24 * (mw : Rat) then 12 * (mw : Rat)
+       else 24 * (mw : Rat)) / 10 := by
+  unfold bucketBCassExact bucketBCassBaseRat D212_Gold.computeGoldBucketBCassBase D212_Gold.goldCassRate Rate.toRat
+  have h6 : ((6 * mw : Nat) : Rat) = 6 * (mw : Rat) := by simp [Rat.natCast_mul]
+  have h12 : ((12 * mw : Nat) : Rat) = 12 * (mw : Rat) := by simp [Rat.natCast_mul]
+  have h24 : ((24 * mw : Nat) : Rat) = 24 * (mw : Rat) := by simp [Rat.natCast_mul]
+  have hRate : ((10 : Nat) : Rat) / ((100 : Nat) : Rat) = (10 : Rat)⁻¹ := by decide +kernel
+  rw [h6, h12, h24, hRate, Rat.div_def]
+  split
+  · simp
+  · split
+    · simp
+    · split
+      · simp
+      · simp
 
 /-- Theorem 5 (Universal): Bucket B CASS is monotone in cumulative income, incremental CASS is always `≥ 0`,
     and incremental CASS is identically `0` once `otherBucketB ≥ 24 × mw`. -/
@@ -2050,9 +2085,8 @@ theorem bucketBIncrementalCass_nonneg_and_zero_at_cap (mw : Nat) (otherB netDiv 
   have h0_24 : (0 : Rat) ≤ 24 * (mw : Rat) := Rat.le_trans h0_12 h12_24
   have h6_24 : 6 * (mw : Rat) ≤ 24 * (mw : Rat) := Rat.le_trans h6_12 h12_24
   constructor
-  · unfold bucketBIncrementalCass bucketBCassExact bucketBCassBaseRat
-    dsimp only
-    rw [hNonNegDiv]
+  · unfold bucketBIncrementalCass
+    rw [hNonNegDiv, bucketBCassExact_eq_bands, bucketBCassExact_eq_bands]
     have hBaseLe :
         (if otherB < 6 * (mw : Rat) then 0
          else if otherB < 12 * (mw : Rat) then 6 * (mw : Rat)
@@ -2109,9 +2143,8 @@ theorem bucketBIncrementalCass_nonneg_and_zero_at_cap (mw : Nat) (otherB netDiv 
       exact Rat.mul_le_mul_of_nonneg_right hBaseLe rat_inv10_nonneg
     exact rat_sub_nonneg_of_le hDivLe
   · intro hCap
-    unfold bucketBIncrementalCass bucketBCassExact bucketBCassBaseRat
-    dsimp only
-    rw [hNonNegDiv]
+    unfold bucketBIncrementalCass
+    rw [hNonNegDiv, bucketBCassExact_eq_bands, bucketBCassExact_eq_bands]
     have hCapSum : 24 * (mw : Rat) ≤ otherB + netDiv := Rat.le_trans hCap hLe
     have hNot6 : ¬(otherB < 6 * (mw : Rat)) := rat_not_lt_of_le (Rat.le_trans h6_24 hCap)
     have hNot12 : ¬(otherB < 12 * (mw : Rat)) := rat_not_lt_of_le (Rat.le_trans h12_24 hCap)
@@ -2123,31 +2156,23 @@ theorem bucketBIncrementalCass_nonneg_and_zero_at_cap (mw : Nat) (otherB netDiv 
 
 private theorem bucketBCassExact_of_lt6 (mw : Nat) (x : Rat) (h : x < 6 * (mw : Rat)) :
     bucketBCassExact mw x = 0 := by
-  unfold bucketBCassExact bucketBCassBaseRat
-  dsimp only
-  rw [ite_eq_left h]
+  rw [bucketBCassExact_eq_bands, ite_eq_left h]
   decide +kernel
 
 private theorem bucketBCassExact_of_6_12 (mw : Nat) (x : Rat)
     (h1 : 6 * (mw : Rat) ≤ x) (h2 : x < 12 * (mw : Rat)) :
     bucketBCassExact mw x = 6 * (mw : Rat) / 10 := by
-  unfold bucketBCassExact bucketBCassBaseRat
-  dsimp only
-  rw [ite_eq_right (rat_not_lt_of_le h1), ite_eq_left h2]
+  rw [bucketBCassExact_eq_bands, ite_eq_right (rat_not_lt_of_le h1), ite_eq_left h2]
 
 private theorem bucketBCassExact_of_12_24 (mw : Nat) (x : Rat)
     (h1 : 6 * (mw : Rat) ≤ x) (h2 : 12 * (mw : Rat) ≤ x) (h3 : x < 24 * (mw : Rat)) :
     bucketBCassExact mw x = 12 * (mw : Rat) / 10 := by
-  unfold bucketBCassExact bucketBCassBaseRat
-  dsimp only
-  rw [ite_eq_right (rat_not_lt_of_le h1), ite_eq_right (rat_not_lt_of_le h2), ite_eq_left h3]
+  rw [bucketBCassExact_eq_bands, ite_eq_right (rat_not_lt_of_le h1), ite_eq_right (rat_not_lt_of_le h2), ite_eq_left h3]
 
 private theorem bucketBCassExact_of_ge24 (mw : Nat) (x : Rat)
     (h1 : 6 * (mw : Rat) ≤ x) (h2 : 12 * (mw : Rat) ≤ x) (h3 : 24 * (mw : Rat) ≤ x) :
     bucketBCassExact mw x = 24 * (mw : Rat) / 10 := by
-  unfold bucketBCassExact bucketBCassBaseRat
-  dsimp only
-  rw [ite_eq_right (rat_not_lt_of_le h1), ite_eq_right (rat_not_lt_of_le h2), ite_eq_right (rat_not_lt_of_le h3)]
+  rw [bucketBCassExact_eq_bands, ite_eq_right (rat_not_lt_of_le h1), ite_eq_right (rat_not_lt_of_le h2), ite_eq_right (rat_not_lt_of_le h3)]
 
 /-- Theorem 6 (Universal Exactness of `solveNetDividendForTarget`): for ALL `mw > 0`, `otherB`,
     and `T ≥ 0`, the closed-form 4-band fixed-point solver produces a nonnegative net dividend `D*`
@@ -2166,8 +2191,7 @@ theorem solveNetDividendForTarget_exact (mw : Nat) (hmw : 0 < mw) (otherB target
   have h0_24 : (0 : Rat) < 24 * (mw : Rat) := rat_lt_trans h0_12 h12_24
   have h6_24 : 6 * (mw : Rat) < 24 * (mw : Rat) := rat_lt_trans h6_12 h12_24
   have hBaseLe24 : bucketBCassExact mw otherB ≤ 24 * (mw : Rat) / 10 := by
-    unfold bucketBCassExact bucketBCassBaseRat
-    dsimp only
+    rw [bucketBCassExact_eq_bands]
     rw [Rat.div_def, Rat.div_def]
     apply Rat.mul_le_mul_of_nonneg_right _ rat_inv10_nonneg
     split
@@ -2414,7 +2438,7 @@ theorem solveNetDividendForTarget_minimal (mw : Nat) (hmw : 0 < mw) (otherB targ
             rw [ite_eq_left hCond2]
             exact hFromPocket
       · have hCassD : bucketBCassExact mw (otherB + D) = 24 * (mw : Rat) / 10 := by
-          unfold bucketBCassExact bucketBCassBaseRat; dsimp only; rw [ite_eq_right hD6, ite_eq_right hD12, ite_eq_right hD24]
+          rw [bucketBCassExact_eq_bands, ite_eq_right hD6, ite_eq_right hD12, ite_eq_right hD24]
         rw [hCassD] at hFromPocket hBaseLeD
         split
         · exact Rat.le_trans (hMonoC _ _ hC0_C3) hFromPocket
