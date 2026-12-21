@@ -86,7 +86,7 @@ STRING = r'"[^"\\]*(?:\\.[^"\\]*)*"'
 JSON_TOKEN = re.compile(STRING + r"|[{}\[\]]")
 TYPE_TOKEN = re.compile(" @?" + STRING)
 KEY_COLON = re.compile(r"\s*:")
-COMPOUND = re.compile(r"^.+[A-Z0-9_]")
+COMPOUND = re.compile(r"^(?=.*[a-z_]).+[A-Z0-9_]")
 IMPORT = re.compile(rf"^(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?({NAME.pattern})", re.M)
 COMMAND = re.compile(
     r"^[ \t]*(?:(?:noncomputable|public|private)[ \t]+)*(namespace|section|mutual|end)\b[ \t]*([^\s]*)"
@@ -164,7 +164,16 @@ class Tree:
 
 LAW = Tree(
     ROOT,
-    skip=("reports/", "provenance/", "references/", "data/raw/", "lean/.lake/", "scripts/rename_lean.py"),
+    skip=(
+        "reports/",
+        "provenance/",
+        "references/",
+        "data/raw/",
+        "lean/.lake/",
+        "consolidation/maps/",
+        "scripts/rename_lean.py",
+        "scripts/build_rename_map.py",
+    ),
     qualified_only=("data/",),
     columns={"app/backend/rules/entries.tsv": ("declaration",), "app/backend/rules/exports.tsv": ("declaration",)},
 )
@@ -888,8 +897,10 @@ def plan_commands(path, text, code, names, world, plan):
                 found = set()
                 for depth in range(len(outer_parts), -1, -1):
                     outer = ".".join(outer_parts[:depth])
-                    if (outer + "." + word[0] if outer else word[0]) in world.namespaces:
-                        found.add(namespace_token(outer, word[0], names))
+                    full = outer + "." + word[0] if outer else word[0]
+                    if full in world.namespaces:
+                        spelled = namespace_token(outer, word[0], names)
+                        found.add(spelled if spelled is not None else names.name(full))
                 if len(found) == 1:
                     put(offset + word.start(), word[0], found.pop(), match[3])
                 elif len(found) > 1:
