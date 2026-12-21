@@ -709,9 +709,10 @@ MUTANTS: list[dict[str, Any]] = [
         "name": "M6_l2_d212_gold_salaried_ip_art150_2_regression",
         "layer": "L2 D212 Gold",
         "file": "RoFiscal/L2/D212_Gold.lean",
-        "target_module": "RoFiscal.L2.D212_Gold",
+        "dependent": "RoFiscal/L2/D212_CrossCheck.lean",
+        "target_module": "RoFiscal.L2.D212_CrossCheck",
         "expected_failure": "gold_bug4_salaried_ip_art150_2_cas_exempt",
-        "mode": "single_file",
+        "mode": "parameter_with_dependent",
         "old": "  if inp.salaryBani > 0 then 0 else inp.ipNetBani",
         "new": "  inp.ipNetBani",
         "description": "Drop salaryBani > 0 Art. 150(2) exemption for IP CAS in ipForCasArt150_2",
@@ -721,9 +722,10 @@ MUTANTS: list[dict[str, Any]] = [
         "name": "M7_l2_d212_gold_negative_share_loss_bug",
         "layer": "L2 D212 Gold",
         "file": "RoFiscal/L2/D212_Gold.lean",
-        "target_module": "RoFiscal.L2.D212_Gold",
+        "dependent": "RoFiscal/L2/D212_CrossCheck.lean",
+        "target_module": "RoFiscal.L2.D212_CrossCheck",
         "expected_failure": "gold_bug5_loss_plus_ip_zero_tax",
-        "mode": "single_file",
+        "mode": "parameter_with_dependent",
         "old": (
             "  let deductibleCas : Rat :=\n"
             "    if pfaNet ≤ 0 then 0\n"
