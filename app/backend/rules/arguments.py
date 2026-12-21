@@ -56,6 +56,9 @@ from .contract import (
 _ALL_DEFAULTS = json.loads((HERE / "defaults.json").read_text())
 DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k in TERMS}
 RULE_DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k not in TERMS}
+_CHAT_ASSUMPTIONS: dict[str, list[dict]] = json.loads(
+    (HERE / "chat_assumptions.json").read_text(encoding="utf-8")
+)
 RESERVED_SELECTORS = frozenset({"rule"})
 _INPUT_RULES = json.loads((HERE / "input_rules.json").read_text(encoding="utf-8"))
 REPEATED: dict[str, tuple[str, str]] = {
@@ -384,8 +387,89 @@ def _schema_fields(roots):
 def _default(field):
     value = _raw_default(field)
     if value is not None and _scalar(field) is not None:
+        if isinstance(value, list):
+            return None
         return TypeAdapter(_scalar(field)).validate_python(value)
     return value
+
+
+def _extract_calendar_year(value) -> int | None:
+    if isinstance(value, date):
+        return value.year
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if len(text) == 4 and text.isdigit():
+            return int(text)
+        try:
+            return date.fromisoformat(text).year
+        except ValueError:
+            return None
+    return None
+
+
+def chat_assumptions_for(
+    rule: str,
+    params: dict,
+    unknown: set[str] | frozenset[str] | None = None,
+    requested_output: str | None = None,
+) -> dict:
+    """Confirmation-only chat proposal assumptions; never overrides supplied or unknown keys."""
+    blocked = set(unknown or ())
+    effective = dict(params)
+    out: dict = {}
+    for spec in _CHAT_ASSUMPTIONS.get(rule, ()):
+        req_out = spec.get("requested_output")
+        if req_out is not None and requested_output != req_out:
+            continue
+        when = spec.get("when")
+        if when is not None and any(effective.get(k) != v for k, v in when.items()):
+            continue
+        when_present = spec.get("when_present")
+        if when_present is not None and any(effective.get(k) is None for k in when_present):
+            continue
+        when_present_any = spec.get("when_present_any")
+        if when_present_any is not None and not any(
+            effective.get(k) is not None for k in when_present_any
+        ):
+            continue
+        unless_any = spec.get("unless_any")
+        if unless_any is not None and any(
+            k in blocked or effective.get(k) is not None for k in unless_any
+        ):
+            continue
+        unless_unknown = spec.get("unless_unknown")
+        if unless_unknown is not None and any(k in blocked for k in unless_unknown):
+            continue
+        for dst, val in spec.get("values", {}).items():
+            if dst not in blocked and effective.get(dst) is None:
+                out[dst] = val
+                effective[dst] = val
+        for dst, src in spec.get("copy_from", {}).items():
+            if dst not in blocked and effective.get(dst) is None and src not in blocked:
+                src_val = effective.get(src)
+                if src_val is not None:
+                    out[dst] = src_val
+                    effective[dst] = src_val
+        yb = spec.get("year_bounds_from")
+        if yb is not None:
+            src = yb["from_field"]
+            if src not in blocked:
+                cal_year = _extract_calendar_year(effective.get(src))
+                if cal_year is not None:
+                    derived = {
+                        yb.get("first_day"): f"{cal_year:04d}-01-01",
+                        yb.get("last_day"): f"{cal_year:04d}-12-31",
+                        yb.get("next_year_first_day"): f"{cal_year + 1:04d}-01-01",
+                        yb.get("begin_year"): cal_year,
+                        yb.get("end_year"): cal_year,
+                    }
+                    for dst, val in derived.items():
+                        if dst is not None and dst not in blocked and effective.get(dst) is None:
+                            out[dst] = val
+                            effective[dst] = val
+    return out
 
 
 def _literal(field, value):

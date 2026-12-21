@@ -932,6 +932,10 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
         findings += [f"cards.json: duplicate key {k!r}" for k in dups]
         findings += [f"cards.json: orphan key {k}" for k in sorted(set(cards) - catalog_ids)]
         findings += [f"cards.json: missing catalog rule {k}" for k in sorted(catalog_ids - set(cards))]
+        cov_areas: set[str] | None = None
+        if (cp := root / "app" / "data" / "coverage.json").is_file():
+            cov_data, _ = load_json_checked(cp)
+            cov_areas = {a["id"] for a in cov_data.get("areas", ()) if isinstance(a, dict) and "id" in a}
         for k, entry in sorted(cards.items()):
             for lang in ("en", "ro"):
                 sub = entry.get(lang) if isinstance(entry, dict) else None
@@ -940,6 +944,19 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
                 else:
                     for fk, fv in sub.items():
                         check_text(f"cards.json:{k}.{lang}.{fk}", fv)
+            if isinstance(entry, dict):
+                if "tier" in entry and entry["tier"] not in {"primary"}:
+                    findings.append(f"cards.json:{k}.tier: invalid value {entry['tier']!r}")
+                if "area" in entry:
+                    av = entry["area"]
+                    if not isinstance(av, str) or not av.strip():
+                        findings.append(f"cards.json:{k}.area: missing or empty area")
+                    elif cov_areas is not None and av not in cov_areas:
+                        findings.append(f"cards.json:{k}.area: unknown coverage area {av!r}")
+                if "route_article" in entry:
+                    rv = entry["route_article"]
+                    if not isinstance(rv, str) or not re.fullmatch(r"\d+(?:\^\d+)?", rv):
+                        findings.append(f"cards.json:{k}.route_article: invalid article {rv!r}")
 
     seen_em_dash: set[str] = set()
     if (p := rules_dir / "terms.json").is_file():
@@ -986,6 +1003,44 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             findings += [f"{opt_name}: duplicate key {k!r}" for k in dups]
             if isinstance(data, dict):
                 findings += [f"{opt_name}: orphan key {k}" for k in sorted(set(data) - catalog_ids)]
+
+    if (p := rules_dir / "chat_assumptions.json").is_file():
+        assumptions, dups = load_json_checked(p)
+        parsed_json["chat_assumptions.json"] = assumptions
+        findings += [f"chat_assumptions.json: duplicate key {k!r}" for k in dups]
+        allowed_rule_keys = {
+            "values",
+            "when",
+            "when_present",
+            "when_present_any",
+            "unless_any",
+            "unless_unknown",
+            "requested_output",
+            "copy_from",
+            "year_bounds_from",
+        }
+        allowed_yb_keys = {"from_field", "first_day", "last_day", "next_year_first_day", "begin_year", "end_year"}
+        if not isinstance(assumptions, dict):
+            findings.append("chat_assumptions.json: expected top-level object")
+        else:
+            findings += [f"chat_assumptions.json: orphan key {k}" for k in sorted(set(assumptions) - catalog_ids)]
+            for k, specs in sorted(assumptions.items()):
+                if not isinstance(specs, list) or not specs:
+                    findings.append(f"chat_assumptions.json:{k}: expected non-empty rule list")
+                    continue
+                for idx, spec in enumerate(specs):
+                    if not isinstance(spec, dict):
+                        findings.append(f"chat_assumptions.json:{k}[{idx}]: expected object")
+                        continue
+                    unknown_keys = sorted(set(spec) - allowed_rule_keys)
+                    if unknown_keys:
+                        findings.append(f"chat_assumptions.json:{k}[{idx}]: unknown keys {unknown_keys}")
+                    if not any(fk in spec for fk in ("values", "copy_from", "year_bounds_from")):
+                        findings.append(f"chat_assumptions.json:{k}[{idx}]: missing effect (values/copy_from/year_bounds_from)")
+                    if "year_bounds_from" in spec:
+                        yb = spec["year_bounds_from"]
+                        if not isinstance(yb, dict) or "from_field" not in yb or set(yb) - allowed_yb_keys:
+                            findings.append(f"chat_assumptions.json:{k}[{idx}].year_bounds_from: invalid spec")
 
     existing = set(findings) | seen_em_dash
     for jp in sorted(rules_dir.glob("*.json")):

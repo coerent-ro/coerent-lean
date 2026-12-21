@@ -1,0 +1,690 @@
+{
+  "art123s1_redirection": [
+    {
+      "when": {
+        "f_duration_years": null
+      },
+      "unless_unknown": [
+        "f_duration_years",
+        "f_form230_first_income_year",
+        "f_income_year"
+      ],
+      "values": {
+        "f_duration_years": 1,
+        "f_already_redirected_same_period_source": false
+      },
+      "copy_from": {
+        "f_form230_first_income_year": "f_income_year"
+      }
+    },
+    {
+      "when": {
+        "f_duration_years": 1
+      },
+      "unless_unknown": [
+        "f_duration_years",
+        "f_form230_first_income_year",
+        "f_income_year"
+      ],
+      "values": {
+        "f_already_redirected_same_period_source": false
+      },
+      "copy_from": {
+        "f_form230_first_income_year": "f_income_year"
+      }
+    }
+  ],
+  "art22_reinvested_profit": [
+    {
+      "unless_any": [
+        "i_prior_book_profit_relieved_lei",
+        "i_prior_exemption_used_lei"
+      ],
+      "values": {
+        "i_prior_book_profit_relieved_lei": "0",
+        "i_prior_exemption_used_lei": "0"
+      }
+    }
+  ],
+  "art28_vehicle_depreciation": [
+    {
+      "when": {
+        "f_monthly_basis": "direct_monthly"
+      },
+      "values": {
+        "f_monthly_basis_direct_monthly_used_in_business": true
+      }
+    },
+    {
+      "when": {
+        "f_monthly_basis": "straight_line_asset"
+      },
+      "values": {
+        "f_monthly_basis_straight_line_asset_used_in_business": true
+      }
+    }
+  ],
+  "art317_special_registration_and_scope": [
+    {
+      "when": {
+        "op": "supply_eu_b2b_service_art278_2",
+        "op_supply_eu_b2b_service_art278_2_is_taxable_person_applicant": true
+      },
+      "values": {
+        "a_is_ro_non_taxable_legal_person": false,
+        "a_already_requested_art317": false
+      }
+    },
+    {
+      "when": {
+        "op": "supply_eu_b2b_service_art278_2",
+        "op_supply_eu_b2b_service_art278_2_is_taxable_person_applicant": true,
+        "a_has_business_seat_in_ro": true
+      },
+      "values": {
+        "a_applies_inbound_small_enterprise_art310_2": false,
+        "a_applies_farmer_scheme_art315_1": false,
+        "a_has_ro_fixed_establishment": false,
+        "op_supply_eu_b2b_service_art278_2_supplied_from_ro_fixed_establishment": false
+      }
+    }
+  ],
+  "art76_fringe_order_and_cap": [
+    {
+      "requested_output": "ceiling",
+      "when": {
+        "ordered_items": null
+      },
+      "values": {
+        "ordered_items": [],
+        "receives_meal_vouchers": false,
+        "receives_holiday_vouchers": false
+      }
+    },
+    {
+      "requested_output": "ceiling",
+      "when": {
+        "ordered_items": []
+      },
+      "values": {
+        "receives_meal_vouchers": false,
+        "receives_holiday_vouchers": false
+      }
+    }
+  ],
+  "art76_travel_allowances": [
+    {
+      "requested_output": "ceiling",
+      "values": {
+        "f_allowance_paid_lei": "0",
+        "f_transport_and_lodging_lei": "0",
+        "f_filing_regime": "domestic_employer_monthly_art80_1"
+      }
+    },
+    {
+      "requested_output": "ceiling",
+      "when": {
+        "f_category": "employee_delegation_art76_2k_6"
+      },
+      "copy_from": {
+        "f_category_employee_delegation_art76_2k_6_settlement_statement_approval_year": "f_travel_year",
+        "f_category_employee_delegation_art76_2k_6_settlement_statement_approval_month": "f_travel_month"
+      }
+    },
+    {
+      "requested_output": "ceiling",
+      "when": {
+        "f_category": "employee_secondment_or_mobile_art76_2k_7"
+      },
+      "copy_from": {
+        "f_category_employee_secondment_or_mobile_art76_2k_7_payment_year": "f_travel_year",
+        "f_category_employee_secondment_or_mobile_art76_2k_7_payment_month": "f_travel_month"
+      }
+    },
+    {
+      "requested_output": "ceiling",
+      "when": {
+        "f_category": "director_or_manager_travel_art76_2m_7"
+      },
+      "copy_from": {
+        "f_category_director_or_manager_travel_art76_2m_7_payment_year": "f_travel_year",
+        "f_category_director_or_manager_travel_art76_2m_7_payment_month": "f_travel_month"
+      }
+    }
+  ],
+  "cigarette_excise": [
+    {
+      "values": {
+        "lot_is_confiscated_unknown_rsp": false,
+        "lot_is_non_tobacco_medical": false,
+        "lot_is_scientific_quality_test": false
+      }
+    }
+  ],
+  "company_payout_budget_summary": [
+    {
+      "values": {
+        "facts_other_bucket_b_income_lei": "0",
+        "facts_has_art174_7_other_exemption": false,
+        "facts_linked_enterprise_revenue_lei": "0",
+        "facts_eligible_bonus3_pct": false,
+        "facts_micro_use_employment_contract_instead_of_mandate": false,
+        "facts_working_days_per_month": 20,
+        "facts_monthly_fringe_benefits_lei": "0",
+        "facts_meal_vouchers_monthly_lei": "0",
+        "facts_reinvested_profit_lei": "0",
+        "facts_legal_reserve_attributable_lei": "0",
+        "facts_sponsorship_lei": "0"
+      }
+    },
+    {
+      "when_present": [
+        "facts_tax_year"
+      ],
+      "copy_from": {
+        "facts_dividend_distribution_year": "facts_tax_year"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2025
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2026
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2027
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4325"
+      }
+    }
+  ],
+  "dividend_annual": [
+    {
+      "when_present": [
+        "facts_income_year"
+      ],
+      "copy_from": {
+        "facts_distributed_year": "facts_income_year"
+      }
+    }
+  ],
+  "dividend_withholding": [
+    {
+      "when_present_any": [
+        "inp_paid_date",
+        "inp_at_payment_recipient_listed_ro_form",
+        "inp_at_payment_recipient_pays_cit_no_option",
+        "inp_at_payment_payer_listed_ro_form",
+        "inp_at_payment_payer_pays_cit_no_option",
+        "inp_at_payment_recipient_holding_pct",
+        "inp_at_payment_recipient_holding_acquired_date"
+      ],
+      "values": {
+        "inp_at_payment_recipient_is_pension_fund": false
+      }
+    },
+    {
+      "when_present_any": [
+        "inp_at_close_recipient_listed_ro_form",
+        "inp_at_close_recipient_pays_cit_no_option",
+        "inp_at_close_payer_listed_ro_form",
+        "inp_at_close_payer_pays_cit_no_option",
+        "inp_at_close_recipient_holding_pct",
+        "inp_at_close_recipient_holding_acquired_date"
+      ],
+      "values": {
+        "inp_at_close_recipient_is_pension_fund": false
+      }
+    },
+    {
+      "when_present": [
+        "inp_approved_date"
+      ],
+      "year_bounds_from": {
+        "from_field": "inp_approved_date",
+        "first_day": "inp_approval_fiscal_year_first_date",
+        "last_day": "inp_approval_fiscal_year_last_date"
+      }
+    }
+  ],
+  "e_factura_summary": [
+    {
+      "values": {
+        "facts_invoice_seller_registry": "neither",
+        "facts_invoice_classified_or_special_security_contract": false,
+        "facts_invoice_seller_natural_person_farmer_art315_1": false,
+        "facts_invoice_seller_vat_registered_art316": true,
+        "facts_invoice_document": "invoice"
+      }
+    },
+    {
+      "when": {
+        "facts_invoice_relationship": "b2b_established",
+        "facts_invoice_place_of_supply_in_ro": true
+      },
+      "unless_unknown": [
+        "facts_invoice_place_of_supply_in_ro"
+      ],
+      "values": {
+        "facts_invoice_supply": "ordinary"
+      }
+    },
+    {
+      "when": {
+        "facts_invoice_relationship": "b2b_established",
+        "facts_invoice_place_of_supply_in_ro": null
+      },
+      "unless_unknown": [
+        "facts_invoice_place_of_supply_in_ro"
+      ],
+      "values": {
+        "facts_invoice_supply": "ordinary"
+      }
+    },
+    {
+      "when": {
+        "facts_off_system_invoice_total_lei": null
+      },
+      "values": {
+        "facts_off_system_conduct": "issuer_failed_art10_1",
+        "facts_constitutes_crime": false
+      }
+    }
+  ],
+  "eu_small_enterprise_cross_border": [
+    {
+      "when": {
+        "facts_direction": "outbound_from_ro"
+      },
+      "values": {
+        "facts_prior_ro_lei": "0",
+        "facts_current_ro_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_direction": "inbound_to_ro"
+      },
+      "values": {
+        "facts_prior_host_turnover_major": "0",
+        "facts_current_host_turnover_major": "0",
+        "facts_prior_host_ceiling_major": "0",
+        "facts_current_host_ceiling_major": "0",
+        "facts_host_other_conditions_met": true
+      }
+    }
+  ],
+  "micro_eligibility_summary": [
+    {
+      "when": {
+        "inp_facts_is_existing_micro": true
+      },
+      "unless_any": [
+        "inp_facts_registration_date",
+        "inp_facts_route_newly_incorporated_days_since_registration",
+        "inp_facts_route_resume_activity_days_since_mention",
+        "inp_facts_first_qualifying_hire_day"
+      ],
+      "values": {
+        "inp_facts_route": "annual"
+      }
+    },
+    {
+      "when": {
+        "inp_facts_is_existing_micro": true
+      },
+      "values": {
+        "inp_facts_earlier_micro_tax_payer": true
+      }
+    },
+    {
+      "when": {
+        "inp_facts_route": "annual",
+        "inp_facts_route_annual_filed_on_time": true
+      },
+      "values": {
+        "inp_facts_route_annual_has_filing_obligation": true
+      }
+    },
+    {
+      "when": {
+        "inp_facts_route": "annual",
+        "inp_facts_route_annual_tax_year": 2025
+      },
+      "values": {
+        "inp_facts_minimum_wage_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "inp_facts_route": "annual",
+        "inp_facts_route_annual_tax_year": 2026
+      },
+      "values": {
+        "inp_facts_minimum_wage_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "inp_facts_route": "annual",
+        "inp_facts_route_annual_tax_year": 2027
+      },
+      "values": {
+        "inp_facts_minimum_wage_lei": "4325"
+      }
+    }
+  ],
+  "multi_right_pensions_with_exemption": [
+    {
+      "values": {
+        "facts_has_severe_or_pronounced_disability": false
+      }
+    }
+  ],
+  "other_tobacco_excise_lei": [
+    {
+      "values": {
+        "is_non_tobacco_medical": false,
+        "is_scientific_test": false
+      }
+    }
+  ],
+  "payslip": [
+    {
+      "values": {
+        "facts_sector": "general",
+        "facts_working_conditions": "normal",
+        "facts_pit_exemption": "none",
+        "facts_exempt_from_cas_art141": false,
+        "facts_occasional_gifts": []
+      }
+    },
+    {
+      "when": {
+        "facts_meal_vouchers_lei": null
+      },
+      "unless_unknown": [
+        "facts_meal_vouchers_lei",
+        "facts_receives_meal_vouchers"
+      ],
+      "values": {
+        "facts_meal_vouchers_lei": [],
+        "facts_receives_meal_vouchers": false
+      }
+    },
+    {
+      "when": {
+        "facts_meal_vouchers_lei": []
+      },
+      "unless_unknown": [
+        "facts_receives_meal_vouchers"
+      ],
+      "values": {
+        "facts_receives_meal_vouchers": false
+      }
+    },
+    {
+      "when": {
+        "facts_holiday_vouchers_within_cap_lei": null
+      },
+      "unless_unknown": [
+        "facts_holiday_vouchers_within_cap_lei",
+        "facts_receives_holiday_vouchers"
+      ],
+      "values": {
+        "facts_receives_holiday_vouchers": false
+      }
+    },
+    {
+      "when": {
+        "facts_holiday_vouchers_within_cap_lei": "0"
+      },
+      "unless_unknown": [
+        "facts_receives_holiday_vouchers"
+      ],
+      "values": {
+        "facts_receives_holiday_vouchers": false
+      }
+    },
+    {
+      "when": {
+        "facts_holiday_vouchers_within_cap_lei": 0
+      },
+      "unless_unknown": [
+        "facts_receives_holiday_vouchers"
+      ],
+      "values": {
+        "facts_receives_holiday_vouchers": false
+      }
+    },
+    {
+      "unless_any": [
+        "facts_personal_dependants",
+        "facts_personal_school_children",
+        "facts_personal_verified_extra_dependants_count"
+      ],
+      "values": {
+        "facts_personal_dependants": [],
+        "facts_personal_school_children": []
+      }
+    }
+  ],
+  "pension_arrears": [
+    {
+      "values": {
+        "has_severe_or_pronounced_disability": false
+      }
+    }
+  ],
+  "profit_imca": [
+    {
+      "when": {
+        "f_fiscal_year_is_modified": null
+      },
+      "when_present": [
+        "f_assessment_date"
+      ],
+      "values": {
+        "f_fiscal_year_is_modified": false
+      },
+      "year_bounds_from": {
+        "from_field": "f_assessment_date",
+        "first_day": "f_fiscal_year_start_date",
+        "next_year_first_day": "f_fiscal_year_end_day_excl_date",
+        "begin_year": "f_fiscal_year_start_year",
+        "end_year": "f_fiscal_year_end_year"
+      }
+    },
+    {
+      "when": {
+        "f_settlement_period": null
+      },
+      "values": {
+        "f_current_period_ordinal": 4
+      }
+    },
+    {
+      "when": {
+        "f_settlement_period": "annual_final"
+      },
+      "values": {
+        "f_current_period_ordinal": 4
+      }
+    }
+  ],
+  "real_estate_transfer": [
+    {
+      "values": {
+        "facts_has_severe_or_pronounced_disability": false,
+        "facts_is_suspensive_dismemberment": false,
+        "facts_right_kind": "full_ownership",
+        "facts_exemption": "none"
+      }
+    }
+  ],
+  "relief_ceiling_lei": [
+    {
+      "when": {
+        "relief_mode": "remission"
+      },
+      "values": {
+        "c_paid_in_romania_lei": "0"
+      }
+    }
+  ],
+  "service_place": [
+    {
+      "when": {
+        "facts_beneficiary_loc": "other_eu",
+        "facts_supplier_loc": "romania"
+      },
+      "values": {
+        "facts_beneficiary_loc_other_eu_ms_code": 1
+      }
+    },
+    {
+      "when": {
+        "facts_beneficiary_loc": "other_eu",
+        "facts_supplier_loc": "non_eu"
+      },
+      "values": {
+        "facts_beneficiary_loc_other_eu_ms_code": 1
+      }
+    },
+    {
+      "when": {
+        "facts_supplier_loc": "other_eu",
+        "facts_beneficiary_loc": "romania"
+      },
+      "values": {
+        "facts_supplier_loc_other_eu_ms_code": 1
+      }
+    },
+    {
+      "when": {
+        "facts_supplier_loc": "other_eu",
+        "facts_beneficiary_loc": "non_eu"
+      },
+      "values": {
+        "facts_supplier_loc_other_eu_ms_code": 1
+      }
+    }
+  ],
+  "small_producer_excess_clawback_lei": [
+    {
+      "when": {
+        "prod": "ethyl_alcohol"
+      },
+      "values": {
+        "prod_ethyl_alcohol_abv_pct": "100"
+      }
+    }
+  ],
+  "survivor_pension_with_exemption": [
+    {
+      "values": {
+        "facts_has_severe_or_pronounced_disability": false
+      }
+    }
+  ],
+  "target_net_payout_summary": [
+    {
+      "values": {
+        "facts_annual_deductible_expenses_lei": "0",
+        "facts_other_bucket_b_income_lei": "0",
+        "facts_has_art174_7_other_exemption": false,
+        "facts_linked_enterprise_revenue_lei": "0",
+        "facts_eligible_bonus3_pct": false,
+        "facts_micro_use_employment_contract_instead_of_mandate": false
+      }
+    },
+    {
+      "when_present": [
+        "facts_tax_year"
+      ],
+      "copy_from": {
+        "facts_dividend_distribution_year": "facts_tax_year"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2025
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2026
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4050"
+      }
+    },
+    {
+      "when": {
+        "facts_tax_year": 2027
+      },
+      "values": {
+        "facts_minimum_wage_jan1_lei": "4325"
+      }
+    }
+  ],
+  "treaty_withholding_quote": [
+    {
+      "when_present": [
+        "req_payment_date"
+      ],
+      "copy_from": {
+        "req_as_of_date": "req_payment_date"
+      }
+    },
+    {
+      "when": {
+        "req_tax_residency_cert": "confirmed_for"
+      },
+      "when_present": [
+        "req_payment_date"
+      ],
+      "copy_from": {
+        "req_tax_residency_cert_confirmed_for_event_date": "req_payment_date"
+      }
+    },
+    {
+      "when": {
+        "req_payer_bears_tax": null
+      },
+      "values": {
+        "req_gross_amount_minor_lei": "1"
+      }
+    },
+    {
+      "when": {
+        "req_payer_bears_tax": false
+      },
+      "values": {
+        "req_gross_amount_minor_lei": "1"
+      }
+    }
+  ],
+  "vehicle_tax_and_instalments": [
+    {
+      "values": {
+        "facts_disability": "none"
+      }
+    }
+  ]
+}

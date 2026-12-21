@@ -8,7 +8,8 @@ from pydantic import BaseModel, ValidationError
 
 from app.backend.corpus import coverage, proof_layer
 from app.backend.model_inputs import model_input_schema
-from app.backend.rules.arguments import model_for
+from app.backend.rules.arguments import chat_assumptions_for, model_for
+from app.backend.rules.cards import card_area, card_route_article, card_tier
 from app.backend.rules.contract import NAMES, public_rule_id, words
 from app.backend.schema_common import Calendar, calendar_of, dated_value
 from scripts.export_model_inputs import model_inputs
@@ -297,10 +298,10 @@ class ModelInputTests(unittest.TestCase):
 
         rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
         generic_protocol = frozenset({
-            "answer", "bani", "cents", "date", "declaration", "evidence", "facts",
+            "answer", "area", "bani", "cents", "date", "declaration", "evidence", "facts",
             "field", "fields", "first", "items", "keys", "kind", "lei", "pct",
             "purpose", "rate", "ref", "required", "ron4", "source", "sources",
-            "status", "value", "year",
+            "status", "tier", "value", "year",
         })
         allowed_lean_prefixes = frozenset({ENTITY, "eval"})
         allowed_ref_suffixes = frozenset({".title", ".answer", ".mk"})
@@ -349,6 +350,160 @@ class ModelInputTests(unittest.TestCase):
             self.assertEqual(calc_hits, [], f"{fname} contains calculation ID literals: {calc_hits}")
             self.assertEqual(field_hits, [], f"{fname} contains fiscal field key literals: {field_hits}")
             self.assertEqual(lean_hits, [], f"{fname} contains Lean field/path literals: {lean_hits}")
+
+    def test_chat_assumptions_json_valid_and_safe(self):
+        import json
+        from pathlib import Path
+        from pydantic import TypeAdapter
+
+        rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
+        cfg = json.loads((rules_dir / "chat_assumptions.json").read_text(encoding="utf-8"))
+        self.assertTrue(cfg)
+        for rule, specs in cfg.items():
+            self.assertIn(rule, NAMES, rule)
+            model = model_for(rule)
+            mfields = set(model.model_fields) - {"rule"}
+            for spec in specs:
+                for k, v in spec.get("values", {}).items():
+                    self.assertIn(k, mfields, (rule, k))
+                    TypeAdapter(model.model_fields[k].annotation).validate_python(v)
+                for k in spec.get("when", {}):
+                    self.assertIn(k, mfields, (rule, k))
+                for list_k in ("when_present", "when_present_any", "unless_any", "unless_unknown"):
+                    for k in spec.get(list_k, ()):
+                        self.assertIn(k, mfields, (rule, list_k, k))
+                for dst, src in spec.get("copy_from", {}).items():
+                    self.assertIn(dst, mfields, (rule, dst))
+                    self.assertIn(src, mfields, (rule, src))
+                yb = spec.get("year_bounds_from")
+                if yb is not None:
+                    for yk, fv in yb.items():
+                        self.assertIn(fv, mfields, (rule, yk, fv))
+
+        # Omitted inputs: chat_assumptions_for supplies confirmation baselines.
+        payslip_omitted = chat_assumptions_for("payslip", {}, set())
+        self.assertEqual(payslip_omitted["facts_sector"], "general")
+        self.assertEqual(payslip_omitted["facts_working_conditions"], "normal")
+        self.assertEqual(payslip_omitted["facts_pit_exemption"], "none")
+        self.assertFalse(payslip_omitted["facts_exempt_from_cas_art141"])
+        self.assertNotIn("facts_is_base_function", payslip_omitted)
+        self.assertNotIn("facts_fringe_benefits33", payslip_omitted)
+
+        # Explicitly unknown inputs: never populated, and unless_any / unless_unknown rules are skipped.
+        payslip_unknown = chat_assumptions_for(
+            "payslip", {}, {"facts_sector", "facts_personal_dependants"}
+        )
+        self.assertNotIn("facts_sector", payslip_unknown)
+        self.assertNotIn("facts_personal_dependants", payslip_unknown)
+        self.assertNotIn("facts_personal_school_children", payslip_unknown)
+
+        # Explicitly contrary inputs: never overridden.
+        payslip_contrary = chat_assumptions_for(
+            "payslip",
+            {"facts_sector": "it", "facts_meal_vouchers_lei": ["40"]},
+            set(),
+        )
+        self.assertNotIn("facts_sector", payslip_contrary)
+        self.assertNotIn("facts_meal_vouchers_lei", payslip_contrary)
+        self.assertNotIn("facts_receives_meal_vouchers", payslip_contrary)
+
+        # Direct proof validation remains strict for statutory attestations & conditional inputs.
+        with self.assertRaises(ValidationError):
+            model_for("cigarette_excise").model_validate({
+                "rule": "cigarette_excise",
+                "d_date": "2026-04-01",
+                "op": "exit_from_suspension",
+                "lot_physical_packs": 1,
+                "lot_rolls_per_pack": 20,
+                "lot_roll_length_mm_excl_filter": 65,
+                "lot_declared_retail_price_per_pack_lei": "30",
+            })
+        cig_assumed = chat_assumptions_for("cigarette_excise", {}, set())
+        self.assertEqual(
+            cig_assumed,
+            {
+                "lot_is_confiscated_unknown_rsp": False,
+                "lot_is_non_tobacco_medical": False,
+                "lot_is_scientific_quality_test": False,
+            },
+        )
+        cig_contrary = chat_assumptions_for(
+            "cigarette_excise", {"lot_is_non_tobacco_medical": True}, {"lot_is_scientific_quality_test"}
+        )
+        self.assertEqual(cig_contrary, {"lot_is_confiscated_unknown_rsp": False})
+
+        with self.assertRaises(ValidationError):
+            model_for("vehicle_tax_and_instalments").model_validate({
+                "rule": "vehicle_tax_and_instalments",
+                "facts_tax_year": 2026,
+                "facts_vehicle_class": "car",
+                "facts_propulsion": "electric",
+                "facts_exempt_vehicle": False,
+            })
+        self.assertEqual(
+            chat_assumptions_for("vehicle_tax_and_instalments", {}, set()),
+            {"facts_disability": "none"},
+        )
+        self.assertEqual(
+            chat_assumptions_for("vehicle_tax_and_instalments", {"facts_disability": "severe"}, set()),
+            {},
+        )
+
+        # Requested-output and year-bounds derivation checks.
+        self.assertEqual(chat_assumptions_for("art76_fringe_order_and_cap", {}, set()), {})
+        self.assertEqual(
+            chat_assumptions_for("art76_fringe_order_and_cap", {}, set(), requested_output="ceiling"),
+            {"ordered_items": [], "receives_meal_vouchers": False, "receives_holiday_vouchers": False},
+        )
+        div_bounds = chat_assumptions_for(
+            "dividend_withholding",
+            {"inp_approved_date": "2026-11-09", "inp_paid_date": "2026-11-09"},
+            set(),
+        )
+        self.assertEqual(div_bounds["inp_approval_fiscal_year_first_date"], "2026-01-01")
+        self.assertEqual(div_bounds["inp_approval_fiscal_year_last_date"], "2026-12-31")
+        self.assertFalse(div_bounds["inp_at_payment_recipient_is_pension_fund"])
+        self.assertNotIn("inp_at_close_recipient_is_pension_fund", div_bounds)
+
+        # List[Scalar] with [] default must accept both omitted and populated lists.
+        d212_empty = model_for("d212_filing").model_validate({"rule": "d212_filing", "facts_income_year": 2026})
+        self.assertEqual(d212_empty.facts_return_facts_independent_activities_net_lei, [])
+        d212_filled = model_for("d212_filing").model_validate({
+            "rule": "d212_filing",
+            "facts_income_year": 2026,
+            "facts_return_facts_independent_activities_net_lei": ["10000"],
+        })
+        self.assertEqual(len(d212_filled.facts_return_facts_independent_activities_net_lei), 1)
+
+    def test_cards_routing_metadata_valid(self):
+        import json
+        import re
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        cov_areas = {
+            a["id"]
+            for a in json.loads((root / "app/data/coverage.json").read_text(encoding="utf-8"))["areas"]
+        }
+        primaries = [r for r in NAMES if card_tier(r) == "primary"]
+        self.assertGreaterEqual(len(primaries), 40)
+        for rule in NAMES:
+            tier = card_tier(rule)
+            if tier is not None:
+                self.assertEqual(tier, "primary", rule)
+            area = card_area(rule)
+            if area is not None:
+                self.assertIn(area, cov_areas, (rule, area))
+            rart = card_route_article(rule)
+            if rart is not None:
+                self.assertRegex(rart, r"^\d+(?:\^\d+)?$", (rule, rart))
+        self.assertEqual(card_route_article("salary_filing_deadline"), "147")
+        self.assertEqual(card_route_article("vat_price_breakdown"), "291")
+        self.assertEqual(card_area("art59_departure_form_due"), "nonresidents")
+        self.assertEqual(card_area("dividend_rate_for_distributed_year"), "capgains")
+        self.assertEqual(card_area("pfa_vs_micro"), "micro")
+        self.assertEqual(card_route_article("imca_advance_quarterly"), "41")
+        self.assertEqual(card_area("art123s1_redirection"), "d212")
 
 
 if __name__ == "__main__":

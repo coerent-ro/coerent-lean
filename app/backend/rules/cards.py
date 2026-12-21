@@ -45,6 +45,21 @@ def card(rule: str, language: str = "en") -> dict:
     }
 
 
+def card_tier(rule: str) -> str | None:
+    """Return optional routing tier metadata (for example 'primary') declared on the card."""
+    return _GUIDANCE[rule].get("tier")
+
+
+def card_area(rule: str) -> str | None:
+    """Return optional stable coverage-area override declared on the card."""
+    return _GUIDANCE[rule].get("area")
+
+
+def card_route_article(rule: str) -> str | None:
+    """Return optional Fiscal Code routing article hint declared on the card."""
+    return _GUIDANCE[rule].get("route_article")
+
+
 @cache
 def route_label(rule: str) -> str:
     """Provide the selection criteria before routing. The chosen rule supplies its complete schema."""
