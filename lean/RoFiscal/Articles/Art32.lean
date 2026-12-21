@@ -107,6 +107,7 @@ structure Art32BranchAndDefinitionsResult where
   statutoryPartyRoles : Art32PartyRolePair
   qualifiesIndependentBranch : Option Bool
   qualifiesTransferredElementsArt32s2e : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(2) lit. a)-g)` and `HG 1/2016 Titlul II pct. 34`:
@@ -121,66 +122,84 @@ def evalArt32BranchAndDefinitions (f : Art32BranchAndDefinitionsFacts) :
     Art32BranchAndDefinitionsResult :=
   match f.operationKind with
   | .shareExchangeArt32s1e =>
-      ⟨.notApplicableToShareExchange, .acquiredAndAcquiringArt32s2c_d, none, none⟩
+      ⟨.notApplicableToShareExchange, .acquiredAndAcquiringArt32s2c_d, none, none, []⟩
   | .mergerByAbsorptionArt32s1a1 | .mergerByNewCompanyArt32s1a2
   | .mergerUpstreamSoleOwnerArt32s1a3 | .totalDivisionArt32s1b =>
       let roles := Art32PartyRolePair.transferorAndBeneficiaryArt32s2a_b
       match f.contributesToBeneficiaryTaxBase with
-      | none => ⟨.needsEvidence, roles, none, none⟩
-      | some false => ⟨.failsTransferredElementsNotInBeneficiaryTaxBase, roles, none, some false⟩
-      | some true => ⟨.qualifiesWholePatrimonyTransferArt32s2e, roles, none, some true⟩
+      | none =>
+          ⟨.needsEvidence, roles, none, none, [.inputFact "f_contributes_to_beneficiary_tax_base" []]⟩
+      | some false => ⟨.failsTransferredElementsNotInBeneficiaryTaxBase, roles, none, some false, []⟩
+      | some true => ⟨.qualifiesWholePatrimonyTransferArt32s2e, roles, none, some true, []⟩
   | .partialDivisionArt32s1c =>
       let roles := Art32PartyRolePair.transferorAndBeneficiaryArt32s2a_b
       if f.includesOtherBranchElements == some true then
-        ⟨.excludedContainsOtherBranchElements, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.excludedContainsOtherBranchElements, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.includesPatrimonialManagementElements == some true then
-        ⟨.excludedContainsPatrimonialManagementElements, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.excludedContainsPatrimonialManagementElements, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.consistsOfIsolatedAssetsOrLiabilities == some true then
-        ⟨.excludedIsolatedAssetsOrLiabilities, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.excludedIsolatedAssetsOrLiabilities, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.distinctOrganizationalStructure == some false then
-        ⟨.failsNotDistinctOrgStructure, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.failsNotDistinctOrgStructure, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.functionsAsIndependentWhole == some false then
-        ⟨.failsNotIndependentlyFunctioning, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.failsNotIndependentlyFunctioning, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.activelyOperatingAtControllingDate == some false then
-        ⟨.failsNotActivelyOperatingAtControllingDate, roles, some false, f.contributesToBeneficiaryTaxBase⟩
+        ⟨.failsNotActivelyOperatingAtControllingDate, roles, some false, f.contributesToBeneficiaryTaxBase, []⟩
       else if f.distinctOrganizationalStructure == none ||
               f.functionsAsIndependentWhole == none ||
               f.activelyOperatingAtControllingDate == none ||
               f.includesOtherBranchElements == none ||
               f.includesPatrimonialManagementElements == none ||
               f.consistsOfIsolatedAssetsOrLiabilities == none then
-        ⟨.needsEvidence, roles, none, f.contributesToBeneficiaryTaxBase⟩
+        let missing : List FactKey :=
+          (if f.distinctOrganizationalStructure.isNone then [.inputFact "f_distinct_organizational_structure" []] else []) ++
+          (if f.functionsAsIndependentWhole.isNone then [.inputFact "f_functions_as_independent_whole" []] else []) ++
+          (if f.activelyOperatingAtControllingDate.isNone then [.inputFact "f_actively_operating_at_controlling_date" []] else []) ++
+          (if f.includesOtherBranchElements.isNone then [.inputFact "f_includes_other_branch_elements" []] else []) ++
+          (if f.includesPatrimonialManagementElements.isNone then [.inputFact "f_includes_patrimonial_management_elements" []] else []) ++
+          (if f.consistsOfIsolatedAssetsOrLiabilities.isNone then [.inputFact "f_consists_of_isolated_assets_or_liabilities" []] else []) ++
+          (if f.contributesToBeneficiaryTaxBase.isNone then [.inputFact "f_contributes_to_beneficiary_tax_base" []] else [])
+        ⟨.needsEvidence, roles, none, f.contributesToBeneficiaryTaxBase, missing⟩
       else
         match f.contributesToBeneficiaryTaxBase with
-        | none => ⟨.needsEvidence, roles, some true, none⟩
-        | some false => ⟨.failsTransferredElementsNotInBeneficiaryTaxBase, roles, some true, some false⟩
-        | some true => ⟨.qualifiesAsIndependentBranch, roles, some true, some true⟩
+        | none =>
+            ⟨.needsEvidence, roles, some true, none, [.inputFact "f_contributes_to_beneficiary_tax_base" []]⟩
+        | some false => ⟨.failsTransferredElementsNotInBeneficiaryTaxBase, roles, some true, some false, []⟩
+        | some true => ⟨.qualifiesAsIndependentBranch, roles, some true, some true, []⟩
   | .transferOfAssetsArt32s1d =>
       let roles := Art32PartyRolePair.transferorAndBeneficiaryArt32s2a_b
       -- Art. 32(2)(e) does not list (1)(d); always keep qualifiesTransferredElementsArt32s2e = none.
       if f.transfersWholeBusinessActivity == some true then
-        ⟨.qualifiesWholeBusinessAssetTransferArt32s1d, roles, none, none⟩
+        ⟨.qualifiesWholeBusinessAssetTransferArt32s1d, roles, none, none, []⟩
       else if f.includesOtherBranchElements == some true then
-        ⟨.excludedContainsOtherBranchElements, roles, some false, none⟩
+        ⟨.excludedContainsOtherBranchElements, roles, some false, none, []⟩
       else if f.includesPatrimonialManagementElements == some true then
-        ⟨.excludedContainsPatrimonialManagementElements, roles, some false, none⟩
+        ⟨.excludedContainsPatrimonialManagementElements, roles, some false, none, []⟩
       else if f.consistsOfIsolatedAssetsOrLiabilities == some true then
-        ⟨.excludedIsolatedAssetsOrLiabilities, roles, some false, none⟩
+        ⟨.excludedIsolatedAssetsOrLiabilities, roles, some false, none, []⟩
       else if f.distinctOrganizationalStructure == some false then
-        ⟨.failsNotDistinctOrgStructure, roles, some false, none⟩
+        ⟨.failsNotDistinctOrgStructure, roles, some false, none, []⟩
       else if f.functionsAsIndependentWhole == some false then
-        ⟨.failsNotIndependentlyFunctioning, roles, some false, none⟩
+        ⟨.failsNotIndependentlyFunctioning, roles, some false, none, []⟩
       else if f.activelyOperatingAtControllingDate == some false then
-        ⟨.failsNotActivelyOperatingAtControllingDate, roles, some false, none⟩
+        ⟨.failsNotActivelyOperatingAtControllingDate, roles, some false, none, []⟩
       else if f.distinctOrganizationalStructure == some true &&
               f.functionsAsIndependentWhole == some true &&
               f.activelyOperatingAtControllingDate == some true &&
               f.includesOtherBranchElements == some false &&
               f.includesPatrimonialManagementElements == some false &&
               f.consistsOfIsolatedAssetsOrLiabilities == some false then
-        ⟨.qualifiesAsIndependentBranch, roles, some true, none⟩
+        ⟨.qualifiesAsIndependentBranch, roles, some true, none, []⟩
       else
-        ⟨.needsEvidence, roles, none, none⟩
+        let missing : List FactKey :=
+          (if f.transfersWholeBusinessActivity.isNone then [.inputFact "f_transfers_whole_business_activity" []] else []) ++
+          (if f.distinctOrganizationalStructure.isNone then [.inputFact "f_distinct_organizational_structure" []] else []) ++
+          (if f.functionsAsIndependentWhole.isNone then [.inputFact "f_functions_as_independent_whole" []] else []) ++
+          (if f.activelyOperatingAtControllingDate.isNone then [.inputFact "f_actively_operating_at_controlling_date" []] else []) ++
+          (if f.includesOtherBranchElements.isNone then [.inputFact "f_includes_other_branch_elements" []] else []) ++
+          (if f.includesPatrimonialManagementElements.isNone then [.inputFact "f_includes_patrimonial_management_elements" []] else []) ++
+          (if f.consistsOfIsolatedAssetsOrLiabilities.isNone then [.inputFact "f_consists_of_isolated_assets_or_liabilities" []] else [])
+        ⟨.needsEvidence, roles, none, none, missing⟩
 
 /-! ## 3. Domestic Asset/Liability Transfer Neutrality (`Art. 32(1)(a)-(d)`, `(2)(e)`, `(3)`, `(6)(a),(e)`, `(7)`) -/
 
@@ -240,6 +259,7 @@ structure Art32AssetTransferResult where
   builtInGainOrLossLei : Option Rat
   immediateTaxableGainLei : Option Rat
   beneficiaryFiscalValueLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(1) lit. a)-d)`, `(2)(e)`, `(3)`, `(6)(a),(e)`, and `(7)`:
@@ -257,15 +277,15 @@ def evalArt32AssetTransferNeutrality (f : Art32AssetTransferFacts) :
     Art32AssetTransferResult :=
   if f.cashBootLei < 0 || f.issuedNominalOrParValueLei < 0 ||
      f.marketValueLei < 0 || f.fiscalValueLei < 0 then
-    ⟨.invalidInput, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, []⟩
   else
     let signedDiff := f.marketValueLei - f.fiscalValueLei
     let ineligibleRes (st : Art32AssetNeutralityStatus) : Art32AssetTransferResult :=
-      ⟨st, some false, some signedDiff, none, none⟩
+      ⟨st, some false, some signedDiff, none, none, []⟩
     if f.allRomanianLegalPersons == some false then
-      ⟨.outsideArt32NotDomesticCheckArt33, none, some signedDiff, none, none⟩
+      ⟨.outsideArt32NotDomesticCheckArt33, none, some signedDiff, none, none, []⟩
     else if f.allRomanianLegalPersons == none then
-      ⟨.needsEvidence, none, some signedDiff, none, none⟩
+      ⟨.needsEvidence, none, some signedDiff, none, none, [.inputFact "f_all_romanian_legal_persons" []]⟩
     else if f.isFraudOrTaxEvasionArt32s7 == some true then
       ineligibleRes .excludedFraudOrTaxEvasionArt32s7
     else
@@ -342,7 +362,24 @@ def evalArt32AssetTransferNeutrality (f : Art32AssetTransferFacts) :
                   else none
       match structCheck with
       | some (some failSt) => ineligibleRes failSt
-      | none => ⟨.needsEvidence, none, some signedDiff, none, none⟩
+      | none =>
+          let missing : List FactKey :=
+            (if f.transferorDissolutionStatus == .unknown then [.inputFact "f_transferor_dissolution_status" []] else []) ++
+            (match f.dealKind with
+             | .mergerByNewCompany | .totalDivision =>
+                 if f.participatingCompanyCount.isNone then [.inputFact "f_participating_company_count" []] else []
+             | .mergerUpstreamSoleOwner =>
+                 if f.parentHoldsAllCapital.isNone then [.inputFact "f_parent_holds_all_capital" []] else []
+             | .partialDivision =>
+                 (if f.transfersIndependentBranch.isNone then [.inputFact "f_transfers_independent_branch" []] else []) ++
+                 (if f.retainsAtLeastOneBranch.isNone then [.inputFact "f_retains_at_least_one_branch" []] else [])
+             | .transferOfAssets =>
+                 if f.transfersWholeBusinessActivity == some true || f.transfersIndependentBranch == some true then []
+                 else
+                   (if f.transfersWholeBusinessActivity.isNone then [.inputFact "f_transfers_whole_business_activity" []] else []) ++
+                   (if f.transfersIndependentBranch.isNone then [.inputFact "f_transfers_independent_branch" []] else [])
+             | .mergerByAbsorption => [])
+          ⟨.needsEvidence, none, some signedDiff, none, none, missing⟩
       | some none =>
           let needsArt32s2e : Bool := f.dealKind != .transferOfAssets
           if needsArt32s2e && f.contributesToBeneficiaryTaxBase == some false then
@@ -352,9 +389,13 @@ def evalArt32AssetTransferNeutrality (f : Art32AssetTransferFacts) :
           else if (needsArt32s2e && f.contributesToBeneficiaryTaxBase == none) ||
                   f.continuesTaxValuesAndDepreciation == none ||
                   f.isFraudOrTaxEvasionArt32s7 == none then
-            ⟨.needsEvidence, none, some signedDiff, none, none⟩
+            let missing : List FactKey :=
+              (if needsArt32s2e && f.contributesToBeneficiaryTaxBase.isNone then [.inputFact "f_contributes_to_beneficiary_tax_base" []] else []) ++
+              (if f.continuesTaxValuesAndDepreciation.isNone then [.inputFact "f_continues_tax_values_and_depreciation" []] else []) ++
+              (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else [])
+            ⟨.needsEvidence, none, some signedDiff, none, none, missing⟩
           else
-            ⟨.neutralNonTaxableTransfer, some true, some signedDiff, some 0, some f.fiscalValueLei⟩
+            ⟨.neutralNonTaxableTransfer, some true, some signedDiff, some 0, some f.fiscalValueLei, []⟩
 
 theorem art32_asset_transfer_cash_boot_always_disqualifies (f : Art32AssetTransferFacts)
     (hDeal : f.dealKind = .transferOfAssets)
@@ -429,6 +470,7 @@ structure Art32ParticipantSharesResult where
   art32s4ParticipantIssuanceNonTaxable : Option Bool
   newBeneficiarySharesFiscalValueLei : Option Rat
   remainingOtherOrRetainedShareBasisLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(1)(a)-(e)`, `(4)`, `(6)(b)-(d)`, and `(7)`:
@@ -454,63 +496,90 @@ def evalArt32ParticipantSharesAndBasis (f : Art32ParticipantSharesFacts) :
   if badNeg || badDivRatio ||
      (f.dealKind == .transferOfAssetsCedentSharesArt32s6d &&
       f.participantTaxTitle == .titleIV_personalIncomeTax) then
-    ⟨.invalidInput, f.participantTaxTitle, none, none, none⟩
+    ⟨.invalidInput, f.participantTaxTitle, none, none, none, []⟩
   else if f.allRomanianLegalPersons == some false then
-    ⟨.outsideArt32NotDomesticCheckArt33, f.participantTaxTitle, none, none, none⟩
+    ⟨.outsideArt32NotDomesticCheckArt33, f.participantTaxTitle, none, none, none, []⟩
   else if f.allRomanianLegalPersons == none then
-    ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+    ⟨.needsEvidence, f.participantTaxTitle, none, none, none, [.inputFact "f_all_romanian_legal_persons" []]⟩
   else if f.isFraudOrTaxEvasionArt32s7 == some true then
-    ⟨.excludedFraudOrTaxEvasionArt32s7, f.participantTaxTitle, none, none, none⟩
+    ⟨.excludedFraudOrTaxEvasionArt32s7, f.participantTaxTitle, none, none, none, []⟩
   else
     match f.dealKind with
     | .mergerArt32s6c =>
         if !withinCashBoot32 f.cashBootLei f.issuedNominalOrParValueLei then
-          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none, []⟩
         else if f.isFraudOrTaxEvasionArt32s7 == none then
-          ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          let missing : List FactKey :=
+            [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] ++
+            (if f.oldShareFiscalValueLei.isNone then [.inputFact "f_old_share_fiscal_value_lei" []] else [])
+          ⟨.needsEvidence, f.participantTaxTitle, none, none, none, missing⟩
         else match f.oldShareFiscalValueLei with
-          | none => ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, f.participantTaxTitle, none, none, none,
+                [.inputFact "f_old_share_fiscal_value_lei" []]⟩
           | some oldB =>
-              ⟨.neutralReplacementSharesExactCarryover, f.participantTaxTitle, some true, some oldB, some 0⟩
+              ⟨.neutralReplacementSharesExactCarryover, f.participantTaxTitle, some true, some oldB, some 0, []⟩
     | .shareExchangeArt32s6c =>
         if !withinCashBoot32 f.cashBootLei f.issuedNominalOrParValueLei then
-          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none, []⟩
         else if f.acquiresOrIncreasesMajorityVotesOrShares == some false then
-          ⟨.ineligibleMajorityNotAcquiredOrIncreased, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleMajorityNotAcquiredOrIncreased, f.participantTaxTitle, none, none, none, []⟩
         else if f.acquiresOrIncreasesMajorityVotesOrShares == none ||
                 f.isFraudOrTaxEvasionArt32s7 == none then
-          ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          let missing : List FactKey :=
+            (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else []) ++
+            (if f.acquiresOrIncreasesMajorityVotesOrShares.isNone then [.inputFact "f_acquires_or_increases_majority_votes_or_shares" []] else []) ++
+            (if f.oldShareFiscalValueLei.isNone then [.inputFact "f_old_share_fiscal_value_lei" []] else [])
+          ⟨.needsEvidence, f.participantTaxTitle, none, none, none, missing⟩
         else match f.oldShareFiscalValueLei with
-          | none => ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, f.participantTaxTitle, none, none, none,
+                [.inputFact "f_old_share_fiscal_value_lei" []]⟩
           | some oldB =>
-              ⟨.neutralReplacementSharesExactCarryover, f.participantTaxTitle, some true, some oldB, some 0⟩
+              ⟨.neutralReplacementSharesExactCarryover, f.participantTaxTitle, some true, some oldB, some 0, []⟩
     | .totalDivisionArt32s6b | .partialDivisionArt32s6b =>
         if !withinCashBoot32 f.cashBootLei f.issuedNominalOrParValueLei then
-          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none, []⟩
         else if f.qualifiesUnderlyingDivisionOrAssetTransfer == some false then
-          ⟨.ineligibleDivisionOrAssetConditionFailed, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleDivisionOrAssetConditionFailed, f.participantTaxTitle, none, none, none, []⟩
         else if f.qualifiesUnderlyingDivisionOrAssetTransfer == none ||
                 f.isFraudOrTaxEvasionArt32s7 == none then
-          ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          let missing : List FactKey :=
+            (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else []) ++
+            (if f.qualifiesUnderlyingDivisionOrAssetTransfer.isNone then [.inputFact "f_qualifies_underlying_division_or_asset_transfer" []] else []) ++
+            (if f.oldShareFiscalValueLei.isNone then [.inputFact "f_old_share_fiscal_value_lei" []] else []) ++
+            (if f.beneficiaryIssuedSharesValueLei.isNone then [.inputFact "f_beneficiary_issued_shares_value_lei" []] else []) ++
+            (if f.preDivisionCedentSharesValueLei.isNone then [.inputFact "f_pre_division_cedent_shares_value_lei" []] else [])
+          ⟨.needsEvidence, f.participantTaxTitle, none, none, none, missing⟩
         else match f.oldShareFiscalValueLei, f.beneficiaryIssuedSharesValueLei, f.preDivisionCedentSharesValueLei with
           | some oldB, some benVal, some preVal =>
               let alloc := oldB * (benVal / preVal)
               let rem := oldB - alloc
-              ⟨.neutralDivisionProportionalBasisAllocation, f.participantTaxTitle, some true, some alloc, some rem⟩
+              ⟨.neutralDivisionProportionalBasisAllocation, f.participantTaxTitle, some true, some alloc, some rem, []⟩
           | _, _, _ =>
-              ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+              let missing : List FactKey :=
+                (if f.oldShareFiscalValueLei.isNone then [.inputFact "f_old_share_fiscal_value_lei" []] else []) ++
+                (if f.beneficiaryIssuedSharesValueLei.isNone then [.inputFact "f_beneficiary_issued_shares_value_lei" []] else []) ++
+                (if f.preDivisionCedentSharesValueLei.isNone then [.inputFact "f_pre_division_cedent_shares_value_lei" []] else [])
+              ⟨.needsEvidence, f.participantTaxTitle, none, none, none, missing⟩
     | .transferOfAssetsCedentSharesArt32s6d =>
         if f.cashBootLei ≠ 0 then
-          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleCashBootExceedsLimit, f.participantTaxTitle, none, none, none, []⟩
         else if f.qualifiesUnderlyingDivisionOrAssetTransfer == some false then
-          ⟨.ineligibleDivisionOrAssetConditionFailed, f.participantTaxTitle, none, none, none⟩
+          ⟨.ineligibleDivisionOrAssetConditionFailed, f.participantTaxTitle, none, none, none, []⟩
         else if f.qualifiesUnderlyingDivisionOrAssetTransfer == none ||
                 f.isFraudOrTaxEvasionArt32s7 == none then
-          ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          let missing : List FactKey :=
+            (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else []) ++
+            (if f.qualifiesUnderlyingDivisionOrAssetTransfer.isNone then [.inputFact "f_qualifies_underlying_division_or_asset_transfer" []] else []) ++
+            (if f.transferredNetAssetsFiscalValueLei.isNone then [.inputFact "f_transferred_net_assets_fiscal_value_lei" []] else [])
+          ⟨.needsEvidence, f.participantTaxTitle, none, none, none, missing⟩
         else match f.transferredNetAssetsFiscalValueLei with
-          | none => ⟨.needsEvidence, f.participantTaxTitle, none, none, none⟩
+          | none =>
+              ⟨.needsEvidence, f.participantTaxTitle, none, none, none,
+                [.inputFact "f_transferred_net_assets_fiscal_value_lei" []]⟩
           | some netFisc =>
-              ⟨.assetTransferCedentShareBasisArt32s6d, f.participantTaxTitle, none, some netFisc, none⟩
+              ⟨.assetTransferCedentShareBasisArt32s6d, f.participantTaxTitle, none, some netFisc, none, []⟩
 
 /-- Real evaluator invariant (`Art. 32(6)(b)`): on any qualifying domestic partial division with
     valid positive denominator (`0 ≤ benVal ≤ preVal`, `0 < preVal`), the evaluated beneficiary
@@ -579,6 +648,7 @@ structure Art32CancellationResult where
   readingA_taxableLei : Option Rat
   readingB_standalonePara5Exempt : Option Bool
   readingB_taxableLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(1)`, `(5)`, and `(7)` — Open Question Explicitly Preserved:
@@ -597,29 +667,36 @@ deriving DecidableEq, Repr
 def evalArt32ParticipationCancellation (f : Art32CancellationFacts) : Art32CancellationResult :=
   if f.beneficiaryHoldingPct < 0 || 100 < f.beneficiaryHoldingPct ||
      f.cancellationIncomeLei < 0 || f.cashBootLei < 0 || f.issuedNominalOrParValueLei < 0 then
-    ⟨.invalidInput, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, []⟩
   else if f.allRomanianLegalPersons == some false then
-    ⟨.outsideArt32NotDomesticCheckArt33, none, none, none, none, none, none⟩
+    ⟨.outsideArt32NotDomesticCheckArt33, none, none, none, none, none, none, []⟩
   else if f.isQualifyingArt32s1Operation == some false ||
           !withinCashBoot32 f.cashBootLei f.issuedNominalOrParValueLei then
-    ⟨.outsideArt32Scope, none, none, none, none, none, none⟩
+    ⟨.outsideArt32Scope, none, none, none, none, none, none, []⟩
   else if f.isFraudOrTaxEvasionArt32s7 == some true then
-    ⟨.excludedFraudOrTaxEvasionArt32s7, some false, none, none, none, none, none⟩
+    ⟨.excludedFraudOrTaxEvasionArt32s7, some false, none, none, none, none, none, []⟩
   else if f.allRomanianLegalPersons == none ||
           f.isQualifyingArt32s1Operation == none ||
           f.isFraudOrTaxEvasionArt32s7 == none then
-    ⟨.needsEvidence, none, none, none, none, none, none⟩
+    let missing : List FactKey :=
+      (if f.allRomanianLegalPersons.isNone then [.inputFact "f_all_romanian_legal_persons" []] else []) ++
+      (if f.isQualifyingArt32s1Operation.isNone then [.inputFact "f_is_qualifying_art32s1_operation" []] else []) ++
+      (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else [])
+    ⟨.needsEvidence, none, none, none, none, none, none, missing⟩
   else if f.beneficiaryHoldingPct ≤ 10 then
-    ⟨.taxableHoldingNotOver10Pct, some false, some f.cancellationIncomeLei, none, none, none, none⟩
+    ⟨.taxableHoldingNotOver10Pct, some false, some f.cancellationIncomeLei, none, none, none, none, []⟩
   else
     match f.transferredElementsContributeToTaxBase, f.beneficiaryContinuesTaxValuesAndDepreciation with
     | some true, some true =>
-        ⟨.exemptHoldingOver10Pct, some true, some 0, none, none, none, none⟩
+        ⟨.exemptHoldingOver10Pct, some true, some 0, none, none, none, none, []⟩
     | some false, _ | _, some false =>
         ⟨.disputedNeutralityConditionDependency, none, none,
-          some false, some f.cancellationIncomeLei, some true, some 0⟩
+          some false, some f.cancellationIncomeLei, some true, some 0, []⟩
     | _, _ =>
-        ⟨.needsEvidence, none, none, none, none, none, none⟩
+        let missing : List FactKey :=
+          (if f.transferredElementsContributeToTaxBase.isNone then [.inputFact "f_transferred_elements_contribute_to_tax_base" []] else []) ++
+          (if f.beneficiaryContinuesTaxValuesAndDepreciation.isNone then [.inputFact "f_beneficiary_continues_tax_values_and_depreciation" []] else [])
+        ⟨.needsEvidence, none, none, none, none, none, none, missing⟩
 
 theorem art32_5_exact_10pct_always_taxable (f : Art32CancellationFacts)
     (hHoldLo : 0 ≤ f.beneficiaryHoldingPct)
@@ -675,6 +752,7 @@ structure Art32ProvisionReserveResult where
   art32s6fProtectionApplies : Option Bool
   taxableRecaptureArt26s5Lei : Option Rat
   carriedOverToBeneficiaryLei : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(6) lit. f)`, `Art. 32(7)`, `Art. 26(5)`, and `HG 1/2016 Titlul II pct. 21`:
@@ -690,7 +768,7 @@ def evalArt32ProvisionReserveTransfer (f : Art32ProvisionReserveFacts) :
     Art32ProvisionReserveResult :=
   if f.totalProvisionOrReserveLei < 0 || f.previouslyDeductedAmountLei < 0 ||
      f.totalProvisionOrReserveLei < f.previouslyDeductedAmountLei then
-    ⟨.invalidInput, none, none, none⟩
+    ⟨.invalidInput, none, none, none, []⟩
   else
     let badAssumed : Bool :=
       match f.assumedDeductedAmountLei with
@@ -707,47 +785,57 @@ def evalArt32ProvisionReserveTransfer (f : Art32ProvisionReserveFacts) :
       | some a, some r => f.previouslyDeductedAmountLei < a + r
       | _, _ => false
     if badAssumed || badReduced || badSum then
-      ⟨.invalidAssumedOrReducedAmount, none, none, none⟩
+      ⟨.invalidAssumedOrReducedAmount, none, none, none, []⟩
     else if f.isQualifyingArt32s1Operation == some false ||
             f.isFraudOrTaxEvasionArt32s7 == some true then
-      ⟨.outsideArt32ScopeOrFraudRecaptureDeferred, some false, none, none⟩
+      ⟨.outsideArt32ScopeOrFraudRecaptureDeferred, some false, none, none, []⟩
     else if f.isQualifyingArt32s1Operation == none ||
             f.isFraudOrTaxEvasionArt32s7 == none then
-      ⟨.needsEvidence, none, none, none⟩
+      let missing : List FactKey :=
+        (if f.isQualifyingArt32s1Operation.isNone then [.inputFact "f_is_qualifying_art32s1_operation" []] else []) ++
+        (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else []) ++
+        (if f.originatesFromForeignPermanentEstablishment.isNone then [.inputFact "f_originates_from_foreign_permanent_establishment" []] else [])
+      ⟨.needsEvidence, none, none, none, missing⟩
     else
       match f.originatesFromForeignPermanentEstablishment with
-      | none => ⟨.needsEvidence, none, none, none⟩
+      | none =>
+          ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_originates_from_foreign_permanent_establishment" []]⟩
       | some true =>
-          ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none⟩
+          ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none, []⟩
       | some false =>
           if f.previouslyDeductedAmountLei == 0 then
             -- No previously deducted provision/reserve exists to shield under Art. 32(6)(f).
-            ⟨.noPreviouslyDeductedAmountNothingToShield, some false, some 0, some 0⟩
+            ⟨.noPreviouslyDeductedAmountNothingToShield, some false, some 0, some 0, []⟩
           else
             match f.assumedUnderSameDeductionConditions with
-            | none => ⟨.needsEvidence, none, none, none⟩
+            | none =>
+                ⟨.needsEvidence, none, none, none,
+                  [.inputFact "f_assumed_under_same_deduction_conditions" []]⟩
             | some false =>
-                ⟨.art32s6fUnavailableNotAssumedSameConditions, some false, none, none⟩
+                ⟨.art32s6fUnavailableNotAssumedSameConditions, some false, none, none, []⟩
             | some true =>
                 match f.assumedDeductedAmountLei with
-                | none => ⟨.needsEvidence, none, none, none⟩
+                | none =>
+                    ⟨.needsEvidence, none, none, none,
+                      [.inputFact "f_assumed_deducted_amount_lei" []]⟩
                 | some assumed =>
                     if assumed == 0 then
                       -- Zero deducted takeover provides no Art. 32(6)(f) shield (inconsistent with
                       -- assumedUnderSameDeductionConditions = true); keep any confirmed release separate.
                       ⟨.zeroDeductedTakeoverUnprotected, some false,
-                        f.actuallyReducedOrCancelledDeductedLei, some 0⟩
+                        f.actuallyReducedOrCancelledDeductedLei, some 0, []⟩
                     else if assumed == f.previouslyDeductedAmountLei then
-                      ⟨.protectedUnderArt32s6fNoTransferRecapture, some true, some 0, some assumed⟩
+                      ⟨.protectedUnderArt32s6fNoTransferRecapture, some true, some 0, some assumed, []⟩
                     else
                       match f.actuallyReducedOrCancelledDeductedLei with
                       | none =>
-                          ⟨.protectedForAssumedPortionRemainderUnestablished, some true, none, some assumed⟩
+                          ⟨.protectedForAssumedPortionRemainderUnestablished, some true, none, some assumed, []⟩
                       | some red =>
                           if red == 0 then
-                            ⟨.protectedUnderArt32s6fRemainderRetainedUnchanged, some true, some 0, some assumed⟩
+                            ⟨.protectedUnderArt32s6fRemainderRetainedUnchanged, some true, some 0, some assumed, []⟩
                           else
-                            ⟨.partialCarryoverWithConfirmedArt26s5Recapture, some true, some red, some assumed⟩
+                            ⟨.partialCarryoverWithConfirmedArt26s5Recapture, some true, some red, some assumed, []⟩
 
 /-! ## 7. Depreciation, Subsequent Gain/Loss & Art. 31(2)-(3) / HG pct. 33(4) Loss Continuity (`Art. 32(6)(a),(e),(g)`) -/
 
@@ -806,6 +894,7 @@ structure Art32ContinuityResult where
   lossTransferredToBeneficiaryLei : Option Rat
   lossRetainedByCedentLei : Option Rat
   subjectToArt31Cap70PctAndCarryWindow : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 32(6)(a),(e),(g)`, `Art. 28(12)(k),(l)`, `Art. 31(2)-(3)`, and `HG 1/2016 Titlul II pct. 33(4)`:
@@ -847,7 +936,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
      f.totalCedentAssetsValueLei < f.transferredAssetsValueLei ||
      (0 < f.cedentUnrecoveredFiscalLossLei && f.totalCedentAssetsValueLei == 0) ||
      badProceeds || badResidual || badAggTransfer || badZeroLife || badLossKind then
-    ⟨.invalidInput, none, none, none, none, none, none, none, none⟩
+    ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
   else
     let lossCapFlag : Option Bool :=
       match f.lossOriginKind with
@@ -860,18 +949,23 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
        f.transferredAsIndependentBranch == some false then
       ⟨.spinOffNotIndependentBranchLossRetainedByCedent,
         none, none, none, none, none,
-        some 0, some f.cedentUnrecoveredFiscalLossLei, lossCapFlag⟩
+        some 0, some f.cedentUnrecoveredFiscalLossLei, lossCapFlag, []⟩
     else if f.isQualifyingArt32s1Operation == some false ||
             f.isFraudOrTaxEvasionArt32s7 == some true then
-      ⟨.outsideArt32ScopeOrFraud, none, none, none, none, none, none, none, none⟩
+      ⟨.outsideArt32ScopeOrFraud, none, none, none, none, none, none, none, none, []⟩
     else if f.isQualifyingArt32s1Operation == none ||
             f.isFraudOrTaxEvasionArt32s7 == none then
-      ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+      let missing : List FactKey :=
+        (if f.isQualifyingArt32s1Operation.isNone then [.inputFact "f_is_qualifying_art32s1_operation" []] else []) ++
+        (if f.isFraudOrTaxEvasionArt32s7.isNone then [.inputFact "f_is_fraud_or_tax_evasion_art32s7" []] else [])
+      ⟨.needsEvidence, none, none, none, none, none, none, none, none, missing⟩
     else if f.reorganizationKind == .statutoryPartialDivisionOrSpinOffNonDissolving &&
             f.transferredAsIndependentBranch == none then
-      ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+      ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+        [.inputFact "f_transferred_as_independent_branch" []]⟩
     else if 0 < f.cedentRemainingFiscalValueLei && f.assetInConservationArt28s12k == none then
-      ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+      ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+        [.inputFact "f_asset_in_conservation_art28s12k" []]⟩
     else
       let dispGainOpt : Option (Option Rat) :=
         match f.disposalOccurredAfterTransfer with
@@ -882,7 +976,14 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
             | some p, some rv => some (some (p - rv))
             | _, _ => none
       match dispGainOpt with
-      | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+      | none =>
+          let missing : List FactKey :=
+            match f.disposalOccurredAfterTransfer with
+            | none => [.inputFact "f_disposal_occurred_after_transfer" []]
+            | _ =>
+                (if f.subsequentDisposalProceedsLei.isNone then [.inputFact "f_subsequent_disposal_proceeds_lei" []] else []) ++
+                (if f.remainingFiscalValueAtDisposalLei.isNone then [.inputFact "f_remaining_fiscal_value_at_disposal_lei" []] else [])
+          ⟨.needsEvidence, none, none, none, none, none, none, none, none, missing⟩
       | some dispGain =>
           let loss := f.cedentUnrecoveredFiscalLossLei
           let ratio : Rat :=
@@ -901,23 +1002,25 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
                 some f.cedentRemainingFiscalValueLei,
                 some f.cedentRemainingUsefulLifeMonths,
                 depY, depM, dispGain,
-                some toBen, some 0, lossCapFlag⟩
+                some toBen, some 0, lossCapFlag, []⟩
           | .statutoryPartialDivisionOrSpinOffNonDissolving =>
               if loss == 0 then
                 ⟨outStatus,
                   some f.cedentRemainingFiscalValueLei,
                   some f.cedentRemainingUsefulLifeMonths,
                   depY, depM, dispGain,
-                  some 0, some 0, lossCapFlag⟩
+                  some 0, some 0, lossCapFlag, []⟩
               else if f.transferredAssetsValueLei == f.totalCedentAssetsValueLei then
                 ⟨outStatus,
                   some f.cedentRemainingFiscalValueLei,
                   some f.cedentRemainingUsefulLifeMonths,
                   depY, depM, dispGain,
-                  some loss, some 0, lossCapFlag⟩
+                  some loss, some 0, lossCapFlag, []⟩
               else
                 match f.totalTransferredAssetsAllBeneficiariesLei with
-                | none => ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
+                | none =>
+                    ⟨.needsEvidence, none, none, none, none, none, none, none, none,
+                      [.inputFact "f_total_transferred_assets_all_beneficiaries_lei" []]⟩
                 | some totXfr =>
                     let retained :=
                       loss * ((f.totalCedentAssetsValueLei - totXfr) / f.totalCedentAssetsValueLei)
@@ -925,7 +1028,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
                       some f.cedentRemainingFiscalValueLei,
                       some f.cedentRemainingUsefulLifeMonths,
                       depY, depM, dispGain,
-                      some toBen, some retained, lossCapFlag⟩
+                      some toBen, some retained, lossCapFlag, []⟩
           | .genericAssetTransferNonDissolving =>
               -- Art. 32(6)(a),(e) asset continuity applies independently to qualifying Art. 32(1)(d)
               -- transfers (whole business or branch), but Art. 31(2) loss transfer requires a statutory
@@ -935,7 +1038,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
                   some f.cedentRemainingFiscalValueLei,
                   some f.cedentRemainingUsefulLifeMonths,
                   depY, depM, dispGain,
-                  some 0, some 0, lossCapFlag⟩
+                  some 0, some 0, lossCapFlag, []⟩
               else
                 let genStatus : Art32ContinuityStatus :=
                   if inCons then .assetContinuityCalculatedConservationContinuesLossDeferred
@@ -944,7 +1047,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
                   some f.cedentRemainingFiscalValueLei,
                   some f.cedentRemainingUsefulLifeMonths,
                   depY, depM, dispGain,
-                  none, none, none⟩
+                  none, none, none, []⟩
 
 /-- Real evaluator invariant (`Art. 32(6)(g)` & `Art. 31(2)`): for a single-recipient qualifying
     non-dissolving partial division (`totalTransferredAssetsAllBeneficiariesLei = some transferred`),
@@ -1034,7 +1137,7 @@ theorem art32_worked_examples :
       includesPatrimonialManagementElements := none
       consistsOfIsolatedAssetsOrLiabilities := none
       contributesToBeneficiaryTaxBase := none
-    }) = ⟨.qualifiesWholeBusinessAssetTransferArt32s1d, .transferorAndBeneficiaryArt32s2a_b, none, none⟩ ∧
+    }) = ⟨.qualifiesWholeBusinessAssetTransferArt32s1d, .transferorAndBeneficiaryArt32s2a_b, none, none, []⟩ ∧
     -- 3. Finding 2: foreign party returns outsideArt32NotDomesticCheckArt33 with none tax/basis (never 20k/50k!)
     (evalArt32AssetTransferNeutrality {
       dealKind := .mergerByAbsorption
@@ -1052,7 +1155,7 @@ theorem art32_worked_examples :
       isFraudOrTaxEvasionArt32s7 := some false
       marketValueLei := 50000
       fiscalValueLei := 30000
-    }) = ⟨.outsideArt32NotDomesticCheckArt33, none, some 20000, none, none⟩ ∧
+    }) = ⟨.outsideArt32NotDomesticCheckArt33, none, some 20000, none, none, []⟩ ∧
     -- 4. Finding 3: (1)(d) cedent shares basis under (6)(d) leaves Art. 32(4) issuance neutrality = none!
     (evalArt32ParticipantSharesAndBasis {
       dealKind := .transferOfAssetsCedentSharesArt32s6d
@@ -1067,7 +1170,7 @@ theorem art32_worked_examples :
       beneficiaryIssuedSharesValueLei := none
       preDivisionCedentSharesValueLei := none
       transferredNetAssetsFiscalValueLei := some (12345 / 100 : Rat)
-    }) = ⟨.assetTransferCedentShareBasisArt32s6d, .titleII_corporateProfitTax, none, some (12345 / 100 : Rat), none⟩ ∧
+    }) = ⟨.assetTransferCedentShareBasisArt32s6d, .titleII_corporateProfitTax, none, some (12345 / 100 : Rat), none, []⟩ ∧
     -- 5. Finding 2: foreign cancellation returns outsideArt32NotDomesticCheckArt33 with none tax (never 5,000!)
     (evalArt32ParticipationCancellation {
       allRomanianLegalPersons := some false
@@ -1079,7 +1182,7 @@ theorem art32_worked_examples :
       cancellationIncomeLei := 5000
       transferredElementsContributeToTaxBase := some true
       beneficiaryContinuesTaxValuesAndDepreciation := some true
-    }) = ⟨.outsideArt32NotDomesticCheckArt33, none, none, none, none, none, none⟩ ∧
+    }) = ⟨.outsideArt32NotDomesticCheckArt33, none, none, none, none, none, none, []⟩ ∧
     -- 6. Finding 4 (AssumeRetained & AssumeAllTrue): partial assumption without confirmed reduction leaves recapture none;
     --    foreign PE origin marks (6)(f) unavailable without fabricating 4,000 recapture!
     (evalArt32ProvisionReserveTransfer {
@@ -1091,7 +1194,7 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 2400
       actuallyReducedOrCancelledDeductedLei := none
-    }) = ⟨.protectedForAssumedPortionRemainderUnestablished, some true, none, some 2400⟩ ∧
+    }) = ⟨.protectedForAssumedPortionRemainderUnestablished, some true, none, some 2400, []⟩ ∧
     (evalArt32ProvisionReserveTransfer {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
@@ -1101,7 +1204,7 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 4000
       actuallyReducedOrCancelledDeductedLei := none
-    }) = ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none⟩ ∧
+    }) = ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none, []⟩ ∧
     -- 7. Finding 5 (NonBranch & 30/20/50 split): HG II.33(4) retains 50k loss with NO asset/depreciation/disposal;
     --    multi-beneficiary 30/20/50 split gives 30 to beneficiary and 50 retained (not 70)!
     (evalArt32DepreciationGainAndLossContinuity {
@@ -1122,7 +1225,7 @@ theorem art32_worked_examples :
       transferredAssetsValueLei := 30000
       totalTransferredAssetsAllBeneficiariesLei := some 30000
       totalCedentAssetsValueLei := 100000
-    }) = ⟨.spinOffNotIndependentBranchLossRetainedByCedent, none, none, none, none, none, some 0, some 50000, some true⟩ ∧
+    }) = ⟨.spinOffNotIndependentBranchLossRetainedByCedent, none, none, none, none, none, some 0, some 50000, some true, []⟩ ∧
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
@@ -1141,7 +1244,7 @@ theorem art32_worked_examples :
       transferredAssetsValueLei := 30
       totalTransferredAssetsAllBeneficiariesLei := some 50
       totalCedentAssetsValueLei := 100
-    }) = ⟨.continuityCalculated, some 0, some 0, none, none, none, some 30, some 50, some true⟩ ∧
+    }) = ⟨.continuityCalculated, some 0, some 0, none, none, none, some 30, some 50, some true, []⟩ ∧
     -- 8. Finding 6 (LifeZeroLife & SoldHighUnknown): both rejected as invalidInput!
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
@@ -1201,7 +1304,7 @@ theorem art32_worked_examples :
       transferredAssetsValueLei := 100
       totalTransferredAssetsAllBeneficiariesLei := none
       totalCedentAssetsValueLei := 100
-    }) = ⟨.assetContinuityCalculatedLossTransferDeferredArt31, some 20000, some 24, some 2026, some 3, none, none, none, none⟩ ∧
+    }) = ⟨.assetContinuityCalculatedLossTransferDeferredArt31, some 20000, some 24, some 2026, some 3, none, none, none, none, []⟩ ∧
     (evalArt32ProvisionReserveTransfer {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
@@ -1211,7 +1314,7 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 0
       actuallyReducedOrCancelledDeductedLei := none
-    }) = ⟨.noPreviouslyDeductedAmountNothingToShield, some false, some 0, some 0⟩ ∧
+    }) = ⟨.noPreviouslyDeductedAmountNothingToShield, some false, some 0, some 0, []⟩ ∧
     (evalArt32ProvisionReserveTransfer {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
@@ -1221,7 +1324,44 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 0
       actuallyReducedOrCancelledDeductedLei := some 4000
-    }) = ⟨.zeroDeductedTakeoverUnprotected, some false, some 4000, some 0⟩ := by
+    }) = ⟨.zeroDeductedTakeoverUnprotected, some false, some 4000, some 0, []⟩ ∧
+    -- 10. Missing-fact reporting checks across Art. 32
+    (evalArt32AssetTransferNeutrality {
+      dealKind := .mergerByAbsorption
+      allRomanianLegalPersons := some true
+      transferorDissolutionStatus := .unknown
+      participatingCompanyCount := none
+      parentHoldsAllCapital := none
+      transfersWholeBusinessActivity := none
+      transfersIndependentBranch := none
+      retainsAtLeastOneBranch := none
+      cashBootLei := 0
+      issuedNominalOrParValueLei := 1000
+      contributesToBeneficiaryTaxBase := some true
+      continuesTaxValuesAndDepreciation := some true
+      isFraudOrTaxEvasionArt32s7 := some false
+      marketValueLei := 50000
+      fiscalValueLei := 30000
+    }).missingFacts = [.inputFact "f_transferor_dissolution_status" []] ∧
+    (evalArt32DepreciationGainAndLossContinuity {
+      isQualifyingArt32s1Operation := some true
+      isFraudOrTaxEvasionArt32s7 := some false
+      reorganizationKind := .statutoryPartialDivisionOrSpinOffNonDissolving
+      transferredAsIndependentBranch := some true
+      cedentRemainingFiscalValueLei := 0
+      cedentRemainingUsefulLifeMonths := 0
+      assetInConservationArt28s12k := some false
+      transferYear := 2026
+      transferMonth := 3
+      disposalOccurredAfterTransfer := some false
+      subsequentDisposalProceedsLei := none
+      remainingFiscalValueAtDisposalLei := none
+      lossOriginKind := .priorAnnualCarriedLossesArt31
+      cedentUnrecoveredFiscalLossLei := 100
+      transferredAssetsValueLei := 30
+      totalTransferredAssetsAllBeneficiariesLei := none
+      totalCedentAssetsValueLei := 100
+    }).missingFacts = [.inputFact "f_total_transferred_assets_all_beneficiaries_lei" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art32
