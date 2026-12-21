@@ -28,7 +28,7 @@ global-peak claims are untrusted Z3 search results, **not** Lean-proven universa
 
 /-! ### Query 1 — Art. 47(1^1) Linked-Enterprise Microenterprise Revenue-Cap Test (2025-12-31 BNR 5.0985 RON/EUR) -/
 
-/-- Z3-discovered 1-ban PFA tipping point witness (`bnr2025CloseEurRon4 = 50985` on 2025-12-31,
+/-- Z3-discovered 1-ban PFA tipping point witness (`bnrPriorYearEndEurRon4 = 50985` on 2025-12-31,
     SHA-256 pinned in `RoFiscal.Corpus.BatchAProvenance` from official `bnr_nbrfxrates2025.xml`;
     EUR 100k `Art. 47(1)(c)` revenue cap = `50,985,000` bani):
     two SRLs at `254,925.00` RON each plus a linked PFA at `0.01` RON (1 ban) satisfy the
@@ -39,7 +39,7 @@ global-peak claims are untrusted Z3 search results, **not** Lean-proven universa
     forbids two SRLs controlled `> 25%` by the same shareholder `P1` from both being microenterprises
     regardless of revenue. Minimality is a Z3 search claim, not a Lean theorem. -/
 theorem z3_query1_minimal_1ban_pfa_tipping :
-    let ron4 : Nat := bnr2025CloseEurRon4
+    let ron4 : Nat := bnrPriorYearEndEurRon4
     let srlA : Nat := 25492500
     let srlB : Nat := 25492500
     let pfa  : Nat := 1
@@ -114,24 +114,24 @@ theorem z3_query1_control_graph_holding_flip :
 
 /-- Exact rational 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptExact 2026`.
     Profit remains signed. A loss reduces cash even when no compulsory contribution is due. -/
-def pfaNetKeptExact2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
+def pfaNetKeptExact (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
   RoFiscal.Calculations.PfaOrMicro.pfaNetKeptExact 2026 mw profit floorExempt
 
 /-- Exact-Rat intermediate deductions with Art. 66 whole-leu rounding on CASS and income tax
     for 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptArt66 2026`. -/
-def pfaNetKeptArt66_2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
+def pfaNetKeptArt66 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
   RoFiscal.Calculations.PfaOrMicro.pfaNetKeptArt66 2026 mw profit floorExempt
 
 /-- Exact rational 2026 Micro-SRL + 16% Dividend extraction net cash kept (in bani) with an assumed
     owner-administrator mandate under `Art. 51(4)(b)` + `HG 146/2026`, delegating to
     `PfaOrMicro.microSrlNetKeptExact 2026`. -/
-def microSrlNetKeptExact2026 (mw : Bani) (rev exp : Bani) : Rat :=
+def microSrlNetKeptExact (mw : Bani) (rev exp : Bani) : Rat :=
   RoFiscal.Calculations.PfaOrMicro.microSrlNetKeptExact 2026 mw rev exp
 
-/-- Regression: on a corporate loss (`rev = 10,000` lei, `exp = 0`), `microSrlNetKeptExact2026` must NEVER
+/-- Regression: on a corporate loss (`rev = 10,000` lei, `exp = 0`), `microSrlNetKeptExact` must NEVER
     credit a 16% dividend-tax refund (`2,939,625 + (1,000,000 - 5,138,062.5 - 10,000) = -1,208,437.5` bani). -/
 theorem microSrl_loss_no_dividend_tax_refund :
-    microSrlNetKeptExact2026 405000 1000000 0 = (-2416875 : Rat) / 2 := by
+    microSrlNetKeptExact 405000 1000000 0 = (-2416875 : Rat) / 2 := by
   decide +kernel
 
 /-- **Astra Regression Theorem (Art. 118(2)(b) Sub-6-MW Non-Deductible CASS Floor Top-Up):**
@@ -146,27 +146,27 @@ theorem z3_query2a_art118_2_b_sub6mw_regression :
     let profit : Bani := 2000000
     (((pfaBase mw profit false : Int) : Rat) / 10 = 243000) ∧
     (((pfaBase mw profit true : Int) : Rat) / 10 = 200000) ∧
-    pfaNetKeptExact2026 mw profit = 1577000 ∧
-    pfaNetKeptArt66_2026 mw profit = 1577000 := by
+    pfaNetKeptExact mw profit = 1577000 ∧
+    pfaNetKeptArt66 mw profit = 1577000 := by
   decide +kernel
 
 /-- Query 2(a) point witness: At both 12 MW (`48,600.00` lei) and 24 MW (`97,200.00` lei), earning +1 ban
     under exact-ban profit accounting triggers a `+12,150.00` lei CAS jump partially offset by
     `-1,215.00` lei deductible income tax, causing an exact `-10,934.9919` lei (`-10,934.99` lei
-    under `pfaNetKeptArt66_2026` exact-Rat intermediates + whole-leu tax/CASS) drop in net cash kept.
+    under `pfaNetKeptArt66` exact-Rat intermediates + whole-leu tax/CASS) drop in net cash kept.
     Note: under row-by-row whole-leu D212 form rounding, `48,599.99` rounds to `48,600` lei. -/
 theorem z3_query2a_pfa_12mw_and_24mw_cliffs :
     let mw : Bani := 405000
     -- 12 MW cliff: 48,599.99 -> 48,600.00 lei
-    pfaNetKeptExact2026 mw 4860000 - pfaNetKeptExact2026 mw 4859999 = (-109349919 : Rat) / 100 ∧
-    pfaNetKeptArt66_2026 mw 4860000 - pfaNetKeptArt66_2026 mw 4859999 = -1093499 ∧
+    pfaNetKeptExact mw 4860000 - pfaNetKeptExact mw 4859999 = (-109349919 : Rat) / 100 ∧
+    pfaNetKeptArt66 mw 4860000 - pfaNetKeptArt66 mw 4859999 = -1093499 ∧
     -- 24 MW cliff: 97,199.99 -> 97,200.00 lei
-    pfaNetKeptExact2026 mw 9720000 - pfaNetKeptExact2026 mw 9719999 = (-109349919 : Rat) / 100 ∧
-    pfaNetKeptArt66_2026 mw 9720000 - pfaNetKeptArt66_2026 mw 9719999 = -1093499 := by
+    pfaNetKeptExact mw 9720000 - pfaNetKeptExact mw 9719999 = (-109349919 : Rat) / 100 ∧
+    pfaNetKeptArt66 mw 9720000 - pfaNetKeptArt66 mw 9719999 = -1093499 := by
   decide +kernel
 
 /-- Query 2(b) point-witness replay for 2026 HG 146/2026 PFA vs Micro-SRL regime comparisons (`E = 0`,
-    `mw = 405,000` bani from `HG nr. 1506/2024` `mw2025GrossLei = 4050`, July 1 hike `mw2026Jul1GrossLei = 4325`
+    `mw = 405,000` bani from `HG nr. 1506/2024` `minimumWageHg1506_2024GrossLei = 4050`, July 1 hike `minimumWageH2GrossLei = 4325`
     from `HG nr. 146/2026`, both SHA-256 pinned in `RoFiscal.Corpus.BatchAProvenance`; mandate gross `50,250.00` lei,
     employer payroll cost `51,380.625` lei exact; assumes 2026 dividend distribution at 16%):
     Lean certifies the exact signed differences at each of the 5 Z3-discovered points below;
@@ -185,17 +185,17 @@ theorem z3_query2a_pfa_12mw_and_24mw_cliffs :
 theorem z3_query2b_pfa_vs_micro_crossovers_2026 :
     let mw : Bani := 405000
     -- 1. Minimal solvent low-income PFA > Micro-SRL (R = 51,899.63 lei)
-    pfaNetKeptExact2026 mw 5189963 - microSrlNetKeptExact2026 mw 5189963 0 = (106715187 : Rat) / 625 ∧
+    pfaNetKeptExact mw 5189963 - microSrlNetKeptExact mw 5189963 0 = (106715187 : Rat) / 625 ∧
     -- 2. Lower 1-ban crossover at 24 MW (97,199.99 -> 97,200.00 lei)
-    pfaNetKeptExact2026 mw 9719999 - microSrlNetKeptExact2026 mw 9719999 0 = (197434701 : Rat) / 625 ∧
-    pfaNetKeptExact2026 mw 9720000 - microSrlNetKeptExact2026 mw 9720000 0 = (-1555209 : Rat) / 2 ∧
+    pfaNetKeptExact mw 9719999 - microSrlNetKeptExact mw 9719999 0 = (197434701 : Rat) / 625 ∧
+    pfaNetKeptExact mw 9720000 - microSrlNetKeptExact mw 9720000 0 = (-1555209 : Rat) / 2 ∧
     -- 3. Global peak Micro-SRL advantage (R = 110,341.17 lei)
-    pfaNetKeptExact2026 mw 11034117 - microSrlNetKeptExact2026 mw 11034117 0 = (-503743392 : Rat) / 625 ∧
+    pfaNetKeptExact mw 11034117 - microSrlNetKeptExact mw 11034117 0 = (-503743392 : Rat) / 625 ∧
     -- 4. Upper 1-ban crossover above 72 MW CASS cap (360,095.39 -> 360,095.40 lei)
-    pfaNetKeptExact2026 mw 36009539 - microSrlNetKeptExact2026 mw 36009539 0 = (-81 : Rat) / 2500 ∧
-    pfaNetKeptExact2026 mw 36009540 - microSrlNetKeptExact2026 mw 36009540 0 = (9 : Rat) / 250 ∧
+    pfaNetKeptExact mw 36009539 - microSrlNetKeptExact mw 36009539 0 = (-81 : Rat) / 2500 ∧
+    pfaNetKeptExact mw 36009540 - microSrlNetKeptExact mw 36009540 0 = (9 : Rat) / 250 ∧
     -- 5. Expense-ratio flip back to PFA at Micro-SRL peak (R = 110,341.17 lei, E = 13,141.18 lei)
-    pfaNetKeptExact2026 mw (11034117 - 1314118) - microSrlNetKeptExact2026 mw 11034117 1314118 =
+    pfaNetKeptExact mw (11034117 - 1314118) - microSrlNetKeptExact mw 11034117 1314118 =
       (408667641 : Rat) / 1250 := by
   decide +kernel
 
@@ -259,10 +259,10 @@ theorem z3_query3c_multibucket_isolation_double_trap :
 /-- Provenance grounding check: Z3 witness parameters match SHA-256 pinned constants in
     `RoFiscal.Corpus.BatchAProvenance` (`bnr_nbrfxrates2025.xml`, `HG nr. 1506/2024`, `HG nr. 146/2026`). -/
 theorem z3_provenance_constants_grounded :
-    bnr2025CloseEurRon4 = 50985 ∧
-    mw2025GrossLei = 4050 ∧
-    mw2026Jul1GrossLei = 4325 ∧
-    6 * mw2025GrossLei + 6 * mw2026Jul1GrossLei = 50250 := by
+    bnrPriorYearEndEurRon4 = 50985 ∧
+    minimumWageHg1506_2024GrossLei = 4050 ∧
+    minimumWageH2GrossLei = 4325 ∧
+    6 * minimumWageHg1506_2024GrossLei + 6 * minimumWageH2GrossLei = 50250 := by
   decide +kernel
 
 end RoFiscal.Findings.Z3Witnesses

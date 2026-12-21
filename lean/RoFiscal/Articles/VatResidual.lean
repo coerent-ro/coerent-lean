@@ -35,7 +35,7 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
-def vatResidual_gold_cites : List Cite := [
+def vatResidual_cites : List Cite := [
   { art := 26800, para := 0, textSha := 0x7e2179f4cc18d7f35f40fe78fab4ac2517f430e151c3726750ca2c306d6157b4 },
   { art := 26800, para := 100, textSha := 0xcef3dba0344e5c3abaa08c77ac26824ca6dec581b28828d1e1aa47e2cc3da209 },
   { art := 26800, para := 200, textSha := 0xa57b772b649cde46604b93e0c8d189c3b7d02afed589684a5debe377d6c5fad3 },
@@ -425,14 +425,14 @@ def vatResidual_gold_cites : List Cite := [
   ]
 
 /-- Exact count of pinned active Lane V Gold statutory nodes (386 unique live nodes across 43 Title VII articles). -/
-theorem vatResidual_gold_cites_count : vatResidual_gold_cites.length = 386 := by
+theorem vatResidual_gold_cites_count : vatResidual_cites.length = 386 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 386 pinned citations is live, unrepealed, and
     byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T08.tree`, with zero duplicate keys. -/
 theorem vatResidual_gold_cites_fresh :
-    vatResidual_gold_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
-    uniqueCiteKeys (vatResidual_gold_cites.map (fun c => (c.art, c.para))) = true := by
+    vatResidual_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
+    uniqueCiteKeys (vatResidual_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned paragraph SHA-256 digest immediately fails `citeFresh`. -/
@@ -449,7 +449,7 @@ theorem vatResidual_gold_cites_catches_whole_art_mutation :
 
 /-- Source snapshot SHA-256 digests for primary Fiscal Code and HG 1/2016 Norms datasets. -/
 def fiscalSnapshotSha : Nat := 0xd61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23
-def normeSnapshotSha : Nat := 0x5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1
+def methodologicalNormsSnapshotSha : Nat := 0x5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1
 
 /-!
 ## 2. Civil Dates, Exact `Rat` Arithmetic & `Suta Marita` Helpers
@@ -514,10 +514,10 @@ inductive TaxTreatment where
 deriving DecidableEq, Repr
 
 /-- Domestic VAT scope (`Art. 268(1),(10)`): R&D projects without transfer of results are outside scope. -/
-def domesticScope268 (paidOrDeemed inRomania taxableActing economic researchWithoutTransfer : Bool) : Bool :=
+def isArt268DomesticScope (paidOrDeemed inRomania taxableActing economic researchWithoutTransfer : Bool) : Bool :=
   paidOrDeemed && inRomania && taxableActing && economic && !researchWithoutTransfer
 
-def classifyTreatment268 (inScope smallExemption farmScheme exempt293 exemptCredit exempt292 : Bool) :
+def evalArt268Treatment (inScope smallExemption farmScheme exempt293 exemptCredit exempt292 : Bool) :
     TaxTreatment :=
   if !inScope then .outside
   else if exempt293 then .exemptImportOrIca
@@ -558,15 +558,15 @@ def classifyGoods270 : GoodsEvent → SupplyStatus
 
 /-- **Div 5 Resolution (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`)**:
     Delegates to `Art269_270s1.protocolExcessBase270`. -/
-def protocolExcessBase270 (gifts : List (Nat × Bool)) : Nat :=
+def evalArt270ProtocolExcessBase (gifts : List (Nat × Bool)) : Nat :=
   RoFiscal.Articles.Art269_270s1.protocolExcessBase270 gifts
 
 /-- **Div 5 Companion (`HG 1/2016 pct. 7(12)(b)`)**: delegates to `Art269_270s1.sponsorshipExcessBase270`. -/
-def sponsorshipExcessBase270 (turnoverBani : Nat) (gifts : List (Nat × Bool × Bool)) : Rat :=
+def evalArt270SponsorshipExcessBase (turnoverBani : Nat) (gifts : List (Nat × Bool × Bool)) : Rat :=
   RoFiscal.Articles.Art269_270s1.sponsorshipExcessBase270 turnoverBani gifts
 
 /-- `Art. 270(8)(a)-(d)` free-gift exclusion categories. -/
-def excludedGift270 (reserveAid promotionOrBusiness smallSponsorOrProtocol qualifyingFoodWaste : Bool) : Bool :=
+def isArt270ExcludedGift (reserveAid promotionOrBusiness smallSponsorOrProtocol qualifyingFoodWaste : Bool) : Bool :=
   reserveAid || promotionOrBusiness || smallSponsorOrProtocol || qualifyingFoodWaste
 
 inductive MovementKind where
@@ -588,11 +588,11 @@ def isNonTransfer270 : MovementKind → Bool
   | .temporaryAdmission months relief => relief && decide (months ≤ 24)
   | _ => true
 
-def ownTransferDay270 (depart : Day) (m : MovementKind) (conditionEnded : Option Day) : Option Day :=
+def evalArt270OwnTransferDay (depart : Day) (m : MovementKind) (conditionEnded : Option Day) : Option Day :=
   if isNonTransfer270 m then conditionEnded else some depart
 
 /-- Electronic-interface deemed supplier (`Art. 270(15)-(16)`): `≤ EUR 150` imported distance or non-EU seller EU B2C. -/
-def platformIsSupplier270 (facilitates importedDistance : Bool) (intrinsicEurCents : Nat)
+def isArt270PlatformSupplier (facilitates importedDistance : Bool) (intrinsicEurCents : Nat)
     (euGoodsNonEuSellerToConsumer : Bool) : Bool :=
   facilitates && ((importedDistance && decide (intrinsicEurCents ≤ 15000)) || euGoodsNonEuSellerToConsumer)
 
@@ -604,7 +604,7 @@ inductive ServiceEvent where
 deriving DecidableEq, Repr
 
 /-- Service supply classification (`Art. 271(1)-(6)`), excluding `Art. 298` 50%-capped vehicles from deemed services. -/
-def classifyService271 (event : ServiceEvent) (qualifiedSponsorPromotionOrWarranty : Bool) : SupplyStatus :=
+def evalArt271Service (event : ServiceEvent) (qualifiedSponsorPromotionOrWarranty : Bool) : SupplyStatus :=
   match event with
   | .consideration ownName => if ownName then .receivedAndSupplied else .ordinary
   | .useOfAsset personal capital deducted limited298 =>
@@ -683,11 +683,11 @@ inductive VoucherKind where
 deriving DecidableEq, Repr
 
 /-- **Div 16 Resolution (`Art. 274^1(1)`)**: distinguishes `.notVoucher`, `.singlePurpose`, `.multiPurpose`. -/
-def classifyVoucher274_1 (mustAccept specifiedSupplyOrSeller knownPlace knownVat : Bool) : VoucherKind :=
+def evalArt274s1VoucherKind (mustAccept specifiedSupplyOrSeller knownPlace knownVat : Bool) : VoucherKind :=
   if !mustAccept || !specifiedSupplyOrSeller then .notVoucher
   else if knownPlace && knownVat then .singlePurpose else .multiPurpose
 
-def voucherChargeDay274_1 (v : VoucherKind) (receiptDay : Day) (redeemedDay : Option Day) : Option Day :=
+def evalArt274s1VoucherChargeDay (v : VoucherKind) (receiptDay : Day) (redeemedDay : Option Day) : Option Day :=
   match v with
   | .notVoucher => none
   | .singlePurpose => some receiptDay
@@ -703,7 +703,7 @@ deriving DecidableEq, Repr
 
 /-- **Div 16 Resolution (`Art. 274^1(2),(4)-(6)`)**: MPV distribution service is taxed ONLY when
     transferred by a taxable person *other* than the redeemer (`otherDistributor = true`). -/
-def transferVoucher274_1 (v : VoucherKind) (ownName otherDistributor identifiableService : Bool) :
+def evalArt274s1TransferVoucher (v : VoucherKind) (ownName otherDistributor identifiableService : Bool) :
     VoucherTransferStatus :=
   match v with
   | .notVoucher => .outsideRule
@@ -713,13 +713,13 @@ def transferVoucher274_1 (v : VoucherKind) (ownName otherDistributor identifiabl
 
 /-- **Div 16 Resolution (`Art. 274^1(2),(3),(5)`)**: returns `(independentRedemptionBaseBani, deemedSupplierToIssuer)`
     and blocks if `v == .notVoucher || covered > price`. -/
-def redeemVoucher274_1 (v : VoucherKind) (priceBani coveredBani : Nat) (issuerDiffers : Bool) :
+def evalArt274s1RedeemVoucher (v : VoucherKind) (priceBani coveredBani : Nat) (issuerDiffers : Bool) :
     Verdict (Nat × Bool) :=
   if v == .notVoucher || coveredBani > priceBani then .blocked (.outOfScope 27401)
   else .value (if v == .singlePurpose then (priceBani - coveredBani, issuerDiffers) else (priceBani, false))
 
 /-- Statutory ICA threshold (`Art. 268(4)(b)` + `HG 1/2016 pct. 3(5)`): `EUR 10,000 = 34,000 lei = 3,400,000 bani`. -/
-def icaCeilingEUR : Nat := 10000
+def evalIcaCeilingEUR : Nat := 10000
 def icaCeilingBani : Nat := 3400000
 
 inductive IcaBuyerKind where
@@ -740,7 +740,7 @@ inductive IcaGoodsKind where
   | network
 deriving DecidableEq, Repr
 
-def countedIcaTurnover (xs : List (IcaGoodsKind × Nat)) : Nat :=
+def evalCountedIcaTurnover (xs : List (IcaGoodsKind × Nat)) : Nat :=
   xs.foldl (fun sum (k, net) =>
     if k == .ordinary || k == .subsequentToImport then sum + net else sum) 0
 
@@ -764,7 +764,7 @@ structure IcaScopeFacts where
 deriving DecidableEq, Repr
 
 /-- ICA taxability in Romania (`Art. 268(3)-(8)`). -/
-def isIcaInScope268 (f : IcaScopeFacts) : Bool :=
+def isArt268IcaInScope (f : IcaScopeFacts) : Bool :=
   f.forValueOrDeemed && f.placeRO && !f.exempt294hToN &&
   !(f.triangle.any TriangulationCheck.qualifies) && !f.customsEndsRO &&
   match f.kind with
@@ -782,16 +782,16 @@ inductive IcaOrigin273 where
   | legalNonTaxableImporter (movedToOtherMember : Bool)
 deriving DecidableEq, Repr
 
-def isAcquisition273 : IcaOrigin273 → Bool
+def isArt273Acquisition : IcaOrigin273 → Bool
   | .purchase m o cross => m && o && cross
   | .ownBusiness t | .legalNonTaxableImporter t => t
   | .romanianForces eligible taxed relief => eligible && !taxed && !relief
 
-def importRefund273_4 (nonTaxableLegal importedRO movedToOtherMember destinationTaxProved : Bool) : Bool :=
+def isArt273Para4ImportRefund (nonTaxableLegal importedRO movedToOtherMember destinationTaxProved : Bool) : Bool :=
   nonTaxableLegal && importedRO && movedToOtherMember && destinationTaxProved
 
 /-- Place of ICA & safety-net VAT-ID rule (`Art. 276(1)-(5)`). -/
-def placeOfIca276 (arrivalMS : Nat) (validIdState : Option Nat)
+def evalArt276PlaceOfIca (arrivalMS : Nat) (validIdState : Option Nat)
     (ordinary268a destinationTaxProved ro316ProvedTriangle : Bool) : Nat × Option Nat :=
   let safetyNet := validIdState.filter (fun s =>
     s != arrivalMS && ordinary268a && !destinationTaxProved && !ro316ProvedTriangle)
@@ -803,7 +803,7 @@ inductive SafetyNetRelief276 where
   | proceduralRefund (tax : Nat)
 deriving DecidableEq, Repr
 
-def safetyNetRelief276 (registered316 bothStatesTaxed : Bool) (base tax : Nat) : SafetyNetRelief276 :=
+def evalArt276SafetyNetRelief (registered316 bothStatesTaxed : Bool) (base tax : Nat) : SafetyNetRelief276 :=
   if !bothStatesTaxed then .none
   else if registered316 then .negativeReturn (-(base : Int)) (-(tax : Int))
   else .proceduralRefund tax
@@ -818,7 +818,7 @@ inductive GoodsPlaceFacts where
   | distance (ordinaryPlace destination : Nat) (importState : Option Nat) (ioss margin312 : Bool)
 deriving DecidableEq, Repr
 
-def placeOfGoods275 : GoodsPlaceFacts → Nat
+def evalArt275PlaceOfGoods : GoodsPlaceFacts → Nat
   | .shipped s i => i.getD s
   | .installation p | .stationary p | .onboard p => p
   | .network r n s use => if r && n then s else use.getD s
@@ -826,7 +826,7 @@ def placeOfGoods275 : GoodsPlaceFacts → Nat
       if margin then p else if i == some d && !ioss then p else d
 
 /-- Quick Fixes chain-transaction transport leg (`Art. 275(9)-(12)`). -/
-def chainMovingLeg275 (intermediaryIdx : Nat) (dispatchIdGiven : Bool) (platformLeg : Option Nat) : Nat :=
+def evalArt275ChainMovingLeg (intermediaryIdx : Nat) (dispatchIdGiven : Bool) (platformLeg : Option Nat) : Nat :=
   platformLeg.getD (if dispatchIdGiven then intermediaryIdx else intermediaryIdx - 1)
 
 /-- Place of import (`Art. 277(1)-(3)`). -/
@@ -840,13 +840,13 @@ inductive BridgeTerritory where
   | frontier
 deriving DecidableEq, Repr
 
-def bridgeMaintenancePlace279 (length fromCalafat : Nat) : Verdict BridgeTerritory :=
+def evalArt279BridgeMaintenancePlace (length fromCalafat : Nat) : Verdict BridgeTerritory :=
   if length == 0 || fromCalafat > length then .blocked (.outOfScope 279)
   else if 2 * fromCalafat < length then .value .romania
   else if 2 * fromCalafat > length then .value .bulgaria
   else .value .frontier
 
-def bridgeTollPlace279 (roToBg : Bool) : BridgeTerritory :=
+def evalArt279BridgeTollPlace (roToBg : Bool) : BridgeTerritory :=
   if roToBg then .romania else .bulgaria
 
 /-!
@@ -880,14 +880,14 @@ structure TaxClock where
   charge : Day
 deriving DecidableEq, Repr
 
-def domesticClock282 (perf : PerformanceKind) (invoice advance : Option Day) : TaxClock :=
+def evalArt282DomesticClock (perf : PerformanceKind) (invoice advance : Option Day) : TaxClock :=
   let ev := taxableEvent281 perf
   { event := ev, charge := earlierDay (earlierDay ev invoice) advance }
 
-def vendingClock282 (delivery extraction : Day) : TaxClock :=
+def evalArt282VendingClock (delivery extraction : Day) : TaxClock :=
   { event := delivery, charge := extraction }
 
-def platformClocks282 (paymentAccepted : Day) : TaxClock × TaxClock :=
+def evalArt282PlatformClocks (paymentAccepted : Day) : TaxClock × TaxClock :=
   ({ event := paymentAccepted, charge := paymentAccepted },
    { event := paymentAccepted, charge := paymentAccepted })
 
@@ -916,7 +916,7 @@ def previousYearCashCap282 (dateOfChoice : Day) (cap : Nat) : Option Nat :=
 /-- First day of cash accounting under `Art. 282(3)`. The turnover `taxable`, `exempt` and `abroad` is in whole
     lei, as the public inputs give it, and is compared with the ceiling in bani. The previous year's turnover
     `previousBani` is held against `previousYearCashCap282`. -/
-def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfChoice nextPeriod : Day)
+def evalArt282CashAccountingEntry (priorExcess : Bool) (kind : CashApplicant) (dateOfChoice nextPeriod : Day)
     (registered316 roSeat grouped : Bool) (taxable exempt abroad : Nat) : Verdict (Option Day) :=
   if dateOfChoice < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
     .blocked (.beforeCoverage RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first)
@@ -935,19 +935,19 @@ def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfCh
           | .newAtRegistration => .value (some dateOfChoice)
           | .laterInRegistrationYear => .value (some nextPeriod)
 
-def cashAccountingExit282 (overLimit firstYear : Bool) (noticeDayOfMonth : Nat)
+def evalArt282CashAccountingExit (overLimit firstYear : Bool) (noticeDayOfMonth : Nat)
     (nextPeriod endOfNextPeriod : Day) : Option Day :=
   if overLimit then some (endOfNextPeriod + 1)
   else if !firstYear && 1 ≤ noticeDayOfMonth && noticeDayOfMonth ≤ 20 then some nextPeriod
   else none
 
 /-- Cash-accounting tranche applicability including `Art. 282(7)` pre-invoiced entry/exit transitions. -/
-def cashTrancheApplies282 (placeRO reverse exempt special311to313 affiliated activeAtSupply : Bool)
+def isArt282CashTrancheApplicable (placeRO reverse exempt special311to313 affiliated activeAtSupply : Bool)
     (invoicedBeforeChange : Option Bool) : Bool :=
   placeRO && !reverse && !exempt && !special311to313 && !affiliated &&
     invoicedBeforeChange.getD activeAtSupply
 
-def chargeDay282 (clock : TaxClock) (usesCash : Bool) (collectionDay : Option Day) : Option Day :=
+def evalArt282ChargeDay (clock : TaxClock) (usesCash : Bool) (collectionDay : Option Day) : Option Day :=
   if usesCash then collectionDay else some clock.charge
 
 /-- **Div 3 Resolution (`Art. 282(10)(a)-(e)`)**: returns `(newDeferredVat, immediateChargeableReduction)`.
@@ -961,7 +961,7 @@ def icSupplyClock283 (event : Core.Date) (invoiceOrSelfBill : Option Day) : Verd
   if !event.isValid then .blocked invalidDateBlocker
   else .value { event := event.serial, charge := earlierDay (dateNext event 15) invoiceOrSelfBill }
 
-def icaClock284 (likeDomesticEvent : Core.Date) (supplierInvoice : Option Day) : Verdict TaxClock :=
+def evalArt284IcaClock (likeDomesticEvent : Core.Date) (supplierInvoice : Option Day) : Verdict TaxClock :=
   icSupplyClock283 likeDomesticEvent supplierInvoice
 
 inductive CustomsClockKind where
@@ -971,7 +971,7 @@ inductive CustomsClockKind where
 deriving DecidableEq, Repr
 
 /-- Import chargeability (`Art. 285(1)-(5)`): national defense imports defer event & charge by `+30 days`. -/
-def importClock285 (c : CustomsClockKind) (nationalDefense : Bool) : Option TaxClock :=
+def evalArt285ImportClock (c : CustomsClockKind) (nationalDefense : Bool) : Option TaxClock :=
   match c with
   | .special295 d => d.map (fun x => { event := x, charge := x })
   | .duties t | .noDuties t =>
@@ -988,7 +988,7 @@ inductive AcquisitionPrice288 where
   | transfer (sameOrComparable : Option Rat) (cost : Rat)
 deriving DecidableEq, Repr
 
-def icaTaxableBase288 (tx : AcquisitionPrice288) (other286 roExcise refundedOriginExcise : Rat) : Rat :=
+def evalArt288IcaTaxableBase (tx : AcquisitionPrice288) (other286 roExcise refundedOriginExcise : Rat) : Rat :=
   let price := match tx with
     | .consideration amount => amount
     | .transfer purchase cost => purchase.getD cost
@@ -1004,17 +1004,17 @@ structure ImportBaseFacts where
   excluded286abcd : Rat
 deriving DecidableEq, Repr
 
-def firstDestination289 (documented : Option Nat) (firstUnloading : Nat) : Nat :=
+def evalArt289FirstDestination (documented : Option Nat) (firstUnloading : Nat) : Nat :=
   documented.getD firstUnloading
 
 /-- **Div 10 Resolution (`Art. 289(1)-(3)`)**: gates onward EU transport on `knownAtImport` and
     deducts `alreadyInValue` to prevent double counting with customs value. -/
-def importTaxableBase289 (x : ImportBaseFacts) : Rat :=
+def evalArt289ImportTaxableBase (x : ImportBaseFacts) : Rat :=
   x.customsValue + x.taxesAbroadAndAtImportExVat + x.toFirstDestination +
     (if x.knownAtImport then x.onwardEU else 0) - x.alreadyInValue - x.excluded286abcd
 
-/-- **Div 11 Resolution (`Art. 290(1)-(2)`)**: provides BOTH policy fallback (`resolveFxPolicy290`)
-    and strict numerical conversion blocking (`convertFx290`)! -/
+/-- **Div 11 Resolution (`Art. 290(1)-(2)`)**: provides BOTH policy fallback (`evalArt290FxPolicy`)
+    and strict numerical conversion blocking (`evalArt290ConvertFx`)! -/
 inductive FxSourceChoice where
   | customsValuationRate
   | bnrOfficialRate
@@ -1027,7 +1027,7 @@ structure FxPolicyResult where
   referenceRateDay : Day
 deriving DecidableEq, Repr
 
-def resolveFxPolicy290 (isImport : Bool) (chosen : FxSourceChoice)
+def evalArt290FxPolicy (isImport : Bool) (chosen : FxSourceChoice)
     (bankRateAgreedInContract : Bool) (generalChargeDay : Day) : FxPolicyResult :=
   if isImport then
     { effectiveSource := .customsValuationRate, referenceRateDay := generalChargeDay }
@@ -1046,7 +1046,7 @@ inductive FxQuote where
   | customs (ronPerUnit : Rat)
 deriving DecidableEq, Repr
 
-def convertFx290 (amount : Rat) (isImport : Bool) (q : FxQuote) : Verdict Rat :=
+def evalArt290ConvertFx (amount : Rat) (isImport : Bool) (q : FxQuote) : Verdict Rat :=
   let rate : Rat := match q with
     | .customs r => if isImport then r else 0
     | .bnr r | .settlementBank r true => if isImport then 0 else r
@@ -1056,7 +1056,7 @@ def convertFx290 (amount : Rat) (isImport : Bool) (q : FxQuote) : Verdict Rat :=
   else .blocked (.missing [.historicalText 290 (if isImport then 100 else 200)])
 
 /-- Multi-tranche foreign-currency advance + delivery balance regularization (`Art. 290(2)`, `HG pct. 35`). -/
-def fxAdvanceRegularizedBase (advanceForeign advanceRate totalForeign deliveryRate : Rat) : Rat :=
+def evalFxAdvanceRegularizedBase (advanceForeign advanceRate totalForeign deliveryRate : Rat) : Rat :=
   advanceForeign * advanceRate + (totalForeign - advanceForeign) * deliveryRate
 
 /-- **Div 6 Resolution (`Art. 291(1)-(2),(3^2)-(3^4),(7)-(8)`)**: live December 2026 rates (`21%` standard,
@@ -1147,16 +1147,16 @@ def liveVatRate291 (d : Core.Date) (item : RateItem291) : Verdict Nat :=
 
 /-- VAT of a basket: each item at its own rate when the items are separable, else every item at the
     standard rate. An empty basket is still blocked on a day `liveVatRate291` does not answer. -/
-def basketVat291 (d : Core.Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
+def evalArt291BasketVat (d : Core.Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
   items.foldl (fun total (item, price) =>
       total.bind fun t =>
         (liveVatRate291 d (if separable then item else .standard)).map fun pct => t + vatFromNet price pct)
     ((liveVatRate291 d .standard).map fun _ => 0)
 
-def rateReferenceDays291 (clock : TaxClock) (isIca : Bool) : Day × Day :=
+def evalArt291RateReferenceDays (clock : TaxClock) (isIca : Bool) : Day × Day :=
   (clock.charge, if isIca then clock.charge else clock.event)
 
-def regularizeRateDelta291 (net : Rat) (initialPct deliveryPct : Nat) : Rat :=
+def evalArt291RegularizeRateDelta (net : Rat) (initialPct deliveryPct : Nat) : Rat :=
   vatFromNet net deliveryPct - vatFromNet net initialPct
 
 /-- **Div 1 Resolution (`Art. 315^5(2)-(6)`)**:
@@ -1164,7 +1164,7 @@ def regularizeRateDelta291 (net : Rat) (initialPct deliveryPct : Nat) : Rat :=
     - SGR administrator year-end (`(3)-(6)`): unreturned deposit difference `received - returned`
       is **VAT-inclusive**, so VAT is extracted via `suta marita` (`insideVat gross rate`), and
       `net = gross - tax` ("exclusiv taxa pe valoarea adaugata aferenta"). -/
-def retailNetExcludingSgr315_5 (amountIncludingDeposit deposit : Nat) : Verdict Nat :=
+def evalArt315s5RetailNetExcludingSgr (amountIncludingDeposit deposit : Nat) : Verdict Nat :=
   if deposit > amountIncludingDeposit then .blocked (.outOfScope 31505)
   else .value (amountIncludingDeposit - deposit)
 
@@ -1213,7 +1213,7 @@ def withinNewBuildingWindow292 (soldDay : Day) (occupiedYear : Option Int) : Boo
   | none => true
   | some yr => decide (soldDay ≤ ymd (yr + 1) 12 31)
 
-def isNewBuilding292 (soldDay : Day) (occupiedYear : Option Int)
+def isArt292NewBuilding (soldDay : Day) (occupiedYear : Option Int)
     (change : Option BuildingTransformation) : Verdict Bool :=
   match change with
   | none => .value (withinNewBuildingWindow292 soldDay occupiedYear)
@@ -1274,7 +1274,7 @@ structure IcShipment294 where
   transferWouldQualifyA : Bool
 deriving DecidableEq, Repr
 
-def isExemptIcSupply294 (s : IcShipment294) : Bool :=
+def isArt294ExemptIcSupply (s : IcShipment294) : Bool :=
   if s.transferWouldQualifyA then !s.margin
   else if s.otherStateIdGiven then
     s.eligibleRecipient && (!s.small || s.newVehicle) && !s.margin &&
@@ -1333,7 +1333,7 @@ inductive DirectCertOutcome294 where
 deriving DecidableEq, Repr
 
 /-- Retrospective direct exemption certificate (`Art. 294(1^1)`). -/
-def directCertificate294 (event prescription : Day) (receipt inspection : Option Day) :
+def evalArt294DirectCertificate (event prescription : Day) (receipt inspection : Option Day) :
     DirectCertOutcome294 :=
   match receipt.filter (fun d => decide (d ≤ prescription)) with
   | some d =>
@@ -1387,7 +1387,7 @@ def suspendsImportPlace277 (r : CustomsRegime295) (freeCirculation : Bool) : Boo
   | .vatWarehouse .. | .ordinary => false
   | _ => true
 
-def isImportInRoScope268 (roCode entryCode : Nat) (r : CustomsRegime295) (freeCirculation : Bool)
+def isArt268ImportInRoScope (roCode entryCode : Nat) (r : CustomsRegime295) (freeCirculation : Bool)
     (releaseCode : Option Nat) : Bool :=
   importPlace277 entryCode (suspendsImportPlace277 r freeCirculation) releaseCode == some roCode
 
@@ -1426,7 +1426,7 @@ inductive OutputUse297 where
 deriving DecidableEq, Repr
 
 /-- Deduction eligibility (`Art. 297(4),(7),(8)`), including Kittel/carousel fraud refusal (`(8)`). -/
-def isDeductionEligible297 (u : OutputUse297) (passThrough alcoholOrTobacco exceptionForUse
+def isArt297DeductionEligible (u : OutputUse297) (passThrough alcoholOrTobacco exceptionForUse
     refusalForProvedFraud : Bool) : Bool :=
   !passThrough && !(alcoholOrTobacco && !exceptionForUse) && !refusalForProvedFraud &&
   match u with
@@ -1436,7 +1436,7 @@ def isDeductionEligible297 (u : OutputUse297) (passThrough alcoholOrTobacco exce
   | .transferOfActivity yes => yes
   | .other => false
 
-def deductionDay297 (charge : Day) (payment : Option Day) (vendorCash buyerCash
+def evalArt297DeductionDay (charge : Day) (payment : Option Day) (vendorCash buyerCash
     icaImportOrReverse : Bool) : Option Day :=
   if vendorCash || (buyerCash && !icaImportOrReverse) then payment.map (max charge)
   else some charge
@@ -1451,7 +1451,7 @@ structure ProRataTurnoverRow where
 deriving DecidableEq, Repr
 
 /-- Annual pro-rata percentage (`Art. 300(6)-(8)`), rounded UP to the next whole integer percent. -/
-def computeProRata300 (year : Int) (lines : List ProRataTurnoverRow)
+def evalArt300ProRata (year : Int) (lines : List ProRataTurnoverRow)
     (publicFundingWithoutRight : Nat) : Verdict Nat :=
   let totals := lines.foldl (fun (yes, total) x =>
     let amt := x.amountIncludingPriceSubsidy
@@ -1471,7 +1471,7 @@ inductive InputAssignment300 where
 deriving DecidableEq, Repr
 
 /-- Deductible input VAT under `Art. 300(2)-(5),(14),(20)` (opt-out waives mixed deduction to `0`). -/
-def deductibleInput300 (input : Rat) (a : InputAssignment300) (ratioPct : Nat) (waiveOptOut : Bool) :
+def evalArt300DeductibleInput (input : Rat) (a : InputAssignment300) (ratioPct : Nat) (waiveOptOut : Bool) :
     Verdict Rat :=
   if waiveOptOut then .value 0
   else match a with
@@ -1495,20 +1495,20 @@ inductive ProRataStage300 where
   | purchasesOnly
 deriving DecidableEq, Repr
 
-def proRataAndNotice300 (year : Int) (estimate : Nat) : ProRataStage300 → Nat × Option Day
+def evalArt300ProRataAndNotice (year : Int) (estimate : Nat) : ProRataStage300 → Nat × Option Day
   | .annual prior changed => (provisionalProRata300 (some prior) estimate changed none, some (ymd year 1 25))
   | .newlyMixedOrRegistered due => (estimate, some due)
   | .restoredSameYear prior => (prior, none)
   | .purchasesOnly => (estimate, none)
 
-def firstSalesPoolCorrection300 (pool : List (Rat × Rat)) (firstSalesYearClosed onlyCredit : Bool)
+def evalArt300FirstSalesPoolCorrection (pool : List (Rat × Rat)) (firstSalesYearClosed onlyCredit : Bool)
     (finalPct : Nat) : Option Rat :=
   if !firstSalesYearClosed then none
   else some (pool.foldl (fun sum (inp, claimed) =>
     sum + annualProRataCorrection300 inp claimed (if onlyCredit then 100 else finalPct)) 0)
 
 /-- Capital goods annual pro-rata adjustment (`Art. 300(15)`). -/
-def capitalProRataCorrection300 (tax : Rat) (immovable : Bool) (initialPct annualPct : Nat) : Rat :=
+def evalArt300CapitalProRataCorrection (tax : Rat) (immovable : Bool) (initialPct annualPct : Nat) : Rat :=
   (vatFromNet tax annualPct - vatFromNet tax initialPct) / (if immovable then 20 else 5)
 
 def netReturnBalance301 (outputBani inputBani : Nat) : Int :=
@@ -1524,7 +1524,7 @@ inductive RefundRoute302 where
   | roBuyingInOtherEU
 deriving DecidableEq, Repr
 
-def evalRefundCode302 (route : RefundRoute302) (registered required conditions : Bool)
+def evalArt302RefundCode (route : RefundRoute302) (registered required conditions : Bool)
     (vatPaid : Nat) : Nat :=
   if !conditions || ((registered || required) && route != .roBuyingInOtherEU) then 0
   else match route with
@@ -1532,15 +1532,15 @@ def evalRefundCode302 (route : RefundRoute302) (registered required conditions :
     | .newVehicle true limit => min vatPaid limit
     | _ => vatPaid
 
-def erroneousRefundRecovery302 (erroneous interest penalties : Nat) : Nat :=
+def evalArt302ErroneousRefundRecovery (erroneous interest penalties : Nat) : Nat :=
   erroneous + interest + penalties
 
-def penaltySuspendedRefund302 (approvedVat unpaidInterestAndPenalty : Nat) : Nat :=
+def evalArt302PenaltySuspendedRefund (approvedVat unpaidInterestAndPenalty : Nat) : Nat :=
   min approvedVat unpaidInterestAndPenalty
 
 /-- Separated **HG 1/2016 Titlul VII pct. 72 & pct. 74** procedural threshold checker (`EUR 400 / EUR 50`,
     Sept 30 deadline, 3–12 month period or year-end remainder, BNR Jan 1, 2010 reference FX). -/
-def meetsHgRefundThresholds302 (refundYear : Int) (claimFiledDay : Day)
+def hasArt302HgRefundThresholdsMet (refundYear : Int) (claimFiledDay : Day)
     (claimPeriodMonths : Nat) (isFullYearOrYearEndRemainder : Bool)
     (requestedVatExactBani : Rat) (eurJan2010RateRon4 : Nat) : Bool :=
   let deadline := ymd (refundYear + 1) 9 30
@@ -1586,11 +1586,11 @@ def settleD300Art303 (s : D300SettlementFacts) (requested : Bool) : D300Settleme
     refund := if pay then excess else 0
     amendPriorRefund := if s.openingInsolvency then prior else 0 }
 
-def restoreDeniedRefund303 (requested : Nat) (noticeDay : Day) (decisionDay : Option Day) : Nat :=
+def evalArt303RestoreDeniedRefund (requested : Nat) (noticeDay : Day) (decisionDay : Option Day) : Nat :=
   if decisionDay.any (fun d => decide (d < noticeDay)) then 0 else requested
 
 /-- Corporate demerger proportional VAT balance allocation (`Art. 303(10)`). -/
-def demergerVatBalanceShare303 (balance : Rat) (shareNum shareDen : Nat) : Option Rat :=
+def evalArt303DemergerVatBalanceShare (balance : Rat) (shareNum shareDen : Nat) : Option Rat :=
   if shareDen == 0 then none
   else some (balance * ((shareNum : Rat) / (shareDen : Rat)))
 
@@ -1604,7 +1604,7 @@ inductive NonCapitalAdjustmentCause where
 deriving DecidableEq, Repr
 
 /-- Non-capital goods and services VAT adjustment (`Art. 304(1)-(2)`). -/
-def computeAdjustment304 (isCapital selfSupply : Bool) (cause : NonCapitalAdjustmentCause)
+def evalArt304Adjustment (isCapital selfSupply : Bool) (cause : NonCapitalAdjustmentCause)
     (initialDeducted revisedAllowed : Nat) : Verdict Int :=
   if isCapital then .blocked (.outOfScope 305)
   else if selfSupply then .value 0
@@ -1636,15 +1636,15 @@ def fiscalRepMode (s : EstablishmentSeat) (taxablePerson : Bool) : FiscalRepMode
     | .otherMember => .optional
     | .thirdCountry => .mandatory
 
-def payerForIca308 (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson : Bool) :
+def evalArt308PayerForIca (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson : Bool) :
     VatPayerRole × FiscalRepMode :=
   if taxableICA then (.acquirer, fiscalRepMode seat taxablePerson) else (.none, .own)
 
-def payerForImport309 (taxableImport : Bool) : VatPayerRole :=
+def evalArt309PayerForImport (taxableImport : Bool) : VatPayerRole :=
   if taxableImport then .importer else .none
 
 /-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`. -/
-def roSmeCeilingBani : Nat := 39500000
+def roSmallEnterpriseCeilingBani : Nat := 39500000
 
 inductive SmallEnterpriseTurnoverItem where
   | taxableIfNormal
@@ -1654,7 +1654,7 @@ inductive SmallEnterpriseTurnoverItem where
   | fixedAssetTransfer
 deriving DecidableEq, Repr
 
-def smeTurnover310 (domesticLines : List (SmallEnterpriseTurnoverItem × Nat)) : Nat :=
+def evalArt310SmallEnterpriseTurnover (domesticLines : List (SmallEnterpriseTurnoverItem × Nat)) : Nat :=
   domesticLines.foldl (fun sum (item, net) =>
     match item with
     | .taxableIfNormal | .exemptWithRight | .propertyFinanceInsurance false => sum + net
@@ -1662,28 +1662,28 @@ def smeTurnover310 (domesticLines : List (SmallEnterpriseTurnoverItem × Nat)) :
 
 /-- **Div 8 Resolution (`Art. 310(1),(3),(4)`)**: preserves verbatim `Art. 310(4)` newly-established
     startup `"sub plafonul"` (`< 395,000 lei`) vs `Art. 310(1)` existing `"nu depaseste"` (`≤ 395,000 lei`). -/
-def isEligibleDomesticSme310 (roSeat newBusiness normalChosen onlyExempt292 newVehicleIC : Bool)
+def isArt310EligibleDomesticSmallEnterprise (roSeat newBusiness normalChosen onlyExempt292 newVehicleIC : Bool)
     (turnoverBani : Nat) : Bool :=
   roSeat && !normalChosen && !newVehicleIC &&
-  (onlyExempt292 || if newBusiness then decide (turnoverBani < roSmeCeilingBani)
-                    else decide (turnoverBani ≤ roSmeCeilingBani))
+  (onlyExempt292 || if newBusiness then decide (turnoverBani < roSmallEnterpriseCeilingBani)
+                    else decide (turnoverBani ≤ roSmallEnterpriseCeilingBani))
 
-def crossesSmeCeiling310 (beforeBani txnBani : Nat) (onlyExempt292 : Bool) : Bool :=
-  !onlyExempt292 && decide (beforeBani ≤ roSmeCeilingBani ∧ roSmeCeilingBani < beforeBani + txnBani)
+def isArt310SmallEnterpriseCeilingCrossed (beforeBani txnBani : Nat) (onlyExempt292 : Bool) : Bool :=
+  !onlyExempt292 && decide (beforeBani ≤ roSmallEnterpriseCeilingBani ∧ roSmallEnterpriseCeilingBani < beforeBani + txnBani)
 
-def normalRegimeFromTxn310 (firstExcessDay : Day) (crossingIdx : Nat) (coverEarlierSameDay : Bool)
+def isArt310NormalRegimeFromTxn (firstExcessDay : Day) (crossingIdx : Nat) (coverEarlierSameDay : Bool)
     (day : Day) (idx : Nat) : Bool :=
   decide (day > firstExcessDay) ||
     (day == firstExcessDay && (coverEarlierSameDay || decide (crossingIdx ≤ idx)))
 
-def lateSmeRegularization310 (outputSinceExcess deductibleSinceExcess : Nat) : Int :=
+def evalArt310LateSmallEnterpriseRegularization (outputSinceExcess deductibleSinceExcess : Nat) : Int :=
   netReturnBalance301 outputSinceExcess deductibleSinceExcess
 
-def canDeregisterToSme310_7 (priorBani currentBani : Nat) (periodEnd requestDate : Core.Date) : Bool :=
-  requestDate.isValid && decide (priorBani ≤ roSmeCeilingBani ∧ currentBani ≤ roSmeCeilingBani ∧
+def canArt310Para7DeregisterToSmallEnterprise (priorBani currentBani : Nat) (periodEnd requestDate : Core.Date) : Bool :=
+  requestDate.isValid && decide (priorBani ≤ roSmallEnterpriseCeilingBani ∧ currentBani ≤ roSmallEnterpriseCeilingBani ∧
     dateNext periodEnd 1 ≤ requestDate.serial ∧ requestDate.serial ≤ dateNext periodEnd 10)
 
-def smeDeregDecisionDue310 (requestDate : Core.Date) : Day :=
+def evalArt310SmallEnterpriseDeregDecisionDue (requestDate : Core.Date) : Day :=
   dateNext requestDate 1 - 1
 
 structure EuTurnoverYears where
@@ -1696,51 +1696,51 @@ def EuTurnoverYears.withinCeiling (u : EuTurnoverYears) (ceilingEurCents : Nat) 
 
 /-- First day of `OG nr. 22/2025` art. I, which wrote `Art. 310^1` and `Art. 310^2` (art. II: "dispozițiile
     art. I intră în vigoare la data de 1 septembrie 2025"). -/
-def og22EuSmeStartDay : Day := ymd 2025 9 1
+def og22EuSmallEnterpriseStartDay : Day := ymd 2025 9 1
 
 /-- The Union turnover ceiling of `Art. 310^1(1)` lit. a) on a supply day, in euro cents. -/
-private def euSmeCeilingOn (supply : Day) : Verdict Nat :=
+private def euSmallEnterpriseCeilingOn (supply : Day) : Verdict Nat :=
   (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval supply).map (· * 100)
 
 /-- `Art. 310^1`: a small enterprise established in Romania may apply the exemption in another member state
     within the Union ceiling in force on the supply day, in both years, and each host limit. A supply day
-    before coverage is before coverage. A supply day before `og22EuSmeStartDay` is blocked on the text in
+    before coverage is before coverage. A supply day before `og22EuSmallEnterpriseStartDay` is blocked on the text in
     force until then, which held no such scheme, and the transition of `OG nr. 22/2025` art. III. -/
-def isEligibleOutboundEuSme310_1 (supply : Day) (roSeat : Bool) (u : EuTurnoverYears)
+def isEligibleOutboundEuSmallEnterprise310_1 (supply : Day) (roSeat : Bool) (u : EuTurnoverYears)
     (hostAmountsAndLimits : List (Nat × Nat)) : Verdict Bool :=
   let first := RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
   if supply < first then .blocked (.beforeCoverage first)
-  else if supply < og22EuSmeStartDay then .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
-  else (euSmeCeilingOn supply).map fun euCap =>
+  else if supply < og22EuSmallEnterpriseStartDay then .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
+  else (euSmallEnterpriseCeilingOn supply).map fun euCap =>
     roSeat && u.withinCeiling euCap && !hostAmountsAndLimits.isEmpty &&
     hostAmountsAndLimits.all (fun (n, limit) => decide (n ≤ limit))
 
 /-- `Art. 310^2`: a small enterprise established in another member state may apply the exemption in Romania
     within the Union ceiling and the Romanian ceiling in force on the supply day, in both years. Before
-    `og22EuSmeStartDay`, `OG nr. 22/2025` art. III alin. (6) lets a person whose EX code valid for Romania
+    `og22EuSmallEnterpriseStartDay`, `OG nr. 22/2025` art. III alin. (6) lets a person whose EX code valid for Romania
     was communicated by 1 September 2025 apply it "în condițiile aplicabile persoanelor impozabile cu sediul
     activității economice în România": `Art. 310(1)` of that text, a turnover in Romania "inferioară
     plafonului" of the day, and `Art. 310(7)`, a previous calendar year that "nu depășește plafonul de
-    scutire prevăzut la alin. (1)". The communication day itself is tested by `smeRegistrationEffective`. -/
-def isEligibleInboundEuSme310_2 (supply : Day) (otherMemberSeat : Bool) (u : EuTurnoverYears)
+    scutire prevăzut la alin. (1)". The communication day itself is tested by `smallEnterpriseRegistrationEffective`. -/
+def isEligibleInboundEuSmallEnterprise310_2 (supply : Day) (otherMemberSeat : Bool) (u : EuTurnoverYears)
     (priorRoBani currentRoBani : Nat) : Verdict Bool :=
   (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval supply).bind fun roCap =>
-    if supply < og22EuSmeStartDay then
+    if supply < og22EuSmallEnterpriseStartDay then
       .value (otherMemberSeat && decide (priorRoBani ≤ roCap) && decide (currentRoBani < roCap))
-    else (euSmeCeilingOn supply).map fun euCap =>
+    else (euSmallEnterpriseCeilingOn supply).map fun euCap =>
       otherMemberSeat && u.withinCeiling euCap && decide (priorRoBani ≤ roCap ∧ currentRoBani ≤ roCap)
 
 /-- Arts. 310^1(10), 310^2. The effective EX communication or confirmation date
     matters for the specific host. National ceilings and local conditions are separate. -/
-def smeRegistrationEffective (hasEx validForHost : Bool) (start : Option Day)
+def smallEnterpriseRegistrationEffective (hasEx validForHost : Bool) (start : Option Day)
     (supply : Day) (ceased : Option Bool) : Bool :=
   hasEx && validForHost && start.any (fun d => decide (d ≤ supply)) && ceased == some false
 
 theorem sme_registration_requires_host_confirmation (hasEx validForHost : Bool)
     (start : Option Day) (supply : Day) (ceased : Option Bool) :
-    smeRegistrationEffective hasEx validForHost start supply ceased = true ↔
+    smallEnterpriseRegistrationEffective hasEx validForHost start supply ceased = true ↔
       hasEx = true ∧ validForHost = true ∧ (∃ day, start = some day ∧ day ≤ supply) ∧ ceased = some false := by
-  cases start <;> simp [smeRegistrationEffective, and_assoc]
+  cases start <;> simp [smallEnterpriseRegistrationEffective, and_assoc]
 
 def quarterStartDate (d : Core.Date) : Core.Date :=
   let m0 := if d.month ≥ 1 then d.month - 1 else 0
@@ -1748,17 +1748,17 @@ def quarterStartDate (d : Core.Date) : Core.Date :=
 
 /-- Voluntary EX cessation effective day (`Art. 310^1(8)`): 1st day of next quarter, or 1st day of
     2nd month of next quarter when notice is received in the last month of a quarter (`m % 3 == 0`). -/
-def voluntaryCessationExDay310_1 (notice : Core.Date) : Day :=
+def evalArt310s1VoluntaryCessationExDay (notice : Core.Date) : Day :=
   (dateShift (quarterStartDate notice) (if notice.month % 3 == 0 then 4 else 3)).serial
 
 /-- Quarterly EX report due date (`Art. 310^1(13)`): last calendar day of month following the quarter. -/
-def quarterlyReportDue310_1 (duringQuarter : Core.Date) : Day :=
+def evalArt310s1QuarterlyReportDue (duringQuarter : Core.Date) : Day :=
   (dateShift (quarterStartDate duringQuarter) 4).serial - 1
 
-def exCodeAssignDue310_1 (noticeDay : Day) (extraChecks : Bool) (workingDays : List Day) : Option Day :=
+def evalArt310s1ExCodeAssignDue (noticeDay : Day) (extraChecks : Bool) (workingDays : List Day) : Option Day :=
   if extraChecks then none else workingDeadline noticeDay 35 workingDays
 
-def euCeilingBreachDue310_1 (crossedDay : Day) (workingDays : List Day) : Option Day :=
+def evalArt310s1EuCeilingBreachDue (crossedDay : Day) (workingDays : List Day) : Option Day :=
   workingDeadline crossedDay 15 workingDays
 
 inductive RegistrationStatus where
@@ -1769,12 +1769,12 @@ inductive RegistrationStatus where
   | onElection
 deriving DecidableEq, Repr
 
-def domesticRegistration316 (qualifyingActivity occasionalVehicleOnly starting : Bool)
+def evalArt316DomesticRegistration (qualifyingActivity occasionalVehicleOnly starting : Bool)
     (turnoverBani : Nat) (chooseNormal choosePropertyTax : Bool) : RegistrationStatus :=
   if occasionalVehicleOnly then .none
   else if choosePropertyTax then .onElection
   else if !qualifyingActivity then .none
-  else if turnoverBani > roSmeCeilingBani then (if starting then .beforeOperation else .byCrossing)
+  else if turnoverBani > roSmallEnterpriseCeilingBani then (if starting then .beforeOperation else .byCrossing)
   else if chooseNormal then (if starting then .beforeOperation else .onElection)
   else .none
 
@@ -1788,7 +1788,7 @@ deriving DecidableEq, Repr
 /-- Effective VAT registration date (`Art. 316(1^1)(a)-(e)`): for `.foreignCase`, `Art. 316(1^1)(d)-(e)`
     sets registration on the 5th day after the request (`d + 5`), overridden by an explicit `automatic`
     decision date or `endEX` cessation date when supplied (`endEX.getD (automatic.getD (d + 5))`). -/
-def effectiveRegDay316 : EffectiveRegStart316 → Day
+def evalArt316EffectiveRegDay : EffectiveRegStart316 → Day
   | .domesticStart d trade => trade.getD d
   | .excess d | .choice d => d
   | .foreignCase d automatic endEX => endEX.getD (automatic.getD (d + 5))
@@ -1810,7 +1810,7 @@ inductive CancellationGround316 where
   | validEX (start : Day)
 deriving DecidableEq, Repr
 
-def fiscalRecordApplies316 (shareCompany otherLaw31 entityOrDirector anyAssociate majorityOrSole : Bool) :
+def isArt316FiscalRecordApplicable (shareCompany otherLaw31 entityOrDirector anyAssociate majorityOrSole : Bool) :
     Bool :=
   entityOrDirector || (!shareCompany && (if otherLaw31 then majorityOrSole else anyAssociate))
 
@@ -1822,7 +1822,7 @@ def hasCancellationGround316 (c : CancellationGround316) : Bool :=
       (period == .monthly && decide (count ≥ 6)) || (period == .quarterly && decide (count ≥ 2))
   | _ => true
 
-def evalCancellation316 (c : CancellationGround316) : Verdict (Option Day) :=
+def evalArt316Cancellation (c : CancellationGround316) : Verdict (Option Day) :=
   match c with
   | .inactive d | .fiscalRecord true d | .requestedSMEorFarmer d | .validEX d => .value (some d)
   | .fiscalRecord false _ => .value none
@@ -1838,14 +1838,14 @@ inductive RestorationGround316 where
   | noActivity (declaration : Bool)
 deriving DecidableEq, Repr
 
-def restoreRegistrationDay316 (decision : Day) (g : RestorationGround316) : Option Day :=
+def evalArt316RestoreRegistrationDay (decision : Day) (g : RestorationGround316) : Option Day :=
   let ok := match g with
     | .inactiveOrRisk a | .noActivity a => a
     | .fiscalRecord a b => a || b
     | .nonFiling a b => a && b
   if ok then some decision else none
 
-def finalReturnDue316 (communication : Core.Date) : Day :=
+def evalArt316FinalReturnDue (communication : Core.Date) : Day :=
   dateNext communication 25
 
 inductive SpecialRegOperation317 where
@@ -1866,7 +1866,7 @@ structure SpecialRegApplicant317 where
   farmer : Bool
 deriving DecidableEq, Repr
 
-def specialRegistration317 (s : SpecialRegApplicant317) (op : SpecialRegOperation317) :
+def evalArt317SpecialRegistration (s : SpecialRegApplicant317) (op : SpecialRegOperation317) :
     RegistrationStatus :=
   if s.already317 || s.normalOrRequired then .none
   else match op with
@@ -1883,7 +1883,7 @@ def specialRegistration317 (s : SpecialRegApplicant317) (op : SpecialRegOperatio
 
 /-- **Div 15 Resolution (`Art. 317(5)-(8)`)**: enforces `(5)-(7)` ICA ceiling retention even for
     `(1)(b)-(d)` service/farmer registrants! -/
-def canCancelSpecialReg317 (basis : SpecialRegBasis317) (startYear thisYear : Int)
+def canArt317CancelSpecialReg (basis : SpecialRegBasis317) (startYear thisYear : Int)
     (priorIcaBani nowIcaBani : Nat) (continuedICA requested normal316 ended inactiveOrIneligible : Bool) :
     Bool :=
   normal316 || ended || inactiveOrIneligible ||
@@ -1912,12 +1912,12 @@ def invoiceRequired319 : InvoiceObligation319 → Bool
   | .adjustment corrected => !corrected
   | .icSupply | .transfer => true
 
-def invoiceDeadline319 (eventOrAdvance : Core.Date) (op : InvoiceObligation319) (alreadyIssued : Bool) :
+def evalArt319InvoiceDeadline (eventOrAdvance : Core.Date) (op : InvoiceObligation319) (alreadyIssued : Bool) :
     Verdict (Option Day) :=
   if !eventOrAdvance.isValid then .blocked invalidDateBlocker
   else .value (if invoiceRequired319 op && !alreadyIssued then some (dateNext eventOrAdvance 15) else none)
 
-def summaryInvoiceValid319_17 (sameClient allAnnexed : Bool) (first last : Core.Date) : Bool :=
+def isArt319Para17SummaryInvoiceValid (sameClient allAnnexed : Bool) (first last : Core.Date) : Bool :=
   sameClient && allAnnexed && first.isValid && last.isValid &&
     first.year == last.year && first.month == last.month &&
     decide (first.day ≤ last.day)
@@ -1928,7 +1928,7 @@ def summaryInvoiceValid319_17 (sameClient allAnnexed : Bool) (first last : Core.
 def isDomesticEstablishedB2BParties319_1_1 (supplierEstInRo buyerEstInRo bothTaxable : Bool) : Bool :=
   supplierEstInRo && buyerEstInRo && bothTaxable
 
-def thirdPartyBillingAllowed319_19 (hasMutualAssistanceInstrument : Bool) : Bool :=
+def isArt319Para19ThirdPartyBillingAllowed (hasMutualAssistanceInstrument : Bool) : Bool :=
   hasMutualAssistanceInstrument
 
 structure SimplifiedInvoiceFacts319 where
@@ -1943,7 +1943,7 @@ deriving DecidableEq, Repr
 /-- **Div 15 Resolution (`Art. 319(12)-(14)`)**: guards positive FX & non-negative gross, enforces `(14)`
     prohibitions, allows `≤ EUR 100` / correction / SME `(12)`, and OMFP `(13)(a)` `< EUR 400` OR `(13)(b)`
     `exceptionalDifficulty`! -/
-def simplifiedInvoiceAllowed319 (grossExactBani ronPerEUR290 : Rat) (s : SimplifiedInvoiceFacts319) :
+def evalArt319SimplifiedInvoiceAllowed (grossExactBani ronPerEUR290 : Rat) (s : SimplifiedInvoiceFacts319) :
     Verdict Bool :=
   if ronPerEUR290 ≤ 0 || grossExactBani < 0 then .blocked (.outOfScope 31912)
   else if s.distanceOrIC6bc || s.otherMemberCustomerLiable then .value false
@@ -1952,13 +1952,13 @@ def simplifiedInvoiceAllowed319 (grossExactBani ronPerEUR290 : Rat) (s : Simplif
     .value (decide (cents ≤ 10000) || s.correction || s.sme ||
       (s.orderApproved && (s.exceptionalDifficulty || decide (10000 < cents ∧ cents < 40000))))
 
-def invoiceRecognized319 (domesticB2B complies120 electronic accepted authenticIntactLegible taxInLei : Bool) :
+def isArt319InvoiceRecognized (domesticB2B complies120 electronic accepted authenticIntactLegible taxInLei : Bool) :
     Bool :=
   (!domesticB2B || complies120) && (!complies120 || electronic) &&
     (!electronic || accepted || complies120) &&
     authenticIntactLegible && taxInLei
 
-def specialFiscalPeriod322 (ordinary : VatPeriodFrequency) (annual stateReserves approved : Bool)
+def evalArt322SpecialFiscalPeriod (ordinary : VatPeriodFrequency) (annual stateReserves approved : Bool)
     (requestDate : Core.Date) (activeMonths : Nat) : VatPeriodFrequency :=
   if stateReserves then .annual
   else if !approved || requestDate.serial > ymd requestDate.year 2 25 then ordinary
@@ -1973,7 +1973,7 @@ structure MonthlyIcaSwitch322 where
   lockedThrough : Day
 deriving DecidableEq, Repr
 
-def icaMonthlySwitch322 (charge : Core.Date) (workingDays : List Day) : Verdict MonthlyIcaSwitch322 :=
+def evalArt322IcaMonthlySwitch (charge : Core.Date) (workingDays : List Day) : Verdict MonthlyIcaSwitch322 :=
   if !charge.isValid then .blocked invalidDateBlocker
   else
     let pos := (charge.month - 1) % 3
@@ -2024,7 +2024,7 @@ def recapLinesForMonth325 (period : Core.Date) (rows : List RecapLine325) : List
 
 /-- **Div 4 Resolution (`Art. 325(2)`)**: verbatim `Art. 325(2)` delegates the D390 filing day to OPANAF;
     blocks `.outOfScope 32502` when `orderDay = none`, validates `period` and every line's event date,
-    and provides explicit `d390Assuming25`. -/
+    and provides explicit `evalArt325D390DeadlineDefault`. -/
 def d390FilingDeadline325 (registered316or317 : Bool) (period : Core.Date) (rows : List RecapLine325)
     (orderDay : Option Nat) : Verdict (Option Day) :=
   if !period.isValid || !rows.all (fun r => r.chargeOrStockOrCommunication.isValid) then
@@ -2037,7 +2037,7 @@ def d390FilingDeadline325 (registered316or317 : Bool) (period : Core.Date) (rows
         if validDate nxt.year nxt.month dayNum then .value (some (dateNext period dayNum))
         else .blocked invalidDateBlocker
 
-def d390Assuming25 (registered316or317 : Bool) (period : Core.Date) (rows : List RecapLine325) :
+def evalArt325D390DeadlineDefault (registered316or317 : Bool) (period : Core.Date) (rows : List RecapLine325) :
     Verdict (Option Day) :=
   d390FilingDeadline325 registered316or317 period rows (some 25)
 
@@ -2097,7 +2097,7 @@ inductive VatPaymentMode326 where
   | authorityDecision
 deriving DecidableEq, Repr
 
-def evalPaymentMode326 (registered316 reverseOrICA occasional318 exempt : Bool)
+def evalArt326PaymentMode (registered316 reverseOrICA occasional318 exempt : Bool)
     (customs : Option CustomsDeferralRoute326) (tax permitted : Nat) (returnDue : Day) :
     VatPaymentMode326 :=
   if exempt then .exempt
@@ -2127,8 +2127,8 @@ theorem sgr_admin_net_plus_vat_equals_gross (y : Int) (due : Day) (recv ret rate
 /-- **U2 (`Art. 315^5(2)` SGR retail deposit exclusion)**: retail net price equals `amount - deposit`
     for all `deposit ≤ amount`, independent of any VAT rate. -/
 theorem sgr_retail_excludes_deposit (net deposit : Nat) :
-    retailNetExcludingSgr315_5 (net + deposit) deposit = .value net := by
-  unfold retailNetExcludingSgr315_5
+    evalArt315s5RetailNetExcludingSgr (net + deposit) deposit = .value net := by
+  unfold evalArt315s5RetailNetExcludingSgr
   have hnot : ¬ (deposit > net + deposit) := by omega
   have hsub : net + deposit - deposit = net := by omega
   simp [hnot, hsub]
@@ -2155,18 +2155,18 @@ theorem art282_10d_bad_debt_zero_chargeable (deferred reduction : Rat) :
 /-- **U5 (`Art. 276(3)-(5)` proof or triangulation eliminates safety-net ICA)**. -/
 theorem art276_proof_or_triangulation_removes_safety_net (arrival : Nat) (id : Option Nat)
     (ordinary : Bool) :
-    placeOfIca276 arrival id ordinary true false = (arrival, none) ∧
-    placeOfIca276 arrival id ordinary false true = (arrival, none) := by
-  cases id <;> simp [placeOfIca276, Option.filter]
+    evalArt276PlaceOfIca arrival id ordinary true false = (arrival, none) ∧
+    evalArt276PlaceOfIca arrival id ordinary false true = (arrival, none) := by
+  cases id <;> simp [evalArt276PlaceOfIca, Option.filter]
 
 /-- **U6 (`Art. 274^1(5)-(6)` MPV transfer never constitutes underlying supply by transferor)**. -/
 theorem art274_1_mpv_transfer_never_underlying (own otherDist ident : Bool) :
-    transferVoucher274_1 .multiPurpose own otherDist ident ≠ .byTransferor := by
-  cases otherDist <;> cases ident <;> simp [transferVoucher274_1]
+    evalArt274s1TransferVoucher .multiPurpose own otherDist ident ≠ .byTransferor := by
+  cases otherDist <;> cases ident <;> simp [evalArt274s1TransferVoucher]
 
 /-- **U7 (`Art. 285(4)-(5)` national defense import adds exactly 30 calendar days)**. -/
 theorem art285_defense_import_adds_30_days (t : TaxClock) :
-    importClock285 (.duties t) true = some { event := t.event + 30, charge := t.charge + 30 } := by
+    evalArt285ImportClock (.duties t) true = some { event := t.event + 30, charge := t.charge + 30 } := by
   rfl
 
 /-- **U8 (`Art. 292(3)` option-to-tax override on real-estate lease & supply)**: opting to tax ALWAYS
@@ -2179,26 +2179,26 @@ theorem art292_option_to_tax_disables_exemption (k : LeaseKind292) (b : Bool) :
 
 /-- **U9 (`Art. 304(2)(a)` judicial theft proof safe harbor)**. -/
 theorem art304_judicial_theft_safe_harbor (init rev : Nat) :
-    computeAdjustment304 false false (.theft true) init rev = .value 0 ∧
-    computeAdjustment304 false false (.theft false) init 0 = .value (-(init : Int)) := by
-  simp [computeAdjustment304]
+    evalArt304Adjustment false false (.theft true) init rev = .value 0 ∧
+    evalArt304Adjustment false false (.theft false) init 0 = .value (-(init : Int)) := by
+  simp [evalArt304Adjustment]
 
 /-- **U10 (`Art. 310^2(1)` inbound EU SME requires both EU and RO ceilings in both years)**: from
     1 September 2025 the four turnovers are held against `EUR 100,000` and `395,000 lei`; before, under
     `OG nr. 22/2025` art. III alin. (6), the Romanian turnover against `300,000 lei` only. -/
 theorem art310_2_inbound_ceilings_by_supply_day :
-    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000000, 10000000⟩ 39500000 39500000 = .value true ∧
-    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000001, 0⟩ 0 0 = .value false ∧
-    isEligibleInboundEuSme310_2 (ymd 2027 3 1) true ⟨0, 0⟩ 39500001 0 = .value false ∧
-    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨20000000, 20000000⟩ 0 29999999 = .value true ∧
-    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 0 30000000 = .value false ∧
-    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 30000000 0 = .value true ∧
-    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 40000000 0 = .value false ∧
-    isEligibleInboundEuSme310_2 (ymd 2024 12 31) true ⟨0, 0⟩ 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    isEligibleOutboundEuSme310_1 (ymd 2025 8 31) true ⟨0, 0⟩ [(0, 1)] =
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 9 1) true ⟨10000000, 10000000⟩ 39500000 39500000 = .value true ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 9 1) true ⟨10000001, 0⟩ 0 0 = .value false ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2027 3 1) true ⟨0, 0⟩ 39500001 0 = .value false ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 8 31) true ⟨20000000, 20000000⟩ 0 29999999 = .value true ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 0 30000000 = .value false ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 30000000 0 = .value true ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 40000000 0 = .value false ∧
+    isEligibleInboundEuSmallEnterprise310_2 (ymd 2024 12 31) true ⟨0, 0⟩ 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    isEligibleOutboundEuSmallEnterprise310_1 (ymd 2025 8 31) true ⟨0, 0⟩ [(0, 1)] =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
-    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000000, 10000000⟩ [(0, 1)] = .value true ∧
-    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000001, 0⟩ [(0, 1)] = .value false := by
+    isEligibleOutboundEuSmallEnterprise310_1 (ymd 2026 3 1) true ⟨10000000, 10000000⟩ [(0, 1)] = .value true ∧
+    isEligibleOutboundEuSmallEnterprise310_1 (ymd 2026 3 1) true ⟨10000001, 0⟩ [(0, 1)] = .value false := by
   decide +kernel
 
 /-- **U11 (`Art. 325(2)` OPANAF delegation block)**: when reportable lines exist and no OPANAF day
@@ -2225,56 +2225,56 @@ theorem gold_adjudicated_boundaries :
     reduceCashVat282 60 100 true = (0, 0) ∧
     reduceCashVat282 60 100 false = (0, 40) ∧
     -- Div 5: Art. 270(8)(c) protocol deduction gate & 3‰ sponsorship
-    protocolExcessBase270 [(10000, true), (12000, true), (15000, false)] = 2000 ∧
-    sponsorshipExcessBase270 1000000 [(4000, false, true), (8000, true, true)] = 1000 ∧
+    evalArt270ProtocolExcessBase [(10000, true), (12000, true), (15000, false)] = 2000 ∧
+    evalArt270SponsorshipExcessBase 1000000 [(4000, false, true), (8000, true, true)] = 1000 ∧
     -- Div 6: Art. 291(2) live 2026 sugar & beeFeed & cold season & sunsets
     liveVatRate291 ⟨2026, 1, 1⟩ (.food true false false true false false 10000) = .value 21 ∧
     liveVatRate291 ⟨2026, 1, 1⟩ (.beeFeed 10000) = .value 21 ∧
     liveVatRate291 ⟨2026, 1, 1⟩ (.beeFeed 10001) = .value 21 ∧
     liveVatRate291 ⟨2026, 10, 17⟩ (.beeFeed 10001) = .value 21 ∧
     liveVatRate291 ⟨2026, 10, 18⟩ (.beeFeed 10001) = .value 11 ∧
-    basketVat291 ⟨2025, 9, 1⟩ true [(.beeFeed 10001, 1000)] = .value 210 ∧
+    evalArt291BasketVat ⟨2025, 9, 1⟩ true [(.beeFeed 10001, 1000)] = .value 210 ∧
     liveVatRate291 ⟨2026, 3, 31⟩ (.districtHeat true) = .value 11 ∧
     liveVatRate291 ⟨2026, 4, 1⟩ (.districtHeat true) = .value 21 ∧
     -- Div 7: Art. 292(2)(f) unused building & valuation gate
-    isNewBuilding292 (ymd 2026 6 1) none none = .value true ∧
+    isArt292NewBuilding (ymd 2026 6 1) none none = .value true ∧
     qualifiesTransformation292 ⟨500, 1300, 300, true, true, true, false, some 2025⟩ =
       .blocked (.missing [.historicalText 292 200]) ∧
     qualifiesTransformation292 ⟨500, 1300, 300, true, false, true, false, some 2025⟩ = .value true ∧
     -- Div 8: Art. 310(4) startup < 395k vs Art. 310(1) existing <= 395k
-    isEligibleDomesticSme310 true true false false false 39500000 = false ∧
-    isEligibleDomesticSme310 true false false false false 39500000 = true ∧
+    isArt310EligibleDomesticSmallEnterprise true true false false false 39500000 = false ∧
+    isArt310EligibleDomesticSmallEnterprise true false false false false 39500000 = true ∧
     -- Div 9 & Div 10 & Div 11: Art. 281(8), 289(2), 290(2)
     taxableEvent281 (.continuous ⟨2026, 1, 1⟩ (some (ymd 2027 4 1)) (ymd 2027 4 1)) = ymd 2027 1 1 ∧
-    importTaxableBase289 ⟨1000000, 90000, 80000, 40000, false, 30000, 0⟩ = 1140000 ∧
-    (resolveFxPolicy290 false .commercialSettlementBankRate false (ymd 2026 3 1)).effectiveSource =
+    evalArt289ImportTaxableBase ⟨1000000, 90000, 80000, 40000, false, 30000, 0⟩ = 1140000 ∧
+    (evalArt290FxPolicy false .commercialSettlementBankRate false (ymd 2026 3 1)).effectiveSource =
       .bnrOfficialRate ∧
-    convertFx290 1000 false (.settlementBank 5 false) = .blocked (.missing [.historicalText 290 200]) ∧
+    evalArt290ConvertFx 1000 false (.settlementBank 5 false) = .blocked (.missing [.historicalText 290 200]) ∧
     -- Div 12..16: Art. 270^1, 301(3), 302(2), 317(8), 319(13)(b), 274^1(2),(6)
     evalCallOffStock270_1 ⟨2026, 1, 10⟩ false ⟨true, false, true, true, true⟩
       (ymd 2026 3 10) (some (ymd 2026 3 10, .replaced true false)) =
       .value (.deemedTransfer (ymd 2026 3 10) false false) ∧
-    canClaimDeduction301 true ⟨2022, 6, 1⟩ (some (ymd 2022 6 1)) ⟨2026, 6, 1⟩
+    canArt301ClaimDeduction true ⟨2022, 6, 1⟩ (some (ymd 2022 6 1)) ⟨2026, 6, 1⟩
       (ymd 2027 12 31) none false = .value false ∧
-    evalRefundCode302 .roBuyingInOtherEU true true true 50000 = 50000 ∧
-    canCancelSpecialReg317 .servicesOrFarm 2025 2026 4000000 0 false true false false false = false ∧
-    simplifiedInvoiceAllowed319 250000 5 ⟨false, false, false, false, true, true⟩ = .value true ∧
-    transferVoucher274_1 .multiPurpose true false true = .noUnderlyingSupply ∧
-    redeemVoucher274_1 .singlePurpose 80 100 false = .blocked (.outOfScope 27401) := by
+    evalArt302RefundCode .roBuyingInOtherEU true true true 50000 = 50000 ∧
+    canArt317CancelSpecialReg .servicesOrFarm 2025 2026 4000000 0 false true false false false = false ∧
+    evalArt319SimplifiedInvoiceAllowed 250000 5 ⟨false, false, false, false, true, true⟩ = .value true ∧
+    evalArt274s1TransferVoucher .multiPurpose true false true = .noUnderlyingSupply ∧
+    evalArt274s1RedeemVoucher .singlePurpose 80 100 false = .blocked (.outOfScope 27401) := by
   decide +kernel
 
 /-- **HG 1/2016 Worked Examples #38–#40 (`Art. 271`) & #43 (`Art. 276`)**:
     Service commissionaire & deemed service (incl. 50%-capped car exclusion), and Hungarian arrival
     safety-net ICA with proof & triangulation relief. -/
 theorem hg_1_2016_ex38_40_43 :
-    classifyService271 (.consideration true) false = .receivedAndSupplied ∧
-    classifyService271 (.useOfAsset true false true false) false = .deemedPaid ∧
-    classifyService271 (.useOfAsset false false true false) false = .excluded ∧
-    classifyService271 (.useOfAsset true false true true) false = .excluded ∧
-    placeOfIca276 2 (some 1) true false false = (2, some 1) ∧
-    placeOfIca276 2 (some 1) true true false = (2, none) ∧
-    placeOfIca276 2 (some 1) true false true = (2, none) ∧
-    safetyNetRelief276 true true 10000 2100 = .negativeReturn (-10000) (-2100) := by
+    evalArt271Service (.consideration true) false = .receivedAndSupplied ∧
+    evalArt271Service (.useOfAsset true false true false) false = .deemedPaid ∧
+    evalArt271Service (.useOfAsset false false true false) false = .excluded ∧
+    evalArt271Service (.useOfAsset true false true true) false = .excluded ∧
+    evalArt276PlaceOfIca 2 (some 1) true false false = (2, some 1) ∧
+    evalArt276PlaceOfIca 2 (some 1) true true false = (2, none) ∧
+    evalArt276PlaceOfIca 2 (some 1) true false true = (2, none) ∧
+    evalArt276SafetyNetRelief true true 10000 2100 = .negativeReturn (-10000) (-2100) := by
   decide +kernel
 
 /-- **HG 1/2016 Worked Example #44 (`Art. 284` + `Art. 290` + `Art. 291(8)`)**:
@@ -2299,14 +2299,14 @@ theorem hg_1_2016_ex44_ica_advance_and_2026_drift :
     chargeability (`Jan 25` delivery invoiced `Feb 12`, `Jan 29`, or uninvoiced -> `Feb 15`). -/
 theorem hg_1_2016_ex45_48_cash_and_ic_chargeability :
     let d : Core.Date := ⟨2016, 1, 25⟩
-    chargeDay282 ⟨ymd 2016 10 10, ymd 2016 10 10⟩ true (some (ymd 2016 11 15)) =
+    evalArt282ChargeDay ⟨ymd 2016 10 10, ymd 2016 10 10⟩ true (some (ymd 2016 11 15)) =
       some (ymd 2016 11 15) ∧
     insideVat 120000 20 = 20000 ∧
     roundedDisplay (insideVat 100000 5) 10 = 47619 ∧
     roundedDisplay (insideVat 5000 5) 10 = 2381 ∧
     icSupplyClock283 d (some (ymd 2016 2 12)) = .value ⟨d.serial, ymd 2016 2 12⟩ ∧
-    icaClock284 d (some (ymd 2016 1 29)) = .value ⟨d.serial, ymd 2016 1 29⟩ ∧
-    icaClock284 d none = .value ⟨d.serial, ymd 2016 2 15⟩ := by
+    evalArt284IcaClock d (some (ymd 2016 1 29)) = .value ⟨d.serial, ymd 2016 1 29⟩ ∧
+    evalArt284IcaClock d none = .value ⟨d.serial, ymd 2016 2 15⟩ := by
   decide +kernel
 
 /-- **HG 1/2016 Worked Examples #60–#63 (`Art. 282(10)`, `Art. 290(2)`, `Art. 291(6)`)**:
@@ -2315,16 +2315,16 @@ theorem hg_1_2016_ex45_48_cash_and_ic_chargeability :
     `#62` `26,900 lei` -> `5,380` @ 20% / `5,649` @ 21%); and cash-accounting FX date frozen at
     hypothetical normal chargeability (`#63` `7,000 EUR @ 4.50 = 31,500 lei` -> `6,300` @ 20% / `6,615` @ 21%). -/
 theorem hg_1_2016_ex60_63_discount_and_fx_regularization :
-    let base61 := fxAdvanceRegularizedBase 1000 (45 / 10) 5000 (44 / 10)
-    let base62 := fxAdvanceRegularizedBase 2000 (445 / 100) 6000 (45 / 10)
+    let base61 := evalFxAdvanceRegularizedBase 1000 (45 / 10) 5000 (44 / 10)
+    let base62 := evalFxAdvanceRegularizedBase 2000 (445 / 100) 6000 (45 / 10)
     roundedDisplay (insideVat 2000 20) 1 = 333 ∧
     reduceCashVat282 667 100 false = (567, 0) ∧
     liveVatRate291 ⟨2026, 4, 1⟩ .standard = .value 21 ∧
     base61 = 22100 ∧ vatFromNet base61 20 = 4420 ∧ vatFromNet base61 21 = 4641 ∧
     vatFromNet (2000 * (445 / 100)) 24 = 2136 ∧
     base62 = 26900 ∧ vatFromNet base62 20 = 5380 ∧ vatFromNet base62 21 = 5649 ∧
-    (domesticClock282 (.delivery (ymd 2016 2 20)) (some (ymd 2016 3 10)) none).charge = ymd 2016 2 20 ∧
-    convertFx290 7000 false (.bnr (45 / 10)) = .value 31500 ∧
+    (evalArt282DomesticClock (.delivery (ymd 2016 2 20)) (some (ymd 2016 3 10)) none).charge = ymd 2016 2 20 ∧
+    evalArt290ConvertFx 7000 false (.bnr (45 / 10)) = .value 31500 ∧
     vatFromNet 31500 20 = 6300 ∧ vatFromNet 31500 21 = 6615 := by
   decide +kernel
 
@@ -2337,31 +2337,31 @@ theorem hg_1_2016_ex64_to_103_oracles :
     let foodItem : RateItem291 := .food true false false false false false 0
     -- #64-#68: live 2026 11% food vs 21% inseparable basket
     liveVatRate291 d26 foodItem = .value 11 ∧
-    basketVat291 d26 true [(foodItem, 100), (.standard, 100), (.standard, 100)] = .value 53 ∧
-    basketVat291 d26 false [(foodItem, 100), (.standard, 100), (.standard, 100)] = .value 63 ∧
+    evalArt291BasketVat d26 true [(foodItem, 100), (.standard, 100), (.standard, 100)] = .value 53 ∧
+    evalArt291BasketVat d26 false [(foodItem, 100), (.standard, 100), (.standard, 100)] = .value 63 ∧
     -- #70 & #78: successive acceptance, rate regularization & insideVat
     taxableEvent281 (.successive (ymd 2015 12 31) (some (ymd 2016 1 5))) = ymd 2016 1 5 ∧
-    regularizeRateDelta291 100 24 20 = -4 ∧
+    evalArt291RegularizeRateDelta 100 24 20 = -4 ∧
     roundedDisplay (insideVat 1300 20) 100 = 21667 ∧
     -- #75: late ICA invoice dated 2015-12-10 overrides 2016-01-15 self-invoice
-    icaClock284 ⟨2015, 12, 20⟩ none = .value ⟨ymd 2015 12 20, ymd 2016 1 15⟩ ∧
-    icaClock284 ⟨2015, 12, 20⟩ (some (ymd 2015 12 10)) = .value ⟨ymd 2015 12 20, ymd 2015 12 10⟩ ∧
+    evalArt284IcaClock ⟨2015, 12, 20⟩ none = .value ⟨ymd 2015 12 20, ymd 2016 1 15⟩ ∧
+    evalArt284IcaClock ⟨2015, 12, 20⟩ (some (ymd 2015 12 10)) = .value ⟨ymd 2015 12 20, ymd 2015 12 10⟩ ∧
     -- #79-#81: pro-rata known split, mixed investment in progress, capital correction
-    deductibleInput300 100 (.knownSplit 60) 30 false = .value 60 ∧
-    deductibleInput300 100 .mixedInvestmentInProgress 30 false = .value 100 ∧
-    deductibleInput300 100 .mixed 30 false = .value 30 ∧
+    evalArt300DeductibleInput 100 (.knownSplit 60) 30 false = .value 60 ∧
+    evalArt300DeductibleInput 100 .mixedInvestmentInProgress 30 false = .value 100 ∧
+    evalArt300DeductibleInput 100 .mixed 30 false = .value 30 ∧
     annualProRataCorrection300 100 30 40 = 10 ∧
-    capitalProRataCorrection300 100 true 100 60 = -2 ∧
+    evalArt300CapitalProRataCorrection 100 true 100 60 = -2 ∧
     -- #103: summary invoice within Feb 2016 & 22,700 >= 22,500 reverse charge subtotal
-    summaryInvoiceValid319_17 true true ⟨2016, 2, 1⟩ ⟨2016, 2, 29⟩ = true ∧
+    isArt319Para17SummaryInvoiceValid true true ⟨2016, 2, 1⟩ ⟨2016, 2, 29⟩ = true ∧
     vatFromNet 1320000 20 = 264000 ∧
     liveVatRate291 ⟨2026, 2, 28⟩ .standard = .value 21 ∧
     vatFromNet 1320000 21 = 277200 := by
   decide +kernel
 
 /-- **Wave 3 Audit Regression Gate (`BUG 1` + `Minors 2–3` + `Art. 316(1^1)(d)-(e)` restored)**:
-    Verifies the item list before `2025-08-01` & date validation in `liveVatRate291`/`basketVat291`,
-    statutory 5th-day registration rule in `effectiveRegDay316` (`Art. 316(1^1)(d)-(e)`), and
+    Verifies the item list before `2025-08-01` & date validation in `liveVatRate291`/`evalArt291BasketVat`,
+    statutory 5th-day registration rule in `evalArt316EffectiveRegDay` (`Art. 316(1^1)(d)-(e)`), and
     house-convention `.missing` blockers for missing valuation reports (`Art. 292(2)(f)`) and
     missing/unagreed FX rates (`Art. 290`). -/
 theorem gold_audit_opus_bug1_and_minors_closed :
@@ -2383,30 +2383,30 @@ theorem gold_audit_opus_bug1_and_minors_closed :
     liveVatRate291 ⟨2016, 1, 16⟩ .standard = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     liveVatRate291 ⟨2024, 12, 31⟩ (.food true false false false false false 0) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    basketVat291 ⟨2024, 12, 31⟩ true [(.standard, 100)] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt291BasketVat ⟨2024, 12, 31⟩ true [(.standard, 100)] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     liveVatRate291 ⟨2025, 1, 1⟩ .standard = .value 19 ∧
     liveVatRate291 ⟨2025, 8, 1⟩ .standard = .value 21 ∧
     liveVatRate291 ⟨2025, 8, 1⟩ (.food true false false false false false 0) = .value 11 ∧
     liveVatRate291 ⟨2026, 13, 45⟩ (.districtHeat true) = .blocked invalidDateBlocker ∧
-    basketVat291 ⟨2025, 7, 31⟩ true [(.standard, 1000)] = .value 190 ∧
-    basketVat291 ⟨2026, 13, 45⟩ true [(.standard, 100)] = .blocked invalidDateBlocker ∧
-    basketVat291 ⟨2025, 8, 1⟩ true [(.standard, 100)] = .value 21 ∧
+    evalArt291BasketVat ⟨2025, 7, 31⟩ true [(.standard, 1000)] = .value 190 ∧
+    evalArt291BasketVat ⟨2026, 13, 45⟩ true [(.standard, 100)] = .blocked invalidDateBlocker ∧
+    evalArt291BasketVat ⟨2025, 8, 1⟩ true [(.standard, 100)] = .value 21 ∧
     -- Art. 316(1^1)(d)-(e): 5th day after request unless automatic/endEX overrides
-    effectiveRegDay316 (.foreignCase 100 none none) = 105 ∧
-    effectiveRegDay316 (.foreignCase 100 (some 110) none) = 110 ∧
-    effectiveRegDay316 (.foreignCase 100 (some 110) (some 105)) = 105 ∧
+    evalArt316EffectiveRegDay (.foreignCase 100 none none) = 105 ∧
+    evalArt316EffectiveRegDay (.foreignCase 100 (some 110) none) = 110 ∧
+    evalArt316EffectiveRegDay (.foreignCase 100 (some 110) (some 105)) = 105 ∧
     -- Minor 3: .missing blocker on missing valuation report (Art. 292) and missing FX quote (Art. 290)
     qualifiesTransformation292 ⟨500, 1300, 300, false, false, false, false, none⟩ =
       .blocked (.missing [.historicalText 292 200]) ∧
     qualifiesTransformation292 ⟨500, 1300, 300, true, true, true, false, some 2025⟩ =
       .blocked (.missing [.historicalText 292 200]) ∧
-    convertFx290 1000 false (.settlementBank 5 false) = .blocked (.missing [.historicalText 290 200]) ∧
-    convertFx290 1000 true (.bnr 5) = .blocked (.missing [.historicalText 290 100]) := by
+    evalArt290ConvertFx 1000 false (.settlementBank 5 false) = .blocked (.missing [.historicalText 290 200]) ∧
+    evalArt290ConvertFx 1000 true (.bnr 5) = .blocked (.missing [.historicalText 290 100]) := by
   decide +kernel
 
 /-- **Full Merged-Estate Audit Closure (`BUG 4`, `BUG 5`, & `BUG 6`)**:
     - `BUG 4`: `isDomesticEstablishedB2BParties319_1_1` cleanly scoped to domestic B2B party status;
-    - `BUG 5`: `summaryInvoiceValid319_17` and `d390Assuming25` reject nonexistent `2026-02-29` while
+    - `BUG 5`: `isArt319Para17SummaryInvoiceValid` and `evalArt325D390DeadlineDefault` reject nonexistent `2026-02-29` while
       accepting leap-year `2028-02-29`;
     - `BUG 6`: `roundedDisplay` rounds absolute magnitude half-away-from-zero and restores sign,
       matching `Core.Money.roundHalfUpRat` on negative ties (including SGR year-end `-1050` bani -> `-11` lei). -/
@@ -2417,12 +2417,12 @@ theorem gold_audit_merged_bug4_bug5_bug6_closed :
     -- BUG 4: domestic B2B party predicate
     isDomesticEstablishedB2BParties319_1_1 true true true = true ∧
     isDomesticEstablishedB2BParties319_1_1 true false true = false ∧
-    -- BUG 5: invalid event dates blocked in summaryInvoiceValid319_17 & d390Assuming25
-    summaryInvoiceValid319_17 true true ⟨2026, 2, 1⟩ (febEnd 2026) = false ∧
-    summaryInvoiceValid319_17 true true (febEnd 2026) ⟨2026, 2, 28⟩ = false ∧
-    summaryInvoiceValid319_17 true true ⟨2028, 2, 1⟩ (febEnd 2028) = true ∧
-    d390Assuming25 true ⟨2026, 2, 1⟩ [recapEvent 2026] = .blocked invalidDateBlocker ∧
-    d390Assuming25 true ⟨2028, 2, 1⟩ [recapEvent 2028] = .value (some (ymd 2028 3 25)) ∧
+    -- BUG 5: invalid event dates blocked in isArt319Para17SummaryInvoiceValid & evalArt325D390DeadlineDefault
+    isArt319Para17SummaryInvoiceValid true true ⟨2026, 2, 1⟩ (febEnd 2026) = false ∧
+    isArt319Para17SummaryInvoiceValid true true (febEnd 2026) ⟨2026, 2, 28⟩ = false ∧
+    isArt319Para17SummaryInvoiceValid true true ⟨2028, 2, 1⟩ (febEnd 2028) = true ∧
+    evalArt325D390DeadlineDefault true ⟨2026, 2, 1⟩ [recapEvent 2026] = .blocked invalidDateBlocker ∧
+    evalArt325D390DeadlineDefault true ⟨2028, 2, 1⟩ [recapEvent 2028] = .value (some (ymd 2028 3 25)) ∧
     -- BUG 6: magnitude-symmetric half-up rounding matches Core.Money.roundHalfUpRat
     roundedDisplay ((-151 : Rat) / 100) 1 * 100 = roundHalfUpRat (-151) ∧
     roundedDisplay ((-150 : Rat) / 100) 1 * 100 = roundHalfUpRat (-150) ∧
@@ -2438,28 +2438,28 @@ theorem gold_audit_merged_bug4_bug5_bug6_closed :
     4,800,000 lei of 2025 exceeds the 4,500,000 lei of 2025 on 16 June 2026, and 5,250,000 lei of 2026
     exceeds the 5,000,000 lei of 2026 on 15 January 2027, while 4,900,000 lei does not. -/
 theorem cash_entry_previous_year_ceiling_is_stored :
-    cashAccountingEntry282 false (.established 480000000 true) (ymd 2026 6 16) (ymd 2026 7 1)
+    evalArt282CashAccountingEntry false (.established 480000000 true) (ymd 2026 6 16) (ymd 2026 7 1)
       true true false 0 0 0 = .value none ∧
-    cashAccountingEntry282 false (.established 525000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
+    evalArt282CashAccountingEntry false (.established 525000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
       true true false 0 0 0 = .value none ∧
-    cashAccountingEntry282 false (.established 490000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
+    evalArt282CashAccountingEntry false (.established 490000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
       true true false 0 0 0 = .value (some (ymd 2027 1 15)) ∧
-    cashAccountingEntry282 false (.established 450000000 true) (ymd 2025 6 16) (ymd 2025 7 1)
+    evalArt282CashAccountingEntry false (.established 450000000 true) (ymd 2025 6 16) (ymd 2025 7 1)
       true true false 0 0 0 = .value (some (ymd 2025 6 16)) := by
   decide +kernel
 
 /-- Downstream `Art. 307` / `Art. 268(8)(b)` triangulation reconciliation (`HG 1/2016 pct. 3(13)`):
     when final buyer C arranges transport (`transportBySupplierOrReseller = false`), triangulation is
-    disqualified in `payerForSupply307`, `isIcaInScope268`, and `Art307.evalArt307Triangulation`. -/
+    disqualified in `evalArt307PayerForSupply`, `isArt268IcaInScope`, and `Art307.evalArt307Triangulation`. -/
 theorem art307_legacy_triangulation_c_arranger_rejected :
-    ((payerForSupply307 {
+    ((evalArt307PayerForSupply {
         taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
         recipientRO := true, recipientTaxable := false, recipientLegal := true,
         recipient316 := false, recipient317 := true, service278_2 := false, network275 := false,
         triangle := some ⟨true, true, true, true, false, true, true⟩,
         ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
       }) = .value .supplier) ∧
-    ((isIcaInScope268 {
+    ((isArt268IcaInScope {
         buyer := .ordinary, kind := .ordinary, forValueOrDeemed := true, placeRO := true,
         supplierTaxableNonSME := true, priorNetBani := 0, yearNetInclThisBani := 100000000,
         opted := true, exempt294hToN := false,

@@ -11,7 +11,7 @@ namespace RoFiscal.Articles.Art477_488
 open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.Articles.Art467 (LandTerritory LandBudgetDestination)
 open RoFiscal.Articles.Art478 (BucharestSector)
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Corpus Source Pins (10 Dec 2026 Official Snapshot — All 36 Leaves of Arts. 477 & 479–488)
@@ -162,7 +162,7 @@ private def buildArt477DeadlinesAux
   | r + 1 =>
       let (yy, mm) := addMonthsYM startY startM offset
       let statDay := tenthOfFollowingMonth yy mm
-      Core.Verdict.bind (nextWorkingDayVerdict statDay) fun effDay =>
+      Core.Verdict.bind (evalNextWorkingDayVerdict statDay) fun effDay =>
         let row : Art477MonthlyDue := ⟨yy, mm, statDay, effDay, monthlyRoundedLei⟩
         Core.Verdict.bind (buildArt477DeadlinesAux startY startM monthlyRoundedLei (offset + 1) r) fun tail =>
           .value (row :: tail)
@@ -338,7 +338,7 @@ deriving DecidableEq, Repr
     not certified. The base is the receipts without VAT, less charitable payments under a written contract in
     force before ticket sales (`Art. 481(1),(3)`). The organizer owes the tax, the declaration and the
     `Art. 481(4)` ticket duties only when the tax is above zero. -/
-def evalArt480_483ShowTaxAndCompliance
+def evalArt480To483ShowTaxAndCompliance
     (eventTakesPlaceInRomania : Option Bool)
     (eventLocation : LandTerritory)
     (eventKind : Art481EventKind)
@@ -405,7 +405,7 @@ def evalArt480_483ShowTaxAndCompliance
                         none, none, false, false, false⟩
                     else
                       let statDue := tenthOfFollowingMonth eventYear eventMonth
-                      Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                      Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                         .value ⟨true, false, .notApplicableNonHumanitarian, some (routeBudget eventLocation),
                           maxRate, rate, base, exactTax, RoFiscal.Articles.TitleIX_Rem.roundPercentTaxWithArt489 base rate (some additional),
                           some statDue, some effDue, true, true, true⟩
@@ -576,7 +576,7 @@ private def collectableTax (budget : Art484_487BudgetDestination) (gross reliefS
     when the tax is collectable. The divorce fee and the plan-copy ceiling are fixed sums indexed each year
     (`Art. 491(1)`), so their current indexed values are asked for. The `Art. 485(2)` reduction depends on the
     domicile of a natural person, whatever locality charges the tax. -/
-def evalArt484_487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : Verdict Art484_487Result :=
+def evalArt484To487SpecialAndOtherLocalTaxes (scenario : Art484_487Scenario) : Verdict Art484_487Result :=
   match scenario with
   | .specialTaxArt484_485 auth purpose terr procOpt benefOpt gross cat grantOpt econOpt natural domicileOpt =>
       if !isArt484_1Or486_1Authority auth terr then notCollectable false
@@ -705,12 +705,12 @@ def evalArt488FiduciaryLocalTaxAllocation
 /-- U1: Under `Art. 484(4)`, the tourism-promotion special tax of Bucharest goes to the Bucharest Municipality
     budget for every sector and every non-negative amount. -/
 theorem art484_4_bucharest_tourism_routes_to_municipality_budget (s : BucharestSector) (g : Rat) (hg : ¬ g < 0) :
-    (match evalArt484_487SpecialAndOtherLocalTaxes
+    (match evalArt484To487SpecialAndOtherLocalTaxes
         (.specialTaxArt484_485 .bucharestGeneralCouncil .localTourismPromotion (.bucharestSector s)
           (some true) (some true) g .noneNoReliefCategory none none false none) with
      | .value r => r.recipientBudget == some .bucharestMunicipalityBudgetArt484_4
      | _ => false) = true := by
-  simp [evalArt484_487SpecialAndOtherLocalTaxes, isArt484_1Or486_1Authority, isInBucharest, categoryFitsTaxpayer,
+  simp [evalArt484To487SpecialAndOtherLocalTaxes, isArt484_1Or486_1Authority, isInBucharest, categoryFitsTaxpayer,
     hg, discretionaryReliefShare, collectableTax, Core.Verdict.bind]
 
 /-- U2: Under `Art. 488`, with a valid contract of `cYear` and the asset in the estate on 31 December of the
@@ -746,21 +746,21 @@ theorem art488_asset_outside_estate_never_trustee (cYear qYear : Nat) (v : Optio
     gross fee of `b * (1 + inc / 100)`. -/
 theorem art486_4_divorce_fee_formula (t : LandTerritory) (b inc : Rat)
     (hb : ¬ b < 500) (h0 : ¬ inc < 0) (h50 : ¬ 50 < inc) :
-    (match evalArt484_487SpecialAndOtherLocalTaxes
+    (match evalArt484To487SpecialAndOtherLocalTaxes
         (.adminDivorceFeeArt486_4 t (some inc) (some b) .noneNoReliefCategory none) with
      | .value r => some (r.collectable, r.grossTaxOrFeeLei)
      | _ => none) = some (true, b * (1 + inc / 100)) := by
-  simp [evalArt484_487SpecialAndOtherLocalTaxes, hb, h0, h50, categoryFitsTaxpayer, discretionaryReliefShare,
+  simp [evalArt484To487SpecialAndOtherLocalTaxes, hb, h0, h50, categoryFitsTaxpayer, discretionaryReliefShare,
     collectableTax, Core.Verdict.bind]
 
 /-- U5: The `Art. 485(2)` reduction never applies to a taxpayer that is not a natural person. -/
 theorem art485_2_never_for_legal_persons (a : Art484DeliberativeAuthority) (p : Art484SpecialTaxPurpose)
     (t : LandTerritory) (g : Rat) (c : Art485_487ReliefCategory) (gr ec : Option Rat) (d : Option Bool) :
-    (match evalArt484_487SpecialAndOtherLocalTaxes
+    (match evalArt484To487SpecialAndOtherLocalTaxes
         (.specialTaxArt484_485 a p t (some true) (some true) g c gr ec false d) with
      | .value r => r.mandatoryApuseniDelta50PctAmountLei == 0
      | _ => true) = true := by
-  simp only [evalArt484_487SpecialAndOtherLocalTaxes]
+  simp only [evalArt484To487SpecialAndOtherLocalTaxes]
   cases isArt484_1Or486_1Authority a t <;> simp [notCollectable]
   by_cases hg : g < 0 <;> simp [hg]
   cases categoryFitsTaxpayer false c <;> simp
@@ -863,7 +863,7 @@ theorem art479_kernel_verified :
 private def showOutcome (inRomania humanitarian registered : Option Bool) (receipts : Rat) (vat : Option Rat)
     (charity : Rat) (contract : Option Bool) (rate extra : Option Rat) (y m : Nat) :
     Option (Bool × Bool × Int × Option Int × Bool) ⊕ Blocker :=
-  match evalArt480_483ShowTaxAndCompliance inRomania (.bucharestSector .sector2)
+  match evalArt480To483ShowTaxAndCompliance inRomania (.bucharestSector .sector2)
       .theatreBalletOperaConcertCinemaCircusSportArt481_2_a none humanitarian registered receipts vat.isSome vat
       charity contract rate extra y m with
   | .value r => .inl (some (r.organizerOwesShowTaxArt480_1, r.recipientLocalBudgetArt480_2.isSome,
@@ -901,7 +901,7 @@ theorem art480_483_kernel_verified :
 
 private def lt (s : Art484_487Scenario) :
     Option (Bool × Option Art484_487BudgetDestination × Rat × Rat × Int) ⊕ Blocker :=
-  match evalArt484_487SpecialAndOtherLocalTaxes s with
+  match evalArt484To487SpecialAndOtherLocalTaxes s with
   | .value r => .inl (some (r.enactingAuthorityCompetent, r.recipientBudget, r.discretionaryReliefAmountLei,
       r.mandatoryApuseniDelta50PctAmountLei, r.netPayableRoundedLei))
   | .blocked b => .inr b

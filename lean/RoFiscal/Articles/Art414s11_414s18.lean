@@ -131,7 +131,7 @@ private def resolveArt414_12Operation (validAtt : Option Bool) : Art414_12Operat
     Romania to another EU Member State for commercial delivery or use, regular/occasional/natural-person
     tracks (and Art. 415(6) Annex 37^3 notification), the valid-attestation gate, and all three cumulative
     Art. 414^13(3)(a)-(c) conditions with mandatory Art. 414^13(4) rejection. -/
-def evalArt414_11To414_13RegistrationAndConditions (f : Art414_11To13RegistrationFacts) :
+def evalArt414s11To414s13RegistrationAndConditions (f : Art414_11To13RegistrationFacts) :
     Verdict Art414_11To13RegistrationResult :=
   match f.movementScope with
   | .domesticRoOnlyOrNonCommercialMovement
@@ -279,7 +279,7 @@ private inductive AmendmentStatus where
 
 /-- HG 136^8(4) applies to both an amendment request and the Art. 414^16 filing duty.
     Only letter (c) specifies a minimum interval of 30 calendar days before dispatch. -/
-private def checkAmendment (request : Art414_14AmendmentRequestKind) :
+private def evalAmendment (request : Art414_14AmendmentRequestKind) :
     Verdict (AmendmentStatus × Option Day) :=
   let assess (evidence : List (Option Bool)) (due : Option Day) :=
     let status : AmendmentStatus :=
@@ -310,7 +310,7 @@ private def checkAmendment (request : Art414_14AmendmentRequestKind) :
 
 /-- Assess issuance, amendments and reasoned rejection. An amendment request does not
     establish that customs has actually issued the amended attestation. -/
-def evalArt414_14To414_15IssuanceAmendmentAndRejection (f : Art414_14To15ProcedureFacts) :
+def evalArt414s14To414s15IssuanceAmendmentAndRejection (f : Art414_14To15ProcedureFacts) :
     Verdict Art414_14To15ProcedureResult :=
   match f.action with
   | .initialIssuanceArt414_14_1_to_4 holder dossier issued approved tacit elements =>
@@ -324,7 +324,7 @@ def evalArt414_14To414_15IssuanceAmendmentAndRejection (f : Art414_14To15Procedu
         | _, _ => .needsEvidence
       .value ⟨status, none, none, none⟩
   | .amendmentOnRequestArt414_14_5_7 request =>
-      Core.Verdict.bind (checkAmendment request) fun (assessment, due) =>
+      Core.Verdict.bind (evalAmendment request) fun (assessment, due) =>
         let status : Art414_14To15OutcomeStatus :=
           match assessment with
           | .compliant => .amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5
@@ -377,13 +377,13 @@ structure Art414_16ObligationResult where
 
 /-- A drafting error alone permits correction under HG 136^8(4), without a change
     in the holder's particulars. A known failure to file needs no calendar lookup. -/
-def evalArt414_16ConsignorChangeObligation (f : Art414_16ObligationFacts) :
+def evalArt414s16ConsignorChangeObligation (f : Art414_16ObligationFacts) :
     Verdict Art414_16ObligationResult :=
   let check (request : Art414_14AmendmentRequestKind) : Verdict Art414_16ObligationResult :=
     match f.applicationFiledAtTerritorialCustomsArt414_16 with
     | some false => .value ⟨.breachMissingAmendmentApplicationArt414_16, none⟩
     | filed =>
-        Core.Verdict.bind (checkAmendment request) fun (assessment, due) =>
+        Core.Verdict.bind (evalAmendment request) fun (assessment, due) =>
           let status : Art414_16ComplianceStatus :=
             match assessment, filed with
             | .invalidChronology, _ => .invalidAmendmentChronology
@@ -427,7 +427,7 @@ structure Art414_17TransferResult where
 /-- `Art. 414^17(1)-(2)`: Deterministic statutory rule enforcing that certified consignor attestations
     are issued strictly to named holders, are non-transferable, and do not transfer to the new owner
     when the dispatch premises are sold. -/
-def evalArt414_17NonTransferability (f : Art414_17TransferFacts) : Verdict Art414_17TransferResult :=
+def evalArt414s17NonTransferability (f : Art414_17TransferFacts) : Verdict Art414_17TransferResult :=
   match f.scenario with
   | .sameNamedConsignorRetainsAttestation => .value ⟨.validOnlyForNamedConsignorArt414_17_1⟩
   | .transferToAnotherPersonArt414_17_1 => .value ⟨.transferProhibitedAttestationsNonTransferableArt414_17_1⟩
@@ -516,7 +516,7 @@ private def resolveArt414_18Service (status : Art414_18RevocationStatus)
 /-- Revocation is discretionary. A ground alone cannot establish communication,
     effectiveness or the existence of an appealable decision. The special posting
     rule in Art. 414^18(4^1) covers both refusal and absence at the fiscal domicile. -/
-def evalArt414_18RevocationNoticeAndService (f : Art414_18RevocationFacts) :
+def evalArt414s18RevocationNoticeAndService (f : Art414_18RevocationFacts) :
     Verdict Art414_18RevocationResult :=
   let missing : Art414_18RevocationResult :=
     ⟨.needsEvidence, .undeterminedNeedsServiceDate, none, .undeterminedNeedsEvidence⟩
@@ -549,7 +549,7 @@ def evalArt414_18RevocationNoticeAndService (f : Art414_18RevocationFacts) :
     a regular certified consignor application once Annex 37^2 is filed. -/
 theorem art414_13_4_overdue_arrears_mandates_rejection
     (occDecl validAtt notification sys : Option Bool) (sites : Art414_13DispatchSitesEvidence) :
-    evalArt414_11To414_13RegistrationAndConditions
+    evalArt414s11To414s13RegistrationAndConditions
       ⟨.roDutyPaidToOtherEuMsCommercialOrUseArt414_11,
        .regularCommercialConsignorArt414_12_1,
        some true, occDecl, validAtt, notification, sites, some false, sys⟩ =
@@ -562,7 +562,7 @@ theorem art414_13_4_overdue_arrears_mandates_rejection
 theorem art414_11_domestic_or_non_commercial_not_required
     (cat : Art414_12ApplicantCategory) (app occ val notification arr sys : Option Bool)
     (sites : Art414_13DispatchSitesEvidence) :
-    evalArt414_11To414_13RegistrationAndConditions
+    evalArt414s11To414s13RegistrationAndConditions
       ⟨.domesticRoOnlyOrNonCommercialMovement, cat, app, occ, val, notification, sites, arr, sys⟩ =
       .value ⟨.notRequiredOutsideArt414_11Scope, .notApplicableOutsideArt414_11Scope⟩ := by
   rfl
@@ -571,7 +571,7 @@ theorem art414_11_domestic_or_non_commercial_not_required
     universally rejected regardless of holder kind or mandatory elements. -/
 theorem art414_14_2_tacit_approval_universally_excluded
     (hk : Art414_14HolderKind) (elems : Option Bool) :
-    evalArt414_14To414_15IssuanceAmendmentAndRejection
+    evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_14_1_to_4 hk none none none (some true) elems⟩ =
       .value ⟨.rejectedNoTacitApprovalArt414_14_2, none, none, none⟩ := by
   rfl
@@ -579,7 +579,7 @@ theorem art414_14_2_tacit_approval_universally_excluded
 /-- **U4 (`Art. 414^16`)**: Failing to file an amendment application when adding a new dispatch
     location universally breaches Art. 414^16 regardless of title/ONRC proof. -/
 theorem art414_16_unfiled_new_location_breach (proofOpt : Option Bool) :
-    evalArt414_16ConsignorChangeObligation
+    evalArt414s16ConsignorChangeObligation
       ⟨.newDispatchLocationAdded proofOpt, some false⟩ =
       .value ⟨.breachMissingAmendmentApplicationArt414_16, none⟩ := by
   rfl
@@ -587,9 +587,9 @@ theorem art414_16_unfiled_new_location_breach (proofOpt : Option Bool) :
 /-- **U5 (`Art. 414^17(1)-(2)`)**: Certified consignor attestations are universally non-transferable,
     both directly and upon sale of the dispatch premises. -/
 theorem art414_17_non_transferability_universal :
-    evalArt414_17NonTransferability ⟨.transferToAnotherPersonArt414_17_1⟩ =
+    evalArt414s17NonTransferability ⟨.transferToAnotherPersonArt414_17_1⟩ =
       .value ⟨.transferProhibitedAttestationsNonTransferableArt414_17_1⟩ ∧
-    evalArt414_17NonTransferability ⟨.saleOfDispatchSiteToNewOwnerArt414_17_2⟩ =
+    evalArt414s17NonTransferability ⟨.saleOfDispatchSiteToNewOwnerArt414_17_2⟩ =
       .value ⟨.transferProhibitedUponDispatchSiteSaleArt414_17_2⟩ := by
   exact ⟨rfl, rfl⟩
 
@@ -597,49 +597,49 @@ theorem art414_17_non_transferability_universal :
     Art. 414^18(1)(b), arrears `> 30` days do, and CPF Art. 47(9) door posting takes effect on the posting day. -/
 theorem art414_18_arrears_threshold_and_door_posting (d : Nat) (postDay : Day) :
     (d ≤ 30 →
-      evalArt414_18RevocationNoticeAndService
+      evalArt414s18RevocationNoticeAndService
         ⟨.exciseArrearsOverdueArt414_18_1_b (some d), .refusedOrAbsentDoorPostingCpf47_9 (some postDay)⟩ =
         .value ⟨.notRevocableArrearsNotOver30DaysArt414_18_1_b, .notApplicableNoRevocation,
                 none, .notApplicableNoRevocationDecision⟩) ∧
     (d > 30 →
-      evalArt414_18RevocationNoticeAndService
+      evalArt414s18RevocationNoticeAndService
         ⟨.exciseArrearsOverdueArt414_18_1_b (some d), .refusedOrAbsentDoorPostingCpf47_9 (some postDay)⟩ =
         .value ⟨.revocableExciseArrearsOver30DaysArt414_18_1_b, .effectiveOnDoorPostingDayCpf47_9, some postDay,
                 .appealableUnderTitleViiiCpfArt414_18_4⟩) := by
   constructor
   · intro hle
     have hgt : ¬(d > 30) := Nat.not_lt.mpr hle
-    simp [evalArt414_18RevocationNoticeAndService, hgt]
+    simp [evalArt414s18RevocationNoticeAndService, hgt]
   · intro hgt
-    simp [evalArt414_18RevocationNoticeAndService, resolveArt414_18Service, hgt]
+    simp [evalArt414s18RevocationNoticeAndService, resolveArt414_18Service, hgt]
 
 /-- Kernel-checked concrete regressions across 30-day issuance rollover, product-type 30-day pre-dispatch
     amendment deadline, Art. 414^16 compliance, and Art. 414^18(2) 60-day surrender boundary. -/
 theorem art414s11_414s18_regressions :
     -- 1. Art. 414^14(1): complete dossier 2026-05-01 -> +31 days = 2026-06-01 (holiday) -> 2026-06-02
-    (evalArt414_14To414_15IssuanceAmendmentAndRejection
+    (evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_14_1_to_4 .regularCertifiedConsignorUnlimitedPct136_8_2 (some (ymd 2026 5 1))
          (some (ymd 2026 6 2)) (some true) (some false) (some true)⟩ =
       .value ⟨.issuedValidUnlimitedFromIssuanceDateArt414_14_4, some (ymd 2026 6 2),
               some (ymd 2026 6 2), some true⟩) ∧
     -- 2. Art. 414^14(7) / HG pct. 136^8(4)(c): product-type change for dispatch 2026-07-31 -> filed 2026-07-01 (30 days prior) compliant
-    (evalArt414_14To414_15IssuanceAmendmentAndRejection
+    (evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.amendmentOnRequestArt414_14_5_7 (.productTypeChangePct136_8_4_c (some (ymd 2026 7 31)) (some (ymd 2026 7 1)) (some true))⟩ =
       .value ⟨.amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5, some (ymd 2026 7 1), none, none⟩) ∧
     -- 3. Art. 414^16 / HG pct. 136^8(4)(b): 30 free days from 2026-06-01 end on 2026-07-02.
-    (evalArt414_16ConsignorChangeObligation
+    (evalArt414s16ConsignorChangeObligation
       ⟨.consignorIdentificationChanged (some (ymd 2026 6 1)) (some (ymd 2026 7 2))
          (some true) (some true), some true⟩ =
       .value ⟨.compliantArt414_16AndPct136_8_4, some (ymd 2026 7 2)⟩) ∧
     -- 4. Art. 414^18(2): voluntary surrender notice 2026-04-01 for surrender 2026-05-31 (60 days exact) -> timely
-    (evalArt414_18RevocationNoticeAndService
+    (evalArt414s18RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_18_1_c (some (ymd 2026 4 1)) (some (ymd 2026 5 31)),
        .anafSpvElectronicService (some (ymd 2026 5 31))⟩ =
       .value ⟨.voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_18_2,
               .effectiveOnCommunicationDay, some (ymd 2026 5 31),
               .appealableUnderTitleViiiCpfArt414_18_4⟩) ∧
     -- 5. Art. 414^18(2): 59 days notice -> short of 60 days
-    (evalArt414_18RevocationNoticeAndService
+    (evalArt414s18RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_18_1_c (some (ymd 2026 4 2)) (some (ymd 2026 5 31)),
        .notYetCommunicated⟩ =
       .value ⟨.voluntarySurrenderNoticeShortOf60DaysArt414_18_2,

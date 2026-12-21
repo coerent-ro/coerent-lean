@@ -219,7 +219,7 @@ def rateMaxHybridRed        : Rat := 30 / 100      -- ≤ 30% max reduction for 
 def electricVehicleTaxLei   : Rat := 40            -- 40 lei/year flat tax for electric vehicles (Art. 470(3^1))
 def rateTitleXOwn           : Rat := 5 / 1000      -- 0.50% own Group 1 constructions net book value (Art. 498(1)(a))
 def rateTitleXPublic        : Rat := 25 / 10000    -- 0.25% public-domain contractual constructions (Art. 498(1)(b))
-def rateTitleXBonificatie         : Rat := 10 / 100      -- 10% early declaration & payment bonificatie (Art. 499(4^1))
+def rateTitleXBonus         : Rat := 10 / 100      -- 10% early declaration & payment bonificatie (Art. 499(4^1))
 
 /-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fy` depends strictly on
     ownership on Dec 31 of `fy - 1`. `Window.stop` is the first day no longer owned. -/
@@ -267,7 +267,7 @@ deriving DecidableEq, Repr
 
 /-- Resolve `Art. 458(1)(a)–(c)` qualifying basis for reference year `refYear` (default 2026):
     checks 5-year window, March 31 filing deadline for appraisals, and deed-or-roll fallback for acquisitions (`D03`). -/
-def resolveIndividualBasis458 (refYear : Nat) : IndividualBasis458 → Verdict (Option Rat)
+def evalIndividualBasis458 (refYear : Nat) : IndividualBasis458 → Verdict (Option Rat)
   | .unknown => .blocked (.disputed 4581)
   | .noQualifyingBasis => .value none
   | .appraisal y filing amount =>
@@ -302,7 +302,7 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
     Core.Verdict.bind multV fun mult =>
       if mult == 0 then .value 0
       else
-        Core.Verdict.bind (resolveIndividualBasis458 refYear basis) fun optVal =>
+        Core.Verdict.bind (evalIndividualBasis458 refYear basis) fun optVal =>
           match optVal with
           | some v =>
               if v < 0 then .blocked (.conflict 4581 4581)
@@ -396,7 +396,7 @@ inductive LandUseCategory where
 deriving DecidableEq, Repr
 
 /-- Exact `Art. 465(2)` unindexed statutory `(min, max)` band (lei/ha) for intravilan land with constructions. -/
-def intravilanConstrBand465_2 (z : LocalityZone) (r : LocalityRank) : Nat × Nat :=
+def builtUpAreaConstrBand465_2 (z : LocalityZone) (r : LocalityRank) : Nat × Nat :=
   match z, r with
   | .zoneA, .rank0   => (8282, 20706)
   | .zoneA, .rankI   => (6878, 17194)
@@ -424,7 +424,7 @@ def intravilanConstrBand465_2 (z : LocalityZone) (r : LocalityRank) : Nat × Nat
   | .zoneD, .rankV   => ( 142,   356)
 
 /-- Exact 2026 `Art. 465(4)` unit tax (lei/ha) for intravilan land with other use categories (exempt from Art. 491 indexation). -/
-def intravilanOtherUnitTax465_4 (cat : LandUseCategory) (z : LocalityZone) : Option Nat :=
+def builtUpAreaOtherUnitTax465_4 (cat : LandUseCategory) (z : LocalityZone) : Option Nat :=
   match cat, z with
   | .construction,  _      => none
   | .arable,        .zoneA => some 75
@@ -472,7 +472,7 @@ def rankCoeff465_5 : LocalityRank → Rat
   | .rankV   => 1
 
 /-- Exact 2026 `Art. 465(7)` extravilan `(min, max)` unit tax bands (lei/ha; exempt from Art. 491 indexation). -/
-def extravilanBand465_7 : LandUseCategory → Nat × Nat
+def outsideBuiltUpAreaBand465_7 : LandUseCategory → Nat × Nat
   | .construction  => ( 60,  83)
   | .arable        => (112, 134)
   | .pasture       => ( 54,  75)
@@ -519,7 +519,7 @@ deriving DecidableEq, Repr
 
 /-- Full-year baseline `Art. 464(1), (2^4)–(2^6)` land tax multiplier (for disability reliefs with mid-year
     `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalLandReliefMult464`). -/
-def reliefMultiplier464 : LandRelief464 → Rat
+def evalArt464ReliefMultiplier : LandRelief464 → Rat
   | .none                          => 1
   | .exemptArt464_1                => 0
   | .apuseniOrDanubeDeltaDomicile  => 1 / 2
@@ -575,7 +575,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
                   if cat != .construction then .blocked (.conflict 4652 4653)
                   else
                     Core.Verdict.bind (requireDisputedFact 4911 cellOpt) fun c =>
-                      if c.zone != z || c.rank != r || c.statutoryBand != intravilanConstrBand465_2 z r ||
+                      if c.zone != z || c.rank != r || c.statutoryBand != builtUpAreaConstrBand465_2 z r ||
                          c.indexedHigh < c.indexedLow || c.indexedLow == 0 ||
                          c.indexedLow < c.statutoryBand.1 || c.indexedHigh < c.statutoryBand.2 then
                         .blocked (.conflict 4652 4911)
@@ -591,14 +591,14 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
                       if agriCharter then requireDisputedFact 4656 agriBooks else .value false
                     Core.Verdict.bind useExtraV fun useExtra =>
                       if !useExtra then
-                        Core.Verdict.bind (requireDisputedFact 4654 (intravilanOtherUnitTax465_4 cat z)) fun unit =>
+                        Core.Verdict.bind (requireDisputedFact 4654 (builtUpAreaOtherUnitTax465_4 cat z)) fun unit =>
                           .value (hectares * (unit : Rat) * rankCoeff465_5 r)
                       else
-                        let (lo, hi) := extravilanBand465_7 cat
+                        let (lo, hi) := outsideBuiltUpAreaBand465_7 cat
                         Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                           .value (hectares * rate * zoneCoeff457 z r)
               | .outsideBuiltUpArea =>
-                  let (lo, hi) := extravilanBand465_7 cat
+                  let (lo, hi) := outsideBuiltUpAreaBand465_7 cat
                   Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                     .value (hectares * rate * zoneCoeff457 z r)
             Core.Verdict.bind baseV fun base =>
@@ -673,7 +673,7 @@ def per200Row470_2 (kind : EngineClass) (cc : Nat) : Verdict (Vector Nat 5) :=
 
 /-- Full-year baseline `Art. 469(2^1)–(2^2)` multiplier for vehicles with recorded cylinder capacity (`cc < 2000`).
     For mid-year `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalVehicleDisabilityMult469`. -/
-def vehicleDisabilityMult469 (relief : VehicleDisabilityRelief) (cc : Nat) : Rat :=
+def evalArt469VehicleDisabilityMult (relief : VehicleDisabilityRelief) (cc : Nat) : Rat :=
   match relief with
   | .none        => 1
   | .severe      => if cc < 2000 then 1 / 2 else 1
@@ -865,7 +865,7 @@ def sameYearSaleFirstDay : Day := ymd 2026 2 25
 /-- `Art. 471(1^1)`: same-year vehicle acquisition, registration, and sale generates a single whole-leu tax
     due on `sold` (`D15`, `B1` fixes!). A sale before `sameYearSaleFirstDay` is before coverage, and a sale in
     another calendar year than the acquisition is `.outOfScope 471101`. -/
-def evalSameYearVehicleSale2026 (acquired registered sold : Day) (annualTax : Rat) : Verdict Due :=
+def evalSameYearVehicleSale (acquired registered sold : Day) (annualTax : Rat) : Verdict Due :=
   if sold < sameYearSaleFirstDay then .blocked (.beforeCoverage sameYearSaleFirstDay)
   else if annualTax < 0 || registered < acquired || sold < registered then
     .blocked (.conflict 4711 471101)
@@ -1081,7 +1081,7 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
                       else
                         .value (decide (a.declarationDay ≤ latest ∧ a.paidInFullDay ≤ latest))
                 Core.Verdict.bind prepaidV fun prepaid =>
-                  let discount := if prepaid then tax * rateTitleXBonificatie else 0
+                  let discount := if prepaid then tax * rateTitleXBonus else 0
                   let dues :=
                     if isSpecial then [Due.mk deadline (tax - discount)]
                     else if prepaid then [Due.mk filing (tax - discount)]
@@ -1161,8 +1161,8 @@ theorem reg_D01_to_D04_pf_building_fixes :
     -- D02
     evalResidentialBase457 { sampleApt with effectiveYear := 2027 } = .blocked (.conflict 457 457) ∧
     evalResidentialBase457 { sampleApt with effectiveYear := 0 } = .blocked (.conflict 457 457) ∧
-    evalEffectiveCompletionYear457 2000 2020 true 0 100000 = .blocked (.disputed 45762) ∧
-    evalEffectiveCompletionYear457 1900 2025 true 200 300 = .value 2025 ∧
+    evalArt457EffectiveCompletionYear 2000 2020 true 0 100000 = .blocked (.disputed 45762) ∧
+    evalArt457EffectiveCompletionYear 1900 2025 true 200 300 = .value 2025 ∧
     -- D03
     evalBuildingTaxNonResPF 2026 (.appraisal 2025 apr01 200000) 100000 oct31Delivery (fixedCouncilRate (50 / 10000)) =
       .value 2000 ∧
@@ -1255,12 +1255,12 @@ theorem reg_D10_to_D16_vehicle_and_relief_fixes :
     evalMotorcycleWithSidecarTaxExact (evalMotorVehicleTaxExact .motorcycleTricycleQuad (some 600) (.combustion (some .euro6)) (some false)) =
       .value (297 / 4) ∧
     -- D15
-    evalSameYearVehicleSale2026 (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 10) 132 =
+    evalSameYearVehicleSale (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 10) 132 =
       .blocked (.beforeCoverage (ymd 2026 2 25)) ∧
-    evalSameYearVehicleSale2026 (ymd 2026 12 15) (ymd 2026 12 20) (ymd 2027 1 10) 132 = .blocked (.outOfScope 471101) ∧
-    evalSameYearVehicleSale2026 (ymd 2027 1 15) (ymd 2027 1 20) (ymd 2027 2 25) 132 = .value (Due.mk (ymd 2027 2 25) 132) ∧
-    evalSameYearVehicleSale2026 (ymd 2026 3 10) (ymd 2026 3 5) (ymd 2026 4 1) 132 = .blocked (.conflict 4711 471101) ∧
-    evalSameYearVehicleSale2026 (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 25) 132 = .value (Due.mk (ymd 2026 2 25) 132) ∧
+    evalSameYearVehicleSale (ymd 2026 12 15) (ymd 2026 12 20) (ymd 2027 1 10) 132 = .blocked (.outOfScope 471101) ∧
+    evalSameYearVehicleSale (ymd 2027 1 15) (ymd 2027 1 20) (ymd 2027 2 25) 132 = .value (Due.mk (ymd 2027 2 25) 132) ∧
+    evalSameYearVehicleSale (ymd 2026 3 10) (ymd 2026 3 5) (ymd 2026 4 1) 132 = .blocked (.conflict 4711 471101) ∧
+    evalSameYearVehicleSale (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 25) 132 = .value (Due.mk (ymd 2026 2 25) 132) ∧
     -- D16
     evalBuildingTaxResPF { sampleApt with relief := .domicileSevereDisability, disabilityTiming := some .fullYearPriorDec31 } (fixedCouncilRate (10 / 10000)) = .value 348 ∧
     evalBuildingTaxResPF { sampleApt with relief := .greenhouseSilo 2026 } noCouncilRate = .value 0 ∧
@@ -1268,9 +1268,9 @@ theorem reg_D10_to_D16_vehicle_and_relief_fixes :
     evalMotorVehicleTax .car (some 2000) (.combustion (some .euro6)) (some false) .severe = .value 251 ∧
     evalMotorVehicleTax .car none .electric (some false) = .value 40 ∧
     evalTrailerTax470_7 3500 2026 (some 78) = .value 78 ∧
-    nonDeclarationSurcharge461 (ymd 2026 12 10) 1000 2 = 1600 ∧
-    nonDeclarationSurcharge461 (ymd 2026 12 11) 1000 2 = 1000 ∧
-    applyArt489Surcharge 1000 (50 / 100) 2 = .value 4500 := by
+    evalArt461NonDeclarationSurcharge (ymd 2026 12 10) 1000 2 = 1600 ∧
+    evalArt461NonDeclarationSurcharge (ymd 2026 12 11) 1000 2 = 1000 ∧
+    evalArt489Surcharge 1000 (50 / 100) 2 = .value 4500 := by
   decide +kernel
 
 /-- **R17–R18 (`D17`–`D18`)**: Title X construction tax fixes:
@@ -1327,10 +1327,10 @@ theorem audit_B1_whole_leu_and_bonificatie_rounding :
     roundHalfUpLei (53550 / 100) = 536 ∧
     roundHalfUpLei (2259 / 10) = 226 ∧
     roundHalfUpLei (5040 / 100) = 50 ∧
-    bonificatieLei 67 (1 / 10) = 6 ∧
-    bonificatieLei 71 (5 / 100) = 4 ∧
-    bonificatieLei 75 (5 / 100) = 4 ∧
-    bonificatieLei 100 (1 / 10) = 10 ∧
+    bonusLei 67 (1 / 10) = 6 ∧
+    bonusLei 71 (5 / 100) = 4 ∧
+    bonusLei 75 (5 / 100) = 4 ∧
+    bonusLei 100 (1 / 10) = 10 ∧
     evalTitleIXInstalments 2027 71 none none =
       .value [Due.mk (ymd 2027 3 31) 36, Due.mk (ymd 2027 9 30) 35] ∧
     evalTitleIXInstalments 2024 71 none none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧

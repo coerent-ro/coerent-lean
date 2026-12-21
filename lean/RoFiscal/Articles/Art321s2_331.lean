@@ -14,8 +14,8 @@ open RoFiscal.Core
 open RoFiscal.OtherActs.VatDirectiveBridge
 
 def fkTraderAnreList           : FactKey := .transitionalAct 33102
-def fkTraderAnreLicense        : FactKey := .transitionalAct 33103
-def fkTraderSellerDecl         : FactKey := .transitionalAct 33104
+def fkTraderAnreLicence        : FactKey := .transitionalAct 33103
+def fkTraderSellerDeclaration         : FactKey := .transitionalAct 33104
 
 def art331ElectronicsThresholdBani : Nat := 2250000
 
@@ -116,9 +116,9 @@ def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
               match hasLic, hasDecl with
               | some false, _ | _, some false => .value false
               | some true, some true => .value true
-              | none, none => .blocked (.missing [fkTraderAnreLicense, fkTraderSellerDecl])
-              | none, some true => .blocked (.missing [fkTraderAnreLicense])
-              | some true, none => .blocked (.missing [fkTraderSellerDecl])
+              | none, none => .blocked (.missing [fkTraderAnreLicence, fkTraderSellerDeclaration])
+              | none, some true => .blocked (.missing [fkTraderAnreLicence])
+              | some true, none => .blocked (.missing [fkTraderSellerDeclaration])
           | .annualAnafTraderList =>
               match f.buyerOnAnafTraderList with
               | some true => .value true
@@ -131,7 +131,7 @@ end RoFiscal.Articles.TitleVII
 namespace RoFiscal.Articles.Art321s2_331
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.Articles.TitleVII
-open RoFiscal.Procedure.CpfBridge (centralBudgetEffectiveDeadline nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (centralBudgetEffectiveDeadline evalNextWorkingDayVerdict)
 open RoFiscal.OtherActs.VatDirectiveBridge (vatRateMinValidDay)
 
 /-! ## 1. Source pins (10 December 2026 snapshot) -/
@@ -272,7 +272,7 @@ private def valueDay : Verdict Day → Option Day
   | _ => none
 
 /-- Forward roll under CPF Art. 75 and CPC Art. 181(2), only inside the 2025-2032 holiday table. -/
-private def rollForward (d : Day) : Option Day := valueDay (nextWorkingDayVerdict d)
+private def rollForward (d : Day) : Option Day := valueDay (evalNextWorkingDayVerdict d)
 
 /-- CPF Art. 155(2) moves a 25 December due date to 21 December, or to the working day before it. -/
 private def rollCentralBudget (d : Day) : Option Day :=

@@ -39,7 +39,7 @@ def art147_art80_cites : List Cite := [
 ]
 
 /-- All 24 active Title V (`T06`) statutory nodes pinned for Fiscal Code Art. 147(1)-(22) (`(2)` is repealed). -/
-def art147_gold_cites : List Cite := [
+def art147_cites : List Cite := [
   { art := 14700, para :=  100, textSha := 0xcc45c33bf46a4a02df450ea98b79cc7d960bdb7d76c6a5a00d764210dfe8bf22 }, -- Art. 147(1)
   { art := 14700, para :=  101, textSha := 0x61904736989ed015fcd3af4b341b8186e7c8005f1194f9647df6638eceb2c84b }, -- Art. 147(1^1)
   { art := 14700, para :=  300, textSha := 0x6299ae1503443e8f5abf89af68327c5925b1baef90a7dd9418490a8429a4e266 }, -- Art. 147(3)
@@ -69,12 +69,12 @@ def art147_gold_cites : List Cite := [
 theorem art147_gold_cites_fresh :
     art147_art80_cites.length = 3 ∧
     art147_art80_cites.all citeMatchesT05 = true ∧
-    art147_gold_cites.length = 24 ∧
-    art147_gold_cites.all citeMatchesT06 = true := by
+    art147_cites.length = 24 ∧
+    art147_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 theorem art147_gold_cites_mutation_detected :
-    ({ art := 14700, para := 100, textSha := 0x0 } :: art147_gold_cites).all citeMatchesT06 = false := by
+    ({ art := 14700, para := 100, textSha := 0x0 } :: art147_cites).all citeMatchesT06 = false := by
   decide +kernel
 
 /-!
@@ -111,7 +111,7 @@ private def art147MaxRevenueEurCents : Nat := 10000000
 /-- Working-day adjusted deadline for 31 January (`Art. 147(8)` option under CPF Art. 75),
     returning `none` outside the 2025-2032 Romanian holiday table. -/
 private def adjustedJan31 (year : Nat) : Option Day :=
-  match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd (year : Int) 1 31) with
+  match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd (year : Int) 1 31) with
   | .value d => some d
   | _ => none
 

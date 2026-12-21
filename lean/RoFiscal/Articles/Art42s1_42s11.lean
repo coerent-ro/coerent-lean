@@ -14,7 +14,7 @@ namespace RoFiscal.Articles.Art42s1_42s11
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDay prevWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
+open RoFiscal.Procedure.CpfBridge (nextWorkingDay prevWorkingDay roHolidaysFullSpan holidayTableMinDay holidayTableMaxDay)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T02.tree`)
@@ -121,7 +121,7 @@ private def addMonthsYM (y : Int) (m : Nat) (k : Int) : Int × Nat :=
 
 private def cpfAdjustedDate (nominalDay : Day) : Art42GroupDateStatus :=
   if decide (holidayTableMinDay ≤ nominalDay) && decide (nominalDay ≤ holidayTableMaxDay) then
-    let adj := nextWorkingDay nominalDay roHolidays2025_2032
+    let adj := nextWorkingDay nominalDay roHolidaysFullSpan
     if decide (adj ≤ holidayTableMaxDay) then .determined adj
     else .outside2025_2032HolidayTable
   else
@@ -131,7 +131,7 @@ private def cpfAdjustedDate (nominalDay : Day) : Art42GroupDateStatus :=
 private def cpfDec21PullbackDate (y : Int) : Art42GroupDateStatus :=
   let nom := ymd y 12 21
   if decide (holidayTableMinDay ≤ nom) && decide (nom ≤ holidayTableMaxDay) then
-    let adj := prevWorkingDay nom roHolidays2025_2032
+    let adj := prevWorkingDay nom roHolidaysFullSpan
     if decide (holidayTableMinDay ≤ adj) then .determined adj
     else .outside2025_2032HolidayTable
   else
@@ -1357,7 +1357,7 @@ def evalArt42s2_42s3FormationRenewalAndContinuousEligibility
     `art42GroupCoveredFrom` is before coverage, whatever the other facts say. An admission without either is dated on
     its last notice day, "cu cel puțin 60 de zile înainte de începerea anului fiscal" (`Art. 42^4(4) a)`). Every other
     case is `art42s4Outcome`. -/
-def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFacts) : Verdict Art42s4MemberChangeResult :=
+def evalArt42s4MemberEntryExitReorganizationAndNotifications (f : Art42s4MemberChangeFacts) : Verdict Art42s4MemberChangeResult :=
   let admissionNoticeDue : Option Day :=
     if f.changeEventKind == .newMemberAdmissionArt42s4_1 then f.targetNextFiscalYearStartDay.map (· - 60) else none
   art42GroupGate (f.generatingEventDay <|> f.notificationFiledDay <|> admissionNoticeDue) (art42s4Outcome f)
@@ -1881,9 +1881,9 @@ theorem group_admission_without_its_day_follows_coverage :
       changeEventKind := .newMemberAdmissionArt42s4_1, meetsHoldingAndArt42s3_2Conditions := some true
       amendmentApplicationSignedByAllLegalReps := some true, targetNextFiscalYearStartDay := some (ymd 2024 1 1)
       generatingEventDay := none, notificationFiledDay := none }
-    (evalArt42s4MemberEntryExitReorgAndNotifications admission).map (·.status) =
+    (evalArt42s4MemberEntryExitReorganizationAndNotifications admission).map (·.status) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt42s4MemberEntryExitReorgAndNotifications { admission with
+    (evalArt42s4MemberEntryExitReorganizationAndNotifications { admission with
       targetNextFiscalYearStartDay := some (ymd 2026 1 1) }).map (·.status) = .value .needsEvidence := by
   decide +kernel
 
@@ -1922,9 +1922,9 @@ theorem group_covered_days_keep_their_outcome (f : Art42s2_42s3EligibilityFacts)
     (hm : m.generatingEventDay = some e) (he : art42GroupCoveredFrom ≤ e)
     (hc : art42GroupCoveredFrom ≤ art42s6_9_10DueDay c) :
     evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .value (art42s2_42s3Outcome f) ∧
-    evalArt42s4MemberEntryExitReorgAndNotifications m = .value (art42s4Outcome m) ∧
+    evalArt42s4MemberEntryExitReorganizationAndNotifications m = .value (art42s4Outcome m) ∧
     evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c = .value (art42s6_9_10Outcome c) := by
-  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, evalArt42s4MemberEntryExitReorgAndNotifications,
+  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, evalArt42s4MemberEntryExitReorganizationAndNotifications,
     evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability, art42GroupGate, hf, hm, HOrElse.hOrElse, OrElse.orElse, Option.orElse,
     Int.not_lt.mpr hd, Int.not_lt.mpr he, Int.not_lt.mpr hc]
 

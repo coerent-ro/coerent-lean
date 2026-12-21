@@ -15,7 +15,7 @@ open RoFiscal.Corpus
 
 /-! ## 1. Provenance Pinning for All 18 Active Paragraphs of Article 25 -/
 
-private def art25_gold_cites : List Cite := [
+private def art25_cites : List Cite := [
   { art := 2500, para :=  100, textSha := 0xc278b594c1c9e0116422ab3c88ac2ed71932ed69fe46fb4fbae824f5fe5055ab }, -- Art. 25(1)
   { art := 2500, para :=  200, textSha := 0xa0635f9dddd29b598992012ed106fd2af838051716639a325adbb11fadc30337 }, -- Art. 25(2)
   { art := 2500, para :=  201, textSha := 0x0ba666971d918c23030747e97fe218c34955d4e500d30def3de0d483c6bd1e4b }, -- Art. 25(2^1)
@@ -47,7 +47,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art25_gold_cites_fresh :
-    art25_gold_cites.all citeMatchesT02 = true := by
+    art25_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## 1b. Core Art. 25 Caps, Protocol, Social, Assigned Receivables, NGO Dues & Sponsorship -/

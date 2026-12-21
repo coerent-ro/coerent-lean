@@ -92,10 +92,10 @@ theorem art135_cas_rate_steps_match_standard_rate :
   decide +kernel
 
 /-- Art. 138 lit. b): 4% employer CAS rate for deosebite working conditions. -/
-def art135EmployerDeosebiteRate : Rate := { num := 4, den := 100, den_pos := by omega }
+def art135EmployerParticularRate : Rate := { num := 4, den := 100, den_pos := by omega }
 
 /-- Art. 138 lit. c): 8% employer CAS rate for speciale working conditions only. -/
-def art135EmployerSpecialeRate : Rate := { num := 8, den := 100, den_pos := by omega }
+def art135EmployerSpecialRate : Rate := { num := 8, den := 100, den_pos := by omega }
 
 /-- Art. 136 lit. b): maximum presence days in any 12 consecutive months for digital-nomad exclusion. -/
 def art136DigitalNomadMaxDays : Nat := 183
@@ -110,7 +110,7 @@ def art142GiftOccasionCapBani : Nat := 30000
 def art145BassCeilingMult : Nat := 5
 
 /-- Art. 145(1) lit. b) & Art. 145(2): 3x lowest national gross minimum wage ceiling for accompanying spouse. -/
-def art145SpouseMinWageMult : Nat := 3
+def art145SpouseMinimumWageMult : Nat := 3
 
 /-- Art. 145(1) lit. c): diplomatic/consular training suspension threshold (`> 90` calendar days). -/
 def art145DiplomaticTrainingMinDays : Nat := 90
@@ -220,7 +220,7 @@ def beforeWageCoverage : Blocker :=
 
 /-- Annual 1 January national gross minimum wage in bani (`Art. 135^1(3)`), read from the dated
     wage schedule. Returns `none` before the schedule starts. -/
-def jan1MinWageBani (year : Nat) : Option Nat :=
+def evalJan1MinimumWageBani (year : Nat) : Option Nat :=
   match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
   | .inForce wage _ => some wage
   | _ => none
@@ -228,7 +228,7 @@ def jan1MinWageBani (year : Nat) : Option Nat :=
 /-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` (`405,000 bani`) of
     `HG nr. 1506/2024`. -/
 theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
-    jan1MinWageBani year = some 405000 := by
+    evalJan1MinimumWageBani year = some 405000 := by
   rcases hyear with rfl | rfl <;> decide +kernel
 
 /-- A tax year whose 1 January lies before the first stored CAS rate of `Art. 138 lit. a)` has no stored
@@ -236,7 +236,7 @@ theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
 def evalCasYearCovered (year : Nat) : Verdict Unit :=
   Core.Verdict.map (fun _ => ()) (RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd year 1 1))
 
-/-- Outcome status for `evalArt135TitleVScopeAndMinWage`. -/
+/-- Outcome status for `evalArt135TitleVScopeAndMinimumWage`. -/
 inductive Art135ScopeStatus where
   | determined
   | outsideTitleVScope
@@ -249,7 +249,7 @@ inductive Art135ScopeStatus where
   | needsSocialSecurityCoordinationCheck
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt135TitleVScopeAndMinWage` (`Arts. 135, 135^1(1)-(3), 135^2`). -/
+/-- Inputs for `evalArt135TitleVScopeAndMinimumWage` (`Arts. 135, 135^1(1)-(3), 135^2`). -/
 structure Art135ScopeFacts where
   contributionKind : Art135ContributionKind
   purpose : Art135MinimumWagePurpose
@@ -263,7 +263,7 @@ structure Art135ScopeFacts where
   roSocialSecurityCoordinationApplies : Option Bool
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt135TitleVScopeAndMinWage`. -/
+/-- Result for `evalArt135TitleVScopeAndMinimumWage`. -/
 structure Art135ScopeResult where
   status : Art135ScopeStatus
   isMandatoryTitleVContribution : Art135CasTriStatus
@@ -284,7 +284,7 @@ deriving DecidableEq, Repr
     - A tax year whose 1 January lies before the first stored minimum wage is answered with `beforeCoverage`.
     - Art. 135^2 routes foreign-source income to its category-specific Title V rules subject to EU social security
       coordination regulations and bilateral social security agreements to which Romania is a party. -/
-def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Verdict Art135ScopeResult :=
+def evalArt135TitleVScopeAndMinimumWage (f : Art135ScopeFacts) : Verdict Art135ScopeResult :=
   let isMand : Art135CasTriStatus :=
     match f.contributionKind with
     | .nonTitleVContributionOrTax => .no
@@ -345,7 +345,7 @@ def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Verdict Art135Scope
     | .annualJan1Art174CassIndependent
     | .annualJan1Art174_1CassOtherIncome =>
         -- Jan 1 HG minimum wage of the tax year, from the dated wage schedule (`4,050 lei` for 2025 & 2026).
-        match jan1MinWageBani f.taxYear with
+        match evalJan1MinimumWageBani f.taxYear with
         | some mw =>
             if f.approvedByGovernmentDecisionHg == some false ||
                 f.suppliedJan1HgMinWageBani.any (· != mw) then
@@ -418,7 +418,7 @@ inductive Art136CasRole where
   | unresolved
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt136_137CasTaxpayerAndScope`. -/
+/-- Outcome status for `evalArt136And137CasTaxpayerAndScope`. -/
 inductive Art136_137Status where
   | inCasScope
   | inCasScopeDespiteArt60PitExemption
@@ -436,7 +436,7 @@ inductive Art136_137Status where
   | incompatiblePayerAndIncome
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt136_137CasTaxpayerAndScope` (`Arts. 136, 137(1), 137(2)`). -/
+/-- Inputs for `evalArt136And137CasTaxpayerAndScope` (`Arts. 136, 137(1), 137(2)`). -/
 structure Art136_137Facts where
   entityCategory : Art136EntityCategory
   incomeCategory : Art137IncomeCategory
@@ -451,7 +451,7 @@ structure Art136_137Facts where
   isArt60PitExempt : Bool
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt136_137CasTaxpayerAndScope`. -/
+/-- Result for `evalArt136And137CasTaxpayerAndScope`. -/
 structure Art136_137Result where
   status : Art136_137Status
   casRole : Art136CasRole
@@ -472,7 +472,7 @@ deriving DecidableEq, Repr
       social security coordination.
     - Explicitly preserves CAS across EVERY Art. 137(1) category when the individual is PIT-exempt under Art. 60
       (`Art. 137(2)`), without waiving statutory exemptions under Arts. 141 or 150. -/
-def evalArt136_137CasTaxpayerAndScope (f : Art136_137Facts) : Verdict Art136_137Result :=
+def evalArt136And137CasTaxpayerAndScope (f : Art136_137Facts) : Verdict Art136_137Result :=
   let mk (st : Art136_137Status) (role : Art136CasRole)
       (is136 subj dig pros art60 : Art135CasTriStatus) : Art136_137Result := {
     status := st
@@ -610,7 +610,7 @@ structure Art140EmployeeBaseEntry where
   exemptUnderArt141 : Bool
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt139_140SalaryAndEmployerCasBase`. -/
+/-- Outcome status for `evalArt139And140SalaryAndEmployerCasBase`. -/
 inductive Art139_140Status where
   | calculated
   | exemptUnderArt141
@@ -625,7 +625,7 @@ inductive Art139_140Status where
   | invalidTravelDaysInMonth
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt139_140SalaryAndEmployerCasBase` (`Arts. 139(1), 139(4), 140(1)`).
+/-- Inputs for `evalArt139And140SalaryAndEmployerCasBase` (`Arts. 139(1), 139(4), 140(1)`).
     - Models all standard Art. 139(1) salary/assimilated cash & in-kind gross earnings (`baseAndOtherGrossArt139Bani`),
       explicit Art. 139(1)(d)/(f) board/administrator/censor/committee remuneration (`adminCensorCommitteeArt139_4Bani`)
       which enters the CAS base regardless of entity affiliation, pensioner status, or CIM status (`Art. 139(4)`),
@@ -656,7 +656,7 @@ structure Art139_140Facts where
   standardCasRateAppliesArt138a : Option Bool
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt139_140SalaryAndEmployerCasBase`. -/
+/-- Result for `evalArt139And140SalaryAndEmployerCasBase`. -/
 structure Art139_140Result where
   status : Art139_140Status
   delegationNonTaxableCeilingBani : Option Rat
@@ -711,7 +711,7 @@ private def delegationAmounts (f : Art139_140Facts) : Except Art139_140Status (R
     - Aggregates employer monthly CAS bases across all supplied employees under `Art. 140(1)` separately for
       deosebite (`4%`), speciale (`8%`) and other (`0%`) working conditions, excluding `Art. 141`-exempt rows per
       `HG 1/2016 Titlul V pct. 4`. -/
-def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art139_140Result :=
+def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art139_140Result :=
   let emptyRes (st : Art139_140Status) (a1394 : Art135CasTriStatus := .unresolved) : Art139_140Result := {
     status := st
     delegationNonTaxableCeilingBani := none
@@ -742,8 +742,8 @@ def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art13
           employerSpecialeAndOtherBaseTotalBani := some specOtherBase
           employerTotalCasBaseArt140Bani := some (deosBase + specOtherBase)
           employerCasDueExactBani := some (
-            art135EmployerDeosebiteRate.exactBani (deosBase : Bani) +
-            art135EmployerSpecialeRate.exactBani (specBase : Bani)) }
+            art135EmployerParticularRate.exactBani (deosBase : Bani) +
+            art135EmployerSpecialRate.exactBani (specBase : Bani)) }
         if f.exemptUnderArt141 then
           { employer .exemptUnderArt141 with
             adminCensorIncludedArt139_4 := .notApplicable
@@ -811,7 +811,7 @@ inductive Art142ExclusionItem where
   | monthly33PctCappedBenefitLitAA1
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt141_142CasExemptionsAndExclusions`. -/
+/-- Outcome status for `evalArt141And142CasExemptionsAndExclusions`. -/
 inductive Art141_142Status where
   | exemptUnderArt141
   | excludedInFullUnderArt142
@@ -824,7 +824,7 @@ inductive Art141_142Status where
   | inconsistentGiftAmounts
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt141_142CasExemptionsAndExclusions` (`Arts. 141, 142`). -/
+/-- Inputs for `evalArt141And142CasExemptionsAndExclusions` (`Arts. 141, 142`). -/
 structure Art141_142Facts where
   taxYear : Nat
   art141Ground : Art141ExemptionGround
@@ -840,7 +840,7 @@ structure Art141_142Facts where
   giftAmountsPerRecipientBani : Option (List Nat)
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt141_142CasExemptionsAndExclusions`. -/
+/-- Result for `evalArt141And142CasExemptionsAndExclusions`. -/
 structure Art141_142Result where
   status : Art141_142Status
   exemptUnderArt141 : Art135CasTriStatus
@@ -859,7 +859,7 @@ deriving DecidableEq, Repr
       excluded vs CAS-taxable excess for `300 lei`/person/occasion gifts (`lit. b)`), 1-hiring-salary
       installation allowances (`lit. m)`), and the `33%` monthly base-salary aggregate cap combined with
       individual benefit sub-caps (`lit. aa^1)`). -/
-def evalArt141_142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict Art141_142Result :=
+def evalArt141And142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict Art141_142Result :=
   let mk (st : Art141_142Status) (e141 e142 : Art135CasTriStatus)
       (capOpt exclOpt taxOpt : Option Rat := none) : Art141_142Result := {
     status := st
@@ -1012,7 +1012,7 @@ inductive Art144_145CeilingKind where
   | unresolved
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt144_145SpecialInstitutionalCasBase`. -/
+/-- Outcome status for `evalArt144And145SpecialInstitutionalCasBase`. -/
 inductive Art144_145Status where
   | calculated
   | outsideScope
@@ -1024,7 +1024,7 @@ inductive Art144_145Status where
   | invalidCeilingReferenceParameter
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt144_145SpecialInstitutionalCasBase` (`Arts. 144, 145(1), 145(2)`). -/
+/-- Inputs for `evalArt144And145SpecialInstitutionalCasBase` (`Arts. 144, 145(1), 145(2)`). -/
 structure Art144_145Facts where
   beneficiaryKind : Art144_145BeneficiaryKind
   taxYear : Nat
@@ -1034,7 +1034,7 @@ structure Art144_145Facts where
   diplomaticTrainingSuspensionDays : Option Nat
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt144_145SpecialInstitutionalCasBase`. -/
+/-- Result for `evalArt144And145SpecialInstitutionalCasBase`. -/
 structure Art144_145Result where
   status : Art144_145Status
   incidence : Art144_145CasIncidence
@@ -1058,7 +1058,7 @@ deriving DecidableEq, Repr
       capped at `5 × G` (`Art. 143(2)`), `25%` CAS calculated/paid by the sending unit.
     - Art. 145(1)(b) & Art. 145(2) + Art. 135^1(2): Accompanying spouse with suspended contract -> last salary
       before departure capped at `3 × lowest active national gross minimum wage`, `25%` CAS. -/
-def evalArt144_145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict Art144_145Result :=
+def evalArt144And145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict Art144_145Result :=
   let mkPartial (st : Art144_145Status) (inc : Art144_145CasIncidence)
       (ck : Art144_145CeilingKind) (rateOpt : Option Nat) (capOpt : Option Nat := none) : Art144_145Result := {
     status := st
@@ -1116,7 +1116,7 @@ def evalArt144_145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict Ar
             match f.lowestActiveMinWageBani with
             | none => mkPartial .needsLowestMinimumWageForSpouseCap .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse (some 25)
             | some 0 => mkPartial .invalidCeilingReferenceParameter .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse (some 25)
-            | some mw => finish .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse amt (art145SpouseMinWageMult * mw) false
+            | some mw => finish .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse amt (art145SpouseMinimumWageMult * mw) false
     | .diplomaticTrainingOver90DaysArt145_1_c =>
         match f.diplomaticTrainingSuspensionDays with
         | none => mkPartial .needsDiplomaticSuspensionDurationDays .unresolved .fiveTimesBassAvgSalary none
@@ -1159,7 +1159,7 @@ inductive Art139_1ForeignRole where
   | nonQualifyingRole
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt139_1_147_1ForeignBoardCasAndD212`. -/
+/-- Outcome status for `evalArt139s1And147s1ForeignBoardCasAndD212`. -/
 inductive Art139_1Status where
   | calculatedAndD212Required
   | calculatedNominalOnlyOutsideCalendarRange
@@ -1170,7 +1170,7 @@ inductive Art139_1Status where
   | needsAnnualGrossRemuneration
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt139_1_147_1ForeignBoardCasAndD212` (`Arts. 139^1, 147^1, 146(12), 122`). -/
+/-- Inputs for `evalArt139s1And147s1ForeignBoardCasAndD212` (`Arts. 139^1, 147^1, 146(12), 122`). -/
 structure Art139_1Facts where
   role : Art139_1ForeignRole
   activityPerformedAbroad : Bool
@@ -1181,7 +1181,7 @@ structure Art139_1Facts where
   annualGrossCashAndBenefitsBani : Option Nat
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt139_1_147_1ForeignBoardCasAndD212`. -/
+/-- Result for `evalArt139s1And147s1ForeignBoardCasAndD212`. -/
 structure Art139_1Result where
   status : Art139_1Status
   inArt139_1Scope : Art135CasTriStatus
@@ -1199,7 +1199,7 @@ deriving DecidableEq, Repr
     (`Art. 147^1`) for foreign board, directorate, supervisory, administrator, director, censor, founder,
     AGA, or similar management remuneration earned abroad from non-resident payers without a Romanian PE,
     subject to EU/bilateral social security coordination and `Art. 146(12)` 25% calculation. -/
-def evalArt139_1_147_1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art139_1Result :=
+def evalArt139s1And147s1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art139_1Result :=
   let mk (st : Art139_1Status) (inSc d212 : Art135CasTriStatus)
       (rateOpt : Option Nat := none) : Art139_1Result := {
     status := st
@@ -1273,7 +1273,7 @@ def evalArt139_1_147_1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art13
 ## 9. Arts. 148(1), (3), (4) & 150(1)-(2) — Multi-Source Annual CAS Base, Voluntary Option Timeliness & Specific Exemptions
 -/
 
-/-- Outcome status for `evalArt148_150AnnualCasBaseAndExemptions`. -/
+/-- Outcome status for `evalArt148To150AnnualCasBaseAndExemptions`. -/
 inductive Art148_150Status where
   | mandatoryCasCalculated
   | mandatoryCasNominalOnlyOutsideCalendarRange
@@ -1296,7 +1296,7 @@ inductive Art148_150Status where
   | needsVoluntaryOptionD212FilingDate
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt148_150AnnualCasBaseAndExemptions` (`Arts. 148(1)-(4), 150(1)-(2), 135^1(3)`).
+/-- Inputs for `evalArt148To150AnnualCasBaseAndExemptions` (`Arts. 148(1)-(4), 150(1)-(2), 135^1(3)`).
     - Separates ALL four Art. 148(3) components: real-system independent net (`Arts. 68, 68^3`),
       annual income norm (`Art. 69`), **gross** sports-contract income (`Art. 68^1`), and net IP
       (`Arts. 72, 72^1, 73`, excluding `Art. 72(3)`).
@@ -1321,7 +1321,7 @@ structure Art148_150Facts where
   chosenAnnualBaseBani : Option Nat
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt148_150AnnualCasBaseAndExemptions`. -/
+/-- Result for `evalArt148To150AnnualCasBaseAndExemptions`. -/
 structure Art148_150Result where
   status : Art148_150Status
   art150_1ExemptionApplied : Art135CasTriStatus
@@ -1346,7 +1346,7 @@ deriving DecidableEq, Repr
       no stored wage is in force; an income year whose 1 January lies before the first stored wage is answered
       with `beforeCoverage`), evaluates 12 MW / 24 MW floors, rejects under-floor chosen bases without
       silent clamping, and verifies Art. 148(4) voluntary option timeliness against the Art. 122(3) D212 deadline. -/
-def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art148_150Result :=
+def evalArt148To150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art148_150Result :=
   let mk (st : Art148_150Status) (e150_1 e150_2 : Art135CasTriStatus)
       (mwOpt cumOpt t12Opt t24Opt flrOpt : Option Nat := none)
       (casEx : Option Rat := none) (casRnd : Option Bani := none)
@@ -1406,7 +1406,7 @@ def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art
           mk .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 .no e150_2Out none (some 0)
         else
           let mwOpt : Option Nat :=
-            match jan1MinWageBani f.incomeYear with
+            match evalJan1MinimumWageBani f.incomeYear with
             | some w => some w
             | none => f.suppliedJan1HgMinWageBani
           match mwOpt with
@@ -1510,69 +1510,69 @@ def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art
 theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
     (hc : c ≠ .nonTitleVContributionOrTax) (y : Nat) (hy : y = 2025 ∨ y = 2026)
     (wages : List Nat) (sup : Option Nat) :
-    (evalArt135TitleVScopeAndMinWage
+    (evalArt135TitleVScopeAndMinimumWage
       ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).map
         (·.selectedMinWageBani)
       = .value (if sup.any (· != 405000) then none else some 405000) := by
   have hjan := jan1MinWageBani_eq y hy
   have hcov : isBeforeWageCoverage y = false := by rcases hy with rfl | rfl <;> decide +kernel
   rcases hy with rfl | rfl <;> cases c <;>
-    simp_all [evalArt135TitleVScopeAndMinWage, Core.Verdict.map] <;>
+    simp_all [evalArt135TitleVScopeAndMinimumWage, Core.Verdict.map] <;>
     split <;> rfl
 
 /-- Universal Art. 137(2) invariant: Art. 60 PIT exemption NEVER waives CAS on salary income once
     coordination and Romanian declaration duty are confirmed. -/
 theorem art137_2_preserves_salary_cas_under_art60 (y : Nat) (hy : evalCasYearCovered y = .value ()) :
-    (evalArt136_137CasTaxpayerAndScope
+    (evalArt136And137CasTaxpayerAndScope
       ⟨.residentIndividualLitA, .salaryOrAssimilatedLitA, y, some true, some true,
        none, none, none, none, none, true⟩).map (·.incomeSubjectToCasArt137) = .value .yes := by
-  simp [evalArt136_137CasTaxpayerAndScope, Art136EntityCategory.isIndividual, hy, Core.Verdict.bind,
+  simp [evalArt136And137CasTaxpayerAndScope, Art136EntityCategory.isIndividual, hy, Core.Verdict.bind,
     Core.Verdict.map]
 
 /-- Universal Art. 139(4) invariant: administrator/censor/committee remuneration enters the monthly CAS base
     identically regardless of entity affiliation, pensioner status, or CIM employee status. -/
 theorem art139_4_invariant_to_affiliation_pensioner_cim (y base adm exc : Nat)
     (ext1 pen1 cim1 ext2 pen2 cim2 : Bool) (entries : List Art140EmployeeBaseEntry) :
-    evalArt139_140SalaryAndEmployerCasBase
+    evalArt139And140SalaryAndEmployerCasBase
       ⟨y, some true, false, base, adm, ext1, pen1, cim1, .none, 0, none, none, none, none, none, exc, entries, none, none⟩ =
-    evalArt139_140SalaryAndEmployerCasBase
+    evalArt139And140SalaryAndEmployerCasBase
       ⟨y, some true, false, base, adm, ext2, pen2, cim2, .none, 0, none, none, none, none, none, exc, entries, none, none⟩ := by
   rfl
 
 /-- Universal Art. 144 + Art. 146(6) invariant: in every tax year with a stored CAS rate, CNAS sickness
     CAS base NEVER exceeds `5 * G`. -/
 theorem art144_capped_at_five_bass (y amt g : Nat) (hy : evalCasYearCovered y = .value ()) (hg : 0 < g) :
-    (evalArt144_145SpecialInstitutionalCasBase
+    (evalArt144And145SpecialInstitutionalCasBase
       ⟨.cnasSicknessArt1_2OptionalOug158, y, some amt, some g, none, none⟩).map (·.cappedMonthlyCasBaseBani)
       = .value (some (min amt (5 * g))) := by
   cases g with
   | zero => omega
   | succ g' =>
-      simp [evalArt144_145SpecialInstitutionalCasBase, art145BassCeilingMult, hy, Core.Verdict.bind,
+      simp [evalArt144And145SpecialInstitutionalCasBase, art145BassCeilingMult, hy, Core.Verdict.bind,
         Core.Verdict.map]
 
 /-- Universal Art. 145(2) spouse invariant: in every tax year with a stored CAS rate, accompanying spouse
     CAS base NEVER exceeds `3 * lowestMW`. -/
 theorem art145_2_spouse_capped_at_three_mw (y amt mw : Nat) (hy : evalCasYearCovered y = .value ()) (hmw : 0 < mw) :
-    (evalArt144_145SpecialInstitutionalCasBase
+    (evalArt144And145SpecialInstitutionalCasBase
       ⟨.accompanyingSpouseSuspendedArt145_1_b, y, some amt, none, some mw, none⟩).map (·.cappedMonthlyCasBaseBani)
       = .value (some (min amt (3 * mw))) := by
   cases mw with
   | zero => omega
   | succ mw' =>
-      simp [evalArt144_145SpecialInstitutionalCasBase, art145SpouseMinWageMult, hy, Core.Verdict.bind,
+      simp [evalArt144And145SpecialInstitutionalCasBase, art145SpouseMinimumWageMult, hy, Core.Verdict.bind,
         Core.Verdict.map]
 
 /-- Universal Art. 150(2) invariant: in every income year with a stored minimum wage on 1 January, salary
     income exempts ONLY IP (`lit. b^1)`), NEVER sports gross or independent real/norm income (`lit. b)`). -/
 theorem art150_2_salary_never_exempts_sports_or_independent (y indepReal indepNorm sportsGross ipNet : Nat)
     (hy : isBeforeWageCoverage y = false) (hpos : 0 < indepReal + indepNorm + sportsGross) :
-    (evalArt148_150AnnualCasBaseAndExemptions
+    (evalArt148To150AnnualCasBaseAndExemptions
       ⟨y, some 405000, false, false, none, true, indepReal, indepNorm, sportsGross, ipNet, false, none, none⟩).map
         (·.cumulatedApplicableIncomeArt148_3Bani)
       = .value (some (indepReal + indepNorm + sportsGross)) := by
   have hne : ¬ (indepReal + indepNorm + sportsGross = 0) := by omega
-  simp only [evalArt148_150AnnualCasBaseAndExemptions, hy, ↓reduceIte, Bool.false_eq_true,
+  simp only [evalArt148To150AnnualCasBaseAndExemptions, hy, ↓reduceIte, Bool.false_eq_true,
     Bool.not_false, Nat.add_zero, Bool.and_false, Core.Verdict.map]
   congr 1
   split
@@ -1583,53 +1583,53 @@ set_option synthInstance.maxSize 1024 in
 /-- Kernel-checked regression suite across all 7 evaluators (Arts. 135–150). -/
 theorem art135_150_cas_gold_regressions :
     -- 1. Art. 135^1(2) lowest of [458200, 405000, 432500] = 405000; Art. 135^1(3) 2026 Jan-1 = 405000
-    let lowestWageResult := evalArt135TitleVScopeAndMinWage
+    let lowestWageResult := evalArt135TitleVScopeAndMinimumWage
       ⟨.casPublicPension, .lowestConcurrentArt145SpouseCap, 2026, some true, none, [458200, 405000, 432500], none, none, .notApplicableDomestic, none⟩
-    let rJan1 := evalArt135TitleVScopeAndMinWage
+    let rJan1 := evalArt135TitleVScopeAndMinimumWage
       ⟨.casPublicPension, .annualJan1Art148CasThresholds, 2026, none, none, [432500], none, none, .notApplicableDomestic, none⟩
-    let rFor := evalArt135TitleVScopeAndMinWage
+    let rFor := evalArt135TitleVScopeAndMinimumWage
       ⟨.casPublicPension, .foreignIncomeRoutingArt135_2, 2026, none, none, [], none, none, .foreignBoardOrManagementArt139_1, some true⟩
     -- 2. Art. 136/137: Digital nomad 183d excluded vs 184d taxed; prosumer 27.00 kW non-OUG44 excluded vs 27.01 kW taxed; Art. 60 preserves CAS
-    let rNom183 := evalArt136_137CasTaxpayerAndScope
+    let rNom183 := evalArt136And137CasTaxpayerAndScope
       ⟨.nonResidentIndividualLitB, .independentActivityOrdinaryLitB, 2026, some true, some true, some true, some 183, none, none, none, false⟩
-    let rNom184 := evalArt136_137CasTaxpayerAndScope
+    let rNom184 := evalArt136And137CasTaxpayerAndScope
       ⟨.nonResidentIndividualLitB, .independentActivityOrdinaryLitB, 2026, some true, some true, some true, some 184, none, none, none, false⟩
-    let rPros27 := evalArt136_137CasTaxpayerAndScope
+    let rPros27 := evalArt136And137CasTaxpayerAndScope
       ⟨.residentIndividualLitA, .independentProsumerElectricitySaleLitB, 2026, some true, some true, none, none, some false, some true, some 2700, false⟩
-    let rPros2701 := evalArt136_137CasTaxpayerAndScope
+    let rPros2701 := evalArt136And137CasTaxpayerAndScope
       ⟨.residentIndividualLitA, .independentProsumerElectricitySaleLitB, 2026, some true, some true, none, none, some false, some true, some 2701, false⟩
     -- 3. Art. 139(1)(j), 139(4), 140(1): domestic delegation cap + administrator pensioner included + employer 4%/8% aggregation
-    let rSal := evalArt139_140SalaryAndEmployerCasBase
+    let rSal := evalArt139And140SalaryAndEmployerCasBase
       ⟨2026, some true, false, 1000000, 500000, true, true, false,
        .employeeDomesticLitJ1, 100000, some 2300, some 10, none, some 1000000, some 20, 0,
        [⟨.particularConditions4Pct, 1000000, false⟩, ⟨.specialConditions8Pct, 500000, false⟩,
         ⟨.normalConditions, 800000, false⟩, ⟨.specialConditions8Pct, 300000, true⟩], none, none⟩
     -- 4. Art. 141(b) requires compulsory own-system obligation; Art. 142(b) 300 lei gift cap (500 -> 300 excl, 200 taxable)
-    let r141Own := evalArt141_142CasExemptionsAndExclusions
+    let r141Own := evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .ownSocialInsuranceSystemLitB, some true, .noneArt142TaxableSalary, none, 500000, none, none, none, none, 0, none⟩
-    let r141OwnNo := evalArt141_142CasExemptionsAndExclusions
+    let r141OwnNo := evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .ownSocialInsuranceSystemLitB, some false, .noneArt142TaxableSalary, none, 500000, none, none, none, none, 0, none⟩
-    let r142Gift := evalArt141_142CasExemptionsAndExclusions
+    let r142Gift := evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .noneArt141, none, .holidayGiftOccasionLitB, some true, 50000, some 1, none, none, none, 0, none⟩
     -- 5. Art. 144 CNAS sickness capped at 5*9192=45960 (50000 -> 11490 CAS withheld); Art. 145(2) spouse capped at 3*4050=12150; diplomatic <= 90d outside
-    let r144Cap := evalArt144_145SpecialInstitutionalCasBase
+    let r144Cap := evalArt144And145SpecialInstitutionalCasBase
       ⟨.cnasSicknessArt1_2OptionalOug158, 2026, some 5000000, some 919200, none, none⟩
-    let r145Sp := evalArt144_145SpecialInstitutionalCasBase
+    let r145Sp := evalArt144And145SpecialInstitutionalCasBase
       ⟨.accompanyingSpouseSuspendedArt145_1_b, 2026, some 1500000, none, some 405000, none⟩
-    let r145Dip90 := evalArt144_145SpecialInstitutionalCasBase
+    let r145Dip90 := evalArt144And145SpecialInstitutionalCasBase
       ⟨.diplomaticTrainingOver90DaysArt145_1_c, 2026, some 1000000, some 919200, none, some 90⟩
     -- 6. Art. 139^1 / 147^1 foreign board 2025 -> 25% due 2026-05-25; pre-2021 rejected
-    let r139s1 := evalArt139_1_147_1ForeignBoardCasAndD212
+    let r139s1 := evalArt139s1And147s1ForeignBoardCasAndD212
       ⟨.boardMemberCA, true, false, false, 2025, some true, some 4000000⟩
-    let r139s1Old := evalArt139_1_147_1ForeignBoardCasAndD212
+    let r139s1Old := evalArt139s1And147s1ForeignBoardCasAndD212
       ⟨.boardMemberCA, true, false, false, 2020, some true, some 4000000⟩
     -- 7. Art. 148/150: salaried sports(50,000) + IP(40,000) in 2025 -> IP exempt, sports >= 12*4050=48,600 -> floor 48,600;
     --    voluntary option below 12 MW timely on 2026-05-25 vs late on 2026-05-26
-    let r148Sp := evalArt148_150AnnualCasBaseAndExemptions
+    let r148Sp := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, true, 0, 0, 5000000, 4000000, false, none, some 4860000⟩
-    let r148VolOk := evalArt148_150AnnualCasBaseAndExemptions
+    let r148VolOk := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 25), some 4860000⟩
-    let r148VolLate := evalArt148_150AnnualCasBaseAndExemptions
+    let r148VolLate := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 26), some 4860000⟩
     lowestWageResult.map (·.selectedMinWageBani) = .value (some 405000) ∧
     rJan1.map (·.selectedMinWageBani) = .value (some 405000) ∧
@@ -1671,38 +1671,38 @@ theorem art135_150_cas_gold_regressions :
 /-- Kernel regressions for ALL blocking (B1-B2) and non-blocking (N2-N5) findings in `neon2_crossval_art135_150.md`. -/
 theorem art135_150_crossval_audit_regressions :
     -- B1: Individual exemptUnderArt141 = true preserves employer Art. 140(1) 4% deosebite base & 400 lei CAS!
-    let b1Emp := evalArt139_140SalaryAndEmployerCasBase
+    let b1Emp := evalArt139And140SalaryAndEmployerCasBase
       ⟨2026, some true, true, 0, 0, false, false, false, .none, 0, none, none, none, none, none, 0,
        [⟨.particularConditions4Pct, 1000000, false⟩], none, none⟩
     -- B2: Pre-enactment historical regimes referred (2020 Art. 148, 2021 Art. 142(b) 300 lei, 2022 Art. 142(aa^1) 33%,
     --     2017 Art. 139/140 & Art. 144/145); Art. 148(4) rejects Art. 150(2)-exempt IP-only and zero-income voluntary options!
-    let b2_2020 := evalArt148_150AnnualCasBaseAndExemptions
+    let b2_2020 := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2020, some 223000, false, false, none, false, 6000000, 0, 0, 0, false, none, some 2676000⟩
-    let b2_gift21 := evalArt141_142CasExemptionsAndExclusions
+    let b2_gift21 := evalArt141And142CasExemptionsAndExclusions
       ⟨2021, .noneArt141, none, .holidayGiftOccasionLitB, some true, 50000, some 1, none, none, none, 0, none⟩
-    let b2_33_22 := evalArt141_142CasExemptionsAndExclusions
+    let b2_33_22 := evalArt141And142CasExemptionsAndExclusions
       ⟨2022, .noneArt141, none, .monthly33PctCappedBenefitLitAA1, some true, 50000, none, none, some 500000, some 100000, 0, none⟩
-    let b2_sal17 := evalArt139_140SalaryAndEmployerCasBase
+    let b2_sal17 := evalArt139And140SalaryAndEmployerCasBase
       ⟨2017, some true, false, 1000000, 0, false, false, false, .none, 0, none, none, none, none, none, 0, [], none, none⟩
-    let b2_144_17 := evalArt144_145SpecialInstitutionalCasBase
+    let b2_144_17 := evalArt144And145SpecialInstitutionalCasBase
       ⟨.cnasSicknessArt1_2OptionalOug158, 2017, some 1000000, some 313100, none, none⟩
-    let b2_volIpEx := evalArt148_150AnnualCasBaseAndExemptions
+    let b2_volIpEx := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, true, 0, 0, 0, 4000000, true, some (ymd 2026 5 25), some 4860000⟩
-    let b2_volZero := evalArt148_150AnnualCasBaseAndExemptions
+    let b2_volZero := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, 0, 0, 0, 0, true, some (ymd 2026 5 25), some 4860000⟩
     -- N2: Digital nomad days = 500 rejected
-    let n2Days500 := evalArt136_137CasTaxpayerAndScope
+    let n2Days500 := evalArt136And137CasTaxpayerAndScope
       ⟨.nonResidentIndividualLitB, .independentActivityOrdinaryLitB, 2026, some true, some true, some true, some 500, none, none, none, false⟩
     -- N3: Delegation travelDays = 100 rejected
-    let n3Trav100 := evalArt139_140SalaryAndEmployerCasBase
+    let n3Trav100 := evalArt139And140SalaryAndEmployerCasBase
       ⟨2026, some true, false, 1000000, 0, false, false, false, .employeeDomesticLitJ1, 100000, some 2300, some 100, none, some 1000000, some 20, 0, [], none, none⟩
     -- N4: Art. 139^1 / 147^1 gross = 0 -> zeroRemunerationNoCasDue, d212FilingRequired = .no
-    let n4Zero := evalArt139_1_147_1ForeignBoardCasAndD212
+    let n4Zero := evalArt139s1And147s1ForeignBoardCasAndD212
       ⟨.boardMemberCA, true, false, false, 2025, some true, some 0⟩
     -- N5: Prosumer > 27 kW (50.00 kW) decides without asking OUG 44/contract; ANOFM payer skips individual declaration prompt
-    let n5Pros50 := evalArt136_137CasTaxpayerAndScope
+    let n5Pros50 := evalArt136And137CasTaxpayerAndScope
       ⟨.residentIndividualLitA, .independentProsumerElectricitySaleLitB, 2026, some true, some true, none, none, none, none, some 5000, false⟩
-    let n5Anofm := evalArt136_137CasTaxpayerAndScope
+    let n5Anofm := evalArt136And137CasTaxpayerAndScope
       ⟨.anofmUnemploymentBudgetLitD, .unemploymentAllowanceLitC, 2026, some true, none, none, none, none, none, none, false⟩
     b1Emp.map (·.status) = .value (.exemptUnderArt141) ∧
     b1Emp.map (·.individualCasDue25ExactBani) = .value (some 0) ∧
@@ -1725,7 +1725,7 @@ theorem art135_150_crossval_audit_regressions :
 /-- The two annual thresholds are inclusive. Exactly 12 or 24 wages already require
     the corresponding minimum base, even where the taxpayer has not chosen one. -/
 theorem art148_inclusive_thresholds :
-    let assess := fun income => evalArt148_150AnnualCasBaseAndExemptions
+    let assess := fun income => evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, income, 0, 0, 0, false, none, none⟩
     (assess 4859999).map (·.status) = .value .below12MinimumWageNoMandatoryCas ∧
     (assess 4860000).map (·.minimumRequiredBaseBani) = .value (some 4860000) ∧
@@ -1742,10 +1742,10 @@ theorem art139_142_independent_limits :
        100000, some 2000, some 20, none, some 30000, some 20, 0,
        [⟨.otherConditions0Pct, 1000000, false⟩, ⟨.particularConditions4Pct, 1000000, false⟩],
        some 5, none⟩
-    let may := evalArt139_140SalaryAndEmployerCasBase f
-    let beforeCoverage := evalArt139_140SalaryAndEmployerCasBase { f with taxYear := 2024 }
-    let incomplete := evalArt139_140SalaryAndEmployerCasBase { f with travelDays := none }
-    let gifts := evalArt141_142CasExemptionsAndExclusions
+    let may := evalArt139And140SalaryAndEmployerCasBase f
+    let beforeCoverage := evalArt139And140SalaryAndEmployerCasBase { f with taxYear := 2024 }
+    let incomplete := evalArt139And140SalaryAndEmployerCasBase { f with travelDays := none }
+    let gifts := evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .noneArt141, none, .holidayGiftOccasionLitB, some true, 60000,
        some 2, none, none, none, 0, some [50000, 10000]⟩
     beforeCoverage = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧

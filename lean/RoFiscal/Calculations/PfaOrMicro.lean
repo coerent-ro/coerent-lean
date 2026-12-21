@@ -73,15 +73,15 @@ def evalMicroSrlNetKeptExact (year : Nat) (mw rev exp : Bani)
   Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalPayoutYearCoverage year year) fun _ =>
     Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalPreviousYearEndEurRon4 year givenRon4) fun eurRon4 =>
       Core.Verdict.bind
-        (RoFiscal.Calculations.CompanyPayout.resolveMicroTurnoverTax
+        (RoFiscal.Calculations.CompanyPayout.evalMicroTurnoverTax
           (RoFiscal.Calculations.CompanyPayout.microHigherRateTier year eurRon4)
           rev.toNat
           micro2025HasListedCaen
           micro2025QuarterlyRevenuesBani
           micro2025QuarterlyListedCaen) fun microTax =>
-        Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinWageBani year) fun statutoryMw =>
+        Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinimumWageBani year) fun statutoryMw =>
           if mw != (statutoryMw : Bani) then
-            .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinWage)
+            .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage)
           else
             .value (microSrlNetFromTax year mw rev exp microTax)
 
@@ -100,15 +100,15 @@ def evalPfaOrMicroSigned (year : Nat) (mw rev exp : Bani) (floorExempt : Bool :=
   Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalPayoutYearCoverage year year) fun ceilingEur =>
     Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalPreviousYearEndEurRon4 year givenRon4) fun eurRon4 =>
       Core.Verdict.bind
-        (RoFiscal.Calculations.CompanyPayout.resolveMicroTurnoverTax
+        (RoFiscal.Calculations.CompanyPayout.evalMicroTurnoverTax
           (RoFiscal.Calculations.CompanyPayout.microHigherRateTier year eurRon4)
           rev.toNat
           micro2025HasListedCaen
           micro2025QuarterlyRevenuesBani
           micro2025QuarterlyListedCaen) fun microTax =>
-        Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinWageBani year) fun statutoryMw =>
+        Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinimumWageBani year) fun statutoryMw =>
           if mw != (statutoryMw : Bani) then
-            .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinWage)
+            .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage)
           else
             let profit : Bani := rev - exp
             let pfaExact : Rat := pfaNetKeptExact year mw profit floorExempt
@@ -179,12 +179,12 @@ theorem micro_ceiling_boundary_and_owner_agreement :
   decide +kernel
 
 /-- Consistency with article owners (`Art135_150_Cas`, `Art153_183_Cass`, `Art94_97`,
-    `Art58_72s1`) and `AnnualReturn.evalD212Gold` on loss, salary floor cutover, and crossover points. -/
+    `Art58_72s1`) and `AnnualReturn.evalAnnualReturn` on loss, salary floor cutover, and crossover points. -/
 theorem pfa_or_micro_agrees_with_owners_and_d212 :
     let mw : Bani := 405000
     let sched : RoFiscal.Calculations.AnnualReturn.D212MinimumWageSchedule := { jan1Bani := 405000, midYearBani := none }
     let d212Owed (rev exp sal : Nat) : Option Rat :=
-      match RoFiscal.Calculations.AnnualReturn.evalD212Gold 2026 sched { pfaGrossBani := rev, pfaDeductibleBani := exp, salaryBani := sal } with
+      match RoFiscal.Calculations.AnnualReturn.evalAnnualReturn 2026 sched { pfaGrossBani := rev, pfaDeductibleBani := exp, salaryBani := sal } with
       | .value r => some r.totalD212OwedExactBani
       | _ => none
     RoFiscal.Articles.Art135_150_Cas.minDueBani mw 4860000 = 1215000 ∧
@@ -231,11 +231,11 @@ theorem pfa_or_micro_dated_verdict_guards :
     evalMicroSrlNetKeptExact 2024 mw25 10000000 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 2025: missing CAEN activity status, missing quarterly split above 60,000 EUR, and valid below 60,000 EUR
     evalPfaOrMicroSigned 2025 mw25 10000000 0 =
-      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicro2025ActivityStatus]) ∧
+      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalActivityStatus]) ∧
     evalMicroSrlNetKeptExact 2025 mw25 10000000 0 =
-      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicro2025ActivityStatus]) ∧
+      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalActivityStatus]) ∧
     evalPfaOrMicroSigned 2025 mw25 30000000 0 (micro2025HasListedCaen := some false) =
-      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicro2025QuarterlySplit]) ∧
+      .blocked (.missing [RoFiscal.Calculations.CompanyPayout.factKeyMicroTransitionalQuarterlySplit]) ∧
     isValueCap (evalPfaOrMicroSigned 2025 mw25 20000000 0 (micro2025HasListedCaen := some false)) 124352500 = true ∧
     -- 2027: pending BNR year-end rate, zero-FX rejection (conflict 52102), statutory wage check, and explicit given rate
     evalPfaOrMicroSigned 2027 mw27 10000000 0 =
@@ -249,7 +249,7 @@ theorem pfa_or_micro_dated_verdict_guards :
     evalMicroCapBani 2027 (givenRon4 := some 0) =
       .blocked (.conflict 52102 52102) ∧
     evalPfaOrMicroSigned 2027 mw25 10000000 0 (givenRon4 := some 51000) =
-      .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinWage) ∧
+      .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage) ∧
     isValueCap (evalPfaOrMicroSigned 2027 mw27 10000000 0 (givenRon4 := some 51000)) 51000000 = true ∧
     -- 2026: exact agreement on signed loss and upper crossover point
     evalPfaOrMicroSigned 2026 mw25 1000000 2000000 = .value {

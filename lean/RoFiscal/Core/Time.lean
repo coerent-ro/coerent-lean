@@ -551,14 +551,14 @@ structure FiscalYear where
   isModified : Bool
 deriving DecidableEq, Repr
 
-def calendarFY (y : Nat) : FiscalYear :=
+def mkCalendarFiscalYear (y : Nat) : FiscalYear :=
   { startDay := ymd (y : Int) 1 1
     endDayExcl := ymd ((y + 1 : Nat) : Int) 1 1
     startYear := y
     endYear := y
     isModified := false }
 
-def modifiedFY (sy : Nat) (sm sd : Nat) (ey : Nat) (em ed : Nat) : FiscalYear :=
+def mkModifiedFiscalYear (sy : Nat) (sm sd : Nat) (ey : Nat) (em ed : Nat) : FiscalYear :=
   { startDay := ymd (sy : Int) sm sd
     endDayExcl := ymd (ey : Int) em ed
     startYear := sy

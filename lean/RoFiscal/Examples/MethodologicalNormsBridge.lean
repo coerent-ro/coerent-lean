@@ -362,7 +362,7 @@ theorem certified_17_stale_article_defects_verified :
 /-- **Substantive Conflict Witness `HG-CONFLICT-01` (`Titlul III | pct. 1` vs live 2026 `TitleII_III`)**:
     Under HG 1/2016 `Titlul III | pct. 1` (stale EUR 500,000 threshold at 2025-12-31 BNR `5.0985` = `2,549,250 lei`),
     an SRL with `1,500,000 lei` (`150,000,000 bani`) accounting turnover is **eligible** (`true`).
-    Under live 2026 `TitleII_III.evalMicroEligibilityGold` (`Art. 47(1)(c)` EUR 100,000 = `509,850 lei` &
+    Under live 2026 `TitleII_III.evalMicroEligibility` (`Art. 47(1)(c)` EUR 100,000 = `509,850 lei` &
     `Art. 54(1)` accounting turnover), the same SRL is **ineligible** (`false`), proving `normOutput ≠ live2026Output`! -/
 theorem hg_conflict_01_substantive_witness :
     let bnr2025Dec31 : BnrRate := { ron4 := 50985, pos := by omega }
@@ -379,7 +379,7 @@ theorem hg_conflict_01_substantive_witness :
                          controls := [], pfaLinks := [] }
         bnrClosePrevFY := some bnr2025Dec31 }
     let live2026Output : Option Bool :=
-      match RoFiscal.Articles.TitleII_III.evalMicroEligibilityGold facts with
+      match RoFiscal.Articles.TitleII_III.evalMicroEligibility facts with
       | .value .eligible => some true
       | .value (.ineligible _) => some false
       | _ => none
@@ -600,36 +600,36 @@ structure ImcaCase where
   compProfitTax : Nat    -- profit tax for comparison (mii lei)
 deriving DecidableEq, Repr
 
-def statuteImca2026Triggered (c : ImcaCase) : Prop :=
+def statuteImcaTriggered (c : ImcaCase) : Prop :=
   c.compProfitTax * 200 < c.turnoverBase     -- equivalent to compProfitTax < 0.5% * turnoverBase
 
 def hgNormImca1PctTriggered (c : ImcaCase) : Prop :=
   c.compProfitTax * 100 < c.turnoverBase     -- equivalent to compProfitTax < 1% * turnoverBase
 
 theorem stale_imca_1pct_norm_violates_hierarchy :
-    ¬ NormRespectsHierarchy statuteImca2026Triggered hgNormImca1PctTriggered
-        (fun c => ¬ statuteImca2026Triggered c) (fun c => ¬ hgNormImca1PctTriggered c) := by
+    ¬ NormRespectsHierarchy statuteImcaTriggered hgNormImca1PctTriggered
+        (fun c => ¬ statuteImcaTriggered c) (fun c => ¬ hgNormImca1PctTriggered c) := by
   intro h
   have hHg : hgNormImca1PctTriggered ⟨670000, 4300⟩ := by
     unfold hgNormImca1PctTriggered
     decide +kernel
-  have hStat : statuteImca2026Triggered ⟨670000, 4300⟩ := h.norm_adds_no_obligation ⟨670000, 4300⟩ hHg
-  have hNotStat : ¬ statuteImca2026Triggered ⟨670000, 4300⟩ := by
-    unfold statuteImca2026Triggered
+  have hStat : statuteImcaTriggered ⟨670000, 4300⟩ := h.norm_adds_no_obligation ⟨670000, 4300⟩ hHg
+  have hNotStat : ¬ statuteImcaTriggered ⟨670000, 4300⟩ := by
+    unfold statuteImcaTriggered
     decide +kernel
   exact hNotStat hStat
 
 /-- Stale threshold mismatch #3 (Microenterprise 500,000 EUR vs live 2026 Art. 47(1)(c) 100,000 EUR):
     HG 1/2016 Titlul III | pct. 1 Exemplul 2 (`1,500,000 lei` at illustrative `5 lei/EUR`, or
     `509,850 lei` at actual 2025-12-31 BNR `5.0985`) fails `NormMatchesStatute`. -/
-def statuteMicro2026Eligible (revLei : Nat) : Prop := revLei ≤ 509850
+def statuteMicroEligible (revLei : Nat) : Prop := revLei ≤ 509850
 def hgNormMicroStaleEligible (revLei : Nat) : Prop := revLei ≤ 2500000
 
 theorem stale_micro_500k_norm_fails_statute_match :
-    ¬ NormMatchesStatute statuteMicro2026Eligible hgNormMicroStaleEligible := by
+    ¬ NormMatchesStatute statuteMicroEligible hgNormMicroStaleEligible := by
   intro h
   have hIff := (h.iff_obligation 1500000).mp (by unfold hgNormMicroStaleEligible; omega)
-  unfold statuteMicro2026Eligible at hIff
+  unfold statuteMicroEligible at hIff
   omega
 
 /-! ## 3. Official HG nr. 1/2016 Worked Examples (`"Exemplu:"`) — Kernel-Verified -/

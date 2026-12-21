@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art378_385
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (cpcFreeDaysDeadlineVerdict nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (cpcFreeDaysDeadlineVerdict evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -166,7 +166,7 @@ deriving DecidableEq, Repr
     - `Art. 379(1)-(2)`: activity in Romania requires valid `Art. 359(1)` Commission authorization
       following an Annex 20 application to territorial customs. Under HG 48(3) only the EU entry
       customs offices declaration and product list (CN and excise codes, annual quantities) attach. -/
-def evalArt378_379ConsignorScopeAndActivity (f : Art378_379Facts) : Art378_379Result :=
+def evalArt378And379ConsignorScopeAndActivity (f : Art378_379Facts) : Art378_379Result :=
   match f.activityKind with
   | .holdStoreOrProduceUnderSuspension | .dispatchFromNonImportDomesticPremises =>
       { status := .prohibitedOutsideImportDispatchScope
@@ -321,7 +321,7 @@ deriving DecidableEq, Repr
       preservation of the original validity start under HG 50(3). On-request amendment follows
       `HG pct. 50(4)`.
     - `Art. 382(1)-(2)`: written motivated refusal; appealable to MF central appeals structure. -/
-def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleFacts) : Art381_382LifecycleResult :=
+def evalArt381And382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleFacts) : Art381_382LifecycleResult :=
   match f.operationKind with
   | .initialIssuanceArt381_1_4 =>
       let deadline : Art378DateStatus :=
@@ -565,7 +565,7 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
               breachExcludedFromArt385_1_aRevocation := .yes }
           else
             let rawDue := dayOfFollowingMonth (yr : Int) mo 15
-            match unwrapVerdictDay (nextWorkingDayVerdict rawDue) with
+            match unwrapVerdictDay (evalNextWorkingDayVerdict rawDue) with
             | none =>
                 { status := .outsideHolidayCalendar2025_2032
                   statutoryDeadline := .notApplicable
@@ -762,10 +762,10 @@ def evalArt385ConsignorRevocationAndAppeals (f : Art385RevocationFacts) : Art385
     to hold, store, or produce excisable goods under excise duty suspension, and may dispatch ONLY
     from the place of import upon release for free circulation. -/
 theorem art378_consignor_cannot_hold_store_or_produce_under_suspension (f : Art378_379Facts) :
-    (evalArt378_379ConsignorScopeAndActivity f).holdingStorageOrProductionUnderSuspensionPermitted = .no ∧
-    (evalArt378_379ConsignorScopeAndActivity f).dispatchFromPlaceOfImportOnly = .yes := by
+    (evalArt378And379ConsignorScopeAndActivity f).holdingStorageOrProductionUnderSuspensionPermitted = .no ∧
+    (evalArt378And379ConsignorScopeAndActivity f).dispatchFromPlaceOfImportOnly = .yes := by
   cases f with
-  | mk act _ _ _ => cases act <;> simp [evalArt378_379ConsignorScopeAndActivity]
+  | mk act _ _ _ => cases act <;> simp [evalArt378And379ConsignorScopeAndActivity]
 
 /-- **Universal Theorem (`Art. 380(d)`)**: Positive ANAF tax arrears ALWAYS disqualify registered
     consignor authorization. -/
@@ -785,8 +785,8 @@ theorem art380_d_positive_anaf_arrears_disqualifies (f : Art380ConditionsFacts) 
 /-- **Universal Theorem (`Art. 381(2)`)**: Tacit approval NEVER applies to registered consignor
     authorization procedures. -/
 theorem art381_2_tacit_approval_never_applies (f : Art381_382LifecycleFacts) :
-    (evalArt381_382ConsignorIssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt381_2 = .no := by
-  unfold evalArt381_382ConsignorIssuanceAmendmentAndRefusal
+    (evalArt381And382ConsignorIssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt381_2 = .no := by
+  unfold evalArt381And382ConsignorIssuanceAmendmentAndRefusal
   dsimp only
   repeat (first | rfl | split)
 
@@ -814,7 +814,7 @@ theorem art385_5_appeal_never_suspends_revocation (f : Art385RevocationFacts) :
       and is excluded from `Art. 385(1)(a)` revocation.
     - `Art. 385(1)(b)` triggers at 31 days overdue (not 30); SPV & door-posting channels are valid. -/
 theorem art378_385_statutory_boundaries :
-    let whIss := evalArt381_382ConsignorIssuanceAmendmentAndRefusal {
+    let whIss := evalArt381And382ConsignorIssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceArt381_1_4
       completeDossierSubmittedDay := some (ymd 2026 5 1)
       authorizationIssuedDay := some (ymd 2026 6 18)
@@ -827,7 +827,7 @@ theorem art378_385_statutory_boundaries :
       amendmentRequestCompliantWithHg50_4 := none
       refusalCommunicatedInWritingWithReasons := none
     }
-    let stdIss := evalArt381_382ConsignorIssuanceAmendmentAndRefusal {
+    let stdIss := evalArt381And382ConsignorIssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceArt381_1_4
       completeDossierSubmittedDay := some (ymd 2026 5 1)
       authorizationIssuedDay := some (ymd 2026 6 18)

@@ -15,7 +15,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Provenance Pinning for All 9 Active Paragraphs of Article 16 -/
 
-private def art16_gold_cites : List Cite := [
+private def art16_cites : List Cite := [
   { art := 1600, para := 100, textSha := 0xc935edb40d003e920a36eb45d5116ce5b698ad2347adb1624c528daec2157bed }, -- Art. 16(1)
   { art := 1600, para := 200, textSha := 0x3feb9b0db86b11fc8ebc5ff92c283e546c0f769ca0d7fb3797237282a530b241 }, -- Art. 16(2)
   { art := 1600, para := 300, textSha := 0x324cc2432de62add43d2fe1cfbbfe1051b332bbbef787d02e4f5c0f76ede6f91 }, -- Art. 16(3)
@@ -38,7 +38,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art16_gold_cites_fresh :
-    art16_gold_cites.all citeMatchesT02 = true := by
+    art16_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## 2. Calendar Fiscal Year & Partial-Year Existence (`Art. 16(1)` & `Art. 16(2)`) -/
@@ -279,8 +279,8 @@ deriving DecidableEq, Repr
         (rejecting a `registrationDay` after `modifiedFyStartDay`).
       * Newly registered taxpayers electing at incorporation require `modifiedFyStartDay ≤ registrationDay ≤ modifiedFyEndDay`.
     - Computes the 15-clear-day notice deadline (`anchorDay + 16`) rolled forward over weekends and
-      Romanian public holidays (`roHolidays2025_2032`). -/
-def evalArt16ModifiedFyOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFiscalYearOptionResult :=
+      Romanian public holidays (`roHolidaysFullSpan`). -/
+def evalArt16ModifiedFiscalYearOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFiscalYearOptionResult :=
   if f.isExcludedFromModifiedFyUnderLaw82Art27 == some true then
     ⟨.ineligibleExcludedEntityClassLaw82, none, none, none, none, none⟩
   else if f.optedAccountingDifferentFy == some false then
@@ -303,7 +303,7 @@ def evalArt16ModifiedFyOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFisc
               ⟨.invalidDates, none, none, none, none, none⟩
             else
               let rawExpiry : Day := regDay + 16
-              match nextWorkingDayVerdict rawExpiry roHolidays2025_2032 with
+              match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
               | .value effectiveDue =>
                   ⟨.eligibleOption, some regDay, some f.modifiedFyEndDay,
                     some 0, some rawExpiry, some effectiveDue⟩
@@ -323,7 +323,7 @@ def evalArt16ModifiedFyOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFisc
         | some firstStart =>
             let preDays := (f.modifiedFyStartDay - firstStart).toNat
             let rawExpiry : Day := f.modifiedFyStartDay + 16
-            match nextWorkingDayVerdict rawExpiry roHolidays2025_2032 with
+            match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
             | .value effectiveDue =>
                 ⟨.eligibleOption, some firstStart, some f.modifiedFyEndDay,
                   some preDays, some rawExpiry, some effectiveDue⟩
@@ -334,7 +334,7 @@ def evalArt16ModifiedFyOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFisc
 theorem art16_5_clear_15_days_rolls_over_orthodox_easter_2026 :
     -- Start 2026-03-27 + 16 clear days = 2026-04-12 (Orthodox Easter Sunday),
     -- 2026-04-13 is Easter Monday -> rolls forward to 2026-04-14 (Tuesday)!
-    (evalArt16ModifiedFyOption {
+    (evalArt16ModifiedFiscalYearOption {
       optedAccountingDifferentFy := some true
       isExcludedFromModifiedFyUnderLaw82Art27 := some false
       isNewlyRegisteredTaxpayer := false
@@ -393,7 +393,7 @@ deriving DecidableEq, Repr
     - `lit. b)`: rejects calendar-year target (`Jan 1` -> use `lit. a)`), non-12-month cycle,
       same recurring month/day cycle (`invalidUnchangedModifiedFiscalYearCycle`, even after skipping years!),
       and any skipped full prior cycle (`expected12MonthEndDay (oldEnd + 1) < newStart`). -/
-def evalArt16ModifiedFyChange (c : ModifiedFiscalYearChangeCase) : ModifiedFiscalYearChangeResult :=
+def evalArt16ModifiedFiscalYearChange (c : ModifiedFiscalYearChangeCase) : ModifiedFiscalYearChangeResult :=
   match c with
   | .litA_revertToCalendarYear optOpt groundOpt lastStart wouldClose actualStartOpt =>
       if optOpt == some false || groundOpt == some false then
@@ -424,11 +424,11 @@ def evalArt16ModifiedFyChange (c : ModifiedFiscalYearChangeCase) : ModifiedFisca
               let rawNotice := ymd ny nm 25
               let rawReturn := ymd (cy + 1) 3 25
               let noticeOpt : Option Day :=
-                match nextWorkingDayVerdict rawNotice roHolidays2025_2032 with
+                match evalNextWorkingDayVerdict rawNotice roHolidaysFullSpan with
                 | .value d => some d
                 | _ => none
               let returnOpt : Option Day :=
-                match nextWorkingDayVerdict rawReturn roHolidays2025_2032 with
+                match evalNextWorkingDayVerdict rawReturn roHolidaysFullSpan with
                 | .value d => some d
                 | _ => none
               match noticeOpt, returnOpt with
@@ -458,7 +458,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFiscalYearChangeCase) : ModifiedFisca
         else
           let transStart := oldNextStart
           let rawNotice := newStart + 16
-          match nextWorkingDayVerdict rawNotice roHolidays2025_2032 with
+          match evalNextWorkingDayVerdict rawNotice roHolidaysFullSpan with
           | .value noticeDue =>
               ⟨.calculatedNewModifiedFiscalYear, some transStart, some newEnd, some noticeDue, none⟩
           | _ =>
@@ -490,7 +490,7 @@ deriving DecidableEq, Repr
 /-- `Art. 16(5^2)`, `Arts. 47–48`, `CPF Art. 75`, and `CPC Art. 181(2)`: distinguishes microenterprise
     qualification (`Art. 47`) from actual opt-in election (`Art. 48`); a qualifying company retaining
     CIT has no `Art. 16(5^2)` shortened transition period. Rejects Jan 1 calendar starts. -/
-def evalArt16ModifiedFyToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResult :=
+def evalArt16ModifiedFiscalYearToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResult :=
   let (y, m, d) := Core.dayToYmd f.modifiedFyStartDay
   if (m == 1 && d == 1) ||
      f.hasModifiedFiscalYear == some false ||
@@ -504,7 +504,7 @@ def evalArt16ModifiedFyToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResul
   else
     let dec31 := ymd y 12 31
     let rawDue := ymd (y + 1) 3 25
-    match nextWorkingDayVerdict rawDue roHolidays2025_2032 with
+    match evalNextWorkingDayVerdict rawDue roHolidaysFullSpan with
     | .value dueDay =>
         ⟨.applicableShortenedPeriodAndMarch25Return, some f.modifiedFyStartDay,
           some dec31, some dueDay⟩
@@ -540,7 +540,7 @@ deriving DecidableEq, Repr
     liquidation, the entire period from the first day of the fiscal year following the one in which
     liquidation was opened (`openingFyEndDay + 1`) through liquidation closure counts as ONE single
     fiscal year. -/
-def evalArt16LiquidationSingleFy (f : LiquidationSingleFiscalYearFacts) : LiquidationSingleFiscalYearResult :=
+def evalArt16LiquidationSingleFiscalYear (f : LiquidationSingleFiscalYearFacts) : LiquidationSingleFiscalYearResult :=
   match f.isDissolutionWithLiquidation with
   | none => ⟨.needsEvidence, none, none, none, none⟩
   | some false => ⟨.outsideArt16Para6NoLiquidation, none, none, none, none⟩
@@ -574,35 +574,35 @@ theorem art16_worked_examples :
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) (some (ymd 2026 6 19)) (some (ymd 2025 12 30)) (some (ymd 2025 12 31)) (some (ymd 2026 12 31)))).decision =
       .invalidMergerEffectiveDateOutsideLaw31Bounds ∧
     -- Art. 16(5): 2026-07-01..2026-07-02 rejected as non-12-month cycle; March 2 reg gives 121 pre-days (not 181)!
-    (evalArt16ModifiedFyOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2026 7 2, none⟩).status =
+    (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2026 7 2, none⟩).status =
       .invalidNot12MonthNominalCycle ∧
-    (evalArt16ModifiedFyOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2027 6 30, some (ymd 2026 3 2)⟩) =
+    (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2027 6 30, some (ymd 2026 3 2)⟩) =
       ⟨.eligibleOption, some (ymd 2026 3 2), some (ymd 2027 6 30), some 121, some (ymd 2026 7 17), some (ymd 2026 7 17)⟩ ∧
     -- Art. 16(5^1)(a): XFirstRevert preserves actual Jan 1 2026 start through Dec 31 2027; XPartial preserves Mar 25 2026 start!
-    (evalArt16ModifiedFyChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2026 7 1) (ymd 2027 6 30) (some (ymd 2026 1 1)))) =
+    (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2026 7 1) (ymd 2027 6 30) (some (ymd 2026 1 1)))) =
       ⟨.calculatedRevertToCalendar, some (ymd 2026 1 1), some (ymd 2027 12 31), some (ymd 2027 9 27), some (ymd 2028 3 27)⟩ ∧
-    (evalArt16ModifiedFyChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2025 7 1) (ymd 2026 6 30) (some (ymd 2026 3 25)))) =
+    (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2025 7 1) (ymd 2026 6 30) (some (ymd 2026 3 25)))) =
       ⟨.calculatedRevertToCalendar, some (ymd 2026 3 25), some (ymd 2026 12 31), some (ymd 2026 9 25), some (ymd 2027 3 25)⟩ ∧
     -- Art. 16(5^1)(a): June 30, 2032 close preserves Sept 27, 2032 notice even when Mar 2033 return is out of range!
-    (evalArt16ModifiedFyChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2031 7 1) (ymd 2032 6 30) none)) =
+    (evalArt16ModifiedFiscalYearChange (.litA_revertToCalendarYear (some true) (some true) (ymd 2031 7 1) (ymd 2032 6 30) none)) =
       ⟨.holidayTableOutOfRange, some (ymd 2031 7 1), some (ymd 2032 12 31), some (ymd 2032 9 27), none⟩ ∧
     -- Art. 16(5^1)(b): XSkip (unchanged July-June skipped 1 year) and YAfterOneCycle (Oct start skipped 1 year) rejected!
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 7 1) (ymd 2028 6 30))).status =
+    (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 7 1) (ymd 2028 6 30))).status =
       .invalidUnchangedModifiedFiscalYearCycle ∧
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 10 1) (ymd 2028 9 30))).status =
+    (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 10 1) (ymd 2028 9 30))).status =
       .invalidSkippedPriorCycle ∧
     -- Art. 16(5^1)(b): calendar 2027-01-01..12-31 rejected (use lit. a)!) and immediate Oct change passes!
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 1 1) (ymd 2027 12 31))).status =
+    (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2027 1 1) (ymd 2027 12 31))).status =
       .invalidUseLitARevertToCalendar ∧
-    (evalArt16ModifiedFyChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2026 10 1) (ymd 2027 9 30))) =
+    (evalArt16ModifiedFiscalYearChange (.litB_changeToNewModifiedFiscalYear (some true) (some true) (ymd 2026 6 30) (ymd 2026 10 1) (ymd 2027 9 30))) =
       ⟨.calculatedNewModifiedFiscalYear, some (ymd 2026 7 1), some (ymd 2027 9 30), some (ymd 2026 10 19), none⟩ ∧
     -- Art. 16(5^2): qualified company NOT electing micro stays outside Art. 16(5^2); electing micro switches!
-    (evalArt16ModifiedFyToMicro ⟨some true, some true, some false, ymd 2026 7 1⟩).status =
+    (evalArt16ModifiedFiscalYearToMicro ⟨some true, some true, some false, ymd 2026 7 1⟩).status =
       .outsideArt16Para5s2 ∧
-    (evalArt16ModifiedFyToMicro ⟨some true, some true, some true, ymd 2026 4 1⟩) =
+    (evalArt16ModifiedFiscalYearToMicro ⟨some true, some true, some true, ymd 2026 4 1⟩) =
       ⟨.applicableShortenedPeriodAndMarch25Return, some (ymd 2026 4 1), some (ymd 2026 12 31), some (ymd 2027 3 25)⟩ ∧
     -- Art. 16(6): liquidation opened 2026-05-01 (opening FY ends 2026-12-31), closed 2029-03-15 -> 1 single FY 2027-01-01..2029-03-15
-    (evalArt16LiquidationSingleFy ⟨some true, ymd 2026 12 31, ymd 2026 5 1, ymd 2029 3 15⟩) =
+    (evalArt16LiquidationSingleFiscalYear ⟨some true, ymd 2026 12 31, ymd 2026 5 1, ymd 2029 3 15⟩) =
       ⟨.singleCollapsedLiquidationFiscalYear, some (ymd 2027 1 1), some (ymd 2029 3 15), some 1, some 805⟩ := by
   decide +kernel
 

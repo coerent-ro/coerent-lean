@@ -43,8 +43,8 @@ private def dec25ToDec21_46? (d : Day) : Option Day :=
 
 private def centralDueDay46 (stat : Day) : Verdict Day :=
   match dec25ToDec21_46? stat with
-  | some dec21 => prevWorkingDayVerdict dec21
-  | none => nextWorkingDayVerdict stat
+  | some dec21 => evalPrevWorkingDayVerdict dec21
+  | none => evalNextWorkingDayVerdict stat
 
 /-!
 ## 1. Article 46^1(1)-(3), (4^2) — Credit Institution Signed Turnover, Quarterly Filing & H1 2025 Rectification
@@ -101,7 +101,7 @@ structure Art46_1Result where
       collecting BOTH original H1 2025 turnover and the signed delta so non-negative bases yield exact `2%`
       recomputation while negative/zero-crossing bases defer honestly for statutory verification (reconciling
       with `TitleIIs1_Xs1.bankTurnoverTax` non-negative floor). -/
-def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
+def evalArt46s1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
     Verdict Art46_1Result :=
   match f.track with
   | .unknown =>
@@ -549,7 +549,7 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
           | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
           | some evDay =>
               -- CPF Art. 75/88 + CPC Art. 181(1) pt. 2 & (2): 15 clear days = D + 16, rolled forward to working day.
-              Core.Verdict.bind (nextWorkingDayVerdict (evDay + 16)) fun due =>
+              Core.Verdict.bind (evalNextWorkingDayVerdict (evDay + 16)) fun due =>
                 .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some due⟩
 
 /-!
@@ -858,7 +858,7 @@ structure Art57Result where
     - Explicitly separates `Art. 43(5)` private/voluntary pension fund payees (always taxed under Art. 43(2)-(3),
       blocking contradictory Art. 43(4) holding claims) from `Art. 43(4)` corporate payees meeting ALL cumulative
       holding, legal-form, and corporate/substitute-tax conditions for both recipient and payer. -/
-def evalArt57MicroDepreciationAndDividendWhtApplicability (f : Art57Facts) :
+def evalArt57MicroDepreciationAndDividendWithholdingApplicability (f : Art57Facts) :
     Verdict Art57Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
@@ -952,7 +952,7 @@ theorem art56_2_5_carryforward_disallowed_after_2023
 /-- **U5 (`Art. 57(1)`)**: A microenterprise holding depreciable Art. 28 assets (tangible or
     intangible) that fails to maintain an Art. 28 register is in breach of Art. 57(1). -/
 theorem art57_1_missing_depreciation_register_breach :
-    evalArt57MicroDepreciationAndDividendWhtApplicability
+    evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.fiscalDepreciationRecordsArt57_1 (some true) (some false)⟩ =
       .value ⟨.breachMustMaintainArt28FiscalDepreciationRegisterArt57_1, none, none⟩ := by
   rfl
@@ -984,7 +984,7 @@ theorem art51_1_rejects_repealed_3pct_from_2026
 theorem art46_1_4_2_exact_rat_delta_nonneg_bases
     (opDay : Day) (hlo : ymd 2025 7 1 ≤ opDay) (hhi : opDay ≤ ymd 2025 12 31)
     (orig d : Int) (hd : d ≠ 0) (horig : 0 ≤ orig) (hadj : 0 ≤ orig + d) :
-    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some opDay) (some orig) (some d)⟩ =
       .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2,
               some d, some (((d : Rat) * 2) / 100), none⟩ := by
@@ -992,22 +992,22 @@ theorem art46_1_4_2_exact_rat_delta_nonneg_bases
   have hnot2 : ¬ orig + d < 0 := by omega
   have hcov : ¬ opDay < firstCoveredDay :=
     Int.not_lt.mpr (Int.le_trans (by decide : firstCoveredDay ≤ ymd 2025 7 1) hlo)
-  simp [evalArt46_1BankTurnoverDeclarationAndH1Rectification, hlo, hhi, hd, hnot1, hnot2, hcov]
+  simp [evalArt46s1BankTurnoverDeclarationAndH1Rectification, hlo, hhi, hd, hnot1, hnot2, hcov]
 
 /-- Kernel-checked concrete regressions covering core rules and every astra-1 review counterexample. -/
 theorem art46s1_57_regressions :
     -- 1. Art. 46^1(3): Q4 2025 due 2026-03-25; modified FY rejected per Law 82/1991 Art. 27(3)-(4) (ModBefore/ModFar)
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000)⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2026 3 25)⟩) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000)⟩ =
       .blocked (.outOfScope 46102)) ∧
     -- 2. Art. 46^1(4^2): OldH1Cross (orig 11,000, delta -30,000 -> -19,000) defers honestly; non-negative base computes exact Rat
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2025 10 25)) (some 1100000) (some (-3000000))⟩ =
       .value ⟨.h1_2025NegativeBaseZeroCrossingNeedsStatutoryVerificationArt46_1_4_2, some (-3000000), none, none⟩) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2025 10 1)) (some 1000000) (some (-1))⟩ =
       .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2, some (-1), some ((-1 : Rat) / 50), none⟩) ∧
     -- 3. Art. 50 ZeroYear and the Art. 54^1 track (fiscal year 2024) are before coverage
@@ -1074,10 +1074,10 @@ theorem art46s1_57_regressions :
       ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2026 10 1)) (some (ymd 2026 12 15)) (some (ymd 2026 12 25))⟩ =
       .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some (ymd 2026 12 21), none⟩) ∧
     -- 9. Art. 57(2): 2025 distribution = 10% (1,000 on 10,000); Art. 43(5) pension fund taxed even without Art. 43(4)
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2025 (some true) (some false) (some false) (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some (100000 : Rat)⟩) ∧
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some true) none (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some 16, some (160000 : Rat)⟩) := by
   decide +kernel
@@ -1191,31 +1191,31 @@ theorem year_tests_follow_the_stored_law :
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2024 1 none (some false)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2025 (some true) (some false) (some false) (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some 100000⟩) ∧
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some false) (some false) (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000⟩) ∧
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2027 (some true) (some false) (some false) (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000⟩) ∧
-    (evalArt57MicroDepreciationAndDividendWhtApplicability
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2024 (some true) (some false) (some false) (some 1000000)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt49And53MicroTaxBaseAndTransitionFx
       ⟨2024, .exitingToTitleIICitInQ1Art52, none, none, none, none, none, some 100000, some 20000, none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none⟩ =
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none (some 10000000)⟩ =
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000)⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25)⟩) := by
   decide +kernel
@@ -1226,9 +1226,9 @@ theorem year_tests_follow_the_stored_law :
     answer a conflict, an evidence question or a deadline. For a year whose BNR rate is not published, a given
     rate of zero is refused before any amount is asked. -/
 theorem coverage_comes_before_every_answer :
-    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 0 none none⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
-    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2024 12 31)) none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt52MicroMidYearExitTriggersAndSettlement
@@ -1254,10 +1254,10 @@ theorem coverage_comes_before_every_answer :
       .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2024 12 31))⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
-    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 none (some (ymd 2024 12 31)) none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay) ∧
-    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+    evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some false) (some (ymd 2024 12 31)) none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt52MicroMidYearExitTriggersAndSettlement

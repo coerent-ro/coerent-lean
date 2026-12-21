@@ -19,7 +19,7 @@ Each declaration is placed by the strongest signal that names at least one artic
    amended article ("art. LXIV pct. 2, art. 47 alin. (1) lit. c)"). The article comes from `provision`.
 2. card: the reviewed English name of the declaration's card in `app/backend/rules/cards.json`, when the
    name starts with an article citation ("Art. 282 ...", "Arts. 225-227 ...").
-3. name: the declaration's own name holds `Art<N>`, `Art<N>s<M>` or `Art<N>_sup<M>` (`evalArt111DareInPlata`).
+3. name: the declaration's own name holds `Art<N>`, `Art<N>s<M>` or `Art<N>_sup<M>` (`evalArt111DationInPayment`).
    `Art<N>_<M>` is `N^M` when the Code has that article and the comments do not cite only `N`; otherwise
    `_<M>` is a range end or a paragraph and is not read.
 4. doc: the declaration's doc comment cites an article ("`Art. 76(4^1) lit. c)`", "Arts. 223, 228").

@@ -27,19 +27,19 @@ def pinDirectiveArt288 : Nat := 0xf4bcecd0746b98c62f5aa2a584d44ab639ca15a47a7d70
 /-- Fiscal Code Art. 291 (`id_artA5318`), official 2026-12-10 snapshot, last amended 2026-10-18. -/
 def pinCodArt291Live : Nat := 0x8ee990e9c845878a37b55625dc5263dab1c0ac57c6640afad517ff034f21e6bd
 /-- Fiscal Code Art. 291 as of 2025-01-01 (Legea 254/2024), mirror blob `normalize_v1_sha256`. -/
-def pinCodArt291From20250101 : Nat := 0x2a7c857eb0e0ca7a6e470c7cbcdf3189656758e0c3c4391c117e9cd5394316cd
+def pinCodArt291Prior : Nat := 0x2a7c857eb0e0ca7a6e470c7cbcdf3189656758e0c3c4391c117e9cd5394316cd
 /-- Fiscal Code Art. 291 as of 2025-08-01 (Legea 141/2025), mirror blob `normalize_v1_sha256`. -/
-def pinCodArt291From20250801 : Nat := 0xd5d2e32aaf4842fe027b784cf690b1f497afeff2f7cfaf9f9fe86013a67a8ba1
+def pinCodArt291FromLaw141 : Nat := 0xd5d2e32aaf4842fe027b784cf690b1f497afeff2f7cfaf9f9fe86013a67a8ba1
 /-- Fiscal Code Art. 310 (`id_artA5865`), official 2026-12-10 snapshot, last amended 2025-09-01. -/
 def pinCodArt310 : Nat := 0x8905c9fa540a653afe2346bd84128eda73b0a7a0151d68a9f3a8fa3f0d372f2e
 /-- Fiscal Code Art. 310^2 (`id_artA1000506923`), official 2026-12-10 snapshot. -/
 def pinCodArt310p2 : Nat := 0x4e0aca02f4c3e2d5842903ae485eafc70c95cdca68f2dba33b9bcb5265d89c7d
 /-- Legea 141/2025 Art. III key extract (`batch_a_acts.json`). -/
-def pinLegea141ArtIII : Nat := 0x17ec69743f545b06753764d448844c25c2c92633ab7141dd73866242ad3f7c3f
+def pinLaw141ArtIII : Nat := 0x17ec69743f545b06753764d448844c25c2c92633ab7141dd73866242ad3f7c3f
 /-- Legea 161/2026 Art. I key extract (`batch_a_acts.json`). -/
-def pinLegea161ArtI : Nat := 0x8ec5e953580efa96e895d8f81c9ce4838546559e9d38c8a9788259db93fb9e0a
+def pinLaw161ArtI : Nat := 0x8ec5e953580efa96e895d8f81c9ce4838546559e9d38c8a9788259db93fb9e0a
 /-- Legea 161/2026 Art. II key extract (`batch_a_acts.json`). -/
-def pinLegea161ArtII : Nat := 0xaf5fbd796ffdd2f2fe78fc1ad56efac9d5985e766d0fc838a3596ac055b95da0
+def pinLaw161ArtII : Nat := 0xaf5fbd796ffdd2f2fe78fc1ad56efac9d5985e766d0fc838a3596ac055b95da0
 /-- OG 22/2025 raw portal HTML `data/raw/batch_c/og_22_2025_301801.html` (listed in `batch_c_acts.json`). -/
 def pinOg22Raw : Nat := 0x804abb8e70179613c1ce268c4224993f6485686b67aa3f34e6b5df9814e02431
 
@@ -49,24 +49,24 @@ def pinOg22Raw : Nat := 0x804abb8e70179613c1ce268c4224993f6485686b67aa3f34e6b5df
     which inserted the cross-border SME rules of Art. 284(2) into the Directive. -/
 def scopeStart : Day := ymd 2025 1 1
 /-- Legea 141/2025 Art. VII(1): Art. II (rates 21% / 11%) and Art. III in force from 1 August 2025. -/
-def legea141InForce : Day := ymd 2025 8 1
+def law141InForce : Day := ymd 2025 8 1
 /-- OG 22/2025 Art. II: Art. I (Art. 310 cap 395,000 lei, new Arts. 310^1 and 310^2) in force from 1 September 2025. -/
 def og22InForce : Day := ymd 2025 9 1
 /-- Legea 141/2025 Art. III(1): "în perioada 1 august 2025 - 31 iulie 2026 inclusiv"; Art. III(4): "Până la data de
     1 august 2026". Exclusive end of the 9% transitional window. -/
-def legea141HousingEnd : Day := ymd 2026 8 1
+def law141HousingEnd : Day := ymd 2026 8 1
 /-- Legea 161/2026, MO nr. 642 of 4 August 2026. -/
-def legea161Published : Day := ymd 2026 8 4
+def law161Published : Day := ymd 2026 8 4
 /-- Legea 161/2026 has no own commencement article. Under Art. 78 of the Constitution a law enters into force
     3 days after publication; `batch_a_acts.json` records 2026-08-07. This date is derived, not quoted. -/
-def legea161InForce : Day := legea161Published + 3
+def law161InForce : Day := law161Published + 3
 /-- Legea 161/2026 Art. I(1): "30 septembrie 2026 inclusiv"; Art. I(4): "Până la data de 1 octombrie 2026".
     Exclusive end of the extended 9% window. -/
-def legea161HousingEnd : Day := ymd 2026 10 1
+def law161HousingEnd : Day := ymd 2026 10 1
 /-- Legea 161/2026 Art. II(5): refunds may be requested "începând cu data de 1 octombrie 2026". -/
-def legea161RefundClaimsFrom : Day := ymd 2026 10 1
+def law161RefundClaimsFrom : Day := ymd 2026 10 1
 
-theorem legea161_in_force_is_aug_7 : legea161InForce = ymd 2026 8 7 := by decide +kernel
+theorem legea161_in_force_is_aug_7 : law161InForce = ymd 2026 8 7 := by decide +kernel
 
 /-! ## Evidence, disputed points and the result type
 
@@ -188,9 +188,9 @@ def RateSchedule.breaches (s : RateSchedule) : List RateBreach :=
 def RateSchedule.complies (s : RateSchedule) : Bool := s.breaches.isEmpty
 
 /-- Art. 291 as of 2025-01-01: 19% standard, 9% under alin. (2), 5% under alin. (3). -/
-def roSchedule2025H1 : RateSchedule := ⟨pct 19, [pct 9, pct 5]⟩
+def roSchedulePrior : RateSchedule := ⟨pct 19, [pct 9, pct 5]⟩
 /-- Art. 291 text from 2025-08-01: 21% standard, one reduced rate of 11%. -/
-def roScheduleCodeFromAug2025 : RateSchedule := ⟨pct 21, [pct 11]⟩
+def roScheduleCodeFromLaw141 : RateSchedule := ⟨pct 21, [pct 11]⟩
 /-- Rates in force while a 9% housing transition runs (Legea 141/2025 Art. III, Legea 161/2026 Art. I): 21%, 11% and 9%. -/
 def roScheduleWithHousingTransition : RateSchedule := ⟨pct 21, [pct 11, pct 9]⟩
 
@@ -198,14 +198,14 @@ def roScheduleWithHousingTransition : RateSchedule := ⟨pct 21, [pct 11, pct 9]
     From 1 to 6 August 2026 no 9% rate was in force: Legea 141/2025 had ended and Legea 161/2026 was not yet in force. -/
 def roScheduleOn (d : Day) : Gate RateSchedule :=
   if d < scopeStart then .outOfScope scopeStart
-  else if d < legea141InForce then .value roSchedule2025H1
-  else if d < legea141HousingEnd then .value roScheduleWithHousingTransition
-  else if d < legea161InForce then .value roScheduleCodeFromAug2025
-  else if d < legea161HousingEnd then .value roScheduleWithHousingTransition
-  else .value roScheduleCodeFromAug2025
+  else if d < law141InForce then .value roSchedulePrior
+  else if d < law141HousingEnd then .value roScheduleWithHousingTransition
+  else if d < law161InForce then .value roScheduleCodeFromLaw141
+  else if d < law161HousingEnd then .value roScheduleWithHousingTransition
+  else .value roScheduleCodeFromLaw141
 
 /-- Standard rate under Art. 291(1) on day `d` (from 2025-01-01). -/
-def roStandardRateOn (d : Day) : Bp := if d < legea141InForce then pct 19 else pct 21
+def roStandardRateOn (d : Day) : Bp := if d < law141InForce then pct 19 else pct 21
 
 /-! ## 2. Directive Art. 284(1) and (6), RO Art. 310(1): domestic SME cap -/
 
@@ -301,7 +301,7 @@ def unionCapEurCents : Nat := 10000000
     OG 22/2025 Art. III(6) lets persons whose EX number was communicated before 2025-09-01 apply it from that
     communication. The Romanian cap in both years is the Art. 310(1) cap in force on the evaluation day, since
     Art. 310^2(1)(b) refers to "plafonul de scutire de TVA prevăzut la art. 310 alin. (1)". -/
-def crossBorderSme (c : CrossBorderSmallEnterpriseClaim) : Gate CrossBorderStatus :=
+def crossBorderSmallEnterprise (c : CrossBorderSmallEnterpriseClaim) : Gate CrossBorderStatus :=
   let cap := roDomesticCapBani c.evaluationDay
   let exCheck : Check CrossBorderBar :=
     match c.exIdentifier with
@@ -339,7 +339,7 @@ deriving DecidableEq, Repr
 def classRateOn (k : RateClass) (d : Day) : Gate Bp :=
   if d < scopeStart then .outOfScope scopeStart
   else
-    let before := d < legea141InForce
+    let before := d < law141InForce
     match k with
     | .standard => .value (if before then pct 19 else pct 21)
     | .reducedNineKept => .value (if before then pct 9 else pct 11)
@@ -476,8 +476,8 @@ def advanceContractCheck : Option (Option Day) → Check HousingBar
   | none => .missing .advanceContract
   | some none => .fail .noAdvanceContract
   | some (some d) =>
-    if d < legea141InForce then .pass
-    else if d = legea141InForce then .disputed .advanceContractOn20250801
+    if d < law141InForce then .pass
+    else if d = law141InForce then .disputed .advanceContractOn20250801
     else .fail (.advanceContractAfter20250801 d)
 
 /-- Legea 141/2025 Art. III(2), Legea 161/2026 Art. I(2) and II(2): for a contract concluded from 3 to 31 July 2025, an advance of
@@ -526,18 +526,18 @@ def housingRate (s : DwellingSale) : Gate HousingRate :=
   let reducedOr (basis : HousingBasis) (checks : List (Check HousingBar)) : Gate HousingRate :=
     decideChecks checks ⟨pct 9, basis, []⟩ (fun bars => ⟨std, .standardRate, bars⟩)
   if d < scopeStart then .outOfScope scopeStart
-  else if d < legea141InForce then
+  else if d < law141InForce then
     match s.buyer with
     | .individual => reducedOr .art291_2_m_pt3_2025 (h1IndividualChecks s)
     | .municipalitySubsidisedRent => .value ⟨pct 9, .art291_2_m_pt4_2025, []⟩
     | .otherEntity => .value ⟨std, .standardRate, [.buyerNotCovered]⟩
-  else if d < legea141HousingEnd then
+  else if d < law141HousingEnd then
     match s.buyer with
     | .individual => reducedOr .law141_artIII_1 (transitionalIndividualChecks s)
     | .municipalitySubsidisedRent => reducedOr .law141_artIII_4 (transitionalMunicipalityChecks s)
     | .otherEntity => .value ⟨std, .standardRate, [.buyerNotCovered]⟩
-  else if d < legea161InForce then .value ⟨std, .standardRate, [.gapBeforeLaw161]⟩
-  else if d < legea161HousingEnd then
+  else if d < law161InForce then .value ⟨std, .standardRate, [.gapBeforeLaw161]⟩
+  else if d < law161HousingEnd then
     match s.buyer with
     | .individual => reducedOr .law161_artI_1 (transitionalIndividualChecks s)
     | .municipalitySubsidisedRent => reducedOr .law161_artI_4 (transitionalMunicipalityChecks s)
@@ -572,7 +572,7 @@ deriving DecidableEq, Repr
 
 /-- Days the chargeable event may fall on: from 2026-08-01 up to, not including, the entry into force of Legea 161/2026.
     From that day Art. I charges 9% directly. -/
-def gapWindow : Window := ⟨ymd 2026 8 1, some legea161InForce⟩
+def gapWindow : Window := ⟨ymd 2026 8 1, some law161InForce⟩
 
 /-- 21% minus 9%. -/
 def refundRate : Rate := ⟨pct 21 - pct 9, 10000, by decide⟩
@@ -584,7 +584,7 @@ def gapRefund (c : GapRefundClaim) : Gate RefundStatus :=
       match c.rateChargedBp with
       | none => .missing .rateCharged
       | some r => if r = pct 21 then .pass else .fail (.rateNotStandard r),
-      if legea161RefundClaimsFrom ≤ c.claimDay then .pass else .fail (.claimBefore20261001 c.claimDay),
+      if law161RefundClaimsFrom ≤ c.claimDay then .pass else .fail (.claimBefore20261001 c.claimDay),
       match s.valueExclVatBani with
       | none => .missing .valueExclVat
       | some _ => .pass ]
@@ -604,8 +604,8 @@ def gapRefund (c : GapRefundClaim) : Gate RefundStatus :=
 
 /-! ### Rate floors -/
 
-theorem ro_2025_h1_complies : roSchedule2025H1.complies = true := by decide +kernel
-theorem ro_code_from_aug_2025_complies : roScheduleCodeFromAug2025.complies = true := by decide +kernel
+theorem ro_2025_h1_complies : roSchedulePrior.complies = true := by decide +kernel
+theorem ro_code_from_aug_2025_complies : roScheduleCodeFromLaw141.complies = true := by decide +kernel
 /-- 21% with 11% and the transitional 9% still uses only two reduced rates. -/
 theorem ro_with_housing_transition_complies : roScheduleWithHousingTransition.complies = true := by decide +kernel
 /-- Keeping 5% next to 11% and the 9% housing rate would have been a third reduced rate. -/
@@ -640,14 +640,14 @@ theorem ro_schedule_always_complies (d : Day) :
 
 theorem schedule_boundaries :
     roScheduleOn (ymd 2024 12 31) = .outOfScope scopeStart ∧
-    roScheduleOn (ymd 2025 7 31) = .value roSchedule2025H1 ∧
+    roScheduleOn (ymd 2025 7 31) = .value roSchedulePrior ∧
     roScheduleOn (ymd 2025 8 1) = .value roScheduleWithHousingTransition ∧
     roScheduleOn (ymd 2026 7 31) = .value roScheduleWithHousingTransition ∧
-    roScheduleOn (ymd 2026 8 1) = .value roScheduleCodeFromAug2025 ∧
-    roScheduleOn (ymd 2026 8 6) = .value roScheduleCodeFromAug2025 ∧
+    roScheduleOn (ymd 2026 8 1) = .value roScheduleCodeFromLaw141 ∧
+    roScheduleOn (ymd 2026 8 6) = .value roScheduleCodeFromLaw141 ∧
     roScheduleOn (ymd 2026 8 7) = .value roScheduleWithHousingTransition ∧
     roScheduleOn (ymd 2026 9 30) = .value roScheduleWithHousingTransition ∧
-    roScheduleOn (ymd 2026 10 1) = .value roScheduleCodeFromAug2025 := by decide +kernel
+    roScheduleOn (ymd 2026 10 1) = .value roScheduleCodeFromLaw141 := by decide +kernel
 
 /-! ### Domestic SME cap -/
 
@@ -692,41 +692,41 @@ def sampleCrossBorder (day : Day) (ex : ExStatus) : CrossBorderSmallEnterpriseCl
     exIdentifier := ex }
 
 theorem cross_border_eligible_on_sep_1 :
-    crossBorderSme (sampleCrossBorder (ymd 2025 9 1) (.communicated (ymd 2025 8 20))) = .value .eligible := by
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2025 9 1) (.communicated (ymd 2025 8 20))) = .value .eligible := by
   decide +kernel
 
 /-- 395,000 lei of supplies in Romania exceeds the 300,000 lei cap in force on 2025-08-31. -/
 theorem cross_border_ro_cap_before_og22 :
-    crossBorderSme (sampleCrossBorder (ymd 2025 8 31) (.communicated (ymd 2025 8 20))) =
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2025 8 31) (.communicated (ymd 2025 8 20))) =
       .value (.ineligible [.roSuppliesOverCap .current 30000000]) := by decide +kernel
 
 theorem cross_border_unknown_ex_is_missing :
-    crossBorderSme (sampleCrossBorder (ymd 2026 3 1) .unknown) = .missing [.exIdentifier] := by decide +kernel
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2026 3 1) .unknown) = .missing [.exIdentifier] := by decide +kernel
 
 theorem cross_border_ex_not_communicated :
-    crossBorderSme (sampleCrossBorder (ymd 2026 3 1) .notCommunicated) = .value (.ineligible [.exNotCommunicated]) := by
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2026 3 1) .notCommunicated) = .value (.ineligible [.exNotCommunicated]) := by
   decide +kernel
 
 /-- Art. 310^2(2)(a): the scheme applies from the day the EX number is communicated, not before. -/
 theorem cross_border_ex_communicated_later :
-    crossBorderSme (sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 3 2))) =
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 3 2))) =
       .value (.ineligible [.exCommunicatedLater (ymd 2026 3 2)]) := by decide +kernel
 
 /-- Exactly EUR 100,000 does not exceed the cap; one cent more does, and that decides the case even with the EX number unknown. -/
 theorem cross_border_union_cap_boundary :
-    crossBorderSme { sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 1 5)) with
+    crossBorderSmallEnterprise { sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 1 5)) with
       unionTurnoverPriorYearEurCents := some 10000000 } = .value .eligible ∧
-    crossBorderSme { sampleCrossBorder (ymd 2026 3 1) .unknown with
+    crossBorderSmallEnterprise { sampleCrossBorder (ymd 2026 3 1) .unknown with
       unionTurnoverPriorYearEurCents := some 10000001 } =
       .value (.ineligible [.unionTurnoverOver100k .prior]) := by decide +kernel
 
 /-- Before 2025 every bar is reported: the scheme had not started, and the 300,000 lei cap was exceeded. -/
 theorem cross_border_before_2025 :
-    crossBorderSme (sampleCrossBorder (ymd 2024 12 31) (.communicated (ymd 2024 12 1))) =
+    crossBorderSmallEnterprise (sampleCrossBorder (ymd 2024 12 31) (.communicated (ymd 2024 12 1))) =
       .value (.ineligible [.beforeScheme, .roSuppliesOverCap .current 30000000]) := by decide +kernel
 
 theorem cross_border_needs_other_member_state :
-    crossBorderSme { sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 1 5)) with establishment := .romania } =
+    crossBorderSmallEnterprise { sampleCrossBorder (ymd 2026 3 1) (.communicated (ymd 2026 1 5)) with establishment := .romania } =
       .value (.ineligible [.notEstablishedInOtherMemberState .romania]) := by decide +kernel
 
 /-! ### Rate classes and chargeability across 1 August 2025 -/

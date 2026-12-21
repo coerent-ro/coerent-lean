@@ -24,7 +24,7 @@ Owned by `Art460`, kept in `namespace RoFiscal.Articles.TitleIX_X` to preserve e
 and catalog fully-qualified names.
 -/
 
-def rateAgriPJ              : Rat := 4 / 1000      -- 0.40% (Art. 460(3))
+def rateAgriculturalPJ              : Rat := 4 / 1000      -- 0.40% (Art. 460(3))
 def ratePenaltyPJ5Pct       : Rat := 5 / 100       -- 5.00% (Art. 460(8) notified by Oct 31)
 
 /-- Allocated `Art. 460(5)` PJ building taxable values as of prior Dec 31 (disjoint 3-way split, `D06`). -/
@@ -146,7 +146,7 @@ def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : Updat
                 let nV :=
                   if b.nonres == 0 then .value (0 : Rat)
                   else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
-                Core.Verdict.bind nV fun n => .value (sumOrdinaryComponentsArt460 h n (effAgri * rateAgriPJ))
+                Core.Verdict.bind nV fun n => .value (sumOrdinaryComponentsArt460 h n (effAgri * rateAgriculturalPJ))
 
 /-- Whole-leu rounded (`B1` fix!) `Art. 460(1)–(8)` PJ building tax. -/
 def evalBuildingTaxPJ (refYear : Nat) (b : CorporateBasePJ) (status : UpdateStatusPJ)
@@ -173,7 +173,7 @@ theorem art460_5pct_penalty_strictly_exceeds_normal (v r : Rat)
   have hlt : r < ratePenaltyPJ5Pct := by
     have h13 : rateNonResMax < ratePenaltyPJ5Pct := by decide +kernel
     grind
-  refine ⟨(0 + v + 0 * 1) * ratePenaltyPJ5Pct, 0 + v * r + 0 * 1 * rateAgriPJ, ?_, ?_, ?_⟩
+  refine ⟨(0 + v + 0 * 1) * ratePenaltyPJ5Pct, 0 + v * r + 0 * 1 * rateAgriculturalPJ, ?_, ?_, ?_⟩
   · unfold evalBuildingTaxPJExact evalTimely
     simp [Core.Verdict.bind, hnv, hvne0, RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear, residentialCompanyRateLastYear]
   · have hfloor : ¬ (companyRateFloorFirstDay ≤ ymd 2026 1 1) := by decide +kernel
@@ -190,7 +190,7 @@ end RoFiscal.Articles.TitleIX_X
 namespace RoFiscal.Articles.Art460
 
 open RoFiscal.Core RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 12 Active Paragraphs of Art. 460)
@@ -269,16 +269,16 @@ structure Art460TaxableValueResult where
   taxableValueLei : Rat
 deriving DecidableEq, Repr
 
-private def checkPositiveVal (code : Nat) (v : Rat) : Verdict Rat :=
+private def evalPositiveVal (code : Nat) (v : Rat) : Verdict Rat :=
   if v ≤ 0 then .blocked (.conflict code code) else .value v
 
-private def checkAppraisalQualification (authorized compliant : Option Bool) : Verdict Unit :=
+private def evalAppraisalQualification (authorized compliant : Option Bool) : Verdict Unit :=
   match authorized, compliant with
   | none, _ | _, none => .blocked (.disputed 46005)
   | some false, _ | _, some false => .blocked (.conflict 46005 46006)
   | some true, some true => .value ()
 
-private def checkAppraisalAsOf (refDay asOfDay : Day) : Verdict Unit :=
+private def evalAppraisalAsOf (refDay asOfDay : Day) : Verdict Unit :=
   if asOfDay != refDay then .blocked (.conflict 46005 46006) else .value ()
 
 /-- Select and validate the corporate building taxable value of fiscal year `refYear` as of 31 December of the
@@ -303,49 +303,49 @@ def evalArt460TaxableValue
     let primaryV : Verdict Art460TaxableValueResult :=
       match source with
       | .fiscalRecordsArt460_5_a v =>
-          Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
+          Core.Verdict.bind (evalPositiveVal 46005 v) fun val =>
             .value ⟨refDay, .letterA_fiscalRecords, val⟩
       | .appraisalReportArt460_5_b v asOf auth std =>
-          Core.Verdict.bind (checkAppraisalQualification auth std) fun _ =>
-            Core.Verdict.bind (checkAppraisalAsOf refDay asOf) fun _ =>
-              Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
+          Core.Verdict.bind (evalAppraisalQualification auth std) fun _ =>
+            Core.Verdict.bind (evalAppraisalAsOf refDay asOf) fun _ =>
+              Core.Verdict.bind (evalPositiveVal 46005 v) fun val =>
                 .value ⟨refDay, .letterB_appraisalReport, val⟩
       | .newBuildingPriorYearArt460_5_c v completionYear =>
           if completionYear + 1 != refYear then
             .blocked (.conflict 46005 46005)
           else
-            Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
+            Core.Verdict.bind (evalPositiveVal 46005 v) fun val =>
               .value ⟨refDay, .letterC_newConstructionPriorYear, val⟩
       | .ownershipTransferArt460_5_d distinctOpt totalOpt dbFallbackOpt =>
           match distinctOpt, totalOpt with
           | some d, some tot =>
               if tot < d then .blocked (.conflict 46005 46005)
               else
-                Core.Verdict.bind (checkPositiveVal 46005 d) fun val =>
+                Core.Verdict.bind (evalPositiveVal 46005 d) fun val =>
                   .value ⟨refDay, .letterD_transferActDistinctBuildingValue, val⟩
           | some d, none =>
-              Core.Verdict.bind (checkPositiveVal 46005 d) fun val =>
+              Core.Verdict.bind (evalPositiveVal 46005 d) fun val =>
                 .value ⟨refDay, .letterD_transferActDistinctBuildingValue, val⟩
           | none, some tot =>
               -- Norme pct. 53: when building value is not separated in the transfer act, use total act value.
-              Core.Verdict.bind (checkPositiveVal 46005 tot) fun val =>
+              Core.Verdict.bind (evalPositiveVal 46005 tot) fun val =>
                 .value ⟨refDay, .letterD_transferActTotalValueMethodologicalNorms53, val⟩
           | none, none =>
               -- Art. 460(5)(d) sent. 2: when no value is specified in transfer documents, use last DB value.
               match dbFallbackOpt with
               | none => .blocked (.disputed 46005)
               | some dbVal =>
-                  Core.Verdict.bind (checkPositiveVal 46005 dbVal) fun val =>
+                  Core.Verdict.bind (evalPositiveVal 46005 dbVal) fun val =>
                     .value ⟨refDay, .letterD_fiscalDatabaseFallback, val⟩
       | .financialLeasingAppraisalArt460_5_e v asOf auth std =>
-          Core.Verdict.bind (checkAppraisalQualification auth std) fun _ =>
-            Core.Verdict.bind (checkAppraisalAsOf refDay asOf) fun _ =>
-              Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
+          Core.Verdict.bind (evalAppraisalQualification auth std) fun _ =>
+            Core.Verdict.bind (evalAppraisalAsOf refDay asOf) fun _ =>
+              Core.Verdict.bind (evalPositiveVal 46005 v) fun val =>
                 .value ⟨refDay, .letterE_financialLeasingAppraisal, val⟩
       | .buildingChargeOwnerBooksArt460_5_f valOpt communicatedOpt =>
           match communicatedOpt, valOpt with
           | some true, some v =>
-              Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
+              Core.Verdict.bind (evalPositiveVal 46005 v) fun val =>
                 .value ⟨refDay, .letterF_ownerAccountingBooksForCharge, val⟩
           | some false, _ => .blocked (.disputed 46005)
           | none, _ | _, none => .blocked (.disputed 46005)
@@ -354,14 +354,14 @@ def evalArt460TaxableValue
           match annexOpt, projectOpt with
           | none, none => .blocked (.disputed 46011)
           | some a, none =>
-              Core.Verdict.bind (checkPositiveVal 46011 a) fun val =>
+              Core.Verdict.bind (evalPositiveVal 46011 a) fun val =>
                 .value ⟨refDay, .para11_permitAnnexOrProject, val⟩
           | none, some p =>
-              Core.Verdict.bind (checkPositiveVal 46011 p) fun val =>
+              Core.Verdict.bind (evalPositiveVal 46011 p) fun val =>
                 .value ⟨refDay, .para11_permitAnnexOrProject, val⟩
           | some a, some p =>
               if a != p then .blocked (.conflict 46011 46011)
-              else Core.Verdict.bind (checkPositiveVal 46011 a) fun val =>
+              else Core.Verdict.bind (evalPositiveVal 46011 a) fun val =>
                 .value ⟨refDay, .para11_permitAnnexOrProject, val⟩
     match timelyAttachedAppraisalOpt with
     | none => primaryV
@@ -370,9 +370,9 @@ def evalArt460TaxableValue
         | none => .blocked (.disputed 46005)
         | some false => .blocked (.conflict 46005 46006)
         | some true =>
-            Core.Verdict.bind (checkAppraisalQualification ov.authorizedAppraiser ov.compliantWithStandards) fun _ =>
-              Core.Verdict.bind (checkAppraisalAsOf refDay ov.valuationAsOfDay) fun _ =>
-                Core.Verdict.bind (checkPositiveVal 46005 ov.reportValueLei) fun ovVal =>
+            Core.Verdict.bind (evalAppraisalQualification ov.authorizedAppraiser ov.compliantWithStandards) fun _ =>
+              Core.Verdict.bind (evalAppraisalAsOf refDay ov.valuationAsOfDay) fun _ =>
+                Core.Verdict.bind (evalPositiveVal 46005 ov.reportValueLei) fun ovVal =>
                   match source with
                   | .ownershipTransferArt460_5_d none none none =>
                       -- HG 1/2016 Titlul IX pct. 38: valid timely attached appraisal takes priority even when
@@ -482,7 +482,7 @@ def evalArt460RevaluationObligation
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else
     let y : Int := refYear
-    Core.Verdict.bind (nextWorkingDayVerdict (ymd y 3 31)) fun due1 =>
+    Core.Verdict.bind (evalNextWorkingDayVerdict (ymd y 3 31)) fun due1 =>
       match exemption, bankruptcy with
       | .exemptArt456_1, .finalBankruptcyJudgmentOfOwner =>
           match RoFiscal.Articles.TitleIX_X.withExemptionDocuments refYear documents (.value 0) with
@@ -513,7 +513,7 @@ def evalArt460RevaluationObligation
                 -- A valid late report of the year before (value as of 31 December two years before, filed after
                 -- the first payment term of that year, 31 March moved to the next working day) takes effect on
                 -- 1 January of `refYear`.
-                Core.Verdict.bind (nextWorkingDayVerdict (ymd (y - 1) 3 31)) fun priorDue =>
+                Core.Verdict.bind (evalNextWorkingDayVerdict (ymd (y - 1) 3 31)) fun priorDue =>
                   if priorAsOf != ymd (y - 2) 12 31 || priorFiled ≤ priorDue || ymd (y - 1) 12 31 < priorFiled then
                     .blocked (.conflict 4606 4606)
                   else
@@ -632,7 +632,7 @@ def evalArt460RateAuthority
         else .value (some r)
   Core.Verdict.bind resV fun vRes =>
     Core.Verdict.bind nonresV fun vNonRes =>
-      .value ⟨competent, budget, authOk, vRes, vNonRes, RoFiscal.Articles.TitleIX_X.rateAgriPJ⟩
+      .value ⟨competent, budget, authOk, vRes, vNonRes, RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ⟩
 
 /-!
 ## 5. Assessment-Scoped SPV/Post Notice (`Art. 460(8)`), Mixed-Use Allocation (`Art. 460(4)`),
@@ -753,7 +753,7 @@ private def allocateCorporateBase (spec : Art460BaseAllocationSpec) : Verdict Ro
       else
         .value ⟨totalVal * (rArea / totalArea), totalVal * (nArea / totalArea), totalVal * (aArea / totalArea)⟩
 
-private def resolveAgriBase (b : RoFiscal.Articles.TitleIX_X.CorporateBasePJ) (elig : Art460AgriculturalEligibility) : Verdict RoFiscal.Articles.TitleIX_X.CorporateBasePJ :=
+private def evalAgriculturalBase (b : RoFiscal.Articles.TitleIX_X.CorporateBasePJ) (elig : Art460AgriculturalEligibility) : Verdict RoFiscal.Articles.TitleIX_X.CorporateBasePJ :=
   if b.agricultural == 0 then
     .value b
   else
@@ -816,7 +816,7 @@ def evalArt460CorporateTax
         | some agriMult, _ =>
             if RoFiscal.Articles.TitleIX_X.residentialCompanyRateLastYear < refYear && 0 < rawBase.home then .blocked (.unresolvedRef 4601) else
             let postReliefBase : RoFiscal.Articles.TitleIX_X.CorporateBasePJ := ⟨rawBase.home, rawBase.nonres, rawBase.agricultural * agriMult⟩
-            Core.Verdict.bind (resolveAgriBase postReliefBase agriculturalEligibility) fun b =>
+            Core.Verdict.bind (evalAgriculturalBase postReliefBase agriculturalEligibility) fun b =>
               if b.home == 0 && b.nonres == 0 && b.agricultural == 0 then
                 .value ⟨b.home, b.nonres, 0, none, .exemptZero, .determined 0 0 0 0 0⟩
               else match status with
@@ -832,7 +832,7 @@ def evalArt460CorporateTax
                       if b.nonres == 0 then .value (0 : Rat)
                       else Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                     Core.Verdict.bind nV fun nTax =>
-                      let aTax := b.agricultural * RoFiscal.Articles.TitleIX_X.rateAgriPJ
+                      let aTax := b.agricultural * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ
                       let totExact := hTax + nTax + aTax
                       let totCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax aTax
                       .value ⟨b.home, b.nonres, b.agricultural, none, .ordinaryRates,
@@ -858,7 +858,7 @@ def evalArt460CorporateTax
                           if b.agricultural > 0 then
                             -- Validate businessRate explicitly so missing/invalid rates NEVER silently hide literal reading!
                             Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.validateBuildingRate false false businessRate refYear) fun rNonRes =>
-                              let teleoAgri := b.agricultural * RoFiscal.Articles.TitleIX_X.rateAgriPJ
+                              let teleoAgri := b.agricultural * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ
                               let teleoCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax teleoAgri
                               let litAgri := b.agricultural * rNonRes
                               let litCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax litAgri
@@ -1002,8 +1002,8 @@ def evalArt460OwnerTaxDifference
               | .error issue, _ | _, .error issue =>
                   .value ⟨false, unresolvedForKind obligationKind issue, none, none, 0, 0⟩
               | .ok hTax, .ok nTax =>
-                  let ordExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ
-                  let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ)
+                  let ordExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ
+                  let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ)
                   let ordLei := RoFiscal.Articles.TitleIX_X.roundHalfUpLei ordCalc
                   match obligationKind with
                   | .buildingTax =>
@@ -1027,8 +1027,8 @@ def evalArt460OwnerTaxDifference
                           if b.nonres == 0 then .value (0 : Rat)
                           else Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                         Core.Verdict.bind nV fun nTax =>
-                          let ordExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ
-                          let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ)
+                          let ordExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ
+                          let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ)
                           let ordLei := RoFiscal.Articles.TitleIX_X.roundHalfUpLei ordCalc
                           let diffExact := penExact - ordCalc
                           -- HG pct. 11 lit. n)(i): round each debtor's claim independently!
@@ -1051,8 +1051,8 @@ def evalArt460OwnerTaxDifference
                         | .error issue =>
                             .value ⟨false, unresolvedForKind obligationKind issue, none, none, 0, 0⟩
                         | .ok rNonRes =>
-                            let teleoExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ
-                            let teleoCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ)
+                            let teleoExact := hTax + nTax + effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ
+                            let teleoCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ)
                             let litExact := hTax + nTax + effAgri * rNonRes
                             let litCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * rNonRes)
                             let holderOut : Art460HolderChargeStatus :=
@@ -1240,9 +1240,9 @@ theorem art460_9_per_claim_rounding_and_unnotified_agri :
     and rejects a Bucharest sector council resolution. -/
 theorem art460_10_every_bucharest_sector_requires_cgmb (s : Art460BucharestSector) :
     evalArt460RateAuthority (.bucharestSector s) (some .bucharestGeneralCouncil) none none =
-      .value ⟨.bucharestGeneralCouncilHcgmb, .bucharestSectorLocalBudget s, some true, none, none, RoFiscal.Articles.TitleIX_X.rateAgriPJ⟩ ∧
+      .value ⟨.bucharestGeneralCouncilHcgmb, .bucharestSectorLocalBudget s, some true, none, none, RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ⟩ ∧
     evalArt460RateAuthority (.bucharestSector s) (some .bucharestSectorCouncil) none none =
-      .value ⟨.bucharestGeneralCouncilHcgmb, .bucharestSectorLocalBudget s, some false, none, none, RoFiscal.Articles.TitleIX_X.rateAgriPJ⟩ := by
+      .value ⟨.bucharestGeneralCouncilHcgmb, .bucharestSectorLocalBudget s, some false, none, none, RoFiscal.Articles.TitleIX_X.rateAgriculturalPJ⟩ := by
   cases s <;> decide +kernel
 
 /-- **T6 (`Art. 460(7)` & `(7^1)` Universal)**: Owner final bankruptcy and `Art. 456(1)` exemption waive
@@ -1253,7 +1253,7 @@ theorem art460_7_and_7_1_waive_update_obligation
       .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2026 3 31, reportWaivedValidity rep, none⟩ ∧
     evalArt460RevaluationObligation 2026 .none .exemptArt456_1 prior rep =
       .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, reportWaivedValidity rep, none⟩ := by
-  have hdue : nextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
+  have hdue : evalNextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
   have hdocs : RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2026 {} (.value 0) = .value 0 := by decide +kernel
   simp [evalArt460RevaluationObligation, hdue, hdocs, Core.Verdict.bind, RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear]
 

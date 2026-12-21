@@ -22,8 +22,8 @@ Owned by `Art461_462`, kept in `namespace RoFiscal.Articles.TitleIX_X` to preser
 and catalog fully-qualified names.
 -/
 
-def rateMaxBonificatieTitleIX     : Rat := 10 / 100      -- 10% max local bonificatie (Arts. 462(2), 467(2), 472(2))
-def singlePaymentThreshold  : Rat := 50            -- ≤ 50 lei single March 31 payment (Arts. 462(3), 467(3), 472(3))
+def rateMaxBonusTitleIX     : Rat := 10 / 100      -- 10% max local bonificatie (Arts. 462(2), 467(2), 472(2))
+def evalSinglePaymentThreshold  : Rat := 50            -- ≤ 50 lei single March 31 payment (Arts. 462(3), 467(3), 472(3))
 
 /-- Exact floor to whole lei (`⌊q⌋`). -/
 def floorNonNegLei (q : Rat) : Int :=
@@ -35,12 +35,12 @@ def floorNonNegLei (q : Rat) : Int :=
     Worked examples:
     - `71 lei × 5% = 3.55 -> 4 lei ≤ 7.10 -> payable 71 - 4 = 67 lei`
     - `67 lei × 10% = 6.70 -> 7 > 6.70 (10% cap) -> floor 6 lei -> payable 67 - 6 = 61 lei`. -/
-def bonificatieLei (taxLei : Int) (bonifRate : Rat) : Int :=
+def bonusLei (taxLei : Int) (bonifRate : Rat) : Int :=
   if taxLei ≤ 0 || bonifRate ≤ 0 then 0
   else
     let exact := (taxLei : Rat) * bonifRate
     let halfUp := roundHalfUpLei exact
-    let maxCap := (taxLei : Rat) * rateMaxBonificatieTitleIX
+    let maxCap := (taxLei : Rat) * rateMaxBonusTitleIX
     if maxCap < (halfUp : Rat) then floorNonNegLei exact else halfUp
 
 /-- Single payment due date and RON amount (whole lei for Title IX per `HG 1/2016 pct. 11 lit. n)`). -/
@@ -53,7 +53,7 @@ deriving DecidableEq, Repr
     - `annual < 0`: `.blocked (.conflict 462 467)`
     - First rounds `annual` to whole lei: `taxLei := roundHalfUpLei annual`
     - Full advance paid on `paidDay ∈ [Jan 1, Mar 31]` with council `bonificatie ∈ [0, 10%]`:
-      single March 31 due `taxLei - bonificatieLei taxLei r` (`67 -> 61`)
+      single March 31 due `taxLei - bonusLei taxLei r` (`67 -> 61`)
     - `paidDay < Jan 1`: `.blocked (.outOfScope fy)`
     - `taxLei ≤ 50`: single March 31 due `taxLei` (`50.40 -> 50 -> single payment`, `Art. 462(3)`)
     - `taxLei > 50`: two whole-leu instalments `(taxLei + 1) / 2` on March 31 and `taxLei / 2` on Sept 30
@@ -75,8 +75,8 @@ def titleIXInstalmentSchedule (fy : Int) (first second : Day) (annual : Rat)
     | some paid =>
         if paid < ymd fy 1 1 then .blocked (.outOfScope fy.toNat)
         else if paid ≤ first then
-          Core.Verdict.bind (requireInBand 4622 0 rateMaxBonificatieTitleIX bonificatieRate) fun r =>
-            let bonif : Int := bonificatieLei taxLei r
+          Core.Verdict.bind (requireInBand 4622 0 rateMaxBonusTitleIX bonificatieRate) fun r =>
+            let bonif : Int := bonusLei taxLei r
             .value [Due.mk first ((taxLei - bonif : Int) : Rat)]
         else
           .value splitDues
@@ -89,14 +89,14 @@ def evalTitleIXInstalments (fy : Int) (annual : Rat)
     (fullAdvancePaidDay : Option Day) (bonificatieRate : Option Rat) : Verdict (List Due) :=
   if fy < instalmentsFirstCoveredYear then .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
   else
-    Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd fy 3 31)) fun first =>
-      Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd fy 9 30)) fun second =>
+    Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd fy 3 31)) fun first =>
+      Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd fy 9 30)) fun second =>
         titleIXInstalmentSchedule fy first second annual fullAdvancePaidDay bonificatieRate
 
 /-- Historical Art. 461(4) charged 30% per six-month interval or fraction.
     OUG 52/2026 Art. I pt. 7 and XV(1) retain the declaration duty but remove this
     surcharge. The input is the applicable version day, not the date of payment. -/
-def nonDeclarationSurcharge461 (lawDay : Day) (baseTax : Rat) (sixMonthPeriods : Nat) : Rat :=
+def evalArt461NonDeclarationSurcharge (lawDay : Day) (baseTax : Rat) (sixMonthPeriods : Nat) : Rat :=
   if lawDay < ymd 2026 12 11 then baseTax * (1 + (sixMonthPeriods : Rat) * (30 / 100))
   else baseTax
 
@@ -106,21 +106,21 @@ theorem floorNonNegLei_bounds (q : Rat) (hq : 0 ≤ q) :
   ⟨Rat.le_floor_iff.mpr hq, Rat.floor_le q⟩
 
 /-- **U04a (`HG 1/2016 pct. 11 lit. n) (v)`, Opus `N1`)**: for any `taxLei ≥ 0` and statutory council rate
-    `r ∈ [0, 10%]`, `bonificatieLei` is ALWAYS non-negative and NEVER exceeds the statutory `10%` cap
+    `r ∈ [0, 10%]`, `bonusLei` is ALWAYS non-negative and NEVER exceeds the statutory `10%` cap
     `taxLei * (10 / 100)`! -/
 theorem bonificatieLei_bounds (taxLei : Int) (r : Rat)
-    (ht : 0 ≤ taxLei) (hr : 0 ≤ r) (hr10 : r ≤ rateMaxBonificatieTitleIX) :
-    0 ≤ bonificatieLei taxLei r ∧ (bonificatieLei taxLei r : Rat) ≤ (taxLei : Rat) * rateMaxBonificatieTitleIX := by
-  unfold bonificatieLei
+    (ht : 0 ≤ taxLei) (hr : 0 ≤ r) (hr10 : r ≤ rateMaxBonusTitleIX) :
+    0 ≤ bonusLei taxLei r ∧ (bonusLei taxLei r : Rat) ≤ (taxLei : Rat) * rateMaxBonusTitleIX := by
+  unfold bonusLei
   have ht' : (0 : Rat) ≤ (taxLei : Rat) := by exact_mod_cast ht
-  have h10 : (0 : Rat) ≤ rateMaxBonificatieTitleIX := Rat.le_trans hr hr10
+  have h10 : (0 : Rat) ≤ rateMaxBonusTitleIX := Rat.le_trans hr hr10
   by_cases hc : taxLei ≤ 0 || r ≤ 0
   · simp [hc]
     exact Rat.mul_nonneg ht' h10
   · simp [hc]
     have hexact : 0 ≤ (taxLei : Rat) * r := Rat.mul_nonneg ht' hr
-    have hcap : (taxLei : Rat) * r ≤ (taxLei : Rat) * rateMaxBonificatieTitleIX := by
-      rw [Rat.mul_comm _ r, Rat.mul_comm _ rateMaxBonificatieTitleIX]
+    have hcap : (taxLei : Rat) * r ≤ (taxLei : Rat) * rateMaxBonusTitleIX := by
+      rw [Rat.mul_comm _ r, Rat.mul_comm _ rateMaxBonusTitleIX]
       exact Rat.mul_le_mul_of_nonneg_right hr10 ht'
     split
     · have hfl := floorNonNegLei_bounds ((taxLei : Rat) * r) hexact
@@ -131,20 +131,20 @@ theorem bonificatieLei_bounds (taxLei : Int) (r : Rat)
 /-- **U04 (`Arts. 462, 467, 472`, `HG 1/2016 pct. 11 lit. n) (v)`, `B1` & Opus `N1` fix)**: Whole-leu payment schedule conservation:
     - Without advance bonificatie, the sum of whole-leu instalments ALWAYS equals `roundHalfUpLei annual`
       (both for `≤ 50 lei` single payment and `> 50 lei` `(n+1)/2 + n/2` split!).
-    - With advance bonificatie `r ∈ [0, 10%]`, single March 31 payment equals `taxLei - bonificatieLei taxLei r`,
-      where `0 ≤ bonificatieLei taxLei r ≤ taxLei * 10%`! -/
+    - With advance bonificatie `r ∈ [0, 10%]`, single March 31 payment equals `taxLei - bonusLei taxLei r`,
+      where `0 ≤ bonusLei taxLei r ≤ taxLei * 10%`! -/
 theorem titleIX_instalments_sum_conservation :
     (∀ (fy : Int) (first second : Day) (annual : Rat), 0 ≤ annual →
       ∃ dues, titleIXInstalmentSchedule fy first second annual none none = .value dues ∧
         (dues.foldl (fun acc d => acc + d.lei) 0) = (roundHalfUpLei annual : Rat)) ∧
     (∀ (fy : Int) (first second : Day) (annual r : Rat) (paid : Day),
       0 ≤ annual → ymd fy 1 1 ≤ paid → paid ≤ first →
-      0 ≤ r → r ≤ rateMaxBonificatieTitleIX →
+      0 ≤ r → r ≤ rateMaxBonusTitleIX →
       let taxLei := roundHalfUpLei annual
-      let bonif := bonificatieLei taxLei r
+      let bonif := bonusLei taxLei r
       titleIXInstalmentSchedule fy first second annual (some paid) (some r) =
         .value [Due.mk first ((taxLei - bonif : Int) : Rat)] ∧
-      0 ≤ bonif ∧ (bonif : Rat) ≤ (taxLei : Rat) * rateMaxBonificatieTitleIX) := by
+      0 ≤ bonif ∧ (bonif : Rat) ≤ (taxLei : Rat) * rateMaxBonusTitleIX) := by
   constructor
   · intro fy first second annual h0
     have hnt : ¬(annual < 0) := Rat.not_lt.mpr h0
@@ -168,7 +168,7 @@ theorem titleIX_instalments_sum_conservation :
     have hnt : ¬(annual < 0) := Rat.not_lt.mpr h0
     have hnp1 : ¬(paid < ymd fy 1 1) := Int.not_lt.mpr hp1
     have hnr0 : ¬(r < 0) := Rat.not_lt.mpr hr0
-    have hnr10 : ¬(rateMaxBonificatieTitleIX < r) := Rat.not_lt.mpr hr10
+    have hnr10 : ¬(rateMaxBonusTitleIX < r) := Rat.not_lt.mpr hr10
     have htax0 : 0 ≤ roundHalfUpLei annual := roundHalfUpLei_nonneg annual h0
     have hbon := bonificatieLei_bounds (roundHalfUpLei annual) r htax0 hr0 hr10
     refine ⟨?_, hbon.1, hbon.2⟩
@@ -181,7 +181,7 @@ namespace RoFiscal.Articles.Art461_462
 
 open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.Articles.Art478 (BucharestSector)
-open RoFiscal.Procedure.CpfBridge (civilFromDays addMonthsToDay nextWorkingDayVerdict freeDaysDeadline)
+open RoFiscal.Procedure.CpfBridge (civilFromDays addMonthsToDay evalNextWorkingDayVerdict freeDaysDeadline)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 30 Paragraphs of Arts. 461 & 462)
@@ -309,11 +309,11 @@ private def routeBuildingBudget : BuildingTerritory → BuildingBudgetDestinatio
   | .municipality u => .municipalityLocalBudget u
   | .bucharestSector s => .bucharestSectorLocalBudget s
 
-private def routeBuildingBonificatieAuthority : BuildingTerritory → BuildingBonusAuthority
+private def routeBuildingBonusAuthority : BuildingTerritory → BuildingBonusAuthority
   | .bucharestSector _ => .bucharestGeneralCouncil
   | _ => .localCouncil
 
-private def bonificatieEnactingMatches (auth : BuildingBonusAuthority)
+private def bonusEnactingMatches (auth : BuildingBonusAuthority)
     (enacting : BuildingBonusEnactingAuthority) : Bool :=
   match auth, enacting with
   | .localCouncil, .localCouncil => true
@@ -322,7 +322,7 @@ private def bonificatieEnactingMatches (auth : BuildingBonusAuthority)
 
 /-- Classify inclusive contract interval `[startDay, endDay]` against exact Romanian calendar month
     and calendar year boundaries (`Codul civil Art. 2552`). -/
-private def classifyBuildingContractDuration (conflictA conflictB : Nat) (startDay endDay : Day) :
+private def evalBuildingContractDuration (conflictA conflictB : Nat) (startDay endDay : Day) :
     Verdict Art461_462ContractDurationClass :=
   if endDay < startDay then
     .blocked (.conflict conflictA conflictB)
@@ -650,7 +650,7 @@ structure Art461DeclarationResult where
   nonDeclarationSurcharge : Option Art461NonDeclarationResult
 deriving DecidableEq, Repr
 
-private def computeNonDeclarationOutcome (dueDay : Day) (chk : Art461NonDeclarationCheck) :
+private def evalNonDeclarationOutcome (dueDay : Day) (chk : Art461NonDeclarationCheck) :
     Verdict Art461NonDeclarationResult :=
   if chk.initialAnnualTaxLei < 0 then
     .blocked (.conflict 46104 46104)
@@ -661,7 +661,7 @@ private def computeNonDeclarationOutcome (dueDay : Day) (chk : Art461NonDeclarat
         (chk.lawDay < introduced || chk.filedOrAssessedDay < introduced) then
       .blocked (.missing [.historicalText 46100 400])
     else
-    let totalExact : Rat := RoFiscal.Articles.TitleIX_X.nonDeclarationSurcharge461 chk.lawDay chk.initialAnnualTaxLei intervals
+    let totalExact : Rat := RoFiscal.Articles.TitleIX_X.evalArt461NonDeclarationSurcharge chk.lawDay chk.initialAnnualTaxLei intervals
     let surchExact : Rat := totalExact - chk.initialAnnualTaxLei
     let surchApplies : Bool := decide (chk.lawDay < ymd 2026 12 11 && intervals > 0)
     let ratePct : Rat := if surchApplies then (intervals : Rat) * 30 else 0
@@ -692,7 +692,7 @@ def evalArt461NewBuildAndDeclaration
         match nonDeclarationCheck, underArt461_2 with
         | none, _ => .value none
         | some _, false => .blocked (.conflict 46104 46102)
-        | some chk, true => Core.Verdict.bind (computeNonDeclarationOutcome effDue chk) fun out => .value (some out)
+        | some chk, true => Core.Verdict.bind (evalNonDeclarationOutcome effDue chk) fun out => .value (some out)
       Core.Verdict.bind nonDeclV fun surchOpt =>
         .value ⟨.declarationRequiredWithin30Days, office, true, bothLeasing, some triggerDay, capped15,
           some raw30, some effDue,
@@ -828,7 +828,7 @@ def evalArt461BuildingFeeDeclaration
   let _ := (registeredWithOcpi, exemptOrReducedUnderTitleIX)
   match event with
   | .newBuildingFeeContract _ domainOpt pubHolderOpt startDay endDay valInContractOpt subtransferOpt repeatedOpt =>
-      Core.Verdict.bind (classifyBuildingContractDuration 46111 46112 startDay endDay) fun durClass =>
+      Core.Verdict.bind (evalBuildingContractDuration 46111 46112 startDay endDay) fun durClass =>
         match domainOpt, pubHolderOpt, subtransferOpt with
         | some false, _, _ | _, some true, _ =>
             .value ⟨false, .noneNotBuildingFee, office, some durClass, none, none, none, false, .notRequired, false, false, false⟩
@@ -846,7 +846,7 @@ def evalArt461BuildingFeeDeclaration
               | none => .requiredOnlyIfContractOmitsValue
             let by25th (declarant : Art461FeeDeclarant) (summary : Bool) : Verdict Art461FeeDeclarationResult :=
               let statDue := statutory25thFollowingMonth sY sM
-              Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+              Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                 .value ⟨true, declarant, office, some durClass,
                   some statDue, some effDue, some startDay, true, valueDoc, summary, false, false⟩
             if repeatedOpt == some true then
@@ -869,7 +869,7 @@ def evalArt461BuildingFeeDeclaration
       | some true =>
           let (mY, mM, _) := civilFromDays modDay
           let statDue := statutory25thFollowingMonth mY mM
-          Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+          Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
             .value ⟨true, .personOwingBuildingFee, office, none,
               some statDue, some effDue, some modDay, false, .notRequired, false, false, false⟩
 
@@ -937,14 +937,14 @@ private def aggregateTargetBuildings
     (`Art. 462(2)`). Rejects `competentCouncilAdopted = some false` paired with an explicitly
     supplied adopted `councilRate`, a decision adopted by a body other than the competent council, and any
     `councilRate` outside `[0, 10%]`. -/
-private def validateBonificatieContext (authority : BuildingBonusAuthority)
+private def validateBonusContext (authority : BuildingBonusAuthority)
     (bonificatie : BuildingBonusContext) : Verdict Unit :=
   match bonificatie.competentCouncilAdopted, bonificatie.councilRate with
   | some false, some _ => .blocked (.conflict 46202 4622)
   | adopted, rate =>
-      if adopted == some true && bonificatie.enactingAuthority.any (!bonificatieEnactingMatches authority ·) then
+      if adopted == some true && bonificatie.enactingAuthority.any (!bonusEnactingMatches authority ·) then
         .blocked (.conflict 46202 46202)
-      else if rate.any fun r => r < 0 || RoFiscal.Articles.TitleIX_X.rateMaxBonificatieTitleIX < r then
+      else if rate.any fun r => r < 0 || RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX < r then
         .blocked (.conflict 4622 4622)
       else .value ()
 
@@ -953,11 +953,11 @@ private def validateBonificatieContext (authority : BuildingBonusAuthority)
     Returns `some (bonifApplied, bonifAmt, netLei, firstStat, firstEff)` when timely advance payment
     by working-day-adjusted 31 March extinguishes the full-year obligation in one advance payment, or
     `none` when the regular schedule applies (no advance payment date, late payment, or partial year). -/
-private def resolveFullYearAdvanceBonificatie
+private def evalFullYearAdvanceBonus
     (fiscalYear : Nat) (authority : BuildingBonusAuthority) (roundedLei : Int) (coversFullFY : Bool)
     (bonificatie : BuildingBonusContext) :
     Verdict (Option (Bool × Int × Int × Day × Day)) :=
-  Core.Verdict.bind (validateBonificatieContext authority bonificatie) fun () =>
+  Core.Verdict.bind (validateBonusContext authority bonificatie) fun () =>
     match bonificatie.fullAdvancePaidDay with
     | none => .value none
     | some paidDay =>
@@ -968,14 +968,14 @@ private def resolveFullYearAdvanceBonificatie
           .value none
         else
           let firstStat : Day := ymd fy 3 31
-          Core.Verdict.bind (nextWorkingDayVerdict firstStat) fun firstEff =>
+          Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
             if paidDay ≤ firstEff then
               match bonificatie.competentCouncilAdopted with
               | none => .blocked (.disputed 46202)
               | some false => .value (some (false, 0, roundedLei, firstStat, firstEff))
               | some true =>
-                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.requireInBand 4622 0 RoFiscal.Articles.TitleIX_X.rateMaxBonificatieTitleIX bonificatie.councilRate) fun r =>
-                    let bonifAmt : Int := RoFiscal.Articles.TitleIX_X.bonificatieLei roundedLei r
+                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.requireInBand 4622 0 RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX bonificatie.councilRate) fun r =>
+                    let bonifAmt : Int := RoFiscal.Articles.TitleIX_X.bonusLei roundedLei r
                     let netLei : Int := roundedLei - bonifAmt
                     .value (some (decide (bonifAmt > 0), bonifAmt, netLei, firstStat, firstEff))
             else
@@ -999,8 +999,8 @@ def evalArt462BuildingTaxSchedule
   else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
-    let auth := routeBuildingBonificatieAuthority targetTerritory
-    Core.Verdict.bind (validateBonificatieContext auth bonificatie) fun () =>
+    let auth := routeBuildingBonusAuthority targetTerritory
+    Core.Verdict.bind (validateBonusContext auth bonificatie) fun () =>
       match allOwnedBuildingsInTargetBudgetIncluded with
       | none | some false => .blocked (.disputed 46204)
       | some true =>
@@ -1012,7 +1012,7 @@ def evalArt462BuildingTaxSchedule
               .value ⟨taxpayerCategory, budget, auth, incCount, excCount, exactSum, roundedLei,
                 false, 0, 0, none, false, .noneDue⟩
             else
-              Core.Verdict.bind (resolveFullYearAdvanceBonificatie fiscalYear auth roundedLei true bonificatie) fun advOpt =>
+              Core.Verdict.bind (evalFullYearAdvanceBonus fiscalYear auth roundedLei true bonificatie) fun advOpt =>
                 match advOpt with
                 | some (bonifApplied, bonifAmt, netLei, firstStat, firstEff) =>
                     .value ⟨taxpayerCategory, budget, auth, incCount, excCount, exactSum, roundedLei,
@@ -1021,8 +1021,8 @@ def evalArt462BuildingTaxSchedule
                 | none =>
                     let firstStat : Day := ymd fy 3 31
                     let secondStat : Day := ymd fy 9 30
-                    Core.Verdict.bind (nextWorkingDayVerdict firstStat) fun firstEff =>
-                      Core.Verdict.bind (nextWorkingDayVerdict secondStat) fun secondEff =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
+                      Core.Verdict.bind (evalNextWorkingDayVerdict secondStat) fun secondEff =>
                         if roundedLei ≤ 50 then
                           .value ⟨taxpayerCategory, budget, auth, incCount, excCount, exactSum, roundedLei,
                             false, 0, roundedLei, none, false,
@@ -1117,7 +1117,7 @@ deriving DecidableEq, Repr
 /-- Monthly building-fee formula of `HG 1/2016 Titlul IX pct. 19` Example B: `annualFee / 12` for whole
     calendar months and `annualFee * actDays / daysInYear fy` for partial months. `Art. 455(4)` refers to the
     days of the respective month, while the worked example divides by the days of the year. -/
-private def monthExactFeeHG19B (fy : Int) (annualFee : Rat) (m : Nat) (actDays : Nat) : Rat :=
+private def monthExactFeeHg19B (fy : Int) (annualFee : Rat) (m : Nat) (actDays : Nat) : Rat :=
   let mDays := daysInMonth fy m
   if actDays == mDays then
     annualFee / 12
@@ -1131,7 +1131,7 @@ private def computeAnnualFeeExact (fy : Int) (annualFee : Rat) (cStart cEnd : Da
   else
     allTwelveMonths.foldl (fun acc m =>
       let actDays := activeDaysInMonth fy m cStart cEnd
-      if actDays == 0 then acc else acc + monthExactFeeHG19B fy annualFee m actDays) 0
+      if actDays == 0 then acc else acc + monthExactFeeHg19B fy annualFee m actDays) 0
 
 private def hasDuplicateYearMonth : List BuildingFeeMonthlyHours → Bool
   | [] => false
@@ -1195,7 +1195,7 @@ private def buildBuildingMonthlyDuesAux
                 buildBuildingMonthlyDuesAux fy annualFee cStart cEnd isUnderOneMonth singleMonthHoursOpt allocatedHoursOpt rest
             | some hrs =>
                 let statDue := statutory25thFollowingMonth fy m
-                Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                   let exactAmt : Rat := annualFee * (hrs : Rat) / ((daysInYear fy * 24 : Nat) : Rat)
                   let roundedAmt : Int := RoFiscal.Articles.TitleIX_X.roundHalfUpLei exactAmt
                   let item : BuildingFeeMonthlyDue := ⟨fy.toNat, m, actDays, statDue, effDue, exactAmt, roundedAmt⟩
@@ -1203,14 +1203,14 @@ private def buildBuildingMonthlyDuesAux
                     .value (item :: tail)
         | none =>
             let statDue := statutory25thFollowingMonth fy m
-            Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+            Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
               let exactAmt : Rat :=
                 if isUnderOneMonth then
                   match singleMonthHoursOpt with
                   | some hrs => annualFee * (hrs : Rat) / ((daysInYear fy * 24 : Nat) : Rat)
                   | none => annualFee * (actDays : Rat) / ((daysInYear fy : Nat) : Rat)
                 else
-                  monthExactFeeHG19B fy annualFee m actDays
+                  monthExactFeeHg19B fy annualFee m actDays
               let roundedAmt : Int := RoFiscal.Articles.TitleIX_X.roundHalfUpLei exactAmt
               let item : BuildingFeeMonthlyDue := ⟨fy.toNat, m, actDays, statDue, effDue, exactAmt, roundedAmt⟩
               Core.Verdict.bind (buildBuildingMonthlyDuesAux fy annualFee cStart cEnd isUnderOneMonth singleMonthHoursOpt allocatedHoursOpt rest) fun tail =>
@@ -1253,9 +1253,9 @@ def evalArt462BuildingFeeContractSchedule
   else if annualEquivalentBuildingFeeLei < 0 then
     .blocked (.conflict 46201 46205)
   else
-    Core.Verdict.bind (classifyBuildingContractDuration 46205 46206 contractStartDay contractEndDay) fun durClass =>
+    Core.Verdict.bind (evalBuildingContractDuration 46205 46206 contractStartDay contractEndDay) fun durClass =>
       let budget := routeBuildingBudget targetTerritory
-      let auth := routeBuildingBonificatieAuthority targetTerritory
+      let auth := routeBuildingBonusAuthority targetTerritory
       let fy : Int := (fiscalYear : Int)
       let fyStart : Day := ymd fy 1 1
       let fyEnd : Day := ymd fy 12 31
@@ -1289,7 +1289,7 @@ def evalArt462BuildingFeeContractSchedule
               budget, auth, false, false, 0, 0, 0, none, false, .noneDue⟩
           else
             -- Step 3: Validate bonificatie contradictions / 10% cap upfront across ALL regimes
-            Core.Verdict.bind (validateBonificatieContext auth bonificatie) fun () =>
+            Core.Verdict.bind (validateBonusContext auth bonificatie) fun () =>
               -- Step 4: Whole-contract hourly & repeated short-interval validation BEFORE slicing by fiscalYear
               let hasHourlyInput : Bool := contractHoursOpt.isSome || monthlyHourAllocations.isSome
               let hourlyModeV : Verdict (Bool × Option Nat × Option (List BuildingFeeMonthlyHours)) :=
@@ -1348,10 +1348,10 @@ def evalArt462BuildingFeeContractSchedule
                           if paidDay < fyStart then .blocked (.outOfScope fiscalYear)
                           else
                             let firstStat : Day := ymd fy 3 31
-                            Core.Verdict.bind (nextWorkingDayVerdict firstStat) fun firstEff =>
+                            Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
                               if paidDay ≤ firstEff then .value (some (false, 0, 0, firstStat, firstEff))
                               else .value none
-                    else resolveFullYearAdvanceBonificatie fiscalYear auth monthlyPrincipal coversFullFY bonificatie
+                    else evalFullYearAdvanceBonus fiscalYear auth monthlyPrincipal coversFullFY bonificatie
                   Core.Verdict.bind checkAdvance fun advOpt =>
                     match advOpt with
                     | some (bonifApplied, bonifAmt, netLei, firstStat, firstEff) =>
@@ -1406,7 +1406,7 @@ def evalArt462BuildingFeeContractSchedule
                                 .contractHolderDirectToLocalBudget, false, budget, auth,
                                 coversFullFY, false, 0, exactYearFee, 0, none, false, .noneDue⟩
                             else
-                              Core.Verdict.bind (resolveFullYearAdvanceBonificatie fiscalYear auth roundedFee coversFullFY bonificatie) fun advOpt =>
+                              Core.Verdict.bind (evalFullYearAdvanceBonus fiscalYear auth roundedFee coversFullFY bonificatie) fun advOpt =>
                                 match advOpt with
                                 | some (bonifApplied, bonifAmt, netLei, firstStat, firstEff) =>
                                     .value ⟨.scheduledFullYearAdvancePayment, contractKind, durClass,
@@ -1416,8 +1416,8 @@ def evalArt462BuildingFeeContractSchedule
                                 | none =>
                                     let firstStat : Day := ymd fy 3 31
                                     let secondStat : Day := ymd fy 9 30
-                                    Core.Verdict.bind (nextWorkingDayVerdict firstStat) fun firstEff =>
-                                      Core.Verdict.bind (nextWorkingDayVerdict secondStat) fun secondEff =>
+                                    Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
+                                      Core.Verdict.bind (evalNextWorkingDayVerdict secondStat) fun secondEff =>
                                         -- Art. 462(4^1): two instalments (Art. 462(3) 50 lei rule applies textually to impozitul pe cladiri)
                                         let inst1 : Int := (roundedFee + 1) / 2
                                         let inst2 : Int := roundedFee / 2
@@ -1486,7 +1486,7 @@ theorem art461_30day_deadline_lower_bound (eventDay dueDay : Day)
         · dsimp [Day]
           omega
   unfold freeDaysDeadline at h
-  unfold RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict at h
+  unfold RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict at h
   dsimp only at h
   split at h
   · cases h

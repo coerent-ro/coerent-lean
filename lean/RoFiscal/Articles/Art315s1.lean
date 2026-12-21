@@ -52,7 +52,7 @@ def allOfFacts (cs : List (Option Bool × FactKey)) : Verdict Bool :=
     else .blocked (.missing (dedupKeys (unknown.map Prod.snd)))
 
 def farmerIcaThresholdRoBani : Nat := 3400000      -- 34,000.00 lei (Arts. 268(4), 315^1(9)-(11), HG VII pct. 87^1(6)-(8))
-def farmerIcaThresholdEurCents : Nat := 1000000   -- EUR 10,000.00 statutory headline reference (Art. 315^1(9))
+def evalFarmerIcaThresholdEurCents : Nat := 1000000   -- EUR 10,000.00 statutory headline reference (Art. 315^1(9))
 def farmerOptNormalLockInYears : Nat := 2         -- Art. 315^1(15)
 
 inductive FarmerLegalForm where
@@ -78,7 +78,7 @@ def farmerFlatRatePct (year : Int) : Option Nat :=
     - Not opted and BOTH years `≤ 34,000 lei` -> `.value false`;
     - Not opted and ONLY ONE year exceeds `34,000 lei` -> `.blocked (.disputed 3150109)` (literal disjunctive
       `"sau"` exception vs EU Directive 2006/112 Art. 3(2) & HG pct. 87^1(7)-(8)). -/
-def farmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani : Nat) : Verdict Bool :=
+def evalFarmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani : Nat) : Verdict Bool :=
   if optedGeneral then .value true
   else
     let pOver := decide (farmerIcaThresholdRoBani < priorYearIcaBani)
@@ -127,7 +127,7 @@ inductive FarmerBuyerRecovery where
   | refundArt315_1_18      -- Non-established, non-Art. 316 taxable buyer + paid + deduction right
 deriving DecidableEq, Repr
 
-def FarmerBuyerRecovery.isDeductibleArt315_1_17 : FarmerBuyerRecovery → Bool
+def FarmerBuyerRecovery.isArt315s1Para17Deductible : FarmerBuyerRecovery → Bool
   | .deductionArt315_1_17 => true
   | _ => false
 
@@ -191,7 +191,7 @@ open RoFiscal.Core RoFiscal.Procedure.CpfBridge
 private def art310Ceiling395kEffectiveDay : Day := ymd 2025 9 1
 
 /-- `Art. 310(1)` domestic SME ceiling effective `2025-09-01` (`OG nr. 22/2025`, `395,000 lei = 39,500,000 bani`), read from `Parameters.Vat`. -/
-def art310SmeCeilingBani : Nat :=
+def art310SmallEnterpriseCeilingBani : Nat :=
   (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.stepOn art310Ceiling395kEffectiveDay).value
 
 private def firstOfNextMonthCivil (d : Core.Date) : Core.Date :=
@@ -209,7 +209,7 @@ private def twentyFifthOfNextMonthDay (d : Core.Date) : Day :=
   else ymd d.year (d.month + 1) 25
 
 /-- `CPF Art. 75` & `CPC Art. 181(2)` effective day 1-10 filing window check (`Art. 315^1(15)-(16)`):
-    days 1-10 are unconditionally inside the nominal window; days 11-15 test `nextWorkingDayVerdict`
+    days 1-10 are unconditionally inside the nominal window; days 11-15 test `evalNextWorkingDayVerdict`
     of the 10th (e.g., Sunday 10 May 2026 -> Monday 11 May 2026 valid, Tuesday 12 May 2026 invalid);
     days > 15 are always outside the window. -/
 def isWithinDay1To10Cpf75Window (d : Core.Date) : Verdict Bool :=
@@ -220,7 +220,7 @@ def isWithinDay1To10Cpf75Window (d : Core.Date) : Verdict Bool :=
   else if 15 < d.day then
     .value false
   else
-    Core.Verdict.bind (nextWorkingDayVerdict (ymd d.year d.month 10)) fun effCutoff =>
+    Core.Verdict.bind (evalNextWorkingDayVerdict (ymd d.year d.month 10)) fun effCutoff =>
       .value (decide (d.serial ≤ effCutoff))
 
 /-- `CPF Art. 75` & `Art. 155(2)` effective due date for an `Art. 315^1(16)` final D300 return
@@ -233,9 +233,9 @@ def effectiveFinalD300DueDateVerdict (comm : Core.Date) : Verdict Day :=
   if !comm.isValid then
     .blocked (.outOfScope RoFiscal.Articles.VatSpecial.BlockId.invalidDate)
   else if comm.month == 11 then
-    prevWorkingDayVerdict (ymd comm.year 12 21)
+    evalPrevWorkingDayVerdict (ymd comm.year 12 21)
   else
-    nextWorkingDayVerdict (twentyFifthOfNextMonthDay comm)
+    evalNextWorkingDayVerdict (twentyFifthOfNextMonthDay comm)
 
 /-!
 ## 1. Eligibility, Dual Activity (`Art. 310` Turnover Separation), Register Enrolment & VAT Exemptions
@@ -350,14 +350,14 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
             | none =>
                 .value (emptyEligibilityResult .missingEligibilityEvidence)
             | some otherT =>
-                if art310SmeCeilingBani < otherT then
+                if art310SmallEnterpriseCeilingBani < otherT then
                   -- Strictly > 395,000 lei: farmer ineligible; if other activities are exclusively Art. 292 exempt,
                   -- Art. 310(2)/(3) SME status depends on Art. 292(2) sub-letter & incidentality -> leave undetermined.
                   let otherElig : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some false
                   let mustReg : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some true
                   .value ⟨.ineligibleOtherActivitiesExceededArt310, some false, some false, none,
                           some otherT, otherElig, mustReg, some false, some false, none⟩
-                else if otherT == art310SmeCeilingBani then
+                else if otherT == art310SmallEnterpriseCeilingBani then
                   -- Exact 395,000.00 lei: FAILS strict < 395,000 farmer ceiling (Art. 315^1(1)(b)).
                   -- Continuing person under Art. 310(1) still allows equality for SME relief;
                   -- when newlyEstablishedOtherActivity = true, starting a second activity does not prove Art. 310(4)
@@ -1101,7 +1101,7 @@ structure Art315s1TransitionResult where
   mayRejoinFarmerSchemeAfterTwoYears : Option Bool
   /-- `Art. 315^1(16)`: `Art. 316` rights and obligations continue until communication of cancellation decision. -/
   art316ObligationsContinueUntilCommunication : Option Bool
-  /-- `Art. 315^1(16)`: nominal `25`th of the month following communication (`VatResidual.finalReturnDue316`). -/
+  /-- `Art. 315^1(16)`: nominal `25`th of the month following communication (`VatResidual.evalArt316FinalReturnDue`). -/
   nominalFinalD300DueDate : Option Day
   /-- `Art. 315^1(16)` + `CPF Art. 75` / `Art. 155(2)`: effective working-day deadline for the final D300 return. -/
   effectiveFinalD300DueDate : Option Day
@@ -1142,7 +1142,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
         | some effD, some isLate =>
             -- CPF Art. 75 & CPC Art. 181(1)(2),(2): 3 clear days exclude both endpoints (+4) and extend non-working final day.
             let nomRemoval := effD.serial + 4
-            Core.Verdict.bind (nextWorkingDayVerdict nomRemoval) fun effRemoval =>
+            Core.Verdict.bind (evalNextWorkingDayVerdict nomRemoval) fun effRemoval =>
               let st :=
                 if isLate then .dualActivityCessationLateRetroactiveArt310_6
                 else .dualActivityCessationOnTimeArt315_1_14
@@ -1264,7 +1264,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
                                 none, none, some true, some true, none, none, none⟩
                       else
                         let nomResDeadline := lastDayOfMonthDay reqD
-                        Core.Verdict.bind (nextWorkingDayVerdict nomResDeadline) fun effResDeadline =>
+                        Core.Verdict.bind (evalNextWorkingDayVerdict nomResDeadline) fun effResDeadline =>
                           match f.cancellationDecisionCommunicationDate with
                           | none =>
                               .value ⟨.reentryOrSwitchValidAwaitingCommunication, some true, none,
@@ -1317,7 +1317,7 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
     Agricultural turnover of ANY magnitude NEVER disqualifies a dual-activity farmer from the `Art. 310` SME ceiling
     or the farmer scheme when non-agricultural turnover is strictly `< 395,000 lei` on/after `2025-09-01`. -/
 theorem art315s1_4c_agri_turnover_excluded_from_art310
-    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < art310SmeCeilingBani) :
+    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < art310SmallEnterpriseCeilingBani) :
     ∃ r, evalArt315s1EligibilityAndDualActivity
       { evalDate := { year := 2026, month := 5, day := 15 }
         legalForm := .pfa
@@ -1335,9 +1335,9 @@ theorem art315s1_4c_agri_turnover_excluded_from_art310
       r.art310RelevantTurnoverBani = some otherTurnover ∧
       r.mustRegisterNormalArt316 = some false := by
   have hVal : validDate 2026 5 15 = true := by decide
-  have hNotGt : ¬ (art310SmeCeilingBani < otherTurnover) := by omega
-  have hNe : (otherTurnover == art310SmeCeilingBani) = false := by
-    have : otherTurnover ≠ art310SmeCeilingBani := by omega
+  have hNotGt : ¬ (art310SmallEnterpriseCeilingBani < otherTurnover) := by omega
+  have hNe : (otherTurnover == art310SmallEnterpriseCeilingBani) = false := by
+    have : otherTurnover ≠ art310SmallEnterpriseCeilingBani := by omega
     simp [this]
   unfold evalArt315s1EligibilityAndDualActivity
   simp [Core.Date.isValid, hVal, RoFiscal.Articles.VatSpecial.FarmerLegalForm.isEligibleArt315_1, art310Ceiling395kEffectiveDay,

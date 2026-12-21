@@ -20,7 +20,7 @@ from the 10 Dec 2026 Fiscal Code snapshot.
 -/
 
 /-- Active Title V (`T06`) statutory nodes pinned for Fiscal Code Art. 143 (including Art. 146(5)-(6) cap). -/
-def art143_gold_cites : List Cite := [
+def art143_cites : List Cite := [
   { art := 13600, para :=   0, textSha := 0xdf6017c4e5a3229c15debbf657975c0f9b0053aeb96851ef997719e595418d49 }, -- Art. 136
   { art := 13800, para :=   0, textSha := 0xc50ccfa322b72cc2c1405ebc2183a0d0576db99919b34907025ebb5e59e4bf4b }, -- Art. 138
   { art := 14300, para := 100, textSha := 0xb08ce221488bd50b7f947a41316b914bf03b3e775a32e88af30a2370c2b4b362 }, -- Art. 143(1)
@@ -45,8 +45,8 @@ def citeMatchesT06 (c : Cite) : Bool :=
 
 /-- Every pinned Art. 136, Art. 138, Art. 143(1)-(5), and Art. 146(5)-(6) node matches `T06.tree`. -/
 theorem art143_gold_cites_fresh :
-    art143_gold_cites.length = 9 ∧
-    art143_gold_cites.all citeMatchesT06 = true := by
+    art143_cites.length = 9 ∧
+    art143_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit in an Art. 143 or Art. 146(6) digest fails verification immediately. -/

@@ -153,16 +153,16 @@ theorem art316_election_at_ceiling :
     evalArt316RegistrationObligation
       (.domesticSeatRo false false true false 395000 true false (some true) false) =
       .blocked (.disputed 31601) ∧
-    domesticRegistration316 true false false 39500000 true false = .onElection := by
+    evalArt316DomesticRegistration true false false 39500000 true false = .onElection := by
   decide +kernel
 
 theorem hg88_registration_start :
     let request := ymd 2026 6 10
     let hgStart := ymd 2026 (6 + 1) 1
-    effectiveRegDay316 (.excess request) = request ∧
-    effectiveRegDay316 (.choice request) = request ∧
+    evalArt316EffectiveRegDay (.excess request) = request ∧
+    evalArt316EffectiveRegDay (.choice request) = request ∧
     request < ymd 2026 6 15 ∧ ymd 2026 6 15 < hgStart ∧ hgStart - request = 21 ∧
-    effectiveRegDay316 (.foreignCase request none none) = ymd 2026 6 15 := by
+    evalArt316EffectiveRegDay (.foreignCase request none none) = ymd 2026 6 15 := by
   decide +kernel
 
 theorem hg88_final_return :
@@ -202,7 +202,7 @@ open RoFiscal.Articles.Art416_416s6
 theorem hg122_excise_refund :
     RoFiscal.Corpus.citeFresh T09.tree ⟨41600, 100, 0x9f099843d6d4e619cdb8ec12c7233aa5d6ca7a9d4b46a93b650da11c1dc7a8dd⟩ = true ∧
     missingLetters "d" "" = ['d'] ∧
-    evalArt416_1ReceiptReportAndRefund
+    evalArt416s1ReceiptReportAndRefund
       ⟨some true, some true, some (ymd 2026 5 28), some (ymd 2026 6 5), none,
        .verifiedCorrectRegisteredAndForwardedArt416_1_2_b, some true⟩ =
       .value ⟨.compliantRegisteredAndForwardedToConsignorArt416_1_2_3,
@@ -260,7 +260,7 @@ theorem art461_long_lease :
     | .value r => r.effectiveDeadlineDay == some (ymd 2026 9 10) &&
                    r.feeCommencementOrChangeDay == some (ymd 2027 1 1)
     | _ => false) = true ∧
-    nextWorkingDayVerdict (ymd 2026 9 25) = .value (ymd 2026 9 25) ∧
+    evalNextWorkingDayVerdict (ymd 2026 9 25) = .value (ymd 2026 9 25) ∧
     ymd 2026 9 25 < ymd 2027 1 1 := by
   decide +kernel
 
@@ -298,7 +298,7 @@ end RoFiscal.Findings.NewFindings
 namespace RoFiscal.Articles.Art68
 
 theorem art68_5_n_propagates_from_live_L1 (bnrRefRateBps fxStatutoryCapBps : Nat) :
-    evalPfaFxLoanInterestCap RoFiscal.Findings.StructuralFindings.ctx2026Cal true bnrRefRateBps fxStatutoryCapBps =
+    evalPfaFxLoanInterestCap RoFiscal.Findings.StructuralFindings.ctxCurrentCal true bnrRefRateBps fxStatutoryCapBps =
       .blocked (.unresolvedRef 1) := by
   unfold evalPfaFxLoanInterestCap
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]

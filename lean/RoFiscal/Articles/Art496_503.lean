@@ -15,7 +15,7 @@ namespace RoFiscal.Articles.Art496_503
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict roHolidays2025_2032)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict roHolidaysFullSpan)
 
 /-! ## 1. Corpus SHA-256 Pins (Pinned 10 Dec 2026 Snapshot — T11, T12 & T13 Leaves) -/
 
@@ -101,12 +101,12 @@ def thresholdBuildingTitleX1Lei : Rat := 2500000
 /-- `Art. 500^1(1)(b)` & `Art. 500^2(b)` passenger car acquisition threshold: `375,000 lei`. -/
 def thresholdCarTitleX1Lei : Rat := 375000
 
-private def fyYearMonth (startYear startMonth offset : Nat) : Int × Nat :=
+private def fiscalYearMonth (startYear startMonth offset : Nat) : Int × Nat :=
   let total := (startMonth - 1) + offset
   ((startYear + total / 12 : Nat), total % 12 + 1)
 
-private def fyEndDay (startYear startMonth : Nat) : Day :=
-  let (ey, em) := fyYearMonth startYear startMonth 12
+private def fiscalYearEndDay (startYear startMonth : Nat) : Day :=
+  let (ey, em) := fiscalYearMonth startYear startMonth 12
   ymd ey em 1 - 1
 
 /-! ## 3. Rule 1 — Title X Taxpayer Scope, Group 1 Construction Definition & Contractual Investment Exclusions (`Arts. 496, 497, 498(1^1),(1^3),(1^4)`, `HG Titlul X pct. 1-2`) -/
@@ -170,7 +170,7 @@ inductive Art498RateBucket where
   | exemptOrExcludedZeroTax
 deriving DecidableEq, Repr
 
-/-- Result of `evalArt496_497ConstructionScopeAndAssetEligibility`.
+/-- Result of `evalArt496And497ConstructionScopeAndAssetEligibility`.
     Asset-level flags are `Option Bool` (`none` when taxpayer is out of scope or when a prior
     decisive exclusion settles non-taxability without asserting untested asset facts). -/
 structure Art496_497ScopeResult where
@@ -194,7 +194,7 @@ deriving DecidableEq, Repr
     - Requires establishing that a materialized contractual investment's resulting construction itself belongs
       to the state/UAT public or private domain and is covered by the qualifying right before assigning 0.25%
       under `Art. 498(1)(b)`. -/
-def evalArt496_497ConstructionScopeAndAssetEligibility
+def evalArt496And497ConstructionScopeAndAssetEligibility
     (taxpayerKind : Art496TaxpayerCategory)
     (leaseMode : Art496LeaseMode)
     (inCatalogueGroup1Art497 : Option Bool)
@@ -413,7 +413,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
             let taxPub := pubBase * rateTitleXPublicDomainContract
             let fullAnnual := taxOwn + taxPub
             let fyStart := ymd (inp.startYear : Int) inp.startMonth 1
-            let fyEnd := fyEndDay inp.startYear inp.startMonth
+            let fyEnd := fiscalYearEndDay inp.startYear inp.startMonth
             let lifeAndCarryV : Verdict (Day × Nat × Rat × Option Rat) :=
               match inp.lifecycle with
               | .ongoing =>
@@ -580,8 +580,8 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
                     Core.Verdict.bind basesV fun (excess, hypExcessOpt) =>
                       let statMay30 := ymd (taxYear : Int) 5 30
                       let statSep30 := ymd (taxYear : Int) 9 30
-                      Core.Verdict.bind (nextWorkingDayVerdict statMay30) fun effMay30 =>
-                        Core.Verdict.bind (nextWorkingDayVerdict statSep30) fun effSep30 =>
+                      Core.Verdict.bind (evalNextWorkingDayVerdict statMay30) fun effMay30 =>
+                        Core.Verdict.bind (evalNextWorkingDayVerdict statSep30) fun effSep30 =>
                           let tax := excess * rate
                           let hypTaxOpt := hypExcessOpt.map (fun h => h * rate)
                           .value {
@@ -612,7 +612,7 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
       else
         Core.Verdict.bind (titleX1RateForYear taxYear) fun rate =>
           let statDec31 := ymd (taxYear : Int) 12 31
-          Core.Verdict.bind (nextWorkingDayVerdict statDec31) fun effDec31 =>
+          Core.Verdict.bind (evalNextWorkingDayVerdict statDec31) fun effDec31 =>
             let excess := acqLei - thresholdCarTitleX1Lei
             let tax := excess * rate
             .value {
@@ -681,7 +681,7 @@ inductive Art501_502Scenario where
   | statutoryReferenceRedirectionArt502_2_3 (legacyRef : Art502LegacyReferenceKind)
 deriving DecidableEq, Repr
 
-/-- Result of `evalArt501_502EntryIntoForceAndRepeals`. -/
+/-- Result of `evalArt501And502EntryIntoForceAndRepeals`. -/
 structure Art501_502Result where
   effectiveOrRepealDay : Option Day
   codeInForceOnQueryDayArt501 : Option Bool
@@ -698,7 +698,7 @@ def repealDateArt502 : Art502RepealedProvision → Day
 
 /-- Evaluates `Art. 501` (default `2016-01-01` entry into force unless otherwise provided), `Art. 502(1)` (15 listed
     2016 repeals), `Art. 502(1^1)` (3 listed 1 January 2026 repeals), and `Art. 502(2)-(3)` statutory reference redirections. -/
-def evalArt501_502EntryIntoForceAndRepeals (scenario : Art501_502Scenario) :
+def evalArt501And502EntryIntoForceAndRepeals (scenario : Art501_502Scenario) :
     Verdict Art501_502Result :=
   match scenario with
   | .entryIntoForceArt501 queryDay specialOpt =>
@@ -728,17 +728,17 @@ theorem art498_public_domain_rate_is_half_own_rate (base : Rat) :
 /-- **U2 (`Art. 502(1^1)`)**: All three enumerated provisions in `Art. 502(1^1)` take repeal effect on `2026-01-01`
     for every query day `d`: repealed iff `ymd 2026 1 1 ≤ d`. -/
 theorem art502_1_1_repeal_jan1_2026 (d : Day) :
-    evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a d) =
+    evalArt501And502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ ∧
-    evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law566_2004AgriculturalCoopArt76_1_e_e1_502_1_1_b d) =
+    evalArt501And502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law566_2004AgriculturalCoopArt76_1_e_e1_502_1_1_b d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ ∧
-    evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law350_2006YouthArt17_3_502_1_1_c d) =
+    evalArt501And502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law350_2006YouthArt17_3_502_1_1_c d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ := by
   exact ⟨rfl, rfl, rfl⟩
 
 /-- **U3 (`Art. 501`)**: Without an overriding provision, Law 227/2015 is in force on query day `d` iff `2016-01-01 ≤ d`. -/
 theorem art501_default_entry_into_force_2016 (d : Day) :
-    evalArt501_502EntryIntoForceAndRepeals (.entryIntoForceArt501 d none) =
+    evalArt501And502EntryIntoForceAndRepeals (.entryIntoForceArt501 d none) =
       .value ⟨some (ymd 2016 1 1), some (decide (ymd 2016 1 1 ≤ d)), none, .notApplicable⟩ := by
   rfl
 
@@ -766,28 +766,28 @@ theorem art500_2_below_or_at_threshold_zero_tax
     Covers `NotMatNoCat`, `InvWIP`, `ConcessionOwn`, `CasatedOtherMineral`, `DecommissionedOnly`, `ExcludedOwner`,
     `Gross100`, `Gross100Off`, `Gross100Inv`, `RightInvest`, `LateDec31`, inclusive-pool controls, and Title IX depreciation bounds. -/
 theorem art496_498_title_x_verified :
-    (match evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .financialLeasing
+    (match evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .financialLeasing
         none false false (.investmentInContractuallyUsedConstructionArt498_1_3 none) (some false)
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         none true false (.investmentInContractuallyUsedConstructionArt498_1_3 none) none
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         (some true) false false (.investmentInContractuallyUsedConstructionArt498_1_3 (some true)) (some true)
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         (some true) false false (.investmentInContractuallyUsedConstructionArt498_1_3 (some false)) (some true)
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         (some true) false false (.investmentInContractuallyUsedConstructionArt498_1_3 none) (some true)
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .publicInstitutionExempt .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .publicInstitutionExempt .noLease
         (some true) false false .ownPatrimonyOnBalanceSheetArt498_1_a none
         .outsideRomaniaExcludedArt498_1_1 .exemptFromTitleIXBuildingTaxOrFeeArt498_1_4,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         (some true) false true .ownPatrimonyOnBalanceSheetArt498_1_a none
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee,
-      evalArt496_497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+      evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
         (some true) false false .ownPatrimonyOnBalanceSheetArt498_1_a none
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee with
      | .value rNotMatNoCat, .value rInvWIP, .value rInvDomain, .value rConcessionOwn,
@@ -950,8 +950,8 @@ theorem art500_502_title_x1_and_xi_verified :
       = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt500SpecialHighValueAssetTax (.passengerCarArt500_1_b 2024 true true 475000 2022 true)
       = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
-    (match evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2025 12 31)),
-      evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2026 1 1)) with
+    (match evalArt501And502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2025 12 31)),
+      evalArt501And502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2026 1 1)) with
      | .value rBefore, .value rOn =>
          rBefore.provisionRepealedOnQueryDayArt502 == some false &&
          rOn.provisionRepealedOnQueryDayArt502 == some true

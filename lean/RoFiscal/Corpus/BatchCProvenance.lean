@@ -367,7 +367,7 @@ def batchCFxPins : List BatchCFxPin := [
 ## 5. Pinned ANAF Bilateral DTT Index & EUR-Lex Social Security Coordination Sources (3 Raw Files + DTT JSON)
 -/
 
-def batchCEuDttPins : List BatchCEuTreatyPin := [
+def batchCEuTreatyPins : List BatchCEuTreatyPin := [
   { pinId := "anaf_dtt_index"
     label := "ANAF Bilateral DTT Index (Conventii.htm, 90 treaties: 88 active + 2 suspended BY/RU)"
     relRawPath := "data/raw/batch_c/anaf_conventii_index.htm"
@@ -386,11 +386,11 @@ def batchCEuDttPins : List BatchCEuTreatyPin := [
 ]
 
 /-- Canonical SHA-256 hex digest of `data/processed/batch_c_dtt.json` (90 treaties + 100 pinned files + EU 883/987). -/
-def batchCDttJsonSha256Hex : String :=
+def batchCTreatyJsonSha256Hex : String :=
   "a4d01ba0613aa01c1aa17d96710e9d8b21b98a92d0f9baa4f437be4d90c5813d"
 
 /-- Canonical 256-bit `Nat` SHA-256 digest of `data/processed/batch_c_dtt.json`. -/
-def batchCDttJsonSha256 : Nat :=
+def batchCTreatyJsonSha256 : Nat :=
   0xa4d01ba0613aa01c1aa17d96710e9d8b21b98a92d0f9baa4f437be4d90c5813d
 
 /-!
@@ -398,31 +398,31 @@ def batchCDttJsonSha256 : Nat :=
 -/
 
 /-- Live BNR daily EUR/RON exchange rate on 2026-12-11 (`5.3496` RON/EUR, scaled x10000). -/
-def bnrEurRon2026Dec11Ron4 : Nat := 53496
+def bnrSnapshotEurRon4 : Nat := 53496
 
 /-- Live ECB daily EUR/RON reference rate on 2026-12-11 (`5.3491` RON/EUR, scaled x10000). -/
-def ecbEurRon2026Dec11Ron4 : Nat := 53491
+def ecbSnapshotEurRon4 : Nat := 53491
 
 /-- Business days YTD recorded in BNR 2026 annual FX archive through 2026-12-11. -/
-def bnr2026AnnualBusinessDaysYtd : Nat := 237
+def bnrAnnualBusinessDaysYtd : Nat := 237
 
 /-- Unchanged historical BNR closing EUR/RON rate on 2025-12-31 (`5.0985`, scaled x10000). -/
-def bnrEurRon2025Dec31Ron4 : Nat := 50985
+def bnrYearEndEurRon4 : Nat := 50985
 
 /-- Unchanged historical ECB reference EUR/RON rate on 2018-01-18 (`4.6480`, scaled x10000). -/
 def ecbEurRon2018Jan18Ron4 : Nat := 46480
 
 /-- Total bilateral double-taxation treaties listed in ANAF `Conventii.htm` (`88 active + 2 suspended`). -/
-def dttTotalCount : Nat := 90
+def treatyTotalCount : Nat := 90
 
 /-- Active in-force bilateral double-taxation treaties in ANAF `Conventii.htm`. -/
-def dttActiveCount : Nat := 88
+def treatyActiveCount : Nat := 88
 
 /-- Suspended bilateral double-taxation treaties in ANAF `Conventii.htm` (`BY`, `RU`). -/
-def dttSuspendedCount : Nat := 2
+def treatySuspendedCount : Nat := 2
 
 /-- Total individual treaty, amending-protocol, and OMAE suspension files pinned in `data/raw/batch_c/anaf_conventii/`. -/
-def dttPinnedTreatyFilesCount : Nat := 100
+def treatyPinnedTreatyFilesCount : Nat := 100
 
 /-- Pillar 2 consolidated MNE/large domestic group revenue threshold (`Legea nr. 431/2023`, Art. 2(1)): `750,000,000 EUR`. -/
 def pillar2ThresholdEur : Nat := 750000000
@@ -496,24 +496,24 @@ def findBatchCFxPin (id : String) : Option BatchCFxPin :=
   batchCFxPins.find? (fun p => p.feedId == id)
 
 /-- Lookup a Batch C EU/DTT raw file pin by exact `pinId`. -/
-def findBatchCEuDttPin (id : String) : Option BatchCEuTreatyPin :=
-  batchCEuDttPins.find? (fun p => p.pinId == id)
+def findBatchCEuTreatyPin (id : String) : Option BatchCEuTreatyPin :=
+  batchCEuTreatyPins.find? (fun p => p.pinId == id)
 
 /-- All 57 pinned SHA-256 hex digests across Batch C primary laws (24), supplemental acts (24), FX feeds (5), EU/DTT raw files (3), and `batch_c_dtt.json` (1). -/
 def batchCAllPinHexDigests : List String :=
   (batchCLawPins.flatMap (fun p => [p.rawSha256Hex, p.keyExtractSha256Hex])) ++
   (batchCSuppActPins.map (·.rawSha256Hex)) ++
   (batchCFxPins.map (·.rawSha256Hex)) ++
-  (batchCEuDttPins.map (·.rawSha256Hex)) ++
-  [batchCDttJsonSha256Hex]
+  (batchCEuTreatyPins.map (·.rawSha256Hex)) ++
+  [batchCTreatyJsonSha256Hex]
 
 /-- All 57 pinned 256-bit `Nat` digests across Batch C primary laws (24), supplemental acts (24), FX feeds (5), EU/DTT raw files (3), and `batch_c_dtt.json` (1). -/
 def batchCAllPinNatDigests : List Nat :=
   (batchCLawPins.flatMap (fun p => [p.rawSha256, p.keyExtractSha256])) ++
   (batchCSuppActPins.map (·.rawSha256)) ++
   (batchCFxPins.map (·.rawSha256)) ++
-  (batchCEuDttPins.map (·.rawSha256)) ++
-  [batchCDttJsonSha256]
+  (batchCEuTreatyPins.map (·.rawSha256)) ++
+  [batchCTreatyJsonSha256]
 
 /-- All 12 primary and companion Batch C legislative acts are pinned. -/
 theorem batchCLawPins_count : batchCLawPins.length = 12 := by
@@ -528,7 +528,7 @@ theorem batchCFxPins_count : batchCFxPins.length = 5 := by
   decide +kernel
 
 /-- All 3 EU/DTT raw files (ANAF DTT index + EUR-Lex Reg. 883/2004 + Impl. Reg. 987/2009) are pinned. -/
-theorem batchCEuDttPins_count : batchCEuDttPins.length = 3 := by
+theorem batchCEuDttPins_count : batchCEuTreatyPins.length = 3 := by
   decide +kernel
 
 /-- Every Batch C pin has 64-character hex digests, nonzero 256-bit `Nat` digests, and unique identifiers and raw paths. -/
@@ -544,20 +544,20 @@ theorem batchC_pins_wellformed :
     batchCFxPins.all (fun p =>
       p.rawSha256Hex.length == 64 &&
       decide (0 < p.rawSha256)) = true ∧
-    batchCEuDttPins.all (fun p =>
+    batchCEuTreatyPins.all (fun p =>
       p.rawSha256Hex.length == 64 &&
       decide (0 < p.rawSha256)) = true ∧
-    batchCDttJsonSha256Hex.length = 64 ∧
-    0 < batchCDttJsonSha256 ∧
+    batchCTreatyJsonSha256Hex.length = 64 ∧
+    0 < batchCTreatyJsonSha256 ∧
     uniqueStrings (batchCLawPins.map (·.actId)) = true ∧
     uniqueStrings (batchCSuppActPins.map (·.actId)) = true ∧
     uniqueStrings (batchCFxPins.map (·.feedId)) = true ∧
-    uniqueStrings (batchCEuDttPins.map (·.pinId)) = true ∧
+    uniqueStrings (batchCEuTreatyPins.map (·.pinId)) = true ∧
     uniqueStrings (
       (batchCLawPins.map (·.relRawPath)) ++
       (batchCSuppActPins.map (·.relRawPath)) ++
       (batchCFxPins.map (·.relRawPath)) ++
-      (batchCEuDttPins.map (·.relRawPath))) = true := by
+      (batchCEuTreatyPins.map (·.relRawPath))) = true := by
   decide +kernel
 
 /-- All 57 SHA-256 digests pinned across Batch C are pairwise distinct in both hex and 256-bit `Nat` form. -/
@@ -571,27 +571,27 @@ theorem batchCAllPinHexDigests_unique :
 /-- Live 2026-12-11 BNR/ECB FX rates and unchanged historical anchors match their pinned FX records exactly. -/
 theorem batchC_fx_feeds_verified :
     (findBatchCFxPin "bnr_daily_2026_12_11").map (fun p => (p.rateRon4, p.rateDay)) =
-      some (bnrEurRon2026Dec11Ron4, ymd 2026 12 11) ∧
+      some (bnrSnapshotEurRon4, ymd 2026 12 11) ∧
     (findBatchCFxPin "bnr_2026_annual_ytd").map (fun p => (p.rateRon4, p.rateDay)) =
-      some (bnrEurRon2026Dec11Ron4, ymd 2026 12 11) ∧
+      some (bnrSnapshotEurRon4, ymd 2026 12 11) ∧
     (findBatchCFxPin "ecb_daily_2026_12_11").map (fun p => (p.rateRon4, p.rateDay)) =
-      some (ecbEurRon2026Dec11Ron4, ymd 2026 12 11) ∧
+      some (ecbSnapshotEurRon4, ymd 2026 12 11) ∧
     (findBatchCFxPin "bnr_2025_closing_verification").map (fun p => (p.rateRon4, p.rateDay)) =
-      some (bnrEurRon2025Dec31Ron4, ymd 2025 12 31) ∧
+      some (bnrYearEndEurRon4, ymd 2025 12 31) ∧
     (findBatchCFxPin "ecb_2018_01_18_verification").map (fun p => (p.rateRon4, p.rateDay)) =
       some (ecbEurRon2018Jan18Ron4, ymd 2018 1 18) ∧
-    ecbEurRon2026Dec11Ron4 < bnrEurRon2026Dec11Ron4 ∧
-    bnrEurRon2026Dec11Ron4 - ecbEurRon2026Dec11Ron4 = 5 ∧
-    bnr2026AnnualBusinessDaysYtd = 237 := by
+    ecbSnapshotEurRon4 < bnrSnapshotEurRon4 ∧
+    bnrSnapshotEurRon4 - ecbSnapshotEurRon4 = 5 ∧
+    bnrAnnualBusinessDaysYtd = 237 := by
   decide +kernel
 
 /-- ANAF bilateral DTT treaty inventory partition (`88 active + 2 suspended = 90 total`, `100` raw files pinned). -/
 theorem batchC_dtt_counts_verified :
-    dttActiveCount + dttSuspendedCount = dttTotalCount ∧
-    dttTotalCount = 90 ∧
-    dttActiveCount = 88 ∧
-    dttSuspendedCount = 2 ∧
-    dttTotalCount ≤ dttPinnedTreatyFilesCount ∧
+    treatyActiveCount + treatySuspendedCount = treatyTotalCount ∧
+    treatyTotalCount = 90 ∧
+    treatyActiveCount = 88 ∧
+    treatySuspendedCount = 2 ∧
+    treatyTotalCount ≤ treatyPinnedTreatyFilesCount ∧
     eu883PostingMaxMonths = 24 ∧
     eu987SubstantialActivityPct = 25 := by
   decide +kernel

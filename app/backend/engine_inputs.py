@@ -70,7 +70,7 @@ def parse_desig_to_nat(desig: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Engine 1: d212 (RoFiscal.Calculations.AnnualReturn.evalD212Gold)
+# Engine 1: d212 (RoFiscal.Calculations.AnnualReturn.evalAnnualReturn)
 # ---------------------------------------------------------------------------
 class DividendItemInput(FactInput):
     gross_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
@@ -367,7 +367,7 @@ class PfaVsMicroInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 3: micro_eligibility (RoFiscal.Articles.TitleII_III.evalMicroEligibilityGold)
+# Engine 3: micro_eligibility (RoFiscal.Articles.TitleII_III.evalMicroEligibility)
 # ---------------------------------------------------------------------------
 class EmploymentContractInput(FactInput):
     kind: Literal["full_time_cim", "part_time_cim", "mandate_contract"]

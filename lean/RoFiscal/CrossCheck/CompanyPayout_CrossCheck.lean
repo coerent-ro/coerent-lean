@@ -18,7 +18,7 @@ private def checkBudgetValue (inp : CompanyPayoutBudgetFacts) (p : CompanyPayout
   | _ => false
 
 /-- Helper: construct a clean baseline 2026 forward input for cross-check theorems. -/
-private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetFacts := {
+private def mkCleanBudget (rev exp : Nat) : CompanyPayoutBudgetFacts := {
   taxYear := 2026
   dividendDistributionYear := 2026
   annualRevenueBani := rev
@@ -46,7 +46,7 @@ private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetFacts := {
 }
 
 /-- Theorem 4: Companion Batch A acts (7), Batch B meal-voucher acts (5), 2025 historical regime pins
-    (`Arts. 47, 51, 97, 170` from `RoFiscal.Examples.Anaf.historical2025vs2026Pins`), BNR 2025 XML closing
+    (`Arts. 47, 51, 97, 170` from `RoFiscal.Examples.Anaf.historicalAmendmentPins`), BNR 2025 XML closing
     rate (`5.0985`), and the 2026 employment baselines. -/
 theorem companyPayout_gold_companion_acts_pinned :
     (findBatchAActPin "hg_1506_2024").isSome = true ∧
@@ -62,30 +62,30 @@ theorem companyPayout_gold_companion_acts_pinned :
     (findBatchBActPin "legea_201_2025").isSome = true ∧
     (findBatchBActPin "omf_1254_1188_2026").isSome = true ∧
     ([4700, 5100, 9700, 17000].all fun a =>
-      (RoFiscal.Examples.Anaf.historical2025vs2026Pins.find? (fun p => p.art == a)).isSome) = true ∧
-    (findFxFeedPin "bnr_2025_annual_eur_xml").map (·.rateRon4) = some bnr2025CloseEurRon4 ∧
+      (RoFiscal.Examples.Anaf.historicalAmendmentPins.find? (fun p => p.art == a)).isSome) = true ∧
+    (findFxFeedPin "bnr_2025_annual_eur_xml").map (·.rateRon4) = some bnrPriorYearEndEurRon4 ∧
     (computeMandatoryMandateAnnual 2026 405000).grossBani = 5025000 ∧
     (computeMandatoryMandateAnnual 2026 405000).employerCostRat = (10276125 : Rat) / 2 ∧
     (computeMandatoryMandateAnnual 2026 405000).ownerNetRat = 2939625 ∧
-    (computeMandatoryCimAnnual 2026 405000 true).employerCostRat = (10262625 : Rat) / 2 ∧
-    (computeMandatoryCimAnnual 2026 405000 true).ownerNetRat = 3164625 := by
+    (computeMandatoryEmploymentContractAnnual 2026 405000 true).employerCostRat = (10262625 : Rat) / 2 ∧
+    (computeMandatoryEmploymentContractAnnual 2026 405000 true).ownerNetRat = 3164625 := by
   decide +kernel
 
 /-- Theorem 11 (Independent Numeric Expectations & Cross-Consistency with `Z3Witnesses.lean`):
     At ALL 7 Z3-certified 2026 PFA-vs-Micro crossover points (`51,899.63`, `97,199.99`, `97,200.00`,
     `110,341.17`, `360,095.39`, `360,095.40` lei, and the expense-ratio flip at `110,341.17 / 13,141.18`),
     `evalCompanyPayoutBudget` matches BOTH explicit independent exact rational expectations AND
-    `Z3Witnesses.pfaNetKeptExact2026` / `Z3Witnesses.microSrlNetKeptExact2026` using signed `(rev : Int) - (exp : Int)`
+    `Z3Witnesses.pfaNetKeptExact` / `Z3Witnesses.microSrlNetKeptExact` using signed `(rev : Int) - (exp : Int)`
     profit arithmetic (no `Nat` subtraction truncation). Also checks corporate mandate-deficit and
     signed operating-loss expectations directly. -/
 theorem cross_consistency_with_z3witnesses_360095 :
     let checkPt (rev exp : Nat) (expectedPfa expectedMicro : Rat)
         (expectedBest : PayoutRouteId) (pfaBeatsMicro : Bool) : Bool :=
-      checkBudgetValue (mkCleanBudget2026 rev exp) fun res =>
+      checkBudgetValue (mkCleanBudget rev exp) fun res =>
         (res.pfa.netInPocketRat == expectedPfa) &&
         (res.microSrl.netInPocketRat == expectedMicro) &&
-        (res.pfa.netInPocketRat == RoFiscal.Findings.Z3Witnesses.pfaNetKeptExact2026 405000 ((rev : Int) - (exp : Int))) &&
-        (res.microSrl.netInPocketRat == RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact2026 405000 rev exp) &&
+        (res.pfa.netInPocketRat == RoFiscal.Findings.Z3Witnesses.pfaNetKeptExact 405000 ((rev : Int) - (exp : Int))) &&
+        (res.microSrl.netInPocketRat == RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact 405000 rev exp) &&
         (decide (res.microSrl.netInPocketRat < res.pfa.netInPocketRat) == pfaBeatsMicro) &&
         (res.bestRoute == expectedBest)
     checkPt 5189963 0 ((311037003 : Rat) / 100) ((7349064327 : Rat) / 2500) .profitSrl true = true ∧
@@ -96,14 +96,14 @@ theorem cross_consistency_with_z3witnesses_360095 :
     checkPt 36009540 0 (27597186 : Rat) ((6899296491 : Rat) / 250) .pfa true = true ∧
     checkPt 11034117 1314118 ((677969919 : Rat) / 100) ((16131912693 : Rat) / 2500) .pfa true = true ∧
     -- Mandate deficit (`rev = 10,000` lei, `exp = 0`): no negative dividend-tax refund
-    checkBudgetValue (mkCleanBudget2026 1000000 0) (fun res =>
+    checkBudgetValue (mkCleanBudget 1000000 0) (fun res =>
       (res.microSrl.eligible == false) &&
       (res.microSrl.netInPocketRat == (-2416875 : Rat) / 2) &&
-      (res.microSrl.netInPocketRat == RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact2026 405000 1000000 0)) = true ∧
+      (res.microSrl.netInPocketRat == RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact 405000 1000000 0)) = true ∧
     -- Operating loss (`rev = 10,000` lei, `exp = 20,000` lei): signed profit `-1,000,000` without `Nat` truncation
-    RoFiscal.Findings.Z3Witnesses.pfaNetKeptExact2026 405000 ((1000000 : Int) - (2000000 : Int)) = -1000000 ∧
-    RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact2026 405000 1000000 2000000 = (-6416875 : Rat) / 2 ∧
-    checkBudgetValue (mkCleanBudget2026 1000000 2000000) (fun res =>
+    RoFiscal.Findings.Z3Witnesses.pfaNetKeptExact 405000 ((1000000 : Int) - (2000000 : Int)) = -1000000 ∧
+    RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact 405000 1000000 2000000 = (-6416875 : Rat) / 2 ∧
+    checkBudgetValue (mkCleanBudget 1000000 2000000) (fun res =>
       (res.pfa.netInPocketRat == 0) &&
       (res.microSrl.eligible == false) &&
       (res.microSrl.netInPocketRat == (-4416875 : Rat) / 2)) = true := by

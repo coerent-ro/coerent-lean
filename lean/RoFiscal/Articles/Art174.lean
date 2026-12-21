@@ -50,7 +50,7 @@ def art174_art122_cites : List Cite := [
 ]
 
 /-- Pinned Title V digests (`Art. 154(1), 156, 170(1)-(4), 174(1)-(18), 174^1(1)-(12), 180(1)-(2), 182` in `T06`). -/
-def art174_gold_cites : List Cite := [
+def art174_cites : List Cite := [
   { art := 15400, para := 100,  textSha := 0x011ca1bab6135097e5bb1909cb978b21ea2867737313645280ca61d35042da94 }, -- Art. 154(1)
   { art := 15600, para := 0,    textSha := 0xbbd241c913805fa045e475ec3165630e96a1ab8ad7df796c886ec8296ad097ca }, -- Art. 156
   { art := 17000, para := 100,  textSha := 0xe3b770c1e730e0da164861bcdb4d5219fa628c8e88c34a6a635e88639a5b71ff }, -- Art. 170(1)
@@ -95,12 +95,12 @@ def art174_gold_cites : List Cite := [
 theorem art174_gold_cites_fresh :
     art174_art122_cites.length = 1 ∧
     art174_art122_cites.all citeMatchesT05 = true ∧
-    art174_gold_cites.length = 39 ∧
-    art174_gold_cites.all citeMatchesT06 = true := by
+    art174_cites.length = 39 ∧
+    art174_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 theorem art174_gold_cites_mutation_detected :
-    ({ art := 17400, para := 100, textSha := 0x0 } :: art174_gold_cites).all citeMatchesT06 = false := by
+    ({ art := 17400, para := 100, textSha := 0x0 } :: art174_cites).all citeMatchesT06 = false := by
   decide +kernel
 
 /-!
@@ -113,7 +113,7 @@ def art174CassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 /-- `Art. 135^1(3)`: the gross minimum wage in force on 1 January of the income year, in bani, read
     from its dated schedule, for `Art. 174` and `Art. 174^1`. Returns `none` for a year before the
     schedule starts. -/
-def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
+def jan1MinimumWageBaniForYear (year : Nat) : Option Nat :=
   match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
   | .inForce wage _ => some wage
   | _ => none
@@ -121,7 +121,7 @@ def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
 /-- `Art. 170(1)`: the cap of the annual CASS base of independent income for the income year, in
     minimum wages, read from its dated schedule: 60 for income of 2025 and 72 from 2026
     (`Legea 239/2025 Art. XII pct. 19`). Returns `none` for a year before the schedule starts. -/
-def healthContributionCeilingForYear (year : Nat) : Option Nat :=
+def cassCeilingForYear (year : Nat) : Option Nat :=
   match RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.on (ymd year 1 1) with
   | .inForce ceiling _ => some ceiling
   | _ => none
@@ -129,10 +129,10 @@ def healthContributionCeilingForYear (year : Nat) : Option Nat :=
 /-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024`, on 1 January 2027
     the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
 theorem jan1MinWageBaniForYear_eq :
-    jan1MinWageBaniForYear 2024 = none ∧
-    jan1MinWageBaniForYear 2025 = some 405000 ∧
-    jan1MinWageBaniForYear 2026 = some 405000 ∧
-    jan1MinWageBaniForYear 2027 = some 432500 := by
+    jan1MinimumWageBaniForYear 2024 = none ∧
+    jan1MinimumWageBaniForYear 2025 = some 405000 ∧
+    jan1MinimumWageBaniForYear 2026 = some 405000 ∧
+    jan1MinimumWageBaniForYear 2027 = some 432500 := by
   decide +kernel
 
 /-- Bucket B (`Art. 170(3)`) band multiplier: `0`, `6`, `12`, or `24` minimum wages. -/
@@ -163,7 +163,7 @@ def febStatementDueDatesForYear (incomeYear : Nat) : Day × Option Day :=
   let lastFeb : Nat := daysInMonth nextY 2
   let nom : Day := ymd nextY 2 lastFeb
   let adj : Option Day :=
-    match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict nom with
+    match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict nom with
     | .value d => some d
     | _ => none
   (nom, adj)
@@ -280,7 +280,7 @@ def art174_7_8_waiver (f : Art174IndependentFacts) (mw6 : Nat) : Option Bool :=
 
 /-- `Art. 174(1)-(4), (6)-(12)` & `Art. 170(1), 156, 180`: Compute annual Bucket A (`Art. 155(1)(b)`) CASS
     with the cap of `Art. 170(1)` for the income year (60 minimum wages for 2025, 72 from 2026, read from
-    `healthContributionCeilingForYear`), Art. 174(2) loss/zero-income rule, Art. 174(4) exclusive-sports D212
+    `cassCeilingForYear`), Art. 174(2) loss/zero-income rule, Art. 174(4) exclusive-sports D212
     exemption (which turns on the payers' duty, not on the amount they withheld), Art. 174(6)-(8) 6-MW minimum
     top-up and statutory waivers, Art. 174(9) same-year Art. 180 contribution, Art. 174(10) sports withholding,
     Art. 174(11) over-72-MW recalculation and 10% PIT recapture, and Art. 174(12) CPF Art. 167/168 split.
@@ -294,7 +294,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     status := st
     cassRatePct := rateOpt
     jan1MinWageBani := mwOpt
-    capMultiplierMw := if mwOpt.isSome then healthContributionCeilingForYear f.incomeYear else none
+    capMultiplierMw := if mwOpt.isSome then cassCeilingForYear f.incomeYear else none
     cappedAnnualBaseBani := none
     regularCass10ExactBani := none
     floorTopUpArt174_6ExactBani := none
@@ -315,7 +315,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     nominalD212DueDay := none
     adjustedD212DueDay := none
   }
-  match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
+  match jan1MinimumWageBaniForYear f.incomeYear, cassCeilingForYear f.incomeYear with
     | none, _ | _, none => noRes .outsideSupportedMinimumWageYear
     | some mw, some ceiling =>
         if f.sportsCassWithheldByPayersBani > f.sportsContractGrossBani then
@@ -464,7 +464,7 @@ structure Art174SportsWithholdingResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 174(5), (13)` & `Art. 68^1(2), 147(1), 153(2)`: Compute sports-contract 10% CASS withholding
-    capped at the minimum wages of `healthContributionCeilingForYear` (60 for 2025, 72 from 2026),
+    capped at the minimum wages of `cassCeilingForYear` (60 for 2025, 72 from 2026),
     10% final PIT on `gross - cass`, D112 & payment deadline on the 25th of the
     following month (with CPF Art. 75 and Art. 155(2) Dec 21 rollback), and the Art. 174(13) prior-year
     withholding statement deadline on the last day of February of the following year (leap-year & CPF Art. 75 aware).
@@ -490,7 +490,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
   if !f.payerHasBookkeepingDutyArt68_1_2 || f.payeeIsAssociationOrBookkeepingEntity then
     noRes .outsideArt68_1WithholdingScope (some false)
   else
-    match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
+    match jan1MinimumWageBaniForYear f.incomeYear, cassCeilingForYear f.incomeYear with
     | none, _ | _, none => noRes .outsideSupportedMinimumWageYear
     | some mw, some ceiling =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
@@ -667,7 +667,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
   else if inScope.isEmpty then
     noRes .outsideArt174_1WithholdingScope (some false)
   else
-    match jan1MinWageBaniForYear f.incomeYear with
+    match jan1MinimumWageBaniForYear f.incomeYear with
     | none => noRes .outsideSupportedMinimumWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
@@ -839,7 +839,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
     d212NominalDueDay := none
     d212AdjustedDueDay := none
   }
-  match jan1MinWageBaniForYear f.incomeYear with
+  match jan1MinimumWageBaniForYear f.incomeYear with
   | none => noRes .outsideSupportedMinimumWageYear
   | some mw =>
       let ipTotal : Nat := f.ipSources.foldl (fun acc p => acc + p.annualNetBani) 0
@@ -1305,14 +1305,14 @@ theorem sports_month_without_payment_asks_nothing :
 /-- Public rule of `evalArt174_1SourceWithholdingAndD112ForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
     blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
-def evalArt174_1SourceWithholdingAndD112 (f : Art174_1WithholdingFacts) : Verdict Art174_1WithholdingResult :=
+def evalArt174s1SourceWithholdingAndD112 (f : Art174_1WithholdingFacts) : Verdict Art174_1WithholdingResult :=
   (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
     evalArt174_1SourceWithholdingAndD112ForCoveredYear f
 
 /-- Public rule of `evalArt174_1AnnualReconciliationAndFilingForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
     blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
-def evalArt174_1AnnualReconciliationAndFiling (f : Art174_1ReconciliationFacts) : Verdict Art174_1ReconciliationResult :=
+def evalArt174s1AnnualReconciliationAndFiling (f : Art174_1ReconciliationFacts) : Verdict Art174_1ReconciliationResult :=
   (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
     evalArt174_1AnnualReconciliationAndFilingForCoveredYear f
 

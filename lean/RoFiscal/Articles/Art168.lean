@@ -23,7 +23,7 @@ Pins `Art. 156`, `Art. 157^1`, `Art. 157^2`, `Art. 157^4`-`157^9`, and all 20 ac
 -/
 
 /-- Active Title V (`T06`) statutory nodes pinned for Fiscal Code Art. 168. -/
-def art168_gold_cites : List Cite := [
+def art168_cites : List Cite := [
   { art := 15600, para :=    0, textSha := 0xbbd241c913805fa045e475ec3165630e96a1ab8ad7df796c886ec8296ad097ca }, -- Art. 156 (10%)
   { art := 15701, para :=    0, textSha := 0xf432d2a0b6965436a5f628207840d0e5b715e19241a004563443589c2f4f9de7 }, -- Art. 157^1
   { art := 15702, para :=    0, textSha := 0xc47f02fb79b2a953c29137a512d68f87c063d04bd4272415d11ad13cfb3bc876 }, -- Art. 157^2
@@ -56,12 +56,12 @@ def art168_gold_cites : List Cite := [
 ]
 
 theorem art168_gold_cites_fresh :
-    art168_gold_cites.length = 29 ∧
-    art168_gold_cites.all citeMatchesT06 = true := by
+    art168_cites.length = 29 ∧
+    art168_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 theorem art168_gold_cites_mutation_detected :
-    art168_gold_cites.all (fun c => !citeMatchesT06 { c with textSha := c.textSha ^^^ 1 }) = true := by
+    art168_cites.all (fun c => !citeMatchesT06 { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
 /-!

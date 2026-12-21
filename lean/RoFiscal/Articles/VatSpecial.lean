@@ -33,7 +33,7 @@ Pins ALL **143** active statutory nodes of the 10 Core Lane F articles (`Arts. 2
 `RoFiscal.Generated.CF.T08.tree`.
 -/
 
-def vatSpecial_gold_cites : List Cite := [
+def vatSpecial_cites : List Cite := [
   -- Art. 269: Persoane impozabile si activitatea economica (incl. Art. 269(9) grup fiscal unic)
   { art := 26900, para := 100, textSha := 0x2a9723440475d740e7b6ebf1540a993c03dffa7a909653fcd824bf5214d83dba }, -- Art. 269(1)
   { art := 26900, para := 200, textSha := 0x76012b9314ff0674529749aa7ac6610d05e2443f45cb7cfac9d7dc5f277f3ba8 }, -- Art. 269(2)
@@ -220,14 +220,14 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
 /-- Exact count of pinned active Lane F Gold statutory nodes (168 nodes across 20 articles: 143 Core + 25 companions). -/
-theorem vatSpecial_gold_cites_count : vatSpecial_gold_cites.length = 168 := by
+theorem vatSpecial_gold_cites_count : vatSpecial_cites.length = 168 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 168 pinned citations is live, unrepealed, and
     byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T08.tree`, with zero duplicate keys. -/
 theorem vatSpecial_gold_cites_fresh :
-    vatSpecial_gold_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
-    uniqueCiteKeys (vatSpecial_gold_cites.map (fun c => (c.art, c.para))) = true := by
+    vatSpecial_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
+    uniqueCiteKeys (vatSpecial_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned SHA-256 digest immediately fails `citeFresh`. -/
@@ -241,12 +241,12 @@ theorem vatSpecial_gold_cites_catches_mutation :
 
 `Core.Date`, `vatRateMinValidDay`, `firstCoveredYear`, `evalStandardVatRatePct`, `BlockId.invalidDate`,
 and `BlockId.invalidMonth` are defined in `RoFiscal.Articles.Art269_270s1` (under `RoFiscal.Articles.VatSpecial`).
-`art305DeMinimisRepealDay`, `art305FormerDeMinimisBani`, and `applyArt305DeMinimis` are defined in
-`RoFiscal.Articles.Art297_306`. `art315_2_1SmeStartDay` and `BlockId.invalidQuarter` are defined in
+`art305DeMinimisRepealDay`, `art305FormerDeMinimisExactBani`, and `applyArt305DeMinimis` are defined in
+`RoFiscal.Articles.Art297_306`. `art315_2_1SmallEnterpriseStartDay` and `BlockId.invalidQuarter` are defined in
 `RoFiscal.Articles.Art314_315s3`. `BlockId.termFrom29February`, `dedupKeysFrom`, `dedupKeys`, `allOfFacts`,
 and `Art. 315^1` farmer helpers are defined in `RoFiscal.Articles.Art315s1`. `iossConsignmentCapEurCents`,
-`ossCorrectionWindowYears`, `ossRecordRetentionYears`, `iossMonthlyDeadline`, `ossRecordsKeptThroughYear`,
-and `iossIntermediaryRemovedForInactivity` are defined in `RoFiscal.Articles.Art315s2`.
+`ossCorrectionWindowYears`, `ossRecordRetentionYears`, `iossMonthlyDeadline`, `evalOssRecordsKeptThroughYear`,
+and `isIossIntermediaryRemovedForInactivity` are defined in `RoFiscal.Articles.Art315s2`.
 -/
 
 /-- Entry into force of `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
@@ -449,7 +449,7 @@ inductive TomsTripScope where
 deriving DecidableEq, Repr
 
 /-- Opt-in `HG 1/2016` direct-cost ratio helper for callers who choose cost proration on mixed trips. -/
-def tomsCostRatioShare (euDirectCost nonEuDirectCost : Nat) : Option (Nat × Nat) :=
+def evalTomsCostRatioShare (euDirectCost nonEuDirectCost : Nat) : Option (Nat × Nat) :=
   if euDirectCost + nonEuDirectCost = 0 then none
   else some (nonEuDirectCost, euDirectCost + nonEuDirectCost)
 
@@ -686,7 +686,7 @@ inductive Art312Status where
 deriving DecidableEq, Repr
 
 /-- Effective purchase price per `Art. 312(1)(g)` and `Art. 312(4)` (imports = `importBase + importVat`). -/
-def effectiveArt312PurchasePrice (inp : Art312Facts) : Option Bani :=
+def evalEffectiveArt312PurchasePrice (inp : Art312Facts) : Option Bani :=
   match inp.acquisition with
   | .importedByDealer base vat => some (base + vat)
   | _ => inp.purchasePriceBani
@@ -697,12 +697,12 @@ private def evalArt312MarginTax (inp : Art312Facts) : Verdict Art312Status :=
   | none => .blocked (.missing [fkArt312ExportStatus])
   | some true =>
       let optGm : Option Int :=
-        match inp.salePriceBani, effectiveArt312PurchasePrice inp with
+        match inp.salePriceBani, evalEffectiveArt312PurchasePrice inp with
         | some sale, some purchase => some (sale - purchase)
         | _, _ => none
       .value (.marginSchemeExemptExportArt312_5 optGm 0)
   | some false =>
-      match inp.salePriceBani, effectiveArt312PurchasePrice inp with
+      match inp.salePriceBani, evalEffectiveArt312PurchasePrice inp with
       | none, _ | _, none => .blocked (.missing [fkArt312Amounts])
       | some sale, some purchase =>
           let gm := sale - purchase
@@ -789,7 +789,7 @@ theorem gold_art312_imported_second_hand_ineligible (b v : Int) :
 
 /-! `goldBarMinPurityPerThousand`, `goldBarMinWeightExclMg`, `goldCoinMinPurityPerThousand`,
     `goldCoinMinMintYearExcl`, `goldRecordRetentionYears`, `GoldItemKind`, `isInvestmentGold`,
-    `isInvestmentGoldBar`, and `goldRecordsKeptThroughYear` are defined in `RoFiscal.Articles.Art313`. -/
+    `isInvestmentGoldBar`, and `evalGoldRecordsKeptThroughYear` are defined in `RoFiscal.Articles.Art313`. -/
 
 def goldRawReverseChargeMinPurity : Nat := 325
 
@@ -996,11 +996,11 @@ theorem gold_outside_ro_always_out_of_scope (inp : InvestmentGoldFacts)
 
 def ossMicroThresholdEurCents : Nat := 1000000    -- EUR 10,000.00 (Art. 278^1(1)(c))
 def ossMicroThresholdRoBani : Nat := 4633700      -- 46,337.00 lei (Art. 278^1(5))
-def art278_1OptionLockInYears : Nat := 2          -- Art. 278^1(3)
+def evalArt278s1OptionLockInYears : Nat := 2          -- Art. 278^1(3)
 
 /-- `Art. 315^4(1)-(2)`: Annual RON equivalent of `EUR 150` using Oct-1st working-day exchange rate,
     rounded HALF-UP to whole leu (`≥ 50 bani` rounds up, `< 50 bani` rounds down). -/
-def art315_4Eur150InRonBani (oct1Rate : BnrRate) : Bani :=
+def evalArt315s4Eur150InRonBani (oct1Rate : BnrRate) : Bani :=
   let exactBani : Rat := (150 : Rat) * (oct1Rate.ron4 : Rat) / (100 : Rat)
   roundHalfUpRat exactBani
 
@@ -1124,10 +1124,10 @@ def evalOssCorrectionInTime (originalDue : Core.Date) (originalFiledOn : Option 
           checkAfterOriginalFiling
 
 /-- `Art. 315(1)(b)` MS-of-registration binding end year (`choiceYear + 2`). -/
-def unionOssRegistrationBindsThroughYear (choiceYear : Nat) : Nat := choiceYear + 2
+def evalUnionOssRegistrationBindsThroughYear (choiceYear : Nat) : Nat := choiceYear + 2
 
 /-- `Art. 278^1(3)` destination-option binding end year (`optionYear + 1`, two calendar years). -/
-def art278_1OptionBindsThroughYear (optionYear : Nat) : Nat := optionYear + 1
+def evalArt278s1OptionBindsThroughYear (optionYear : Nat) : Nat := optionYear + 1
 
 /-! ### 6A. `Art. 278^1` EU Micro-Threshold (`EUR 10,000` / `46,337 lei`, D3 Closed) -/
 
@@ -1359,7 +1359,7 @@ def evalUnionOss (inp : UnionOssFacts) : Verdict UnionOssStatus :=
         else
           let checkSmeAndEmit : Verdict UnionOssStatus :=
             -- D11: Art. 315(2^1) entered into force 2025-09-01 (OG nr. 22/2025); pre-2025-09-01 text unpinned!
-            if inp.supplyDate.serial < art315_2_1SmeStartDay then
+            if inp.supplyDate.serial < art315_2_1SmallEnterpriseStartDay then
               .blocked (.missing [.historicalText 315 201])
             else
               match inp.usesArt310_1SmeExemptionInConsumptionMs with
@@ -1394,7 +1394,7 @@ def evalUnionOss (inp : UnionOssFacts) : Verdict UnionOssStatus :=
 
 /-! ### 6D. `Art. 315^1` Farmers Flat-Rate Scheme (`1%/4%/8%`, ICA `EUR 10,000`, 2-Yr Rejoin, B5 Closed) -/
 
-/-! `FarmerLegalForm`, `farmerFlatRatePct`, `farmerIcaTaxable`, `evalFarmerMayRejoin`, `FarmerSupplyKind`,
+/-! `FarmerLegalForm`, `farmerFlatRatePct`, `evalFarmerIcaTaxable`, `evalFarmerMayRejoin`, `FarmerSupplyKind`,
     `FarmerBuyerKind`, `FarmerBuyerRecovery`, `evalFarmerBuyerRecovery`, and
     `gold_farmer_buyer_deduction_requires_all_three` are defined in `RoFiscal.Articles.Art315s1`. -/
 
@@ -1835,11 +1835,11 @@ def capitalAssetPeriodYears : CapitalAssetClass → Nat
   | .repairOrMaintenance => 0
   | .reusablePackaging => 0
 
-def capitalAssetRetentionYears (c : CapitalAssetClass) : Nat :=
+def evalCapitalAssetRetentionYears (c : CapitalAssetClass) : Nat :=
   let n := capitalAssetPeriodYears c
   if n = 0 then 0 else n + 5
 
-def remainingAdjustmentYears (startYear eventYear periodYears : Nat) : Nat :=
+def evalRemainingAdjustmentYears (startYear eventYear periodYears : Nat) : Nat :=
   if eventYear < startYear then 0
   else
     let elapsed := eventYear - startYear
@@ -1884,7 +1884,7 @@ def Art305EventKind.hasNegativeSaleCap : Art305EventKind → Bool
   | _ => false
 
 private theorem applyArt305DeMinimis_zero (d : Day) : applyArt305DeMinimis d 0 = 0 := by
-  unfold applyArt305DeMinimis art305FormerDeMinimisBani
+  unfold applyArt305DeMinimis art305FormerDeMinimisExactBani
   split <;> simp
 
 private theorem applyArt305DeMinimis_le_of_nonneg (d : Day) (x : Rat) (hx : 0 ≤ x) :
@@ -1919,7 +1919,7 @@ private def evalArt305Raw (inp : Art305Facts) : Verdict Rat :=
       .blocked (.unresolvedRef BlockId.art305Art287NormsRule)
     else
       let evY := inp.eventDate.year.toNat
-      let rem := remainingAdjustmentYears inp.startYear evY n
+      let rem := evalRemainingAdjustmentYears inp.startYear evY n
       if rem = 0 then
         -- Div 12 / D8: short-circuit expired periods BEFORE inspecting event caps!
         .value 0
@@ -1974,8 +1974,8 @@ def evalArt305Adjustment (inp : Art305Facts) : Verdict Rat :=
 
 /-- Universal `Art. 305(2),(3)` invariant: remaining adjustment years never exceed `n` and drop to `0` at `start + n`. -/
 theorem gold_art305_remaining_bounds (s e n : Nat) :
-    remainingAdjustmentYears s e n ≤ n ∧ (s + n ≤ e → remainingAdjustmentYears s e n = 0) := by
-  unfold remainingAdjustmentYears
+    evalRemainingAdjustmentYears s e n ≤ n ∧ (s + n ≤ e → evalRemainingAdjustmentYears s e n = 0) := by
+  unfold evalRemainingAdjustmentYears
   constructor
   · split
     · omega
@@ -2074,13 +2074,13 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
                         dsimp only at hRaw
                         injection hRaw with hr
                         rw [← hr]
-                        have hRemLeN : remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                        have hRemLeN : evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                             (capitalAssetPeriodYears inp.asset) ≤ capitalAssetPeriodYears inp.asset :=
                           (gold_art305_remaining_bounds _ _ _).1
                         have hnPos : (0 : Rat) < (capitalAssetPeriodYears inp.asset : Rat) := by
                           have : 0 < capitalAssetPeriodYears inp.asset := by omega
                           exact_mod_cast this
-                        have hRemRat : (remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                        have hRemRat : (evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                             (capitalAssetPeriodYears inp.asset) : Rat) ≤ (capitalAssetPeriodYears inp.asset : Rat) := by
                           exact_mod_cast hRemLeN
                         have hDiffNN : (0 : Rat) ≤ ((inp.initialDeductibleVatBani - inp.initialDeductedVatBani : Bani) : Rat) := by
@@ -2088,7 +2088,7 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
                             Int.sub_nonneg.mpr hAmt3
                           exact_mod_cast this
                         have hFracLe1 :
-                            (remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                            (evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                               (capitalAssetPeriodYears inp.asset) : Rat) / (capitalAssetPeriodYears inp.asset : Rat) ≤ 1 := by
                           rw [Rat.div_def]
                           have hinv : (0 : Rat) ≤ (capitalAssetPeriodYears inp.asset : Rat)⁻¹ :=
@@ -2100,15 +2100,15 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
                           grind
                         have hStep :
                             ((inp.initialDeductibleVatBani - inp.initialDeductedVatBani : Bani) : Rat) *
-                            (remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                            (evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                               (capitalAssetPeriodYears inp.asset) : Rat) / (capitalAssetPeriodYears inp.asset : Rat) ≤
                             ((inp.initialDeductibleVatBani - inp.initialDeductedVatBani : Bani) : Rat) := by
                           have hrew :
                               ((inp.initialDeductibleVatBani - inp.initialDeductedVatBani : Bani) : Rat) *
-                              (remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                              (evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                                 (capitalAssetPeriodYears inp.asset) : Rat) / (capitalAssetPeriodYears inp.asset : Rat) =
                               ((inp.initialDeductibleVatBani - inp.initialDeductedVatBani : Bani) : Rat) *
-                              ((remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
+                              ((evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                                 (capitalAssetPeriodYears inp.asset) : Rat) / (capitalAssetPeriodYears inp.asset : Rat)) := by
                             grind
                           rw [hrew]
@@ -2157,7 +2157,7 @@ theorem gold_art305_expired_sale_short_circuits (inp : Art305Facts)
     cases h : (inp.eventKind == .postSalePriceChangeArt287)
     · rfl
     · exact absurd (beq_iff_eq.mp h) hNot287
-  have hrem0 : remainingAdjustmentYears inp.startYear inp.eventDate.year.toNat (capitalAssetPeriodYears inp.asset) = 0 :=
+  have hrem0 : evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat (capitalAssetPeriodYears inp.asset) = 0 :=
     (gold_art305_remaining_bounds _ _ _).2 hExpired
   unfold evalArt305Adjustment evalArt305Raw
   simp [hValid, hnotLt, hnotNeg, hnotBad1, hnotBad2, hnotBad3, hCapNegFalse, hNot287b, hrem0,
@@ -2212,7 +2212,7 @@ theorem gold_div03_and_div04_toms_mixed_key_and_natural_short_circuit :
       hasComponentsOutsideRO := none, optedForNormalRegime := none,
       tripScope := some (.mixed none), customerPaymentBani := some 221000,
       directCostsInclVatBani := some 100000 }
-    let withShare : TomsFacts := { base with tripScope := some (.mixed (tomsCostRatioShare 60000 40000)) }
+    let withShare : TomsFacts := { base with tripScope := some (.mixed (evalTomsCostRatioShare 60000 40000)) }
     evalToms base = .blocked (.unresolvedRef BlockId.tomsMixedAllocationKey) ∧
     evalToms withShare = .value (.tomsApplied ⟨121000, 48400, 60000, 12600, 21⟩ false false) := by
   decide +kernel
@@ -2286,8 +2286,8 @@ theorem gold_div09_oss_ioss_farmers_deferral_and_leap_day :
     evalUnionOss unionMargin = .value .excludedArt275_5MarginSchemeGoods ∧
     evalFarmerFlatRateScheme farmerPfa =
       .value (.farmerSchemeFlatRateApplied 8 8000 false false (.value .deductionArt315_1_17)) ∧
-    iossIntermediaryRemovedForInactivity [true, false, false] = true ∧
-    art315_4Eur150InRonBani rate50034 = 75100 := by
+    isIossIntermediaryRemovedForInactivity [true, false, false] = true ∧
+    evalArt315s4Eur150InRonBani rate50034 = 75100 := by
   decide +kernel
 
 theorem gold_div10_vat_group_verbatim_norms_delegation :
@@ -2328,8 +2328,8 @@ theorem gold_div11_and_div12_art305_art300_15_prorata_and_expired_cap :
     evalArt305Adjustment expiredSale = .value 0 ∧
     evalArt305Adjustment art298Veh = .value 0 ∧
     evalArt305Adjustment activeCappedSale = .value 1000000 ∧
-    capitalAssetRetentionYears .movable5Yr = 10 ∧
-    capitalAssetRetentionYears .immovable20Yr = 25 ∧
+    evalCapitalAssetRetentionYears .movable5Yr = 10 ∧
+    evalCapitalAssetRetentionYears .immovable20Yr = 25 ∧
     capitalAssetPeriodYears .reusablePackaging = 0 := by
   decide +kernel
 
@@ -2796,9 +2796,9 @@ theorem gold_audit_tier2_fgik_F1_to_F7_closed :
     evalFarmerFlatRateScheme { farmerJune2026 with exitedToNormalRegimeWithinLockIn := some false } =
       .value (.farmerSchemeFlatRateApplied 8 800 false false (.value .deductionArt315_1_17)) ∧
     -- F5 assertions (34,000 lei = 3,400,000 bani; asymmetric single-year breach blocks disputed 3150109; both over -> taxable!)
-    farmerIcaTaxable false 3400000 3400000 = .value false ∧
-    farmerIcaTaxable false 3400001 0 = .blocked (.disputed 3150109) ∧
-    farmerIcaTaxable false 4000000 4000000 = .value true ∧
+    evalFarmerIcaTaxable false 3400000 3400000 = .value false ∧
+    evalFarmerIcaTaxable false 3400001 0 = .blocked (.disputed 3150109) ∧
+    evalFarmerIcaTaxable false 4000000 4000000 = .value true ∧
     -- F6 assertions (an event before coverage is blocked; a covered event is due in full, with no de minimis)
     evalArt305Adjustment (adj2023 400000) = .blocked (.beforeCoverage vatRateMinValidDay) ∧
     evalArt305Adjustment { adj2023 400000 with eventDate := { year := 2026, month := 7, day := 1 }, startYear := 2024 } =

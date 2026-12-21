@@ -20,14 +20,14 @@ Every `textSha256 : Nat` is verified bit-for-bit against `sha256(worked_examples
 -/
 
 /-- Raw HTML SHA-256 digest of HG nr. 1/2016 source snapshot (`data/processed/hg_1_2016_norme.json`). -/
-def hg1NormeRawSha256 : Nat :=
+def hg1MethodologicalNormsRawSha256 : Nat :=
   0x5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1
 
 /-- Latest HG nr. 1/2016 amendment date in the pinned snapshot (`2026-03-31`). -/
 def hgLatestAmendmentDay : Day := ymd 2026 3 31
 
 /-- Consolidated Legea nr. 227/2015 baseline date (`2026-10-25`). -/
-def fc2026BaselineDay : Day := ymd 2026 10 25
+def fcBaselineDay : Day := ymd 2026 10 25
 
 /-- Fiscal Code titles containing worked examples in HG nr. 1/2016. -/
 inductive HgTitle where
@@ -259,14 +259,14 @@ OUG 52/2026 Art. I point 1 and Art. XV(1), effective 11 December 2026.
 /-! ### Common 2026 Statutory Parameters & Helpers -/
 
 /-- Live 2026 standard VAT rate: 21% (`Art. 291 alin. (1)`). -/
-def vatStandardRate2026 : Rate := { num := 21, den := 100, den_pos := by omega }
+def vatStandardRateCurrent : Rate := { num := 21, den := 100, den_pos := by omega }
 
 /-- Live 2026 single reduced VAT rate: 11% (`Art. 291 alin. (2)`). -/
-def vatReducedRate2026 : Rate := { num := 11, den := 100, den_pos := by omega }
+def vatReducedRateCurrent : Rate := { num := 11, den := 100, den_pos := by omega }
 
 /-- Statutory sunset window through 2026-12-31 inclusive (`[2024-01-01, 2027-01-01)`),
     governing IMCA (`Art. 18^1(17)`). -/
-def sunsetEnd2026Window : Window :=
+def sunsetEndWindow : Window :=
   { first := ymd 2024 1 1, stop := some (ymd 2027 1 1) }
 
 /-- Statutory validity window for `Art. 331(2)(i)-(k)` electronics reverse charge (`Art. 331(6)`):
@@ -323,8 +323,8 @@ theorem hg_oracle_007_imca_advance_quarterly :
     r.q3DueBani = 25000000 ∧
     r.cumQ1Q3DueBani = 90000000 ∧
     r.q4RequiresImcaComparison = false ∧
-    sunsetEnd2026Window.contains (ymd 2026 12 31) = true ∧
-    sunsetEnd2026Window.contains (ymd 2027 1 1) = false := by
+    sunsetEndWindow.contains (ymd 2026 12 31) = true ∧
+    sunsetEndWindow.contains (ymd 2027 1 1) = false := by
   decide +kernel
 
 /-! ### Oracle #8 (Titlul II pct. 9, Exemplu): IFRS Revaluation Model to Cost Model (`Art. 21`, `Art. 26(5)-(6)`) -/
@@ -629,16 +629,16 @@ def evalIcChargeability (delivery invoice : Core.Date) : Verdict IcChargeability
              reportMonth := rm }
 
 /-- The Art. 284(2) fallback applies when no invoice was issued by the statutory cut-off. -/
-def uninvoicedIcChargeability (delivery : Core.Date) : Verdict IcChargeabilityResult :=
+def evalUninvoicedIcChargeability (delivery : Core.Date) : Verdict IcChargeabilityResult :=
   evalIcChargeability delivery (fifteenthOfNextMonth delivery)
 
 theorem uninvoicedIcChargeability_december :
-    uninvoicedIcChargeability ⟨2025, 12, 12⟩ =
+    evalUninvoicedIcChargeability ⟨2025, 12, 12⟩ =
       .value { taxableEventDay := ymd 2025 12 12
                chargeabilityDay := ymd 2026 1 15
                reportYear := 2026
                reportMonth := 1 } ∧
-    uninvoicedIcChargeability ⟨2024, 12, 12⟩ =
+    evalUninvoicedIcChargeability ⟨2024, 12, 12⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
@@ -726,43 +726,43 @@ deriving DecidableEq, Repr
 /-- Live 2026 statutory VAT rate in percentage points for each HG pct. 37 supply category,
     independent of downstream use for NC-listed food goods (`Art. 291(2)(b)`, `Art. 291(7)`)
     and governed by the principal supply for complex packages (`HG pct. 37 alin. (21)`). -/
-def live2026VatRatePct : VatSupplyCategory → Nat
-  | .apricotsCn08091000 => vatReducedRate2026.num
-  | .naturalHoneyCn04090000 => vatReducedRate2026.num
-  | .soybeanOilCn1507Import => vatReducedRate2026.num
-  | .cookerWithFreeSpaghettiPromo => vatStandardRate2026.num
-  | .sportEventPackageWithCatering => vatStandardRate2026.num
+def liveVatRatePct : VatSupplyCategory → Nat
+  | .apricotsCn08091000 => vatReducedRateCurrent.num
+  | .naturalHoneyCn04090000 => vatReducedRateCurrent.num
+  | .soybeanOilCn1507Import => vatReducedRateCurrent.num
+  | .cookerWithFreeSpaghettiPromo => vatStandardRateCurrent.num
+  | .sportEventPackageWithCatering => vatStandardRateCurrent.num
 
 /-- HG #64 (`Titlul VII pct. 37`, Exemplul nr. 1): apricots NC 0809 10 00 take 11% at every stage
     (producer -> trader -> downstream food/jam/compote/alcohol use). -/
 theorem hg_oracle_064_apricots_reduced_11pct :
-    live2026VatRatePct .apricotsCn08091000 = 11 ∧
-    vatReducedRate2026.toRat = (11 : Rat) / 100 := by
+    liveVatRatePct .apricotsCn08091000 = 11 ∧
+    vatReducedRateCurrent.toRat = (11 : Rat) / 100 := by
   decide +kernel
 
 /-- HG #65 (`Titlul VII pct. 37`, Exemplul nr. 2): natural honey NC 0409 00 00 takes 11% regardless
     of customer (retail, cosmetics factory, or mead producer; no added sugar). -/
 theorem hg_oracle_065_honey_reduced_11pct :
-    live2026VatRatePct .naturalHoneyCn04090000 = 11 := by
+    liveVatRatePct .naturalHoneyCn04090000 = 11 := by
   decide +kernel
 
 /-- HG #66 (`Titlul VII pct. 37`, Exemplul nr. 3): import of soybean oil NC 1507 for biodiesel
     takes the domestic 11% reduced food rate under `Art. 291(2)(b)` and `Art. 291(7)`. -/
 theorem hg_oracle_066_soybean_oil_import_11pct :
-    live2026VatRatePct .soybeanOilCn1507Import = 11 := by
+    liveVatRatePct .soybeanOilCn1507Import = 11 := by
   decide +kernel
 
 /-- HG #68 (`Titlul VII pct. 37`, Exemplul 2): cooker sold with free promotional spaghetti takes 21%
     standard VAT under `Art. 291(1)` and `HG pct. 7 alin. (10) lit. a)`. -/
 theorem hg_oracle_068_cooker_promo_21pct :
-    live2026VatRatePct .cookerWithFreeSpaghettiPromo = 21 ∧
-    vatStandardRate2026.toRat = (21 : Rat) / 100 := by
+    liveVatRatePct .cookerWithFreeSpaghettiPromo = 21 ∧
+    vatStandardRateCurrent.toRat = (21 : Rat) / 100 := by
   decide +kernel
 
 /-- HG #69 (`Titlul VII pct. 37`, Exemplu): single complex sport-event package with catering/food/parking
     takes 21% standard VAT of the principal supply (`Art. 291(1)`, `HG pct. 37 alin. (21)`). -/
 theorem hg_oracle_069_sport_event_package_21pct :
-    live2026VatRatePct .sportEventPackageWithCatering = 21 := by
+    liveVatRatePct .sportEventPackageWithCatering = 21 := by
   decide +kernel
 
 /-! ### Oracles #82 & #85 (Titlul VII pct. 79): Capital-Goods VAT Adjustments (`Art. 305`) -/
@@ -952,11 +952,11 @@ structure MeasuredBeerBatch where
   hundredthsPlato : Nat
 deriving DecidableEq, Repr
 
-def weightedPlatoForReleases (batches : List MeasuredBeerBatch) : Rat :=
+def evalWeightedPlatoForReleases (batches : List MeasuredBeerBatch) : Rat :=
   weightedAvgPlatoExact (batches.map (fun b => ⟨b.hundredthsHl, b.hundredthsPlato⟩)) / 100
 
 theorem weightedPlato_decimal_batches :
-    weightedPlatoForReleases [⟨125, 1125⟩, ⟨375, 1225⟩] = 12 := by
+    evalWeightedPlatoForReleases [⟨125, 1125⟩, ⟨375, 1225⟩] = 12 := by
   decide +kernel
 
 /-- Weighted-average degrees Plato rounded half-up to 2 decimal places (returned in hundredths of °P). -/

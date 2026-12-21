@@ -441,7 +441,7 @@ structure Art8_1ProcedureResult where
 def freeDayDeadline (event : Option Day) (days : Nat) : Verdict Art4And8_1DateStatus :=
   match event with
   | none => .value .undeterminedNeedsFacts
-  | some d => Core.Verdict.bind (nextWorkingDayVerdict (d + days + 1)) fun due => .value (.dueOnDay due)
+  | some d => Core.Verdict.bind (evalNextWorkingDayVerdict (d + days + 1)) fun due => .value (.dueOnDay due)
 
 /-- `Art. 8^1(1)-(4), (6)` & `CPF Art. 75`: Evaluates treaty tie-break residency routing
     (Art. 8^1(1)), completeness of the Art. 230(8) questionnaire and five mandatory attachments
@@ -451,7 +451,7 @@ def freeDayDeadline (event : Option Day) (days : Nat) : Verdict Art4And8_1DateSt
     POEM registration under the CPF (Art. 8^1(6)). The 30-day registration term runs only for an
     entity notified as resident in Romania, and the 45-day term only once a registry extract has
     been filed with a complete dossier. -/
-def evalArt8_1ForeignEntityPoemProcedureAndObligations (f : Art8_1ProcedureFacts) :
+def evalArt8s1ForeignEntityPoemProcedureAndObligations (f : Art8_1ProcedureFacts) :
     Verdict Art8_1ProcedureResult :=
   match f.track with
   | .unknown =>
@@ -594,7 +594,7 @@ theorem art7_2_software_and_distribution_not_royalties (ex title : Option Bool) 
 /-- **U5 (`Art. 8^1(2)`)**: Missing the Art. 230(8) questionnaire universally renders a foreign
     entity's Romanian POEM residency dossier incomplete, with no deadline and no calendar lookup. -/
 theorem art8_1_2_missing_questionnaire_incomplete (att det : Option Bool) (own notif : Option Day) :
-    evalArt8_1ForeignEntityPoemProcedureAndObligations
+    evalArt8s1ForeignEntityPoemProcedureAndObligations
       ⟨.residencyDossierAndAnafDeterminationArt8_1_2_3 (some false) att det own notif⟩ =
       .value ⟨.incompleteResidencyDossierMissingQuestionnaireOrAttachmentsArt8_1_2,
               .notApplicableOnThisPath, .notApplicableOnThisPath⟩ := by
@@ -635,11 +635,11 @@ theorem art5_6_unpublished_never_valid (k : Art5And6InstrumentKind) (comp auth :
     Romanian registration deadline, whatever dates are supplied. -/
 theorem art8_1_3_foreign_residence_has_no_registration_deadline (own notif : Option Day)
     (r : Art8_1ProcedureResult)
-    (h : evalArt8_1ForeignEntityPoemProcedureAndObligations
+    (h : evalArt8s1ForeignEntityPoemProcedureAndObligations
       ⟨.residencyDossierAndAnafDeterminationArt8_1_2_3 (some true) (some true) (some false) own notif⟩ =
       .value r) :
     r.registrationDeadline30Days = .notApplicableOnThisPath := by
-  simp only [evalArt8_1ForeignEntityPoemProcedureAndObligations] at h
+  simp only [evalArt8s1ForeignEntityPoemProcedureAndObligations] at h
   cases hv : freeDayDeadline own 45 <;> simp [hv, Core.Verdict.bind] at h
   rw [← h]
 
@@ -685,12 +685,12 @@ theorem art1_8s1_221_222_regressions :
       ⟨.softwareSolelyForOperationInstallCustomUpdateArt7_2_b, some false, some false⟩ =
       .value ⟨.contradictoryArt7_2ExclusionFacts⟩) ∧
     -- 5. Art. 8^1(4): notification Tue 2026-06-02 + 30 free days -> Fri 2026-07-03
-    (evalArt8_1ForeignEntityPoemProcedureAndObligations
+    (evalArt8s1ForeignEntityPoemProcedureAndObligations
       ⟨.postDeterminationObligationsArt8_1_4 (some (ymd 2026 6 2))
          (some true) (some true) (some true) (some true) (some true)⟩ =
       .value ⟨.compliantAllFiveArt8_1_4Obligations, .dueOnDay (ymd 2026 7 3), .notApplicableOnThisPath⟩) ∧
     -- Art. 8^1(2)(c): change Mon 2026-06-01 + 45 free days -> Fri 2026-07-17; Tue 2026-06-02 -> Sat 18 rolls to Mon 2026-07-20
-    (evalArt8_1ForeignEntityPoemProcedureAndObligations
+    (evalArt8s1ForeignEntityPoemProcedureAndObligations
       ⟨.residencyDossierAndAnafDeterminationArt8_1_2_3 (some true) (some true) (some false)
          (some (ymd 2026 6 1)) (some (ymd 2026 6 2))⟩ =
       .value ⟨.anafDeterminedRetainsForeignResidenceArt8_1_3, .notApplicableOnThisPath, .dueOnDay (ymd 2026 7 17)⟩) ∧

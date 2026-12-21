@@ -47,7 +47,7 @@ structure MinimumWageStep where
 deriving DecidableEq, Repr
 
 /-- Art. 135^1(3): the value in force on 1 January of the income year; later changes in that year are ignored. -/
-def minWageForIncomeYear (schedule : List MinimumWageStep) (year : Int) : Option MinimumWage :=
+def minimumWageForIncomeYear (schedule : List MinimumWageStep) (year : Int) : Option MinimumWage :=
   let jan1 := ymd year 1 1
   let pick (best : Option MinimumWageStep) (s : MinimumWageStep) : Option MinimumWageStep :=
     match best with
@@ -341,13 +341,13 @@ theorem cas_cliff_24 (mw : MinimumWage) (h : 0 < mw.lei) :
 /-- Art. 135^1(3): a minimum-wage change dated after 1 January never changes that year's value. -/
 theorem minWage_ignores_later_steps (schedule : List MinimumWageStep) (s : MinimumWageStep) (year : Int)
     (h : ymd year 1 1 < s.effective) :
-    minWageForIncomeYear (schedule ++ [s]) year = minWageForIncomeYear schedule year := by
+    minimumWageForIncomeYear (schedule ++ [s]) year = minimumWageForIncomeYear schedule year := by
   have hs : decide (s.effective ≤ ymd year 1 1) = false := decide_eq_false (Int.not_le.mpr h)
-  simp [minWageForIncomeYear, List.filter_append, hs]
+  simp [minimumWageForIncomeYear, List.filter_append, hs]
 
 /-! ## Vectors (minimum wage 4.050 lei: 6 MW = 24.300, 12 MW = 48.600, 24 MW = 97.200 lei) -/
 
-def mw4050 : MinimumWage := ⟨4050⟩
+def minimumWage4050 : MinimumWage := ⟨4050⟩
 
 def pfa (net : Ron) : D212Facts :=
   { pfaGross := net, pfaDeductible := lei 0, lossCarried := lei 0, casElected := none,
@@ -356,7 +356,7 @@ def pfa (net : Ron) : D212Facts :=
 def item (k : ChKind) (amount : Ron) (withheld : Ron := lei 0) (nonTaxable : Bool := false) : ChItem :=
   ⟨k, amount, withheld, nonTaxable⟩
 
-def run (i : D212Facts) : D212Result := engine .y2026 mw4050 i
+def run (i : D212Facts) : D212Result := engine .y2026 minimumWage4050 i
 
 /-- V1, Art. 118(2) lit. b), (2^2), (2^3). PFA net 60.000 lei and IP net 40.000 lei.
     CAS 24.300 is deductible only in the PFA share 60/100: 14.580. CASS 6.000 in full.
@@ -409,12 +409,12 @@ theorem v2_kills_mutant : mutantTopUpDeductible v2 = 75700 ∧ mutantTopUpDeduct
 def v3 : D212Facts := pfa (lei 300000)
 
 theorem v3_cap_by_year :
-    (engine .y2026 mw4050 v3).cassBBase = 29160000 ∧ (engine .y2026 mw4050 v3).cassB = 2916000 ∧
-    (engine .y2025 mw4050 v3).cassBBase = 24300000 ∧ (engine .y2025 mw4050 v3).cassB = 2430000 ∧
+    (engine .y2026 minimumWage4050 v3).cassBBase = 29160000 ∧ (engine .y2026 minimumWage4050 v3).cassB = 2916000 ∧
+    (engine .y2025 minimumWage4050 v3).cassBBase = 24300000 ∧ (engine .y2025 minimumWage4050 v3).cassB = 2430000 ∧
     (run (pfa (lei 291600))).cassBBase = 29160000 ∧
     (run (pfa (bani 29160001))).cassBBase = 29160000 ∧
     (run (pfa (bani 29159999))).cassBBase = 29159999 ∧
-    d212 2024 mw4050 v3 = .blocked (.missing [.historicalText 170 1]) := by
+    d212 2024 minimumWage4050 v3 = .blocked (.missing [.historicalText 170 1]) := by
   decide +kernel
 
 /-- V4, Art. 170(4) lit. d): dividends count paid, net of the 16 % withheld (Art. 97(7)), distributed from 2018.
@@ -430,7 +430,7 @@ theorem v4_dividends_net_paid :
 
 /-- Mutant: cumulates gross dividends. -/
 def mutantGrossDividends (i : D212Facts) : Int :=
-  chBase mw4050 ((i.chItems.map (fun c => c.amount.minor)).foldl (· + ·) 0)
+  chBase minimumWage4050 ((i.chItems.map (fun c => c.amount.minor)).foldl (· + ·) 0)
 
 theorem v4_kills_mutant : mutantGrossDividends v4 = 2430000 ∧ mutantGrossDividends v4 ≠ (run v4).chBase := by
   decide +kernel
@@ -450,7 +450,7 @@ theorem v5_exempt_income_excluded :
 
 /-- Mutant: counts non-taxable income. -/
 def mutantCountsExempt (i : D212Facts) : Int :=
-  chBase mw4050 ((i.chItems.map (fun c => c.amount.minor - c.withheld.minor)).foldl (· + ·) 0)
+  chBase minimumWage4050 ((i.chItems.map (fun c => c.amount.minor - c.withheld.minor)).foldl (· + ·) 0)
 
 theorem v5_kills_mutant : mutantCountsExempt v5 = 2430000 ∧ mutantCountsExempt v5 ≠ (run v5).chBase := by
   decide +kernel
@@ -525,10 +525,10 @@ def schedule : List MinimumWageStep :=
   [⟨ymd 2025 1 1, ⟨4050⟩⟩, ⟨ymd 2026 7 1, ⟨4325⟩⟩]
 
 theorem v10_min_wage_on_january_1 :
-    minWageForIncomeYear schedule 2026 = some ⟨4050⟩ ∧
-    minWageForIncomeYear schedule 2027 = some ⟨4325⟩ ∧
-    minWageForIncomeYear schedule 2024 = none ∧
-    minWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩, ⟨ymd 2026 1 1, ⟨4325⟩⟩] 2026 = some ⟨4325⟩ ∧
+    minimumWageForIncomeYear schedule 2026 = some ⟨4050⟩ ∧
+    minimumWageForIncomeYear schedule 2027 = some ⟨4325⟩ ∧
+    minimumWageForIncomeYear schedule 2024 = none ∧
+    minimumWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩, ⟨ymd 2026 1 1, ⟨4325⟩⟩] 2026 = some ⟨4325⟩ ∧
     (engine .y2026 ⟨4050⟩ (pfa (lei 50000))).cas = 1215000 ∧
     (engine .y2026 ⟨4325⟩ (pfa (lei 50000))).cas = 0 := by
   decide +kernel
@@ -536,19 +536,19 @@ theorem v10_min_wage_on_january_1 :
 /-! ## Contract instances on the vectors -/
 
 theorem v1_meets_cas_contract :
-    PermittedPfaCas mw4050 (casIncome v1) false (run v1).casBase (run v1).cas := by
+    PermittedPfaCas minimumWage4050 (casIncome v1) false (run v1).casBase (run v1).cas := by
   unfold PermittedPfaCas
   decide +kernel
 
 theorem v2_v8_meet_cass_contract :
-    PermittedPfaCass 72 mw4050 v2.pfaNet false (run v2).cassBBase (run v2).cassB (run v2).cassBTopUp ∧
-    PermittedPfaCass 72 mw4050 (pfa (bani 1)).pfaNet false
+    PermittedPfaCass 72 minimumWage4050 v2.pfaNet false (run v2).cassBBase (run v2).cassB (run v2).cassBTopUp ∧
+    PermittedPfaCass 72 minimumWage4050 (pfa (bani 1)).pfaNet false
       (run (pfa (bani 1))).cassBBase (run (pfa (bani 1))).cassB (run (pfa (bani 1))).cassBTopUp := by
   unfold PermittedPfaCass
   decide +kernel
 
 theorem v4_meets_ch_contract :
-    PermittedGroupCHCass mw4050 v4.chItems (run v4).chBase (run v4).cassCH := by
+    PermittedGroupCHCass minimumWage4050 v4.chItems (run v4).chBase (run v4).cassCH := by
   unfold PermittedGroupCHCass
   decide +kernel
 
@@ -566,7 +566,7 @@ theorem v1_v9_meet_taxable_contract :
 theorem contracts_reject_mutants :
     ¬ PermittedPfaTaxableBase v1.pfaNet (casIncome v1) v1.lossCarried
         (run v1).cas (run v1).cassB 0 2970000 ∧
-    ¬ PermittedGroupCHCass mw4050 v4.chItems (mutantGrossDividends v4) (cassDue (mutantGrossDividends v4)) := by
+    ¬ PermittedGroupCHCass minimumWage4050 v4.chItems (mutantGrossDividends v4) (cassDue (mutantGrossDividends v4)) := by
   unfold PermittedPfaTaxableBase PermittedGroupCHCass
   decide +kernel
 

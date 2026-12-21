@@ -25,13 +25,13 @@ def iossMonthlyDeadline (year : Int) (month : Nat) : Option Core.Date :=
     some { year := year + 1, month := 1, day := 31 }
 
 /-- `Arts. 314(13), 315(15), 315^2(26), 315^3(7)` 10-year record retention end year. -/
-def ossRecordsKeptThroughYear (operationYear : Nat) : Nat := operationYear + ossRecordRetentionYears
+def evalOssRecordsKeptThroughYear (operationYear : Nat) : Nat := operationYear + ossRecordRetentionYears
 
 /-- `Art. 315^2(16)(a)`: Intermediary is deregistered after two consecutive calendar quarters of inactivity
     (oldest quarter first; `false` = did not act for any IOSS taxpayer). -/
-def iossIntermediaryRemovedForInactivity : List Bool → Bool
+def isIossIntermediaryRemovedForInactivity : List Bool → Bool
   | false :: false :: _ => true
-  | _ :: rest => iossIntermediaryRemovedForInactivity rest
+  | _ :: rest => isIossIntermediaryRemovedForInactivity rest
   | [] => false
 
 end RoFiscal.Articles.VatSpecial
@@ -438,7 +438,7 @@ def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossE
             match f.intermediaryQuarterlyActivityHistory with
             | none => none
             | some hist =>
-                if RoFiscal.Articles.VatSpecial.iossIntermediaryRemovedForInactivity hist then some true
+                if RoFiscal.Articles.VatSpecial.isIossIntermediaryRemovedForInactivity hist then some true
                 else if hist.length < 2 then none
                 else some false
           let actRestr : IossExclusionConsequence315_2 :=
@@ -643,13 +643,13 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
               else if f.subsequentReturnSubmittedOn.serial == mar01.serial then
                 let extMar01 : Option Day :=
                   if holidayTableMinDay ≤ mar01.serial && mar01.serial ≤ holidayTableMaxDay then
-                    some (nextWorkingDay mar01.serial roHolidays2025_2032)
+                    some (nextWorkingDay mar01.serial roHolidaysFullSpan)
                   else none
                 .value (finishWindow 1 none extMar01 (some false) (some true))
               else if mar01.serial + 7 < f.subsequentReturnSubmittedOn.serial then
                 .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) none none (some false) (some false) negDelta)
               else
-                bindV315s2 (nextWorkingDayVerdict mar01.serial) fun effMar01 =>
+                bindV315s2 (evalNextWorkingDayVerdict mar01.serial) fun effMar01 =>
                   if f.subsequentReturnSubmittedOn.serial ≤ effMar01 then
                     .value (finishWindow 2 none (some effMar01) (some false) (some false))
                   else
@@ -660,7 +660,7 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
               else if nomLimit.serial + 7 < f.subsequentReturnSubmittedOn.serial then
                 .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) (some nomLimit) none none none negDelta)
               else
-                bindV315s2 (nextWorkingDayVerdict nomLimit.serial) fun effLimit =>
+                bindV315s2 (evalNextWorkingDayVerdict nomLimit.serial) fun effLimit =>
                   if f.subsequentReturnSubmittedOn.serial ≤ effLimit then
                     .value (finishWindow 2 (some nomLimit) (some effLimit) none none)
                   else
@@ -906,7 +906,7 @@ private def mergeBatchCorr (a b : BatchCorrCheck315_2) : BatchCorrCheck315_2 :=
   | .missingEvidence, _ | _, .missingEvidence => .missingEvidence
   | .allAllowed, .allAllowed => .allAllowed
 
-private def checkCorrectionLinesBatch
+private def evalCorrectionLinesBatch
     (repYear : Int) (repMonth : Nat) (periodEndDay : Day)
     (filingDt : Option Core.Date) (afterFinal : Option Bool) :
     List IossCorrectionLine315_2 → Verdict BatchCorrCheck315_2
@@ -952,7 +952,7 @@ private def checkCorrectionLinesBatch
                   if definitelyExpired then .value .rejectedInadmissible
                   else .value .missingEvidence
       bindV315s2 curVerdict fun r1 =>
-        bindV315s2 (checkCorrectionLinesBatch repYear repMonth periodEndDay filingDt afterFinal rest) fun r2 =>
+        bindV315s2 (evalCorrectionLinesBatch repYear repMonth periodEndDay filingDt afterFinal rest) fun r2 =>
           .value (mergeBatchCorr r1 r2)
 
 def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdict IossReturn315_2Result :=
@@ -1050,7 +1050,7 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                           none, none, none, none, none, none, none, none, [], []⟩
                 else
                   -- Enforce Art. 315^2(21) typed admissibility + Art. 61a for every correction line BEFORE certifying totals/payment!
-                  bindV315s2 (checkCorrectionLinesBatch f.reportingYear f.reportingMonth periodEndDay
+                  bindV315s2 (evalCorrectionLinesBatch f.reportingYear f.reportingMonth periodEndDay
                                 f.returnFilingDate f.afterFinalIossReturnSubmitted actualCorrectionLines) fun corrBatch =>
                     match corrBatch with
                     | .conflictingFacts =>
@@ -1274,7 +1274,7 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
           if opYr < RoFiscal.Articles.VatSpecial.firstCoveredYear then
             .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
           else
-            let retainUntil := RoFiscal.Articles.VatSpecial.ossRecordsKeptThroughYear opYr
+            let retainUntil := RoFiscal.Articles.VatSpecial.evalOssRecordsKeptThroughYear opYr
             let yearConflict := match f.currentCheckYear with
               | some cy => decide (cy < opYr)
               | none => false
@@ -1427,7 +1427,7 @@ theorem art315s2_21_leap_day_29feb_surfaces_both_readings (delta : Int) :
 
 /-- **Universal `Art. 315^2(26)` 10-Year Retention Consistency Theorem**:
     For every covered IOSS operation year, `evalArt315s2VatRecoveryAndRecords` computes `retainThroughYearArt315_2_26`
-    equal to `VatSpecial.ossRecordsKeptThroughYear opYr = opYr + 10`. -/
+    equal to `VatSpecial.evalOssRecordsKeptThroughYear opYr = opYr + 10`. -/
 theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : RoFiscal.Articles.VatSpecial.firstCoveredYear ≤ opYr) :
     ∃ r, evalArt315s2VatRecoveryAndRecords
       { mode := .recordKeepingAndProductionArt315_2_25To27
@@ -1441,7 +1441,7 @@ theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : RoFiscal.Ar
         directlyInvolvedInDelivery := some false
         availableElectronicallyOnRequestArt315_2_26 := some true
         recordsStillRetained := some true } = .value r ∧
-      r.retainThroughYearArt315_2_26 = some (RoFiscal.Articles.VatSpecial.ossRecordsKeptThroughYear opYr) ∧
+      r.retainThroughYearArt315_2_26 = some (RoFiscal.Articles.VatSpecial.evalOssRecordsKeptThroughYear opYr) ∧
       r.recordsCompliant = some true := by
   have hNotLt : ¬ (opYr < RoFiscal.Articles.VatSpecial.firstCoveredYear) := Nat.not_lt.mpr hYr
   unfold evalArt315s2VatRecoveryAndRecords evalCondParticular

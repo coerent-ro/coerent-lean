@@ -39,7 +39,7 @@ def roFiscalCodeRawSha256 : String :=
   "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23"
 
 /-- Pre-rename Git tree SHA of `github.com/lexifina/romania-law` used for 2025 Art. 291 history. -/
-def historical2025TreeSha : String :=
+def historicalTreeSha : String :=
   "e010c422ad094950e369c46830a7a4906a628f95"
 
 /-- Pinned article-level SHA-256 digests across EU Directive 2006/112/EC, live RO Fiscal Code, and 2025 history. -/
@@ -185,13 +185,13 @@ theorem isEUCompliantRateSchedule_iff (s : VatRateSchedule) :
 
 /-- Romania's pre-August 2025 VAT schedule (Art. 291 as amended by Legea nr. 254/2024):
     19% standard (Art. 291(1)(b)), distinct 9% (Art. 291(2)) and 5% (Art. 291(3)) reduced rates. -/
-def roSchedule2025PreAug : VatRateSchedule :=
+def roScheduleBeforeLaw141 : VatRateSchedule :=
   { standardPct := 19, reducedRatesPct := [9, 5] }
 
 /-- Romania's post-2025-08-01 and 2026 VAT schedule (Art. 291 as amended by Legea nr. 141/2025,
     retained in live 2026-12-10 snapshot with Art. 291(3) repealed):
     21% standard (Art. 291(1)), 11% reduced (Art. 291(2)). -/
-def roSchedule2025PostAug : VatRateSchedule :=
+def roScheduleFromLaw141 : VatRateSchedule :=
   { standardPct := 21, reducedRatesPct := [11] }
 
 /-- Transitional schedule if the external Legea 141/2025 Art. III 9% housing sunset clause
@@ -200,12 +200,12 @@ def roScheduleTransitionalHousing : VatRateSchedule :=
   { standardPct := 21, reducedRatesPct := [11, 9] }
 
 /-- Romania's pre-2025-08-01 schedule (19% standard, distinct `[9%, 5%]` reduced) satisfies Arts. 96-98(1) numeric rules. -/
-theorem roSchedule2025PreAug_compliant : EUCompliantRateSchedule roSchedule2025PreAug := by
+theorem roSchedule2025PreAug_compliant : EUCompliantRateSchedule roScheduleBeforeLaw141 := by
   rw [← isEUCompliantRateSchedule_iff]
   decide +kernel
 
 /-- Romania's post-2025-08-01 / 2026 schedule (21% standard, `[11%]` reduced) satisfies Arts. 96-98(1) numeric rules. -/
-theorem roSchedule2025PostAug_compliant : EUCompliantRateSchedule roSchedule2025PostAug := by
+theorem roSchedule2025PostAug_compliant : EUCompliantRateSchedule roScheduleFromLaw141 := by
   rw [← isEUCompliantRateSchedule_iff]
   decide +kernel
 
@@ -277,25 +277,25 @@ Statutory legal premise:
   - Note: neither the 17 January 2018 ECB observation (`4.6571`) nor 2025/2026 BNR rates supply the Art. 284(6)
     legal conversion rate; 2025/2026 BNR observations below are labeled solely as illustrative FX sensitivity checks.
 - **Romanian commencement & turnover scope (OG 22/2025 & Art. 310(2),(6))**:
-  - Romania's `395,000 lei` flat domestic threshold entered into force on **`2025-09-01`** (`roSme395kEffectiveDay`),
+  - Romania's `395,000 lei` flat domestic threshold entered into force on **`2025-09-01`** (`roSmallEnterprise395kEffectiveDay`),
     with OG 22/2025 special transition rules for August 2025 (including the `2025-09-10` registration/application date
     in the specified double-threshold case).
   - Under live Art. 310(2),(6), qualifying turnover excludes specified asset disposals and normal VAT liability begins
     with the transaction that crosses the threshold (raw gross receipts alone cannot decide exemption).
 -/
 
-def euSmeDomesticCapEur : Nat := 85000
-def euSmeUnionCapEur : Nat := 100000
-def euSmeUnionCapEurCents : Nat := 10000000  -- EUR 100,000.00 in exact euro-cents
-def roSmeThresholdRon : Nat := 395000
-def roSmeThresholdBani : Nat := 39500000     -- RON 395,000.00 in exact bani
+def euSmallEnterpriseDomesticCapEur : Nat := 85000
+def euSmallEnterpriseUnionCapEur : Nat := 100000
+def euSmallEnterpriseUnionCapEurCents : Nat := 10000000  -- EUR 100,000.00 in exact euro-cents
+def roSmallEnterpriseThresholdRon : Nat := 395000
+def roSmallEnterpriseThresholdBani : Nat := 39500000     -- RON 395,000.00 in exact bani
 
 /-- Effective date of Romania's 395,000 RON domestic SME threshold under OG 22/2025 (2025-09-01). -/
-def roSme395kEffectiveDay : Day := ymd 2025 9 1
+def roSmallEnterprise395kEffectiveDay : Day := ymd 2025 9 1
 
 /-- Pins OG 22/2025 Art. II commencement of Romania's 395,000 RON domestic SME ceiling on 2025-09-01. -/
 theorem ro_sme_395k_effective_day_is_2025_09_01 :
-    roSme395kEffectiveDay = ymd 2025 9 1 := by
+    roSmallEnterprise395kEffectiveDay = ymd 2025 9 1 := by
   decide +kernel
 
 /-- Official ECB daily reference rate (`EXR.D.RON.EUR.SP00.A`) published on **18 January 2018**:
@@ -305,14 +305,14 @@ def ecbRate2018_01_18_ron4 : Nat := RoFiscal.Corpus.BatchAProvenance.ecb2018Jan1
 
 /-- Exact integer cross-multiplied compliance condition: Romania's 395,000 RON threshold
     does not exceed EUR 85,000 at 4-decimal exchange rate `ron4` (`ron4 / 10000` RON/EUR). -/
-def roSmeCompliesAtRate (ron4 : Nat) : Prop :=
-  roSmeThresholdRon * 10000 ≤ euSmeDomesticCapEur * ron4
+def roSmallEnterpriseCompliesAtRate (ron4 : Nat) : Prop :=
+  roSmallEnterpriseThresholdRon * 10000 ≤ euSmallEnterpriseDomesticCapEur * ron4
 
 /-- Universal exact-integer characterization: Romania's RON 395,000 SME ceiling complies with
     EU Directive Art. 284(1)'s EUR 85,000 cap if and only if `ron4 ≥ 46471` (`≥ 4.6471` RON/EUR). -/
 theorem ro_sme_threshold_iff_fx_ge_46471 (ron4 : Nat) :
-    roSmeCompliesAtRate ron4 ↔ 46471 ≤ ron4 := by
-  unfold roSmeCompliesAtRate roSmeThresholdRon euSmeDomesticCapEur
+    roSmallEnterpriseCompliesAtRate ron4 ↔ 46471 ≤ ron4 := by
+  unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
 
 /-- BLOCKER 1 statutory proof (Directive Art. 284(6), ECB `EXR.D.RON.EUR.SP00.A` on `2018-01-18` = `4.6480`):
@@ -320,45 +320,45 @@ theorem ro_sme_threshold_iff_fx_ge_46471 (ron4 : Nat) :
     statutory 18 January 2018 ECB rate: `85,000 × 4.6480 = 395,080.00 RON`, giving exact **`80.00 RON` headroom**
     (`800,000` in units of `10^-4 RON`). -/
 theorem ro_sme_complies_at_ecb_2018_01_18 :
-    roSmeCompliesAtRate ecbRate2018_01_18_ron4 ∧
-    euSmeDomesticCapEur * ecbRate2018_01_18_ron4 = 3950800000 ∧
-    euSmeDomesticCapEur * ecbRate2018_01_18_ron4 - roSmeThresholdRon * 10000 = 800000 := by
-  unfold roSmeCompliesAtRate ecbRate2018_01_18_ron4 RoFiscal.Corpus.BatchAProvenance.ecb2018Jan18EurRon4
-    roSmeThresholdRon euSmeDomesticCapEur
+    roSmallEnterpriseCompliesAtRate ecbRate2018_01_18_ron4 ∧
+    euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 = 3950800000 ∧
+    euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 - roSmallEnterpriseThresholdRon * 10000 = 800000 := by
+  unfold roSmallEnterpriseCompliesAtRate ecbRate2018_01_18_ron4 RoFiscal.Corpus.BatchAProvenance.ecb2018Jan18EurRon4
+    roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
 
 /-- Exact boundary failure witness at `ron4 = 46470` (4.6470 RON/EUR):
     `85,000 * 4.6470 = 394,995.00 RON < 395,000.00 RON`, breaching EUR 85,000 by exactly `5.00 RON`
     (`50,000` in units of `10^-4 RON`). -/
 theorem ro_sme_boundary_46470_breaches :
-    ¬ roSmeCompliesAtRate 46470 ∧
-    roSmeThresholdRon * 10000 - euSmeDomesticCapEur * 46470 = 50000 := by
-  unfold roSmeCompliesAtRate roSmeThresholdRon euSmeDomesticCapEur
+    ¬ roSmallEnterpriseCompliesAtRate 46470 ∧
+    roSmallEnterpriseThresholdRon * 10000 - euSmallEnterpriseDomesticCapEur * 46470 = 50000 := by
+  unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
 
 /-- Exact boundary compliance witness at `ron4 = 46471` (4.6471 RON/EUR):
     `85,000 * 4.6471 = 395,003.50 RON ≥ 395,000.00 RON`, complying with an exact margin of `3.50 RON`
     (`35,000` in units of `10^-4 RON`). -/
 theorem ro_sme_boundary_46471_complies :
-    roSmeCompliesAtRate 46471 ∧
-    euSmeDomesticCapEur * 46471 - roSmeThresholdRon * 10000 = 35000 := by
-  unfold roSmeCompliesAtRate roSmeThresholdRon euSmeDomesticCapEur
+    roSmallEnterpriseCompliesAtRate 46471 ∧
+    euSmallEnterpriseDomesticCapEur * 46471 - roSmallEnterpriseThresholdRon * 10000 = 35000 := by
+  unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
 
 /-- Illustrative FX sensitivity check ONLY (NOT the Directive Art. 284(6) legal premise — that is ECB 2018-01-18 `4.6480` above):
     shows that at illustrative 2025-2026 BNR market rates (`≥ 4.9700 RON/EUR`), 395,000 RON would also remain below EUR 85,000. -/
 theorem ro_sme_illustrative_fx_sensitivity_bnr_ge_49700 (ron4 : Nat) (h : 49700 ≤ ron4) :
-    roSmeCompliesAtRate ron4 := by
+    roSmallEnterpriseCompliesAtRate ron4 := by
   rw [ro_sme_threshold_iff_fx_ge_46471]
   omega
 
 /-- Illustrative FX sensitivity witnesses at `4.9700` and `5.1000` RON/EUR (NOT the Art. 284(6) statutory rate). -/
 theorem ro_sme_illustrative_bnr_sensitivity_witnesses :
-    roSmeCompliesAtRate 49700 ∧
-    euSmeDomesticCapEur * 49700 - roSmeThresholdRon * 10000 = 274500000 ∧
-    roSmeCompliesAtRate 51000 ∧
-    euSmeDomesticCapEur * 51000 - roSmeThresholdRon * 10000 = 385000000 := by
-  unfold roSmeCompliesAtRate roSmeThresholdRon euSmeDomesticCapEur
+    roSmallEnterpriseCompliesAtRate 49700 ∧
+    euSmallEnterpriseDomesticCapEur * 49700 - roSmallEnterpriseThresholdRon * 10000 = 274500000 ∧
+    roSmallEnterpriseCompliesAtRate 51000 ∧
+    euSmallEnterpriseDomesticCapEur * 51000 - roSmallEnterpriseThresholdRon * 10000 = 385000000 := by
+  unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
 
 /-- Cross-border SME eligibility predicate transposing Directive Arts. 284(2)-(5) & 284a into Romanian Art. 310^2(1)-(2):
@@ -371,15 +371,15 @@ theorem ro_sme_illustrative_bnr_sensitivity_witnesses :
        and unwithdrawn for Romania on the transaction date (`hasConfirmedExIdentifier = true`, Art. 310^2(1)-(2), (7)-(8)).
     (Caller supplies Art. 310(2)/Art. 288 qualifying turnover excluding non-qualifying asset disposals, and asserts
     current unwithdrawn Romanian `-EX` status via `hasConfirmedExIdentifier`.) -/
-def roCrossBorderSmeEligible
+def roCrossBorderSmallEnterpriseEligible
     (priorYearUnionCents currentYearUnionCents : Nat)
     (priorYearRoBani currentYearRoBani : Nat)
     (hasConfirmedExIdentifier : Bool) : Bool :=
   hasConfirmedExIdentifier &&
-  decide (priorYearUnionCents ≤ euSmeUnionCapEurCents) &&
-  decide (currentYearUnionCents ≤ euSmeUnionCapEurCents) &&
-  decide (priorYearRoBani ≤ roSmeThresholdBani) &&
-  decide (currentYearRoBani ≤ roSmeThresholdBani)
+  decide (priorYearUnionCents ≤ euSmallEnterpriseUnionCapEurCents) &&
+  decide (currentYearUnionCents ≤ euSmallEnterpriseUnionCapEurCents) &&
+  decide (priorYearRoBani ≤ roSmallEnterpriseThresholdBani) &&
+  decide (currentYearRoBani ≤ roSmallEnterpriseThresholdBani)
 
 /-- Any taxpayer eligible under Romanian Art. 310^2(1)-(2) automatically has a confirmed `-EX` identifier,
     satisfies Directive Art. 284(2)(a) (`≤ EUR 100,000.00` Union turnover in BOTH prior & current years),
@@ -388,23 +388,23 @@ def roCrossBorderSmeEligible
 theorem ro_cross_border_sme_satisfies_art284_2
     (priorUnionCents currUnionCents priorRoBani currRoBani ron4 : Nat)
     (hasEx : Bool)
-    (hElig : roCrossBorderSmeEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true)
+    (hElig : roCrossBorderSmallEnterpriseEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true)
     (hFx : 46471 ≤ ron4) :
     hasEx = true ∧
-    priorUnionCents ≤ euSmeUnionCapEurCents ∧
-    currUnionCents ≤ euSmeUnionCapEurCents ∧
-    priorRoBani * 100 ≤ euSmeDomesticCapEur * ron4 ∧
-    currRoBani * 100 ≤ euSmeDomesticCapEur * ron4 := by
-  unfold roCrossBorderSmeEligible roSmeThresholdBani at hElig
+    priorUnionCents ≤ euSmallEnterpriseUnionCapEurCents ∧
+    currUnionCents ≤ euSmallEnterpriseUnionCapEurCents ∧
+    priorRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ron4 ∧
+    currRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ron4 := by
+  unfold roCrossBorderSmallEnterpriseEligible roSmallEnterpriseThresholdBani at hElig
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hElig
   obtain ⟨⟨⟨⟨hEx, hPU⟩, hCU⟩, hPR⟩, hCR⟩ := hElig
-  have hCap : roSmeThresholdRon * 10000 ≤ euSmeDomesticCapEur * ron4 :=
+  have hCap : roSmallEnterpriseThresholdRon * 10000 ≤ euSmallEnterpriseDomesticCapEur * ron4 :=
     (ro_sme_threshold_iff_fx_ge_46471 ron4).2 hFx
-  have hPR' : priorRoBani * 100 ≤ euSmeDomesticCapEur * ron4 := by
-    have h1 : priorRoBani * 100 ≤ roSmeThresholdRon * 10000 := Nat.mul_le_mul_right 100 hPR
+  have hPR' : priorRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ron4 := by
+    have h1 : priorRoBani * 100 ≤ roSmallEnterpriseThresholdRon * 10000 := Nat.mul_le_mul_right 100 hPR
     exact Nat.le_trans h1 hCap
-  have hCR' : currRoBani * 100 ≤ euSmeDomesticCapEur * ron4 := by
-    have h1 : currRoBani * 100 ≤ roSmeThresholdRon * 10000 := Nat.mul_le_mul_right 100 hCR
+  have hCR' : currRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ron4 := by
+    have h1 : currRoBani * 100 ≤ roSmallEnterpriseThresholdRon * 10000 := Nat.mul_le_mul_right 100 hCR
     exact Nat.le_trans h1 hCap
   exact ⟨hEx, hPU, hCU, hPR', hCR'⟩
 
@@ -412,78 +412,78 @@ theorem ro_cross_border_sme_satisfies_art284_2
 theorem ro_cross_border_sme_satisfies_art284_at_ecb_2018
     (priorUnionCents currUnionCents priorRoBani currRoBani : Nat)
     (hasEx : Bool)
-    (hElig : roCrossBorderSmeEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true) :
+    (hElig : roCrossBorderSmallEnterpriseEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true) :
     hasEx = true ∧
-    priorUnionCents ≤ euSmeUnionCapEurCents ∧
-    currUnionCents ≤ euSmeUnionCapEurCents ∧
-    priorRoBani * 100 ≤ euSmeDomesticCapEur * ecbRate2018_01_18_ron4 ∧
-    currRoBani * 100 ≤ euSmeDomesticCapEur * ecbRate2018_01_18_ron4 :=
+    priorUnionCents ≤ euSmallEnterpriseUnionCapEurCents ∧
+    currUnionCents ≤ euSmallEnterpriseUnionCapEurCents ∧
+    priorRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 ∧
+    currRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 :=
   ro_cross_border_sme_satisfies_art284_2
     priorUnionCents currUnionCents priorRoBani currRoBani ecbRate2018_01_18_ron4 hasEx hElig (by decide +kernel)
 
 /-- BLOCKER 2 adversarial regression 1: prior-year Union turnover of `EUR 100,000.01` (`10_000_001` euro-cents)
     is REJECTED (`false`), even if current-year turnovers are zero and `-EX` is confirmed. -/
 theorem ro_cross_border_sme_rejects_prior_union_over_one_cent :
-    roCrossBorderSmeEligible 10000001 0 0 0 true = false := by
-  simp [roCrossBorderSmeEligible, euSmeUnionCapEurCents, roSmeThresholdBani]
+    roCrossBorderSmallEnterpriseEligible 10000001 0 0 0 true = false := by
+  simp [roCrossBorderSmallEnterpriseEligible, euSmallEnterpriseUnionCapEurCents, roSmallEnterpriseThresholdBani]
 
 /-- BLOCKER 2 adversarial regression 2: missing confirmed `-EX` identifier (`false`) is REJECTED (`false`),
     even when all four turnover figures are zero! -/
 theorem ro_cross_border_sme_rejects_missing_ex_identifier :
-    roCrossBorderSmeEligible 0 0 0 0 false = false := by
-  simp [roCrossBorderSmeEligible]
+    roCrossBorderSmallEnterpriseEligible 0 0 0 0 false = false := by
+  simp [roCrossBorderSmallEnterpriseEligible]
 
 /-- BLOCKER 2 adversarial regression 3: exact statutory boundary (`EUR 100,000.00` both years,
     `RON 395,000.00` both years, confirmed `-EX` identifier) is ACCEPTED (`true`), while exceeding
     ANY single limit by 1 euro-cent or 1 ban is REJECTED (`false`). -/
 theorem ro_cross_border_sme_exact_boundary_and_one_unit_over :
-    roCrossBorderSmeEligible 10000000 10000000 39500000 39500000 true = true ∧
-    roCrossBorderSmeEligible 10000000 10000001 39500000 39500000 true = false ∧
-    roCrossBorderSmeEligible 10000000 10000000 39500001 39500000 true = false ∧
-    roCrossBorderSmeEligible 10000000 10000000 39500000 39500001 true = false := by
-  simp [roCrossBorderSmeEligible, euSmeUnionCapEurCents, roSmeThresholdBani]
+    roCrossBorderSmallEnterpriseEligible 10000000 10000000 39500000 39500000 true = true ∧
+    roCrossBorderSmallEnterpriseEligible 10000000 10000001 39500000 39500000 true = false ∧
+    roCrossBorderSmallEnterpriseEligible 10000000 10000000 39500001 39500000 true = false ∧
+    roCrossBorderSmallEnterpriseEligible 10000000 10000000 39500000 39500001 true = false := by
+  simp [roCrossBorderSmallEnterpriseEligible, euSmallEnterpriseUnionCapEurCents, roSmallEnterpriseThresholdBani]
 
-/-- The ceilings of `roCrossBorderSmeEligible` are the scheduled ceilings on every day from `2025-09-01`:
+/-- The ceilings of `roCrossBorderSmallEnterpriseEligible` are the scheduled ceilings on every day from `2025-09-01`:
     `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
-theorem cross_border_sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSme395kEffectiveDay ≤ d) :
-    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d = .value roSmeThresholdBani ∧
-    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d = .value euSmeUnionCapEur := by
+theorem cross_border_sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSmallEnterprise395kEffectiveDay ≤ d) :
+    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d = .value roSmallEnterpriseThresholdBani ∧
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d = .value euSmallEnterpriseUnionCapEur := by
   have h1 : ymd 2025 9 1 ≤ d := hInForce
   have h2 : ¬ d < ymd 2025 9 1 := Int.not_lt.mpr h1
   have h3 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h1)
   unfold Schedule.eval Schedule.on Schedule.stepOn
   simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling,
-    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, roSmeThresholdBani, euSmeUnionCapEur, h1, h2, h3]
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, roSmallEnterpriseThresholdBani, euSmallEnterpriseUnionCapEur, h1, h2, h3]
 
 /-- Date-guarded cross-border EU SME VAT exemption verdict (Art. 310^2 & OG 22/2025):
     - A day before the first day the stored text of `Art. 310` governs is blocked as before coverage.
-    - Before `2025-09-01` (`roSme395kEffectiveDay`), blocks on the pre-OG-22/2025 300,000 lei ceiling
+    - Before `2025-09-01` (`roSmallEnterprise395kEffectiveDay`), blocks on the pre-OG-22/2025 300,000 lei ceiling
       and August 2025 transition rules (`historicalText 310 1`, `transitionalAct 222025`).
-    - From `2025-09-01` onward, evaluates `roCrossBorderSmeEligible` under the 395,000 lei ceiling. -/
-def crossBorderSmeVerdict
+    - From `2025-09-01` onward, evaluates `roCrossBorderSmallEnterpriseEligible` under the 395,000 lei ceiling. -/
+def crossBorderSmallEnterpriseVerdict
     (evalDay : Day)
     (priorYearUnionCents currentYearUnionCents : Nat)
     (priorYearRoBani currentYearRoBani : Nat)
     (hasConfirmedExIdentifier : Bool) : Verdict Bool :=
   if evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
     .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
-  else if evalDay < roSme395kEffectiveDay then
+  else if evalDay < roSmallEnterprise395kEffectiveDay then
     .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
   else
-    .value (roCrossBorderSmeEligible
+    .value (roCrossBorderSmallEnterpriseEligible
       priorYearUnionCents currentYearUnionCents priorYearRoBani currentYearRoBani hasConfirmedExIdentifier)
 
-/-- Regression theorem for Opus M-5: pins `crossBorderSmeVerdict` across the `2025-09-01` OG 22/2025 boundary.
+/-- Regression theorem for Opus M-5: pins `crossBorderSmallEnterpriseVerdict` across the `2025-09-01` OG 22/2025 boundary.
     `2025-08-31` is blocked; `2025-09-01` returns `.value true` at the exact caps and `.value false` over cap or without `-EX`. -/
 theorem cross_border_sme_verdict_sep1_2025_boundary :
-    crossBorderSmeVerdict (ymd 2024 12 31) 10000000 10000000 39500000 39500000 true =
+    crossBorderSmallEnterpriseVerdict (ymd 2024 12 31) 10000000 10000000 39500000 39500000 true =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    crossBorderSmeVerdict (ymd 2025 8 31) 10000000 10000000 39500000 39500000 true =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 8 31) 10000000 10000000 39500000 39500000 true =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true = .value false ∧
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true = .value false ∧
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 false = .value false := by
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true = .value false ∧
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true = .value false ∧
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 false = .value false := by
   decide +kernel
 
 /-!
@@ -519,19 +519,19 @@ nearest ban (e.g., 2-ban advance + 2-ban balance at 21%: `round(0.42) + round(0.
 def vatTransitionDay : Day := ymd 2025 8 1
 
 /-- Pre-transition 2025 validity window `[2025-01-01, 2025-08-01)` under Legea nr. 254/2024. -/
-def preAug2025Window : Window :=
+def preLaw141Window : Window :=
   { first := ymd 2025 1 1, stop := some vatTransitionDay }
 
 /-- Post-transition validity window `[2025-08-01, ∞)` under Legea nr. 141/2025. -/
-def postAug2025Window : Window :=
+def postLaw141Window : Window :=
   { first := vatTransitionDay, stop := none }
 
 /-- Window boundary proof: 2025-07-31 belongs strictly to pre-Aug, 2025-08-01 strictly to post-Aug. -/
 theorem vat_transition_window_boundary :
-    preAug2025Window.contains (ymd 2025 7 31) = true ∧
-    postAug2025Window.contains (ymd 2025 7 31) = false ∧
-    preAug2025Window.contains (ymd 2025 8 1) = false ∧
-    postAug2025Window.contains (ymd 2025 8 1) = true := by
+    preLaw141Window.contains (ymd 2025 7 31) = true ∧
+    postLaw141Window.contains (ymd 2025 7 31) = false ∧
+    preLaw141Window.contains (ymd 2025 8 1) = false ∧
+    postLaw141Window.contains (ymd 2025 8 1) = true := by
   decide +kernel
 
 /-- Complete 4-track supply category taxonomy for Romania's 2025-08-01 VAT transition (Legea nr. 141/2025). -/
@@ -694,7 +694,7 @@ def finalVat (deliveryDay : Day) (c : VatSupplyCategory) (baseBani : Bani) : Opt
 /-- Exact `Rat` regularization adjustment required by Art. 291(6) on an advance base when the rate changes
     between advance chargeability (`advDay`) and delivery (`deliveryDay`).
     Returns `none` if chronology is reversed (`deliveryDay < advDay`, Astra M1) or either day is pre-2025. -/
-def regularizationDelta (advDay deliveryDay : Day) (c : VatSupplyCategory) (advBaseBani : Bani) : Option Rat :=
+def evalRegularizationDelta (advDay deliveryDay : Day) (c : VatSupplyCategory) (advBaseBani : Bani) : Option Rat :=
   if deliveryDay < advDay then none
   else
     match finalVat deliveryDay c advBaseBani, advanceVat advDay c advBaseBani with
@@ -704,11 +704,11 @@ def regularizationDelta (advDay deliveryDay : Day) (c : VatSupplyCategory) (advB
 /-- Exact `Rat` VAT due at delivery on a supply with total base `totalBaseBani` and prior advance `advBaseBani`:
     VAT on remaining balance at delivery rate PLUS Art. 291(6) regularization on the advance.
     Returns `none` if chronology is reversed (`deliveryDay < advDay`, Astra M1) or either day is pre-2025. -/
-def deliverySettlementVat (advDay deliveryDay : Day) (c : VatSupplyCategory)
+def evalDeliverySettlementVat (advDay deliveryDay : Day) (c : VatSupplyCategory)
     (totalBaseBani advBaseBani : Bani) : Option Rat :=
   if deliveryDay < advDay then none
   else
-    match vatRateOn c deliveryDay, regularizationDelta advDay deliveryDay c advBaseBani with
+    match vatRateOn c deliveryDay, evalRegularizationDelta advDay deliveryDay c advBaseBani with
     | some r, some delta => some (r.exactBani (totalBaseBani - advBaseBani) + delta)
     | _, _ => none
 
@@ -731,19 +731,19 @@ theorem witness_july31_delivery_aug5_invoice_is_19pct :
 theorem witness_all_four_2025_08_01_transitions_on_1000_lei :
     -- 1. standard: 19% -> 21% (+20 lei)
     advanceVat (ymd 2025 7 15) .standard 100000 = some 19000 ∧
-    regularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .standard 100000 = some 2000 ∧
+    evalRegularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .standard 100000 = some 2000 ∧
     finalVat (ymd 2025 8 10) .standard 100000 = some 21000 ∧
     -- 2. reduced9to11: 9% -> 11% (+20 lei)
     advanceVat (ymd 2025 7 15) .reduced9to11 100000 = some 9000 ∧
-    regularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .reduced9to11 100000 = some 2000 ∧
+    evalRegularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .reduced9to11 100000 = some 2000 ∧
     finalVat (ymd 2025 8 10) .reduced9to11 100000 = some 11000 ∧
     -- 3. former5to11: 5% -> 11% (+60 lei)
     advanceVat (ymd 2025 7 15) .former5to11 100000 = some 5000 ∧
-    regularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .former5to11 100000 = some 6000 ∧
+    evalRegularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .former5to11 100000 = some 6000 ∧
     finalVat (ymd 2025 8 10) .former5to11 100000 = some 11000 ∧
     -- 4. reclassified9to21: 9% -> 21% (+120 lei)
     advanceVat (ymd 2025 7 15) .reclassified9to21 100000 = some 9000 ∧
-    regularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .reclassified9to21 100000 = some 12000 ∧
+    evalRegularizationDelta (ymd 2025 7 15) (ymd 2025 8 10) .reclassified9to21 100000 = some 12000 ∧
     finalVat (ymd 2025 8 10) .reclassified9to21 100000 = some 21000 := by
   decide +kernel
 
@@ -754,7 +754,7 @@ theorem regularization_delta_across_transition
     (advDay deliveryDay : Day) (c : VatSupplyCategory) (baseBani : Bani)
     (hAdvMin : vatRateMinValidDay ≤ advDay)
     (hAdv : advDay < vatTransitionDay) (hDel : vatTransitionDay ≤ deliveryDay) :
-    regularizationDelta advDay deliveryDay c baseBani =
+    evalRegularizationDelta advDay deliveryDay c baseBani =
       some ((baseBani : Rat) * ((transitionDeltaPct c : Nat) : Rat) / 100) := by
   have hMinLtTrans : vatRateMinValidDay < vatTransitionDay := by decide +kernel
   have hChrono : ¬ (deliveryDay < advDay) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hAdv) hDel)
@@ -762,7 +762,7 @@ theorem regularization_delta_across_transition
   have hNotDelPre : ¬ (deliveryDay < vatRateMinValidDay) :=
     Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hMinLtTrans) hDel)
   have hNotDel : ¬ (deliveryDay < vatTransitionDay) := Int.not_lt.mpr hDel
-  unfold regularizationDelta finalVat advanceVat
+  unfold evalRegularizationDelta finalVat advanceVat
   simp only [vatRateOn_eq]
   unfold pctRate Rate.exactBani Rate.toRat transitionDeltaPct
   simp only [hChrono, hNotAdvPre, hNotDelPre, hAdv, hNotDel, ↓reduceIte]
@@ -770,14 +770,14 @@ theorem regularization_delta_across_transition
 
 /-- Universal exact-`Rat` zero-penny-drift identity (pre-document-rounding):
     whenever advance and delivery fall in the valid domain (`≥ 2025-01-01`) with valid chronology,
-    `advanceVat + regularizationDelta = finalVat` identically! -/
+    `advanceVat + evalRegularizationDelta = finalVat` identically! -/
 theorem advance_plus_regularization_eq_final
     (advDay deliveryDay : Day) (c : VatSupplyCategory) (baseBani : Bani)
     (a delta : Rat)
     (hAdv : advanceVat advDay c baseBani = some a)
-    (hReg : regularizationDelta advDay deliveryDay c baseBani = some delta) :
+    (hReg : evalRegularizationDelta advDay deliveryDay c baseBani = some delta) :
     finalVat deliveryDay c baseBani = some (a + delta) := by
-  unfold regularizationDelta at hReg
+  unfold evalRegularizationDelta at hReg
   split at hReg
   · cases hReg
   · rw [hAdv] at hReg
@@ -797,7 +797,7 @@ theorem transition_zero_penny_drift
     (hAdv : advDay < vatTransitionDay) (hDel : vatTransitionDay ≤ deliveryDay) :
     ∃ a delta f,
       advanceVat advDay c baseBani = some a ∧
-      regularizationDelta advDay deliveryDay c baseBani = some delta ∧
+      evalRegularizationDelta advDay deliveryDay c baseBani = some delta ∧
       finalVat deliveryDay c baseBani = some f ∧
       a + delta = f ∧
       delta = (baseBani : Rat) * ((transitionDeltaPct c : Nat) : Rat) / 100 := by
@@ -824,9 +824,9 @@ theorem split_advance_plus_settlement_eq_total_final
     (advDay deliveryDay : Day) (c : VatSupplyCategory) (totalBaseBani advBaseBani : Bani)
     (a settle : Rat)
     (hAdv : advanceVat advDay c advBaseBani = some a)
-    (hSettle : deliverySettlementVat advDay deliveryDay c totalBaseBani advBaseBani = some settle) :
+    (hSettle : evalDeliverySettlementVat advDay deliveryDay c totalBaseBani advBaseBani = some settle) :
     finalVat deliveryDay c totalBaseBani = some (a + settle) := by
-  unfold deliverySettlementVat regularizationDelta finalVat advanceVat at hSettle
+  unfold evalDeliverySettlementVat evalRegularizationDelta finalVat advanceVat at hSettle
   by_cases hChrono : deliveryDay < advDay
   · simp [hChrono] at hSettle
   · simp only [hChrono, ↓reduceIte] at hSettle
@@ -858,10 +858,10 @@ theorem regularization_delta_zero_same_regime
     (hSame : (vatRateMinValidDay ≤ advDay ∧ advDay < vatTransitionDay ∧
               vatRateMinValidDay ≤ deliveryDay ∧ deliveryDay < vatTransitionDay) ∨
              (vatTransitionDay ≤ advDay ∧ vatTransitionDay ≤ deliveryDay)) :
-    regularizationDelta advDay deliveryDay c baseBani = some 0 := by
+    evalRegularizationDelta advDay deliveryDay c baseBani = some 0 := by
   have hMinLtTrans : vatRateMinValidDay < vatTransitionDay := by decide +kernel
   have hNotRev : ¬ (deliveryDay < advDay) := Int.not_lt.mpr hChrono
-  unfold regularizationDelta finalVat advanceVat
+  unfold evalRegularizationDelta finalVat advanceVat
   simp only [vatRateOn_eq]
   rcases hSame with ⟨hAMin, hA, hDMin, hD⟩ | ⟨hA, hD⟩
   · have hNAPre : ¬ (advDay < vatRateMinValidDay) := Int.not_lt.mpr hAMin
@@ -919,9 +919,9 @@ def evalResidentialHousingRate
     vatRatePctOn (if meetsPreAug2025Criteria then .reclassified9to21 else .standard) deliveryDay
   else if !meetsPreAug2025Criteria then
     vatRatePctOn .standard deliveryDay
-  else if hasPreAug2025AdvanceContract && deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart then
+  else if hasPreAug2025AdvanceContract && deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart then
     .blocked (.missing [.transitionalAct 1412025])
-  else if hasPreAug2025AdvanceContract && deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.legea161HousingVatEndDay then
+  else if hasPreAug2025AdvanceContract && deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.law161HousingVatEndDay then
     .blocked (.missing [.transitionalAct 1612026])
   else
     vatRatePctOn .standard deliveryDay
@@ -938,10 +938,10 @@ theorem evalResidentialHousingRate_eq
       else if !meetsPreAug2025Criteria then
         .value 21
       else if hasPreAug2025AdvanceContract &&
-          deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart then
+          deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart then
         .blocked (.missing [.transitionalAct 1412025])
       else if hasPreAug2025AdvanceContract &&
-          deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.legea161HousingVatEndDay then
+          deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.law161HousingVatEndDay then
         .blocked (.missing [.transitionalAct 1612026])
       else
         .value 21 := by
@@ -977,7 +977,7 @@ theorem vat_reg_v1_legea_161_2026_extension :
   decide +kernel
 
 /-- Statutory refund rate percentage-point spread under `Legea nr. 161/2026` Art. II (`21% - 9% = 12%`). -/
-def legea161ArtIIRefundRatePct : Nat := 21 - 9
+def law161ArtIIRefundRatePct : Nat := 21 - 9
 
 /-- `Legea nr. 161/2026` Art. II(1)-(3) gap-window refund eligibility (caller-asserted boolean helper):
     covers the 6-day statutory gap `[2026-08-01, 2026-08-07)` between `Legea nr. 141/2025` Art. III expiry
@@ -985,27 +985,27 @@ def legea161ArtIIRefundRatePct : Nat := 21 - 9
     after MO nr. 642 publication on `2026-08-04`), where standard 21% VAT was paid on a qualifying home
     and the `21% - 9% = 12%` difference is refundable from `2026-10-01` (Art. II(5)).
     Under Art. II(3), `isFirstQualifyingPurchase` MUST be supplied explicitly (no silent `true` default);
-    for unknown buyer purchase history, use the safe public Verdict entrypoint `legea161ArtIIRefundEligibleVerdict`. -/
-def legea161ArtIIRefundEligible
+    for unknown buyer purchase history, use the safe public Verdict entrypoint `law161ArtIIRefundEligibleVerdict`. -/
+def law161ArtIIRefundEligible
     (deliveryDay : Day)
     (paidStandard21 : Bool)
     (housingQualifies : Bool)
     (isFirstQualifyingPurchase : Bool) : Bool :=
-  decide (RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart ≤ deliveryDay) &&
-  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay) &&
+  decide (RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart ≤ deliveryDay) &&
+  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay) &&
   paidStandard21 &&
   housingQualifies &&
   isFirstQualifyingPurchase
 
 /-- Art. II(1)–(3) requires evidence of standard VAT and a first qualifying purchase.
     A known disqualifier rules out relief even when another fact is unavailable. -/
-def legea161ArtIIRefundEligibleVerdict
+def law161ArtIIRefundEligibleVerdict
     (deliveryDay : Day)
     (meetsPreAug2025Criteria hasPreAug2025AdvanceContract : Bool)
     (paidStandard21 isFirstQualifyingPurchase : Option Bool) : Verdict Bool :=
   if !hasPreAug2025AdvanceContract || !meetsPreAug2025Criteria ||
-      deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart ||
-      deliveryDay ≥ RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay then
+      deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart ||
+      deliveryDay ≥ RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay then
     .value false
   else
     match paidStandard21, isFirstQualifyingPurchase with
@@ -1014,12 +1014,12 @@ def legea161ArtIIRefundEligibleVerdict
     | _, _ => .blocked (.missing [.transitionalAct 1612026])
 
 /-- `Legea nr. 161/2026` Art. II(5): refund claims may be filed starting `2026-10-01`. -/
-def legea161ArtIIRefundClaimableOn (claimDay : Day) : Bool :=
-  decide (RoFiscal.Corpus.BatchAProvenance.legea161RefundClaimStart ≤ claimDay)
+def law161ArtIIRefundClaimableOn (claimDay : Day) : Bool :=
+  decide (RoFiscal.Corpus.BatchAProvenance.law161RefundClaimStart ≤ claimDay)
 
 /-- `Legea nr. 141/2025` Art. III(4): 9% VAT window for qualifying municipal social-housing deliveries
     ("Până la data de 1 august 2026", exclusive): `[2025-08-01, 2026-08-01)` (`2025-08-01 .. 2026-07-31`). -/
-def legea141Municipality9PctWindow
+def law141Municipality9PctWindow
     (deliveryDay : Day)
     (isQualifyingMunicipality : Bool) : Bool :=
   isQualifyingMunicipality &&
@@ -1029,29 +1029,29 @@ def legea141Municipality9PctWindow
 /-- `Legea nr. 161/2026` Art. II(4): municipal gap-window refund eligibility for deliveries in the 6-day
     statutory gap `[2026-08-01, 2026-08-07)` (`2026-08-01 .. 2026-08-06`) when standard 21% VAT was paid
     before `Legea nr. 161/2026` entered into force; the `21% - 9% = 12%` difference is claimable from `2026-10-01` (Art. II(5)). -/
-def legea161MunicipalityGapRefundEligible
+def law161MunicipalityGapRefundEligible
     (deliveryDay : Day)
     (paidStandard21 : Bool)
     (isQualifyingMunicipality hasPreAug2025AdvanceContract : Bool) : Bool :=
   hasPreAug2025AdvanceContract && paidStandard21 &&
   isQualifyingMunicipality &&
-  decide (RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart ≤ deliveryDay) &&
-  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay)
+  decide (RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart ≤ deliveryDay) &&
+  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay)
 
 /-- `Legea nr. 161/2026` Art. I(4): direct 9% VAT window for qualifying municipal deliveries
     ("Până la data de 1 octombrie 2026", exclusive per Art. I(1)(d) & Art. II(4) usage):
     applies ONLY from entry into force (`2026-08-07`) until `2026-10-01` exclusive (`2026-08-07 .. 2026-09-30`). -/
-def legea161Municipality9PctWindow
+def law161Municipality9PctWindow
     (deliveryDay : Day)
     (isQualifyingMunicipality : Bool) : Bool :=
   isQualifyingMunicipality &&
-  decide (RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay ≤ deliveryDay) &&
-  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161MunicipalityVatEndDay)
+  decide (RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay ≤ deliveryDay) &&
+  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161MunicipalityVatEndDay)
 
 /-- Pre-`2025-08-01` Art. 291(2) lit. m) pct. 4 (Legea nr. 254/2024): direct 9% VAT window
     for deliveries of buildings to municipalities for subsidised rent in `[2025-01-01, 2025-08-01)`,
     without any area, value, prior-purchase, or advance-contract restriction. -/
-def preAug2025Municipality9PctWindow
+def preLaw141Municipality9PctWindow
     (deliveryDay : Day)
     (isQualifyingMunicipality : Bool) : Bool :=
   isQualifyingMunicipality &&
@@ -1066,10 +1066,10 @@ def municipality9PctWindowActive
     (deliveryDay : Day)
     (isQualifyingMunicipality : Bool)
     (hasPreAug2025AdvanceContract : Bool) : Bool :=
-  preAug2025Municipality9PctWindow deliveryDay isQualifyingMunicipality ||
+  preLaw141Municipality9PctWindow deliveryDay isQualifyingMunicipality ||
   (hasPreAug2025AdvanceContract &&
-    (legea141Municipality9PctWindow deliveryDay isQualifyingMunicipality ||
-     legea161Municipality9PctWindow deliveryDay isQualifyingMunicipality))
+    (law141Municipality9PctWindow deliveryDay isQualifyingMunicipality ||
+     law161Municipality9PctWindow deliveryDay isQualifyingMunicipality))
 
 /-- Complete residential housing & municipal social-housing VAT rate evaluator (closes Opus BUG-1 & BUG-2):
     - `deliveryDay < 2025-01-01`: `.blocked (.beforeCoverage 2025-01-01)`.
@@ -1093,8 +1093,8 @@ def evalResidentialHousingRateForBuyer
        else .standard) deliveryDay
   else if isQualifyingMunicipality then
     if hasPreAug2025AdvanceContract &&
-      (legea141Municipality9PctWindow deliveryDay true ||
-       legea161Municipality9PctWindow deliveryDay true) then .value 9
+      (law141Municipality9PctWindow deliveryDay true ||
+       law161Municipality9PctWindow deliveryDay true) then .value 9
     else vatRatePctOn .standard deliveryDay
   else
     evalResidentialHousingRate deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract
@@ -1115,8 +1115,8 @@ theorem evalResidentialHousingRateForBuyer_eq
         else .value 19
       else if isQualifyingMunicipality then
         .value (if hasPreAug2025AdvanceContract &&
-          (legea141Municipality9PctWindow deliveryDay true ||
-           legea161Municipality9PctWindow deliveryDay true) then 9 else 21)
+          (law141Municipality9PctWindow deliveryDay true ||
+           law161Municipality9PctWindow deliveryDay true) then 9 else 21)
       else
         evalResidentialHousingRate deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract := by
   unfold evalResidentialHousingRateForBuyer vatRatePctOn
@@ -1150,7 +1150,7 @@ theorem vat_reg_opus_bug1_bug2_m7_verified :
     municipality9PctWindowActive (ymd 2025 5 1) true false = true ∧
     evalResidentialHousingRateForBuyer (ymd 2026 7 31) false true false true = .value 9 ∧
     municipality9PctWindowActive (ymd 2026 7 31) true true = true ∧
-    legea161Municipality9PctWindow (ymd 2026 7 31) true = false ∧
+    law161Municipality9PctWindow (ymd 2026 7 31) true = false ∧
     evalResidentialHousingRateForBuyer (ymd 2026 7 31) false false false true = .value 21 ∧
     municipality9PctWindowActive (ymd 2026 7 31) true false = false ∧
     evalResidentialHousingRateForBuyer (ymd 2026 8 3) false true false true = .value 21 ∧
@@ -1169,20 +1169,20 @@ theorem vat_reg_opus_bug1_bug2_m7_verified :
     - `2026-08-07` (entry into force) is NOT in the gap window because 9% is back in force under Art. I(1) & I(4);
     - `2026-10-01` is exclusive (`false`) for Art. I(4) direct 9% and `true` for Art. II(5) refund claim start. -/
 theorem legea161_artII_refund_window_verified :
-    legea161ArtIIRefundEligible (ymd 2026 7 31) true true true = false ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 1) true true true = true ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 3) true true true = true ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 6) true true true = true ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 7) true true true = false ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 3) false true true = false ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 3) true false true = false ∧
-    legea161ArtIIRefundRatePct = 12 ∧
-    legea161ArtIIRefundClaimableOn (ymd 2026 9 30) = false ∧
-    legea161ArtIIRefundClaimableOn (ymd 2026 10 1) = true ∧
-    legea161Municipality9PctWindow (ymd 2026 8 6) true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 8 7) true = true ∧
-    legea161Municipality9PctWindow (ymd 2026 9 30) true = true ∧
-    legea161Municipality9PctWindow (ymd 2026 10 1) true = false := by
+    law161ArtIIRefundEligible (ymd 2026 7 31) true true true = false ∧
+    law161ArtIIRefundEligible (ymd 2026 8 1) true true true = true ∧
+    law161ArtIIRefundEligible (ymd 2026 8 3) true true true = true ∧
+    law161ArtIIRefundEligible (ymd 2026 8 6) true true true = true ∧
+    law161ArtIIRefundEligible (ymd 2026 8 7) true true true = false ∧
+    law161ArtIIRefundEligible (ymd 2026 8 3) false true true = false ∧
+    law161ArtIIRefundEligible (ymd 2026 8 3) true false true = false ∧
+    law161ArtIIRefundRatePct = 12 ∧
+    law161ArtIIRefundClaimableOn (ymd 2026 9 30) = false ∧
+    law161ArtIIRefundClaimableOn (ymd 2026 10 1) = true ∧
+    law161Municipality9PctWindow (ymd 2026 8 6) true = false ∧
+    law161Municipality9PctWindow (ymd 2026 8 7) true = true ∧
+    law161Municipality9PctWindow (ymd 2026 9 30) true = true ∧
+    law161Municipality9PctWindow (ymd 2026 10 1) true = false := by
   decide +kernel
 
 /-- Regression theorem for Astra #3 & Opus V-7 (`Legea nr. 141/2025` Art. III(4) vs `Legea nr. 161/2026` Art. I(4) & Art. II(4)-(5)):
@@ -1192,24 +1192,24 @@ theorem legea161_artII_refund_window_verified :
     - `2026-08-07`, `2026-09-30`: `Legea 161/2026` Art. I(4) direct 9% (`true`), gap refund (`false`);
     - `2026-10-01`: Art. I(4) direct 9% expired (`false`), Art. II(5) refund claims open (`true`). -/
 theorem vat_reg_v7_municipal_window_and_gap_verified :
-    legea141Municipality9PctWindow (ymd 2026 7 31) true = true ∧
-    legea161Municipality9PctWindow (ymd 2026 7 31) true = false ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 7 31) true true true = false ∧
-    legea141Municipality9PctWindow (ymd 2026 8 1) true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 8 1) true = false ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 1) true true true = true ∧
-    legea141Municipality9PctWindow (ymd 2026 8 3) true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 8 3) true = false ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 3) true true true = true ∧
-    legea141Municipality9PctWindow (ymd 2026 8 6) true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 8 6) true = false ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 6) true true true = true ∧
-    legea161Municipality9PctWindow (ymd 2026 8 7) true = true ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 7) true true true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 9 30) true = true ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 9 30) true true true = false ∧
-    legea161Municipality9PctWindow (ymd 2026 10 1) true = false ∧
-    legea161ArtIIRefundClaimableOn (ymd 2026 10 1) = true := by
+    law141Municipality9PctWindow (ymd 2026 7 31) true = true ∧
+    law161Municipality9PctWindow (ymd 2026 7 31) true = false ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 7 31) true true true = false ∧
+    law141Municipality9PctWindow (ymd 2026 8 1) true = false ∧
+    law161Municipality9PctWindow (ymd 2026 8 1) true = false ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 1) true true true = true ∧
+    law141Municipality9PctWindow (ymd 2026 8 3) true = false ∧
+    law161Municipality9PctWindow (ymd 2026 8 3) true = false ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 3) true true true = true ∧
+    law141Municipality9PctWindow (ymd 2026 8 6) true = false ∧
+    law161Municipality9PctWindow (ymd 2026 8 6) true = false ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 6) true true true = true ∧
+    law161Municipality9PctWindow (ymd 2026 8 7) true = true ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 7) true true true = false ∧
+    law161Municipality9PctWindow (ymd 2026 9 30) true = true ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 9 30) true true true = false ∧
+    law161Municipality9PctWindow (ymd 2026 10 1) true = false ∧
+    law161ArtIIRefundClaimableOn (ymd 2026 10 1) = true := by
   decide +kernel
 
 /-- Universal disjointness theorem (Astra #3 & Opus V-7):
@@ -1217,9 +1217,9 @@ theorem vat_reg_v7_municipal_window_and_gap_verified :
     (`2026-08-07 ≤ d < 2026-10-01`) and the Art. II(4) gap-refund window (`2026-08-01 ≤ d < 2026-08-07`)
     are strictly disjoint. -/
 theorem legea161_municipality_window_gap_disjoint (d : Day) (m : Bool) :
-    ¬(legea161Municipality9PctWindow d m = true ∧
-      legea161MunicipalityGapRefundEligible d true m true = true) := by
-  unfold legea161Municipality9PctWindow legea161MunicipalityGapRefundEligible
+    ¬(law161Municipality9PctWindow d m = true ∧
+      law161MunicipalityGapRefundEligible d true m true = true) := by
+  unfold law161Municipality9PctWindow law161MunicipalityGapRefundEligible
   rintro ⟨h1, h2⟩
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h1 h2
   exact Int.not_lt.mpr h1.1.2 h2.2
@@ -1231,17 +1231,17 @@ theorem legea161_municipality_window_gap_disjoint (d : Day) (m : Bool) :
     2. `Astra D5` (`Legea 161/2026` Art. II(1)-(3)): buyer's first gap purchase on `2026-08-02` qualifies (`true`),
        while a second gap purchase on `2026-08-05` (`isFirstQualifyingPurchase = false`) is rejected (`false`).
     3. `Astra M1`: reversed chronology (`advDay = 2025-08-01 > deliveryDay = 2025-07-31`) returns `none` on
-       BOTH `regularizationDelta` and `deliverySettlementVat`. -/
+       BOTH `evalRegularizationDelta` and `evalDeliverySettlementVat`. -/
 theorem vat_reg_l3_04_luxury_21_first_purchase_and_chrono :
     evalResidentialHousingRate (ymd 2025 7 31) false true = .value 19 ∧
     evalResidentialHousingRate (ymd 2026 3 15) false true = .value 21 ∧
     evalResidentialHousingRate (ymd 2026 8 1) false true = .value 21 ∧
     evalResidentialHousingRate (ymd 2026 8 20) false true = .value 21 ∧
     evalResidentialHousingRate (ymd 2026 9 30) false true = .value 21 ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 2) true true true = true ∧
-    legea161ArtIIRefundEligible (ymd 2026 8 5) true true false = false ∧
-    regularizationDelta (ymd 2025 8 1) (ymd 2025 7 31) .standard 100000 = none ∧
-    deliverySettlementVat (ymd 2025 8 1) (ymd 2025 7 31) .standard 100000 100000 = none := by
+    law161ArtIIRefundEligible (ymd 2026 8 2) true true true = true ∧
+    law161ArtIIRefundEligible (ymd 2026 8 5) true true false = false ∧
+    evalRegularizationDelta (ymd 2025 8 1) (ymd 2025 7 31) .standard 100000 = none ∧
+    evalDeliverySettlementVat (ymd 2025 8 1) (ymd 2025 7 31) .standard 100000 100000 = none := by
   decide +kernel
 
 /-- **Regression Astra `D5` & Opus `R29` (`Legea nr. 161/2026` Art. II(3) First-Purchase Verdict API):**
@@ -1252,20 +1252,20 @@ theorem vat_reg_l3_04_luxury_21_first_purchase_and_chrono :
     - Outside gap window (`2026-07-31`, `2026-08-07`), failed criteria (`false`), or no pre-Aug-2025 advance
       contract (`false`) -> `.value false` even when `isFirstQualifyingPurchase = none`. -/
 theorem vat_reg_d5_r29_legea161_first_purchase_verdict :
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 2) true true false = false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true (some false) (some true) = .value false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true none (some true) =
+    law161MunicipalityGapRefundEligible (ymd 2026 8 2) true true false = false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true (some false) (some true) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true none (some true) =
       .blocked (.missing [.transitionalAct 1612026]) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true (some true) (some true) = .value true ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true (some true) (some false) = .value false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true (some true) none =
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true (some true) (some true) = .value true ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true (some true) (some false) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true (some true) none =
       .blocked (.missing [.transitionalAct 1612026]) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true none none =
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true true none none =
       .blocked (.missing [.transitionalAct 1612026]) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 7 31) true true (some true) none = .value false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 7) true true (some true) none = .value false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 5) false true (some true) none = .value false ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true false (some true) none = .value false := by
+    law161ArtIIRefundEligibleVerdict (ymd 2026 7 31) true true (some true) none = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 7) true true (some true) none = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 5) false true (some true) none = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 5) true false (some true) none = .value false := by
   decide +kernel
 
 /-- Art. III(1)(c)-(d), (2) of Legea 141/2025 and Arts. I and II of Legea 161/2026.
@@ -1290,9 +1290,9 @@ def evalResidentialHousingRateForBuyerWithEvidence (deliveryDay : Day)
     (meetsCriteria hasAdvance noPriorSince2024 municipality : Bool)
     (contractDay : Option Day) (noPriorSince2023 julyAdvanceProof : Option Bool) : Verdict Nat :=
   let base := evalResidentialHousingRateForBuyer deliveryDay meetsCriteria hasAdvance noPriorSince2024 municipality
-  let first := vatTransitionDay ≤ deliveryDay ∧ deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161RefundWindowStart
-  let extended := RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay ≤ deliveryDay ∧
-                  deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.legea161HousingVatEndDay
+  let first := vatTransitionDay ≤ deliveryDay ∧ deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart
+  let extended := RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay ≤ deliveryDay ∧
+                  deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.law161HousingVatEndDay
   if meetsCriteria && hasAdvance && !municipality && decide (first ∨ extended) then
     let key := if first then FactKey.transitionalAct 1412025 else FactKey.transitionalAct 1612026
     match privateHousingEvidence key contractDay noPriorSince2023 julyAdvanceProof with

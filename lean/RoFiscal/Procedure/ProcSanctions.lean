@@ -57,7 +57,7 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
 /-- All 54 active Title VIII (`T09`) statutory nodes across `Arts. 412, 413, 414, 414^1, 418, 419, 449, 450, 451`. -/
-def procSanctions_gold_t09_cites : List Cite := [
+def procSanctions_t09_cites : List Cite := [
   -- Art. 412 (whole article + 9 active paragraphs)
   { art := 41200, para :=   0, textSha := 0x2bcec90e1ac99cb44d6c9c707d8dccb678dd0c5d075f133a80c5b61c1cdc1d9d },
   { art := 41200, para := 100, textSha := 0xb09958058c1b32e32bd6cd4539854ffb87210c5b68ee45c11fc86c4389f6ea95 },
@@ -124,7 +124,7 @@ def procSanctions_gold_t09_cites : List Cite := [
 ]
 
 /-- All 8 active Title IX (`T10`) statutory nodes across `Arts. 486, 487`. -/
-def procSanctions_gold_t10_cites : List Cite := [
+def procSanctions_t10_cites : List Cite := [
   -- Art. 486 (whole article + 6 active paragraphs)
   { art := 48600, para :=   0, textSha := 0x7440f27f589a065ec2e5a99605b0e31c401df5918cdf206f8c52631b85543a83 },
   { art := 48600, para := 100, textSha := 0x483eaf5884a9f8f5e222ae52badea455e15b70979d15e29224749e3d2b7d49ae },
@@ -138,26 +138,26 @@ def procSanctions_gold_t10_cites : List Cite := [
 ]
 
 /-- Combined list of all 62 active Fiscal Code nodes pinned across `T09` and `T10`. -/
-def procSanctions_gold_fc_cites : List Cite :=
-  procSanctions_gold_t09_cites ++ procSanctions_gold_t10_cites
+def procSanctions_fc_cites : List Cite :=
+  procSanctions_t09_cites ++ procSanctions_t10_cites
 
 theorem procSanctions_gold_fc_cites_count :
-    procSanctions_gold_t09_cites.length = 54 ∧
-    procSanctions_gold_t10_cites.length = 8 ∧
-    procSanctions_gold_fc_cites.length = 62 := by
+    procSanctions_t09_cites.length = 54 ∧
+    procSanctions_t10_cites.length = 8 ∧
+    procSanctions_fc_cites.length = 62 := by
   decide +kernel
 
 theorem procSanctions_gold_fc_cites_fresh :
-    procSanctions_gold_t09_cites.all (citeFreshInTree RoFiscal.Generated.CF.T09.tree) = true ∧
-    procSanctions_gold_t10_cites.all (citeFreshInTree RoFiscal.Generated.CF.T10.tree) = true ∧
-    uniqueCiteKeys (procSanctions_gold_fc_cites.map (fun c => (c.art, c.para))) = true := by
+    procSanctions_t09_cites.all (citeFreshInTree RoFiscal.Generated.CF.T09.tree) = true ∧
+    procSanctions_t10_cites.all (citeFreshInTree RoFiscal.Generated.CF.T10.tree) = true ∧
+    uniqueCiteKeys (procSanctions_fc_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative mutation control across EVERY single one of the 62 pinned FC citations. -/
 theorem procSanctions_gold_fc_cites_catches_mutation :
-    procSanctions_gold_t09_cites.all (fun c =>
+    procSanctions_t09_cites.all (fun c =>
       !citeFreshInTree RoFiscal.Generated.CF.T09.tree { c with textSha := c.textSha ^^^ 1 }) = true ∧
-    procSanctions_gold_t10_cites.all (fun c =>
+    procSanctions_t10_cites.all (fun c =>
       !citeFreshInTree RoFiscal.Generated.CF.T10.tree { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
@@ -173,7 +173,7 @@ def cpfJsonRawSha256 : Nat :=
   0x9f414d06315940faf30c1058bf45f482327b1f7108188d9b6a58c47679ab9ab0
 
 /-- All 45 covered CPF articles pinned to `cpf_207_2015.json` (36 core residue + 9 supporting articles, including Arts. 156 & 181). -/
-def cpfGoldArticlePins : List CpfArticlePin := [
+def cpfArticlePins : List CpfArticlePin := [
   { art := "75",    domId := "id_artA769",      textSha := 0xefae75c3e0f3dfff614bcad839e7b4c28efd751f798795e8891363aab2ce4325 },
   { art := "76",    domId := "id_artA773",      textSha := 0xd9c3d1e91124d12bef88bbf605021a5cddfbed1bc5be22704337aa842ac5aa9c },
   { art := "77",    domId := "id_artA777",      textSha := 0x6d30cca12bb66b8e2c3ab0243089526e2298143dd04c9ae429279802c3aa5054 },
@@ -244,11 +244,11 @@ def procSanctionsBatchDActIds : List String := [
 ]
 
 theorem procSanctions_gold_provenance_verified :
-    cpfGoldArticlePins.length = 45 ∧
+    cpfArticlePins.length = 45 ∧
     0 < cpfJsonRawSha256 ∧
-    cpfGoldArticlePins.all (fun p => decide (0 < p.textSha)) = true ∧
-    Corpus.BatchDProvenance.uniqueStrings (cpfGoldArticlePins.map (·.art)) = true ∧
-    Corpus.BatchDProvenance.uniqueNats (cpfGoldArticlePins.map (·.textSha)) = true ∧
+    cpfArticlePins.all (fun p => decide (0 < p.textSha)) = true ∧
+    Corpus.BatchDProvenance.uniqueStrings (cpfArticlePins.map (·.art)) = true ∧
+    Corpus.BatchDProvenance.uniqueNats (cpfArticlePins.map (·.textSha)) = true ∧
     (findBatchCLawPin "legea_207_2015_cpf").isSome = true ∧
     procSanctionsSuppActIds.all (fun id => (findBatchCSuppActPin id).isSome) = true ∧
     (findBatchCSuppActPin "legea_137_2026").map (fun a => (a.docId, a.rawSha256)) =
@@ -289,11 +289,11 @@ structure WorkCalendar where
   exceptionalOpen : List Day
 deriving DecidableEq, Repr
 
-/-- Default Romanian statutory calendar covering `2025–2032` via `CpfBridge.roHolidays2025_2032`. -/
+/-- Default Romanian statutory calendar covering `2025–2032` via `CpfBridge.roHolidaysFullSpan`. -/
 def roWorkCal2025_2032 : WorkCalendar :=
   { first := ymd 2025 1 1
     last := ymd 2032 12 31
-    closed := roHolidays2025_2032
+    closed := roHolidaysFullSpan
     exceptionalOpen := [] }
 
 def WorkCalendar.isWorking (cal : WorkCalendar) (d : Day) : Verdict Bool :=
@@ -318,7 +318,7 @@ def addWorkingDaysCal (cal : WorkCalendar) (d : Day) (n : Nat) : Verdict Day :=
   if n == 0 then .value d else seekWorkingDay cal (cal.last - d).toNat (d + 1) n
 
 /-- Count working days strictly in `(due, filed]`. -/
-def workingDaysLate (cal : WorkCalendar) (due filed : Day) : Verdict Nat :=
+def evalWorkingDaysLate (cal : WorkCalendar) (due filed : Day) : Verdict Nat :=
   (List.range (filed - due).toNat).foldlM (fun acc (i : Nat) => do
     let ok ← cal.isWorking (due + i + 1)
     return if ok then acc + 1 else acc) 0
@@ -367,7 +367,7 @@ inductive LimitExtension76 where
 deriving DecidableEq, Repr
 
 /-- `CPF Art. 76(1)-(2)`: authority extension (non-decreasing) or Ministry of Finance order. -/
-def applyArt76Extension (original : Day) : LimitExtension76 → Verdict Day
+def evalArt76Extension (original : Day) : LimitExtension76 → Verdict Day
   | .unchanged => .value original
   | .authority set reason d => if set && reason && d ≥ original then .value d else invalidArg 76
   | .minister central reason order d => if central && reason && order then .value d else invalidArg 76
@@ -408,7 +408,7 @@ def evidenceWaitInterval (e : EvidenceWait77) : Day × Day :=
 /-- `CPF Art. 77(1)-(6)` + `Art. 75` (`CPC Art. 181(1) pct. 2` clear days) + `Art. 347(1)` (**D2**):
     resolves taxpayer request deadline with overlapping-interval union deduplication, clear-days counting,
     and `Art. 75` working-day rollover. -/
-def resolveRequestArt77 (cal : WorkCalendar)
+def evalRequestArt77 (cal : WorkCalendar)
     (inp : RequestResolutionFacts) : Verdict RequestResolutionResult := do
   requireCurrentCpfTerm inp.registered
   let hasInsp := inp.inspectionAfterRiskReview.isSome
@@ -674,7 +674,7 @@ inductive VatOffsetPool167 where
 deriving DecidableEq, Repr
 
 /-- `CPF Art. 167(10)-(13)`: insolvency/restructuring VAT offset pool separation. -/
-def eligibleVatOffsetDebt167 (pool : VatOffsetPool167) (inCreditorsOrPlanSchedule : Bool) : Bool :=
+def isArt167VatOffsetDebtEligible (pool : VatOffsetPool167) (inCreditorsOrPlanSchedule : Bool) : Bool :=
   match pool with
   | .ordinary => true
   | .postInsolvencyOpening | .postRestructuring => !inCreditorsOrPlanSchedule
@@ -715,7 +715,7 @@ deriving DecidableEq, Repr
 /-- `CPF Art. 167(1)-(8)` (**D5**): customs same-nature priority ONLY for `.customsRestitution`,
     same-budget next, exact `Rat` proportional split across other budgets, effective de drept on
     `max(mature, debtDue, certainLiquid)`, and 7-clear-day notice under `Art. 167(8)` & `Art. 75`. -/
-def compensateArt167 (cal : WorkCalendar)
+def evalArt167Compensate (cal : WorkCalendar)
     (inp : CompensationInput167) : Verdict CompensationResult167 := do
   let (matDay, credit) := matureCredit167 inp.grossCreditBani inp.maturity
   let untouched : CompensationResult167 :=
@@ -775,11 +775,11 @@ inductive RefundChannel168 where
   | protectedTransfer (req : RequestResolutionFacts)   -- Art. 168(12)
 deriving DecidableEq, Repr
 
-def refundDeadlineArt168 (cal : WorkCalendar) : RefundChannel168 → Verdict Day
+def evalArt168RefundDeadline (cal : WorkCalendar) : RefundChannel168 → Verdict Day
   | .exOfficioAnnualPit d => proceduralTermDay cal d 60
   | .exOfficioExcessGarnishment d => addWorkingDaysCal cal d 5
   | .taxpayerRequest req | .protectedTransfer req => do
-      return (← resolveRequestArt77 cal req).deadlineDay
+      return (← evalRequestArt77 cal req).deadlineDay
 
 /-- CPF 167(1), (4). A homogeneous ordinary debt pool, without the special cross-authority rules. -/
 def ordinaryArrears167 (bani : Nat) (sameAuthority certainLiquidDue : Bool) : Nat :=
@@ -825,7 +825,7 @@ def evalRefundPayoutArt168 (inp : RefundPayoutInput168) : Verdict RefundPayoutRe
       .value { offsetAgainstArrearsBani := offset, retainedInLedgerBani := 0, netCashRefundBani := balance }
 
 /-- `CPF Art. 168(7)`: confiscated foreign currency refunded in RON at BNR EUR rate on final judgment date. -/
-def confiscatedCurrencyRefundArt168 (euros : Rat) (bnrEurRateAtFinalJudgment : Option Rat) : Verdict Rat := do
+def evalArt168ConfiscatedCurrencyRefund (euros : Rat) (bnrEurRateAtFinalJudgment : Option Rat) : Verdict Rat := do
   let rate ← requireKnown 16807 bnrEurRateAtFinalJudgment
   if euros < 0 || rate ≤ 0 then return ← invalidArg 168
   return euros * rate
@@ -848,7 +848,7 @@ def evalWithholdingRefundArt170 (withinArt219 payerDissolvedOrInsolvent reserveL
   else .payerRegularization false true
 
 /-- `CPF Art. 170^1(1)`: interim-dividend tax refund route after associate return or annual FS approval. -/
-def evalDividendRefundArt170_sup1 (filedDay limitDay : Day) (dividendsPaidOut : Bool)
+def evalArt170s1DividendRefund (filedDay limitDay : Day) (dividendsPaidOut : Bool)
     (associatesReturnedDay annualFsApprovedDay : Option Day) : Verdict RecoveryRoute170 := do
   if filedDay > limitDay then return .prescribed
   let trigger ← requireKnown 17001 (if dividendsPaidOut then associatesReturnedDay else annualFsApprovedDay)
@@ -858,7 +858,7 @@ def evalDividendRefundArt170_sup1 (filedDay limitDay : Day) (dividendsPaidOut : 
 
 def cpfCentralInterestRate : Rate := { num := 2, den := 10000, den_pos := by omega }
 def cpfCentralLatePenaltyRate : Rate := { num := 1, den := 10000, den_pos := by omega }
-def cpfNonDeclPenaltyRate : Rate := { num := 8, den := 10000, den_pos := by omega }
+def cpfNonDeclarationPenaltyRate : Rate := { num := 8, den := 10000, den_pos := by omega }
 def cpfLocalMonthlySurchargeRate : Rate := { num := 1, den := 100, den_pos := by omega }
 
 inductive FiscalClaimCategory where
@@ -920,10 +920,10 @@ deriving DecidableEq, Repr
        except `Art. 181(3)` tax evasion (`raw * 2`, exempt from cap).
     3. `Art. 181(6)`: not established (`0`) if `< 50 lei (5,000 bani)`.
     4. `Art. 181(2)`: `75%` reduction (`established / 4`) applied AFTER the `Art. 181(11)` cap and
-       `Art. 181(6)` establishment check (matching `CpfBridge.nonDeclPenaltyDueRat`). -/
-def evalNonDeclPenaltyArt181 (undeclaredPrincipalBani : Nat) (delayDays : Nat)
+       `Art. 181(6)` establishment check (matching `CpfBridge.nonDeclarationPenaltyDueRat`). -/
+def evalNonDeclarationPenaltyArt181 (undeclaredPrincipalBani : Nat) (delayDays : Nat)
     (mod : NonDeclarationModifier181) : Rat :=
-  let raw : Rat := cpfNonDeclPenaltyRate.exactBani (undeclaredPrincipalBani : Bani) * (delayDays : Rat)
+  let raw : Rat := cpfNonDeclarationPenaltyRate.exactBani (undeclaredPrincipalBani : Bani) * (delayDays : Rat)
   let cap : Rat := (undeclaredPrincipalBani : Rat)
   let basic : Rat := match mod with
     | .standard => RatUtil.minRat raw cap
@@ -1055,7 +1055,7 @@ def evalDacDeadline291 : DacDuty291 → Verdict DacDeadlineStatus
 /-- `CPF Art. 291^1(6) & (6^2)` (**D10**): natural-person cross-border ruling exchangeability.
     Strictly AFTER `2026-01-01` (*"după 1 ianuarie 2026"*), and `determinesTaxResidence` (`lit. b`)
     overrides the `Art. 291^1(6^2)` WHT exclusion (*"Fără a aduce atingere alin. (6) lit. b)"*). -/
-def evalDac3IndividualRuling291_sup1 (issued : Core.Date) (underlyingEur : Option Rat)
+def evalArt291s1Dac3IndividualRuling (issued : Core.Date) (underlyingEur : Option Rat)
     (determinesTaxResidence isExcludedEmploymentDirectorPensionWht : Bool) : Verdict DacDeadlineStatus :=
   if underlyingEur.any (· < 0) then invalidArg 29101
   else if issued.serial ≤ ymd 2026 1 1 ||
@@ -1074,7 +1074,7 @@ deriving DecidableEq, Repr
 /-- `CPF Art. 291^4(2),(3),(10)` (**D11**): exact 30-day DAC6 reporting window `[start, endIncl]`.
     For an `intermediary`, `firstStep` starts on the SAME day (`[d, d + 29]`), whereas `available`/`ready`,
     `secondaryAssistant`, and all `relevantTaxpayer` triggers start the NEXT day (`[d + 1, d + 30]`). -/
-def evalDac6Window291_sup4 (filer : Dac6Filer) (available ready firstStep : Option Day) :
+def evalArt291s4Dac6Window (filer : Dac6Filer) (available ready firstStep : Option Day) :
     Verdict (Day × Day) :=
   let starts : List Day := match filer with
     | .secondaryAssistant d => [d + 1]
@@ -1084,9 +1084,9 @@ def evalDac6Window291_sup4 (filer : Dac6Filer) (available ready firstStep : Opti
   | none => .blocked (.disputed 29104)
   | some s => .value (s, s + 29)
 
-def dac7Dac8NonCoopWaitDays : Nat := 60
-def dac7Dac8IspBlockHours : Nat := 24
-def dac7Dac8RetentionBounds (periodEnd : Core.Date) : Day × Day :=
+def evalDac7Dac8NonCoopWaitDays : Nat := 60
+def evalDac7Dac8IspBlockHours : Nat := 24
+def evalDac7Dac8RetentionBounds (periodEnd : Core.Date) : Day × Day :=
   (dateAddMonths periodEnd 60, dateAddMonths periodEnd 120)
 
 inductive Dac9ExchangeStatus where
@@ -1188,7 +1188,7 @@ def CpfPenalty336.totalBand (p : CpfPenalty336) : FineRangeLei :=
   { minLei := p.unitBand.minLei * p.units, maxLei := p.unitBand.maxLei * p.units }
 
 /-- `CPF Arts. 336 & 338` (**D12**): exact fine bands, complementary measures, authorities, and PF-only guard. -/
-def evalCpfFine336 (offence : CpfContravention336) (tier : CpfTaxpayerTier) (onDay : Day) :
+def evalArt336CpfFine (offence : CpfContravention336) (tier : CpfTaxpayerTier) (onDay : Day) :
     Verdict CpfPenalty336 := do
   let lm := tier.isLargeOrMedium
   let sized (a b c d : Nat) : FineRangeLei :=
@@ -1251,7 +1251,7 @@ def evalCpfFine336 (offence : CpfContravention336) (tier : CpfTaxpayerTier) (onD
            sanctionedOnRepresentative := (tier == .unincorporatedAssoc) }
 
 /-- `CPF Arts. 337 & 337^1`: D390 and SAF-T D406 fines & statutory correction safe harbors. -/
-def evalCpfReturnFine337 (isSaft : Bool) (isNonFiling : Bool)
+def evalArt337CpfReturnFine (isSaft : Bool) (isNonFiling : Bool)
     (correctedBeforeNext priorFinding nonImputable : Bool) : Option FineRangeLei :=
   if isNonFiling then some { minLei := 1000, maxLei := 5000 }
   else if nonImputable || (correctedBeforeNext && (isSaft || !priorFinding)) then none
@@ -1264,13 +1264,13 @@ def isExemptFromOg2CapsArt339 : CpfContravention336 → Bool
 
 /-- `CPF Art. 339(4)` (**D12**): aggregate multiple CPF contraventions in one report, capping only
     non-exempt items at `2 * max(band.maxLei)` while summing `Art. 339(4)` exempt items uncapped. -/
-def aggregateCpfFinesArt339 (items : List (CpfContravention336 × Nat))
+def evalArt339AggregateCpfFines (items : List (CpfContravention336 × Nat))
     (tier : CpfTaxpayerTier) (onDay : Day) : Verdict Nat := do
   let mut exemptSum := 0
   let mut ordinarySum := 0
   let mut maxOrdinaryCap := 0
   for (breach, imposed) in items do
-    let pen ← evalCpfFine336 breach tier onDay
+    let pen ← evalArt336CpfFine breach tier onDay
     let tot := pen.totalBand
     if imposed < tot.minLei || imposed > tot.maxLei then return ← invalidArg 336
     if isExemptFromOg2CapsArt339 breach then
@@ -1281,7 +1281,7 @@ def aggregateCpfFinesArt339 (items : List (CpfContravention336 × Nat))
   return exemptSum + Nat.min ordinarySum (2 * maxOrdinaryCap)
 
 /-- `CPF Art. 339(1)` (**D12**): 5-year CPF contravention imposition prescription (derogating from `OG 2/2001` 6 months). -/
-def cpfContraventionImpositionLimit339 (committed : Core.Date) : Day :=
+def evalArt339CpfContraventionImpositionLimit (committed : Core.Date) : Day :=
   dateAddMonths committed 60
 
 /-!
@@ -1561,8 +1561,8 @@ def evalArt487NetFee (fee : Rat) (b : Beneficiary487) (lawfulCouncilCutRatio : O
 
 /-- `Legea nr. 137/2026` Art. 8(1)(f) & Art. 10 (**D14**): effective `2027-01-01`, 4 distinct asset slots,
     linking appurtenant land to the chosen dwelling and exempting adapted-car registration without ownership. -/
-def legea137EffDay : Day := ymd 2027 1 1
-def legea137MonthlyIndemnityLei : Nat := 5000
+def law137EffDay : Day := ymd 2027 1 1
+def evalLaw137MonthlyIndemnityLei : Nat := 5000
 
 inductive Asset137 where
   | dwelling (id : Nat)
@@ -1580,9 +1580,9 @@ structure Selection137 where
   registrationCarId : Option Nat
 deriving DecidableEq, Repr
 
-def evalLegea137Exemption (evalDay : Day) (hasSsrmlCert hasArt3Disqualifier ownedOrSpouseCoOwned : Option Bool)
+def evalLaw137Exemption (evalDay : Day) (hasSsrmlCert hasArt3Disqualifier ownedOrSpouseCoOwned : Option Bool)
     (sel : Selection137) (asset : Asset137) : Verdict Bool := do
-  if evalDay < legea137EffDay || asset == .ordinaryCar ||
+  if evalDay < law137EffDay || asset == .ordinaryCar ||
       hasSsrmlCert == some false || hasArt3Disqualifier == some true then
     return false
   let (chosen, id) ← match asset with
@@ -1787,7 +1787,7 @@ def evalDailyCashArt3_4_10 (inp : CashDayFacts) : Verdict CashDayResult := do
 
 /-- `ICCJ HP 51/2026` (MO 434/22.05.2026) r/w `Legea 70/2015 Art. 4(4) & Art. 12(3)`:
     aggregates cash loan/financing tranches under the same contravention resolution into one 25% (min 500 lei) base. -/
-def evalFinancingFinesHp51_2026 (adjudicationDay : Day) (byResolutionLei : List (List Rat))
+def evalFinancingFinesIccjHp51 (adjudicationDay : Day) (byResolutionLei : List (List Rat))
     (isCrime : Bool) : Verdict (List Rat) :=
   if isCrime then .value []
   else if byResolutionLei.any (fun xs => xs.isEmpty || xs.any (· ≤ 0)) then invalidArg 1203
@@ -1804,7 +1804,7 @@ deriving DecidableEq, Repr
 
 /-- `Legea 70/2015 Art. 4^2(1)-(2)` (**D16**): 50k/500k end-of-day till ceiling with 2-working-day bank deposit
     and 3-working-day allowed excess holding window for payroll/PF payments from scheduled payment date. -/
-def evalTillArt4_sup2 (cal : WorkCalendar) (closeDay : Day) (isLargeRetail : Bool) (balanceLei : Rat)
+def evalArt4s2Till (cal : WorkCalendar) (closeDay : Day) (isLargeRetail : Bool) (balanceLei : Rat)
     (scheduledPayrollOrPf : Option (Day × Rat)) : Verdict TillStatus4s2 := do
   if balanceLei < 0 then return ← invalidArg 402
   let cap : Nat := if isLargeRetail then cashTillCeilingRetailLei else cashTillCeilingGeneralLei
@@ -1998,7 +1998,7 @@ deriving DecidableEq, Repr
 
 /-- `OUG 28/1999 Art. 12(3)`: special 48-hour early payment of half the statutory minimum or half the
     applied fine from report signature/communication (distinct from `OG 2/2001 Art. 28(1)`). -/
-def evalAmefEarlyPaymentArt12_3 (clause : AmefEarlyPayClause12_3) (band : FineRangeLei)
+def evalArt12Para3AmefEarlyPayment (clause : AmefEarlyPayClause12_3) (band : FineRangeLei)
     (appliedLei : Nat) (hoursSinceReportOrService : Nat) : Verdict (Option Rat) :=
   if appliedLei < band.minLei || appliedLei > band.maxLei || band.minLei == 0 then
     invalidArg 12
@@ -2010,7 +2010,7 @@ def evalAmefEarlyPaymentArt12_3 (clause : AmefEarlyPayClause12_3) (band : FineRa
     | .excluded_art11_3_5_9_or_unlisted => .value none
 
 /-- `OUG 28/1999 Art. 12(4)` (**D16**): court complaint does NOT stay execution for `Art. 10(c),(d),(e),(cc)`. -/
-def amefAppealStaysExecution (case : Sum AmefOffence11 AmefMatrixSanction) : Bool :=
+def evalAmefAppealStaysExecution (case : Sum AmefOffence11 AmefMatrixSanction) : Bool :=
   match case with
   | .inr _ | .inl .noRegister | .inl .electronicRegisterDeadline => false
   | _ => true
@@ -2056,7 +2056,7 @@ inductive AccountingEntitySize where
   | micro | small | mediumOrLarge
 deriving DecidableEq, Repr
 
-def omfpSingleYearSize (f : EntityFigures) : AccountingEntitySize :=
+def evalOmfpSingleYearSize (f : EntityFigures) : AccountingEntitySize :=
   if !exceedsAtLeastTwo f omfpMicroLimits then .micro
   else if !exceedsAtLeastTwo f omfpSmallLimits then .small
   else .mediumOrLarge
@@ -2121,7 +2121,7 @@ def evalAccountingRawDeadline36 (fyClose : Core.Date) : AccountingFilingKind →
   | .annualReportArt37 => .value (ymd (fyClose.year + 1) 5 31)
 
 /-- `Legea 82/1991 Art. 36(1)-(1^4), (2), (3), (5)` & `Art. 37`: annual filing deadlines with working-day roll. -/
-def evalAccountingDeadline36 (cal : WorkCalendar) (fyClose : Core.Date)
+def evalArt36AccountingDeadline (cal : WorkCalendar) (fyClose : Core.Date)
     (kind : AccountingFilingKind) : Verdict Day := do
   let raw ← evalAccountingRawDeadline36 fyClose kind
   match kind with
@@ -2137,7 +2137,7 @@ inductive AccountingViolation42 where
   | inactivityDeclarationLate
 deriving DecidableEq, Repr
 
-def evalAccountingFine42 : AccountingViolation42 → Option FineRangeLei
+def evalArt42AccountingFine : AccountingViolation42 → Option FineRangeLei
   | .lateAnnualFs wd =>
       if wd == 0 then none
       else if wd ≤ 15 then some { minLei := 300, maxLei := 1000 }
@@ -2316,7 +2316,7 @@ inductive ExecutionStatus14 where
 deriving DecidableEq, Repr
 
 /-- `OG 2/2001 Art. 14(1)`: 2-month communication limit from sanctioning date. -/
-def evalOg2Execution14 (sanctioned : Core.Date) (notice : ServiceNotice14) (asOf : Day) :
+def evalArt14Og2Execution (sanctioned : Core.Date) (notice : ServiceNotice14) (asOf : Day) :
     Verdict ExecutionStatus14 :=
   let lim := dateAddMonths sanctioned og2CommLimitationMonths
   if asOf < sanctioned.serial then invalidArg 14
@@ -2459,8 +2459,8 @@ theorem gold_legea296_art_lviii_blocks_half_min (cal : WorkCalendar) (band : Fin
 /-- **Universal 8 (`CPF Art. 181(7)`)**: When the taxpayer applied the fiscal organ's published
     norm/instruction/circular/opinion, the Art. 181 non-declaration penalty is ALWAYS `0`. -/
 theorem gold_cpf_art181_7_published_interp_zero (principalBani delayDays : Nat) :
-    evalNonDeclPenaltyArt181 principalBani delayDays .appliedPublishedInterpretation = 0 := by
-  unfold evalNonDeclPenaltyArt181 art181DeMinimisBani
+    evalNonDeclarationPenaltyArt181 principalBani delayDays .appliedPublishedInterpretation = 0 := by
+  unfold evalNonDeclarationPenaltyArt181 art181DeMinimisBani
   dsimp only
   decide +kernel
 
@@ -2498,11 +2498,11 @@ theorem gold_reg_cpf_d2_to_d9 :
     let feb1 : Core.Date := ⟨2026, 2, 1⟩
     -- B1 + D2: Art. 77 + Art. 75 (CPC Art. 181(1) pct. 2 clear days + roll)
     -- 2026-01-01 + 45 clear days = 2026-02-16 (Mon); 2026-03-02 + 45 clear days = 2026-04-17 (Fri)
-    (resolveRequestArt77 roWorkCal2025_2032
+    (evalRequestArt77 roWorkCal2025_2032
       { registered := ymd 2026 1 1, inspectionAfterRiskReview := none,
         evidence := [], inspectionStops := [] }) =
       .value { deadlineDay := ymd 2026 2 16, inspectionNoticeBy := none, thirdPartyNoticeRequired := false } ∧
-    (resolveRequestArt77 roWorkCal2025_2032
+    (evalRequestArt77 roWorkCal2025_2032
       { registered := ymd 2026 3 2, inspectionAfterRiskReview := none,
         evidence := [], inspectionStops := [] }) =
       .value { deadlineDay := ymd 2026 4 17, inspectionNoticeBy := none, thirdPartyNoticeRequired := false } ∧
@@ -2519,7 +2519,7 @@ theorem gold_reg_cpf_d2_to_d9 :
                rawAnniversaryDay := ymd 2027 1 1, finalInclusiveDay := ymd 2027 1 4,
                firstSummonsSeen := false } ∧
     -- B1 + M3 + D5: Art. 167(2)-(3) customs priority ONLY for customsRestitution, notice = 7 clear days (2026-01-05 -> 2026-01-13)
-    compensateArt167 roWorkCal2025_2032
+    evalArt167Compensate roWorkCal2025_2032
       { grossCreditBani := 200, creditNature := .customsRestitution,
         maturity := .refundClaim (ymd 2025 12 31) 100,
         samePublicAuthority := true, certainLiquidDay := some (ymd 2025 12 31),
@@ -2531,7 +2531,7 @@ theorem gold_reg_cpf_d2_to_d9 :
                otherBudgetsSharesExactBani := [20, 40], totalOtherBudgetsCompensatedBani := 60,
                residualCreditBani := 0 } ∧
     -- M3: generalFiscal credit (excess payment) offsets sameBudget first (customs 0 when sameBudget absorbs credit)
-    compensateArt167 roWorkCal2025_2032
+    evalArt167Compensate roWorkCal2025_2032
       { grossCreditBani := 10000, creditNature := .generalFiscal,
         maturity := .excessPayment (ymd 2026 1 5),
         samePublicAuthority := true, certainLiquidDay := some (ymd 2026 1 5),
@@ -2543,7 +2543,7 @@ theorem gold_reg_cpf_d2_to_d9 :
                otherBudgetsSharesExactBani := [], totalOtherBudgetsCompensatedBani := 0,
                residualCreditBani := 0 } ∧
     -- N1: generalFiscal credit with ONLY customs debt offsets it under Art. 167(2) & 168(8) (no silent drop!)
-    compensateArt167 roWorkCal2025_2032
+    evalArt167Compensate roWorkCal2025_2032
       { grossCreditBani := 10000, creditNature := .generalFiscal,
         maturity := .excessPayment (ymd 2026 1 5),
         samePublicAuthority := true, certainLiquidDay := some (ymd 2026 1 5),
@@ -2555,7 +2555,7 @@ theorem gold_reg_cpf_d2_to_d9 :
                otherBudgetsSharesExactBani := [], totalOtherBudgetsCompensatedBani := 0,
                residualCreditBani := 0 } ∧
     -- N1 insufficient competing pool control: blocks with conflict 167 167 so caller supplies exact Art. 167(2) pools
-    compensateArt167 roWorkCal2025_2032
+    evalArt167Compensate roWorkCal2025_2032
       { grossCreditBani := 10000, creditNature := .generalFiscal,
         maturity := .excessPayment (ymd 2026 1 5),
         samePublicAuthority := true, certainLiquidDay := some (ymd 2026 1 5),
@@ -2578,10 +2578,10 @@ theorem gold_reg_cpf_d2_to_d9 :
       (.dissolution (ymd 2026 1 4) (some (ymd 2026 1 10)) (ymd 2026 1 21)) false =
       .value { delayDays := 20, interestExactBani := 4000, latePenaltyExactBani := 2000 } ∧
     -- M1 + M2: Art. 181(11) cap BEFORE Art. 181(2) 75% cut (25,000 bani), Art. 181(6) < 50 lei floor (0), Art. 181(7) excluded (0)
-    evalNonDeclPenaltyArt181 100000 2500 .paidWithinDeadline = 25000 ∧
-    evalNonDeclPenaltyArt181 100000 2500 .standard = 100000 ∧
-    evalNonDeclPenaltyArt181 100000 50 .standard = 0 ∧
-    evalNonDeclPenaltyArt181 100000 2500 .appliedPublishedInterpretation = 0 ∧
+    evalNonDeclarationPenaltyArt181 100000 2500 .paidWithinDeadline = 25000 ∧
+    evalNonDeclarationPenaltyArt181 100000 2500 .standard = 100000 ∧
+    evalNonDeclarationPenaltyArt181 100000 50 .standard = 0 ∧
+    evalNonDeclarationPenaltyArt181 100000 2500 .appliedPublishedInterpretation = 0 ∧
     -- Minor 1 + D8: Art. 182(2) inclusive first day for central (11d = 2,200 bani) AND local (2026-01-15..2026-02-15 = 32 inclusive days = 2 fractions = 20,000 bani)
     evalRestitutionInterestArt182ExactBani roWorkCal2025_2032 false 1000000
       (.annulledAct d1 ⟨2026, 1, 5⟩ false false) ⟨2026, 1, 11⟩ (some (ymd 2026 1 31)) =
@@ -2601,18 +2601,18 @@ theorem gold_reg_cpf_d2_to_d9 :
 /-- **Kernel Regression Suite 2 (Divergences D10–D14 & Minor 4: DAC3/DAC6, CPF 336/339, FC Title VIII/IX & Legea 137/2026)** -/
 theorem gold_reg_dac_fc_legea137_d10_to_d14 :
     -- D10: DAC3 strictly after 2026-01-01 & determinesTaxResidence overrides WHT exclusion
-    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 1⟩ (some 2000000) false false = .value .inapplicable ∧
-    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 31⟩ none true true =
+    evalArt291s1Dac3IndividualRuling ⟨2026, 1, 1⟩ (some 2000000) false false = .value .inapplicable ∧
+    evalArt291s1Dac3IndividualRuling ⟨2026, 1, 31⟩ none true true =
       .value (.promptlyBy (ymd 2026 9 30)) ∧
     -- D11: DAC6 intermediary firstStep = [d, d+29] vs taxpayer = [d+1, d+30]
-    evalDac6Window291_sup4 .intermediary none none (some (ymd 2026 6 1)) =
+    evalArt291s4Dac6Window .intermediary none none (some (ymd 2026 6 1)) =
       .value (ymd 2026 6 1, ymd 2026 6 30) ∧
-    evalDac6Window291_sup4 .relevantTaxpayer none none (some (ymd 2026 6 1)) =
+    evalArt291s4Dac6Window .relevantTaxpayer none none (some (ymd 2026 6 1)) =
       .value (ymd 2026 6 2, ymd 2026 7 1) ∧
     -- D12: CPF 336(3) PF-only, 336(2)(s) blockAccess, 339(1) 5-year bar, 339(4) double-max carve-out
-    evalCpfFine336 .art336_3_pfIncomeOrD212Late .largePJ (ymd 2026 6 1) = .blocked (.conflict 336 336) ∧
-    cpfContraventionImpositionLimit339 ⟨2026, 1, 1⟩ = ymd 2031 1 1 ∧
-    aggregateCpfFinesArt339
+    evalArt336CpfFine .art336_3_pfIncomeOrD212Late .largePJ (ymd 2026 6 1) = .blocked (.conflict 336 336) ∧
+    evalArt339CpfContraventionImpositionLimit ⟨2026, 1, 1⟩ = ymd 2031 1 1 ∧
+    evalArt339AggregateCpfFines
       [(.tComma_crsLateOrWrong 50, 250000), (.kk_ll_oo_dac8VirtualCurrencyReport, 150000),
        (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000)]
       .largePJ (ymd 2026 1 1) = .value 410000 ∧
@@ -2626,9 +2626,9 @@ theorem gold_reg_dac_fc_legea137_d10_to_d14 :
     canAssessExciseArt450 .localPolice (.inr .k) = true ∧
     canAssessExciseArt450 .localPolice (.inr .n) = false ∧
     -- D14: Legea 137/2026 registration fee exempt without ownership & attachedLand tied to selected dwelling
-    evalLegea137Exemption (ymd 2027 1 1) (some true) (some false) (some false)
+    evalLaw137Exemption (ymd 2027 1 1) (some true) (some false) (some false)
       ⟨none, none, none, some 7⟩ (.adaptedCarRegistrationFee 7) = .value true ∧
-    evalLegea137Exemption (ymd 2027 1 1) (some true) (some false) (some true)
+    evalLaw137Exemption (ymd 2027 1 1) (some true) (some false) (some true)
       ⟨some 1, none, none, none⟩ (.attachedLand 2) = .value false := by
   decide +kernel
 
@@ -2653,20 +2653,20 @@ theorem gold_reg_batchD_d15_to_d18 :
                suspendUntilEquippedAndPaid := false, suspendedByMoratorium := false } ∧
     evalAmefOffenceArt11 (ymd 2025 10 15) (ymd 2026 1 15) (ymd 2026 11 1) .qrOrReceiptIdOmission none false false =
       .blocked (.disputed 682025) ∧
-    evalAmefEarlyPaymentArt12_3 .halfMin_art11_1_ad_fj_or_2_4_6_13 { minLei := 2000, maxLei := 4000 } 3000 48 =
+    evalArt12Para3AmefEarlyPayment .halfMin_art11_1_ad_fj_or_2_4_6_13 { minLei := 2000, maxLei := 4000 } 3000 48 =
       .value (some 1000) ∧
-    evalAmefEarlyPaymentArt12_3 .halfApplied_art11_1_e_ii_vi_or_8 { minLei := 5000, maxLei := 5000 } 5000 24 =
+    evalArt12Para3AmefEarlyPayment .halfApplied_art11_1_e_ii_vi_or_8 { minLei := 5000, maxLei := 5000 } 5000 24 =
       .value (some 2500) ∧
-    evalAmefEarlyPaymentArt12_3 .excluded_art11_3_5_9_or_unlisted { minLei := 1000, maxLei := 2000 } 1000 12 =
+    evalArt12Para3AmefEarlyPayment .excluded_art11_3_5_9_or_unlisted { minLei := 1000, maxLei := 2000 } 1000 12 =
       .value none ∧
-    evalTillArt4_sup2 roWorkCal2025_2032 (ymd 2026 1 5) true 501000 (some (ymd 2026 1 5, 1000)) =
+    evalArt4s2Till roWorkCal2025_2032 (ymd 2026 1 5) true 501000 (some (ymd 2026 1 5, 1000)) =
       .value { ceilingLei := 500000, excessToDepositLei := 0,
                depositDueDay := none, salaryHoldWindowEnd := some (ymd 2026 1 12) } ∧
     -- D17: OMFP 1802/2014 micro -> (small, mediumLarge) advances to small & first-crossing group consolidation
     evalOmfp1802Classification ⟨10000000, 20000000, 20⟩ ⟨30000000, 60000000, 60⟩ .micro false false =
       .value { size := .small, auditTriggeredByThresholds := false, requiresStatutoryAudit := false } ∧
     evalOmfp1802Consolidation true none ⟨130000000, 260000000, 300⟩ = .value true ∧
-    evalAccountingDeadline36 roWorkCal2025_2032 ⟨2025, 12, 31⟩ (.annual true false) =
+    evalArt36AccountingDeadline roWorkCal2025_2032 ⟨2025, 12, 31⟩ (.annual true false) =
       .value (ymd 2026 6 2) ∧
     -- Minor 3 + D18: Legea 448/2006 fractional shortfall blocked (HG 268/2007 outside corpus), whole integer positions exact!
     evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩ ⟨52, 5, 1, false, false, 4000⟩ .optionA_fullBudget =

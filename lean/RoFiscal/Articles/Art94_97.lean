@@ -15,10 +15,10 @@ namespace RoFiscal.Articles.CapitalGains
 open RoFiscal.Core
 
 /-- Effective date of `Legea nr. 141/2025` Art. II pct. 6, 7, 8, 26–28: `2025-08-01`. -/
-def dayLegea141Start : Day := ymd 2025 8 1
+def dayLaw141Start : Day := ymd 2025 8 1
 
 /-- Effective date of 2026 rate reforms (`Legea 141/2025`, `Legea 239/2025`, `OUG 89/2025`): `2026-01-01`. -/
-def day2026ReformStart : Day := ymd 2026 1 1
+def dayReformStart : Day := ymd 2026 1 1
 
 /-- Exact statutory percentage rates (positive denominators proved in core Lean). -/
 def rate0Pct  : Rate := { num :=  0, den := 100, den_pos := by omega }
@@ -66,7 +66,7 @@ def fkCeiAdministratorInRomania : FactKey := .transitionalAct 93010502
 
 /-- Whether `Art. 93(1)(e)` exempts income realized on `incomeDay`, or the fact still needed to tell: income
     "realizate în conturile de economii și de investiții CEI, pe perioada deținerii acestora", from
-    `legea202_2026_effDay`. `Art. 130(3^2)` taxes that income under `Art. 130(2)` "în situația în care
+    `law202_2026_effDay`. `Art. 130(3^2)` taxes that income under `Art. 130(2)` "în situația în care
     administratorul de conturi este nerezident fiscal român și nu are sediu permanent în România", so the
     exemption also needs an administrator resident in Romania or with a permanent establishment there. -/
 def ceiHoldingAnswer (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
@@ -91,7 +91,7 @@ def brokerLongTermDays : Nat := 365
 
 /-- Statutory `Art. 97(8^1)` withholding rate (`1%/3%` in 2025 -> `3%/6%` from `2026-01-01`). -/
 def brokerWithholdingRate (txDay : Day) (heldDays : Nat) : Rate :=
-  if txDay < day2026ReformStart then
+  if txDay < dayReformStart then
     if brokerLongTermDays ≤ heldDays then rate1Pct else rate3Pct
   else
     if brokerLongTermDays ≤ heldDays then rate3Pct else rate6Pct
@@ -110,7 +110,7 @@ theorem brokerWithholdingRate_scheduled (d : Day) :
   unfold Schedule.eval Schedule.on Schedule.stepOn brokerWithholdingRate
   simp only [RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate,
     RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate, List.foldl, Option.any_none,
-    Bool.false_eq_true, ite_false, day2026ReformStart, brokerLongTermDays]
+    Bool.false_eq_true, ite_false, dayReformStart, brokerLongTermDays]
   by_cases h1 : d < ymd 2025 1 1
   · simp [h1, Verdict.map]
   · by_cases h2 : d < ymd 2026 1 1
@@ -159,7 +159,7 @@ theorem brokerRates_covered (d : Day) (hcov : ymd 2025 1 1 ≤ d) :
 theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int)
     (cei : Option Bool) :
     (evalBrokerWithholdingRate d heldDays).map Rate.toRat =
-      .value (if d < day2026ReformStart then
+      .value (if d < dayReformStart then
                 (if brokerLongTermDays ≤ heldDays then rate1Pct.toRat else rate3Pct.toRat)
               else (if brokerLongTermDays ≤ heldDays then rate3Pct.toRat else rate6Pct.toRat)) ∧
     (g ≤ 0 → evalBrokerGainWithholding d heldDays g cei = .value 0) := by
@@ -230,16 +230,16 @@ def countLongTermQty (saleDay : Day) : List BrokerLot → Nat
     schedule `annualCapitalGainTaxRate` on 1 January of that year: `10%` for income of 2025 (the Code
     as in force during 2025) and `16%` from income of 2026 (`Legea 239/2025 Art. XII pct. 16`,
     `Art. XIII alin. (2) lit. b)`). A year before the schedule starts blocks with `.beforeCoverage`. -/
-def evalDirectCapGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
+def evalDirectCapitalGainTaxRate (incomeYear : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd incomeYear 1 1)
 
 /-- Income of 2024 is before coverage. The schedule holds `10%` for income of 2025 and `16%` for
     income of 2026 and 2027. -/
 theorem evalDirectCapGainsTaxRate_scheduled :
-    evalDirectCapGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalDirectCapGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
-    (evalDirectCapGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
-    (evalDirectCapGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
+    evalDirectCapitalGainTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalDirectCapitalGainTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
+    (evalDirectCapitalGainTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
+    (evalDirectCapitalGainTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
   decide +kernel
 
 end RoFiscal.Articles.CapitalGains
@@ -256,7 +256,7 @@ open RoFiscal.Procedure.CpfBridge
 Pins all 24 active paragraphs of `Art. 94(1)-(11)` (11 nodes) and `Art. 97(1)-(8^5)` (13 nodes).
 -/
 
-private def art94_97GoldCites : List Cite := [
+private def art94_97Cites : List Cite := [
   { art := 9400, para :=  100, textSha := 0xdc637752f2cb88ae2c53caa54d10fa8a279ccfd92070816dad4d9316ea32b6ac }, -- Art. 94(1)
   { art := 9400, para :=  200, textSha := 0xeae8c8e1ff9df24e255640558251fb2f0b43750b51eca03035f03b5f9baff85d }, -- Art. 94(2)
   { art := 9400, para :=  300, textSha := 0x0f9b2d7a6b3b2b55d6cc26d2dc0acb719dc0b96ab66415c0b7ebbaa42045310e }, -- Art. 94(3)
@@ -284,9 +284,9 @@ private def art94_97GoldCites : List Cite := [
 ]
 
 theorem art94_97_gold_cites_fresh :
-    art94_97GoldCites.length = 24 ∧
-    art94_97GoldCites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
-    art94_97GoldCites.all (fun c =>
+    art94_97Cites.length = 24 ∧
+    art94_97Cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
+    art94_97Cites.all (fun c =>
       !Corpus.citeFresh RoFiscal.Generated.CF.T05.tree { art := c.art, para := c.para, textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
@@ -320,18 +320,18 @@ private def scopeIdArt97BrokerBadDerivativeChrono : Nat := 9708105
 private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
   let (y, m, _) := Core.dayToYmd eventDay
   if m == 11 then
-    prevWorkingDayVerdict (ymd y 12 21)
+    evalPrevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
-    nextWorkingDayVerdict (ymd (y + 1) 1 25)
+    evalNextWorkingDayVerdict (ymd (y + 1) 1 25)
   else
-    nextWorkingDayVerdict (ymd y (m + 1) 25)
+    evalNextWorkingDayVerdict (ymd y (m + 1) 25)
 
 /-- Annual `Art. 96^1(1)(c)-(d)` / `Art. 132(2)` Form 205 deadline: last day of February inclusive of
     `incomeYear + 1` (Feb 28 or Feb 29 in leap years), rolled forward under `CPF Art. 75`. -/
 private def art132s2AnnualDueDateVerdict (incomeYear : Nat) : Verdict Day :=
   let filingYear : Int := ((incomeYear + 1 : Nat) : Int)
   let lastFebDay : Nat := if isLeapYear filingYear then 29 else 28
-  nextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
+  evalNextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
 
 /-- The `Art. 97(8^1)` rate on the day of the transfer, read from its schedule: the rate for a holding of at
     least `365` days, or the rate for a shorter one. A transfer before the first stored rate is before coverage. -/
@@ -1086,7 +1086,7 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
             match paidByYearEnd with
             | none => .value (mkDistNeedsEvidence .needsPaidByYearEndStatus .legalPersonDistributorArt97_7)
             | some false =>
-                Core.Verdict.bind (nextWorkingDayVerdict (ymd (distY + 1) 1 25)) fun jan25Due =>
+                Core.Verdict.bind (evalNextWorkingDayVerdict (ymd (distY + 1) 1 25)) fun jan25Due =>
                   .value {
                     status := .computed
                     responsiblePayer := .legalPersonDistributorArt97_7

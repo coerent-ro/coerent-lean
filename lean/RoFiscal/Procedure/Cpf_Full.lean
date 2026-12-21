@@ -26,7 +26,7 @@ verbatim-statute-faithful resolution on ALL 16 adjudicated divergences from `CPF
 3.  **Div 3 (`Art. 92(4^1)–(4^3)` & `Legea 239/2025 Art. VII`)**: 1-year dissolution validates the declaration date, checks timely reactivation
     (`reactivatedOn ≤ cutoff`), respects `(4^3)` Trade Register temporary-inactivity expiry + activity resumption, exempts `(4^2)` criminal referrals, and models all legacy pre-`2025-12-18` transitional cohorts (`30d` / `90d` / `1y`).
 4.  **Div 4 (`Art. 122(2)` — SpecA off-by-one fixed)**: Advance notice (`30/15` free days) requires
-    `nextWorkingDayVerdict (noticeCommDay + n + 1) ≤ startDay`, accepting `2026-03-18` for a `2026-03-02` notice.
+    `evalNextWorkingDayVerdict (noticeCommDay + n + 1) ≤ startDay`, accepting `2026-03-18` for a `2026-03-02` notice.
 5.  **Div 5 (`Art. 126(2)` & `Arts. 121^1, 127(5), 130, 131, 133`)**: Rejects inverted inspection dates (`evalDay < startDay`)
     explicitly via `Option` while exporting all inspection lifecycle rules (`121^1, 122, 126, 127, 130, 131, 133, 148–149`).
 6.  **Div 6 (`Art. 186(4)` exact 50% gap)**: Blocks with `.blocked (.disputed 1864050)` when an insufficient guarantee
@@ -79,16 +79,16 @@ def og31_2022_effDay : Day := ymd 2022 9 3
 def oug20_2023_effDay : Day := ymd 2023 4 6
 
 /-- Effective date of `Legea nr. 239/2025` Art. I pts. 3-6, 12-13 (MO 1160/15.12.2025). -/
-def legea239_2025_effDay : Day := ymd 2025 12 18
+def law239_2025_effDay : Day := ymd 2025 12 18
 
 /-- Start date for `Art. 92(1^2)` inactivity declarations per `Legea nr. 239/2025 Art. VII(1)`: `2026-01-01`. -/
-def legea239_2025_art92_1_2_effDay : Day := ymd 2026 1 1
+def law239_2025_art92_1_2_effDay : Day := ymd 2026 1 1
 
 /-- Effective date of `Legea nr. 239/2025` simplified-rescheduling ceilings, `Art. 209^1(6^1)`, & 60-day payment window. -/
-def legea239_2025_simplifiedEffDay : Day := ymd 2026 1 14
+def law239_2025_simplifiedEffDay : Day := ymd 2026 1 14
 
 /-- Effective date of `Legea nr. 170/2026` (MO 648/05.08.2026): `Art. 209^1(8)(g)` insolvency-prevention bar. -/
-def legea170_2026_effDay : Day := ymd 2026 8 8
+def law170_2026_effDay : Day := ymd 2026 8 8
 
 /-- Provenance record pinning a consolidated CPF article (`batch_c_laws.json`, 2026-08-08). -/
 structure CpfArticlePin where
@@ -98,7 +98,7 @@ structure CpfArticlePin where
 deriving DecidableEq, Repr
 
 /-- Exact SHA-256 provenance pins for all 72 CPF articles formalized across `Cpf_Full`. -/
-def cpfGoldArticlePins : List CpfArticlePin := [
+def cpfArticlePins : List CpfArticlePin := [
   { art := "75", domId := "id_artA769", textSha := 0xefae75c3e0f3dfff614bcad839e7b4c28efd751f798795e8891363aab2ce4325 },
   { art := "92", domId := "id_artA910", textSha := 0x7bb4a00feb3d7b0d7858e4dec9d31b6e7d704708e0a7c904b00a7cd17a77e731 },
   { art := "107", domId := "id_artA1081", textSha := 0x6a9f707ae781de6cac8b55192e16254c605bee3a720907ab88e19ae76591d79f },
@@ -175,7 +175,7 @@ def cpfGoldArticlePins : List CpfArticlePin := [
 
 /-- Look up a pinned CPF article SHA-256 by designation string (e.g., `"92"`, `"209^1"`). -/
 def findCpfArticleSha (art : String) : Option Nat :=
-  (cpfGoldArticlePins.find? (fun p => p.art == art)).map (·.textSha)
+  (cpfArticlePins.find? (fun p => p.art == art)).map (·.textSha)
 
 /-- Explicit statutory gap blocker (`Art. 186(4)`): lit. b) covers `< 50%` and lit. c) covers `> 50%`,
     leaving an insufficient guarantee equal to exactly `50%` of overdue obligations unlisted. -/
@@ -206,12 +206,12 @@ def blockerMissingArt92ResumptionStatus : Blocker := .missing [.transitionalAct 
 
 /-- Statutory gap blocker (`Legea 239/2025 Art. VII`): debt-free entities declared inactive `< 1` year before
     `2025-12-18` are omitted from Art. VII(2) (post-entry), (3) (>3y), (4) (1-3y), and (6) (with unpaid debt). -/
-def gapLegea239ArtVII_Under1YrNoDebt : Blocker := .disputed 2390701
+def gapLaw239ArtVII_Under1YrNoDebt : Blocker := .disputed 2390701
 
 /-- Statutory gap blocker (`Legea 239/2025 Art. VII(2),(6)`): `Art. VII(2)` covers declarations strictly after
     `2025-12-18` and `Art. VII(6)` covers declarations strictly before `2025-12-18`, leaving exact entry day
     `2025-12-18` unassigned by the transitional text. -/
-def gapLegea239ArtVII_EntryDayBoundary : Blocker := .disputed 2390702
+def gapLaw239ArtVII_EntryDayBoundary : Blocker := .disputed 2390702
 
 /-- Missing-fact blocker (`Art. 149(2)`): timely documents that do not confirm differences require explicit
     completeness/accuracy evidence before clearing an assessment or compliance measure. -/
@@ -269,7 +269,7 @@ def blockerInsolvencyInterestRegimeArt209_7_6 : Blocker := .outOfScope 209706
 /-! ### Statutory Calendar & Verdict Helpers (CPF Art. 75 + CPC Art. 181 + CPF Art. 205) -/
 
 /-- Civil calendar date of `Legea nr. 239/2025` entry into force (`2025-12-18`). -/
-def legea239_2025_effCivilDate : Core.Date := ⟨2025, 12, 18⟩
+def law239_2025_effCivilDate : Core.Date := ⟨2025, 12, 18⟩
 
 def vmap (f : α → β) : Verdict α → Verdict β := Core.Verdict.map f
 
@@ -295,7 +295,7 @@ export RoFiscal.Procedure.CpfBridge (cpcFreeDaysDeadlineVerdict)
 def cpcMonthsDeadlineVerdict (comm : Core.Date) (months : Nat) : Verdict Day :=
   if !comm.isValid then .blocked blockerInvalidCivilDate
   else if comm.serial < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else nextWorkingDayVerdict (addMonthsClamped comm (months : Int))
+  else evalNextWorkingDayVerdict (addMonthsClamped comm (months : Int))
 
 /-- `CPF Art. 205(1)-(2)` calendar-day deadline (special rule for Title VII Ch. IV & IV^1 rescheduling):
     expires at 24:00 of `startDay + days`, rolled forward past non-working days. -/
@@ -304,9 +304,9 @@ def cpfArt205CalendarDeadline (startDay : Day) (days : Nat) (holidays : List Day
 
 /-- Holiday-table-guarded `Verdict` variant of `cpfArt205CalendarDeadline`. A start day before `2025-01-01` answers
     `beforeCoverage 2025-01-01` even when the deadline falls later. -/
-def cpfArt205CalendarDeadlineVerdict (startDay : Day) (days : Nat) : Verdict Day :=
+def evalCpfArt205CalendarDeadlineVerdict (startDay : Day) (days : Nat) : Verdict Day :=
   if startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else nextWorkingDayVerdict (startDay + (days : Int))
+  else evalNextWorkingDayVerdict (startDay + (days : Int))
 
 -- Working-day stepper owned by `RoFiscal.Procedure.CpfBridge`.
 export RoFiscal.Procedure.CpfBridge (addWorkingDays)
@@ -382,7 +382,7 @@ def canDeclareInactiveVerdict (f : InactivityDeclarationFacts) : Verdict Bool :=
       | .unincorporatedEntity => !f.ground.isArt92_1_2
       | .legalPerson => true
     let effectiveDateOk :=
-      if f.ground.isArt92_1_2 then decide (legea239_2025_art92_1_2_effDay ≤ f.declarationDay) else true
+      if f.ground.isArt92_1_2 then decide (law239_2025_art92_1_2_effDay ≤ f.declarationDay) else true
     let insolvencyCarveOutOk :=
       if f.ground.isArt92_1_2 then true -- Art. 92(1^1) derogates literally from alin. (1) only
       else
@@ -435,12 +435,12 @@ def canReactivate (f : ReactivationFacts) : Bool :=
           base5 && f.triggeringGroundCured && f.noOtherLitDToGGround
 
 /-- `Art. 92(12)`: latest lawful day for ANAF to enter the decision in the public registry (`5` free days). -/
-def art92RegisterEntryDeadlineVerdict (decisionCommDay : Day) : Verdict Day :=
+def evalArt92RegisterEntryDeadlineVerdict (decisionCommDay : Day) : Verdict Day :=
   cpcFreeDaysDeadlineVerdict decisionCommDay 5
 
 /-- `Art. 92(13)`: third-party effect day = day immediately following public registry entry.
     An entry before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def art92ThirdPartyEffectDay (registryEntryDay : Day) : Verdict Day :=
+def evalArt92ThirdPartyEffectDay (registryEntryDay : Day) : Verdict Day :=
   if registryEntryDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value (registryEntryDay + 1)
 
@@ -494,19 +494,19 @@ private def evalTempInactivityDissolution (expDay evalDay : Day)
     and routes triggered cases between ANAF direct petition (non-`Legea 31/1990`) vs ONRC registrar list (`Art. VIII`).
     Resolves **Div 3, J02, J08, R01, R02, R06, R07 & R08**:
     - validates `declaredInactiveOn` and short-circuits `evalDay < 2025-12-18` or criminal referral to `.none`;
-    - exact entry-day declarations (`declaredInactiveOn == 2025-12-18`) block with `gapLegea239ArtVII_EntryDayBoundary` (**R06**);
+    - exact entry-day declarations (`declaredInactiveOn == 2025-12-18`) block with `gapLaw239ArtVII_EntryDayBoundary` (**R06**);
     - post-entry declarations (`2025-12-18 < declDay`, `Art. VII(2)`): 1-year cutoff or `(4^3)` ONRC temporary-inactivity
       expiry checking dated `resumptionStatus` (**R08**);
     - legacy pre-entry declarations (`declDay < 2025-12-18`, `Art. VII(3)-(6)`): tests BOTH `hasUnpaidFiscalObligations`
       AND `hasOtherEnforceableBudgetClaims` (**R07**), routing qualifying debtors to ANAF's 1-year filing deadline
       inclusive (`2026-12-18 ≤ evalDay`, **R01**), debt/claim-free `> 3y` to `30` days (`Art. VII(3)`),
-      `1–3y` to `90` days (`Art. VII(4)`) or ONRC expiry (`Art. VII(5)`), and `< 1y` to `gapLegea239ArtVII_Under1YrNoDebt`;
+      `1–3y` to `90` days (`Art. VII(4)`) or ONRC expiry (`Art. VII(5)`), and `< 1y` to `gapLaw239ArtVII_Under1YrNoDebt`;
     - distinguishes `Legea nr. 31/1990` companies (`.onrcRegistrarListArtVIII`) from non-companies
       (`.anafDirectPetition`), blocking on missing `isCompanyLegea31` once dissolution is triggered (**R02**). -/
-def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92DissolutionRoute :=
+def evalArt92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92DissolutionRoute :=
   if f.evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if !f.declaredInactiveOn.isValid then .blocked blockerInvalidCivilDate
-  else if f.evalDay < f.declaredInactiveOn.serial || f.evalDay < legea239_2025_effDay || f.hasCriminalReferral then
+  else if f.evalDay < f.declaredInactiveOn.serial || f.evalDay < law239_2025_effDay || f.hasCriminalReferral then
     .value .none
   else
     let declDay : Day := f.declaredInactiveOn.serial
@@ -523,9 +523,9 @@ def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92Diss
         | some r => decide (deadline < r)
       notTimelyReactivated && decide (deadline ≤ f.evalDay)
     let triggeredVerdict : Verdict Bool :=
-      if declDay == legea239_2025_effDay then
-        .blocked gapLegea239ArtVII_EntryDayBoundary
-      else if legea239_2025_effDay < declDay then
+      if declDay == law239_2025_effDay then
+        .blocked gapLaw239ArtVII_EntryDayBoundary
+      else if law239_2025_effDay < declDay then
         match f.tradeRegTempInactivityExpiry with
         | some expDay =>
             evalTempInactivityDissolution expDay f.evalDay f.reactivatedOn f.resumptionStatus
@@ -535,7 +535,7 @@ def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92Diss
         -- Legacy pre-2025-12-18 cohort (Legea 239/2025 Art. VII(3)-(6))
         let alreadyReactivatedPreEntry : Bool :=
           match f.reactivatedOn with
-          | some r => decide (r ≤ legea239_2025_effDay)
+          | some r => decide (r ≤ law239_2025_effDay)
           | none => false
         if alreadyReactivatedPreEntry then .value false
         else
@@ -548,20 +548,20 @@ def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92Diss
           match hasQualifyingDebtOrClaim with
           | none => .blocked blockerMissingArt92TransitionalDebtStatus
           | some true =>
-              Core.Verdict.map evalByFilingDeadline (cpcMonthsDeadlineVerdict legea239_2025_effCivilDate 12)
+              Core.Verdict.map evalByFilingDeadline (cpcMonthsDeadlineVerdict law239_2025_effCivilDate 12)
           | some false =>
-              let threeYearsAgo : Day := addMonthsClamped legea239_2025_effCivilDate (-36)
-              let oneYearAgo : Day := addMonthsClamped legea239_2025_effCivilDate (-12)
+              let threeYearsAgo : Day := addMonthsClamped law239_2025_effCivilDate (-36)
+              let oneYearAgo : Day := addMonthsClamped law239_2025_effCivilDate (-12)
               if declDay < threeYearsAgo then
-                Core.Verdict.map evalAfterGraceCutoff (cpcFreeDaysDeadlineVerdict legea239_2025_effDay 30)
+                Core.Verdict.map evalAfterGraceCutoff (cpcFreeDaysDeadlineVerdict law239_2025_effDay 30)
               else if declDay ≤ oneYearAgo then
                 match f.tradeRegTempInactivityExpiry with
                 | some expDay =>
                     evalTempInactivityDissolution expDay f.evalDay f.reactivatedOn f.resumptionStatus
                 | none =>
-                    Core.Verdict.map evalAfterGraceCutoff (cpcFreeDaysDeadlineVerdict legea239_2025_effDay 90)
+                    Core.Verdict.map evalAfterGraceCutoff (cpcFreeDaysDeadlineVerdict law239_2025_effDay 90)
               else
-                .blocked gapLegea239ArtVII_Under1YrNoDebt
+                .blocked gapLaw239ArtVII_Under1YrNoDebt
     Core.Verdict.bind triggeredVerdict fun triggered =>
       if !triggered then .value .none
       else
@@ -573,8 +573,8 @@ def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92Diss
 /-- Evaluates whether ANAF itself must file a direct dissolution petition under `Art. 92(4^1)-(4^3)` and
     `Legea 239/2025 Art. VII` (**R02**: returns `.value false` for `Legea nr. 31/1990` companies routed to ONRC
     under `Art. VIII`, `.value true` for qualifying non-companies, and blocks when `isCompanyLegea31 = none`). -/
-def art92AnafMustRequestDissolutionVerdict (f : Art92DissolutionFacts) : Verdict Bool :=
-  Core.Verdict.map (fun route => route == .anafDirectPetition) (art92DissolutionRouteVerdict f)
+def evalArt92AnafMustRequestDissolutionVerdict (f : Art92DissolutionFacts) : Verdict Bool :=
+  Core.Verdict.map (fun route => route == .anafDirectPetition) (evalArt92DissolutionRouteVerdict f)
 
 /-! ## 2. Arts. 113–133 Tax Inspection & Arts. 148–149 Documentary Check (Resolves Div 4, 5) -/
 
@@ -593,7 +593,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 121^1(2)`: 30-day compliance-notice stand-down before tax-inspection selection.
     A selection day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def art121_1SelectionAllowedVerdict (complianceNoticeCommDay : Option Day) (today : Day) : Verdict Bool :=
+def evalArt121s1SelectionAllowedVerdict (complianceNoticeCommDay : Option Day) (today : Day) : Verdict Bool :=
   if today < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else
   match complianceNoticeCommDay with
   | none => .value true
@@ -627,7 +627,7 @@ def inspectionEarliestStartVerdict (size : TaxpayerSize) (noticeCommDay : Day)
       (`noticeCommDay == startDay`);
     - under `Art. 122(3)` (`taxpayerWaived`), notice may be communicated on or before commencement (`noticeCommDay ≤ startDay`);
     - under `Art. 122(2)`, `earliestStart ≤ startDay` after `30`/`15` free days. -/
-def inspectionNoticeCompliantVerdict (size : TaxpayerSize) (noticeCommDay startDay : Day)
+def evalInspectionNoticeCompliantVerdict (size : TaxpayerSize) (noticeCommDay startDay : Day)
     (taxpayerWaived : Bool) (immediateException : Option ImmediateNoticeException) : Verdict Bool :=
   if noticeCommDay < holidayTableMinDay || startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if immediateException.isSome then
@@ -658,7 +658,7 @@ inductive InspectionSuspensionKind where
 deriving DecidableEq, Repr
 
 /-- `Art. 127(2)-(4)`: maximum suspension cap in months (`6` standard / `3` taxpayer / `none` uncapped). -/
-def inspectionSuspensionMaxMonths : InspectionSuspensionKind → Option Nat
+def evalInspectionSuspensionMaxMonths : InspectionSuspensionKind → Option Nat
   | .authorityStandardArt127_1 => some 6
   | .taxpayerRequestedArt127_3 => some 3
   | .authorityJudicialOrSeizureArt127_1_i1 => none
@@ -667,7 +667,7 @@ def inspectionSuspensionMaxMonths : InspectionSuspensionKind → Option Nat
 
 /-- `Art. 127(5)`: effective start day of suspension (`dateInDecision` if given, else communication day).
     A day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def inspectionSuspensionStartDay (dateInDecision : Option Day) (decisionCommDay : Day) : Verdict Day :=
+def evalInspectionSuspensionStartDay (dateInDecision : Option Day) (decisionCommDay : Day) : Verdict Day :=
   let start := dateInDecision.getD decisionCommDay
   if start < holidayTableMinDay || decisionCommDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value start
@@ -708,11 +708,11 @@ def evalInspectionDurationVerdict (p : TaxpayerInspectionProfile)
   else .value (evalInspectionDuration p startDay evalDay suspensions art9HearingIntervals)
 
 /-- `Art. 126(2)`: inspection may issue RIF / assessment / non-modification decision iff not ceased. -/
-def inspectionMayIssueDecision (status : InspectionDurationStatus) : Bool :=
+def isInspectionMayIssueDecision (status : InspectionDurationStatus) : Bool :=
   status != .terminatedDoubleDuration
 
 /-- `Art. 126(3)`: `Art. 111(2)(b)` prescription suspension survives iff inspection did not cease under `(2)`. -/
-def inspectionPreservesArt111_2_b_Suspension (status : InspectionDurationStatus) : Bool :=
+def isArt111Para2LitBSuspensionPreservedByInspection (status : InspectionDurationStatus) : Bool :=
   status != .terminatedDoubleDuration
 
 /-- `Art. 126(2)` sentence 2: terminated inspection may be resumed at most once, with superior approval,
@@ -722,13 +722,13 @@ def canResumeTerminatedInspection (priorResumptions : Nat)
   priorResumptions == 0 && hasSuperiorApproval && withinPrescriptionArt117
 
 /-- `Art. 130(2)`: minimum working-day notice before final discussion (`5` large / `3` others). -/
-def finalDiscussionMinWorkingDays : TaxpayerSize → Nat
+def evalFinalDiscussionMinWorkingDays : TaxpayerSize → Nat
   | .large => 5
   | .medium => 3
   | .other => 3
 
 /-- `Art. 130(5)`: written taxpayer observations deadline in working days (`7` large / `5` others). -/
-def writtenObservationsMaxWorkingDays : TaxpayerSize → Nat
+def evalWrittenObservationsMaxWorkingDays : TaxpayerSize → Nat
   | .large => 7
   | .medium => 5
   | .other => 5
@@ -737,13 +737,13 @@ def writtenObservationsMaxWorkingDays : TaxpayerSize → Nat
 def assessmentDecisionEmissionMaxWorkingDays : Nat := 25
 
 /-- `Art. 133(2)`: maximum working days to emit provisional assessment decision (`10` large / `5` others). -/
-def provisionalDecisionMaxWorkingDays : TaxpayerSize → Nat
+def evalProvisionalDecisionMaxWorkingDays : TaxpayerSize → Nat
   | .large => 10
   | .medium => 5
   | .other => 5
 
 /-- `Art. 133(1^1)`: eligibility to request provisional assessment decision after half of `Art. 126(1)` duration. -/
-def canRequestProvisionalDecisionArt133_1_1 (p : TaxpayerInspectionProfile)
+def canArt133Para1s1RequestProvisionalDecision (p : TaxpayerInspectionProfile)
     (notifiedOfPeriodCompletion : Bool) (elapsedDays : Nat) : Bool :=
   notifiedOfPeriodCompletion || decide (inspectionMaxDurationDays p ≤ 2 * elapsedDays)
 
@@ -776,7 +776,7 @@ def docCheckDocumentDeadlineVerdict (noticeCommDay : Day) (approvedExtensionDays
       sau dispune măsurile necesare respectării prevederilor legale, după caz"*) across ALL three triggers:
       non-presentation past deadline, documents confirming differences, AND incomplete/incorrect documents;
     - requires explicit `documentsCompleteAndCorrect = some true` for `.noAdjustment`, blocking if `none`. -/
-def docCheckStepVerdict (f : DocumentaryCheckFacts) (evalDay : Day) : Verdict DocumentaryCheckStep :=
+def evalDocCheckStepVerdict (f : DocumentaryCheckFacts) (evalDay : Day) : Verdict DocumentaryCheckStep :=
   if evalDay < holidayTableMinDay || f.noticeCommDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if evalDay < f.noticeCommDay then .blocked blockerInvertedInterval
   else
@@ -799,15 +799,15 @@ def docCheckStepVerdict (f : DocumentaryCheckFacts) (evalDay : Day) : Verdict Do
           .value (if last < evalDay then .assessmentOrComplianceMeasure else .awaitingTaxpayer)
 
 /-- `Art. 149(4)`: decision issued without taxpayer hearing is **NULL** unless waived in writing. -/
-def docCheckDecisionNotNullArt149_4 (hearingHeld writtenHearingWaiver : Bool) : Bool :=
+def isArt149Para4DocCheckDecisionNotNull (hearingHeld writtenHearingWaiver : Bool) : Bool :=
   hearingHeld || writtenHearingWaiver
 
 /-- `Art. 149(5)`: taxpayer written observations deadline (`5 + min ext 5` working days from hearing). -/
-def docCheckObservationsDeadlineVerdict (hearingDay : Day) (extensionWorkingDays : Nat) : Verdict Day :=
+def evalDocCheckObservationsDeadlineVerdict (hearingDay : Day) (extensionWorkingDays : Nat) : Verdict Day :=
   addWorkingDaysVerdict hearingDay (5 + min extensionWorkingDays 5)
 
 /-- `Art. 149(6)`: maximum deadline to emit documentary-check assessment decision (`25` working days). -/
-def docCheckDecisionEmissionDeadlineVerdict (hearingDay : Day) : Verdict Day :=
+def evalDocCheckDecisionEmissionDeadlineVerdict (hearingDay : Day) : Verdict Day :=
   addWorkingDaysVerdict hearingDay assessmentDecisionEmissionMaxWorkingDays
 
 /-! ## 3. Arts. 184–209 Classic Rescheduling & Arts. 209^1–209^14 Simplified Rescheduling (Resolves Div 6–12) -/
@@ -896,7 +896,7 @@ def classicRequiredGuaranteeBaniRatVerdict
 
 /-- `Art. 193(17)`: bank guarantee letter / insurance policy must remain valid at least `3` months
     past the last scheduled instalment date. A day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def art193LetterValidityOk (lastInstalment : Core.Date) (validUntil : Day) : Verdict Bool :=
+def evalArt193LetterValidityOk (lastInstalment : Core.Date) (validUntil : Day) : Verdict Bool :=
   if !lastInstalment.isValid then .blocked blockerInvalidCivilDate
   else if lastInstalment.serial < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value (decide (addMonthsClamped lastInstalment 3 ≤ validUntil))
@@ -908,7 +908,7 @@ def art193LetterValidityOk (lastInstalment : Core.Date) (validUntil : Day) : Ver
       requires security up to `min(required, a)`;
     - `asOf` before `2025-01-01` answers `beforeCoverage 2025-01-01` before any other fact;
     - `OUG 20/2023` repealed `Art. 193(2)` small-debt exemption on `2023-04-06`. -/
-def classicGuaranteeExemptVerdict (asOf : Day) (isPublicEntityArt193_3 : Bool)
+def evalClassicGuaranteeExemptVerdict (asOf : Day) (isPublicEntityArt193_3 : Bool)
     (publicEntityEligibleAssetsBani : Option Nat)
     (kind : ReschedulingDebtorKind) (debtBani : Bani) : Verdict Bool :=
   if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
@@ -928,7 +928,7 @@ def classicGuaranteeExemptVerdict (asOf : Day) (isPublicEntityArt193_3 : Bool)
     for `Art. 193(3)` public entities, blocks on missing `publicEntityEligibleAssetsBani = none`, returns `0` when
     assets are `0`, and otherwise caps the `Art. 193(13)-(16)` requirement at `min(required, availableAssets)`
     per verbatim `Art. 193(4)(a)-(b)`. -/
-def classicRequiredGuaranteeBaniVerdict
+def evalClassicRequiredGuaranteeBaniVerdict
     (rescheduledBani interestBani deferredPenaltiesBani encumbranceBani : Nat)
     (form : ClassicGuaranteeForm) (months : Nat)
     (isPublicEntityArt193_3 : Bool) (publicEntityEligibleAssetsBani : Option Nat) : Verdict Rat :=
@@ -973,7 +973,7 @@ deriving DecidableEq, Repr
     Resolves **J18 & R13**: returns `.value 0` for fines and `Art. 173(2)` exempt sums, blocks EU-funds titles
     with `blockerExternalRegimeOug66_2011`, and blocks other-authority special-regime claims with
     `blockerSpecialInterestRegimeArt197_5`. -/
-def classicInterestDueRat (oblClass : ObligationInterestClass) (principalBani : Bani)
+def evalClassicInterestDueRat (oblClass : ObligationInterestClass) (principalBani : Bani)
     (days : Nat) (form : ClassicGuaranteeForm) : Verdict Rat :=
   match oblClass with
   | .contraventionalFine | .nonInterestExemptArt173_2 => .value 0
@@ -1003,13 +1003,13 @@ def evalInstalmentOutcome (dueDay nextDueDay paidOn : Day) : Verdict InstalmentS
   else .validityLost
 
 /-- `Art. 198(2)` / `Art. 209^8(2)`: exact `5%` late-instalment penalty (`Rat` bani). -/
-def lateInstalmentPenaltyRat (unpaidOfInstalmentBani : Bani) : Rat :=
+def evalLateInstalmentPenaltyRat (unpaidOfInstalmentBani : Bani) : Rat :=
   if unpaidOfInstalmentBani ≤ 0 then 0
   else (unpaidOfInstalmentBani : Rat) * reschedulingFivePctPenaltyRate.toRat
 
 /-- `Art. 199(3)-(4)` / `Art. 209^9(3)-(4)`: exact `5%` revocation penalty (`Rat` bani).
     Resolves **Div 9**: carves out strictly the `art181PrincipalBani` portion rather than zeroing the entire balance. -/
-def revocationPenaltyRat (remainingBani art181PrincipalBani : Nat) : Rat :=
+def evalRevocationPenaltyRat (remainingBani art181PrincipalBani : Nat) : Rat :=
   let taxable : Nat := remainingBani - min remainingBani art181PrincipalBani
   (taxable : Rat) * reschedulingFivePctPenaltyRate.toRat
 
@@ -1029,7 +1029,7 @@ deriving DecidableEq, Repr
 /-- Resolves the fate of deferred `Art. 176` penalties (`Art. 208(1),(3)-(5)` + `Art. 186(4)`).
     Resolves **J13**: propagates `.blocked gapArt186_4ExactlyHalf` at exact `50%` security consistently
     with `classicMaxMonthsVerdict`. -/
-def classicLatePenaltyOutcome (pos : ClassicGuaranteePosition)
+def evalClassicLatePenaltyOutcome (pos : ClassicGuaranteePosition)
     (lifecycle : ReschedulingLifecycle) : Verdict DeferredPenaltyStatus :=
   Core.Verdict.map
     (fun defers =>
@@ -1125,8 +1125,8 @@ def canMaintainClassicRescheduling (f : ClassicMaintenanceFacts) : Verdict Bool 
 
 /-! ### Arts. 209^1–209^14 — Simplified Rescheduling (*Eșalonare în formă simplificată*) -/
 
-def simplifiedMaxMonths : Nat := 12
-def simplifiedMaxMaintenanceCount : Nat := 1
+def evalSimplifiedMaxMonths : Nat := 12
+def evalSimplifiedMaxMaintenanceCount : Nat := 1
 def simplifiedProcessingWorkingDays : Nat := 5
 
 /-- `Art. 209^1(7)` live ceilings (`Legea 239/2025`, effective `2026-01-14`):
@@ -1138,9 +1138,9 @@ def simplifiedMaxDebtBani : ReschedulingDebtorKind → Bani
 
 /-- Law 239/2025 IX(10) applies the 60-day window to maintenance approvals after 14 January.
     An `asOf` before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def simplifiedMaintenancePaymentDays (asOf : Day) : Verdict Nat :=
+def evalSimplifiedMaintenancePaymentDays (asOf : Day) : Verdict Nat :=
   if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else .value (if legea239_2025_simplifiedEffDay < asOf then 60 else 90)
+  else .value (if law239_2025_simplifiedEffDay < asOf then 60 else 90)
 
 /-- Date-aware `Art. 209^7(1)` simplified rescheduling daily interest rate (`0.02%/day` live from `2023-04-06`; `0.01%/day` prior). -/
 def simplifiedDailyInterestRate (asOf : Day) : Rate :=
@@ -1154,7 +1154,7 @@ def simplifiedDailyInterestRate (asOf : Day) : Rate :=
     `blockerInsolvencyInterestRegimeArt209_7_6` (`Art. 209^7(6)`, `Legea nr. 85/2014`), returns `.value 0` for fines
     and `Art. 173(2)` exempt sums, blocks EU-funds titles with `blockerExternalRegimeOug66_2011` (`OUG nr. 66/2011`),
     and blocks other-authority special-regime claims with `blockerSpecialInterestRegimeArt197_5`. -/
-def simplifiedInterestDueRat (asOf : Day) (oblClass : ObligationInterestClass)
+def evalSimplifiedInterestDueRat (asOf : Day) (oblClass : ObligationInterestClass)
     (principalBani : Bani) (days : Nat) (inInsolvencyObservationOrReorg : Bool) : Verdict Rat :=
   if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if inInsolvencyObservationOrReorg then
@@ -1169,7 +1169,7 @@ def simplifiedInterestDueRat (asOf : Day) (oblClass : ObligationInterestClass)
         else .value ((principalBani : Rat) * (days : Rat) * (simplifiedDailyInterestRate asOf).toRat)
 
 /-- `Art. 209^3(1)`: holiday-guarded 5-working-day processing deadline for simplified rescheduling. -/
-def simplifiedProcessingDeadlineVerdict (registeredDay : Day) : Verdict Day :=
+def evalSimplifiedProcessingDeadlineVerdict (registeredDay : Day) : Verdict Day :=
   addWorkingDaysVerdict registeredDay simplifiedProcessingWorkingDays
 
 /-- Itemised fiscal/budgetary obligation line for `Art. 209^1(6)` simplified rescheduling (zero defaults, **T01**).
@@ -1224,7 +1224,7 @@ deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 209^1(2),(8)(f)` 12-month incorporation seniority (applies to PJ and associations from `2026-01-14`). -/
 def simplifiedSeniorityVerdict (f : SimplifiedApplicationFacts) : Verdict Bool :=
-  if !(decide (legea239_2025_simplifiedEffDay ≤ f.filedOn.serial)) then .value true
+  if !(decide (law239_2025_simplifiedEffDay ≤ f.filedOn.serial)) then .value true
   else
     match f.debtorKind, f.incorporatedOn with
     | .naturalPerson, _ => .value true
@@ -1245,7 +1245,7 @@ def simplifiedSeniorityVerdict (f : SimplifiedApplicationFacts) : Verdict Bool :
     - gates `Art. 209^1(6^1)` whole-application prepayment bar strictly to filings strictly after `2026-01-14`
       per `Legea 239/2025 Art. IX(5)` (**J15 & R11**), checking both the prepayment flag and zero unpaid `(6)(a)/(f)` lines;
     - extends `Art. 209^1(8)(g)` insolvency-prevention bar to requests still pending on/after `2026-08-08`
-      (`legea170_2026_effDay ≤ resolutionDay`) per `Legea 170/2026 Art. VI(2)` (J04). -/
+      (`law170_2026_effDay ≤ resolutionDay`) per `Legea 170/2026 Art. VI(2)` (J04). -/
 def simplifiedGrantVerdict (f : SimplifiedApplicationFacts) : Verdict (Option (Nat × Nat)) :=
   if !f.filedOn.isValid then .blocked blockerInvalidCivilDate
   else if f.resolutionDay < f.filedOn.serial then .blocked blockerInvertedInterval
@@ -1254,11 +1254,11 @@ def simplifiedGrantVerdict (f : SimplifiedApplicationFacts) : Verdict (Option (N
     let ageOk : Bool := decide (addMonthsClamped f.filedOn (-12) ≤ f.oldestOverdueDueDay ∧
       f.oldestOverdueDueDay < asOf)
     let insPrevOk : Bool :=
-      if legea170_2026_effDay ≤ f.resolutionDay then !f.inInsolvencyPrevention else true
+      if law170_2026_effDay ≤ f.resolutionDay then !f.inInsolvencyPrevention else true
     let authBarOk : Bool :=
       if og31_2022_effDay ≤ f.resolutionDay then !f.mustPayInTermToKeepAuthorizationArt209_1_6_g else true
     let art209_1_6_1Ok : Bool :=
-      if legea239_2025_simplifiedEffDay < asOf then
+      if law239_2025_simplifiedEffDay < asOf then
         f.excludedObligationsPaidArt209_1_6_1 &&
         !(f.debtLines.any (fun l => l.amountBani > 0 && (l.isPriorRevoked_a || l.isStateAid_f)))
       else true
@@ -1275,13 +1275,13 @@ def simplifiedGrantVerdict (f : SimplifiedApplicationFacts) : Verdict (Option (N
         let hi : Nat := (simplifiedMaxDebtBani f.debtorKind).toNat
         if eligibleBani < lo then .value none
         -- Law 239/2025 IX(6) applies the new ceilings only to requests filed after entry into force.
-        else if !(legea239_2025_simplifiedEffDay < asOf) || eligibleBani ≤ hi then
-          .value (some (eligibleBani, min simplifiedMaxMonths f.requestedMonths))
+        else if !(law239_2025_simplifiedEffDay < asOf) || eligibleBani ≤ hi then
+          .value (some (eligibleBani, min evalSimplifiedMaxMonths f.requestedMonths))
         else if f.certifiedUndisputedPublicReceivablesBani == 0 then
           .value none
         else
           .value (some (min eligibleBani f.certifiedUndisputedPublicReceivablesBani,
-                        min simplifiedMaxMonths f.requestedMonths))
+                        min evalSimplifiedMaxMonths f.requestedMonths))
 
 /-- Structured statutory cause of simplified rescheduling validity loss (`Art. 209^10(1)`). -/
 inductive SimplifiedLossCause where
@@ -1862,7 +1862,7 @@ private def allocateSingleAccountMode (ctx : ExtinguishmentContext) (isArt1Pct36
       and mandatory age order inside `(6)(a),(c)` and `(6^1)(a)` against BOTH `(1)` and `(8)` choices (**R04, S02 & T05**);
     - returns `.blocked blockerAmbiguousArt165EqualAgeTie` whenever two or more positive obligations share
       the same priority key and age with insufficient remaining budget (**J06 & R12**). -/
-def allocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : PaymentAccountMode)
+def evalAllocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : PaymentAccountMode)
     (isArt1Pct36FeePayment : Bool) (allowFutureOnDebtorRequest : Bool)
     (choice : Art165TaxpayerChoice) (paymentBani : Nat)
     (obs : List FiscalObligation) : Verdict AllocationResult :=
@@ -1963,7 +1963,7 @@ def allocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : PaymentAc
 
 /-- `Art. 226(4)`: tax title becomes enforceable once its due date / payment term is reached.
     A due or evaluation day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def titleEnforceable (dueDay evalDay : Day) : Verdict Bool :=
+def evalTitleEnforceable (dueDay evalDay : Day) : Verdict Bool :=
   if dueDay < holidayTableMinDay || evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value (decide (dueDay ≤ evalDay))
 
@@ -2040,7 +2040,7 @@ def seizureAssetCapRat (claimsPlusCostsBani : Bani) : Rat :=
 /-- `Art. 235(1),(9)`: validity check for bank letter / guarantee insurance / Treasury deposit suspending execution.
     Resolves **Div 15**: requires strictly positive contested debt (`0 < contestedUnpaidBani`), full coverage,
     valid issue date, AND exact 6-month calendar validity (`addMonthsClamped issuedOn 6 ≤ validUntil`). -/
-def art235SuspensionGuaranteeValidVerdict (contestedUnpaidBani guaranteeBani : Nat)
+def evalArt235SuspensionGuaranteeValidVerdict (contestedUnpaidBani guaranteeBani : Nat)
     (issuedOn : Core.Date) (validUntil : Day) : Verdict Bool :=
   if !issuedOn.isValid then .blocked blockerInvalidCivilDate
   else if issuedOn.serial < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
@@ -2062,11 +2062,11 @@ def isGarnishableArt236 : GarnishmentSource → Bool
   | _ => true
 
 /-- `Art. 236(9)(a)` & `(13)`: 3-working-day transfer deadline for garnished third party or bank. -/
-def garnishmentTransferDeadlineVerdict (freezeOrMaturityDay : Day) : Verdict Day :=
+def evalGarnishmentTransferDeadlineVerdict (freezeOrMaturityDay : Day) : Verdict Day :=
   addWorkingDaysVerdict freezeOrMaturityDay 3
 
 /-- `Art. 236(10)`: 5-free-day deadline for a garnishee owing nothing to notify the organ. -/
-def garnisheeNilReplyDeadlineVerdict (receivedDay : Day) : Verdict Day :=
+def evalGarnisheeNilReplyDeadlineVerdict (receivedDay : Day) : Verdict Day :=
   cpcFreeDaysDeadlineVerdict receivedDay 5
 
 inductive FrozenBankPaymentPurpose where
@@ -2077,12 +2077,12 @@ inductive FrozenBankPaymentPurpose where
   | reschedulingMaintenanceObligation
 deriving DecidableEq, Repr
 
-def bankFreezePaymentAllowed : FrozenBankPaymentPurpose → Bool
+def isBankFreezePaymentAllowed : FrozenBankPaymentPurpose → Bool
   | .ordinaryThirdPartyPayment => false
   | _ => true
 
 /-- `Art. 238(7)`: seizure exemption for low-value assets (`≤ enforcementCosts` or `< 1%` of debt `> 500,000 lei`). -/
-def assetExemptFromSeizureArt238_7 (assetValueBani enforcementCostsBani totalDebtBani : Bani) : Bool :=
+def isArt238Para7AssetExemptFromSeizure (assetValueBani enforcementCostsBani totalDebtBani : Bani) : Bool :=
   decide (assetValueBani ≤ enforcementCostsBani) ||
   (decide (50000000 < totalDebtBani) && decide (assetValueBani * 100 < totalDebtBani))
 
@@ -2110,7 +2110,7 @@ def DistributionCreditorRank.orderNum : DistributionCreditorRank → Nat
   | .otherClaims => 8
 
 /-- `Art. 261(1)`: 15-free-day deadline (under forfeiture) to file judicial enforcement challenge. -/
-def enforcementChallengeDeadlineVerdict (knowledgeDay : Day) : Verdict Day :=
+def evalEnforcementChallengeDeadlineVerdict (knowledgeDay : Day) : Verdict Day :=
   cpcFreeDaysDeadlineVerdict knowledgeDay 15
 
 /-! ## 5. Arts. 268–281^1 — Administrative Appeals (Resolves Div 16) -/
@@ -2153,11 +2153,11 @@ def appealCompetentOrgan : IssuingTaxAuthority → AppealCompetentOrgan
   | .otherPublicTaxAuthority => .issuingOtherPublicAuthority
 
 /-- `Art. 276(3)`: *non reformatio in peius* — resolution cannot worsen appellant's tax burden. -/
-def respectsNonReformatioInPeius (challengedTaxBani resolvedTaxBani : Bani) : Bool :=
+def isNonReformatioInPeiusRespected (challengedTaxBani resolvedTaxBani : Bani) : Bool :=
   decide (resolvedTaxBani ≤ challengedTaxBani)
 
 /-- `Art. 276(5)`: 30-free-day deadline to request oral hearing (under forfeiture). -/
-def appealOralHearingDeadlineVerdict (registrationDay : Day) : Verdict Day :=
+def evalAppealOralHearingDeadlineVerdict (registrationDay : Day) : Verdict Day :=
   cpcFreeDaysDeadlineVerdict registrationDay 30
 
 /-- `Art. 277(2)`: taxpayer-requested appeal suspension (max `6` months, once). -/
@@ -2165,7 +2165,7 @@ def canSuspendAppealOnRequest (priorSuspensions requestedMonths : Nat) : Bool :=
   priorSuspensions == 0 && decide (1 ≤ requestedMonths && requestedMonths ≤ 6)
 
 /-- `Art. 278(1)`: filing an administrative appeal NEVER automatically suspends enforcement. -/
-def appealAutoSuspendsEnforcement : Bool := false
+def isAppealAutoSuspendsEnforcement : Bool := false
 
 inductive Art278SuspensionSubject where
   | pecuniary (contestedValueBani : Bani)
@@ -2190,10 +2190,10 @@ def art278GuaranteeBaniRat (subj : Art278SuspensionSubject) : Rat :=
         (1450000 : Rat) + ((v - 100000000 : Int) : Rat) * ((1 : Rat) / 1000)
 
 /-- `Art. 278(4)`: during court suspension (`Legea 554/2004`), central `Art. 176` & `Art. 181` penalties do not accrue. -/
-def centralPenaltiesAccrueDuringArt278Suspension : Bool := false
+def isCentralPenaltiesAccrueDuringArt278Suspension : Bool := false
 
 /-- `Art. 278(4)`: net central-budget penalty accrual days excluding court-suspended days. -/
-def art278PenaltyAccrualDays (delayDays courtSuspendedDays : Nat) : Nat :=
+def evalArt278PenaltyAccrualDays (delayDays courtSuspendedDays : Nat) : Nat :=
   delayDays - courtSuspendedDays
 
 /-- `Art. 278(5)`: 60-free-day deadline to file annulment action before `Art. 14` (`Legea 554/2004`) suspension lapses. -/
@@ -2201,7 +2201,7 @@ def art278_5LawsuitDeadlineVerdict (appealDecisionCommDay : Day) : Verdict Day :
   cpcFreeDaysDeadlineVerdict appealDecisionCommDay 60
 
 /-- `Art. 278(5)`: full statutory lapse evaluation on `evalDay` given optional `annulmentFiledOn`. -/
-def art278_5SuspensionLapsedVerdict (appealDecisionCommDay : Day)
+def evalArt278Para5SuspensionLapsedVerdict (appealDecisionCommDay : Day)
     (annulmentFiledOn : Option Day) (evalDay : Day) : Verdict Bool :=
   if evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else
   Core.Verdict.map
@@ -2212,11 +2212,11 @@ def art278_5SuspensionLapsedVerdict (appealDecisionCommDay : Day)
     (art278_5LawsuitDeadlineVerdict appealDecisionCommDay)
 
 /-- `Art. 279(3)`: annulment-for-reexamination (*desființare*) may be ordered at most once. -/
-def canOrderDesfiintare (priorDesfiintari : Nat) : Bool :=
+def canOrderSettingAside (priorDesfiintari : Nat) : Bool :=
   priorDesfiintari == 0
 
 /-- `Art. 279(4)-(4^1)`: maximum days to execute a *desființare* decision (`60/60/30`, or `240` personal verification). -/
-def desfiintareExecutionMaxDays (size : TaxpayerSize) (isPersonalFiscalVerification : Bool) : Nat :=
+def evalSettingAsideExecutionMaxDays (size : TaxpayerSize) (isPersonalFiscalVerification : Bool) : Nat :=
   if isPersonalFiscalVerification then 240
   else
     match size with
@@ -2225,7 +2225,7 @@ def desfiintareExecutionMaxDays (size : TaxpayerSize) (isPersonalFiscalVerificat
 
 /-- `Art. 281(5)` + `Art. 75` (`CPC Art. 181(1) pct. 3 & (2)`): direct court access if appeal remains
     unresolved past `6` months (+ excluded `Art. 77(2)`/`Art. 277` suspension days), rolling weekends/holidays
-    forward via `cpcMonthsDeadlineVerdict` / `nextWorkingDayVerdict` (resolves **J17**). -/
+    forward via `cpcMonthsDeadlineVerdict` / `evalNextWorkingDayVerdict` (resolves **J17**). -/
 def canBypassAppealAfter6MonthsVerdict (filingDate : Core.Date)
     (excludedSuspensionDays : Nat) (evalDay : Day) : Verdict Bool :=
   if evalDay < holidayTableMinDay || (filingDate.isValid && filingDate.serial < holidayTableMinDay) then .blocked (.beforeCoverage holidayTableMinDay)
@@ -2234,7 +2234,7 @@ def canBypassAppealAfter6MonthsVerdict (filingDate : Core.Date)
   else if !filingDate.isValid then .blocked blockerInvalidCivilDate
   else
     let rawEnd := addMonthsClamped filingDate 6 + (excludedSuspensionDays : Int)
-    Core.Verdict.map (fun deadline => decide (deadline < evalDay)) (nextWorkingDayVerdict rawEnd)
+    Core.Verdict.map (fun deadline => decide (deadline < evalDay)) (evalNextWorkingDayVerdict rawEnd)
 
 /-! ## 6. Universal Theorems (Provenance, Calendar, Procedure, Arithmetic, Conservation, Monotonicity) -/
 
@@ -2245,11 +2245,11 @@ theorem cpf_gold_provenance_verified :
       some (cpfBatchCRawSha256, cpfBatchCKeyExtractSha256) ∧
     cpfLatestAmendmentDay = cpfConsolidatedDay ∧
     cpfRawSha256 = 0x9f414d06315940faf30c1058bf45f482327b1f7108188d9b6a58c47679ab9ab0 ∧
-    cpfGoldArticlePins.length = 72 ∧
-    cpfGoldArticlePins.all (fun p => decide (0 < p.textSha)) = true ∧
-    uniqueStrings (cpfGoldArticlePins.map (·.art)) = true ∧
-    uniqueStrings (cpfGoldArticlePins.map (·.domId)) = true ∧
-    uniqueNats (cpfGoldArticlePins.map (·.textSha)) = true ∧
+    cpfArticlePins.length = 72 ∧
+    cpfArticlePins.all (fun p => decide (0 < p.textSha)) = true ∧
+    uniqueStrings (cpfArticlePins.map (·.art)) = true ∧
+    uniqueStrings (cpfArticlePins.map (·.domId)) = true ∧
+    uniqueNats (cpfArticlePins.map (·.textSha)) = true ∧
     (cpfCites.find? (fun c => c.art == 75)).map (·.textSha) = findCpfArticleSha "75" ∧
     (cpfCites.find? (fun c => c.art == 174)).map (·.textSha) = findCpfArticleSha "174" := by
   decide +kernel
@@ -2359,12 +2359,12 @@ theorem art126_2_double_duration_terminates (p : TaxpayerInspectionProfile)
     (h : inspectionDoubleDurationLimit p < effectiveInspectionDays startDay evalDay suspensions art9HearingIntervals) :
     let st := evalInspectionDuration p startDay evalDay suspensions art9HearingIntervals
     st = .terminatedDoubleDuration ∧
-    inspectionMayIssueDecision st = false ∧
-    inspectionPreservesArt111_2_b_Suspension st = false := by
+    isInspectionMayIssueDecision st = false ∧
+    isArt111Para2LitBSuspensionPreservedByInspection st = false := by
   unfold evalInspectionDuration inspectionDoubleDurationLimit at *
   have h1 : ¬(effectiveInspectionDays startDay evalDay suspensions art9HearingIntervals ≤ inspectionMaxDurationDays p) := by omega
   have h2 : ¬(effectiveInspectionDays startDay evalDay suspensions art9HearingIntervals ≤ 2 * inspectionMaxDurationDays p) := by omega
-  simp [h1, h2, inspectionMayIssueDecision, inspectionPreservesArt111_2_b_Suspension]
+  simp [h1, h2, isInspectionMayIssueDecision, isArt111Para2LitBSuspensionPreservedByInspection]
 
 /-- Universal theorem (`Art. 126(2)`): a second resumption (`priorResumptions ≥ 1`) is ALWAYS barred. -/
 theorem art126_2_max_one_resumption (prior : Nat) (hSup hPres : Bool) (h : 1 ≤ prior) :
@@ -2376,7 +2376,7 @@ theorem art126_2_max_one_resumption (prior : Nat) (hSup hPres : Bool) (h : 1 ≤
 
 /-- Universal theorem (`Art. 149(4)`): documentary-check decision without hearing or written waiver is NULL. -/
 theorem art149_4_null_without_hearing_or_waiver :
-    docCheckDecisionNotNullArt149_4 false false = false := rfl
+    isArt149Para4DocCheckDecisionNotNull false false = false := rfl
 
 /-- Universal theorem (`Art. 197(1)`): for ordinary fiscal principal, full Treasury-cash or bank/insurance
     guarantee yields exact `0.015%/day` (`3/4` of standard `0.02%/day`), strictly cheaper for every positive
@@ -2384,16 +2384,16 @@ theorem art149_4_null_without_hearing_or_waiver :
 theorem art197_preferential_rate_is_three_quarters_and_strictly_cheaper
     (principalBani : Bani) (days : Nat) (hp : 0 < principalBani) (hd : 0 < days) :
     ∃ (pref std : Rat),
-      classicInterestDueRat .ordinaryFiscalPrincipal principalBani days .bankLetterOrInsurance = .value pref ∧
-      classicInterestDueRat .ordinaryFiscalPrincipal principalBani days .debtorAssetSeizure = .value std ∧
+      evalClassicInterestDueRat .ordinaryFiscalPrincipal principalBani days .bankLetterOrInsurance = .value pref ∧
+      evalClassicInterestDueRat .ordinaryFiscalPrincipal principalBani days .debtorAssetSeizure = .value std ∧
       pref = std * ((3 : Rat) / 4) ∧
       pref < std := by
   have hnotle : ¬(principalBani ≤ 0) := by grind
   refine ⟨(principalBani : Rat) * (days : Rat) * classicPreferentialDailyRate.toRat,
           (principalBani : Rat) * (days : Rat) * classicStandardDailyRate.toRat, ?_, ?_, ?_, ?_⟩
-  · unfold classicInterestDueRat classicDailyInterestRate ClassicGuaranteeForm.isAllLiquidOrBank
+  · unfold evalClassicInterestDueRat classicDailyInterestRate ClassicGuaranteeForm.isAllLiquidOrBank
     simp [hnotle]
-  · unfold classicInterestDueRat classicDailyInterestRate ClassicGuaranteeForm.isAllLiquidOrBank
+  · unfold evalClassicInterestDueRat classicDailyInterestRate ClassicGuaranteeForm.isAllLiquidOrBank
     simp [hnotle]
   · unfold classicPreferentialDailyRate classicStandardDailyRate Rate.toRat
     have hr : ((15 : Nat) : Rat) / ((100000 : Nat) : Rat) =
@@ -2414,20 +2414,20 @@ theorem art197_preferential_rate_is_three_quarters_and_strictly_cheaper
 theorem art173_2_fines_zero_interest_and_eu_funds_blocked
     (asOf : Day) (principalBani : Bani) (days : Nat) (form : ClassicGuaranteeForm)
     (oblClass : ObligationInterestClass) (hasOf : ymd 2025 1 1 ≤ asOf) :
-    classicInterestDueRat .contraventionalFine principalBani days form = .value 0 ∧
-    classicInterestDueRat .nonInterestExemptArt173_2 principalBani days form = .value 0 ∧
-    simplifiedInterestDueRat asOf .contraventionalFine principalBani days false = .value 0 ∧
-    simplifiedInterestDueRat asOf .nonInterestExemptArt173_2 principalBani days false = .value 0 ∧
-    classicInterestDueRat .euFundsTitle principalBani days form = .blocked blockerExternalRegimeOug66_2011 ∧
-    simplifiedInterestDueRat asOf .euFundsTitle principalBani days false = .blocked blockerExternalRegimeOug66_2011 ∧
-    classicInterestDueRat .otherAuthoritySpecialRegime principalBani days form =
+    evalClassicInterestDueRat .contraventionalFine principalBani days form = .value 0 ∧
+    evalClassicInterestDueRat .nonInterestExemptArt173_2 principalBani days form = .value 0 ∧
+    evalSimplifiedInterestDueRat asOf .contraventionalFine principalBani days false = .value 0 ∧
+    evalSimplifiedInterestDueRat asOf .nonInterestExemptArt173_2 principalBani days false = .value 0 ∧
+    evalClassicInterestDueRat .euFundsTitle principalBani days form = .blocked blockerExternalRegimeOug66_2011 ∧
+    evalSimplifiedInterestDueRat asOf .euFundsTitle principalBani days false = .blocked blockerExternalRegimeOug66_2011 ∧
+    evalClassicInterestDueRat .otherAuthoritySpecialRegime principalBani days form =
       .blocked blockerSpecialInterestRegimeArt197_5 ∧
-    simplifiedInterestDueRat asOf .otherAuthoritySpecialRegime principalBani days false =
+    evalSimplifiedInterestDueRat asOf .otherAuthoritySpecialRegime principalBani days false =
       .blocked blockerSpecialInterestRegimeArt197_5 ∧
-    simplifiedInterestDueRat asOf oblClass principalBani days true =
+    evalSimplifiedInterestDueRat asOf oblClass principalBani days true =
       .blocked blockerInsolvencyInterestRegimeArt209_7_6 := by
   have h : ¬ asOf < holidayTableMinDay := Int.not_lt.mpr hasOf
-  refine ⟨rfl, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩ <;> simp [simplifiedInterestDueRat, h]
+  refine ⟨rfl, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩ <;> simp [evalSimplifiedInterestDueRat, h]
 
 /-- Universal theorem (`Art. 193(13)-(14)`): cash/bank/insurance guarantees incur `0%` surcharge and
     never exceed asset-backed guarantee requirements for any non-49 duration. -/
@@ -2528,9 +2528,9 @@ theorem art209_1_simplified_grant_bounded (f : SimplifiedApplicationFacts) (amt 
             cases hr : f.requestedMonths with
             | zero => simp [hr] at h
             | succ _ => omega
-          generalize (if legea170_2026_effDay ≤ f.resolutionDay then !f.inInsolvencyPrevention else true) = insPrevOk at h
+          generalize (if law170_2026_effDay ≤ f.resolutionDay then !f.inInsolvencyPrevention else true) = insPrevOk at h
           generalize (if og31_2022_effDay ≤ f.resolutionDay then !f.mustPayInTermToKeepAuthorizationArt209_1_6_g else true) = authBarOk at h
-          generalize (if legea239_2025_simplifiedEffDay < f.filedOn.serial then
+          generalize (if law239_2025_simplifiedEffDay < f.filedOn.serial then
               f.excludedObligationsPaidArt209_1_6_1 &&
               !(f.debtLines.any (fun l => l.amountBani > 0 && (l.isPriorRevoked_a || l.isStateAid_f)))
             else true) = art61Ok at h
@@ -2541,23 +2541,23 @@ theorem art209_1_simplified_grant_bounded (f : SimplifiedApplicationFacts) (amt 
             · split at h
               · simp only [Verdict.value.injEq, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl⟩ := h
-                unfold simplifiedMaxMonths
+                unfold evalSimplifiedMaxMonths
                 omega
               · split at h
                 · cases h
                 · simp only [Verdict.value.injEq, Option.some.injEq, Prod.mk.injEq] at h
                   obtain ⟨rfl, rfl⟩ := h
-                  unfold simplifiedMaxMonths
+                  unfold evalSimplifiedMaxMonths
                   omega
 
 /-- Universal theorem (`Art. 209^7(1)` & `Art. 209^10(1)`): under live law (`≥ 2023-04-06`), simplified
-    daily interest equals `CpfBridge.art174DailyRate` (`0.02%/day`) and a second maintenance is always barred. -/
+    daily interest equals `CpfBridge.evalArt174DailyRate` (`0.02%/day`) and a second maintenance is always barred. -/
 theorem art209_live_rate_and_single_maintenance (asOf : Day) (hLive : oug20_2023_effDay ≤ asOf)
     (cause : SimplifiedLossCause) (prior : Nat) (hPrior : 1 ≤ prior) (b : Bool) :
-    (simplifiedDailyInterestRate asOf).toRat = art174DailyRate.toRat ∧
+    (simplifiedDailyInterestRate asOf).toRat = evalArt174DailyRate.toRat ∧
     canMaintainSimplifiedRescheduling cause prior b = false := by
   constructor
-  · unfold simplifiedDailyInterestRate art174DailyRate Rate.toRat
+  · unfold simplifiedDailyInterestRate evalArt174DailyRate Rate.toRat
     simp [hLive]
   · unfold canMaintainSimplifiedRescheduling
     cases prior with
@@ -3098,7 +3098,7 @@ private theorem allocateSingleAccountMode_conserves_and_bounds
           · rw [totalAllocated_append]; omega
 
 /-- Universal conservation & no-overpayment theorem (`Arts. 163, 165` — **R12, S03, T02–T05 & U01–U04**):
-    whenever `allocatePaymentArt165Verdict` produces `.value res` (under EITHER `.separateAccount` OR
+    whenever `evalAllocatePaymentArt165Verdict` produces `.value res` (under EITHER `.separateAccount` OR
     `.singleAccountArt163`, across ALL 7 contexts and multi-budget / multi-tier / due-vs-future splits), every ban
     of `paymentBani` is accounted for (`allocated + unallocated = paymentBani`) and total allocated payment
     NEVER exceeds total debt! -/
@@ -3106,7 +3106,7 @@ theorem art165_allocation_conserves_and_never_overpays
     (ctx : ExtinguishmentContext) (mode : PaymentAccountMode)
     (isFee allowFuture : Bool) (choice : Art165TaxpayerChoice)
     (paymentBani : Nat) (obs : List FiscalObligation) (res : AllocationResult)
-    (h : allocatePaymentArt165Verdict ctx mode isFee allowFuture choice paymentBani obs = .value res) :
+    (h : evalAllocatePaymentArt165Verdict ctx mode isFee allowFuture choice paymentBani obs = .value res) :
     totalAllocatedBani res.entries + res.unallocatedBani = paymentBani ∧
     totalAllocatedBani res.entries ≤ totalObligationsBani obs := by
   have heligLe :
@@ -3116,7 +3116,7 @@ theorem art165_allocation_conserves_and_never_overpays
     cases allowFuture with
     | true => simp
     | false => simpa using filter_sum_le (fun o => o.kind != .futureDue) obs
-  unfold allocatePaymentArt165Verdict at h
+  unfold evalAllocatePaymentArt165Verdict at h
   dsimp only at h
   split at h
   · cases h
@@ -3248,12 +3248,12 @@ theorem art270_1_standard_deadline_ge_comm_plus_46 (commDay : Day) (holidays : L
 /-- Universal theorem (`Arts. 272, 278, 279`): structural appeal & *desființare* invariants. -/
 theorem art272_278_279_structural_invariants (n : Nat) (hn : 1 ≤ n) (d s : Nat) :
     appealCompetentOrgan .centralTaxAuthorityAnaf = .ministryOfFinanceSpecializedStructure ∧
-    appealAutoSuspendsEnforcement = false ∧
-    centralPenaltiesAccrueDuringArt278Suspension = false ∧
-    canOrderDesfiintare n = false ∧
-    art278PenaltyAccrualDays d s ≤ d := by
-  refine ⟨rfl, rfl, rfl, ?_, by unfold art278PenaltyAccrualDays; omega⟩
-  unfold canOrderDesfiintare
+    isAppealAutoSuspendsEnforcement = false ∧
+    isCentralPenaltiesAccrueDuringArt278Suspension = false ∧
+    canOrderSettingAside n = false ∧
+    evalArt278PenaltyAccrualDays d s ≤ d := by
+  refine ⟨rfl, rfl, rfl, ?_, by unfold evalArt278PenaltyAccrualDays; omega⟩
+  unfold canOrderSettingAside
   cases n with
   | zero => omega
   | succ _ => rfl
@@ -3447,19 +3447,19 @@ theorem reg_div01_02_03_art92 :
         overdueTaxBani := 100000, anafVerifiedDomicileOperation := false,
         triggeringGroundCured := false, noOtherLitDToGGround := false } = true ∧
     -- Div 3: Art. 92(4^1)-(4^3) dissolution (post-2025-12-18 non-company declarations)
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       { declaredInactiveOn := ⟨2026, 1, 10⟩, evalDay := ymd 2027 1 20,
         reactivatedOn := some (ymd 2027 1 15), hasCriminalReferral := false,
         tradeRegTempInactivityExpiry := none, resumptionStatus := .unknown,
         hasUnpaidFiscalObligations := none, hasOtherEnforceableBudgetClaims := none,
         isCompanyLegea31 := some false } = .value true ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       { declaredInactiveOn := ⟨2026, 1, 10⟩, evalDay := ymd 2027 1 20,
         reactivatedOn := none, hasCriminalReferral := true,
         tradeRegTempInactivityExpiry := none, resumptionStatus := .unknown,
         hasUnpaidFiscalObligations := none, hasOtherEnforceableBudgetClaims := none,
         isCompanyLegea31 := some false } = .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       { declaredInactiveOn := ⟨2026, 1, 10⟩, evalDay := ymd 2027 1 20,
         reactivatedOn := none, hasCriminalReferral := false,
         tradeRegTempInactivityExpiry := some (ymd 2027 7 1), resumptionStatus := .unknown,
@@ -3472,8 +3472,8 @@ theorem reg_div01_02_03_art92 :
 theorem reg_div04_05_inspection_and_doccheck :
     -- Div 4: 2026-03-02 + 15 free days -> earliest start 2026-03-18 (NOT 2026-03-19!)
     inspectionEarliestStartVerdict .medium (ymd 2026 3 2) false none = .value (ymd 2026 3 18) ∧
-    inspectionNoticeCompliantVerdict .medium (ymd 2026 3 2) (ymd 2026 3 17) false none = .value false ∧
-    inspectionNoticeCompliantVerdict .medium (ymd 2026 3 2) (ymd 2026 3 18) false none = .value true ∧
+    evalInspectionNoticeCompliantVerdict .medium (ymd 2026 3 2) (ymd 2026 3 17) false none = .value false ∧
+    evalInspectionNoticeCompliantVerdict .medium (ymd 2026 3 2) (ymd 2026 3 18) false none = .value true ∧
     -- Div 5: inverted dates explicitly blocked
     evalInspectionDurationVerdict
       { size := .other, hasSecondaryEstablishments := false, isNonResident := false }
@@ -3487,12 +3487,12 @@ theorem reg_div04_05_inspection_and_doccheck :
       { size := .other, hasSecondaryEstablishments := false, isNonResident := false }
       (ymd 2026 1 5) (ymd 2026 5 5) [] [] = .value .terminatedDoubleDuration ∧
     -- Art. 149(2),(6) documentary check
-    docCheckStepVerdict
+    evalDocCheckStepVerdict
       { noticeCommDay := ymd 2026 2 2, approvedExtensionDays := 0,
         documentsPresentedOn := none, documentsConfirmDifferences := false,
         documentsCompleteAndCorrect := none } (ymd 2026 3 5) =
       .value .awaitingTaxpayer ∧
-    docCheckStepVerdict
+    evalDocCheckStepVerdict
       { noticeCommDay := ymd 2026 2 2, approvedExtensionDays := 0,
         documentsPresentedOn := none, documentsConfirmDifferences := false,
         documentsCompleteAndCorrect := none } (ymd 2026 3 6) =
@@ -3531,7 +3531,7 @@ theorem reg_div06_07_08_09_10_classic_rescheduling :
         missingRequiredSupportingDocsArt192_3_c := false,
         priorRejectionUnchangedConditionsArt192_3_d := false } = .value (some 60) ∧
     -- Div 9: sliced Art. 181 carve-out -> 5% * (50,000 - 10,000) = 2,000 lei (200,000 bani)
-    revocationPenaltyRat 5000000 1000000 = 200000 ∧
+    evalRevocationPenaltyRat 5000000 1000000 = 200000 ∧
     -- Div 10: Art. 195(10) excluded, OUG 20/2023 2x -> 1x/yr, Art. 209^10(2) maintainable
     canMaintainClassicRescheduling
       { asOf := ymd 2026 8 8, cause := .art195_10, maintenancesThisCalendarYear := 0,
@@ -3588,7 +3588,7 @@ theorem reg_div11_12_simplified_rescheduling :
     & pre-communication rejection + `Art. 278(2),(5)`. -/
 theorem reg_div13_14_15_16_execution_and_appeals :
     -- Div 13: Art. 165 local property owner fine outranks principal
-    vmap (·.entries) (allocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false .none 50000 [
+    vmap (·.entries) (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false .none 50000 [
       { id := 1, budgetId := 1, taxTypeId := 10, origin := .selfDeclaredOrOrdinary, kind := .principalDue,
         ageDay := ymd 2024 1 1, amountBani := 60000 },
       { id := 2, budgetId := 1, taxTypeId := 20, origin := .inspectionAssessedOrFineArt165_8, kind := .localContraventionalFine,
@@ -3614,9 +3614,9 @@ theorem reg_div13_14_15_16_execution_and_appeals :
         mediationStatus := .endedOn (ymd 2026 5 4), facilityRequestedOn := none,
         pendingRefundGeDebtArt220_1 := true, suspendedArt233Or235 := false } = .value false ∧
     -- Div 15: Art. 235(1) rejects zero debt AND checks exact 6-month calendar validity
-    art235SuspensionGuaranteeValidVerdict 0 0 ⟨2026, 1, 15⟩ (ymd 2026 7 15) = .value false ∧
-    art235SuspensionGuaranteeValidVerdict 500000 500000 ⟨2026, 1, 31⟩ (ymd 2026 7 31) = .value true ∧
-    art235SuspensionGuaranteeValidVerdict 500000 500000 ⟨2026, 1, 31⟩ (ymd 2026 7 30) = .value false ∧
+    evalArt235SuspensionGuaranteeValidVerdict 0 0 ⟨2026, 1, 15⟩ (ymd 2026 7 15) = .value false ∧
+    evalArt235SuspensionGuaranteeValidVerdict 500000 500000 ⟨2026, 1, 31⟩ (ymd 2026 7 31) = .value true ∧
+    evalArt235SuspensionGuaranteeValidVerdict 500000 500000 ⟨2026, 1, 31⟩ (ymd 2026 7 30) = .value false ∧
     -- Div 16: Art. 270 rejects invalid civil date 2026-02-30 & pre-communication filing 2026-03-20
     appealDeadlineVerdict ⟨2026, 2, 30⟩ false = .blocked blockerInvalidCivilDate ∧
     isAppealTimelyVerdict ⟨2026, 3, 25⟩ true (ymd 2026 3 20) = .value false ∧
@@ -3626,8 +3626,8 @@ theorem reg_div13_14_15_16_execution_and_appeals :
     appealDeadlineVerdict ⟨2032, 12, 1⟩ true = .blocked (.missing [.historicalText 139 1]) ∧
     -- Art. 278(2) progressive tiers & Art. 278(5) lapse
     art278GuaranteeBaniRat (.pecuniary 250000000) = 1600000 ∧
-    art278_5SuspensionLapsedVerdict (ymd 2026 3 2) none (ymd 2026 5 4) = .value false ∧
-    art278_5SuspensionLapsedVerdict (ymd 2026 3 2) none (ymd 2026 5 5) = .value true := by
+    evalArt278Para5SuspensionLapsedVerdict (ymd 2026 3 2) none (ymd 2026 5 4) = .value false ∧
+    evalArt278Para5SuspensionLapsedVerdict (ymd 2026 3 2) none (ymd 2026 5 5) = .value true := by
   decide +kernel
 
 /-- Comprehensive Wave 3 V1 audit-closure theorem proving EVERY SINGLE ONE of findings `J01–J18`
@@ -3663,29 +3663,29 @@ theorem gold_audit_astra_J01_to_J18_closed :
     canDeclareInactiveVerdict (mkInact (ymd 2025 12 31)) = .value false ∧
     canDeclareInactiveVerdict (mkInact (ymd 2026 1 1)) = .value true ∧
     -- J02 (Art. 92(4^1)-(4^3), Legea 239/2025 Arts. VII(2)-(7)): legacy cohorts & missing debt status
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2025 12 19, none, false, none, .unknown, some false, some false, some false⟩ = .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2026 3 19, none, false, none, .unknown, some false, some false, some false⟩ = .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2026 3 20, none, false, none, .unknown, some false, some false, some false⟩ = .value true ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2022, 1, 10⟩, ymd 2026 1 19, none, false, none, .unknown, some false, some false, some false⟩ = .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2022, 1, 10⟩, ymd 2026 1 20, none, false, none, .unknown, some false, some false, some false⟩ = .value true ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2026 3 20, none, false, none, .unknown, some true, some false, some false⟩ = .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2026 12 19, none, false, none, .unknown, some true, some false, some false⟩ = .value true ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2025 12 19, none, false, none, .unknown, none, none, some false⟩ =
       .blocked blockerMissingArt92TransitionalDebtStatus ∧
     -- J03 (Art. 149(2)): timely incomplete/incorrect docs require assessment/compliance measure; missing blocks
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some false⟩ (ymd 2026 4 15) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some false⟩ (ymd 2026 4 15) =
       .value .assessmentOrComplianceMeasure ∧
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, none⟩ (ymd 2026 4 15) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, none⟩ (ymd 2026 4 15) =
       .blocked blockerMissingArt149DocCompleteness ∧
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some true⟩ (ymd 2026 4 15) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some true⟩ (ymd 2026 4 15) =
       .value .noAdjustment ∧
     -- J04 (Art. 209^1(8)(g), Legea 170/2026 Art. VI(2)): filed 7 Aug & pending on 8 Aug is BARRED; resolved 7 Aug passes
     simplifiedGrantVerdict {(mkSimp ⟨2026, 8, 7⟩ (ymd 2026 8 8)) with inInsolvencyPrevention := true} =
@@ -3700,11 +3700,11 @@ theorem gold_audit_astra_J01_to_J18_closed :
       {(mkSimp ⟨2026, 9, 1⟩ (ymd 2026 9 1)) with mustPayInTermToKeepAuthorizationArt209_1_6_g := true} =
       .value none ∧
     -- J06 (Art. 165(1),(8)): inspection-debt selection pays debt 2 first; equal-date tie blocked in both orders
-    vmap paidIds (allocatePaymentArt165Verdict .standardCentral .separateAccount false false
+    vmap paidIds (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false
         (.byInspectionOrFineIdArt165_8 2) 100 [obB, obA]) = .value [2] ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100 [obA, {obB with ageDay := 10}] =
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100 [obA, {obB with ageDay := 10}] =
       .blocked blockerAmbiguousArt165EqualAgeTie ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100 [{obB with ageDay := 10}, obA] =
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100 [{obB with ageDay := 10}, obA] =
       .blocked blockerAmbiguousArt165EqualAgeTie ∧
     -- J07 (Arts. 230(1), 230^1(1),(5)): pre-summons notice and late Apr 30 request allow execution; Mar 25 stays it
     canContinueForcedExecutionVerdict
@@ -3714,33 +3714,33 @@ theorem gold_audit_astra_J01_to_J18_closed :
     canContinueForcedExecutionVerdict
       { forceBase with facilityRequestedOn := some (ymd 2026 3 25) } = .value false ∧
     -- J08 (Art. 92(4^3)): resumed activity before ONRC temp-inactivity expiry prevents dissolution
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 2, none, false, some (ymd 2027 7 1), .resumedOn (ymd 2027 6 30), none, none, some false⟩ =
       .value false ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 2, none, false, some (ymd 2027 7 1), .notResumed, none, none, some false⟩ =
       .value true ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 2, none, false, some (ymd 2027 7 1), .unknown, none, none, some false⟩ =
       .blocked blockerMissingArt92ResumptionStatus ∧
     -- J09 (Art. 122(4)): insolvency exception requires communication AT commencement (commDay == startDay)
-    inspectionNoticeCompliantVerdict .other (ymd 2026 3 2) (ymd 2026 3 5) false (some .insolvency) =
+    evalInspectionNoticeCompliantVerdict .other (ymd 2026 3 2) (ymd 2026 3 5) false (some .insolvency) =
       .value false ∧
-    inspectionNoticeCompliantVerdict .other (ymd 2026 3 5) (ymd 2026 3 5) false (some .insolvency) =
+    evalInspectionNoticeCompliantVerdict .other (ymd 2026 3 5) (ymd 2026 3 5) false (some .insolvency) =
       .value true ∧
     -- J10 (Arts. 126(2), 130(2)): 10-day Art. 9 hearing excluded -> 96 - 10 = 86 <= 90 (not terminated)
     evalInspectionDurationVerdict small 0 96 [] [(80, 90)] = .value .exceededPrimaryBeforeDouble ∧
     evalInspectionDurationVerdict small 0 96 [] [] = .value .terminatedDoubleDuration ∧
     -- J11 (Art. 149(1)-(2)): on Mar 3, docs first presented Mar 12 are not yet presented -> awaitingTaxpayer
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), true, some true⟩ (ymd 2026 3 3) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), true, some true⟩ (ymd 2026 3 3) =
       .value .awaitingTaxpayer ∧
     -- J12 (Art. 206(2)(b)): low-fiscal-risk route waives Art. 186(1)(a) financial difficulty
     classicMaxGrantableMonthsVerdict
       ⟨.legalPerson, 1000000, 12, .lowFiscalRiskArt206, false, false, false, true, false, true, false, false, false, false⟩ =
       .value (some 12) ∧
-    -- J13 (Arts. 186(4), 208(1)): exact 50% security blocks in classicLatePenaltyOutcome too
-    classicLatePenaltyOutcome (.insufficient 5000 10000) .active = .blocked gapArt186_4ExactlyHalf ∧
-    classicLatePenaltyOutcome (.insufficient 4999 10000) .active = .value .includedInScheduleNotDeferred ∧
+    -- J13 (Arts. 186(4), 208(1)): exact 50% security blocks in evalClassicLatePenaltyOutcome too
+    evalClassicLatePenaltyOutcome (.insufficient 5000 10000) .active = .blocked gapArt186_4ExactlyHalf ∧
+    evalClassicLatePenaltyOutcome (.insufficient 4999 10000) .active = .value .includedInScheduleNotDeferred ∧
     -- J14 (Art. 200(1)): lost Art. 186/192 financial capacity bars classic maintenance
     canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, false⟩ = .value false ∧
     canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, true⟩ = .value true ∧
@@ -3752,16 +3752,16 @@ theorem gold_audit_astra_J01_to_J18_closed :
       {(mkSimp ⟨2026, 1, 15⟩ (ymd 2026 1 15)) with excludedObligationsPaidArt209_1_6_1 := false} =
       .value none ∧
     -- J16 (Art. 165(2),(6)-(7)): Art. 1 pct. 36 fee exempt from fine diversion + insolvency/preventive/subsidy contexts
-    vmap paidIds (allocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false (.byTaxTypeArt165_1 10) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false (.byTaxTypeArt165_1 10) 100
         [⟨2, 1, 10, .selfDeclaredOrOrdinary, .feeArt1Pct36, 20, 100⟩,
          ⟨1, 1, 20, .inspectionAssessedOrFineArt165_8, .localContraventionalFine, 10, 100⟩]) = .value [2] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false .none 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false .none 100
         [⟨1, 1, 10, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 10, 100⟩,
          ⟨2, 1, 10, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩]) = .value [2] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false .none 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false .none 100
         [⟨1, 1, 10, .selfDeclaredOrOrdinary, .preventiveRestructuringPlan, 10, 100⟩,
          ⟨2, 1, 10, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩]) = .value [2] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false .none 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false .none 100
         [⟨1, 1, 10, .selfDeclaredOrOrdinary, .principalDue, 10, 100⟩,
          ⟨2, 1, 10, .selfDeclaredOrOrdinary, .subsidyPeriodObligation, 20, 100⟩]) = .value [2] ∧
     -- J17 (Arts. 75, 281(5)): Sat 2026-09-12 rolls to Mon 2026-09-14 -> Sun 13 Sep is false, Tue 15 Sep is true
@@ -3769,13 +3769,13 @@ theorem gold_audit_astra_J01_to_J18_closed :
     canBypassAppealAfter6MonthsVerdict ⟨2026, 3, 12⟩ 0 (ymd 2026 9 14) = .value false ∧
     canBypassAppealAfter6MonthsVerdict ⟨2026, 3, 12⟩ 0 (ymd 2026 9 15) = .value true ∧
     -- J18 (Arts. 173(2), 197(1), 209^7(1)): fines accrue 0 interest; EU-fund titles block on OUG 66/2011
-    classicInterestDueRat .contraventionalFine 1000000 1 .debtorAssetSeizure = .value 0 ∧
-    simplifiedInterestDueRat (ymd 2026 1 1) .contraventionalFine 1000000 1 false = .value 0 ∧
-    classicInterestDueRat .ordinaryFiscalPrincipal 1000000 1 .debtorAssetSeizure = .value 200 ∧
-    simplifiedInterestDueRat (ymd 2026 1 1) .ordinaryFiscalPrincipal 1000000 1 false = .value 200 ∧
-    classicInterestDueRat .euFundsTitle 1000000 1 .debtorAssetSeizure =
+    evalClassicInterestDueRat .contraventionalFine 1000000 1 .debtorAssetSeizure = .value 0 ∧
+    evalSimplifiedInterestDueRat (ymd 2026 1 1) .contraventionalFine 1000000 1 false = .value 0 ∧
+    evalClassicInterestDueRat .ordinaryFiscalPrincipal 1000000 1 .debtorAssetSeizure = .value 200 ∧
+    evalSimplifiedInterestDueRat (ymd 2026 1 1) .ordinaryFiscalPrincipal 1000000 1 false = .value 200 ∧
+    evalClassicInterestDueRat .euFundsTitle 1000000 1 .debtorAssetSeizure =
       .blocked blockerExternalRegimeOug66_2011 ∧
-    simplifiedInterestDueRat (ymd 2026 1 1) .euFundsTitle 1000000 1 false =
+    evalSimplifiedInterestDueRat (ymd 2026 1 1) .euFundsTitle 1000000 1 false =
       .blocked blockerExternalRegimeOug66_2011 := by
   dsimp only
   repeat' apply And.intro
@@ -3811,32 +3811,32 @@ theorem gold_audit_astra_R01_to_R13_closed :
         facilityRequestedOn := none, pendingRefundGeDebtArt220_1 := false,
         suspendedArt233Or235 := false }
     -- R01 (Legea 239/2025 Art. VII(6)): 1-year deadline is 2026-12-18 inclusive (true on 18 Dec, false on 17 Dec)
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 17) (some true) (some false)) = .value false ∧
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some true) (some false)) = .value true ∧
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 19) (some true) (some false)) = .value true ∧
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 17) (some true) (some false)) = .value false ∧
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some true) (some false)) = .value true ∧
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 19) (some true) (some false)) = .value true ∧
     -- R02 (Legea 239/2025 Arts. VII(4), VIII(1-2,15)): Legea 31/1990 SRL routed to ONRC, NOT ANAF direct petition; none blocks
-    art92DissolutionRouteVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
+    evalArt92DissolutionRouteVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
       .value .onrcRegistrarListArtVIII ∧
-    art92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
+    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
       .value false ∧
-    art92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := none} =
+    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := none} =
       .blocked blockerMissingArt92CompanyRoute ∧
     -- R03 (Art. 165(1),(8)): tax-type designation pays older VAT first (even over older CIT); Art. 165(8) ID choice blocked on ordinary VAT
-    vmap paidIds (allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 100) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 100) 100
         [citOld, vatNew, vatOld]) = .value [1] ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
         [citOld, vatNew, vatOld] = .blocked blockerInvalidArt165_8Designation ∧
     -- R04 (Art. 165(5)-(7)): statutory priority strictly dominates taxpayer tax-type designation
-    vmap paidIds (allocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byTaxTypeArt165_1 200) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byTaxTypeArt165_1 200) 100
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .subsidyPeriodObligation, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .principalDue, 10, 100⟩]) = .value [1] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .deferralBeneficiary .separateAccount false false (.byTaxTypeArt165_1 200) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .deferralBeneficiary .separateAccount false false (.byTaxTypeArt165_1 200) 100
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .nonDeferredObligation, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .deferredObligation, 10, 100⟩]) = .value [1] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 200) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 200) 100
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .insolvencyReorganizationPlan, 10, 100⟩]) = .value [1] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 200) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 200) 100
         [⟨1, 1, 100, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩,
          ⟨2, 1, 200, .selfDeclaredOrOrdinary, .preventiveRestructuringPlan, 10, 100⟩]) = .value [1] ∧
     -- R05 (Art. 230^1(2),(4)-(6)): open mediation stays execution on May 1; unknown completion blocks (never premature true)
@@ -3845,22 +3845,22 @@ theorem gold_audit_astra_R01_to_R13_closed :
       .blocked blockerMissingArt230_1MediationEnd ∧
     canContinueForcedExecutionVerdict { forceOpen with mediationStatus := .endedOn (ymd 2026 4 30) } = .value false ∧
     -- R06 (Legea 239/2025 Art. VII(2),(6)): exact entry-day declaration 2025-12-18 blocks on statutory boundary gap
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       {(legacyNonCo (ymd 2026 12 19) none none) with declaredInactiveOn := ⟨2025, 12, 18⟩} =
-      .blocked gapLegea239ArtVII_EntryDayBoundary ∧
+      .blocked gapLaw239ArtVII_EntryDayBoundary ∧
     -- R07 (Legea 239/2025 Art. VII(3)-(4),(6)): zero tax debt + enforceable non-tax budget claim avoids 90-day debt-free route; missing blocks
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) (some true)) = .value false ∧
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some false) (some true)) = .value true ∧
-    art92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) none) =
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) (some true)) = .value false ∧
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some false) (some true)) = .value true ∧
+    evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) none) =
       .blocked blockerMissingArt92TransitionalDebtStatus ∧
     -- R08 (Art. 92(4^3)): resuming activity on Jul 2 (after Jul 1 expiry, before Jul 3 filing) prevents dissolution
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 3, none, false, some (ymd 2027 7 1), .resumedOn (ymd 2027 7 2), none, none, some false⟩ =
       .value false ∧
     -- R09 (Art. 149(2)): ALL three triggers preserve statutory alternative .assessmentOrComplianceMeasure
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, none, false, some false⟩ (ymd 2026 4 15) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, none, false, some false⟩ (ymd 2026 4 15) =
       .value .assessmentOrComplianceMeasure ∧
-    docCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), true, some true⟩ (ymd 2026 4 15) =
+    evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), true, some true⟩ (ymd 2026 4 15) =
       .value .assessmentOrComplianceMeasure ∧
     -- R10 (OUG 20/2023 Art. III(1), Art. 209^1(6)(h)-(j)): strictly after 2023-04-06 (Apr 6 grants, Apr 7 excluded)
     simplifiedGrantVerdict {(mkSimp ⟨2023, 4, 6⟩) with debtLines := [⟨1000000, false, false, false, false, true, false⟩]} =
@@ -3873,14 +3873,14 @@ theorem gold_audit_astra_R01_to_R13_closed :
     simplifiedGrantVerdict {(mkSimp ⟨2026, 1, 15⟩) with excludedObligationsPaidArt209_1_6_1 := false} =
       .value none ∧
     -- R12 (Art. 165(1),(8)): sole public allocator blocks underfunded equal-age ties in both list orders
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100
       [vatOld, {vatNew with ageDay := 10}] = .blocked blockerAmbiguousArt165EqualAgeTie ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false .none 100
       [{vatNew with ageDay := 10}, vatOld] = .blocked blockerAmbiguousArt165EqualAgeTie ∧
     -- R13 (Arts. 197(5), 209^7(5)): non-EU special-regime claims block onto dedicated blockerSpecialInterestRegimeArt197_5
-    classicInterestDueRat .otherAuthoritySpecialRegime 1000000 1 .treasuryCash =
+    evalClassicInterestDueRat .otherAuthoritySpecialRegime 1000000 1 .treasuryCash =
       .blocked blockerSpecialInterestRegimeArt197_5 ∧
-    simplifiedInterestDueRat (ymd 2026 1 1) .otherAuthoritySpecialRegime 1000000 1 false =
+    evalSimplifiedInterestDueRat (ymd 2026 1 1) .otherAuthoritySpecialRegime 1000000 1 false =
       .blocked blockerSpecialInterestRegimeArt197_5 ∧
     blockerSpecialInterestRegimeArt197_5 ≠ blockerExternalRegimeOug66_2011 := by
   dsimp only
@@ -3915,42 +3915,42 @@ theorem gold_audit_astra_S01_to_S05_closed :
     simplifiedGrantVerdict {(jan14 600000 400000) with filedOn := ⟨2026, 1, 15⟩, resolutionDay := ymd 2026 1 15} =
       .value none ∧
     -- S02 (Art. 165(6)(a),(c), (6^1)(a)): mandatory age order ignores byTaxTypeArt165_1 in insolvency & preventive restructuring
-    vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
       [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 20, 100⟩,
        ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyOutsideCreditorClaims, 10, 100⟩]) = .value [1] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false (.byTaxTypeArt165_1 8) 100
       [⟨2, 1, 8, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 20, 100⟩,
        ⟨1, 1, 7, .selfDeclaredOrOrdinary, .insolvencyCreditorClaimsBankruptcy, 10, 100⟩]) = .value [1] ∧
-    vmap paidIds (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 8) 100
+    vmap paidIds (evalAllocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byTaxTypeArt165_1 8) 100
       [⟨2, 1, 8, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 20, 100⟩,
        ⟨1, 1, 7, .selfDeclaredOrOrdinary, .preventiveOutsideRestructuring, 10, 100⟩]) = .value [1] ∧
     -- S03 (Arts. 163(3-5),(7), 165(1)): separate-account excess stays unallocated (100/0 + 50); single-account distributes 50/50
     vmap (fun r => (r.entries.map (fun e => (e.obligationId, e.paidBani)), r.unallocatedBani))
-      (allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 7) 150 [obB, obA]) =
+      (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 7) 150 [obB, obA]) =
       .value ([(1, 100), (2, 0)], 50) ∧
     vmap (fun r => (r.entries.map (fun e => (e.obligationId, e.paidBani)), r.unallocatedBani))
-      (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [obB, obA]) =
+      (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [obB, obA]) =
       .value ([(1, 50), (2, 50)], 0) ∧
     vmap (fun r => (r.entries.map (fun e => (e.obligationId, e.paidBani)), r.unallocatedBani))
-      (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
+      (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
         [obB, ⟨11, 1, 7, .selfDeclaredOrOrdinary, .principalDue, 10, 40⟩,
               ⟨12, 1, 7, .selfDeclaredOrOrdinary, .principalDue, 20, 60⟩]) =
       .value ([(11, 40), (12, 10), (2, 50)], 0) ∧
-    allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
+    evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
       [obA, obB, ⟨3, 1, 9, .selfDeclaredOrOrdinary, .principalDue, 30, 100⟩] =
       .blocked blockerArt163ProportionalRounding ∧
     -- S04 (Art. 92(4^1)-(4^3)): evalDay before declaredInactiveOn returns .none / false even with earlier temp expiry
-    art92DissolutionRouteVerdict
+    evalArt92DissolutionRouteVerdict
       ⟨⟨2026, 1, 15⟩, ymd 2026 1 10, none, false, some (ymd 2026 1 5), .notResumed, none, none, some false⟩ =
       .value .none ∧
-    art92AnafMustRequestDissolutionVerdict
+    evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 15⟩, ymd 2026 1 10, none, false, some (ymd 2026 1 5), .notResumed, none, none, some false⟩ =
       .value false ∧
     -- S05 (Art. 165(1),(8)): absent inspection ID or absent tax type blocks rather than silently paying obligation 1
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 99) 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 99) 100
       [{ obA with origin := .inspectionAssessedOrFineArt165_8 }, { obB with origin := .inspectionAssessedOrFineArt165_8 }] =
       .blocked blockerInvalidArt165_8Designation ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 99) 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 99) 100
       [obA, obB] = .blocked blockerUnknownArt165DesignationTarget := by
   dsimp only
   repeat' apply And.intro
@@ -4002,44 +4002,44 @@ theorem gold_audit_astra_T01_to_T05_closed :
     simplifiedGrantVerdict t01Disjoint = .value none ∧
     simplifiedGrantVerdict t01SingleExcl = .value (some (600000, 12)) ∧
     -- T02 (Art. 163(3-5)): distinct budget/fund Stage 1 proportional split 50/50 vs same-budget withholding priority 100/0
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [wB1, pB2]) =
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [wB1, pB2]) =
       .value ([(1, 50), (2, 50)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [wB1, pB1]) =
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100 [wB1, pB1]) =
       .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 200
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 200
       [wB1, pB1, ⟨3, 2, 9, .selfDeclaredOrOrdinary, .principalDue, 10, 200⟩]) =
       .value ([(1, 100), (2, 0), (3, 100)], 0) ∧
-    allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
+    evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false false .none 100
       [wB1, ⟨2, 2, 8, .selfDeclaredOrOrdinary, .principalDue, 10, 200⟩] =
       .blocked blockerArt163ProportionalRounding ∧
     -- T03 (Arts. 163(2-5), 165(2)): local single-account proportional split 50/50; mandatory fine priority before split unless isFee
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 false false .none 100 [locA, locB]) =
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 false false .none 100 [locA, locB]) =
       .value ([(1, 50), (2, 50)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 false false .none 100 [locFine, locA, locB]) =
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 false false .none 100 [locFine, locA, locB]) =
       .value ([(3, 40), (1, 30), (2, 30)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 true false .none 100 [locFine, locA, locB]) =
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .singleAccountArt163 true false .none 100 [locFine, locA, locB]) =
       .value ([(1, 50), (2, 50), (3, 0)], 0) ∧
     -- T04 (Arts. 163(7), 165(8)): separate-account Art. 165(8) selection NEVER spills excess onto another tax type
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
       [inspA, ordB]) = .value ([(1, 100), (2, 0)], 50) ∧
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
       [inspA, ordB]) = .value ([(1, 100), (2, 0)], 50) ∧
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 150
       [inspA, ordB, sameTypeA2]) = .value ([(1, 100), (3, 40), (2, 0)], 10) ∧
     -- T05 (Arts. 163(10), 165(6)(a),(c), (6^1)(a), (8)): mandatory age order overrides Art. 165(8) AND Art. 165(1) in BOTH modes
-    vmap summary (allocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
       [insOut1, insOut2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
       [insOut1, insOut2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
       [insBk1, insBk2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .insolvency .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .insolvency .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
       [insBk1, insBk2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .preventiveRestructuring .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .preventiveRestructuring .singleAccountArt163 false false (.byInspectionOrFineIdArt165_8 2) 100
       [prev1, prev2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .preventiveRestructuring .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 100
       [prev1, prev2]) = .value ([(1, 100), (2, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byTaxTypeArt165_1 8) 100
+    vmap summary (evalAllocatePaymentArt165Verdict .insolvency .singleAccountArt163 false false (.byTaxTypeArt165_1 8) 100
       [insOut1, insOut2]) = .value ([(1, 100), (2, 0)], 0) := by
   dsimp only
   repeat' apply And.intro
@@ -4081,49 +4081,49 @@ theorem gold_audit_astra63_U01_to_U07_closed :
         mustPayInTermToKeepAuthorizationArt209_1_6_g := false,
         priorRejectionUnchangedConditionsArt209_3_4_c := false }
     -- U01 (Arts. 163(3-5), 165(1)(a-b)): Stage 1 budget split separates due from future; only surplus reaches future
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 100
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 100
       [aDue, bDue, bFut]) = .value ([(1, 50), (2, 50), (3, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 200
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 200
       [aDue, bDue, bFut]) = .value ([(1, 100), (2, 100), (3, 0)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 300
+    vmap summary (evalAllocatePaymentArt165Verdict .standardCentral .singleAccountArt163 false true .none 300
       [aDue, bDue, aFut, bFut]) = .value ([(1, 100), (2, 100), (4, 50), (3, 50)], 0) ∧
     -- U02 (Arts. 163(7), 165(2)): local separate-account fee payment blocks undesignated multi-type & never spills to fine
-    allocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false .none 150
+    evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false .none 150
       [locFee, locFine] = .blocked blockerMissingArt163SeparateAccountTaxType ∧
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false (.byTaxTypeArt165_1 10) 150
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount true false (.byTaxTypeArt165_1 10) 150
       [locFee, locFine]) = .value ([(1, 100), (2, 0)], 50) ∧
-    vmap summary (allocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false (.byTaxTypeArt165_1 10) 150
+    vmap summary (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false (.byTaxTypeArt165_1 10) 150
       [locFee, locFine]) = .value ([(2, 100), (1, 50)], 0) ∧
     -- U03 (Arts. 163(3-5),(7),(10), 165(7)): subsidy priority peeled off first, then normal account mode rules apply
-    vmap summary (allocatePaymentArt165Verdict .subsidyPeriodPriority .singleAccountArt163 false false .none 140
+    vmap summary (evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .singleAccountArt163 false false .none 140
       [subPrio, subOrdA, subOrdB]) = .value ([(1, 40), (2, 50), (3, 50)], 0) ∧
-    vmap summary (allocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byTaxTypeArt165_1 7) 190
+    vmap summary (evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byTaxTypeArt165_1 7) 190
       [subPrio, subOrdA, subOrdB]) = .value ([(1, 40), (2, 100), (3, 0)], 50) ∧
-    vmap summary (allocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 190
+    vmap summary (evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false (.byInspectionOrFineIdArt165_8 2) 190
       [subPrio, subOrdA, subOrdB]) = .value ([(1, 40), (2, 100), (3, 0)], 50) ∧
-    allocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false .none 140
+    evalAllocatePaymentArt165Verdict .subsidyPeriodPriority .separateAccount false false .none 140
       [subPrio, subOrdA, subOrdB] = .blocked blockerMissingArt163SeparateAccountTaxType ∧
     -- U04 (Art. 165): duplicate obligationId values blocked regardless of list order
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 100
       [dup1, dup2] = .blocked blockerDuplicateArt165ObligationId ∧
-    allocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 100
+    evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byInspectionOrFineIdArt165_8 1) 100
       [dup2, dup1] = .blocked blockerDuplicateArt165ObligationId ∧
     -- U05 (Art. 193(3)-(4)): public entity with 60k assets & 101k req must furnish 60k; 0 assets exempt; none blocks
-    classicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 6000000) .legalPerson 10000000 = .value false ∧
-    classicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 0) .legalPerson 10000000 = .value true ∧
-    classicGuaranteeExemptVerdict (ymd 2026 8 8) true none .legalPerson 10000000 =
+    evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 6000000) .legalPerson 10000000 = .value false ∧
+    evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 0) .legalPerson 10000000 = .value true ∧
+    evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true none .legalPerson 10000000 =
       .blocked blockerMissingArt193_4PublicEntityAssets ∧
-    classicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 6000000) =
+    evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 6000000) =
       .value 6000000 ∧
-    classicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 15000000) =
+    evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 15000000) =
       .value 10100000 ∧
-    classicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 0) = .value 0 ∧
-    classicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true none =
+    evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 0) = .value 0 ∧
+    evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true none =
       .blocked blockerMissingArt193_4PublicEntityAssets ∧
     -- U06 (Art. 209^7(6)): insolvency observation/reorganization blocks simplified interest; ordinary debtor gets 0.02%/day
-    simplifiedInterestDueRat (ymd 2026 6 1) .ordinaryFiscalPrincipal 600000 1 true =
+    evalSimplifiedInterestDueRat (ymd 2026 6 1) .ordinaryFiscalPrincipal 600000 1 true =
       .blocked blockerInsolvencyInterestRegimeArt209_7_6 ∧
-    simplifiedInterestDueRat (ymd 2026 6 1) .ordinaryFiscalPrincipal 600000 1 false = .value 120 ∧
+    evalSimplifiedInterestDueRat (ymd 2026 6 1) .ordinaryFiscalPrincipal 600000 1 false = .value 120 ∧
     -- U07 (Arts. 192(3)(c-d), 209^3(4)(c)): missing docs & unchanged prior-rejected resubmission refused
     classicMaxGrantableMonthsVerdict classicOk = .value (some 12) ∧
     classicMaxGrantableMonthsVerdict { classicOk with missingRequiredSupportingDocsArt192_3_c := true } = .value none ∧
@@ -4139,9 +4139,9 @@ theorem gold_audit_astra63_U01_to_U07_closed :
 /-- Art. 276(5) measures the oral-hearing period "de la data înregistrării contestației": a registration on
     15 December 2024 is before coverage although its deadline would fall in 2025. -/
 theorem deadline_governed_by_its_starting_event :
-    appealOralHearingDeadlineVerdict (ymd 2024 12 15) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    appealOralHearingDeadlineVerdict (ymd 2025 1 2) = .value (ymd 2025 2 3) ∧
-    cpfArt205CalendarDeadlineVerdict (ymd 2024 12 20) 30 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalAppealOralHearingDeadlineVerdict (ymd 2024 12 15) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalAppealOralHearingDeadlineVerdict (ymd 2025 1 2) = .value (ymd 2025 2 3) ∧
+    evalCpfArt205CalendarDeadlineVerdict (ymd 2024 12 20) 30 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     cpcMonthsDeadlineVerdict ⟨2024, 12, 15⟩ 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 

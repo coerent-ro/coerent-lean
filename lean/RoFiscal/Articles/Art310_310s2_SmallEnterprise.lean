@@ -13,7 +13,7 @@ namespace RoFiscal.Articles.Art310_310s2_SmallEnterprise
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (isNonWorkingDay nextWorkingDayVerdict prevWorkingDayVerdict roHolidays2025_2032)
+open RoFiscal.Procedure.CpfBridge (isNonWorkingDay evalNextWorkingDayVerdict evalPrevWorkingDayVerdict roHolidaysFullSpan)
 
 /-! ## 1. Corpus Source Pins (10 Dec 2026 Snapshot — All 41 Active Leaves of Arts. 310, 310^1, 310^2) -/
 
@@ -76,18 +76,18 @@ theorem art310_310s2_source_pins_verified :
 /-! ## 2. Statutory Constants & Calendar / Working-Day Helpers -/
 
 /-- Domestic SME VAT exemption annual turnover ceiling: `395,000 lei` (`39,500,000 bani`, `Art. 310(1)`). -/
-def domesticSmeCeilingArt310Bani : Int := 39500000
+def domesticSmallEnterpriseCeilingArt310Bani : Int := 39500000
 
 /-- EU cross-border SME annual Union-wide turnover ceiling: `100,000 EUR` (`Art. 310^1(1)(a)`, `Art. 310^2(1)(a)`). -/
-def euSmeCeilingArt310s1Eur : Rat := 100000
+def euSmallEnterpriseCeilingArt310s1Eur : Rat := 100000
 
 /-- Effective date of EU SME Directive (EU) 2020/285 (`2025-01-01`), earliest date another Member State
     could communicate a Romanian-valid EX code covered by `OG 22/2025 Art. III(6)`. -/
-def euSmeDirectiveEffectiveDay : Day := ymd 2025 1 1
+def euSmallEnterpriseDirectiveEffectiveDay : Day := ymd 2025 1 1
 
 /-- Start of August 2025 (`2025-08-01`), start of the `OG 22/2025 Art. III(1)` transitional window
     for dual-threshold (`300,000` / `395,000 lei`) crossings due by `10 September 2025`. -/
-def og22August2025StartDay : Day := ymd 2025 8 1
+def og22_2025StartDay : Day := ymd 2025 8 1
 
 /-- Transitional registration date (`2025-09-10`) under `OG 22/2025 Art. III(1)` for businesses exceeding
     both `300,000 lei` and `395,000 lei` during August 2025. -/
@@ -95,7 +95,7 @@ def og22AugustDualCrossingRegDay : Day := ymd 2025 9 10
 
 /-- Pre-OG 22/2025 domestic SME ceiling (`300,000 lei` = `30,000,000 bani`), relevant to 2024 turnover
     under `OG 22/2025 Art. III(2)`. -/
-def legacySmeCeiling300kBani : Int := 30000000
+def legacySmallEnterpriseCeiling300kBani : Int := 30000000
 
 /-- Effective date of OG 22/2025 (`2025-09-01`), introducing the `395,000 lei` ceiling, crossing-day effective
     registration (`Art. 310(6)–(6^2)`), and EU cross-border SME schemes (`Arts. 310^1` and `310^2`). -/
@@ -115,28 +115,28 @@ def beforeOg22Blocker (d : Day) : Blocker :=
     `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
 theorem sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : og22EffectiveDay ≤ d) :
     (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
-      .value domesticSmeCeilingArt310Bani ∧
+      .value domesticSmallEnterpriseCeilingArt310Bani ∧
     (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d).map (fun (eur : Nat) => (eur : Rat)) =
-      .value euSmeCeilingArt310s1Eur := by
+      .value euSmallEnterpriseCeilingArt310s1Eur := by
   have h1 : ymd 2025 9 1 ≤ d := hInForce
   have h2 : ¬ d < ymd 2025 9 1 := Int.not_lt.mpr h1
   have h3 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h1)
   unfold Schedule.eval Schedule.on Schedule.stepOn
   simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling,
-    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, domesticSmeCeilingArt310Bani,
-    euSmeCeilingArt310s1Eur, Verdict.map, h1, h2, h3]
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, domesticSmallEnterpriseCeilingArt310Bani,
+    euSmallEnterpriseCeilingArt310s1Eur, Verdict.map, h1, h2, h3]
 
 /-- The ceiling of the text in force before `OG nr. 22/2025` is the scheduled ceiling on every covered day
     before `2025-09-01`: `300,000 lei`. -/
 theorem legacy_sme_ceiling_is_the_scheduled_ceiling (d : Day)
     (hCovered : firstCoveredDay ≤ d) (hBefore : d < og22EffectiveDay) :
     (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
-      .value legacySmeCeiling300kBani := by
+      .value legacySmallEnterpriseCeiling300kBani := by
   have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
   have h2 : d < ymd 2025 9 1 := hBefore
   have h3 : ¬ ymd 2025 9 1 ≤ d := Int.not_le.mpr h2
   unfold Schedule.eval Schedule.on Schedule.stepOn
-  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, legacySmeCeiling300kBani, Verdict.map,
+  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, legacySmallEnterpriseCeiling300kBani, Verdict.map,
     h1, h3]
 
 private def nextMonthYM (y : Int) (m : Nat) : Int × Nat :=
@@ -161,7 +161,7 @@ private def quarterBoundsDay (y : Int) (q : Nat) : Day × Day :=
 /-- Voluntary cessation effective date under BOTH `Art. 310^1(8)` and `Art. 310^2(3)(c)`:
     - 1st day of the next calendar quarter if notice received in months 1 or 2 of a quarter;
     - 1st day of the 2nd month of the next calendar quarter if received in the last month (Mar/Jun/Sep/Dec). -/
-def crossBorderSmeVoluntaryCessationDay (noticeYear : Int) (noticeMonth : Nat) : Day :=
+def crossBorderSmallEnterpriseVoluntaryCessationDay (noticeYear : Int) (noticeMonth : Nat) : Day :=
   let q := quarterOfMonth noticeMonth
   let (nextQYear, nextQFirstMonth) : Int × Nat :=
     if q == 4 then (noticeYear + 1, 1) else (noticeYear, q * 3 + 1)
@@ -179,7 +179,7 @@ def quarterlyReportStrictDueDay (year : Int) (quarter : Nat) : Day :=
   | 3 => ymd year 10 31
   | _ => ymd (year + 1) 1 31
 
-/-- Advances `startDay` by exactly `n` Romanian working days strictly within `roHolidays2025_2032`
+/-- Advances `startDay` by exactly `n` Romanian working days strictly within `roHolidaysFullSpan`
     (`2025-01-01` .. `2032-12-31`). Blocks cleanly outside calendar bounds. -/
 private def addWorkingDaysLoop (cur : Day) (remaining : Nat) (fuel : Nat) : Verdict Day :=
   let calStart := ymd 2025 1 1
@@ -195,7 +195,7 @@ private def addWorkingDaysLoop (cur : Day) (remaining : Nat) (fuel : Nat) : Verd
           let nxt := cur + 1
           if nxt < calStart || calEnd < nxt then
             .blocked (.outOfScope 310199)
-          else if isNonWorkingDay nxt roHolidays2025_2032 then
+          else if isNonWorkingDay nxt roHolidaysFullSpan then
             addWorkingDaysLoop nxt (r + 1) f
           else
             addWorkingDaysLoop nxt r f
@@ -216,8 +216,8 @@ private def dec25ToDec21? (d : Day) : Option Day :=
 
 private def centralDueDay (stat : Day) : Verdict Day :=
   match dec25ToDec21? stat with
-  | some dec21 => prevWorkingDayVerdict dec21
-  | none => nextWorkingDayVerdict stat
+  | some dec21 => evalPrevWorkingDayVerdict dec21
+  | none => evalNextWorkingDayVerdict stat
 
 private def intMax0 (x : Int) : Int :=
   if x < 0 then 0 else x
@@ -261,12 +261,12 @@ private def art310StartupEstCheck
     (estOpt : Option Int) : Verdict (Option Bool) :=
   if !isNew then .value none
   else match estOpt with
-  | some est => .value (some (decide (est ≥ domesticSmeCeilingArt310Bani)))
+  | some est => .value (some (decide (est ≥ domesticSmallEnterpriseCeilingArt310Bani)))
   | none =>
       if estRo && !opts && !actualExceeds then .blocked (.disputed 310106)
       else .value none
 
-def evalArt310DomesticSmeExemptionAndTurnover
+def evalArt310DomesticSmallEnterpriseExemptionAndTurnover
     (establishedInRomania : Bool)
     (isNewlyEstablishedInYear : Bool)
     (declaredStartupEstimateArt310_4Bani : Option Int := none)
@@ -298,7 +298,7 @@ def evalArt310DomesticSmeExemptionAndTurnover
     -- Art. 310(1), (5), (6): actual realized turnover crosses ONLY when strictly above 395,000 lei.
     let actualExceeds : Bool :=
       if exclusivelyExemptArt292WithoutDeduction then false
-      else decide (refTurnover > domesticSmeCeilingArt310Bani)
+      else decide (refTurnover > domesticSmallEnterpriseCeilingArt310Bani)
     -- Art. 310(4): newly established business must declare opening estimate STRICTLY below 395,000 lei
     -- (applies even when exclusively Art. 292 exempt so long as opening estimate can change SME eligibility).
     Core.Verdict.bind (art310StartupEstCheck isNewlyEstablishedInYear establishedInRomania optsForNormalRegimeArt310_3
@@ -310,7 +310,7 @@ def evalArt310DomesticSmeExemptionAndTurnover
       -- WITHOUT disqualifying the taxpayer from SME exemption on other Art. 268(1) domestic operations!
       let newVehCarveOut : Bool := taxpayerElig && queriedTxnIsNewVehicleIcSupplyArt294_2b
       let txnExempt : Bool := taxpayerElig && !queriedTxnIsNewVehicleIcSupplyArt294_2b
-      let headroom : Int := intMax0 (domesticSmeCeilingArt310Bani - refTurnover)
+      let headroom : Int := intMax0 (domesticSmallEnterpriseCeilingArt310Bani - refTurnover)
       -- Art. 310(10)(a)-(b): strictly establishes prohibitions when domestic SME applies (`some false`);
       -- outside domestic SME, affirmative deduction/invoicing rights require independent Arts. 297-301 / 294 / 316 evidence (`none`).
       let art310_10Permitted : Option Bool :=
@@ -431,7 +431,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
     Verdict Art310LifecycleResult :=
   match sc with
   | .lateRegistrationRegularizationArt310_6s1_to_6s3 byAuth alreadyReg crossDay outVat dedVat augDualOpt =>
-      if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
+      if crossDay < og22_2025StartDay then .blocked (beforeOg22Blocker crossDay)
       else if outVat < 0 || dedVat < 0 then .blocked (.conflict 310102 310102)
       else
         -- OG 22/2025 Art. III(1) & (5): August 2025 395k crossings take effect on 10 September 2025 ONLY if
@@ -496,9 +496,9 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
           -- OG 22/2025 Art. III(2): for Sep-Dec 2025 requests where 2024 turnover is in (300,000, 395,000],
           -- incorporation cohort & prior registration reason are decisive (Art. III(2) requires 2024 <= 300,000).
           let ceilCheckV : Verdict Bool :=
-            if priorBani > domesticSmeCeilingArt310Bani || curBani > domesticSmeCeilingArt310Bani then
+            if priorBani > domesticSmallEnterpriseCeilingArt310Bani || curBani > domesticSmallEnterpriseCeilingArt310Bani then
               .value true
-            else if reqY == 2025 && priorBani > legacySmeCeiling300kBani then
+            else if reqY == 2025 && priorBani > legacySmallEnterpriseCeiling300kBani then
               match cohortOpt with
               | none => .blocked (.disputed 310107)
               | some .incorporatedBefore2025RegBySep1For300kArtIII_2 => .value true
@@ -524,7 +524,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
               }
             else
               -- CPF Art. 75: roll the 10th of the month forward when it falls on a weekend or Romanian public holiday!
-              Core.Verdict.bind (nextWorkingDayVerdict (ymd reqY reqM 10)) fun windowCloseEff =>
+              Core.Verdict.bind (evalNextWorkingDayVerdict (ymd reqY reqM 10)) fun windowCloseEff =>
                 if !(isMonthFollowingFiscalPeriod reqM period && ymd reqY reqM 1 ≤ reqDay && reqDay ≤ windowCloseEff) then
                   .value {
                     action := .deregistrationRejectedOutsideFilingWindow1To10
@@ -545,7 +545,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                   | none => .blocked (.disputed 310101)
                   | some needs317 =>
                       let decStat := lastDayOfMonth reqY reqM
-                      Core.Verdict.bind (nextWorkingDayVerdict decStat) fun decEff =>
+                      Core.Verdict.bind (evalNextWorkingDayVerdict decStat) fun decEff =>
                         match commYOpt, commMOpt, commDOpt with
                         | none, none, none =>
                             .value {
@@ -587,15 +587,15 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                                   }
                         | _, _, _ => .blocked (.conflict 310103 310103)
   | .reentryAfterSmallEnterpriseDeregistrationArt310_8 crossDay turnBani augDualOpt =>
-      if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
+      if crossDay < og22_2025StartDay then .blocked (beforeOg22Blocker crossDay)
       else if turnBani < 0 then .blocked (.conflict 310104 310104)
       else
         let isAug2025 : Bool := decide (crossDay < og22EffectiveDay)
         if isAug2025 && augDualOpt == some false then
           -- Crossed 300,000 lei on or before 31 July 2025: governed by pre-OG 22/2025 law (Art. III(5)).
           .blocked (beforeOg22Blocker crossDay)
-        else if turnBani ≤ domesticSmeCeilingArt310Bani then
-          if isAug2025 && turnBani > legacySmeCeiling300kBani && augDualOpt.isNone then
+        else if turnBani ≤ domesticSmallEnterpriseCeilingArt310Bani then
+          if isAug2025 && turnBani > legacySmallEnterpriseCeiling300kBani && augDualOpt.isNone then
             .blocked (.disputed 310109)
           else
             .value {
@@ -747,7 +747,7 @@ deriving DecidableEq, Repr
     suffix immediately upon all-state withdrawal per `OPANAF 2509/2025 pt. 29` while retaining EX when
     remaining in other Member States), 15-working-day EU 100k breach notice + quarter-to-date
     turnover completeness (`(16)`), and immediate EX suffix removal vs MS-list adaptation (`(17)`). -/
-def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Result :=
+def evalArt310s1OutboundEuSmallEnterpriseScheme (sc : Art310_1Scenario) : Verdict Art310_1Result :=
   match sc with
   | .euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 estRo hasArt316Vat roLei other5abcd otherNonAnc otherAnc fixedIntang ecbOpt priorEu withinDestCeilOpt twoYrReqOpt twoYrDiscOpt sectReqOpt sectDiscOpt isUpdate priorQOk exIncOpt idCompOpt perMsDiscOpt uncoveredCurOpt =>
       let badEcb : Bool :=
@@ -767,9 +767,9 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Re
         -- F4/F7 (Annual101): any positive FX rate makes `roLei / rate > 0`, so `otherEuEur >= 100k && roLei > 0`
         -- already guarantees exceeding 100,000 EUR before demanding ECB FX rate!
         let guaranteedCurOver100k : Bool :=
-          otherEuEur > euSmeCeilingArt310s1Eur ||
-          (otherEuEur == euSmeCeilingArt310s1Eur && roLei > 0)
-        if !estRo || priorEu > euSmeCeilingArt310s1Eur || guaranteedCurOver100k then
+          otherEuEur > euSmallEnterpriseCeilingArt310s1Eur ||
+          (otherEuEur == euSmallEnterpriseCeilingArt310s1Eur && roLei > 0)
+        if !estRo || priorEu > euSmallEnterpriseCeilingArt310s1Eur || guaranteedCurOver100k then
           .value {
             decision := .ineligibleNotEstablishedOrEu100kExceeded
             annualEuTurnoverCurrentYearEur := curEuOpt
@@ -808,7 +808,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Re
         else match curEuOpt with
         | none => .blocked (.disputed 310110)
         | some curEuEur =>
-            if curEuEur > euSmeCeilingArt310s1Eur then
+            if curEuEur > euSmallEnterpriseCeilingArt310s1Eur then
               .value {
                 decision := .ineligibleNotEstablishedOrEu100kExceeded
                 annualEuTurnoverCurrentYearEur := some curEuEur
@@ -1000,8 +1000,8 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Re
         -- With FX missing, Romanian turnover is positive and any positive rate adds to otherQEur.
         let quarterProvesBreach : Bool :=
           match totalQOpt with
-          | some total => decide (total > euSmeCeilingArt310s1Eur)
-          | none => decide (otherQEur ≥ euSmeCeilingArt310s1Eur)
+          | some total => decide (total > euSmallEnterpriseCeilingArt310s1Eur)
+          | none => decide (otherQEur ≥ euSmallEnterpriseCeilingArt310s1Eur)
         let makeBreach (basis : Art310_1Status) : Verdict Art310_1Result :=
           let br15V : Verdict (Option Day) :=
             match breachCrossOpt with
@@ -1115,7 +1115,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Re
             -- Exemption ceases on the Art. 310^1(8) quarterly effective date (1st of next quarter, or 2nd month if Mar/Jun/Sep/Dec);
             -- when exiting ALL other Member States, ANAF removes the EX suffix IMMEDIATELY under Art. 310^1(17)(c) while keeping the later exemption end date;
             -- when continuing in at least one other Member State, ANAF retains the EX code and adapts Member State records.
-            let cessDay := crossBorderSmeVoluntaryCessationDay ey em
+            let cessDay := crossBorderSmallEnterpriseVoluntaryCessationDay ey em
             let dec :=
               if contOtherMs then Art310_1Status.retainExCodeAndAdaptMsInfoArt310_1_17
               else Art310_1Status.voluntaryWithdrawalRemoveExImmediatelyQuarterlyCessationArt310_1_8_17c
@@ -1211,7 +1211,7 @@ private def art310_2CessationDateCheck (cessationEvent : Art310_2CessationEvent)
 
 private def isPreDirective2020_285Opt (dOpt : Option Day) : Bool :=
   match dOpt with
-  | some d => decide (d < euSmeDirectiveEffectiveDay)
+  | some d => decide (d < euSmallEnterpriseDirectiveEffectiveDay)
   | none => false
 
 private def art310_2TurnoverContradiction (cess : Art310_2CessationEvent) (curEuExceeded curRoExceeded : Bool) : Bool :=
@@ -1248,7 +1248,7 @@ private def art310_2ChronoContradiction (commOpt : Option Day) (cess : Art310_2C
     breach date (`InNoBre`) or omitted EX communication date (`CommOnly`) rather than misclassifying as
     conflict/ineligible, separates non-notified status from pending EX communication, limits waivers of
     `Art. 316`/`317`/`323` to covered supplies (`310^2(5)`), and enforces `Art. 310^2(6)` prohibitions. -/
-def evalArt310_2InboundEuSmeInRomania
+def evalArt310s2InboundEuSmallEnterpriseInRomania
     (establishedInOtherEuMs : Bool)
     (priorYearEuTurnoverEur : Rat)
     (currentYearEuTurnoverEur : Rat)
@@ -1267,16 +1267,16 @@ def evalArt310_2InboundEuSmeInRomania
   else
     Core.Verdict.bind (art310_2CessationDateCheck cessationEvent) fun cessEvDayOpt =>
       if isPreDirective2020_285Opt exCodeCommunicatedOrConfirmedDay then
-        .blocked (.beforeCoverage euSmeDirectiveEffectiveDay)
+        .blocked (.beforeCoverage euSmallEnterpriseDirectiveEffectiveDay)
       else if notifiedEstablishmentMs == some false && exCodeCommunicatedOrConfirmedDay.isSome then
         .blocked (.conflict 310203 310203)
       else
         let priorAndEstOk : Bool :=
           establishedInOtherEuMs &&
-          decide (priorYearEuTurnoverEur ≤ euSmeCeilingArt310s1Eur) &&
-          decide (priorYearRoTurnoverBani ≤ domesticSmeCeilingArt310Bani)
-        let curEuExceeded : Bool := decide (currentYearEuTurnoverEur > euSmeCeilingArt310s1Eur)
-        let curRoExceeded : Bool := decide (currentYearRoTurnoverBani > domesticSmeCeilingArt310Bani)
+          decide (priorYearEuTurnoverEur ≤ euSmallEnterpriseCeilingArt310s1Eur) &&
+          decide (priorYearRoTurnoverBani ≤ domesticSmallEnterpriseCeilingArt310Bani)
+        let curEuExceeded : Bool := decide (currentYearEuTurnoverEur > euSmallEnterpriseCeilingArt310s1Eur)
+        let curRoExceeded : Bool := decide (currentYearRoTurnoverBani > domesticSmallEnterpriseCeilingArt310Bani)
         let curCeilingsOk : Bool := !curEuExceeded && !curRoExceeded
         if !priorAndEstOk then
           .value {
@@ -1365,7 +1365,7 @@ def evalArt310_2InboundEuSmeInRomania
                           showingVatOnInvoicesPermittedArt310_2_6b := none
                         }
                     | .voluntaryNoticeToEstablishmentMsArt310_2_3c ny nm _ =>
-                        let cessDay := crossBorderSmeVoluntaryCessationDay ny nm
+                        let cessDay := crossBorderSmallEnterpriseVoluntaryCessationDay ny nm
                         .value {
                           status := .ceasingOnVoluntaryQuarterlyDateArt310_2_3c
                           exemptionCommencementDay := some commDay
@@ -1402,7 +1402,7 @@ def evalArt310_2InboundEuSmeInRomania
 theorem art310_1_and_10_new_vehicle_and_restrictions
     (est newBiz : Bool) (estOpt : Option Int) (opts excl292 newVeh : Bool)
     (a b c d e f g : Int) (out : Art310DomesticTurnoverResult)
-    (h : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value out) :
+    (h : evalArt310DomesticSmallEnterpriseExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value out) :
     (out.taxpayerEligibleForDomesticSmeArt310_1 = true →
       out.inputVatDeductionPermittedArt310_10a = some false ∧
       out.showingVatOnInvoicesPermittedArt310_10b = some false ∧
@@ -1410,14 +1410,14 @@ theorem art310_1_and_10_new_vehicle_and_restrictions
     (out.taxpayerEligibleForDomesticSmeArt310_1 = false →
       out.inputVatDeductionPermittedArt310_10a = none ∧
       out.showingVatOnInvoicesPermittedArt310_10b = none) := by
-  unfold evalArt310DomesticSmeExemptionAndTurnover at h
+  unfold evalArt310DomesticSmallEnterpriseExemptionAndTurnover at h
   split at h
   · cases h
   · split at h
     · cases h
     · dsimp only at h
       cases hSt : art310StartupEstCheck newBiz est opts
-        (if excl292 = true then false else decide (a + b + c > domesticSmeCeilingArt310Bani)) estOpt with
+        (if excl292 = true then false else decide (a + b + c > domesticSmallEnterpriseCeilingArt310Bani)) estOpt with
       | blocked _ => rw [hSt] at h; cases h
       | ask _ _ _ => rw [hSt] at h; cases h
       | value stOpt =>
@@ -1433,21 +1433,21 @@ theorem art310_2_excluded_revenues_invariant
     (est newBiz : Bool) (estOpt : Option Int) (opts excl292 newVeh : Bool)
     (a b c d1 d2 e1 e2 f1 f2 g1 g2 : Int)
     (o1 o2 : Art310DomesticTurnoverResult)
-    (h1 : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d1 e1 f1 g1 = .value o1)
-    (h2 : evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d2 e2 f2 g2 = .value o2) :
+    (h1 : evalArt310DomesticSmallEnterpriseExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d1 e1 f1 g1 = .value o1)
+    (h2 : evalArt310DomesticSmallEnterpriseExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d2 e2 f2 g2 = .value o2) :
     o1.referenceTurnoverArt310_2Bani = o2.referenceTurnoverArt310_2Bani := by
   have hRef : ∀ (d e f g : Int) (o : Art310DomesticTurnoverResult),
-      evalArt310DomesticSmeExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value o →
+      evalArt310DomesticSmallEnterpriseExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value o →
       o.referenceTurnoverArt310_2Bani = a + b + c := by
     intro d e f g o h
-    unfold evalArt310DomesticSmeExemptionAndTurnover at h
+    unfold evalArt310DomesticSmallEnterpriseExemptionAndTurnover at h
     split at h
     · cases h
     · split at h
       · cases h
       · dsimp only at h
         cases hSt : art310StartupEstCheck newBiz est opts
-          (if excl292 = true then false else decide (a + b + c > domesticSmeCeilingArt310Bani)) estOpt with
+          (if excl292 = true then false else decide (a + b + c > domesticSmallEnterpriseCeilingArt310Bani)) estOpt with
         | blocked _ => rw [hSt] at h; cases h
         | ask _ _ _ => rw [hSt] at h; cases h
         | value _ => rw [hSt] at h; dsimp only [Core.Verdict.bind] at h; cases h; rfl
@@ -1486,14 +1486,14 @@ theorem art310_6s1_6s2_regularization_conservation
 theorem art310_2_active_exemption_waivers_and_prohibitions
     (est : Bool) (pe ce : Rat) (pr cr : Int) (notOpt : Option Bool) (commOpt : Option Day)
     (cess : Art310_2CessationEvent) (out : Art310_2Result)
-    (h : evalArt310_2InboundEuSmeInRomania est pe ce pr cr notOpt commOpt cess = .value out)
+    (h : evalArt310s2InboundEuSmallEnterpriseInRomania est pe ce pr cr notOpt commOpt cess = .value out)
     (hAct : out.status = .exemptInRomaniaActiveArt310_2) :
     out.waivesArt316Registration = true ∧
     out.waivesArt317Registration = true ∧
     out.waivesArt323VatReturnD300 = true ∧
     out.inputVatDeductionPermittedArt310_2_6a = some false ∧
     out.showingVatOnInvoicesPermittedArt310_2_6b = some false := by
-  unfold evalArt310_2InboundEuSmeInRomania at h
+  unfold evalArt310s2InboundEuSmallEnterpriseInRomania at h
   split at h
   · cases h
   · split at h
@@ -1548,21 +1548,21 @@ theorem art310_2_active_exemption_waivers_and_prohibitions
     Notice in month 1 or 2 of any quarter takes effect on the 1st of the next quarter, whereas notice in
     month 3, 6, 9, or 12 takes effect on the 1st of the 2nd month of the next quarter (May 1, Aug 1, Nov 1, Feb 1). -/
 theorem art310_cross_border_voluntary_cessation_quarters (y : Int) :
-    crossBorderSmeVoluntaryCessationDay y 2 = ymd y 4 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 3 = ymd y 5 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 5 = ymd y 7 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 6 = ymd y 8 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 8 = ymd y 10 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 9 = ymd y 11 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 11 = ymd (y + 1) 1 1 ∧
-    crossBorderSmeVoluntaryCessationDay y 12 = ymd (y + 1) 2 1 := by
-  simp [crossBorderSmeVoluntaryCessationDay, quarterOfMonth, isLastMonthOfQuarter]
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 2 = ymd y 4 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 3 = ymd y 5 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 5 = ymd y 7 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 6 = ymd y 8 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 8 = ymd y 10 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 9 = ymd y 11 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 11 = ymd (y + 1) 1 1 ∧
+    crossBorderSmallEnterpriseVoluntaryCessationDay y 12 = ymd (y + 1) 2 1 := by
+  simp [crossBorderSmallEnterpriseVoluntaryCessationDay, quarterOfMonth, isLastMonthOfQuarter]
 
 /-- Art. 310^1(16) applies from 1 September 2025. Only later quarters can
     rely on prior quarters to cross the annual ceiling. -/
 theorem art310_1_quarterly_breach_boundaries :
     let report := fun (y : Int) (q : Nat) (eu : Rat) (day : Option Day) =>
-      evalArt310_1OutboundEuSmeScheme
+      evalArt310s1OutboundEuSmallEnterpriseScheme
         (.quarterlyReportArt310_1_13_15 y q 0 eu none false none (some true) (some true) day)
     let march := some (ymd 2026 3 31)
     report 2025 3 100001 (some (ymd 2025 8 31)) =
@@ -1588,13 +1588,13 @@ theorem art310_310s2_kernel_regressions :
      yearOfDay (ymd 2026 1 1) == 2026 && yearOfDay (ymd 2026 12 31) == 2026 &&
      yearOfDay (ymd 2028 2 29) == 2028 && yearOfDay (ymd 2028 3 1) == 2028) = true ∧
     -- 1. F1 (NewEq / startup 350k->395k / VehicleOver / Only41 / Only21): opening estimate required even for exclusive Art. 292 startups!
-    (match evalArt310DomesticSmeExemptionAndTurnover true true none false false false 39500000 0 0 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true true (some 35000000) false false false 39500000 0 0 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true true (some 39500000) false false false 39500000 0 0 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true false none false false true 40000000 0 0 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true true none false true false 0 0 20000000 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true true (some 39500000) false true false 0 0 20000000 0 0 0 0,
-           evalArt310DomesticSmeExemptionAndTurnover true false none false true false 0 0 50000000 0 0 0 0 with
+    (match evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true none false false false 39500000 0 0 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true (some 35000000) false false false 39500000 0 0 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true (some 39500000) false false false 39500000 0 0 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true false none false false true 40000000 0 0 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true none false true false 0 0 20000000 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true true (some 39500000) false true false 0 0 20000000 0 0 0 0,
+           evalArt310DomesticSmallEnterpriseExemptionAndTurnover true false none false true false 0 0 50000000 0 0 0 0 with
       | .blocked (.disputed 310106), .value oStartOk, .value oStartFail, .value oVehOver,
         .blocked (.disputed 310106), .value oOnly21, .value oExclNonStart =>
           oStartOk.taxpayerEligibleForDomesticSmeArt310_1 == true && oStartOk.exceeds395kCeiling == false &&
@@ -1624,7 +1624,7 @@ theorem art310_310s2_kernel_regressions :
             (.reentryAfterSmallEnterpriseDeregistrationArt310_8 (ymd 2025 8 31) 40000000 none),
           evalArt310LateRegistrationDeregistrationAndReentry
             (.reentryAfterSmallEnterpriseDeregistrationArt310_8 (ymd 2025 8 31) 40000000 (some true)),
-          evalArt310_2InboundEuSmeInRomania true 50000 102000 10000000 20000000
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 102000 10000000 20000000
             (some true) (some (ymd 2025 8 20)) (.eu100kCeilingExceededArt310_2_3a (ymd 2026 7 14)) with
       | .blocked (.disputed 310107), .value oSepNA, .value oSepOK,
         .blocked (.disputed 310108), .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]), .value oAugSep10,
@@ -1640,30 +1640,30 @@ theorem art310_310s2_kernel_regressions :
           oPostBr.cessationEffectiveDay == some (ymd 2026 7 14)
       | _, _, _, _, _, _, _, _, _ => false) = true ∧
     -- 3. F3/F4/F5/F7 (VolOut3, Q3, Qlarge, Quarter101, Annual101, UpdYear2, UpdYear0, NameOnly, NotRoNoFx, PriorNoFx, FailNoFx)
-    (match evalArt310_1OutboundEuSmeScheme
+    (match evalArt310s1OutboundEuSmallEnterpriseScheme
             (.updateCessationBreachAndDeactivationArt310_1_8_16_17
               .voluntaryWithdrawalByTaxpayerArt310_1_17c 2026 3 20 false none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.quarterlyReportArt310_1_13_15 2026 3 5 1 (some 5) false none (some true) (some true) none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.quarterlyReportArt310_1_13_15 2026 3 10 100000 (some 5) false none (some true) (some true) none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.quarterlyReportArt310_1_13_15 2026 3 5 100000 none false none (some true) (some true) none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.quarterlyReportArt310_1_13_15 2026 3 10 100000 (some 5) false none (some true) (some true) (some (ymd 2026 8 10))),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 5 100000 0 0 0 none 20000
               (some true) none none none none false false none none none none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 0 40000 0 0 0 none 20000
               (some true) (some false) none (some false) none true true (some true) (some true) (some false) (some true)),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 0 40000 0 0 0 none 20000
               (some true) (some false) none (some false) none true true (some true) (some true) none none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 0 40000 0 0 0 none 20000
               (some true) (some false) none (some false) none false false none (some true) none none),
-          evalArt310_1OutboundEuSmeScheme
+          evalArt310s1OutboundEuSmallEnterpriseScheme
             (.euTurnoverAndPriorNotificationArt310_1_2_to_7_9_15 true false 100000 10000 0 0 0 none 120000
               none none none none none false false none none none none) with
       | .value oVol3, .value oQ3, .value oQlarge, .value oQ101, .value oQlargeDated,
@@ -1688,16 +1688,16 @@ theorem art310_310s2_kernel_regressions :
           oPriorFx.decision == .ineligibleNotEstablishedOrEu100kExceeded && oPriorFx.annualEuTurnoverCurrentYearEur == none
       | _, _, _, _, _, _, _, _, _, _ => false) = true ∧
     -- 4. F6 (CurrentZero, PriorZero, EarlyBoth -> 310207, InBothEu -> 310202, same-year both -> earlier, InNoBre -> 310203, CommOnly -> 310204)
-    (match evalArt310_2InboundEuSmeInRomania true 50000 0 10000000 5000000 (some true) (some (ymd 2026 1 20)) .noneActive,
-          evalArt310_2InboundEuSmeInRomania true 0 50000 5000000 10000000 (some true) (some (ymd 2026 1 20)) .noneActive,
-          evalArt310_2InboundEuSmeInRomania true 100000 102000 39500000 39600000 (some true) (some (ymd 2025 8 20))
+    (match evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 0 10000000 5000000 (some true) (some (ymd 2026 1 20)) .noneActive,
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 0 50000 5000000 10000000 (some true) (some (ymd 2026 1 20)) .noneActive,
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 100000 102000 39500000 39600000 (some true) (some (ymd 2025 8 20))
             (.bothCeilingsExceededArt310_2_3ab (ymd 2025 12 15) (ymd 2026 7 22)),
-          evalArt310_2InboundEuSmeInRomania true 50000 102000 10000000 39600000 (some true) (some (ymd 2026 1 20))
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 102000 10000000 39600000 (some true) (some (ymd 2026 1 20))
             (.eu100kCeilingExceededArt310_2_3a (ymd 2026 7 22)),
-          evalArt310_2InboundEuSmeInRomania true 50000 102000 10000000 39600000 (some true) (some (ymd 2025 8 20))
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 102000 10000000 39600000 (some true) (some (ymd 2025 8 20))
             (.bothCeilingsExceededArt310_2_3ab (ymd 2026 7 22) (ymd 2026 7 2)),
-          evalArt310_2InboundEuSmeInRomania true 50000 100001 10000000 10000000 (some true) (some (ymd 2026 1 20)) .noneActive,
-          evalArt310_2InboundEuSmeInRomania true 50000 50000 10000000 10000000 (some true) none
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 100001 10000000 10000000 (some true) (some (ymd 2026 1 20)) .noneActive,
+          evalArt310s2InboundEuSmallEnterpriseInRomania true 50000 50000 10000000 10000000 (some true) none
             (.voluntaryNoticeToEstablishmentMsArt310_2_3c 2026 3 15) with
       | .blocked (.conflict 310206 310206), .blocked (.conflict 310206 310206),
         .blocked (.conflict 310207 310207), .blocked (.disputed 310202), .value oBoth,

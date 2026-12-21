@@ -79,7 +79,7 @@ namespace RoFiscal.Articles.Art345_348
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict evalPrevWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -168,8 +168,8 @@ private def nominal25OfFollowingMonth (d : Day) : Day :=
     preceding working day (`CPF Art. 155(2)`). Any other non-working day moves forward (`CPF Art. 75`,
     `CPC Art. 181(2)`). Returns `none` outside the 2025-2032 holiday calendar. -/
 private def cpfAdjustedDeadline (nominal : Day) : Option Day :=
-  if isDec25Day nominal then unwrapVerdictDay (prevWorkingDayVerdict (nominal - 4))
-  else unwrapVerdictDay (nextWorkingDayVerdict nominal)
+  if isDec25Day nominal then unwrapVerdictDay (evalPrevWorkingDayVerdict (nominal - 4))
+  else unwrapVerdictDay (evalNextWorkingDayVerdict nominal)
 
 /-- Conjunction over supplied evidence. One failed requirement decides the result. Otherwise a
     requirement that was not supplied leaves it open. -/
@@ -280,8 +280,8 @@ def evalArt345PaymentAndArt346DeclarationDeadlines (f : Art345_346Facts) : Art34
       | .zeroExciseMonthArt346_1 => none
       | .importOutsideSuspensionArt345_2_b => some f.triggerDay
       | .holdingOrProductionArt340_1_bcArt345_2_d =>
-          f.returnFiledDay.bind fun filed => unwrapVerdictDay (nextWorkingDayVerdict (filed + 1))
-      | .distanceSaleReceiptArt417_2Art345_2_e => unwrapVerdictDay (nextWorkingDayVerdict (f.triggerDay + 1))
+          f.returnFiledDay.bind fun filed => unwrapVerdictDay (evalNextWorkingDayVerdict (filed + 1))
+      | .distanceSaleReceiptArt417_2Art345_2_e => unwrapVerdictDay (evalNextWorkingDayVerdict (f.triggerDay + 1))
       | _ => paymentNominal.bind cpfAdjustedDeadline
     let declNominal : Option Day :=
       if within5Days then some (f.triggerDay + 5) else if monthlyReq then some monthly25 else none

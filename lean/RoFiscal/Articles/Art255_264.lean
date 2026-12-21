@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art255_264
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict civilFromDays)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict civilFromDays)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T07.tree`)
@@ -102,7 +102,7 @@ private def addCalendarYears (d : Day) (years : Nat) : Day :=
   ymd targetY m (Nat.min dom (daysInMonth targetY m))
 
 private def adjustCpf75 (d : Day) : Art255DateStatus :=
-  match nextWorkingDayVerdict d with
+  match evalNextWorkingDayVerdict d with
   | .value rolled => .determined rolled
   | .blocked _ => .outside2025_2032HolidayTable
   | .ask _ _ _ => .outside2025_2032HolidayTable
@@ -157,7 +157,7 @@ industrial/commercial/scientific equipment). Profit-participating debt claims ar
 interest under Art. 256 (`isInterestArt256 = true`), while `eligibleForChapterVScope = false` flags
 their benefit exclusion under Art. 259(1)(b).
 -/
-def evalArt256_257InterestAndRoyaltyClassification
+def evalArt256And257InterestAndRoyaltyClassification
     (f : Art256_257PaymentKindFacts) : Art256_257ClassificationResult :=
   match f.paymentNature with
   | .ordinaryDebtClaimInterest
@@ -386,7 +386,7 @@ and HG 1/2016 Title VI pct. 17(1)-(2) (CJEU Denkavit rule):
   status is unknown, and keeps `overallQualificationStatus = .pendingEvidence` when holding is short of
   2 years at payment and `holdingCompletedTwoYearsPostPayment` or core status remains pending.
 -/
-def evalArt258_263EuCompanyAndAssociation
+def evalArt258To263EuCompanyAndAssociation
     (f : Art258_263EntityAndAssociationFacts) : Art258_263EntityAndAssociationResult :=
   let payerLetter := art263LetterOf f.payerCompanyJurisdiction
   let benLetter := art263LetterOf f.beneficiaryCompanyJurisdiction
@@ -622,7 +622,7 @@ Evaluates Fiscal Code Art. 255(3), (6), (8), and (9):
 - Enforces `Art. 255(8)` third-state PE total exclusion BEFORE certifying `Art. 255(3)` PE payer
   attribution or `Art. 255(6)` exclusivity (while preserving `Art. 255(9)` Romanian CIT taxation).
 -/
-def evalArt255PeAttributionAndScopeBoundaries
+def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
     (f : Art255PermanentEstablishmentAttributionFacts) : Art255PermanentEstablishmentAttributionResult :=
   let badDed : Bool :=
     match f.romanianPeDeductibleExpenseAmountLei with
@@ -1065,7 +1065,7 @@ Evaluates Fiscal Code Title VI Chapter V Arts. 259(1)(a)-(d), 259(2), 260(1)-(2)
   `excess = max(0, gross - al)`).
 - Preserves domestic/treaty anti-abuse (`Art. 260(1)`) and double-taxation relief (`Art. 261`).
 -/
-def evalArt259_261ExclusionsArmsLengthAndDelimitation
+def evalArt259To261ExclusionsArmsLengthAndDelimitation
     (f : Art259_261ExclusionsFacts) : Art259_261ExclusionsResult :=
   let invalidTerm : Bool :=
     match f.principalRepaymentTermYearsArt259_1_d with
@@ -1145,8 +1145,8 @@ def evalArt259_261ExclusionsArmsLengthAndDelimitation
 
 /-- Art. 256: late-payment penalties are NEVER considered interest under Chapter V. -/
 theorem art256_late_payment_penalty_never_interest :
-    (evalArt256_257InterestAndRoyaltyClassification ⟨.latePaymentPenalty⟩).isInterestArt256 = false ∧
-    (evalArt256_257InterestAndRoyaltyClassification ⟨.latePaymentPenalty⟩).eligibleForChapterVScope = false := by
+    (evalArt256And257InterestAndRoyaltyClassification ⟨.latePaymentPenalty⟩).isInterestArt256 = false ∧
+    (evalArt256And257InterestAndRoyaltyClassification ⟨.latePaymentPenalty⟩).eligibleForChapterVScope = false := by
   decide +kernel
 
 /-- Art. 255(8): when gross payment and deductibility are valid, payments by or to a third-state PE
@@ -1160,10 +1160,10 @@ theorem art255_8_third_state_pe_blocks_art255_attribution
        | none => false) = false)
     (hPaid : f.paidByOrToThirdStatePeOfEuCompany = some true)
     (hAct : f.companyActivityCarriedThroughThirdStatePe = some true) :
-    (evalArt255PeAttributionAndScopeBoundaries f).thirdStatePeExclusionTriggeredArt255_8 = .yes ∧
-    (evalArt255PeAttributionAndScopeBoundaries f).romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
-    (evalArt255PeAttributionAndScopeBoundaries f).otherCompanyPartsExcludedArt255_6 = .notApplicable := by
-  simp only [evalArt255PeAttributionAndScopeBoundaries, hDed, hPaid, hAct]
+    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).thirdStatePeExclusionTriggeredArt255_8 = .yes ∧
+    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
+    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).otherCompanyPartsExcludedArt255_6 = .notApplicable := by
+  simp only [evalArt255PermanentEstablishmentAttributionAndScopeBoundaries, hDed, hPaid, hAct]
   simp [hGross, optAnd, toBoolOutcome]
 
 /-- Art. 255(13): whenever exemption requirements cease to be met, immediate notification to the
@@ -1179,8 +1179,8 @@ theorem art255_13_ceased_requirements_always_require_immediate_notice
 provisions (`Art. 260(1)`) or domestic/treaty double-taxation relief rules (`Art. 261`). -/
 theorem art260_1_and_art261_always_preserved
     (f : Art259_261ExclusionsFacts) :
-    (evalArt259_261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyAntiAbusePreservedArt260_1 = .yes ∧
-    (evalArt259_261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyDoubleTaxReliefPreservedArt261 = .yes := by
+    (evalArt259To261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyAntiAbusePreservedArt260_1 = .yes ∧
+    (evalArt259To261ExclusionsArmsLengthAndDelimitation f).domesticAndTreatyDoubleTaxReliefPreservedArt261 = .yes := by
   exact ⟨rfl, rfl⟩
 
 /-- Art. 258(a) & Art. 263(o): a post-Brexit UK or non-EU third-state company cannot qualify as a
@@ -1223,13 +1223,13 @@ example :
       paymentDay := ymd 2026 6 1
       holdingCompletedTwoYearsPostPayment := none
     }
-    let noRo := evalArt258_263EuCompanyAndAssociation company
-    let short := evalArt258_263EuCompanyAndAssociation { company with
+    let noRo := evalArt258To263EuCompanyAndAssociation company
+    let short := evalArt258To263EuCompanyAndAssociation { company with
       payerCompanyJurisdiction := .romania
       holdingLeg1StartDay := some (ymd 2024 6 2)
       holdingUninterruptedThroughoutPeriod := none
       holdingCompletedTwoYearsPostPayment := some true }
-    let unkDenk := evalArt258_263EuCompanyAndAssociation {
+    let unkDenk := evalArt258To263EuCompanyAndAssociation {
       payerEntityKind := .company
       payerCompanyJurisdiction := .romania
       payerCompanyFormListedInArt263 := none
@@ -1336,8 +1336,8 @@ example :
       companyActivityCarriedThroughThirdStatePe := some true
       recipientForCitPreservationCheck := .permanentEstablishmentSituatedInRomania
     }
-    let ts := evalArt255PeAttributionAndScopeBoundaries pe
-    let attributed := evalArt255PeAttributionAndScopeBoundaries { pe with
+    let ts := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries pe
+    let attributed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries { pe with
       paidByOrToThirdStatePeOfEuCompany := none
       companyActivityCarriedThroughThirdStatePe := some false
       romanianPeDeductibleExpenseAmountLei := some 1
@@ -1354,10 +1354,10 @@ example :
       armsLengthAmountLeiArt259_2 := none
       legallyEstablishedFraudEvasionOrAbuseArt260_2 := some false
     }
-    let badDebt := evalArt259_261ExclusionsArmsLengthAndDelimitation debt
-    let contradictory := evalArt259_261ExclusionsArmsLengthAndDelimitation { debt with
+    let badDebt := evalArt259To261ExclusionsArmsLengthAndDelimitation debt
+    let contradictory := evalArt259To261ExclusionsArmsLengthAndDelimitation { debt with
       isDebtClaimPayment := false }
-    let zero := evalArt259_261ExclusionsArmsLengthAndDelimitation { debt with
+    let zero := evalArt259To261ExclusionsArmsLengthAndDelimitation { debt with
       isDebtClaimPayment := false
       principalRepaymentTermYearsArt259_1_d := none
       specialRelationshipExistsArt259_2 := some true

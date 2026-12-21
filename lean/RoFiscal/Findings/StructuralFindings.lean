@@ -37,42 +37,42 @@ theorem portal_duplicate_observations :
         ⟨mkDesig 342, mkDesig 1 3, 11447093, 38066496, true⟩ ] := by
   decide +kernel
 
-def ctx2026Cal : EvalCtx :=
+def ctxCurrentCal : EvalCtx :=
   { evalDay := ymd 2026 12 10
-    fy := calendarFY 2026
+    fy := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
-def ctx2027Cal : EvalCtx :=
+def ctxNextCal : EvalCtx :=
   { evalDay := ymd 2027 1 1
-    fy := calendarFY 2027
+    fy := mkCalendarFiscalYear 2027
     incomeYear := 2027
     knowledgeCut := ymd 2026 12 10 }
 
-def ctxModFY2026 : EvalCtx :=
+def ctxModifiedFiscalYear : EvalCtx :=
   { evalDay := ymd 2027 3 1
-    fy := modifiedFY 2026 7 1 2027 7 1
+    fy := mkModifiedFiscalYear 2026 7 1 2027 7 1
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 /-- 5. Live unanchored statutory defect: Art. 68 alin. (5) lit. n) cites repealed Art. 27 alin. (7) lit. b),
        with zero matching saving clauses in `reviewedSavingClauses`. -/
 theorem art68_5_n_repealed_ancestor :
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_68_5_n
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_68_5_n
       = .value (.brokenRepealedAncestor (mkDesig 27)) ∧
-    findSavingClauses reviewedSavingClauses ctx2026Cal ref_68_5_n = [] := by
+    findSavingClauses reviewedSavingClauses ctxCurrentCal ref_68_5_n = [] := by
   decide +kernel
 
 /-- 6. Deeming/redirection clause verification (Art. 45 alin. (23), OUG 138/2024):
        Both Art. 40^2(4) and (7^1) redirect (2) -> Art. 46^2(2) and (9) -> Art. 46^2(7) (NOT (9) -> (9)!). -/
 theorem art40_2_redirects_both :
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_40_2_4_to_18_3_2
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_40_2_4_to_18_3_2
       = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_40_2_4_to_18_3_9
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_40_2_4_to_18_3_9
       = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_40_2_7_1_to_18_3_2
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_40_2_7_1_to_18_3_2
       = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_40_2_7_1_to_18_3_9
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_40_2_7_1_to_18_3_9
       = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7)) := by
   decide +kernel
 
@@ -82,7 +82,7 @@ theorem art40_2_unmapped_para_not_redirected :
     let refUnmapped : RefOcc :=
       { id := 99, src := { art := mkDesig 40 2, para := mkDesig 4 }
         dst := { art := mkDesig 18 3, para := mkDesig 5 }, anchor := .live }
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal refUnmapped
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal refUnmapped
       = .value (.brokenRepealedAncestor (mkDesig 18 3)) := by
   decide +kernel
 
@@ -93,19 +93,19 @@ theorem art40_2_unmapped_para_not_redirected :
        - On 2025-03-01 at Feb 1, 2025 knowledge cut (after OG 3/2025): returns `.ask .priorScopeOg3` (article-level preserved if in prior scope; broken otherwise!).
        - Fabricated paragraph `Art. 18^3(999)` (Astra probe): returns `.unverifiableHistorical` even in the `yes` branch (NEVER evidence-free `okPreservedHistorical`!). -/
 theorem og3_saved_modified_fy_and_regressions :
-    let fyMod24 := modifiedFY 2024 7 1 2025 7 1
+    let fyMod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
     let refArtLevel : RefOcc := { id := 90, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3 }, anchor := .live }
     let refFab999 : RefOcc := { id := 91, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3, para := mkDesig 999 }, anchor := .live }
     let ctxSep24 : EvalCtx := { evalDay := ymd 2024 9 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2024 9 1 }
     let ctxJan15 : EvalCtx := { evalDay := ymd 2025 3 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 1 15 }
     let ctxFeb01 : EvalCtx := { evalDay := ymd 2025 3 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 2 1 }
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxSep24 refArtLevel
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxSep24 refArtLevel
       = .value .ok ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxJan15 refArtLevel
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxJan15 refArtLevel
       = .value (.needsTransitionalCheck (mkDesig 18 3)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refArtLevel
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refArtLevel
       = .ask .priorScopeOg3 (.value (.okPreservedHistorical 2 (ymd 2024 12 31))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refFab999
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxFeb01 refFab999
       = .ask .priorScopeOg3 (.value (.unverifiableHistorical (mkDesig 18 3) (mkDesig 999))) (.value (.brokenRepealedAncestor (mkDesig 18 3))) := by
   decide +kernel
 
@@ -114,20 +114,20 @@ theorem og3_saved_modified_fy_and_regressions :
        - Pre-enactment anchor (< 2016-01-01, e.g. 1899-12-31) returns `.value (.unverifiableHistorical ...)`! -/
 theorem para_repeal_date_and_enactment_bound :
     let ref291_3 : RefOcc := { id := 92, src := { art := mkDesig 291, para := mkDesig 3 5 }, dst := { art := mkDesig 291, para := mkDesig 3 }, anchor := .live }
-    let ctx2024 : EvalCtx := { evalDay := ymd 2024 1 1, fy := calendarFY 2024, incomeYear := 2024, knowledgeCut := ymd 2026 12 10 }
+    let ctx2024 : EvalCtx := { evalDay := ymd 2024 1 1, fy := mkCalendarFiscalYear 2024, incomeYear := 2024, knowledgeCut := ymd 2026 12 10 }
     let refPre1900 : RefOcc := { id := 93, src := { art := mkDesig 40 2, para := mkDesig 9 }, dst := { art := mkDesig 46 2, para := mkDesig 2 }, anchor := .asInForceUntil (ymd 1900 1 1) }
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2024 ref291_3 = .value .ok ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref291_3 = .value (.brokenRepealedPara (mkDesig 291) (mkDesig 3)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal refPre1900 = .value (.unverifiableHistorical (mkDesig 46 2) (mkDesig 2)) := by
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2024 ref291_3 = .value .ok ∧
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref291_3 = .value (.brokenRepealedPara (mkDesig 291) (mkDesig 3)) ∧
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal refPre1900 = .value (.unverifiableHistorical (mkDesig 46 2) (mkDesig 2)) := by
   decide +kernel
 
 /-- 10. Anchored historical reference vs unanchored control:
         Art. 40^2(9) cites Art. 27 "in vigoare pana la 31.12.2017 inclusiv" -> valid anchored historical;
         stripping its anchor yields `brokenRepealedAncestor`. -/
 theorem art40_2_9_anchored_ok_and_control :
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_40_2_9_to_27_anchored
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_40_2_9_to_27_anchored
       = .value (.okAnchoredHistorical (ymd 2018 1 1)) ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal { ref_40_2_9_to_27_anchored with anchor := .live }
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal { ref_40_2_9_to_27_anchored with anchor := .live }
       = .value (.brokenRepealedAncestor (mkDesig 27)) := by
   decide +kernel
 
@@ -135,10 +135,10 @@ theorem art40_2_9_anchored_ok_and_control :
         Outside cohort for 2026 income; inside cohort for 2023 income, and because Art. 130 alin. (10)
         now carries its paragraph repeal date (`2024-01-01`), on `2023-12-31` it resolves `.okAnchoredHistorical`! -/
 theorem art133_28_cohort :
-    let ctx2023Inc : EvalCtx := { evalDay := ymd 2026 12 10, fy := calendarFY 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal ref_133_28_to_130_10_cohort
+    let ctx2023Inc : EvalCtx := { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_133_28_to_130_10_cohort
       = .value .outsideCohort ∧
-    resolveVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2023Inc ref_133_28_to_130_10_cohort
+    evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2023Inc ref_133_28_to_130_10_cohort
       = .value (.okAnchoredHistorical (ymd 2024 1 1)) := by
   decide +kernel
 
@@ -147,13 +147,13 @@ theorem art133_28_cohort :
           stop resolving `.ok` on 2027-01-01 for calendar FY 2027 (candidates pending cohort/exhaustion review, e.g. Art. 45(20) targets FY 2024).
         - For modified FY [2026-07-01, 2027-07-01), ZERO candidates break on 2027-03-01. -/
 theorem breaks_on_2027_01_01_calendar_and_modFY :
-    breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctx2026Cal ctx2027Cal = [100, 101, 102, 103, 104, 105] ∧
-    breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctx2026Cal ctxModFY2026 = [] := by
+    breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctxCurrentCal ctxNextCal = [100, 101, 102, 103, 104, 105] ∧
+    breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctxCurrentCal ctxModifiedFiscalYear = [] := by
   decide +kernel
 
 /-- 13. Closed-world census over the reviewed 7-occurrence structural slice (15 occurrences total with the 8 Art. 18^1 refs). -/
 theorem findings_in_scope_2026_12_10 :
-    census corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2026Cal reviewedSliceRefs =
+    census corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal reviewedSliceRefs =
       [ (1, .value (.brokenRepealedAncestor (mkDesig 27))),
         (2, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (3, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))),

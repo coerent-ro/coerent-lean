@@ -234,7 +234,7 @@ structure Art272_274_283Result where
     - Uses `Option Day` (returning `none` on barter/import tracks so no bogus "Undetermined" date appears);
     - Distinguishes an issued invoice/advance invoice (`Art. 283(1)` / `HG pct. 27(1)`) from an
       uninvoiced advance payment (`Art. 283(2)` excludes `Art. 282(2)(b)`). -/
-def evalArt272_274And283BarterImportAndIcsChargeability (f : Art272_274_283Facts) :
+def evalArt272To274And283BarterImportAndIcsChargeability (f : Art272_274_283Facts) :
     Verdict Art272_274_283Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none⟩
@@ -670,7 +670,7 @@ structure Art294_1_295_308Result where
     exact carryover lock-in expiry date), Art. 295(1)(a)-(e) (including `(e)` imports into RO VAT
     warehouses and `(b)-(c)` ongoing-regime condition), and Art. 308(2) (blocking mutually exclusive
     EU + non-EU establishment flags). -/
-def evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep (f : Art294_1_295_308Facts) :
+def evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep (f : Art294_1_295_308Facts) :
     Verdict Art294_1_295_308Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
@@ -764,12 +764,12 @@ theorem art266_3_excluded_vessel_or_aircraft_never_new
     before the 15th of the following month, an uninvoiced advance payment (`adv : Bool`) never
     accelerates chargeability ahead of the 15th of the following month. -/
 theorem art283_2_advance_payment_never_triggers_ics_chargeability (yr : Nat) (hyr : yr ≥ 2025) (adv : Bool) :
-    evalArt272_274And283BarterImportAndIcsChargeability
+    evalArt272To274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) yr 5 none (some adv) (some false)⟩ =
       .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2,
               some (ymd (yr : Int) 6 15)⟩ := by
   have hge : ¬ yr < 2025 := by omega
-  simp [evalArt272_274And283BarterImportAndIcsChargeability, hge]
+  simp [evalArt272To274And283BarterImportAndIcsChargeability, hge]
 
 /-- **U3 (`Art. 292^1`)**: Any supply of goods to a deemed-supplier electronic interface under
     Art. 270(16) is universally VAT exempt under Art. 292^1. -/
@@ -801,15 +801,15 @@ theorem art294_1_held_at_least_two_years_no_repayment
     (acqDay dispDay : Day) (hge : dispDay ≥ twoYearAnniversaryDay acqDay)
     (hcov : ¬ dispDay < ymd 2025 1 1)
     (hord : ¬ dispDay < acqDay) (dk : Option Art294_1DisposalKind) (vat : Option Nat) :
-    evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.diplomaticVehicleDisposalArt294_1_1_2 (some true) (some acqDay) (some dispDay) dk vat⟩ =
       .value ⟨.noRepaymentHeldAtLeastTwoYearsArt294_1_1, some 0, some (twoYearAnniversaryDay acqDay)⟩ := by
-  simp [evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep, hord, hge, hcov]
+  simp [evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep, hord, hge, hcov]
 
 /-- **U7 (`Art. 308(2)`)**: Contradictory EU-outside-Romania and non-EU establishment flags are
     universally rejected with a conflict regardless of `repOpt`. -/
 theorem art308_2_mutually_exclusive_eu_non_eu_conflict (rep : Option Bool) :
-    evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.icaFiscalRepresentativeArt308_2 (some true) (some true) (some true) rep⟩ =
       .blocked (.conflict 30801 30801) := by
   rfl
@@ -846,11 +846,11 @@ theorem reg_art267_4_b_isle_of_man_conflict :
   decide +kernel
 
 theorem reg_art283_1_december_rollover_and_invalid_month_conflict :
-    (evalArt272_274And283BarterImportAndIcsChargeability
+    (evalArt272To274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) 2026 12 none (some true) (some false)⟩ =
       .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2,
               some (ymd 2027 1 15)⟩) ∧
-    (evalArt272_274And283BarterImportAndIcsChargeability
+    (evalArt272To274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) 2026 13 none (some true) none⟩ =
       .blocked (.conflict 28301 28301)) := by
   decide +kernel
@@ -870,18 +870,18 @@ theorem reg_art294_1_1_post_inspection_reverification :
 
 theorem reg_art294_1_exact_two_year_boundary :
     -- 2024-06-15 -> 2026-06-14 is early (<2y); 2026-06-15 is >=2y (no repayment)
-    (evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    (evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.diplomaticVehicleDisposalArt294_1_1_2 (some true) (some (ymd 2024 6 15))
         (some (ymd 2026 6 14)) (some .ordinarySaleOrTransfer) (some 1900000)⟩ =
       .value ⟨.mustRepayRelievedVatEarlyDisposalArt294_1_1, some 1900000, some (ymd 2026 6 15)⟩) ∧
-    (evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    (evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.diplomaticVehicleDisposalArt294_1_1_2 (some true) (some (ymd 2024 6 15))
         (some (ymd 2026 6 15)) (some .ordinarySaleOrTransfer) (some 1900000)⟩ =
       .value ⟨.noRepaymentHeldAtLeastTwoYearsArt294_1_1, some 0, some (ymd 2026 6 15)⟩) := by
   decide +kernel
 
 theorem reg_art295_1_e_import_into_ro_vat_warehouse :
-    evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.customsOffshoreOrRoVatWarehouseArt295_1 (some false) (some false) (some true) (some false) none none⟩ =
       .value ⟨.exemptInternationalTrafficOrRoVatWarehouseArt295_1, none, none⟩ := by
   decide +kernel
@@ -896,7 +896,7 @@ theorem reg_art266_independent_thresholds :
   decide +kernel
 
 theorem art283_unknown_invoice_independent_of_advances (advance : Option Bool) :
-    evalArt272_274And283BarterImportAndIcsChargeability
+    evalArt272To274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) 2026 1 none advance none⟩ =
       .value ⟨.needsEvidence, none⟩ := by
   rfl
@@ -915,7 +915,7 @@ theorem reg_vat_relief_requires_specific_evidence :
   decide +kernel
 
 theorem art295_import_placement_independent_of_retention (stay : Option Bool) :
-    evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
+    evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.customsOffshoreOrRoVatWarehouseArt295_1 none none (some true) none stay none⟩ =
       .value ⟨.exemptInternationalTrafficOrRoVatWarehouseArt295_1, none, none⟩ := by
   rfl

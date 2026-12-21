@@ -20,7 +20,7 @@ Pins `Art. 60`, `Art. 66`, `Art. 111(3)`, `Art. 111(6^1)-(6^3)`, and `Art. 122(5
 against `RoFiscal.Generated.CF.T05.tree`, and confirms `Art. 60^1` is repealed.
 -/
 
-private def art60_gold_t05_cites : List Cite := [
+private def art60_t05_cites : List Cite := [
   { art :=  6000, para :=   0, textSha := 0x93cb3740439d6d23488b68766e9ff548704909ba1d89a5aceb2f86c946770531 }, -- Art. 60
   { art :=  6600, para :=   0, textSha := 0xebc6590b0298d28a7b3da41d26d2c419c56987a5889ed14ebf17c02e39606aa8 }, -- Art. 66
   { art := 11100, para := 300, textSha := 0x6cd58d647d0f65c7568cd3545d37f310f65e5f5ca0ff5f400a402f9dc048a63e }, -- Art. 111(3)
@@ -31,11 +31,11 @@ private def art60_gold_t05_cites : List Cite := [
 ]
 
 theorem art60_gold_cites_count :
-    art60_gold_t05_cites.length = 7 := by
+    art60_t05_cites.length = 7 := by
   decide +kernel
 
 theorem art60_gold_cites_fresh :
-    art60_gold_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
+    art60_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     (match RoFiscal.Generated.CF.T05.tree.find 6001 with | some a => a.repealed | none => false) = true := by
   decide +kernel
 
@@ -86,8 +86,8 @@ private def day2017Sep15 : Day := ymd 2017 9 15
 private def day2018Jan1 : Day := ymd 2018 1 1
 private def day2020Jul9 : Day := ymd 2020 7 9
 private def day2023Jan1 : Day := ymd 2023 1 1
-private def day2024Dec5 : Day := ymd 2024 12 5
-private def day2025Jan1 : Day := ymd 2025 1 1
+private def dayOug138Start : Day := ymd 2024 12 5
+private def dayCoverageStart : Day := ymd 2025 1 1
 
 /-- Salary PIT rate in force for `incomeMonthDay`: `16%` in 2017 (`Art. 78(2)` pre-OUG 79/2017),
     `10%` from `2018-01-01` onward (`OUG 79/2017 Art. I pct. 23 & 39`, `Art. 133(9),(12)`). -/
@@ -447,7 +447,7 @@ def evalArt60DisabilityExemptionOnCoveredDay (inp : Art60DisabilityFacts) : Verd
                         -- preserve the mid-succession open question aligned with Art. 111(3).
                         .blocked (.disputed scopeIdArt60MidSuccessionDisabilityTiming)
       | .postDeathSuspensiveReceiptArt111_6s3 receiptDay =>
-          if receiptDay < day2024Dec5 then
+          if receiptDay < dayOug138Start then
             .blocked (.outOfScope scopeIdArt60PreOug138SuspensiveReceipt)
           else if !isQualifyingDisability inp.disabilityGrade then
             .value {
@@ -670,7 +670,7 @@ def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorFacts) : Verd
       else
         .value (mkDeniedNoPit .deniedRepealedSectorExemption)
   | .repealedItSoftwareArt60_2 | .repealedConstructionArt60_5 | .repealedAgriFoodArt60_7 =>
-      if inp.incomeMonthDay < day2025Jan1 then
+      if inp.incomeMonthDay < dayCoverageStart then
         .blocked (.outOfScope scopeIdArt60HistoricalRepealedSector)
       else
         .value (mkDeniedNoPit .deniedRepealedSectorExemption)

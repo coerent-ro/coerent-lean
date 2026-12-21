@@ -35,7 +35,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Pinned 2026-12-10 Statutory Leaf Citations (`T05` SHA-256 Verified) -/
 
-private def art58_72s1GoldCitations : List Cite := [
+private def art58_72s1Citations : List Cite := [
   { art :=  5800, para :=    0, textSha := 0xfab9a67886a1ffb2f863d43e1d03513d58b6c629662d24a544f14cf5eca92b79 }, -- Art. 58
   { art :=  5900, para :=  100, textSha := 0xc86c7ac11db2cfb7e3b68ea36b7ddf84de0d8d3e8496011b60ee44ca507bef29 }, -- Art. 59(1)
   { art :=  5900, para :=  200, textSha := 0xdfd1700d9a93cb581a86ab59b9e38a0d13f1ab7d779de76320d9b59a772970fa }, -- Art. 59(2)
@@ -80,7 +80,7 @@ private def art58_72s1GoldCitations : List Cite := [
 ]
 
 theorem art58_72s1_gold_cites_verified :
-    art58_72s1GoldCitations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
+    art58_72s1Citations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
 /-! ## 2. Shared Blocker IDs & Helpers -/
@@ -103,7 +103,7 @@ def clauseIdArt69s1EvalBeforeStart           : Nat := 690102
 def roundArt66NatBani (amountBani : Nat) : Nat :=
   roundArt66HalfDownBani amountBani
 
-/-! ## 3. Entrypoint 1 — `evalArt58_59TaxpayerAndResidenceScope` (`Arts. 58 & 59(1)-(7)`) -/
+/-! ## 3. Entrypoint 1 — `evalArt58And59TaxpayerAndResidenceScope` (`Arts. 58 & 59(1)-(7)`) -/
 
 /-- Taxpayer classification under `Art. 58(a)-(d)`. -/
 inductive Art58TaxpayerCategory where
@@ -168,7 +168,7 @@ structure Art58_59Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 58 & 59(1)-(7)`. -/
-def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art58_59Result :=
+def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art58_59Result :=
   if inp.evaluatedDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (evalYInt, _, _) := Core.dayToYmd inp.evaluatedDay
   let evalY : Nat := evalYInt.toNat
@@ -334,7 +334,7 @@ def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art58_
                 mustProveForeignResidenceChange := false
               }
 
-/-! ## 4. Entrypoint 2 — `evalArt61_66TitleIVGeneralRules` (`Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`) -/
+/-! ## 4. Entrypoint 2 — `evalArt61To66TitleIVGeneralRules` (`Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`) -/
 
 /-- All 10 Title IV income categories under `Art. 61(a)-(i)`. -/
 inductive Art61IncomeCategory where
@@ -513,7 +513,7 @@ def evalArt62Case : Art62NonTaxableCase → Bool × Bool
   | .litZOtherCategorySpecificNonTaxable => (true, false)
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`. -/
-def evalArt61_66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Result :=
+def evalArt61To66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Result :=
   if inp.taxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (nonTax, to111) := evalArt62Case inp.art62Case
   let fidGate : Verdict Unit := match inp.fiducieCase with
@@ -590,7 +590,7 @@ def evalArt61_66TitleIVGeneralRules (inp : Art61_66Facts) : Verdict Art61_66Resu
       isShortenedPeriodDueToDeathArt65_2 := shortened
     }
 
-/-! ## 5. Entrypoint 3 — `evalArt67_67s1IndependentDefAndSource` (`Arts. 67(1),(1^1),(2), 67^1 & 69^3`) -/
+/-! ## 5. Entrypoint 3 — `evalArt67And67s1IndependentDefAndSource` (`Arts. 67(1),(1^1),(2), 67^1 & 69^3`) -/
 
 inductive Art67ActivityKind where
   | production
@@ -643,7 +643,7 @@ deriving DecidableEq, Repr
     anul fiscal următor" the year the count was first exceeded (`Art. 83(4)-(5)`), a year the facts do
     not give, so they are out of scope (`8501`). From 2026 more rooms than the maximum are accommodation
     of `Art. 67(1^1)`. -/
-def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Facts) : Verdict Art67_67s1Result :=
+def evalArt67And67s1IndependentDefAndSource (inp : Art67_67s1Facts) : Verdict Art67_67s1Result :=
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
@@ -756,20 +756,20 @@ theorem art67_income_of_2025_follows_its_wording :
       incomeYear := 2025, activityKind := kind, carriedOnInAssociation := false
       includesAdjacentActivity := false, usesRealSystemAccounting := false
       activityCarriedOnInRomaniaUnderLaw := true, paymentReceivedFromAbroad := false }
-    (match evalArt67_67s1IndependentDefAndSource (facts .accommodationServicesArt67_1s1) with
+    (match evalArt67And67s1IndependentDefAndSource (facts .accommodationServicesArt67_1s1) with
      | .value r => r.isIndependentActivityArt67 && !r.isAccommodationArt67_1s1 &&
          r.regimeRoute == .incomeNormEligibilityUnresolvedArt69
      | _ => false) = true ∧
-    (match evalArt67_67s1IndependentDefAndSource
+    (match evalArt67And67s1IndependentDefAndSource
         { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some false } with
      | .value r => !r.isIndependentActivityArt67 && r.regimeRoute == .chapterIVRentalArt85ShortTerm
      | _ => false) = true ∧
-    evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) =
+    evalArt67And67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) =
       .blocked (.missing [RoFiscal.Articles.PitSscResidual.factKeyArt83RoomLimitPassedEarlier]) ∧
-    evalArt67_67s1IndependentDefAndSource
+    evalArt67And67s1IndependentDefAndSource
         { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some true } =
       .blocked (.outOfScope RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeArt83_5RoomLimitPassedEarlier) ∧
-    evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 6)) =
+    evalArt67And67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 6)) =
       .blocked (.outOfScope RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeArt85RoomsRange) := by
   decide +kernel
 
@@ -1074,7 +1074,7 @@ def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Facts) : Verdict Art69s1
                             d212FilingAndPaymentDueDay := evalD212Due
                           }
 
-/-! ## 8. Entrypoint 6 — `evalArt70_72s1IntellectualProperty` (`Arts. 70, 71 & 72^1(1)-(4)`) -/
+/-! ## 8. Entrypoint 6 — `evalArt70To72s1IntellectualProperty` (`Arts. 70, 71 & 72^1(1)-(4)`) -/
 
 inductive Art70IpRightKind where
   | copyrightAndRelatedRights
@@ -1118,7 +1118,7 @@ structure Art70_72s1Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 70, 71 & 72^1(1)-(4)`. -/
-def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_72s1Result :=
+def evalArt70To72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_72s1Result :=
   let isIp := inp.ipRightKind != .notIntellectualProperty
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -1217,7 +1217,7 @@ theorem art66_round_exact_multiple_of_100 (n : Nat) :
     Romanian-source regardless of whether paid from Romania or from abroad. -/
 theorem art67s1_ro_independent_source_invariant_to_foreign_payment
     (yr : Nat) (assoc adj real : Bool) (fromAbroad : Bool) (hyr : 2025 ≤ yr) :
-    evalArt67_67s1IndependentDefAndSource {
+    evalArt67And67s1IndependentDefAndSource {
       incomeYear := yr
       activityKind := .services
       carriedOnInAssociation := assoc
@@ -1237,7 +1237,7 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
       regimeRoute := if real then .chapterIIRealSystemThenChapterXIArt69_3 else .incomeNormEligibilityUnresolvedArt69
     } := by
   have hcov : ¬ (yr < 2025) := by omega
-  unfold evalArt67_67s1IndependentDefAndSource
+  unfold evalArt67And67s1IndependentDefAndSource
   simp only [hcov, ↓reduceIte]
   rfl
 
@@ -1245,10 +1245,10 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
     payer or through a non-resident's Romanian permanent establishment. -/
 theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
     (inp : Art70_72s1Facts) (res : Art70_72s1Result)
-    (h : evalArt70_72s1IntellectualProperty inp = .value res)
+    (h : evalArt70To72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty) :
     res.isRomanianSourceArt71 = (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPe) := by
-  unfold evalArt70_72s1IntellectualProperty at h
+  unfold evalArt70To72s1IntellectualProperty at h
   dsimp only at h
   split at h
   · contradiction
@@ -1282,14 +1282,14 @@ theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
     income-only Fiscal Record Register entries and applies real-system independent-activity filing rules. -/
 theorem art72s1_3_4_ip_register_and_filing_rules
     (inp : Art70_72s1Facts) (res : Art70_72s1Result)
-    (h : evalArt70_72s1IntellectualProperty inp = .value res)
+    (h : evalArt70To72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty)
     (hNoWh : inp.isArt72_2WithholdingPayer = false)
     (hNoPe : inp.paidThroughNonResidentRoPe = false)
     (hGross : 0 < inp.grossIncomeBani) :
     res.mayCompleteIncomeSectionOnlyOfFiscalRegisterArt72s1_3 = true ∧
     res.filingObligationsFollowRealSystemArt72s1_4 = true := by
-  unfold evalArt70_72s1IntellectualProperty at h
+  unfold evalArt70To72s1IntellectualProperty at h
   dsimp only at h
   split at h
   · contradiction
@@ -1310,7 +1310,7 @@ theorem art72s1_3_4_ip_register_and_filing_rules
 /-- Kernel regressions across all six evaluators (`Arts. 58–72^1`). -/
 theorem art58_72s1_gold_regressions :
     -- 1. Art. 59(6)+(7): Romanian domicile moving to non-DTT state with 2026 proof -> worldwide through 2029-12-31, non-resident on 2030-06-01!
-    (match evalArt58_59TaxpayerAndResidenceScope {
+    (match evalArt58And59TaxpayerAndResidenceScope {
        evaluatedDay := ymd 2030 6 1
        taxpayerCategory := .residentRomanianDomicileArt58a_59_1a
        foreignCert := { issuer := .otherEmpoweredForeignAuthority, validFromYear := 2026, validToYear := 2026, targetStateHasRoDtt := false }
@@ -1325,7 +1325,7 @@ theorem art58_72s1_gold_regressions :
          r.departureFormDueDay == some (ymd 2026 2 13)
      | _ => false) = true ∧
     -- 2. Art. 63(2) & Art. 66: Notary fiduciary remuneration combined with professional income -> 600 lei exact & 600 lei Art. 66 rounded
-    (match evalArt61_66TitleIVGeneralRules {
+    (match evalArt61To66TitleIVGeneralRules {
        taxYear := 2026
        deathDayInYear := none
        category := .independentActivitiesArt67
@@ -1341,7 +1341,7 @@ theorem art58_72s1_gold_regressions :
          r.art66RoundedAmountBani == some 60000
      | _ => false) = true ∧
     -- 3. Art. 67(1^1): 8 short-term rooms in 2026 -> independent activity Art. 68^3; 0 rooms -> outsideChapterII
-    (match evalArt67_67s1IndependentDefAndSource {
+    (match evalArt67And67s1IndependentDefAndSource {
        incomeYear := 2026
        activityKind := .shortTermPersonalDwellingRoomsArt67_1s1 8
        carriedOnInAssociation := false, includesAdjacentActivity := false, usesRealSystemAccounting := false
@@ -1372,7 +1372,7 @@ theorem art58_72s1_gold_regressions :
          r.regularizationDeltaPayableOrRefundExactBani == some (-30000 : Rat)
      | _ => false) = true ∧
     -- 5. Art. 70-72^1(2)-(4): Heirs IP paid by non-Art. 72(2) Romanian individual -> D212 self-assessment, 8,500 net, 850 PIT
-    (match evalArt70_72s1IntellectualProperty {
+    (match evalArt70To72s1IntellectualProperty {
        incomeYear := 2026, recipientResidentInRomania := some true, ipRightKind := .copyrightAndRelatedRights
        payerIsRomanianResident := true, paidThroughNonResidentRoPe := false, isArt72_2WithholdingPayer := false
        mode := .heirsResaleOrPrivateCopyArt72s1_2 100000 50000
@@ -1387,7 +1387,7 @@ theorem art58_72s1_gold_regressions :
 
 /-- A treaty certificate changes the scope without cancelling a departure form under Art. 59(4). -/
 theorem art59_treaty_and_departure :
-    (match evalArt58_59TaxpayerAndResidenceScope {
+    (match evalArt58And59TaxpayerAndResidenceScope {
       evaluatedDay := ymd 2026 6 1
       taxpayerCategory := .residentOtherArt58a_59_1b (ymd 2026 2 1)
       vitalInterestsBasisArt59_2 := some true
@@ -1405,10 +1405,10 @@ theorem art64_gambling_and_monthly_rounding :
       taxYear := 2026, deathDayInYear := none, category := .salariesArt76
       rateRule := .general10PctArt64_1, art62Case := .notClaimingArt62
       fiducieCase := .noneNotFiducie, taxableOrFixedAmountBani := 100540 }
-    (match evalArt61_66TitleIVGeneralRules salary with
+    (match evalArt61To66TitleIVGeneralRules salary with
     | .value r => r.computedTaxExactBani == some 10050 && r.art66RoundedAmountBani == some 10000
     | _ => false) = true ∧
-    (match evalArt61_66TitleIVGeneralRules { salary with
+    (match evalArt61To66TitleIVGeneralRules { salary with
         category := .prizesAndGamblingArt108, isGamblingArt108 := some true } with
     | .blocked (.outOfScope 110201) => true
     | _ => false) = true := by
@@ -1420,11 +1420,11 @@ theorem title_iv_rules_before_2025_are_before_coverage
     (res : Art58_59Facts) (hres : res.evaluatedDay < ymd 2025 1 1)
     (anrp : Art68s2AnrpFacts) (hanrp : anrp.incomeYear < 2025)
     (gen : Art61_66Facts) (hgen : gen.taxYear < 2025) :
-    evalArt58_59TaxpayerAndResidenceScope res = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt58And59TaxpayerAndResidenceScope res = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt68s2AnrpIndependentAdvance anrp = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt61_66TitleIVGeneralRules gen = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  exact ⟨by simp [evalArt58_59TaxpayerAndResidenceScope, hres],
-    by simp [evalArt68s2AnrpIndependentAdvance, hanrp], by simp [evalArt61_66TitleIVGeneralRules, hgen]⟩
+    evalArt61To66TitleIVGeneralRules gen = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  exact ⟨by simp [evalArt58And59TaxpayerAndResidenceScope, hres],
+    by simp [evalArt68s2AnrpIndependentAdvance, hanrp], by simp [evalArt61To66TitleIVGeneralRules, hgen]⟩
 
 /-!
 ## 10. Art. 64 & Art. 66 Exact-Rat Title IV Tax Rounding Evaluator and Proofs

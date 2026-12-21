@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art226_237
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict prevWorkingDayVerdict civilFromDays)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict evalPrevWorkingDayVerdict civilFromDays)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T07.tree`)
@@ -110,7 +110,7 @@ private def toBoolOutcome : Option Bool → Art226BoolStatus
   | none => .pendingEvidence
 
 private def adjustForwardCpf75 (d : Day) : Art226DateStatus :=
-  match nextWorkingDayVerdict d with
+  match evalNextWorkingDayVerdict d with
   | .value rolled => .determined rolled
   | .blocked _ => .outside2025_2032HolidayTable
   | .ask _ _ _ => .outside2025_2032HolidayTable
@@ -121,7 +121,7 @@ private def monthly25thDeadline (paymentDay : Day) : Art226DateStatus :=
   let (y, m, _) := civilFromDays paymentDay
   let (ny, nm) : Int × Nat := if m == 12 then (y + 1, 1) else (y, m + 1)
   if nm == 12 then
-    match prevWorkingDayVerdict (ymd ny 12 21) with
+    match evalPrevWorkingDayVerdict (ymd ny 12 21) with
     | .value rolled => .determined rolled
     | .blocked _ => .outside2025_2032HolidayTable
     | .ask _ _ _ => .outside2025_2032HolidayTable
@@ -202,7 +202,7 @@ structure Art226_227RegularizationResult where
   netBalancePayableOrNegativeRefundLei : Art226AmountStatus
   deriving DecidableEq, Repr
 
-private def isEuOrDttResidency : Art226_227ResidencyStatus → Bool
+private def isEuOrTreatyResidency : Art226_227ResidencyStatus → Bool
   | .euMemberStateWithTreaty
   | .euMemberStateWithoutTreatyWithEoi
   | .euMemberStateWithoutTreatyNoEoi
@@ -224,14 +224,14 @@ Evaluates Fiscal Code Arts. 224(4)(c^1),(d), 226(1)-(4), 227(1)-(3), and HG 1/20
 - Enforces `whtWithheldAtSourceLei ≤ grossIncomeLei` sanity bound and `HG pct. 13 & 14` two-certificate
   and CPF prescription prerequisites.
 -/
-def evalArt226_227NetRegularizationAndPerformers
+def evalArt226And227NetRegularizationAndPerformers
     (f : Art226_227RegularizationFacts) : Art226_227RegularizationResult :=
   let grossWhtRate : Rat :=
     match f.regimeKind with
     | .artistOrSportspersonLegalPersonArt227_1_2 => 16
     | .independentActivitiesIndividualArt226
     | .artistOrSportspersonIndividualArt227_1_3 =>
-        if isEuOrDttResidency f.residencyStatus then 10 else 16
+        if isEuOrTreatyResidency f.residencyStatus then 10 else 16
   let targetTitle : Art226_227TargetTitle :=
     match f.regimeKind with
     | .artistOrSportspersonLegalPersonArt227_1_2 => .titleIICorporateIncomeTax16Pct
@@ -268,7 +268,7 @@ def evalArt226_227NetRegularizationAndPerformers
     | .independentActivitiesIndividualArt226, .nonEuEeaWithoutTreatyWithEoi => true
     | .independentActivitiesIndividualArt226, _ => false
     | .artistOrSportspersonIndividualArt227_1_3, res
-    | .artistOrSportspersonLegalPersonArt227_1_2, res => isEuOrDttResidency res
+    | .artistOrSportspersonLegalPersonArt227_1_2, res => isEuOrTreatyResidency res
   let appliedBasis : Art226_227AppliedBasis :=
     match f.regimeKind with
     | .independentActivitiesIndividualArt226 =>
@@ -664,7 +664,7 @@ Evaluates Fiscal Code Arts. 231(1), 231(1^1), 232(1)-(2), HG pct. 22-23, and CPF
   apply to the territorial tax office where the income payer is registered, and that competent office
   has a statutory obligation to issue the certificate attesting tax paid to the state budget.
 -/
-def evalArt231_232AnnualD207AndTaxCertificate
+def evalArt231And232AnnualD207AndTaxCertificate
     (f : Art231_232Facts) : Art231_232Result :=
   match f.procedureKind with
   | .annualD207FilingArt231 =>
@@ -771,7 +771,7 @@ structure Art233_234AssociationResult where
 /-- Arts. 224(1)-(2), 233 and 234. A group-level permanent establishment or net-tax
 trigger determines the association regime, not the withholding status of every payment.
 Where no such trigger exists the caller supplies Romanian-source withholding income. -/
-def evalArt233_234TransparentAndForeignAssociations
+def evalArt233And234TransparentAndForeignAssociations
     (f : Art233_234AssociationFacts) : Art233_234AssociationResult :=
   let whtDeadline : Art226DateStatus :=
     match f.incomePaymentDay with
@@ -1007,7 +1007,7 @@ Evaluates Fiscal Code Arts. 235, 236, 237(2), and 237(4) (alongside protected Ar
   declaration and payment due within 30 free days (`estDay + 31`, CPF Art. 75 adjusted within
   2025-2032 guard), and every authorized representative office must keep Romanian accounting records.
 -/
-def evalArt235_237RepresentativeOfficeTaxAndCompliance
+def evalArt235To237RepresentativeOfficeTaxAndCompliance
     (f : Art235_237RepOfficeFacts) : Art235_237RepOfficeResult :=
   match f.isAuthorizedRomanianRepOfficeOfForeignLegalPersonArt235 with
   | some false =>
@@ -1090,7 +1090,7 @@ def evalArt235_237RepresentativeOfficeTaxAndCompliance
 with the income payer. -/
 theorem art227_1_payer_always_withholding_obligor
     (f : Art226_227RegularizationFacts) :
-    (evalArt226_227NetRegularizationAndPerformers f).whtWithholdingObligorIsIncomePayer = true := by
+    (evalArt226And227NetRegularizationAndPerformers f).whtWithholdingObligorIsIncomePayer = true := by
   rfl
 
 /-- Art. 224(4)(c^1) & (d): non-EU/non-DTT individuals (including non-EU EEA without DTT) are taxed
@@ -1098,10 +1098,10 @@ at 16% statutory gross WHT, never 10%. -/
 theorem art224_4_non_eu_non_dtt_individual_gross_wht_is_16
     (f : Art226_227RegularizationFacts)
     (hCurrent : ymd 2021 1 1 ≤ f.paymentDay)
-    (hNonEuNonDtt : isEuOrDttResidency f.residencyStatus = false) :
-    (evalArt226_227NetRegularizationAndPerformers f).statutoryGrossWhtRatePercent = some 16 := by
+    (hNonEuNonDtt : isEuOrTreatyResidency f.residencyStatus = false) :
+    (evalArt226And227NetRegularizationAndPerformers f).statutoryGrossWhtRatePercent = some 16 := by
   cases hReg : f.regimeKind <;>
-    simp [evalArt226_227NetRegularizationAndPerformers, hReg, hNonEuNonDtt, hCurrent]
+    simp [evalArt226And227NetRegularizationAndPerformers, hReg, hNonEuNonDtt, hCurrent]
 
 /-- Art. 228(1)(d): exceeding 183 days in Romania during any 12-month window always fails the digital
 nomad salary exclusion. -/
@@ -1136,9 +1136,9 @@ theorem art231_1_1_payer_bearing_tax_still_requires_d207
     (hBears : f.payerBearsNonResidentTaxArt231_1_1 = some true)
     (hTaxable : f.reportableExemptIncomeHg22 ≠ some true)
     (hYear : f.incomeYear ≠ some 0) (hPeriod : f.incomeYear.any (· < 2021) = false) :
-    (evalArt231_232AnnualD207AndTaxCertificate f).d207FilingRequired = .yes ∧
-    (evalArt231_232AnnualD207AndTaxCertificate f).d207LegalBasis = .art231_1_1PayerBearsNonResidentTaxD207 := by
-  simp [evalArt231_232AnnualD207AndTaxCertificate, hKind, hTitleVI, hNotSal, hBears, hTaxable, hYear, hPeriod]
+    (evalArt231And232AnnualD207AndTaxCertificate f).d207FilingRequired = .yes ∧
+    (evalArt231And232AnnualD207AndTaxCertificate f).d207LegalBasis = .art231_1_1PayerBearsNonResidentTaxD207 := by
+  simp [evalArt231And232AnnualD207AndTaxCertificate, hKind, hTitleVI, hNotSal, hBears, hTaxable, hYear, hPeriod]
 
 /-- Art. 233(1): Romanian-law transparent association membership is always invalid when there are
 0 non-residents, regardless of resident count. -/
@@ -1146,25 +1146,25 @@ theorem art233_1_zero_non_residents_always_invalid
     (f : Art233_234AssociationFacts)
     (hType : f.entityType = .romanianLawAssociationArt233)
     (hZeroNr : f.nonResidentParticipantCount = some 0) :
-    (evalArt233_234TransparentAndForeignAssociations f).membershipPermittedArt233_1 = .no := by
-  simp [evalArt233_234TransparentAndForeignAssociations, hType, hZeroNr]
+    (evalArt233And234TransparentAndForeignAssociations f).membershipPermittedArt233_1 = .no := by
+  simp [evalArt233And234TransparentAndForeignAssociations, hType, hZeroNr]
 
 /-- Art. 234(6): unincorporated OPCs and pension funds are unconditionally excluded from Arts. 233 & 234. -/
 theorem art234_6_opc_and_pension_funds_always_excluded
     (f : Art233_234AssociationFacts)
     (hExcl : f.entityType = .opcWithoutLegalPersonalityArt234_6 ∨
              f.entityType = .pensionFundArt234_6) :
-    (evalArt233_234TransparentAndForeignAssociations f).taxTreatment =
+    (evalArt233And234TransparentAndForeignAssociations f).taxTreatment =
       .excludedOpcOrPensionFundArt234_6 := by
-  rcases hExcl with h | h <;> simp [evalArt233_234TransparentAndForeignAssociations, h]
+  rcases hExcl with h | h <;> simp [evalArt233And234TransparentAndForeignAssociations, h]
 
 /-- Art. 237(4): every authorized Romanian representative office is statutorily required to keep
 Romanian accounting records. -/
 theorem art237_4_authorized_rep_office_always_requires_romanian_accounting
     (f : Art235_237RepOfficeFacts)
     (hAuth : f.isAuthorizedRomanianRepOfficeOfForeignLegalPersonArt235 = some true) :
-    (evalArt235_237RepresentativeOfficeTaxAndCompliance f).romanianAccountingRequiredArt237_4 = .yes := by
-  unfold evalArt235_237RepresentativeOfficeTaxAndCompliance
+    (evalArt235To237RepresentativeOfficeTaxAndCompliance f).romanianAccountingRequiredArt237_4 = .yes := by
+  unfold evalArt235To237RepresentativeOfficeTaxAndCompliance
   simp only [hAuth]
   split
   · rfl
@@ -1183,7 +1183,7 @@ theorem art237_4_authorized_rep_office_always_requires_romanian_accounting
 
 example :
     -- B1 + B3 + N3: Art. 227(3) third-party individual performer vs Liechtenstein (16%, ineligible under Art. 227) vs excessive WHT
-    let okInd := evalArt226_227NetRegularizationAndPerformers {
+    let okInd := evalArt226And227NetRegularizationAndPerformers {
       regimeKind := .artistOrSportspersonIndividualArt227_1_3
       residencyStatus := .euMemberStateWithTreaty
       paidToThirdPartyOnPerformerBehalfArt227_3 := some true
@@ -1195,7 +1195,7 @@ example :
       deductibleExpensesLei := some 40000
       whtWithheldAtSourceLei := some 10000
     }
-    let liech := evalArt226_227NetRegularizationAndPerformers {
+    let liech := evalArt226And227NetRegularizationAndPerformers {
       regimeKind := .artistOrSportspersonIndividualArt227_1_3
       residencyStatus := .nonEuEeaWithoutTreatyWithEoi
       paidToThirdPartyOnPerformerBehalfArt227_3 := none
@@ -1207,7 +1207,7 @@ example :
       deductibleExpensesLei := some 40000
       whtWithheldAtSourceLei := some 16000
     }
-    let badWht := evalArt226_227NetRegularizationAndPerformers {
+    let badWht := evalArt226And227NetRegularizationAndPerformers {
       regimeKind := .artistOrSportspersonIndividualArt227_1_3
       residencyStatus := .euMemberStateWithTreaty
       paidToThirdPartyOnPerformerBehalfArt227_3 := some false
@@ -1274,7 +1274,7 @@ example :
 example :
     -- B3 + B4 + N2: Art. 233(2) missing designated associate, Art. 234(1)/224(2) PE no-WHT,
     -- Art. 234(3) non-DTT passive payer WHT, and pre-2018 Art. 236 guard.
-    let noDesig := evalArt233_234TransparentAndForeignAssociations {
+    let noDesig := evalArt233And234TransparentAndForeignAssociations {
       entityType := .romanianLawAssociationArt233
       nonResidentParticipantCount := some 2
       residentParticipantCount := some 0
@@ -1287,7 +1287,7 @@ example :
       incomePaymentDay := some (ymd 2026 6 10)
       selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := none
     }
-    let forPe := evalArt233_234TransparentAndForeignAssociations {
+    let forPe := evalArt233And234TransparentAndForeignAssociations {
       entityType := .foreignLawAssociationArt234
       nonResidentParticipantCount := none
       residentParticipantCount := none
@@ -1300,7 +1300,7 @@ example :
       incomePaymentDay := some (ymd 2026 6 10)
       selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := some false
     }
-    let noDttPassive := evalArt233_234TransparentAndForeignAssociations {
+    let noDttPassive := evalArt233And234TransparentAndForeignAssociations {
       entityType := .foreignLawAssociationArt234
       nonResidentParticipantCount := none
       residentParticipantCount := none
@@ -1313,7 +1313,7 @@ example :
       incomePaymentDay := some (ymd 2026 6 10)
       selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := none
     }
-    let pre2018 := evalArt235_237RepresentativeOfficeTaxAndCompliance {
+    let pre2018 := evalArt235To237RepresentativeOfficeTaxAndCompliance {
       isAuthorizedRomanianRepOfficeOfForeignLegalPersonArt235 := some true
       lifecycleKind := .fullTaxYearExistingOfficeArt235_237_1
       taxYear := 2017
@@ -1341,7 +1341,7 @@ theorem art229_2_no_contrary_purpose (f : Art229ExemptionFacts)
   | some g => cases g <;> simp [evalArt229NonResidentExemptions, cat, purpose, core, share, held, h, optAnd]
 
 example :
-    let settle := fun (gross : Rat) => evalArt226_227NetRegularizationAndPerformers
+    let settle := fun (gross : Rat) => evalArt226And227NetRegularizationAndPerformers
       ⟨.artistOrSportspersonIndividualArt227_1_3, .euMemberStateWithTreaty, none, none, some true,
        some true, ymd 2026 11 1, gross, some 0, some 100⟩
     (settle 1005).netBalancePayableOrNegativeRefundLei = .determined 0 ∧
@@ -1350,10 +1350,10 @@ example :
   decide +kernel
 
 example :
-    let d := evalArt231_232AnnualD207AndTaxCertificate
+    let d := evalArt231And232AnnualD207AndTaxCertificate
       ⟨.annualD207FilingArt231, some 2026, some false, some false, none, none, none, some true⟩
     d.d207LegalBasis = .exemptIncomeD207Hg22 ∧ d.d207Deadline = .determined (ymd 2027 3 1) ∧
-    (evalArt235_237RepresentativeOfficeTaxAndCompliance
+    (evalArt235To237RepresentativeOfficeTaxAndCompliance
       ⟨some true, .fullTaxYearExistingOfficeArt235_237_1, 2026, some (ymd 2026 7 1), none⟩).officeTaxStatus =
         .invalidInput := by
   decide +kernel

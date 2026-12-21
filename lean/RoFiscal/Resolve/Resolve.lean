@@ -144,7 +144,7 @@ def lookupLiteralWithPins (t : ATree) (pins : List (Desig × Desig × Day × Nat
   lookupLiteralVersioned t ctx art para currentFrom pinned knownFrom
 
 /-- Resolve a cross-reference returning a `Verdict ResolveStatus` (surfaces `priorScopeOg3` questions and clause conflicts!). -/
-def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
+def evalVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
     (ctx : EvalCtx) (r : RefOcc) : Verdict ResolveStatus :=
   if !r.srcApp.matches ctx.fy ctx.incomeYear then .value .outsideCohort
   else match r.anchor with
@@ -212,7 +212,7 @@ def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals 
 /-- Convenience wrapper for unconditional resolution when callers expect `.value out`. -/
 def resolve (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
     (ctx : EvalCtx) (r : RefOcc) : ResolveStatus :=
-  match resolveVerdict t clauses unreviewedRepeals ctx r with
+  match evalVerdict t clauses unreviewedRepeals ctx r with
   | .value o => o
   | _ => .needsTransitionalCheck r.dst.art
 
@@ -238,8 +238,8 @@ def breaksOn (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List
     (refs : List RefOcc) (ctxNow ctxFuture : EvalCtx) : List Nat :=
   refs.filterMap fun r =>
     if r.anchor == .live then
-      match resolveVerdict t clauses unreviewedRepeals ctxNow r,
-            resolveVerdict t clauses unreviewedRepeals ctxFuture r with
+      match evalVerdict t clauses unreviewedRepeals ctxNow r,
+            evalVerdict t clauses unreviewedRepeals ctxFuture r with
       | .value oNow, .value oFut =>
           if oNow.isLiveOk && !oFut.isNonBreakingFuture then some r.id else none
       | .value oNow, _ =>
@@ -250,7 +250,7 @@ def breaksOn (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List
 /-- Closed-world census of verdicts over a reviewed reference slice. -/
 def census (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
     (ctx : EvalCtx) (refs : List RefOcc) : List (Nat × Verdict ResolveStatus) :=
-  refs.map fun r => (r.id, resolveVerdict t clauses unreviewedRepeals ctx r)
+  refs.map fun r => (r.id, evalVerdict t clauses unreviewedRepeals ctx r)
 
 /-- Legislative CI: verify a pinned `Cite` still matches the live generated corpus's `normalize_v1` SHA-256 digest! -/
 def citeFresh (t : ATree) (c : Cite) : Bool :=
@@ -277,15 +277,15 @@ theorem lookupLiteralVersioned_m2_soundness_regressions :
     let pins : List (Desig × Desig × Day × Nat) :=
       [(45600, 101, ymd 2026 12 11, d456_1_1), (6800, 403, ymd 2027 1 1, d68_4_3)]
     let ctxDec10 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := calendarFY 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxDec11CutDec01 : EvalCtx :=
-      { evalDay := ymd 2026 12 11, fy := calendarFY 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 1 }
+      { evalDay := ymd 2026 12 11, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 1 }
     let ctxDec11 : EvalCtx :=
-      { evalDay := ymd 2026 12 11, fy := calendarFY 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 11, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxDec31 : EvalCtx :=
-      { evalDay := ymd 2026 12 31, fy := calendarFY 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 31, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxJan01 : EvalCtx :=
-      { evalDay := ymd 2027 1 1, fy := calendarFY 2027, incomeYear := 2027, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2027 1 1, fy := mkCalendarFiscalYear 2027, incomeYear := 2027, knowledgeCut := ymd 2026 12 11 }
     lookupLiteralVersioned miniTree ctxDec10 45600 101 (ymd 2026 12 11) (some d456_1_1) = .brokenMissingPara 45600 101 ∧
     lookupLiteralVersioned miniTree ctxDec11CutDec01 45600 101 (ymd 2026 12 11) (some d456_1_1) = .brokenMissingPara 45600 101 ∧
     lookupLiteralVersioned miniTree ctxDec11 45600 101 (ymd 2026 12 11) (some d456_1_1) = .ok ∧

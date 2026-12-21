@@ -56,7 +56,7 @@ namespace RoFiscal.Articles.Art335s1_344
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -311,7 +311,7 @@ private def art336Channel (f : Art336_338_339Facts) (sale : Option Bool) : Optio
   | _ => return saleAllowed
 
 /-- Art. 338 regime entry precedes the Art. 339 release and selection of the applicable schedule. -/
-def evalArts336_338_339ChargeableEventAndExigibility (f : Art336_338_339Facts) : Art336_338_339Result :=
+def evalArts336_338_339ChargeableEventAndChargeability (f : Art336_338_339Facts) : Art336_338_339Result :=
   let entered := f.chargeableEventKind != .productionOrHoldingOutsideEuNotImported
   let details := f.releaseDay.isSome || f.releaseMemberState.isSome
   let released := f.releaseForConsumptionOccurred
@@ -493,7 +493,7 @@ private def indexedFuelRate (base cpi share : Rat) : Rat :=
     - From `1 January 2024` (`2024-01-01..2024-06-30`): adds `50%` of the Sep 2023 vs Oct 2014–Sep 2015 CPI increase.
     - From `1 July 2024` (`2024-07-01..2024-12-31`): adds the second `50%` (cumulative `100%` of the CPI increase).
     - Applies remaining `Art. 342(1)` publication/INS rules (`Art. 342^1(2)`). -/
-def evalArt342s1Special2024FuelIndexation (f : Art342s1Facts) : Art342s1Result :=
+def evalArt342s1SpecialFuelIndexation (f : Art342s1Facts) : Art342s1Result :=
   let early := f.mfPublishedByOct20_2023 == some true
   if f.column3BaseRateLei < 0 || f.cpiIncreasePct < 0 ||
       (early && f.mfPublishedByDec31_2023 == some false) then
@@ -580,7 +580,7 @@ deriving DecidableEq, Repr
 
 /-- CPF Art. 75 and CPC Art. 181(2). Never return an unchecked day beyond the holiday table. -/
 private def workingDeadline (day : Day) : Option Day :=
-  match nextWorkingDayVerdict day with
+  match evalNextWorkingDayVerdict day with
   | .value d => some d
   | _ => none
 
@@ -760,7 +760,7 @@ theorem art341_2_joint_debtors_full_recovery :
   decide
 
 theorem art342s1_two_stage_2024_fuel_indexation :
-    (evalArt342s1Special2024FuelIndexation {
+    (evalArt342s1SpecialFuelIndexation {
       annex1Item := .item11UnleadedPetrol
       exigibilityDay := ymd 2024 3 15
       column3BaseRateLei := 2000
@@ -768,7 +768,7 @@ theorem art342s1_two_stage_2024_fuel_indexation :
       mfPublishedByOct20_2023 := some true
       mfPublishedByDec31_2023 := none
     }).updatedExciseRateLei = some 2200 ∧
-    (evalArt342s1Special2024FuelIndexation {
+    (evalArt342s1SpecialFuelIndexation {
       annex1Item := .item11UnleadedPetrol
       exigibilityDay := ymd 2024 7 1
       column3BaseRateLei := 2000

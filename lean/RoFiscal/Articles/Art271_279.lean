@@ -206,7 +206,7 @@ structure Art273Result where
     transport arrangement, cross-border arrival), separate deemed-ICA tracks for own-business
     movements (273(2)(a)), NATO armed forces (273(2)(b)), EU CSDP armed forces (273(2)(c)),
     domestic consideration equivalence (273(3)), and non-taxable legal person import + refund (273(4)). -/
-def evalArt273IntraCommunityAcquisitionAndImportRefund (f : Art273Facts) :
+def evalArt273IcaAndImportRefund (f : Art273Facts) :
     Verdict Art273Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence⟩
@@ -309,7 +309,7 @@ structure Art274_1Result where
 /-- Evaluates Art. 274^1(1)-(6): SPV/MPV classification, taxable-person verification on SPV own-name
     and intermediary transfers, SPV redemption uncovered/covered/unredeemed balances and supplier-to-issuer
     deemed supply on the redemption date, and MPV Art. 268 scope + identifiable distributor services. -/
-def evalArt274_1VouchersSpvMpvAndIntermediaries (f : Art274_1Facts) :
+def evalArt274s1VouchersSpvMpvAndIntermediaries (f : Art274_1Facts) :
     Verdict Art274_1Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
@@ -753,7 +753,7 @@ structure Art278_1And279Result where
     exact 10,000 EUR * ECB 5 Dec 2017 rate in non-RO MS currency without truncating or labeling as lei,
     and Romania's 2-calendar-year destination-taxation option under the regime from 1 July 2021) and Art. 279(1) lex
     specialis priority for Calafat-Vidin bridge maintenance/repair and tolls over Arts. 275-278. -/
-def evalArt278_1EuThresholdAndArt279CalafatVidinOverride (f : Art278_1And279Facts) :
+def evalArt278s1EuThresholdAndArt279CalafatVidinOverride (f : Art278_1And279Facts) :
     Verdict Art278_1And279Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none, none⟩
@@ -843,7 +843,7 @@ theorem art271_1_supply_of_goods_never_service :
     is universally not a VAT voucher under Art. 274^1(1)(a) and emits no redemption date. -/
 theorem art274_1_no_acceptance_obligation_never_voucher
     (ind place vat discount : Option Bool) :
-    evalArt274_1VouchersSpvMpvAndIntermediaries
+    evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.classifyVoucherArt274_1_1 (some false) ind place vat discount⟩ =
       .value ⟨.notAVoucherArt274_1_1_a, none, none⟩ := by
   rfl
@@ -919,7 +919,7 @@ theorem art278_7_non_eu_freight_for_ro_taxable :
     (with no conflicting rate/turnover/year flags) is universally outside Art. 278^1 rather than
     forced into destination Member State taxation. -/
 theorem art278_1_domestic_only_outside_threshold (singleOpt roOpt : Option Bool) :
-    evalArt278_1EuThresholdAndArt279CalafatVidinOverride
+    evalArt278s1EuThresholdAndArt279CalafatVidinOverride
       ⟨.euMicroThresholdAndElectionArt278_1_1_3_5
         singleOpt roOpt (some false) none none none none none none none⟩ =
       .value ⟨.outsideArt278_1NoCrossBorderB2cTbeOrDistanceSales, none, none, none⟩ := by
@@ -955,20 +955,20 @@ theorem reg_art271_1_goods_with_service_category_conflict :
   decide +kernel
 
 theorem reg_art273_eu_csdp_deemed_ica :
-    evalArt273IntraCommunityAcquisitionAndImportRefund
+    evalArt273IcaAndImportRefund
       ⟨.roArmedForcesEuCsdpArt273_2_c (some true) (some true) (some false) (some true)⟩ =
       .value ⟨.qualifiesAsDeemedPaidIcaArt273_2_3⟩ := by
   decide +kernel
 
 theorem reg_art274_1_spv_redemption_diff_issuer_uncovered :
-    evalArt274_1VouchersSpvMpvAndIntermediaries
+    evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.spvRedemptionArt274_1_2_3 (some true) (some (ymd 2026 5 10)) (some 15000) (some 10000) (some 10000)⟩ =
       .value ⟨.spvRedemptionDeemedSupplyToIssuerOnRedemptionDateArt274_1_3,
               some 5000, some (ymd 2026 5 10)⟩ := by
   decide +kernel
 
 theorem reg_art274_1_mpv_redemption_with_identifiable_service :
-    evalArt274_1VouchersSpvMpvAndIntermediaries
+    evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.mpvTransferOrRedemptionArt274_1_5_6 (some true) (some true)⟩ =
       .value ⟨.mpvRedemptionInVatScopePlusIdentifiableServiceTaxableArt274_1_5_6, none, none⟩ := by
   decide +kernel
@@ -1012,7 +1012,7 @@ theorem reg_art278_6_7_mutually_exclusive_blocked :
   decide +kernel
 
 theorem reg_art278_1_ro_two_year_option_no_ecb_needed :
-    evalArt278_1EuThresholdAndArt279CalafatVidinOverride
+    evalArt278s1EuThresholdAndArt279CalafatVidinOverride
       ⟨.euMicroThresholdAndElectionArt278_1_1_3_5
         (some true) (some true) (some true) none
         (some (20000 : Rat)) (some (30000 : Rat)) (some true) (some 2026) (some (ymd 2026 9 10)) none⟩ =
@@ -1021,14 +1021,14 @@ theorem reg_art278_1_ro_two_year_option_no_ecb_needed :
   decide +kernel
 
 theorem art273_no_refund_without_paid_vat (proof : Option Bool) :
-    evalArt273IntraCommunityAcquisitionAndImportRefund
+    evalArt273IcaAndImportRefund
       ⟨.nonTaxableLegalPersonImportAndRefundArt273_4
         (some true) (some true) proof none (some false)⟩ =
       .value ⟨.deemedIcaNoPaidImportVatArt273_4⟩ := by
   rfl
 
 theorem art274_1_only_actual_coverage :
-    evalArt274_1VouchersSpvMpvAndIntermediaries
+    evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.spvRedemptionArt274_1_2_3 (some false) none (some 15000) (some 10000) (some 6000)⟩ =
       .value ⟨.spvRedemptionSameIssuerOnlyUncoveredBalanceTaxableArt274_1_2, some 9000, none⟩ := by
   decide +kernel
@@ -1040,7 +1040,7 @@ theorem art278_private_use_supplier_seat :
   decide +kernel
 
 theorem art278_1_prior_excess_alone :
-    evalArt278_1EuThresholdAndArt279CalafatVidinOverride
+    evalArt278s1EuThresholdAndArt279CalafatVidinOverride
       ⟨.euMicroThresholdAndElectionArt278_1_1_3_5
         (some true) (some true) (some true) none (some (4633701 / 100 : Rat)) none none none none none⟩ =
       .value ⟨.destinationMsTaxationMandatoryThresholdExceededOrMultiMsArt278_1_1_2,

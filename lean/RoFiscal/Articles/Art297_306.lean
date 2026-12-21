@@ -29,16 +29,16 @@ def dateNext (d : Core.Date) (dayNum : Nat) : Day :=
   ymd nxt.year nxt.month dayNum
 
 /-- `Art. 301(2)` 1-year correction-invoice cutoff adjusted for weekends and Romanian public holidays
-    per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CpfBridge.nextWorkingDayVerdict`. -/
+    per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CpfBridge.evalNextWorkingDayVerdict`. -/
 def art301CorrectionExpiryVerdict (correctionReceived : Core.Date) : Verdict Day :=
   if !correctionReceived.isValid then .blocked (.outOfScope 30102)
-  else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (dateShift correctionReceived 12).serial
+  else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (dateShift correctionReceived 12).serial
 
 /-- **Div 13 Resolution (`Art. 301(1)-(3)`)**: enforces `registered316`, `formalitiesMet ≤ filing`,
     `filing.year ≤ arose.year + 3 || lateConditionsMet`, CPF prescription, and 1-year correction-invoice clock
     adjusted to the first working day per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` via the shared guarded
     `art301CorrectionExpiryVerdict` (blocking with missing holiday data outside `2025..2032` rather than refusing). -/
-def canClaimDeduction301 (registered316 : Bool) (arose : Core.Date) (formalitiesMet : Option Day)
+def canArt301ClaimDeduction (registered316 : Bool) (arose : Core.Date) (formalitiesMet : Option Day)
     (filing : Core.Date) (prescription : Day) (correctionReceived : Option Core.Date)
     (lateConditionsMet : Bool) : Verdict Bool :=
   let baseOk : Bool :=
@@ -65,7 +65,7 @@ open RoFiscal.Core
 
 /-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
 def art305DeMinimisRepealDay : Day := ymd 2024 7 1
-def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
+def art305FormerDeMinimisExactBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
 
 /-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG 1/2016 Titlul VII pct. 79(4)`):
     For events strictly prior to `2024-07-01`, an adjustment whose magnitude is strictly below
@@ -73,7 +73,7 @@ def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9
     (and all adjustments on/after `2024-07-01`) remain due in full. -/
 def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
   if eventDay < art305DeMinimisRepealDay then
-    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
+    if -art305FormerDeMinimisExactBani < adjExactBani && adjExactBani < art305FormerDeMinimisExactBani then 0
     else adjExactBani
   else adjExactBani
 
@@ -93,7 +93,7 @@ private def dayToDate297 (d : Day) : Core.Date :=
   Core.Date.ofDay d
 
 /-- Exact T08 corpus pins for all 43 active leaves of `Arts. 297, 299, 301, 302, 303, 304, 305, 306`. -/
-def art297_306_gold_cites : List Cite := [
+def art297_306_cites : List Cite := [
   { art := 29700, para := 100, textSha := 0x32308d91a43ea94ef674e6cc541bc99887116cc8da8cbabff2d90d5eca724397 }, -- fiscal_code:297(1)
   { art := 29700, para := 200, textSha := 0x21c68b5f7e08c85d37bedb329e12896be9d3558728bde9a25fde853cd3c52a7e }, -- fiscal_code:297(2)
   { art := 29700, para := 300, textSha := 0x8655e1048d1b6414a0f1029b563a87f4cb2dddd9316332a32d8e16678221a030 }, -- fiscal_code:297(3)
@@ -140,8 +140,8 @@ def art297_306_gold_cites : List Cite := [
 ]
 
 theorem art297_306_gold_cites_fresh :
-    art297_306_gold_cites.length = 43 ∧
-    art297_306_gold_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
+    art297_306_cites.length = 43 ∧
+    art297_306_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
   decide +kernel
 
 /-!
@@ -743,7 +743,7 @@ private inductive PeriodCheck302 where
   | missing
 
 /-- Unified `HG pct. 72(15)-(20)`, `73(9)-(14)`, `74(4),(9)-(11)` period chronology, deadline and EUR 400 / EUR 50 threshold check,
-    strictly aligned with `VatResidual.meetsHgRefundThresholds302`:
+    strictly aligned with `VatResidual.hasArt302HgRefundThresholdsMet`:
     - Any full calendar year (`12` months, no remainder flag needed) OR any remainder of a calendar year (`1..11` months,
       including a 4-month Sep–Dec remainder!) uses the `EUR 50` (`5,000` cents) floor;
     - A non-remainder `3..11`-month period uses the `EUR 400` (`40,000` cents) floor;
@@ -1075,7 +1075,7 @@ def art303RefundThresholdBani : Nat := 500000 -- 5,000.00 lei (Art. 303(7))
       anchoring restoration strictly to the fiscal period following actual notification;
     - `Art. 303(9)-(10)` merger (100%) and demerger (exact proportional `Rat`) transfers;
     - `Art. 303(12)` unregistered-person refund strictly for `Art. 294(1)(b),(j),(l),(m),(p)` (excluding `(k)` EU institutions). -/
-def evalArt303D300RegularizationReorgAndUnregisteredArt294 (f : Art303Facts) : Verdict Art303Result :=
+def evalArt303D300RegularizationReorganizationAndUnregisteredArt294 (f : Art303Facts) : Verdict Art303Result :=
   if f.operationDay < firstCoveredDay then
     .blocked (.beforeCoverage firstCoveredDay)
   else
@@ -1493,12 +1493,12 @@ private inductive EventFold305 where
 private def mkInitialYearDeducted (startYr period : Nat) (perYearDed : Rat) : List (Nat × Rat) :=
   (List.range period).map (fun i => (startYr + i, perYearDed))
 
-private def getYearDed (tbl : List (Nat × Rat)) (yr : Nat) : Rat :=
+private def getYearDeduction (tbl : List (Nat × Rat)) (yr : Nat) : Rat :=
   match tbl.find? (fun p => p.1 == yr) with
   | some (_, v) => v
   | none => 0
 
-private def setYearDed (tbl : List (Nat × Rat)) (yr : Nat) (v : Rat) : List (Nat × Rat) :=
+private def setYearDeduction (tbl : List (Nat × Rat)) (yr : Nat) (v : Rat) : List (Nat × Rat) :=
   tbl.map (fun p => if p.1 == yr then (p.1, v) else p)
 
 private def sumFromYear (tbl : List (Nat × Rat)) (fromYr : Nat) (fn : Rat → Rat) : Rat :=
@@ -1575,10 +1575,10 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
               | some pct =>
                   if 100 < pct then .conflict
                   else
-                    let curY := getYearDed st.yearDeducted evYr
+                    let curY := getYearDeduction st.yearDeducted evYr
                     let raw : Rat := -(curY * mkRat (pct : Int) 100)
                     let adj := RoFiscal.Articles.VatSpecial.applyArt305DeMinimis ev.eventDay raw
-                    let tbl' := if adj == 0 then st.yearDeducted else setYearDed st.yearDeducted evYr (curY + adj)
+                    let tbl' := if adj == 0 then st.yearDeducted else setYearDeduction st.yearDeducted evYr (curY + adj)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
         | .annualPositiveUseChangeArt305_4c_5c =>
@@ -1588,11 +1588,11 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
               | some pct =>
                   if 100 < pct then .conflict
                   else
-                    let curY := getYearDed st.yearDeducted evYr
+                    let curY := getYearDeduction st.yearDeducted evYr
                     let availY := st.yearCap - curY
                     let raw : Rat := availY * mkRat (pct : Int) 100
                     let adj := RoFiscal.Articles.VatSpecial.applyArt305DeMinimis ev.eventDay raw
-                    let tbl' := if adj == 0 then st.yearDeducted else setYearDed st.yearDeducted evYr (curY + adj)
+                    let tbl' := if adj == 0 then st.yearDeducted else setYearDeduction st.yearDeducted evYr (curY + adj)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
         | .annualProRataDeltaArt305_4b_5b =>
@@ -1601,11 +1601,11 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
               | some initPr, some newPr =>
                   if 100 < initPr || 100 < newPr then .conflict
                   else
-                    let curY := getYearDed st.yearDeducted evYr
+                    let curY := getYearDeduction st.yearDeducted evYr
                     let targetY : Rat := st.yearCap * mkRat (newPr : Int) 100
                     let raw : Rat := targetY - curY
                     let adj := RoFiscal.Articles.VatSpecial.applyArt305DeMinimis ev.eventDay raw
-                    let tbl' := if adj == 0 then st.yearDeducted else setYearDed st.yearDeducted evYr (curY + adj)
+                    let tbl' := if adj == 0 then st.yearDeducted else setYearDeduction st.yearDeducted evYr (curY + adj)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
               | _, _ => .missing
@@ -2037,9 +2037,9 @@ theorem art302_1c_new_vehicle_refund_capped_on_2026_06_15 (paid hyp : Nat) :
 
 /-- **`Art. 303(9)` Merger 100% Balance Transfer Theorem (on `2026-06-15`)**:
     For any payable, unrequested negative, and pending refund amounts on `2026-06-15`,
-    `evalArt303D300RegularizationReorgAndUnregisteredArt294` transfers all three components at `100%`. -/
+    `evalArt303D300RegularizationReorganizationAndUnregisteredArt294` transfers all three components at `100%`. -/
 theorem art303_9_merger_transfers_full_balances_on_2026_06_15 (pay unreq pend : Nat) :
-    evalArt303D300RegularizationReorgAndUnregisteredArt294 {
+    evalArt303D300RegularizationReorganizationAndUnregisteredArt294 {
       operationDay := ymd 2026 6 15,
       mode := .mergerBalanceTransferArt303_9,
       transferablePayableVatBani := some pay,
@@ -2048,7 +2048,7 @@ theorem art303_9_merger_transfers_full_balances_on_2026_06_15 (pay unreq pend : 
     } = .value ⟨.mergerBalancesTransferred100PctArt303_9, none, none, none, none, none, none,
                 some (pay : Rat), some (unreq : Rat), some (pend : Rat), none⟩ := by
   have h1 : ¬ ymd 2026 6 15 < firstCoveredDay := by decide
-  unfold evalArt303D300RegularizationReorgAndUnregisteredArt294
+  unfold evalArt303D300RegularizationReorganizationAndUnregisteredArt294
   simp [h1]
 
 /-- **`Art. 305(8)` Five-Year Non-Leased Asset Register Retention Theorem**:
@@ -2196,13 +2196,13 @@ theorem art297_306_statutory_boundaries_verified :
         claimedAmountEurCents := some 5000
       } = .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩) ∧
     -- 5a. Art. 303(12) EU institutions (letter k) DENIED
-    (evalArt303D300RegularizationReorgAndUnregisteredArt294 {
+    (evalArt303D300RegularizationReorganizationAndUnregisteredArt294 {
         operationDay := d2026, mode := .unregisteredArt294ExemptRefundArt303_12,
         taxpayerRegisteredArt316 := some false,
         art294ExemptLetter := some .letterK_EuInstitutionsNotInArt303_12
       } = .value (emptyArt303 .unregisteredArt294RefundIneligibleArt303_12)) ∧
     -- 5b. Art. 303(8) evaluated day 2026-03-19 BEFORE 2026-03-20 notice does NOT restore 5,500 lei
-    (evalArt303D300RegularizationReorgAndUnregisteredArt294 {
+    (evalArt303D300RegularizationReorganizationAndUnregisteredArt294 {
         operationDay := ymd 2026 3 19, mode := .refundWaiverNotificationArt303_8,
         taxpayerRegisteredArt316 := some true,
         waiverNotificationDay := some (ymd 2026 3 20),

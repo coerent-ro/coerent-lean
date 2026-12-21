@@ -33,7 +33,7 @@ open RoFiscal.Procedure.CpfBridge
 Pins all 20 active paragraphs of `Art. 84(1)-(10)` (11 nodes) and `Art. 84^1(1)-(9)` (9 nodes).
 -/
 
-private def art84GoldCites : List Cite := [
+private def art84Cites : List Cite := [
   { art := 8400, para :=  100, textSha := 0x8c90143fd66170a8fb120520f09b6f84ec9f98f59ac171257cd115533d04df3f }, -- Art. 84(1)
   { art := 8400, para :=  200, textSha := 0x49fad4433dca93eb47750eeb084a020970c0b894e8fc49140edb594eaee70342 }, -- Art. 84(2)
   { art := 8400, para :=  300, textSha := 0x1fd74c8b1cc6dc83c7cc9f748c6808c24912642286282ff713f7ae08398b88c9 }, -- Art. 84(3)
@@ -57,9 +57,9 @@ private def art84GoldCites : List Cite := [
 ]
 
 theorem art84_gold_cites_fresh :
-    art84GoldCites.length = 20 ∧
-    art84GoldCites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
-    art84GoldCites.all (fun c =>
+    art84Cites.length = 20 ∧
+    art84Cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
+    art84Cites.all (fun c =>
       !Corpus.citeFresh RoFiscal.Generated.CF.T05.tree { art := c.art, para := c.para, textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
@@ -69,7 +69,7 @@ theorem art84_gold_cites_fresh :
 
 private def scopeIdArt84NotPersonalPatrimony : Nat := 8400101
 private def scopeIdArt84PaidByAccountingEntity : Nat := 8400102
-private def scopeIdArt84AgriculturalLeaseUseArenda : Nat := 8400103
+private def scopeIdArt84UseAgriculturalLease : Nat := 8400103
 private def scopeIdArt84ShortTermRoomExclusion : Nat := 8400104
 private def scopeIdArt84InvalidCoOwnershipShare : Nat := 8400105
 private def scopeIdArt84InKindFlagConflict : Nat := 8400106
@@ -79,7 +79,7 @@ private def scopeIdArt84InvalidCouncilChronology : Nat := 8400501
 private def scopeIdArt84PriceBeforeDecision : Nat := 8400502
 private def scopeIdArt84RevisedCommOutsideYear : Nat := 8400601
 private def scopeIdArt84EventDayOutsideIncomeYear : Nat := 8401001
-private def scopeIdArt84s1ArendaExcluded : Nat := 8410101
+private def scopeIdArt84s1AgriculturalLeaseExcluded : Nat := 8410101
 private def scopeIdArt84s1ShortTermExcluded : Nat := 8410102
 private def scopeIdArt84s1NotAccountingEntity : Nat := 8410103
 private def scopeIdArt84s1NotPersonalPatrimony : Nat := 8410104
@@ -104,26 +104,26 @@ private def firstDayOfNextMonth (d : Day) : Day :=
 private def monthly25DueDateVerdict (paymentDay : Day) : Verdict Day :=
   let (y, m, _) := Core.dayToYmd paymentDay
   if m == 11 then
-    prevWorkingDayVerdict (ymd y 12 21)
+    evalPrevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
-    nextWorkingDayVerdict (ymd (y + 1) 1 25)
+    evalNextWorkingDayVerdict (ymd (y + 1) 1 25)
   else
-    nextWorkingDayVerdict (ymd y (m + 1) 25)
+    evalNextWorkingDayVerdict (ymd y (m + 1) 25)
 
 /-- Annual `Art. 132(2)` / `Art. 84^1(9)` Form 205 deadline: last day of February inclusive of
     `incomeYear + 1` (Feb 28 or Feb 29 in leap years), rolled forward under `CPF Art. 75`. -/
 private def art132s2AnnualDueDateVerdict (incomeYear : Nat) : Verdict Day :=
   let filingYear : Int := ((incomeYear + 1 : Nat) : Int)
   let lastFebDay : Nat := if isLeapYear filingYear then 29 else 28
-  nextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
+  evalNextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
 
 /-- Exact 20% lump-sum rental expense deduction (`Art. 84(3), (7)` & `Art. 84^1(3), (8)`). -/
-def flatDed20 (gross : Rat) : Rat :=
+def flatDeduction20 (gross : Rat) : Rat :=
   gross * ((20 : Rat) / 100)
 
 /-- Exact net rental income after the 20% lump-sum deduction. -/
 def netAfter20 (gross : Rat) : Rat :=
-  gross - flatDed20 gross
+  gross - flatDeduction20 gross
 
 /-- Exact 10% income tax on net rental income (`Art. 84(8)`, `Art. 84^1(5)`, `Art. 123`). -/
 def pit10 (net : Rat) : Rat :=
@@ -133,7 +133,7 @@ def pit10 (net : Rat) : Rat :=
 def fxCentsToBaniRat (fxCents : Nat) (rate : BnrRate) : Rat :=
   ((fxCents * rate.ron4 : Nat) : Rat) / 10000
 
-private def flatDed20RateRat : Rat := (20 : Rat) / 100
+private def flatDeduction20RateRat : Rat := (20 : Rat) / 100
 private def pit10RateRat : Rat := (10 : Rat) / 100
 
 /-!
@@ -141,14 +141,14 @@ private def pit10RateRat : Rat := (10 : Rat) / 100
 -/
 
 theorem flatDed20_add_netAfter20 (g : Rat) :
-    flatDed20 g + netAfter20 g = g := by
-  unfold flatDed20 netAfter20
+    flatDeduction20 g + netAfter20 g = g := by
+  unfold flatDeduction20 netAfter20
   rw [Rat.add_comm]
   exact Rat.sub_add_cancel
 
 theorem netAfter20_eq_four_fifths (g : Rat) :
     netAfter20 g = g * ((4 : Rat) / 5) := by
-  unfold netAfter20 flatDed20
+  unfold netAfter20 flatDeduction20
   have h20 : ((20 : Rat) / 100) = ((1 : Rat) / 5) := by decide +kernel
   rw [h20]
   have h1 : g = g * 1 := (Rat.mul_one g).symm
@@ -277,7 +277,7 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
   if f.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if f.isAgriculturalLease then
-    .blocked (.outOfScope scopeIdArt84AgriculturalLeaseUseArenda)
+    .blocked (.outOfScope scopeIdArt84UseAgriculturalLease)
   else if f.isShortTermRoomRental then
     if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1])
     else .blocked (.outOfScope scopeIdArt84ShortTermRoomExclusion)
@@ -322,13 +322,13 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
           let contractGross := rentBani + (f.inKindAgreedLeiValueBani.getD 0 : Rat) +
             (extraCosts : Rat) + (f.tenantImprovementsValueBani : Rat)
           -- Point 20(4) covers repairs within the allowance at the current Art. 84(3) rate.
-          if rentBani < (offset : Rat) || flatDed20 contractGross < (offset : Rat) then
+          if rentBani < (offset : Rat) || flatDeduction20 contractGross < (offset : Rat) then
             .blocked (.conflict scopeIdArt84InvalidRepairOffset 84)
           else
             Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
               let share : Rat := (f.coOwnershipShareNum : Rat) / (f.coOwnershipShareDen : Rat)
               let grossShare := contractGross * share
-              let ded20 := flatDed20 grossShare
+              let ded20 := flatDeduction20 grossShare
               let net := netAfter20 grossShare
               let pit := pit10 net
               .value {
@@ -336,7 +336,7 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
                 accrualBasisUsed := some true
                 contractGrossTotalBani := some contractGross
                 taxpayerGrossShareBani := some grossShare
-                flatDeductionRateRat := some flatDed20RateRat
+                flatDeductionRateRat := some flatDeduction20RateRat
                 flatDeduction20Bani := some ded20
                 taxpayerNetIncomeBani := some net
                 pitRateRat := some pit10RateRat
@@ -421,7 +421,7 @@ structure Art84AgriculturalLeasePaymentResult where
   exemptFromAccountingRecords : Option Bool
 deriving DecidableEq, Repr
 
-private def mkArendaNeedsEvidence (st : Art84AgriculturalLeaseStatus) : Art84AgriculturalLeasePaymentResult :=
+private def mkAgriculturalLeaseNeedsEvidence (st : Art84AgriculturalLeaseStatus) : Art84AgriculturalLeasePaymentResult :=
   { status := st
     inKindPriceSource := .undetermined
     cashGrossBani := none
@@ -448,7 +448,7 @@ private inductive AgriculturalLeaseItemEval where
   | missing (st : Art84AgriculturalLeaseStatus)
   | conflict (scopeId : Nat)
 
-private def evalOneArendaItem (paymentDay : Day) (paymentYear : Int) (it : Art84AgriculturalLeaseInKindItem) : AgriculturalLeaseItemEval :=
+private def evalOneAgriculturalLeaseItem (paymentDay : Day) (paymentYear : Int) (it : Art84AgriculturalLeaseInKindItem) : AgriculturalLeaseItemEval :=
   let yearStart := ymd paymentYear 1 1
   let yearEnd := ymd paymentYear 12 31
   let badChrono : Bool :=
@@ -491,19 +491,19 @@ private def combineTimely (a b : Option Bool) : Option Bool :=
   | some true, none | none, some true => none
   | none, none => none
 
-private def evalArendaItems (paymentDay : Day) (paymentYear : Int) :
+private def evalAgriculturalLeaseItems (paymentDay : Day) (paymentYear : Int) :
     List Art84AgriculturalLeaseInKindItem → AgriculturalLeaseItemEval
   | [] => .ok 0 false false none none none
   | it :: rest =>
-      match evalOneArendaItem paymentDay paymentYear it with
+      match evalOneAgriculturalLeaseItem paymentDay paymentYear it with
       | .conflict sid => .conflict sid
       | .missing st =>
           -- Still check remaining items for hard conflicts first so impossible dates are never masked.
-          match evalArendaItems paymentDay paymentYear rest with
+          match evalAgriculturalLeaseItems paymentDay paymentYear rest with
           | .conflict sid => .conflict sid
           | _ => .missing st
       | .ok v1 uI1 uR1 eff1 iT1 tT1 =>
-          match evalArendaItems paymentDay paymentYear rest with
+          match evalAgriculturalLeaseItems paymentDay paymentYear rest with
           | .conflict sid => .conflict sid
           | .missing st => .missing st
           | .ok v2 uI2 uR2 eff2 iT2 tT2 =>
@@ -539,22 +539,22 @@ def evalArt84AgriculturalLease (f : Art84AgriculturalLeasePaymentFacts) : Verdic
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
   else
     let (paymentYear, _, _) := Core.dayToYmd f.paymentDay
-    match evalArendaItems f.paymentDay paymentYear f.inKindItems with
+    match evalAgriculturalLeaseItems f.paymentDay paymentYear f.inKindItems with
     | .conflict sid => .blocked (.conflict sid 84)
     | .missing st =>
         if f.fromPersonalPatrimony == none then
-          .value (mkArendaNeedsEvidence .needsPersonalPatrimonyEvidence)
+          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence)
         else
-          .value (mkArendaNeedsEvidence st)
+          .value (mkAgriculturalLeaseNeedsEvidence st)
     | .ok inKindBani usedInitial usedRevised revEff issuedTimely transTimely =>
         if f.fromPersonalPatrimony == none then
-          .value (mkArendaNeedsEvidence .needsPersonalPatrimonyEvidence)
+          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence)
         else
           Core.Verdict.bind (monthly25DueDateVerdict f.paymentDay) fun remitDue =>
             let cashRat : Rat := (f.cashReceivedBani : Rat)
             let inKindRat : Rat := (inKindBani : Rat)
             let totalGross : Rat := cashRat + inKindRat + (f.additionalCostsAndInvestmentsBani : Rat)
-            let ded20 := flatDed20 totalGross
+            let ded20 := flatDeduction20 totalGross
             let net := netAfter20 totalGross
             let pit := pit10 net
             let pSrc : Art84AgriculturalLeasePriceSource :=
@@ -569,7 +569,7 @@ def evalArt84AgriculturalLease (f : Art84AgriculturalLeasePaymentFacts) : Verdic
               cashGrossBani := some cashRat
               inKindGrossBani := some inKindRat
               totalGrossBani := some totalGross
-              flatDeductionRateRat := some flatDed20RateRat
+              flatDeductionRateRat := some flatDeduction20RateRat
               flatDeduction20Bani := some ded20
               netIncomeBani := some net
               pitRateRat := some pit10RateRat
@@ -679,7 +679,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
   if f.paymentOrEventDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if f.isAgriculturalLease then
-    .blocked (.outOfScope scopeIdArt84s1ArendaExcluded)
+    .blocked (.outOfScope scopeIdArt84s1AgriculturalLeaseExcluded)
   else if f.isShortTermRoomRental then
     if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1])
     else .blocked (.outOfScope scopeIdArt84s1ShortTermExcluded)
@@ -729,7 +729,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
             -- Withholding is per payment. The landlord assesses the entire source once per year.
             let gross := rentGrossRat + (f.landlordExpensesPaidByTenantBani : Rat) +
               (f.otherAnnualExceptionGrossBani.getD 0 : Rat)
-            let ded20 := flatDed20 gross
+            let ded20 := flatDeduction20 gross
             let net := netAfter20 gross
             let pit := pit10 net
             let pitRounded := roundArt66HalfDownRat pit
@@ -749,7 +749,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
                   else .value { known with
                     status := .landlordSelfAssessmentArt84s1_8
                     grossIncomeBani := some gross
-                    flatDeductionRateRat := some flatDed20RateRat
+                    flatDeductionRateRat := some flatDeduction20RateRat
                     flatDeduction20Bani := some ded20
                     netIncomeBani := some net
                     pitRateRat := some pit10RateRat
@@ -767,7 +767,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
                   .value {
                     status := .withholdingAppliedArt84s1
                     grossIncomeBani := some gross
-                    flatDeductionRateRat := some flatDed20RateRat
+                    flatDeductionRateRat := some flatDeduction20RateRat
                     flatDeduction20Bani := some ded20
                     netIncomeBani := some net
                     pitRateRat := some pit10RateRat

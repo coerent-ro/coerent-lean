@@ -1274,7 +1274,7 @@ theorem art270_8c_protocol_gift_within_100_lei_excluded
 
 /-- **Universal `HG pct. 7(12)(b)` Sponsorship `3‰` Consistency Theorem**:
     For any annual turnover and any single non-cash deducted sponsorship line, the excess taxable base computed
-    by `evalArt270FreeGoodsProtocolAndSponsorship` equals `sponsorshipExcessBase270`. -/
+    by `evalArt270FreeGoodsProtocolAndSponsorship` equals `evalArt270SponsorshipExcessBase`. -/
 theorem art270_8c_sponsorship_matches_vatresidual (turnBani netBani : Nat) :
     (evalArt270FreeGoodsProtocolAndSponsorship
       { category := .sponsorshipOrPatronage270_8c,

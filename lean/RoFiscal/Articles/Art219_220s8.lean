@@ -32,7 +32,7 @@ private def citeMatchesT06 (c : Cite) : Bool :=
 
 /-- Pinned Title V digests (`Arts. 147(1), (1^1), (4), (13), (15), 180(1)-(2), 216(1)-(4), 219(1)-(4), 220(1)-(4), 220^1, 220^3(1), 220^4(1)-(2),
     220^5, 220^6(1)-(7) active, 220^7(1)-(3) active, 220^8(1)-(7)` in `T06`). -/
-def art219_220s8_gold_cites : List Cite := [
+def art219_220s8_cites : List Cite := [
   { art := 14700, para := 100, textSha := 0xcc45c33bf46a4a02df450ea98b79cc7d960bdb7d76c6a5a00d764210dfe8bf22 }, -- Art. 147(1)
   { art := 14700, para := 101, textSha := 0x61904736989ed015fcd3af4b341b8186e7c8005f1194f9647df6638eceb2c84b }, -- Art. 147(1^1)
   { art := 14700, para := 400, textSha := 0x571436de15cf33967ec9fdc1861cb1ac9d3ea9d208e56164fdc1e9c18e8b4944 }, -- Art. 147(4)
@@ -81,12 +81,12 @@ def art219_220s8_gold_cites : List Cite := [
 ]
 
 theorem art219_220s8_gold_cites_fresh :
-    art219_220s8_gold_cites.length = 45 ∧
-    art219_220s8_gold_cites.all citeMatchesT06 = true := by
+    art219_220s8_cites.length = 45 ∧
+    art219_220s8_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 theorem art219_220s8_gold_cites_mutation_detected :
-    ({ art := 22006, para := 100, textSha := 0x0 } :: art219_220s8_gold_cites).all citeMatchesT06 = false := by
+    ({ art := 22006, para := 100, textSha := 0x0 } :: art219_220s8_cites).all citeMatchesT06 = false := by
   decide +kernel
 
 /-!
@@ -133,7 +133,7 @@ private def isRepealedReducedCamRate (r : Rate) : Bool :=
   r.num * 8000 == 27 * r.den
 
 /-- Share of collected whole-leu CAM that goes to one budget (`Art. 220^6(4), (6)`). -/
-private def budgetShareBani (camCollected : Bani) (pct : Nat) : Rat :=
+private def budgetShareExactBani (camCollected : Bani) (pct : Nat) : Rat :=
   (camCollected : Rat) * (pct : Rat) / (100 : Rat)
 
 /-- Last calendar day of the month containing `d` (`Art. 220^6(4)`: distribution by the end of the current month). -/
@@ -538,11 +538,11 @@ def evalArt220_6CamDutyBaseAndDistributionForCoveredYear (f : Art220_6Facts) : A
                   taxableCamBaseBani := some taxBase
                   camDueExactBani := some camExact
                   camDueRoundedBani := some camDue
-                  shareWageGuaranteeBani := some (budgetShareBani camDue shares.wageGuaranteeFundPct)
-                  shareUnemploymentBani := some (budgetShareBani camDue shares.unemploymentBudgetPct)
-                  shareWorkAccidentsBani := some (budgetShareBani camDue shares.workAccidentsSystemPct)
-                  shareFnuassMedicalLeaveBani := some (budgetShareBani camDue shares.fnuassMedicalLeavePct)
-                  shareStateBudgetBani := some (budgetShareBani camDue shares.stateBudgetDistinctPct)
+                  shareWageGuaranteeBani := some (budgetShareExactBani camDue shares.wageGuaranteeFundPct)
+                  shareUnemploymentBani := some (budgetShareExactBani camDue shares.unemploymentBudgetPct)
+                  shareWorkAccidentsBani := some (budgetShareExactBani camDue shares.workAccidentsSystemPct)
+                  shareFnuassMedicalLeaveBani := some (budgetShareExactBani camDue shares.fnuassMedicalLeavePct)
+                  shareStateBudgetBani := some (budgetShareExactBani camDue shares.stateBudgetDistinctPct)
                   opanafDistributionMethodologyAppliesArt220_6_5 := some true
                   nominalDueDay := some nomDay
                   adjustedDueDay := adj
@@ -801,12 +801,12 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
     add up to the CAM collected, for the default `15/20/5/40/20` split and for any budget-law split. -/
 theorem art220_6_4_distribution_conserves_collected_cam (cam : Bani) (a b c d e : Nat)
     (h : a + b + c + d + e = 100) :
-    budgetShareBani cam a + budgetShareBani cam b + budgetShareBani cam c +
-      budgetShareBani cam d + budgetShareBani cam e = (cam : Rat) := by
+    budgetShareExactBani cam a + budgetShareExactBani cam b + budgetShareExactBani cam c +
+      budgetShareExactBani cam d + budgetShareExactBani cam e = (cam : Rat) := by
   have hq : (a : Rat) + b + c + d + e = 100 := by
     have := congrArg (Nat.cast (R := Rat)) h
     simpa [Rat.natCast_add] using this
-  unfold budgetShareBani
+  unfold budgetShareExactBani
   grind
 
 /-- Universal `2018-01-01` invariant: no CAM is certified for an income month before CAM took effect. -/
@@ -1024,14 +1024,14 @@ Each rule answers an income year that the stored law text covers and blocks an e
 /-- Public rule of `evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
-def evalArt219_220CrossBorderForeignIncomeDuties (f : Art219_220Facts) : Verdict Art219_220Result :=
+def evalArt219And220CrossBorderForeignIncomeDuties (f : Art219_220Facts) : Verdict Art219_220Result :=
   if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear f)
 
 /-- Public rule of `evalArt220_6CamDutyBaseAndDistributionForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
-def evalArt220_6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_6Result :=
+def evalArt220s6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_6Result :=
   if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (evalArt220_6CamDutyBaseAndDistributionForCoveredYear f)
 
@@ -1039,7 +1039,7 @@ def evalArt220_6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_
     A payment year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. So is a reference month before 2025: `Art. 220^6(7)` computes it with "prevederile
     legale în vigoare în acea perioadă", which are not stored. -/
-def evalArt220_6_7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Verdict Art220_6RetroResult :=
+def evalArt220s6And220s7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Verdict Art220_6RetroResult :=
   if f.paymentYear < 2025 || f.tranches.any (fun t => t.refYear < 2025) then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear f)
@@ -1054,7 +1054,7 @@ def evalArt220_6_7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Ver
     cursul anului 2024", paragraph (2)) and options exercised "până la data de 31 iulie 2025 inclusiv"
     (paragraph (3)), so an election year before 2024 is blocked with `beforeCoverage` from 1 January 2024
     before the election day is asked. -/
-def evalArt220_8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art220_8Result :=
+def evalArt220s8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art220_8Result :=
   match f.scenario with
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
       if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -1067,34 +1067,34 @@ def evalArt220_8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art
 /-- The payment deadline of an election of 2023 is before coverage from 1 January 2024, whether or not
     the election day is given: `Art. 220^8(2)-(3)` answer elections of 2024 and of 2025 only. -/
 theorem election_deadline_before_2024_is_before_coverage :
-    evalArt220_8TransitionalRegimeAndDeadlines
+    evalArt220s8TransitionalRegimeAndDeadlines
       ⟨.optionalCassArt180ElectionDeadlineArt220_8_3, none, 2023, none, none, none, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2024 1 1)) ∧
-    evalArt220_8TransitionalRegimeAndDeadlines
+    evalArt220s8TransitionalRegimeAndDeadlines
       ⟨.optionalCassArt180ElectionDeadlineArt220_8_3, some (ymd 2023 5 2), 2023, none, none, none, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2024 1 1)) := by
-  constructor <;> simp [evalArt220_8TransitionalRegimeAndDeadlines]
+  constructor <;> simp [evalArt220s8TransitionalRegimeAndDeadlines]
 
 /-- An income year before 2025 is before coverage for the cross-border duties and for the CAM duty. -/
 theorem art219_220s8_rules_block_income_before_coverage :
     (∀ f : Art219_220Facts, f.incomeYear < 2025 →
-      evalArt219_220CrossBorderForeignIncomeDuties f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+      evalArt219And220CrossBorderForeignIncomeDuties f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (∀ f : Art220_6Facts, f.incomeYear < 2025 →
-      evalArt220_6CamDutyBaseAndDistribution f = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
+      evalArt220s6CamDutyBaseAndDistribution f = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
   refine ⟨?_, ?_⟩
   · intro f h
-    unfold evalArt219_220CrossBorderForeignIncomeDuties
+    unfold evalArt219And220CrossBorderForeignIncomeDuties
     simp [h]
   · intro f h
-    unfold evalArt220_6CamDutyBaseAndDistribution
+    unfold evalArt220s6CamDutyBaseAndDistribution
     simp [h]
 
 /-- A payment of November 2026 that carries 10,000 lei for June 2024 is before coverage: the rules in
     force in 2024 that `Art. 220^6(7)` applies are not stored. -/
 theorem retroactive_cam_blocks_a_reference_month_before_coverage :
-    evalArt220_6_7RetroactiveCamAndRectifyingD112
+    evalArt220s6And220s7RetroactiveCamAndRectifyingD112
       ⟨2026, 11, some true, [⟨2024, 6, 1000000, camStandardRate⟩]⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  simp [evalArt220_6_7RetroactiveCamAndRectifyingD112]
+  simp [evalArt220s6And220s7RetroactiveCamAndRectifyingD112]
 
 end RoFiscal.Articles.Art219_220s8

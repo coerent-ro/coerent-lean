@@ -100,7 +100,7 @@ private def adjustWorkingDayBounded (nominal : Day) : Option Day :=
       nominal > RoFiscal.Procedure.CpfBridge.holidayTableMaxDay then
     none
   else
-    some (RoFiscal.Procedure.CpfBridge.nextWorkingDay nominal RoFiscal.Procedure.CpfBridge.roHolidays2025_2032)
+    some (RoFiscal.Procedure.CpfBridge.nextWorkingDay nominal RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan)
 
 private def annualD101DueNextYear (fiscalYear : Nat) : Day × Option Day :=
   let m : Nat := if fiscalYear ≥ 2021 then 6 else 3
@@ -253,7 +253,7 @@ private def art33MkNonNeutral (st : Art33ReorganizationStatus) (inp : Art33Cross
     Art. 33(5) domestic vs foreign-PE reserve takeover, Art. 33(6) Romanian PE loss succession,
     Art. 33(7) >10% cancellation exemption, Art. 33(8) shareholder basis ceiling, Art. 33(9) asset
     transfer extension, Art. 33(10) foreign EU PE taxing right, and Art. 33(12) exclusions. -/
-def evalArt33CrossBorderReorg (inp : Art33CrossBorderReorganizationFacts) : Art33CrossBorderReorganizationResult :=
+def evalArt33CrossBorderReorganization (inp : Art33CrossBorderReorganizationFacts) : Art33CrossBorderReorganizationResult :=
   if inp.cashBootLei < 0 || inp.issuedSharesNominalOrAccountingValueLei < 0 ||
       inp.transferredAssetsMarketValueLei < 0 || inp.transferredAssetsTaxValueLei < 0 ||
       inp.priorDeductedReservesTotalLei < 0 || inp.priorDeductedReservesFromForeignPesLei < 0 ||
@@ -881,7 +881,7 @@ private def siteValid (s : Art36PermanentEstablishmentSiteRecord) : Bool :=
 /-- Evaluate `Arts. 36(1)-(2),(4)-(5)` and `37(1)-(5)` Romanian PE CIT, Chapter II attribution
     filtering, Art. 36(4) deferred year-end carryover & Title VI WHT credit, sole-PE auto-designation,
     multi-PE revenue/expense consolidation, and Art. 37(5) VAT fixed-establishment auto-designation. -/
-def evalArt36_37RomanianPeCit (inp : Art36_37RomanianPermanentEstablishmentFacts) : Art36_37RomanianPermanentEstablishmentResult :=
+def evalArt36And37RomanianPermanentEstablishmentCit (inp : Art36_37RomanianPermanentEstablishmentFacts) : Art36_37RomanianPermanentEstablishmentResult :=
   if inp.peSites.isEmpty || inp.priorYearCarryoverAttributableRevenuesLei < 0 ||
       inp.priorYearCarryoverAttributableExpensesLei < 0 ||
       inp.priorTitleVIWhtPaidBeforeRegLei < 0 ||
@@ -1390,7 +1390,7 @@ where
 /-!
 ## 10. Article 40 — Per-PE / Per-Source (Country) External Fiscal Loss Isolation (`Art. 40`)
 
-Complements `CitResidual.evalForeignPeLoss` with explicit per-PE & per-source-country
+Complements `CitResidual.evalForeignPermanentEstablishmentLoss` with explicit per-PE & per-source-country
 isolation (`HG 1/2016 Titlul II pct. 40`: "prin sursa de venit se intelege tara in care este situat
 sediul permanent"):
 - Trigger: foreign PE situated in a state that is NOT an EU Member State, NOT an EFTA state, OR does
@@ -1548,7 +1548,7 @@ def art40FirstCoveredYear : Nat := 2025
 
 /-- `Art. 40`: a fiscal year before `art40FirstCoveredYear` is before coverage, whatever the other facts say.
     Every other case is `art40LossOutcome`. -/
-def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPermanentEstablishmentLossFacts) : Verdict Art40ForeignPermanentEstablishmentLossResult :=
+def evalArt40ForeignPermanentEstablishmentLossIsolation (inp : Art40ForeignPermanentEstablishmentLossFacts) : Verdict Art40ForeignPermanentEstablishmentLossResult :=
   if inp.currentFiscalYear < art40FirstCoveredYear then
     .blocked (.beforeCoverage (ymd art40FirstCoveredYear 1 1))
   else .value (art40LossOutcome inp)
@@ -1570,9 +1570,9 @@ theorem art33_fraud_revokes_neutrality (inp : Art33CrossBorderReorganizationFact
       inp.shareholderPriorTaxBasisLei < 0 || inp.shareholderReceivedSharesTaxBasisLei < 0 ||
       inp.shareholderRetainedCedentSharesTaxBasisLei < 0) = false)
     (hFraud : inp.legallyEstablishedFraudOrTaxEvasion = some true) :
-    (evalArt33CrossBorderReorg inp).status = .excludedFraudOrEvasionArt33_12a ∧
-    (evalArt33CrossBorderReorg inp).isTaxNeutral = some false := by
-  unfold evalArt33CrossBorderReorg
+    (evalArt33CrossBorderReorganization inp).status = .excludedFraudOrEvasionArt33_12a ∧
+    (evalArt33CrossBorderReorganization inp).isTaxNeutral = some false := by
+  unfold evalArt33CrossBorderReorganization
   simp [hValid, hFraud, art33MkNonNeutral]
 
 /-- Universal theorem (`Art. 35` sentence 2): A foreign legal person resident in Romania by POEM
@@ -1663,7 +1663,7 @@ theorem art40_fifo_conservation (curYear : Nat) :
     and HG 1/2016 worked examples (including pct. 39(6) Country X PE + WHT and pct. 38 real estate). -/
 theorem art33_40_kernel_regressions :
     -- 1. Art. 33 cross-border partial division: neutral, domestic vs foreign-PE reserve split, 40% loss ratio, >10% vs 10% exact, partial-division shareholder ceiling, foreign EU PE taxing right
-    (let r := evalArt33CrossBorderReorg {
+    (let r := evalArt33CrossBorderReorganization {
         operationKind := .partialDivision
         involvesRomaniaAndOtherEuMemberState := some true
         allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
@@ -1754,7 +1754,7 @@ theorem art33_40_kernel_regressions :
         hasTitleIIAnnex1Form := some true
         hasTitleIIAnnex3Form := none }).status = .assimilatedWithAnnexFormVerified ∧
     -- 5. Arts. 36-37 multi-PE with Art. 37(5) VAT fixed establishment auto-designation
-    (let p := evalArt36_37RomanianPeCit {
+    (let p := evalArt36And37RomanianPermanentEstablishmentCit {
         activityStage := .establishedOngoingPermanentEstablishment
         foreignOwnerId := 10
         chosenDesignatedPeId := some 1
@@ -1841,7 +1841,7 @@ theorem art33_40_kernel_regressions :
 /-- Kernel-checked regressions for ALL 6 blocking findings (F1–F6) from neon-7 cross-validation audit `neon7_crossval_art33_40.md`. -/
 theorem art33_40_neon7_crossval_regressions :
     -- F1: zero-shares cash-boot bypass rejected; transferOfAssets ignores shareholder basis; dissolved non-neutral retains 0 loss; decisive disqualifier precedes missing fraud; SE move omits Art. 33(12)
-    (let zeroShares := evalArt33CrossBorderReorg {
+    (let zeroShares := evalArt33CrossBorderReorganization {
         operationKind := .mergerAbsorptionOrNewCo
         involvesRomaniaAndOtherEuMemberState := some true
         allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
@@ -1873,7 +1873,7 @@ theorem art33_40_neon7_crossval_regressions :
         equivalentEuEmployeeRepRulesApply := none };
       zeroShares.status = .ineligibleOperationConditionsOrCashBootArt33_2 ∧
       zeroShares.transferorRetainedFiscalLossLei = some 0) ∧
-    (let assetTx := evalArt33CrossBorderReorg {
+    (let assetTx := evalArt33CrossBorderReorganization {
         operationKind := .transferOfAssets
         involvesRomaniaAndOtherEuMemberState := some true
         allCompaniesMeetAnnex3ResidenceAndAnnex4Cit := some true
@@ -1942,7 +1942,7 @@ theorem art33_40_neon7_crossval_regressions :
       roDe.partnerNetAssociationEffectLei = some 100000 ∧
       dbl.status = .conflictForeignInclusionBasisArt34_3) ∧
     -- F3: Art. 36(4) sentence 2 credits verified Title VI WHT on single-year establishedOngoingPermanentEstablishment; invalid chosenDesignatedPeId=999 rejected even with VAT FE
-    (let singleYr := evalArt36_37RomanianPeCit {
+    (let singleYr := evalArt36And37RomanianPermanentEstablishmentCit {
         activityStage := .establishedOngoingPermanentEstablishment
         foreignOwnerId := 10
         chosenDesignatedPeId := none
@@ -1951,7 +1951,7 @@ theorem art33_40_neon7_crossval_regressions :
         priorYearCarryoverAttributableExpensesLei := 0
         priorTitleVIWhtPaidBeforeRegLei := 15000
         priorTitleVIWhtPaymentVerified := some true };
-      let badChoice := evalArt36_37RomanianPeCit {
+      let badChoice := evalArt36And37RomanianPermanentEstablishmentCit {
         activityStage := .establishedOngoingPermanentEstablishment
         foreignOwnerId := 10
         chosenDesignatedPeId := some 999
@@ -2033,7 +2033,7 @@ theorem art33_40_neon7_crossval_regressions :
         targetPeSameSourceTaxableProfitLei := 50000
         otherPesAndDomesticRoProfitLei := 100000
         lossVintages := [⟨1, 840, 2030, 100000⟩] };
-      let pre24 := evalArt40ForeignPeLossIsolation {
+      let pre24 := evalArt40ForeignPermanentEstablishmentLossIsolation {
         currentFiscalYear := 2023
         targetPeId := 1
         targetSourceCountryId := 840

@@ -133,8 +133,8 @@ def annex2UnitRateOpt (exigDay : Day) (cat : SingleNonHarmonizedCategory) : Opti
   | .chewingOrNasalTobaccoArt439_2_g =>
       if exigDay < ymd 2025 12 15 then none
       else match annex2ScheduleBand exigDay with
-        | .scheduleAug2025ToMar2026 => some ((annex2Row7Chewing2025Bani : Rat) / 100)
-        | .scheduleApr2026ToMar2027 => some ((annex2Row7Chewing2026Bani : Rat) / 100)
+        | .scheduleAug2025ToMar2026 => some ((annex2Row7ChewingPriorBani : Rat) / 100)
+        | .scheduleApr2026ToMar2027 => some ((annex2Row7ChewingCurrentBani : Rat) / 100)
         | _ => none
   | .liquidArt439_2_b =>
       match annex2ScheduleBand exigDay with

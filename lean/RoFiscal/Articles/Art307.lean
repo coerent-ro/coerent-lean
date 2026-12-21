@@ -63,7 +63,7 @@ structure SupplyLiabilityFacts where
   reverse331 : Bool
 deriving DecidableEq, Repr
 
-def payerForSupply307 (s : SupplyLiabilityFacts) : Verdict VatPayerRole :=
+def evalArt307PayerForSupply (s : SupplyLiabilityFacts) : Verdict VatPayerRole :=
   let registered := s.recipient316 || s.recipient317
   let business := s.recipientTaxable || s.recipientLegal
   if s.supplierSME310_2 && s.supplier316 then .blocked (.conflict 31002 316)

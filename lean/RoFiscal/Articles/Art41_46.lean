@@ -15,7 +15,7 @@ namespace RoFiscal.Articles.Art41_46
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDay prevWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
+open RoFiscal.Procedure.CpfBridge (nextWorkingDay prevWorkingDay roHolidaysFullSpan holidayTableMinDay holidayTableMaxDay)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T02.tree`)
@@ -112,7 +112,7 @@ private def cpfTax25Deadline (y : Int) (m : Nat) : Art41_46DateStatus :=
   if m == 12 then
     let nom := ymd y 12 21
     if decide (holidayTableMinDay ≤ nom) && decide (nom ≤ holidayTableMaxDay) then
-      let adj := prevWorkingDay nom roHolidays2025_2032
+      let adj := prevWorkingDay nom roHolidaysFullSpan
       if decide (holidayTableMinDay ≤ adj) then .determined adj
       else .outside2025_2032HolidayTable
     else
@@ -120,7 +120,7 @@ private def cpfTax25Deadline (y : Int) (m : Nat) : Art41_46DateStatus :=
   else
     let nom := ymd y m 25
     if decide (holidayTableMinDay ≤ nom) && decide (nom ≤ holidayTableMaxDay) then
-      let adj := nextWorkingDay nom roHolidays2025_2032
+      let adj := nextWorkingDay nom roHolidaysFullSpan
       if decide (adj ≤ holidayTableMaxDay) then .determined adj
       else .outside2025_2032HolidayTable
     else
@@ -154,7 +154,7 @@ private def sharedAnnualD101Deadline
 
 private def cpfNextWorkingDate (nom : Day) : Art41_46DateStatus :=
   if decide (holidayTableMinDay ≤ nom) && decide (nom ≤ holidayTableMaxDay) then
-    let adj := nextWorkingDay nom roHolidays2025_2032
+    let adj := nextWorkingDay nom roHolidaysFullSpan
     if decide (adj ≤ holidayTableMaxDay) then .determined adj
     else .outside2025_2032HolidayTable
   else
@@ -744,7 +744,7 @@ structure Art41ReorganizationAdvanceResult where
   foreignTransferorCitExcludedArt41_14 : Art41_46BoolStatus
 deriving DecidableEq, Repr
 
-private def mkReorgErr (st : Art41ReorganizationStatus) : Art41ReorganizationAdvanceResult :=
+private def mkReorganizationErr (st : Art41ReorganizationStatus) : Art41ReorganizationAdvanceResult :=
   { status := st
   , effectiveFromQuarter := none
   , adjustedPriorYearBaseLei := if st == .invalidInput then .notApplicable else .pendingEvidence
@@ -757,7 +757,7 @@ private def mkReorgErr (st : Art41ReorganizationStatus) : Art41ReorganizationAdv
     cross-border mergers (excluding foreign transferors), surviving transferor adjustment under
     `(13)(b)/(12)(e)`, and fallback to accounting-profit advances (`41(7)/(10)`) when all relevant
     Romanian transferors incurred a prior-year fiscal loss. -/
-private def art41ReorgOutcome (f : Art41ReorganizationAdvanceFacts) : Art41ReorganizationAdvanceResult :=
+private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : Art41ReorganizationAdvanceResult :=
   let badNeg : Bool :=
     (match f.recipientOrAbsorbingPriorYearCitLei with | some v => decide (v < 0) | none => false) ||
     (match f.romanianTransferorsPriorYearCitLei with | some v => decide (v < 0) | none => false) ||
@@ -772,7 +772,7 @@ private def art41ReorgOutcome (f : Art41ReorganizationAdvanceFacts) : Art41Reorg
     (match f.paymentQuarter with | some q => q < 1 || q > 4 | none => false) ||
     (match f.taxYear with | some y => y < 2016 | none => false)
   if badNeg || badShare || badQ then
-    mkReorgErr .invalidInput
+    mkReorganizationErr .invalidInput
   else
     -- F2 (MergeQ1 + EarlyPay0..9):
     -- 1. Keep the adjusted post-reorg prior-year base (`adjustedPriorYearBaseLei`) strictly separate from quarterly advance amounts.
@@ -789,7 +789,7 @@ private def art41ReorgOutcome (f : Art41ReorganizationAdvanceFacts) : Art41Reorg
       | none => f.effectiveQuarter
     let mkOk (base : Rat) (preEventBase : Option Rat) (surv : Art41_46AmountStatus) (forExcl : Art41_46BoolStatus) : Art41ReorganizationAdvanceResult :=
       if isPreEventPay && preEventBase.isNone then
-        mkReorgErr .invalidInput
+        mkReorganizationErr .invalidInput
       else
         let effectiveBaseForPay : Rat :=
           if isPreEventPay then preEventBase.getD base else base
@@ -809,7 +809,7 @@ private def art41ReorgOutcome (f : Art41ReorganizationAdvanceFacts) : Art41Reorg
         , foreignTransferorCitExcludedArt41_14 := forExcl }
     let mkFallback (forExcl : Art41_46BoolStatus) : Art41ReorganizationAdvanceResult :=
       if isPreEventPay then
-        mkReorgErr .invalidInput
+        mkReorganizationErr .invalidInput
       else
         { status := .fallbackToAccountingProfitAdvancesArt41_7_10
         , effectiveFromQuarter := f.effectiveQuarter
@@ -821,74 +821,74 @@ private def art41ReorgOutcome (f : Art41ReorganizationAdvanceFacts) : Art41Reorg
     | .domesticMergerAbsorptionArt41_12_a =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some trCit, some _ => mkOk (absCit + trCit) (some absCit) .notApplicable .notApplicable
-        | _, _, _ => mkReorgErr .needsEvidence
+        | _, _, _ => mkReorganizationErr .needsEvidence
     | .domesticMergerNewcoArt41_12_b =>
-        if isPreEventPay then mkReorgErr .invalidInput
+        if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
         | some true => mkFallback .notApplicable
         | some false =>
             match f.romanianTransferorsPriorYearCitLei with
             | some trCit => mkOk trCit none .notApplicable .notApplicable
-            | none => mkReorgErr .needsEvidence
-        | none => mkReorgErr .needsEvidence
+            | none => mkReorganizationErr .needsEvidence
+        | none => mkReorganizationErr .needsEvidence
     | .domesticDivisionNewcoArt41_12_c =>
-        if isPreEventPay then mkReorgErr .invalidInput
+        if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
         | some true => mkFallback .notApplicable
         | some false =>
             match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct with
             | some trCit, some shPct => mkOk (trCit * shPct / 100) none .notApplicable .notApplicable
-            | _, _ => mkReorgErr .needsEvidence
-        | none => mkReorgErr .needsEvidence
+            | _, _ => mkReorganizationErr .needsEvidence
+        | none => mkReorganizationErr .needsEvidence
     | .domesticDivisionRecipientArt41_12_d =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.effectiveQuarter with
         | some recCit, some trCit, some shPct, some _ =>
             mkOk (recCit + trCit * shPct / 100) (some recCit) .notApplicable .notApplicable
-        | _, _, _, _ => mkReorgErr .needsEvidence
+        | _, _, _, _ => mkReorganizationErr .needsEvidence
     | .domesticPartialSpinOffTransferorArt41_12_e =>
         match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.effectiveQuarter with
         | some trCit, some shPct, some _ =>
             let retained := trCit * (100 - shPct) / 100
             mkOk retained (some trCit) (.determined retained) .notApplicable
-        | _, _, _ => mkReorgErr .needsEvidence
+        | _, _, _ => mkReorganizationErr .needsEvidence
     | .crossBorderPermanentEstablishmentAbsorptionArt41_13_a =>
-        if isPreEventPay then mkReorgErr .invalidInput
+        if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some trCit, some _ => mkOk trCit none .notApplicable .notApplicable
-        | _, _ => mkReorgErr .needsEvidence
+        | _, _ => mkReorganizationErr .needsEvidence
     | .crossBorderPermanentEstablishmentDivisionOrAssetTransferArt41_13_b =>
-        if isPreEventPay then mkReorgErr .invalidInput
+        if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.romanianTransferorsPriorYearCitLei, f.transferredAssetLiabilitySharePct, f.transferorContinuesToExistArt41_13_b, f.effectiveQuarter with
         | some trCit, some shPct, some cont, some _ =>
             let peBase := trCit * shPct / 100
             let surv := if cont then .determined (trCit * (100 - shPct) / 100) else .notApplicable
             mkOk peBase none surv .notApplicable
-        | _, _, _, _ => mkReorgErr .needsEvidence
+        | _, _, _, _ => mkReorganizationErr .needsEvidence
     | .crossBorderRoAbsorbsForeignOnlyArt41_14_a =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some _ => mkOk absCit (some absCit) .notApplicable .yes
-        | _, _ => mkReorgErr .needsEvidence
+        | _, _ => mkReorganizationErr .needsEvidence
     | .crossBorderRoAbsorbsRoAndForeignArt41_14_b =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some roTrCit, some _ => mkOk (absCit + roTrCit) (some absCit) .notApplicable .yes
-        | _, _, _ => mkReorgErr .needsEvidence
+        | _, _, _ => mkReorganizationErr .needsEvidence
     | .crossBorderNewcoFromRoAndForeignArt41_14_c =>
-        if isPreEventPay then mkReorgErr .invalidInput
+        if isPreEventPay then mkReorganizationErr .invalidInput
         else match f.allRelevantRoTransferorsHadPriorLoss with
         | some true => mkFallback .yes
         | some false =>
             match f.romanianTransferorsPriorYearCitLei with
             | some roTrCit => mkOk roTrCit none .notApplicable .yes
-            | none => mkReorgErr .needsEvidence
-        | none => mkReorgErr .needsEvidence
+            | none => mkReorganizationErr .needsEvidence
+        | none => mkReorganizationErr .needsEvidence
 
 /-- `Art. 41(12)-(14)`: the advance base after a reorganization in a tax year that starts before
-    `art41CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art41ReorgOutcome`. -/
+    `art41CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art41ReorganizationOutcome`. -/
 def evalArt41ReorganizationAdvanceBases (f : Art41ReorganizationAdvanceFacts) : Verdict Art41ReorganizationAdvanceResult :=
   match f.taxYear with
   | some y => if ymd y 1 1 < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom)
-              else .value (art41ReorgOutcome f)
-  | none => .value (art41ReorgOutcome f)
+              else .value (art41ReorganizationOutcome f)
+  | none => .value (art41ReorganizationOutcome f)
 
 /-!
 ## 5. Annual D101 Deadlines, D107 Beneficiary Return, D177 Redirection & Art. 40^3 Exclusion (`Arts. 42(1)-(5)`)
@@ -1233,7 +1233,7 @@ deriving DecidableEq, Repr
 /-- Validates normal Art. 16(1)-(5) approval fiscal year geometry (`<= 12` consecutive calendar months,
     `fyLast - fyFirst < 366`): preserves calendar years (incl. leap years), regular 12-month modified FYs,
     newly formed periods, and short transition stubs. -/
-private def validApprovalFySpan (fyFirst fyLast : Day) : Bool :=
+private def validApprovalFiscalYearSpan (fyFirst fyLast : Day) : Bool :=
   let (sy, sm, _) := Core.dayToYmd fyFirst
   let (maxY, maxM) := addMonthsYM sy sm 11
   let maxLast := ymd maxY maxM (daysInMonth maxY maxM)
@@ -1262,9 +1262,9 @@ private def validArt16_5_1TransitionSpan (fyFirst fyLast : Day) : Bool :=
 /-- Checks approval FY span: `<= 12` months passes normally; `13..23` months requires explicit
     confirmation under `Art. 16(5)` or `Art. 16(5^1)` (returning `.error .needsEvidence` when omitted);
     `>= 24` months or invalid geometry returns `.error .invalidInput`. -/
-private def checkApprovalFySpan
+private def checkApprovalFiscalYearSpan
     (fyFirst fyLast : Day) (transKind : Option Art43TransitionFiscalYearKind) : Except Art43DividendStatus Unit :=
-  if validApprovalFySpan fyFirst fyLast then
+  if validApprovalFiscalYearSpan fyFirst fyLast then
     match transKind with
     | none | some .noneRegularUpTo12Months | some .modifiedFiscalYearReversionOrChangeArt16_5_1 => .ok ()
     | some .firstModifiedFiscalYearArt16_5 =>
@@ -1280,12 +1280,12 @@ private def checkApprovalFySpan
     | some .firstModifiedFiscalYearArt16_5 => if fits16_5 then .ok () else .error .invalidInput
     | some .modifiedFiscalYearReversionOrChangeArt16_5_1 => if fits16_5_1 then .ok () else .error .invalidInput
 
-/-- Art. 43(2) domestic dividend WHT rate in percent, as `CitResidual.dividendWhtRatePct`: the rate
+/-- Art. 43(2) domestic dividend WHT rate in percent, as `CitResidual.evalDividendWithholdingRatePct`: the rate
     `companyDividendTaxRateByFiscalYear` on the first day of the approval fiscal year (`OUG nr. 156/2024 art. LXV
     alin. (2)`, `Legea nr. 141/2025 art. VII alin. (1) lit. a)`), `none` before the stored rates. An interim
     dividend regularized in the same or the next fiscal year keeps the rate of the year of its interim statements
     (`OUG nr. 156/2024 art. LXV alin. (5)`, `Legea nr. 141/2025 art. VII alin. (2)`). -/
-private def dividendRateForApprovalFy (fyFirst : Day) (interimReportingFyStartYear : Option Nat) : Option Rat :=
+private def dividendRateForApprovalFiscalYear (fyFirst : Day) (interimReportingFyStartYear : Option Nat) : Option Rat :=
   let lookup (day : Day) : Option Rat :=
     match Parameters.Profit.companyDividendTaxRateByFiscalYear.on day with
     | .inForce r _ => some ((r.num * 100 / r.den : Nat) : Rat)
@@ -1298,7 +1298,7 @@ private def dividendRateForApprovalFy (fyFirst : Day) (interimReportingFyStartYe
       else lookup (ymd iy 1 1)
   | none => some pct
 
-/-- Evaluates `Art. 43(1)-(5)` aligned with `CitResidual.evalDividendWht`:
+/-- Evaluates `Art. 43(1)-(5)` aligned with `CitResidual.evalDividendWithholding`:
     - Dates the rate strictly from the **approval FY start year** (`approvalFyFirstDay`) or
       `interimReportingFyStartYear` (`Law 141/2025 Art. VII(1)(a),(2)`), NEVER from raw payment/close calendar year!
     - Enforces `eventKind`: year-end unpaid (`43(3)`) requires `referenceDay == approvalFyLastDay`;
@@ -1306,7 +1306,7 @@ private def dividendRateForApprovalFy (fyFirst : Day) (interimReportingFyStartYe
       `exemptAtApprovalFyCloseArt43_3` FIRST so non-exempt unpaid dividends lock in the approval-FY close
       liability (`closeDl` and approval-FY rate, NOT payment+1m / 2026 rate).
     - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption.
-    The payment day is covered; `evalArt43DomesticCorporateDividendWht` answers an earlier one. -/
+    The payment day is covered; `evalArt43DomesticCorporateDividendWithholding` answers an earlier one. -/
 private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
   let mkErr (st : Art43DividendStatus) : Art43DividendResult :=
     { status := st
@@ -1331,10 +1331,10 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
         | .paidDuringYearArt43_2 =>
             decide (f.referenceDay < fyFirst) ||
             (match f.approvalDay with | some appD => decide (f.referenceDay < appD) | none => false)
-      let rateOpt := dividendRateForApprovalFy fyFirst f.interimReportingFyStartYear
+      let rateOpt := dividendRateForApprovalFiscalYear fyFirst f.interimReportingFyStartYear
       if badApp || badRef || rateOpt.isNone then
         mkErr .invalidInput
-      else match checkApprovalFySpan fyFirst fyLast f.approvalFyTransitionKindArt16_5 with
+      else match checkApprovalFiscalYearSpan fyFirst fyLast f.approvalFyTransitionKindArt16_5 with
       | .error errSt => mkErr errSt
       | .ok () =>
         let rate : Rat := rateOpt.getD 16
@@ -1473,7 +1473,7 @@ private def mkArt44_46Err (st : Art44_46Status) : Art44_46Result :=
     pension fund is never exempt (`Art. 43(5)`). A later payment from a fiscal year that began earlier is covered,
     as long as the rate of that fiscal year is stored: an approval fiscal year that starts before the first step of
     `companyDividendTaxRateByFiscalYear` is before coverage from that step. Every other case is `art43Outcome`. -/
-def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Verdict Art43DividendResult :=
+def evalArt43DomesticCorporateDividendWithholding (f : Art43DividendFacts) : Verdict Art43DividendResult :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
   let rateFrom := Parameters.Profit.companyDividendTaxRateByFiscalYear.earliest.first
   let dueAtYearEnd : Bool :=
@@ -1637,7 +1637,7 @@ theorem art43_5_pension_funds_never_exempt
     (hPctOk : match f.holdingPct with | some p => ¬ (p < 0) ∧ ¬ (100 < p) | none => True)
     (hFirst : f.approvalFyFirstDay = some fyFirst)
     (hLast : f.approvalFyLastDay = some fyLast)
-    (hSpan : validApprovalFySpan fyFirst fyLast = true)
+    (hSpan : validApprovalFiscalYearSpan fyFirst fyLast = true)
     (hNoTrans : f.approvalFyTransitionKindArt16_5 = none)
     (hNoApp : f.approvalDay = none)
     (hNoInt : f.interimReportingFyStartYear = none)
@@ -1654,13 +1654,13 @@ theorem art43_5_pension_funds_never_exempt
     | some p =>
         rw [hP] at hPctOk
         simp [hPctOk.1, hPctOk.2]
-  have hRate : dividendRateForApprovalFy fyFirst none = some 16 := by
+  have hRate : dividendRateForApprovalFiscalYear fyFirst none = some 16 := by
     have h25 : ymd 2025 1 1 ≤ fyFirst := Int.le_trans (Int.le_of_lt (ymd_jan1_lt (by omega))) hYr
     have h23 : ¬ fyFirst < ymd 2023 1 1 :=
       Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (ymd_jan1_lt (by omega))) h25)
-    simp [dividendRateForApprovalFy, Schedule.on, Schedule.stepOn,
+    simp [dividendRateForApprovalFiscalYear, Schedule.on, Schedule.stepOn,
       Parameters.Profit.companyDividendTaxRateByFiscalYear, h23, h25, hYr]
-  simp [art43Outcome, checkApprovalFySpan, hRec, hGross, hBadPct,
+  simp [art43Outcome, checkApprovalFiscalYearSpan, hRec, hGross, hBadPct,
     hFirst, hLast, hSpan, hNoTrans, hNoApp, hNoInt, hEv, hRefGe, hRate]
 
 /-- Art. 42(5): Art. 40^3 exit tax is NEVER included in the annual D101 return (valid continuing calendar period). -/
@@ -1689,7 +1689,7 @@ theorem art41_14_a_foreign_transferor_cit_excluded
     (absCit forCit : Rat) (q : Nat)
     (hAbs : ¬ (absCit < 0)) (hFor : ¬ (forCit < 0))
     (hQ1 : ¬ (q < 1)) (hQ4 : ¬ (q > 4)) :
-    let r := art41ReorgOutcome {
+    let r := art41ReorganizationOutcome {
       reorgKind := .crossBorderRoAbsorbsForeignOnlyArt41_14_a
       effectiveQuarter := some q
       recipientOrAbsorbingPriorYearCitLei := some absCit
@@ -1702,7 +1702,7 @@ theorem art41_14_a_foreign_transferor_cit_excluded
     }
     r.adjustedPriorYearBaseLei = .determined absCit ∧
     r.foreignTransferorCitExcludedArt41_14 = .yes := by
-  simp [art41ReorgOutcome, hAbs, hFor, hQ1, hQ4]
+  simp [art41ReorganizationOutcome, hAbs, hFor, hQ1, hQ4]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators + all 7 review findings. -/
 theorem art41_46_concrete_regressions :
@@ -1843,7 +1843,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let mergeQ1 := art41ReorgOutcome {
+    let mergeQ1 := art41ReorganizationOutcome {
       reorgKind := .domesticMergerAbsorptionArt41_12_a, effectiveQuarter := some 1
       recipientOrAbsorbingPriorYearCitLei := some 100000, romanianTransferorsPriorYearCitLei := some 40000
       foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := none
@@ -1889,7 +1889,7 @@ theorem art41_46_concrete_regressions :
     }
     -- 6. Final 5 review-fix regressions (EarlyPay0/newco, BornNone/LiqNone/LockMissNone/ChooseNone/BankMod,
     --    D101Both/ClosePrev/D101CloseNext/CloseXmas, First70/FirstBan/ZeroBadOriginOnly/ZeroPriorOnly/NoCapHistorical, LongFy/Interim2016)
-    let earlyPay0 := art41ReorgOutcome {
+    let earlyPay0 := art41ReorganizationOutcome {
       reorgKind := .domesticMergerAbsorptionArt41_12_a, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := some 40000, romanianTransferorsPriorYearCitLei := some 100000
@@ -1897,7 +1897,7 @@ theorem art41_46_concrete_regressions :
       transferredAssetLiabilitySharePct := none, transferorContinuesToExistArt41_13_b := none
       cpiIndexAdjustmentPct := some 5
     }
-    let earlyNewco := art41ReorgOutcome {
+    let earlyNewco := art41ReorganizationOutcome {
       reorgKind := .domesticMergerNewcoArt41_12_b, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := none, romanianTransferorsPriorYearCitLei := some 100000
@@ -2103,14 +2103,14 @@ theorem art43_dividend_rate_follows_the_stored_schedule :
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none }
     let modified := fun interim => f (ymd 2024 7 1) (ymd 2025 6 30) (ymd 2025 2 20) interim
-    (evalArt43DomesticCorporateDividendWht (f (ymd 2024 1 1) (ymd 2024 12 31) (ymd 2024 11 10) none)).map
+    (evalArt43DomesticCorporateDividendWithholding (f (ymd 2024 1 1) (ymd 2024 12 31) (ymd 2024 11 10) none)).map
       (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt43DomesticCorporateDividendWht (f (ymd 2025 1 1) (ymd 2025 12 31) (ymd 2025 11 10) none)).map
+    (evalArt43DomesticCorporateDividendWithholding (f (ymd 2025 1 1) (ymd 2025 12 31) (ymd 2025 11 10) none)).map
       (·.applicableRatePct) = .value (some 10) ∧
-    (evalArt43DomesticCorporateDividendWht (modified (some 2024))).map
+    (evalArt43DomesticCorporateDividendWithholding (modified (some 2024))).map
       (fun r => (r.applicableRatePct, r.dividendTaxDueLei)) = .value (some 8, .determined 8000) ∧
-    (evalArt43DomesticCorporateDividendWht (modified none)).map (·.applicableRatePct) = .value (some 8) ∧
-    (evalArt43DomesticCorporateDividendWht (f (ymd 2026 1 1) (ymd 2026 12 31) (ymd 2026 3 10) (some 2025))).map
+    (evalArt43DomesticCorporateDividendWithholding (modified none)).map (·.applicableRatePct) = .value (some 8) ∧
+    (evalArt43DomesticCorporateDividendWithholding (f (ymd 2026 1 1) (ymd 2026 12 31) (ymd 2026 3 10) (some 2025))).map
       (·.applicableRatePct) = .value (some 10) := by
   decide +kernel
 
@@ -2173,7 +2173,7 @@ theorem art42_return_follows_its_deadline :
 /-- `Art. 43`: a dividend paid in 2026 from an approval fiscal year that began in 2022 is before coverage from the
     first stored fiscal-year rate, 1 January 2023. -/
 theorem art43_fiscal_year_before_the_stored_rate :
-    (evalArt43DomesticCorporateDividendWht {
+    (evalArt43DomesticCorporateDividendWithholding {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 3 15
       approvalDay := some (ymd 2026 2 15), approvalFyFirstDay := some (ymd 2022 1 1)
@@ -2197,23 +2197,23 @@ theorem art43_tax_due_at_the_year_end_follows_coverage :
       recipientQualifyingRoLegalFormArt43_4_a_ii := some true
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := some true
       payerQualifyingRoLegalFormArt43_4_b_i := some true, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := some true }
-    (evalArt43DomesticCorporateDividendWht f).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt43DomesticCorporateDividendWht { f with
+    (evalArt43DomesticCorporateDividendWithholding f).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWithholding { f with
       recipientKind := .privateOrVoluntaryPensionFundArt43_5, exemptAtApprovalFyCloseArt43_3 := none }).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt43DomesticCorporateDividendWht { f with exemptAtApprovalFyCloseArt43_3 := some true }).map
+    (evalArt43DomesticCorporateDividendWithholding { f with exemptAtApprovalFyCloseArt43_3 := some true }).map
       (·.dividendTaxDueLei) = .value (.determined 8000) := by
   decide +kernel
 
 /-- The gates of `Art. 41` and `Art. 42` change nothing for a covered day: a tax year that starts on or after
     `art41CoveredFrom`, and an `Art. 42` question whose day is on or after it, get what `art41SettlementOutcome`,
-    `art41ReorgOutcome` and `art42Outcome` answer, so every theorem about those outcomes holds for the public rules
+    `art41ReorganizationOutcome` and `art42Outcome` answer, so every theorem about those outcomes holds for the public rules
     over covered days. -/
 theorem art41_42_covered_days_keep_their_outcome (f : Art41SystemSettlementFacts) (g : Art41ReorganizationAdvanceFacts)
     (a : Art42DeclarationRedirectionFacts) (y : Nat) (d : Day)
     (hf : art41CoveredFrom ≤ ymd f.taxYear 1 1) (hg : g.taxYear = some y) (hy : art41CoveredFrom ≤ ymd y 1 1)
     (ha : art42OperativeDay a = some d) (hd : art41CoveredFrom ≤ d) :
     evalArt41SystemSettlementBudgetAndModifiedStub f = .value (art41SettlementOutcome f) ∧
-    evalArt41ReorganizationAdvanceBases g = .value (art41ReorgOutcome g) ∧
+    evalArt41ReorganizationAdvanceBases g = .value (art41ReorganizationOutcome g) ∧
     evalArt42AnnualReturnSponsorshipAndRedirection a = .value (art42Outcome a) := by
   simp [evalArt41SystemSettlementBudgetAndModifiedStub, evalArt41ReorganizationAdvanceBases,
     evalArt42AnnualReturnSponsorshipAndRedirection, hg, ha, Int.not_lt.mpr hf, Int.not_lt.mpr hy, Int.not_lt.mpr hd]

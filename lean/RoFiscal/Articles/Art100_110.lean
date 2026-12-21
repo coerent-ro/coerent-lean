@@ -24,7 +24,7 @@ def dayPensionCassSunset : Day := ymd 2028 1 1
 
 /-- Half-open validity window `[2025-08-01, 2028-01-01)` for monthly pension CASS (`Art. 157^6`). -/
 def pensionCassWindow : Window :=
-  { first := dayLegea141Start, stop := some dayPensionCassSunset }
+  { first := dayLaw141Start, stop := some dayPensionCassSunset }
 
 /-- Monthly pension CASS threshold per pension right (`Art. 157^6`, active `[2025-08-01, 2028-01-01)`): `3,000.00 RON`. -/
 def pensionThresholdBani : Int := 300000
@@ -65,17 +65,17 @@ theorem pensionRegimeVerdict_flat (d : Day) (h : pensionFlatRateFrom ≤ d) (nc 
 
 /-- The "plafonul de venit neimpozabil lunar de 2.000 de lei" that the wording of `Art. 101(2)` stored for
     `2025-01-01` deducts in each of its branches, in bani. It is read only before `pensionFlatRateFrom`. -/
-def pensionArt101NonTaxableCeilingBani : Rat := 200000
+def pensionArt101NonTaxableCeilingExactBani : Rat := 200000
 
 /-- `pensionRegimeVerdict` on `regimeDay`, skipped only where the pension bears no income tax under both
     allowances that the wording before `pensionFlatRateFrom` names, `2,000 lei` in `Art. 101(2)` and
-    `3,000 lei` in `Art. 100(1)`. `taxedMonthBani` is the monthly pension that `Art. 101(2)` taxes after CASS,
-    and `0` for a disability (`Art. 60 pct. 1(c)`). At most `pensionArt101NonTaxableCeilingBani` it owes no tax
+    `3,000 lei` in `Art. 100(1)`. `taxedMonthExactBani` is the monthly pension that `Art. 101(2)` taxes after CASS,
+    and `0` for a disability (`Art. 60 pct. 1(c)`). At most `pensionArt101NonTaxableCeilingExactBani` it owes no tax
     under either allowance. Above it the tax depends on the regime and on which allowance applies, so the
     regime is asked. From `pensionFlatRateFrom` nothing is asked. -/
 def pensionRegimeFor (regimeDay : Day) (taxedMonthBani : Rat) (nonContributoryPart : Option Bool) :
     Verdict Unit :=
-  if taxedMonthBani ≤ pensionArt101NonTaxableCeilingBani then .value ()
+  if taxedMonthBani ≤ pensionArt101NonTaxableCeilingExactBani then .value ()
   else pensionRegimeVerdict regimeDay nonContributoryPart
 
 /-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/
@@ -130,11 +130,11 @@ def isOwnForestTimberExempt (ownedByTaxpayer : Bool) (volumeMc : Nat) : Bool :=
   ownedByTaxpayer && decide (volumeMc ≤ ownForestTimberExemptLimitMc)
 
 /-- Statutory disaster / epizootic damage threshold (`Art. 106(5)`): strictly `> 30%`. -/
-def agriCalamityThresholdPct : Nat := 30
+def agriculturalCalamityThresholdPct : Nat := 30
 
 /-- Exact `Rat` calamity multiplier (`Art. 106(5),(9)`). -/
-def agriCalamityMultiplier (attestedDamagePct : Nat) : Rat :=
-  if agriCalamityThresholdPct < attestedDamagePct then
+def agriculturalCalamityMultiplier (attestedDamagePct : Nat) : Rat :=
+  if agriculturalCalamityThresholdPct < attestedDamagePct then
     ((100 - min 100 attestedDamagePct : Nat) : Rat) / 100
   else 1
 
@@ -653,7 +653,7 @@ structure Art101PensionTaxResult where
   remittanceDueDay : Option Day
 deriving DecidableEq, Repr
 
-private def checkMonths (paymentDay : Day) (months : List (Int × Nat)) : Verdict Unit :=
+private def evalMonths (paymentDay : Day) (months : List (Int × Nat)) : Verdict Unit :=
   let (y, m, _) := Core.dayToYmd paymentDay
   if months.isEmpty then
     .blocked (.conflict clauseIdArt101EmptyPeriodList clauseIdArt101EmptyPeriodList)
@@ -761,7 +761,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
     let checkEntitlement := fun (d : Day) =>
       let (y, m, _) := Core.dayToYmd d
       Core.Verdict.bind (monthsCovered [(y, m)]) fun _ =>
-      checkMonths inp.paymentDay [(y, m)]
+      evalMonths inp.paymentDay [(y, m)]
     match inp.mode with
     | .monthlyRegular gross d dis exempt =>
         Core.Verdict.bind (checkEntitlement d) fun _ =>
@@ -771,7 +771,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
     | .nonMonthlyPeriodic total months =>
         let ms := months.map fun x => ((x.year : Int), x.month)
         Core.Verdict.bind (monthsCovered ms) fun _ =>
-        Core.Verdict.bind (checkMonths inp.paymentDay ms) fun _ =>
+        Core.Verdict.bind (evalMonths inp.paymentDay ms) fun _ =>
         let part := (total : Rat) / (months.length : Rat)
         let monthTaxes := fun (m : Art101YearMonth) =>
           pensionMonth (ymd m.year m.month 1) part m.hasSevereOrPronouncedDisability m.cassExemptArt154
@@ -785,7 +785,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         let months := rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth)
         let paymentLawDay := if inp.paymentDay < RoFiscal.Articles.CapitalGains.pensionFlatRateFrom then some inp.paymentDay else none
         Core.Verdict.bind (if paymentLawDay.isSome then .value () else monthsCovered months) fun _ =>
-        Core.Verdict.bind (checkMonths inp.paymentDay months) fun _ =>
+        Core.Verdict.bind (evalMonths inp.paymentDay months) fun _ =>
         Core.Verdict.bind (arrearsRegime paymentLawDay rows dis nc) fun _ =>
         pensionResult inp inp.paymentDay true paymentLawDay.isSome rows.length (rows.map (·.arrearsGrossBani)).sum
           (arrearsTaxes paymentLawDay rows dis)
@@ -808,7 +808,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         Core.Verdict.bind (monthsCovered cassMonths) fun _ =>
         if !final then .blocked (.outOfScope scopeIdArt101NonFinalJudgment)
         else
-          Core.Verdict.bind (checkMonths inp.paymentDay months) fun _ =>
+          Core.Verdict.bind (evalMonths inp.paymentDay months) fun _ =>
           -- Art. 168(7^2) uses the underlying pension periods. Art. 101(6) adds the
           -- separately awarded accessories once and applies payment-date PIT.
           let c := arrearsTaxes none rows false
@@ -819,7 +819,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
           pensionResult inp inp.paymentDay true true 1 gross taxes
 
 /-!
-## 5. Entrypoint 3 — `evalArt105NonTaxableAgriIncome` (`Arts. 105(1), (3)-(5)`, `Art. 107(4)`)
+## 5. Entrypoint 3 — `evalArt105NonTaxableAgriculturalIncome` (`Arts. 105(1), (3)-(5)`, `Art. 107(4)`)
 -/
 
 inductive Art105SourceKind where
@@ -856,7 +856,7 @@ deriving DecidableEq, Repr
     annual aggregated own-forest timber (`≤ 20.0 mc/year`), wild fauna with the commercial-fishing
     Chapter II exclusion, natural pastures and hayfields (`105(3)`), and fodder cultivated for
     own qualifying livestock with supplied methodology evidence. -/
-def evalArt105NonTaxableAgriIncome (inp : Art105NonTaxableFacts) : Verdict Art105NonTaxableResult :=
+def evalArt105NonTaxableAgriculturalIncome (inp : Art105NonTaxableFacts) : Verdict Art105NonTaxableResult :=
   if !inp.isIndividualOrUnincorporatedAssocMember then
     .blocked (.outOfScope scopeIdArt105IneligibleTaxpayer)
   else
@@ -921,7 +921,7 @@ def evalArt105NonTaxableAgriIncome (inp : Art105NonTaxableFacts) : Verdict Art10
           }
 
 /-!
-## 6. Entrypoint 4 — `evalArt106_107AgriNormCalamityAndFiling` (`Arts. 106(3),(5)-(9)` & `Arts. 107(2)-(9)`)
+## 6. Entrypoint 4 — `evalArt106And107AgriculturalNormCalamityAndFiling` (`Arts. 106(3),(5)-(9)` & `Arts. 107(2)-(9)`)
 -/
 
 inductive Art106CalamityCause where
@@ -1022,7 +1022,7 @@ private def calamityQualifiesAndPct (cOpt : Option Art106CalamityAttestation) : 
 private def assocFebEndDeadlineVerdict (incomeYear : Nat) : Verdict Day :=
   let nextY : Int := (incomeYear : Int) + 1
   let lastFebDay : Nat := if isLeapYear nextY then 29 else 28
-  nextWorkingDayVerdict (ymd nextY 2 lastFebDay)
+  evalNextWorkingDayVerdict (ymd nextY 2 lastFebDay)
 
 private structure NormRow where
   category : RoFiscal.Articles.CapitalGains.PlantCategory ⊕ RoFiscal.Articles.CapitalGains.AnimalCategory
@@ -1082,12 +1082,12 @@ private def normTotals (sources : List Art106AgriculturalSourceEntry) : Verdict 
     let gross := (units : Rat) * r.unitNorm
     .value {
       gross := a.gross + gross
-      reduction := a.reduction + gross * (1 - RoFiscal.Articles.CapitalGains.agriCalamityMultiplier r.damage)
+      reduction := a.reduction + gross * (1 - RoFiscal.Articles.CapitalGains.agriculturalCalamityMultiplier r.damage)
       affected := a.affected + (if units > 0 && r.damage > 0 then 1 else 0)
       exceeded := a.exceeded || units > 0
     }) (.value {})
 
-private def validateAgri (inp : Art106_107AgriculturalFacts) (days : Nat) : Verdict Nat :=
+private def validateAgricultural (inp : Art106_107AgriculturalFacts) (days : Nat) : Verdict Nat :=
   let assoc := inp.inAssociationWithoutLegalPersonality
   let shares := inp.associationMemberSharePcts
   if inp.sources.isEmpty then
@@ -1116,7 +1116,7 @@ private def validateAgri (inp : Art106_107AgriculturalFacts) (days : Nat) : Verd
     points 29-31 apply one cap per association and calculate PIT per member. The rate is
     `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any other fact: a year
     before the schedule starts blocks with `.beforeCoverage`. -/
-def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriculturalFacts) :
+def evalArt106And107AgriculturalNormCalamityAndFiling (inp : Art106_107AgriculturalFacts) :
     Verdict Art106_107AgriculturalResult :=
   Core.Verdict.bind (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd inp.incomeYear 1 1))
     fun rate =>
@@ -1124,7 +1124,7 @@ def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriculturalFacts) 
   let countyCnt := distinctNatCount (inp.sources.map (·.countyId))
   let multiCounty := decide (1 < countyCnt)
   let assoc := inp.inAssociationWithoutLegalPersonality
-  Core.Verdict.bind (validateAgri inp days) fun coopPct =>
+  Core.Verdict.bind (validateAgricultural inp days) fun coopPct =>
   Core.Verdict.bind (normTotals inp.sources) fun ag =>
   let afterCal := ag.gross - ag.reduction
   let coopRed := afterCal * (coopPct : Rat) / 100
@@ -1291,7 +1291,7 @@ private theorem bindVerdict_eq_value {α β : Type} {v : Verdict α} {f : α →
 /-- Universal `Art. 105(3)` invariant: directly exploited natural pastures and hayfields are
     non-taxable and exempt from agricultural D212 filing for individuals / association members. -/
 theorem art105_3_pastures_and_hayfields_always_exempt :
-    evalArt105NonTaxableAgriIncome {
+    evalArt105NonTaxableAgriculturalIncome {
       isIndividualOrUnincorporatedAssocMember := true
       source := .naturalPasturesAndHayfieldsArt105_3 true
     } = .value {
@@ -1303,15 +1303,15 @@ theorem art105_3_pastures_and_hayfields_always_exempt :
     } := by
   decide +kernel
 
-/-- Universal `Art. 106(8)` invariant: every value result of `evalArt106_107AgriNormCalamityAndFiling`
+/-- Universal `Art. 106(8)` invariant: every value result of `evalArt106And107AgriculturalNormCalamityAndFiling`
     confirms exemption from both the Fiscal Record Register and accounting records. -/
 theorem art106_8_norm_agri_exempt_from_register_and_accounting
     (inp : Art106_107AgriculturalFacts) (out : Art106_107AgriculturalResult)
-    (h : evalArt106_107AgriNormCalamityAndFiling inp = .value out) :
+    (h : evalArt106And107AgriculturalNormCalamityAndFiling inp = .value out) :
     out.exemptFromFiscalRegisterArt106_8 = true ∧
     out.exemptFromAccountingRecordsArt106_8 = true ∧
     out.midYearStructureChangeRecalculatesNorm = false := by
-  unfold evalArt106_107AgriNormCalamityAndFiling at h
+  unfold evalArt106And107AgriculturalNormCalamityAndFiling at h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
@@ -1470,7 +1470,7 @@ theorem art100_110_gold_regressions :
       remittanceDueDay := some (ymd 2025 12 19)
     } ∧
     -- 4. Art. 105(1)(a): Annual own-forest timber aggregation (12.5 + 7.5 = 20.0 mc -> exempt; + 0.1 -> taxable)
-    evalArt105NonTaxableAgriIncome {
+    evalArt105NonTaxableAgriculturalIncome {
       isIndividualOrUnincorporatedAssocMember := true
       source := .ownForestTimberArt105_1a true true [125, 75]
     } = .value {

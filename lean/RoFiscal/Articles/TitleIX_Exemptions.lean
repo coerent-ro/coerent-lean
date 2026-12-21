@@ -43,7 +43,7 @@ Design guarantees:
     - 51 core active Lane I manifest nodes (`Arts. 456, 464, 469, 476, 485, 493, 494, 495`)
     - 32 directly supporting active Title IX nodes (`Arts. 457(6^1)-(6^2), 463(1),(3), 466(1)-(3),(6)-(9),(11)-(12),
       470(3),(3^1), 484(1), 489(1)-(8), 489^1(1)-(4), 491(1), 495^1(1)-(2), 495^2`). -/
-def titleIX_exemptions_gold_cites : List Cite := [
+def titleIX_exemptions_cites : List Cite := [
   -- === 51 CORE ACTIVE LANE I MANIFEST NODES ===
   -- Art. 456: Building tax exemptions & reductions (10 active paragraphs)
   { art := 45600, para :=  100, textSha := 0x2b5201a3ae53bec00feda680293540e226a27a6036ba11f2bd30a0b8be861a45 }, -- Art. 456(1)
@@ -158,24 +158,24 @@ private def paraRepealedInT10 (art para : Desig) : Bool :=
       | none => false
       | some p => p.repealed
 
-/-- Exact structural count of `titleIX_exemptions_gold_cites`: 83 live `T10.tree` nodes
+/-- Exact structural count of `titleIX_exemptions_cites`: 83 live `T10.tree` nodes
     (all 51 core active Lane I manifest nodes + 32 supporting Title IX nodes). -/
 theorem titleIX_exemptions_gold_cites_count :
-    titleIX_exemptions_gold_cites.length = 83 ∧
-    51 ≤ titleIX_exemptions_gold_cites.length ∧
-    uniqueCiteKeys (titleIX_exemptions_gold_cites.map (fun c => (c.art, c.para))) = true := by
+    titleIX_exemptions_cites.length = 83 ∧
+    51 ≤ titleIX_exemptions_cites.length ∧
+    uniqueCiteKeys (titleIX_exemptions_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 83 pinned Gold citations is live, unrepealed,
     and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T10.tree`. -/
 theorem titleIX_exemptions_gold_cites_fresh :
-    titleIX_exemptions_gold_cites.all
+    titleIX_exemptions_cites.all
       (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree) = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit (`^^^ 1`) in ANY pinned SHA-256 digest fails `citeFresh`. -/
 theorem titleIX_exemptions_gold_cites_catches_mutation :
-    titleIX_exemptions_gold_cites.all
+    titleIX_exemptions_cites.all
       (fun c => !RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree
                   { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
@@ -343,7 +343,7 @@ deriving Repr
 
 /-- Evaluate `Art. 489^1(3)–(4)` 5% prior-year local revenue cap (`DIV-04` resolution):
     Apuseni (`HG 323/1996`) and Danube Delta (`HG 395/1996`) UATs are strictly exempt from the 5% cap. -/
-def evalArt489_1BudgetCapOk (priorYearCollectedRev totalPlannedRelief : Rat)
+def evalArt489s1BudgetCapOk (priorYearCollectedRev totalPlannedRelief : Rat)
     (isApuseniOrDanubeDeltaUat : Bool) : Verdict Bool :=
   if priorYearCollectedRev < 0 || totalPlannedRelief < 0 then
     .blocked (.conflict 48913 48913)
@@ -419,7 +419,7 @@ def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
                     | .unresolvedRef id => .blocked (.unresolvedRef id)
 
 /-- Apply a reduction/discount fraction `d ∈ [0, 1]` to a nonnegative tax base, returning exact payable tax. -/
-def applyDiscountToTax (taxBefore discountRate : Rat) : Verdict Rat :=
+def evalDiscountToTax (taxBefore discountRate : Rat) : Verdict Rat :=
   if taxBefore < 0 || discountRate < 0 || 1 < discountRate then
     .blocked (.conflict 456 4891)
   else
@@ -1268,7 +1268,7 @@ def evalAgedBuildingMultiplier457 (fiscalYear originalCompletionYear : Nat)
         else .value 1
 
 /-- Evaluate `Art. 457(6^1)–(6^2)` aged taxable value (`baseValue * multiplier`). -/
-def evalAgedTaxableValue457 (fiscalYear originalCompletionYear : Nat) (baseValue : Rat)
+def evalArt457AgedTaxableValue (fiscalYear originalCompletionYear : Nat) (baseValue : Rat)
     (renovations : List MajorRenovation457) : Verdict Rat :=
   Core.Verdict.bind (evalAgedBuildingMultiplier457 fiscalYear originalCompletionYear renovations) fun m =>
     if baseValue < 0 then .blocked (.conflict 45761 45761) else .value (baseValue * m)
@@ -1282,7 +1282,7 @@ deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 470(3)` (hybrid `≤ 50 g/km CO2` → up to `30%` HCL reduction on col. 7) and
     `Art. 470(3^1)` (electric → fixed `40 lei/year`) pre-relief annual vehicle tax (`DIV-11`). -/
-def evalVehicleTaxBeforeRelief470 (prop : VehiclePropulsion470) (tableTaxLei : Rat)
+def evalArt470VehicleTaxBeforeRelief (prop : VehiclePropulsion470) (tableTaxLei : Rat)
     (hclHybridDiscountOpt : Option Rat) : Verdict Rat :=
   match prop with
   | .electric => .value 40
@@ -1373,7 +1373,7 @@ deriving DecidableEq, Repr
     declaration by another person (owner / financial lessee / financial lessor / tenant / administrator /
     user / concessionaire) on the same parcel is already collecting the corresponding fiscal claim.
     Propagates unknown evidentiary facts cleanly (`DIV-01`, `DIV-10`). -/
-def evalDeFactoPossessorHP94 (filedInOwnName provesDeFactoPossession landAlreadyInLandBook : Option Bool)
+def evalIccjHp94DeFactoPossessor (filedInOwnName provesDeFactoPossession landAlreadyInLandBook : Option Bool)
     (earlier : List EarlierLandDeclarationHP94) : Verdict PossessorOutcomeHP94 :=
   match filedInOwnName with
   | some false => .value .acceptanceNotEstablished
@@ -1474,7 +1474,7 @@ deriving DecidableEq, Repr
 /-- Nominal unindexed base statutory fine bands in `Art. 493(3), (4), (4^1), (5)`:
     `Art. 493(5)` scales `alin. (3)` & `(4)` by `+300%` (`× 4`) for legal persons (`PJ`);
     `Art. 493(4^1)` (`[500, 2500]`) is outside `Art. 493(5)`. -/
-def nominalFineBand493 (offense : Contravention493) (kind : OffenderKind493) : FineRangeLei :=
+def evalArt493NominalFineBand (offense : Contravention493) (kind : OffenderKind493) : FineRangeLei :=
   let base : FineRangeLei := match offense with
     | .lateDeclarationFiling          => { minLei :=  70, maxLei :=  279 }
     | .nonFilingDeclaration           => { minLei := 279, maxLei :=  696 }
@@ -1489,7 +1489,7 @@ def nominalFineBand493 (offense : Contravention493) (kind : OffenderKind493) : F
     - `Art. 493(4^1)` (`[500, 2500]`) is outside BOTH `alin. (5)` (PJ `4×`) and `alin. (7)` (HCL indexation)!
     - `Art. 493(3)` & `(4)` require the HCL-updated PF fine band under `Art. 491` (`none → .blocked`),
       then scale by `4×` for legal persons (`PJ`). -/
-def payableFineBand493 (offense : Contravention493) (kind : OffenderKind493)
+def evalArt493PayableFineBand (offense : Contravention493) (kind : OffenderKind493)
     (hclIndexedPfBand : Option FineRangeLei) : Verdict FineRangeLei :=
   match offense with
   | .nonCommunicationInfo15WorkDays => .value { minLei := 500, maxLei := 2500 }
@@ -1510,7 +1510,7 @@ inductive FilingFinding493 where
 deriving DecidableEq, Repr
 
 /-- Classify a local-tax declaration filing under `Art. 493(2)` (20 enumerated refs + criminal precedence, `DIV-14`). -/
-def classifyFiling493 (ref : FilingReference493) (dueDay asOfDay : Day)
+def evalArt493Filing (ref : FilingReference493) (dueDay asOfDay : Day)
     (submittedDay : Option Day) (criminalCircumstances : Bool) : FilingFinding493 :=
   if !filingObligations493.contains ref then .outsideListedObligations
   else if asOfDay ≤ dueDay then .noContravention
@@ -1529,7 +1529,7 @@ inductive EnforcementOfficer493 where
 deriving DecidableEq, Repr
 
 /-- `Art. 493(6)`: only mayors and empowered local public-administration officers may record & sanction. -/
-def mayRecordAndSanction493 (officer : EnforcementOfficer493) : Bool :=
+def canArt493RecordAndSanction (officer : EnforcementOfficer493) : Bool :=
   officer != .other
 
 /-- `Art. 494(12)` mandatory free-of-charge fiscal information request (`DIV-15`). Zero defaults. -/
@@ -1547,7 +1547,7 @@ def workdaysStrictlyBetween (received tested : Day) (isWorkingDay : Day → Bool
 
 /-- Evaluate `Art. 494(12)` & `Art. 493(4^1)` 15-working-day non-communication contravention (`DIV-15`).
     Rejects impossible `delivered < receiptDay` as `.blocked (.conflict ...)`. -/
-def evalInformationOffence494_12 (req : InformationRequest494) (asOfDay : Day)
+def evalArt494Para12InformationOffence (req : InformationRequest494) (asOfDay : Day)
     (deliveredDay : Option Day) (isWorkingDay : Day → Bool) : Verdict Bool :=
   if req.receiptDay < ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1 then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
@@ -1598,7 +1598,7 @@ structure BudgetAllocation494 where
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 494(1)–(10)` exact RON revenue allocation across all 11 destination budgets (`DIV-16`). -/
-def evalBudgetAllocation494 (stream : RevenueStream494) (amountLei : Rat) :
+def evalArt494BudgetAllocation (stream : RevenueStream494) (amountLei : Rat) :
     Verdict BudgetAllocation494 :=
   if amountLei < 0 then .blocked (.conflict 494 494)
   else
@@ -1628,18 +1628,18 @@ def evalBudgetAllocation494 (stream : RevenueStream494) (amountLei : Rat) :
         { allocations := [(.localUat, amountLei)], earmarkedForRoadsOnly := false }
 
 /-- Complete transitional rules (`Arts. 495(a)–(g), 495^1(1)–(2), 495^2`, `OUG 9/2026`, `OUG 26/2026`, `DIV-20`). -/
-def art495_2016DeclDeadline           : Day := ymd 2016 5 31
+def art495_2016DeclarationDeadline           : Day := ymd 2016 5 31
 def art495_2016ExemptionDocDeadline   : Day := ymd 2016 3 31
-def art495_1_2016FirstPaymentProrog   : Day := ymd 2016 6 30
-def art495_2_2021MixedUseDeclDeadline : Day := ymd 2021 3 15
-def oug9_2026PublicationDay           : Day := ymd 2026 2 27
+def evalArt495s1FirstPaymentProrog   : Day := ymd 2016 6 30
+def art495_2_2021MixedUseDeclarationDeadline : Day := ymd 2021 3 15
+def evalOug9_2026PublicationDay           : Day := ymd 2026 2 27
 /-- `OUG 9/2026 Art. VIII` 15-day downward-only additional-quota revision deadline (`BUG-12`):
     under `CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)` (free-day + non-working-day rollover),
     15 free days from `2026-02-27` land on Sunday `2026-03-15` (`+ 16`) and roll over to Monday `2026-03-16`. -/
-def oug9_2026AddRateRevisionDeadline  : Day :=
-  RoFiscal.Procedure.CpfBridge.nextWorkingDay (oug9_2026PublicationDay + 16)
-    RoFiscal.Procedure.CpfBridge.roHolidays2025_2032
-def oug26_2026PublicationDay          : Day := ymd 2026 4 16
+def evalOug9_2026AddRateRevisionDeadline  : Day :=
+  RoFiscal.Procedure.CpfBridge.nextWorkingDay (evalOug9_2026PublicationDay + 16)
+    RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan
+def evalOug26_2026PublicationDay          : Day := ymd 2026 4 16
 
 inductive Declaration495 where
   | individualBuilding (ownedDec31_2015 nonResidentialOrMixed : Bool)
@@ -1648,12 +1648,12 @@ inductive Declaration495 where
 deriving DecidableEq, Repr
 
 /-- `Art. 495(a)–(c)`: 2016 transitional declaration deadline (`2016-05-31`). -/
-def evalTransition495DeclDue (fiscalYear : Nat) (kind : Declaration495) : Option Day :=
+def evalTransition495DeclarationDue (fiscalYear : Nat) (kind : Declaration495) : Option Day :=
   let applies := match kind with
     | .individualBuilding owned nonResOrMix => owned && nonResOrMix
     | .corporateBuilding owned => owned
     | .deregisteredVehicle held dereg => held && dereg
-  if fiscalYear == 2016 && applies then some art495_2016DeclDeadline else none
+  if fiscalYear == 2016 && applies then some art495_2016DeclarationDeadline else none
 
 /-- `Art. 495(d)`: 2016 exemption/reduction effective `2016-01-01` iff docs issued `≤ 2015-12-31` & filed `≤ 2016-03-31`. -/
 def evalTransition495ReliefStart (fiscalYear : Nat) (issuedDay filedDay : Day) : Option Day :=
@@ -1683,7 +1683,7 @@ def evalTransition495Authority (isBucharest councilDissolved mayorUnavailable aj
 def evalTransition495_2MixedUseDue (fiscalYear : Nat) (ownedMixedDec31_2020 filedItl001ByDec31_2020 : Bool) :
     Option Day :=
   if fiscalYear == 2021 && ownedMixedDec31_2020 && !filedItl001ByDec31_2020 then
-    some art495_2_2021MixedUseDeclDeadline
+    some art495_2_2021MixedUseDeclarationDeadline
   else none
 
 /-- 2026 regularization breakdown under `OUG 9/2026 Art. IX` & `OUG 26/2026 Art. III` (`DIV-20`). Zero defaults. -/
@@ -1697,7 +1697,7 @@ deriving DecidableEq, Repr
     a year before `firstCoveredTaxYear` is before coverage, a later year than 2026 is outside the acts,
     then it checks `coveredByAmendment` and decomposes overpayment into
     `offsetToArrearsLei + refundOrCreditLei = overpaymentLei`. -/
-def evalRegularization2026 (fiscalYear : Nat) (coveredByAmendment : Bool)
+def evalRegularization (fiscalYear : Nat) (coveredByAmendment : Bool)
     (alreadyPaid recalculatedDue arrears : Rat) : Verdict RegularizationResult :=
   if fiscalYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1))
@@ -1757,8 +1757,8 @@ theorem beneficiary_and_spouse_full_coverage (own sp : Rat)
     5% revenue ceiling for all nonnegative revenue & relief amounts. -/
 theorem art489_1_4_apuseni_delta_exempt_universal (rev relief : Rat)
     (hRev : 0 ≤ rev) (hRel : 0 ≤ relief) :
-    evalArt489_1BudgetCapOk rev relief true = .value true := by
-  unfold evalArt489_1BudgetCapOk
+    evalArt489s1BudgetCapOk rev relief true = .value true := by
+  unfold evalArt489s1BudgetCapOk
   have h1 : ¬(rev < 0) := by grind
   have h2 : ¬(relief < 0) := by grind
   simp [h1, h2]
@@ -1817,26 +1817,26 @@ theorem art457_aged_multiplier_bounds (fy orig : Nat) (rens : List MajorRenovati
 /-- Universal invariant 7 (`DIV-14`): `Art. 493(3)–(5)` legal-person fines are strictly `4×` natural-person
     fines on `alin. (3)` & `(4)`, unchanged (`1×`) on `alin. (4^1)`, with `minLei ≤ maxLei` everywhere. -/
 theorem art493_nominal_fines_invariants (o : Contravention493) (k : OffenderKind493) :
-    (nominalFineBand493 o k).minLei ≤ (nominalFineBand493 o k).maxLei ∧
+    (evalArt493NominalFineBand o k).minLei ≤ (evalArt493NominalFineBand o k).maxLei ∧
     (o ≠ .nonCommunicationInfo15WorkDays →
-      (nominalFineBand493 o .legalPerson).minLei = 4 * (nominalFineBand493 o .naturalPerson).minLei ∧
-      (nominalFineBand493 o .legalPerson).maxLei = 4 * (nominalFineBand493 o .naturalPerson).maxLei) ∧
-    nominalFineBand493 .nonCommunicationInfo15WorkDays .legalPerson =
-      nominalFineBand493 .nonCommunicationInfo15WorkDays .naturalPerson := by
+      (evalArt493NominalFineBand o .legalPerson).minLei = 4 * (evalArt493NominalFineBand o .naturalPerson).minLei ∧
+      (evalArt493NominalFineBand o .legalPerson).maxLei = 4 * (evalArt493NominalFineBand o .naturalPerson).maxLei) ∧
+    evalArt493NominalFineBand .nonCommunicationInfo15WorkDays .legalPerson =
+      evalArt493NominalFineBand .nonCommunicationInfo15WorkDays .naturalPerson := by
   cases o <;> cases k <;> decide +kernel
 
 /-- Universal invariant 8 (`DIV-14`): `Art. 493(4^1)` payable fine is ALWAYS `[500, 2500]` independent of
     legal form (`PF`/`PJ`) and HCL indexation (`Art. 493(7)`). -/
 theorem art493_4_1_payable_independent (k : OffenderKind493) (band : Option FineRangeLei) :
-    payableFineBand493 .nonCommunicationInfo15WorkDays k band = .value { minLei := 500, maxLei := 2500 } :=
+    evalArt493PayableFineBand .nonCommunicationInfo15WorkDays k band = .value { minLei := 500, maxLei := 2500 } :=
   rfl
 
 /-- Universal invariant 9 (`DIV-16`): `Art. 494(1)–(10)` revenue allocations strictly conserve every ban
     of collected revenue (`(allocations.map Prod.snd).sum = amountLei`). -/
 theorem art494_budget_conservation (stream : RevenueStream494) (amt : Rat) (a : BudgetAllocation494)
-    (h : evalBudgetAllocation494 stream amt = .value a) :
+    (h : evalArt494BudgetAllocation stream amt = .value a) :
     (a.allocations.map Prod.snd).sum = amt := by
-  unfold evalBudgetAllocation494 at h
+  unfold evalArt494BudgetAllocation at h
   split at h
   · cases h
   · cases stream <;> simp at h <;> subst h
@@ -1860,9 +1860,9 @@ theorem art494_budget_conservation (stream : RevenueStream494) (amt : Rat) (a : 
 /-- Universal invariant 10 (`DIV-20`): `OUG 9/2026 Art. IX` & `OUG 26/2026 Art. III` 2026 regularization
     strictly conserves every ban (`offsetToArrearsLei + refundOrCreditLei = overpaymentLei`). -/
 theorem regularization2026_conservation (fy : Nat) (cov : Bool) (paid due arr : Rat)
-    (r : RegularizationResult) (h : evalRegularization2026 fy cov paid due arr = .value r) :
+    (r : RegularizationResult) (h : evalRegularization fy cov paid due arr = .value r) :
     r.offsetToArrearsLei + r.refundOrCreditLei = r.overpaymentLei := by
-  unfold evalRegularization2026 at h
+  unfold evalRegularization at h
   split at h
   · cases h
   · split at h
@@ -1887,23 +1887,23 @@ theorem hp67_historical_rejects_2026_plus (fy : Nat) (hFy : 2026 ≤ fy)
 
 /-- Universal invariant 12 (`DIV-10`): `HP 94/2026` does not establish a duty to accept when land is already in the Land Book. -/
 theorem hp94_registered_land_outside_holding (earlier : List EarlierLandDeclarationHP94) :
-    evalDeFactoPossessorHP94 (some true) (some true) (some true) earlier =
+    evalIccjHp94DeFactoPossessor (some true) (some true) (some true) earlier =
       .value .acceptanceNotEstablished :=
   rfl
 
 /-! ### `decide +kernel` Divergence-Resolution Regression Suite (All `DIV-01`–`DIV-20`) -/
 
-private def dJan2026 : Core.Date := ⟨2026, 1, 1⟩
-private def dDec2025 : Core.Date := ⟨2025, 12, 31⟩
-private def dDec2026 : Core.Date := ⟨2026, 12, 31⟩
-private def dMar2026 : Core.Date := ⟨2026, 3, 31⟩
-private def dApr2026 : Core.Date := ⟨2026, 4, 1⟩
-private def dJun2026 : Core.Date := ⟨2026, 6, 15⟩
+private def testDateYearStart : Core.Date := ⟨2026, 1, 1⟩
+private def testDatePriorYearEnd : Core.Date := ⟨2025, 12, 31⟩
+private def testDateYearEnd : Core.Date := ⟨2026, 12, 31⟩
+private def testDateQuarterOneEnd : Core.Date := ⟨2026, 3, 31⟩
+private def testDateQuarterTwoStart : Core.Date := ⟨2026, 4, 1⟩
+private def testDateMidYear : Core.Date := ⟨2026, 6, 15⟩
 
-private def mkGoldGrant (taxYear : Nat) (rate spend priorRev : Rat)
+private def mkCouncilGrant (taxYear : Nat) (rate spend priorRev : Rat)
     (isApuseniDelta : Bool) : LocalCouncilGrant :=
   { hclAdopted := some true
-    adoptionDate := some dDec2025
+    adoptionDate := some testDatePriorYearEnd
     firstApplicableYear := 2026
     grantDurationYears := 2
     taxYear := taxYear
@@ -1922,44 +1922,44 @@ private def mkGoldGrant (taxYear : Nat) (rate spend priorRev : Rat)
     and the 2026 assessment limit under Art. 489^1(1). -/
 theorem reg_div01_to_div05 :
     -- DIV-01: unknown representative care blocks; ≥ 2000 cmc short-circuits to 1 (no discount)
-    evalDisabilityPointInTime dJan2026 (.legalRepresentative .severe none)
+    evalDisabilityPointInTime testDateYearStart (.legalRepresentative .severe none)
       (.vehicle (some true) (some (some 1)) 1 (some 1600)) (.previouslyExempt (some true)) =
       .blocked (blockerMissingFact 45600 205) ∧
-    evalDisabilityPointInTime dJan2026 (.legalRepresentative .severe none)
+    evalDisabilityPointInTime testDateYearStart (.legalRepresentative .severe none)
       (.vehicle (some true) (some (some 1)) 1 (some 2000)) (.previouslyExempt (some true)) =
       .value 1 ∧
     -- DIV-02: Art. 464(2)(m) non-economic monument footprint blocks with unresolvedRef 4562; economic is taxable (1)
-    evalLandDiscretionary464_2 (mkGoldGrant 2026 1 50 1000 false)
+    evalLandDiscretionary464_2 (mkCouncilGrant 2026 1 50 1000 false)
       (.m_historicalMonumentBuiltArea (some true) (some false) none none) = .blocked (.unresolvedRef 4562) ∧
-    evalLandDiscretionary464_2 (mkGoldGrant 2026 1 50 1000 false)
+    evalLandDiscretionary464_2 (mkCouncilGrant 2026 1 50 1000 false)
       (.m_historicalMonumentBuiltArea (some true) (some true) none none) = .value 1 ∧
     -- DIV-03: spouse-only ownership (beneficiaryShare = 0, spouseShare = 1) -> full tax (1), NOT 50% off!
-    evalDisabilityPointInTime dJan2026 (.person .severe)
+    evalDisabilityPointInTime testDateYearStart (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 0, spouseShare := 1, thirdPartyShare := 0 })
       (.previouslyExempt (some true)) = .value 1 ∧
     -- DIV-04: 10% relief spend allowed in Apuseni/Delta UAT (0 taxable), blocked conflict elsewhere
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2026 1 100 1000 true)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2026 1 100 1000 true)
       (.a_museumOrMemorialHouse (some true)) = .value 0 ∧
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2026 1 100 1000 false)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2026 1 100 1000 false)
       (.a_museumOrMemorialHouse (some true)) = .blocked (.conflict 4891 48913) ∧
     -- DIV-05: the second year of a two-year decision needs the intermediate evaluation, a third year is outside it.
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2028 1 50 1000 false)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2028 1 50 1000 false)
       (.a_museumOrMemorialHouse (some true)) = .value 1 ∧
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2027 1 50 1000 false)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2027 1 50 1000 false)
       (.a_museumOrMemorialHouse (some true)) = .blocked (blockerMissingFact 48901 101) ∧
     -- Art. 489^1(1) from 2027: a decision of December 2026 grants 50% for 2027, so 1,000 lei become 500 lei.
     (evalBuildingDiscretionary456_2
-      { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
+      { mkCouncilGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some testDateYearEnd, firstApplicableYear := 2027 }
       (.a_museumOrMemorialHouse (some true))).map (1000 * ·) = .value 500 ∧
     -- Art. 464(2)(m) from 2027 refers to Art. 456(2)(s): a façade renovated in 2026 counts in 2027 and 2028.
     evalLandDiscretionary464_2
-      { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
+      { mkCouncilGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some testDateYearEnd, firstApplicableYear := 2027 }
       (.m_historicalMonumentBuiltArea (some true) (some false) (some true) (some 2026)) = .value (1 / 2) ∧
     evalLandDiscretionary464_2
-      { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
+      { mkCouncilGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some testDateYearEnd, firstApplicableYear := 2027 }
       (.m_historicalMonumentBuiltArea (some true) (some false) (some true) none) =
       .blocked (blockerMissingFact 46400 200) ∧
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2025 1 50 1000 false)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2025 1 50 1000 false)
       (.a_museumOrMemorialHouse (some true)) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     inLocalReliefYear 2025 (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
@@ -1985,12 +1985,12 @@ theorem reg_div01_to_div05 :
     `ÎCCJ HP 94/2026` `inOwnName` + 7 titleholders filter, `cmc = 0` guard, & `Art. 470(3)–(3^1)`. -/
 theorem reg_div06_to_div11 :
     -- DIV-06: first-claim disability filed March 2026: 1 in March, 1/2 in April, 5/8 annualized (9/12 * 1/2 off)
-    evalDisabilityPointInTime dMar2026 (.person .severe)
+    evalDisabilityPointInTime testDateQuarterOneEnd (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
-      (.firstClaim dMar2026 (some true)) = .value 1 ∧
-    evalDisabilityPointInTime dApr2026 (.person .severe)
+      (.firstClaim testDateQuarterOneEnd (some true)) = .value 1 ∧
+    evalDisabilityPointInTime testDateQuarterTwoStart (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
-      (.firstClaim dMar2026 (some true)) = .value (1 / 2) ∧
+      (.firstClaim testDateQuarterOneEnd (some true)) = .value (1 / 2) ∧
     evalDisabilityAnnual 2026 (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
       (.filedInYear 3 12) = .value (5 / 8) ∧
@@ -2010,10 +2010,10 @@ theorem reg_div06_to_div11 :
     evalAgedBuildingMultiplier457 2025 1970 [] = .value (7 / 10) ∧
     evalAgedBuildingMultiplier457 2025 1990 [] = .value (9 / 10) ∧
     evalAgedBuildingMultiplier457 2025 1900 [] = .value (1 / 2) ∧
-    evalAgedTaxableValue457 2025 1970 100000 [] = .value 70000 ∧
+    evalArt457AgedTaxableValue 2025 1970 100000 [] = .value 70000 ∧
     evalAgedBuildingMultiplier457 2024 1970 [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalAgedBuildingMultiplier457 2026 1920
-      [{ acceptanceDate := dJun2026, hasStructuralWorks := true, meetsStatutoryWorksDef := true
+      [{ acceptanceDate := testDateMidYear, hasStructuralWorks := true, meetsStatutoryWorksDef := true
          valueAtStart := 100, valueAtCompletion := 200 }] = .value (3 / 4) ∧
     -- DIV-09: HP 67 allows a 2025 dental clinic (0 taxable), 2024 is before coverage, blocks 2026; unified dispatcher routes 2026 family med to 0
     evalHP67HistoricalPrivateHealth 2025 (some true) { totalArea := 120, excludedArea := 0 } = .value 0 ∧
@@ -2024,20 +2024,20 @@ theorem reg_div06_to_div11 :
     evalPrivateHealthcareBuilding 2026 (some true) (some true)
       { totalArea := 120, excludedArea := 0 } (some false) none = .value 0 ∧
     -- DIV-10: HP 94 covers only the specified combinations of possession and earlier declarations
-    evalDeFactoPossessorHP94 (some false) (some true) (some false) [] = .value .acceptanceNotEstablished ∧
-    evalDeFactoPossessorHP94 (some true) (some true) (some false)
+    evalIccjHp94DeFactoPossessor (some false) (some true) (some false) [] = .value .acceptanceNotEstablished ∧
+    evalIccjHp94DeFactoPossessor (some true) (some true) (some false)
       [{ declarant := .other, anotherPerson := true, sameParcel := true, claimCollected := true },
        { declarant := .owner, anotherPerson := true, sameParcel := false, claimCollected := true }] =
       .value .mustAcceptPossessorDeclaration ∧
-    evalDeFactoPossessorHP94 (some true) (some true) (some false)
+    evalIccjHp94DeFactoPossessor (some true) (some true) (some false)
       [{ declarant := .financialLessor, anotherPerson := true, sameParcel := true, claimCollected := true }] =
       .value .acceptanceNotEstablished ∧
     -- DIV-11: cmc = 0 blocked as conflict; electric = 40 lei; hybrid 50 g/km with 30% off = 70 lei
-    evalDisabilityPointInTime dJan2026 (.person .severe)
+    evalDisabilityPointInTime testDateYearStart (.person .severe)
       (.vehicle (some true) (some (some 1)) 1 (some 0)) (.previouslyExempt (some true)) =
       .blocked (.conflict 46921 46922) ∧
-    evalVehicleTaxBeforeRelief470 .electric 0 none = .value 40 ∧
-    evalVehicleTaxBeforeRelief470 (.hybrid 50) 100 (some (3 / 10)) = .value 70 := by
+    evalArt470VehicleTaxBeforeRelief .electric 0 none = .value 40 ∧
+    evalArt470VehicleTaxBeforeRelief (.hybrid 50) 100 (some (3 / 10)) = .value 70 := by
   decide +kernel
 
 /-- Regression 3 (`DIV-12`, `DIV-13`, `DIV-14`, `DIV-15`, `DIV-16`, `DIV-17`, `DIV-18`, `DIV-19`, `DIV-20`):
@@ -2056,26 +2056,26 @@ theorem reg_div12_to_div20 :
     evalOug9DownwardQuotaRevision 2026 true (1 / 2) (3 / 4) = false ∧
     -- DIV-14: 20 filing refs; payable fine requires HCL band for lateFiling, fixed [500,2500] for (4^1)
     filingObligations493.length = 20 ∧
-    payableFineBand493 .lateDeclarationFiling .legalPerson none = .blocked (blockerMissingFact 49300 700) ∧
-    payableFineBand493 .nonCommunicationInfo15WorkDays .legalPerson none =
+    evalArt493PayableFineBand .lateDeclarationFiling .legalPerson none = .blocked (blockerMissingFact 49300 700) ∧
+    evalArt493PayableFineBand .nonCommunicationInfo15WorkDays .legalPerson none =
       .value { minLei := 500, maxLei := 2500 } ∧
     -- DIV-15: 15 working days -> false on day 15, true on day 16, conflict if delivered < receipt
-    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 15) none (fun _ => true) =
+    evalArt494Para12InformationOffence ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 15) none (fun _ => true) =
       .value false ∧
-    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 16) none (fun _ => true) =
+    evalArt494Para12InformationOffence ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 16) none (fun _ => true) =
       .value true ∧
-    evalInformationOffence494_12 ⟨true, true, true, ymd 2024 12 31⟩ (ymd 2026 1 1) none (fun _ => true) =
+    evalArt494Para12InformationOffence ⟨true, true, true, ymd 2024 12 31⟩ (ymd 2026 1 1) none (fun _ => true) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1 + 10⟩ (ymd 2026 1 1 + 16) (some (ymd 2026 1 1 + 5)) (fun _ => true) =
+    evalArt494Para12InformationOffence ⟨true, true, true, ymd 2026 1 1 + 10⟩ (ymd 2026 1 1 + 16) (some (ymd 2026 1 1 + 5)) (fun _ => true) =
       .blocked (.conflict 49412 49341) ∧
     -- DIV-16: Bucharest heavy vehicle 60/40 sector/city split (roads only)
-    evalBudgetAllocation494 (.heavyVehicleArt470_5_6 true) 1000 =
+    evalArt494BudgetAllocation (.heavyVehicleArt470_5_6 true) 1000 =
       .value { allocations := [(.bucharestSector, 600), (.bucharestMunicipality, 400)]
                earmarkedForRoadsOnly := true } ∧
     -- DIV-17: Legea 168 lit. d/e qualifies under Art. 456(2)(o) building (0 taxable) but NOT Art. 464(2)(k) land (1)!
-    evalBuildingDiscretionary456_2 (mkGoldGrant 2026 1 50 1000 false)
+    evalBuildingDiscretionary456_2 (mkCouncilGrant 2026 1 50 1000 false)
       (.o_militaryPersonnelL168_2020 (some true) (some true) .litD_or_E) = .value 0 ∧
-    evalLandDiscretionary464_2 (mkGoldGrant 2026 1 50 1000 false)
+    evalLandDiscretionary464_2 (mkCouncilGrant 2026 1 50 1000 false)
       (.k_militaryPersonnelL168_2020Land (some true) (some true) .litD_or_E) = .value 1 ∧
     -- DIV-17: Art. 456(1)(a) public-law counterparty exempts when non-public excludedArea = 0 (0),
     --         rejects contradictory excludedArea > 0 + pubLaw = some true as conflict, while Art. 464(1)(a) taxes all econ (1)
@@ -2097,10 +2097,10 @@ theorem reg_div12_to_div20 :
       (.c_religiousWorshipOrParish (some true) { totalArea := 200, excludedArea := 50 }) = .value (1 / 4) ∧
     evalTransition495ReliefStart 2016 (ymd 2015 12 31) (ymd 2016 3 31) = some (ymd 2016 1 1) ∧
     evalTransition495_2MixedUseDue 2021 true false = some (ymd 2021 3 15) ∧
-    evalRegularization2026 2026 true 1000 500 200 =
+    evalRegularization 2026 true 1000 500 200 =
       .value { overpaymentLei := 500, offsetToArrearsLei := 200, refundOrCreditLei := 300 } ∧
-    evalRegularization2026 2025 true 1000 500 200 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    evalRegularization2026 2027 true 1000 500 200 = .blocked (.outOfScope 2027) := by
+    evalRegularization 2025 true 1000 500 200 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalRegularization 2027 true 1000 500 200 = .blocked (.outOfScope 2027) := by
   decide +kernel
 
 /-- Wave 3 Opus Audit Closure (`BUG-1` & `BUG-2`):
@@ -2208,8 +2208,8 @@ theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2026 }) = .value 0 ∧
     -- BUG-12 (`OUG 9/2026 Art. VIII`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`): rolls over to Monday 2026-03-16!
-    oug9_2026AddRateRevisionDeadline = ymd 2026 3 16 ∧
-    RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (oug9_2026PublicationDay + 16) = .value (ymd 2026 3 16) := by
+    evalOug9_2026AddRateRevisionDeadline = ymd 2026 3 16 ∧
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (evalOug9_2026PublicationDay + 16) = .value (ymd 2026 3 16) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIX_Exemptions

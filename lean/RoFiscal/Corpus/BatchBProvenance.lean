@@ -215,49 +215,49 @@ def title8AnnexPins : List AnnexSpanPin := [
 -/
 
 /-- Canonical `normalize_v1` SHA-256 hex digest of the 24-month INS IPC TOTAL series (Oct 2014–Sep 2015 vs Oct 2024–Sep 2025). -/
-def insCpi2026SeriesSha256Hex : String :=
+def insCpiSeriesSha256Hex : String :=
   "50698c5dc41b73d9920f34e4daa90ecc129519e4c1420e683ff3327ae43b2a93"
 
 /-- Canonical 256-bit `Nat` digest of the 24-month INS IPC TOTAL series. -/
-def insCpi2026SeriesSha256 : Nat :=
+def insCpiSeriesSha256 : Nat :=
   0x50698c5dc41b73d9920f34e4daa90ecc129519e4c1420e683ff3327ae43b2a93
 
 /-- Exact sum (scaled ×100) of the 12 reference months Oct 2014–Sep 2015 (`4,878,165.35`). -/
-def insCpi2026RefSum100 : Nat := 487816535
+def insCpiRefSum100 : Nat := 487816535
 
 /-- Exact sum (scaled ×100) of the 12 current months Oct 2024–Sep 2025 (`7,903,617.62`). -/
-def insCpi2026CurSum100 : Nat := 790361762
+def insCpiCurSum100 : Nat := 790361762
 
 /-- Exact 2026 Art. 342(1),(3),(4) CPI indexation factor in basis points (`16202` = `1.6202`, i.e. `162.02%`). -/
-def insCpi2026FactorBps : Nat := 16202
+def insCpiFactorBps : Nat := 16202
 
 /-!
 ## 5. Grounded Statutory Constants Derived from Pinned Batch B & Batch A Primary Sources
 -/
 
 /-- 2025 non-taxable / non-contributory minimum-wage slice (`OUG nr. 156/2024`, Art. LXVI(1)): `300.00 RON`. -/
-def oug156NonTaxableSlice2025Bani : Nat := 30000
+def oug156_2024NonTaxableSliceBani : Nat := 30000
 
 /-- H1 2026 (Jan–Jun 2026) non-taxable / non-contributory minimum-wage slice (`OUG nr. 89/2025`, Art. III(1)): `300.00 RON`. -/
-def oug89NonTaxableSliceH1_2026Bani : Nat := 30000
+def oug89_2025NonTaxableSliceH1Bani : Nat := 30000
 
 /-- H2 2026 (Jul–Dec 2026) non-taxable / non-contributory minimum-wage slice (`OUG nr. 89/2025`, Art. III(1)): `200.00 RON`. -/
-def oug89NonTaxableSliceH2_2026Bani : Nat := 20000
+def oug89_2025NonTaxableSliceH2Bani : Nat := 20000
 
 /-- 2025 gross monthly salary cap (excl. meal/holiday vouchers & food allowance) for the 300-lei slice (`OUG nr. 156/2024`, Art. LXVI(1)(b)): `4,300.00 RON`. -/
-def oug156GrossCap2025Bani : Nat := 430000
+def oug156_2024GrossCapBani : Nat := 430000
 
 /-- H1 2026 gross monthly salary cap for the 300-lei slice (`OUG nr. 89/2025`, Art. III(1)(b)): `4,300.00 RON`. -/
-def oug89GrossCapH1_2026Bani : Nat := 430000
+def oug89_2025GrossCapH1Bani : Nat := 430000
 
 /-- H2 2026 gross monthly salary cap for the 200-lei slice (`OUG nr. 89/2025`, Art. III(1)(b)): `4,600.00 RON`. -/
-def oug89GrossCapH2_2026Bani : Nat := 460000
+def oug89_2025GrossCapH2Bani : Nat := 460000
 
 /-- Construction sector statutory gross minimum wage effective 2025-01-01 (`OUG nr. 156/2024`, Art. LXIX(1)): `4,582.00 RON`. -/
-def constructionMinWage2025Bani : Nat := 458200
+def constructionMinimumWageBani : Nat := 458200
 
 /-- Agriculture & food industry statutory gross minimum wage effective 2025-01-01 (`OUG nr. 156/2024`, Art. LXX(1)): `4,050.00 RON`. -/
-def agriFoodMinWage2025Bani : Nat := 405000
+def agriFoodMinimumWageBani : Nat := 405000
 
 /-- Meal voucher maximum nominal value effective Oct 2024–Mar 2025 (`OMF nr. 4.679/2024` & `OMMSS nr. 2.024/2024`): `40.04 RON`. -/
 def mealVoucherCapOmf4679Bani : Nat := 4004
@@ -272,10 +272,10 @@ def mealVoucherCapOmf484Bani : Nat := 4018
 def mealVoucherCapOmf484StartDay : Day := ymd 2025 4 1
 
 /-- Meal voucher maximum nominal value effective Nov 2025–Sep 2026 (`Legea nr. 201/2025` amending `Legea nr. 165/2018` Art. 14): `45.00 RON`. -/
-def mealVoucherCapLegea201Bani : Nat := 4500
+def mealVoucherCapLaw201Bani : Nat := 4500
 
 /-- Effective entitlement month start date of the `45.00 RON` meal voucher cap under `Legea nr. 201/2025` (`2025-11-01`). -/
-def mealVoucherCapLegea201StartDay : Day := ymd 2025 11 1
+def mealVoucherCapLaw201StartDay : Day := ymd 2025 11 1
 
 /-- Meal voucher maximum nominal value confirmed for Oct 2026–Mar 2027 (`OMF nr. 1.254/2026` & `OMMFTSS nr. 1.188/2026`): `45.00 RON`. -/
 def mealVoucherCapOmf1254Bani : Nat := 4500
@@ -290,7 +290,7 @@ def oug24DieselStartDay : Day := ymd 2026 4 7
 def oug24DieselEndDay : Day := ymd 2026 6 30
 
 /-- First half-month application segment start under `Legea nr. 162/2026` Art. 8(4)–(5) (`2026-08-16`). -/
-def legea162FirstSegmentDay : Day := ymd 2026 8 16
+def law162FirstSegmentDay : Day := ymd 2026 8 16
 
 /-- Extended end date of the `Legea nr. 162/2026` fuel crisis period under `HG nr. 937/2026` Articol unic (`2027-02-01`). -/
 def hg937ExtendedEndDay : Day := ymd 2027 2 1
@@ -299,10 +299,10 @@ def hg937ExtendedEndDay : Day := ymd 2027 2 1
 def omf377SpecificCigaretteMilliLei : Nat := 584025
 
 /-- Annex 2 nr. crt. 7 chewing & nasal tobacco excise rate for 2025 (`OUG nr. 68/2025` Art. I pct. 20, effective 2025-12-15): `1,172.45 lei/kg`. -/
-def annex2Row7Chewing2025Bani : Nat := 117245
+def annex2Row7ChewingPriorBani : Nat := 117245
 
 /-- Annex 2 nr. crt. 7 chewing & nasal tobacco excise rate from 2026-04-01 (`OUG nr. 68/2025` Art. I pct. 20 & `MF Tabel nr. 4`): `1,198.28 lei/kg`. -/
-def annex2Row7Chewing2026Bani : Nat := 119828
+def annex2Row7ChewingCurrentBani : Nat := 119828
 
 /-!
 ## 6. Helper Predicates & Kernel-Proved Invariants
@@ -330,13 +330,13 @@ def findTitle8AnnexPin (id : String) : Option AnnexSpanPin :=
 def batchBAllPinHexDigests : List String :=
   (batchBActPins.flatMap (fun p => [p.rawSha256Hex, p.keyExtractSha256Hex])) ++
   (title8AnnexPins.flatMap (fun a => [a.rawSpanSha256Hex, a.textSha256Hex])) ++
-  [insCpi2026SeriesSha256Hex]
+  [insCpiSeriesSha256Hex]
 
 /-- All 43 pinned 256-bit `Nat` digests across Batch B acts (38), Title VIII annexes (4), and INS CPI 2026 (1). -/
 def batchBAllPinNatDigests : List Nat :=
   (batchBActPins.flatMap (fun p => [p.rawSha256, p.keyExtractSha256])) ++
   (title8AnnexPins.flatMap (fun a => [a.rawSpanSha256, a.textSha256])) ++
-  [insCpi2026SeriesSha256]
+  [insCpiSeriesSha256]
 
 /-- All 19 newly downloaded official Batch B acts are pinned. -/
 theorem batchBActPins_count : batchBActPins.length = 19 := by
@@ -376,11 +376,11 @@ theorem title8_annex_pins_wellformed :
 /-- Exact kernel proof that the 24-month INS IPC ratio `790361762 / 487816535` rounds half-up to `16202` bps (`1.6202`),
     verified by both exact half-up integer division and exact cross-multiplied half-open rounding bracket. -/
 theorem ins_cpi_2026_exact_ratio_verified :
-    insCpi2026SeriesSha256Hex.length = 64 ∧
-    0 < insCpi2026SeriesSha256 ∧
-    (insCpi2026CurSum100 * 10000 * 2 + insCpi2026RefSum100) / (2 * insCpi2026RefSum100) = insCpi2026FactorBps ∧
-    (2 * insCpi2026FactorBps - 1) * insCpi2026RefSum100 ≤ 2 * (insCpi2026CurSum100 * 10000) ∧
-    2 * (insCpi2026CurSum100 * 10000) < (2 * insCpi2026FactorBps + 1) * insCpi2026RefSum100 := by
+    insCpiSeriesSha256Hex.length = 64 ∧
+    0 < insCpiSeriesSha256 ∧
+    (insCpiCurSum100 * 10000 * 2 + insCpiRefSum100) / (2 * insCpiRefSum100) = insCpiFactorBps ∧
+    (2 * insCpiFactorBps - 1) * insCpiRefSum100 ≤ 2 * (insCpiCurSum100 * 10000) ∧
+    2 * (insCpiCurSum100 * 10000) < (2 * insCpiFactorBps + 1) * insCpiRefSum100 := by
   decide +kernel
 
 /-- All 43 SHA-256 digests pinned across Batch B (19 acts × 2 + 2 annexes × 2 + 1 INS CPI series) are pairwise distinct. -/
@@ -394,19 +394,19 @@ theorem batchB_all_pin_digests_distinct :
 /-- Chronological and monotonic ordering of statutory meal voucher caps (`40.04 -> 40.18 -> 45.00 -> 45.00 RON`). -/
 theorem meal_voucher_caps_ordered :
     mealVoucherCapOmf4679StartDay < mealVoucherCapOmf484StartDay ∧
-    mealVoucherCapOmf484StartDay < mealVoucherCapLegea201StartDay ∧
-    mealVoucherCapLegea201StartDay < mealVoucherCapOmf1254StartDay ∧
+    mealVoucherCapOmf484StartDay < mealVoucherCapLaw201StartDay ∧
+    mealVoucherCapLaw201StartDay < mealVoucherCapOmf1254StartDay ∧
     mealVoucherCapOmf4679Bani < mealVoucherCapOmf484Bani ∧
-    mealVoucherCapOmf484Bani < mealVoucherCapLegea201Bani ∧
-    mealVoucherCapLegea201Bani = mealVoucherCapOmf1254Bani := by
+    mealVoucherCapOmf484Bani < mealVoucherCapLaw201Bani ∧
+    mealVoucherCapLaw201Bani = mealVoucherCapOmf1254Bani := by
   decide +kernel
 
 /-- Strict chronological ordering of Title VIII 2026–2027 fuel-crisis windows and Annex 2 row 7 progression. -/
 theorem title8_crisis_timeline_ordered :
     oug24DieselStartDay < oug24DieselEndDay ∧
-    oug24DieselEndDay < legea162FirstSegmentDay ∧
-    legea162FirstSegmentDay < hg937ExtendedEndDay ∧
-    annex2Row7Chewing2025Bani < annex2Row7Chewing2026Bani := by
+    oug24DieselEndDay < law162FirstSegmentDay ∧
+    law162FirstSegmentDay < hg937ExtendedEndDay ∧
+    annex2Row7ChewingPriorBani < annex2Row7ChewingCurrentBani := by
   decide +kernel
 
 end RoFiscal.Corpus.BatchBProvenance

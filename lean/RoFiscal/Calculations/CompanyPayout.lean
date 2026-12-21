@@ -114,7 +114,7 @@ def companyPayout_cites_T06 : List Cite := [
 ]
 
 /-- Complete authoritative citation list for Engine #29 (`35` distinct active Fiscal Code nodes). -/
-def companyPayout_gold_cites : List Cite :=
+def companyPayout_cites : List Cite :=
   companyPayout_cites_T02 ++ companyPayout_cites_T04 ++
   companyPayout_cites_T05 ++ companyPayout_cites_T06
 
@@ -123,18 +123,18 @@ def companyPayout_gold_cites : List Cite :=
 -/
 
 /-- Typed out-of-scope blocker codes for Engine #29 (aligned with `CitResidual` for `70001`). -/
-def scopeIdInvalidMinWage : Nat := 29001351
+def scopeIdInvalidMinimumWage : Nat := 29001351
 def scopeIdNonPositiveTargetNet : Nat := 29000001
 def scopeIdInvalidWorkingDays : Nat := 29000165
 def scopeIdBonus3PctUnsupportedYear : Nat := 70001
 
 /-- Typed missing-fact keys and input-conflict clause IDs for Engine #29. -/
-def factKeyMicro2025ActivityStatus : FactKey := .historicalText 5100 100
-def factKeyMicro2025QuarterlySplit : FactKey := .historicalText 5100 401
+def factKeyMicroTransitionalActivityStatus : FactKey := .historicalText 5100 100
+def factKeyMicroTransitionalQuarterlySplit : FactKey := .historicalText 5100 401
 def factKeySponsorshipNgoRegistered : FactKey := .historicalText 2500 401
 def factKeyAccountingTurnover : FactKey := .historicalText 2500 409
 def factKeyPaymentYearOtherIncome : FactKey := .historicalText 17000 200
-def clauseMicro2025QuarterlySumMismatch : Nat := 510401
+def clauseMicroTransitionalQuarterlySumMismatch : Nat := 510401
 def clauseLegalReserveExceedsReinvested : Nat := 2205
 
 /-- The fiscal year whose obligations earn the `3%` bonus of `OUG 8/2026 Art. 7-8`. -/
@@ -165,12 +165,12 @@ def roundHalfUpNat (q : Rat) : Nat :=
   Core.roundHalfUpNat q
 
 /-- Round a nonnegative `Rat` in bani half-up to whole lei (returned as exact bani, multiple of `100`). -/
-def roundHalfUpToLeuBani (qExactBani : Rat) : Rat :=
+def roundHalfUpToLeuExactBani (qExactBani : Rat) : Rat :=
   if qExactBani ≤ 0 then 0 else (Core.roundHalfUpRat qExactBani : Rat)
 
 /-- Round a nonnegative `Rat` in bani half-down (`Art. 66`: `≤ 50` bani -> floor, `> 50` bani -> ceil)
     to whole lei (returned as exact bani, multiple of `100`), matching `RoFiscal.Core.roundArt66HalfDownRat`. -/
-def roundHalfDownToLeuBani (qExactBani : Rat) : Rat :=
+def roundHalfDownToLeuExactBani (qExactBani : Rat) : Rat :=
   if qExactBani ≤ 0 then 0 else (roundArt66HalfDownRat qExactBani : Rat)
 
 /-- Effective tax rate in basis points (`0..10000+`, e.g., `2845` = `28.45%`), returning `0` when base `≤ 0`. -/
@@ -221,22 +221,22 @@ def microHigherRateTier (year previousYearEndEurRon4 : Nat) : Option (Rat × Nat
     for a 2026 interim distribution drawn from financial statements compiled during 2025 or a modified fiscal
     year starting in 2025 (`Legea 141/2025 Art. VII(2)`). `evalPayoutYearCoverage` blocks a year before the
     schedule starts, so the `0` of such a year is never used. -/
-def dividendWhtRate (dividendYear : Nat) : Rat :=
+def dividendWithholdingRate (dividendYear : Nat) : Rat :=
   match RoFiscal.Parameters.Income.dividendTaxRate.on (ymd dividendYear 1 1) with
   | .inForce rate _ => rate.toRat
   | _ => 0
 
-/-- Net dividend retention factor (`1 - dividendWhtRate`). -/
+/-- Net dividend retention factor (`1 - dividendWithholdingRate`). -/
 def dividendKeepFactor (dividendYear : Nat) : Rat :=
-  1 - dividendWhtRate dividendYear
+  1 - dividendWithholdingRate dividendYear
 
 /-- Minimum wage in bani that sets the `Art. 170(2)-(4)` CASS thresholds of a dividend: the general wage in force
     on 1 January of the year the dividend is paid. `Art. 135^1(3)` takes the wage "în vigoare la data de 1 ianuarie
     a anului de realizare a venitului", and `Art. 170(4) lit. d)` counts "dividendele plătite", so a dividend is
     income of the year it is paid, whatever fiscal year earned the profit and whatever year's rate it keeps
     (`dividend_cass_follows_the_wage_of_the_payment_year`). -/
-def evalDividendYearMinWageBani (paymentYear : Nat) : Verdict Nat :=
-  RoFiscal.Calculations.Payslip.evalMinWage .general (ymd paymentYear 1 1)
+def evalDividendYearMinimumWageBani (paymentYear : Nat) : Verdict Nat :=
+  RoFiscal.Calculations.Payslip.evalMinimumWage .general (ymd paymentYear 1 1)
 
 /-- PFA Bucket A CASS annual ceiling in minimum wages (`Art. 170(1)`), read from its dated schedule. -/
 def pfaCassCapMul (year : Nat) : Nat :=
@@ -247,9 +247,9 @@ def pfaCassCapMul (year : Nat) : Nat :=
 /-- Monthly minimum wage in bani for half-year `(year, isH2)`: the January wage, and in a second half that
     starts with another general wage than the year did, the higher of the January wage and the wage in force
     on 1 July (`HG 1506/2024`, `HG 146/2026`). -/
-def statutoryMonthMinWageBani (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat) : Nat :=
-  let julyWage := RoFiscal.Calculations.Payslip.generalMinWageBani (halfYearStartDay year true)
-  if isH2 && julyWage != RoFiscal.Calculations.Payslip.generalMinWageBani (halfYearStartDay year false) then
+def statutoryMonthMinimumWageBani (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat) : Nat :=
+  let julyWage := RoFiscal.Calculations.Payslip.generalMinimumWageBani (halfYearStartDay year true)
+  if isH2 && julyWage != RoFiscal.Calculations.Payslip.generalMinimumWageBani (halfYearStartDay year false) then
     max mwJan1Bani (julyWage.getD mwJan1Bani)
   else mwJan1Bani
 
@@ -482,14 +482,14 @@ deriving DecidableEq, Repr
 -/
 
 /-- Exact `Art. 170(2)-(3)` Bucket B annual CASS base in bani (`0 / 6 / 12 / 24 × mw`), delegating to
-    `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.computeGoldBucketBCassBase`). -/
+    `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.computeBucketBCassBase`). -/
 def bucketBCassBaseRat (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  (RoFiscal.Calculations.AnnualReturn.computeGoldBucketBCassBase mw cumulExactBani : Rat)
+  (RoFiscal.Calculations.AnnualReturn.computeBucketBCassBase mw cumulExactBani : Rat)
 
 /-- Exact `Art. 156` & `Art. 174^1(1)` Bucket B annual CASS charge (`10%` of band base, in exact `Rat` bani),
-    delegating to `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.goldCassRate`). -/
+    delegating to `RoFiscal.Articles.Art153_183_Cass` (`AnnualReturn.d212CassRate`). -/
 def bucketBCassExact (mw : Nat) (cumulExactBani : Rat) : Rat :=
-  bucketBCassBaseRat mw cumulExactBani * RoFiscal.Calculations.AnnualReturn.goldCassRate.toRat
+  bucketBCassBaseRat mw cumulExactBani * RoFiscal.Calculations.AnnualReturn.d212CassRate.toRat
 
 /-- Incremental Bucket B CASS triggered specifically by an additional net dividend `netDiv ≥ 0`
     on top of pre-existing `otherBucketB ≥ 0` Bucket B income. -/
@@ -535,10 +535,10 @@ def dividendStraddlesAll3Readings (divYear : Nat) (mw : Nat)
     (otherBucketB grossDivRat : Rat) : Bool :=
   if grossDivRat ≤ 0 then false
   else
-    let exactWht := grossDivRat * dividendWhtRate divYear
+    let exactWht := grossDivRat * dividendWithholdingRate divYear
     let netExact := grossDivRat - exactWht
-    let netUp := RatUtil.clampNonneg (grossDivRat - roundHalfUpToLeuBani exactWht)
-    let netDown := RatUtil.clampNonneg (grossDivRat - roundHalfDownToLeuBani exactWht)
+    let netUp := RatUtil.clampNonneg (grossDivRat - roundHalfUpToLeuExactBani exactWht)
+    let netDown := RatUtil.clampNonneg (grossDivRat - roundHalfDownToLeuExactBani exactWht)
     let cExact := bucketBIncrementalCass mw otherBucketB netExact
     let cUp := bucketBIncrementalCass mw otherBucketB netUp
     let cDown := bucketBIncrementalCass mw otherBucketB netDown
@@ -550,10 +550,10 @@ def grossStaysBelowThresholdAll3Readings (divYear : Nat) (mw : Nat)
     (otherBucketB : Rat) (thrBani gBani : Nat) : Bool :=
   let gR : Rat := (gBani : Rat)
   let thrR : Rat := (thrBani : Rat)
-  let exactWht := gR * dividendWhtRate divYear
+  let exactWht := gR * dividendWithholdingRate divYear
   let netExact := gR - exactWht
-  let netUp := RatUtil.clampNonneg (gR - roundHalfUpToLeuBani exactWht)
-  let netDown := RatUtil.clampNonneg (gR - roundHalfDownToLeuBani exactWht)
+  let netUp := RatUtil.clampNonneg (gR - roundHalfUpToLeuExactBani exactWht)
+  let netDown := RatUtil.clampNonneg (gR - roundHalfDownToLeuExactBani exactWht)
   decide (otherBucketB + netExact < thrR) &&
   decide (otherBucketB + netUp < thrR) &&
   decide (otherBucketB + netDown < thrR) &&
@@ -600,13 +600,13 @@ def analyzeDividendCassCliff (divYear : Nat) (mw : Nat) (otherBucketB grossDivRa
       retainedCompanyCashIfCappedRat := 0 }
   else
     let keep := dividendKeepFactor divYear
-    let exactWht := grossDivRat * dividendWhtRate divYear
+    let exactWht := grossDivRat * dividendWithholdingRate divYear
     let netDiv := grossDivRat - exactWht
     let exactIncCass := if exempt then 0 else bucketBIncrementalCass mw otherBucketB netDiv
-    let roundedWht := roundHalfUpToLeuBani exactWht
+    let roundedWht := roundHalfUpToLeuExactBani exactWht
     let roundedNetDiv := RatUtil.clampNonneg (grossDivRat - roundedWht)
     let roundedIncCass := if exempt then 0 else bucketBIncrementalCass mw otherBucketB roundedNetDiv
-    let halfDownWht := roundHalfDownToLeuBani exactWht
+    let halfDownWht := roundHalfDownToLeuExactBani exactWht
     let halfDownNetDiv := RatUtil.clampNonneg (grossDivRat - halfDownWht)
     let halfDownIncCass := if exempt then 0 else bucketBIncrementalCass mw otherBucketB halfDownNetDiv
     let straddles : Bool := !exempt && dividendStraddlesAll3Readings divYear mw otherBucketB grossDivRat
@@ -644,9 +644,9 @@ def analyzeDividendCassCliff (divYear : Nat) (mw : Nat) (otherBucketB grossDivRa
             (evalCliff topMul topThr)
         let (bestMul, bestThr, bestGross, bestPocket) := bestCand
         let bestGrossR : Rat := (bestGross : Rat)
-        let bestWht := bestGrossR * dividendWhtRate divYear
-        let bestNetUp := RatUtil.clampNonneg (bestGrossR - roundHalfUpToLeuBani bestWht)
-        let bestNetDown := RatUtil.clampNonneg (bestGrossR - roundHalfDownToLeuBani bestWht)
+        let bestWht := bestGrossR * dividendWithholdingRate divYear
+        let bestNetUp := RatUtil.clampNonneg (bestGrossR - roundHalfUpToLeuExactBani bestWht)
+        let bestNetDown := RatUtil.clampNonneg (bestGrossR - roundHalfDownToLeuExactBani bestWht)
         let bestPocketUp := bestNetUp - bucketBIncrementalCass mw otherBucketB bestNetUp
         let bestPocketDown := bestNetDown - bucketBIncrementalCass mw otherBucketB bestNetDown
         let bestSafe : Bool := grossStaysBelowThresholdAll3Readings divYear mw otherBucketB bestThr bestGross
@@ -717,7 +717,7 @@ def inArt77FractionalGap (monthMwBani : Nat) (monthlyGrossRat : Rat) : Bool :=
     - Without slice (`salarySliceEligible = false`): `4,141.125` lei (MW `4,050`) or `4,422.3125` lei (H2 2026 MW `4,325`). -/
 def minLawfulMonthEmployerCost (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat)
     (salarySliceEligible : Bool) : Rat :=
-  let monthMw := statutoryMonthMinWageBani year isH2 mwJan1Bani
+  let monthMw := statutoryMonthMinimumWageBani year isH2 mwJan1Bani
   let sliceAmt := nonTaxableSliceAmtBani year isH2
   let sliceCap := nonTaxableSliceCapBani year isH2
   let mwR : Rat := (monthMw : Rat)
@@ -730,7 +730,7 @@ def minLawfulMonthEmployerCost (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat)
     The January wage is the stored one (`minimumGrossWage`). `mwJan1Bani` stands in only for a year whose
     January wage no published act sets, and never replaces a stored wage (`Schedule.evalOr`).
     A year before the first stored minimum wage is blocked with `beforeCoverage`. -/
-def minLawfulAnnualSalaryBudget (year : Nat) (mwJan1Bani : Option Nat)
+def evalMinLawfulAnnualSalaryBudget (year : Nat) (mwJan1Bani : Option Nat)
     (salarySliceEligible : Bool) : Verdict Rat :=
   Core.Verdict.bind
     (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr mwJan1Bani (ymd year 1 1)) fun januaryWageBani =>
@@ -762,7 +762,7 @@ deriving DecidableEq, Repr
 def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (mwJan1Bani voucherCapBani : Nat)
     (salarySliceEligible : Bool) (monthlyBudgetRat baseGross : Rat)
     (fringeReqBani mealVouchersReqBani : Nat) (primaryJob : Bool := true) : Option SalaryMonthBreakdown :=
-  let monthMw := statutoryMonthMinWageBani year isH2 mwJan1Bani
+  let monthMw := statutoryMonthMinimumWageBani year isH2 mwJan1Bani
   let mwR : Rat := (monthMw : Rat)
   if baseGross < mwR then none
   else
@@ -811,7 +811,7 @@ def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (mwJan1Bani voucherCapBani
       }
 
 /-- Evaluate one month of Route 3 (Lawful Full-Time Salary Extraction) from employer budget `monthlyBudgetRat`.
-    - Enforces `baseGross ≥ statutoryMonthMinWageBani` (`Labour Code Art. 164` & `FC Arts. 146(5^6)/168(6^1)`).
+    - Enforces `baseGross ≥ statutoryMonthMinimumWageBani` (`Labour Code Art. 164` & `FC Arts. 146(5^6)/168(6^1)`).
     - Returns `lawful = false` when `monthlyBudgetRat < minLawfulMonthEmployerCost`.
     - Maximizes net in pocket across lawful configurations (MW + slice + optional unspent reserve in the
       slice/Art. 77 notch vs full-budget above-MW salary), guaranteeing strict monotonicity in `monthlyBudgetRat`
@@ -825,7 +825,7 @@ def evalSalaryMonth (year : Nat) (isH2 : Bool) (mwJan1Bani voucherCapBani : Nat)
       camRat := 0, casRat := 0, cassRat := 0, pitRat := 0, unspentReserveRat := RatUtil.clampNonneg monthlyBudgetRat
       netTotalRat := 0, totalTaxRat := 0, straddlesArt77FractionalGap := false }
   else
-    let monthMw := statutoryMonthMinWageBani year isH2 mwJan1Bani
+    let monthMw := statutoryMonthMinimumWageBani year isH2 mwJan1Bani
     let mwR : Rat := (monthMw : Rat)
     let pickBest (a : SalaryMonthBreakdown) (bOpt : Option SalaryMonthBreakdown) : SalaryMonthBreakdown :=
       match bOpt with
@@ -957,7 +957,7 @@ def evalSalaryAnnualSchedule (year : Nat) (mwJan1Bani workingDays : Nat)
 
 /-- Route 3 (Forward): Annual Salary Extraction optimizing over the 3 lawful schedule families
     (Schedule B: H1 at MW + H2 surplus; Schedule C: H2 at MW + H1 surplus; Schedule D: uniform `B/12`),
-    marking `eligible = false` (`.insufficientSurplusForFullTimeMinimumWage`) whenever `surplus < minLawfulAnnualSalaryBudget`.
+    marking `eligible = false` (`.insufficientSurplusForFullTimeMinimumWage`) whenever `surplus < evalMinLawfulAnnualSalaryBudget`.
     Guaranteed monotone non-decreasing in `surplusBani` and 100% consistent with `solveAnnualSalaryForTarget`! -/
 def evalSalaryBudget (year : Nat) (mwJan1Bani workingDays : Nat)
     (salarySliceEligible : Bool) (surplusBani monthlyFringeBani monthlyMealVouchersBani : Nat) (primaryJob : Bool := true) :
@@ -1026,8 +1026,8 @@ structure MandatoryMandateAnnual where
 deriving DecidableEq, Repr
 
 def computeMandatoryMandateAnnual (year : Nat) (mwJan1Bani : Nat) : MandatoryMandateAnnual :=
-  let mwH1 : Nat := statutoryMonthMinWageBani year false mwJan1Bani
-  let mwH2 : Nat := statutoryMonthMinWageBani year true mwJan1Bani
+  let mwH1 : Nat := statutoryMonthMinimumWageBani year false mwJan1Bani
+  let mwH2 : Nat := statutoryMonthMinimumWageBani year true mwJan1Bani
   let gross : Nat := 6 * mwH1 + 6 * mwH2
   let grossR : Rat := (gross : Rat)
   let cas : Rat := grossR * 25 / 100
@@ -1046,10 +1046,10 @@ def computeMandatoryMandateAnnual (year : Nat) (mwJan1Bani : Nat) : MandatoryMan
 
 /-- Full-time MW CIM mandatory employment option (`Art. 51(4)(a)`): `6 × H1 MW + 6 × H2 MW` with
     `300/200` slice (when `salarySliceEligible = true`) and `Art. 77(4)` 20% personal deduction! -/
-def computeMandatoryCimAnnual (year : Nat) (mwJan1Bani : Nat)
+def computeMandatoryEmploymentContractAnnual (year : Nat) (mwJan1Bani : Nat)
     (salarySliceEligible : Bool) (primaryJob : Bool := true) : MandatoryMandateAnnual :=
-  let mwH1 : Nat := statutoryMonthMinWageBani year false mwJan1Bani
-  let mwH2 : Nat := statutoryMonthMinWageBani year true mwJan1Bani
+  let mwH1 : Nat := statutoryMonthMinimumWageBani year false mwJan1Bani
+  let mwH2 : Nat := statutoryMonthMinimumWageBani year true mwJan1Bani
   let slH1 : Nat := if salarySliceEligible && mwH1 ≤ nonTaxableSliceCapBani year false && nonTaxableSliceAmtBani year false ≤ mwH1 then nonTaxableSliceAmtBani year false else 0
   let slH2 : Nat := if salarySliceEligible && mwH2 ≤ nonTaxableSliceCapBani year true && nonTaxableSliceAmtBani year true ≤ mwH2 then nonTaxableSliceAmtBani year true else 0
   let g1 : Rat := (mwH1 : Rat)
@@ -1082,7 +1082,7 @@ def computeMandatoryCimAnnual (year : Nat) (mwJan1Bani : Nat)
 /-- Select mandatory employment package for Micro-SRL (`Art. 51(4)(b)` mandate vs `Art. 51(4)(a)` MW CIM). -/
 def computeMicroMandatoryEmployment (year : Nat) (mwJan1Bani : Nat)
     (useCim salarySliceEligible : Bool) (primaryJob : Bool := true) : MandatoryMandateAnnual :=
-  if useCim then computeMandatoryCimAnnual (primaryJob := primaryJob) year mwJan1Bani salarySliceEligible
+  if useCim then computeMandatoryEmploymentContractAnnual (primaryJob := primaryJob) year mwJan1Bani salarySliceEligible
   else computeMandatoryMandateAnnual year mwJan1Bani
 
 /-- Exact FY 2025 quarterly microenterprise tax (`Art. 51(1) lit. a)-b)` & `Art. 51(4^1)-(4^3)` as in force in 2025):
@@ -1092,7 +1092,7 @@ def computeMicroMandatoryEmployment (year : Nat) (mwJan1Bani : Nat)
       per `Art. 51(4^1)`), and `1%` otherwise.
     - Handles both ANAF Brasov Example 2 (`65k/75k/80k/100k` non-listed -> `5,200` lei) and
       ANAF Brasov Example 3 (`60k/70k/85k/70k` with listed CAEN in Q2-Q3 only -> `5,950` lei)! -/
-def micro2025QuarterlyTaxRat (higherRate : Rat) (cap : Nat) (l1 l2 l3 l4 : Bool) (q1 q2 q3 q4 : Nat) : Rat :=
+def microTransitionalQuarterlyTaxRat (higherRate : Rat) (cap : Nat) (l1 l2 l3 l4 : Bool) (q1 q2 q3 q4 : Nat) : Rat :=
   let step (acc : Nat × Rat) (ql : Nat × Bool) : Nat × Rat :=
     let cum := acc.1 + ql.1
     let rate : Rat := if ql.2 || decide (cap < cum) then higherRate else (1 : Rat) / 100
@@ -1101,7 +1101,7 @@ def micro2025QuarterlyTaxRat (higherRate : Rat) (cap : Nat) (l1 l2 l3 l4 : Bool)
 
 /-- Resolve exact upfront statutory microenterprise turnover tax (`Rat` bani) or block on missing/conflicting 2025 facts.
     `higherRateTier` is `microHigherRateTier` of the fiscal year: `none` taxes the revenue at the single `1%` rate. -/
-def resolveMicroTurnoverTax (higherRateTier : Option (Rat × Nat)) (revBani : Nat)
+def evalMicroTurnoverTax (higherRateTier : Option (Rat × Nat)) (revBani : Nat)
     (micro2025HasListedCaen : Option Bool)
     (micro2025QuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat))
     (micro2025QuarterlyListedCaen : Option (Bool × Bool × Bool × Bool)) : Verdict Rat :=
@@ -1112,7 +1112,7 @@ def resolveMicroTurnoverTax (higherRateTier : Option (Rat × Nat)) (revBani : Na
         match micro2025QuarterlyRevenuesBani with
         | some (q1, q2, q3, q4) =>
             if q1 + q2 + q3 + q4 != 0 then
-              .blocked (.conflict clauseMicro2025QuarterlySumMismatch clauseMicro2025QuarterlySumMismatch)
+              .blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch clauseMicroTransitionalQuarterlySumMismatch)
             else .value 0
         | none => .value 0
       else
@@ -1121,43 +1121,43 @@ def resolveMicroTurnoverTax (higherRateTier : Option (Rat × Nat)) (revBani : Na
             match micro2025QuarterlyRevenuesBani with
             | some (q1, q2, q3, q4) =>
                 if q1 + q2 + q3 + q4 != revBani then
-                  .blocked (.conflict clauseMicro2025QuarterlySumMismatch clauseMicro2025QuarterlySumMismatch)
-                else .value (micro2025QuarterlyTaxRat higherRate lowerRateCapBani l1 l2 l3 l4 q1 q2 q3 q4)
+                  .blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch clauseMicroTransitionalQuarterlySumMismatch)
+                else .value (microTransitionalQuarterlyTaxRat higherRate lowerRateCapBani l1 l2 l3 l4 q1 q2 q3 q4)
             | none =>
                 if l1 && l2 && l3 && l4 then
                   .value ((revBani : Rat) * higherRate)
                 else if !l1 && !l2 && !l3 && !l4 && decide (revBani ≤ lowerRateCapBani) then
                   .value ((revBani : Rat) / 100)
                 else
-                  .blocked (.missing [factKeyMicro2025QuarterlySplit])
+                  .blocked (.missing [factKeyMicroTransitionalQuarterlySplit])
         | none =>
             match micro2025HasListedCaen with
-            | none => .blocked (.missing [factKeyMicro2025ActivityStatus])
+            | none => .blocked (.missing [factKeyMicroTransitionalActivityStatus])
             | some true =>
                 match micro2025QuarterlyRevenuesBani with
                 | some (q1, q2, q3, q4) =>
                     if q1 + q2 + q3 + q4 != revBani then
-                      .blocked (.conflict clauseMicro2025QuarterlySumMismatch clauseMicro2025QuarterlySumMismatch)
+                      .blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch clauseMicroTransitionalQuarterlySumMismatch)
                     else .value ((revBani : Rat) * higherRate)
                 | none => .value ((revBani : Rat) * higherRate)
             | some false =>
                 match micro2025QuarterlyRevenuesBani with
                 | some (q1, q2, q3, q4) =>
                     if q1 + q2 + q3 + q4 != revBani then
-                      .blocked (.conflict clauseMicro2025QuarterlySumMismatch clauseMicro2025QuarterlySumMismatch)
-                    else .value (micro2025QuarterlyTaxRat higherRate lowerRateCapBani false false false false q1 q2 q3 q4)
+                      .blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch clauseMicroTransitionalQuarterlySumMismatch)
+                    else .value (microTransitionalQuarterlyTaxRat higherRate lowerRateCapBani false false false false q1 q2 q3 q4)
                 | none =>
                     if revBani ≤ lowerRateCapBani then
                       .value ((revBani : Rat) / 100)
                     else
-                      .blocked (.missing [factKeyMicro2025QuarterlySplit])
+                      .blocked (.missing [factKeyMicroTransitionalQuarterlySplit])
 
 /-- Route 1: Micro-SRL (`Art. 47`, `Art. 51(1),(4)`, `Art. 52(1)`, `Art. 97(7)`, `Art. 170(2)-(4)`).
     Upfront `microTaxExact` is paid in full before distributing dividends; in FY 2025 with
     `eligibleBonus3Pct = true`, the `OUG 8/2026 Art. 7` 3% compliance bonus is recorded as a
     subsequent `bonusReceivableRat` fiscal offset (never inflated into upfront dividend cash!).
     `mwJan1Bani` is the January wage of the fiscal year, for the mandatory employment. `dividendMwBani` is the
-    January wage of the dividend year, for the dividend's CASS thresholds (`evalDividendYearMinWageBani`). -/
+    January wage of the dividend year, for the dividend's CASS thresholds (`evalDividendYearMinimumWageBani`). -/
 def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani dividendMwBani capBani : Nat)
     (revBani expBani otherBucketBBani linkedRevBani : Nat)
     (microTaxExact : Rat) (eligibleBonus3Pct useCim salarySliceEligible : Bool)
@@ -1178,7 +1178,7 @@ def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani dividendMwBani capBani :
     else none
   let otherBR : Rat := (otherBucketBBani : Rat)
   if solvent then
-    let divWht : Rat := grossDivRaw * dividendWhtRate divYear
+    let divWht : Rat := grossDivRaw * dividendWithholdingRate divYear
     let divNet : Rat := grossDivRaw - divWht
     let incCass : Rat := if exempt then 0 else bucketBIncrementalCass dividendMwBani otherBR divNet
     let netPocket : Rat := mandate.ownerNetRat + divNet - incCass
@@ -1250,7 +1250,7 @@ def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani dividendMwBani capBani :
     Separates `Art. 22(2)` tax-exemption cap (`min(reinvested, surplus)`) from the fixed investment & sponsorship
     cash outlays (never silently truncated!): marks `eligible = false` (`.insufficientSurplusForCommitments`)
     whenever `reinvestedBani > surplusBani` or commitments exceed post-CIT distributable cash.
-    `dividendMwBani` is the January wage of the dividend year (`evalDividendYearMinWageBani`). -/
+    `dividendMwBani` is the January wage of the dividend year (`evalDividendYearMinimumWageBani`). -/
 def evalProfitSrlBudget (year divYear : Nat) (dividendMwBani : Nat)
     (revBani expBani otherBucketBBani reinvestedBani legalReserveAttrBani sponsorshipBani turnoverBani : Nat)
     (sponNgoRegistered eligibleBonus3Pct : Bool) (exempt : Bool := false) : RoutePayoutBreakdown × DividendCliffAnalysis :=
@@ -1273,7 +1273,7 @@ def evalProfitSrlBudget (year divYear : Nat) (dividendMwBani : Nat)
   let solvent : Bool := decide (reinvestedBani ≤ surplusBani) && decide (0 ≤ grossDivRaw)
   let otherBR : Rat := (otherBucketBBani : Rat)
   if solvent then
-    let divWht : Rat := grossDivRaw * dividendWhtRate divYear
+    let divWht : Rat := grossDivRaw * dividendWithholdingRate divYear
     let divNet : Rat := grossDivRaw - divWht
     let incCass : Rat := if exempt then 0 else bucketBIncrementalCass dividendMwBani otherBR divNet
     let netPocket : Rat := divNet - incCass
@@ -1447,13 +1447,13 @@ private def evalPaymentYearOtherIncomeBani (taxYear paymentYear fiscalYearOtherB
     the other income of that year (`evalPaymentYearOtherIncomeBani`). -/
 def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetFacts) : Verdict CompanyPayoutComparison :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
-  Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
+  Core.Verdict.bind (evalDividendYearMinimumWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
     fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
-    else if RoFiscal.Calculations.Payslip.jan1MinWageBani y != some inp.minWageJan1Bani then
-      .blocked (.outOfScope scopeIdInvalidMinWage)
+    else if RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani y != some inp.minWageJan1Bani then
+      .blocked (.outOfScope scopeIdInvalidMinimumWage)
     else if inp.workingDaysPerMonth == 0 || 23 < inp.workingDaysPerMonth then
       .blocked (.outOfScope scopeIdInvalidWorkingDays)
     else if inp.reinvestedProfitBani < inp.legalReserveAttributableBani then
@@ -1470,7 +1470,7 @@ def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetFacts) : Verdict CompanyPa
           inp.accountingTurnoverBani.getD inp.annualRevenueBani + inp.capAdditionsBani
           else taxBase
         Core.Verdict.bind
-          (resolveMicroTurnoverTax (microHigherRateTier y eurRon4) taxBase inp.micro2025HasListedCaen
+          (evalMicroTurnoverTax (microHigherRateTier y eurRon4) taxBase inp.micro2025HasListedCaen
             inp.micro2025QuarterlyRevenuesBani inp.micro2025QuarterlyListedCaen) fun microTaxExact =>
             let surplusBani : Nat :=
               if inp.annualRevenueBani > inp.annualDeductibleExpensesBani then
@@ -1552,7 +1552,7 @@ def solveSalaryMonthForTarget (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat)
     let mMin := evalSalaryMonth (primaryJob := primaryJob) year isH2 mwJan1Bani 0 salarySliceEligible minCost 0 0
     if monthlyTargetNet ≤ mMin.netTotalRat then minCost
     else
-      let monthMw := statutoryMonthMinWageBani year isH2 mwJan1Bani
+      let monthMw := statutoryMonthMinimumWageBani year isH2 mwJan1Bani
       let mwR : Rat := (monthMw : Rat)
       let fallback : Rat := RatUtil.maxRat minCost (monthlyTargetNet * 409 / 234)
       -- Fast path: strictly above the highest possible Art. 77 net salary, pure 409/234 is globally exact!
@@ -1607,8 +1607,8 @@ def solveAnnualSalaryScheduleForTarget (year : Nat) (mwJan1Bani : Nat)
       if costC < costB then (b1C, minH2, costC) else (minH1, b2B, costB)
     -- Family D: uniform monthly budget b >= max(minH1, minH2)
     let buMin := RatUtil.maxRat minH1 minH2
-    let mw1 := statutoryMonthMinWageBani year false mwJan1Bani
-    let mw2 := statutoryMonthMinWageBani year true mwJan1Bani
+    let mw1 := statutoryMonthMinimumWageBani year false mwJan1Bani
+    let mw2 := statutoryMonthMinimumWageBani year true mwJan1Bani
     let mw1R : Rat := (mw1 : Rat)
     let mw2R : Rat := (mw2 : Rat)
     let okUnif (bu : Rat) : Bool :=
@@ -1723,20 +1723,20 @@ def selectLowestCostTargetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId
     year than the fiscal year asks for the other income of that year (`evalPaymentYearOtherIncomeBani`). -/
 def evalTargetNetPayout (inp : TargetNetPayoutFacts) : Verdict TargetNetPayoutResult :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
-  Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
+  Core.Verdict.bind (evalDividendYearMinimumWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
     fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
-    else if RoFiscal.Calculations.Payslip.jan1MinWageBani y != some inp.minWageJan1Bani then
-      .blocked (.outOfScope scopeIdInvalidMinWage)
+    else if RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani y != some inp.minWageJan1Bani then
+      .blocked (.outOfScope scopeIdInvalidMinimumWage)
     else if inp.targetNetBani == 0 then
       .blocked (.outOfScope scopeIdNonPositiveTargetNet)
     else
       Core.Verdict.bind (evalPreviousYearEndEurRon4 y inp.previousYearEndEurRon4) fun eurRon4 =>
       let higherRateTier := microHigherRateTier y eurRon4
       if higherRateTier.isSome && inp.micro2025HasListedCaen.isNone then
-        .blocked (.missing [factKeyMicro2025ActivityStatus])
+        .blocked (.missing [factKeyMicroTransitionalActivityStatus])
       else
         Core.Verdict.bind
           (evalPaymentYearOtherIncomeBani y (inp.dividendPaymentYear.getD inp.dividendDistributionYear)
@@ -1935,8 +1935,8 @@ theorem companyPayout_gold_cites_counts_and_unique :
     companyPayout_cites_T04.length = 6 ∧
     companyPayout_cites_T05.length = 11 ∧
     companyPayout_cites_T06.length = 14 ∧
-    companyPayout_gold_cites.length = 35 ∧
-    uniquePayoutCiteKeys (companyPayout_gold_cites.map (fun c => (c.art, c.para))) = true := by
+    companyPayout_cites.length = 35 ∧
+    uniquePayoutCiteKeys (companyPayout_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Theorem 2 (Legislative CI): ALL 35 pinned Fiscal Code nodes across `T02`, `T04`, `T05`, `T06`
@@ -1946,13 +1946,13 @@ theorem companyPayout_gold_cites_fresh :
     companyPayout_cites_T04.all (verifyPayoutCite RoFiscal.Generated.CF.T04.tree) = true ∧
     companyPayout_cites_T05.all (verifyPayoutCite RoFiscal.Generated.CF.T05.tree) = true ∧
     companyPayout_cites_T06.all (verifyPayoutCite RoFiscal.Generated.CF.T06.tree) = true ∧
-    companyPayout_gold_cites.all verifyCompanyPayoutCite = true := by
+    companyPayout_cites.all verifyCompanyPayoutCite = true := by
   decide +kernel
 
 /-- Theorem 3 (Negative Control): flipping a single bit (LSB `xor 1`) of ANY of the 35 pinned
     SHA-256 digests immediately fails `verifyCompanyPayoutCite`. -/
 theorem companyPayout_gold_cites_catches_mutation :
-    companyPayout_gold_cites.all (fun c => !verifyCompanyPayoutCite { c with textSha := c.textSha ^^^ 1 }) = true := by
+    companyPayout_cites.all (fun c => !verifyCompanyPayoutCite { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
 /-- The schedules give the values this module held for 2025 and 2026: the ceiling in euro and the year-end
@@ -1962,54 +1962,54 @@ theorem payout_year_values_from_schedules :
     evalPayoutYearCoverage 2025 2025 = .value 250000 ∧
     evalPayoutYearCoverage 2026 2026 = .value 100000 ∧
     evalPreviousYearEndEurRon4 2025 none = .value 49741 ∧
-    evalPreviousYearEndEurRon4 2026 none = .value bnr2025CloseEurRon4 ∧
+    evalPreviousYearEndEurRon4 2026 none = .value bnrPriorYearEndEurRon4 ∧
     eurToBani 250000 49741 = 124352500 ∧
-    eurToBani 100000 bnr2025CloseEurRon4 = 50985000 ∧
+    eurToBani 100000 bnrPriorYearEndEurRon4 = 50985000 ∧
     microHigherRateTier 2025 49741 = some ((3 : Rat) / 100, 29844600) ∧
-    microHigherRateTier 2026 bnr2025CloseEurRon4 = none ∧
-    (dividendWhtRate 2025, dividendWhtRate 2026) = ((10 : Rat) / 100, (16 : Rat) / 100) ∧
+    microHigherRateTier 2026 bnrPriorYearEndEurRon4 = none ∧
+    (dividendWithholdingRate 2025, dividendWithholdingRate 2026) = ((10 : Rat) / 100, (16 : Rat) / 100) ∧
     (dividendKeepFactor 2025, dividendKeepFactor 2026) = ((90 : Rat) / 100, (84 : Rat) / 100) ∧
     (pfaCassCapMul 2025, pfaCassCapMul 2026) = (60, 72) ∧
-    RoFiscal.Calculations.Payslip.jan1MinWageBani 2025 = some (mw2025GrossLei * 100) ∧
-    RoFiscal.Calculations.Payslip.jan1MinWageBani 2026 = some (mw2025GrossLei * 100) ∧
-    ([false, true].map fun isH2 => statutoryMonthMinWageBani 2025 isH2 405000) = [405000, 405000] ∧
-    ([false, true].map fun isH2 => statutoryMonthMinWageBani 2026 isH2 405000) = [405000, mw2026Jul1GrossLei * 100] ∧
-    ([false, true].map (nonTaxableSliceAmtBani 2025)) = [oug156NonTaxableSlice2025Bani, oug156NonTaxableSlice2025Bani] ∧
-    ([false, true].map (nonTaxableSliceAmtBani 2026)) = [oug89NonTaxableSliceH1_2026Bani, oug89NonTaxableSliceH2_2026Bani] ∧
-    ([false, true].map (nonTaxableSliceCapBani 2025)) = [oug156GrossCap2025Bani, oug156GrossCap2025Bani] ∧
-    ([false, true].map (nonTaxableSliceCapBani 2026)) = [oug89GrossCapH1_2026Bani, oug89GrossCapH2_2026Bani] ∧
+    RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2025 = some (minimumWageHg1506_2024GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2026 = some (minimumWageHg1506_2024GrossLei * 100) ∧
+    ([false, true].map fun isH2 => statutoryMonthMinimumWageBani 2025 isH2 405000) = [405000, 405000] ∧
+    ([false, true].map fun isH2 => statutoryMonthMinimumWageBani 2026 isH2 405000) = [405000, minimumWageH2GrossLei * 100] ∧
+    ([false, true].map (nonTaxableSliceAmtBani 2025)) = [oug156_2024NonTaxableSliceBani, oug156_2024NonTaxableSliceBani] ∧
+    ([false, true].map (nonTaxableSliceAmtBani 2026)) = [oug89_2025NonTaxableSliceH1Bani, oug89_2025NonTaxableSliceH2Bani] ∧
+    ([false, true].map (nonTaxableSliceCapBani 2025)) = [oug156_2024GrossCapBani, oug156_2024GrossCapBani] ∧
+    ([false, true].map (nonTaxableSliceCapBani 2026)) = [oug89_2025GrossCapH1Bani, oug89_2025GrossCapH2Bani] ∧
     mealVoucherMonthRuns 2025 =
       [(3, false, mealVoucherCapOmf4679Bani), (3, false, mealVoucherCapOmf484Bani),
-       (4, true, mealVoucherCapOmf484Bani), (2, true, mealVoucherCapLegea201Bani)] ∧
-    mealVoucherMonthRuns 2026 = [(6, false, mealVoucherCapLegea201Bani), (6, true, mealVoucherCapLegea201Bani)] := by
+       (4, true, mealVoucherCapOmf484Bani), (2, true, mealVoucherCapLaw201Bani)] ∧
+    mealVoucherMonthRuns 2026 = [(6, false, mealVoucherCapLaw201Bani), (6, true, mealVoucherCapLaw201Bani)] := by
   decide +kernel
 
 /-- The minimum annual salary budget keeps its 2025 and 2026 amounts and is blocked before coverage. For 2027
     it is the `53,067.75` lei of the `4,325` lei wage of `HG 146/2026`, also when the `4,050` lei wage is given,
     and a given `1,000` lei does not change the 2025 amount. -/
 theorem minLawfulAnnualSalaryBudget_by_year :
-    minLawfulAnnualSalaryBudget 2025 none true = .value 4961250 ∧
-    minLawfulAnnualSalaryBudget 2026 none true = .value ((10262625 : Rat) / 2) ∧
-    minLawfulAnnualSalaryBudget 2024 none true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    minLawfulAnnualSalaryBudget 2024 (some 405000) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    minLawfulAnnualSalaryBudget 2027 none false = .value 5306775 ∧
-    minLawfulAnnualSalaryBudget 2027 (some 405000) false = .value 5306775 ∧
-    minLawfulAnnualSalaryBudget 2025 (some 100000) false = minLawfulAnnualSalaryBudget 2025 none false := by
+    evalMinLawfulAnnualSalaryBudget 2025 none true = .value 4961250 ∧
+    evalMinLawfulAnnualSalaryBudget 2026 none true = .value ((10262625 : Rat) / 2) ∧
+    evalMinLawfulAnnualSalaryBudget 2024 none true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMinLawfulAnnualSalaryBudget 2024 (some 405000) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMinLawfulAnnualSalaryBudget 2027 none false = .value 5306775 ∧
+    evalMinLawfulAnnualSalaryBudget 2027 (some 405000) false = .value 5306775 ∧
+    evalMinLawfulAnnualSalaryBudget 2025 (some 100000) false = evalMinLawfulAnnualSalaryBudget 2025 none false := by
   decide +kernel
 
 /-- A wage the caller gives never replaces a stored one, for every year: the wage schedule holds no day whose
     value waits for an act, so the given wage is never read. -/
 theorem minLawfulAnnualSalaryBudget_keeps_the_stored_wage (year : Nat) (givenWageBani : Option Nat)
     (salarySliceEligible : Bool) :
-    minLawfulAnnualSalaryBudget year givenWageBani salarySliceEligible =
-      minLawfulAnnualSalaryBudget year none salarySliceEligible := by
+    evalMinLawfulAnnualSalaryBudget year givenWageBani salarySliceEligible =
+      evalMinLawfulAnnualSalaryBudget year none salarySliceEligible := by
   have hnot : ∀ stop,
       RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) ≠ .pendingAct stop := by
     intro stop
     unfold Schedule.on
     simp only [RoFiscal.Parameters.Payroll.minimumGrossWage, Option.any_none, Bool.false_eq_true, ite_false]
     split <;> simp
-  unfold minLawfulAnnualSalaryBudget
+  unfold evalMinLawfulAnnualSalaryBudget
   rw [evalOr_not_pending _ givenWageBani _ hnot, evalOr_not_pending _ none _ hnot]
 
 /-- A year before 2025 is before coverage, for the fiscal year and for the dividend year. From 2027 the wage of
@@ -2023,24 +2023,24 @@ theorem payout_year_values_outside_the_published_years :
     evalPreviousYearEndEurRon4 2027 none = .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
     evalPreviousYearEndEurRon4 2027 (some 0) = .blocked (.conflict 52102 52102) ∧
     evalPreviousYearEndEurRon4 2027 (some 51000) = .value 51000 ∧
-    evalPreviousYearEndEurRon4 2026 (some 51000) = .value bnr2025CloseEurRon4 ∧
-    RoFiscal.Calculations.Payslip.jan1MinWageBani 2027 = some (mw2026Jul1GrossLei * 100) ∧
-    ([false, true].map fun isH2 => statutoryMonthMinWageBani 2027 isH2 432500) = [432500, 432500] ∧
+    evalPreviousYearEndEurRon4 2026 (some 51000) = .value bnrPriorYearEndEurRon4 ∧
+    RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2027 = some (minimumWageH2GrossLei * 100) ∧
+    ([false, true].map fun isH2 => statutoryMonthMinimumWageBani 2027 isH2 432500) = [432500, 432500] ∧
     ([false, true].map (nonTaxableSliceAmtBani 2027)) = [0, 0] ∧
     ([false, true].map (nonTaxableSliceCapBani 2027)) = [0, 0] ∧
     microHigherRateTier 2027 51000 = none ∧
-    dividendWhtRate 2027 = (16 : Rat) / 100 ∧
+    dividendWithholdingRate 2027 = (16 : Rat) / 100 ∧
     pfaCassCapMul 2027 = 72 ∧
     mealVoucherMonthRuns 2027 = [(6, false, mealVoucherCapOmf1254Bani), (6, true, mealVoucherCapOmf1254Bani)] := by
   decide +kernel
 
 /-- Exact agreement of delegated `bucketBCassBaseRat` / `bucketBCassExact` with `Art153_183_Cass.bandBase`
-    and `Art153_183_Cass.annualChargeBani` across 2025/2026 (`405000`) and 2027 (`432500`) minimum wages. -/
+    and `Art153_183_Cass.annualChargeExactBani` across 2025/2026 (`405000`) and 2027 (`432500`) minimum wages. -/
 theorem bucketBCass_agrees_with_art153_183_bandBase :
     (([405000, 432500] : List Nat).all fun mw =>
       ([0, 6 * mw - 1, 6 * mw, 12 * mw - 1, 12 * mw, 24 * mw - 1, 24 * mw, 30 * mw] : List Nat).all fun x =>
         bucketBCassBaseRat mw (x : Rat) == (RoFiscal.Articles.Art153_183_Cass.bandBase (mw : Bani) (x : Bani) : Rat) &&
-        bucketBCassExact mw (x : Rat) == RoFiscal.Articles.Art153_183_Cass.annualChargeBani (mw : Bani) (x : Bani)) = true := by
+        bucketBCassExact mw (x : Rat) == RoFiscal.Articles.Art153_183_Cass.annualChargeExactBani (mw : Bani) (x : Bani)) = true := by
   decide +kernel
 
 private theorem bucketBCassExact_eq_bands (mw : Nat) (x : Rat) :
@@ -2049,7 +2049,7 @@ private theorem bucketBCassExact_eq_bands (mw : Nat) (x : Rat) :
        else if x < 12 * (mw : Rat) then 6 * (mw : Rat)
        else if x < 24 * (mw : Rat) then 12 * (mw : Rat)
        else 24 * (mw : Rat)) / 10 := by
-  unfold bucketBCassExact bucketBCassBaseRat RoFiscal.Calculations.AnnualReturn.computeGoldBucketBCassBase RoFiscal.Calculations.AnnualReturn.goldCassRate Rate.toRat
+  unfold bucketBCassExact bucketBCassBaseRat RoFiscal.Calculations.AnnualReturn.computeBucketBCassBase RoFiscal.Calculations.AnnualReturn.d212CassRate Rate.toRat
   have h6 : ((6 * mw : Nat) : Rat) = 6 * (mw : Rat) := by simp [Rat.natCast_mul]
   have h12 : ((12 * mw : Nat) : Rat) = 12 * (mw : Rat) := by simp [Rat.natCast_mul]
   have h24 : ((24 * mw : Nat) : Rat) = 24 * (mw : Rat) := by simp [Rat.natCast_mul]
@@ -2525,7 +2525,7 @@ theorem universal_microSrl_conservation (year divYear : Nat)
         _ = g + cam := by rw [rat_sub_add_cancel]
     unfold computeMicroMandatoryEmployment
     split
-    · dsimp only [computeMandatoryCimAnnual]; exact hM _ _ _ _ _
+    · dsimp only [computeMandatoryEmploymentContractAnnual]; exact hM _ _ _ _ _
     · dsimp only [computeMandatoryMandateAnnual]; exact hM _ _ _ _ _
   split
   · refine ⟨rfl, ?_, rat_sub_add_cancel _ _⟩
@@ -2604,7 +2604,7 @@ private def ceilRatNat (q : Rat) : Nat :=
   if q ≤ 0 then 0 else q.ceil.toNat
 
 /-- Helper: construct a clean baseline 2026 forward input for theorems. -/
-private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetFacts := {
+private def mkCleanBudget (rev exp : Nat) : CompanyPayoutBudgetFacts := {
   taxYear := 2026
   dividendDistributionYear := 2026
   annualRevenueBani := rev
@@ -2632,7 +2632,7 @@ private def mkCleanBudget2026 (rev exp : Nat) : CompanyPayoutBudgetFacts := {
 }
 
 /-- Helper: construct a clean baseline 2026 target-net input for theorems. -/
-private def mkCleanTarget2026 (targetBani otherBBani : Nat) : TargetNetPayoutFacts := {
+private def mkCleanTarget (targetBani otherBBani : Nat) : TargetNetPayoutFacts := {
   taxYear := 2026
   dividendDistributionYear := 2026
   targetNetBani := targetBani
@@ -2654,7 +2654,7 @@ private def mkCleanTarget2026 (targetBani otherBBani : Nat) : TargetNetPayoutFac
     schedule netting `207,220.50` lei vs naive uniform `205,965.77` lei!), and proves PFA (`275,886` lei)
     beats Micro-SRL (`275,556.525` lei), Profit-Tax SRL (`244,296` lei), and Salary (`207,220.50` lei). -/
 theorem flagship_2026_400k_comparison_and_conservation :
-    checkBudgetValue (mkCleanBudget2026 40000000 4000000) (fun res =>
+    checkBudgetValue (mkCleanBudget 40000000 4000000) (fun res =>
       (res.bestRoute == .pfa) &&
       (res.pfa.netInPocketRat == 27588600) &&
       (res.pfa.totalTaxRat == 8411400) &&
@@ -2761,7 +2761,7 @@ theorem target_net_payout_100k_2026_soundness :
     solvePfaProfitForTarget 2025 405000 false false true 1578000 = (18210000000 : Rat) / 9127 ∧
     criticalTargets.all (checkSalaryFwdRev 2026) = true ∧
     criticalTargets.all (checkSalaryFwdRev 2025) = true ∧
-    checkTargetValue (mkCleanTarget2026 10000000 0) (fun res =>
+    checkTargetValue (mkCleanTarget 10000000 0) (fun res =>
       (res.profitSrl.netInPocketRat == 10000000) &&
       (res.microSrl.netInPocketRat == 10000000) &&
       (res.salary.netInPocketRat == 10000000) &&
@@ -2780,10 +2780,10 @@ theorem target_net_payout_100k_2026_soundness :
 
 /-- Feed each route's required billing back into the forward budget at the same operating cost. -/
 theorem target_with_operating_costs_covers_payout :
-    checkTargetValue { mkCleanTarget2026 10000000 0 with annualDeductibleExpensesBani := 3000000 }
+    checkTargetValue { mkCleanTarget 10000000 0 with annualDeductibleExpensesBani := 3000000 }
       (fun r =>
         let covers (route : CompanyPayoutComparison → RoutePayoutBreakdown) (reverse : RoutePayoutBreakdown) :=
-          checkBudgetValue (mkCleanBudget2026 (reverse.requiredRevenueBani.getD 0) 3000000)
+          checkBudgetValue (mkCleanBudget (reverse.requiredRevenueBani.getD 0) 3000000)
             fun b => (route b).eligible && decide (10000000 ≤ (route b).netInPocketRat)
         covers (·.microSrl) r.microSrl && covers (·.profitSrl) r.profitSrl &&
         covers (·.salary) r.salary && covers (·.pfa) r.pfa) = true := by
@@ -2818,7 +2818,7 @@ theorem salary_forward_reverse_sweep_2025_full :
     minimum-wage net floor (`31,646.25` lei) for targets below `31,646.25` lei! -/
 theorem target_net_payout_cass_cliff_jumps_24300_48600_97200 :
     let run (t otherB : Nat) : Option (Rat × Rat × Rat) :=
-      match evalTargetNetPayout (mkCleanTarget2026 t otherB) with
+      match evalTargetNetPayout (mkCleanTarget t otherB) with
       | .value r => some (r.profitSrl.personalCassRat, r.profitSrl.netInPocketRat, r.salary.netInPocketRat)
       | _ => none
     -- 24,299.99 lei -> 0 CASS; +1 ban to 24,300.00 lei -> jumps to 2,430 lei CASS; lawful MW salary nets 31,646.25!
@@ -2840,17 +2840,17 @@ theorem target_net_payout_cass_cliff_jumps_24300_48600_97200 :
       - ANAF Brasov Ex. 3 (`60k / 70k / 85k / 70k` with listed CAEN in Q2-Q3 only) -> **`5,950`** lei (`595,000` bani)!
       - Even `100k * 4` -> **`8,000`** lei; `[150k, 150k, 0, 0]` -> **`6,000`** lei; `[29844600, 0, 0, 1]` -> **`29844603/100`** bani!
       - Listed CAEN 5821 (`100k`) -> **`3,000`** lei (and reverse 100k target -> `12115315000/873` bani)!
-      - Missing 2025 CAEN status -> `.blocked (.missing [factKeyMicro2025ActivityStatus])`.
-      - Missing 2025 quarterly split above EUR 60k -> `.blocked (.missing [factKeyMicro2025QuarterlySplit])`.
-      - Quarterly sum mismatch -> `.blocked (.conflict clauseMicro2025QuarterlySumMismatch ...)`.
+      - Missing 2025 CAEN status -> `.blocked (.missing [factKeyMicroTransitionalActivityStatus])`.
+      - Missing 2025 quarterly split above EUR 60k -> `.blocked (.missing [factKeyMicroTransitionalQuarterlySplit])`.
+      - Quarterly sum mismatch -> `.blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch ...)`.
     - Opus MINOR-3: switching Micro-SRL from mandate to MW CIM nets `+2,250` lei + `67.50` lei saved cost! -/
 theorem micro_cap_2026_100k_eur_and_2025_250k_eur_and_linked :
     let mk25 (rev : Nat) (listed : Option Bool) (qs : Option (Nat × Nat × Nat × Nat)) : CompanyPayoutBudgetFacts :=
-      { mkCleanBudget2026 rev 0 with
+      { mkCleanBudget rev 0 with
         taxYear := 2025, dividendDistributionYear := 2025,
         micro2025HasListedCaen := listed, micro2025QuarterlyRevenuesBani := qs }
     let check26 (rev linked : Nat) (expElig : Bool) (expReason : Option RouteIneligibilityReason) (expTax : Rat) : Bool :=
-      checkBudgetValue { mkCleanBudget2026 rev 0 with linkedEnterpriseRevenueBani := linked } fun r =>
+      checkBudgetValue { mkCleanBudget rev 0 with linkedEnterpriseRevenueBani := linked } fun r =>
         (r.microSrl.eligible == expElig) && (r.microSrl.ineligibilityReason == expReason) && (r.microSrl.corporateTaxRat == expTax)
     let check25 (rev : Nat) (listed : Option Bool) (qs : Option (Nat × Nat × Nat × Nat))
         (expElig : Bool) (expReason : Option RouteIneligibilityReason) (expTax : Rat) : Bool :=
@@ -2861,7 +2861,7 @@ theorem micro_cap_2026_100k_eur_and_2025_250k_eur_and_linked :
       micro2025QuarterlyListedCaen := some (false, true, true, false)
     }
     let target25Listed := evalTargetNetPayout {
-      mkCleanTarget2026 10000000 44 with
+      mkCleanTarget 10000000 44 with
       taxYear := 2025, dividendDistributionYear := 2025, micro2025HasListedCaen := some true
     }
     check26 50985000 0 true none 509850 = true ∧
@@ -2877,12 +2877,12 @@ theorem micro_cap_2026_100k_eur_and_2025_250k_eur_and_linked :
     check25 10000000 (some true) none true none 300000 = true ∧
     check25 124352500 (some true) none true none 3730575 = true ∧
     check25 124352501 (some true) none false (some .microCapExceeded) ((124352501 : Rat) * 3 / 100) = true ∧
-    evalCompanyPayoutBudget (mk25 10000000 none none) = .blocked (.missing [factKeyMicro2025ActivityStatus]) ∧
-    evalCompanyPayoutBudget (mk25 40000000 (some false) none) = .blocked (.missing [factKeyMicro2025QuarterlySplit]) ∧
+    evalCompanyPayoutBudget (mk25 10000000 none none) = .blocked (.missing [factKeyMicroTransitionalActivityStatus]) ∧
+    evalCompanyPayoutBudget (mk25 40000000 (some false) none) = .blocked (.missing [factKeyMicroTransitionalQuarterlySplit]) ∧
     evalCompanyPayoutBudget (mk25 40000000 (some false) (some (10000000, 10000000, 10000000, 0))) =
-      .blocked (.conflict clauseMicro2025QuarterlySumMismatch clauseMicro2025QuarterlySumMismatch) ∧
+      .blocked (.conflict clauseMicroTransitionalQuarterlySumMismatch clauseMicroTransitionalQuarterlySumMismatch) ∧
     (match target25Listed with | .value r => r.microSrl.companyBudgetRat == (12115315000 : Rat) / 873 | _ => false) = true ∧
-    checkBudgetValue { mkCleanBudget2026 40000000 4000000 with microUseCimInsteadOfMandate := true } (fun r =>
+    checkBudgetValue { mkCleanBudget 40000000 4000000 with microUseCimInsteadOfMandate := true } (fun r =>
       r.microSrl.eligible && decide ((55111305 : Rat) / 2 < r.microSrl.netInPocketRat)) = true := by
   decide +kernel
 
@@ -2900,7 +2900,7 @@ theorem micro_cap_2026_100k_eur_and_2025_250k_eur_and_linked :
       with `.conflict 2205 2205`! -/
 theorem profit_srl_art22_reinvested_sponsorship_and_3pct_bonus :
     let inp25Combined : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 100000000 40000000 with
+      mkCleanBudget 100000000 40000000 with
       taxYear := 2025, dividendDistributionYear := 2025,
       eligibleBonus3Pct := true, eligiblePersonalBonus := true, micro2025HasListedCaen := some false,
       micro2025QuarterlyRevenuesBani := some (25000000, 25000000, 25000000, 25000000),
@@ -2908,42 +2908,42 @@ theorem profit_srl_art22_reinvested_sponsorship_and_3pct_bonus :
       accountingTurnoverBani := some 100000000, sponsorshipNgoRegistered := some true
     }
     let inpRow1845 : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 9650000 0 with
+      mkCleanBudget 9650000 0 with
       taxYear := 2025, dividendDistributionYear := 2025,
       otherBucketBIncomeBani := 2430000,
       eligibleBonus3Pct := true, eligiblePersonalBonus := true, micro2025HasListedCaen := some false
     }
     let inpUnregNgo : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 10000000 9000000 with
+      mkCleanBudget 10000000 9000000 with
       sponsorshipBani := 50000, accountingTurnoverBani := some 10000000, sponsorshipNgoRegistered := some false
     }
     let inpMissingNgo : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 10000000 9000000 with
+      mkCleanBudget 10000000 9000000 with
       sponsorshipBani := 50000, sponsorshipNgoRegistered := none
     }
     let inpMissingTurnover : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 10000000 8000000 with
+      mkCleanBudget 10000000 8000000 with
       sponsorshipBani := 50000, accountingTurnoverBani := none, sponsorshipNgoRegistered := some true
     }
     let inpTurnoverCap : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 10000000 8000000 with
+      mkCleanBudget 10000000 8000000 with
       sponsorshipBani := 50000, accountingTurnoverBani := some 4000000, sponsorshipNgoRegistered := some true
     }
     let inpDeficitCommit : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 1000000 0 with
+      mkCleanBudget 1000000 0 with
       reinvestedProfitBani := 900000, sponsorshipBani := 300000,
       accountingTurnoverBani := some 1000000, sponsorshipNgoRegistered := some true
     }
     let inpReinvExceedsSurplus : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 1000000 0 with
+      mkCleanBudget 1000000 0 with
       reinvestedProfitBani := 1000001
     }
     let inpLegalExceedsReinv : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 1000000 0 with
+      mkCleanBudget 1000000 0 with
       reinvestedProfitBani := 400000, legalReserveAttributableBani := 400001
     }
     let inpLegalSplit : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 10000000 0 with
+      mkCleanBudget 10000000 0 with
       reinvestedProfitBani := 1000000, legalReserveAttributableBani := 50000
     }
     checkBudgetValue inp25Combined (fun res =>
@@ -2963,9 +2963,9 @@ theorem profit_srl_art22_reinvested_sponsorship_and_3pct_bonus :
       (res.pfa.bonusReceivableRat == 0) &&
       (res.microSrl.netInPocketRat == 6725835) &&
       (res.bestRoute == .pfa)) = true ∧
-    evalCompanyPayoutBudget { mkCleanBudget2026 10000000 0 with eligibleBonus3Pct := true } =
+    evalCompanyPayoutBudget { mkCleanBudget 10000000 0 with eligibleBonus3Pct := true } =
       .blocked (.outOfScope 70001) ∧
-    evalTargetNetPayout { mkCleanTarget2026 10000000 0 with eligibleBonus3Pct := true } =
+    evalTargetNetPayout { mkCleanTarget 10000000 0 with eligibleBonus3Pct := true } =
       .blocked (.outOfScope 70001) ∧
     checkBudgetValue inpUnregNgo (fun r => r.profitSrl.sponsorshipCreditRat == 0 && r.profitSrl.corporateTaxRat == 160000) = true ∧
     evalCompanyPayoutBudget inpMissingNgo = .blocked (.missing [factKeySponsorshipNgoRegistered]) ∧
@@ -3000,8 +3000,8 @@ theorem salary_fringe_33pct_and_meal_vouchers_conservation :
     let mSliceOk := evalSalaryMonth 2025 false 405000 0 true ((828225 : Rat) / 2) 0 0
     let mSliceNo := evalSalaryMonth 2025 false 405000 0 false ((828225 : Rat) / 2) 0 0
     let m25JanMar := evalSalaryMonth 2025 false 405000 (mealVoucherMonthlyCapBani mealVoucherCapOmf4679Bani 22) true 906088 0 99000
-    let m25NovDec := evalSalaryMonth 2025 true  405000 (mealVoucherMonthlyCapBani mealVoucherCapLegea201Bani 22) true 917000 0 99000
-    let m26Feb20 := evalSalaryMonth 2026 false 405000 (mealVoucherMonthlyCapBani mealVoucherCapLegea201Bani 20) true 908000 0 99000
+    let m25NovDec := evalSalaryMonth 2025 true  405000 (mealVoucherMonthlyCapBani mealVoucherCapLaw201Bani 22) true 917000 0 99000
+    let m26Feb20 := evalSalaryMonth 2026 false 405000 (mealVoucherMonthlyCapBani mealVoucherCapLaw201Bani 20) true 908000 0 99000
     let mV07_1089 := evalSalaryMonth 2025 false 405000 76342 true ((186005409 : Rat) / 400) 0 10000
     let mV07_1123 := evalSalaryMonth 2025 true  405000 76342 true ((186005409 : Rat) / 400) 0 10000
     let mV07_1536 := evalSalaryMonth 2026 false 405000 76342 true ((186005409 : Rat) / 400) 0 10000
@@ -3011,7 +3011,7 @@ theorem salary_fringe_33pct_and_meal_vouchers_conservation :
     let mV07_pHi := evalSalaryMonth 2025 false 405000 80080 true ((837075 : Rat) / 2) 0 70000
     let mV07_noSlice := evalSalaryMonth 2025 false 405000 80080 false ((838243 : Rat) / 2) 0 70000
     let inpV07Rank (b : Nat) : CompanyPayoutBudgetFacts := {
-      mkCleanBudget2026 b 0 with
+      mkCleanBudget b 0 with
       taxYear := 2025, dividendDistributionYear := 2025,
       micro2025HasListedCaen := some false,
       mealVouchersMonthlyBani := 70000, reinvestedProfitBani := 553200,
@@ -3061,10 +3061,10 @@ theorem salary_fringe_33pct_and_meal_vouchers_conservation :
       from modified FY 2025 applies `10%` WHT (`8,400` on `84,000` gross).
     - **U8**: `400,000` target net with `60,000` prior micro revenue flips `marginalMicroExceedsCap = true`! -/
 theorem guard_and_block_theorems :
-    let baseBudget := mkCleanBudget2026 10000000 0
-    let baseTarget := mkCleanTarget2026 5000000 0
+    let baseBudget := mkCleanBudget 10000000 0
+    let baseTarget := mkCleanTarget 5000000 0
     evalCompanyPayoutBudget { baseBudget with taxYear := 2024 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalCompanyPayoutBudget { baseBudget with taxYear := 2027 } = .blocked (.outOfScope scopeIdInvalidMinWage) ∧
+    evalCompanyPayoutBudget { baseBudget with taxYear := 2027 } = .blocked (.outOfScope scopeIdInvalidMinimumWage) ∧
     evalCompanyPayoutBudget { baseBudget with taxYear := 2027, dividendDistributionYear := 2027, minWageJan1Bani := 432500 } =
       .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
     checkBudgetValue { baseBudget with taxYear := 2027, dividendDistributionYear := 2027, minWageJan1Bani := 432500,
@@ -3078,13 +3078,13 @@ theorem guard_and_block_theorems :
     checkTargetValue { baseTarget with taxYear := 2027, dividendDistributionYear := 2027, minWageJan1Bani := 432500,
                                        previousYearEndEurRon4 := some 51000 } (fun res =>
       res.microCapBani == 51000000) = true ∧
-    evalCompanyPayoutBudget { baseBudget with minWageJan1Bani := 0 } = .blocked (.outOfScope scopeIdInvalidMinWage) ∧
-    evalCompanyPayoutBudget { baseBudget with minWageJan1Bani := 432500 } = .blocked (.outOfScope scopeIdInvalidMinWage) ∧
+    evalCompanyPayoutBudget { baseBudget with minWageJan1Bani := 0 } = .blocked (.outOfScope scopeIdInvalidMinimumWage) ∧
+    evalCompanyPayoutBudget { baseBudget with minWageJan1Bani := 432500 } = .blocked (.outOfScope scopeIdInvalidMinimumWage) ∧
     evalCompanyPayoutBudget { baseBudget with workingDaysPerMonth := 0 } = .blocked (.outOfScope scopeIdInvalidWorkingDays) ∧
     evalCompanyPayoutBudget { baseBudget with workingDaysPerMonth := 24 } = .blocked (.outOfScope scopeIdInvalidWorkingDays) ∧
     evalTargetNetPayout { baseTarget with taxYear := 2024 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalTargetNetPayout { baseTarget with minWageJan1Bani := 0 } = .blocked (.outOfScope scopeIdInvalidMinWage) ∧
-    evalTargetNetPayout { baseTarget with minWageJan1Bani := 432500 } = .blocked (.outOfScope scopeIdInvalidMinWage) ∧
+    evalTargetNetPayout { baseTarget with minWageJan1Bani := 0 } = .blocked (.outOfScope scopeIdInvalidMinimumWage) ∧
+    evalTargetNetPayout { baseTarget with minWageJan1Bani := 432500 } = .blocked (.outOfScope scopeIdInvalidMinimumWage) ∧
     evalTargetNetPayout { baseTarget with targetNetBani := 0 } = .blocked (.outOfScope scopeIdNonPositiveTargetNet) ∧
     checkBudgetValue { baseBudget with annualDeductibleExpensesBani := 15000000 } (fun res =>
       (res.availableSurplusBani == 0) &&
@@ -3095,19 +3095,19 @@ theorem guard_and_block_theorems :
       (res.profitSrl.netInPocketRat == 0) &&
       (res.pfa.netInPocketRat == 0)) = true ∧
     -- U3: Pensioner CAS = 0 & floor exempt; Art. 174(7) other exemption on 10k profit -> 1,000 CASS
-    checkBudgetValue { mkCleanBudget2026 20000000 0 with isPensioner := true } (fun res =>
+    checkBudgetValue { mkCleanBudget 20000000 0 with isPensioner := true } (fun res =>
       (res.pfa.personalCasRat == 0) && (res.pfa.personalCassRat == 2000000)) = true ∧
-    checkBudgetValue { mkCleanBudget2026 1000000 0 with hasArt174_7OtherExemption := true } (fun res =>
+    checkBudgetValue { mkCleanBudget 1000000 0 with hasArt174_7OtherExemption := true } (fun res =>
       (res.pfa.personalCassRat == 100000)) = true ∧
     -- U7: Cross-year dividend distribution WHT (2025 profit distributed in 2026 -> 16%; 2026 interim FY2025 -> 10%)
-    checkBudgetValue { mkCleanBudget2026 10000000 0 with
+    checkBudgetValue { mkCleanBudget 10000000 0 with
         taxYear := 2025, dividendDistributionYear := 2026, micro2025HasListedCaen := some false
         paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
       (res.profitSrl.whtOrPayrollTaxRat == 1344000)) = true ∧
-    checkBudgetValue { mkCleanBudget2026 10000000 0 with dividendDistributionYear := 2025, paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
+    checkBudgetValue { mkCleanBudget 10000000 0 with dividendDistributionYear := 2025, paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
       (res.profitSrl.whtOrPayrollTaxRat == 840000)) = true ∧
     -- U8: Marginal micro headroom includes priorMicroRevenueBani (60k + 492.7k > 509.85k -> exceeds cap!)
-    checkTargetValue { mkCleanTarget2026 40000000 0 with priorMicroRevenueBani := 6000000 } (fun res =>
+    checkTargetValue { mkCleanTarget 40000000 0 with priorMicroRevenueBani := 6000000 } (fun res =>
       res.marginalMicroExceedsCap) = true := by
   decide +kernel
 
@@ -3121,14 +3121,14 @@ theorem guard_and_block_theorems :
     wage and nets `179,280` lei. The reverse solver uses the same two years. -/
 theorem dividend_cass_follows_the_wage_of_the_payment_year :
     let profit2025 : CompanyPayoutBudgetFacts :=
-      { mkCleanBudget2026 25000000 0 with
+      { mkCleanBudget 25000000 0 with
           taxYear := 2025, micro2025HasListedCaen := some false, paymentYearOtherBucketBIncomeBani := some 0 }
     let target2025 : TargetNetPayoutFacts :=
-      { mkCleanTarget2026 15000000 0 with
+      { mkCleanTarget 15000000 0 with
           taxYear := 2025, micro2025HasListedCaen := some false, paymentYearOtherBucketBIncomeBani := some 0 }
-    evalDividendYearMinWageBani 2025 = .value 405000 ∧
-    evalDividendYearMinWageBani 2026 = .value 405000 ∧
-    evalDividendYearMinWageBani 2027 = .value 432500 ∧
+    evalDividendYearMinimumWageBani 2025 = .value 405000 ∧
+    evalDividendYearMinimumWageBani 2026 = .value 405000 ∧
+    evalDividendYearMinimumWageBani 2027 = .value 432500 ∧
     checkBudgetValue { profit2025 with dividendDistributionYear := 2025, dividendPaymentYear := some 2027 } (fun res =>
       (res.profitSrl.whtOrPayrollTaxRat == 2100000) &&
       (res.profitSrl.personalCassRat == 1038000) &&
@@ -3158,11 +3158,11 @@ theorem dividend_cass_follows_the_wage_of_the_payment_year :
     CASS where none would be owed on no income. A dividend exempt from CASS (`investmentCassExempt`) does not ask it. -/
 theorem other_income_of_each_year_sets_its_own_cass :
     let profit2025 : CompanyPayoutBudgetFacts :=
-      { mkCleanBudget2026 1000000 0 with
+      { mkCleanBudget 1000000 0 with
           taxYear := 2025, dividendDistributionYear := 2025
           micro2025HasListedCaen := some false, dividendPaymentYear := some 2027 }
     let target2025 : TargetNetPayoutFacts :=
-      { mkCleanTarget2026 500000 0 with
+      { mkCleanTarget 500000 0 with
           taxYear := 2025, dividendDistributionYear := 2025
           micro2025HasListedCaen := some false, dividendPaymentYear := some 2027 }
     checkBudgetValue { profit2025 with paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>

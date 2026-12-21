@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art354_358
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (civilFromDays holidayTableMinDay holidayTableMaxDay nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (civilFromDays holidayTableMinDay holidayTableMaxDay evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -78,7 +78,7 @@ private def nthOfFollowingMonth (y : Int) (m : Nat) (dayOfMonth : Nat) : Day :=
 /-- CPF Art. 75 and CPC Art. 181(2). These are reporting or invoicing dates,
     not payment of a tax claim under CPF Art. 155(2). -/
 private def workingDeadline (day : Day) : Option Day :=
-  match nextWorkingDayVerdict day with
+  match evalNextWorkingDayVerdict day with
   | .value due => some due
   | _ => none
 
@@ -533,7 +533,7 @@ private def siteScopeForKind : Art355_8ProductKind → Art355_8SiteScope
 
 /-- Art. 355(8) applies only to own output consumed on site. External supply,
     ICA or import must be assessed separately under Arts. 356-357. -/
-def evalArt355_8OnsiteEnergyConsumption (f : Art355_8Facts) : Art355_8Result :=
+def evalArt355Para8OnsiteEnergyConsumption (f : Art355_8Facts) : Art355_8Result :=
   let scope := siteScopeForKind f.productKind
   let unresolved (status : Art355_8Status) : Art355_8Result :=
     ⟨status, none, scope, none, none⟩
@@ -855,14 +855,14 @@ theorem art355_5_heavy_fuel_motor_vs_navigation :
   decide
 
 theorem art355_8_onsite_production_vs_vehicle_propulsion :
-    (evalArt355_8OnsiteEnergyConsumption {
+    (evalArt355Para8OnsiteEnergyConsumption {
       productKind := .warehousedArt355_2
       producedAtSameProductionSite := some true
       consumedInsideProductionSite := some true
       consumptionPurpose := .energyProductionProcess
       consumptionDay := none
     }).isChargeableEvent = some false ∧
-    (evalArt355_8OnsiteEnergyConsumption {
+    (evalArt355Para8OnsiteEnergyConsumption {
       productKind := .warehousedArt355_2
       producedAtSameProductionSite := some true
       consumedInsideProductionSite := some true

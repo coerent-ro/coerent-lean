@@ -37,7 +37,7 @@ def addYearsCivil (d : Core.Date) (years : Nat) : Core.Date :=
 /-- Standalone derogation from `Art. 111(3)` under `Legea nr. 170/2026 Art. III`:
     no inheritance tax is due for successions finalized on or before `2026-09-30` inclusive whose
     two-year statutory deadline from `deathDate` falls in `2026-07-14 .. 2026-09-30` inclusive. -/
-def isLegea170_2026ArtIIIExempt (deathDate finalizationDate : Core.Date) : Bool :=
+def isLaw170_2026ArtIIIExempt (deathDate finalizationDate : Core.Date) : Bool :=
   let deadline := addYearsCivil deathDate 2
   let winStart : Core.Date := { year := 2026, month := 7, day := 14 }
   let winEnd   : Core.Date := { year := 2026, month := 9, day := 30 }
@@ -69,7 +69,7 @@ def successionRolledDeadlineVerdict (death : Core.Date) : Verdict (Option Core.D
   let nom := addYearsCivil death 2
   let nomDay := calDateToDay nom
   if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
-    match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict nomDay with
+    match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict nomDay with
     | .value rolledDay => .value (some (dayToCalDate rolledDay))
     | .blocked b => .blocked b
     | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
@@ -88,7 +88,7 @@ def successionWithinTwoYearsVerdict (death fin : Core.Date) : Verdict Bool :=
     let nomDay := calDateToDay nom
     let finDay := calDateToDay fin
     if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
-      match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict nomDay with
+      match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict nomDay with
       | .value rolledDay => .value (decide (finDay ≤ rolledDay))
       | .blocked b => .blocked b
       | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
@@ -138,11 +138,11 @@ private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 
 private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
   let (y, m, _) := Core.dayToYmd eventDay
   if m == 11 then
-    prevWorkingDayVerdict (ymd y 12 21)
+    evalPrevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
-    nextWorkingDayVerdict (ymd (y + 1) 1 25)
+    evalNextWorkingDayVerdict (ymd (y + 1) 1 25)
   else
-    nextWorkingDayVerdict (ymd y (m + 1) 25)
+    evalNextWorkingDayVerdict (ymd y (m + 1) 25)
 
 /-- Nominal 25th of the month following the calendar quarter containing `eventDay` (`Art. 111(6^1)-(6^3)`):
     Q1 (Jan-Mar) -> Apr 25; Q2 (Apr-Jun) -> Jul 25; Q3 (Jul-Sep) -> Oct 25; Q4 (Oct-Dec) -> Jan 25 next year. -/
@@ -208,7 +208,7 @@ inductive Art111RnneadpTransmissionStatus where
   | notApplicable
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt111DareInPlata`. -/
+/-- Input facts for `evalArt111DationInPayment`. -/
 structure Art111DationInPaymentFacts where
   role : Art111DationInPaymentRole
   fromPersonalPatrimony : Option Bool
@@ -216,7 +216,7 @@ structure Art111DationInPaymentFacts where
   channel : Art111DationInPaymentChannel
 deriving DecidableEq, Repr
 
-/-- Result of `evalArt111DareInPlata` (`taxExempt = none` when `exemptionStatus = needsEvidence`). -/
+/-- Result of `evalArt111DationInPayment` (`taxExempt = none` when `exemptionStatus = needsEvidence`). -/
 structure Art111DationInPaymentResult where
   exemptionStatus : Art111DationInPaymentStatus
   taxExempt : Option Bool
@@ -244,7 +244,7 @@ private def evalAppChecklist (a b c d : Option Bool) : Option Bool :=
     deadline with filing-time certificate attachment and chronological consistency (`(2^8)`), and the
     4-element mandatory application checklist (`(2^9)`). An authentication or communication day before
     `art111CoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
-def evalArt111DareInPlata (f : Art111DationInPaymentFacts) : Verdict Art111DationInPaymentResult :=
+def evalArt111DationInPayment (f : Art111DationInPaymentFacts) : Verdict Art111DationInPaymentResult :=
   let eventDay := match f.channel with
     | .notarial authDay _ _ _ _ => authDay
     | .judicial commDay _ _ _ _ _ _ _ _ _ => commDay
@@ -266,12 +266,12 @@ def evalArt111DareInPlata (f : Art111DationInPaymentFacts) : Verdict Art111Datio
                   else if filedDay < sentDay then
                     .blocked (.conflict scopeIdArt111AppBeforeCnarnn 111028)
                   else
-                    Core.Verdict.bind (nextWorkingDayVerdict (commDay + 31)) fun d30 =>
-                      Core.Verdict.bind (nextWorkingDayVerdict (commDay + 91)) fun d90 =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 31)) fun d30 =>
+                      Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 91)) fun d90 =>
                         .value (some d30, some d90)
               | none =>
-                  Core.Verdict.bind (nextWorkingDayVerdict (commDay + 31)) fun d30 =>
-                    Core.Verdict.bind (nextWorkingDayVerdict (commDay + 91)) fun d90 =>
+                  Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 31)) fun d30 =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 91)) fun d90 =>
                       .value (some d30, some d90)
         | none =>
             match filedOpt with
@@ -279,12 +279,12 @@ def evalArt111DareInPlata (f : Art111DationInPaymentFacts) : Verdict Art111Datio
                 if filedDay < commDay then
                   .blocked (.conflict scopeIdArt111PrematureJudicialDate 111028)
                 else
-                  Core.Verdict.bind (nextWorkingDayVerdict (commDay + 31)) fun d30 =>
-                    Core.Verdict.bind (nextWorkingDayVerdict (commDay + 91)) fun d90 =>
+                  Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 31)) fun d30 =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 91)) fun d90 =>
                       .value (some d30, some d90)
             | none =>
-                Core.Verdict.bind (nextWorkingDayVerdict (commDay + 31)) fun d30 =>
-                  Core.Verdict.bind (nextWorkingDayVerdict (commDay + 91)) fun d90 =>
+                Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 31)) fun d30 =>
+                  Core.Verdict.bind (evalNextWorkingDayVerdict (commDay + 91)) fun d90 =>
                     .value (some d30, some d90)
   Core.Verdict.bind checkChronologyAndDeadlines fun (transDue, appDue) =>
     let transStatus : Art111RnneadpTransmissionStatus :=
@@ -543,7 +543,7 @@ def evalArt111SuccessionTax (f : Art111SuccessionFacts) : Verdict Art111Successi
             Core.Verdict.bind (RoFiscal.Articles.CapitalGains.successionWithinTwoYearsVerdict f.deathDate f.finalizationDate) fun isTimely =>
               if isTimely then
                 mkExempt .exemptWithinTwoYearsArt111_3
-              else if RoFiscal.Articles.CapitalGains.isLegea170_2026ArtIIIExempt f.deathDate f.finalizationDate then
+              else if RoFiscal.Articles.CapitalGains.isLaw170_2026ArtIIIExempt f.deathDate f.finalizationDate then
                 mkExempt .exemptTransitionalLaw170_2026ArtIII
               else if f.heirHasSevereOrPronouncedDisability then
                 if f.hasDisabilityProofDocuments == some false then
@@ -757,7 +757,7 @@ def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art11
         if cDay < eventDay then
           .blocked (.conflict scopeIdArt111AssessmentBeforeTransfer 11106)
         else
-          Core.Verdict.bind (nextWorkingDayVerdict (cDay + 61)) fun d => .value (some d)
+          Core.Verdict.bind (evalNextWorkingDayVerdict (cDay + 61)) fun d => .value (some d)
   match proc with
   | .notarial collDay advOpt =>
       Core.Verdict.bind (monthly25DueDateVerdict collDay) fun remDay =>
@@ -777,7 +777,7 @@ def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art11
         }
   | .judicial judDay commOpt =>
       Core.Verdict.bind (compute60Day judDay commOpt) fun payDay =>
-        Core.Verdict.bind (nextWorkingDayVerdict (judDay + 31)) fun courtDay =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict (judDay + 31)) fun courtDay =>
           .value {
             collector := .competentTaxAuthorityAnaf
             advanceCollectionStatus := .notApplicableNonNotarial
@@ -789,7 +789,7 @@ def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art11
           }
   | .foreclosure trDay commOpt =>
       Core.Verdict.bind (compute60Day trDay commOpt) fun payDay =>
-        Core.Verdict.bind (nextWorkingDayVerdict (trDay + 11)) fun declDay =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict (trDay + 11)) fun declDay =>
           .value {
             collector := .competentTaxAuthorityAnaf
             advanceCollectionStatus := .notApplicableNonNotarial
@@ -801,7 +801,7 @@ def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art11
           }
   | .otherProcedure trDay commOpt =>
       Core.Verdict.bind (compute60Day trDay commOpt) fun payDay =>
-        Core.Verdict.bind (nextWorkingDayVerdict (trDay + 11)) fun declDay =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict (trDay + 11)) fun declDay =>
           .value {
             collector := .competentTaxAuthorityAnaf
             advanceCollectionStatus := .notApplicableNonNotarial
@@ -941,7 +941,7 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveFacts) (pathwayRate : 
           match f.payerObligatedToKeepAccounts with
           | none => .value (openSuspensiveResult .needsEvidence)
           | some false =>
-              Core.Verdict.bind (nextWorkingDayVerdict (nominal25NextQuarter f.receiptOrPaymentDay)) fun due =>
+              Core.Verdict.bind (evalNextWorkingDayVerdict (nominal25NextQuarter f.receiptOrPaymentDay)) fun due =>
                 .value {
                   status := .taxpayerQuarterlySelfAssessmentArt111_6s1To6s3
                   rateRat := some r.toRat
@@ -1181,17 +1181,17 @@ theorem art111_astra_review_regressions :
     | .value r => r.taxpayerDeclaration10DayDeadlineDay == some (ymd 2026 2 13) && r.enforcementBodyMustRequestAfter10Days
     | _ => false) = true ∧
     -- 7b. Judicial dare in plata: FiledEarly & TimeTravel block; ZLateMissingHistory forfeits independently!
-    evalArt111DareInPlata {
+    evalArt111DationInPayment {
       role := .debtor, fromPersonalPatrimony := some true, priorRnneadpOperationsCount := some 0
       channel := .judicial (ymd 2026 2 2) (some (ymd 2026 2 3)) (some (ymd 2026 2 1))
         (some true) (some true) (some true) (some true) (some true) (some true) (some true)
     } = .blocked (.conflict scopeIdArt111PrematureJudicialDate 111028) ∧
-    evalArt111DareInPlata {
+    evalArt111DationInPayment {
       role := .debtor, fromPersonalPatrimony := some true, priorRnneadpOperationsCount := some 0
       channel := .judicial (ymd 2026 2 2) (some (ymd 2026 3 5)) (some (ymd 2026 2 4))
         (some true) (some true) (some true) (some true) (some true) (some true) (some true)
     } = .blocked (.conflict scopeIdArt111AppBeforeCnarnn 111028) ∧
-    (match evalArt111DareInPlata {
+    (match evalArt111DationInPayment {
       role := .debtor, fromPersonalPatrimony := none, priorRnneadpOperationsCount := none
       channel := .judicial (ymd 2026 2 2) (some (ymd 2026 2 10)) (some (ymd 2026 5 5))
         (some true) (some true) (some true) (some true) (some true) (some true) (some true)

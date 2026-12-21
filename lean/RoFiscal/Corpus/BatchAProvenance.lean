@@ -199,35 +199,35 @@ def fxOfficialFeedPins : List FxFeedPin := [
 
 /-- BNR closing EUR/RON exchange rate on 2025-12-31 (`5.0985` -> `100,000 EUR = 509,850 RON`).
     Source: `bnr_nbrfxrates2025.xml` (last business day of 2025). -/
-def bnr2025CloseEurRon4 : Nat := 50985
+def bnrPriorYearEndEurRon4 : Nat := 50985
 
 /-- ECB reference EUR/RON exchange rate on 2018-01-18 (`4.6480` -> `85,000 EUR = 395,080 RON`).
     Source: `ecb_2018_01_18.csv` and `ecb_2018_01_18.xml` (Directive 2006/112/EC Art. 284(6)). -/
 def ecb2018Jan18EurRon4 : Nat := 46480
 
 /-- Statutory gross national minimum wage effective 2025-01-01 (`HG nr. 1506/2024`, Art. 1). -/
-def mw2025GrossLei : Nat := 4050
+def minimumWageHg1506_2024GrossLei : Nat := 4050
 
 /-- Statutory gross national minimum wage effective 2026-07-01 (`HG nr. 146/2026`, Art. 1). -/
-def mw2026Jul1GrossLei : Nat := 4325
+def minimumWageH2GrossLei : Nat := 4325
 
 /-- Official Gazette publication date of `Legea nr. 161/2026` (MO nr. 642/2026-08-04). -/
-def legea161PublishedDay : Day := ymd 2026 8 4
+def law161PublishedDay : Day := ymd 2026 8 4
 
 /-- Entry-into-force date of `Legea nr. 161/2026` under Art. 78 Romanian Constitution (3-day rule: 2026-08-07). -/
-def legea161EntryIntoForceDay : Day := ymd 2026 8 7
+def law161EntryIntoForceDay : Day := ymd 2026 8 7
 
 /-- Final inclusive day of extended 9% residential housing VAT under `Legea nr. 161/2026` Art. I(1) (2026-09-30). -/
-def legea161HousingVatEndDay : Day := ymd 2026 9 30
+def law161HousingVatEndDay : Day := ymd 2026 9 30
 
 /-- Final day of extended 9% municipal social-housing VAT under `Legea nr. 161/2026` Art. I(4) (2026-10-01). -/
-def legea161MunicipalityVatEndDay : Day := ymd 2026 10 1
+def law161MunicipalityVatEndDay : Day := ymd 2026 10 1
 
 /-- Start date of the `Legea nr. 161/2026` Art. II standard-rate VAT refund gap window (2026-08-01). -/
-def legea161RefundWindowStart : Day := ymd 2026 8 1
+def law161RefundWindowStart : Day := ymd 2026 8 1
 
 /-- Start date for filing `Legea nr. 161/2026` Art. II(5) VAT refund claims (2026-10-01). -/
-def legea161RefundClaimStart : Day := ymd 2026 10 1
+def law161RefundClaimStart : Day := ymd 2026 10 1
 
 /-- Inclusive deadline for D212 filing & full settlement to earn the 3% bonus (`OUG nr. 8/2026`, Art. 8). -/
 def oug8D212BonusDeadline : Day := ymd 2026 4 15
@@ -299,18 +299,18 @@ theorem fxOfficialFeedPins_ecb_bnr_verified :
     85000 * ecb2018Jan18EurRon4 = 3950800000 ∧
     85000 * ecb2018Jan18EurRon4 - 395000 * 10000 = 800000 ∧
     (findFxFeedPin "bnr_2025_annual_eur_xml").map (fun p => (p.rateRon4, p.rateDay)) =
-      some (bnr2025CloseEurRon4, ymd 2025 12 31) ∧
-    100000 * bnr2025CloseEurRon4 = 5098500000 := by
+      some (bnrPriorYearEndEurRon4, ymd 2025 12 31) ∧
+    100000 * bnrPriorYearEndEurRon4 = 5098500000 := by
   decide +kernel
 
 /-- Strict chronological ordering of the `Legea nr. 161/2026` statutory milestones. -/
 theorem legea161_timeline_ordered :
-    legea161RefundWindowStart < legea161PublishedDay ∧
-    legea161PublishedDay < legea161EntryIntoForceDay ∧
-    legea161EntryIntoForceDay < legea161HousingVatEndDay ∧
-    legea161HousingVatEndDay < legea161MunicipalityVatEndDay ∧
-    legea161PublishedDay + 3 = legea161EntryIntoForceDay ∧
-    legea161MunicipalityVatEndDay = legea161RefundClaimStart := by
+    law161RefundWindowStart < law161PublishedDay ∧
+    law161PublishedDay < law161EntryIntoForceDay ∧
+    law161EntryIntoForceDay < law161HousingVatEndDay ∧
+    law161HousingVatEndDay < law161MunicipalityVatEndDay ∧
+    law161PublishedDay + 3 = law161EntryIntoForceDay ∧
+    law161MunicipalityVatEndDay = law161RefundClaimStart := by
   decide +kernel
 
 /-- `Legea nr. 239/2025 Art. XIII(1)(a)` scheduled `Art. 45(24)` to enter into force on `2026-01-01`,

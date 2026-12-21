@@ -20,7 +20,7 @@ structure Schedule where
   landD : Rat
 
 /-- Current and prior residential ratios, then final lei/ha in zones A through D. -/
-def schedule2026 : Nat → Option Schedule
+def municipalSchedule : Nat → Option Schedule
   | 1017 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 9510, 6635, 4200, 2220⟩ -- Alba Iulia, 403/2025
   | 9262 => some ⟨.rankII, ⟨some (3/2000), some (3/2000)⟩, .standard, 11375, 8125, 5000, 2750⟩ -- Arad, 822/2025
   | 20297 => some ⟨.rankI, ⟨some (1/1000), some (1/1000)⟩, .standard, 15105, 11066, 6905, 3398⟩ -- Bacau, 553/2025

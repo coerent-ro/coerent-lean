@@ -28,7 +28,7 @@ def law239WordingFirstDay : Day := ymd 2026 1 1
 
 /-- **Div 4 Resolution (`Art. 69^1(2)-(3)` & `Art. 73(2)-(3)`)**: A return to the prior system is valid
     ONLY for the first year of a new 2-year consecutive cycle (`optYear + 2 ≤ revertYear ∧ (revertYear - optYear) % 2 = 0`). -/
-def art69_sup1_RevertYearValid (optYear revertYear : Int) : Bool :=
+def art69s1RevertYearValid (optYear revertYear : Int) : Bool :=
   decide (optYear + 2 ≤ revertYear) && decide ((revertYear - optYear) % 2 = 0)
 
 end RoFiscal.Articles.PitSscResidual
@@ -116,10 +116,10 @@ def factKeyArt73RevertYear           : FactKey := .transitionalAct 73020002
 
 -- Out-of-scope IDs
 def scopeIdArt68s1NotSportsContract      : Nat := 6801001
-def scopeIdArt68s1ZeroMinWage            : Nat := 6801003
+def scopeIdArt68s1ZeroMinimumWage            : Nat := 6801003
 def scopeIdArt68s3InvalidBnrRate         : Nat := 6803002
 def scopeIdArt69InvalidBnrRate           : Nat := 6900004
-def scopeIdArt69ZeroMinWage              : Nat := 6900006
+def scopeIdArt69ZeroMinimumWage              : Nat := 6900006
 def scopeIdArt69NormsNotPublishedQ4      : Nat := 6900007
 def scopeIdArt72PartialSourceIncome      : Nat := 7200003
 
@@ -128,7 +128,7 @@ def clauseIdArt68s3CommissionExceedsGross : Nat := 6803001
 def clauseIdArt68s3ReceiptOutsideYear     : Nat := 6803003
 def clauseIdArt68s3InvalidBnrRateDay      : Nat := 6803004
 def clauseIdArt69EmptyActivities          : Nat := 6900005
-def clauseIdArt69NormBelow12Mw            : Nat := 6900001
+def clauseIdArt69NormBelow12MinimumWage            : Nat := 6900001
 def clauseIdArt69InvalidActiveDays        : Nat := 6900002
 def clauseIdArt69ReductionAbove100Pct     : Nat := 6900003
 def clauseIdArt72OgcFeesExceedGross       : Nat := 7200002
@@ -277,7 +277,7 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWage
         | none => .blocked (.missing [factKeyArt68s1CassApplicability])
         | some cassApp =>
             if cassApp && jan1MinWageBani == 0 then
-              .blocked (.outOfScope scopeIdArt68s1ZeroMinWage)
+              .blocked (.outOfScope scopeIdArt68s1ZeroMinimumWage)
             else
               let cassBase : Rat :=
                 if !cassApp then 0
@@ -407,7 +407,7 @@ private def evalArt68s3SingleReceipt (fiscalYear : Nat) (r : Art68s3ReceiptKind)
         else if gCents == 0 then
           .value (0, 0, 0, 0, 0)
         else
-          Core.Verdict.bind (prevWorkingDayVerdict (recDay - 1)) fun expectedBnrDay =>
+          Core.Verdict.bind (evalPrevWorkingDayVerdict (recDay - 1)) fun expectedBnrDay =>
           match rateDayOpt with
           | none => .blocked (.missing [factKeyArt68s3BnrRateDay])
           | some suppliedRateDay =>
@@ -637,11 +637,11 @@ def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNorm
     | some false => .blocked (.outOfScope scopeIdArt69NormsNotPublishedQ4)
     | some true =>
       if jan1MinWageBani == 0 then
-        .blocked (.outOfScope scopeIdArt69ZeroMinWage)
+        .blocked (.outOfScope scopeIdArt69ZeroMinimumWage)
       else if inp.activities.isEmpty then
         .blocked (.conflict clauseIdArt69EmptyActivities clauseIdArt69EmptyActivities)
       else if !(inp.activities.all fun a => decide (floor12 ≤ a.publishedAnnualNormBani)) then
-        .blocked (.conflict clauseIdArt69NormBelow12Mw clauseIdArt69NormBelow12Mw)
+        .blocked (.conflict clauseIdArt69NormBelow12MinimumWage clauseIdArt69NormBelow12MinimumWage)
       else if !(inp.activities.all fun a => decide (1 ≤ a.activeDaysInYear ∧ a.activeDaysInYear ≤ yearDays)) then
         .blocked (.conflict clauseIdArt69InvalidActiveDays clauseIdArt69InvalidActiveDays)
       else if !(inp.activities.all fun a => a.reductionCoeffPcts.all fun r => decide (r ≤ 100)) then
@@ -883,7 +883,7 @@ deriving DecidableEq, Repr
 
 /-- Art. 133(30) preserves the election period under the law then in force.
     Its validity and first fiscal year must be supplied for a historical election. -/
-private def checkArt73OptionTimeliness (inp : Art73IpRealSystemFacts) : Verdict (Option Day × Bool) :=
+private def evalArt73OptionTimeliness (inp : Art73IpRealSystemFacts) : Verdict (Option Day × Bool) :=
   let start := (inp.optionStartYear : Int)
   if start < 2025 then
     if inp.optionD212FiledDay.any (fun d => decide (d < ymd start 1 1 ∨ d ≥ ymd 2025 1 1)) then
@@ -926,7 +926,7 @@ def evalArt73IpRealSystemOption (inp : Art73IpRealSystemFacts) : Verdict Art73Ip
       indicativeAnnualPit10PctArt66Bani := none
     }
   else
-    Core.Verdict.bind (checkArt73OptionTimeliness inp) fun (optDueOpt, optTimely) =>
+    Core.Verdict.bind (evalArt73OptionTimeliness inp) fun (optDueOpt, optTimely) =>
     if !optTimely then
       .value {
         optionStatus := .optionNotEffectiveLateOrPreStart
@@ -948,7 +948,7 @@ def evalArt73IpRealSystemOption (inp : Art73IpRealSystemFacts) : Verdict Art73Ip
             if inp.revertD212FiledDay.isSome then .blocked (.missing [factKeyArt73RevertYear])
             else .value (false, none, none)
         | some revYear =>
-            if !RoFiscal.Articles.PitSscResidual.art69_sup1_RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
+            if !RoFiscal.Articles.PitSscResidual.art69s1RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
               .blocked (.conflict clauseIdArt73InvalidRevertYear clauseIdArt73InvalidRevertYear)
             else if revYear < 2025 then
               .blocked (.beforeCoverage (ymd 2025 1 1))

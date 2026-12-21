@@ -232,7 +232,7 @@ private def resolveArt416_1Refund (requested : Option Bool) (status : Art416_1Re
 
 /-- Art. 416^1(1)-(4) and HG pct. 138^1. The filing interval starts at movement end.
     Only the upper bound depends on the working-day calendar. -/
-def evalArt416_1ReceiptReportAndRefund (f : Art416_1ReceiptReportFacts) :
+def evalArt416s1ReceiptReportAndRefund (f : Art416_1ReceiptReportFacts) :
     Verdict Art416_1ReceiptReportResult :=
   let finish (status : Art416_1ReceiptComplianceStatus) (due : Option Day) :
       Verdict Art416_1ReceiptReportResult :=
@@ -350,7 +350,7 @@ private def resolveArt416_2Records (kept : Option Bool) : Art416_2RecordKeepingS
     conditions during Romanian EMCS outage (matching document, prior notice with territorial
     reference, central customs SARC, requested reasons for imputable outages and destination limits), e-SAD recovery
     and replacement, and mandatory consignor record-keeping of the fallback document copy. -/
-def evalArt416_2DispatchOutageFallback (f : Art416_2DispatchFallbackFacts) :
+def evalArt416s2DispatchOutageFallback (f : Art416_2DispatchFallbackFacts) :
     Verdict Art416_2DispatchFallbackResult :=
   match f.emcsUnavailableInRoAtDispatch with
   | some false =>
@@ -461,7 +461,7 @@ private def resolveArt416_3Recovery (restored submitted : Option Bool)
 /-- Art. 416^3(1)-(3) and HG pct. 138^3. An actual Annex 37^4 filing is assessed as filed
     even if a filing exception was available. Only a filed copy engages the separate forwarding
     exceptions. Recovery independently requires Art. 416^1(2)-(3) verification and forwarding. -/
-def evalArt416_3FallbackReceiptReport (f : Art416_3FallbackReceiptFacts) :
+def evalArt416s3FallbackReceiptReport (f : Art416_3FallbackReceiptFacts) :
     Verdict Art416_3FallbackReceiptResult :=
   match f.trigger with
   | .neitherEmcsAvailableAndDispatchRecovered =>
@@ -532,7 +532,7 @@ structure Art416_4AlternativeProofResult where
     fallback receipt report or other appropriate evidence when absence is not due to Art. 416^3,
     dispatch-MS acceptance establishing full payment/formalities proof, and destination-MS closure
     confirmation under HG pct. 138^4(2). -/
-def evalArt416_4AlternativeDeliveryProof (f : Art416_4AlternativeProofFacts) :
+def evalArt416s4AlternativeDeliveryProof (f : Art416_4AlternativeProofFacts) :
     Verdict Art416_4AlternativeProofResult :=
   match f.proofPath with
   | .electronicReceiptReportArt416_1_1 =>
@@ -604,7 +604,7 @@ structure Art416_5To6SimplifiedTransitResult where
     and other Member States, standard three-prong compliance for RO-to-RO duty-paid movements
     transiting another Member State (e-SAD + itinerary, receipt attestation, acceptance of controls),
     and mutually agreed simplifications for frequent and regular RO-to-RO transit movements. -/
-def evalArt416_5To416_6SimplifiedAndRoTransit (f : Art416_5To6SimplifiedTransitFacts) :
+def evalArt416s5To416s6SimplifiedAndRoTransit (f : Art416_5To6SimplifiedTransitFacts) :
     Verdict Art416_5To6SimplifiedTransitResult :=
   match f.scenario with
   | .unknown => .value ⟨.needsEvidence⟩
@@ -666,7 +666,7 @@ theorem art416_1_eligibility_requires_request_and_compliant_report
     prevents this report from establishing reimbursement eligibility. -/
 theorem art416_1_failure_to_retain_blocks_compliance
     (arr late : Option Bool) (val : Art416_1ReportValidation) (endOpt subOpt : Option Day) :
-    evalArt416_1ReceiptReportAndRefund
+    evalArt416s1ReceiptReportAndRefund
       ⟨arr, some false, endOpt, subOpt, late, val, some true⟩ =
       .value ⟨.nonCompliantMissingArrivalOrRetentionDutyArt416_1_1_a_b,
               .reimbursementNotEstablishedNoncompliantReportArt416_1_4, none⟩ := by
@@ -678,7 +678,7 @@ theorem art416_1_failure_to_retain_blocks_compliance
     universally blocked and standard Art. 416 applies. -/
 theorem art416_2_available_emcs_blocks_fallback
     (sc : Art416_2OutageScenario) (rest sub val kept : Option Bool) :
-    evalArt416_2DispatchOutageFallback ⟨some false, sc, rest, sub, val, kept⟩ =
+    evalArt416s2DispatchOutageFallback ⟨some false, sc, rest, sub, val, kept⟩ =
       .value ⟨.blockedEmcsAvailableMustUseStandardArt416,
               .notApplicableStandardEmcsActive, .notApplicableStandardEmcsActive⟩ := by
   rfl
@@ -686,7 +686,7 @@ theorem art416_2_available_emcs_blocks_fallback
 /-- **U4 (Art. 416^3)**: Waived fallback filing without a filed report cannot require forwarding. -/
 theorem art416_3_waived_filing_no_copy (prompt waiver rest sub : Option Bool)
     (validation : Option Art416_1ReportValidation) :
-    evalArt416_3FallbackReceiptReport
+    evalArt416s3FallbackReceiptReport
       ⟨.emcsUnavailableInRoAtReceiptArt416_3_1, some true, none, prompt, waiver, rest, sub, validation⟩ =
       .value ⟨.fallbackReceiptFilingWaivedDulyJustifiedArt416_3_1, .notApplicableNoFallbackReportToForward,
               resolveArt416_3Recovery rest sub validation⟩ := by
@@ -694,20 +694,20 @@ theorem art416_3_waived_filing_no_copy (prompt waiver rest sub : Option Bool)
 
 theorem art416_2_unknown_outage_cannot_establish_recovery
     (sc : Art416_2OutageScenario) (rest sub val kept : Option Bool) :
-    evalArt416_2DispatchOutageFallback ⟨none, sc, rest, sub, val, kept⟩ =
+    evalArt416s2DispatchOutageFallback ⟨none, sc, rest, sub, val, kept⟩ =
       .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩ := by
   rfl
 
 theorem art416_3_unknown_trigger_cannot_establish_recovery
     (waiver filed prompt exempt rest sub : Option Bool) (validation : Option Art416_1ReportValidation) :
-    evalArt416_3FallbackReceiptReport ⟨.unknown, waiver, filed, prompt, exempt, rest, sub, validation⟩ =
+    evalArt416s3FallbackReceiptReport ⟨.unknown, waiver, filed, prompt, exempt, rest, sub, validation⟩ =
       .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩ := by
   rfl
 
 /-- **U5 (`Art. 416^4(2)-(3)`)**: Romanian authority endorsement backed by an Art. 416^3(1) fallback
     receipt report and accepted by dispatch MS universally proves completed formalities and excise payment. -/
 theorem art416_4_fallback_endorsed_and_accepted_sufficient (otherOpt : Option Bool) :
-    evalArt416_4AlternativeDeliveryProof
+    evalArt416s4AlternativeDeliveryProof
       ⟨.alternativeRoAuthorityEndorsementArt416_4_2 (some true) (some true) otherOpt (some true)⟩ =
       .value ⟨.provedByAcceptedRoEndorsementSufficientForFormalitiesAndExciseArt416_4_3⟩ := by
   rfl
@@ -715,7 +715,7 @@ theorem art416_4_fallback_endorsed_and_accepted_sufficient (otherOpt : Option Bo
 /-- **U6 (`Art. 416^6(1)`)**: Refusal of controls by consignor or consignee universally breaches
     Art. 416^6(1) for RO-to-RO movements transiting another Member State. -/
 theorem art416_6_1_refused_controls_non_compliant (esadOpt attOpt : Option Bool) :
-    evalArt416_5To416_6SimplifiedAndRoTransit
+    evalArt416s5To416s6SimplifiedAndRoTransit
       ⟨.roToRoViaOtherMsStandardArt416_6_1 esadOpt attOpt (some false)⟩ =
       .value ⟨.nonCompliantMissingArt416_6_1TransitRequirements⟩ := by
   rcases esadOpt with _ | b1 <;> rcases attOpt with _ | b2
@@ -740,20 +740,20 @@ theorem art416_416s6_regressions :
       .value ⟨.blockedSubmittedOutside7WorkingDayWindowPct138_3,
               .noRedirectionRequested, some (ymd 2026 6 4)⟩) ∧
     -- 3. Art. 416^1(1)(c): movement ended 2026-05-28 (Thu) + 5 working days (skipping Sat/Sun + Mon 2026-06-01 holiday) -> 2026-06-05 (Fri)
-    (evalArt416_1ReceiptReportAndRefund
+    (evalArt416s1ReceiptReportAndRefund
       ⟨some true, some true, some (ymd 2026 5 28), some (ymd 2026 6 5), none,
        .verifiedCorrectRegisteredAndForwardedArt416_1_2_b, some true⟩ =
       .value ⟨.compliantRegisteredAndForwardedToConsignorArt416_1_2_3,
               .eligibleForOriginMsReimbursementArt416_1_4, some (ymd 2026 6 5)⟩) ∧
     -- 4. Art. 416^2(1)-(3): outage dispatch permitted + recovered e-SAD replaces fallback + copy kept
-    (evalArt416_2DispatchOutageFallback
+    (evalArt416s2DispatchOutageFallback
       ⟨some true, .initialDispatchOutageArt416_2_1 (some true) (some true) (some true) (some false) none none,
        some true, some true, some true, some true⟩ =
       .value ⟨.fallbackDispatchPermittedUponCentralCustomsSarcPct138_2_1,
               .recoveredEsadReplacesFallbackDocumentArt416_2_2,
               .compliantFallbackCopyKeptArt416_2_3⟩) ∧
     -- 5. Art. 416^6(1): RO-to-RO via other MS compliant when all three cumulative prongs hold
-    (evalArt416_5To416_6SimplifiedAndRoTransit
+    (evalArt416s5To416s6SimplifiedAndRoTransit
       ⟨.roToRoViaOtherMsStandardArt416_6_1 (some true) (some true) (some true)⟩ =
       .value ⟨.roToRoTransitCompliantArt416_6_1⟩) := by
   decide +kernel

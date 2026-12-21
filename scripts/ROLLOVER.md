@@ -58,7 +58,7 @@ The bank publishes the year in one XML file. The rate of the last banking day of
 
 The building and land tax of the stored cities needs the council decision of each fiscal year.
 `councilSupplementaryRate` in `data/parameters/local.json` ends with `published_before` on 1 January of
-the first year without a stored decision. `assessProperty` (`lean/RoFiscal/Articles/LocalProperty.lean`)
+the first year without a stored decision. `evalProperty` (`lean/RoFiscal/Articles/LocalProperty.lean`)
 answers that year with `pendingAct "councilSupplementaryRate"`.
 
 1. For each city in `data/local_tax/cities_2026.csv`, find the council decision (HCL) that sets the rates
@@ -70,8 +70,8 @@ answers that year with `pendingAct "councilSupplementaryRate"`.
    `lean/RoFiscal/Parameters/MunicipalRates.lean` changes only in the rows whose decision changed. The script
    stops on a rate outside 0.08% to 0.2% or below the prior year's rate.
 
-Today the table, `app/backend/municipal.py` (`YEAR = "2026"`) and `assessProperty` hold one fiscal year
-(`schedule2026`). A second stored year needs a schedule per year in that generator and module before
+Today the table, `app/backend/municipal.py` (`YEAR = "2026"`) and `evalProperty` hold one fiscal year
+(`municipalSchedule`). A second stored year needs a schedule per year in that generator and module before
 step 3. Until then, keep 2026 and leave later years pending.
 
 ## 3. A new minimum wage decision, if one appears

@@ -19,7 +19,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Provenance Pinning for All 28 Active Paragraphs of Article 46^2 -/
 
-private def art46s2_gold_cites : List Cite := [
+private def art46s2_cites : List Cite := [
   { art := 4602, para :=  100, textSha := 0xd77947c2aa0c3a12e797e97f471535e1a78d8ea171f396b683a824803a34c8b0 }, -- Art. 46^2(1)
   { art := 4602, para :=  101, textSha := 0x1db21b1ee71a3a86da8ea9933917d7c9e0afca706c0a23964cf3dcf514ebf4bb }, -- Art. 46^2(1^1)
   { art := 4602, para :=  102, textSha := 0xcc749400af6726cfc9a2a4d41822bad924390adbe410c2f252490e8c820877d0 }, -- Art. 46^2(1^2)
@@ -51,8 +51,8 @@ private def art46s2_gold_cites : List Cite := [
 ]
 
 theorem art46s2_gold_cites_fresh :
-    art46s2_gold_cites.all (citeFresh RoFiscal.Generated.CF.T03.tree) = true ∧
-    art46s2_gold_cites.length = 28 := by
+    art46s2_cites.all (citeFresh RoFiscal.Generated.CF.T03.tree) = true ∧
+    art46s2_cites.length = 28 := by
   decide +kernel
 
 /-! ## Shared Calendar & Working-Day Helpers -/
@@ -84,12 +84,12 @@ private def dayOf25thAfterMonths46 (closeDay : Day) (monthsAhead : Nat) : Day :=
   ymd ny nm 25
 
 private def rollCentralBudget46 (raw : Day) : Option Day :=
-  match centralBudgetEffectiveDeadline raw roHolidays2025_2032 with
+  match centralBudgetEffectiveDeadline raw roHolidaysFullSpan with
   | .value d => some d
   | _ => none
 
 private def freeDaysRolled46 (anchor : Day) (n : Nat) : Option Day :=
-  match freeDaysDeadline anchor n roHolidays2025_2032 with
+  match freeDaysDeadline anchor n roHolidaysFullSpan with
   | .value d => some d
   | _ => none
 

@@ -1,5 +1,5 @@
 -- ABOUTME: Verified formalization of Fiscal Code Article 319 (Title VII VAT invoicing: governing law, RO e-Factura, issuance obligations/deadlines, simplified/delegated billing, invoice elements/FX and storage).
--- ABOUTME: Covers Art. 319(1)-(37), Art. 330(1)-(2^1) and HG 1/2016 Title VII pct. 92-99 with CPF Art. 75 working-day deadlines guarded by roHolidays2025_2032, keeping Art. 319(25) and (36) interpretive boundaries explicit.
+-- ABOUTME: Covers Art. 319(1)-(37), Art. 330(1)-(2^1) and HG 1/2016 Title VII pct. 92-99 with CPF Art. 75 working-day deadlines guarded by roHolidaysFullSpan, keeping Art. 319(25) and (36) interpretive boundaries explicit.
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
@@ -9,7 +9,7 @@ import RoFiscal.Procedure.CpfBridge
 namespace RoFiscal.Articles.Art319
 
 open RoFiscal.Core
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict roHolidays2025_2032)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict roHolidaysFullSpan)
 
 /-! ## 1. Statutory Constants & Helpers (Pinned 10 Dec 2026 Snapshot) -/
 
@@ -33,7 +33,7 @@ private def nextMonth15thDeadlines (year month : Nat) : Verdict (Day × Day) :=
   else
     let (ny, nm) := nextMonthYM year month
     let stat := ymd (ny : Int) nm 15
-    Core.Verdict.bind (nextWorkingDayVerdict stat) fun eff => .value (stat, eff)
+    Core.Verdict.bind (evalNextWorkingDayVerdict stat) fun eff => .value (stat, eff)
 
 /-! ## 2. Rule 1 — Governing Invoicing Law, RO e-Factura & Document Recognition (`Art. 319(1), (1^1), (2), (4), (5), (24), (26)-(29)`, `HG pct. 98`) -/
 

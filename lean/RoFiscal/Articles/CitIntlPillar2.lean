@@ -36,7 +36,7 @@ def uniqueCiteKeys : List (Desig × Desig) → Bool
 
 /-- Pinned `normalize_v1` `Cite` digests in `Titlul I` (`RoFiscal.Generated.CF.T01`):
     13 Lane G nodes (`Art. 11(1)-(13)`) + 1 supporting node (`Art. 7`) = 14 nodes. -/
-def citIntlPillar2_gold_cites_T01 : List Cite := [
+def citIntlPillar2_cites_T01 : List Cite := [
   { art :=  700, para :=    0, textSha := 0x4c3296bf69028f4277f9e13da00dafd2a8732c0f2eb1dc568e1f049d8e34c5ad }, -- Art. 7 (pct. 26 affiliated persons)
   { art := 1100, para :=  100, textSha := 0xaa479bb6bb44401409f963294afce3264c49299eb314093cea35916603d884f5 }, -- Art. 11(1)
   { art := 1100, para :=  200, textSha := 0x392adac0d8d7d272df937615f773560589c43609f35faf5210d7fb78699d1869 }, -- Art. 11(2)
@@ -56,7 +56,7 @@ def citIntlPillar2_gold_cites_T01 : List Cite := [
 /-- Pinned `normalize_v1` `Cite` digests in `Titlul II` (`RoFiscal.Generated.CF.T02`):
     65 Lane G nodes (`Art. 22`, `Arts. 36–39`, `Arts. 42^1–42^11`) + 5 supporting nodes
     (`Art. 17`, `Art. 26(1)`, `Art. 31(1),(7),(8)`) = 70 nodes. -/
-def citIntlPillar2_gold_cites_T02 : List Cite := [
+def citIntlPillar2_cites_T02 : List Cite := [
   { art := 1700, para :=    0, textSha := 0x3b5bcc9aa6e464d3cb84c2c77c7f53031c5af0dd4d9d8f75d9287c0012effe2b }, -- Art. 17 (16% CIT)
   { art := 2200, para :=  100, textSha := 0xf16cf565818e42c3dd5a9b2a6b1f2ff0d240864e590e6df1d6b45043a256fcbf }, -- Art. 22(1)
   { art := 2200, para :=  101, textSha := 0x66b1e56956785b30aa47fcd356c5bd6888cf0d8afcadb18afbfecff6fa11fc88 }, -- Art. 22(1^1)
@@ -130,8 +130,8 @@ def citIntlPillar2_gold_cites_T02 : List Cite := [
 ]
 
 /-- Canonical Gold citation registry for Lane G (`14 T01 + 70 T02 = 84` active Fiscal Code nodes). -/
-def citIntlPillar2_gold_cites : List Cite :=
-  citIntlPillar2_gold_cites_T01 ++ citIntlPillar2_gold_cites_T02
+def citIntlPillar2_cites : List Cite :=
+  citIntlPillar2_cites_T01 ++ citIntlPillar2_cites_T02
 
 /-- Pinned provenance digests for consolidated `Legea nr. 431/2023` (doc `277951`, incl. `OG nr. 21/2025`). -/
 def pillar2LawRawSha256 : Nat :=
@@ -141,24 +141,24 @@ def pillar2LawKeyExtractSha256 : Nat :=
   0x6832f471649d420026331639eeac81682ec03458b08776a313bd12aae7512793
 
 theorem citIntlPillar2_gold_cites_count :
-    citIntlPillar2_gold_cites.length = 84 ∧
-    citIntlPillar2_gold_cites_T01.length = 14 ∧
-    citIntlPillar2_gold_cites_T02.length = 70 := by
+    citIntlPillar2_cites.length = 84 ∧
+    citIntlPillar2_cites_T01.length = 14 ∧
+    citIntlPillar2_cites_T02.length = 70 := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
 theorem citIntlPillar2_gold_cites_fresh :
-    citIntlPillar2_gold_cites_T01.all (Corpus.citeFresh RoFiscal.Generated.CF.T01.tree) = true ∧
-    citIntlPillar2_gold_cites_T02.all (Corpus.citeFresh RoFiscal.Generated.CF.T02.tree) = true ∧
-    uniqueCiteKeys (citIntlPillar2_gold_cites.map (fun c => (c.art, c.para))) = true ∧
-    uniqueNats (citIntlPillar2_gold_cites.map (·.textSha)) = true := by
+    citIntlPillar2_cites_T01.all (Corpus.citeFresh RoFiscal.Generated.CF.T01.tree) = true ∧
+    citIntlPillar2_cites_T02.all (Corpus.citeFresh RoFiscal.Generated.CF.T02.tree) = true ∧
+    uniqueCiteKeys (citIntlPillar2_cites.map (fun c => (c.art, c.para))) = true ∧
+    uniqueNats (citIntlPillar2_cites.map (·.textSha)) = true := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
 theorem citIntlPillar2_gold_cites_rejects_single_bit_mutation :
-    citIntlPillar2_gold_cites_T01.all
+    citIntlPillar2_cites_T01.all
       (fun c => !Corpus.citeFresh RoFiscal.Generated.CF.T01.tree { c with textSha := c.textSha ^^^ 1 }) = true ∧
-    citIntlPillar2_gold_cites_T02.all
+    citIntlPillar2_cites_T02.all
       (fun c => !Corpus.citeFresh RoFiscal.Generated.CF.T02.tree { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
@@ -256,7 +256,7 @@ structure HoldingEvidence where
 deriving DecidableEq, Repr
 
 /-- Build verified `HoldingEvidence` from separate capital and voting-rights parcels. -/
-def documentedHolding (ownerId : Nat) (since : Core.Date)
+def evalDocumentedHolding (ownerId : Nat) (since : Core.Date)
     (capitalParcels voteParcels : List OwnershipParcel) : Verdict HoldingEvidence :=
   Core.Verdict.bind (indirectHoldingPct capitalParcels) fun capPct =>
   Core.Verdict.bind (indirectHoldingPct voteParcels) fun votePct =>
@@ -642,7 +642,7 @@ theorem evalFiscalGroupWithImcaFloor_settlement_invariant (ordinaryV : Verdict C
 
 /-- Pro-rata allocation of group-deducted `Art. 22` reinvested profit CIT relief back to members
     for their `Art. 22(5)` reserve transfer (`Art. 42^5(4^2)(b)`). -/
-def allocateGroupArt22Relief (memberClaims : List Rat) (groupDeducted : Rat) : Verdict (List Rat) :=
+def evalAllocateGroupArt22Relief (memberClaims : List Rat) (groupDeducted : Rat) : Verdict (List Rat) :=
   if memberClaims.any (· < 0) || groupDeducted < 0 || memberClaims.sum < groupDeducted then
     .blocked (.conflict 4205 22)
   else if memberClaims.sum == 0 then
@@ -763,7 +763,7 @@ structure GroupRecalculationResult where
 deriving DecidableEq, Repr
 
 /-- Recompute retroactive standalone and surviving-group CIT differences for one period (`Art. 42^8`). -/
-def recalculateExitPeriod (groupFirstYear currentYear : Nat)
+def evalRecalculateExitPeriod (groupFirstYear currentYear : Nat)
     (members : List ReopenedGroupMember)
     (reconstructedSurvivingGroupLosses : List LossVintage)
     (originalGroupCit : Rat) : Verdict GroupRecalculationResult :=
@@ -795,7 +795,7 @@ def recalculateExitPeriod (groupFirstYear currentYear : Nat)
 
 /-- Ordinary dissolution after 5 completed FYs (`Art. 42^7(3)`): responsible legal person inherits
     the unexpired consolidated loss ledger with original vintages preserved. -/
-def ordinaryDissolutionLossTransfer (completedFYs responsibleMemberId : Nat)
+def evalOrdinaryDissolutionLossTransfer (completedFYs responsibleMemberId : Nat)
     (groupClosingLosses : List LossVintage) : Verdict (Nat × List LossVintage) :=
   if completedFYs < 5 then .blocked (.outOfScope 4208)
   else .value (responsibleMemberId, groupClosingLosses)
@@ -810,17 +810,17 @@ profit & clean tax separation), and **Div 7** (`Art. 37` owner/designated/`Nodup
 -/
 
 /-- Statutory default PE duration threshold (`Art. 36(4)`): `6` months when no DTT provides another period. -/
-def peDefaultDurationMonths : Nat := 6
+def permanentEstablishmentDefaultDurationMonths : Nat := 6
 
 /-- Effective PE duration threshold in months (`Art. 36(4)`): DTT threshold if present, else `6` months. -/
-def peEffectiveThresholdMonths (dttMonths : Option Nat) : Nat :=
+def permanentEstablishmentEffectiveThresholdMonths (dttMonths : Option Nat) : Nat :=
   match dttMonths with
   | some m => m
-  | none => peDefaultDurationMonths
+  | none => permanentEstablishmentDefaultDurationMonths
 
 /-- Whether non-resident activity strictly exceeds the PE duration threshold (`Art. 36(4)`). -/
-def peDurationExceeded (activityMonths : Nat) (dttMonths : Option Nat) : Bool :=
-  decide (peEffectiveThresholdMonths dttMonths < activityMonths)
+def isPermanentEstablishmentDurationExceeded (activityMonths : Nat) (dttMonths : Option Nat) : Bool :=
+  decide (permanentEstablishmentEffectiveThresholdMonths dttMonths < activityMonths)
 
 /-- Attributable income, expense and arm's-length transfer adjustment for a Romanian PE (`Arts. 36–37`). -/
 structure PermanentEstablishmentSiteFacts where
@@ -832,12 +832,12 @@ structure PermanentEstablishmentSiteFacts where
 deriving DecidableEq, Repr
 
 /-- Fiscal result attributable to one Romanian PE (`Art. 36(2)-(3)`). -/
-def peSiteFiscalResult (p : PermanentEstablishmentSiteFacts) : Rat :=
+def permanentEstablishmentSiteFiscalResult (p : PermanentEstablishmentSiteFacts) : Rat :=
   p.attributableRevenue - p.deductibleAttributedExpense + p.armLengthAdjustment
 
 /-- Net CIT due at the designated Romanian PE across all Romanian PEs of one foreign legal person
     (`Art. 37(1)-(4)` + `Art. 36(4)` pre-registration Title VI WHT deduction). -/
-def evalDesignatedRomanianPe (ownerId designatedPeId : Nat) (sites : List PermanentEstablishmentSiteFacts)
+def evalDesignatedRomanianPermanentEstablishment (ownerId designatedPeId : Nat) (sites : List PermanentEstablishmentSiteFacts)
     (preRegistrationTitleVIWht : Rat) : Verdict Rat :=
   if !(sites.map (·.establishmentId)).Nodup ||
       !sites.any (·.establishmentId == designatedPeId) ||
@@ -846,7 +846,7 @@ def evalDesignatedRomanianPe (ownerId designatedPeId : Nat) (sites : List Perman
         p.attributableRevenue < 0 || p.deductibleAttributedExpense < 0) then
     .blocked (.conflict 3602 3701)
   else
-    .value (RatUtil.clampNonneg (cit16 ((sites.map peSiteFiscalResult).sum) - preRegistrationTitleVIWht))
+    .value (RatUtil.clampNonneg (cit16 ((sites.map permanentEstablishmentSiteFiscalResult).sum) - preRegistrationTitleVIWht))
 
 /-- `Art. 36(4)` year-end PE duration status. -/
 inductive PermanentEstablishmentDurationStatus where
@@ -863,13 +863,13 @@ inductive PermanentEstablishmentDeferralDisposition where
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 36(4)` deferred PE determination across year-end. -/
-def evalDelayedRomanianPe (status : PermanentEstablishmentDurationStatus) (ownerId designatedPeId : Nat)
+def evalDelayedRomanianPermanentEstablishment (status : PermanentEstablishmentDurationStatus) (ownerId designatedPeId : Nat)
     (fromStartSites : List PermanentEstablishmentSiteFacts) (priorTitleVIWht : Rat) : Verdict PermanentEstablishmentDeferralDisposition :=
   match status with
   | .pendingAtYearEnd => .value .awaitNextYear
   | .durationNotExceeded => .value .outsidePermanentEstablishmentScope
   | .exceeded =>
-      Core.Verdict.bind (evalDesignatedRomanianPe ownerId designatedPeId fromStartSites priorTitleVIWht)
+      Core.Verdict.bind (evalDesignatedRomanianPermanentEstablishment ownerId designatedPeId fromStartSites priorTitleVIWht)
         fun due => .value (.assessFromStart due)
 
 /-- Romanian-source income categories for a foreign legal person without a Romanian PE (`Art. 38(1)`). -/
@@ -925,7 +925,7 @@ structure ForeignCreditResult where
 deriving DecidableEq, Repr
 
 /-- Ordinary per-country foreign tax credit ceiling (`Art. 39(6)`): `min(pos(paid), 16% * pos(base))`. -/
-def ordinaryCreditCap (domesticTaxableBase foreignTaxPaid : Rat) : Rat :=
+def evalOrdinaryCreditCap (domesticTaxableBase foreignTaxPaid : Rat) : Rat :=
   min (RatUtil.clampNonneg foreignTaxPaid) (cit16 domesticTaxableBase)
 
 /-- Whether a `ForeignReliefRoute` is eligible for `Art. 39` foreign tax credit (subject to `Art. 39(6)` proof). -/
@@ -946,7 +946,7 @@ private def ftcGrossCreditFold (buckets : List ForeignTaxBucket) : Verdict Rat :
       Core.Verdict.bind (requireHistoricalFact 39 6 b.paymentDocument) fun hasDoc =>
         if !hasDoc then acc
         else Core.Verdict.bind acc fun prior =>
-          .value (prior + ordinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid))
+          .value (prior + evalOrdinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid))
     (.value (0 : Rat))
 
 /-- Evaluate `Art. 39` country-by-country foreign tax credit and `Art. 39(7)` foreign PE exemption:
@@ -986,7 +986,7 @@ def evalForeignTaxCredits (currentYear : Nat) (domesticCitBeforeCredit : Rat)
         excessRefund := 0 }
 
 /-- Romanian residual CIT on an outward foreign PE of a Romanian company (`Art. 39(2),(7)`). -/
-def evalOutwardForeignPeTax (currentYear countryId : Nat) (treatyMethod : Option ForeignReliefRoute)
+def evalOutwardForeignPermanentEstablishmentTax (currentYear countryId : Nat) (treatyMethod : Option ForeignReliefRoute)
     (peProfit foreignTaxPaid : Rat) (paymentDocument : Option Bool) : Verdict Rat :=
   Core.Verdict.bind (requireHistoricalFact 39 1 treatyMethod) fun route =>
     match route with
@@ -1046,7 +1046,7 @@ inductive FiscalYearAcceleratedWindow where
 deriving DecidableEq, Repr
 
 /-- Whether `Art. 22(9)` permits accelerated depreciation (`Art. 28(5)(b)`) alongside `Art. 22(1)`. -/
-def art22AcceleratedDepEligible2026 (cat : ReinvestedAssetCategory) (win : FiscalYearAcceleratedWindow) : Bool :=
+def art22AcceleratedDepEligible (cat : ReinvestedAssetCategory) (win : FiscalYearAcceleratedWindow) : Bool :=
   let assetOk : Bool := cat == .techEquipmentSubgroup21 || cat == .computersPeripheralsClass229
   let windowOk : Bool := match win with
     | .calendarFiscalYear2026 | .modifiedFiscalYearStartingIn2026 | .litB_revertedToCalendar2026 => true
@@ -1086,7 +1086,7 @@ def evalArt22ReinvestedProfit (i : ReinvestedProfitFacts) : Verdict ReinvestedPr
     if !assetOk then
       .value { qualifyingRelievedProfitBase := 0, exemptCit := 0, remainingCitDue := availableCit }
     else if i.depreciation == .superAcceleratedArt28_8_1 ||
-        (i.depreciation == .acceleratedArt28_5b && !art22AcceleratedDepEligible2026 i.asset i.fy2026Window) then
+        (i.depreciation == .acceleratedArt28_5b && !art22AcceleratedDepEligible i.asset i.fy2026Window) then
       .blocked (.conflict 22 9)
     else
       let investable : Rat :=
@@ -1122,7 +1122,7 @@ def evalArt22DualEducation (i : DualEducationProfitFacts) : Verdict ReinvestedPr
       remainingCitDue := availableCit - exemptTax }
 
 /-- Deductible legal reserve ceiling (`Art. 26(1)(a)`): `min(5% * pos(bookProfit + CIT), pos(capital/5 - existing))`. -/
-def legalReserveCeiling (bookProfitPlusCit paidInCapital existingLegalReserve : Rat) : Rat :=
+def evalLegalReserveCeiling (bookProfitPlusCit paidInCapital existingLegalReserve : Rat) : Rat :=
   min (RatUtil.clampNonneg bookProfitPlusCit * 5 / 100) (RatUtil.clampNonneg (paidInCapital / 5 - existingLegalReserve))
 
 /-- Mandatory year-end reserve allocation under `Art. 22(5)`:
@@ -1295,7 +1295,7 @@ def evalTransferPricing (inp : TpFacts) : Verdict TpResult :=
 
 /-- `Art. 11(1)-(3)` cross-border artificial transaction DTT exclusion: never silently collapses
     the open-textured `artificialTransaction` judgment to a Boolean. -/
-def evalCrossBorderDttArtificiality (txnId : Nat) (isCrossBorder dttNormallyApplies : Bool) :
+def evalCrossBorderTreatyArtificiality (txnId : Nat) (isCrossBorder dttNormallyApplies : Bool) :
     Verdict Bool :=
   if !dttNormallyApplies then .value false
   else if !isCrossBorder then .value true
@@ -1346,7 +1346,7 @@ def pillar2ScopeThresholdEur (y : PriorFiscalYearScopeRecord) : Rat :=
 
 /-- `Art. 2(3)` EUR-to-RON conversion using the December prior-year ECB average FX rate,
     blocking honestly if missing (`none`) or non-positive. -/
-def pillar2ThresholdInRon (thresholdEur : Rat) (priorDecemberEcbAvgFx : Option Rat) : Verdict Rat :=
+def evalPillar2ThresholdInRon (thresholdEur : Rat) (priorDecemberEcbAvgFx : Option Rat) : Verdict Rat :=
   Core.Verdict.bind (requireHistoricalFact 2 3 priorDecemberEcbAvgFx) fun fx =>
     if fx ≤ 0 then .blocked (.conflict 2 3) else .value (thresholdEur * fx)
 
@@ -1482,7 +1482,7 @@ deriving DecidableEq, Repr
 
 /-- Build an ordinary `Art. 30` jurisdictional pool (excluding investment entities per `Art. 30(3)`
     and enforcing separate stateless entity pooling per `Art. 30(4)`). -/
-def buildOrdinaryJurisdictionPool (entities : List ConstituentEntityFigures)
+def evalBuildOrdinaryJurisdictionPool (entities : List ConstituentEntityFigures)
     (sbieAmount additionalTopUpArt33 : Rat) : Verdict JurisdictionPool :=
   let eligible := entities.filter (fun e => !e.isInvestmentEntity)
   if !(entities.map (·.entityId)).Nodup || sbieAmount < 0 || additionalTopUpArt33 < 0 then
@@ -1531,7 +1531,7 @@ deriving DecidableEq, Repr
 
 /-- Determine QDMTT accounting basis (`Art. 17(3)`): local standards only if ALL Romanian CEs use the
     same Romanian accounting standard AND share the group's fiscal year. -/
-def qdmttAccountingBasis (allSameLocalStandard sameFyAsGroup : Bool) : QdmttAccountingBasis :=
+def evalQdmttAccountingBasis (allSameLocalStandard sameFyAsGroup : Bool) : QdmttAccountingBasis :=
   if allSameLocalStandard && sameFyAsGroup then .romanianLocalStandards
   else .groupConsolidatedStandardArt19
 
@@ -2025,9 +2025,9 @@ private theorem map_zero_sum {α : Type} : ∀ xs : List α, (xs.map (fun _ => (
 /-- Universal conservation of `Art. 42^5(4^2)(b)` group `Art. 22` relief pro-rata allocation:
     allocated member shares sum EXACTLY to `groupDeducted`! -/
 theorem allocateGroupArt22Relief_conserves_sum (claims : List Rat) (deducted : Rat) (shares : List Rat)
-    (h : allocateGroupArt22Relief claims deducted = .value shares) :
+    (h : evalAllocateGroupArt22Relief claims deducted = .value shares) :
     shares.sum = deducted := by
-  unfold allocateGroupArt22Relief at h
+  unfold evalAllocateGroupArt22Relief at h
   split at h
   · contradiction
   · split at h
@@ -2061,10 +2061,10 @@ theorem allocateGroupArt22Relief_conserves_sum (claims : List Rat) (deducted : R
 
 /-- Universal ordinary FTC ceiling bounds (`Art. 39(6)`): `0 ≤ credit ≤ pos(paid)` and `credit ≤ 16% * pos(base)`. -/
 theorem ordinaryCreditCap_bounds (base paid : Rat) :
-    0 ≤ ordinaryCreditCap base paid ∧
-    ordinaryCreditCap base paid ≤ RatUtil.clampNonneg paid ∧
-    ordinaryCreditCap base paid ≤ cit16 base := by
-  unfold ordinaryCreditCap cit16 citRate16Rat RatUtil.clampNonneg
+    0 ≤ evalOrdinaryCreditCap base paid ∧
+    evalOrdinaryCreditCap base paid ≤ RatUtil.clampNonneg paid ∧
+    evalOrdinaryCreditCap base paid ≤ cit16 base := by
+  unfold evalOrdinaryCreditCap cit16 citRate16Rat RatUtil.clampNonneg
   grind
 
 private theorem foreignTaxBuckets_partition_sum :
@@ -2123,7 +2123,7 @@ private theorem ftcGrossCreditFold_bounds :
                 Core.Verdict.bind (requireHistoricalFact 39 6 b.paymentDocument) fun hasDoc =>
                   if !hasDoc then ftcGrossCreditFold bs
                   else Core.Verdict.bind (ftcGrossCreditFold bs) fun prior =>
-                    .value (prior + ordinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid)) = .value gross at h
+                    .value (prior + evalOrdinaryCreditCap b.domesticTaxableBase b.foreignTaxPaid)) = .value gross at h
       split at h
       · have ⟨h0, hle⟩ := ftcGrossCreditFold_bounds bs gross hbs h
         exact ⟨h0, Rat.le_trans hle hfilter_le⟩
@@ -2447,8 +2447,8 @@ theorem evalPillar2FullAssessment_foreignIir_invariant_to_initialPhase
     missing holding blocking, multi-vintage FIFO 70% recovery, `≥ 75%` no-exit vs `< 25%` safe harbour +
     `Art. 42^8(4)` tax inspection, `Art. 42^4(3)` mid-year reorg, and signed corrective difference. -/
 theorem gold_reg_div01_to_div04_fiscal_group :
-    let fy24 := calendarFY 2024
-    let fy25 := calendarFY 2025
+    let fy24 := mkCalendarFiscalYear 2024
+    let fy25 := mkCalendarFiscalYear 2025
     let parentM : FiscalGroupMember :=
       ⟨1, .parent, true, none, true, .quarterly, fy24, false, false, false, false⟩
     let subLeapFail : FiscalGroupMember :=
@@ -2496,9 +2496,9 @@ theorem gold_reg_div05_to_div07_pe_and_ftc :
     evalForeignTaxCredits 2026 500 [bExemptLoss] false = .value ⟨0, 0, 0, 100, 0, 0, 0⟩ ∧
     evalForeignTaxCredits 2026 500 [bDE, bBG] false = .value ⟨260, 90, 0, 0, 0, 0, 0⟩ ∧
     -- Div 7:
-    evalDesignatedRomanianPe 10 1 [pe1, peWrongOwner] 0 = .blocked (.conflict 3602 3701) ∧
-    evalDelayedRomanianPe .pendingAtYearEnd 10 1 [pe1] 0 = .value .awaitNextYear ∧
-    evalDelayedRomanianPe .exceeded 10 1 [pe1] 28 = .value (.assessFromStart 100) := by
+    evalDesignatedRomanianPermanentEstablishment 10 1 [pe1, peWrongOwner] 0 = .blocked (.conflict 3602 3701) ∧
+    evalDelayedRomanianPermanentEstablishment .pendingAtYearEnd 10 1 [pe1] 0 = .value .awaitNextYear ∧
+    evalDelayedRomanianPermanentEstablishment .exceeded 10 1 [pe1] 28 = .value (.assessFromStart 100) := by
   decide +kernel
 
 /-- Regression `Div 8–10` (Reinvested Profit & Transfer Pricing): `Art. 22(9)` conflict + `lit. a)-b)`
@@ -2521,14 +2521,14 @@ theorem gold_reg_div08_to_div10_art22_and_tp :
     evalArt22DualEducation ⟨5000, 10000, 0, 2000, 0⟩ = .value ⟨5000, 800, 1200⟩ ∧
     -- Div 9:
     evalArt22RetentionRecapture 15 7 100 .ordinaryDisposal = .value ⟨(15 : Rat) / 2, true, 100, true, true⟩ ∧
-    legalReserveCeiling 100 100 19 = 1 ∧
+    evalLegalReserveCeiling 100 100 19 = 1 ∧
     evalArt22YearEndReserve ((125 : Rat) / 2) 1 (-10) = .value 0 ∧
     -- Div 10:
     evalAffiliatedArt7Pct26 affVotes = .value true ∧
     evalTransferPricing tpMissing = .blocked (.missing [.historicalText 11 4]) ∧
     evalTransferPricing tpBuyer = .value ⟨40, none, true⟩ ∧
     evalTransferPricing tpBuyerCorr = .value ⟨40, some (-40), false⟩ ∧
-    evalCrossBorderDttArtificiality 42 true true = .ask (.artificialTransaction 42) (.value false) (.value true) := by
+    evalCrossBorderTreatyArtificiality 42 true true = .ask (.artificialTransaction 42) (.value false) (.value true) := by
   decide +kernel
 
 /-- Regression `Div 11–17` (Pillar 2 `Legea 431/2023` incl. `OG 21/2025`): leap-year 750M & 4-decimal
@@ -2546,7 +2546,7 @@ theorem gold_reg_div11_to_div17_pillar2 :
     pillar2ScopeThresholdEur leapFY = 750000000 ∧
     pillar2ScopeThresholdEur shortFY = 373950000 ∧
     evalPillar2Scope true true .ordinary false [leapFY, smallFY, shortFY, smallFY] = .value true ∧
-    pillar2ThresholdInRon 750000000 none = .blocked (.missing [.historicalText 2 3]) ∧
+    evalPillar2ThresholdInRon 750000000 none = .blocked (.missing [.historicalText 2 3]) ∧
     -- Div 12:
     evalSbieExclusion ⟨2026, 1, 1⟩ none false ⟨100, 50, 150⟩ = .blocked (.disputed 5201) ∧
     evalSbieExclusion ⟨2026, 1, 1⟩ (some .annualRowByStartYear) false ⟨100, 50, 150⟩ = .value ((168 : Rat) / 10) ∧
@@ -2649,10 +2649,10 @@ theorem gold_audit_tier2_fgik_G2_to_G9_closed :
     let imcaWithSponsor : GroupImcaSettlementFacts := ⟨1000000, 100000, 0, 0⟩
     -- G5 (`Arts. 16, 42^3(1),(2)(c)`): member FY must be well-formed at filing AND aligned with next FY start
     let elected (fy : FiscalYear) : FiscalGroupElection :=
-      ⟨.domesticParent, 1, true, 1, true, false, ⟨2025, 10, 1⟩, calendarFY 2025, ⟨2026, 1, 1⟩,
+      ⟨.domesticParent, 1, true, 1, true, false, ⟨2025, 10, 1⟩, mkCalendarFiscalYear 2025, ⟨2026, 1, 1⟩,
         [⟨1, .parent, true, none, true, .quarterly, fy, false, false, false, false⟩,
          ⟨2, .subsidiary, true, some ⟨1, 75, 0, ⟨2024, 1, 1⟩⟩, true, .quarterly, fy, false, false, false, false⟩]⟩
-    let alignedModFy := modifiedFY 2025 7 1 2026 7 1
+    let alignedModFy := mkModifiedFiscalYear 2025 7 1 2026 7 1
     let electedAlignedMod : FiscalGroupElection :=
       ⟨.domesticParent, 1, true, 1, true, false, ⟨2026, 4, 1⟩, alignedModFy, ⟨2026, 7, 1⟩,
         [⟨1, .parent, true, none, true, .quarterly, alignedModFy, false, false, false, false⟩,
@@ -2715,9 +2715,9 @@ theorem gold_audit_tier2_fgik_G2_to_G9_closed :
     evalTransitionalUtprSafeHarbour 20 ⟨2025, 1, 1⟩ ⟨2026, 1, 31⟩ = .value false ∧
     evalTransitionalUtprSafeHarbour 20 ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ = .value true ∧
     -- G5 assertions (`Arts. 16, 42^3`): FY 2030 filed 2025-10-01 conflicts; July-June misaligned fails; aligned passes!
-    evalFiscalGroupEligibility (elected (calendarFY 2030)) = .blocked (.conflict 4202 4203) ∧
-    evalFiscalGroupEligibility (elected (modifiedFY 2025 7 1 2026 7 1)) = .value false ∧
-    evalFiscalGroupEligibility (elected (calendarFY 2025)) = .value true ∧
+    evalFiscalGroupEligibility (elected (mkCalendarFiscalYear 2030)) = .blocked (.conflict 4202 4203) ∧
+    evalFiscalGroupEligibility (elected (mkModifiedFiscalYear 2025 7 1 2026 7 1)) = .value false ∧
+    evalFiscalGroupEligibility (elected (mkCalendarFiscalYear 2025)) = .value true ∧
     evalFiscalGroupEligibility electedAlignedMod = .value true ∧
     -- G6 assertions (`Art. 36(24)`): UTPR safe harbour zeroes UPE jurisdiction UTPR pool (0 vs 150)!
     evalPillar2FullAssessment { fullBase .noDomesticEntities false with

@@ -68,14 +68,14 @@ def toSpecBIndividualSale
 
 /-- Canonical Romanian rate schedules match identically across SpecA and SpecB, and both certify compliance. -/
 theorem equiv_ro_vat_schedules_and_compliance :
-    toSpecBSchedule roSchedule2025PreAug = roSchedule2025H1 ∧
-    toSpecBSchedule roSchedule2025PostAug = roScheduleCodeFromAug2025 ∧
+    toSpecBSchedule roScheduleBeforeLaw141 = roSchedulePrior ∧
+    toSpecBSchedule roScheduleFromLaw141 = roScheduleCodeFromLaw141 ∧
     toSpecBSchedule roScheduleTransitionalHousing = roScheduleWithHousingTransition ∧
-    isEUCompliantRateSchedule roSchedule2025PreAug = roSchedule2025H1.complies ∧
-    isEUCompliantRateSchedule roSchedule2025PostAug = roScheduleCodeFromAug2025.complies ∧
+    isEUCompliantRateSchedule roScheduleBeforeLaw141 = roSchedulePrior.complies ∧
+    isEUCompliantRateSchedule roScheduleFromLaw141 = roScheduleCodeFromLaw141.complies ∧
     isEUCompliantRateSchedule roScheduleTransitionalHousing = roScheduleWithHousingTransition.complies ∧
-    roSchedule2025H1.complies = true ∧
-    roScheduleCodeFromAug2025.complies = true ∧
+    roSchedulePrior.complies = true ∧
+    roScheduleCodeFromLaw141.complies = true ∧
     roScheduleWithHousingTransition.complies = true := by
   decide +kernel
 
@@ -117,7 +117,7 @@ theorem equiv_art291_four_tracks_universal (cat : VatSupplyCategory) (d : Day) :
   · intro hGe
     have hNotPre : ¬ (d < ymd 2025 1 1) := Int.not_lt.mpr hGe
     rw [vatRateOn_eq]
-    unfold classRateOn vatRateMinValidDay scopeStart vatTransitionDay legea141InForce
+    unfold classRateOn vatRateMinValidDay scopeStart vatTransitionDay law141InForce
     by_cases hH1 : d < ymd 2025 8 1
     · cases cat
       · exact ⟨19, by simp [hNotPre, hH1], by simp [toSpecBRateClass, hNotPre, hH1]⟩
@@ -136,21 +136,21 @@ theorem equiv_art291_four_tracks_universal (cat : VatSupplyCategory) (d : Day) :
 
 /-- Both specs pin the identical `2025-09-01` OG 22/2025 commencement day and the identical ECB 2018-01-18 `4.6480` rate. -/
 theorem equiv_sme_dates_and_ecb_rate :
-    roSme395kEffectiveDay = og22InForce ∧
-    roSme395kEffectiveDay = ymd 2025 9 1 ∧
+    roSmallEnterprise395kEffectiveDay = og22InForce ∧
+    roSmallEnterprise395kEffectiveDay = ymd 2025 9 1 ∧
     ecbRate2018_01_18_ron4 = ecbRon20180118Recorded.ron4 ∧
     ecbRate2018_01_18_ron4 = 46480 := by
   decide +kernel
 
 /-- Universal Art. 284(1),(6) domestic SME cap compliance and exact headroom equivalence across ALL ECB FX rates `r`
     and ALL days `d ≥ 2025-09-01`:
-    - SpecB `domesticCapCompliance d (some r)` returns `complies = true` iff SpecA `roSmeCompliesAtRate r.ron4`;
-    - SpecB `headroomBani * 100` equals SpecA's exact `10^-4 RON` margin `(euSmeDomesticCapEur * r.ron4 - roSmeThresholdRon * 10000)`. -/
+    - SpecB `domesticCapCompliance d (some r)` returns `complies = true` iff SpecA `roSmallEnterpriseCompliesAtRate r.ron4`;
+    - SpecB `headroomBani * 100` equals SpecA's exact `10^-4 RON` margin `(euSmallEnterpriseDomesticCapEur * r.ron4 - roSmallEnterpriseThresholdRon * 10000)`. -/
 theorem equiv_domestic_sme_cap_universal (d : Day) (r : EcbRate) (hGe : og22InForce ≤ d) :
     ∃ c : CapCompliance,
       domesticCapCompliance d (some r) = .value c ∧
-      (c.complies = true ↔ roSmeCompliesAtRate r.ron4) ∧
-      c.headroomBani * 100 = (euSmeDomesticCapEur * r.ron4 : Int) - (roSmeThresholdRon * 10000 : Int) := by
+      (c.complies = true ↔ roSmallEnterpriseCompliesAtRate r.ron4) ∧
+      c.headroomBani * 100 = (euSmallEnterpriseDomesticCapEur * r.ron4 : Int) - (roSmallEnterpriseThresholdRon * 10000 : Int) := by
   have hStartLt : scopeStart < og22InForce := by decide +kernel
   have hNotPre : ¬ (d < scopeStart) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hStartLt) hGe)
   have hNotPreOg : ¬ (d < og22InForce) := Int.not_lt.mpr hGe
@@ -158,10 +158,10 @@ theorem equiv_domestic_sme_cap_universal (d : Day) (r : EcbRate) (hGe : og22InFo
   · unfold domesticCapCompliance roDomesticCapBani directiveDomesticCapBani
     simp [hNotPre, hNotPreOg]
   · simp only [decide_eq_true_eq]
-    unfold roSmeCompliesAtRate roSmeThresholdRon euSmeDomesticCapEur
+    unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
     omega
   · dsimp only
-    unfold euSmeDomesticCapEur roSmeThresholdRon
+    unfold euSmallEnterpriseDomesticCapEur roSmallEnterpriseThresholdRon
     omega
 
 /-- Exact Art. 284(6) boundary witnesses at ECB `4.6480` (80.00 RON headroom), `4.6471` (+3.50 RON), `4.6470` (-5.00 RON),
@@ -169,11 +169,11 @@ theorem equiv_domestic_sme_cap_universal (d : Day) (r : EcbRate) (hGe : og22InFo
 theorem equiv_sme_80_ron_headroom_and_pre_sep2025_cap :
     domesticCapCompliance (ymd 2025 9 1) (some ecbRon20180118Recorded) =
       .value ⟨39500000, 39508000, true, 8000⟩ ∧
-    euSmeDomesticCapEur * ecbRate2018_01_18_ron4 - roSmeThresholdRon * 10000 = 800000 ∧
+    euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 - roSmallEnterpriseThresholdRon * 10000 = 800000 ∧
     domesticCapCompliance (ymd 2025 8 31) (some ecbRon20180118Recorded) =
       .value ⟨30000000, 39508000, true, 9508000⟩ ∧
     roDomesticCapBani (ymd 2025 8 31) = 30000000 ∧
-    roDomesticCapBani (ymd 2025 9 1) = roSmeThresholdBani ∧
+    roDomesticCapBani (ymd 2025 9 1) = roSmallEnterpriseThresholdBani ∧
     domesticCapCompliance (ymd 2026 1 1) (some ⟨46470, by decide⟩) =
       .value ⟨39500000, 39499500, false, -500⟩ ∧
     domesticCapCompliance (ymd 2026 1 1) (some ⟨46471, by decide⟩) =
@@ -185,21 +185,21 @@ theorem equiv_sme_80_ron_headroom_and_pre_sep2025_cap :
 -/
 
 /-- Universal cross-border SME equivalence for ALL days `d ≥ 2025-09-01`, ALL four turnovers, and `hasEx : Bool`:
-    SpecA `crossBorderSmeVerdict` returns `.value true` iff SpecB `crossBorderSme` returns `.value .eligible`. -/
+    SpecA `crossBorderSmallEnterpriseVerdict` returns `.value true` iff SpecB `crossBorderSmallEnterprise` returns `.value .eligible`. -/
 theorem equiv_cross_border_sme_universal
     (d : Day) (pu cu pr cr : Nat) (hasEx : Bool) (hGe : og22InForce ≤ d) :
-    crossBorderSmeVerdict d pu cu pr cr hasEx = .value true ↔
-    crossBorderSme (toSpecBCrossBorderClaim d pu cu pr cr hasEx) = .value .eligible := by
+    crossBorderSmallEnterpriseVerdict d pu cu pr cr hasEx = .value true ↔
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim d pu cu pr cr hasEx) = .value .eligible := by
   have hStartLt : scopeStart < og22InForce := by decide +kernel
   have hNotPreScope : ¬ (d < scopeStart) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hStartLt) hGe)
   have hNotPreOg : ¬ (d < og22InForce) := Int.not_lt.mpr hGe
-  have hNotPreRo : ¬ (d < roSme395kEffectiveDay) := hNotPreOg
+  have hNotPreRo : ¬ (d < roSmallEnterprise395kEffectiveDay) := hNotPreOg
   have hCovered : ¬ (d < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first) :=
     hNotPreScope
-  unfold crossBorderSmeVerdict roCrossBorderSmeEligible crossBorderSme toSpecBCrossBorderClaim
+  unfold crossBorderSmallEnterpriseVerdict roCrossBorderSmallEnterpriseEligible crossBorderSmallEnterprise toSpecBCrossBorderClaim
     roDomesticCapBani decideChecks checkAtMost tally
   simp only [hCovered, hNotPreRo, hNotPreScope, hNotPreOg, ↓reduceIte, Verdict.value.injEq,
-    Bool.and_eq_true, euSmeUnionCapEurCents, roSmeThresholdBani, unionCapEurCents]
+    Bool.and_eq_true, euSmallEnterpriseUnionCapEurCents, roSmallEnterpriseThresholdBani, unionCapEurCents]
   by_cases hPU : pu ≤ 10000000 <;>
   by_cases hCU : cu ≤ 10000000 <;>
   by_cases hPR : pr ≤ 39500000 <;>
@@ -213,33 +213,33 @@ theorem equiv_cross_border_sme_universal
     - On `2025-09-01`: exact caps pass in BOTH, while `+1` cent/ban over ANY cap or `ex = false` fails in BOTH! -/
 theorem equiv_cross_border_sme_boundaries :
     -- 2025-08-31: SpecA blocks, SpecB rejects 395k against 300k cap
-    crossBorderSmeVerdict (ymd 2025 8 31) 10000000 10000000 25000000 39500000 true =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 8 31) 10000000 10000000 25000000 39500000 true =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 8 31) 10000000 10000000 25000000 39500000 true) =
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 8 31) 10000000 10000000 25000000 39500000 true) =
       .value (.ineligible [.roSuppliesOverCap .current 30000000]) ∧
     -- 2025-09-01 exact caps: eligible in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true) =
       .value .eligible ∧
     -- +1 cent over prior-year Union cap: rejected in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true = .value false ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true = .value false ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000001 10000000 39500000 39500000 true) =
       .value (.ineligible [.unionTurnoverOver100k .prior]) ∧
     -- +1 cent over current-year Union cap: rejected in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000001 39500000 39500000 true = .value false ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000001 39500000 39500000 true) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000001 39500000 39500000 true = .value false ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000001 39500000 39500000 true) =
       .value (.ineligible [.unionTurnoverOver100k .current]) ∧
     -- +1 ban over prior-year RO cap: rejected in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true = .value false ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true = .value false ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500001 39500000 true) =
       .value (.ineligible [.roSuppliesOverCap .prior 39500000]) ∧
     -- +1 ban over current-year RO cap: rejected in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500001 true = .value false ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500000 39500001 true) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500001 true = .value false ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 10000000 10000000 39500000 39500001 true) =
       .value (.ineligible [.roSuppliesOverCap .current 39500000]) ∧
     -- ex = false: rejected in BOTH
-    crossBorderSmeVerdict (ymd 2025 9 1) 0 0 0 0 false = .value false ∧
-    crossBorderSme (toSpecBCrossBorderClaim (ymd 2025 9 1) 0 0 0 0 false) =
+    crossBorderSmallEnterpriseVerdict (ymd 2025 9 1) 0 0 0 0 false = .value false ∧
+    crossBorderSmallEnterprise (toSpecBCrossBorderClaim (ymd 2025 9 1) 0 0 0 0 false) =
       .value (.ineligible [.exNotCommunicated]) := by
   decide +kernel
 
@@ -261,11 +261,11 @@ theorem equiv_municipality_housing_rate_universal
   have hAdvLt : ymd 2025 6 1 < ymd 2025 8 1 := by decide +kernel
   rw [evalResidentialHousingRateForBuyer_eq]
   unfold housingRate toSpecBMunicipalitySale
-    legea141Municipality9PctWindow legea161Municipality9PctWindow
-    RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay
-    RoFiscal.Corpus.BatchAProvenance.legea161MunicipalityVatEndDay
+    law141Municipality9PctWindow law161Municipality9PctWindow
+    RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay
+    RoFiscal.Corpus.BatchAProvenance.law161MunicipalityVatEndDay
     transitionalMunicipalityChecks advanceContractCheck decideChecks
-    roStandardRateOn vatTransitionDay legea141InForce legea141HousingEnd legea161HousingEnd
+    roStandardRateOn vatTransitionDay law141InForce law141HousingEnd law161HousingEnd
   rw [legea161_in_force_is_aug_7]
   by_cases hPreAug : d < ymd 2025 8 1
   · exact ⟨9, ⟨pct 9, .art291_2_m_pt4_2025, []⟩,
@@ -364,44 +364,44 @@ theorem equiv_legea161_aug1_6_gap_refund :
         firstQualifyingInGap := some false
         claimDay := claim }
     -- 12 pp spread
-    legea161ArtIIRefundRatePct = 12 ∧ refundRate.num = 1200 ∧ refundRate.den = 10000 ∧
+    law161ArtIIRefundRatePct = 12 ∧ refundRate.num = 1200 ∧ refundRate.den = 10000 ∧
     -- Delivery date boundaries: 2026-07-31 (out), 2026-08-01 / 03 / 06 (in), 2026-08-07 (out)
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 7 31) true true (some true) (some true) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 7 31) true true (some true) (some true) = .value false ∧
     gapRefund (mkIndivRefund (ymd 2026 7 31) (ymd 2026 10 1) (some true) (some true)) =
       .value (.barred [.outsideGapWindow (ymd 2026 7 31)]) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 1) true true (some true) (some true) = .value true ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 1) true true (some true) (some true) = .value true ∧
     gapRefund (mkIndivRefund (ymd 2026 8 1) (ymd 2026 10 1) (some true) (some true)) =
       .value (.refundable 6000000) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) (some true) = .value true ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) (some true) = .value true ∧
     gapRefund (mkIndivRefund (ymd 2026 8 3) (ymd 2026 10 1) (some true) (some true)) =
       .value (.refundable 6000000) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 6) true true (some true) (some true) = .value true ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 6) true true (some true) (some true) = .value true ∧
     gapRefund (mkIndivRefund (ymd 2026 8 6) (ymd 2026 10 1) (some true) (some true)) =
       .value (.refundable 6000000) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 7) true true (some true) (some true) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 7) true true (some true) (some true) = .value false ∧
     gapRefund (mkIndivRefund (ymd 2026 8 7) (ymd 2026 10 1) (some true) (some true)) =
       .value (.barred [.outsideGapWindow (ymd 2026 8 7)]) ∧
     -- Claim date boundary: 2026-09-30 vs 2026-10-01
-    legea161ArtIIRefundClaimableOn (ymd 2026 9 30) = false ∧
+    law161ArtIIRefundClaimableOn (ymd 2026 9 30) = false ∧
     gapRefund (mkIndivRefund (ymd 2026 8 3) (ymd 2026 9 30) (some true) (some true)) =
       .value (.barred [.claimBefore20261001 (ymd 2026 9 30)]) ∧
-    legea161ArtIIRefundClaimableOn (ymd 2026 10 1) = true ∧
+    law161ArtIIRefundClaimableOn (ymd 2026 10 1) = true ∧
     -- First-purchase & paid-21% gates
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) (some false) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) (some false) = .value false ∧
     gapRefund (mkIndivRefund (ymd 2026 8 3) (ymd 2026 10 1) (some true) (some false)) =
       .value (.barred [.notFirstQualifyingDwelling]) ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) none =
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some true) none =
       .blocked (.missing [.transitionalAct 1612026]) ∧
     gapRefund (mkIndivRefund (ymd 2026 8 3) (ymd 2026 10 1) (some true) none) =
       .missing [.firstQualifyingInGap] ∧
-    legea161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some false) (some true) = .value false ∧
+    law161ArtIIRefundEligibleVerdict (ymd 2026 8 3) true true (some false) (some true) = .value false ∧
     gapRefund (mkIndivRefund (ymd 2026 8 3) (ymd 2026 10 1) (some false) (some true)) =
       .value (.barred [.rateNotStandard (pct 9)]) ∧
     -- Municipality Art. II(4) gap refund: eligible with advance contract, barred without
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 3) true true true = true ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 3) true true true = true ∧
     gapRefund (mkMuniRefund (ymd 2026 8 3) (ymd 2026 10 1) true true) =
       .value (.refundable 24000000) ∧
-    legea161MunicipalityGapRefundEligible (ymd 2026 8 3) true true false = false ∧
+    law161MunicipalityGapRefundEligible (ymd 2026 8 3) true true false = false ∧
     gapRefund (mkMuniRefund (ymd 2026 8 3) (ymd 2026 10 1) false true) =
       .value (.barred [.housing .noAdvanceContract]) := by
   decide +kernel

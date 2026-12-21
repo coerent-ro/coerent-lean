@@ -99,7 +99,7 @@ open RoFiscal.Articles.CitResidual (DateSpan)
 -/
 
 /-- All 9 active Fiscal Code Art. 8 paragraphs pinned by SHA-256 against `T01`. -/
-def art8_gold_cites : List Cite := [
+def art8_cites : List Cite := [
   { art := 800, para := 100, textSha := 0x483469b6b742ff9abf8a5e5bf0a930bca0913e064e3e43c8af03ab15a5e98201 }, -- Art. 8(1)
   { art := 800, para := 200, textSha := 0xede271c06fedb1cee635c209e9aceff55fd412bc4523d70e5914634642fbf0f9 }, -- Art. 8(2)
   { art := 800, para := 300, textSha := 0x5ea554361a86ab9804702e7f40da7c4993203f4def13f23c84ad52509513fa3f }, -- Art. 8(3)
@@ -123,12 +123,12 @@ def citeMatchesT01 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art8_gold_cites_fresh :
-    art8_gold_cites.all citeMatchesT01 = true ∧
-    art8_gold_cites.length = 9 := by
+    art8_cites.all citeMatchesT01 = true ∧
+    art8_cites.length = 9 := by
   decide +kernel
 
 theorem art8_gold_cites_mutation_detected :
-    art8_gold_cites.all (fun c =>
+    art8_cites.all (fun c =>
       !citeMatchesT01 { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
@@ -152,7 +152,7 @@ inductive Art8PermanentEstablishmentForm where
 deriving DecidableEq, Repr
 
 /-- Map taxpayer kind to the Art. 8(9) positive establishment form. -/
-def peFormFor (tk : Art8TaxpayerKind) : Art8PermanentEstablishmentForm :=
+def permanentEstablishmentFormFor (tk : Art8TaxpayerKind) : Art8PermanentEstablishmentForm :=
   match tk with
   | .legalEntity => .permanentEstablishment
   | .individual => .fixedBaseIndividual
@@ -167,7 +167,7 @@ inductive Art8FairSaleCheck where
 deriving DecidableEq, Repr
 
 /-- Effective date of `Legea 213/2026` Art. I (`Art. II`: 1 January of the year following entry into force). -/
-def legea213EffDate : Core.Date := ⟨2027, 1, 1⟩
+def law213EffDate : Core.Date := ⟨2027, 1, 1⟩
 
 /-- Evaluate Art. 8(4) lit. d): goods belonging to the nonresident displayed at a non-permanent or
     occasional fair or exhibition sold no later than 1 month after the fair ended
@@ -296,7 +296,7 @@ structure Art8PremisesFacts where
   combinationOverallPreparatoryOrAuxiliary : Option Bool
 deriving DecidableEq, Repr
 
-/-- Structured result for `evalArt8PremisesAndReorgPe`.
+/-- Structured result for `evalArt8PremisesAndReorganizationPermanentEstablishment`.
     `qualifiedUnderArt8s2` reports statutory Art. 8(2) category match separately from ultimate `peExists`! -/
 structure Art8PremisesResult where
   status : Art8PremisesStatus
@@ -312,7 +312,7 @@ private def mkPremisesResult (tk : Art8TaxpayerKind) (st : Art8PremisesStatus)
     (ex q2 excl4 : Option Bool) : Art8PremisesResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
-    | some true => peFormFor tk
+    | some true => permanentEstablishmentFormFor tk
     | some false => .noPermanentEstablishment
     | none => .unresolved
   { status := st, peExists := ex, peForm := form,
@@ -327,7 +327,7 @@ private def mkPremisesResult (tk : Art8TaxpayerKind) (st : Art8PremisesStatus)
       deadline on `litD`, BEFORE testing `combinationOverallPreparatoryOrAuxiliary`;
     - Scopes Art. 33 reorganisation continuation negatives strictly to the tested Art. 33 ground;
     - Maps any individual PE to `fixedBaseIndividual` under Art. 8(9). -/
-def evalArt8PremisesAndReorgPe (f : Art8PremisesFacts) : Art8PremisesResult :=
+def evalArt8PremisesAndReorganizationPermanentEstablishment (f : Art8PremisesFacts) : Art8PremisesResult :=
   let mk := mkPremisesResult f.taxpayerKind
   let finalizePositive (posStatus : Art8PremisesStatus) (isArt8s2 : Bool) (requirePerm : Bool) :
       Art8PremisesResult :=
@@ -467,7 +467,7 @@ inductive Art8ConstructionStatus where
   | invalidCalendarDateOrSpan
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt8ConstructionSitePe` (Art. 8(3), 8(4), 8(8) sentences 3-4, 8(9)). -/
+/-- Input facts for `evalArt8ConstructionSitePermanentEstablishment` (Art. 8(3), 8(4), 8(8) sentences 3-4, 8(9)). -/
 structure Art8ConstructionFacts where
   taxpayerKind : Art8TaxpayerKind
   activityKind : Art8ConstructionActivityKind
@@ -479,7 +479,7 @@ structure Art8ConstructionFacts where
   asOfDate : Option Core.Date
 deriving DecidableEq, Repr
 
-/-- Structured result for `evalArt8ConstructionSitePe`. -/
+/-- Structured result for `evalArt8ConstructionSitePermanentEstablishment`. -/
 structure Art8ConstructionResult where
   status : Art8ConstructionStatus
   peExists : Option Bool
@@ -551,7 +551,7 @@ private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionS
     (lacksOpt : Option Bool) : Art8ConstructionResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
-    | some true => peFormFor tk
+    | some true => permanentEstablishmentFormFor tk
     | some false => .noPermanentEstablishment
     | none => .unresolved
   { status := st, peExists := ex, peForm := form,
@@ -566,7 +566,7 @@ private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionS
     - Certifies PE ONLY when effective end strictly exceeds the 6-month boundary under BOTH inclusive
       counting and CPF Art. 75 / CPC Art. 181(1) pct. 3, flagging BOTH exact boundary seams as disputed;
     - Maps any individual PE to `fixedBaseIndividual` under Art. 8(9). -/
-def evalArt8ConstructionSitePe (f : Art8ConstructionFacts) : Art8ConstructionResult :=
+def evalArt8ConstructionSitePermanentEstablishment (f : Art8ConstructionFacts) : Art8ConstructionResult :=
   let mk := mkConstructionResult f.taxpayerKind
   if f.activityKind == .outsideArt8s3Scope then
     mk .noPermanentEstablishmentOutsideArt8s3Scope (some false) none none none none
@@ -644,7 +644,7 @@ inductive Art8AgentContractScope where
   | provisionOfServices
 deriving DecidableEq, Repr
 
-/-- Decision status for `evalArt8AgentPe`. -/
+/-- Decision status for `evalArt8AgentPermanentEstablishment`. -/
 inductive Art8AgentStatus where
   | permanentEstablishmentEstablishedContractingAuthority
   | permanentEstablishmentEstablishedPrincipalRole2027
@@ -663,7 +663,7 @@ inductive Art8AgentStatus where
   | invalidCalendarDate
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt8AgentPe` covering Art. 8(5)(a)-(b), Art. 8(6), Art. 8(4)(a)-(f) with
+/-- Input facts for `evalArt8AgentPermanentEstablishment` covering Art. 8(5)(a)-(b), Art. 8(6), Art. 8(4)(a)-(f) with
     nonresident ownership check, Art. 8(9), and Legea 213/2026 (effective 2027-01-01).
     Note: `concludedWithoutActiveNegotiation` means lack of negotiation does not disqualify a contract
     concluded by the person in Romania; it NEVER infers local Romanian exercise from foreign head-office action! -/
@@ -689,7 +689,7 @@ structure Art8AgentFacts where
   deliversFromStockInRomaniaOnBehalfOfNonresident : Option Bool
 deriving DecidableEq, Repr
 
-/-- Structured result for `evalArt8AgentPe`. -/
+/-- Structured result for `evalArt8AgentPermanentEstablishment`. -/
 structure Art8AgentResult where
   status : Art8AgentStatus
   peExists : Option Bool
@@ -797,7 +797,7 @@ private def mkAgentResult (tk : Art8TaxpayerKind) (st : Art8AgentStatus)
     (ex l213 indOpt aOpt bOpt : Option Bool) : Art8AgentResult :=
   let form : Art8PermanentEstablishmentForm :=
     match ex with
-    | some true => peFormFor tk
+    | some true => permanentEstablishmentFormFor tk
     | some false => .noPermanentEstablishment
     | none => .unresolved
   { status := st, peExists := ex, peForm := form,
@@ -806,12 +806,12 @@ private def mkAgentResult (tk : Art8TaxpayerKind) (st : Art8AgentStatus)
 
 /-- Evaluate Art. 8(5), 8(6), 8(4)(a)-(f), 8(9), and Legea 213/2026 for a person acting in Romania
     on behalf of a nonresident. -/
-def evalArt8AgentPe (f : Art8AgentFacts) : Art8AgentResult :=
+def evalArt8AgentPermanentEstablishment (f : Art8AgentFacts) : Art8AgentResult :=
   let mk := mkAgentResult f.taxpayerKind
   if !RoFiscal.Articles.CitResidual.CDate.valid f.evalDate then
     mk .invalidCalendarDate none none none none none
   else
-    let is2027 : Bool := decide (legea213EffDate.serial ≤ f.evalDate.serial)
+    let is2027 : Bool := decide (law213EffDate.serial ≤ f.evalDate.serial)
     if !f.actsInRomaniaOnBehalfOfNonresident then
       mk .noPermanentEstablishmentDoesNotActInRomania (some false) (some is2027) none (some false) (some false)
     else
@@ -882,7 +882,7 @@ inductive Art8ControlRelationStatus where
   | controlAloneInsufficientNeedsIndependentCheck
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt8ControlRelationPe` (Art. 8(7) & Art. 8(9)).
+/-- Input facts for `evalArt8ControlRelationPermanentEstablishment` (Art. 8(7) & Art. 8(9)).
     `hasIndependentPeGround` is a separately established caller-supplied conclusion (not derived here). -/
 structure Art8ControlRelationFacts where
   taxpayerKind : Art8TaxpayerKind
@@ -891,7 +891,7 @@ structure Art8ControlRelationFacts where
   hasIndependentPeGround : Option Bool
 deriving DecidableEq, Repr
 
-/-- Structured result for `evalArt8ControlRelationPe`. -/
+/-- Structured result for `evalArt8ControlRelationPermanentEstablishment`. -/
 structure Art8ControlRelationResult where
   status : Art8ControlRelationStatus
   controlAloneCreatesPe : Bool
@@ -903,7 +903,7 @@ deriving DecidableEq, Repr
     in Romania through a PE, or a person otherwise operating in Romania NEVER by itself creates a PE
     (`controlAloneCreatesPe = false`). Overall `peExists` reflects the separately supplied
     `hasIndependentPeGround` conclusion. -/
-def evalArt8ControlRelationPe (f : Art8ControlRelationFacts) : Art8ControlRelationResult :=
+def evalArt8ControlRelationPermanentEstablishment (f : Art8ControlRelationFacts) : Art8ControlRelationResult :=
   match f.hasIndependentPeGround with
   | some false =>
       { status := .noPermanentEstablishmentControlAloneInsufficient
@@ -914,7 +914,7 @@ def evalArt8ControlRelationPe (f : Art8ControlRelationFacts) : Art8ControlRelati
       { status := .permanentEstablishmentExistsOnIndependentGround
         controlAloneCreatesPe := false
         peExists := some true
-        peForm := peFormFor f.taxpayerKind }
+        peForm := permanentEstablishmentFormFor f.taxpayerKind }
   | none =>
       { status := .controlAloneInsufficientNeedsIndependentCheck
         controlAloneCreatesPe := false
@@ -1039,25 +1039,25 @@ def evalArt8ContractRegistrationDuty (f : Art8ContractRegistrationFacts) :
 
 /-- Art. 8(7): Control relationship alone NEVER creates a PE for any input. -/
 theorem art8_control_alone_never_creates_pe (f : Art8ControlRelationFacts) :
-    (evalArt8ControlRelationPe f).controlAloneCreatesPe = false := by
-  unfold evalArt8ControlRelationPe
+    (evalArt8ControlRelationPermanentEstablishment f).controlAloneCreatesPe = false := by
+  unfold evalArt8ControlRelationPermanentEstablishment
   cases f.hasIndependentPeGround with
   | none => rfl
   | some b => cases b <;> rfl
 
-/-- Art. 8(9): Whenever `evalArt8ControlRelationPe` reports an existing PE for an individual,
+/-- Art. 8(9): Whenever `evalArt8ControlRelationPermanentEstablishment` reports an existing PE for an individual,
     its form is always `fixedBaseIndividual`. -/
 theorem art8_control_individual_fixed_base (f : Art8ControlRelationFacts)
     (hind : f.taxpayerKind = .individual)
-    (hpe : (evalArt8ControlRelationPe f).peExists = some true) :
-    (evalArt8ControlRelationPe f).peForm = .fixedBaseIndividual := by
-  unfold evalArt8ControlRelationPe at hpe ⊢
+    (hpe : (evalArt8ControlRelationPermanentEstablishment f).peExists = some true) :
+    (evalArt8ControlRelationPermanentEstablishment f).peForm = .fixedBaseIndividual := by
+  unfold evalArt8ControlRelationPermanentEstablishment at hpe ⊢
   cases h : f.hasIndependentPeGround with
   | none => simp [h] at hpe
   | some b =>
       cases b
       · simp [h] at hpe
-      · simp [peFormFor, hind]
+      · simp [permanentEstablishmentFormFor, hind]
 
 /-- Art. 8(9) helper: `mkPremisesResult` always maps `peExists = some true` for an individual to `fixedBaseIndividual`. -/
 private theorem mkPremisesResult_individual (tk : Art8TaxpayerKind) (st : Art8PremisesStatus)
@@ -1121,7 +1121,7 @@ theorem art8_2027_no_negotiation_never_infers_ro_exercise (f : Art8AgentFacts)
 /-- Kernel-verified regressions for EVERY finding (Changes 1-7) in `Art8`. -/
 theorem art8_review_regressions_and_examples :
     let mkC (tk : Art8TaxpayerKind) (s e : Core.Date) (links : List DateSpan) (asOf : Option Core.Date := none) :=
-      evalArt8ConstructionSitePe {
+      evalArt8ConstructionSitePermanentEstablishment {
         taxpayerKind := tk, activityKind := .constructionSite, excludedByArt8s4 := false,
         startDateEvidence := .contractStartDate, mainStartDate := some s, mainEndDate := some e,
         linkedContracts := links, asOfDate := asOf
@@ -1137,7 +1137,7 @@ theorem art8_review_regressions_and_examples :
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 6, 20⟩ [⟨⟨2026, 6, 1⟩, ⟨2026, 6, 19⟩⟩]).status = .unresolvedOverlappingContractSpans ∧
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 6, 20⟩ [⟨⟨2026, 6, 21⟩, ⟨2026, 6, 27⟩⟩, ⟨⟨2026, 6, 21⟩, ⟨2026, 6, 27⟩⟩]).status = .invalidDuplicateContractSpans ∧
     -- Change 3: Borrowed office without permanence defers (reports Art. 8(2) match separately); false permanence = No PE
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := none,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,
@@ -1145,7 +1145,7 @@ theorem art8_review_regressions_and_examples :
       combinationMembers := [], fairEndDate := none, fairSaleDate := none,
       combinationOverallPreparatoryOrAuxiliary := none
     }).status = .needsPermanenceAndRegularityCheck ∧
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := some false,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,
@@ -1154,7 +1154,7 @@ theorem art8_review_regressions_and_examples :
       combinationOverallPreparatoryOrAuxiliary := none
     }).status = .noPermanentEstablishmentLacksPermanenceOrRegularity ∧
     -- Change 4: Combined purchasing + fair sale (close Jan 15, 2026): Feb 15 = No, Feb 20 = Yes! Customer goods != excluded!
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := some true,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,
@@ -1163,7 +1163,7 @@ theorem art8_review_regressions_and_examples :
       fairEndDate := some ⟨2026, 1, 15⟩, fairSaleDate := some ⟨2026, 2, 15⟩,
       combinationOverallPreparatoryOrAuxiliary := some true
     }).peExists = some false ∧
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := some true,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,
@@ -1172,7 +1172,7 @@ theorem art8_review_regressions_and_examples :
       fairEndDate := some ⟨2026, 1, 15⟩, fairSaleDate := some ⟨2026, 2, 20⟩,
       combinationOverallPreparatoryOrAuxiliary := some true
     }).peExists = some true ∧
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := some true,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,
@@ -1181,7 +1181,7 @@ theorem art8_review_regressions_and_examples :
       combinationOverallPreparatoryOrAuxiliary := none
     }).peExists = some true ∧
     -- Change 5 (PostAbroad0): 2027-01-01 authority=true, exercise=false, no negotiation=true -> No PE!
-    (evalArt8AgentPe {
+    (evalArt8AgentPermanentEstablishment {
       evalDate := ⟨2027, 1, 1⟩, taxpayerKind := .legalEntity,
       actsInRomaniaOnBehalfOfNonresident := true,
       hasIndependentStatus := some false, actsInOrdinaryCourseOfBusiness := some false,
@@ -1199,7 +1199,7 @@ theorem art8_review_regressions_and_examples :
       deliversFromStockInRomaniaOnBehalfOfNonresident := some false
     }).peExists = some false ∧
     -- Change 6 (NoAuthFair): qualifying fair sales (close Mar 15, sale Mar 20), no stock, unknown authority/exercise -> No PE immediately!
-    (evalArt8AgentPe {
+    (evalArt8AgentPermanentEstablishment {
       evalDate := ⟨2026, 4, 1⟩, taxpayerKind := .legalEntity,
       actsInRomaniaOnBehalfOfNonresident := true,
       hasIndependentStatus := some false, actsInOrdinaryCourseOfBusiness := some false,
@@ -1230,7 +1230,7 @@ theorem art8_review_regressions_and_examples :
     (mkC .legalEntity ⟨2026, 7, 1⟩ ⟨2027, 3, 30⟩ [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩] (some ⟨2026, 5, 1⟩)).status = .noPermanentEstablishmentNotYetStartedAsOfDate ∧
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 7, 2⟩ [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩] (some ⟨2026, 7, 2⟩)).status = .unresolvedOverlappingContractSpans ∧
     -- Final review scope note (Change 4): two fair-sale members in combinationMembers cannot silently reuse one date pair!
-    (evalArt8PremisesAndReorgPe {
+    (evalArt8PremisesAndReorganizationPermanentEstablishment {
       taxpayerKind := .legalEntity, premisesKind := .office,
       placeAtDisposalInRomania := some true, hasDegreeOfPermanenceAndRegularity := some true,
       enteredArt33Reorganisation := none, continuesActivityWithAssetsAndLiabilities := none,

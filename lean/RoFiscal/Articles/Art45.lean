@@ -41,7 +41,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Provenance Pinning for All 27 Active Paragraphs of Article 45 -/
 
-private def art45_gold_cites : List Cite := [
+private def art45_cites : List Cite := [
   { art := 4500, para :=  100, textSha := 0x3748d3462a2d35dfc45c3ab173cdd81250ff319da5373566ce6ba52864a26162 }, -- Art. 45(1)
   { art := 4500, para :=  200, textSha := 0xc708e0a285a2950554095df7dc4addfd452c4272fc92c0155635c25c06595b87 }, -- Art. 45(2)
   { art := 4500, para :=  300, textSha := 0x6fd0114a99d74cd735ac59f3a0442336dc9ffceb3a74d9b439b4b87004911386 }, -- Art. 45(3)
@@ -82,7 +82,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art45_gold_cites_fresh :
-    art45_gold_cites.all citeMatchesT02 = true := by
+    art45_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## Shared Calendar & Working-Day Helpers (`CPF Art. 75` & `CPF Art. 155(2)`) -/
@@ -96,9 +96,9 @@ private def credibleDay45 (d : Day) : Bool :=
 /-- Guarded central-budget deadline adjustment (`CPF Art. 155(2)` + `CPF Art. 75`):
     when the statutory due date falls on 25 December, substitutes 21 December or the preceding
     working day (`2025-12-19`, `2026-12-21`, `2027-12-21`); otherwise rolls forward to the next
-    working day on weekends and Romanian public holidays within `roHolidays2025_2032`. -/
+    working day on weekends and Romanian public holidays within `roHolidaysFullSpan`. -/
 private def rollCentralBudget45 (raw : Day) : Option Day :=
-  match centralBudgetEffectiveDeadline raw roHolidays2025_2032 with
+  match centralBudgetEffectiveDeadline raw roHolidaysFullSpan with
   | .value d => some d
   | _ => none
 
@@ -1062,7 +1062,7 @@ theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
 /-- `Art. 45(21^3)` transitional recovery: existing assets at `2025-12-31` (or last day of modified FY
     ending in 2026) with entry value in the verbatim closed interval `[2,500, 5,000]` continue recovering
     remaining unamortized value over remaining normal useful life. -/
-def evalArt45_21_sup3_Transitional (fy : InventoryFiscalYear) (entryDay : Day)
+def evalArt45Para21s3Transitional (fy : InventoryFiscalYear) (entryDay : Day)
     (disposalDay : Option Day) (entryValue : Rat) (rec : TransitionalRecovery) :
     Option TransitionalRecovery := do
   let cutoff ← fy.cutoffDay

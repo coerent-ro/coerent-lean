@@ -36,7 +36,7 @@ open RoFiscal.Articles.ProfitDeep (DebtorProceeding FacilityReserveUse)
 
 /-! ## 1. Provenance Pinning for All 13 Active Paragraphs of Article 26 -/
 
-private def art26_gold_cites : List Cite := [
+private def art26_cites : List Cite := [
   { art := 2600, para :=  100, textSha := 0x9464e2597291482116029d1abb277cfc1e9e40ac4bf166c812be31dd94c94cab }, -- Art. 26(1)
   { art := 2600, para :=  200, textSha := 0x331d001d376ac6d546125085f2a4b6850d943c77c93303a6b473e4fd0288229c }, -- Art. 26(2)
   { art := 2600, para :=  300, textSha := 0xd43ec54027a9b1a5bc2397acd8083757c407feb7ab5dfe78560ed2310e88ef37 }, -- Art. 26(3)
@@ -63,7 +63,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art26_gold_cites_fresh :
-    art26_gold_cites.all citeMatchesT02 = true := by
+    art26_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## 1b. Core Art. 26 Legal Reserve, Receivable Impairment & Art. 26(9^1) Lockup -/
@@ -883,7 +883,7 @@ deriving DecidableEq, Repr
     under `Art. 32(1)(d),(6)(f)`. Rejects inconsistent reorganization evidence (such as `assumed > 0`
     when `transfereeAssumesUnderArt26 = some false`, or reorganization assumption on a non-reorg
     event), supports partial assumption, and tracks HG pct. 21 transfer statement duty. -/
-def evalArt26ProvisionReversalAndReorg (f : ProvisionReversalFacts) : ProvisionReversalResult :=
+def evalArt26ProvisionReversalAndReorganization (f : ProvisionReversalFacts) : ProvisionReversalResult :=
   let red := RatUtil.clampNonneg f.reducedOrCancelledAmountLei
   let dedPortion := RatUtil.minRat red (RatUtil.clampNonneg f.previouslyDeductedPortionLei)
   let nonDedPortion := red - dedPortion
@@ -1152,17 +1152,17 @@ private def credibleYear (y : Nat) : Bool :=
 private def credibleDay (d : Day) : Bool :=
   decide (ymd 2000 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
-private def regularModFyEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
+private def regularModFiscalYearEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
   let (cy, cm, cd) := Core.dayToYmd cutoff
   let isMonthEnd := cd == daysInMonth cy cm
   let targetDim := daysInMonth (fyEndYear : Int) cm
   let targetDay := if isMonthEnd then targetDim else min cd targetDim
   ymd (fyEndYear : Int) cm targetDay
 
-private def regularModFyStartDay (cutoff : Day) (fyEndYear : Nat) : Day :=
-  regularModFyEndDay cutoff (fyEndYear - 1) + 1
+private def regularModFiscalYearStartDay (cutoff : Day) (fyEndYear : Nat) : Day :=
+  regularModFiscalYearEndDay cutoff (fyEndYear - 1) + 1
 
-private def earliestFyStartDay (fyType : FiscalYearKind) (fyEndYear : Nat) : Day :=
+private def earliestFiscalYearStartDay (fyType : FiscalYearKind) (fyEndYear : Nat) : Day :=
   match fyType with
   | .calendarYear => ymd fyEndYear 1 1
   | .modifiedFiscalYear => ymd (fyEndYear - 1) 1 2
@@ -1171,11 +1171,11 @@ private def trancheStructurallyValid (fyType : FiscalYearKind) (t : Art26s9s1Res
   credibleYear t.constitutionFyEndYear &&
   credibleDay t.registrationDay &&
   decide (0 ≤ t.balanceLei) &&
-  decide (earliestFyStartDay fyType t.constitutionFyEndYear ≤ t.registrationDay)
+  decide (earliestFiscalYearStartDay fyType t.constitutionFyEndYear ≤ t.registrationDay)
 
-private def useDayValidForFy (fyType : FiscalYearKind) (useFyEndYear : Nat) (uDay : Day) : Bool :=
+private def useDayValidForFiscalYear (fyType : FiscalYearKind) (useFyEndYear : Nat) (uDay : Day) : Bool :=
   credibleDay uDay &&
-  decide (earliestFyStartDay fyType useFyEndYear ≤ uDay ∧ uDay ≤ ymd useFyEndYear 12 31)
+  decide (earliestFiscalYearStartDay fyType useFyEndYear ≤ uDay ∧ uDay ≤ ymd useFyEndYear 12 31)
 
 private structure EffectiveLot where
   effDay : Day
@@ -1325,7 +1325,7 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
     let useDayInvalid : Bool :=
       match f.useDay with
       | none => false
-      | some uDay => !useDayValidForFy f.fiscalYearType f.useFyEndYear uDay
+      | some uDay => !useDayValidForFiscalYear f.fiscalYearType f.useFyEndYear uDay
     if modCutoffInvalid || useDayInvalid || f.amountUsedLei < 0 then
       ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
     else if !f.tranches.all (fun t => decide (t.constitutionFyEndYear ≤ f.useFyEndYear)) then
@@ -1344,16 +1344,16 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
               let badUse := match f.useDay with
                 | none => false
                 | some uDay =>
-                    !decide (regularModFyStartDay cutoff f.useFyEndYear ≤ uDay ∧
-                             uDay ≤ regularModFyEndDay cutoff f.useFyEndYear)
+                    !decide (regularModFiscalYearStartDay cutoff f.useFyEndYear ≤ uDay ∧
+                             uDay ≤ regularModFiscalYearEndDay cutoff f.useFyEndYear)
               let badTrancheStart := f.tranches.any (fun t =>
-                !decide (regularModFyStartDay cutoff t.constitutionFyEndYear ≤ t.registrationDay))
+                !decide (regularModFiscalYearStartDay cutoff t.constitutionFyEndYear ≤ t.registrationDay))
               badUse || badTrancheStart
           | _, _, _ => false
         let regAfterModUseEnd : Bool :=
           match f.fiscalYearType, f.hasArt16IrregularFyChangeInWindow, f.modifiedFy2026CutoffDay, f.useDay with
           | .modifiedFiscalYear, some false, some cutoff, none =>
-              f.tranches.any (fun t => decide (regularModFyEndDay cutoff f.useFyEndYear < t.registrationDay))
+              f.tranches.any (fun t => decide (regularModFiscalYearEndDay cutoff f.useFyEndYear < t.registrationDay))
           | _, _, _, _ => false
         if regModInvalid then
           ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
@@ -1378,8 +1378,8 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
             let useWindowStart : Day :=
               match f.fiscalYearType, f.hasArt16IrregularFyChangeInWindow, f.modifiedFy2026CutoffDay with
               | .modifiedFiscalYear, some false, some cutoff =>
-                  regularModFyStartDay cutoff f.useFyEndYear
-              | _, _, _ => earliestFyStartDay f.fiscalYearType f.useFyEndYear
+                  regularModFiscalYearStartDay cutoff f.useFyEndYear
+              | _, _, _ => earliestFiscalYearStartDay f.fiscalYearType f.useFyEndYear
             let needsUseDay : Bool :=
               f.useDay == none &&
               f.tranches.any (fun t => decide (useWindowStart ≤ t.registrationDay))
@@ -1540,9 +1540,9 @@ theorem art26_worked_examples :
       proceeding := .ordinary
     }).status = .needsEvidence ∧
     -- Art. 26(5): XDenied (assumption=false with assumed=2000) & XOtherYes rejected!
-    (evalArt26ProvisionReversalAndReorg ⟨10000, 3000, .mergerDivisionOrQualifyingBranchTransfer, some false, some 2000⟩).decision =
+    (evalArt26ProvisionReversalAndReorganization ⟨10000, 3000, .mergerDivisionOrQualifyingBranchTransfer, some false, some 2000⟩).decision =
       .invalidAssumedAmount ∧
-    (evalArt26ProvisionReversalAndReorg ⟨10000, 3000, .otherReductionOrCancellation, some true, some 2000⟩).decision =
+    (evalArt26ProvisionReversalAndReorganization ⟨10000, 3000, .otherReductionOrCancellation, some true, some 2000⟩).decision =
       .invalidReorganizationEvidence ∧
     -- Art. 26(6): BookOnly / XTangibleNoDed (2004-01-02, dep 0, disp 900, no deductible expense) -> 0!
     (evalArt26RevaluationReserveTaxation ⟨.para6_tangibleFixedAssetOrLand, ymd 2004 1 2, none, 0, 900, some false, none, false, none⟩) =

@@ -147,7 +147,7 @@ structure Art412SuspensiveResult where
 deriving DecidableEq, Repr
 
 private def withinExciseTerm (start : Core.Date) (months : Nat) (day : Day) : Option Bool :=
-  match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (dateAddMonths start months) with
+  match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (dateAddMonths start months) with
   | .value deadline => some (decide (day ≤ deadline))
   | _ => none
 
@@ -624,7 +624,7 @@ deriving DecidableEq, Repr
     Verifies Romanian prior release, delivery to another EU MS, Art. 416 e-SAD, 2-working-day
     prior customs notice, removal minutes, certified copy 3, provenance, Romanian payment proof, confirmation of
     exigibility & collection, and formal refund request ("la cerere"). -/
-def evalArt414_7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7OriginRefundResult :=
+def evalArt414Para7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7OriginRefundResult :=
   if f.previouslyReleasedForConsumptionInRo = some false then
     ⟨.notEligibleNotReleasedForConsumptionInRo, .notApplicable⟩
   else if f.deliveredToOtherEuMs = some false then
@@ -1134,13 +1134,13 @@ theorem art419_4_refund_and_guarantee_require_collection (f : Art419Irregularity
   unfold evalArt419DutyPaidIrregularity
   repeat' first | exact located | split | simp [noArt419Charge, unresolved419]
 
-private def d2026_01_10 : Core.Date := ⟨2026, 1, 10⟩
-private def d2026_06_01 : Core.Date := ⟨2026, 6, 1⟩
+private def testDateJan10 : Core.Date := ⟨2026, 1, 10⟩
+private def testDateJun01 : Core.Date := ⟨2026, 6, 1⟩
 
 /-- A non-working end date extends each term through the next Romanian working day. -/
 theorem art412_419_calendar_examples :
-    withinExciseTerm d2026_01_10 4 (ymd 2026 5 11) = some true ∧
-    withinExciseTerm d2026_01_10 4 (ymd 2026 5 12) = some false ∧
+    withinExciseTerm testDateJan10 4 (ymd 2026 5 11) = some true ∧
+    withinExciseTerm testDateJan10 4 (ymd 2026 5 12) = some false ∧
     withinExciseTerm ⟨2026, 6, 4⟩ 1 (ymd 2026 7 6) = some true ∧
     withinExciseTerm ⟨2026, 1, 13⟩ 36 (ymd 2029 1 15) = some true ∧
     withinExciseTerm ⟨2026, 1, 24⟩ 36 (ymd 2029 1 25) = some true ∧
@@ -1151,13 +1151,13 @@ theorem art412_419_calendar_examples :
 theorem art412_419_examples :
     -- 1. Art. 412(4)+(6): Unaware guarantor proves actual MS within 1 month of notice -> reallocates to actual MS & informs dispatch
     (evalArt412SuspensiveIrregularity
-      ⟨d2026_01_10, 40, .incompleteMovementWithArt340_1_aRelease, none, none,
+      ⟨testDateJan10, 40, .incompleteMovementWithArt340_1_aRelease, none, none,
        .nonArrivalNoIrregularityDetectedInTransit,
-       .guarantorProofOfActualPlace d2026_06_01 (ymd 2026 6 20) 276 (some true) (some true),
+       .guarantorProofOfActualPlace testDateJun01 (ymd 2026 6 20) 276 (some true) (some true),
        none, none⟩).status = .reallocatedToActualMsViaGuarantorProofArt412_6 ∧
     -- 2. Art. 412(7): Later actual MS identified within 3 years of departure with collection proof -> refund/remission
     (evalArt412SuspensiveIrregularity
-      ⟨d2026_01_10, 40, .incompleteMovementWithArt340_1_aRelease, none, none,
+      ⟨testDateJan10, 40, .incompleteMovementWithArt340_1_aRelease, none, none,
        .detectedAtUnknownOccurrencePlace 348 (ymd 2026 1 15),
        .noneSubmitted, some (ymd 2027 5 1, 276), some true⟩).refundRemissionStatus =
       .refundOrRemitInPriorChargingMsArt412_7 ∧
@@ -1176,7 +1176,7 @@ theorem art412_419_examples :
        .certifiedConsigneeArt414s1_1,
        .destinationReceiptDateArt414_5_6 642 (ymd 2026 4 5)⟩ ∧
     -- 5. Art. 414(7) + HG pct. 122: RO duty-paid delivered to other EU MS with all proofs & request -> 30-day CPF 168 refund
-    (evalArt414_7OriginRefund
+    (evalArt414Para7OriginRefund
       ⟨some true, some true, some true, some true, .markedWithCustomsRemovalMinutesPt122_4,
        some true, some true, some true, some true, some true⟩).status = .eligibleFor30DayRefundDecisionCpf168 ∧
     -- 6. Art. 418(1)+(3)+(4): Total destruction by force majeure in other MS, location unknown, proof satisfactory -> detection MS authority & full guarantee release
@@ -1190,7 +1190,7 @@ theorem art412_419_examples :
     -- 7. Art. 419(2)+(3)+(4): Detected in 348, actual MS 276 found within 3 years of acquisition, collected & requested -> reallocated, joint liability, origin refund & dest guarantee release
     evalArt419DutyPaidIrregularity
       ⟨.commercialDutyPaidArt414_1, some true, some false, some true, some false, some false,
-       d2026_01_10, .detectedUnknownOccurrence 348 (some (ymd 2028 1 10, 276)),
+       testDateJan10, .detectedUnknownOccurrence 348 (some (ymd 2028 1 10, 276)),
        some true, some true, some true, some true⟩ =
       ⟨.reallocatedToActualMsWithin3YearsOfAcquisitionArt419_2,
        .actualIrregularityMs 276,

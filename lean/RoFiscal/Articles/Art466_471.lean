@@ -14,7 +14,7 @@ namespace RoFiscal.Articles.Art466_471
 
 open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.Articles.Art478 (BucharestSector)
-open RoFiscal.Procedure.CpfBridge (civilFromDays nextWorkingDayVerdict freeDaysDeadline)
+open RoFiscal.Procedure.CpfBridge (civilFromDays evalNextWorkingDayVerdict freeDaysDeadline)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 31 Paragraphs of Arts. 466 & 471)
@@ -124,7 +124,7 @@ private def statutory25thFollowingMonth (y : Int) (m : Nat) : Day :=
 
 /-- Classify inclusive contract interval `[startDay, endDay]` against exact Romanian calendar month
     and calendar year boundaries (`Codul civil Art. 2552`). -/
-private def classifyArt466ContractDuration (startDay endDay : Day) : Verdict Art466ContractDurationClass :=
+private def evalArt466ContractDuration (startDay endDay : Day) : Verdict Art466ContractDurationClass :=
   if endDay < startDay then
     .blocked (.conflict 46608 46609)
   else
@@ -386,7 +386,7 @@ def evalArt466LandFeeDeclaration
   let _ := (registeredWithOcpi, exemptOrReducedUnderTitleIX)
   match event with
   | .newLandFeeContract _ domainOpt pubHolderOpt subtransferOpt startDay endDay =>
-      Core.Verdict.bind (classifyArt466ContractDuration startDay endDay) fun durClass =>
+      Core.Verdict.bind (evalArt466ContractDuration startDay endDay) fun durClass =>
         -- Decisive exclusions come first, so an irrelevant unknown never blocks them.
         match domainOpt, pubHolderOpt, subtransferOpt with
         | some false, _, _ | _, some true, _ =>
@@ -401,14 +401,14 @@ def evalArt466LandFeeDeclaration
                 match durClass with
                 | .shorterThanOneMonth =>
                     let statDue := statutory25thFollowingMonth sY sM
-                    Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                       .value ⟨true, .grantingPublicLawEntity, office, some durClass,
                         some statDue, some effDue, some startDay, true, true, false, false⟩
                 | .exactlyOneMonth =>
                     .blocked (.disputed 46608)
                 | .overOneMonthUpToOneYear =>
                     let statDue := statutory25thFollowingMonth sY sM
-                    Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                    Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                       .value ⟨true, .nonPublicLawContractHolder, office, some durClass,
                         some statDue, some effDue, some startDay, true, false, false, false⟩
                 | .overOneYear =>
@@ -425,7 +425,7 @@ def evalArt466LandFeeDeclaration
           let (mY, mM, _) := civilFromDays modDay
           let statDue := statutory25thFollowingMonth mY mM
           -- `(10)` sets only the filing deadline, not the day from which the changed fee is owed.
-          Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+          Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
             .value ⟨true, .personOwingLandFee, office, none,
               some statDue, some effDue, none, true, false, false, false⟩
 
@@ -682,7 +682,7 @@ def evalArt471VehicleDeclaration
       else
         -- `(5)` counts "30 de zile, inclusiv": the 30th day itself is the deadline, with no free day added.
         let raw30 := changeDay + 30
-        Core.Verdict.bind (nextWorkingDayVerdict raw30) fun effDue =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict raw30) fun effDue =>
           let (cY, _, _) := civilFromDays changeDay
           .value ⟨true, office, false, true, changeDay, some raw30, some effDue,
             some (ymd (cY + 1) 1 1), none, false, false, isDomicileChange, false⟩
@@ -746,7 +746,7 @@ theorem art466_471_30day_deadline_lower_bound (eventDay dueDay : Day)
         · dsimp [Day]
           omega
   unfold freeDaysDeadline at h
-  unfold RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict at h
+  unfold RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict at h
   dsimp only at h
   split at h
   · cases h

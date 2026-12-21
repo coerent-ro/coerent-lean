@@ -39,11 +39,11 @@ deriving DecidableEq, Repr
 
 /-- Official 2026 INS IPC Total (`Oct 2024–Sep 2025 / Oct 2014–Sep 2015`, rounded factor `1.6202`),
     computed directly from the cryptographically pinned 24-month INS series sums in
-    `RoFiscal.Corpus.BatchBProvenance` (`insCpi2026CurSum100 = 790361762`, `insCpi2026RefSum100 = 487816535`,
-    SHA-256 `insCpi2026SeriesSha256Hex`); used strictly for calendar year `2026`. -/
-def ins2026 : CpiEvidence :=
-  let current : Rat := ((insCpi2026CurSum100 : Int) : Rat) / 100
-  let reference : Rat := ((insCpi2026RefSum100 : Int) : Rat) / 100
+    `RoFiscal.Corpus.BatchBProvenance` (`insCpiCurSum100 = 790361762`, `insCpiRefSum100 = 487816535`,
+    SHA-256 `insCpiSeriesSha256Hex`); used strictly for calendar year `2026`. -/
+def insCpiEvidence : CpiEvidence :=
+  let current : Rat := ((insCpiCurSum100 : Int) : Rat) / 100
+  let reference : Rat := ((insCpiRefSum100 : Int) : Rat) / 100
   ⟨2025, roundHalfUpCents (100 * current / reference) / 100⟩
 
 end RoFiscal.Articles.TitleVIII
@@ -245,7 +245,7 @@ private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (r
       replacement schedules are never backdated.
     - Freezes Annex 1 rows 10–12 (leaded/unleaded petrol, diesel, Art. 355(5) motor heavy fuel oil) in
       `applicationYear == 2026` under `Legea 141/2025 Art. V(1)`, returning the enacted base rate unchanged.
-    - Pins official INS 2026 CPI (`ins2026.factor = 1.6202`) for `applicationYear == 2026` indexed rows
+    - Pins official INS 2026 CPI (`insCpiEvidence.factor = 1.6202`) for `applicationYear == 2026` indexed rows
       13–18 (rejecting contradictory 2026 CPI inputs such as `0.99` with `.contradictsPinned2026Cpi`).
     - Keeps arithmetic and the nominal statutory schedule date (`nominalScheduleEffectiveDay`) separate from
       INS/MF procedural timing evidence (`proceduralTimingStatus`), preserving `.pendingEvidence` whenever
@@ -464,10 +464,10 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
             mfLatestDeadlineMet := mfLatestMet
             proceduralTimingStatus := timingOut }
         else if f.applicationYear == 2026 then
-          -- Pinned official INS 2026 CPI factor (`1.6202`) per `TitleVIII.ins2026`.
+          -- Pinned official INS 2026 CPI factor (`1.6202`) per `TitleVIII.insCpiEvidence`.
           match f.cpiFactor with
           | some factor =>
-              if factor != RoFiscal.Articles.TitleVIII.ins2026.factor then
+              if factor != RoFiscal.Articles.TitleVIII.insCpiEvidence.factor then
                 let (insMet, mfUsualMet, mfLatestMet, _, _) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false
                 { status := .contradictsPinned2026Cpi
@@ -485,7 +485,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               else
                 let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-                let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.ins2026.factor
+                let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.insCpiEvidence.factor
                 let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
                 { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                   nominalScheduleEffectiveDay := .determined effDay
@@ -502,7 +502,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           | none =>
               let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                 evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-              let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.ins2026.factor
+              let unrounded := f.annex1BaseRateLei * RoFiscal.Articles.TitleVIII.insCpiEvidence.factor
               let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
               { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                 nominalScheduleEffectiveDay := .determined effDay
@@ -1846,7 +1846,7 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
 
 /-- `Art. 342(1), (3), (4)` & `Legea 141/2025 Art. V(1)`:
     - 2026 fuel rows 10–12 (unleaded 3059.80, diesel 2804.29) stay frozen (never indexed by 1.6202).
-    - 2026 electricity (2.37) indexes via pinned `ins2026` (1.6202) to 3.84; contradictory 2026 CPI `0.99` is rejected.
+    - 2026 electricity (2.37) indexes via pinned `insCpiEvidence` (1.6202) to 3.84; contradictory 2026 CPI `0.99` is rejected.
     - 2027 half-up rounding (`10.044 -> 10.04`, `10.045 -> 10.05`) and September comparison-year timing bounds hold. -/
 theorem art342_cpi_freeze_pinned_2026_and_rounding :
     let unleaded2026 := evalArt342CpiIndexation {

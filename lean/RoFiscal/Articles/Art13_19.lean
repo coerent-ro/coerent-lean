@@ -157,7 +157,7 @@ deriving DecidableEq, Repr
     economic activities, owners' association common-property exploitation, and local cult unit
     Law 489/2006 statutory uses under `(2)(l)`) and `Art. 14(a)-(c)` territorial profit scope
     (worldwide, PE-attributable / designated PE, or Art. 12(h) profit). -/
-def evalArt13_14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art13_14ScopeResult :=
+def evalArt13And14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art13_14ScopeResult :=
   let mkSubj (sc : Art14TerritorialScope) (baseOpt : Option Rat) : Art13_14ScopeResult :=
     let baseOut : Art13_19AmountStatus :=
       match baseOpt with
@@ -612,7 +612,7 @@ def imcaFirstCoveredYear : Nat := 2025
     The exchange rate is the one "valabil la închiderea exercițiului financiar în care s-au înregistrat
     veniturile" (`Art. 18^1(1)`): for a calendar fiscal year the stored BNR rate of the day before it starts,
     which a given rate never replaces; for a modified fiscal year the rate the caller gives. -/
-def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
+def evalArt18s1ImcaRateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
   if f.fiscalYearStartYear < imcaFirstCoveredYear then
     .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
   else if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
@@ -951,15 +951,15 @@ theorem art18s1_17_repealed_after_sunset
     (f : Art18s1ImcaFacts)
     (hEq : f.fiscalYearEndYear = f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0))
     (hGt : f.fiscalYearStartYear > 2026) :
-    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
+    evalArt18s1ImcaRateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
   have hCovered : ¬ f.fiscalYearStartYear < imcaFirstCoveredYear := by unfold imcaFirstCoveredYear; omega
-  simp [evalArt18s1Imca2026RateScopeCreditsAndGroup, hCovered, hEq, hGt]
+  simp [evalArt18s1ImcaRateScopeCreditsAndGroup, hCovered, hEq, hGt]
 
 /-- A fiscal year that starts before 2025 is before coverage, whatever the other facts say. -/
 theorem art18s1_before_2025_is_before_coverage (f : Art18s1ImcaFacts) (hBefore : f.fiscalYearStartYear < 2025) :
-    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    evalArt18s1ImcaRateScopeCreditsAndGroup f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   have h : f.fiscalYearStartYear < imcaFirstCoveredYear := hBefore
-  unfold evalArt18s1Imca2026RateScopeCreditsAndGroup
+  unfold evalArt18s1ImcaRateScopeCreditsAndGroup
   simp only [h, ↓reduceIte]
   rfl
 
@@ -992,7 +992,7 @@ theorem art18_tax_at_least_five_pct_of_revenues
 /-- Concrete kernel-checked regressions across all 5 evaluators. -/
 theorem art13_19_concrete_regressions :
     -- 1. Art. 13(2)(l) + Art. 14: local cult unit using income for statutory purposes -> excluded
-    let cultEx := evalArt13_14CitTaxpayerAndTerritorialScope {
+    let cultEx := evalArt13And14CitTaxpayerAndTerritorialScope {
       entityKind := .localCultUnitArt7Pct48_13_2_l
       performsEconomicActivityArt13_2_bc := none
       earnsCommonPropertyExploitationIncomeArt13_2_k := none
@@ -1014,7 +1014,7 @@ theorem art13_19_concrete_regressions :
       art18ActivityTaxableProfitLei := some 100000
     }
     -- 3. Art. 18^1(16)+(11^1): Modified FY 2026-2027 uses 0.5% rate; base 400M -> 2M IMCA; R&D 5M -> 400k credit -> 1.6M net
-    let imca26 := match evalArt18s1Imca2026RateScopeCreditsAndGroup {
+    let imca26 := match evalArt18s1ImcaRateScopeCreditsAndGroup {
       isModifiedFiscalYear := true, fiscalYearStartYear := 2026, fiscalYearEndYear := 2027
       isArt15ExcludedEntity := false, isFiscalGroup := false
       regulatedOrLicensedByAnreArt18s1_14 := some false
@@ -1104,9 +1104,9 @@ theorem imca_scope_reads_the_stored_rate :
       oug153ReductionLeiArt18s1_9 := some 0, accountingTurnoverForImcaSponsorshipLei := some 0
       imcaSponsorshipOrPatronageAmountLei := some 0, sponsorshipBeneficiaryIsNonProfitOrCult := none
       beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none, eligibleRdProjectExpensesArt20Lei := some 0 }
-    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f (some 5))).map (·.grossImcaBeforeCreditsLei) =
+    (evalArt18s1ImcaRateScopeCreditsAndGroup (f (some 5))).map (·.grossImcaBeforeCreditsLei) =
       .value (.determined 1000000) ∧
-    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f none)).map (·.grossImcaBeforeCreditsLei) =
+    (evalArt18s1ImcaRateScopeCreditsAndGroup (f none)).map (·.grossImcaBeforeCreditsLei) =
       .value (.determined 1000000) := by
   decide +kernel
 

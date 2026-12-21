@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art370_377
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -143,7 +143,7 @@ private def precedes (a b : Option Day) : Bool :=
 
 /-- CPF Art. 75 and CPC Art. 181(1) point 2 exclude both endpoints for terms in days. -/
 private def freeDayDeadline (start : Day) (days : Nat) : Option Day :=
-  unwrapVerdictDay (nextWorkingDayVerdict (start + days + 1))
+  unwrapVerdictDay (evalNextWorkingDayVerdict (start + days + 1))
 
 private def dayOfFollowingMonth (year : Int) (month : Nat) (dom : Nat) : Day :=
   if month == 12 then ymd (year + 1) 1 dom
@@ -210,7 +210,7 @@ deriving DecidableEq, Repr
       following application in the HG pct. 42 form.
     - `Art. 371(2)` + `HG pct. 43(4)`: occasional registered consignees are strictly restricted to a single
       consignor, a quantity limit, and a limited period (12 months per Art. 373(5)), and CANNOT use direct delivery. -/
-def evalArt370_371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Result :=
+def evalArt370And371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Result :=
   let filing :=
     if f.consigneeMode == .endUserRegisteredConsigneeHg42_3 then
       optAnd f.endUserAuthorizationValidHg42_3
@@ -465,7 +465,7 @@ deriving DecidableEq, Repr
     - `(6)-(8)`: ex officio corrections preserve the start date and require prior notice and reasons. Requested amendments
       follow HG pct. 44(7).
     - `Art. 374(1)-(2)`: written motivated refusal; appealable to MF central appeals structure. -/
-def evalArt373_374IssuanceAmendmentAndRefusal (f : Art373_374LifecycleFacts) : Art373_374LifecycleResult :=
+def evalArt373And374IssuanceAmendmentAndRefusal (f : Art373_374LifecycleFacts) : Art373_374LifecycleResult :=
   let result (status : Art373_374Status) (deadline start last : Art370DateStatus)
       (forum : Art374AppealForum := .notApplicable) : Art373_374LifecycleResult :=
     ⟨status, deadline, start, last, .no, forum⟩
@@ -616,7 +616,7 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
               breachExcludedFromArt377_1_aRevocation := .yes }
           else
             let rawDue := dayOfFollowingMonth (yr : Int) mo 15
-            match unwrapVerdictDay (nextWorkingDayVerdict rawDue) with
+            match unwrapVerdictDay (evalNextWorkingDayVerdict rawDue) with
             | none =>
                 { status := .outsideHolidayCalendar2025_2032
                   statutoryDeadline := .notApplicable
@@ -1022,7 +1022,7 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
   let proposal := f.controlProposalReceivedDay
   let channel := validService f
   -- The express maximum is three calendar days. Apply CPC Art. 181(2) to the last day.
-  let deadline := proposal.bind (fun day => unwrapVerdictDay (nextWorkingDayVerdict (day + 3)))
+  let deadline := proposal.bind (fun day => unwrapVerdictDay (evalNextWorkingDayVerdict (day + 3)))
   let outside := mandatory && proposal.isSome && deadline.isNone
   let invalid := precedes served issued ||
     (mandatory && (precedes issued proposal || precedes served proposal)) ||
@@ -1075,8 +1075,8 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
 /-- **Universal Theorem (`Art. 370(2)`)**: A registered consignee is NEVER permitted to produce,
     transform, hold, store, or dispatch excisable goods under excise duty suspension. -/
 theorem art370_2_never_produce_store_or_dispatch_under_suspension (f : Art370_371Facts) :
-    (evalArt370_371ConsigneeScopeAndActivity f).suspendedProductionStorageOrDispatchPermittedArt370_2 = .no := by
-  dsimp only [evalArt370_371ConsigneeScopeAndActivity]
+    (evalArt370And371ConsigneeScopeAndActivity f).suspendedProductionStorageOrDispatchPermittedArt370_2 = .no := by
+  dsimp only [evalArt370And371ConsigneeScopeAndActivity]
   cases f.activityKind
   · cases f.consigneeMode <;> rfl
   · rfl
@@ -1125,8 +1125,8 @@ theorem art372_4_d_positive_anaf_arrears_disqualifies (f : Art372ConditionsFacts
 
 /-- **Universal Theorem (`Art. 373(2)`)**: Tacit approval NEVER applies to registered consignee authorization. -/
 theorem art373_2_tacit_approval_never_applies (f : Art373_374LifecycleFacts) :
-    (evalArt373_374IssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt373_2 = .no := by
-  unfold evalArt373_374IssuanceAmendmentAndRefusal
+    (evalArt373And374IssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt373_2 = .no := by
+  unfold evalArt373And374IssuanceAmendmentAndRefusal
   dsimp only
   split <;> repeat (first | rfl | split)
 
@@ -1177,7 +1177,7 @@ theorem art377_effect_requires_service (f : Art377RevocationFacts) (d : Day)
     - Feb 2026 monthly summary due 15 Mar (Sunday) rolls to Mon 16 Mar 2026 via CPF Art. 75.
     - `Art. 377(1^1)` overrides with 3-day mandatory revocation. -/
 theorem art370_377_statutory_boundaries :
-    let occDirect := evalArt370_371ConsigneeScopeAndActivity {
+    let occDirect := evalArt370And371ConsigneeScopeAndActivity {
       consigneeMode := .occasionalRegisteredConsigneeArt371_2
       activityKind := .directDeliveryUnderSuspensionHg43_3_4
       holdsValidCommissionAuthorizationArt371_1 := some true
@@ -1192,7 +1192,7 @@ theorem art370_377_statutory_boundaries :
       withinAuthorizedQuantityLimitArt371_2 := some true
       withinLimitedAuthorizedPeriodArt371_2 := some true
     }
-    let stdIss := evalArt373_374IssuanceAmendmentAndRefusal {
+    let stdIss := evalArt373And374IssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceStandardArt373_1_4
       completeDossierSubmittedDay := some (ymd 2026 5 1)
       authorizationIssuedDay := some (ymd 2026 6 18)
@@ -1205,7 +1205,7 @@ theorem art370_377_statutory_boundaries :
       amendmentRequestCompliantWithHg44_7 := none
       refusalCommunicatedInWritingWithReasons := none
     }
-    let occIss := evalArt373_374IssuanceAmendmentAndRefusal {
+    let occIss := evalArt373And374IssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceOccasionalArt373_1_5
       completeDossierSubmittedDay := some (ymd 2026 5 1)
       authorizationIssuedDay := some (ymd 2026 5 20)

@@ -1792,11 +1792,11 @@ def parse_batch_b_provenance_lean(
                 annex_records.append(parsed_rec)
 
     ins_scalars: dict[str, Any] = {
-        "insCpi2026SeriesSha256Hex": _extract_lean_scalar_str_def(clean, "insCpi2026SeriesSha256Hex"),
-        "insCpi2026SeriesSha256": _extract_lean_scalar_nat_def(clean, "insCpi2026SeriesSha256"),
-        "insCpi2026RefSum100": _extract_lean_scalar_nat_def(clean, "insCpi2026RefSum100"),
-        "insCpi2026CurSum100": _extract_lean_scalar_nat_def(clean, "insCpi2026CurSum100"),
-        "insCpi2026FactorBps": _extract_lean_scalar_nat_def(clean, "insCpi2026FactorBps"),
+        "insCpiSeriesSha256Hex": _extract_lean_scalar_str_def(clean, "insCpiSeriesSha256Hex"),
+        "insCpiSeriesSha256": _extract_lean_scalar_nat_def(clean, "insCpiSeriesSha256"),
+        "insCpiRefSum100": _extract_lean_scalar_nat_def(clean, "insCpiRefSum100"),
+        "insCpiCurSum100": _extract_lean_scalar_nat_def(clean, "insCpiCurSum100"),
+        "insCpiFactorBps": _extract_lean_scalar_nat_def(clean, "insCpiFactorBps"),
     }
     for k, v in ins_scalars.items():
         if v is None:
@@ -2991,11 +2991,11 @@ def verify_batch_b_provenance(
         if expected_ins:
             exp_s_hex = expected_ins["series_sha256"]
             exp_s_int = int(exp_s_hex, 16) if HEX64_RE.match(exp_s_hex) else -1
-            s_hex_ok = lean_ins_scalars["insCpi2026SeriesSha256Hex"] == exp_s_hex
-            s_nat_ok = exp_s_int >= 0 and lean_ins_scalars["insCpi2026SeriesSha256"] == exp_s_int
-            ref_ok = lean_ins_scalars["insCpi2026RefSum100"] == expected_ins["ref_sum"]
-            cur_ok = lean_ins_scalars["insCpi2026CurSum100"] == expected_ins["cur_sum"]
-            fac_ok = lean_ins_scalars["insCpi2026FactorBps"] == expected_ins["factor_bps"]
+            s_hex_ok = lean_ins_scalars["insCpiSeriesSha256Hex"] == exp_s_hex
+            s_nat_ok = exp_s_int >= 0 and lean_ins_scalars["insCpiSeriesSha256"] == exp_s_int
+            ref_ok = lean_ins_scalars["insCpiRefSum100"] == expected_ins["ref_sum"]
+            cur_ok = lean_ins_scalars["insCpiCurSum100"] == expected_ins["cur_sum"]
+            fac_ok = lean_ins_scalars["insCpiFactorBps"] == expected_ins["factor_bps"]
             if s_hex_ok and s_nat_ok:
                 lean_matched_count += 1
             elif HEX64_RE.match(exp_s_hex):
@@ -3189,7 +3189,7 @@ def parse_batch_c_provenance_lean(
     dict[str, Any],
     list[dict[str, Any]],
 ]:
-    """Structurally parse `batchCLawPins`, `batchCSuppActPins`, `batchCFxPins`, `batchCEuDttPins`, and scalar pins from `RoFiscal/BatchC/Provenance.lean`."""
+    """Structurally parse `batchCLawPins`, `batchCSuppActPins`, `batchCFxPins`, `batchCEuTreatyPins`, and scalar pins from `RoFiscal/BatchC/Provenance.lean`."""
     clean = _strip_lean_comments(src)
     scope = "batch_c_provenance_lean"
     parse_errors: list[dict[str, Any]] = []
@@ -3224,7 +3224,7 @@ def parse_batch_c_provenance_lean(
 
     eu_dtt_records, errs = _parse_lean_record_list_typed(
         clean,
-        "batchCEuDttPins",
+        "batchCEuTreatyPins",
         scope,
         required_str_fields=("pinId", "relRawPath", "rawSha256Hex"),
         required_nat_fields=("rawSha256",),
@@ -3232,15 +3232,15 @@ def parse_batch_c_provenance_lean(
     parse_errors.extend(errs)
 
     scalars: dict[str, Any] = {
-        "batchCDttJsonSha256Hex": _extract_lean_scalar_str_def(clean, "batchCDttJsonSha256Hex"),
-        "batchCDttJsonSha256": _extract_lean_scalar_nat_def(clean, "batchCDttJsonSha256"),
-        "bnrEurRon2026Dec11Ron4": _extract_lean_scalar_nat_def(clean, "bnrEurRon2026Dec11Ron4"),
-        "ecbEurRon2026Dec11Ron4": _extract_lean_scalar_nat_def(clean, "ecbEurRon2026Dec11Ron4"),
-        "bnr2026AnnualBusinessDaysYtd": _extract_lean_scalar_nat_def(clean, "bnr2026AnnualBusinessDaysYtd"),
-        "dttTotalCount": _extract_lean_scalar_nat_def(clean, "dttTotalCount"),
-        "dttActiveCount": _extract_lean_scalar_nat_def(clean, "dttActiveCount"),
-        "dttSuspendedCount": _extract_lean_scalar_nat_def(clean, "dttSuspendedCount"),
-        "dttPinnedTreatyFilesCount": _extract_lean_scalar_nat_def(clean, "dttPinnedTreatyFilesCount"),
+        "batchCTreatyJsonSha256Hex": _extract_lean_scalar_str_def(clean, "batchCTreatyJsonSha256Hex"),
+        "batchCTreatyJsonSha256": _extract_lean_scalar_nat_def(clean, "batchCTreatyJsonSha256"),
+        "bnrSnapshotEurRon4": _extract_lean_scalar_nat_def(clean, "bnrSnapshotEurRon4"),
+        "ecbSnapshotEurRon4": _extract_lean_scalar_nat_def(clean, "ecbSnapshotEurRon4"),
+        "bnrAnnualBusinessDaysYtd": _extract_lean_scalar_nat_def(clean, "bnrAnnualBusinessDaysYtd"),
+        "treatyTotalCount": _extract_lean_scalar_nat_def(clean, "treatyTotalCount"),
+        "treatyActiveCount": _extract_lean_scalar_nat_def(clean, "treatyActiveCount"),
+        "treatySuspendedCount": _extract_lean_scalar_nat_def(clean, "treatySuspendedCount"),
+        "treatyPinnedTreatyFilesCount": _extract_lean_scalar_nat_def(clean, "treatyPinnedTreatyFilesCount"),
     }
     for k, v in scalars.items():
         if v is None:
@@ -3792,40 +3792,40 @@ def verify_batch_c_provenance(
             if rec_ok:
                 lean_fx_records_verified += 1
 
-        # 6d. Bind batchCEuDttPins (3 records, 3 digests)
+        # 6d. Bind batchCEuTreatyPins (3 records, 3 digests)
         lean_eu_dtt_by_id: dict[str, dict[str, Any]] = {}
         for rec in lean_eu_dtt_list:
             pid = rec["pinId"]
             if pid in lean_eu_dtt_by_id:
-                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuDttPins", "pin_id": pid, "reason": "duplicate_pin_id"})
+                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuTreatyPins", "pin_id": pid, "reason": "duplicate_pin_id"})
                 continue
             lean_eu_dtt_by_id[pid] = rec
         for pid in sorted(set(expected_eu_dtt_by_id) - set(lean_eu_dtt_by_id)):
-            errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuDttPins", "pin_id": pid, "reason": "missing_eu_dtt_record"})
+            errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuTreatyPins", "pin_id": pid, "reason": "missing_eu_dtt_record"})
             lean_missing_digests.append({"kind": "eu_dtt_raw_sha256", "id": pid, "sha256": expected_eu_dtt_by_id[pid]["raw_sha256"]})
         for pid in sorted(set(lean_eu_dtt_by_id) - set(expected_eu_dtt_by_id)):
-            errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuDttPins", "pin_id": pid, "reason": "extra_eu_dtt_record"})
+            errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuTreatyPins", "pin_id": pid, "reason": "extra_eu_dtt_record"})
         for pid in sorted(set(expected_eu_dtt_by_id) & set(lean_eu_dtt_by_id)):
             exp = expected_eu_dtt_by_id[pid]
             got = lean_eu_dtt_by_id[pid]
             rec_ok = True
             if got["relRawPath"] != exp["rel_raw_path"]:
                 rec_ok = False
-                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuDttPins", "pin_id": pid, "field": "relRawPath", "reason": "field_mismatch", "expected": exp["rel_raw_path"], "actual": got["relRawPath"]})
+                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuTreatyPins", "pin_id": pid, "field": "relRawPath", "reason": "field_mismatch", "expected": exp["rel_raw_path"], "actual": got["relRawPath"]})
             exp_raw_int = int(exp["raw_sha256"], 16) if HEX64_RE.match(exp["raw_sha256"]) else -1
             if got["rawSha256Hex"] == exp["raw_sha256"] and exp_raw_int >= 0 and got["rawSha256"] == exp_raw_int:
                 lean_matched_count += 1
             else:
                 rec_ok = False
-                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuDttPins", "pin_id": pid, "field": "rawSha256", "reason": "field_mismatch", "expected": exp["raw_sha256"], "actual": got["rawSha256Hex"]})
+                errors.append({"scope": "batch_c_provenance_lean", "record_kind": "batchCEuTreatyPins", "pin_id": pid, "field": "rawSha256", "reason": "field_mismatch", "expected": exp["raw_sha256"], "actual": got["rawSha256Hex"]})
                 lean_missing_digests.append({"kind": "eu_dtt_raw_sha256", "id": pid, "sha256": exp["raw_sha256"]})
             if rec_ok:
                 lean_eu_dtt_records_verified += 1
 
-        # 6e. Bind batchCDttJsonSha256 + key statutory scalar counts/rates (1 digest + scalars)
+        # 6e. Bind batchCTreatyJsonSha256 + key statutory scalar counts/rates (1 digest + scalars)
         exp_dtt_int = int(expected_dtt_json_sha, 16) if HEX64_RE.match(expected_dtt_json_sha) else -1
-        dtt_hex_ok = lean_scalars["batchCDttJsonSha256Hex"] == expected_dtt_json_sha
-        dtt_nat_ok = exp_dtt_int >= 0 and lean_scalars["batchCDttJsonSha256"] == exp_dtt_int
+        dtt_hex_ok = lean_scalars["batchCTreatyJsonSha256Hex"] == expected_dtt_json_sha
+        dtt_nat_ok = exp_dtt_int >= 0 and lean_scalars["batchCTreatyJsonSha256"] == exp_dtt_int
         if dtt_hex_ok and dtt_nat_ok:
             lean_matched_count += 1
         elif HEX64_RE.match(expected_dtt_json_sha):
@@ -3834,13 +3834,13 @@ def verify_batch_c_provenance(
         scalars_ok = (
             dtt_hex_ok
             and dtt_nat_ok
-            and lean_scalars["bnrEurRon2026Dec11Ron4"] == 53496
-            and lean_scalars["ecbEurRon2026Dec11Ron4"] == 53491
-            and lean_scalars["bnr2026AnnualBusinessDaysYtd"] == 237
-            and lean_scalars["dttTotalCount"] == 90
-            and lean_scalars["dttActiveCount"] == 88
-            and lean_scalars["dttSuspendedCount"] == 2
-            and lean_scalars["dttPinnedTreatyFilesCount"] == 100
+            and lean_scalars["bnrSnapshotEurRon4"] == 53496
+            and lean_scalars["ecbSnapshotEurRon4"] == 53491
+            and lean_scalars["bnrAnnualBusinessDaysYtd"] == 237
+            and lean_scalars["treatyTotalCount"] == 90
+            and lean_scalars["treatyActiveCount"] == 88
+            and lean_scalars["treatySuspendedCount"] == 2
+            and lean_scalars["treatyPinnedTreatyFilesCount"] == 100
         )
         if not scalars_ok:
             errors.append(
@@ -4064,17 +4064,17 @@ def parse_batch_d_provenance_lean(
         ("repealed",),
     )
 
-    m_hex = re.search(r'\bdef\s+repealedAbrogatSha256Hex\s*:\s*String\s*:=\s*"([^"]+)"', clean)
+    m_hex = re.search(r'\bdef\s+repealedSha256Hex\s*:\s*String\s*:=\s*"([^"]+)"', clean)
     if m_hex:
-        scalars["repealedAbrogatSha256Hex"] = m_hex.group(1)
+        scalars["repealedSha256Hex"] = m_hex.group(1)
     else:
-        parse_errors.append({"scope": scope, "def_name": "repealedAbrogatSha256Hex", "reason": "missing_scalar"})
+        parse_errors.append({"scope": scope, "def_name": "repealedSha256Hex", "reason": "missing_scalar"})
 
-    m_nat = re.search(r"\bdef\s+repealedAbrogatSha256\s*:\s*Nat\s*:=\s*(0[xX][0-9a-fA-F]+|\d+)", clean)
+    m_nat = re.search(r"\bdef\s+repealedSha256\s*:\s*Nat\s*:=\s*(0[xX][0-9a-fA-F]+|\d+)", clean)
     if m_nat:
-        scalars["repealedAbrogatSha256"] = _parse_lean_nat_literal(m_nat.group(1))
+        scalars["repealedSha256"] = _parse_lean_nat_literal(m_nat.group(1))
     else:
-        parse_errors.append({"scope": scope, "def_name": "repealedAbrogatSha256", "reason": "missing_scalar"})
+        parse_errors.append({"scope": scope, "def_name": "repealedSha256", "reason": "missing_scalar"})
 
     return law_records, art_records, scalars, parse_errors
 
@@ -4354,8 +4354,8 @@ def verify_batch_d_provenance(
                 lean_articles_verified += 1
 
         lean_scalars_ok = (
-            str(lean_scalars.get("repealedAbrogatSha256Hex") or "").lower() == canonical_rep_sha
-            and lean_scalars.get("repealedAbrogatSha256") == int(canonical_rep_sha, 16)
+            str(lean_scalars.get("repealedSha256Hex") or "").lower() == canonical_rep_sha
+            and lean_scalars.get("repealedSha256") == int(canonical_rep_sha, 16)
         )
         if not lean_scalars_ok:
             errors.append({"scope": "batch_d_provenance_lean", "reason": "repealed_abrogat_scalar_mismatch"})
@@ -4393,17 +4393,17 @@ def verify_batch_d_provenance(
 def parse_hg111_examples_lean(
     src: str,
 ) -> tuple[int | None, list[dict[str, Any]], list[dict[str, Any]]]:
-    """Structurally parse `hg1NormeRawSha256` and `hg111Examples` from `RoFiscal/Oracles/HG111Examples.lean`."""
+    """Structurally parse `hg1MethodologicalNormsRawSha256` and `hg111Examples` from `RoFiscal/Oracles/HG111Examples.lean`."""
     clean = _strip_lean_comments(src)
     scope = "hg111_examples_lean"
     parse_errors: list[dict[str, Any]] = []
 
     raw_sha_nat: int | None = None
-    m_raw = re.search(r"\bdef\s+hg1NormeRawSha256\s*:\s*Nat\s*:=\s*(0[xX][0-9a-fA-F]+|\d+)", clean)
+    m_raw = re.search(r"\bdef\s+hg1MethodologicalNormsRawSha256\s*:\s*Nat\s*:=\s*(0[xX][0-9a-fA-F]+|\d+)", clean)
     if m_raw:
         raw_sha_nat = _parse_lean_nat_literal(m_raw.group(1))
     else:
-        parse_errors.append({"scope": scope, "def_name": "hg1NormeRawSha256", "reason": "missing_scalar"})
+        parse_errors.append({"scope": scope, "def_name": "hg1MethodologicalNormsRawSha256", "reason": "missing_scalar"})
 
     records: list[dict[str, Any]] = []
     body, err = _extract_lean_def_list_body(clean, "hg111Examples")
@@ -5252,15 +5252,15 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
         else:
             counts["vat_pins_ok"] += 1
 
-        # historical2025TreeSha
-        tree_pin = _extract_lean_scalar_str_def(vat_clean, "historical2025TreeSha")
+        # historicalTreeSha
+        tree_pin = _extract_lean_scalar_str_def(vat_clean, "historicalTreeSha")
         counts["vat_pins_checked"] += 1
         hist_tree_sha = str(hist_doc.get("pre_rename_tree_sha") or "").lower()
         if not tree_pin or tree_pin.lower() != hist_tree_sha:
             errors.append(
                 {
                     "scope": "vat_directive_bridge",
-                    "pin": "historical2025TreeSha",
+                    "pin": "historicalTreeSha",
                     "reason": "sha_mismatch",
                     "lean": tree_pin,
                     "json": hist_tree_sha,
@@ -5545,18 +5545,18 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
                                 }
                             )
 
-        # 4b. historical2025vs2026Pins (5 records x 3 digests) + art97_2025_08_01_sha (1 digest)
+        # 4b. historicalAmendmentPins (5 records x 3 digests) + art97Law141_2025Sha (1 digest)
         hist_arts = hist_doc.get("articles") if isinstance(hist_doc.get("articles"), dict) else {}
-        h_body, h_err = _extract_lean_def_list_body(anaf_clean, "historical2025vs2026Pins")
+        h_body, h_err = _extract_lean_def_list_body(anaf_clean, "historicalAmendmentPins")
         if h_err is not None or h_body is None:
-            errors.append({"scope": "anaf_oracle", "pin": "historical2025vs2026Pins", "reason": h_err or "missing_body"})
+            errors.append({"scope": "anaf_oracle", "pin": "historicalAmendmentPins", "reason": h_err or "missing_body"})
         else:
-            blocks, b_errs = _split_lean_record_blocks(h_body, "historical2025vs2026Pins")
+            blocks, b_errs = _split_lean_record_blocks(h_body, "historicalAmendmentPins")
             errors.extend(b_errs)
             if not blocks:
-                errors.append({"scope": "anaf_oracle", "pin": "historical2025vs2026Pins", "reason": "empty_pin_list"})
+                errors.append({"scope": "anaf_oracle", "pin": "historicalAmendmentPins", "reason": "empty_pin_list"})
             for idx, block in enumerate(blocks):
-                fields, f_errs = _parse_lean_record_fields(block, "historical2025vs2026Pins", idx)
+                fields, f_errs = _parse_lean_record_fields(block, "historicalAmendmentPins", idx)
                 errors.extend(f_errs)
                 art_num = _parse_lean_desig_expr(fields.get("art", ""))
                 eff2025_ymd = _parse_lean_ymd_literal(fields.get("effective2025Day", ""))
@@ -5574,7 +5574,7 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
                     or sha_off is None
                 ):
                     errors.append(
-                        {"scope": "anaf_oracle", "pin": f"historical2025vs2026Pins[{idx}]", "reason": "unparseable_fields"}
+                        {"scope": "anaf_oracle", "pin": f"historicalAmendmentPins[{idx}]", "reason": "unparseable_fields"}
                     )
                     continue
                 art_str = desig_num_to_str(art_num)
@@ -5656,8 +5656,8 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
                 else:
                     counts["anaf_pins_ok"] += 1
 
-        # art97_2025_08_01_sha
-        art97_mid_pin = _extract_lean_scalar_nat_def(anaf_clean, "art97_2025_08_01_sha")
+        # art97Law141_2025Sha
+        art97_mid_pin = _extract_lean_scalar_nat_def(anaf_clean, "art97Law141_2025Sha")
         counts["anaf_pins_checked"] += 1
         h97 = hist_arts.get("97") if isinstance(hist_arts.get("97"), dict) else {}
         v97_aug = next(
@@ -5666,7 +5666,7 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
         )
         if art97_mid_pin is None or v97_aug is None:
             errors.append(
-                {"scope": "anaf_oracle", "pin": "art97_2025_08_01_sha", "reason": "missing_pin_or_json_version"}
+                {"scope": "anaf_oracle", "pin": "art97Law141_2025Sha", "reason": "missing_pin_or_json_version"}
             )
         else:
             pin_hex = f"{art97_mid_pin:064x}"
@@ -5676,7 +5676,7 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
                 errors.append(
                     {
                         "scope": "anaf_oracle",
-                        "pin": "art97_2025_08_01_sha",
+                        "pin": "art97Law141_2025Sha",
                         "reason": "sha256_mismatch",
                         "lean": pin_hex,
                         "json": json_sha,

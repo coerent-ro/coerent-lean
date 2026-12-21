@@ -48,43 +48,43 @@ structure VirtualCurrencySale where
   directFeesBani : Int
 deriving DecidableEq, Repr
 
-def gainOnCryptoSaleBani (tx : VirtualCurrencySale) : Int :=
+def evalGainOnVirtualCurrencySaleBani (tx : VirtualCurrencySale) : Int :=
   intMaxZero (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)
 
 -- A representative for the annual calculation, not a claim about transaction prices.
-def cryptoSaleFromNetGain (gainBani : Int) : VirtualCurrencySale :=
+def virtualCurrencySaleFromNetGain (gainBani : Int) : VirtualCurrencySale :=
   { salePriceBani := gainBani, acquisitionPriceBani := 0, directFeesBani := 0 }
 
 theorem cryptoSaleFromNetGain_equiv (tx : VirtualCurrencySale) :
-    gainOnCryptoSaleBani (cryptoSaleFromNetGain
+    evalGainOnVirtualCurrencySaleBani (virtualCurrencySaleFromNetGain
       (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)) =
-    gainOnCryptoSaleBani tx := by
-  simp [gainOnCryptoSaleBani, cryptoSaleFromNetGain]
+    evalGainOnVirtualCurrencySaleBani tx := by
+  simp [evalGainOnVirtualCurrencySaleBani, virtualCurrencySaleFromNetGain]
 
 /-- The rate in force on gains from transfers of virtual currency in an income year, read from the
     dated schedule `virtualCurrencyGainTaxRate` on 1 January of that year: `10%` for gains of 2025
     (`Art. 116(2) lit. c)` as in force during 2025) and `16%` for gains from 1 January 2026
     (`Legea 239/2025 Art. XII pct. 13-14`, `Art. XIII alin. (2) lit. d)`). A year before the schedule
     starts blocks with `.beforeCoverage`. -/
-def evalCryptoGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
+def evalVirtualCurrencyGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd incomeYear 1 1)
 
-def cryptoDeMinimisTxLimitBani : Int := 20000
-def cryptoDeMinimisAnnualCapBani : Int := 60000
+def evalVirtualCurrencyDeMinimisTxLimitBani : Int := 20000
+def virtualCurrencyDeMinimisAnnualCapBani : Int := 60000
 
-def cryptoTotalGainsBani : List VirtualCurrencySale → Int
+def virtualCurrencyTotalGainsBani : List VirtualCurrencySale → Int
   | [] => 0
-  | tx :: txs => gainOnCryptoSaleBani tx + cryptoTotalGainsBani txs
+  | tx :: txs => evalGainOnVirtualCurrencySaleBani tx + virtualCurrencyTotalGainsBani txs
 
-def cryptoTaxableUnderCapBani : List VirtualCurrencySale → Int
+def virtualCurrencyTaxableUnderCapBani : List VirtualCurrencySale → Int
   | [] => 0
   | tx :: txs =>
-      let g := gainOnCryptoSaleBani tx
-      (if g < cryptoDeMinimisTxLimitBani then 0 else g) + cryptoTaxableUnderCapBani txs
+      let g := evalGainOnVirtualCurrencySaleBani tx
+      (if g < evalVirtualCurrencyDeMinimisTxLimitBani then 0 else g) + virtualCurrencyTaxableUnderCapBani txs
 
-def cryptoAnnualTaxableGainsBani (txs : List VirtualCurrencySale) : Int :=
-  let total := cryptoTotalGainsBani txs
-  if total ≤ cryptoDeMinimisAnnualCapBani then cryptoTaxableUnderCapBani txs
+def virtualCurrencyAnnualTaxableGainsBani (txs : List VirtualCurrencySale) : Int :=
+  let total := virtualCurrencyTotalGainsBani txs
+  if total ≤ virtualCurrencyDeMinimisAnnualCapBani then virtualCurrencyTaxableUnderCapBani txs
   else total
 
 structure VirtualCurrencyAnnualResult where
@@ -97,12 +97,12 @@ structure VirtualCurrencyAnnualResult where
 deriving DecidableEq, Repr
 
 /-- The fact listing the virtual-currency transactions of the income year (`Art. 116(2^1)`). -/
-def fkCryptoTransactions : FactKey := .transitionalAct 11602101
+def fkVirtualCurrencyTransactions : FactKey := .transitionalAct 11602101
 
 /-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at a given rate, with the `< 200 / ≤ 600` cliff. -/
-def cryptoAnnualAtRate (r : Rate) (txs : List VirtualCurrencySale) : VirtualCurrencyAnnualResult :=
-  let total := cryptoTotalGainsBani txs
-  let base := cryptoAnnualTaxableGainsBani txs
+def virtualCurrencyAnnualAtRate (r : Rate) (txs : List VirtualCurrencySale) : VirtualCurrencyAnnualResult :=
+  let total := virtualCurrencyTotalGainsBani txs
+  let base := virtualCurrencyAnnualTaxableGainsBani txs
   let tax := if base ≤ 0 then 0 else r.exactBani base
   { totalPositiveGainsBani := total
     taxableBaseBani := base
@@ -114,19 +114,19 @@ def cryptoAnnualAtRate (r : Rate) (txs : List VirtualCurrencySale) : VirtualCurr
 /-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
     the rate in force for the income year. A year before the rate schedule starts blocks with
     `.beforeCoverage`, before the transactions are asked. -/
-def evalCryptoAnnualInForce (incomeYear : Nat) (txs : Option (List VirtualCurrencySale)) : Verdict VirtualCurrencyAnnualResult :=
-  (evalCryptoGainsTaxRate incomeYear).bind fun r =>
+def evalVirtualCurrencyAnnualInForce (incomeYear : Nat) (txs : Option (List VirtualCurrencySale)) : Verdict VirtualCurrencyAnnualResult :=
+  (evalVirtualCurrencyGainsTaxRate incomeYear).bind fun r =>
   match txs with
-  | none => .blocked (.missing [fkCryptoTransactions])
-  | some txs => .value (cryptoAnnualAtRate r txs)
+  | none => .blocked (.missing [fkVirtualCurrencyTransactions])
+  | some txs => .value (virtualCurrencyAnnualAtRate r txs)
 
 /-- Gains of 2024 are before coverage, gains of 2025 are taxed at `10%`, and gains of 2026 and 2027 at
     `16%`. -/
 theorem evalCryptoGainsTaxRate_scheduled :
-    evalCryptoGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalCryptoGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
-    (evalCryptoGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
-    (evalCryptoGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
+    evalVirtualCurrencyGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalVirtualCurrencyGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
+    (evalVirtualCurrencyGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
+    (evalVirtualCurrencyGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
   decide +kernel
 
 end RoFiscal.Articles.CapitalGains
@@ -139,7 +139,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Pinned 2026-12-10 Statutory Leaf Citations (`T05` SHA-256 Verified) -/
 
-private def art116_131GoldCitations : List Cite := [
+private def art116_131Citations : List Cite := [
   { art := 11600, para :=  100, textSha := 0x40935fe3747ac53bbf8a092c7e3434805fb10b80e8d6f3c6f5c41bf89b2eda17 }, -- Art. 116(1)
   { art := 11600, para :=  101, textSha := 0xdb35c818fb4b9f7f2a605f700bc894d46f83fde1850078f5be0abe2a4359554a }, -- Art. 116(1^1)
   { art := 11600, para :=  200, textSha := 0x4f119f5a5fdf7462d86b2d26c11fb7e420474cb499873f631d9218918191ab8f }, -- Art. 116(2)
@@ -178,7 +178,7 @@ private def art116_131GoldCitations : List Cite := [
 ]
 
 theorem art116_131_gold_cites_verified :
-    art116_131GoldCitations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
+    art116_131Citations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
 /-! ## 2. Shared Blocker IDs and Helpers -/
@@ -203,7 +203,7 @@ private def foreignDividendRatePctFor (distributedYear : Nat) (interimStart : Op
 def factKeyArt116K1DocNet : FactKey := .transitionalAct 11601001
 def factKeyArt116StaggeredTotalClaim : FactKey := .transitionalAct 11603001
 def factKeyArt125RelativesProof : FactKey := .transitionalAct 12503001
-def factKeyArt125MicroRate2025 : FactKey := .transitionalAct 12509001
+def factKeyArt125MicroRate : FactKey := .transitionalAct 12509001
 def factKeyArt130ForeignPensionCassApplicability : FactKey := .transitionalAct 13002001
 def factKeyArt131BnrAnnualAvgFx : FactKey := .transitionalAct 13106001
 def factKeyArt131ProofPeriodMatch : FactKey := .transitionalAct 13101001
@@ -232,12 +232,12 @@ private def hasDupList {α : Type} [BEq α] : List α → Bool
   | x :: xs => xs.any (fun y => x == y) || hasDupList xs
 
 private def adjustWorkingDayVerdict (d : Day) : Verdict Day :=
-  nextWorkingDayVerdict d
+  evalNextWorkingDayVerdict d
 
 private def febEndDueDateVerdict (incomeYear : Nat) : Verdict Day :=
   let nextYear : Int := ((incomeYear + 1 : Nat) : Int)
   let raw : Day := ymd nextYear 2 (daysInMonth nextYear 2)
-  nextWorkingDayVerdict raw
+  evalNextWorkingDayVerdict raw
 
 /-! ## 3. Article 116 — Other-Source Income D212, Per-Operation Claims, In-Kind & Crypto -/
 
@@ -337,7 +337,7 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
       clarifying omitted total claim entitlement rather than rejecting without a prompt.
     - Regularizes `lit. k^1)` against compatible actual advance tax withheld (`Art. 115(1^2),(2^1)` / `Art. 123(8)`),
       bounding claimed advances by the sum of defensible `Art. 115(1^2)` per-payment Art. 66-rounded amounts (zero receipts contribute 0).
-    - Computes `lit. m)` crypto with `CapitalGains.cryptoAnnualAtRate` at the rate of the schedule `virtualCurrencyGainTaxRate`
+    - Computes `lit. m)` crypto with `CapitalGains.virtualCurrencyAnnualAtRate` at the rate of the schedule `virtualCurrencyGainTaxRate`
       for the income year (`10%` for 2025, `16%` from 2026, `< 200 / ≤ 600` lei cliff).
     - Reports Art. 66 rounded net settlement (`netTaxPayableOrRefundArt66Bani`) separately from the exact intermediate,
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
@@ -487,7 +487,7 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceFacts) : Verdict Art116Oth
               }
     | .litMVirtualCurrencyArt116_2s1 txs =>
         Core.Verdict.bind (RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
-        let cr := RoFiscal.Articles.CapitalGains.cryptoAnnualAtRate rate txs
+        let cr := RoFiscal.Articles.CapitalGains.virtualCurrencyAnnualAtRate rate txs
         let ratePct : Nat := wholePercent rate
         let hasTaxable : Bool := 0 < cr.taxableBaseBani
         let dueV : Verdict (Option Day) :=
@@ -604,7 +604,7 @@ private def absorbArt119Sorted (incomeYear : Nat) :
       absorption (`Art. 119(3)(a)`), 5-year expiry to definitive loss at the end of year 5 (`Art. 119(3)(c)`, or year 7
       for pre-2024 transitional vintages under `Art. 133(27)`), 70% annual offset cap (`Art. 119(2),(4)`), and strict
       `(countryId, nature, sourceId)` isolation for foreign buckets (`Art. 119(4)`). -/
-def evalArt119AnnualNetCapGain (inp : Art119AnnualNetGainFacts) : Verdict Art119AnnualNetGainResult :=
+def evalArt119AnnualNetCapitalGain (inp : Art119AnnualNetGainFacts) : Verdict Art119AnnualNetGainResult :=
   Core.Verdict.bind (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
   if inp.priorLosses.any (fun v => decide (inp.incomeYear ≤ v.lossYear)) then
     .blocked (.conflict clauseIdArt119MalformedVintage clauseIdArt119MalformedVintage)
@@ -852,7 +852,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                   .value ((1 : Rat) / 100)
                 else
                   match inp.microTaxRatePct2025 with
-                  | none => .blocked (.missing [factKeyArt125MicroRate2025])
+                  | none => .blocked (.missing [factKeyArt125MicroRate])
                   | some 1 => .value ((1 : Rat) / 100)
                   | some 3 => .value ((3 : Rat) / 100)
                   | some _ => .blocked (.conflict clauseIdArt125InvalidMicroRate clauseIdArt125InvalidMicroRate)
@@ -1097,7 +1097,7 @@ private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
 /-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
     schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
     first. -/
-private def monthlyPensionAllowanceBani (incomeYear month : Nat) : Rat :=
+private def monthlyPensionAllowanceExactBani (incomeYear month : Nat) : Rat :=
   ((RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn (ymd incomeYear month 1)).value : Rat)
 
 /-- Exact schedule calculation for standard foreign pensions (`Art. 130(2^1)`, `HG 1/2016 IV pct. 45(3)`,
@@ -1118,7 +1118,7 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               RatUtil.clampNonneg (g - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
@@ -1158,7 +1158,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               RatUtil.clampNonneg (g - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
@@ -1182,7 +1182,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
           let base : Rat := RatUtil.clampNonneg (g - cDoc)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
           let preCass : Rat := RatUtil.clampNonneg (base - al)
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
@@ -1924,7 +1924,7 @@ theorem art116_131_gold_regressions :
          r.d212FilingAndPaymentDueDay == some (ymd 2027 5 25)
      | _ => false) = true ∧
     -- 2. Art. 119(3)(c): 2024 loss in year 5 (2029) moves uncompensated leftover to definitiveExpiredLossExactBani
-    (match evalArt119AnnualNetCapGain {
+    (match evalArt119AnnualNetCapitalGain {
        incomeYear := 2029
        countryId := 0
        nature := .securitiesTransfer
@@ -2138,7 +2138,7 @@ theorem art116_131_gold_regressions :
      | .value r => !r.taxAuthorityMayRefuseRegistrationArt125_2 && r.registrationTimely == some true
      | _ => false) = true ∧
     -- P3-2: surviving 2022 loss into 2027 reports carryforwardHorizonYears = 7
-    (match evalArt119AnnualNetCapGain {
+    (match evalArt119AnnualNetCapitalGain {
        incomeYear := 2026
        countryId := 0
        nature := .securitiesTransfer
@@ -2165,7 +2165,7 @@ theorem art116_131_gold_regressions :
      } with
      | .blocked (.outOfScope s) => s == scopeArt116ExcessAdvance
      | _ => false) = true ∧
-    (match evalArt119AnnualNetCapGain {
+    (match evalArt119AnnualNetCapitalGain {
        incomeYear := 2029
        countryId := 0
        nature := .securitiesTransfer

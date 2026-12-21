@@ -21,7 +21,7 @@ Every paragraph of `Art. 77(1)-(14)`, plus the directly referenced `Art. 59(1), 
 against `RoFiscal.Generated.CF.T05.tree`.
 -/
 
-private def art77_gold_t05_cites : List Cite := [
+private def art77_t05_cites : List Cite := [
   { art := 5900, para :=  100, textSha := 0xc86c7ac11db2cfb7e3b68ea36b7ddf84de0d8d3e8496011b60ee44ca507bef29 }, -- Art. 59(1)
   { art := 5900, para :=  200, textSha := 0xdfd1700d9a93cb581a86ab59b9e38a0d13f1ab7d779de76320d9b59a772970fa }, -- Art. 59(2)
   { art := 5900, para :=  201, textSha := 0x173bc54a27733caed2f550db76b02c23328b69ba5b8ed3d1a12b83e50f3c9a53 }, -- Art. 59(2^1)
@@ -48,11 +48,11 @@ private def art77_gold_t05_cites : List Cite := [
 ]
 
 theorem art77_gold_cites_count :
-    art77_gold_t05_cites.length = 23 := by
+    art77_t05_cites.length = 23 := by
   decide +kernel
 
 theorem art77_gold_cites_fresh :
-    art77_gold_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
+    art77_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
 theorem art77_gold_cites_catches_single_bit_mutation :
@@ -79,7 +79,7 @@ def scopeIdDuplicateChildId : Nat := 77100200
 def scopeIdDuplicateDependantId : Nat := 77050100
 
 private def scopeIdArt77InvalidMonth : Nat := 77000012
-private def scopeIdArt77InvalidMinWage : Nat := 77030001
+private def scopeIdArt77InvalidMinimumWage : Nat := 77030001
 private def scopeIdArt77InvalidSupportInterval : Nat := 77080001
 private def scopeIdArt77ResidenceDayOutsideMonth : Nat := 77010001
 private def scopeIdArt77InvalidPresenceInterval : Nat := 77010002
@@ -410,13 +410,13 @@ private def minPosListAux (cur : Nat) : List Nat → Option Nat
       else minPosListAux (min cur x) xs
 
 /-- `Art. 77(3)` second sentence: select the lowest positive national gross minimum wage supplied for the month. -/
-private def selectLowestMinWageBani (ws : List Nat) : Verdict Nat :=
+private def selectLowestMinimumWageBani (ws : List Nat) : Verdict Nat :=
   match ws with
-  | [] => .blocked (.outOfScope scopeIdArt77InvalidMinWage)
+  | [] => .blocked (.outOfScope scopeIdArt77InvalidMinimumWage)
   | w :: rest =>
-      if w == 0 then .blocked (.outOfScope scopeIdArt77InvalidMinWage)
+      if w == 0 then .blocked (.outOfScope scopeIdArt77InvalidMinimumWage)
       else match minPosListAux w rest with
-        | none => .blocked (.outOfScope scopeIdArt77InvalidMinWage)
+        | none => .blocked (.outOfScope scopeIdArt77InvalidMinimumWage)
         | some lo => .value lo
 
 private def validatePayrollMonth (year month : Nat) : Verdict (Day × Day) :=
@@ -1097,7 +1097,7 @@ def art77DeductionBracket (mwBani : Nat) (grossExactBani : Rat) : Verdict (Optio
     under `Art. 77(3), (5), (6), (7), (8), (9)` and `HG 1/2016 Titlul IV pct. 13(2)-(13)`. -/
 def evalArt77DependantEligibility (inp : Art77DependantCheckFacts) : Verdict Art77DependantResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
-    Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
+    Core.Verdict.bind (selectLowestMinimumWageBani inp.monthMinWagesBani) fun mwBani =>
       evalSingleDependant inp.payrollYear inp.payrollMonth monthStart monthEnd mwBani inp.dependant
 
 /-- Public catalog rule: determine fiscal-year support months and round partial support periods
@@ -1128,7 +1128,7 @@ def evalArt77SupportPeriod (inp : Art77SupportPeriodFacts) : Verdict Art77Suppor
     `HG IV pct. 16(4)` transfer checks, and explicit blocking on the `Art. 77(10)` birthday-month open question. -/
 def evalArt77SupplementaryDeduction (inp : Art77SupplementaryFacts) : Verdict Art77SupplementaryResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
-    Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
+    Core.Verdict.bind (selectLowestMinimumWageBani inp.monthMinWagesBani) fun mwBani =>
       let ceiling : Nat := mwBani + 200000
       Core.Verdict.bind (evalTaxpayerEligibility inp.payrollYear monthStart monthEnd inp.residenceEvalDay
         inp.employeeBirthDay inp.residenceBasis inp.mainEmployment inp.sameMonthTransfer
@@ -1176,7 +1176,7 @@ def evalArt77SupplementaryDeduction (inp : Art77SupplementaryFacts) : Verdict Ar
     enrolled-child deductions), and blocks on the `Art. 77(10)` birthday-month open question. -/
 def evalArt77PersonalDeduction (inp : Art77PersonalDeductionFacts) : Verdict Art77PersonalDeductionResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
-    Core.Verdict.bind (selectLowestMinWageBani inp.monthMinWagesBani) fun mwBani =>
+    Core.Verdict.bind (selectLowestMinimumWageBani inp.monthMinWagesBani) fun mwBani =>
       let ceiling : Nat := mwBani + 200000
       Core.Verdict.bind (evalTaxpayerEligibility inp.payrollYear monthStart monthEnd inp.residenceEvalDay
         inp.employeeBirthDay inp.residenceBasis inp.mainEmployment inp.sameMonthTransfer
@@ -1281,13 +1281,13 @@ private theorem minPosListAux_le_mem (cur : Nat) (ws : List Nat) (lo w : Nat)
             exact ih (min cur x) h hmem
 
 /-- Universal `Art. 77(3)` invariant: when multiple national minimum wages are active in the same month,
-    `selectLowestMinWageBani` returns a value `≤` every active minimum wage in the list. -/
+    `selectLowestMinimumWageBani` returns a value `≤` every active minimum wage in the list. -/
 theorem art77_3_selectLowestMinWage_le_all (ws : List Nat) (lo w : Nat)
-    (h : selectLowestMinWageBani ws = .value lo) (hw : w ∈ ws) : lo ≤ w := by
+    (h : selectLowestMinimumWageBani ws = .value lo) (hw : w ∈ ws) : lo ≤ w := by
   cases ws with
   | nil => cases hw
   | cons x xs =>
-      simp only [selectLowestMinWageBani] at h
+      simp only [selectLowestMinimumWageBani] at h
       split at h
       · contradiction
       · cases haux : minPosListAux x xs with
@@ -1378,7 +1378,7 @@ theorem art77_2_and_14_invariants (inp : Art77PersonalDeductionFacts) (out : Art
   | value pair =>
       rcases pair with ⟨ms, me⟩
       simp [hm, Core.Verdict.bind] at h
-      cases hmw : selectLowestMinWageBani inp.monthMinWagesBani with
+      cases hmw : selectLowestMinimumWageBani inp.monthMinWagesBani with
       | blocked b => simp [hmw, Core.Verdict.bind] at h
       | ask q y n => simp [hmw, Core.Verdict.bind] at h
       | value mw =>
@@ -1510,7 +1510,7 @@ theorem art77_gold_regressions :
     evalDependantCountableIncomeForMonth 12 [{ kind := .occasionalIncome 12, amountBani := 500000 }] =
       .blocked (.disputed scopeIdArt77OccasionalIncomeDecGap) ∧
     -- 5. Art. 77(3) selects lowest active MW among multiple values in the same month
-    selectLowestMinWageBani [432500, 405000, 458200] = .value 405000 ∧
+    selectLowestMinimumWageBani [432500, 405000, 458200] = .value 405000 ∧
     -- 6. Art. 77(8) rounds Mar 25 .. May 3 (40 days) to 3 whole months [3, 4, 5]
     evalArt77SupportPeriod {
       fiscalYear := 2026

@@ -46,8 +46,8 @@ def eu987Art19TextSha256 : Nat := 0x148e5e868fc42bebfaea9aedec989087c2a2e9615603
 def eu987Art21TextSha256 : Nat := 0x57f12ecba2addc1a442bff5f9560de00dde26e32557cec64e2672e24fc399f72
 
 /-- Verbatim OMAE suspension order SHA-256 digests and effective suspension dates (`RU`, `BY`). -/
-def ruSuspensionDay : Day := ymd 2024 10 14
-def bySuspensionDay : Day := ymd 2024 11 12
+def evalRuSuspensionDay : Day := ymd 2024 10 14
+def evalBySuspensionDay : Day := ymd 2024 11 12
 def ruOmae2009Sha256 : Nat := 0xb878951354bb751d8d39235ef0b3f899f78e4277c6c2a823eddab73402297532
 def byOmae2412Sha256 : Nat := 0xad56fc50979c051fdeee7c04ddf7b96fc107f3650ea99238eb5c9273d4d9520a
 
@@ -70,14 +70,14 @@ theorem bpsToRat_le_of_le {a b : Nat} (h : a ≤ b) : bpsToRat a ≤ bpsToRat b 
 
 /-- Statutory EU Regulation 883/2004 & Implementing Regulation 987/2009 (`2026-11-01`) thresholds
     and transitional dates (`Reg. 883/2004 Arts. 87b(4), 91(2)(e)-(f)`, `Reg. 987/2009 Art. 97(2)(b)`). -/
-def eu2028DeferredDay           : Day := ymd 2028 11 2  -- 2 November 2028 deferred effective date (B1)
-def eu2036TransitionalEndDay    : Day := ymd 2036 11 2  -- 2 November 2036 Art. 87b(4) transitional period end
+def euDeferredDirectiveDay           : Day := ymd 2028 11 2  -- 2 November 2028 deferred effective date (B1)
+def euTransitionalEndDay    : Day := ymd 2036 11 2  -- 2 November 2036 Art. 87b(4) transitional period end
 def euPostingMaxMonths          : Nat := 24             -- Reg. 883/2004 Art. 12(1)-(3)
 def euPriorAffiliationMinMonths : Nat := 3              -- Reg. 987/2009 Art. 14(1), (3) (M7, from 2028-11-02)
-def euCoolingOffMinMonths       : Nat := 2              -- Reg. 987/2009 Art. 14(1a) (M7) & Decision A2 pt. 3(c)
+def evalEuCoolingOffMinMonths       : Nat := 2              -- Reg. 987/2009 Art. 14(1a) (M7) & Decision A2 pt. 3(c)
 def euSubstantialMinBps         : Nat := 2500           -- Reg. 987/2009 Art. 14(8): >= 25% indicative criterion
 def euArt13MaxValidityMonths    : Nat := 24             -- Reg. 987/2009 Art. 14(10) (M7, from 2028-11-02)
-def euArt13ProjectionMonths     : Nat := 12             -- Reg. 987/2009 Art. 14(10) (M7)
+def evalEuArt13ProjectionMonths     : Nat := 12             -- Reg. 987/2009 Art. 14(10) (M7)
 
 /-- Effective date of the 2011 Romania-Switzerland Amending Protocol (`Elvetia2.htm`, `Legea 261/2011`). -/
 def chProtocol2011InForceDay     : Day := ymd 2013 1 1
@@ -85,12 +85,12 @@ def chProtocol2011InForceDay     : Day := ymd 2013 1 1
 /-- Earliest WHT effective date of the OECD BEPS MLI for Romania (`Legea nr. 5/2022`: deposited
     `2022-02-28`, EIF `2022-06-01`, `Art. 35(7)(a)` reservation + first `Art. 35(7)(b)` notification
     `2023-03-06` -> earliest WHT effect `2024-01-01`). Prevents retroactive MLI PPT on pre-MLI dates (D6). -/
-def roMliEarliestWhtEffectiveDay : Day := ymd 2024 1 1
+def evalRoMliEarliestWithholdingEffectiveDay : Day := ymd 2024 1 1
 
 /-- Non-binding EU Administrative Commission Practical Guide marginal-activity indicator (`< 5%`).
     Note (D7): verbatim `Reg. 987/2009 Art. 14(5b)` sets NO numeric percentage, so the evaluator
     never hardcodes `< 5%`; this advisory helper is exported separately for UI/triage guidance only. -/
-def practicalGuideMarginalIndicator (workingTimeBps remunerationBps : Nat) : Bool :=
+def isPracticalGuideMarginalIndicator (workingTimeBps remunerationBps : Nat) : Bool :=
   decide (workingTimeBps < 500) && decide (remunerationBps < 500)
 
 /-- Typed `FactKey`s for all missing-evidence blockers in DTT WHT and EU 883/987 evaluation. -/
@@ -105,9 +105,9 @@ def fkPensionOrGovRecipient         : FactKey := .historicalText 230 114   -- DT
 def fkRecipientStateOwnership       : FactKey := .historicalText 230 115   -- DTT state-owned corporate dividend recipient ownership (AE/KW/CN/SA)
 def fkDividendPayerCondition        : FactKey := .historicalText 230 116   -- DTT reduced dividend payer condition (AU Art. 10(2)-(3) CIT; TH Art. 10(2)-(3) industrial)
 def fkParticipationMeasure          : FactKey := .historicalText 230 117   -- DTT dividend voting power / indirect capital participation measure (CA/PH/BE/GB/ES)
-def fkPeEffectiveConnection         : FactKey := .historicalText 223 201   -- Art. 223(2)(a) / DTT Arts. 10(4), 11(5), 12(5) PE effective connection
+def fkPermanentEstablishmentEffectiveConnection         : FactKey := .historicalText 223 201   -- Art. 223(2)(a) / DTT Arts. 10(4), 11(5), 12(5) PE effective connection
 def fkHistoricalPredecessorTreaty   : FactKey := .historicalText 230 283   -- Predecessor bilateral treaty text absent from archive (e.g. GB 1975)
-def fkEu883Pre2028Rule              : FactKey := .historicalText 883 912   -- Pre-2028-11-02 EU 883/987 rule for deferred Art. 13(4a)/14(12)
+def fkEu883PreDeferredRule              : FactKey := .historicalText 883 912   -- Pre-2028-11-02 EU 883/987 rule for deferred Art. 13(4a)/14(12)
 def fkPostingStartDay               : FactKey := .transitionalAct 883874   -- Reg. 883/2004 Art. 87b(4) posting start date
 def fkArt87bTransitionalStatus      : FactKey := .transitionalAct 8838741  -- Reg. 883/2004 Art. 87b(4) unchanged-situation / opt-out status
 def fkShortPriorAffiliationAssessment : FactKey := .transitionalAct 98714012 -- Decision A2 pts. 1-2 short prior affiliation individual assessment
@@ -135,15 +135,15 @@ def euEurLexPinnedArticleDigests : List Nat := [
 
 /-- Provenance theorem linking Lane H Gold constants and all 9 EUR-Lex article digests to `Corpus.BatchCProvenance`. -/
 theorem laneH_gold_provenance_verified :
-    dttTotalCount = 90 ∧
-    dttActiveCount = 88 ∧
-    dttSuspendedCount = 2 ∧
+    treatyTotalCount = 90 ∧
+    treatyActiveCount = 88 ∧
+    treatySuspendedCount = 2 ∧
     euPostingMaxMonths = eu883PostingMaxMonths ∧
     euSubstantialMinBps = eu987SubstantialActivityPct * 100 ∧
-    (findBatchCEuDttPin "anaf_dtt_index").isSome = true ∧
-    (findBatchCEuDttPin "eurlex_reg_883_2004").isSome = true ∧
-    (findBatchCEuDttPin "eurlex_reg_987_2009").isSome = true ∧
-    0 < batchCDttJsonSha256 ∧
+    (findBatchCEuTreatyPin "anaf_dtt_index").isSome = true ∧
+    (findBatchCEuTreatyPin "eurlex_reg_883_2004").isSome = true ∧
+    (findBatchCEuTreatyPin "eurlex_reg_987_2009").isSome = true ∧
+    0 < batchCTreatyJsonSha256 ∧
     euEurLexPinnedArticleDigests.length = 9 ∧
     euEurLexPinnedArticleDigests.all (fun h => decide (0 < h)) = true ∧
     uniqueNats euEurLexPinnedArticleDigests = true := by
@@ -317,7 +317,7 @@ def TreatyEntry.mliEffectiveOn (e : TreatyEntry) (payDay : Day) : Bool :=
        `NO`, `NL` both 25% & 10% tiers, `PL`, `UY`), from that partner's exact `mliWhtEffectiveDay`
        (`2025-01-01` for `AM`, `2024-01-01` for the other 10), upgrades `dividendsHoldingReq` to
        `.days365ContainingPayment` per ANAF official synthesized texts! -/
-def effectiveDttEntryOn (e : TreatyEntry) (payDay : Day) : TreatyEntry :=
+def effectiveTreatyEntryOn (e : TreatyEntry) (payDay : Day) : TreatyEntry :=
   let baseEntry :=
     if e.iso2 == "CH" && decide (payDay < chProtocol2011InForceDay) then
       { e with
@@ -339,7 +339,7 @@ def effectiveDttEntryOn (e : TreatyEntry) (payDay : Day) : TreatyEntry :=
     baseEntry
 
 /-- Complete 90-country Romanian bilateral DTT registry (ANAF `Conventii.htm`, rows `1..90`). -/
-def dttRegistry : List TreatyEntry := [
+def treatyRegistry : List TreatyEntry := [
   { anafRowNr := 1
     iso2 := "ZA"
     countryEn := "South Africa"
@@ -3853,8 +3853,8 @@ def dttRegistry : List TreatyEntry := [
 ]
 
 /-- Exact ISO2 lookup across all 90 Romanian bilateral DTTs. -/
-def findDtt (iso2 : String) : Option TreatyEntry :=
-  dttRegistry.find? (fun e => e.iso2 == iso2)
+def findTreaty (iso2 : String) : Option TreatyEntry :=
+  treatyRegistry.find? (fun e => e.iso2 == iso2)
 
 /-- Ordinary services by a foreign enterprise may be performed in Romania without
     the fee being attributable to a Romanian permanent establishment. -/
@@ -3903,11 +3903,11 @@ def evalConsultingTreaty (f : ConsultingTreatyFacts) : Verdict RoFiscal.Articles
   else if !f.ordinaryConsultancy || !f.antiAbusePassed || f.businessProfits == .otherArticle then
     .blocked (.outOfScope 223109)
   else
-    match findDtt f.iso2 with
+    match findTreaty f.iso2 with
     | none => .blocked (.outOfScope 230107)
     | some treaty =>
       if !treaty.isEffectiveOn f.paymentDate.serial then .blocked (.outOfScope 230107)
-      else if f.romanianPe == .unknown then .blocked (.missing [fkPeEffectiveConnection])
+      else if f.romanianPe == .unknown then .blocked (.missing [fkPermanentEstablishmentEffectiveConnection])
       else
         let source : RoFiscal.Articles.TitleVI.SourceFacts := {
           kind := .managementConsultancy, payer := .romanianResident, beneficiary := .legalPerson
@@ -3933,57 +3933,57 @@ theorem consulting_exemption_requires_evidence (p : ConsultingPermanentEstablish
 
 /-! ### Registry Completeness, Uniqueness & Provenance Invariants -/
 
-theorem dttRegistry_count : dttRegistry.length = 90 := by
+theorem dttRegistry_count : treatyRegistry.length = 90 := by
   decide +kernel
 
 theorem dttRegistry_rows_anaf_order :
-    dttRegistry.map (·.anafRowNr) = List.range' 1 90 := by
+    treatyRegistry.map (·.anafRowNr) = List.range' 1 90 := by
   decide +kernel
 
 theorem dttRegistry_active_count :
-    (dttRegistry.filter TreatyEntry.isActive).length = 88 := by
+    (treatyRegistry.filter TreatyEntry.isActive).length = 88 := by
   decide +kernel
 
 theorem dttRegistry_suspended_count :
-    (dttRegistry.filter TreatyEntry.isSuspended).length = 2 := by
+    (treatyRegistry.filter TreatyEntry.isSuspended).length = 2 := by
   decide +kernel
 
 theorem dttRegistry_partition :
-    (dttRegistry.filter TreatyEntry.isActive).length +
-    (dttRegistry.filter TreatyEntry.isSuspended).length = dttRegistry.length := by
+    (treatyRegistry.filter TreatyEntry.isActive).length +
+    (treatyRegistry.filter TreatyEntry.isSuspended).length = treatyRegistry.length := by
   decide +kernel
 
 theorem dttRegistry_suspended_exact_iso2_and_dates :
-    (dttRegistry.filter TreatyEntry.isSuspended).map (fun e => (e.iso2, e.status)) =
-      [("BY", .suspended bySuspensionDay "OMAE nr. 2412/2024" byOmae2412Sha256),
-       ("RU", .suspended ruSuspensionDay "OMAE nr. 2009/2024" ruOmae2009Sha256)] := by
+    (treatyRegistry.filter TreatyEntry.isSuspended).map (fun e => (e.iso2, e.status)) =
+      [("BY", .suspended evalBySuspensionDay "OMAE nr. 2412/2024" byOmae2412Sha256),
+       ("RU", .suspended evalRuSuspensionDay "OMAE nr. 2009/2024" ruOmae2009Sha256)] := by
   decide +kernel
 
 /-- Active bilateral treaties currently modified by OECD BEPS MLI: `57` (the 2025 UK replacement
     convention `MareaBritanie2025.pdf` carries its own bilateral PPT `Art. 27` rather than the
     superseded 1975 convention's MLI synthesis, V4 D6). -/
 theorem dttRegistry_mli_active_count :
-    (dttRegistry.filter (fun e => e.isActive && e.mliCovered)).length = 57 := by
+    (treatyRegistry.filter (fun e => e.isActive && e.mliCovered)).length = 57 := by
   decide +kernel
 
 theorem dttRegistry_commissions_count :
-    (dttRegistry.filter TreatyEntry.hasCommissionsCap).length = 28 := by
+    (treatyRegistry.filter TreatyEntry.hasCommissionsCap).length = 28 := by
   decide +kernel
 
 theorem dttRegistry_iso2_pairwise_unique :
-    uniqueStrings (dttRegistry.map (·.iso2)) = true := by
+    uniqueStrings (treatyRegistry.map (·.iso2)) = true := by
   decide +kernel
 
 /-- All 90 treaty raw SHA-256 digests are nonzero, and excluding the Montenegro (`ME`) / Serbia (`RS`)
     shared 1998 Yugoslavia successor-state treaty text (`0x43926a…668a`), all 89 remaining digests
     are pairwise distinct. -/
 theorem dttRegistry_raw_sha256_distinct_except_me_rs :
-    uniqueNats ((dttRegistry.filter (fun e => e.iso2 != "ME")).map (·.rawSha256)) = true ∧
-    (findDtt "ME").map (·.rawSha256) = (findDtt "RS").map (·.rawSha256) := by
+    uniqueNats ((treatyRegistry.filter (fun e => e.iso2 != "ME")).map (·.rawSha256)) = true ∧
+    (findTreaty "ME").map (·.rawSha256) = (findTreaty "RS").map (·.rawSha256) := by
   decide +kernel
 
 theorem dttRegistry_entries_wellformed :
-    dttRegistry.all (fun e =>
+    treatyRegistry.all (fun e =>
       e.iso2.length == 2 &&
       decide (0 < e.rawSha256) &&
       (e.dividendsReducedBps.isSome == e.participationThresholdPct.isSome) &&
@@ -3995,25 +3995,25 @@ theorem dttRegistry_entries_wellformed :
       (!e.commissionsHasArmsLengthClause || e.commissionsBps.isSome) &&
       (e.mliCovered == e.mliWhtEffectiveDay.isSome) &&
       (!e.mliArt8DividendHolding365 || e.mliCovered)) = true ∧
-    (dttRegistry.filter (fun e => e.commissionsHasArmsLengthClause)).length = 25 ∧
-    (dttRegistry.filter (fun e => e.mliArt8DividendHolding365)).length = 11 ∧
-    (dttRegistry.filter (fun e => e.residencyZone == .euMemberState)).length = 26 ∧
-    (dttRegistry.filter (fun e => e.residencyZone == .eeaNonEU)).length = 3 ∧
-    (dttRegistry.filter (fun e => e.residencyZone == .equivalentEuAgreementState)).length = 1 := by
+    (treatyRegistry.filter (fun e => e.commissionsHasArmsLengthClause)).length = 25 ∧
+    (treatyRegistry.filter (fun e => e.mliArt8DividendHolding365)).length = 11 ∧
+    (treatyRegistry.filter (fun e => e.residencyZone == .euMemberState)).length = 26 ∧
+    (treatyRegistry.filter (fun e => e.residencyZone == .eeaNonEU)).length = 3 ∧
+    (treatyRegistry.filter (fun e => e.residencyZone == .equivalentEuAgreementState)).length = 1 := by
   decide +kernel
 
 theorem dttRegistry_recent_2025_2026_and_suspended_anchors :
-    (match findDtt "LI" with
+    (match findTreaty "LI" with
      | some e => e.isActive && e.inForceDay == ymd 2025 1 1 && e.dividendsGeneralBps == 1000 &&
                  e.dividendsReducedBps == some 0 && e.interestBps == 500 && e.royaltiesBps == 500 &&
                  !e.mliCovered && e.hasBilateralPpt
      | none => false) = true ∧
-    (match findDtt "AD" with
+    (match findTreaty "AD" with
      | some e => e.isActive && e.inForceDay == ymd 2026 1 1 && e.dividendsGeneralBps == 500 &&
                  e.dividendsReducedBps == some 0 && e.interestBps == 300 && e.royaltiesBps == 500 &&
                  !e.mliCovered && e.hasBilateralPpt
      | none => false) = true ∧
-    (match findDtt "GB" with
+    (match findTreaty "GB" with
      | some e => e.isActive && e.inForceDay == ymd 2026 1 1 && e.predecessorInForceDay == some (ymd 1976 4 1) &&
                  e.dividendsGeneralBps == 500 && e.dividendsReducedBps == some 0 &&
                  e.dividendsReitBps == some 1500 && e.dividendsHoldingReq == .years1 &&
@@ -4022,14 +4022,14 @@ theorem dttRegistry_recent_2025_2026_and_suspended_anchors :
                  e.royaltiesReducedBps == some 0 && !e.mliCovered && e.mliWhtEffectiveDay == none &&
                  e.hasBilateralPpt
      | none => false) = true ∧
-    (match findDtt "ES" with
+    (match findTreaty "ES" with
      | some e => e.isActive && e.dividendsPensionExempt && !e.dividendsGovExempt && e.dividendsHoldingReq == .years1Strict
      | none => false) = true ∧
-    (match findDtt "RU" with
-     | some e => e.isSuspended && e.isEffectiveOn (ymd 2024 10 13) && !e.isEffectiveOn ruSuspensionDay
+    (match findTreaty "RU" with
+     | some e => e.isSuspended && e.isEffectiveOn (ymd 2024 10 13) && !e.isEffectiveOn evalRuSuspensionDay
      | none => false) = true ∧
-    (match findDtt "BY" with
-     | some e => e.isSuspended && e.isEffectiveOn (ymd 2024 11 11) && !e.isEffectiveOn bySuspensionDay
+    (match findTreaty "BY" with
+     | some e => e.isSuspended && e.isEffectiveOn (ymd 2024 11 11) && !e.isEffectiveOn evalBySuspensionDay
      | none => false) = true := by
   decide +kernel
 
@@ -4333,7 +4333,7 @@ def meetsParticipationMeasure (measure : ParticipationMeasureKind) (thrPct : Nat
 /-- Check a treaty's payer-side statutory condition for reduced corporate dividends (V4 D2):
     - `AU Art. 10(2)(a), (3)(a)`: distributed profits subject to Romanian profit tax;
     - `TH Art. 10(2)(a), (3)(b)`: payer carries on an industrial undertaking. -/
-def checkDividendPayerCondition (cond : DividendPayerCondition) (req : TreatyWithholdingRequest) : Verdict Bool :=
+def evalDividendPayerCondition (cond : DividendPayerCondition) (req : TreatyWithholdingRequest) : Verdict Bool :=
   match cond with
   | .none => .value true
   | .profitsSubjectToRoCit => requireBoolFact req.payerProfitsSubjectToRoCit fkDividendPayerCondition
@@ -4409,7 +4409,7 @@ def dividendParticipationCap (entry : TreatyEntry) (req : TreatyWithholdingReque
           if holdOk then
             Core.Verdict.bind (meetsParticipationMeasure entry.dividendsParticipationMeasure thr leg req) fun pctOk =>
               if pctOk then
-                Core.Verdict.bind (checkDividendPayerCondition entry.dividendsPayerCondition req) fun payerOk =>
+                Core.Verdict.bind (evalDividendPayerCondition entry.dividendsPayerCondition req) fun payerOk =>
                   if payerOk then .value (rb, .treatyCapApplied entry.iso2)
                   else checkMidOrGeneral
               else
@@ -4597,7 +4597,7 @@ def treatyCapForEntry (entry : TreatyEntry) (req : TreatyWithholdingRequest) :
     and runs `TitleVI.validateDividendTimingForPayment` (blocking `.conflict 2245 2245` on
     inconsistent `payerFY`, post-payment distribution, future interim FY, or misaligned modified-FY cutoff)
     before computing the domestic dividend rate! -/
-def evalDomesticWhtBps (req : TreatyWithholdingRequest) (zone : RoFiscal.Articles.TitleVI.ResidencyZone)
+def evalDomesticWithholdingBps (req : TreatyWithholdingRequest) (zone : RoFiscal.Articles.TitleVI.ResidencyZone)
     (hasEffectiveDtt : Bool) (certValid : Option Bool) : Verdict Nat :=
   match req.incomeCategory with
   | .dividends =>
@@ -4617,7 +4617,7 @@ def evalDomesticWhtBps (req : TreatyWithholdingRequest) (zone : RoFiscal.Article
         .value bps1600
 
 /-- Helper constructing a uniform-rate `TreatyWithholdingResult` with guaranteed `effectiveRate = RatUtil.bpsToRat effectiveRateBps`. -/
-def mkWhtResult (effBps domBps : Nat) (treatyCap : Option Nat) (basis : AppliedWithholdingBasis)
+def mkWithholdingResult (effBps domBps : Nat) (treatyCap : Option Nat) (basis : AppliedWithholdingBasis)
     (grossMinor : Nat) : TreatyWithholdingResult :=
   let exemptMinor := if effBps == 0 then grossMinor else 0
   let taxableMinor := grossMinor - exemptMinor
@@ -4653,27 +4653,27 @@ def mkBlendedArmsLengthResult (armLengthLimit grossMinor armRateBps domBps : Nat
 /-- Core bilateral DTT gate for a treaty that is in force and non-suspended on `req.paymentDate`:
     enforces `HG 1/2016 pct. 18(5)` gross-up, `Art. 230(2)` certificate, beneficial ownership,
     per-partner time-gated MLI Art. 7(1) PPT (V3 B2) + bilateral PPT & income-specific anti-abuse (V2 B4),
-    protocol-version & MLI Art. 8 holding-period resolution (`effectiveDttEntryOn`, V3 B3),
+    protocol-version & MLI Art. 8 holding-period resolution (`effectiveTreatyEntryOn`, V3 B3),
     conditional treaty limbs, bilateral `Art. 11(6)/12(6)` arm's-length excess splitting (V3 B1),
     and `Art. 230(2)` most-favorable rate `Nat.min domBps capBps`. -/
-def applyEffectiveDttCore (req : TreatyWithholdingRequest) (entry : TreatyEntry)
+def evalEffectiveTreatyCore (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) : Verdict TreatyWithholdingResult :=
-  let effEntry := effectiveDttEntryOn entry req.paymentDate.serial
+  let effEntry := effectiveTreatyEntryOn entry req.paymentDate.serial
   let gross := req.grossAmountMinor
   let allowGrossUp := !req.payerBearsTax ||
     ((effEntry.residencyZone == .euMemberState || effEntry.residencyZone == .eeaNonEU) &&
       req.incomeCategory == .interest && !req.chapterVInterest && req.beneficiaryKind == .legalPerson)
   if !allowGrossUp then
-    .value (mkWhtResult domBps domBps none .domesticFallbackPayerBearsTax gross)
+    .value (mkWithholdingResult domBps domBps none .domesticFallbackPayerBearsTax gross)
   else
     match certValid with
     | none => .blocked (.missing [RoFiscal.Articles.TitleVI.fkTaxResidencyCert])
-    | some false => .value (mkWhtResult domBps domBps none .domesticFallbackNoCert gross)
+    | some false => .value (mkWithholdingResult domBps domBps none .domesticFallbackNoCert gross)
     | some true =>
         match req.beneficialOwner with
         | none => .blocked (.missing [fkBeneficialOwnership])
         | some false =>
-            .value (mkWhtResult domBps domBps none (.domesticFallbackNotBeneficialOwner effEntry.iso2) gross)
+            .value (mkWithholdingResult domBps domBps none (.domesticFallbackNotBeneficialOwner effEntry.iso2) gross)
         | some true =>
             let pptGate : Verdict Bool :=
               if effEntry.requiresPurposeTestOn req.incomeCategory req.paymentDate.serial then
@@ -4684,11 +4684,11 @@ def applyEffectiveDttCore (req : TreatyWithholdingRequest) (entry : TreatyEntry)
                 .value true
             Core.Verdict.bind pptGate fun pptOk =>
               if !pptOk then
-                .value (mkWhtResult domBps domBps none (.domesticFallbackMliPptDenied effEntry.iso2) gross)
+                .value (mkWithholdingResult domBps domBps none (.domesticFallbackMliPptDenied effEntry.iso2) gross)
               else
                 Core.Verdict.bind (treatyCapForEntry effEntry req) fun resCap =>
                   match resCap.1 with
-                  | none => .value (mkWhtResult domBps domBps none resCap.2 gross)
+                  | none => .value (mkWithholdingResult domBps domBps none resCap.2 gross)
                   | some capBps =>
                       let effBps := Nat.min domBps capBps
                       let finalBasis :=
@@ -4711,26 +4711,26 @@ def applyEffectiveDttCore (req : TreatyWithholdingRequest) (entry : TreatyEntry)
                         Core.Verdict.bind (effectiveArmsLength req) fun armStatus =>
                           match armStatus with
                           | .whollyArmsLength =>
-                              .value (mkWhtResult effBps domBps (some capBps) finalBasis gross)
+                              .value (mkWithholdingResult effBps domBps (some capBps) finalBasis gross)
                           | .splitUnknown =>
                               .blocked (.missing [RoFiscal.Articles.TitleVI.fkArmsLengthSplit])
                           | .cappedAt armLengthLimit =>
                               if gross ≤ armLengthLimit then
-                                .value (mkWhtResult effBps domBps (some capBps) finalBasis gross)
+                                .value (mkWithholdingResult effBps domBps (some capBps) finalBasis gross)
                               else
                                 .value (mkBlendedArmsLengthResult armLengthLimit gross effBps domBps
                                   (some capBps) excessRateBps (.treatyArmsLengthSplitCap effEntry.iso2 excessBasis))
                       else
-                        .value (mkWhtResult effBps domBps (some capBps) finalBasis gross)
+                        .value (mkWithholdingResult effBps domBps (some capBps) finalBasis gross)
 
 /-- Apply bilateral DTT lookup, predecessor-treaty historical guard (checking domestic-only
     disqualifiers gross-up & absent TRC BEFORE blocking on `fkHistoricalPredecessorTreaty`, V2 D5!),
     entry-into-force, and `RU`/`BY` suspension fallback on top of `domBps`. -/
-def applyRegistryDtt (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
+def evalRegistryTreaty (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) : Verdict TreatyWithholdingResult :=
   let gross := req.grossAmountMinor
   match optEntry with
-  | none => .value (mkWhtResult domBps domBps none
+  | none => .value (mkWithholdingResult domBps domBps none
       (if req.isArtificialTxn == some true then .domesticFallbackArtificial else .domesticFallbackNoTreaty) gross)
   | some entry =>
       if req.paymentDate.serial < entry.inForceDay then
@@ -4739,23 +4739,23 @@ def applyRegistryDtt (req : TreatyWithholdingRequest) (optEntry : Option TreatyE
             ((entry.residencyZone == .euMemberState || entry.residencyZone == .eeaNonEU) &&
               req.incomeCategory == .interest && !req.chapterVInterest && req.beneficiaryKind == .legalPerson)
           if !allowGrossUp then
-            .value (mkWhtResult domBps domBps none .domesticFallbackPayerBearsTax gross)
+            .value (mkWithholdingResult domBps domBps none .domesticFallbackPayerBearsTax gross)
           else
             match certValid with
-            | some false => .value (mkWhtResult domBps domBps none .domesticFallbackNoCert gross)
+            | some false => .value (mkWithholdingResult domBps domBps none .domesticFallbackNoCert gross)
             | none => .blocked (.missing [RoFiscal.Articles.TitleVI.fkTaxResidencyCert])
             | some true => .blocked (.missing [fkHistoricalPredecessorTreaty])
         else
-          .value (mkWhtResult domBps domBps none (.domesticFallbackTreatyNotYetInForce entry.iso2) gross)
+          .value (mkWithholdingResult domBps domBps none (.domesticFallbackTreatyNotYetInForce entry.iso2) gross)
       else
         match entry.status with
         | .suspended sinceDay _ _ =>
             if sinceDay ≤ req.paymentDate.serial then
-              .value (mkWhtResult domBps domBps none (.domesticFallbackTreatySuspended entry.iso2) gross)
+              .value (mkWithholdingResult domBps domBps none (.domesticFallbackTreatySuspended entry.iso2) gross)
             else
-              applyEffectiveDttCore req entry certValid domBps
+              evalEffectiveTreatyCore req entry certValid domBps
         | .active =>
-            applyEffectiveDttCore req entry certValid domBps
+            evalEffectiveTreatyCore req entry certValid domBps
 
 /-- Check that a directive shareholding leg was held continuously across `paymentDay`:
     acquired on or before `paymentDay` (`heldSince ≤ paymentDay`) AND retained at least through
@@ -4776,18 +4776,18 @@ def directiveAssocHeldOnPayment (assoc : RoFiscal.Articles.TitleVI.AssociationLe
     (enforcing pre-payment acquisition and sale-date-capped `observableHoldingEndDay`, V4 B2,
     plus `Art. 259(2)` & bilateral `Art. 11(6)/12(6)` arm's-length split) ->
     90-treaty DTT + PPT -> `Art. 224` domestic rate. -/
-def evalNormalEffectiveWht (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
+def evalNormalEffectiveWithholding (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (zone : RoFiscal.Articles.TitleVI.ResidencyZone) (hasEffectiveDtt : Bool)
     (certValid : Option Bool) : Verdict TreatyWithholdingResult :=
   let kind := req.incomeCategory.toTitleVIKind
   let gross := req.grossAmountMinor
   let payDay := req.paymentDate.serial
   let obsEndDay := observableHoldingEndDay req
-  Core.Verdict.bind (evalDomesticWhtBps req zone hasEffectiveDtt certValid) fun domBps =>
+  Core.Verdict.bind (evalDomesticWithholdingBps req zone hasEffectiveDtt certValid) fun domBps =>
     if req.specificExemption.applies kind req.beneficiaryKind zone then
-      .value (mkWhtResult bps0 domBps none .exemptSpecificArt229_1 gross)
+      .value (mkWithholdingResult bps0 domBps none .exemptSpecificArt229_1 gross)
     else
-      let dttFallback := applyRegistryDtt req optEntry certValid domBps
+      let dttFallback := evalRegistryTreaty req optEntry certValid domBps
       match req.directiveClaim with
       | .none => dttFallback
       | .parentSubEU ps =>
@@ -4800,7 +4800,7 @@ def evalNormalEffectiveWht (req : TreatyWithholdingRequest) (optEntry : Option T
             let ev := RoFiscal.Articles.TitleVI.evalParentSubEU kind req.beneficiaryKind zone
                         req.paymentDate certValid ps req.txnId obsEndDay
             (Core.Verdict.bind ev fun exempt =>
-              if exempt then .value (mkWhtResult bps0 domBps none .exemptParentSubEUArt229_1_c gross)
+              if exempt then .value (mkWithholdingResult bps0 domBps none .exemptParentSubEUArt229_1_c gross)
               else dttFallback).collapse
       | .parentSubEEA eea =>
           let heldOk :=
@@ -4812,7 +4812,7 @@ def evalNormalEffectiveWht (req : TreatyWithholdingRequest) (optEntry : Option T
             let ev := RoFiscal.Articles.TitleVI.evalParentSubEEA kind req.beneficiaryKind zone
                         req.paymentDate certValid eea obsEndDay
             (Core.Verdict.bind ev fun exempt =>
-              if exempt then .value (mkWhtResult bps0 domBps none .exemptParentSubEEAArt229_1_c1 gross)
+              if exempt then .value (mkWithholdingResult bps0 domBps none .exemptParentSubEEAArt229_1_c1 gross)
               else dttFallback).collapse
       | .interestRoyaltiesEU ir =>
           let heldOk :=
@@ -4828,12 +4828,12 @@ def evalNormalEffectiveWht (req : TreatyWithholdingRequest) (optEntry : Option T
                 Core.Verdict.bind (effectiveArmsLength req) fun armStatus =>
                   match armStatus with
                   | .whollyArmsLength =>
-                      .value (mkWhtResult bps0 domBps none .exemptInterestRoyaltiesCapV gross)
+                      .value (mkWithholdingResult bps0 domBps none .exemptInterestRoyaltiesCapV gross)
                   | .splitUnknown =>
                       .blocked (.missing [RoFiscal.Articles.TitleVI.fkArmsLengthSplit])
                   | .cappedAt armLengthLimit =>
                       if gross ≤ armLengthLimit then
-                        .value (mkWhtResult bps0 domBps none .exemptInterestRoyaltiesCapV gross)
+                        .value (mkWithholdingResult bps0 domBps none .exemptInterestRoyaltiesCapV gross)
                       else
                         let (excessRateBps, excessTreatyCap, excessBasis) : Nat × Option Nat × AppliedWithholdingBasis :=
                           match req.excessReliefBasis with
@@ -4849,7 +4849,7 @@ def evalNormalEffectiveWht (req : TreatyWithholdingRequest) (optEntry : Option T
 
 /-- Net guaranteed by the payer requires grossing up per taxable portion.
     Otherwise the request already contains the gross consideration. -/
-def whtDueMinor (req : TreatyWithholdingRequest) (r : TreatyWithholdingResult) : Rat :=
+def withholdingDueMinor (req : TreatyWithholdingRequest) (r : TreatyWithholdingResult) : Rat :=
   let amount : Rat := req.grossAmountMinor
   if !req.payerBearsTax then amount * r.effectiveRate
   else
@@ -4862,7 +4862,7 @@ def whtDueMinor (req : TreatyWithholdingRequest) (r : TreatyWithholdingResult) :
 
 /-- Master Lane H Gold Effective WHT Evaluator (Engine #21 WHT half).
     A review date or payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
-def evalEffectiveWht (req : TreatyWithholdingRequest) : Verdict TreatyWithholdingResult :=
+def evalEffectiveWithholding (req : TreatyWithholdingRequest) : Verdict TreatyWithholdingResult :=
   if req.asOfDay < ymd 2025 1 1 || req.paymentDate.serial < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if req.asOfDay < req.paymentDate.serial then
@@ -4879,9 +4879,9 @@ def evalEffectiveWht (req : TreatyWithholdingRequest) : Verdict TreatyWithholdin
         match req.effectivelyConnectedToRomanianPE with
         | some true => .blocked (.outOfScope 2232)
         | some false => .value ()
-        | none => .blocked (.missing [fkPeEffectiveConnection])
+        | none => .blocked (.missing [fkPermanentEstablishmentEffectiveConnection])
     Core.Verdict.bind peGate fun _ =>
-      let optEntry := findDtt req.partnerIso2
+      let optEntry := findTreaty req.partnerIso2
       let zone : RoFiscal.Articles.TitleVI.ResidencyZone :=
         match optEntry with
         | some e => e.residencyZone
@@ -4894,7 +4894,7 @@ def evalEffectiveWht (req : TreatyWithholdingRequest) : Verdict TreatyWithholdin
       let kind := req.incomeCategory.toTitleVIKind
       let gross := req.grossAmountMinor
       -- Art. 11(2) denies treaty relief irrespective of the narrower 50% income/account test.
-      let normal := evalNormalEffectiveWht
+      let normal := evalNormalEffectiveWithholding
         (if req.isArtificialTxn == some true then { req with directiveClaim := .none } else req)
         (if req.isArtificialTxn == some true then none else optEntry) zone hasEffectiveDtt certValid
       if !kind.eligibleFor50PctAntiHaven ||
@@ -4907,11 +4907,11 @@ def evalEffectiveWht (req : TreatyWithholdingRequest) : Verdict TreatyWithholdin
         | some true => normal
         | some false =>
             match req.isArtificialTxn with
-            | some true => .value (mkWhtResult bps5000 bps5000 none .antiHaven50PctArt224_4_c gross)
+            | some true => .value (mkWithholdingResult bps5000 bps5000 none .antiHaven50PctArt224_4_c gross)
             | some false => normal
             | none =>
                 (Verdict.ask (.artificialTransaction req.txnId)
-                  (.value (mkWhtResult bps5000 bps5000 none .antiHaven50PctArt224_4_c gross))
+                  (.value (mkWithholdingResult bps5000 bps5000 none .antiHaven50PctArt224_4_c gross))
                   normal).collapse
 
 /-! ### Universal Effective WHT Theorems -/
@@ -4988,12 +4988,12 @@ private theorem collapse_leaves [DecidableEq α] (P : α → Prop) (v : Verdict 
                    collapseWith_leaves P n [(q, false)] hn⟩
 
 /-- Property that a `TreatyWithholdingResult` satisfies `effectiveRateBps ≤ domesticRateBps` and exact `Rat` bound. -/
-def WhtLeDomestic (res : TreatyWithholdingResult) : Prop :=
+def WithholdingLeDomestic (res : TreatyWithholdingResult) : Prop :=
   res.effectiveRateBps ≤ res.domesticRateBps ∧ res.effectiveRate ≤ RatUtil.bpsToRat res.domesticRateBps
 
 private theorem mkWhtResult_le_domestic {eff dom : Nat} (h : eff ≤ dom)
     (cap : Option Nat) (basis : AppliedWithholdingBasis) (gross : Nat) :
-    WhtLeDomestic (mkWhtResult eff dom cap basis gross) :=
+    WithholdingLeDomestic (mkWithholdingResult eff dom cap basis gross) :=
   ⟨h, bpsToRat_le_of_le h⟩
 
 private theorem bpsToRat_nonneg (n : Nat) : (0 : Rat) ≤ RatUtil.bpsToRat n := by
@@ -5005,8 +5005,8 @@ private theorem bpsToRat_nonneg (n : Nat) : (0 : Rat) ≤ RatUtil.bpsToRat n := 
 private theorem blended_two_rate_le_domestic {arm gross rArm rEx dom : Nat}
     (hlt : arm < gross) (hArm : rArm ≤ dom) (hEx : rEx ≤ dom)
     (cap : Option Nat) (basis : AppliedWithholdingBasis) :
-    WhtLeDomestic (mkBlendedArmsLengthResult arm gross rArm dom cap rEx basis) := by
-  unfold WhtLeDomestic mkBlendedArmsLengthResult
+    WithholdingLeDomestic (mkBlendedArmsLengthResult arm gross rArm dom cap rEx basis) := by
+  unfold WithholdingLeDomestic mkBlendedArmsLengthResult
   dsimp only
   have hg : 0 < gross := by omega
   have hsum : arm + (gross - arm) = gross := by omega
@@ -5054,8 +5054,8 @@ private theorem blended_two_rate_le_domestic {arm gross rArm rEx dom : Nat}
 
 private theorem applyEffectiveDttCore_leaves_le_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) :
-    VerdictLeavesSatisfy WhtLeDomestic (applyEffectiveDttCore req entry certValid domBps) := by
-  unfold applyEffectiveDttCore
+    VerdictLeavesSatisfy WithholdingLeDomestic (evalEffectiveTreatyCore req entry certValid domBps) := by
+  unfold evalEffectiveTreatyCore
   dsimp only
   split
   · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
@@ -5086,21 +5086,21 @@ private theorem applyEffectiveDttCore_leaves_le_domestic (req : TreatyWithholdin
                             | .separateVerifiedCapBps exCapBps exCapBasis =>
                                 (Nat.min domBps exCapBps,
                                  if exCapBps < domBps then exCapBasis
-                                 else .domesticMoreFavorableThanTreaty (effectiveDttEntryOn entry req.paymentDate.serial).iso2)).1 ≤ domBps := by
+                                 else .domesticMoreFavorableThanTreaty (effectiveTreatyEntryOn entry req.paymentDate.serial).iso2)).1 ≤ domBps := by
                             cases req.excessReliefBasis with
                             | none => exact Nat.le_refl domBps
                             | separateVerifiedCapBps exCapBps _ => exact Nat.min_le_left domBps exCapBps
                           by_cases hcond : ((match req.incomeCategory with
                               | .dividends => false
                               | .interest | .royalties => true
-                              | .commissions => (effectiveDttEntryOn entry req.paymentDate.serial).commissionsHasArmsLengthClause) &&
+                              | .commissions => (effectiveTreatyEntryOn entry req.paymentDate.serial).commissionsHasArmsLengthClause) &&
                               (decide (Nat.min domBps capBps < domBps) ||
                                 decide ((match req.excessReliefBasis with
                                   | .none => (domBps, AppliedWithholdingBasis.domesticFallbackArmsLengthExcess)
                                   | .separateVerifiedCapBps exCapBps exCapBasis =>
                                       (Nat.min domBps exCapBps,
                                        if exCapBps < domBps then exCapBasis
-                                       else .domesticMoreFavorableThanTreaty (effectiveDttEntryOn entry req.paymentDate.serial).iso2)).1 < domBps))) = true
+                                       else .domesticMoreFavorableThanTreaty (effectiveTreatyEntryOn entry req.paymentDate.serial).iso2)).1 < domBps))) = true
                           · simp only [hcond, ↓reduceIte]
                             apply bindVerdict_leaves
                             intro armStatus
@@ -5120,8 +5120,8 @@ private theorem applyEffectiveDttCore_leaves_le_domestic (req : TreatyWithholdin
 
 private theorem applyRegistryDtt_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) :
-    VerdictLeavesSatisfy WhtLeDomestic (applyRegistryDtt req optEntry certValid domBps) := by
-  unfold applyRegistryDtt
+    VerdictLeavesSatisfy WithholdingLeDomestic (evalRegistryTreaty req optEntry certValid domBps) := by
+  unfold evalRegistryTreaty
   cases optEntry with
   | none => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
   | some entry =>
@@ -5145,12 +5145,12 @@ private theorem applyRegistryDtt_leaves_le_domestic (req : TreatyWithholdingRequ
             · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
             · exact applyEffectiveDttCore_leaves_le_domestic req entry certValid domBps
 
-/-- Universal leaf invariant for `evalNormalEffectiveWht`. -/
+/-- Universal leaf invariant for `evalNormalEffectiveWithholding`. -/
 theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (zone : RoFiscal.Articles.TitleVI.ResidencyZone) (hasEffectiveDtt : Bool) (certValid : Option Bool) :
-    VerdictLeavesSatisfy WhtLeDomestic
-      (evalNormalEffectiveWht req optEntry zone hasEffectiveDtt certValid) := by
-  unfold evalNormalEffectiveWht
+    VerdictLeavesSatisfy WithholdingLeDomestic
+      (evalNormalEffectiveWithholding req optEntry zone hasEffectiveDtt certValid) := by
+  unfold evalNormalEffectiveWithholding
   apply bindVerdict_leaves
   intro domBps
   split
@@ -5213,14 +5213,14 @@ theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingReques
 /-- UNIVERSAL MASTER THEOREM (`Art. 230(2)` most-favorable-rate guarantee):
     For EVERY request `req` (including every active valid DTT + cert + BO + non-abusive PPT,
     EU/EEA Directives including `Art. 259(2)` & `Art. 11(6)/12(6)` `.cappedAt` arm's-length splits,
-    specific exemptions, and suspended/fallback cases), whenever `evalEffectiveWht req = .value res`,
+    specific exemptions, and suspended/fallback cases), whenever `evalEffectiveWithholding req = .value res`,
     BOTH `res.effectiveRateBps ≤ res.domesticRateBps` AND `res.effectiveRate ≤ bpsToRat res.domesticRateBps` hold! -/
 theorem effectiveWht_le_domestic_universal (req : TreatyWithholdingRequest) (res : TreatyWithholdingResult)
-    (h : evalEffectiveWht req = .value res) :
+    (h : evalEffectiveWithholding req = .value res) :
     res.effectiveRateBps ≤ res.domesticRateBps ∧
     res.effectiveRate ≤ bpsToRat res.domesticRateBps := by
-  have hleaves : VerdictLeavesSatisfy WhtLeDomestic (evalEffectiveWht req) := by
-    unfold evalEffectiveWht
+  have hleaves : VerdictLeavesSatisfy WithholdingLeDomestic (evalEffectiveWithholding req) := by
+    unfold evalEffectiveWithholding
     split
     · trivial
     · split
@@ -5250,7 +5250,7 @@ theorem effectiveWht_le_domestic_universal (req : TreatyWithholdingRequest) (res
 
 /-- UNIVERSAL ACTIVE DTT MOST-FAVORABLE CAP THEOREM:
     On any active in-force bilateral treaty with valid cert, beneficial owner, non-gross-up,
-    non-abusive PPT, wholly arm's-length payment, and resolved cap `some capBps`, `applyRegistryDtt`
+    non-abusive PPT, wholly arm's-length payment, and resolved cap `some capBps`, `evalRegistryTreaty`
     returns exact `Nat.min domBps capBps ≤ domBps`! -/
 theorem applyRegistryDtt_active_cap_is_min (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (domBps capBps : Nat) (capBasis : AppliedWithholdingBasis)
@@ -5260,17 +5260,17 @@ theorem applyRegistryDtt_active_cap_is_min (req : TreatyWithholdingRequest) (ent
     (hBO : req.beneficialOwner = some true)
     (hPpt : req.mliPptPassed = some true)
     (hArm : effectiveArmsLength req = .value .whollyArmsLength)
-    (hCap : treatyCapForEntry (effectiveDttEntryOn entry req.paymentDate.serial) req =
+    (hCap : treatyCapForEntry (effectiveTreatyEntryOn entry req.paymentDate.serial) req =
       .value (some capBps, capBasis)) :
-    applyRegistryDtt req (some entry) (some true) domBps =
-      .value (mkWhtResult (Nat.min domBps capBps) domBps (some capBps)
+    evalRegistryTreaty req (some entry) (some true) domBps =
+      .value (mkWithholdingResult (Nat.min domBps capBps) domBps (some capBps)
         (if capBps < domBps then capBasis
-         else .domesticMoreFavorableThanTreaty (effectiveDttEntryOn entry req.paymentDate.serial).iso2)
+         else .domesticMoreFavorableThanTreaty (effectiveTreatyEntryOn entry req.paymentDate.serial).iso2)
         req.grossAmountMinor) ∧
     Nat.min domBps capBps ≤ domBps := by
   refine ⟨?_, Nat.min_le_left _ _⟩
-  unfold applyRegistryDtt applyEffectiveDttCore
-  cases hreq : (effectiveDttEntryOn entry req.paymentDate.serial).requiresPurposeTestOn req.incomeCategory req.paymentDate.serial <;>
+  unfold evalRegistryTreaty evalEffectiveTreatyCore
+  cases hreq : (effectiveTreatyEntryOn entry req.paymentDate.serial).requiresPurposeTestOn req.incomeCategory req.paymentDate.serial <;>
     simp [hInForce, hActive, hNotGrossUp, hBO, hreq, hPpt, hCap, hArm, Core.Verdict.bind]
 
 /-- UNIVERSAL PURPOSE-TEST BLOCKING THEOREM (MLI from `2024-01-01` + bilateral PPT + income-specific anti-abuse):
@@ -5281,12 +5281,12 @@ theorem applyRegistryDtt_mli_none_blocks (req : TreatyWithholdingRequest) (entry
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
     (hNotGrossUp : req.payerBearsTax = false)
     (hBO : req.beneficialOwner = some true)
-    (hPptGate : (effectiveDttEntryOn entry req.paymentDate.serial).requiresPurposeTestOn
+    (hPptGate : (effectiveTreatyEntryOn entry req.paymentDate.serial).requiresPurposeTestOn
                   req.incomeCategory req.paymentDate.serial = true)
     (hPptNone : req.mliPptPassed = none) :
-    applyRegistryDtt req (some entry) (some true) domBps =
+    evalRegistryTreaty req (some entry) (some true) domBps =
       .blocked (.missing [fkMliPptAssessment]) := by
-  unfold applyRegistryDtt applyEffectiveDttCore
+  unfold evalRegistryTreaty evalEffectiveTreatyCore
   simp [hInForce, hActive, hNotGrossUp, hBO, hPptGate, hPptNone, Core.Verdict.bind]
 
 /-- UNIVERSAL PURPOSE-TEST DENIAL THEOREM (MLI from `2024-01-01` + bilateral PPT + income-specific anti-abuse):
@@ -5298,27 +5298,27 @@ theorem applyRegistryDtt_mli_denied_falls_back_to_domestic (req : TreatyWithhold
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
     (hNotGrossUp : req.payerBearsTax = false)
     (hBO : req.beneficialOwner = some true)
-    (hPptGate : (effectiveDttEntryOn entry req.paymentDate.serial).requiresPurposeTestOn
+    (hPptGate : (effectiveTreatyEntryOn entry req.paymentDate.serial).requiresPurposeTestOn
                   req.incomeCategory req.paymentDate.serial = true)
     (hPptFalse : req.mliPptPassed = some false) :
-    applyRegistryDtt req (some entry) (some true) domBps =
-      .value (mkWhtResult domBps domBps none
-        (.domesticFallbackMliPptDenied (effectiveDttEntryOn entry req.paymentDate.serial).iso2)
+    evalRegistryTreaty req (some entry) (some true) domBps =
+      .value (mkWithholdingResult domBps domBps none
+        (.domesticFallbackMliPptDenied (effectiveTreatyEntryOn entry req.paymentDate.serial).iso2)
         req.grossAmountMinor) := by
-  unfold applyRegistryDtt applyEffectiveDttCore
+  unfold evalRegistryTreaty evalEffectiveTreatyCore
   simp [hInForce, hActive, hNotGrossUp, hBO, hPptGate, hPptFalse, Core.Verdict.bind]
 
 /-- UNIVERSAL SUSPENDED TREATY FALLBACK THEOREM (`RU` from `2024-10-14`, `BY` from `2024-11-12`):
-    On any payment day `≥ sinceDay`, `applyRegistryDtt` ALWAYS falls back to domestic rate `domBps`! -/
+    On any payment day `≥ sinceDay`, `evalRegistryTreaty` ALWAYS falls back to domestic rate `domBps`! -/
 theorem applyRegistryDtt_suspended_falls_back_to_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (sinceDay : Day) (omae : String) (sha : Nat) (certValid : Option Bool) (domBps : Nat)
     (hSusp : entry.status = .suspended sinceDay omae sha)
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
     (hAfterSusp : sinceDay ≤ req.paymentDate.serial) :
-    applyRegistryDtt req (some entry) certValid domBps =
-      .value (mkWhtResult domBps domBps none (.domesticFallbackTreatySuspended entry.iso2)
+    evalRegistryTreaty req (some entry) certValid domBps =
+      .value (mkWithholdingResult domBps domBps none (.domesticFallbackTreatySuspended entry.iso2)
         req.grossAmountMinor) := by
-  unfold applyRegistryDtt
+  unfold evalRegistryTreaty
   simp [hInForce, hSusp, hAfterSusp]
 
 /-!
@@ -5655,9 +5655,9 @@ def evalArt16Override (opt : Option Art16Exception) (kind : CoordActivityKind) :
 /-- Apply `Reg. 883/2004 Art. 87b(4)` transitional preservation (`2028-11-02 ≤ activityDay < 2036-11-02`)
     for non-`Art. 12` Title II determinations where revised Title II would otherwise switch applicable
     legislation away from the pre-`2028-11-02` state (V2 B1). -/
-def applyArt87bPreservation (art87b : Option Art87bTransitionalPreservation)
+def evalArt87bPreservation (art87b : Option Art87bTransitionalPreservation)
     (activityDay : Day) (newDet : Eu883Determination) : Verdict Eu883Determination :=
-  if activityDay < eu2028DeferredDay || eu2036TransitionalEndDay ≤ activityDay then
+  if activityDay < euDeferredDirectiveDay || euTransitionalEndDay ≤ activityDay then
     .value newDet
   else
     match art87b with
@@ -5711,14 +5711,14 @@ def isArt87bPreservableBlocker : Blocker → Bool
     during `[2028-11-02, 2036-11-02)`, `s` applies regardless of whether revised Title II would select `s`
     directly or select another state and trigger preservation — including non-EU equal-time ties
     (`.disputed 9871412`) AND mixed `Art. 14(8)` criteria (`fkSubstantialOverallAssessment`)! -/
-def applyArt87bPreservationVerdict (art87b : Option Art87bTransitionalPreservation)
+def evalArt87bPreservationVerdict (art87b : Option Art87bTransitionalPreservation)
     (activityDay : Day) (kind : CoordActivityKind) (rawV : Verdict Eu883Determination) :
     Verdict Eu883Determination :=
   match rawV with
-  | .value newDet => applyArt87bPreservation art87b activityDay newDet
+  | .value newDet => evalArt87bPreservation art87b activityDay newDet
   | .blocked b =>
       if !isArt87bPreservableBlocker b ||
-         activityDay < eu2028DeferredDay || eu2036TransitionalEndDay ≤ activityDay then
+         activityDay < euDeferredDirectiveDay || euTransitionalEndDay ≤ activityDay then
         .blocked b
       else
         match art87b with
@@ -5742,12 +5742,12 @@ def applyArt87bPreservationVerdict (art87b : Option Art87bTransitionalPreservati
 
 /-- Evaluate `Reg. 883/2004 Art. 13(1)` on already-filtered non-marginal employed slices `nm`,
     gating `Art. 14(10)` 24-month max validity and `Art. 14(12)` non-EU resident rule on
-    `eu2028DeferredDay` (`2028-11-02`), checking `Art. 87b(4)` transitional preservation BEFORE
+    `euDeferredDirectiveDay` (`2028-11-02`), checking `Art. 87b(4)` transitional preservation BEFORE
     surfacing a non-EU equal-time tie block (V3 D1)! -/
 def evalMultiStateEmployedNonMarginal (c : MultiStateEmployedCase)
     (nm : List StateActivitySlice) (fromArt13_3 : Bool) (activityDay : Day) :
     Verdict Eu883Determination :=
-  let revised2028 : Bool := decide (eu2028DeferredDay ≤ activityDay)
+  let revised2028 : Bool := decide (euDeferredDirectiveDay ≤ activityDay)
   let art13MaxM : Option Nat := if revised2028 then some euArt13MaxValidityMonths else none
   let rawV : Verdict Eu883Determination :=
     match distinctStates nm with
@@ -5765,7 +5765,7 @@ def evalMultiStateEmployedNonMarginal (c : MultiStateEmployedCase)
           | some r => .value r
           | none =>
               if !revised2028 then
-                .blocked (.missing [fkEu883Pre2028Rule])
+                .blocked (.missing [fkEu883PreDeferredRule])
               else
                 match majorWorkingTimeState nm with
                 | .empty => .blocked (.outOfScope 88313)
@@ -5794,13 +5794,13 @@ def evalMultiStateEmployedNonMarginal (c : MultiStateEmployedCase)
                   .value ⟨resSt, .art14_11_nonEuEmployerResidence, .employed, true, art13MaxM⟩
               | .unknown =>
                   .blocked (.missing [fkEmployerSeat])
-  applyArt87bPreservationVerdict c.art87bPreservation activityDay .employed rawV
+  evalArt87bPreservationVerdict c.art87bPreservation activityDay .employed rawV
 
 /-- Evaluate `Reg. 883/2004 Art. 13(2)` on self-employed case `c` as of `activityDay`,
     checking `Art. 87b(4)` transitional preservation BEFORE surfacing a non-EU tie block (V3 D1). -/
 def evalMultiStateSelfEmployedCore (c : MultiStateSelfEmployedCase) (activityDay : Day) :
     Verdict Eu883Determination :=
-  let revised2028 : Bool := decide (eu2028DeferredDay ≤ activityDay)
+  let revised2028 : Bool := decide (euDeferredDirectiveDay ≤ activityDay)
   let art13MaxM : Option Nat := if revised2028 then some euArt13MaxValidityMonths else none
   let rawV : Verdict Eu883Determination :=
     Core.Verdict.bind (dropMarginal c.activitySlices) fun nm =>
@@ -5814,7 +5814,7 @@ def evalMultiStateSelfEmployedCore (c : MultiStateSelfEmployedCase) (activityDay
             | some r => .value r
             | none =>
                 if !revised2028 then
-                  .blocked (.missing [fkEu883Pre2028Rule])
+                  .blocked (.missing [fkEu883PreDeferredRule])
                 else
                   match majorWorkingTimeState nm with
                   | .empty => .blocked (.outOfScope 88313)
@@ -5829,7 +5829,7 @@ def evalMultiStateSelfEmployedCore (c : MultiStateSelfEmployedCase) (activityDay
                 | none => .blocked (.missing [fkCentreOfInterest])
                 | some coi =>
                     .value ⟨coi, .art13_2_b_centreOfInterest, .selfEmployed, true, art13MaxM⟩
-  applyArt87bPreservationVerdict c.art87bPreservation activityDay .selfEmployed rawV
+  evalArt87bPreservationVerdict c.art87bPreservation activityDay .selfEmployed rawV
 
 /-- Core `Art. 12(1),(3)` employed-posting evaluator parameterized by `revisedArt12` (`false` = pre-2028
     `Art. 12` + `Decision A2` pts. 1 & 3(c); `true` = revised `Art. 12` & `Art. 14(1),(1a)` from `2028-11-02`). -/
@@ -5978,7 +5978,7 @@ def evalPostedSelfEmployedWithRegime (c : PostedSelfEmployedCase) (revisedArt12 
     An `activityDay` before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu883Determination :=
   if activityDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
-  let revised2028 : Bool := decide (eu2028DeferredDay ≤ activityDay)
+  let revised2028 : Bool := decide (euDeferredDirectiveDay ≤ activityDay)
   let art13MaxM : Option Nat := if revised2028 then some euArt13MaxValidityMonths else none
   match sc with
   | .singleState c art16 =>
@@ -6024,7 +6024,7 @@ def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu8
                   else if !revised2028 then
                     evalPostedEmployedWithRegime c false
                   else
-                    evalPostedEmployedWithRegime c (decide (eu2028DeferredDay ≤ sd))
+                    evalPostedEmployedWithRegime c (decide (euDeferredDirectiveDay ≤ sd))
               | none =>
                   let fallbackHost : Verdict Eu883Determination :=
                     .value ⟨c.hostState, .art11_3_a_lexLociLaboris, .employed, false, none⟩
@@ -6053,7 +6053,7 @@ def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu8
                   else if !revised2028 then
                     evalPostedSelfEmployedWithRegime c false
                   else
-                    evalPostedSelfEmployedWithRegime c (decide (eu2028DeferredDay ≤ sd))
+                    evalPostedSelfEmployedWithRegime c (decide (euDeferredDirectiveDay ≤ sd))
               | none =>
                   let fallbackHost : Verdict Eu883Determination :=
                     .value ⟨c.hostState, .art11_3_a_lexLociLaboris, .selfEmployed, false, none⟩
@@ -6084,17 +6084,17 @@ def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu8
         | none =>
             Core.Verdict.bind (dropMarginal c.employedCase.activitySlices) fun nmEmp =>
               if (distinctStates nmEmp).isEmpty then
-                applyArt87bPreservationVerdict c.art87bPreservation activityDay .selfEmployed
+                evalArt87bPreservationVerdict c.art87bPreservation activityDay .selfEmployed
                   (evalMultiStateSelfEmployedCore c.selfEmployedCase activityDay)
               else
-                applyArt87bPreservationVerdict c.art87bPreservation activityDay .employed
+                evalArt87bPreservationVerdict c.art87bPreservation activityDay .employed
                   (evalMultiStateEmployedNonMarginal c.employedCase nmEmp true activityDay)
   | .civilServantPlusOther adminSt art16 art87b =>
       Core.Verdict.bind (evalArt16Override art16 .civilServant) fun ov =>
         match ov with
         | some det => .value det
         | none =>
-            applyArt87bPreservation art87b activityDay
+            evalArt87bPreservation art87b activityDay
               ⟨adminSt, .art13_4_civilServantPriority, .civilServant, true, art13MaxM⟩
   | .activityPlusUnemploymentBenefit benefitSt kind art16 art87b =>
       Core.Verdict.bind (evalArt16Override art16 kind) fun ov =>
@@ -6102,12 +6102,12 @@ def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu8
         | some det => .value det
         | none =>
             if revised2028 then
-              applyArt87bPreservation art87b activityDay
+              evalArt87bPreservation art87b activityDay
                 ⟨benefitSt, .art13_4a_unemploymentBenefitPriority, kind, true, art13MaxM⟩
             else
               match art87b with
               | some tr => .value ⟨tr.priorPre2028State, .art11_3_a_lexLociLaboris, kind, false, none⟩
-              | none => .blocked (.missing [fkEu883Pre2028Rule])
+              | none => .blocked (.missing [fkEu883PreDeferredRule])
 
 /-! ### Binding A1 & Institutional Determination Evidence (`Reg. 987/2009 Arts. 5(1), 16(3)-(4), 19(2)`) & Romanian CAS / CASS / CAM Linkage -/
 
@@ -6301,7 +6301,7 @@ deriving DecidableEq, Repr
     Enforces a single consistent assessment date (`wr.asOfDay == req.asOfDay`, blocking `.conflict 2302 98719`
     if the nested WHT review date disagrees with the outer request review date, V4 date contract).
     A review date or WHT payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
-def evalDttAndEuA1 (req : TreatyAndEuA1Request) : Verdict TreatyAndEuA1Result :=
+def evalTreatyAndEuA1 (req : TreatyAndEuA1Request) : Verdict TreatyAndEuA1Result :=
   if req.asOfDay < ymd 2025 1 1 || req.whtRequest.any (·.paymentDate.serial < ymd 2025 1 1) then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
@@ -6312,7 +6312,7 @@ def evalDttAndEuA1 (req : TreatyAndEuA1Request) : Verdict TreatyAndEuA1Result :=
         if wr.asOfDay != req.asOfDay then
           .blocked (.conflict 2302 98719)
         else
-          Core.Verdict.bind (evalEffectiveWht wr) (fun r => .value (some r))
+          Core.Verdict.bind (evalEffectiveWithholding wr) (fun r => .value (some r))
   let socV : Verdict (Option RoSocialObligations) :=
     match req.eu883Scenario with
     | none => .value none
@@ -6434,7 +6434,7 @@ theorem eu883_posting_within_24m_retains_home (home host : CoordMemberCountry) (
   unfold evalEu883Coordination
   dsimp only
   simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
-  cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hNotLt, hNotExp, hReg]
+  cases decide (euDeferredDirectiveDay ≤ activityDay) <;> simp [hNotLt, hNotExp, hReg]
 
 /-- `Art. 12(1)` Posting exceeding `24` months without `Art. 16(1)` derogation ALWAYS falls back to
     host-state `lex loci laboris` (for `homeState ≠ hostState`, any covered `activityDay` once started). -/
@@ -6459,12 +6459,12 @@ theorem eu883_posting_over_24m_falls_back_to_host (c : PostedEmployedCase) (acti
   simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
   cases hsd : c.postingStartDay with
   | none =>
-      cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hReg]
+      cases decide (euDeferredDirectiveDay ≤ activityDay) <;> simp [hReg]
   | some sd =>
       have hNotLt : ¬(activityDay < sd) := Int.not_lt.mpr (hStarted sd hsd)
       by_cases hexp : postingMax24mExpiryDay sd ≤ activityDay
       · simp [hNotLt, hexp]
-      · cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hNotLt, hexp, hReg]
+      · cases decide (euDeferredDirectiveDay ≤ activityDay) <;> simp [hNotLt, hexp, hReg]
 
 /-- `Art. 12(1)` Ordinary replacement is ALWAYS disqualified (falls back to `hostState`) for `home ≠ host` once started! -/
 theorem eu883_posting_replacement_disqualified (c : PostedEmployedCase) (activityDay : Day)
@@ -6497,12 +6497,12 @@ theorem eu883_posting_replacement_disqualified (c : PostedEmployedCase) (activit
   simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
   cases hsd : c.postingStartDay with
   | none =>
-      cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hReg]
+      cases decide (euDeferredDirectiveDay ≤ activityDay) <;> simp [hReg]
   | some sd =>
       have hNotLt : ¬(activityDay < sd) := Int.not_lt.mpr (hStarted sd hsd)
       by_cases hexp : postingMax24mExpiryDay sd ≤ activityDay
       · simp [hNotLt, hexp]
-      · cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hNotLt, hexp, hReg]
+      · cases decide (euDeferredDirectiveDay ≤ activityDay) <;> simp [hNotLt, hexp, hReg]
 
 /-- `Art. 16(1)` Signed mutual agreement within `agreedMaxMonths` overrides Title II universally! -/
 theorem eu883_art16_overrides_posting_cap (c : PostedEmployedCase) (ex : Art16Exception)
@@ -6535,7 +6535,7 @@ theorem eu883_multistate_unanimous_25pct_residence (resSt otherSt : CoordMemberC
         art16Derogation := none
         art87bPreservation := none }) activityDay =
       .value ⟨resSt, .art13_1_a_multiStateEmployedResidence, .employed, true,
-        if decide (eu2028DeferredDay ≤ activityDay) then some 24 else none⟩ := by
+        if decide (euDeferredDirectiveDay ≤ activityDay) then some 24 else none⟩ := by
   have hNeB' : (otherSt == resSt) = false := by
     have : otherSt ≠ resSt := Ne.symm hNe
     simp [this]
@@ -6550,7 +6550,7 @@ theorem eu883_multistate_unanimous_25pct_residence (resSt otherSt : CoordMemberC
   unfold evalEu883Coordination
   dsimp only
   simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hDrop]
-  unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState applyArt87bPreservationVerdict applyArt87bPreservation
+  unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState evalArt87bPreservationVerdict evalArt87bPreservation
   simp [distinctStates, addCriteriaLists, hNe, hNeB', hWtB, hRemB, euArt13MaxValidityMonths, Core.Verdict.bind]
 
 /-- `Art. 13(1)(b)(i)` + `Art. 14(8)` Unanimous Non-Substantial (`< 25%`) in Residence + Single Employer
@@ -6568,7 +6568,7 @@ theorem eu883_multistate_below_25pct_single_employer_seat (resSt otherSt seat : 
         art16Derogation := none
         art87bPreservation := none }) activityDay =
       .value ⟨seat, .art13_1_b_i_singleEmployerSeat, .employed, true,
-        if decide (eu2028DeferredDay ≤ activityDay) then some 24 else none⟩ := by
+        if decide (euDeferredDirectiveDay ≤ activityDay) then some 24 else none⟩ := by
   have hNeB' : (otherSt == resSt) = false := by
     have : otherSt ≠ resSt := Ne.symm hNe
     simp [this]
@@ -6584,7 +6584,7 @@ theorem eu883_multistate_below_25pct_single_employer_seat (resSt otherSt seat : 
   unfold evalEu883Coordination
   dsimp only
   simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hDrop]
-  unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState applyArt87bPreservationVerdict applyArt87bPreservation
+  unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState evalArt87bPreservationVerdict evalArt87bPreservation
   simp [distinctStates, addCriteriaLists, hNe, hNeB', hNotWt, hLtWtB, hLtRemB, euArt13MaxValidityMonths, Core.Verdict.bind]
 
 /-- `Art. 13(3)` Employed Priority Over Self-Employed: one non-marginal employed state `empSt`
@@ -6605,9 +6605,9 @@ theorem eu883_employed_priority_over_self_employed (empSt : CoordMemberCountry)
         art16Derogation := none
         art87bPreservation := none }) activityDay =
       .value ⟨empSt, .art13_3_employedPriorityOverSelfEmployed, .employed, true,
-        if decide (eu2028DeferredDay ≤ activityDay) then some 24 else none⟩ := by
+        if decide (euDeferredDirectiveDay ≤ activityDay) then some 24 else none⟩ := by
   have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
-  unfold evalEu883Coordination evalArt16Override evalMultiStateEmployedNonMarginal applyArt87bPreservationVerdict applyArt87bPreservation
+  unfold evalEu883Coordination evalArt16Override evalMultiStateEmployedNonMarginal evalArt87bPreservationVerdict evalArt87bPreservation
   simp [hn, dropMarginal, distinctStates, Core.Verdict.bind, euArt13MaxValidityMonths]
 
 /-- UNIVERSAL `Reg. 987/2009 Art. 5(1)` BINDING A1 SUPREMACY THEOREM:
@@ -6748,24 +6748,24 @@ private def certForDate (pres : Core.Date) : RoFiscal.Articles.TitleVI.CertEvide
       presented := pres
       residencyUnchangedNextYear := true }
 
-private def cert2027Jan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2027, 1, 1⟩
-private def cert2026Jan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2026, 1, 1⟩
-private def cert2025Jan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2025, 1, 1⟩
-private def cert2026 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2026, 2, 1⟩
-private def cert2025Jan15 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2025, 1, 15⟩
-private def cert2024 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2024, 1, 15⟩
+private def testCertProjectedJan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2027, 1, 1⟩
+private def testCertSecondYearJan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2026, 1, 1⟩
+private def testCertFirstYearJan1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2025, 1, 1⟩
+private def testCertSecondYearFeb1 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2026, 2, 1⟩
+private def testCertFirstYearJan15 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2025, 1, 15⟩
+private def testCertBeforeCoverage : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2024, 1, 15⟩
 private def cert2015 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2015, 1, 15⟩
 private def cert2013 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2013, 1, 1⟩
 private def cert2012 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨2012, 1, 15⟩
 
 private def mkDivTiming (d : Day) (y : Nat) : RoFiscal.Articles.TitleVI.DividendTiming :=
   { distributionDay := d
-    payerFY := calendarFY y
+    payerFY := mkCalendarFiscalYear y
     isInterimDistribution := false
     interimFYStartYear := none
     firstDayOfModifiedFYStarting2026 := none }
 
-private def mkWhtReq (iso2 : String) (cat : TreatyIncomeCategory)
+private def mkWithholdingReq (iso2 : String) (cat : TreatyIncomeCategory)
     (payDate : Core.Date) (cert : RoFiscal.Articles.TitleVI.CertEvidence)
     (ppt : Option Bool) : TreatyWithholdingRequest :=
   { txnId := 100
@@ -6823,48 +6823,48 @@ theorem gold_regressions_div01_to_div06 :
         beneficiaryNotThirdStateResident := true, recipientOrTaxedEUPE := true,
         payerQualifyingFormAndProfitTax := true, beneficiarySelfDeclaration := some true,
         isGenuineArrangement := some true }
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026 cert2026 (some true) with isPensionScheme := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) ∧
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "ES") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with isReitDistribution := some true, isPensionScheme := some true } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "DE" .commissions d2026 cert2026 none with commissionsArt7BusinessProfits := none } =
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026 testCertSecondYearFeb1 (some true) with isPensionScheme := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "ES") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with isReitDistribution := some true, isPensionScheme := some true } =
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "DE" .commissions d2026 testCertSecondYearFeb1 none with commissionsArt7BusinessProfits := none } =
       .blocked (.missing [fkCommissionsArt7Scope]) ∧
-    evalEffectiveWht (mkWhtReq "DE" .commissions d2026 cert2026 none) =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyBusinessProfitsZeroArt7 "DE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "DE" .commissions d2026 cert2026 none with commissionsArt7BusinessProfits := some false } =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackNoCommissionsCap "DE") 10000) ∧
-    evalEffectiveWht (mkWhtReq "EE" .commissions d2026 cert2026 none) =
-      .value (mkWhtResult 200 bps1600 (some 200) (.treatyCapApplied "EE") 10000) ∧
-    evalEffectiveWht (mkWhtReq "FR" .royalties d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "DE" .commissions d2026 testCertSecondYearFeb1 none) =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyBusinessProfitsZeroArt7 "DE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "DE" .commissions d2026 testCertSecondYearFeb1 none with commissionsArt7BusinessProfits := some false } =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackNoCommissionsCap "DE") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "EE" .commissions d2026 testCertSecondYearFeb1 none) =
+      .value (mkWithholdingResult 200 bps1600 (some 200) (.treatyCapApplied "EE") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "FR" .royalties d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "FR") 10000) ∧
-    evalEffectiveWht (mkWhtReq "FR" .royalties d2026 cert2026 (some true)) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "DE" .royalties d2026 cert2026 none with payerBearsTax := true } =
-      .value (mkWhtResult bps1600 bps1600 none .domesticFallbackPayerBearsTax 10000) ∧
-    evalEffectiveWht { mkWhtReq "DE" .royalties d2026 cert2026 none with beneficialOwner := none } =
+    evalEffectiveWithholding (mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "FR") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with payerBearsTax := true } =
+      .value (mkWithholdingResult bps1600 bps1600 none .domesticFallbackPayerBearsTax 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with beneficialOwner := none } =
       .blocked (.missing [fkBeneficialOwnership]) ∧
-    evalEffectiveWht { mkWhtReq "DE" .royalties d2026 cert2026 none with hasRomanianPE := true, effectivelyConnectedToRomanianPE := some true } =
+    evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with hasRomanianPE := true, effectivelyConnectedToRomanianPE := some true } =
       .blocked (.outOfScope 2232) ∧
-    evalEffectiveWht (mkWhtReq "RU" .royalties dRuPre cert2024 none) =
+    evalEffectiveWithholding (mkWithholdingReq "RU" .royalties dRuPre testCertBeforeCoverage none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEffectiveWht (mkWhtReq "RU" .royalties d2026 cert2026 none) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackTreatySuspended "RU") 10000) ∧
-    evalEffectiveWht { mkWhtReq "FI" .royalties d2026 cert2026 (some true) with qualifiesReducedRoyalty := none } =
+    evalEffectiveWithholding (mkWithholdingReq "RU" .royalties d2026 testCertSecondYearFeb1 none) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackTreatySuspended "RU") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "FI" .royalties d2026 testCertSecondYearFeb1 (some true) with qualifiesReducedRoyalty := none } =
       .blocked (.missing [fkTreatyReducedLimb]) ∧
-    evalEffectiveWht { mkWhtReq "ZA" .interest d2026 cert2026 (some true) with isSovereignOrCentralBankDebt := none } =
+    evalEffectiveWithholding { mkWithholdingReq "ZA" .interest d2026 testCertSecondYearFeb1 (some true) with isSovereignOrCentralBankDebt := none } =
       .blocked (.missing [fkSovereignBankDebt]) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with isReitDistribution := none } =
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with isReitDistribution := none } =
       .blocked (.missing [fkReitDistribution]) ∧
-    evalEffectiveWht { mkWhtReq "DE" .dividends d2026 cert2026 none with directiveClaim := .parentSubEU psEu } =
-      .value (mkWhtResult bps0 bps1600 none .exemptParentSubEUArt229_1_c 10000) ∧
-    evalEffectiveWht { mkWhtReq "BE" .commissions d2026 cert2026 (some true) with directiveClaim := .parentSubEU psEu } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) := by
+    evalEffectiveWithholding { mkWithholdingReq "DE" .dividends d2026 testCertSecondYearFeb1 none with directiveClaim := .parentSubEU psEu } =
+      .value (mkWithholdingResult bps0 bps1600 none .exemptParentSubEUArt229_1_c 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "BE" .commissions d2026 testCertSecondYearFeb1 (some true) with directiveClaim := .parentSubEU psEu } =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) := by
   decide +kernel
 
 /-- **D7–D12 Regression Suite & Engine #21 End-to-End Verification (`decide +kernel`)**. -/
@@ -6929,8 +6929,8 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
      | .value o => o.applicableState == .RO && o.roCasApplicable && o.roCassApplicable &&
                    !o.roCamApplicable && o.effectiveRoCamRate.num == 0
      | _ => false) = true ∧
-    (match evalDttAndEuA1
-      { whtRequest := some { mkWhtReq "DE" .dividends d2026 cert2026 none with
+    (match evalTreatyAndEuA1
+      { whtRequest := some { mkWithholdingReq "DE" .dividends d2026 testCertSecondYearFeb1 none with
           holdingLeg := some ⟨10, 100, by omega, ⟨2024, 1, 1⟩⟩ }
         eu883Scenario := some inboundDe18
         a1Evidence := validDeA1
@@ -6948,7 +6948,7 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
 /-- **WAVE 3 ASTRA V1 AUDIT CLOSURE PROOF (`decide +kernel`) — ALL 5 BLOCKERS (`B1–B5`) & ALL 10 BUGS (`D1–D10`) CLOSED!**
     Updated for V2 B3 (`Art. 12(6)` excess taxed at `16%` domestic unless a separate relief basis applies)
     and V2 B1 (`postingStartDay` explicit on post-`2028-11-02` postings) and M1 (zero forbidden words in comments):
-    - **B1**: RO->DE 6m incomplete-work replacement (12m combined) via `evalDttAndEuA1`:
+    - **B1**: RO->DE 6m incomplete-work replacement (12m combined) via `evalTreatyAndEuA1`:
       started `2026-12-01` -> host-state `DE` (`roCasApplicable = false`);
       started `2029-12-01` -> home-state `RO` (`art12_3_replacementWithin24m`, `roCasApplicable = true`);
       also verifies deferred `Art. 14(1)` 3m rule (`some 2` passes in 2026, fails in 2029).
@@ -6960,14 +6960,14 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
     - **B4**: `GB Art. 10(2)(b)(i)-(ii)`: 10% company acquired on payment day -> `5%`; 1% UK pension fund acquired on
       payment day -> `5%`; both held ≥ 1 uninterrupted year before payment -> `0%`!
     - **B5**: RO resident working 30% RO / 70% DE for DE employer: single 30% RO row AND two split 15%+15% RO rows
-      produce IDENTICAL `RO` determination (`evalEu883Coordination` & `evalDttAndEuA1`)!
+      produce IDENTICAL `RO` determination (`evalEu883Coordination` & `evalTreatyAndEuA1`)!
     - **D1–D10**: All 10 V1 statutory bug reproducers & controls verified! -/
 theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
     let d2012Dec31 : Core.Date := ⟨2012, 12, 31⟩
     let d2013Jan01 : Core.Date := ⟨2013, 1, 1⟩
-    let cert2025 := cert2025Jan15
+    let cert2025 := testCertFirstYearJan15
     let cert2012 := cert2012
     let cert2013 := cert2013
     let b1Sc2026 : Eu883Scenario := .postedEmployed
@@ -7007,12 +7007,12 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     let d10Det : InstitutionalDetermination :=
       ⟨.DE, .art16_4_commonAgreement, ymd 2026 1 1, some (ymd 2027 12 31), false, true⟩
     -- === B1 ===
-    (match evalDttAndEuA1 b1Req2026 with
+    (match evalTreatyAndEuA1 b1Req2026 with
      | .value r => match r.roSocialObligations with
        | some o => o.applicableState == .DE && !o.roCasApplicable
        | none => false
      | _ => false) = true ∧
-    (match evalDttAndEuA1 b1Req2029 with
+    (match evalTreatyAndEuA1 b1Req2029 with
      | .value r => match r.roSocialObligations with
        | some o => o.applicableState == .RO && o.legalBasis == .art12_3_replacementWithin24m && o.roCasApplicable
        | none => false
@@ -7024,102 +7024,102 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
       ⟨.RO, .DE, some (ymd 2029 12 1), 12, true, some true, some true, some 2, none, .notReplacing, some true, none⟩) (ymd 2029 12 1) =
       .value ⟨.DE, .art11_3_a_lexLociLaboris, .employed, false, none⟩ ∧
     -- === B2 (reconciled with V2 B3 Art. 12(6) domestic 16% on excess) ===
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkFrIr (.cappedAt 0)) } with
      | .value r => r.effectiveRateBps == 1600 && r.exemptPortionMinor == 0 &&
                    r.taxableExcessPortionMinor == 10000 && r.excessRateBps == 1600
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkFrIr (.cappedAt 8000)) } with
      | .value r => r.effectiveRateBps == 320 && r.exemptPortionMinor == 8000 &&
                    r.taxableExcessPortionMinor == 2000 && r.excessRateBps == 1600
      | _ => false) = true ∧
     -- === B3 ===
-    evalEffectiveWht (mkWhtReq "AD" .royalties d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AD") 10000) ∧
-    evalEffectiveWht (mkWhtReq "LI" .royalties d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "LI") 10000) ∧
-    evalEffectiveWht (mkWhtReq "AD" .royalties d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "AD" .royalties d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AD") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "LI" .royalties d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "LI") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "AD" .royalties d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "LI" .royalties d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "LI" .royalties d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "AD" .royalties d2026 cert2026 (some true)) =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "AD") 10000) ∧
-    evalEffectiveWht (mkWhtReq "LI" .royalties d2026 cert2026 (some true)) =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "LI") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "AD" .royalties d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "AD") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "LI" .royalties d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "LI") 10000) ∧
     -- === B4 ===
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2026⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with
         isPensionScheme := some true, holdingLeg := some ⟨1, 100, by omega, d2026⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with
         isPensionScheme := some true, holdingLeg := some ⟨1, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
     -- === B5 ===
     evalEu883Coordination b5Single (ymd 2026 6 1) = evalEu883Coordination b5Split (ymd 2026 6 1) ∧
     evalEu883Coordination b5Split (ymd 2026 6 1) =
       .value ⟨.RO, .art13_1_a_multiStateEmployedResidence, .employed, true, none⟩ ∧
     -- === D1 ===
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AE" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "AE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "KW" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "KW") 10000) ∧
-    evalEffectiveWht { mkWhtReq "SA" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "SA") 10000) ∧
-    evalEffectiveWht { mkWhtReq "HK" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "HK") 10000) ∧
-    evalEffectiveWht { mkWhtReq "SG" .dividends d2026 cert2026 (some true) with isGovernmentRecipient := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "SG") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CH" .dividends d2026 cert2026 none with isPensionScheme := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AE" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "AE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "KW" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "KW") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "SA" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "SA") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "HK" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "HK") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "SG" .dividends d2026 testCertSecondYearFeb1 (some true) with isGovernmentRecipient := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "SG") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CH" .dividends d2026 testCertSecondYearFeb1 none with isPensionScheme := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CH") 10000) ∧
     -- === D2 ===
-    evalEffectiveWht { mkWhtReq "GB" .interest d2026 cert2026 (some true) with isPensionScheme := some true } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CH" .interest d2026 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "GB" .interest d2026 testCertSecondYearFeb1 (some true) with isPensionScheme := some true } =
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CH" .interest d2026 testCertSecondYearFeb1 none with
         holdingLeg := some ⟨25, 100, by omega, ⟨2025, 1, 1⟩⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CH") 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CH") 10000) ∧
     -- === D3 ===
-    evalEffectiveWht { mkWhtReq "PH" .royalties d2026 cert2026 none with qualifiesMidTierRoyalty := some true } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "TH" .interest d2026 cert2026 (some true) with qualifiesMidTierInterest := some true } =
-      .value (mkWhtResult 1600 bps1600 (some 2000) (.domesticMoreFavorableThanTreaty "TH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .royalties d2026 testCertSecondYearFeb1 none with qualifiesMidTierRoyalty := some true } =
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "TH" .interest d2026 testCertSecondYearFeb1 (some true) with qualifiesMidTierInterest := some true } =
+      .value (mkWithholdingResult 1600 bps1600 (some 2000) (.domesticMoreFavorableThanTreaty "TH") 10000) ∧
     -- === D4 ===
-    evalEffectiveWht { mkWhtReq "PT" .dividends d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "PT" .dividends d2026 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 1, holdingLeg := some ⟨25, 100, by omega, d2026⟩ } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PT" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PT" .dividends d2026 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, ⟨2024, 6, 1⟩⟩ } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2027 6 1, holdingLeg := some ⟨25, 100, by omega, ⟨2027, 6, 1⟩⟩ } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
     -- === D5 ===
-    evalEffectiveWht { mkWhtReq "GB" .royalties d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "GB" .royalties d2026 testCertSecondYearFeb1 (some true) with
         hasRomanianPE := true, effectivelyConnectedToRomanianPE := some false } =
-      .value (mkWhtResult 300 bps1600 (some 300) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .royalties d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .royalties d2026 testCertSecondYearFeb1 (some true) with
         hasRomanianPE := true, effectivelyConnectedToRomanianPE := none } =
-      .blocked (.missing [fkPeEffectiveConnection]) ∧
+      .blocked (.missing [fkPermanentEstablishmentEffectiveConnection]) ∧
     -- === D6 ===
-    evalEffectiveWht (mkWhtReq "GB" .royalties d2025Dec31 cert2025 (some true)) =
+    evalEffectiveWithholding (mkWithholdingReq "GB" .royalties d2025Dec31 cert2025 (some true)) =
       .blocked (.missing [fkHistoricalPredecessorTreaty]) ∧
-    evalEffectiveWht (mkWhtReq "CH" .interest d2012Dec31 cert2012 none) =
+    evalEffectiveWithholding (mkWithholdingReq "CH" .interest d2012Dec31 cert2012 none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEffectiveWht (mkWhtReq "CH" .interest d2013Jan01 cert2013 none) =
+    evalEffectiveWithholding (mkWithholdingReq "CH" .interest d2013Jan01 cert2013 none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- === D7 ===
     evalEu883Coordination (.multiStateEmployed
@@ -7130,11 +7130,11 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     evalEu883Coordination d8OrderA (ymd 2029 12 1) = .blocked (.disputed 9871412) ∧
     evalEu883Coordination d8OrderB (ymd 2029 12 1) = .blocked (.disputed 9871412) ∧
     -- === D9 ===
-    evalEffectiveWht { mkWhtReq "FR" .dividends d2026 .absent (some true) with dividendTiming := none } =
+    evalEffectiveWithholding { mkWithholdingReq "FR" .dividends d2026 .absent (some true) with dividendTiming := none } =
       .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule]) ∧
-    evalEffectiveWht { mkWhtReq "FR" .dividends d2026 .absent (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "FR" .dividends d2026 .absent (some true) with
         dividendTiming := some (mkDivTiming (ymd 2025 12 20) 2025) } =
-      .value (mkWhtResult 1000 bps1000 none .domesticFallbackNoCert 10000) ∧
+      .value (mkWithholdingResult 1000 bps1000 none .domesticFallbackNoCert 10000) ∧
     -- === D10 ===
     (match evalRoSocialSecurityLinkage d10Sc .noneIssued none true true d2026.serial with
      | .blocked (.missing [k]) => k == fkA1Certificate
@@ -7230,10 +7230,10 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
     let det16_4 : InstitutionalDetermination :=
       ⟨.DE, .art16_4_commonAgreement, ymd 2026 1 1, some (ymd 2027 12 31), false, true⟩
     -- === V2 B1 ===
-    (match evalDttAndEuA1 ⟨none, some b1PostNov1, .noneIssued, none, false, false, ymd 2028 11 1⟩ with
+    (match evalTreatyAndEuA1 ⟨none, some b1PostNov1, .noneIssued, none, false, false, ymd 2028 11 1⟩ with
      | .value r => match r.roSocialObligations with | some o => o.applicableState == .DE && !o.roCasApplicable | none => false
      | _ => false) = true ∧
-    (match evalDttAndEuA1 ⟨none, some b1PostNov1, .noneIssued, none, false, false, ymd 2028 11 2⟩ with
+    (match evalTreatyAndEuA1 ⟨none, some b1PostNov1, .noneIssued, none, false, false, ymd 2028 11 2⟩ with
      | .value r => match r.roSocialObligations with | some o => o.applicableState == .DE && !o.roCasApplicable | none => false
      | _ => false) = true ∧
     evalEu883Coordination b1PostNoStart (ymd 2028 11 2) = .blocked (.missing [fkPostingStartDay]) ∧
@@ -7251,20 +7251,20 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
     evalEu883Coordination b2SelfEmp2029 (ymd 2029 12 1) =
       .value ⟨.DE, .art11_3_a_lexLociLaboris, .selfEmployed, false, none⟩ ∧
     -- === V2 B3 ===
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkFrIr (.cappedAt 8000)) } with
      | .value r => r.exemptPortionMinor == 8000 && r.taxableExcessPortionMinor == 2000 &&
                    r.excessRateBps == 1600 && r.effectiveRateBps == 320 &&
                    r.basis == .partialInterestRoyaltiesArmsLengthCap .domesticFallbackArmsLengthExcess
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkFrIr (.cappedAt 0)) } with
      | .value r => r.exemptPortionMinor == 0 && r.taxableExcessPortionMinor == 10000 &&
                    r.excessRateBps == 1600 && r.effectiveRateBps == 1600
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkFrIr (.cappedAt 8000))
         excessReliefBasis := .separateVerifiedCapBps 1000 (.treatyCapApplied "FR") } with
@@ -7272,24 +7272,24 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
                    r.excessRateBps == 1000 && r.effectiveRateBps == 200
      | _ => false) = true ∧
     -- === V2 B4 ===
-    evalEffectiveWht (mkWhtReq "IT" .dividends d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "IT") 10000) ∧
-    evalEffectiveWht (mkWhtReq "LB" .interest d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "LB") 10000) ∧
-    evalEffectiveWht (mkWhtReq "UZ" .royalties d2026 cert2026 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "UZ") 10000) ∧
-    evalEffectiveWht (mkWhtReq "IT" .dividends d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "IT" .dividends d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "IT") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "LB" .interest d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "LB") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "UZ" .royalties d2026 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "UZ") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "IT" .dividends d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "LB" .interest d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "LB" .interest d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "UZ" .royalties d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "UZ" .royalties d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "IT" .dividends d2026 cert2026 (some true)) =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
-    evalEffectiveWht (mkWhtReq "LB" .interest d2026 cert2026 (some true)) =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "LB") 10000) ∧
-    evalEffectiveWht (mkWhtReq "UZ" .royalties d2026 cert2026 (some true)) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "UZ") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "IT" .dividends d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "LB" .interest d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "LB") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "UZ" .royalties d2026 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "UZ") 10000) ∧
     -- === V2 D1 ===
     evalEu883Coordination (.postedEmployed
       ⟨.RO, .DE, some (ymd 2026 6 1), 12, true, some true, some true, some 0, none, .notReplacing, some true, none⟩) (ymd 2026 6 1) =
@@ -7308,51 +7308,51 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
       ⟨.RO, .DE, some (ymd 2026 6 1), 12, false, some true, some true, none, none, .notReplacing, none, none⟩) (ymd 2026 6 1) =
       .blocked (.missing [fkPostingCoolingOff]) ∧
     -- === V2 D3 ===
-    evalEffectiveWht { mkWhtReq "AE" .dividends d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "AE" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨2500, none, none⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "AE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AE" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "AE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AE" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨2000, none, none⟩ } =
-      .value (mkWhtResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "KW" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "KW" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5100, some true, none⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "KW") 10000) ∧
-    evalEffectiveWht { mkWhtReq "KW" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "KW") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "KW" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5100, some false, none⟩ } =
-      .value (mkWhtResult 100 bps1600 (some 100) (.treatyCapApplied "KW") 10000) ∧
-    evalEffectiveWht { mkWhtReq "KW" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 100 bps1600 (some 100) (.treatyCapApplied "KW") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "KW" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5100, none, none⟩ } =
       .blocked (.missing [fkPensionOrGovRecipient]) ∧
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5100, none, none⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
     -- === V2 D4 ===
-    evalEffectiveWht { mkWhtReq "IT" .dividends d2026 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "IT" .dividends d2026 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 2, holdingLeg := some ⟨10, 100, by omega, d2026⟩,
         holdingRetainedUntilDay := some (ymd 2028 6 2) } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "IT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AD" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "IT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AD" .dividends d2026 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 2, holdingLeg := some ⟨10, 100, by omega, d2026⟩,
         holdingRetainedUntilDay := some (ymd 2028 6 2) } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "AD") 10000) ∧
-    evalEffectiveWht { mkWhtReq "IT" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "AD") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "IT" .dividends d2026 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2026⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PT" .dividends d2026 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PT" .dividends d2026 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 2, holdingLeg := some ⟨25, 100, by omega, d2026⟩,
         holdingRetainedUntilDay := some (ymd 2028 6 2) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
     -- === V2 D5 ===
-    evalEffectiveWht (mkWhtReq "GB" .royalties d2025Dec31 .absent (some true)) =
-      .value (mkWhtResult bps1600 bps1600 none .domesticFallbackNoCert 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .royalties d2025Dec31 cert2025Jan15 (some true) with payerBearsTax := true } =
-      .value (mkWhtResult bps1600 bps1600 none .domesticFallbackPayerBearsTax 10000) ∧
-    evalEffectiveWht (mkWhtReq "GB" .royalties d2025Dec31 cert2025Jan15 (some true)) =
+    evalEffectiveWithholding (mkWithholdingReq "GB" .royalties d2025Dec31 .absent (some true)) =
+      .value (mkWithholdingResult bps1600 bps1600 none .domesticFallbackNoCert 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .royalties d2025Dec31 testCertFirstYearJan15 (some true) with payerBearsTax := true } =
+      .value (mkWithholdingResult bps1600 bps1600 none .domesticFallbackPayerBearsTax 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "GB" .royalties d2025Dec31 testCertFirstYearJan15 (some true)) =
       .blocked (.missing [fkHistoricalPredecessorTreaty]) ∧
     -- === V2 D6 ===
-    evalEffectiveWht (mkWhtReq "FR" .royalties d2015Jun01 cert2015 none) =
+    evalEffectiveWithholding (mkWithholdingReq "FR" .royalties d2015Jun01 cert2015 none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEffectiveWht (mkWhtReq "FR" .royalties d2026 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "FR" .royalties d2026 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
     -- === V2 D7 ===
     (match evalRoSocialSecurityLinkage d7Sc .noneIssued (some det16_3) true true d2026.serial with
@@ -7430,7 +7430,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
     let d3PostPre2028 : Eu883Scenario := .postedEmployed
       ⟨.RO, .DE, some (ymd 2026 12 1), 6, false, some true, some true, none, none, .notReplacing, some true, none⟩
     -- === V3 B1: Arm's-length excess split in general treaty branch ===
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkNonEuFrIr (.cappedAt 8000)) } with
      | .value r => r.effectiveRateBps == 1120 && r.effectiveRate == bpsToRat 1120 &&
@@ -7438,82 +7438,82 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
                    r.excessRateBps == 1600 && r.treatyCapBps == some 1000 &&
                    r.basis == .treatyArmsLengthSplitCap "FR" .domesticFallbackArmsLengthExcess
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 1120 && r.effectiveRate == bpsToRat 1120 &&
                    r.taxableExcessPortionMinor == 2000 && r.excessRateBps == 1600
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkNonEuFrIr (.cappedAt 0)) } with
      | .value r => r.effectiveRateBps == 1600 && r.taxableExcessPortionMinor == 10000 && r.excessRateBps == 1600
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := none
         directiveClaim := .interestRoyaltiesEU (mkNonEuFrIr (.cappedAt 8000))
         excessReliefBasis := .separateVerifiedCapBps 500 (.treatyCapApplied "FR") } with
      | .value r => r.effectiveRateBps == 900 && r.excessRateBps == 500
      | _ => false) = true ∧
-    evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         directiveClaim := .interestRoyaltiesEU (mkNonEuFrIr .whollyArmsLength) } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         directiveClaim := .interestRoyaltiesEU (mkNonEuFrIr (.cappedAt 8000))
         armsLength := some .whollyArmsLength } =
       .blocked (.conflict 2592 1206) ∧
     -- === V3 B2: Per-partner MLI WHT effective dates (AM 2025, AZ 2026, ME 2027) ===
-    evalEffectiveWht (mkWhtReq "AM" .royalties d2024Dec31 cert2024 none) =
+    evalEffectiveWithholding (mkWithholdingReq "AM" .royalties d2024Dec31 testCertBeforeCoverage none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEffectiveWht (mkWhtReq "AM" .royalties d2025Jan01 cert2025Jan1 none) =
+    evalEffectiveWithholding (mkWithholdingReq "AM" .royalties d2025Jan01 testCertFirstYearJan1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
-    evalEffectiveWht (mkWhtReq "AM" .royalties d2025Jan01 cert2025Jan1 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AM") 10000) ∧
-    evalEffectiveWht (mkWhtReq "AZ" .royalties d2025Dec31 cert2025Jan15 (some false)) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "AZ") 10000) ∧
-    evalEffectiveWht (mkWhtReq "AZ" .royalties d2026Jan01 cert2026Jan1 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AZ") 10000) ∧
-    evalEffectiveWht (mkWhtReq "ME" .royalties d2026Dec31 cert2026 (some false)) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "ME") 10000) ∧
-    evalEffectiveWht (mkWhtReq "ME" .royalties d2027Jan01 cert2027Jan1 (some false)) =
-      .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "ME") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "AM" .royalties d2025Jan01 testCertFirstYearJan1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AM") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "AZ" .royalties d2025Dec31 testCertFirstYearJan15 (some false)) =
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "AZ") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "AZ" .royalties d2026Jan01 testCertSecondYearJan1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "AZ") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "ME" .royalties d2026Dec31 testCertSecondYearFeb1 (some false)) =
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "ME") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "ME" .royalties d2027Jan01 testCertProjectedJan1 (some false)) =
+      .value (mkWithholdingResult bps1600 bps1600 none (.domesticFallbackMliPptDenied "ME") 10000) ∧
     -- === V3 B3: MLI Art. 8 365-day holding period (NL both tiers, AM 2025, PL/BE) ===
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2026 6 10
         holdingLeg := some ⟨25, 100, by omega, d2026Jun01⟩
         holdingRetainedUntilDay := some (ymd 2026 6 3) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2026 6 10
         holdingLeg := some ⟨10, 100, by omega, d2026Jun01⟩
         holdingRetainedUntilDay := some (ymd 2026 6 3) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2025Jun01⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2027 6 2
         holdingLeg := some ⟨25, 100, by omega, d2026Jun01⟩
         holdingRetainedUntilDay := some (ymd 2027 6 2) } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
-    (match findDtt "NL" with
-     | some nl => (effectiveDttEntryOn nl (ymd 2023 12 31)).dividendsHoldingReq == .none &&
-                  (effectiveDttEntryOn nl (ymd 2024 1 1)).dividendsHoldingReq == .days365ContainingPayment
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
+    (match findTreaty "NL" with
+     | some nl => (effectiveTreatyEntryOn nl (ymd 2023 12 31)).dividendsHoldingReq == .none &&
+                  (effectiveTreatyEntryOn nl (ymd 2024 1 1)).dividendsHoldingReq == .days365ContainingPayment
      | none => false) = true ∧
-    evalEffectiveWht { mkWhtReq "AM" .dividends d2024Dec31 cert2024 none with
+    evalEffectiveWithholding { mkWithholdingReq "AM" .dividends d2024Dec31 testCertBeforeCoverage none with
         holdingLeg := some ⟨25, 100, by omega, d2024Dec31⟩ } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEffectiveWht { mkWhtReq "AM" .dividends d2025Jun01 cert2025Jan15 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "AM" .dividends d2025Jun01 testCertFirstYearJan15 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩ } =
-      .value (mkWhtResult 1000 bps1000 (some 1000) (.domesticMoreFavorableThanTreaty "AM") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1000 (some 1000) (.domesticMoreFavorableThanTreaty "AM") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2026Jun01⟩ } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "PL") 10000) ∧
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "PL") 10000) ∧
     -- === V3 D1: Art. 87b(4) preservation checked before non-EU 50/50 tie block ===
     evalEu883Coordination (d1TieEmpA (some ⟨.RO, some true, some false⟩)) (ymd 2028 11 2) =
       .value ⟨.RO, .art87b_4_transitionalPreservation, .employed, true, none⟩ ∧
@@ -7530,24 +7530,24 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
     evalEu883Coordination (d1TieEmpA none) (ymd 2028 11 2) =
       .blocked (.disputed 9871412) ∧
     -- === V3 D2: Holding evidence chronological bounds ===
-    evalEffectiveWht { mkWhtReq "PT" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "PT" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1⟩⟩
         holdingRetainedUntilDay := some (ymd 2025 12 31) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1⟩⟩
         holdingRetainedUntilDay := some (ymd 2025 12 31) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "IT" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "IT" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := d2026Jun01.serial
         holdingLeg := some ⟨10, 100, by omega, d2026Jun01⟩
         holdingRetainedUntilDay := some (ymd 2028 6 2) } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AD" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "IT") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AD" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := d2026Jun01.serial
         holdingLeg := some ⟨10, 100, by omega, d2026Jun01⟩
         holdingRetainedUntilDay := some (ymd 2028 6 2) } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "AD") 10000) ∧
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "AD") 10000) ∧
     -- === V3 D3: Posting start day > activityDay ===
     evalEu883Coordination d3PostEmp (ymd 2028 11 2) = .blocked (.conflict 88312 883874) ∧
     evalEu883Coordination d3PostSelf (ymd 2028 11 2) = .blocked (.conflict 88312 883874) ∧
@@ -7555,34 +7555,34 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
     evalEu883Coordination d3PostEmp (ymd 2028 12 1) =
       .value ⟨.RO, .art12_3_replacementWithin24m, .employed, true, some 24⟩ ∧
     -- === V3 D4: Missing state-ownership evidence blocks when 0% can lower tax ===
-    evalEffectiveWht (mkWhtReq "AE" .dividends d2026Jun01 cert2026 (some true)) =
+    evalEffectiveWithholding (mkWithholdingReq "AE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true)) =
       .blocked (.missing [fkRecipientStateOwnership]) ∧
-    evalEffectiveWht (mkWhtReq "KW" .dividends d2026Jun01 cert2026 none) =
+    evalEffectiveWithholding (mkWithholdingReq "KW" .dividends d2026Jun01 testCertSecondYearFeb1 none) =
       .blocked (.missing [fkRecipientStateOwnership]) ∧
-    evalEffectiveWht (mkWhtReq "CN" .dividends d2026Jun01 cert2026 (some true)) =
+    evalEffectiveWithholding (mkWithholdingReq "CN" .dividends d2026Jun01 testCertSecondYearFeb1 (some true)) =
       .blocked (.missing [fkRecipientStateOwnership]) ∧
-    evalEffectiveWht (mkWhtReq "SA" .dividends d2026Jun01 cert2026 (some true)) =
+    evalEffectiveWithholding (mkWithholdingReq "SA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true)) =
       .blocked (.missing [fkRecipientStateOwnership]) ∧
-    evalEffectiveWht { mkWhtReq "AE" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "AE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨0, none, none⟩ } =
-      .value (mkWhtResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "KW" .dividends d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "KW" .dividends d2026Jun01 testCertSecondYearFeb1 none with
         recipientStateOwnership := some ⟨0, none, none⟩ } =
-      .value (mkWhtResult 100 bps1600 (some 100) (.treatyCapApplied "KW") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AE" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 100 bps1600 (some 100) (.treatyCapApplied "KW") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         beneficiaryKind := .naturalPerson } =
-      .value (mkWhtResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
+      .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "AE") 10000) ∧
     -- === V3 D5: Fractional government ownership in basis points ===
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5050, none, none⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5001, none, none⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "CN") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨5000, none, none⟩ } =
-      .value (mkWhtResult 300 bps1600 (some 300) (.treatyCapApplied "CN") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CN" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "CN") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CN" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨10001, none, none⟩ } =
       .blocked (.conflict 230 115) := by
   repeat' apply And.intro
@@ -7624,7 +7624,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
       - `GB` (`MareaBritanie2025.pdf`): `mliCovered = false`, `mliWhtEffectiveDay = none`, `mliEffectiveOn (ymd 2026 1 1) = false`,
         while `requiresPurposeTestOn .royalties (ymd 2026 1 1) = true` via `hasBilateralPpt = true` (`Art. 27`).
     - **V4 Joint Evaluator Date Contract**:
-      - `evalDttAndEuA1` with outer `asOfDay = 2026-06-01` and nested `whtRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
+      - `evalTreatyAndEuA1` with outer `asOfDay = 2026-06-01` and nested `whtRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
 theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
     let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
     let d2024Jan01 : Core.Date := ⟨2024, 1, 1⟩
@@ -7655,47 +7655,47 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
       ⟨some .RO, [⟨.RO, [2000, 3000], 2000, some false⟩, ⟨.DE, [8000, 7000], 8000, some false⟩],
        none, .singleEmployer .DE, none, p⟩
     -- === V4 B1: Related-party commissions arm's-length split ===
-    (match evalEffectiveWht { mkWhtReq "TH" .commissions d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "TH" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 1120 && r.effectiveRate == bpsToRat 1120 && r.excessRateBps == 1600
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "AM" .commissions d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "AM" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 1520 && r.effectiveRate == bpsToRat 1520
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "CY" .commissions d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "CY" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 720 && r.effectiveRate == bpsToRat 720
      | _ => false) = true ∧
-    evalEffectiveWht { mkWhtReq "TH" .commissions d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "TH" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some .splitUnknown } = .blocked (.missing [RoFiscal.Articles.TitleVI.fkArmsLengthSplit]) ∧
-    evalEffectiveWht (mkWhtReq "TH" .commissions d2026Jun01 cert2026 (some true)) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "TH") 10000) ∧
+    evalEffectiveWithholding (mkWithholdingReq "TH" .commissions d2026Jun01 testCertSecondYearFeb1 (some true)) =
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "TH") 10000) ∧
     -- === V4 B2: EU/EEA Directive claims respect sale date & pre-payment acquisition ===
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay,
         holdingRetainedUntilDay := some (ymd 2026 6 3), directiveClaim := .parentSubEU (mkPsEu leg25OnPay) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NO" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NO" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay,
         holdingRetainedUntilDay := some (ymd 2026 6 3), directiveClaim := .parentSubEEA (mkPsEea leg25OnPay) } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "NO") 10000) ∧
-    evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "NO") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay,
         holdingRetainedUntilDay := some (ymd 2026 6 3), directiveClaim := .interestRoyaltiesEU (mkIrEu leg25OnPay) } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25PostPay,
         directiveClaim := .parentSubEU (mkPsEu leg25PostPay) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
-    evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "NL") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25PostPay,
         directiveClaim := .interestRoyaltiesEU (mkIrEu leg25PostPay) } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "FR" .royalties d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "FR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "FR" .royalties d2026Jun01 testCertSecondYearFeb1 (some true) with
         asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay,
         holdingRetainedUntilDay := some (ymd 2028 6 10), directiveClaim := .interestRoyaltiesEU (mkIrEu leg25OnPay) } =
-      .value (mkWhtResult bps0 bps1600 none .exemptInterestRoyaltiesCapV 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 none .exemptInterestRoyaltiesCapV 10000) ∧
     -- === V4 B3: Postings outlive 24 calendar months ===
     evalEu883Coordination b3Emp (ymd 2030 11 30) =
       .value ⟨.RO, .art12_1_postedEmployed, .employed, true, some 24⟩ ∧
@@ -7707,7 +7707,7 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
       .value ⟨.RO, .art12_2_postedSelfEmployed, .selfEmployed, true, some 24⟩ ∧
     evalEu883Coordination b3Self (ymd 2031 1 2) =
       .value ⟨.DE, .art11_3_a_lexLociLaboris, .selfEmployed, false, none⟩ ∧
-    (match evalDttAndEuA1 ⟨none, some b3Emp, .noneIssued, none, false, false, ymd 2031 1 2⟩ with
+    (match evalTreatyAndEuA1 ⟨none, some b3Emp, .noneIssued, none, false, false, ymd 2031 1 2⟩ with
      | .value r => match r.roSocialObligations with
        | some o => o.applicableState == .DE && !o.roCasApplicable && !o.roCassApplicable && !o.roCamApplicable
        | none => false
@@ -7717,57 +7717,57 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
     evalEu883Coordination b3Leap (ymd 2030 3 1) =
       .value ⟨.DE, .art11_3_a_lexLociLaboris, .employed, false, none⟩ ∧
     -- === V4 D1: Excess relief even when ordinary treaty cap >= domestic rate ===
-    (match evalEffectiveWht { mkWhtReq "TH" .interest d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "TH" .interest d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000)
         excessReliefBasis := .separateVerifiedCapBps 1500 (.treatyCapApplied "TH") } with
      | .value r => r.effectiveRateBps == 1580 && r.effectiveRate == bpsToRat 1580 && r.excessRateBps == 1500
      | _ => false) = true ∧
     -- === V4 D2: Payer conditions for AU Art. 10(2)-(3) & TH Art. 10(2)-(3) ===
-    evalEffectiveWht { mkWhtReq "AU" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "AU" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, payerProfitsSubjectToRoCit := some true } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "AU") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AU" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "AU") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AU" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, payerProfitsSubjectToRoCit := some false } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "AU") 10000) ∧
-    evalEffectiveWht { mkWhtReq "AU" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "AU") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "AU" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, payerProfitsSubjectToRoCit := none } =
       .blocked (.missing [fkDividendPayerCondition]) ∧
-    evalEffectiveWht { mkWhtReq "TH" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "TH" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2022Jan01⟩, payerIndustrialUndertaking := some true } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "TH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "TH" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "TH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "TH" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2022Jan01⟩, payerIndustrialUndertaking := some false } =
-      .value (mkWhtResult 1600 bps1600 (some 2000) (.domesticMoreFavorableThanTreaty "TH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "TH" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1600 bps1600 (some 2000) (.domesticMoreFavorableThanTreaty "TH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "TH" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2022Jan01⟩, payerIndustrialUndertaking := none } =
       .blocked (.missing [fkDividendPayerCondition]) ∧
     -- === V4 D3: Participation measure (CA/PH voting power; BE/GB/ES direct+indirect capital) ===
-    evalEffectiveWht { mkWhtReq "CA" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "CA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, votingPowerBps := some 500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "CA") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CA" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "CA") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, votingPowerBps := some 1000 } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "CA") 10000) ∧
-    evalEffectiveWht { mkWhtReq "CA" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "CA") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "CA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, votingPowerBps := none } =
       .blocked (.missing [fkParticipationMeasure]) ∧
-    evalEffectiveWht { mkWhtReq "BE" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "BE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 2000 } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "BE" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "BE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 0 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "BE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "BE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2024Jan01⟩, indirectCapitalBps := some 500 } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "GB") 10000) ∧
     -- === V4 D4: Saudi Arabia Art. 10(3) qualifying agency/institution ===
-    evalEffectiveWht { mkWhtReq "SA" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "SA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨10000, none, some true⟩ } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "SA") 10000) ∧
-    evalEffectiveWht { mkWhtReq "SA" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "SA") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "SA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨10000, none, some false⟩ } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "SA") 10000) ∧
-    evalEffectiveWht { mkWhtReq "SA" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "SA") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "SA" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         recipientStateOwnership := some ⟨10000, none, none⟩ } =
       .blocked (.missing [fkRecipientStateOwnership]) ∧
     -- === V4 D5: Art. 87b(4) preservation before mixed-criteria missing 98714082 ===
@@ -7778,14 +7778,14 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
     evalEu883Coordination (d5Sc none) (ymd 2028 11 2) =
       .blocked (.missing [fkSubstantialOverallAssessment]) ∧
     -- === V4 D6: UK 2025 replacement convention MLI attribution ===
-    (match findDtt "GB" with
+    (match findTreaty "GB" with
      | some gb => !gb.mliCovered && gb.mliWhtEffectiveDay == none &&
                   !gb.mliEffectiveOn (ymd 2026 1 1) &&
                   gb.requiresPurposeTestOn .royalties (ymd 2026 1 1)
      | none => false) = true ∧
     -- === V4 Joint evaluator review-date consistency ===
-    (match evalDttAndEuA1
-      { whtRequest := some { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
+    (match evalTreatyAndEuA1
+      { whtRequest := some { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
           asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay }
         eu883Scenario := none, a1Evidence := .noneIssued, institutionalDetermination := none,
         physicalWorkInRomania := false, employerOutsideRomania := false, asOfDay := ymd 2026 6 1 } with
@@ -7802,7 +7802,7 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
         `1,120`, `1,520`, `720` and block on `some .splitUnknown`!
     - **V5 B2 (`Missing postingStartDay blocks when 24-month expiry can change coverage`)**:
       - On `2031-01-02` (and `2026-06-01`), continuous 24m RO->DE employed & self-employed postings with
-        `postingStartDay := none` block `.missing [fkPostingStartDay]` (including via `evalDttAndEuA1`),
+        `postingStartDay := none` block `.missing [fkPostingStartDay]` (including via `evalTreatyAndEuA1`),
         while `2028-12-01` start -> `DE` and `2030-12-01` start -> `RO`!
     - **V5 D1 (`Philippines Art. 10(2)(a) dividend holding period`)**:
       - `PH` 25% voting shares acquired `2026-06-01` (or mid-`2025-06-01`) on `2026-06-01` dividend -> `15%`;
@@ -7825,33 +7825,33 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
     let b2Emp2028 : Eu883Scenario := .postedEmployed
       ⟨.RO, .DE, some (ymd 2028 12 1), 24, false, some true, some true, none, none, .notReplacing, some true, none⟩
     -- === V5 B1: GR/JO/LK commissions have no excess exclusion; TH/AM/CY still split ===
-    evalEffectiveWht { mkWhtReq "GR" .commissions d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "GR" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "JO" .commissions d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "JO" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "JO") 10000) ∧
-    evalEffectiveWht { mkWhtReq "LK" .commissions d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "JO") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "LK" .commissions d2026Jun01 testCertSecondYearFeb1 none with
         armsLength := some (.cappedAt 8000) } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "LK") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GR" .commissions d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "LK") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GR" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some .splitUnknown } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GR") 10000) ∧
-    evalEffectiveWht { mkWhtReq "JO" .commissions d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GR") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "JO" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some .splitUnknown } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "JO") 10000) ∧
-    evalEffectiveWht { mkWhtReq "LK" .commissions d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "JO") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "LK" .commissions d2026Jun01 testCertSecondYearFeb1 none with
         armsLength := some .splitUnknown } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "LK") 10000) ∧
-    (match evalEffectiveWht { mkWhtReq "TH" .commissions d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "LK") 10000) ∧
+    (match evalEffectiveWithholding { mkWithholdingReq "TH" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 1120
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "AM" .commissions d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "AM" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 1520
      | _ => false) = true ∧
-    (match evalEffectiveWht { mkWhtReq "CY" .commissions d2026Jun01 cert2026 (some true) with
+    (match evalEffectiveWithholding { mkWithholdingReq "CY" .commissions d2026Jun01 testCertSecondYearFeb1 (some true) with
         armsLength := some (.cappedAt 8000) } with
      | .value r => r.effectiveRateBps == 720
      | _ => false) = true ∧
@@ -7859,7 +7859,7 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
     evalEu883Coordination b2EmpNoStart (ymd 2031 1 2) = .blocked (.missing [fkPostingStartDay]) ∧
     evalEu883Coordination b2SelfNoStart (ymd 2031 1 2) = .blocked (.missing [fkPostingStartDay]) ∧
     evalEu883Coordination b2EmpNoStart (ymd 2026 6 1) = .blocked (.missing [fkPostingStartDay]) ∧
-    (match evalDttAndEuA1 ⟨none, some b2EmpNoStart, .noneIssued, none, false, false, ymd 2031 1 2⟩ with
+    (match evalTreatyAndEuA1 ⟨none, some b2EmpNoStart, .noneIssued, none, false, false, ymd 2031 1 2⟩ with
      | .blocked (.missing [k]) => k == fkPostingStartDay
      | _ => false) = true ∧
     evalEu883Coordination b2Emp2030 (ymd 2031 1 2) =
@@ -7867,67 +7867,67 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
     evalEu883Coordination b2Emp2028 (ymd 2031 1 2) =
       .value ⟨.DE, .art11_3_a_lexLociLaboris, .employed, false, none⟩ ∧
     -- === V5 D1: Philippines Art. 10(2)(a) dividend holding period ===
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Jun01 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Jun01 testCertSecondYearFeb1 none with
         holdingLeg := some ⟨25, 100, by omega, d2026Jun01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Jun01 testCertSecondYearFeb1 none with
         payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Jun01 testCertSecondYearFeb1 none with
         payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Jan01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Jun01 cert2026 none with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Jun01 testCertSecondYearFeb1 none with
         payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2022Jan01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
     -- === V5 D2: Unknown indirectCapitalBps blocks on BE/GB/ES when direct alone is insufficient ===
-    evalEffectiveWht { mkWhtReq "BE" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "BE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := none } =
       .blocked (.missing [fkParticipationMeasure]) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := none } =
       .blocked (.missing [fkParticipationMeasure]) ∧
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := none } =
       .blocked (.missing [fkParticipationMeasure]) ∧
-    evalEffectiveWht { mkWhtReq "BE" .dividends d2026Jun01 cert2026 (some true) with
+    evalEffectiveWithholding { mkWithholdingReq "BE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 0 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "BE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "GB" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "BE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "GB" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 0 } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "GB") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 0 } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "ES") 10000) ∧
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "ES") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨5, 100, by omega, d2022Jan01⟩, indirectCapitalBps := some 500 } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) ∧
-    evalEffectiveWht { mkWhtReq "BE" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "BE" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2022Jan01⟩, indirectCapitalBps := none } =
-      .value (mkWhtResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) ∧
-    evalEffectiveWht { mkWhtReq "ES" .dividends d2026Jun01 cert2026 (some true) with
+      .value (mkWithholdingResult 500 bps1600 (some 500) (.treatyCapApplied "BE") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "ES" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
         holdingLeg := some ⟨10, 100, by omega, d2022Jan01⟩, indirectCapitalBps := none } =
-      .value (mkWhtResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) := by
+      .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "ES") 10000) := by
   repeat' apply And.intro
   all_goals decide +kernel
 
 /-- **WAVE 3 ASTRA 6.3 V6 RECHECK CLOSURE PROOF (`decide +kernel`) — FINAL BUG (`D1` PH MODIFIED FISCAL YEAR) CLOSED!**
-    - `PH Art. 10(2)(a)` with `payerFY := modifiedFY 2026 7 1 2027 7 1` (prior tax-year start `2025-07-01`):
+    - `PH Art. 10(2)(a)` with `payerFY := mkModifiedFiscalYear 2026 7 1 2027 7 1` (prior tax-year start `2025-07-01`):
       - `2026-10-01` payment, held since `2025-07-01` -> **`10%`** (calendar FY `2026` control -> **`15%`**);
       - `2027-02-01` payment, held since `2026-01-01` -> **`15%`** (calendar FY `2027` control -> **`10%`**);
       - Short non-12-month transitional FY (`2026-01-01..2026-07-01`) with holding since `2025-07-01` -> blocks
         `.missing [TitleVI.fkDividendTransitionalRule]`;
-      - Mismatched `payerFY` (`calendarFY 2026` on a `2027-02-01` payment) -> blocks
+      - Mismatched `payerFY` (`mkCalendarFiscalYear 2026` on a `2027-02-01` payment) -> blocks
         `.missing [TitleVI.fkDividendTransitionalRule]`. -/
 theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
     let d2025Jul01 : Core.Date := ⟨2025, 7, 1⟩
     let d2026Jan01 : Core.Date := ⟨2026, 1, 1⟩
     let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
     let d2027Feb01 : Core.Date := ⟨2027, 2, 1⟩
-    let fyModJul : FiscalYear := modifiedFY 2026 7 1 2027 7 1
-    let fyShort6m : FiscalYear := modifiedFY 2026 1 1 2026 7 1
+    let fyModJul : FiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    let fyShort6m : FiscalYear := mkModifiedFiscalYear 2026 1 1 2026 7 1
     let dtModOct : RoFiscal.Articles.TitleVI.DividendTiming :=
       { distributionDay := d2026Oct01.serial, payerFY := fyModJul,
         isInterimDistribution := false, interimFYStartYear := none,
@@ -7941,41 +7941,41 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
         isInterimDistribution := false, interimFYStartYear := none,
         firstDayOfModifiedFYStarting2026 := none }
     let dtMismatch : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := d2027Feb01.serial, payerFY := calendarFY 2026,
+      { distributionDay := d2027Feb01.serial, payerFY := mkCalendarFiscalYear 2026,
         isInterimDistribution := false, interimFYStartYear := none,
         firstDayOfModifiedFYStarting2026 := none }
     let dtPriorFyDist : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := ymd 2026 12 31, payerFY := calendarFY 2026,
+      { distributionDay := ymd 2026 12 31, payerFY := mkCalendarFiscalYear 2026,
         isInterimDistribution := false, interimFYStartYear := none,
         firstDayOfModifiedFYStarting2026 := none }
     -- Modified July-June FY: 1 Oct 2026 held since 1 Jul 2025 -> 10% (calendar control -> 15%)
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2025 7 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Jul01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Jul01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
     -- Modified July-June FY: 1 Feb 2027 held since 1 Jan 2026 -> 15% (calendar control -> 10%)
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2027Feb01 cert2027Jan1 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2027Feb01 testCertProjectedJan1 none with
         dividendTiming := some dtModFeb, payerPriorTaxYear := .startedOn (ymd 2025 7 1)
         holdingLeg := some ⟨25, 100, by omega, d2026Jan01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2027Feb01 cert2027Jan1 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2027Feb01 testCertProjectedJan1 none with
         payerPriorTaxYear := .startedOn (ymd 2026 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2026Jan01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
     -- Unknown prior FY & prior-FY distribution block for missing prior tax-year boundary; conflicting distribution/FY blocks .conflict 2245 2245
-    evalEffectiveWht { mkWhtReq "PH" .dividends ⟨2026, 6, 1⟩ cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends ⟨2026, 6, 1⟩ testCertSecondYearFeb1 none with
         dividendTiming := some dtShortJun, payerPriorTaxYear := .unknown
         holdingLeg := some ⟨25, 100, by omega, d2025Jul01⟩, votingPowerBps := some 2500 } =
       .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule]) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2027Feb01 cert2027Jan1 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2027Feb01 testCertProjectedJan1 none with
         dividendTiming := some dtPriorFyDist, payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2026Jan01⟩, votingPowerBps := some 2500 } =
       .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule]) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2027Feb01 cert2027Jan1 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2027Feb01 testCertProjectedJan1 none with
         dividendTiming := some dtMismatch, payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2026Jan01⟩, votingPowerBps := some 2500 } =
       .blocked (.conflict 2245 2245) := by
@@ -7983,7 +7983,7 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
   all_goals decide +kernel
 
 /-- **WAVE 3 ASTRA 6.3 V7 RECHECK CLOSURE PROOF (`decide +kernel`) — FINAL BUG (`D1` PH `FC Art. 16(5)` PRIOR TAX YEAR EVIDENCE) CLOSED!**
-    - `modifiedFY 2026 7 1 2027 7 1`, `2026-10-01` payment, held since `2025-04-01`:
+    - `mkModifiedFiscalYear 2026 7 1 2027 7 1`, `2026-10-01` payment, held since `2025-04-01`:
       - Established July–June (`payerPriorTaxYear := .startedOn (ymd 2025 7 1)`) -> **`10%`**;
       - Switched from calendar on 1 Jul 2025 (18m prior FY `2025-01-01..2026-06-30`, `.startedOn (ymd 2025 1 1)`) -> **`15%`**;
       - Unknown prior FY (`.unknown`) -> **`.blocked (.missing [TitleVI.fkDividendTransitionalRule])`**;
@@ -7994,40 +7994,40 @@ theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
     let d2025Apr01 : Core.Date := ⟨2025, 4, 1⟩
     let d2026Aug01 : Core.Date := ⟨2026, 8, 1⟩
     let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
-    let fyModJul : FiscalYear := modifiedFY 2026 7 1 2027 7 1
+    let fyModJul : FiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let dtModOct : RoFiscal.Articles.TitleVI.DividendTiming :=
       { distributionDay := d2026Oct01.serial, payerFY := fyModJul,
         isInterimDistribution := false, interimFYStartYear := none,
         firstDayOfModifiedFYStarting2026 := none }
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2025 7 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2025 1 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .unknown
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =
       .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule]) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .noPriorTaxYear
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+      .value (mkWithholdingResult 1000 bps1600 (some 1000) (.treatyCapApplied "PH") 10000) ∧
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2026 7 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =
       .blocked (.conflict 1605 1002) ∧
-    evalEffectiveWht { mkWhtReq "PH" .dividends d2026Oct01 cert2026 none with
+    evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .unknown
         holdingLeg := some ⟨25, 100, by omega, d2026Aug01⟩, votingPowerBps := some 2500 } =
-      .value (mkWhtResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) := by
+      .value (mkWithholdingResult 1500 bps1600 (some 1500) (.treatyCapApplied "PH") 10000) := by
   repeat' apply And.intro
   all_goals decide +kernel
 
 /-- **Full Merged-Estate Audit Closure (`BUG 1` — `Art. 224(4)(b), (5)` + `Legea 141/2025`)**:
-    `evalEffectiveWht` runs `TitleVI.validateDividendTimingForPayment` before applying the domestic
+    `evalEffectiveWithholding` runs `TitleVI.validateDividendTimingForPayment` before applying the domestic
     dividend rate, matching `TitleVI.evalTitleVI` on conflicting distribution/FY dates and valid controls. -/
 theorem gold_audit_merged_bug1_dividend_timing_closed :
     let pay : Core.Date := ⟨2026, 1, 15⟩
@@ -8036,29 +8036,29 @@ theorem gold_audit_merged_bug1_dividend_timing_closed :
     let okSameDay := mkDivTiming pay.serial 2026
     let okDec2025 := mkDivTiming (ymd 2025 12 31) 2025
     let reqFor (t : RoFiscal.Articles.TitleVI.DividendTiming) : TreatyWithholdingRequest :=
-      { mkWhtReq "FR" .dividends pay .absent (some true) with dividendTiming := some t }
-    evalEffectiveWht (reqFor badDist) = .blocked (.conflict 2245 2245) ∧
-    evalEffectiveWht (reqFor staleFY) = .blocked (.conflict 2245 2245) ∧
-    evalEffectiveWht (reqFor okSameDay) =
-      .value (mkWhtResult bps1600 bps1600 none .domesticFallbackNoCert 10000) ∧
-    evalEffectiveWht (reqFor okDec2025) =
-      .value (mkWhtResult bps1000 bps1000 none .domesticFallbackNoCert 10000) := by
+      { mkWithholdingReq "FR" .dividends pay .absent (some true) with dividendTiming := some t }
+    evalEffectiveWithholding (reqFor badDist) = .blocked (.conflict 2245 2245) ∧
+    evalEffectiveWithholding (reqFor staleFY) = .blocked (.conflict 2245 2245) ∧
+    evalEffectiveWithholding (reqFor okSameDay) =
+      .value (mkWithholdingResult bps1600 bps1600 none .domesticFallbackNoCert 10000) ∧
+    evalEffectiveWithholding (reqFor okDec2025) =
+      .value (mkWithholdingResult bps1000 bps1000 none .domesticFallbackNoCert 10000) := by
   repeat' apply And.intro
   all_goals decide +kernel
 
 /-- 2026 reciprocal relief is distinct from the ordinary treaty ceiling and art. 11 denial. -/
 theorem reciprocal_protocols_and_artificial_dividends :
     let d : Core.Date := ⟨2026, 12, 14⟩
-    let q (iso : String) (cat : TreatyIncomeCategory) := mkWhtReq iso cat d cert2026 (some true)
-    let exempt (iso : String) := Verdict.value (mkWhtResult 0 1600 (some 0) (.treatyCapApplied iso) 10000)
-    evalEffectiveWht (q "AT" .interest) = exempt "AT" ∧
-    evalEffectiveWht (q "CH" .royalties) = exempt "CH" ∧
-    evalEffectiveWht (q "PL" .commissions) = exempt "PL" ∧
-    evalEffectiveWht (q "HK" .interest) = exempt "HK" ∧
-    evalEffectiveWht { q "DE" .interest with germanReciprocityDeclaration := some true } = exempt "DE" ∧
-    evalEffectiveWht (q "DE" .interest) = .blocked (.missing [fkAnnualReciprocity]) ∧
-    evalEffectiveWht { q "DE" .dividends with isArtificialTxn := some true } =
-      .value (mkWhtResult 1600 1600 none .domesticFallbackArtificial 10000) := by
+    let q (iso : String) (cat : TreatyIncomeCategory) := mkWithholdingReq iso cat d testCertSecondYearFeb1 (some true)
+    let exempt (iso : String) := Verdict.value (mkWithholdingResult 0 1600 (some 0) (.treatyCapApplied iso) 10000)
+    evalEffectiveWithholding (q "AT" .interest) = exempt "AT" ∧
+    evalEffectiveWithholding (q "CH" .royalties) = exempt "CH" ∧
+    evalEffectiveWithholding (q "PL" .commissions) = exempt "PL" ∧
+    evalEffectiveWithholding (q "HK" .interest) = exempt "HK" ∧
+    evalEffectiveWithholding { q "DE" .interest with germanReciprocityDeclaration := some true } = exempt "DE" ∧
+    evalEffectiveWithholding (q "DE" .interest) = .blocked (.missing [fkAnnualReciprocity]) ∧
+    evalEffectiveWithholding { q "DE" .dividends with isArtificialTxn := some true } =
+      .value (mkWithholdingResult 1600 1600 none .domesticFallbackArtificial 10000) := by
   repeat' apply And.intro
   all_goals decide +kernel
 

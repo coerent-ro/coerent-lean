@@ -32,7 +32,7 @@ def fkDividendTransitionalRule : FactKey := .transitionalAct 1412025
 /-- Dividend distribution timing (`Art. 224(4)(b)`, `OUG 156/2024 Art. LXV`, `Legea 141/2025 Art. VII(1)(h),(2)`). -/
 structure DividendTiming where
   distributionDay : Day
-  payerFY : FiscalYear := calendarFY 2026
+  payerFY : FiscalYear := mkCalendarFiscalYear 2026
   isInterimDistribution : Bool := false
   interimFYStartYear : Option Nat := none
   firstDayOfModifiedFYStarting2026 : Option Day := none
@@ -183,7 +183,7 @@ private def citeMatchesT07 (c : Cite) : Bool :=
            | some p => !p.repealed && p.textSha == c.textSha
 
 /-- Pinned SHA-256 digests for all 27 active paragraphs across Arts. 223(1)-(4), 224(1)-(9), 225(1)-(4), and 230(1)-(9). -/
-def art223_230_gold_cites : List Cite := [
+def art223_230_cites : List Cite := [
   { art := 22300, para := 100, textSha := 0x7325b5a1cab7283082484d70c2d61f22b0baa6cd3c8226b9bc9c0ccf27ab1c84 }, -- Art. 223(1)
   { art := 22300, para := 200, textSha := 0x660e175809a8face1645d00538f027ed949ff947de1b7749640a29a2dc3e08bc }, -- Art. 223(2)
   { art := 22300, para := 300, textSha := 0x972e37acd92367f1741b08aeb92502e13caceb38b8ce67e5a94213be3304933b }, -- Art. 223(3)
@@ -214,12 +214,12 @@ def art223_230_gold_cites : List Cite := [
 ]
 
 theorem art223_230_gold_cites_fresh :
-    art223_230_gold_cites.length = 27 ∧
-    art223_230_gold_cites.all citeMatchesT07 = true := by
+    art223_230_cites.length = 27 ∧
+    art223_230_cites.all citeMatchesT07 = true := by
   decide +kernel
 
 theorem art223_230_gold_cites_mutation_detected :
-    ({ art := 22400, para := 400, textSha := 0x0 } :: art223_230_gold_cites).all citeMatchesT07 = false := by
+    ({ art := 22400, para := 400, textSha := 0x0 } :: art223_230_cites).all citeMatchesT07 = false := by
   decide +kernel
 
 /-!
@@ -256,7 +256,7 @@ def febStatementDueDatesForYear (incomeYear : Nat) : Day × Option Day :=
   let lastFeb : Nat := daysInMonth nextY 2
   let nom : Day := ymd nextY 2 lastFeb
   let adj : Option Day :=
-    match RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict nom with
+    match RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict nom with
     | .value d => some d
     | _ => none
   (nom, adj)
@@ -297,7 +297,7 @@ def isArt224_4_c1Eligible10Pct : Art223Cap1Category → Bool
   | _ => true
 
 /-- First calendar year whose withholding rates are encoded (2025 and the pinned 2026-12-10 text). -/
-def firstSupportedWhtYear : Nat := 2025
+def firstSupportedWithholdingYear : Nat := 2025
 
 /-- `Art. 223(1)(j)` covers only foreign legal persons. `Art. 223(2)(e)` sends individuals in the same role to Title IV. -/
 def categoryAdmitsBeneficiary (cat : Art223Cap1Category) (ben : NonResidentBeneficiaryKind) : Bool :=
@@ -348,7 +348,7 @@ def dividendTimingOf (d : DividendDistribution) : Option RoFiscal.Articles.Title
     let startYear : Nat := (if sm ≤ m then y else y - 1).toNat
     some {
       distributionDay := d.distributionDay
-      payerFY := if sm == 1 then calendarFY startYear else modifiedFY startYear sm 1 (startYear + 1) sm 1
+      payerFY := if sm == 1 then mkCalendarFiscalYear startYear else mkModifiedFiscalYear startYear sm 1 (startYear + 1) sm 1
       isInterimDistribution := d.statementsBasis.interimYear.isSome
       interimFYStartYear := d.statementsBasis.interimYear
       firstDayOfModifiedFYStarting2026 :=
@@ -808,7 +808,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
   }
   let noRes (st : Art224WithholdingStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
       Verdict Art224WithholdingResult := .value (empty st ag tr)
-  if f.paymentYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
+  if f.paymentYear < firstSupportedWithholdingYear then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1)) else
   match nominalDue25 f.paymentYear f.paymentMonth false with
   | none => noRes .invalidPaymentMonthOrExchangeRate
   | some (dueY, dueM, nomDay) =>
@@ -907,7 +907,7 @@ inductive Art224BankInterestTrigger where
   | accruedNotYetCreditedOrConverted
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt224BankAndCapitalizedInterestWht`. -/
+/-- Outcome status for `evalArt224BankAndCapitalizedInterestWithholding`. -/
 inductive Art224BankInterestStatus where
   | withholdingDueMonthlyD100
   | withholdingDueNominalOnlyOutsideCalendarRange
@@ -917,7 +917,7 @@ inductive Art224BankInterestStatus where
   | invalidTriggerMonthOrTreatyRate
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt224BankAndCapitalizedInterestWht` (`Art. 224(6)-(8)`). -/
+/-- Inputs for `evalArt224BankAndCapitalizedInterestWithholding` (`Art. 224(6)-(8)`). -/
 structure Art224BankInterestFacts where
   trigger : Art224BankInterestTrigger
   beneficiary : NonResidentBeneficiaryKind
@@ -930,7 +930,7 @@ structure Art224BankInterestFacts where
   validTreatyRatePct : Option Rat  -- if valid tax residency certificate presented at trigger
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt224BankAndCapitalizedInterestWht`. -/
+/-- Result for `evalArt224BankAndCapitalizedInterestWithholding`. -/
 structure Art224BankInterestResult where
   status : Art224BankInterestStatus
   withholdingTriggered : Option Bool
@@ -947,7 +947,7 @@ deriving DecidableEq, Repr
     deposit/instrument), or capitalized interest credit/redemption/conversion into a loan or capital (`(8)`),
     enforcing 50% anti-abuse precedence over DTT, and binding monthly D100 & payment to the 25th of the
     following month (incl. Dec 21 rule). -/
-def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Verdict Art224BankInterestResult :=
+def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts) : Verdict Art224BankInterestResult :=
   let isRenew : Bool := f.trigger == .depositOrInstrumentRenewalArt224_7
   let noRes (st : Art224BankInterestStatus) (tr : Option Bool := none) : Art224BankInterestResult := {
     status := st
@@ -959,7 +959,7 @@ def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Verd
     d100NominalDueDay := none
     d100AdjustedDueDay := none
   }
-  if f.eventYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
+  if f.eventYear < firstSupportedWithholdingYear then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1)) else
   .value <|
   match nominalDue25 f.eventYear f.eventMonth false with
   | none => noRes .invalidTriggerMonthOrTreatyRate
@@ -1260,7 +1260,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
     requiredOriginalCustodianArt230_2_1 := cust
     cpfRefundProcedureAppliesArt230_4 := none
   }
-  if f.paymentDay < ymd firstSupportedWhtYear 1 1 then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1))
+  if f.paymentDay < ymd firstSupportedWithholdingYear 1 1 then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1))
   else if f.dttRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
     noRes .invalidRates
   else if !categoryAdmitsBeneficiary f.category f.beneficiary then
@@ -1449,7 +1449,7 @@ def evalArt230BrokerResidenceAndTemplates
       arrivalQuestionnaireRequiredArt230_3 := arrivalReq
       delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
     }
-  if f.transferYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
+  if f.transferYear < firstSupportedWithholdingYear then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1)) else
   .value <|
   match nominalDue25 f.transferYear f.transferMonth false with
   | none => noDeadline .invalidTransferMonth
@@ -1558,7 +1558,7 @@ theorem art224_4_c_50pct_antiabuse_precedence (f : RoFiscal.Articles.Art223_230.
     (helig : isArt224_4_cEligible50Pct f.category = true)
     (hnoeoi : f.paidToNoEoiAccount = some true)
     (hart : f.artificialTransactionArt11_3 = some true)
-    (hday : ¬ f.paymentDay < ymd firstSupportedWhtYear 1 1)
+    (hday : ¬ f.paymentDay < ymd firstSupportedWithholdingYear 1 1)
     (hr1 : f.dttRatePct.any (fun p => !validPct p) = false)
     (hr2 : f.euDirectiveRatePct.any (fun p => !validPct p) = false) :
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund f) =
@@ -1594,7 +1594,7 @@ theorem art223_230_core_examples :
     let eTransPe := evalArt224WithholdingRatesGrossUpAndPayerDuty
       ⟨.servicesInRomaniaLitK, .legalPerson, .transparentEntityInRomaniaArt224_2, some true, .fundsAvailableExtinguishingContract, 2026, 6, 1000000, 10000, none, false, none, some false, some false, false⟩
     -- 6. Art. 224(7) & (8): bank deposit renewal in Nov 2025, 10,000 lei interest to EU individual (10%) -> 1,000 lei, renewal=true, D100 due 2025-12-19!
-    let eBank := evalArt224BankAndCapitalizedInterestWht
+    let eBank := evalArt224BankAndCapitalizedInterestWithholding
       ⟨.depositOrInstrumentRenewalArt224_7, .individual, 2025, 11, 1000000, some true, some false, some false, none⟩
     -- 7. Art. 225(2): EU corp interest 100k, deductible expenses 60k -> profit 40k -> CIT 16% = 6,400; WHT 10,000 -> refund 3,600!
     let e225 := evalArt225EuEeaCorporateInterestAndNetOption

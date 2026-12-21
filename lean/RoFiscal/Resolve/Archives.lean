@@ -23,9 +23,9 @@ def lookupArchive (ctx : EvalCtx) (art para : Desig) : ResolveStatus :=
 
 theorem archiveBoundaries :
     let ctx : EvalCtx :=
-      { evalDay := ymd 2025 3 15, fy := calendarFY 2025, incomeYear := 2025, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2025 3 15, fy := mkCalendarFiscalYear 2025, incomeYear := 2025, knowledgeCut := ymd 2026 12 11 }
     let feb : EvalCtx :=
-      { evalDay := ymd 2026 2 28, fy := calendarFY 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 2 28, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     archiveDigest ctx 6800 500 = some 0xa24288bde5751e9c7b01831897a59df14857b43f1d31747dd7ea3058585f13eb ∧
     lookupArchive ctx 6800 500 = .ok ∧
     lookupArchive { ctx with evalDay := ymd 2025 3 14 } 6800 500 = .unverifiableHistorical 6800 500 ∧

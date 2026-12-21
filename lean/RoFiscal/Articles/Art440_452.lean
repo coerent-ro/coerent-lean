@@ -65,7 +65,7 @@ structure Art440And441Result where
     Romania under Art. 441(a), release for free circulation under Art. 441(b), or domestic sale
     under Art. 441(c)), excluding restaurant/catering service of sugary drinks under pct. 165(3). A receipt,
     release or sale day before 1 January 2025 is before coverage. -/
-def evalArt440And441NonHarmonizedTaxableEventAndExigibility (f : Art440And441Facts) :
+def evalArt440And441NonHarmonizedTaxableEventAndChargeability (f : Art440And441Facts) :
     Verdict Art440And441Result :=
   match f.channel with
   | .unknown =>
@@ -189,7 +189,7 @@ def evalArt443And448_2NonHarmonizedExciseRefunds (f : Art443And448_2RefundFacts)
     | none => .value ⟨st, some cap, none⟩
     | some d =>
         let dueV :=
-          if isArt448_2 then nextWorkingDayVerdict (d + 31)
+          if isArt448_2 then evalNextWorkingDayVerdict (d + 31)
           else RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d 30
         Core.Verdict.bind dueV fun due => .value ⟨st, some cap, some due⟩
   let emptyClaim (paid claimed : Option Nat) := paid == some 0 || claimed == some 0
@@ -482,7 +482,7 @@ private def datesReversed (first last : Option Day) : Bool :=
     the six-month usage period and separate domestic return period (Art. 444^1(13), pct. 170^3(17)-(21)),
     and the 0.5% unrecoverable-destroyed-stamps tolerance
     (pct. 170^3(24),(26)) without falsely passing 0/0 or evaluating deadlines on non-subject/exempt goods. -/
-def evalArt444_1NonHarmonizedStampMarking (f : Art444_1StampMarkingFacts) :
+def evalArt444s1NonHarmonizedStampMarking (f : Art444_1StampMarkingFacts) :
     Verdict Art444_1StampMarkingResult :=
   match f.productKind with
   | .otherArt439ProductNotSubjectToArt444_1 =>
@@ -534,10 +534,10 @@ def evalArt444_1NonHarmonizedStampMarking (f : Art444_1StampMarkingFacts) :
                     .value (st, none, none, some dispatchDue)
               | some true, some acq, some .domesticProduction
               | some true, some acq, some .otherLocalMarking =>
-                  Core.Verdict.bind (nextWorkingDayVerdict (addMonthsToDay acq 6)) fun usageExp =>
+                  Core.Verdict.bind (evalNextWorkingDayVerdict (addMonthsToDay acq 6)) fun usageExp =>
                     -- HG 170^3(21) grants a separate outer return deadline only to domestic producers.
                     let retV := if f.unusedStampUse == some .domesticProduction then
-                        Core.Verdict.bind (nextWorkingDayVerdict (addMonthsToDay usageExp 6)) fun d => .value (some d)
+                        Core.Verdict.bind (evalNextWorkingDayVerdict (addMonthsToDay usageExp 6)) fun d => .value (some d)
                       else .value none
                     Core.Verdict.bind retV fun retExp =>
                       let st := match f.unusedStampsCheckDate with
@@ -753,7 +753,7 @@ structure Art452CriminalResult where
   controlMeasureArt452_3 : Art452ControlMeasureArt452_3
   deriving Repr, DecidableEq
 
-private def classifyQuantity452 (count : Option Nat) (quantity : Option (Rat × Rat)) :
+private def evalQuantity452 (count : Option Nat) (quantity : Option (Rat × Rat)) :
     Verdict Art452CriminalResult :=
   match count, quantity with
   | some 0, some (q, _) =>
@@ -812,10 +812,10 @@ def evalArt452ExciseCriminalOffences (f : Art452CriminalFacts) : Verdict Art452C
             .value ⟨.excludedHeldInFiscalWarehouseOrArt425_2Exception, .noArt452CriminalPenalty, .notTriggeredByArt452_3List⟩
         | none =>
             .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .notTriggeredByArt452_3List⟩
-        | some false => classifyQuantity452 (some 1) (harmonizedLimit prodQty)
+        | some false => evalQuantity452 (some 1) (harmonizedLimit prodQty)
   | .repeatedArt449_2_kCumulatedInCalendarYearArt452_1_h_1 cntOpt prodQty =>
       if hasNegativeArt452_1_hQty prodQty then .blocked (.conflict 45201 45201)
-      else classifyQuantity452 cntOpt (harmonizedLimit prodQty)
+      else evalQuantity452 cntOpt (harmonizedLimit prodQty)
   | .unmarkedOrImproperArt355_3_gFuelArt452_1_j excOpt =>
       match excOpt with
       | some true =>
@@ -841,10 +841,10 @@ def evalArt452ExciseCriminalOffences (f : Art452CriminalFacts) : Verdict Art452C
                 .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .notTriggeredByArt452_3List⟩
   | .unmarkedOrImproperArt439_2_aOrGTobaccoArt452_1_m prodQty =>
       if hasNegativeArt452_1_mQty prodQty then .blocked (.conflict 45201 45201)
-      else classifyQuantity452 (some 1) (tobaccoLimit prodQty)
+      else evalQuantity452 (some 1) (tobaccoLimit prodQty)
   | .repeatedArt449_2_tsCumulatedInYearArt452_1_n cntOpt prodQty =>
       if hasNegativeArt452_1_mQty prodQty then .blocked (.conflict 45201 45201)
-      else classifyQuantity452 cntOpt (tobaccoLimit prodQty)
+      else evalQuantity452 cntOpt (tobaccoLimit prodQty)
 
 /-!
 ## 7. Universal Lean Kernel Proofs (`∀`) & Concrete Regressions
@@ -855,20 +855,20 @@ def evalArt452ExciseCriminalOffences (f : Art452CriminalFacts) : Verdict Art452C
     non-sugary Art. 439 products (heated tobacco, e-liquids, pouches, etc.) are never excluded. -/
 theorem pct165_3_restaurant_catering_excluded_art440_441 (saleOpt : Option Day)
     (current : saleOpt.any (fun d => decide (d < ymd 2025 1 1)) = false) :
-    evalArt440And441NonHarmonizedTaxableEventAndExigibility
+    evalArt440And441NonHarmonizedTaxableEventAndChargeability
       ⟨.domesticProductionAndSaleInRomania (some true) (some true) saleOpt⟩ =
       .value ⟨.excludedRestaurantOrCateringServicePct165_3, .notExigibleExcludedOrOutsideArt440⟩ := by
   cases saleOpt with
   | none => rfl
   | some d =>
-      simp [evalArt440And441NonHarmonizedTaxableEventAndExigibility, show ¬d < ymd 2025 1 1 by simpa using current]
+      simp [evalArt440And441NonHarmonizedTaxableEventAndChargeability, show ¬d < ymd 2025 1 1 by simpa using current]
 
 theorem pct165_3_catering_never_excludes_non_sugary_products (cateringOpt : Option Bool) (saleDay : Day)
     (current : ¬saleDay < ymd 2025 1 1) :
-    evalArt440And441NonHarmonizedTaxableEventAndExigibility
+    evalArt440And441NonHarmonizedTaxableEventAndChargeability
       ⟨.domesticProductionAndSaleInRomania (some false) cateringOpt (some saleDay)⟩ =
       .value ⟨.taxableEventOnProductionArt440, .exigibleOnDomesticSaleArt441_c saleDay⟩ := by
-  simp [evalArt440And441NonHarmonizedTaxableEventAndExigibility, current]
+  simp [evalArt440And441NonHarmonizedTaxableEventAndChargeability, current]
 
 /-- **U2 (`Art. 448^2(2)`)**: Every approved special refund for Romanian production warehouse goods
     is universally capped at the excise amount actually paid to the state budget. -/
@@ -899,7 +899,7 @@ theorem art446_importer_exempt_from_monthly_return
     products is universally treated as unmarked under Art. 444^1(7). -/
 theorem art444_1_7_damaged_stamp_treated_as_unmarked
     (vis ord unused : Option Bool) (used dest : Option Nat) :
-    ∃ r, evalArt444_1NonHarmonizedStampMarking
+    ∃ r, evalArt444s1NonHarmonizedStampMarking
       ⟨.heatedTobaccoArt439_2_a, .noneTaxableForRoMarket, vis, some false, ord,
        none, none, none, none, unused, used, dest, none⟩ = .value r ∧
       r.markingComplianceStatus = .treatedAsUnmarkedDamagedOrNonCompliantStampArt444_1_7 := by
@@ -934,10 +934,10 @@ theorem art452_4_transitional_decriminalization (dt : Day) (start : ¬ dt < ymd 
 /-- Kernel-checked concrete regressions across Arts. 440-441, 443/448^2, 444/446, 444^1, 448/451, and 452. -/
 theorem art440_452_regressions :
     -- 1. Art. 441(a): intra-EU acquisition exigible on receipt date in Romania; non-sugary catering NOT excluded
-    (evalArt440And441NonHarmonizedTaxableEventAndExigibility
+    (evalArt440And441NonHarmonizedTaxableEventAndChargeability
       ⟨.icaInRomania (some (ymd 2026 6 10))⟩ =
       .value ⟨.taxableEventOnIcaArt440, .exigibleOnReceiptInRomaniaArt441_a (ymd 2026 6 10)⟩) ∧
-    (evalArt440And441NonHarmonizedTaxableEventAndExigibility
+    (evalArt440And441NonHarmonizedTaxableEventAndChargeability
       ⟨.domesticProductionAndSaleInRomania (some false) (some true) (some (ymd 2026 6 15))⟩ =
       .value ⟨.taxableEventOnProductionArt440, .exigibleOnDomesticSaleArt441_c (ymd 2026 6 15)⟩) ∧
     -- 2. Art. 448^2(1)-(2): 30 free days (2026-06-02 + 31 -> 2026-07-03); ineligible Art. 443(2) with 2024 date does NOT crash; unmarked sugary drink export eligible
@@ -965,14 +965,14 @@ theorem art440_452_regressions :
        some true, some 1000000, some ⟨2026, 15⟩⟩ =
       .blocked (.conflict 44601 44601)) ∧
     -- 4. Art. 444^1(13) & pct. 170^3(21),(24): Saturday 2026-07-18 rolls to Monday 2026-07-20; Sunday 2026-07-19 still within usage; non-subject with 2024 date does NOT crash; 0/0 not within 0.5%
-    (evalArt444_1NonHarmonizedStampMarking
+    (evalArt444s1NonHarmonizedStampMarking
       ⟨.heatedTobaccoArt439_2_a, .noneTaxableForRoMarket, some true, some true, some true,
        none, none, some (ymd 2026 1 18), some (ymd 2026 7 19), some true, some 0, some 0, some .domesticProduction⟩ =
       .value ⟨.compliantMarkedWithValidStampsArt444_1,
               .withinSixMonthUsageWindowArt444_1_13,
               .noStampsUsedZeroDestroyed,
               none, none, some (ymd 2026 7 20), some (ymd 2027 1 20), none⟩) ∧
-    (evalArt444_1NonHarmonizedStampMarking
+    (evalArt444s1NonHarmonizedStampMarking
       ⟨.otherArt439ProductNotSubjectToArt444_1, .unknown, none, none, none,
        some (ymd 2024 6 1), none, none, none, none, none, none, none⟩ =
       .value ⟨.notSubjectOtherArt439Product, .notApplicableNotSubjectOrExempt,

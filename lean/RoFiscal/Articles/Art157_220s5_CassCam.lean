@@ -165,7 +165,7 @@ def cassOnStatedBase (status : Art157SpecialBaseStatus) (baseBani : Option Nat) 
       `Art. 168(1^3)` names them, so no charge is calculated.
     - 157^5: domestic base pay plus statutory supplements for staff on permanent mission abroad.
     - 157^7-157^9: the amount of the `Art. 155(1)(k)`, `(l)` or `(m)` right. -/
-def evalArt157_1To157_9SpecialCassBases (f : Art157SpecialCassFacts) :
+def evalArt157s1To157s9SpecialCassBases (f : Art157SpecialCassFacts) :
     Verdict Art157SpecialCassResult :=
   .value <| match f.track with
   | .unknown => ⟨.needsEvidence, none, none⟩
@@ -256,7 +256,7 @@ def art182_1FirstCoveredDay : Day := RoFiscal.Parameters.Payroll.cassEmployeeRat
     CASS on Art. 155(1) income, a D212 filed on or after 1 August 2025 and the CASS shown in it. Only such an option has
     a 75% instalment, due by 25 May of the next year and moved to a working day. An option filed before the first
     stored CASS rate is answered with `beforeCoverage`. -/
-def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Facts) :
+def evalArt169s1To182s1CassDeclarationsAndDependantOption (f : Art169And182_1Facts) :
     Verdict Art169And182_1Result :=
   let d212Duty (income coordination : Option Bool) (duty : Art169And182_1Status) : Verdict Art169And182_1Result :=
     if income == some false || coordination == some false then
@@ -283,7 +283,7 @@ def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Fac
       else
         match payer, d212, disclosed, filingDay with
         | some true, some true, some true, some d =>
-            Core.Verdict.bind (nextWorkingDayVerdict (ymd ((civilFromDays d).1 + 1) 5 25)) fun due =>
+            Core.Verdict.bind (evalNextWorkingDayVerdict (ymd ((civilFromDays d).1 + 1) 5 25)) fun due =>
               .value ⟨.validDependantCassOptionFiledViaD212Art182_1_3, .dueOnDay due⟩
         | _, _, _, _ => .value ⟨.needsEvidence, .undeterminedNeedsFacts⟩
 
@@ -393,7 +393,7 @@ structure Art220_1And220_2Result where
     employer, including a foreign employer whose staff are under Romanian social security. Under Art. 220^1(b) it is the
     person living in Romania who earns the income in Romania from an employer in a state without coordination. An Art. 60
     income tax exemption never removes the CAM (`Art. 220^2(2)`). -/
-def evalArt220_1And220_2CamTaxpayerAndScope (f : Art220_1And220_2Facts) :
+def evalArt220s1And220s2CamTaxpayerAndScope (f : Art220_1And220_2Facts) :
     Verdict Art220_1And220_2Result :=
   let due (taxpayer : Art220_1And220_2Status) : Verdict Art220_1And220_2Result :=
     .value ⟨taxpayer, match f.workerHasArt60IncomeTaxExemption with
@@ -460,7 +460,7 @@ structure Art220_4And220_5Result where
     base, meal and holiday vouchers included. Benefits paid from the social insurance, unemployment or health fund budgets
     owe no CAM, and an employer-paid travel allowance contradicts such a source. Amounts are exact, before whole-leu
     rounding in the D112 return. -/
-def evalArt220_4And220_5CamBaseAndBudgetExclusions (f : Art220_4And220_5Facts) :
+def evalArt220s4And220s5CamBaseAndBudgetExclusions (f : Art220_4And220_5Facts) :
     Verdict Art220_4And220_5Result :=
   match f.subjectToRoSocialSecurityLegislation, f.fundingSource with
   | some false, _ => .value ⟨.exemptOutsideRoSocialSecurityCoordination, none, none, none⟩
@@ -499,15 +499,15 @@ theorem art157_foreign_social_security_exempt
 
 /-- `Art. 157^1` & `Art. 168(1^2)`: the minimum wage is the base only for a suspension month without salary income. -/
 theorem art157_1_suspended_official_base_is_minimum_wage (w : Nat) (wOpt : Option Nat) :
-    evalArt157_1To157_9SpecialCassBases ⟨.art157_1SuspendedFromOffice (some false) (some w)⟩ =
+    evalArt157s1To157s9SpecialCassBases ⟨.art157_1SuspendedFromOffice (some false) (some w)⟩ =
       .value ⟨.monthlyCassBaseDetermined, some w, some ((w : Rat) * 10 / 100)⟩ ∧
-    evalArt157_1To157_9SpecialCassBases ⟨.art157_1SuspendedFromOffice (some true) wOpt⟩ =
+    evalArt157s1To157s9SpecialCassBases ⟨.art157_1SuspendedFromOffice (some true) wOpt⟩ =
       .value ⟨.notDueSalaryEarnedInMonthArt168_1_2, none, none⟩ := by
   exact ⟨rfl, rfl⟩
 
 /-- `Art. 169^1`: foreign management pay under Romanian social security always needs a Single Return. -/
 theorem art169_1_foreign_board_d212_mandatory :
-    evalArt169_1To182_1CassDeclarationsAndDependantOption
+    evalArt169s1To182s1CassDeclarationsAndDependantOption
       ⟨.art169_1ForeignBoardRemunerationD212 (some true) (some true)⟩ =
       .value ⟨.mandatoryArt122D212FilingArt169_1, .notApplicable⟩ := by
   rfl
@@ -516,24 +516,24 @@ theorem art169_1_foreign_board_d212_mandatory :
     for every filing day inside coverage. -/
 theorem art182_1_failed_option_has_no_instalment (d212 disclosed payer : Option Bool) (day : Option Day)
     (hday : day.any (fun d => decide (d < art182_1FirstCoveredDay)) = false) :
-    evalArt169_1To182_1CassDeclarationsAndDependantOption
+    evalArt169s1To182s1CassDeclarationsAndDependantOption
       ⟨.art182_1_3DependantCassOptionD212 (some false) d212 disclosed day⟩ =
       .value ⟨.payerNotEligibleWithoutCassIncomeArt182_1_1, .notApplicable⟩ ∧
     (payer ≠ some false →
-      evalArt169_1To182_1CassDeclarationsAndDependantOption
+      evalArt169s1To182s1CassDeclarationsAndDependantOption
         ⟨.art182_1_3DependantCassOptionD212 payer (some false) disclosed day⟩ =
         .value ⟨.invalidDependantOptionMissingD212OrDisclosureArt182_1_3, .notApplicable⟩) := by
-  refine ⟨by simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday], fun h => ?_⟩
+  refine ⟨by simp [evalArt169s1To182s1CassDeclarationsAndDependantOption, hday], fun h => ?_⟩
   rcases payer with _ | _ | _
-  · simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday]
+  · simp [evalArt169s1To182s1CassDeclarationsAndDependantOption, hday]
   · exact absurd rfl h
-  · simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday]
+  · simp [evalArt169s1To182s1CassDeclarationsAndDependantOption, hday]
 
 /-- `Art. 217`: the registration term for Art. 216(3)-(4) is 30 free days from entering the category, for every date. -/
 theorem art217_registration_term_is_thirty_free_days (entry : Day) (income : Option Nat) :
     evalArt216To218CrossBorderSscRegistrationAndBase
       ⟨.independentInRoAndEuEeaChArt216_3, some true, some entry, income⟩ =
-      Core.Verdict.bind (nextWorkingDayVerdict (entry + 31)) fun due =>
+      Core.Verdict.bind (evalNextWorkingDayVerdict (entry + 31)) fun due =>
         .value ⟨.roCasCassOnForeignIndependentArts148_170, .mustRegisterWithin30DaysAsSscPayerArt217, .dueOnDay due,
                 income⟩ := by
   rfl
@@ -548,10 +548,10 @@ theorem art217_entry_date_irrelevant_when_not_required (entry : Option Day) (inc
 
 /-- `Art. 220^2(2)`: the CAM taxpayer is the same with, without or before knowing of an Art. 60 exemption. -/
 theorem art220_2_2_art60_exemption_does_not_exempt_cam (art60 ro : Option Bool) :
-    (match evalArt220_1And220_2CamTaxpayerAndScope
+    (match evalArt220s1And220s2CamTaxpayerAndScope
         ⟨.roOrCoordinatedForeignEmployerWithRoDomiciledWorkerArt220_1_a, some true, ro, art60⟩ with
       | .value r => some r.camTaxpayerOutcome | _ => none) = some .employerIsCamTaxpayerArt220_1_a ∧
-    (match evalArt220_1And220_2CamTaxpayerAndScope
+    (match evalArt220s1And220s2CamTaxpayerAndScope
         ⟨.roDomiciledEmployeeOfNonCoordinatedForeignEmployerArt220_1_b, some true, some true, art60⟩ with
       | .value r => some r.camTaxpayerOutcome | _ => none) = some .employeeSelfIsCamTaxpayerArt220_1_b := by
   exact ⟨rfl, rfl⟩
@@ -559,7 +559,7 @@ theorem art220_2_2_art60_exemption_does_not_exempt_cam (art60 ro : Option Bool) 
 /-- `Art. 220^5`: a health-fund benefit without an employer-paid travel allowance owes no CAM. -/
 theorem art220_5_budget_funded_benefits_excluded_from_cam
     (fe : Option Bool) (g e tr tb td wd : Option Nat) :
-    evalArt220_4And220_5CamBaseAndBudgetExclusions
+    evalArt220s4And220s5CamBaseAndBudgetExclusions
       ⟨.singleNationalHealthFundFnuassArt220_5, some true, g, e, none, tr, tb, td, wd, fe⟩ =
       .value ⟨.excludedFromCamUnderArt220_5BudgetFundedBenefit, none, some 0, some 0⟩ := by
   rfl
@@ -599,7 +599,7 @@ theorem art157_salary_cass_regressions :
   decide +kernel
 
 private def specialCass (track : Art157SpecialCassTrack) : Verdict Art157SpecialCassResult :=
-  evalArt157_1To157_9SpecialCassBases ⟨track⟩
+  evalArt157s1To157s9SpecialCassBases ⟨track⟩
 
 /-- `Arts. 157^1, 157^4, 157^5`: special bases, including medical-leave codes inside and outside Art. 155(1)(i). -/
 theorem art157s_special_base_regressions :
@@ -626,7 +626,7 @@ theorem art157s_special_base_regressions :
   decide +kernel
 
 private def dependantOption (payer : Option Bool) (filed : Option Day) : Verdict Art169And182_1Result :=
-  evalArt169_1To182_1CassDeclarationsAndDependantOption
+  evalArt169s1To182s1CassDeclarationsAndDependantOption
     ⟨.art182_1_3DependantCassOptionD212 payer (some true) (some true) filed⟩
 
 /-- `Art. 182^1`: an option filed on 31 December 2024 is before coverage; the option exists from 1 August 2025;
@@ -661,7 +661,7 @@ theorem art217_registration_regressions :
 
 private def camTaxpayer (relationship : Art220_1TaxpayerRelationship) (inRomania art60 : Option Bool) :
     Verdict Art220_1And220_2Result :=
-  evalArt220_1And220_2CamTaxpayerAndScope ⟨relationship, some true, inRomania, art60⟩
+  evalArt220s1And220s2CamTaxpayerAndScope ⟨relationship, some true, inRomania, art60⟩
 
 /-- `Arts. 220^1-220^2`: effect of an Art. 60 exemption, and income under (b) earned inside or outside Romania. -/
 theorem art220_1_taxpayer_regressions :
@@ -681,7 +681,7 @@ theorem art220_1_taxpayer_regressions :
 
 private def monthlyCam (source : Art220_5BenefitFundingSource) (ro : Option Bool) (gross excluded travel : Option Nat) :
     Verdict Art220_4And220_5Result :=
-  evalArt220_4And220_5CamBaseAndBudgetExclusions
+  evalArt220s4And220s5CamBaseAndBudgetExclusions
     ⟨source, ro, gross, excluded, travel, some 2300, some 500000, some 10, some 20, some false⟩
 
 /-- `Arts. 220^3-220^5`: exact 2.25%, required amounts, and contradictory exclusions or funding sources. -/

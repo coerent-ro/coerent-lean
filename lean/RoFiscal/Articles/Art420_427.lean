@@ -314,7 +314,7 @@ private def workingDeadline (day : Option Day) (n : Nat) : Option Day :=
   day.bind fun d => calendarDay (RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d n)
 
 private def sixMonths (day : Option Day) : Option Day :=
-  day.bind fun d => calendarDay (nextWorkingDayVerdict (addMonthsToDay d 6))
+  day.bind fun d => calendarDay (evalNextWorkingDayVerdict (addMonthsToDay d 6))
 
 private def orderStatus (f : Art424MarkingIssuanceFacts) : Art424IssuanceStatus :=
   match f.operatorRole with

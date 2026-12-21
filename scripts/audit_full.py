@@ -752,17 +752,17 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "art181_100lei_established_reduced75_leaves_25lei",
         "mode": "single_file",
         "old": (
-            "def nonDeclPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)\n"
+            "def nonDeclarationPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)\n"
             "    (regime : Art181Regime) : Rat :=\n"
-            "  let est := nonDeclEstablishedRat principalBani dueDay payDay regime\n"
+            "  let est := nonDeclarationEstablishedRat principalBani dueDay payDay regime\n"
             "  match regime with\n"
             "  | .reduced75 => est * ((1 : Rat) / 4)\n"
             "  | _ => est"
         ),
         "new": (
-            "def nonDeclPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)\n"
+            "def nonDeclarationPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)\n"
             "    (regime : Art181Regime) : Rat :=\n"
-            "  let est := nonDeclEstablishedRat principalBani dueDay payDay regime\n"
+            "  let est := nonDeclarationEstablishedRat principalBani dueDay payDay regime\n"
             "  let reduced := match regime with\n"
             "    | .reduced75 => est * ((1 : Rat) / 4)\n"
             "    | _ => est\n"
@@ -790,9 +790,9 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.OtherActs.VatDirectiveBridge",
         "expected_failure": "ro_sme_complies_at_ecb_2018_01_18",
         "mode": "single_file",
-        "old": "def roSmeThresholdRon : Nat := 395000",
-        "new": "def roSmeThresholdRon : Nat := 396000",
-        "description": "Raise roSmeThresholdRon from 395000 to 396000 (exceeding ECB 2018-01-18 EUR 85k = 395,080 RON)",
+        "old": "def roSmallEnterpriseThresholdRon : Nat := 395000",
+        "new": "def roSmallEnterpriseThresholdRon : Nat := 396000",
+        "description": "Raise roSmallEnterpriseThresholdRon from 395000 to 396000 (exceeding ECB 2018-01-18 EUR 85k = 395,080 RON)",
     },
     {
         "id": "M11",
@@ -851,7 +851,7 @@ MUTANTS: list[dict[str, Any]] = [
         "mode": "single_file",
         "old": (
             "def d212InterestStartDay (incomeYear : Int) (filedByMay25 : Bool)\n"
-            "    (holidays : List Day := roHolidays2025_2032) : Day :=\n"
+            "    (holidays : List Day := roHolidaysFullSpan) : Day :=\n"
             "  if filedByMay25 then\n"
             "    d212AnnualDueDate incomeYear holidays\n"
             "  else\n"
@@ -859,7 +859,7 @@ MUTANTS: list[dict[str, Any]] = [
         ),
         "new": (
             "def d212InterestStartDay (incomeYear : Int) (filedByMay25 : Bool)\n"
-            "    (holidays : List Day := roHolidays2025_2032) : Day :=\n"
+            "    (holidays : List Day := roHolidaysFullSpan) : Day :=\n"
             "  if filedByMay25 then\n"
             "    d212AnnualDueDate incomeYear holidays\n"
             "  else\n"
@@ -913,10 +913,10 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "vat_reg_v7_municipal_window_and_gap_verified",
         "mode": "single_file",
         "old": (
-            "  decide (RoFiscal.Corpus.BatchAProvenance.legea161EntryIntoForceDay ≤ deliveryDay) &&\n"
-            "  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.legea161MunicipalityVatEndDay)"
+            "  decide (RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay ≤ deliveryDay) &&\n"
+            "  decide (deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161MunicipalityVatEndDay)"
         ),
-        "new": "  decide (deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.legea161MunicipalityVatEndDay)",
+        "new": "  decide (deliveryDay ≤ RoFiscal.Corpus.BatchAProvenance.law161MunicipalityVatEndDay)",
         "description": "Allow Legea 161 Art. I(4) 9% municipal window during Aug 1-6 gap & Oct 1 exclusive boundary (re-introducing V-7 / Astra #3)",
     },
     {
@@ -999,8 +999,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.TitleVI",
         "expected_failure": "reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice",
         "mode": "single_file",
-        "old": "  else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (eventDate.serial + 31)",
-        "new": "  else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (eventDate.serial + 30)",
+        "old": "  else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (eventDate.serial + 31)",
+        "new": "  else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (eventDate.serial + 30)",
         "description": "Drop CPC Art. 181(1) pct. 2 free-day rule on Art. 237 30-day representative-office deadline",
     },
     {
@@ -1011,8 +1011,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.TitleVII",
         "expected_failure": "reg_final_recheck_01_protected_jan_feb_crossing_and_conflict",
         "mode": "single_file",
-        "old": "def cashCapMar2026Bani    : Nat := 500000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))",
-        "new": "def cashCapMar2026Bani    : Nat := 450000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))",
+        "old": "def cashCapPostReformBani    : Nat := 500000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))",
+        "new": "def cashCapPostReformBani    : Nat := 450000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))",
         "description": "Revert Art. 282(3)(a) Mar-Dec 2026 cash-accounting ceiling from 5.0M back to 4.5M",
     },
     {
@@ -1061,8 +1061,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Calculations.Payslip",
         "expected_failure": "gold_reg_div09_to_div11_art78_and_oug8",
         "mode": "parameter_with_dependent",
-        "old": "def day2026Mar1 : Day := ymd 2026 3 1",
-        "new": "def day2026Mar1 : Day := ymd 2026 1 1",
+        "old": "def dayOccupationalPensionStart : Day := ymd 2026 3 1",
+        "new": "def dayOccupationalPensionStart : Day := ymd 2026 1 1",
         "description": "Bypass OUG 8/2026 Art. 10(10) 2026-03-01 payment-date gate on occupational pension & Art. 96^1 deductions",
     },
     {
@@ -1097,8 +1097,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.ProfitDeep",
         "expected_failure": "gold_mutant_M31_fy2026_5000_boundary",
         "mode": "single_file",
-        "old": "  if fyStartYear < oug8_2026_ThresholdStartFy then 2500 else 5000",
-        "new": "  if fyStartYear < oug8_2026_ThresholdStartFy then 2500 else 4000",
+        "old": "  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000",
+        "new": "  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 4000",
         "description": "Lower OUG 8/2026 Art. 28(2)(b) FY 2026 5,000 lei depreciable fixed-asset branch to 4,000 lei",
     },
     {
@@ -1149,7 +1149,7 @@ MUTANTS: list[dict[str, Any]] = [
         "mode": "single_file",
         "old": "          if wrongYear c || c.factor != factor.toRat then .blocked (.conflict 3421 3423)",
         "new": "          if false then .blocked (.conflict 3421 3423)",
-        "description": "Bypass pinned INS 2026 CPI conflict enforcement in Title VIII applyCpiIndexation",
+        "description": "Bypass pinned INS 2026 CPI conflict enforcement in Title VIII evalCpiIndexation",
     },
     {
         "id": "M36",
@@ -1160,7 +1160,7 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "reg_audit_astra_lane_e_blocker3_cpf_free_days",
         "mode": "single_file",
         "old": "  else freeDaysDeadline placementDay 30",
-        "new": "  else nextWorkingDayVerdict (placementDay + 30)",
+        "new": "  else evalNextWorkingDayVerdict (placementDay + 30)",
         "description": "Drop CPC Art. 181(1) pct. 2 free-day offset on Title IX Art. 478(5) display declaration deadline",
     },
     {
@@ -1254,8 +1254,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.OtherActs.TreatyCrossBorder",
         "expected_failure": "dttRegistry_suspended_exact_iso2_and_dates",
         "mode": "single_file",
-        "old": "def ruSuspensionDay : Day := ymd 2024 10 14",
-        "new": "def ruSuspensionDay : Day := ymd 2025 1 1",
+        "old": "def evalRuSuspensionDay : Day := ymd 2024 10 14",
+        "new": "def evalRuSuspensionDay : Day := ymd 2025 1 1",
         "description": "Shift OMAE 2009/2024 Russia DTT suspension effective date from 2024-10-14 to 2025-01-01",
     },
     {
@@ -1338,8 +1338,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Procedure.Cpf_Full",
         "expected_failure": "art209_1_simplified_grant_bounded",
         "mode": "single_file",
-        "old": "def simplifiedMaxMonths : Nat := 12",
-        "new": "def simplifiedMaxMonths : Nat := 24",
+        "old": "def evalSimplifiedMaxMonths : Nat := 12",
+        "new": "def evalSimplifiedMaxMonths : Nat := 24",
         "description": "Raise CPF Art. 209^1(1) simplified rescheduling duration cap from 12 months to 24 months",
     },
     {
@@ -1386,8 +1386,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.OtherActs.Compliance",
         "expected_failure": "saft_stocuri_30_day_floor_iff",
         "mode": "single_file",
-        "old": "def saftStocuriMinNoticeDays : Nat := 30",
-        "new": "def saftStocuriMinNoticeDays : Nat := 15",
+        "old": "def saftInventoryMinNoticeDays : Nat := 30",
+        "new": "def saftInventoryMinNoticeDays : Nat := 15",
         "description": "Halve OPANAF 1783/2021 SAF-T D406 Stocuri 30-day minimum notice floor to 15 days",
     },
     {
@@ -1427,8 +1427,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.VatResidual",
         "expected_failure": "gold_adjudicated_boundaries",
         "mode": "single_file",
-        "old": "def roSmeCeilingBani : Nat := 39500000",
-        "new": "def roSmeCeilingBani : Nat := 30000000",
+        "old": "def roSmallEnterpriseCeilingBani : Nat := 39500000",
+        "new": "def roSmallEnterpriseCeilingBani : Nat := 30000000",
         "description": "Revert Art. 310(1) Romanian VAT SME ceiling from 395,000 lei back to 300,000 lei",
     },
     {
@@ -1451,8 +1451,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Procedure.ProcSanctions",
         "expected_failure": "gold_reg_cpf_d2_to_d9",
         "mode": "single_file",
-        "old": "def cpfNonDeclPenaltyRate : Rate := { num := 8, den := 10000, den_pos := by omega }",
-        "new": "def cpfNonDeclPenaltyRate : Rate := { num := 10, den := 10000, den_pos := by omega }",
+        "old": "def cpfNonDeclarationPenaltyRate : Rate := { num := 8, den := 10000, den_pos := by omega }",
+        "new": "def cpfNonDeclarationPenaltyRate : Rate := { num := 10, den := 10000, den_pos := by omega }",
         "description": "Raise CPF Art. 181(1) non-declaration penalty rate from 0.08%/day to 0.10%/day",
     },
     {
@@ -1535,8 +1535,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.PitSscResidual",
         "expected_failure": "gold_cei_strictly_blocked_before_2027",
         "mode": "single_file",
-        "old": "def legea202_2026_effDay : Day := ymd 2027 1 1",
-        "new": "def legea202_2026_effDay : Day := ymd 2026 1 1",
+        "old": "def law202_2026_effDay : Day := ymd 2027 1 1",
+        "new": "def law202_2026_effDay : Day := ymd 2026 1 1",
         "description": "Shift Legea 202/2026 CEI effective date from 2027-01-01 back to 2026-01-01 bypassing pre-2027 gate",
     },
     {

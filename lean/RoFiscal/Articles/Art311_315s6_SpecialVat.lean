@@ -612,7 +612,7 @@ structure Art315_4FxResult where
     first working day of October of `applicableYear - 1` and the rate is positive, converts EUR 150 for
     Art. 315^2(1) and Art. 315^3(1), applies exact whole-leu rounding (`≥ 50` bani up, `< 50` bani down),
     and optionally tests a RON consignment against the rounded whole-leu ceiling. -/
-def evalArt315_4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
+def evalArt315s4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
     Verdict Art315_4FxResult :=
   match f.applicableYear with
   | none => .value ⟨.needsEvidence, none, none, .undetermined⟩
@@ -705,7 +705,7 @@ structure Art315_5Result where
     positive, zero-balance, and negative-reduction statuses. The first chargeable event is 31 December
     2025, after the 1 August 2025 change to the 21% standard rate (Art. 291). The supplied rate must be the
     standard rate in force on 31 December of the year, read from the Art. 291 schedule. -/
-def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
+def evalArt315s5And315s6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
     Verdict Art315_5Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
@@ -836,17 +836,17 @@ theorem art315_4_whole_leu_rounding_half_up_exact (raw : Nat) :
 theorem art315_6_before_coverage_is_blocked
     (d : Day) (hd : d < firstCoveredDay) (role : Option Art315_5SgrChainRole)
     (isSgr : Option Bool) (g dep : Option Nat) :
-    evalArt315_5And315_6SgrCommencementScopeAndCentralizer
+    evalArt315s5And315s6SgrCommencementScopeAndCentralizer
       ⟨.sgrDefinitionsAndChainExclusionArt315_5_1_2 (some d) role isSgr g dep⟩ =
     .blocked (.beforeCoverage firstCoveredDay) := by
-  simp [evalArt315_5And315_6SgrCommencementScopeAndCentralizer, hd]
+  simp [evalArt315s5And315s6SgrCommencementScopeAndCentralizer, hd]
 
 theorem art315_5_chain_exclusion_never_emits_zero_vat
     (d : Day) (hd : ¬ d < firstCoveredDay) (g dep : Nat) (hdep : ¬ dep > g) :
-    evalArt315_5And315_6SgrCommencementScopeAndCentralizer
+    evalArt315s5And315s6SgrCommencementScopeAndCentralizer
       ⟨.sgrDefinitionsAndChainExclusionArt315_5_1_2 (some d) (some .retailer) (some true) (some g) (some dep)⟩ =
     .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none⟩ := by
-  simp [evalArt315_5And315_6SgrCommencementScopeAndCentralizer, hd, hdep]
+  simp [evalArt315s5And315s6SgrCommencementScopeAndCentralizer, hd, hdep]
 
 -- Kernel regressions
 example : firstWorkingDayOfOctober 2022 = ymd 2022 10 3 := by decide +kernel
@@ -871,13 +871,13 @@ example :
       ⟨.goodsQualificationAndPriceComponentsArt312_1 .workOfArtArt312_1_a none (some .artistPhotographMax30CopiesArt312_1_a_7) (some 0) (some true) none none none⟩ =
     .blocked (.conflict 31291 31291) := by decide +kernel
 example :
-    evalArt315_4SpecialSchemeFxAndWholeLeuRounding ⟨some 2024, some (ymd 2023 10 2), some 47500, none⟩ =
+    evalArt315s4SpecialSchemeFxAndWholeLeuRounding ⟨some 2024, some (ymd 2023 10 2), some 47500, none⟩ =
     .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
 example :
-    evalArt315_4SpecialSchemeFxAndWholeLeuRounding ⟨some 2026, some (ymd 2025 10 1), some 0, none⟩ =
+    evalArt315s4SpecialSchemeFxAndWholeLeuRounding ⟨some 2026, some (ymd 2025 10 1), some 0, none⟩ =
     .value ⟨.invalidZeroExchangeRateArt315_4_1, some (ymd 2025 10 1), none, .undetermined⟩ := by decide +kernel
 example :
-    evalArt315_5And315_6SgrCommencementScopeAndCentralizer
+    evalArt315s5And315s6SgrCommencementScopeAndCentralizer
       ⟨.sgrAdministratorCentralizingDocumentArt315_5_7 (some 2025) (some true) (some true) (some true) (some 100000) (some 100000) (some 21) (some true)⟩ =
     .value ⟨.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7, some 0, some 0⟩ := by decide +kernel
 

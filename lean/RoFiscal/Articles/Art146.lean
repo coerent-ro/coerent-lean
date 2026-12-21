@@ -22,7 +22,7 @@ against `RoFiscal.Generated.CF.T06.tree` using their exact `normalize_v1` SHA-25
 -/
 
 /-- Active Title V (`T06`) statutory nodes pinned for Fiscal Code Art. 146. -/
-def art146_gold_cites : List Cite := [
+def art146_cites : List Cite := [
   { art := 13600, para :=    0, textSha := 0xdf6017c4e5a3229c15debbf657975c0f9b0053aeb96851ef997719e595418d49 }, -- Art. 136
   { art := 13800, para :=    0, textSha := 0xc50ccfa322b72cc2c1405ebc2183a0d0576db99919b34907025ebb5e59e4bf4b }, -- Art. 138
   { art := 13901, para :=    0, textSha := 0x324ed8af2695a6381d189d7faf0e3c99908d12889abe334461f814ccedc9c933 }, -- Art. 139^1
@@ -63,8 +63,8 @@ def citeMatchesT06 (c : Cite) : Bool :=
 
 /-- Every pinned Art. 136, Art. 138, Art. 139^1, Art. 140(1), and Art. 146(1)-(12) node matches `T06.tree`. -/
 theorem art146_gold_cites_fresh :
-    art146_gold_cites.length = 25 ∧
-    art146_gold_cites.all citeMatchesT06 = true := by
+    art146_cites.length = 25 ∧
+    art146_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit in an Art. 146 digest fails verification immediately. -/
@@ -100,9 +100,9 @@ def nominalDue25 (year month : Nat) (quarterly : Bool) : Option (Nat × Nat × D
 def adjustedDue25 (dueY dueM : Nat) : Option Day :=
   let v :=
     if dueM == 12 then
-      RoFiscal.Procedure.CpfBridge.prevWorkingDayVerdict (ymd (dueY : Int) 12 21)
+      RoFiscal.Procedure.CpfBridge.evalPrevWorkingDayVerdict (ymd (dueY : Int) 12 21)
     else
-      RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd (dueY : Int) dueM 25)
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd (dueY : Int) dueM 25)
   match v with
   | .value d => some d
   | _ => none

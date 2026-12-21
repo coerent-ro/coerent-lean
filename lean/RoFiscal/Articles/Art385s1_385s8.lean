@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art385s1_385s8
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (cpcFreeDaysDeadlineVerdict nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (cpcFreeDaysDeadlineVerdict evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -550,7 +550,7 @@ def evalArt385s6ExporterObligationsAndReporting (f : Art385s6ObligationFacts) : 
               breachCanTriggerArt385s8_1_aRevocation := .yes }
           else
             let rawDue := dayOfFollowingMonth (yr : Int) mo 15
-            match unwrapVerdictDay (nextWorkingDayVerdict rawDue) with
+            match unwrapVerdictDay (evalNextWorkingDayVerdict rawDue) with
             | none =>
                 { status := .outsideHolidayCalendar2025_2032
                   statutoryDeadline := .notApplicable

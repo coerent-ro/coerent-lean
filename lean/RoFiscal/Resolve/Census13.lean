@@ -16,54 +16,54 @@ open RoFiscal.Generated.CF.All
 
 /-- Evaluation context on `2025-12-01` (before `Legea nr. 239/2025` publication on `2025-12-15`
     and scheduled `Art. 45(24)` commencement on `2026-01-01`). -/
-def ctx2025Dec01 : EvalCtx :=
+def ctxPriorDec01 : EvalCtx :=
   { evalDay := ymd 2025 12 1
-    fy := calendarFY 2025
+    fy := mkCalendarFiscalYear 2025
     incomeYear := 2025
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context on `2025-12-20` (between `Legea nr. 239/2025` publication `2025-12-15` and
     `OUG nr. 89/2025` publication `2025-12-24`; `Art. 45(24)` still not yet in force because
     `Legea nr. 239/2025 Art. XIII(1)(a)` deferred commencement to `2026-01-01`). -/
-def ctx2025Dec20 : EvalCtx :=
+def ctxPriorDec20 : EvalCtx :=
   { evalDay := ymd 2025 12 20
-    fy := calendarFY 2025
+    fy := mkCalendarFiscalYear 2025
     incomeYear := 2025
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context on `2026-01-01` (effective date of both `Legea nr. 239/2025 Art. XIII(1)(a)`
     and `OUG nr. 89/2025 Art. VIII(1)`, eliminating `Art. 45(24)` before it ever took effect). -/
-def ctx2026Jan01 : EvalCtx :=
+def ctxCurrentJan01 : EvalCtx :=
   { evalDay := ymd 2026 1 1
-    fy := calendarFY 2026
+    fy := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context for live 2026-12-10 snapshot (calendar FY 2026). -/
-def ctx2026Cal : EvalCtx :=
+def ctxCurrentCal : EvalCtx :=
   { evalDay := ymd 2026 12 10
-    fy := calendarFY 2026
+    fy := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context for 2027-01-01 calendar FY 2027 (post IMCA + ICAS sunset). -/
-def ctx2027Cal : EvalCtx :=
+def ctxNextCal : EvalCtx :=
   { evalDay := ymd 2027 1 1
-    fy := calendarFY 2027
+    fy := mkCalendarFiscalYear 2027
     incomeYear := 2027
     knowledgeCut := ymd 2026 12 11 }
 
 /-- Projection under OUG 52/2026 Art. III, enacted on 11 December 2026. -/
-def ctx2028Cal : EvalCtx :=
+def ctxFutureCal : EvalCtx :=
   { evalDay := ymd 2028 1 1
-    fy := calendarFY 2028
+    fy := mkCalendarFiscalYear 2028
     incomeYear := 2028
     knowledgeCut := ymd 2026 12 11 }
 
 /-- Evaluation context for modified FY [2026-07-01, 2027-07-01) evaluated on 2027-03-01 (still inside sunset window). -/
-def ctxModFY2026 : EvalCtx :=
+def ctxModifiedFiscalYear : EvalCtx :=
   { evalDay := ymd 2027 3 1
-    fy := modifiedFY 2026 7 1 2027 7 1
+    fy := mkModifiedFiscalYear 2026 7 1 2027 7 1
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
@@ -112,10 +112,10 @@ theorem corpus13_matches_CF_desigs :
     (RoFiscal.Generated.CF.corpus.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2026 2026) ∧
     (corpus13.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2026 2027) ∧
     (RoFiscal.Generated.CF.corpus.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2026 2027) ∧
-    resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal
+    evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.sunsetForFiscalYear (mkDesig 46 2)) ∧
-    resolveVerdict RoFiscal.Generated.CF.corpus RoFiscal.Generated.CF.reviewedSavingClauses
-      RoFiscal.Generated.CF.unreviewedTransitionalRepeals ctx2027Cal
+    evalVerdict RoFiscal.Generated.CF.corpus RoFiscal.Generated.CF.reviewedSavingClauses
+      RoFiscal.Generated.CF.unreviewedTransitionalRepeals ctxNextCal
       RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.sunsetForFiscalYear (mkDesig 46 2)) := by
   decide +kernel
 
@@ -207,7 +207,7 @@ def classifyVerdict (acc : CensusSummary) (v : Verdict ResolveStatus) : CensusSu
 
 def summarizeRefs (t : ATree) (clauses : List SavingClause) (unrev : List Desig)
     (ctx : EvalCtx) (refs : List RefOcc) : CensusSummary :=
-  refs.foldl (fun acc r => classifyVerdict acc (resolveVerdict t clauses unrev ctx r)) {}
+  refs.foldl (fun acc r => classifyVerdict acc (evalVerdict t clauses unrev ctx r)) {}
 
 private theorem CensusSummary.add_assoc (a b c : CensusSummary) :
     (a.add b).add c = a.add (b.add c) := by
@@ -232,76 +232,76 @@ private theorem summarizeRefs_append (t : ATree) (clauses : List SavingClause) (
   rw [List.foldl_append]
   have hzero : ∀ s : CensusSummary, s.add {} = s := by
     intro s; cases s; simp [CensusSummary.add]
-  have h0 := foldl_classifyVerdict_add (resolveVerdict t clauses unrev ctx)
-    (xs.foldl (fun acc r => classifyVerdict acc (resolveVerdict t clauses unrev ctx r)) {}) {} ys
+  have h0 := foldl_classifyVerdict_add (evalVerdict t clauses unrev ctx)
+    (xs.foldl (fun acc r => classifyVerdict acc (evalVerdict t clauses unrev ctx r)) {}) {} ys
   rw [hzero] at h0
   exact h0
 
--- Per-Title closed-world L1 resolution theorems on 2026-12-10 (`ctx2026Cal`)
+-- Per-Title closed-world L1 resolution theorems on 2026-12-10 (`ctxCurrentCal`)
 theorem census_T01 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T01.internalRefs =
       { total := 33, ok := 33 } := by decide +kernel
 
 theorem census_T02 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T02.internalRefs =
       { total := 419, ok := 401, okViaRedirect := 6, okAnchored2018 := 2, okAnchored2027 := 9, outsideCohort := 1 } := by
   decide +kernel
 
 theorem census_T03 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T03.internalRefs =
       { total := 45, ok := 45 } := by decide +kernel
 
 theorem census_T04 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T04.internalRefs =
       { total := 49, ok := 46, outsideCohort := 3 } := by decide +kernel
 
 theorem census_T05 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T05.internalRefs =
       { total := 402, ok := 388, okAnchored2021 := 1, unverifiableHistorical := 2, outsideCohort := 9, brokenRepealedAncestor := 2 } := by
   decide +kernel
 
 theorem census_T06 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T06.internalRefs =
       { total := 393, ok := 393 } := by decide +kernel
 
 theorem census_T07 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T07.internalRefs =
       { total := 65, ok := 65 } := by decide +kernel
 
 theorem census_T08 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T08.internalRefs =
       { total := 1157, ok := 1153, outsideCohort := 4 } := by decide +kernel
 
 theorem census_T09 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T09.internalRefs =
       { total := 705, ok := 705 } := by decide +kernel
 
 theorem census_T10 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T10.internalRefs =
       { total := 127, ok := 127 } := by decide +kernel
 
 theorem census_T11 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T11.internalRefs =
       { total := 19, ok := 19 } := by decide +kernel
 
 theorem census_T12 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T12.internalRefs =
       { total := 11, ok := 11 } := by decide +kernel
 
 theorem census_T13 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T13.internalRefs =
       {} := by decide +kernel
 
@@ -322,7 +322,7 @@ theorem census_T13 :
       `9` Titlul IV FY 2018/2023 cohorts (`F10`–`F12`, `F18`–`F22`, `F28`) + `4` superseded pre-2024 `Art. 291(3^5)` (`F23`–`F26`)),
       and **exactly `1` firm `true_broken_live`** (`F09`: `Art. 68(5) lit. n) -> repealed Art. 27(7) lit. b)`), ZERO `other`. -/
 theorem closedWorld_census_2026 :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal allInternalRefs =
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal allInternalRefs =
       { total := 3425
         ok := 3386
         okViaRedirect := 6
@@ -351,7 +351,7 @@ def brokenLiveSources (t : ATree) (clauses : List SavingClause) (unrev : List De
     (ctx : EvalCtx) (refs : List RefOcc) : List (Desig × Desig) :=
   refs.filterMap fun r =>
     if r.anchor != .live then none else
-    match resolveVerdict t clauses unrev ctx r with
+    match evalVerdict t clauses unrev ctx r with
     | .value (.brokenRepealedAncestor _)
     | .value (.brokenRepealedPara _ _)
     | .value (.brokenEliminatedPara _ _)
@@ -366,32 +366,32 @@ def brokenLiveSources (t : ATree) (clauses : List SavingClause) (unrev : List De
       `F15`/`F16` (`Art. 56(1^3)`, closed by `Art. 56(2^5)`) and `F17` (`Art. 56(2^3)`, rescued by `Art. 56(2^4)`) —
       all 3 resolve `.value (.okAnchoredHistorical (ymd 2024 1 1))` across FY 2022 (`evalDay = 2023-03-01`),
       FY 2023 filed in 2024 (`evalDay = 2024-03-01`), AND FY 2023 rectified in 2026 (`evalDay = 2026-12-10`)
-      (NEVER `.brokenRepealedPara`!), and `.value .outsideCohort` for FY 2026 (`ctx2026Cal`).
+      (NEVER `.brokenRepealedPara`!), and `.value .outsideCohort` for FY 2026 (`ctxCurrentCal`).
     - **4 superseded pre-2024 VAT registry refs (`T08`, NOT `true_broken_live`):**
       `F23`–`F26` (`Art. 291(3^5)`, superseded since `2024-01-01` by `Art. 291(3^8)`) —
       all 4 resolve `.outsideCohort` in 2026 and `.okAnchoredHistorical (ymd 2024 1 1)` for `incomeYear = 2023`. -/
 theorem brokenLive_single_firm_F09_and_7_transitional :
     let ctxFY2022 : EvalCtx :=
-      { evalDay := ymd 2023 3 1, fy := calendarFY 2022, incomeYear := 2022, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2023 3 1, fy := mkCalendarFiscalYear 2022, incomeYear := 2022, knowledgeCut := ymd 2026 12 10 }
     let ctxFY2023Filed2024 : EvalCtx :=
-      { evalDay := ymd 2024 3 1, fy := calendarFY 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2024 3 1, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     let ctxFY2023On2026 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := calendarFY 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     let ctxInc2023 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := calendarFY 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
-    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T04.internalRefs = [] ∧
     brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023Filed2024
       RoFiscal.Generated.CF.T04.internalRefs = [] ∧
-    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T05.internalRefs = [(mkDesig 68, mkDesig 5)] ∧
-    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal
+    brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T08.internalRefs = [] ∧
     (RoFiscal.Generated.CF.T04.internalRefs.filter (fun r => r.id == 543 || r.id == 544 || r.id == 545)).map
-      (fun r => (r.id, resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2022 r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023Filed2024 r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023On2026 r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal r)) =
+      (fun r => (r.id, evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2022 r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023Filed2024 r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023On2026 r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal r)) =
       [ (543, .value (.okAnchoredHistorical (ymd 2024 1 1)), .value (.okAnchoredHistorical (ymd 2024 1 1)),
               .value (.okAnchoredHistorical (ymd 2024 1 1)), .value .outsideCohort),
         (544, .value (.okAnchoredHistorical (ymd 2024 1 1)), .value (.okAnchoredHistorical (ymd 2024 1 1)),
@@ -399,8 +399,8 @@ theorem brokenLive_single_firm_F09_and_7_transitional :
         (545, .value (.okAnchoredHistorical (ymd 2024 1 1)), .value (.okAnchoredHistorical (ymd 2024 1 1)),
               .value (.okAnchoredHistorical (ymd 2024 1 1)), .value .outsideCohort) ] ∧
     (RoFiscal.Generated.CF.T08.internalRefs.filter (fun r => r.id == 1676 || r.id == 1677 || r.id == 1678 || r.id == 1679)).map
-      (fun r => (r.id, resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxInc2023 r)) =
+      (fun r => (r.id, evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxInc2023 r)) =
       [ (1676, .value .outsideCohort, .value (.okAnchoredHistorical (ymd 2024 1 1))),
         (1677, .value .outsideCohort, .value (.okAnchoredHistorical (ymd 2024 1 1))),
         (1678, .value .outsideCohort, .value (.okAnchoredHistorical (ymd 2024 1 1))),
@@ -446,11 +446,11 @@ theorem external_collisions_and_repealed_litera_1111_excluded_from_census :
        and I.56 amended Art. 87. The transition dates the repeal itself, not a live Art. 86 rule. -/
 theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
     let ctx2019 : EvalCtx :=
-      { evalDay := ymd 2019 6 1, fy := calendarFY 2019, incomeYear := 2019, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2019 6 1, fy := mkCalendarFiscalYear 2019, incomeYear := 2019, knowledgeCut := ymd 2026 12 10 }
     let ctx2020 : EvalCtx :=
-      { evalDay := ymd 2020 6 1, fy := calendarFY 2020, incomeYear := 2020, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2020 6 1, fy := mkCalendarFiscalYear 2020, incomeYear := 2020, knowledgeCut := ymd 2026 12 10 }
     let ctx2023 : EvalCtx :=
-      { evalDay := ymd 2023 6 1, fy := calendarFY 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2023 6 1, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     ((corpus13.find (mkDesig 40 3)).bind (fun a => a.paras.find (mkDesig 8))).map (·.repealedOn) = some (some (ymd 2021 9 3)) ∧
     ((RoFiscal.Generated.CF.corpus.find (mkDesig 40 3)).bind (fun a => a.paras.find (mkDesig 8))).map (·.repealedOn) = some (some (ymd 2021 9 3)) ∧
     ((corpus13.find (mkDesig 123)).bind (fun a => a.paras.find (mkDesig 1 1))).map (·.repealedOn) = some (some (ymd 2021 1 1)) ∧
@@ -458,12 +458,12 @@ theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
     lookupLiteral corpus13 ctx2019 (mkDesig 40 3) (mkDesig 8) = .ok ∧
     lookupLiteral corpus13 ctx2019 12300 101 = .brokenNotYetInForcePara 12300 101 ∧
     lookupLiteral corpus13 {ctx2020 with evalDay := ymd 2020 8 1} 12300 101 = .ok ∧
-    lookupLiteral corpus13 ctx2026Cal (mkDesig 40 3) (mkDesig 8) = .brokenRepealedPara (mkDesig 40 3) (mkDesig 8) ∧
-    lookupLiteral corpus13 ctx2026Cal (mkDesig 123) (mkDesig 1 1) = .brokenRepealedPara (mkDesig 123) (mkDesig 1 1) ∧
+    lookupLiteral corpus13 ctxCurrentCal (mkDesig 40 3) (mkDesig 8) = .brokenRepealedPara (mkDesig 40 3) (mkDesig 8) ∧
+    lookupLiteral corpus13 ctxCurrentCal (mkDesig 123) (mkDesig 1 1) = .brokenRepealedPara (mkDesig 123) (mkDesig 1 1) ∧
     (RoFiscal.Generated.CF.T05.internalRefs.filter (fun r => r.id == 920 || r.id == 924)).map
-      (fun r => (r.id, resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2020 r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2023 r,
-                       resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal r)) =
+      (fun r => (r.id, evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2020 r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2023 r,
+                       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal r)) =
       [ (920, .value .outsideCohort, .value (.okAnchoredHistorical (ymd 2021 1 2)), .value (.okAnchoredHistorical (ymd 2021 1 2))),
         (924, .value .outsideCohort, .value (.brokenRepealedAncestor 8600), .value (.brokenRepealedAncestor 8600)) ] := by
   decide +kernel
@@ -483,11 +483,11 @@ theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
     3. `Art. 40^2(4)` and `Art. 40^2(7^1)` ALSO lose their `Art. 45(23)` redirect target (`Art. 46^2(2),(7)`):
        `breaksOn` directly catches ALL 4 redirected citations `[211, 212, 213, 214]` transitioning from
        `.okViaRedirect 1 4602 ...` on `2026-12-10` to `.sunsetForFiscalYear (mkDesig 46 2)` on `2027-01-01`.
-    4. For modified FY `[2026-07-01, 2027-07-01)` (`ctxModFY2026`), ZERO citations break. -/
+    4. For modified FY `[2026-07-01, 2027-07-01)` (`ctxModifiedFiscalYear`), ZERO citations break. -/
 theorem sunset_2027_compound_census :
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      sunset18_1_triagedRefs ctx2026Cal ctx2027Cal = [201, 202, 203, 204] ∧
-    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal sunset18_1_triagedRefs =
+      sunset18_1_triagedRefs ctxCurrentCal ctxNextCal = [201, 202, 203, 204] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal sunset18_1_triagedRefs =
       [ (201, .value (.sunsetForFiscalYear (mkDesig 18 1))),
         (202, .value (.sunsetForFiscalYear (mkDesig 18 1))),
         (203, .value (.sunsetForFiscalYear (mkDesig 18 1))),
@@ -497,22 +497,22 @@ theorem sunset_2027_compound_census :
         (207, .value (.okAnchoredHistorical (ymd 2027 1 1))),
         (208, .value (.okAnchoredHistorical (ymd 2027 1 1))) ] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      sunset40_2_redirectRefs ctx2026Cal ctx2027Cal = [211, 212, 213, 214] ∧
-    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2026Cal sunset40_2_redirectRefs =
+      sunset40_2_redirectRefs ctxCurrentCal ctxNextCal = [211, 212, 213, 214] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal sunset40_2_redirectRefs =
       [ (211, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (212, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))),
         (213, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (214, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))) ] ∧
-    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal sunset40_2_redirectRefs =
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal sunset40_2_redirectRefs =
       [ (211, .value (.sunsetForFiscalYear (mkDesig 46 2))),
         (212, .value (.sunsetForFiscalYear (mkDesig 46 2))),
         (213, .value (.sunsetForFiscalYear (mkDesig 46 2))),
         (214, .value (.sunsetForFiscalYear (mkDesig 46 2))) ] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      sunset18_1_triagedRefs ctx2026Cal ctxModFY2026 = [] ∧
+      sunset18_1_triagedRefs ctxCurrentCal ctxModifiedFiscalYear = [] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      sunset40_2_redirectRefs ctx2026Cal ctxModFY2026 = [] ∧
-    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxModFY2026 sunset40_2_redirectRefs =
+      sunset40_2_redirectRefs ctxCurrentCal ctxModifiedFiscalYear = [] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxModifiedFiscalYear sunset40_2_redirectRefs =
       [ (211, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (212, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))),
         (213, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
@@ -525,7 +525,7 @@ theorem sunset_2027_compound_census :
       plus the two reviewed Art. 46^2 continuations (#3495, #3496) in both sources.
     - `9` Art. 46^2 occurrences including the two continuations, five Art. 40^2 redirects,
       the Art. 45(23) self-reference and direct #452.
-    - **Modified FY `[2026-07-01, 2027-07-01)` on `2027-03-01` (`ctxModFY2026`, `BUG-1(c)`)**:
+    - **Modified FY `[2026-07-01, 2027-07-01)` on `2027-03-01` (`ctxModifiedFiscalYear`, `BUG-1(c)`)**:
       `Art. 18^1` and `Art. 46^2` have modified-FY extensions (`.untilEnd 2026 2027` -> 0 breaks on the `18^1` and
       `40^2`-redirect subsets), **HOWEVER `Art. 46^1` has NO modified-FY extension** (`.untilEnd 2026 2026`),
       so the structural sweep returns [146, 449]. Banks cannot elect a modified year (Law 82/1991 Art. 27).
@@ -533,7 +533,7 @@ theorem sunset_2027_compound_census :
       `Art. 18^1`/`46^1`/`46^2` alongside `Art. 45(21^1),(21^2)` (`9` total), and the `33` intra-article `Art. 18^1`
       references transition cleanly to `.outsideCohort` (ZERO false breaks in `breaksOn`). -/
 theorem sunset_2027_T02_full_sweep :
-    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.T02.internalRefs =
       { total := 419
         ok := 356
@@ -548,26 +548,26 @@ theorem sunset_2027_T02_full_sweep :
         sunset46_2 := 9
         other := 0 } ∧
     (breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T02.internalRefs ctx2026Cal ctx2027Cal).length = 18 ∧
+      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxNextCal).length = 18 ∧
     -- BUG-1(b): exact 5 redirected Art. 40^2 -> Art. 45(23) -> Art. 46^2 refs (+ 450, 452, 3495 and 3496 = 9 total Art. 46^2)
     (RoFiscal.Generated.CF.T02.internalRefs.filter (fun r =>
       r.src.art == mkDesig 40 2 &&
-      resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal r ==
+      evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal r ==
         .value (.sunsetForFiscalYear (mkDesig 46 2)))).map (·.id) = [253, 259, 261, 263, 265] ∧
     -- BUG-1(c): modified FY 2026-2027 on 2027-03-01 breaks on the 2 Art. 46^1 refs [146, 449] (no mod-FY extension!)
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T02.internalRefs ctx2026Cal ctxModFY2026 = [146, 449] := by
+      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxModifiedFiscalYear = [146, 449] := by
   decide +kernel
 
 /-- Titlul II^1 (`T03`, containing `Art. 46^1` and `Art. 46^2`) on 2027-01-01:
     all intra-article `Art. 46^1` (`.untilEnd 2026 2026`) and `Art. 46^2` (`.untilEnd 2026 2027`) references
     expire cleanly as `.outsideCohort`, ZERO dangling live citations, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
 theorem sunset_2027_T03_clean :
-    let s := summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal
+    let s := summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.T03.internalRefs
     s.sunset18_1 = 0 ∧ s.sunset46_1 = 0 ∧ s.sunset46_2 = 0 ∧ s.other = 0 ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T03.internalRefs ctx2026Cal ctx2027Cal = [] := by
+      RoFiscal.Generated.CF.T03.internalRefs ctxCurrentCal ctxNextCal = [] := by
   decide +kernel
 
 /-- Carbon `R-5` closure theorem: `T03.a_4601` (`Art. 46^1` bank turnover tax) carries `.untilEnd 2026 2026`
@@ -575,9 +575,9 @@ theorem sunset_2027_T03_clean :
     FY 2026 and `.sunsetForFiscalYear 4601` (`≠ .ok`) in FY 2027. -/
 theorem art46_1_sunset_2026_12_31_verified :
     (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2026 2026) ∧
-    lookupLiteral corpus13 ctx2026Cal 4601 100 = .ok ∧
-    lookupLiteral corpus13 ctx2027Cal 4601 100 = .sunsetForFiscalYear 4601 ∧
-    lookupLiteral corpus13 ctx2027Cal 4601 100 ≠ .ok := by
+    lookupLiteral corpus13 ctxCurrentCal 4601 100 = .ok ∧
+    lookupLiteral corpus13 ctxNextCal 4601 100 = .sunsetForFiscalYear 4601 ∧
+    lookupLiteral corpus13 ctxNextCal 4601 100 ≠ .ok := by
   decide +kernel
 
 -- ============================================================================
@@ -596,7 +596,7 @@ theorem portal_defects_certified :
     portalDefects.length = 2 ∧
     allParagraphs.length + portalDefectDomParas.length = 3017 ∧
     legalParagraphs.length = 3016 ∧
-    lookupLiteral corpus13 ctx2026Cal 16800 903 = .brokenRepealedPara 16800 903 ∧
+    lookupLiteral corpus13 ctxCurrentCal 16800 903 = .brokenRepealedPara 16800 903 ∧
     (match portalDefects with
      | [d168, d342] =>
          let canon168 := (corpus13.find (mkDesig 168)).bind (fun a => a.paras.find (mkDesig 9 2))
@@ -644,33 +644,33 @@ theorem portal_defects_certified :
 theorem art45_24_eliminated_in_corpus13_and_cf :
     -- 1. All pre-2026-01-01 dates (`2025-12-01`, `12-17`, `12-18`, `12-20`, `12-23`, `12-24`, `12-31`):
     --    `.brokenNotYetInForcePara 4500 2400` (`≠ .ok`) on BOTH `corpus13` and `CF.corpus`
-    lookupLiteral corpus13 ctx2025Dec01 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 ctx2025Dec01 4500 2400 ≠ .ok ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2025Dec01 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2025Dec01 4500 2400 ≠ .ok ∧
-    lookupLiteral corpus13 { ctx2025Dec01 with evalDay := ymd 2025 12 17 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus { ctx2025Dec01 with evalDay := ymd 2025 12 17 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 { ctx2025Dec20 with evalDay := ymd 2025 12 18 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus { ctx2025Dec20 with evalDay := ymd 2025 12 18 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 ctx2025Dec20 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 ctx2025Dec20 4500 2400 ≠ .ok ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2025Dec20 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2025Dec20 4500 2400 ≠ .ok ∧
-    lookupLiteral corpus13 { ctx2025Dec20 with evalDay := ymd 2025 12 23 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus { ctx2025Dec20 with evalDay := ymd 2025 12 23 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 { ctx2025Dec20 with evalDay := ymd 2025 12 24 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus { ctx2025Dec20 with evalDay := ymd 2025 12 24 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral corpus13 { ctx2025Dec20 with evalDay := ymd 2025 12 31 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus { ctx2025Dec20 with evalDay := ymd 2025 12 31 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 ctxPriorDec01 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 ctxPriorDec01 4500 2400 ≠ .ok ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxPriorDec01 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxPriorDec01 4500 2400 ≠ .ok ∧
+    lookupLiteral corpus13 { ctxPriorDec01 with evalDay := ymd 2025 12 17 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus { ctxPriorDec01 with evalDay := ymd 2025 12 17 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 { ctxPriorDec20 with evalDay := ymd 2025 12 18 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus { ctxPriorDec20 with evalDay := ymd 2025 12 18 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 ctxPriorDec20 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 ctxPriorDec20 4500 2400 ≠ .ok ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxPriorDec20 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxPriorDec20 4500 2400 ≠ .ok ∧
+    lookupLiteral corpus13 { ctxPriorDec20 with evalDay := ymd 2025 12 23 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus { ctxPriorDec20 with evalDay := ymd 2025 12 23 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 { ctxPriorDec20 with evalDay := ymd 2025 12 24 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus { ctxPriorDec20 with evalDay := ymd 2025 12 24 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral corpus13 { ctxPriorDec20 with evalDay := ymd 2025 12 31 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus { ctxPriorDec20 with evalDay := ymd 2025 12 31 } 4500 2400 = .brokenNotYetInForcePara 4500 2400 ∧
     -- 2. On and after `2026-01-01` (`2026-01-01`, `2026-12-10`): `.brokenEliminatedPara 4500 2400` (`≠ .ok`)
-    lookupLiteral corpus13 ctx2026Jan01 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
-    lookupLiteral corpus13 ctx2026Jan01 4500 2400 ≠ .ok ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2026Jan01 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2026Jan01 4500 2400 ≠ .ok ∧
-    lookupLiteral corpus13 ctx2026Cal 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
-    lookupLiteral corpus13 ctx2026Cal 4500 2400 ≠ .ok ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2026Cal 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
-    lookupLiteral RoFiscal.Generated.CF.corpus ctx2026Cal 4500 2400 ≠ .ok ∧
+    lookupLiteral corpus13 ctxCurrentJan01 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
+    lookupLiteral corpus13 ctxCurrentJan01 4500 2400 ≠ .ok ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxCurrentJan01 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxCurrentJan01 4500 2400 ≠ .ok ∧
+    lookupLiteral corpus13 ctxCurrentCal 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
+    lookupLiteral corpus13 ctxCurrentCal 4500 2400 ≠ .ok ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxCurrentCal 4500 2400 = .brokenEliminatedPara 4500 2400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxCurrentCal 4500 2400 ≠ .ok ∧
     -- 3. Pinned corpus record metadata on both trees (`validFrom = eliminatedOn = 2026-01-01`)
     ((corpus13.find 4500).bind (fun a => a.paras.find 2400)).map
       (fun p => (p.domId, p.repealed, p.eliminated, p.eliminatedOn, p.validFrom)) =
@@ -764,11 +764,11 @@ theorem art45_24_never_operative_on_any_day (ctx : EvalCtx) :
     The inserted Art. 456(3^1) reuses the number of an earlier repealed paragraph. -/
 theorem oug52_publication_versions :
     let day := ymd 2026 12 11
-    let ctx := { ctx2026Cal with evalDay := day, knowledgeCut := day }
+    let ctx := { ctxCurrentCal with evalDay := day, knowledgeCut := day }
     let reintroduced := versionDigest 45600 301 day
     versionDigest 33100 600 day = some 0x50f96e2e122e0fbd4e0b62450954b7eb1eeca50ee043e90ab11d3570ebc6f6d3 ∧
     reintroduced = some 0x8b9336421bf58fb6a9aa9c1519f74882da411b2fcbe5901d3aad322e21878e86 ∧
-    lookupLiteralVersioned corpus13 ctx2026Cal 45600 301 day reintroduced = .brokenRepealedPara 45600 301 ∧
+    lookupLiteralVersioned corpus13 ctxCurrentCal 45600 301 day reintroduced = .brokenRepealedPara 45600 301 ∧
     lookupLiteralVersioned corpus13 ctx 45600 301 day none = .brokenRepealedPara 45600 301 ∧
     lookupLiteralVersioned corpus13 ctx 45600 301 day reintroduced = .ok := by
   decide +kernel
@@ -780,22 +780,22 @@ theorem oug52_publication_versions :
 theorem art460_scheduled_2028_repeal_forward_break :
     let ref460_8_to_1 := RoFiscal.Generated.CF.T10.internalRefs.filter (fun r => r.id == 3347)
     let ref460_10_to_1 := RoFiscal.Generated.CF.T10.internalRefs.filter (fun r => r.id == 3349)
-    lookupLiteral corpus13 ctx2027Cal 46000 100 = .ok ∧
-    lookupLiteral corpus13 ctx2027Cal 46000 400 = .ok ∧
-    lookupLiteral corpus13 ctx2028Cal 46000 100 = .brokenRepealedPara 46000 100 ∧
-    lookupLiteral corpus13 ctx2028Cal 46000 400 = .brokenRepealedPara 46000 400 ∧
+    lookupLiteral corpus13 ctxNextCal 46000 100 = .ok ∧
+    lookupLiteral corpus13 ctxNextCal 46000 400 = .ok ∧
+    lookupLiteral corpus13 ctxFutureCal 46000 100 = .brokenRepealedPara 46000 100 ∧
+    lookupLiteral corpus13 ctxFutureCal 46000 400 = .brokenRepealedPara 46000 400 ∧
     versionDigest 46000 1000 (ymd 2026 12 11) = some 0xebadef951cf8173e2b414298449f545157a19c4801816244bdce92069969b0a9 ∧
     versionDigest 46000 1000 (ymd 2027 1 1) = none ∧
-    ref460_8_to_1.map (resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal) =
+    ref460_8_to_1.map (evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal) =
       [.value .ok] ∧
-    ref460_8_to_1.map (resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2028Cal) =
+    ref460_8_to_1.map (evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFutureCal) =
       [.value (.brokenRepealedPara 46000 100)] ∧
-    ref460_10_to_1.map (resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2027Cal) =
+    ref460_10_to_1.map (evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal) =
       [.value .ok] ∧
-    ref460_10_to_1.map (resolveVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctx2028Cal) =
+    ref460_10_to_1.map (evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFutureCal) =
       [.value (.brokenRepealedPara 46000 100)] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T10.internalRefs ctx2027Cal ctx2028Cal = [3342, 3347, 3349] := by
+      RoFiscal.Generated.CF.T10.internalRefs ctxNextCal ctxFutureCal = [3342, 3347, 3349] := by
   decide +kernel
 
 end RoFiscal.Resolve.Census13

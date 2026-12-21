@@ -8,7 +8,7 @@ import RoFiscal.Procedure.CpfBridge
 namespace RoFiscal.Articles.Art316_317
 
 open RoFiscal.Core RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (civilFromDays freeDaysDeadline nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (civilFromDays freeDaysDeadline evalNextWorkingDayVerdict evalPrevWorkingDayVerdict)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All Active Paragraphs of Arts. 316 & 317)
@@ -60,7 +60,7 @@ theorem art316_317_source_pins_verified :
 -/
 
 /-- Statutory Romanian SME VAT exemption ceiling (`Art. 310(1)`, 10 Dec 2026 snapshot): 395,000 lei. -/
-def roSmeCeilingLei : Rat := 395000
+def roSmallEnterpriseCeilingLei : Rat := 395000
 
 /-- Statutory Romanian intra-Community acquisition (ICA) threshold (`Art. 268(4)(b)` / HG pct. 3(5) & 90(2)): 34,000 lei (10,000 EUR). -/
 def icaCeilingLei : Rat := 34000
@@ -75,9 +75,9 @@ private def firstOfFollowingMonth316 (d : Day) : Day :=
     for months 1-11, nominal 25th rolls forward to the next working day within `2025-2032`. -/
 private def centralD300DueDay (y : Int) (m : Nat) : Verdict Day :=
   if m == 12 then
-    prevWorkingDayVerdict (ymd y 12 21)
+    evalPrevWorkingDayVerdict (ymd y 12 21)
   else
-    nextWorkingDayVerdict (ymd y m 25)
+    evalNextWorkingDayVerdict (ymd y m 25)
 
 /-!
 ## 3. Article 316 — Normal VAT Registration Obligation, Fixed Establishments, Non-Established,
@@ -206,7 +206,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
         .value ⟨.alreadyRegistered, .alreadyRegisteredArt316, .notApplicableEstablishedInRo, false, false, risk9Opt⟩
       else if occasionalOnly then
         .value ⟨.notRequired, .excludedArt316_3_occasionalNewTransportOnly, .notApplicableEstablishedInRo, false, false, some false⟩
-      else if qualifyingOps && turnover > roSmeCeilingLei then
+      else if qualifyingOps && turnover > roSmallEnterpriseCeilingLei then
         -- Compulsory threshold-crossing registration (1)(a)(1)/(1)(b) takes priority over optional (1)(d) election!
         if starting then
           .value ⟨.mandatoryBeforeOperations, .art316_1_a_1_projectedAboveCeiling, .notApplicableEstablishedInRo,
@@ -219,7 +219,7 @@ def evalArt316RegistrationObligation (profile : Art316TaxpayerProfile) : Verdict
           requested, false, law31Opt⟩
       else if !qualifyingOps then
         .value ⟨.notRequired, .noTriggeringOperation, .notApplicableEstablishedInRo, false, false, some false⟩
-      else if turnover < roSmeCeilingLei then
+      else if turnover < roSmallEnterpriseCeilingLei then
         if optNormal then
           if starting then
             .value ⟨.mandatoryBeforeOperations, .art316_1_a_2_projectedBelowCeilingOptNormal, .notApplicableEstablishedInRo,

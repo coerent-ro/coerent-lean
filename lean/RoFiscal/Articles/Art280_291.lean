@@ -13,7 +13,7 @@ namespace RoFiscal.Articles.Art280_291
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict prevWorkingDayVerdict roHolidays2025_2032)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict evalPrevWorkingDayVerdict roHolidaysFullSpan)
 
 /-! ## 1. Corpus Source Pins (10 Dec 2026 Snapshot — All 56 Active Leaves of Arts. 280–282, 284, 286–291) -/
 
@@ -128,8 +128,8 @@ private def dec25ToDec21? (d : Day) : Option Day :=
 /-- Central ANAF payment/filing due date (`CPF Art. 75` + `CPF Art. 155(2)`). -/
 private def centralDueDay (stat : Day) : Verdict Day :=
   match dec25ToDec21? stat with
-  | some dec21 => prevWorkingDayVerdict dec21
-  | none => nextWorkingDayVerdict stat
+  | some dec21 => evalPrevWorkingDayVerdict dec21
+  | none => evalNextWorkingDayVerdict stat
 
 /-- `Art. 280(3)` + `Art. 322` + `Art. 324(1)` + `Art. 326(1)` VAT return / fiscal-period regime. -/
 inductive Art280FiscalPeriod where
@@ -151,7 +151,7 @@ inductive Art280PaymentPeriodBasis where
   | outsideSpecialRuleNoDeadline
 deriving DecidableEq, Repr
 
-private def paymentExigibilityForChargeDay (chargeDay : Day) (period : Art280FiscalPeriod) :
+private def paymentChargeabilityForChargeDay (chargeDay : Day) (period : Art280FiscalPeriod) :
     Verdict (Day × Day × Art280PaymentPeriodBasis) :=
   let (cy, cm, _) := Core.dayToYmd chargeDay
   let (endM, basis) := match period with
@@ -163,7 +163,7 @@ private def paymentExigibilityForChargeDay (chargeDay : Day) (period : Art280Fis
   Core.Verdict.bind (centralDueDay stat) fun eff => .value (stat, eff, basis)
 
 /-- Payment exigibility for a taxable Romanian ICA (`Art. 284(2)` + `Art. 322(7)` / `Art. 324(1)` / `Art. 326(1)`). -/
-private def paymentExigibilityForTaxableIca (chargeDay : Day) (period : Art280FiscalPeriod) :
+private def paymentChargeabilityForTaxableIca (chargeDay : Day) (period : Art280FiscalPeriod) :
     Verdict (Day × Day × Art280PaymentPeriodBasis) :=
   let (cy, cm, _) := Core.dayToYmd chargeDay
   let (ny, nm) := nextMonthYM cy cm
@@ -299,7 +299,7 @@ structure Art280_281Result where
   appliesSpecialRule : Bool
 deriving DecidableEq, Repr
 
-private def resolveArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option Day) :
+private def evalArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Option Day) :
     Verdict (Option Day × Option Day × Bool × Bool × Bool × Option Day) :=
   -- returns (eventDayOpt, crossBorderChargeDayOpt, isIca, isIcsArt283, specialRuleApplies, crossBorderInvOpt)
   match kind with
@@ -401,7 +401,7 @@ def icsChargeabilityArt283 (evDay : Day) (crossInvOpt earlyInvoiceDay : Option D
     `Art. 282(3)` cash accounting preserving `Art. 282(2)(b)` advances and `Art. 282(6)(a)-(b)` exclusions),
     applicable taxation-regime reference dates (`Art. 280(4)-(7)`), and `Art. 280(3)`/`Art. 322(7)`/`Art. 324(1)`/`Art. 326(1)`
     payment exigibility dates (with `CPF Arts. 75 & 155(2)`). -/
-def evalArt280_281ChargeableEventAndRegime
+def evalArt280And281ChargeableEventAndRegime
     (supplyKind : Art281SupplyKind)
     (earlyInvoiceDay : Option Day)
     (earlyInvoiceIsPartial : Option Bool)
@@ -417,7 +417,7 @@ def evalArt280_281ChargeableEventAndRegime
     (transitionFromSmeExemption : Bool)
     (isRateChangeOnly : Bool)
     (fiscalPeriod : Art280FiscalPeriod) : Verdict Art280_281Result :=
-  Core.Verdict.bind (resolveArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
+  Core.Verdict.bind (evalArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
     -- `Art. 282(1)-(2)`: the chargeable event or an earlier invoice makes the tax chargeable, and the law
     -- of that day governs. An advance governs only under `Art. 282(2)(b)`, which is tested where it applies.
     if (evOpt.toList ++ earlyInvoiceDay.toList ++ crossInvOpt.toList).any (· < firstCoveredDay) then
@@ -482,7 +482,7 @@ def evalArt280_281ChargeableEventAndRegime
                       if invD ≤ cap15 then Art282ChargeabilityTrigger.icaInvoiceOrSelfInvoiceArt284_2
                       else Art282ChargeabilityTrigger.icaFifteenthNextMonthArt284_2
                   | none => Art282ChargeabilityTrigger.icaFifteenthNextMonthArt284_2
-                Core.Verdict.bind (paymentExigibilityForTaxableIca chDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
+                Core.Verdict.bind (paymentChargeabilityForTaxableIca chDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
                   .value {
                     chargeableEventDay := some evDay
                     taxChargeabilityDay := some chDay
@@ -506,7 +506,7 @@ def evalArt280_281ChargeableEventAndRegime
             | some extDay =>
                 if extDay < evDay then .blocked (.conflict 282101 282101)
                 else
-                  Core.Verdict.bind (paymentExigibilityForChargeDay extDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
+                  Core.Verdict.bind (paymentChargeabilityForChargeDay extDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
                     .value {
                       chargeableEventDay := some evDay
                       taxChargeabilityDay := some extDay
@@ -614,12 +614,12 @@ def evalArt280_281ChargeableEventAndRegime
                           | none => false
                         if inconsistent then .blocked (.conflict 282111 282111)
                         else
-                          Core.Verdict.bind (paymentExigibilityForChargeDay advD fiscalPeriod) fun (pStat, pEff, pBasis) =>
+                          Core.Verdict.bind (paymentChargeabilityForChargeDay advD fiscalPeriod) fun (pStat, pEff, pBasis) =>
                             let remainderDue : Verdict (Option Day) :=
                               match remaining with
                               | none => .value none
                               | some day =>
-                                  Core.Verdict.bind (paymentExigibilityForChargeDay day fiscalPeriod) fun (_, due, _) =>
+                                  Core.Verdict.bind (paymentChargeabilityForChargeDay day fiscalPeriod) fun (_, due, _) =>
                                     .value (some due)
                             Core.Verdict.bind remainderDue fun remEff =>
                               .value {
@@ -657,7 +657,7 @@ def evalArt280_281ChargeableEventAndRegime
                           appliesSpecialRule := true
                         }
                     | some collDay =>
-                        Core.Verdict.bind (paymentExigibilityForChargeDay collDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
+                        Core.Verdict.bind (paymentChargeabilityForChargeDay collDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
                           .value {
                             chargeableEventDay := some evDay
                             taxChargeabilityDay := some collDay
@@ -673,7 +673,7 @@ def evalArt280_281ChargeableEventAndRegime
                             appliesSpecialRule := true
                           }
               else
-                Core.Verdict.bind (paymentExigibilityForChargeDay accrualChargeDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
+                Core.Verdict.bind (paymentChargeabilityForChargeDay accrualChargeDay fiscalPeriod) fun (pStat, pEff, pBasis) =>
                   .value {
                     chargeableEventDay := some evDay
                     taxChargeabilityDay := some accrualChargeDay
@@ -1413,7 +1413,7 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
       if rawBase < 0 then .blocked (.conflict 286104 286104)
       else .value (rawBase, verifiedExcluded, isFixed)
 
-private def applyArt286_2AffiliatedOverride (rawBase : Rat)
+private def evalArt286_2AffiliatedOverride (rawBase : Rat)
     (affOpt : Option Art286_2MarketValueFacts) : Verdict (Rat × Bool × Option Int) :=
   match affOpt with
   | none => .value (rawBase, false, none)
@@ -1468,7 +1468,7 @@ private def applyArt286_2AffiliatedOverride (rawBase : Rat)
           else
             .value (rawBase, false, floorUsed)
 
-private def computeNetRecoveryReversalArt287 (priorAdjBani subCollBani : Int)
+private def evalNetRecoveryReversalArt287 (priorAdjBani subCollBani : Int)
     (incVatOpt : Option Bool) (origPctOpt : Option Nat) : Verdict Rat :=
   if priorAdjBani == 0 || subCollBani == 0 then
     .value 0
@@ -1489,11 +1489,11 @@ private def computeNetRecoveryReversalArt287 (priorAdjBani subCollBani : Int)
     (`Art. 289` incl. overlap cap and `HG pct. 34` known-at-chargeability & no-double-netting exclusions) VAT taxable bases,
     and evaluates `Art. 287(a)-(f)` adjustments including bankruptcy/reorganization-plan verification, `CPC Art. 181(1)(3)`
     + `CPF Art. 75` 12-month anniversaries, and gross-vs-net subsequent collection reversals. -/
-def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict Art286_289Result :=
+def evalArt286To289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict Art286_289Result :=
   match sc with
   | .domesticSupplyBaseArt286 basis adj affOpt =>
       Core.Verdict.bind (evalArt286BaseElements basis adj) fun (rawBase, exclTotal, isFixed) =>
-        Core.Verdict.bind (applyArt286_2AffiliatedOverride rawBase affOpt) fun (finalBase, mvApplied, floorUsed) =>
+        Core.Verdict.bind (evalArt286_2AffiliatedOverride rawBase affOpt) fun (finalBase, mvApplied, floorUsed) =>
           .value {
             taxableBaseRatBani := some finalBase
             marketValueOverrideApplied := mvApplied
@@ -1541,7 +1541,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
             | _ => .blocked (.conflict 288101 288101)
           else
             Core.Verdict.bind (evalArt286BaseElements basis effAdj) fun (base286, exclTotal, isFixed) =>
-              Core.Verdict.bind (applyArt286_2AffiliatedOverride base286 affOpt) fun (mvBase, mvApplied, floorUsed) =>
+              Core.Verdict.bind (evalArt286_2AffiliatedOverride base286 affOpt) fun (mvBase, mvApplied, floorUsed) =>
                 let icaBase := mvBase + (roExcise : Rat) - (refExcise : Rat)
                 if icaBase < 0 then .blocked (.conflict 288101 288101)
                 else
@@ -1647,7 +1647,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
               requiresFixedAssetNormsProcedure := false
             }
         | .insolvencyOrBadDebtArt287_d =>
-            Core.Verdict.bind (computeNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt) fun revRat =>
+            Core.Verdict.bind (evalNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt) fun revRat =>
               match bankOrPlanOpt with
               | none => .blocked (.disputed 287107)
               | some false =>
@@ -1701,7 +1701,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
                   let annivRaw := addOneYearClamped ry rm rd
                   let annivDayRes : Verdict Day :=
                     if annivRaw + 7 < adjDay || adjDay ≤ annivRaw then .value annivRaw
-                    else nextWorkingDayVerdict annivRaw
+                    else evalNextWorkingDayVerdict annivRaw
                   Core.Verdict.bind annivDayRes fun annivDay =>
                     let fiveYrEnd := ymd (ry + 6) 1 1
                     let timingOk := decide (annivDay < adjDay && adjDay < fiveYrEnd)
@@ -1713,9 +1713,9 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
                         | none => .blocked (.disputed 287104)
                         | some true => .value (priorAdjBani : Rat)
                         | some false =>
-                            computeNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt
+                            evalNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt
                       else
-                        computeNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt
+                        evalNetRecoveryReversalArt287 priorAdjBani subCollBani collIncVatOpt origVatPctOpt
                     Core.Verdict.bind revRes fun revRat =>
                       let proofOpt := if claimBani ≤ 100000 then commOpt else judOpt
                       -- Abandonment cancels relief even when the proceedings were initially proved.
@@ -2099,7 +2099,7 @@ private def earlierRateClassArt291 (year : Int) (month : Nat) : Art291ItemCatego
     - on a covered day before `2025-08-01` the item list in force then (`earlierRateClassArt291`);
     - from `2025-08-01` (`Legea nr. 141/2025` art. II pct. 42) the reduced rate of alin. (2) for a listed
       item and the standard rate otherwise. -/
-private def resolveRateOnYMD (y : Int) (m d : Nat) (cat : Art291ItemCategory) : Verdict (Day × Nat) :=
+private def evalRateOnYMD (y : Int) (m d : Nat) (cat : Art291ItemCategory) : Verdict (Day × Nat) :=
   if !validDate y m d then .blocked (.conflict 291101 291101)
   else
     let day := ymd y m d
@@ -2159,13 +2159,13 @@ def evalArt291VatRateAndRegularization
   else if amountRon < 0 then .blocked (.conflict 291103 291103)
   else match route with
   | .domesticAccrualArt291_4 trig ey em ed cyOpt cmOpt cdOpt =>
-      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
+      Core.Verdict.bind (evalRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
         let initRes : Verdict (Day × Nat × Bool) :=
           match trig with
           | .earlyInvoiceArt282_2a | .advancePaymentArt282_2b | .vendingCashExtractionArt282_2c =>
               match cyOpt, cmOpt, cdOpt with
               | some cy, some cm, some cd =>
-                  Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (chDay, initPct) =>
+                  Core.Verdict.bind (evalRateOnYMD cy cm cd itemCategory) fun (chDay, initPct) =>
                     if trig == .vendingCashExtractionArt282_2c then
                       if chDay < evDay then .blocked (.conflict 291104 291104)
                       else .value (chDay, initPct, true)
@@ -2200,12 +2200,12 @@ def evalArt291VatRateAndRegularization
           }
   | .domesticCashAccountingArt291_5 ey em ed earlyYOpt earlyMOpt earlyDOpt _collDayOpt =>
       -- Art. 291(5): rate at chargeable event, OR at earlier pre-supply invoice/advance — NEVER collection date!
-      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
+      Core.Verdict.bind (evalRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
         let initRes : Verdict (Day × Nat × Bool) :=
           match earlyYOpt, earlyMOpt, earlyDOpt with
           | none, none, none => .value (evDay, finalPct, false)
           | some cy, some cm, some cd =>
-              Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (earlyDay, initPct) =>
+              Core.Verdict.bind (evalRateOnYMD cy cm cd itemCategory) fun (earlyDay, initPct) =>
                 if earlyDay < evDay then .value (earlyDay, initPct, true)
                 else .value (evDay, finalPct, false)
           | _, _, _ => .blocked (.conflict 291101 291101)
@@ -2231,7 +2231,7 @@ def evalArt291VatRateAndRegularization
         .blocked (.conflict 291106 291106)
       else
         -- Art. 291(7): import bears the Romanian domestic supply rate for the identical good!
-        Core.Verdict.bind (resolveRateOnYMD iy im id itemCategory) fun (impDay, pct) =>
+        Core.Verdict.bind (evalRateOnYMD iy im id itemCategory) fun (impDay, pct) =>
           let netBase := if amountIncludesVatHg36 then exactNetFromGross amountRon pct else amountRon
           let vatAmt := if amountIncludesVatHg36 then exactVatFromGross amountRon pct else exactVatFromNet amountRon pct
           .value {
@@ -2253,7 +2253,7 @@ def evalArt291VatRateAndRegularization
         .blocked (.conflict 291106 291106)
       else
         -- Art. 291(8) + HG pct. 39(1): Romanian domestic rate at ICA chargeability date; NO rate regularization!
-        Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (chDay, pct) =>
+        Core.Verdict.bind (evalRateOnYMD cy cm cd itemCategory) fun (chDay, pct) =>
           let netBase := if amountIncludesVatHg36 then exactNetFromGross amountRon pct else amountRon
           let vatAmt := if amountIncludesVatHg36 then exactVatFromGross amountRon pct else exactVatFromNet amountRon pct
           .value {
@@ -2480,7 +2480,7 @@ theorem art291_7_import_matches_domestic_rate
     · simp only [*, ↓reduceIte] at hDom
       split at hImp
       · cases hImp
-      · cases hR : resolveRateOnYMD y m d cat with
+      · cases hR : evalRateOnYMD y m d cat with
         | blocked b => simp [hR, Core.Verdict.bind] at hImp
         | ask q y1 n1 => simp [hR, Core.Verdict.bind] at hImp
         | value v =>
@@ -2504,7 +2504,7 @@ theorem art291_8_ica_never_regularizes_rate
     · cases h
     · split at h
       · cases h
-      · cases hR : resolveRateOnYMD y m d cat with
+      · cases hR : evalRateOnYMD y m d cat with
         | blocked b => simp [hR, Core.Verdict.bind] at h
         | ask q y1 n1 => simp [hR, Core.Verdict.bind] at h
         | value v =>
@@ -2517,7 +2517,7 @@ theorem art291_8_ica_never_regularizes_rate
 theorem art280_291_kernel_regressions :
     -- 1. Finding 1: Art. 281(11) + Art. 283(1)-(2) Nov 2026 ICS -> Nov 30 event, Dec 15 chargeability (even with Oct 25 advance!);
     --    and quarterly ICA Jan 18 + Jan 21 inv -> Feb 25 (322(7)(a)), no inv Feb 15 -> Mar 25 (322(7)(b)), inv on 15th -> invoice trigger!
-    (match evalArt280_281ChargeableEventAndRegime
+    (match evalArt280And281ChargeableEventAndRegime
         (.continuousExemptIntraEuGoodsArt281_11 (some false) (some true) (some true) 2026 11 none none)
         none none (some (ymd 2026 10 25)) (some true) (some false)
         false none false none false (some false) false false .monthly with
@@ -2526,13 +2526,13 @@ theorem art280_291_kernel_regressions :
                     o.exigibilityTrigger == .icsFifteenthNextMonthArt283_1 &&
                     o.paymentExigibilityEffectiveDay == none
       | _ => false) = true ∧
-    (match evalArt280_281ChargeableEventAndRegime
+    (match evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 1 21)))
         none none none none none false none false none false none false false .quarterly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2026 1 18 none)
         none none none none none false none false none false none false false .quarterly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 2 15)))
         none none none none none false none false none false none false false .quarterly with
       | .value o1, .value o2, .value o3 =>
@@ -2545,18 +2545,18 @@ theorem art280_291_kernel_regressions :
       | _, _, _ => false) = true ∧
     -- 2. Finding 2: Cash accounting leaves Art. 282(2)(b) advance intact (Oct 12 -> Nov 25, conflicting Nov 25 rejected),
     --    Art. 281(10) with Art. 307(2) excluded from cash pending, SME=true + regimeChanged=false rejected!
-    (match evalArt280_281ChargeableEventAndRegime
+    (match evalArt280And281ChargeableEventAndRegime
         (.tangibleGoodsArt281_6 (ymd 2026 11 10) none false false)
         none none (some (ymd 2026 10 12)) (some true) (some false)
         false none true none false (some false) false false .monthly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.tangibleGoodsArt281_6 (ymd 2026 11 10) none false false)
         none none (some (ymd 2026 10 12)) (some true) (some false)
         false none true (some (ymd 2026 11 25)) false (some false) false false .monthly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.continuousReverseChargeServicesArt281_10 (some true) (some true) (some false) 2026 none)
         none none none none none false none true none false (some false) false false .monthly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.tangibleGoodsArt281_6 (ymd 2026 5 10) none false false)
         none none (some (ymd 2026 4 15)) (some true) (some false)
         false none false none false (some false) true false .monthly with
@@ -2594,13 +2594,13 @@ theorem art280_291_kernel_regressions :
       | .blocked (.conflict 282108 282108), .blocked (.outOfScope 282199), .blocked (.conflict 282109 282109) => true
       | _, _, _ => false) = true ∧
     -- 5. Finding 5: Fixed asset 10k-8k=2k (HG 30(3)); import overlap 2000>600 rejected; 600 disc on 500 rejected!
-    (match evalArt286_289TaxableBaseAndAdjustments
+    (match evalArt286To289TaxableBaseAndAdjustments
         (.domesticSupplyBaseArt286
           (.selfSupplyOrTransferGoodsArt286_1c (some 1000000) none true (some 1000000) (some 800000))
           ⟨0, false, 0, 0, 0, true, 0, true, 0, true, 0, true, 0, true⟩ none),
-      evalArt286_289TaxableBaseAndAdjustments
+      evalArt286To289TaxableBaseAndAdjustments
         (.importBaseArt289 1000000 50000 10000 0 false 200000 0 false 0 false 0 false 0 false none none),
-      evalArt286_289TaxableBaseAndAdjustments
+      evalArt286To289TaxableBaseAndAdjustments
         (.domesticSupplyBaseArt286
           (.standardConsiderationArt286_1a 50000 0)
           ⟨0, false, 0, 0, 60000, true, 0, true, 0, true, 0, true, 0, true⟩ none) with
@@ -2609,10 +2609,10 @@ theorem art280_291_kernel_regressions :
       | _, _, _ => false) = true ∧
     -- 6. Finding 6: Art. 287(f) zero claim rejected; Feb 29, 2024 -> Feb 28, 2025 eligible on Jul 8, 2026;
     --    605 gross @ 21% on 1,000 adjusted base reverses exact 500 net!
-    (match evalArt286_289TaxableBaseAndAdjustments
+    (match evalArt286To289TaxableBaseAndAdjustments
         (.baseAdjustmentArt287 .unpaidIndividualArt287_f 2026 7 8 (some 2024) (some 2) (some 29)
           none (some false) 0 (some true) none 0 0 none none none none),
-      evalArt286_289TaxableBaseAndAdjustments
+      evalArt286To289TaxableBaseAndAdjustments
         (.baseAdjustmentArt287 .unpaidIndividualArt287_f 2026 7 8 (some 2024) (some 2) (some 29)
           none (some false) 121000 none (some true) 100000 60500 (some false) none (some true) (some 21)) with
       | .blocked (.conflict 287101 287101), .value o287 =>
@@ -2692,13 +2692,13 @@ theorem art291_earlier_item_list :
 /-- A supplier invoice predating the self-invoice fixes both the charge and the monthly switch.
     A later collection of a partial advance's balance has its own payment deadline. -/
 theorem art280_284_invoice_and_advance_dates :
-    (match evalArt280_281ChargeableEventAndRegime
+    (match evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 2 15)))
         (some (ymd 2026 1 10)) none none none none false none false none false none false false .quarterly with
      | .value out => out.taxChargeabilityDay == some (ymd 2026 1 10) &&
                      out.paymentExigibilityEffectiveDay == some (ymd 2026 2 25)
      | _ => false) = true ∧
-    (let sale := fun day => evalArt280_281ChargeableEventAndRegime
+    (let sale := fun day => evalArt280And281ChargeableEventAndRegime
         (.tangibleGoodsArt281_6 (ymd 2026 11 10) none false false)
         none none (some (ymd 2026 10 12)) (some true) (some true)
         false none true (some day) false none false false .monthly
@@ -2723,10 +2723,10 @@ theorem art282_registration_notice :
 /-- An abandoned claim cannot reopen verification. A duty cannot absorb ancillary expenses,
     and an exempt supply cannot use the domestic accrual rate. -/
 theorem art287_291_scope_boundaries :
-    (match evalArt286_289TaxableBaseAndAdjustments
+    (match evalArt286To289TaxableBaseAndAdjustments
         (.baseAdjustmentArt287 .unpaidIndividualArt287_f 2026 7 8 (some 2025) (some 4) (some 10)
           none (some false) 121000 none (some true) 100000 0 (some true)),
-      evalArt286_289TaxableBaseAndAdjustments
+      evalArt286To289TaxableBaseAndAdjustments
         (.importBaseArt289 1000000 50000 10000 0 false 10001 0 false 0 false 0 false 0 false),
       evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .icsInvoiceOrSelfInvoiceArt283_1 2026 8 2 none none none)
@@ -2741,7 +2741,7 @@ theorem art287_291_scope_boundaries :
     1 June 2024, an import converted on 1 June 2024, an import of a service category in 2024, and a
     negative amount on 31 December 2024. -/
 example :
-    (match evalArt286_289TaxableBaseAndAdjustments
+    (match evalArt286To289TaxableBaseAndAdjustments
         (.baseAdjustmentArt287 .postSupplyDiscountArt287_c 2024 6 1 none none none
           none none 0 none none (-1) 0 none none none none) with
       | .blocked (.beforeCoverage d) => d == ymd 2025 1 1
@@ -2765,10 +2765,10 @@ example :
     leaves the supply day, and a payment of the price before the supply blocks before coverage. -/
 example :
     (let supply := fun (advanceIsPrice : Option Bool) =>
-       evalArt280_281ChargeableEventAndRegime (.tangibleGoodsArt281_6 (ymd 2025 1 10) none false false)
+       evalArt280And281ChargeableEventAndRegime (.tangibleGoodsArt281_6 (ymd 2025 1 10) none false false)
          none none (some (ymd 2024 12 20)) advanceIsPrice none false none false none false (some false)
          false false .monthly
-     match evalArt280_281ChargeableEventAndRegime
+     match evalArt280And281ChargeableEventAndRegime
          (.continuousExemptIntraEuGoodsArt281_11 (some false) (some true) (some true) 2025 1 none none)
          none none (some (ymd 2024 12 31)) none none false none false none false none false false .monthly,
        supply (some false), supply (some true) with
@@ -2782,10 +2782,10 @@ example :
     with a pre-coverage 2024 invoice (`2024-12-31`) must block as `beforeCoverage`, matching
     `Examples/Hg111Examples.evalIcChargeability`. -/
 example :
-    (match evalArt280_281ChargeableEventAndRegime
+    (match evalArt280And281ChargeableEventAndRegime
         (.continuousExemptIntraEuGoodsArt281_11 (some false) (some true) (some true) 2025 1 none (some (ymd 2024 12 31)))
         none none none none none false none false none false none false false .monthly,
-      evalArt280_281ChargeableEventAndRegime
+      evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2025 1 1 (some (ymd 2024 12 31)))
         none none none none none false none false none false none false false .monthly with
      | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2) =>

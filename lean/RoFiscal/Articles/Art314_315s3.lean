@@ -15,7 +15,7 @@ namespace RoFiscal.Articles.VatSpecial
 open RoFiscal.Core
 
 /-- Entry into force of `Art. 315(2^1)` (`OG nr. 22/2025`, 2025-09-01). -/
-def art315_2_1SmeStartDay : Day := ymd 2025 9 1
+def art315_2_1SmallEnterpriseStartDay : Day := ymd 2025 9 1
 
 namespace BlockId
 def invalidQuarter : Nat := 31407 -- Arts. 314(7), 315(6): quarter outside 1..4
@@ -31,7 +31,7 @@ open RoFiscal.Core RoFiscal.Corpus RoFiscal.Corpus.BatchAProvenance RoFiscal.Res
 ## 0. Pinned Active Statutory Citations (40 T08 Leaves: Arts. 314, 315, 315^3)
 -/
 
-def art314_315s3_gold_cites : List Cite := [
+def art314_315s3_cites : List Cite := [
   -- Art. 314 (15 active leaves)
   { art := 31400, para := 100, textSha := 0xda9a837150de8f4d1efc407caa8e4d1d0f27ffdda07350b9310e32bc5e0c302f },
   { art := 31400, para := 200, textSha := 0x3cbf67f922da63fa37447faa26872104e6804a56c341ff48f23ae4dcf9099d7d },
@@ -78,8 +78,8 @@ def art314_315s3_gold_cites : List Cite := [
 ]
 
 theorem art314_315s3_gold_cites_fresh :
-    art314_315s3_gold_cites.length = 40 ∧
-    art314_315s3_gold_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
+    art314_315s3_cites.length = 40 ∧
+    art314_315s3_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
   decide +kernel
 
 /-- Statutory `Art. 315^3(1)` intrinsic consignment ceiling: `EUR 150.00` (`15,000` EUR cents). -/
@@ -678,7 +678,7 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
             | none => false) ||
            (isRoMsid && !hasRoSeat && f.exemptArt310_1InConsumptionMs == some true) then
           .value ⟨.conflictingUnionOssFacts, none, none, none, none, none⟩
-        else if f.operationDate.serial < RoFiscal.Articles.VatSpecial.art315_2_1SmeStartDay then
+        else if f.operationDate.serial < RoFiscal.Articles.VatSpecial.art315_2_1SmallEnterpriseStartDay then
           .blocked (.missing [.historicalText 315 201])
         else match f.operationType with
           | none => .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none⟩
@@ -1239,7 +1239,7 @@ theorem art315_1b_msid_choice_binds_through_plus_2 (cy : Nat) (hCyLo : 2021 ≤ 
   have hNotLt : ¬ (cy < 2021) := by omega
   have hNotGt : ¬ ((cy : Int) > 2026) := by omega
   unfold evalArt315UnionOssEligibilityMsidAndExclusion
-  have hSme : ¬ ({ year := 2026, month := 6, day := 15 } : Core.Date).serial < RoFiscal.Articles.VatSpecial.art315_2_1SmeStartDay := by decide
+  have hSme : ¬ ({ year := 2026, month := 6, day := 15 } : Core.Date).serial < RoFiscal.Articles.VatSpecial.art315_2_1SmallEnterpriseStartDay := by decide
   simp [-Core.Date.isValid_mk, -Core.Date.serial_mk, hV, hD, hSme, hNotLt, hNotGt]
 
 /-- **`Art. 315^3(4)` Mandatory Standard VAT Rate Boundaries**:

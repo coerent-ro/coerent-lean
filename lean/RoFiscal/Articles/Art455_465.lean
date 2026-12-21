@@ -174,7 +174,7 @@ def withExemptionDocuments (taxYear : Nat) (documents : ExemptionDocuments) (res
     if mult == 1 then .value 1
     else match documents.issued, documents.lodged with
     | some issued, some lodged =>
-        Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
+        Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
           if ymd ((taxYear : Int) - 1) 12 31 < issued || firstTerm < lodged || lodged < issued then
             .blocked (.outOfScope 45611)
           else .value mult
@@ -227,7 +227,7 @@ def evalDisabilityTaxableMultiplier (baseReduction : Rat) (timingOpt : Option Di
 /-- Full-year baseline `Art. 456(1), (2^4)–(2^6), (3)` multiplier (for disability reliefs with mid-year
     `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalBuildingReliefMult456`). A greenhouse relief
     keeps the blocker of its schedule for a fiscal year the schedule does not cover. -/
-def reliefMultiplier456 : BuildingRelief456 → Verdict Rat
+def evalArt456ReliefMultiplier : BuildingRelief456 → Verdict Rat
   | .none                          => .value 1
   | .exemptArt456_1                => .value 0
   | .apuseniOrDanubeDeltaDomicile  => .value (1 / 2)
@@ -239,8 +239,8 @@ def reliefMultiplier456 : BuildingRelief456 → Verdict Rat
 /-- A greenhouse relief claimed for 2025 is before coverage instead of a multiplier of 1, and the 2027
     greenhouse is fully exempt. -/
 theorem reliefMultiplier456_keeps_greenhouse_coverage :
-    reliefMultiplier456 (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    reliefMultiplier456 (.greenhouseSilo 2027) = .value 0 := by
+    evalArt456ReliefMultiplier (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt456ReliefMultiplier (.greenhouseSilo 2027) = .value 0 := by
   decide +kernel
 
 /-- Timing-aware `Art. 456(1), (2^4)–(2^8), (3)` taxable multiplier (`B6` closure):
@@ -270,7 +270,7 @@ namespace RoFiscal.Articles.Art455_465
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 open RoFiscal.Parameters.LocalTaxes (greenhouseBuildingTaxReduction)
 
 /-!
@@ -476,7 +476,7 @@ private def exemptFinalUse (kind : Art455PropertyKind) : Art455FinalUse → Bool
       `id_parA1000508633`), so property of the state or of a UAT in Romania is before coverage before
       `firstCoveredTaxYear`. Private property and property outside Romania read `(1)`, `(3)` and `(6)`, which the
       corpus holds from `TitleIX_Rem.storedTextFirstYear`. -/
-def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdict Art455_463GeneralResult :=
+def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdict Art455_463GeneralResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if f.taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear && f.ownershipRegime != .privateOwnership &&
@@ -623,7 +623,7 @@ deriving DecidableEq, Repr
     month of a longer contract. The annual-day illustrations in HG 19(B) and 85(B) differ.
     Paragraphs (4) and (4^1) both exclude a contract of exactly one month. They keep their wording through
     2025, so a year before `TitleIX_Rem.storedTextFirstYear` is before coverage, tested first. -/
-def evalArt455_463PropertyFeeProration (f : Art455_463FeeProrationFacts) :
+def evalArt455To463PropertyFeeProration (f : Art455_463FeeProrationFacts) :
     Verdict Art455_463FeeProrationResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1)) else
@@ -792,7 +792,7 @@ theorem greenhouse_half_reduction_starts_with_the_stored_step :
       utilizate ca sere"), and their earlier wording is not stored.
     - From 2027 a domicile exemption of `Art. 456(1)(o),(p)` that lowers the tax asks for the days its documents
       were issued and lodged (`Art. 456(1^1)`, `withExemptionDocuments`). -/
-def evalArt456BuildingExemptionsAndGreenhouse2027 (f : Art456BuildingExemptionFacts) :
+def evalArt456BuildingExemptionsAndGreenhouse (f : Art456BuildingExemptionFacts) :
     Verdict Art456BuildingExemptionResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1)) else
   let result : Art456BuildingExemptionResult :=
@@ -890,14 +890,14 @@ theorem art456_domicile_exemption_asks_for_its_documents_from_2027 :
         renovationPermitDay := none, finalReceptionDay := none, finalReceptionPending := none,
         beneficiaryPlusSpouseShareFraction := some 1, beneficiaryOwnsPositiveShare := some owns,
         exemptionDocuments := documents }
-    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2027 true {})).map (·.taxableMultiplier) =
+    (evalArt456BuildingExemptionsAndGreenhouse (domicile 2027 true {})).map (·.taxableMultiplier) =
       .blocked (.disputed 45611) ∧
-    (evalArt456BuildingExemptionsAndGreenhouse2027
+    (evalArt456BuildingExemptionsAndGreenhouse
         (domicile 2027 true ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩)).map (·.taxableMultiplier) =
       .value (.determined 0) ∧
-    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2027 false {})).map (·.taxableMultiplier) =
+    (evalArt456BuildingExemptionsAndGreenhouse (domicile 2027 false {})).map (·.taxableMultiplier) =
       .value (.determined 1) ∧
-    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2026 true {})).map (·.taxableMultiplier) =
+    (evalArt456BuildingExemptionsAndGreenhouse (domicile 2026 true {})).map (·.taxableMultiplier) =
       .value (.determined 0) := by
   decide +kernel
 
@@ -1004,7 +1004,7 @@ private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459Indivi
   | some .notNotified, _ => if f.noticeCommunicatedDay.isSome then invalid458 else ordinary
   | some .postalMail, some true | some .spvElectronicPlatform, some false => ordinary
   | some _, some _ =>
-      match nextWorkingDayVerdict (ymd prev 10 31), f.noticeCommunicatedDay with
+      match evalNextWorkingDayVerdict (ymd prev 10 31), f.noticeCommunicatedDay with
       | .value deadline, some day =>
           if day > deadline then ordinary
           else ⟨.fallback2PctAppliedArt458_4, .determined 2,
@@ -1051,7 +1051,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
             | some false, some db => if db < 0 then invalid458 else assessed db .notApplicable
             | _, _ => missing
           else
-            match nextWorkingDayVerdict (ymd f.taxYear 3 31) with
+            match evalNextWorkingDayVerdict (ymd f.taxYear 3 31) with
             | .value deadline =>
                 match f.appraisalFiledDay, f.authorizedAppraiserVerified with
                 | _, some false => invalid458
@@ -1079,7 +1079,7 @@ def agriculturalBuildingRatePct : Rat := 4 / 10
     consiliului local"), and `Art. 459(1)` unchanged since 2021. A building used for agriculture takes
     `agriculturalBuildingRatePct` of `Art. 458(3)` in 2025 in place of the council rate, also on the share of
     `Art. 459(1)(b)` taxed "potrivit art. 458". An earlier year is before coverage. -/
-def evalArt458_459IndividualNonResAndMixedBuilding
+def evalArt458And459IndividualNonResAndMixedBuilding
     (f : Art458_459IndividualBuildingFacts) : Verdict Art458_459IndividualBuildingResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
@@ -1470,8 +1470,8 @@ theorem art455_463_outside_romania_never_liable
     (hShare : f.individualOwnerShareFraction = none)
     (hFee : f.feePeriodFractionOfYear = none)
     (hCo : f.coOwnerCount = none) :
-    (evalArt455_463PropertyTaxVsFeeAndBudget f).map (·.obligationKind) = .value (.outsideRomanianSitus) := by
-  simp [evalArt455_463PropertyTaxVsFeeAndBudget, hYr, hOut, hTax, hShare, hFee, hCo, Core.Verdict.map]
+    (evalArt455To463PropertyTaxVsFeeAndBudget f).map (·.obligationKind) = .value (.outsideRomanianSitus) := by
+  simp [evalArt455To463PropertyTaxVsFeeAndBudget, hYr, hOut, hTax, hShare, hFee, hCo, Core.Verdict.map]
 
 /-- Art. 456(3^1): from `greenhouseHalfReductionFirstYear` (unlike the full exemption of 2026 and 2027), a
     100% qualifying greenhouse/silo building ALWAYS receives a 50% reduction (`taxableMultiplier = 1/2`),
@@ -1479,7 +1479,7 @@ theorem art455_463_outside_romania_never_liable
 theorem art456_greenhouse_half_reduction_from_its_first_year
     (yr : Nat)
     (hYr : greenhouseHalfReductionFirstYear ≤ yr) :
-    (evalArt456BuildingExemptionsAndGreenhouse2027 {
+    (evalArt456BuildingExemptionsAndGreenhouse {
       route := .greenhouseSiloArt456_3
       taxYear := yr
       qualifyingAreaOrOwnershipFraction := some 1
@@ -1503,7 +1503,7 @@ theorem art456_greenhouse_half_reduction_from_its_first_year
   have h3 : ¬ (yr < greenhouseHalfReductionFirstYear) := by omega
   have h4 : ¬ ((1 : Rat) ≤ 0) := by decide
   have h5 : (1 : Rat) - ((1 : Rat) / 2) = (1 : Rat) / 2 := by decide +kernel
-  simp [evalArt456BuildingExemptionsAndGreenhouse2027, h2, h3, h4, h5, Core.Verdict.map]
+  simp [evalArt456BuildingExemptionsAndGreenhouse, h2, h3, h4, h5, Core.Verdict.map]
 
 /-- Art. 465(6): natural persons NEVER qualify for the corporate intravilan-to-extravilan agricultural exception. -/
 theorem art465_6_natural_person_stays_intravilan
@@ -1518,7 +1518,7 @@ theorem art465_6_natural_person_stays_intravilan
 /-- Concrete kernel-checked regressions across all 6 evaluators. -/
 theorem art455_465_concrete_regressions :
     -- 1. Art. 455(2),(3),(5),(5^1): Bucharest state-domain building leased to private entity + intra-year switch
-    let bFee := evalArt455_463PropertyTaxVsFeeAndBudget {
+    let bFee := evalArt455To463PropertyTaxVsFeeAndBudget {
       propertyKind := .buildingArt455
       situatedInRomania := some true
       ownershipRegime := .stateOrUatDomainConcededOrLeasedToNonPublicEntity
@@ -1534,7 +1534,7 @@ theorem art455_465_concrete_regressions :
       feePeriodFractionOfYear := some ((1 : Rat) / 4)
     }
     -- 2. Art. 463(4) land fee > 1 month: 3 full months + 15/30 days = 3.5/12 of 12,000 = 3,500 lei
-    let lPro := evalArt455_463PropertyFeeProration {
+    let lPro := evalArt455To463PropertyFeeProration {
       propertyKind := .landArt463
       taxYear := 2026
       annualEquivalentFeeLei := 12000
@@ -1565,9 +1565,9 @@ theorem art455_465_concrete_regressions :
       beneficiaryPlusSpouseShareFraction := none
       beneficiaryOwnsPositiveShare := none
     }
-    let gh2026 := evalArt456BuildingExemptionsAndGreenhouse2027 greenhouse
+    let gh2026 := evalArt456BuildingExemptionsAndGreenhouse greenhouse
     -- 4. Art. 458(1)(a) late appraisal (filed 2026-04-01 after 31 March) -> effective 2027
-    let lateApp := evalArt458_459IndividualNonResAndMixedBuilding {
+    let lateApp := evalArt458And459IndividualNonResAndMixedBuilding {
       valuationMode := .anevarAppraisalReport5Yr_a
       taxYear := 2026
       councilNonResRatePct := 1
@@ -1632,14 +1632,14 @@ theorem art455_465_concrete_regressions :
     bFee.map (·.intraYearSwitchCompensationOrRefundLei) = .value (.determined 3000) ∧
     bFee.map (·.compensationOrRefundYear) = .value (.determined 2027) ∧
     -- Art. 455(1), (6) of 2025: a sole private owner bears the whole 1,000 lei; state property waits for 2026
-    (evalArt455_463PropertyTaxVsFeeAndBudget
+    (evalArt455To463PropertyTaxVsFeeAndBudget
       { propertyKind := .buildingArt455, situatedInRomania := some true, ownershipRegime := .privateOwnership,
         subsequentSubTransferToThirdParty := none, publicDomainFinalUse := none,
         locationKind := .communeTownOrMunicipalityOutsideBucharest, taxYear := 2025, annualTaxBaseLei := some 1000,
         coOwnerCount := some 1, individualSharesDeterminable := none, individualOwnerShareFraction := none,
         intraYearSwitchFromTaxToFeeOccurred := none, feePeriodFractionOfYear := none }).map (·.ownerTaxShareLei) =
       .value (.determined 1000) ∧
-    evalArt455_463PropertyTaxVsFeeAndBudget
+    evalArt455To463PropertyTaxVsFeeAndBudget
       { propertyKind := .buildingArt455, situatedInRomania := some true,
         ownershipRegime := .stateOrUatDomainConcededOrLeasedToNonPublicEntity,
         subsequentSubTransferToThirdParty := some true, publicDomainFinalUse := some .otherEconomicOrRecreational,
@@ -1649,51 +1649,51 @@ theorem art455_465_concrete_regressions :
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     lPro.map (·.proratedFeeLei) = .value (.determined 3500) ∧
     gh2026.map (·.taxableMultiplier) = .value (.determined 0) ∧
-    (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2027 }).map (·.taxableMultiplier) =
+    (evalArt456BuildingExemptionsAndGreenhouse { greenhouse with taxYear := 2027 }).map (·.taxableMultiplier) =
       .value (.determined 0) ∧
-    (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2028 }).map (·.taxableMultiplier) =
+    (evalArt456BuildingExemptionsAndGreenhouse { greenhouse with taxYear := 2028 }).map (·.taxableMultiplier) =
       .value (.determined (1 / 2)) ∧
-    evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2025 } =
+    evalArt456BuildingExemptionsAndGreenhouse { greenhouse with taxYear := 2025 } =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     lateApp.map (·.status) = .value .appraisalLateEffectiveNextYearArt458_1_a ∧
     lateApp.map (·.appraisalEffectiveYear) = .value (.determined 2027) ∧
     -- 6. Art. 459(1)(a): the residential share of 2027 takes the supplementary rate, 550 lei become 554
-    (evalArt458_459IndividualNonResAndMixedBuilding mixed).map (·.taxDueLei) = .value (.determined 550) ∧
-    evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2027 } =
+    (evalArt458And459IndividualNonResAndMixedBuilding mixed).map (·.taxDueLei) = .value (.determined 550) ∧
+    evalArt458And459IndividualNonResAndMixedBuilding { mixed with taxYear := 2027 } =
       .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with taxYear := 2027, councilSupplementaryRatePct := some (73 / 10) }).map (·.taxDueLei) =
       .value (.determined 554) ∧
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with taxYear := 2027, councilSupplementaryRatePct := some 0 }).map (·.taxDueLei) =
       .value (.determined 550) ∧
-    evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2028 } =
+    evalArt458And459IndividualNonResAndMixedBuilding { mixed with taxYear := 2028 } =
       .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
     -- A fully relieved residential share needs no supplementary rate: 50% of 100,000 lei at 1% is 500 lei
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with taxYear := 2027, residentialReliefMultiplier := some 0 }).map (·.taxDueLei) =
       .value (.determined 500) ∧
     -- 2025 has no floor and no supplement; agricultural use is asked first, and 2024 is before coverage
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with
         taxYear := 2025
         prior2025NonResRatePct := none
         prior2025ResRatePct := none
         agriculturalUseArt458_3 := some false }).map (·.taxDueLei) = .value (.determined 550) ∧
-    (evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2025 }).map (·.status) =
+    (evalArt458And459IndividualNonResAndMixedBuilding { mixed with taxYear := 2025 }).map (·.status) =
       .value .needsEvidence ∧
     -- Art. 458(3) of 2025: 0.4% on a building used for agriculture, 400 lei on 100,000 lei, and on the share of
     -- Art. 459(1)(b) 50 lei + 200 lei
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with
         taxYear := 2025
         valuationMode := .newConstructionValue5Yr_b
         valuationOrEventYear := some 2022
         agriculturalUseArt458_3 := some true }).map (·.taxDueLei) = .value (.determined 400) ∧
-    (evalArt458_459IndividualNonResAndMixedBuilding
+    (evalArt458And459IndividualNonResAndMixedBuilding
       { mixed with taxYear := 2025, agriculturalUseArt458_3 := some true }).map (·.taxDueLei) =
       .value (.determined 250) ∧
-    evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2024 } =
+    evalArt458And459IndividualNonResAndMixedBuilding { mixed with taxYear := 2024 } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     badAuth.competentAuthorityVerifiedArt465_9 = .no := by
   decide +kernel

@@ -113,7 +113,7 @@ def followingMonthWorkingDay (year month day : Nat) : Verdict Day :=
   let nextMonth : Nat := if month == 12 then 1 else month + 1
   if invalidPeriod (some year) (some month) then .blocked invalidPeriodBlocker
   else if !validDate nextYear nextMonth day then .blocked (.outOfScope 32503)
-  else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd nextYear nextMonth day)
+  else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd nextYear nextMonth day)
 
 /-- Why a deadline date is or is not given. -/
 inductive VatDeadlineStatus where

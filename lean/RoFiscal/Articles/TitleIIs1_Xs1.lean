@@ -35,7 +35,7 @@ totaling **50 active Lane D statutory nodes** plus supporting citation `Art. 25(
 -/
 
 /-- Exact 50 active Lane D statutory nodes (`49` numbered paragraphs + `1` unnumbered whole article `Art. 500^2`). -/
-def titleIIs1_Xs1_gold_cites : List Cite := [
+def titleIIs1_Xs1_cites : List Cite := [
   -- Title II bridge rules for Title II^1 (T02.tree, Art. 45(21)-(23))
   { art := 4500, para := 2100, textSha := 0xb582e12b0400bf7262a4214b914e53ff6dddbd886687641c6103932ee62013e5 }, -- Art. 45(21)
   { art := 4500, para := 2101, textSha := 0x60147f466b220648e01d4949acd6d9abed4f6ca7f846a70280ef06fa1feb9d93 }, -- Art. 45(21^1)
@@ -93,7 +93,7 @@ def titleIIs1_Xs1_gold_cites : List Cite := [
 ]
 
 /-- Supporting Title II citation (`Art. 25(4) lit. v)`): non-deductibility of `Art. 46^1` and `Art. 46^2` taxes for CIT. -/
-def titleIIs1_gold_supporting_cites : List Cite := [
+def titleIIs1_supporting_cites : List Cite := [
   { art := 2500, para := 400, textSha := 0x3d7422e7727ba9a0bb99e22ffd3bbbe1c320faac2dbf70fca265d64364f48ead } -- Art. 25(4) lit. v)
 ]
 
@@ -122,33 +122,33 @@ def activeTreeNodes (t : ATree) : List (Desig × Desig) :=
 
 /-- Exact count & per-article breakdown of all 50 active Lane D Gold citations. -/
 theorem titleIIs1_Xs1_gold_cites_count :
-    titleIIs1_Xs1_gold_cites.length = 50 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.para != 0)).length = 49 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.para == 0)).length = 1 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 4500)).length = 5 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 4601)).length = 9 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 4602)).length = 28 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 50001)).length = 2 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 50002)).length = 1 ∧
-    (titleIIs1_Xs1_gold_cites.filter (fun c => c.art == 50003)).length = 5 := by
+    titleIIs1_Xs1_cites.length = 50 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.para != 0)).length = 49 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.para == 0)).length = 1 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 4500)).length = 5 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 4601)).length = 9 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 4602)).length = 28 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 50001)).length = 2 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 50002)).length = 1 ∧
+    (titleIIs1_Xs1_cites.filter (fun c => c.art == 50003)).length = 5 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: ALL 50 Lane D Gold citations and supporting `Art. 25(4)` are live,
     unrepealed, pairwise unique in `(art, para)` and `textSha`, and byte-identical to `T02.tree`, `T03.tree`, `T12.tree`! -/
 theorem titleIIs1_Xs1_gold_cites_fresh :
-    titleIIs1_Xs1_gold_cites.all citeFreshLaneD = true ∧
-    titleIIs1_gold_supporting_cites.all citeFreshLaneD = true ∧
-    uniqueCiteKeys titleIIs1_Xs1_gold_cites = true ∧
-    uniqueCiteShas titleIIs1_Xs1_gold_cites = true := by
+    titleIIs1_Xs1_cites.all citeFreshLaneD = true ∧
+    titleIIs1_supporting_cites.all citeFreshLaneD = true ∧
+    uniqueCiteKeys titleIIs1_Xs1_cites = true ∧
+    uniqueCiteShas titleIIs1_Xs1_cites = true := by
   decide +kernel
 
 /-- 100% corpus completeness: EVERY active article/paragraph of `T03.tree` (Title II^1) and
-    `T12.tree` (Title X^1) is pinned inside `titleIIs1_Xs1_gold_cites`! -/
+    `T12.tree` (Title X^1) is pinned inside `titleIIs1_Xs1_cites`! -/
 theorem titleIIs1_Xs1_gold_cites_complete_T03_T12 :
     (activeTreeNodes RoFiscal.Generated.CF.T03.tree).all
-      (fun ap => titleIIs1_Xs1_gold_cites.any (fun c => c.art == ap.1 && c.para == ap.2)) = true ∧
+      (fun ap => titleIIs1_Xs1_cites.any (fun c => c.art == ap.1 && c.para == ap.2)) = true ∧
     (activeTreeNodes RoFiscal.Generated.CF.T12.tree).all
-      (fun ap => titleIIs1_Xs1_gold_cites.any (fun c => c.art == ap.1 && c.para == ap.2)) = true := by
+      (fun ap => titleIIs1_Xs1_cites.any (fun c => c.art == ap.1 && c.para == ap.2)) = true := by
   decide +kernel
 
 /-- Single-bit mutation rejection across all 3 title trees (`T02`, `T03`, `T12`): flipping the least
@@ -276,7 +276,7 @@ def nextMonth25 (d : Day) : Day :=
 export RoFiscal.Procedure.CpfBridge (centralBudgetEffectiveDeadline freeDaysDeadline)
 
 /-- Exact inclusive `(startDay, endDay)` civil-day bounds of quarter `q` within fiscal year `fy`. -/
-def fyQuarterBounds (fy : FiscalYear) (q : Quarter) : Day × Day :=
+def fiscalYearQuarterBounds (fy : FiscalYear) (q : Quarter) : Day × Day :=
   let (sy, sm, sd) := Core.dayToYmd fy.startDay
   let shiftDay (months : Nat) : Day :=
     let (y', m') := addMonthsYM sy sm months
@@ -293,7 +293,7 @@ def dayInFiscalYear (fy : FiscalYear) (d : Day) : Bool :=
 
 /-- True iff civil day `d` falls within quarter `q` of fiscal year `fy`. -/
 def dayInQuarter (fy : FiscalYear) (q : Quarter) (d : Day) : Bool :=
-  let (qStart, qEnd) := fyQuarterBounds fy q
+  let (qStart, qEnd) := fiscalYearQuarterBounds fy q
   decide (qStart ≤ d ∧ d ≤ qEnd)
 
 /-- Budget recipient & tax administrator metadata (`Art. 46^1(6)`, `Art. 46^2(6)`, `Art. 500^3(4)`). -/
@@ -413,7 +413,7 @@ def bankTaxRateByDay (d : Day) (priorYearObs : List MarketShareObservation) : Ve
     - Rejects any reference day outside `[fy.startDay, fy.endDayExcl)` as `.blocked (.conflict 4601 16)`.
     - Reads the rate of `d` with `bankTaxRateByDay` (so within modified FY `2026-07-01..2027-06-30`, `2026-09-30`
       has a rate while `2027-03-31` waits for an act). -/
-def bankTaxRateForFY (fy : FiscalYear) (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
+def bankTaxRateForFiscalYear (fy : FiscalYear) (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
   if d < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
   else if !dayInFiscalYear fy d then
@@ -452,12 +452,12 @@ def bankTurnoverRawBani (c : BankTurnoverComponents) : Bani :=
 
 /-- Non-negative bank turnover base (`max(0, raw)`): operational non-refundability modeling choice
     (verbatim `Art. 46^1(2)` contains signed net components without an explicit floor sentence). -/
-def bankTurnoverBaseBani (c : BankTurnoverComponents) : Rat :=
+def bankTurnoverBaseExactBani (c : BankTurnoverComponents) : Rat :=
   RatUtil.clampNonneg ((bankTurnoverRawBani c : Int) : Rat)
 
 /-- Exact bank turnover tax (`rate * max(0, turnover)`) in `Rat` bani (`Art. 46^1(1)-(2)`). -/
 def bankTurnoverTax (r : Rate) (c : BankTurnoverComponents) : Rat :=
-  r.toRat * bankTurnoverBaseBani c
+  r.toRat * bankTurnoverBaseExactBani c
 
 /-- Standard cumulative quarterly due amount (`Art. 46^1(4)`): cumulative YTD minus prior cumulative owed. -/
 def bankQuarterlyDue (cumCurrentBani cumPriorBani : Rat) : Rat :=
@@ -465,13 +465,13 @@ def bankQuarterlyDue (cumCurrentBani cumPriorBani : Rat) : Rat :=
 
 /-- `Art. 46^1(4^1)` split-base annual 2025 tax for a `4%` H2 bank:
     `2% * max(0, H1) + 4% * max(0, H2)` (Div 1: H2 `4%` applies ONLY to H2 turnover; negative H1 cannot erode H2). -/
-def bank2025SplitBaseAnnualTax (h1Components h2Components : BankTurnoverComponents) : Rat :=
+def bankSplitBaseAnnualTax (h1Components h2Components : BankTurnoverComponents) : Rat :=
   bankTurnoverTax bankRate2Pct h1Components + bankTurnoverTax bankRate4Pct h2Components
 
 /-- `Art. 46^1(4^2)` guarded H1 2025 rectificative adjustment (Div 9 resolution):
     Applies ONLY when `paysFourPercentLitA = true`, `2025-07-01 ≤ operationDay ≤ 2025-12-31`, and
     `affectsH1Elements = true`, returning the exact `2%` recalculation delta (`some delta`) or `none` if out of scope. -/
-def evalBank2025H1Adjustment (paysFourPercentLitA : Bool) (operationDay : Day)
+def evalBankH1Adjustment (paysFourPercentLitA : Bool) (operationDay : Day)
     (affectsH1Elements : Bool) (h1Original h1Adjusted : BankTurnoverComponents) : Option Rat :=
   if paysFourPercentLitA && affectsH1Elements &&
      decide (ymd 2025 7 1 ≤ operationDay ∧ operationDay ≤ ymd 2025 12 31) then
@@ -511,27 +511,27 @@ def bankTaxNominalDeadline (year : Nat) : Quarter → Day
     - `lit. a)` Q1–Q3: 25th of the calendar month following the quarter end.
     - `lit. b)` Q4: 25 March of the year following the year in which the fiscal year ends
       (verbatim `"până la data de 25 martie inclusiv a anului următor"`, with no 3-month substitution). -/
-def bankTaxNominalDeadlineForFY (fy : FiscalYear) (q : Quarter) : Day :=
+def bankTaxNominalDeadlineForFiscalYear (fy : FiscalYear) (q : Quarter) : Day :=
   if !fy.isModified then bankTaxNominalDeadline fy.startYear q
   else match q with
-    | .q1 | .q2 | .q3 => nextMonth25 (fyQuarterBounds fy q).2
+    | .q1 | .q2 | .q3 => nextMonth25 (fiscalYearQuarterBounds fy q).2
     | .q4 =>
         let (ey, _, _) := Core.dayToYmd (fy.endDayExcl - 1)
         ymd (ey + 1) 3 25
 
 /-- Effective bank turnover tax deadline rolled via `centralBudgetEffectiveDeadline`
-    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.nextWorkingDayVerdict`). -/
-def bankTaxEffectiveDeadline (year : Nat) (q : Quarter)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  if (fyQuarterBounds (calendarFY year) q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). -/
+def evalBankTaxEffectiveDeadline (year : Nat) (q : Quarter)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  if (fiscalYearQuarterBounds (mkCalendarFiscalYear year) q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
   else centralBudgetEffectiveDeadline (bankTaxNominalDeadline year q) holidays
 
 /-- Effective bank turnover tax deadline for any calendar or modified FY
-    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.nextWorkingDayVerdict`). -/
-def bankTaxEffectiveDeadlineForFY (fy : FiscalYear) (q : Quarter)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  if (fyQuarterBounds fy q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
-  else centralBudgetEffectiveDeadline (bankTaxNominalDeadlineForFY fy q) holidays
+    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). -/
+def bankTaxEffectiveDeadlineForFiscalYear (fy : FiscalYear) (q : Quarter)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  if (fiscalYearQuarterBounds fy q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+  else centralBudgetEffectiveDeadline (bankTaxNominalDeadlineForFiscalYear fy q) holidays
 
 /-- End-to-end single-period `Art. 46^1` evaluator. A reference day before `bankWindowStart` is before
     coverage, whatever the other facts say. -/
@@ -539,7 +539,7 @@ def evalBankTurnoverTax (entity : BankEntityKind) (fy : FiscalYear) (refDay : Da
     (priorYearObs : List MarketShareObservation) (c : BankTurnoverComponents) : Verdict Rat :=
   if refDay < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
   else if !entity.inScope then .value 0
-  else match bankTaxRateForFY fy refDay priorYearObs with
+  else match bankTaxRateForFiscalYear fy refDay priorYearObs with
     | .value r => .value (bankTurnoverTax r c)
     | .blocked b => .blocked b
     | .ask _ _ _ => .blocked (.outOfScope 4601)
@@ -580,7 +580,7 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarte
     .blocked (.conflict 4601 q.toNat)
   else if !entity.inScope then
     .value { appliedRate := none, taxableBaseBani := 0, cumulativeTaxBani := 0, taxDueBani := 0 }
-  else match bankTaxRateForFY fy refDay priorYearObs with
+  else match bankTaxRateForFiscalYear fy refDay priorYearObs with
     | .blocked b => .blocked b
     | .ask _ _ _ => .blocked (.outOfScope 4601)
     | .value r =>
@@ -612,16 +612,16 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarte
                           | none => .blocked (.missing [.transitionalAct 460141])
                           | some tH2 =>
                               .value (r,
-                                      bankTurnoverBaseBani cumOrH1Turnover +
-                                        bankTurnoverBaseBani tH2 +
-                                        bankTurnoverBaseBani t26,
+                                      bankTurnoverBaseExactBani cumOrH1Turnover +
+                                        bankTurnoverBaseExactBani tH2 +
+                                        bankTurnoverBaseExactBani t26,
                                       bankTurnoverTax bankRate2Pct cumOrH1Turnover +
                                         bankTurnoverTax r25H2 tH2 +
                                         bankTurnoverTax r t26)
                         else
                           .value (r,
-                                  bankTurnoverBaseBani cumOrH1Turnover +
-                                    bankTurnoverBaseBani t26,
+                                  bankTurnoverBaseExactBani cumOrH1Turnover +
+                                    bankTurnoverBaseExactBani t26,
                                   bankTurnoverTax r25H2 cumOrH1Turnover +
                                     bankTurnoverTax r t26)
           else if isPostJul2025SplitPeriod && r == bankRate4Pct then
@@ -629,16 +629,16 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarte
             | none => .blocked (.missing [.transitionalAct 460141])
             | some h2 =>
                 .value (bankRate4Pct,
-                        bankTurnoverBaseBani cumOrH1Turnover + bankTurnoverBaseBani h2,
-                        bank2025SplitBaseAnnualTax cumOrH1Turnover h2)
+                        bankTurnoverBaseExactBani cumOrH1Turnover + bankTurnoverBaseExactBani h2,
+                        bankSplitBaseAnnualTax cumOrH1Turnover h2)
           else if isPostJul2025SplitPeriod then
             let base := match h2_2025Turnover with
-              | none => bankTurnoverBaseBani cumOrH1Turnover
+              | none => bankTurnoverBaseExactBani cumOrH1Turnover
               | some h2 =>
                   RatUtil.clampNonneg (((bankTurnoverRawBani cumOrH1Turnover + bankTurnoverRawBani h2 : Int) : Rat))
             .value (r, base, r.toRat * base)
           else
-            .value (r, bankTurnoverBaseBani cumOrH1Turnover, bankTurnoverTax r cumOrH1Turnover)
+            .value (r, bankTurnoverBaseExactBani cumOrH1Turnover, bankTurnoverTax r cumOrH1Turnover)
         match cumBaseTax, priorTaxVerdict with
         | .blocked b, _ => .blocked b
         | _, .blocked b => .blocked b
@@ -721,7 +721,7 @@ deriving DecidableEq, Repr
     ceased during quarter `q` (`Art. 46^2(1^5)`): if activity stopped mid-quarter (e.g. 15 May in Q2),
     quarter `q` itself is already the cessation quarter, so quarter `q + 1` enters
     `.ceasedQualifyingActivityInPriorOrEarlierQuarter` with no extra quarter of ICAS! -/
-def advanceIcasActivityState (prior : PriorQuarterActivityStatus)
+def evalAdvanceIcasActivityState (prior : PriorQuarterActivityStatus)
     (conductedNonExemptQualifyingInQuarter : Bool)
     (ceasedDuringQuarter : Bool := false) : PriorQuarterActivityStatus :=
   if conductedNonExemptQualifyingInQuarter then
@@ -781,7 +781,7 @@ def icasTemporalApplicability (fy : FiscalYear) : Verdict IcasTemporalRegime :=
 /-- Exact `Art. 46^2(1^3)` exemption verdict for a quarter profile (Div 4 & D2 resolution):
     checks ONLY actually conducted activities (`activeCaensInQuarter`), so dormant secondary CAENs listed
     in the constitutive act (`secondaryCaens`) do NOT defeat the `(1^3)` ancillary retail exemption! -/
-def evalPara1_sup3_Exemption (prof : IcasQuarterProfile)
+def evalPara1s3Exemption (prof : IcasQuarterProfile)
     (mixedPolicy : Option Para1s3MixedPolicy := none) : Verdict Bool :=
   let structuralEligible :=
     !isIcasQualifyingCaen prof.principalCaen &&
@@ -838,7 +838,7 @@ def evalIcasLiability (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
                         match st with
                         | .foreignWithoutPermanentEstablishment _ (some true) => .value (some .foreignWithoutPermanentEstablishment)
                         | _ => .value (some .general)
-              else match evalPara1_sup3_Exemption prof mixedPolicy with
+              else match evalPara1s3Exemption prof mixedPolicy with
                 | .blocked b => .blocked b
                 | .ask _ _ _ => .blocked (.disputed 460213)
                 | .value true => .value none -- Art. 46^2(1^3)
@@ -893,7 +893,7 @@ deriving DecidableEq, Repr
 
 /-- Exact `Art. 46^2(1^1)` & `(8)` `VT` computation for non-residents without PE: sums documented values of
     non-ANRE listed-CAEN supplies on Romanian territory or removing goods from Romania. -/
-def foreignNonPeVtBani (supplies : List ForeignSupplyRecord) : Bani :=
+def foreignNonPermanentEstablishmentVtBani (supplies : List ForeignSupplyRecord) : Bani :=
   (supplies.filter fun s =>
     isIcasQualifyingCaen s.caen &&
     (s.onRomanianTerritory || s.removesGoodsFromRomania) &&
@@ -997,7 +997,7 @@ def icasFromRawBase (rawBase : Bani) (negPolicy : NegativeBasePolicy := .floorAt
     .value (icasRate.toRat * ((rawBase : Int) : Rat))
 
 /-- Exact cumulative ICAS (`0.5% * max(0, VT - Vs - I - A)`) in `Rat` bani (`Art. 46^2(2)`). -/
-def icasCumulativeTax (ind : IcasIndicators) : Rat :=
+def evalIcasCumulativeTaxExactBani (ind : IcasIndicators) : Rat :=
   icasRate.toRat * RatUtil.clampNonneg ((icasRawBaseBani ind : Int) : Rat)
 
 /-- Quarterly ICAS payable (`Art. 46^2(4)`): cumulative YTD minus prior cumulative owed. -/
@@ -1038,7 +1038,7 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
     (modFy2025StartDay : Option Day := none)
     (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
-  let periodEndDay := (fyQuarterBounds fy q).2
+  let periodEndDay := (fiscalYearQuarterBounds fy q).2
   if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
@@ -1054,7 +1054,7 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
                   match foreignSupplies with
                   | none => .blocked (.missing [.transitionalAct 460201])
                   | some supplies =>
-                      let vt := foreignNonPeVtBani supplies
+                      let vt := foreignNonPermanentEstablishmentVtBani supplies
                       let vs := sumVsLines vsLines
                       let iVal := computeIndicatorI cutoff periodEndDay assets
                       let aVal := computeIndicatorA cutoff periodEndDay assets
@@ -1083,14 +1083,14 @@ def calendarAnnualCitReturnDay (year : Nat) : Day :=
       for modified FY blocks with `.missing [.transitionalAct 4202]` when `annualCitReturnDay = none`. -/
 def icasNominalDeadlineVerdict (regime : IcasRegime) (fy : FiscalYear) (q : Quarter)
     (annualCitReturnDay : Option Day := none) : Verdict Day :=
-  if (fyQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
+  if (fiscalYearQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   match regime with
   | .priorArt18s3Og3 => .blocked (.missing [.historicalText 1803 0])
   | .foreignWithoutPermanentEstablishment =>
-      .value (nextMonth25 (fyQuarterBounds fy q).2)
+      .value (nextMonth25 (fiscalYearQuarterBounds fy q).2)
   | .general =>
       match q with
-      | .q1 | .q2 | .q3 => .value (nextMonth25 (fyQuarterBounds fy q).2)
+      | .q1 | .q2 | .q3 => .value (nextMonth25 (fiscalYearQuarterBounds fy q).2)
       | .q4 =>
           match annualCitReturnDay with
           | some d => .value d
@@ -1099,11 +1099,11 @@ def icasNominalDeadlineVerdict (regime : IcasRegime) (fy : FiscalYear) (q : Quar
               else .blocked (.missing [.transitionalAct 4202])
 
 /-- Effective ICAS deadline rolled via `centralBudgetEffectiveDeadline`
-    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.nextWorkingDayVerdict`). -/
+    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). -/
 def icasEffectiveDeadline (regime : IcasRegime) (fy : FiscalYear) (q : Quarter)
     (annualCitReturnDay : Option Day := none)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  if (fyQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  if (fiscalYearQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   match icasNominalDeadlineVerdict regime fy q annualCitReturnDay with
   | .value d => centralBudgetEffectiveDeadline d holidays
   | .blocked b => .blocked b
@@ -1131,7 +1131,7 @@ def AssetDisposalReason.isSafeHarbor : AssetDisposalReason → Bool
   | .legalObligation => true
 
 /-- Minimum statutory retention period in months (`min(usefulLifeMonths / 2, 60)`). -/
-def icasMinRetentionMonths (usefulLifeMonths : Nat) : Rat :=
+def evalIcasMinRetentionMonths (usefulLifeMonths : Nat) : Rat :=
   RatUtil.minRat ((usefulLifeMonths : Rat) / 2) 60
 
 /-- Whether the holding obligation (`min(usefulLife/2, 5 years)`) was breached. -/
@@ -1146,11 +1146,11 @@ structure RetentionBreachConsequence where
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(11)`: accessories unconditional, rectificative return `"dupa caz"`. -/
-def art46_sup2_11_consequence : RetentionBreachConsequence :=
+def art46s2Para11Consequence : RetentionBreachConsequence :=
   { recomputeTax := true, accessoriesAlways := true, rectifyingReturnAlways := false }
 
 /-- `Art. 45(21^1)` (post-sunset survival): accessories `"dupa caz"`, rectificative return unconditional. -/
-def art45_21_sup1_consequence : RetentionBreachConsequence :=
+def art45Para21s1Consequence : RetentionBreachConsequence :=
   { recomputeTax := true, accessoriesAlways := false, rectifyingReturnAlways := true }
 
 /-- Exact ICAS early-disposal clawback principal (`Art. 46^2(11)` & `Art. 45(21^1)` — D6 resolution):
@@ -1179,7 +1179,7 @@ structure RetentionClawbackResult where
 deriving DecidableEq, Repr
 
 /-- Evaluates early-disposal recalculation and attaches the exact verbatim consequence
-    (`art46_sup2_11_consequence` in-force vs `art45_21_sup1_consequence` post-sunset survival). -/
+    (`art46s2Para11Consequence` in-force vs `art45Para21s1Consequence` post-sunset survival). -/
 def evalRetentionClawback (postSunsetArt45_21_sup1 : Bool) (usefulLifeMonths heldMonths : Nat)
     (originalRawBaseBani : Bani) (deductedBani : Nat)
     (reason : AssetDisposalReason)
@@ -1193,7 +1193,7 @@ def evalRetentionClawback (postSunsetArt45_21_sup1 : Bool) (usefulLifeMonths hel
         .value {
           breached := true,
           clawbackBani := claw,
-          consequence := some (if postSunsetArt45_21_sup1 then art45_21_sup1_consequence else art46_sup2_11_consequence) }
+          consequence := some (if postSunsetArt45_21_sup1 then art45Para21s1Consequence else art46s2Para11Consequence) }
 
 /-! ### 4.2 Non-Residents Without PE: DTT, Representative, `1,000,000 EUR` Guarantee & Sanctions (`Art. 46^2(12)-(22)`) -/
 
@@ -1202,7 +1202,7 @@ def icasCoveredByDoubleTaxTreaty : Bool := false
 
 /-- `Art. 46^2(13)`: Non-EU non-residents without PE MUST appoint a fiscal representative (`some true`);
     EU non-residents without PE may comply directly (`some false`); others `none`. -/
-def icasRequiresFiscalRepresentative : IcasEntityStatus → Option Bool
+def evalIcasRequiresFiscalRepresentative : IcasEntityStatus → Option Bool
   | .foreignWithoutPermanentEstablishment eu _ => some (!eu)
   | _ => none
 
@@ -1218,7 +1218,7 @@ def IcasFiscalRepresentative.eligible (rep : IcasFiscalRepresentative) : Bool :=
   rep.isRoLegalPerson && rep.hasRoFiscalDomicile
 
 /-- Statutory consequence under `Art. 46^2(14)-(15)`: bound & jointly and severally liable once eligible and accepted. -/
-def IcasFiscalRepresentative.boundAndJointlyLiable (rep : IcasFiscalRepresentative) : Bool :=
+def IcasFiscalRepresentative.isBoundAndJointlyLiable (rep : IcasFiscalRepresentative) : Bool :=
   rep.eligible && rep.acceptedByAnaf
 
 /-- `Art. 46^2(16)`: Acceptable forms of guarantee. -/
@@ -1228,25 +1228,25 @@ inductive GuaranteeForm where
 deriving DecidableEq, Repr
 
 /-- `Art. 46^2(16)`: Statutory `1,000,000 EUR` guarantee quantum. -/
-def icasGuaranteeEur : Nat := 1000000
+def evalIcasGuaranteeEur : Nat := 1000000
 
 /-- Exact RON equivalent (in bani) of `1,000,000 EUR` at the BNR rate on constitution day (`Art. 46^2(16)`).
     Blocks cleanly with `.missing [.bnrFixingCloseFiscalYear]` when the BNR fixing is missing (Div 12 resolution). -/
-def icasGuaranteeBaniVerdict (bnrOnConstitutionDay : Option BnrRate) : Verdict Nat :=
+def evalIcasGuaranteeBaniVerdict (bnrOnConstitutionDay : Option BnrRate) : Verdict Nat :=
   match bnrOnConstitutionDay with
   | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
   | some rate => .value (10000 * rate.ron4)
 
 /-- `Art. 46^2(18)`: Guarantee constitution deadline (15 free days from registration under
     `CPF Art. 75` + `CPC Art. 181(1) pct. 2`, rolled to next working day). -/
-def icasGuaranteeConstitutionDeadline (registrationDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+def evalIcasGuaranteeConstitutionDeadline (registrationDay : Day)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   freeDaysDeadline registrationDay 15 holidays
 
 /-- `Art. 46^2(19)`: Last timely payment day before guarantee execution (30 free days from
     `statutoryDueDay` under `CPF Art. 75` + `CPC Art. 181(1) pct. 2`, rolled to next working day). -/
 def icasGuaranteeExecutionGraceLastDay (statutoryDueDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   freeDaysDeadline statutoryDueDay 30 holidays
 
 /-- `Art. 46^2(19)`: Whether ANAF executes the guarantee as of evaluation day `evalDay` (D7 + CPC Art. 181):
@@ -1254,8 +1254,8 @@ def icasGuaranteeExecutionGraceLastDay (statutoryDueDay : Day)
     returns `.value true` ONLY when `declaredUnpaidTaxBani > 0`, `graceLastDay < evalDay` on BOTH the
     unpaid and paid branches, AND no timely payment occurred on or before `graceLastDay`
     (`paidOn = none` or `graceLastDay < p`); blocks cleanly outside holiday calendar coverage. -/
-def icasGuaranteeExecuted (statutoryDueDay evalDay : Day) (declaredUnpaidTaxBani : Nat)
-    (paidOn : Option Day) (holidays : List Day := roHolidays2025_2032) : Verdict Bool :=
+def evalIcasGuaranteeExecuted (statutoryDueDay evalDay : Day) (declaredUnpaidTaxBani : Nat)
+    (paidOn : Option Day) (holidays : List Day := roHolidaysFullSpan) : Verdict Bool :=
   Core.Verdict.bind (icasGuaranteeExecutionGraceLastDay statutoryDueDay holidays) fun graceLastDay =>
     .value (
       decide (0 < declaredUnpaidTaxBani) &&
@@ -1266,8 +1266,8 @@ def icasGuaranteeExecuted (statutoryDueDay evalDay : Day) (declaredUnpaidTaxBani
 
 /-- `Art. 46^2(20)`: Guarantee replenishment deadline (15 free days from replenishment decision
     communication under `CPF Art. 75` + `CPC Art. 181(1) pct. 2`, rolled to next working day). -/
-def icasGuaranteeReplenishDeadline (decisionCommDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+def evalIcasGuaranteeReplenishDeadline (decisionCommDay : Day)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   freeDaysDeadline decisionCommDay 15 holidays
 
 /-- `Art. 46^2(21)-(22)`: Non-compliance sanction prohibiting customs/excise formalities & notifying customs. -/
@@ -1304,15 +1304,15 @@ def isExemptFromImcaArt45_21 (bank : BankEntityKind) (oilGasLiableInFy : Bool) (
       bankActive || icasActive
 
 /-- `Art. 45(21)` IMCA applicability filter: any taxpayer under `Art. 46^1` OR `Art. 46^2` is exempt from IMCA. -/
-def imcaApplicableWithTitleIIs1 (subjectTo46_sup1 subjectTo46_sup2 imcaOtherwiseApplicable : Bool) : Bool :=
+def isImcaApplicableWithTitleIIs1 (subjectTo46_sup1 subjectTo46_sup2 imcaOtherwiseApplicable : Bool) : Bool :=
   !(subjectTo46_sup1 || subjectTo46_sup2) && imcaOtherwiseApplicable
 
 /-- `Art. 45(21^2)`: Deductible ATAD ceiling (`1,000,000 EUR`) under `Art. 40^2(4)` to which excess borrowing
     costs financing `I`/`A` assets are allocated in subsequent fiscal years. -/
-def art45_21_sup2_AtadCapEur : Nat := 1000000
+def evalArt45Para21s2AtadCapEur : Nat := 1000000
 
 /-- Remaining `Art. 40^2(4)` ceiling after allocating `I`/`A`-related excess borrowing costs (`Art. 45(21^2)`). -/
-def art40_sup2_CeilingRemaining (ceilingAmount iaRelatedExcessCosts : Nat) : Nat :=
+def evalArt40s2CeilingRemaining (ceilingAmount iaRelatedExcessCosts : Nat) : Nat :=
   ceilingAmount - iaRelatedExcessCosts
 
 /-- `Art. 45(22)`: Individual member evaluation inside a corporate profit-tax fiscal group (never consolidated). -/
@@ -1321,7 +1321,7 @@ def evalFiscalGroupIndividual {α β : Type} (assess : α → β) (members : Lis
 
 /-- `Art. 45(23)` statutory redirection: from FY 2025 / modified FY starting in 2025, `Art. 40^2` references
     to `Art. 18^3(2)` and `(9)` redirect to `Art. 46^2(2)` and `Art. 46^2(7)` respectively (NOT `(9) -> (9)`!). -/
-def redirectArt18_sup3_InArt40_sup2 (fy : FiscalYear) (refPara : Desig) : Option NodePath :=
+def redirectArt18s3InArt40s2 (fy : FiscalYear) (refPara : Desig) : Option NodePath :=
   if fy.startYear < 2025 then none
   else if refPara == 200 then some { art := 4602, para := 200 }
   else if refPara == 900 then some { art := 4602, para := 700 }
@@ -1339,9 +1339,9 @@ Adjudicated resolutions integrated:
 - **Div 7**: Expose BOTH nominal deadlines (`May 30`, `Sep 30`, `Dec 31`) AND `CpfBridge` rolled effective deadlines!
 -/
 
-def buildingLuxuryThresholdLei : Nat := 2500000
+def evalBuildingLuxuryThresholdLei : Nat := 2500000
 def buildingLuxuryThresholdBani : Nat := 250000000
-def carLuxuryThresholdLei : Nat := 375000
+def evalCarLuxuryThresholdLei : Nat := 375000
 def carLuxuryThresholdBani : Nat := 37500000
 def carLuxuryPeriodYears : Nat := 5
 
@@ -1434,7 +1434,7 @@ def HighValueBuilding.withNotification (b : HighValueBuilding) (n : LocalBuildin
     { b with communicatedTaxableValueBani := none, localNotificationInvalid := true }
 
 /-- Helper constructor for a sole-owned (`1/1`) residential building. -/
-def soleOwnedBuilding (ownerKind : TitleXs1TaxpayerKind) (locatedInRomania isResidentialArt453f
+def evalSoleOwnedBuilding (ownerKind : TitleXs1TaxpayerKind) (locatedInRomania isResidentialArt453f
     ownedOnDec31PriorYear : Bool) (taxableValueArt457Bani : Nat)
     (communicatedTaxableValueBani : Option Nat := none) : HighValueBuilding :=
   { ownerKind := ownerKind
@@ -1452,7 +1452,7 @@ def soleOwnedBuilding (ownerKind : TitleXs1TaxpayerKind) (locatedInRomania isRes
 def HighValueBuilding.shareRat (b : HighValueBuilding) : Rat :=
   (b.shareNum : Rat) / (b.shareDen : Rat)
 
-def buildingExcessBani (taxableValueBani : Nat) : Rat :=
+def buildingExcessExactBani (taxableValueBani : Nat) : Rat :=
   RatUtil.clampNonneg ((taxableValueBani : Rat) - (buildingLuxuryThresholdBani : Rat))
 
 /-- Exact Gold evaluator for residential building special tax (`Arts. 500^1(1)(a), 500^2(a), 500^3(1)` — D8):
@@ -1487,9 +1487,9 @@ def evalBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
                 | .ask _ _ _ => .blocked (.outOfScope 50002)
                 | .value r =>
                     if b.shareNum == b.shareDen then
-                      .value (r.toRat * buildingExcessBani commVal)
+                      .value (r.toRat * buildingExcessExactBani commVal)
                     else
-                      .value (r.toRat * (buildingExcessBani commVal * b.shareRat))
+                      .value (r.toRat * (buildingExcessExactBani commVal * b.shareRat))
 
 /-- Passenger car record (`Art. 500^1(1) lit. b)`). -/
 structure HighValueCar where
@@ -1503,7 +1503,7 @@ deriving DecidableEq, Repr
 def carWithinFiveYearWindow (handoverYear taxYear : Nat) : Bool :=
   decide (handoverYear ≤ taxYear ∧ taxYear < handoverYear + carLuxuryPeriodYears)
 
-def carExcessBani (acquisitionValueBani : Nat) : Rat :=
+def carExcessExactBani (acquisitionValueBani : Nat) : Rat :=
   RatUtil.clampNonneg ((acquisitionValueBani : Rat) - (carLuxuryThresholdBani : Rat))
 
 /-- Exact Gold evaluator for luxury passenger car special tax (`Arts. 500^1(1)(b), 500^2(b), 500^3(1)`). -/
@@ -1516,7 +1516,7 @@ def evalCarSpecialTax (taxYear : Nat) (c : HighValueCar) : Verdict Rat :=
   else match titleXs1RateForYear taxYear with
     | .blocked why => .blocked why
     | .ask _ _ _ => .blocked (.outOfScope 50002)
-    | .value r => .value (r.toRat * carExcessBani c.acquisitionValueBani)
+    | .value r => .value (r.toRat * carExcessExactBani c.acquisitionValueBani)
 
 /-- Portfolio total across multiple cars (each car tested individually against `375,000 lei`). -/
 def evalCarPortfolioSpecialTax (taxYear : Nat) (cars : List HighValueCar) : Verdict Rat :=
@@ -1537,18 +1537,18 @@ def localAuthorityNoticeNominalDeadline (taxYear : Nat) : Day := ymd (taxYear : 
 def buildingSpecialTaxNominalDeadline (taxYear : Nat) : Day := ymd (taxYear : Int) 9 30
 def carSpecialTaxNominalDeadline (taxYear : Nat) : Day := ymd (taxYear : Int) 12 31
 
-/-- Effective Title X^1 deadlines rolled via `CpfBridge.nextWorkingDayVerdict` (Div 7 resolution). -/
-def localAuthorityNoticeEffectiveDeadline (taxYear : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (localAuthorityNoticeNominalDeadline taxYear) holidays
+/-- Effective Title X^1 deadlines rolled via `CpfBridge.evalNextWorkingDayVerdict` (Div 7 resolution). -/
+def evalLocalAuthorityNoticeEffectiveDeadline (taxYear : Nat)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  evalNextWorkingDayVerdict (localAuthorityNoticeNominalDeadline taxYear) holidays
 
 def buildingSpecialTaxEffectiveDeadline (taxYear : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (buildingSpecialTaxNominalDeadline taxYear) holidays
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  evalNextWorkingDayVerdict (buildingSpecialTaxNominalDeadline taxYear) holidays
 
 def carSpecialTaxEffectiveDeadline (taxYear : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (carSpecialTaxNominalDeadline taxYear) holidays
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  evalNextWorkingDayVerdict (carSpecialTaxNominalDeadline taxYear) holidays
 
 /-!
 ## 7. Public `Ask RoFiscal` Entrypoints (Structured Legal Verdicts)
@@ -1575,21 +1575,21 @@ deriving DecidableEq
       `fy.startDay < 2025-07-01`) `h2_2025Turnover`.
     - Enforces `Art. 46^1(4^1)` split-base within `2025` and requires explicit `priorQuartersTaxBani` for `Q2–Q4`
       (`Art. 46^1(4)`). -/
-def askBankTurnoverTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarter) (refDay : Day)
+def evalBankTurnoverTaxQuote (entity : BankEntityKind) (fy : FiscalYear) (q : Quarter) (refDay : Day)
     (priorYearObs : List MarketShareObservation)
     (cumOrH1Turnover : BankTurnoverComponents)
     (h2_2025Turnover : Option BankTurnoverComponents := none)
     (priorQuartersTaxBani : Option Rat := none)
     (turnover2026 : Option BankTurnoverComponents := none)
     (prior2024Obs : Option (List MarketShareObservation) := none)
-    (holidays : List Day := roHolidays2025_2032) : Verdict BankTaxQuote :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict BankTaxQuote :=
   match evalBankQuarterlyTax entity fy q refDay priorYearObs cumOrH1Turnover h2_2025Turnover
       priorQuartersTaxBani turnover2026 prior2024Obs with
   | .blocked b => .blocked b
   | .ask _ _ _ => .blocked (.outOfScope 4601)
   | .value res =>
-      let nom := bankTaxNominalDeadlineForFY fy q
-      match bankTaxEffectiveDeadlineForFY fy q holidays with
+      let nom := bankTaxNominalDeadlineForFiscalYear fy q
+      match bankTaxEffectiveDeadlineForFiscalYear fy q holidays with
       | .blocked b => .blocked b
       | .ask _ _ _ => .blocked (.outOfScope 4601)
       | .value eff =>
@@ -1623,7 +1623,7 @@ deriving DecidableEq, Repr
       (blocking `.missing [.transitionalAct 460204]` on `none`, per `Art. 46^2(4)`, B2!).
     - Computes deadlines from actual modified-FY quarter ends and verbatim `Art. 42(1)` `25 June 2027` Q4 (B3!).
     - Blocks on `foreignSupplies = none` for non-residents without PE (`Art. 46^2(1^1)`, B4!). -/
-def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : FiscalYear) (q : Quarter)
+def evalIcasTurnoverTaxQuote (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : FiscalYear) (q : Quarter)
     (vtLines : List IcasVtLine) (vsLines : List IcasVsLine) (assets : List IcasAssetRecord)
     (foreignSupplies : Option (List ForeignSupplyRecord) := none)
     (priorQuartersTaxBani : Option Rat := none)
@@ -1631,8 +1631,8 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
     (modFy2025StartDay : Option Day := none)
     (mixedPolicy : Option Para1s3MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero)
-    (holidays : List Day := roHolidays2025_2032) : Verdict IcasTaxQuote :=
-  let periodEndDay := (fyQuarterBounds fy q).2
+    (holidays : List Day := roHolidaysFullSpan) : Verdict IcasTaxQuote :=
+  let periodEndDay := (fiscalYearQuarterBounds fy q).2
   if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
@@ -1662,7 +1662,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
                     match foreignSupplies with
                     | none => .blocked (.missing [.transitionalAct 460201])
                     | some supplies =>
-                        let vt := foreignNonPeVtBani supplies
+                        let vt := foreignNonPermanentEstablishmentVtBani supplies
                         let vs := sumVsLines vsLines
                         let iVal := computeIndicatorI cutoff periodEndDay assets
                         let aVal := computeIndicatorA cutoff periodEndDay assets
@@ -1705,9 +1705,9 @@ deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint for `Arts. 500^1–500^3` high-value residential building special tax (D8):
     uses `communicatedTaxableValueBani` (per verbatim `Art. 500^2(a)`), blocking if `none` for in-scope buildings! -/
-def askBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
+def evalBuildingSpecialTaxQuote (taxYear : Nat) (b : HighValueBuilding)
     (communicatedTaxableValueBani : Option Nat := b.communicatedTaxableValueBani)
-    (holidays : List Day := roHolidays2025_2032) : Verdict LuxuryTaxQuote :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict LuxuryTaxQuote :=
   match evalBuildingSpecialTax taxYear b communicatedTaxableValueBani,
         buildingSpecialTaxEffectiveDeadline taxYear holidays with
   | .value tax, .value eff =>
@@ -1721,8 +1721,8 @@ def askBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
   | _, _ => .blocked (.outOfScope 50002)
 
 /-- Public `Ask RoFiscal` entrypoint for `Arts. 500^1–500^3` high-value passenger car special tax. -/
-def askCarSpecialTax (taxYear : Nat) (c : HighValueCar)
-    (holidays : List Day := roHolidays2025_2032) : Verdict LuxuryTaxQuote :=
+def evalCarSpecialTaxQuote (taxYear : Nat) (c : HighValueCar)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict LuxuryTaxQuote :=
   match evalCarSpecialTax taxYear c, carSpecialTaxEffectiveDeadline taxYear holidays with
   | .value tax, .value eff =>
       .value {
@@ -1741,14 +1741,14 @@ def askCarSpecialTax (taxYear : Nat) (c : HighValueCar)
 /-- Bank turnover tax is always non-negative (`Art. 46^1(1)-(2)`). -/
 theorem bankTurnoverTax_nonneg (r : Rate) (c : BankTurnoverComponents) :
     0 ≤ bankTurnoverTax r c := by
-  unfold bankTurnoverTax bankTurnoverBaseBani
+  unfold bankTurnoverTax bankTurnoverBaseExactBani
   exact Rat.mul_nonneg (rate_toRat_nonneg r) (RatUtil.clampNonneg_nonneg _)
 
 /-- Bank turnover tax is monotone in raw turnover (`Art. 46^1(2)`). -/
 theorem bankTurnoverTax_mono (r : Rate) (c1 c2 : BankTurnoverComponents)
     (h : bankTurnoverRawBani c1 ≤ bankTurnoverRawBani c2) :
     bankTurnoverTax r c1 ≤ bankTurnoverTax r c2 := by
-  unfold bankTurnoverTax bankTurnoverBaseBani
+  unfold bankTurnoverTax bankTurnoverBaseExactBani
   apply rat_mul_le_mul_of_nonneg_left (rate_toRat_nonneg r)
   apply ratNonNeg_mono
   exact Rat.intCast_le_intCast.mpr h
@@ -1785,22 +1785,22 @@ theorem bankRate_from_2027_waits_for_an_act (d : Day) (obs : List MarketShareObs
 theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (prof : IcasQuarterProfile)
     (ind : IcasIndicators) :
     bankTaxRateByDay (ymd 2024 12 31) [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalBankTurnoverTax .nonCreditInstitution (calendarFY 2024) (ymd 2024 9 30) [] zeroBankTurnover =
+    evalBankTurnoverTax .nonCreditInstitution (mkCalendarFiscalYear 2024) (ymd 2024 9 30) [] zeroBankTurnover =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalIcasCumulativeTax st prof (calendarFY 2024) ind = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    evalIcasCumulativeTax st prof (mkCalendarFiscalYear 2024) ind = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   refine ⟨by decide +kernel, by decide +kernel, ?_⟩
-  unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability calendarFY
+  unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability mkCalendarFiscalYear
   simp [Core.Verdict.bind, icasFirstCoveredDay]
 
 /-- A bank or ICAS quarter that ends before 1 January 2025 has no deadline the stored law sets: the fourth
     quarter of 2024 is before coverage, while the first quarter of 2025 and a 2025 quarter of a modified fiscal
     year that began in 2024 have their deadlines. -/
 theorem bank_and_icas_deadlines_start_with_coverage :
-    let mod24 := modifiedFY 2024 7 1 2025 7 1
-    bankTaxEffectiveDeadline 2024 .q4 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    bankTaxEffectiveDeadlineForFY mod24 .q2 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    bankTaxEffectiveDeadlineForFY mod24 .q3 = .value (ymd 2025 4 25) ∧
-    icasEffectiveDeadline .general (calendarFY 2024) .q4 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    let mod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
+    evalBankTaxEffectiveDeadline 2024 .q4 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    bankTaxEffectiveDeadlineForFiscalYear mod24 .q2 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    bankTaxEffectiveDeadlineForFiscalYear mod24 .q3 = .value (ymd 2025 4 25) ∧
+    icasEffectiveDeadline .general (mkCalendarFiscalYear 2024) .q4 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     icasNominalDeadlineVerdict .general mod24 .q2 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     icasNominalDeadlineVerdict .general mod24 .q3 none = .value (ymd 2025 4 25) := by
   decide +kernel
@@ -1810,10 +1810,10 @@ theorem bank_and_icas_deadlines_start_with_coverage :
     `.conflict 4601 16`! -/
 theorem bankRate_fy_2027_day_waits_for_an_act (fy : FiscalYear) (d : Day)
     (obs : List MarketShareObservation) (hin : dayInFiscalYear fy d = true) (h27 : ymd 2027 1 1 ≤ d) :
-    bankTaxRateForFY fy d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) := by
+    bankTaxRateForFiscalYear fy d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) := by
   have hcov : ¬ d < bankWindowStart :=
     Int.not_lt.mpr (Int.le_trans (show bankWindowStart ≤ ymd 2027 1 1 by decide +kernel) h27)
-  unfold bankTaxRateForFY
+  unfold bankTaxRateForFiscalYear
   simp only [hcov, hin, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   exact bankRate_from_2027_waits_for_an_act d obs h27
 
@@ -1826,12 +1826,12 @@ theorem quarterly_telescopes (t1 t2 t3 t4 : Rat) :
 
 /-- `Art. 46^1(4^1)` split-base protection: `2% * H1 + 4% * H2` saves exactly `2% * H1` vs retroactive `4%`. -/
 theorem bankTax_2025_split_savings (h1 h2 : BankTurnoverComponents) :
-    bank2025SplitBaseAnnualTax h1 h2 + bankTurnoverTax bankRate2Pct h1 =
+    bankSplitBaseAnnualTax h1 h2 + bankTurnoverTax bankRate2Pct h1 =
       bankTurnoverTax bankRate4Pct h1 + bankTurnoverTax bankRate4Pct h2 := by
   have h2 : bankRate2Pct = { num := 1, den := 50, den_pos := by decide } := by decide +kernel
   have h4 : bankRate4Pct = { num := 1, den := 25, den_pos := by decide } := by decide +kernel
   rw [h2, h4]
-  unfold bank2025SplitBaseAnnualTax bankTurnoverTax Rate.toRat
+  unfold bankSplitBaseAnnualTax bankTurnoverTax Rate.toRat
   rw [h2, h4]
   have h24 : ((1 : Nat) : Rat) / (50 : Rat) + ((1 : Nat) : Rat) / (50 : Rat) = ((1 : Nat) : Rat) / (25 : Rat) := by
     decide +kernel
@@ -1839,24 +1839,24 @@ theorem bankTax_2025_split_savings (h1 h2 : BankTurnoverComponents) :
 
 /-- Cumulative ICAS is always non-negative (`Art. 46^2(2)`). -/
 theorem icasCumulativeTax_nonneg (ind : IcasIndicators) :
-    0 ≤ icasCumulativeTax ind := by
-  unfold icasCumulativeTax
+    0 ≤ evalIcasCumulativeTaxExactBani ind := by
+  unfold evalIcasCumulativeTaxExactBani
   exact Rat.mul_nonneg (rate_toRat_nonneg icasRate) (RatUtil.clampNonneg_nonneg _)
 
 /-- Cumulative ICAS is monotone in `VT` and antitone in `I` and `A` (`Art. 46^2(2)`). -/
 theorem icasCumulativeTax_mono_vt_antitone_IA (ind : IcasIndicators) (vt' i' a' : Bani)
     (hvt : ind.vtBani ≤ vt') (hi : ind.iAssetsInProgressBani ≤ i')
     (ha : ind.aDepreciationPost2025Bani ≤ a') :
-    icasCumulativeTax ind ≤ icasCumulativeTax { ind with vtBani := vt' } ∧
-    icasCumulativeTax { ind with iAssetsInProgressBani := i', aDepreciationPost2025Bani := a' } ≤
-      icasCumulativeTax ind := by
+    evalIcasCumulativeTaxExactBani ind ≤ evalIcasCumulativeTaxExactBani { ind with vtBani := vt' } ∧
+    evalIcasCumulativeTaxExactBani { ind with iAssetsInProgressBani := i', aDepreciationPost2025Bani := a' } ≤
+      evalIcasCumulativeTaxExactBani ind := by
   constructor
-  · unfold icasCumulativeTax icasRawBaseBani
+  · unfold evalIcasCumulativeTaxExactBani icasRawBaseBani
     apply rat_mul_le_mul_of_nonneg_left (rate_toRat_nonneg icasRate)
     apply ratNonNeg_mono
     apply Rat.intCast_le_intCast.mpr
     dsimp only [Bani] at hvt ⊢; omega
-  · unfold icasCumulativeTax icasRawBaseBani
+  · unfold evalIcasCumulativeTaxExactBani icasRawBaseBani
     apply rat_mul_le_mul_of_nonneg_left (rate_toRat_nonneg icasRate)
     apply ratNonNeg_mono
     apply Rat.intCast_le_intCast.mpr
@@ -1871,9 +1871,9 @@ theorem icas_anre_carveout_exact_base (tot anre : IcasIndicators) :
 /-- Universal `Art. 46^2(10)` sunset theorem: any calendar FY `≥ 2027` blocks `evalIcasCumulativeTax`. -/
 theorem icas_calendar_fy_2027_plus_blocked (st : IcasEntityStatus) (prof : IcasQuarterProfile)
     (y : Nat) (hy : 2027 ≤ y) (ind : IcasIndicators) :
-    evalIcasCumulativeTax st prof (calendarFY y) ind = .blocked (.outOfScope 4602) := by
+    evalIcasCumulativeTax st prof (mkCalendarFiscalYear y) ind = .blocked (.outOfScope 4602) := by
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability
-    icasApplicability Applicability.matches calendarFY
+    icasApplicability Applicability.matches mkCalendarFiscalYear
   have hnot : ¬(y ≤ 2026) := by omega
   have hcovered : ¬(y < 2025) := by omega
   simp [hnot, hcovered, Core.Verdict.bind]
@@ -1924,8 +1924,8 @@ theorem icas_retention_clawback_zero_when_recomputed_nonpos (ul held ded : Nat) 
     is strictly EXEMPT from `Art. 18^1` IMCA! -/
 theorem titleIIs1_imca_mutual_exclusion (s46_sup1 s46_sup2 imcaFlag : Bool)
     (h : s46_sup1 = true ∨ s46_sup2 = true) :
-    imcaApplicableWithTitleIIs1 s46_sup1 s46_sup2 imcaFlag = false := by
-  unfold imcaApplicableWithTitleIIs1
+    isImcaApplicableWithTitleIIs1 s46_sup1 s46_sup2 imcaFlag = false := by
+  unfold isImcaApplicableWithTitleIIs1
   rcases h with rfl | rfl <;> simp
 
 /-- `Art. 45(22)` fiscal-group individual isolation: each member's outcome depends ONLY on itself. -/
@@ -1936,10 +1936,10 @@ theorem fiscal_group_individual_isolation {α β : Type} (assess : α → β)
 
 /-- `Art. 45(23)` redirection exactness for ALL FYs starting `≥ 2025`. -/
 theorem art45_23_redirect_exact (fy : FiscalYear) (h2025 : 2025 ≤ fy.startYear) :
-    redirectArt18_sup3_InArt40_sup2 fy 200 = some { art := 4602, para := 200 } ∧
-    redirectArt18_sup3_InArt40_sup2 fy 900 = some { art := 4602, para := 700 } ∧
-    redirectArt18_sup3_InArt40_sup2 fy 900 ≠ some { art := 4602, para := 900 } := by
-  unfold redirectArt18_sup3_InArt40_sup2
+    redirectArt18s3InArt40s2 fy 200 = some { art := 4602, para := 200 } ∧
+    redirectArt18s3InArt40s2 fy 900 = some { art := 4602, para := 700 } ∧
+    redirectArt18s3InArt40s2 fy 900 ≠ some { art := 4602, para := 900 } := by
+  unfold redirectArt18s3InArt40s2
   have hnot : ¬(fy.startYear < 2025) := by omega
   simp [hnot]
 
@@ -1975,7 +1975,7 @@ theorem buildingSpecialTax_sole_tripled_2026_vs_2025 (b : HighValueBuilding) (co
           · simp [h3]
           · simp only [h3, ↓reduceIte, hsole, beq_self_eq_true, hr25, hr26]
             rw [htripled]
-            exact Rat.mul_assoc 3 r25.toRat (buildingExcessBani commVal)
+            exact Rat.mul_assoc 3 r25.toRat (buildingExcessExactBani commVal)
 
 /-- Universal 2026-vs-2025 exact tripling theorem for luxury cars within their 5-year window (`Legea nr. 239/2025`). -/
 theorem carSpecialTax_tripled_2026_vs_2025 (c : HighValueCar)
@@ -1997,12 +1997,12 @@ theorem carSpecialTax_tripled_2026_vs_2025 (c : HighValueCar)
     · simp [hval]
     · simp only [hval, ↓reduceIte, hr25, hr26]
       rw [htripled]
-      exact Rat.mul_assoc 3 r25.toRat (carExcessBani c.acquisitionValueBani)
+      exact Rat.mul_assoc 3 r25.toRat (carExcessExactBani c.acquisitionValueBani)
 
 /-- Monotonicity and non-negativity of Title X^1 building and car excess taxes (`Art. 500^2`). -/
 theorem titleXs1_excess_nonneg_and_mono (r : Rate) (v1 v2 : Nat) (h : v1 ≤ v2) :
-    (0 ≤ r.toRat * buildingExcessBani v1 ∧ r.toRat * buildingExcessBani v1 ≤ r.toRat * buildingExcessBani v2) ∧
-    (0 ≤ r.toRat * carExcessBani v1 ∧ r.toRat * carExcessBani v1 ≤ r.toRat * carExcessBani v2) := by
+    (0 ≤ r.toRat * buildingExcessExactBani v1 ∧ r.toRat * buildingExcessExactBani v1 ≤ r.toRat * buildingExcessExactBani v2) ∧
+    (0 ≤ r.toRat * carExcessExactBani v1 ∧ r.toRat * carExcessExactBani v1 ≤ r.toRat * carExcessExactBani v2) := by
   have hv : (v1 : Rat) ≤ (v2 : Rat) := Rat.natCast_le_natCast.mpr h
   refine ⟨⟨Rat.mul_nonneg (rate_toRat_nonneg r) (RatUtil.clampNonneg_nonneg _), ?_⟩,
           ⟨Rat.mul_nonneg (rate_toRat_nonneg r) (RatUtil.clampNonneg_nonneg _), ?_⟩⟩
@@ -2038,9 +2038,9 @@ theorem regression_div_01_bank_nonneg_and_split :
         nonFinancialDerecognitionNet := 0, otherOperatingIncome := 0 }
     let posC : BankTurnoverComponents := { negC with interestIncome := 400 }
     let largeObs : List MarketShareObservation := [⟨500, 100000⟩]
-    evalBankTurnoverTax .roCreditInstitution (calendarFY 2026) (ymd 2026 12 31) largeObs negC = .value 0 ∧
-    bank2025SplitBaseAnnualTax negC posC = (8 : Rat) ∧
-    evalBankTurnoverTax .roCreditInstitution (calendarFY 2026) (ymd 2026 12 31) [] posC =
+    evalBankTurnoverTax .roCreditInstitution (mkCalendarFiscalYear 2026) (ymd 2026 12 31) largeObs negC = .value 0 ∧
+    bankSplitBaseAnnualTax negC posC = (8 : Rat) ∧
+    evalBankTurnoverTax .roCreditInstitution (mkCalendarFiscalYear 2026) (ymd 2026 12 31) [] posC =
       .blocked (.missing [.transitionalAct 4601]) := by
   decide +kernel
 
@@ -2052,8 +2052,8 @@ theorem regression_div_02_icas_negative_base_policy :
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let indNeg : IcasIndicators :=
       { vtBani := 100, vs := zeroIcasVs, iAssetsInProgressBani := 200, aDepreciationPost2025Bani := 0 }
-    evalIcasCumulativeTax (.roLegalPerson false) prof (calendarFY 2026) indNeg none none .floorAtZero = .value 0 ∧
-    evalIcasCumulativeTax (.roLegalPerson false) prof (calendarFY 2026) indNeg none none .flagStatutoryGap =
+    evalIcasCumulativeTax (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) indNeg none none .floorAtZero = .value 0 ∧
+    evalIcasCumulativeTax (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) indNeg none none .flagStatutoryGap =
       .blocked (.disputed 460202) := by
   decide +kernel
 
@@ -2064,10 +2064,10 @@ theorem regression_div_03_icas_foreign_nexus :
       { principalCaen := 4671, secondaryCaens := [], activeCaensInQuarter := [4671],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let ind : IcasIndicators := { zeroIcasIndicators with vtBani := 100000 }
-    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some false)) prof (calendarFY 2026) ind = .value 0 ∧
-    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false none) prof (calendarFY 2026) ind =
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some false)) prof (mkCalendarFiscalYear 2026) ind = .value 0 ∧
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false none) prof (mkCalendarFiscalYear 2026) ind =
       .blocked (.missing [.transitionalAct 460201]) ∧
-    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some true)) prof (calendarFY 2026) ind = .value (500 : Rat) := by
+    evalIcasCumulativeTax (.foreignWithoutPermanentEstablishment false (some true)) prof (mkCalendarFiscalYear 2026) ind = .value (500 : Rat) := by
   decide +kernel
 
 /-- **Regression Div 4**: Mixed ANRE entity missing carve-out BLOCKS (never silently taxes ANRE revenues!),
@@ -2081,20 +2081,20 @@ theorem regression_div_04_anre_carveout_and_para1_3 :
       { principalCaen := 4711, secondaryCaens := [4730], activeCaensInQuarter := [4730],
         anreStatus := .unregulated, para1_sup3_Sales := .mixedListedAndMotorFuelRevenue }
     let supOnlyAnc : IcasQuarterProfile := { supMixed with para1_sup3_Sales := .onlyListedAncillaryRevenue }
-    evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (calendarFY 2026) ind none =
+    evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind none =
       .blocked (.missing [.transitionalAct 460208]) ∧
-    evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (calendarFY 2026) ind (some ind) = .value 0 ∧
-    evalIcasCumulativeTax (.roLegalPerson false) supMixed (calendarFY 2026) ind none none =
+    evalIcasCumulativeTax (.roLegalPerson false) mixedAnreProf (mkCalendarFiscalYear 2026) ind (some ind) = .value 0 ∧
+    evalIcasCumulativeTax (.roLegalPerson false) supMixed (mkCalendarFiscalYear 2026) ind none none =
       .blocked (.disputed 460213) ∧
-    evalIcasCumulativeTax (.roLegalPerson false) supMixed (calendarFY 2026) ind none (some .literalAnyListedExempt) =
+    evalIcasCumulativeTax (.roLegalPerson false) supMixed (mkCalendarFiscalYear 2026) ind none (some .literalAnyListedExempt) =
       .value 0 ∧
-    evalIcasCumulativeTax (.roLegalPerson false) supMixed (calendarFY 2026) ind none (some .strictOnlyListedExempt) =
+    evalIcasCumulativeTax (.roLegalPerson false) supMixed (mkCalendarFiscalYear 2026) ind none (some .strictOnlyListedExempt) =
       .value (500 : Rat) ∧
-    evalIcasCumulativeTax (.roLegalPerson false) supOnlyAnc (calendarFY 2026) ind = .value 0 := by
+    evalIcasCumulativeTax (.roLegalPerson false) supOnlyAnc (mkCalendarFiscalYear 2026) ind = .value 0 := by
   decide +kernel
 
 /-- **Regression Div 5**: Itemised ICAS engine enforces `iaCutoff` (`2025-01-01`), period-end upper bound,
-    OMF eligibility, mutually exclusive `includedInIndicatorI`, line-level ANRE exclusion, and `Art. 46^2(1^1)` `foreignNonPeVtBani`! -/
+    OMF eligibility, mutually exclusive `includedInIndicatorI`, line-level ANRE exclusion, and `Art. 46^2(1^1)` `foreignNonPermanentEstablishmentVtBani`! -/
 theorem regression_div_05_icas_itemised_filters :
     let prof : IcasQuarterProfile :=
       { principalCaen := 1920, secondaryCaens := [], activeCaensInQuarter := [1920],
@@ -2108,9 +2108,9 @@ theorem regression_div_05_icas_itemised_filters :
        ⟨ymd 2025 6 1, false, false, 9999, 9999, false⟩]        -- non-OMF ignored!
     let fSupplies : List ForeignSupplyRecord :=
       [⟨4671, 100000, false, true, false⟩, ⟨4671, 50000, false, false, false⟩, ⟨4711, 70000, true, false, false⟩]
-    evalIcasFromItems (.roLegalPerson false) prof (calendarFY 2026) .q4 vtLs vsLs assets =
+    evalIcasFromItems (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) .q4 vtLs vsLs assets =
       .value (350000000 : Rat) ∧
-    foreignNonPeVtBani fSupplies = 100000 := by
+    foreignNonPermanentEstablishmentVtBani fSupplies = 100000 := by
   decide +kernel
 
 /-- **Regression Div 6**: Modified FY `2024-07-01..2025-06-30` surfaces `Core.Verdict.Question.priorScopeOg3`
@@ -2120,7 +2120,7 @@ theorem regression_div_06_og3_2025_straddling_modified_fy :
     let prof : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let mod24 := modifiedFY 2024 7 1 2025 7 1
+    let mod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
     evalIcasLiability (.roLegalPerson false) prof mod24 =
       .ask .priorScopeOg3 (.value (some .priorArt18s3Og3)) (.value (some .general)) ∧
     evalIcasFromItems (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] =
@@ -2131,17 +2131,17 @@ theorem regression_div_06_og3_2025_straddling_modified_fy :
 
 /-- **Regression Div 7**: Parameterized Q4 ICAS deadline (blocking when omitted for modified FY!),
     verbatim `Art. 42(1)` `25 June 2027` for calendar FY 2026 Q4, actual modified-FY Q1–Q3 ends,
-    AND `CpfBridge.nextWorkingDayVerdict` weekend/holiday rolling across all Lane D taxes! -/
+    AND `CpfBridge.evalNextWorkingDayVerdict` weekend/holiday rolling across all Lane D taxes! -/
 theorem regression_div_07_deadlines_and_cpf_rolling :
-    let mod26 := modifiedFY 2026 7 1 2027 7 1
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
     icasEffectiveDeadline .general mod26 .q4 none = .blocked (.missing [.transitionalAct 4202]) ∧
     icasEffectiveDeadline .general mod26 .q4 (some (ymd 2027 9 25)) = .value (ymd 2027 9 27) ∧
     icasNominalDeadlineVerdict .general mod26 .q1 none = .value (ymd 2026 10 25) ∧
-    icasEffectiveDeadline .general (calendarFY 2025) .q4 none = .value (ymd 2026 6 25) ∧
-    icasEffectiveDeadline .general (calendarFY 2026) .q4 none = .value (ymd 2027 6 25) ∧
-    icasEffectiveDeadline .foreignWithoutPermanentEstablishment (calendarFY 2025) .q4 none = .value (ymd 2026 1 26) ∧
-    bankTaxEffectiveDeadline 2026 .q1 = .value (ymd 2026 4 27) ∧
-    localAuthorityNoticeEffectiveDeadline 2026 = .value (ymd 2026 6 2) ∧
+    icasEffectiveDeadline .general (mkCalendarFiscalYear 2025) .q4 none = .value (ymd 2026 6 25) ∧
+    icasEffectiveDeadline .general (mkCalendarFiscalYear 2026) .q4 none = .value (ymd 2027 6 25) ∧
+    icasEffectiveDeadline .foreignWithoutPermanentEstablishment (mkCalendarFiscalYear 2025) .q4 none = .value (ymd 2026 1 26) ∧
+    evalBankTaxEffectiveDeadline 2026 .q1 = .value (ymd 2026 4 27) ∧
+    evalLocalAuthorityNoticeEffectiveDeadline 2026 = .value (ymd 2026 6 2) ∧
     buildingSpecialTaxEffectiveDeadline 2026 = .value (ymd 2026 9 30) ∧
     carSpecialTaxEffectiveDeadline 2026 = .value (ymd 2026 12 31) := by
   decide +kernel
@@ -2149,13 +2149,13 @@ theorem regression_div_07_deadlines_and_cpf_rolling :
 /-- **Regression Div 8**: `Art. 45(21)` IMCA exemption enforces `Art. 46^1` (`[2025-01-01, 2026-12-31]`)
     vs `Art. 46^2` (`.untilEnd 2026 2027`) distinct sunsets on modified FY `2026-07..2027-06`! -/
 theorem regression_div_08_imca_sunset_asymmetry :
-    let mod26 := modifiedFY 2026 7 1 2027 7 1
-    isExemptFromImcaArt45_21 .roCreditInstitution false (calendarFY 2026) = true ∧
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    isExemptFromImcaArt45_21 .roCreditInstitution false (mkCalendarFiscalYear 2026) = true ∧
     isExemptFromImcaArt45_21 .roCreditInstitution false mod26 none = false ∧
     isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2026 9 30)) = true ∧
     isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2027 3 31)) = false ∧
     isExemptFromImcaArt45_21 .nonCreditInstitution true mod26 = true ∧
-    isExemptFromImcaArt45_21 .nonCreditInstitution true (calendarFY 2027) = false := by
+    isExemptFromImcaArt45_21 .nonCreditInstitution true (mkCalendarFiscalYear 2027) = false := by
   decide +kernel
 
 /-- **Regression Div 9**: Guarded `Art. 46^1(4^2)` H1 2025 adjustment and `Art. 46^1(4^3)` prior-year
@@ -2167,9 +2167,9 @@ theorem regression_div_09_bank_46_1_4_2_and_4_3 :
         designatedFvtplNet := 0, hedgeAccountingNet := 0, fxDifferencesNet := 0,
         nonFinancialDerecognitionNet := 0, otherOperatingIncome := 0 }
     let c2 : BankTurnoverComponents := { c1 with interestIncome := 150000 }
-    evalBank2025H1Adjustment true (ymd 2025 12 15) true c1 c2 = some (1000 : Rat) ∧
-    evalBank2025H1Adjustment true (ymd 2026 1 15) true c1 c2 = none ∧
-    evalBank2025H1Adjustment false (ymd 2025 12 15) true c1 c2 = none ∧
+    evalBankH1Adjustment true (ymd 2025 12 15) true c1 c2 = some (1000 : Rat) ∧
+    evalBankH1Adjustment true (ymd 2026 1 15) true c1 c2 = none ∧
+    evalBankH1Adjustment false (ymd 2025 12 15) true c1 c2 = none ∧
     evalBankPriorYearError 2026 2026 true 5000 = none ∧
     evalBankPriorYearError 2026 2024 false 5000 = none ∧
     (evalBankPriorYearError 2026 2024 true 5000).isSome = true := by
@@ -2178,10 +2178,10 @@ theorem regression_div_09_bank_46_1_4_2_and_4_3 :
 /-- **Regression Div 10**: Granular `.stolen (judicialEvidence)` disposal, `Art. 46^2(11)` vs `Art. 45(21^1)`
     consequence asymmetry, and exact recomputed `0.5%` clawback principal! -/
 theorem regression_div_10_retention_granularity_and_asymmetry :
-    art46_sup2_11_consequence.accessoriesAlways = true ∧
-    art46_sup2_11_consequence.rectifyingReturnAlways = false ∧
-    art45_21_sup1_consequence.accessoriesAlways = false ∧
-    art45_21_sup1_consequence.rectifyingReturnAlways = true ∧
+    art46s2Para11Consequence.accessoriesAlways = true ∧
+    art46s2Para11Consequence.rectifyingReturnAlways = false ∧
+    art45Para21s1Consequence.accessoriesAlways = false ∧
+    art45Para21s1Consequence.rectifyingReturnAlways = true ∧
     icasAssetRetentionClawback 96 36 0 1000000000 (.stolen false) = .value (5000000 : Rat) ∧
     icasAssetRetentionClawback 96 36 0 1000000000 (.stolen true) = .value 0 ∧
     icasAssetRetentionClawback 96 48 0 1000000000 .voluntaryDisposal = .value 0 := by
@@ -2190,8 +2190,8 @@ theorem regression_div_10_retention_granularity_and_asymmetry :
 /-- **Regression Div 11**: a Title X^1 tax year before 2025 is before coverage for every owner and asset,
     2025 uses `0.3%` and 2026 uses `0.9%`. -/
 theorem regression_div_11_titleXs1_2024_and_pre2024 :
-    let homeInd := soleOwnedBuilding .individual true true true 350000000 (some 350000000)
-    let homeSrl := soleOwnedBuilding .legalPerson true true true 350000000
+    let homeInd := evalSoleOwnedBuilding .individual true true true 350000000 (some 350000000)
+    let homeSrl := evalSoleOwnedBuilding .legalPerson true true true 350000000
     let car := HighValueCar.mk .legalPerson true 57500000 2024
     evalBuildingSpecialTax 2023 homeSrl = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalBuildingSpecialTax 2024 homeSrl = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2216,15 +2216,15 @@ theorem regression_div_12_coownership_rep_and_bnr :
         localNotificationInvalid := false }
     let zeroShareHome : HighValueBuilding :=
       { coHome with shareNum := 0, share_le_one := by omega }
-    let bnr2025 : BnrRate := { ron4 := bnr2025CloseEurRon4, pos := by decide +kernel }
+    let bnr2025 : BnrRate := { ron4 := bnrPriorYearEndEurRon4, pos := by decide +kernel }
     evalBuildingSpecialTax 2026 coHome = .value (675000 : Rat) ∧
     evalBuildingSpecialTax 2026 zeroShareHome = .value 0 ∧
-    IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, true⟩ = true ∧
-    IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, false⟩ = false ∧
-    icasGuaranteeBaniVerdict none = .blocked (.missing [.bnrFixingCloseFiscalYear]) ∧
-    icasGuaranteeBaniVerdict (some bnr2025) = .value 509850000 ∧
-    icasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 25) 50000 (some (ymd 2026 8 25)) = .value false ∧
-    icasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 26) 50000 (some (ymd 2026 8 26)) = .value true ∧
+    IcasFiscalRepresentative.isBoundAndJointlyLiable ⟨true, true, true⟩ = true ∧
+    IcasFiscalRepresentative.isBoundAndJointlyLiable ⟨true, true, false⟩ = false ∧
+    evalIcasGuaranteeBaniVerdict none = .blocked (.missing [.bnrFixingCloseFiscalYear]) ∧
+    evalIcasGuaranteeBaniVerdict (some bnr2025) = .value 509850000 ∧
+    evalIcasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 25) 50000 (some (ymd 2026 8 25)) = .value false ∧
+    evalIcasGuaranteeExecuted (ymd 2026 7 25) (ymd 2026 8 26) 50000 (some (ymd 2026 8 26)) = .value true ∧
     evalGuaranteeSanction false = ⟨true, true⟩ := by
   decide +kernel
 
@@ -2239,23 +2239,23 @@ theorem ask_rofiscal_gold_entrypoints_verified :
     let oilProf : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let homeInd := soleOwnedBuilding .individual true true true 350000000 (some 350000000)
+    let homeInd := evalSoleOwnedBuilding .individual true true true 350000000 (some 350000000)
     let car24 := HighValueCar.mk .legalPerson true 57500000 2024
-    askBankTurnoverTax .roCreditInstitution (calendarFY 2026) .q1 (ymd 2026 3 31) largeObs bankRev =
+    evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2026) .q1 (ymd 2026 3 31) largeObs bankRev =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 10000000000,
                cumulativeTaxBani := 400000000, taxDueBani := 400000000,
                nominalDeadline := ymd 2026 4 25, effectiveDeadline := ymd 2026 4 27,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askIcasTurnoverTax (.roLegalPerson false) oilProf (calendarFY 2026) .q4
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) oilProf (mkCalendarFiscalYear 2026) .q4
         [⟨50000000000, false⟩] [⟨.exciseOffsetRev, 10000000000, false⟩] [] none (some 0) =
       .value { regime := some .general, cumulativeTaxBani := 200000000, taxDueBani := 200000000,
                nominalDeadline := some (ymd 2027 6 25), effectiveDeadline := some (ymd 2027 6 25),
                imcaExemptArt45_21 := true, coveredByDoubleTaxTreaty := false,
                citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBuildingSpecialTax 2026 homeInd =
+    evalBuildingSpecialTaxQuote 2026 homeInd =
       .value { taxDueBani := 900000, nominalDeadline := ymd 2026 9 30,
                effectiveDeadline := ymd 2026 9 30, administration := stateBudgetAnafAdmin } ∧
-    askCarSpecialTax 2026 car24 =
+    evalCarSpecialTaxQuote 2026 car24 =
       .value { taxDueBani := 180000, nominalDeadline := ymd 2026 12 31,
                effectiveDeadline := ymd 2026 12 31, administration := stateBudgetAnafAdmin } := by
   decide +kernel
@@ -2271,13 +2271,13 @@ theorem audit_regression_B1_bank_q3_2025_split_base_and_prior_tax :
     let obsExact02Pct : List MarketShareObservation := [⟨200, 100000⟩]
     let h1 := { zeroBankTurnover with interestIncome := 100000 }
     let h2 := { zeroBankTurnover with interestIncome := 50000 }
-    askBankTurnoverTax .roCreditInstitution (calendarFY 2025) .q3 (ymd 2025 9 30)
+    evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2025) .q3 (ymd 2025 9 30)
         obsExact02Pct h1 (some h2) (some 2000) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 150000,
                cumulativeTaxBani := 4000, taxDueBani := 2000,
                nominalDeadline := ymd 2025 10 25, effectiveDeadline := ymd 2025 10 27,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution (calendarFY 2025) .q3 (ymd 2025 9 30)
+    evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2025) .q3 (ymd 2025 9 30)
         obsExact02Pct { zeroBankTurnover with interestIncome := 150000 } none (some 2000) =
       .blocked (.missing [.transitionalAct 460141]) := by
   decide +kernel
@@ -2288,7 +2288,7 @@ theorem audit_regression_B2_icas_q2_cumulative_subtraction :
     let prof : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    askIcasTurnoverTax (.roLegalPerson false) prof (calendarFY 2026) .q2
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) .q2
         [⟨300000, false⟩] [] [] none (some 1000) =
       .value { regime := some .general, cumulativeTaxBani := 1500, taxDueBani := 500,
                nominalDeadline := some (ymd 2026 7 25), effectiveDeadline := some (ymd 2026 7 27),
@@ -2300,9 +2300,9 @@ theorem audit_regression_B2_icas_q2_cumulative_subtraction :
     is verbatim **25 June 2027** (NOT 25 March 2027!), and modified FY `Jul 2026–Jun 2027` Q1 ends
     `2026-09-30` giving nominal **25 October 2026** (effective Monday `2026-10-26`, NOT 25 April 2026!). -/
 theorem audit_regression_B3_icas_fy2026_q4_june_and_modified_fy_q1 :
-    let mod26 := modifiedFY 2026 7 1 2027 7 1
-    icasNominalDeadlineVerdict .general (calendarFY 2026) .q4 none = .value (ymd 2027 6 25) ∧
-    icasEffectiveDeadline .general (calendarFY 2026) .q4 none = .value (ymd 2027 6 25) ∧
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    icasNominalDeadlineVerdict .general (mkCalendarFiscalYear 2026) .q4 none = .value (ymd 2027 6 25) ∧
+    icasEffectiveDeadline .general (mkCalendarFiscalYear 2026) .q4 none = .value (ymd 2027 6 25) ∧
     icasNominalDeadlineVerdict .general mod26 .q1 none = .value (ymd 2026 10 25) ∧
     icasEffectiveDeadline .general mod26 .q1 none = .value (ymd 2026 10 26) ∧
     icasNominalDeadlineVerdict .general mod26 .q2 none = .value (ymd 2027 1 25) ∧
@@ -2320,10 +2320,10 @@ theorem audit_regression_B4_foreign_non_pe_missing_vs_empty_ledger :
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
     let st := IcasEntityStatus.foreignWithoutPermanentEstablishment true (some true)
     let supply : ForeignSupplyRecord := ⟨4671, 100000, true, false, false⟩
-    askIcasTurnoverTax st prof (calendarFY 2026) .q1 [⟨999999, false⟩] [] [] none =
+    evalIcasTurnoverTaxQuote st prof (mkCalendarFiscalYear 2026) .q1 [⟨999999, false⟩] [] [] none =
       .blocked (.missing [.transitionalAct 460201]) ∧
-    evalIcasFromItems st prof (calendarFY 2026) .q1 [⟨999999, false⟩] [] [] (some []) = .value 0 ∧
-    evalIcasFromItems st prof (calendarFY 2026) .q1 [] [] [] (some [supply]) = .value (500 : Rat) := by
+    evalIcasFromItems st prof (mkCalendarFiscalYear 2026) .q1 [⟨999999, false⟩] [] [] (some []) = .value 0 ∧
+    evalIcasFromItems st prof (mkCalendarFiscalYear 2026) .q1 [] [] [] (some [supply]) = .value (500 : Rat) := by
   decide +kernel
 
 /-- **Audit Closure `D1` (`Art. 46^1(1)` & `Art. 45(21)`)**:
@@ -2334,15 +2334,15 @@ theorem audit_regression_B4_foreign_non_pe_missing_vs_empty_ledger :
 theorem audit_regression_D1_bank_period_binding_and_modified_fy_window :
     let largeObs : List MarketShareObservation := [⟨500, 100000⟩]
     let rev := { zeroBankTurnover with interestIncome := 100000 }
-    let mod26 := modifiedFY 2026 7 1 2027 7 1
-    askBankTurnoverTax .roCreditInstitution (calendarFY 2026) .q3 (ymd 2025 6 30) largeObs rev =
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2026) .q3 (ymd 2025 6 30) largeObs rev =
       .blocked (.conflict 4601 3) ∧
-    askBankTurnoverTax .roCreditInstitution mod26 .q1 (ymd 2026 9 30) largeObs rev =
+    evalBankTurnoverTaxQuote .roCreditInstitution mod26 .q1 (ymd 2026 9 30) largeObs rev =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 100000,
                cumulativeTaxBani := 4000, taxDueBani := 4000,
                nominalDeadline := ymd 2026 10 25, effectiveDeadline := ymd 2026 10 26,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution mod26 .q3 (ymd 2027 3 31) largeObs rev =
+    evalBankTurnoverTaxQuote .roCreditInstitution mod26 .q3 (ymd 2027 3 31) largeObs rev =
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) ∧
     isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2026 9 30)) = true ∧
     isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2027 3 31)) = false := by
@@ -2370,17 +2370,17 @@ theorem audit_regression_D2_icas_ceasing_quarter_and_dormant_secondary_caen :
       { principalCaen := 4711, secondaryCaens := [4730, 610], activeCaensInQuarter := [4730],
         anreStatus := .unregulated, para1_sup3_Sales := .onlyListedAncillaryRevenue }
     let active0610 : IcasQuarterProfile := { dormant0610 with activeCaensInQuarter := [4730, 610] }
-    evalIcasLiability (.roLegalPerson false) emptyUnknown (calendarFY 2026) =
+    evalIcasLiability (.roLegalPerson false) emptyUnknown (mkCalendarFiscalYear 2026) =
       .blocked (.missing [.transitionalAct 460215]) ∧
-    evalIcasLiability (.roLegalPerson false) emptyCeasing (calendarFY 2026) = .value (some .general) ∧
-    evalIcasLiability (.roLegalPerson false) emptySecondInactive (calendarFY 2026) = .value none ∧
-    evalIcasLiability (.roLegalPerson false) emptyNeverLiable (calendarFY 2026) = .value none ∧
-    evalIcasLiability (.roLegalPerson false) dormant0610 (calendarFY 2026) = .value none ∧
-    evalIcasLiability (.roLegalPerson false) active0610 (calendarFY 2026) = .value (some .general) := by
+    evalIcasLiability (.roLegalPerson false) emptyCeasing (mkCalendarFiscalYear 2026) = .value (some .general) ∧
+    evalIcasLiability (.roLegalPerson false) emptySecondInactive (mkCalendarFiscalYear 2026) = .value none ∧
+    evalIcasLiability (.roLegalPerson false) emptyNeverLiable (mkCalendarFiscalYear 2026) = .value none ∧
+    evalIcasLiability (.roLegalPerson false) dormant0610 (mkCalendarFiscalYear 2026) = .value none ∧
+    evalIcasLiability (.roLegalPerson false) active0610 (mkCalendarFiscalYear 2026) = .value (some .general) := by
   decide +kernel
 
 theorem audit_regression_D2_mid_quarter_cessation_no_extra_quarter :
-    let stateAfterQ2MidStop := advanceIcasActivityState .neverHadQualifyingActivity true true
+    let stateAfterQ2MidStop := evalAdvanceIcasActivityState .neverHadQualifyingActivity true true
     let q3AfterMidQ2Stop : IcasQuarterProfile :=
       { principalCaen := 4711, secondaryCaens := [], activeCaensInQuarter := [],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue,
@@ -2394,20 +2394,20 @@ theorem audit_regression_D2_mid_quarter_cessation_no_extra_quarter :
     let q3DirectStillActiveThroughPrior : IcasQuarterProfile :=
       { q3DirectOmitted with ceasedDuringPriorQuarter := some false }
     stateAfterQ2MidStop = .ceasedQualifyingActivityInPriorOrEarlierQuarter ∧
-    evalIcasLiability (.roLegalPerson false) q3AfterMidQ2Stop (calendarFY 2026) = .value none ∧
-    evalIcasCumulativeTax (.roLegalPerson false) q3AfterMidQ2Stop (calendarFY 2026)
+    evalIcasLiability (.roLegalPerson false) q3AfterMidQ2Stop (mkCalendarFiscalYear 2026) = .value none ∧
+    evalIcasCumulativeTax (.roLegalPerson false) q3AfterMidQ2Stop (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 0 ∧
-    evalIcasCumulativeTax (.roLegalPerson false) q3DirectOmitted (calendarFY 2026)
+    evalIcasCumulativeTax (.roLegalPerson false) q3DirectOmitted (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .blocked (.missing [.transitionalAct 460215]) ∧
-    evalIcasCumulativeTax (.roLegalPerson false) q3DirectMidStop (calendarFY 2026)
+    evalIcasCumulativeTax (.roLegalPerson false) q3DirectMidStop (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 0 ∧
-    evalIcasCumulativeTax (.roLegalPerson false) q3DirectStillActiveThroughPrior (calendarFY 2026)
+    evalIcasCumulativeTax (.roLegalPerson false) q3DirectStillActiveThroughPrior (mkCalendarFiscalYear 2026)
       ⟨100000, zeroIcasVs, 0, 0⟩ = .value 500 ∧
-    evalIcasFromItems (.roLegalPerson false) q3DirectOmitted (calendarFY 2026) .q3
+    evalIcasFromItems (.roLegalPerson false) q3DirectOmitted (mkCalendarFiscalYear 2026) .q3
       [⟨100000, false⟩] [] [] = .blocked (.missing [.transitionalAct 460215]) ∧
-    evalIcasFromItems (.roLegalPerson false) q3DirectMidStop (calendarFY 2026) .q3
+    evalIcasFromItems (.roLegalPerson false) q3DirectMidStop (mkCalendarFiscalYear 2026) .q3
       [⟨100000, false⟩] [] [] = .value 0 ∧
-    evalIcasFromItems (.roLegalPerson false) q3DirectStillActiveThroughPrior (calendarFY 2026) .q3
+    evalIcasFromItems (.roLegalPerson false) q3DirectStillActiveThroughPrior (mkCalendarFiscalYear 2026) .q3
       [⟨100000, false⟩] [] [] = .value 500 := by
   decide +kernel
 
@@ -2420,7 +2420,7 @@ theorem audit_regression_D3_foreign_anre_regulated_exclusion :
     let st := IcasEntityStatus.foreignWithoutPermanentEstablishment true (some true)
     let supplies : List ForeignSupplyRecord :=
       [⟨1920, 100000, true, false, false⟩, ⟨3522, 100000, true, false, true⟩]
-    evalIcasFromItems st prof (calendarFY 2026) .q1 [] [] [] (some supplies) = .value (500 : Rat) := by
+    evalIcasFromItems st prof (mkCalendarFiscalYear 2026) .q1 [] [] [] (some supplies) = .value (500 : Rat) := by
   decide +kernel
 
 /-- **Audit Closure `D4` (`Art. 46^2(2), (7)`)**:
@@ -2434,9 +2434,9 @@ theorem audit_regression_D4_asset_mutual_exclusion_and_period_end :
     let jan2027Asset : IcasAssetRecord := ⟨ymd 2027 1 15, true, false, 500000, 0, true⟩
     computeIndicatorI (ymd 2025 1 1) (ymd 2026 3 31) [dualFlagAsset] = 0 ∧
     computeIndicatorA (ymd 2025 1 1) (ymd 2026 3 31) [dualFlagAsset] = 20000 ∧
-    evalIcasFromItems (.roLegalPerson false) prof (calendarFY 2026) .q1
+    evalIcasFromItems (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) .q1
         [⟨200000, false⟩] [] [dualFlagAsset] = .value (900 : Rat) ∧
-    evalIcasFromItems (.roLegalPerson false) prof (calendarFY 2026) .q1
+    evalIcasFromItems (.roLegalPerson false) prof (mkCalendarFiscalYear 2026) .q1
         [⟨200000, false⟩] [] [jan2027Asset] = .value (1000 : Rat) := by
   decide +kernel
 
@@ -2448,10 +2448,10 @@ theorem audit_regression_D5_og3_2025_straddling_transition :
     let prof : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let mod24 := modifiedFY 2024 7 1 2025 7 1
+    let mod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
     evalIcasLiability (.roLegalPerson false) prof mod24 =
       .ask .priorScopeOg3 (.value (some .priorArt18s3Og3)) (.value (some .general)) ∧
-    askIcasTurnoverTax (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] none (some 0) =
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] none (some 0) =
       .ask .priorScopeOg3
         (.blocked (.missing [.historicalText 1803 0]))
         (.value { regime := some .general, cumulativeTaxBani := 500, taxDueBani := 500,
@@ -2468,7 +2468,7 @@ theorem audit_regression_D6_retention_clawback_recalculation :
     icasAssetRetentionClawback 96 12 (-5000) 10000 .voluntaryDisposal .floorAtZero = .value (25 : Rat) ∧
     icasAssetRetentionClawback 96 12 20000 10000 .voluntaryDisposal .floorAtZero = .value (50 : Rat) ∧
     evalRetentionClawback true 96 12 (-12000) 10000 .voluntaryDisposal .floorAtZero =
-      .value { breached := true, clawbackBani := 0, consequence := some art45_21_sup1_consequence } := by
+      .value { breached := true, clawbackBani := 0, consequence := some art45Para21s1Consequence } := by
   decide +kernel
 
 /-- **Audit Closure `D7` (`Art. 46^2(19)` + `CPF Art. 75` + `CPC Art. 181`)**: Guarantee execution
@@ -2478,30 +2478,30 @@ theorem audit_regression_D6_retention_clawback_recalculation :
 theorem audit_regression_D7_guarantee_execution_30_day_grace :
     let due := ymd 2026 7 25
     icasGuaranteeExecutionGraceLastDay due = .value (due + 31) ∧
-    icasGuaranteeExecuted due due 50000 none = .value false ∧
-    icasGuaranteeExecuted due (due + 31) 50000 none = .value false ∧
-    icasGuaranteeExecuted due (due + 32) 50000 none = .value true ∧
-    icasGuaranteeExecuted due (due + 32) 0 none = .value false ∧
-    icasGuaranteeExecuted due (due + 40) 50000 (some (due + 31)) = .value false ∧
-    icasGuaranteeExecuted due (due + 40) 50000 (some (due + 32)) = .value true := by
+    evalIcasGuaranteeExecuted due due 50000 none = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 31) 50000 none = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 32) 50000 none = .value true ∧
+    evalIcasGuaranteeExecuted due (due + 32) 0 none = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 40) 50000 (some (due + 31)) = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 40) 50000 (some (due + 32)) = .value true := by
   decide +kernel
 
 /-- **Audit Closure `D8` (`Art. 500^2(a)`)**: Building special tax uses the local tax authority's
     *communicated* taxable value (`3.0M` communicated vs `3.1M` Art. 457 -> **450,000** bani, NOT `540,000`!),
     and cleanly BLOCKS with `.missing [.transitionalAct 50002]` when the communicated value is absent! -/
 theorem audit_regression_D8_building_communicated_notice_value :
-    let rawBuilding := soleOwnedBuilding .individual true true true 310000000 none
+    let rawBuilding := evalSoleOwnedBuilding .individual true true true 310000000 none
     let notice : LocalBuildingNotification :=
       { hasIssuingAuthorityName := true, hasTaxpayerIdentification := true,
         hasNotificationSubject := true, communicatedTaxableValueBani := 300000000,
         hasAuthorizedSignatureAndStamp := true, communicatedDay := ymd 2026 5 15,
         transmittedToAnaf := true }
     let notifiedBuilding := rawBuilding.withNotification notice
-    askBuildingSpecialTax 2026 rawBuilding = .blocked (.missing [.transitionalAct 50002]) ∧
-    askBuildingSpecialTax 2026 notifiedBuilding =
+    evalBuildingSpecialTaxQuote 2026 rawBuilding = .blocked (.missing [.transitionalAct 50002]) ∧
+    evalBuildingSpecialTaxQuote 2026 notifiedBuilding =
       .value { taxDueBani := 450000, nominalDeadline := ymd 2026 9 30,
                effectiveDeadline := ymd 2026 9 30, administration := stateBudgetAnafAdmin } ∧
-    askBuildingSpecialTax 2026 rawBuilding (some 300000000) =
+    evalBuildingSpecialTaxQuote 2026 rawBuilding (some 300000000) =
       .value { taxDueBani := 450000, nominalDeadline := ymd 2026 9 30,
                effectiveDeadline := ymd 2026 9 30, administration := stateBudgetAnafAdmin } := by
   decide +kernel
@@ -2515,7 +2515,7 @@ theorem audit_regression_D8_building_communicated_notice_value :
     - **`B2` (ICAS Q2–Q4 missing prior)**: Q2 ICAS omitting `priorQuartersTaxBani` blocks
       `.missing [.transitionalAct 460204]`; explicit `some 0` computes `1,500` due; `some 1000` gives `500` due.
     - **`D2` (consecutive inactive quarters)**: Q1 active -> Q2 ceasing quarter (`500` due) -> Q3 second
-      consecutive inactive quarter (`advanceIcasActivityState`) yields `regime := none` and **`0` due** (NOT `500`!).
+      consecutive inactive quarter (`evalAdvanceIcasActivityState`) yields `regime := none` and **`0` due** (NOT `500`!).
     - **`D7` (historical guarantee execution)**: recorded payment on `due + 31` evaluated on `due` or
       `due + 30` returns `false`; evaluated on `due + 31` returns `true`!
     - **Bank Q4 deadline (`Art. 46^1(3)(b)`)**: July 2025–June 2026 modified FY Q4 gives verbatim
@@ -2525,13 +2525,13 @@ theorem audit_regression_v2_B1_B2_D2_D7_bankQ4_closed :
     let h1 := { zeroBankTurnover with interestIncome := 100000 }
     let h2Q3 := { zeroBankTurnover with interestIncome := 50000 }
     let t2026Q4 := { zeroBankTurnover with interestIncome := 50000 }
-    let modApr25 := modifiedFY 2025 4 1 2026 4 1
-    let modJul25 := modifiedFY 2025 7 1 2026 7 1
+    let modApr25 := mkModifiedFiscalYear 2025 4 1 2026 4 1
+    let modJul25 := mkModifiedFiscalYear 2025 7 1 2026 7 1
     let activeOilProf : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    let stateAfterQ1 := advanceIcasActivityState .neverHadQualifyingActivity true
-    let stateAfterQ2 := advanceIcasActivityState stateAfterQ1 false
+    let stateAfterQ1 := evalAdvanceIcasActivityState .neverHadQualifyingActivity true
+    let stateAfterQ2 := evalAdvanceIcasActivityState stateAfterQ1 false
     let q2CeasingProf : IcasQuarterProfile :=
       { principalCaen := 4711, secondaryCaens := [], activeCaensInQuarter := [],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue,
@@ -2541,50 +2541,50 @@ theorem audit_regression_v2_B1_B2_D2_D7_bankQ4_closed :
       { q2CeasingProf with priorQuarterActivity := some stateAfterQ2 }
     let due := ymd 2026 7 25
     -- B1: Q3 missing prior blocks; Apr 2025–Mar 2026 Q4 retains calendar-period split -> 6,000 cumulative, 2,000 due
-    askBankTurnoverTax .roCreditInstitution (calendarFY 2025) .q3 (ymd 2025 9 30)
+    evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2025) .q3 (ymd 2025 9 30)
         obsExact02Pct h1 (some h2Q3) none =
       .blocked (.missing [.transitionalAct 460104]) ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obsExact02Pct h1 (some h2Q3) (some 4000) (some t2026Q4) (some obsExact02Pct) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 200000,
                cumulativeTaxBani := 6000, taxDueBani := 2000,
                nominalDeadline := ymd 2027 3 25, effectiveDeadline := ymd 2027 3 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obsExact02Pct { zeroBankTurnover with interestIncome := 200000 } none (some 4000)
         (some t2026Q4) (some obsExact02Pct) =
       .blocked (.missing [.transitionalAct 460141]) ∧
     -- B2: ICAS Q2 omitting prior blocks; explicit `some 0` computes cleanly
-    askIcasTurnoverTax (.roLegalPerson false) activeOilProf (calendarFY 2026) .q2
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) activeOilProf (mkCalendarFiscalYear 2026) .q2
         [⟨300000, false⟩] [] [] none none =
       .blocked (.missing [.transitionalAct 460204]) ∧
-    askIcasTurnoverTax (.roLegalPerson false) activeOilProf (calendarFY 2026) .q2
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) activeOilProf (mkCalendarFiscalYear 2026) .q2
         [⟨300000, false⟩] [] [] none (some 0) =
       .value { regime := some .general, cumulativeTaxBani := 1500, taxDueBani := 1500,
                nominalDeadline := some (ymd 2026 7 25), effectiveDeadline := some (ymd 2026 7 27),
                imcaExemptArt45_21 := true, coveredByDoubleTaxTreaty := false,
                citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- D2: Q2 ceasing quarter -> 500 due; Q3 second consecutive inactive quarter -> 0 due!
-    askIcasTurnoverTax (.roLegalPerson false) q2CeasingProf (calendarFY 2026) .q2
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) q2CeasingProf (mkCalendarFiscalYear 2026) .q2
         [⟨100000, false⟩] [] [] none (some 0) =
       .value { regime := some .general, cumulativeTaxBani := 500, taxDueBani := 500,
                nominalDeadline := some (ymd 2026 7 25), effectiveDeadline := some (ymd 2026 7 27),
                imcaExemptArt45_21 := true, coveredByDoubleTaxTreaty := false,
                citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askIcasTurnoverTax (.roLegalPerson false) q3SecondInactiveProf (calendarFY 2026) .q3
+    evalIcasTurnoverTaxQuote (.roLegalPerson false) q3SecondInactiveProf (mkCalendarFiscalYear 2026) .q3
         [⟨100000, false⟩] [] [] none (some 500) =
       .value { regime := none, cumulativeTaxBani := 0, taxDueBani := 0,
                nominalDeadline := none, effectiveDeadline := none,
                imcaExemptArt45_21 := false, coveredByDoubleTaxTreaty := false,
                citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- D7: Payment recorded on day 32 (after 30-free-day grace day 31) evaluated historically on dueDay / day 31 -> false; on day 32 -> true
-    icasGuaranteeExecuted due due 50000 (some (due + 32)) = .value false ∧
-    icasGuaranteeExecuted due (due + 31) 50000 (some (due + 32)) = .value false ∧
-    icasGuaranteeExecuted due (due + 32) 50000 (some (due + 32)) = .value true ∧
+    evalIcasGuaranteeExecuted due due 50000 (some (due + 32)) = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 31) 50000 (some (due + 32)) = .value false ∧
+    evalIcasGuaranteeExecuted due (due + 32) 50000 (some (due + 32)) = .value true ∧
     -- Bank Q4 deadline: verbatim Art. 46^1(3)(b) 25 March of year following FY end (NOT 25 Sep 2026!)
-    bankTaxNominalDeadlineForFY modJul25 .q4 = ymd 2027 3 25 ∧
-    bankTaxNominalDeadlineForFY modJul25 .q4 ≠ ymd 2026 9 25 ∧
-    bankTaxEffectiveDeadlineForFY modJul25 .q4 = .value (ymd 2027 3 25) := by
+    bankTaxNominalDeadlineForFiscalYear modJul25 .q4 = ymd 2027 3 25 ∧
+    bankTaxNominalDeadlineForFiscalYear modJul25 .q4 ≠ ymd 2026 9 25 ∧
+    bankTaxEffectiveDeadlineForFiscalYear modJul25 .q4 = .value (ymd 2027 3 25) := by
   decide +kernel
 
 /-- **Wave 3 V3 Final Closure (`B1` — Cross-Year Modified FY `2025 -> 2026` Market-Share Switch)**:
@@ -2601,72 +2601,72 @@ theorem audit_regression_v3_bank_cross_year_market_share_switch :
     let tH1 := { zeroBankTurnover with interestIncome := 100000 }
     let tH2 := { zeroBankTurnover with interestIncome := 50000 }
     let t26 := { zeroBankTurnover with interestIncome := 50000 }
-    let modApr25 := modifiedFY 2025 4 1 2026 4 1
-    let modJul25 := modifiedFY 2025 7 1 2026 7 1
+    let modApr25 := mkModifiedFiscalYear 2025 4 1 2026 4 1
+    let modJul25 := mkModifiedFiscalYear 2025 7 1 2026 7 1
     -- December Q3 cumulative checks feeding into March Q4:
-    askBankTurnoverTax .roCreditInstitution modApr25 .q3 (ymd 2025 12 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q3 (ymd 2025 12 31)
         obs020 tH1 (some tH2) (some 2000) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 150000,
                cumulativeTaxBani := 4000, taxDueBani := 2000,
                nominalDeadline := ymd 2026 1 25, effectiveDeadline := ymd 2026 1 26,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q3 (ymd 2025 12 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q3 (ymd 2025 12 31)
         obs010 tH1 (some tH2) (some 2000) =
       .value { appliedRate := some bankRate2Pct, taxableBaseBani := 150000,
                cumulativeTaxBani := 3000, taxDueBani := 1000,
                nominalDeadline := ymd 2026 1 25, effectiveDeadline := ymd 2026 1 26,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- Case 1: 0.20% (2024) -> 0.10% (2025), prior 4,000 -> 5,000 cumulative, 1,000 Q4 due
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 (some tH2) (some 4000) (some t26) (some obs020) =
       .value { appliedRate := some bankRate2Pct, taxableBaseBani := 200000,
                cumulativeTaxBani := 5000, taxDueBani := 1000,
                nominalDeadline := ymd 2027 3 25, effectiveDeadline := ymd 2027 3 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- Case 2: 0.10% (2024) -> 0.20% (2025), prior 3,000 -> 5,000 cumulative, 2,000 Q4 due
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs020 tH1 (some tH2) (some 3000) (some t26) (some obs010) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 200000,
                cumulativeTaxBani := 5000, taxDueBani := 2000,
                nominalDeadline := ymd 2027 3 25, effectiveDeadline := ymd 2027 3 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- Case 3: 0.20% (2024) -> 0.20% (2025), prior 4,000 -> 6,000 cumulative, 2,000 Q4 due
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs020 tH1 (some tH2) (some 4000) (some t26) (some obs020) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 200000,
                cumulativeTaxBani := 6000, taxDueBani := 2000,
                nominalDeadline := ymd 2027 3 25, effectiveDeadline := ymd 2027 3 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
     -- Case 4: Missing turnover2026, prior2024Obs (none / empty), or h2_2025Turnover -> .blocked
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 (some tH2) (some 4000) none (some obs020) =
       .blocked (.missing [.transitionalAct 460101]) ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 (some tH2) (some 4000) (some t26) none =
       .blocked (.missing [.transitionalAct 4601]) ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 (some tH2) (some 4000) (some t26) (some []) =
       .blocked (.missing [.transitionalAct 4601]) ∧
-    askBankTurnoverTax .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 none (some 4000) (some t26) (some obs020) =
       .blocked (.missing [.transitionalAct 460141]) ∧
     -- Case 5: July 2025–June 2026 Q3 (H2 2025 + 2026 only, no H1 2025 split needed):
-    askBankTurnoverTax .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
         obs010 tH2 none (some 2000) (some t26) (some obs020) =
       .value { appliedRate := some bankRate2Pct, taxableBaseBani := 100000,
                cumulativeTaxBani := 3000, taxDueBani := 1000,
                nominalDeadline := ymd 2026 4 25, effectiveDeadline := ymd 2026 4 27,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
         obs020 tH2 none (some 1000) (some t26) (some obs010) =
       .value { appliedRate := some bankRate4Pct, taxableBaseBani := 100000,
                cumulativeTaxBani := 3000, taxDueBani := 2000,
                nominalDeadline := ymd 2026 4 25, effectiveDeadline := ymd 2026 4 27,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    askBankTurnoverTax .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
         obs020 tH2 none (some 1000) none (some obs010) =
       .blocked (.missing [.transitionalAct 460101]) ∧
-    askBankTurnoverTax .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
+    evalBankTurnoverTaxQuote .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
         obs020 tH2 none (some 1000) (some t26) none =
       .blocked (.missing [.transitionalAct 4601]) := by
   decide +kernel
@@ -2676,32 +2676,32 @@ theorem audit_regression_v3_bank_cross_year_market_share_switch :
     Because both `Art. 46^1` bank turnover tax and `Art. 46^2` ICAS are central-budget liabilities
     administered by ANAF, `CPF Art. 155(2)` pulls any 25-December due date BACK to `prevWorkingDay (ymd y 12 21)`:
     - `Sep 2026 – Aug 2027` Q1: returns **`2026-12-21`** (Monday, NOT `2026-12-28`!) for BOTH Bank and ICAS
-      (direct deadline functions AND `askBankTurnoverTax` / `askIcasTurnoverTax`).
+      (direct deadline functions AND `evalBankTurnoverTaxQuote` / `evalIcasTurnoverTaxQuote`).
     - `Sep 2025 – Aug 2026` Q1 (`2025-12-21` is Sunday): pulls back to Friday **`2025-12-19`**!
     - Modified FY Q4 with `annualCitReturnDay = some (ymd 2026 12 25)`: pulls back to **`2026-12-21`**! -/
 theorem audit_reg_merged_dec25_pullback_dec21 :
-    let modSep26 := modifiedFY 2026 9 1 2027 9 1
-    let modSep25 := modifiedFY 2025 9 1 2026 9 1
+    let modSep26 := mkModifiedFiscalYear 2026 9 1 2027 9 1
+    let modSep25 := mkModifiedFiscalYear 2025 9 1 2026 9 1
     let obs020 : List MarketShareObservation := [⟨200, 100000⟩]
     let rev := { zeroBankTurnover with interestIncome := 100000 }
     let oilProf : IcasQuarterProfile :=
       { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
         anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
-    bankTaxNominalDeadlineForFY modSep26 .q1 = ymd 2026 12 25 ∧
-    bankTaxEffectiveDeadlineForFY modSep26 .q1 = .value (ymd 2026 12 21) ∧
-    bankTaxEffectiveDeadlineForFY modSep26 .q1 ≠ .value (ymd 2026 12 28) ∧
+    bankTaxNominalDeadlineForFiscalYear modSep26 .q1 = ymd 2026 12 25 ∧
+    bankTaxEffectiveDeadlineForFiscalYear modSep26 .q1 = .value (ymd 2026 12 21) ∧
+    bankTaxEffectiveDeadlineForFiscalYear modSep26 .q1 ≠ .value (ymd 2026 12 28) ∧
     icasNominalDeadlineVerdict .general modSep26 .q1 none = .value (ymd 2026 12 25) ∧
     icasEffectiveDeadline .general modSep26 .q1 none = .value (ymd 2026 12 21) ∧
     icasEffectiveDeadline .general modSep26 .q1 none ≠ .value (ymd 2026 12 28) ∧
     icasEffectiveDeadline .foreignWithoutPermanentEstablishment modSep26 .q1 none = .value (ymd 2026 12 21) ∧
-    bankTaxEffectiveDeadlineForFY modSep25 .q1 = .value (ymd 2025 12 19) ∧
+    bankTaxEffectiveDeadlineForFiscalYear modSep25 .q1 = .value (ymd 2025 12 19) ∧
     icasEffectiveDeadline .general modSep25 .q1 none = .value (ymd 2025 12 19) ∧
-    icasEffectiveDeadline .general (modifiedFY 2025 7 1 2026 7 1) .q4 (some (ymd 2026 12 25)) =
+    icasEffectiveDeadline .general (mkModifiedFiscalYear 2025 7 1 2026 7 1) .q4 (some (ymd 2026 12 25)) =
       .value (ymd 2026 12 21) ∧
-    verdictBind (askBankTurnoverTax .roCreditInstitution modSep26 .q1 (ymd 2026 11 30) obs020 rev)
+    verdictBind (evalBankTurnoverTaxQuote .roCreditInstitution modSep26 .q1 (ymd 2026 11 30) obs020 rev)
       (fun q => .value (q.nominalDeadline, q.effectiveDeadline)) =
       .value (ymd 2026 12 25, ymd 2026 12 21) ∧
-    verdictBind (askIcasTurnoverTax (.roLegalPerson false) oilProf modSep26 .q1
+    verdictBind (evalIcasTurnoverTaxQuote (.roLegalPerson false) oilProf modSep26 .q1
         [⟨100000, false⟩] [] [] none none none (some (ymd 2025 9 1)))
       (fun q => .value (q.nominalDeadline, q.effectiveDeadline)) =
       .value (some (ymd 2026 12 25), some (ymd 2026 12 21)) := by
@@ -2709,30 +2709,30 @@ theorem audit_reg_merged_dec25_pullback_dec21 :
 
 /-- **Merged-Estate Audit Closure BLOCKER 3 (`CPF Art. 75` + `CPC Art. 181(1) pct. 2` — ICAS Guarantee Free Days)**:
     Starting `2026-03-02`, under `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)` free-day calculation
-    (`base + (n + 1)` rolled via `CpfBridge.nextWorkingDayVerdict`):
+    (`base + (n + 1)` rolled via `CpfBridge.evalNextWorkingDayVerdict`):
     - Both 15-day guarantee obligations (`Art. 46^2(18)` constitution & `Art. 46^2(20)` replenishment)
       expire on **`2026-03-18`** (NOT `2026-03-17`!).
     - The 30-day nonpayment grace period (`Art. 46^2(19)`) expires on **`2026-04-02`**: payment on
-      `2026-04-02` is STILL TIMELY (`icasGuaranteeExecuted = .value false`), and guarantee execution is
-      permitted starting **`2026-04-03`** (`icasGuaranteeExecuted = .value true`)!
+      `2026-04-02` is STILL TIMELY (`evalIcasGuaranteeExecuted = .value false`), and guarantee execution is
+      permitted starting **`2026-04-03`** (`evalIcasGuaranteeExecuted = .value true`)!
     - A free-day deadline landing on a weekend (`2026-03-05 + 16 = Sat 2026-03-21`) rolls forward to
       Monday **`2026-03-23`**, and dates outside `2025–2032` holiday coverage block cleanly! -/
 theorem audit_reg_merged_icas_guarantee_cpc_free_days :
     let start := ymd 2026 3 2
-    icasGuaranteeConstitutionDeadline start = .value (ymd 2026 3 18) ∧
-    icasGuaranteeConstitutionDeadline start ≠ .value (ymd 2026 3 17) ∧
-    icasGuaranteeReplenishDeadline start = .value (ymd 2026 3 18) ∧
-    icasGuaranteeReplenishDeadline start ≠ .value (ymd 2026 3 17) ∧
+    evalIcasGuaranteeConstitutionDeadline start = .value (ymd 2026 3 18) ∧
+    evalIcasGuaranteeConstitutionDeadline start ≠ .value (ymd 2026 3 17) ∧
+    evalIcasGuaranteeReplenishDeadline start = .value (ymd 2026 3 18) ∧
+    evalIcasGuaranteeReplenishDeadline start ≠ .value (ymd 2026 3 17) ∧
     icasGuaranteeExecutionGraceLastDay start = .value (ymd 2026 4 2) ∧
     icasGuaranteeExecutionGraceLastDay start ≠ .value (ymd 2026 4 1) ∧
-    icasGuaranteeExecuted start (ymd 2026 4 2) 50000 none = .value false ∧
-    icasGuaranteeExecuted start (ymd 2026 4 2) 50000 (some (ymd 2026 4 2)) = .value false ∧
-    icasGuaranteeExecuted start (ymd 2026 4 3) 50000 (some (ymd 2026 4 2)) = .value false ∧
-    icasGuaranteeExecuted start (ymd 2026 4 3) 50000 none = .value true ∧
-    icasGuaranteeExecuted start (ymd 2026 4 3) 50000 (some (ymd 2026 4 3)) = .value true ∧
-    icasGuaranteeConstitutionDeadline (ymd 2026 3 5) = .value (ymd 2026 3 23) ∧
-    icasGuaranteeConstitutionDeadline (ymd 2033 1 1) = .blocked (.missing [.historicalText 139 1]) ∧
-    icasGuaranteeExecuted (ymd 2033 1 1) (ymd 2033 3 1) 50000 none =
+    evalIcasGuaranteeExecuted start (ymd 2026 4 2) 50000 none = .value false ∧
+    evalIcasGuaranteeExecuted start (ymd 2026 4 2) 50000 (some (ymd 2026 4 2)) = .value false ∧
+    evalIcasGuaranteeExecuted start (ymd 2026 4 3) 50000 (some (ymd 2026 4 2)) = .value false ∧
+    evalIcasGuaranteeExecuted start (ymd 2026 4 3) 50000 none = .value true ∧
+    evalIcasGuaranteeExecuted start (ymd 2026 4 3) 50000 (some (ymd 2026 4 3)) = .value true ∧
+    evalIcasGuaranteeConstitutionDeadline (ymd 2026 3 5) = .value (ymd 2026 3 23) ∧
+    evalIcasGuaranteeConstitutionDeadline (ymd 2033 1 1) = .blocked (.missing [.historicalText 139 1]) ∧
+    evalIcasGuaranteeExecuted (ymd 2033 1 1) (ymd 2033 3 1) 50000 none =
       .blocked (.missing [.historicalText 139 1]) := by
   decide +kernel
 
@@ -2740,11 +2740,11 @@ theorem audit_reg_merged_icas_guarantee_cpc_free_days :
     A formally defective local tax notification (`!note.isFormallyValid` — missing issuing authority name,
     taxpayer identity, subject, or signature/stamp) attached via `withNotification` MUST NOT strip the
     missing-evidence block or certify `4,500 lei` (`450,000` bani):
-    - `evalBuildingSpecialTax` and `askBuildingSpecialTax` block with `blockerInvalidLocalTaxNotification`
+    - `evalBuildingSpecialTax` and `evalBuildingSpecialTaxQuote` block with `blockerInvalidLocalTaxNotification`
     - Missing any single mandatory element (issuer, identity, subject, or signature) blocks cleanly
     - A formally valid notification (`isFormallyValid = true`) still certifies `450,000` bani (`4,500 lei`). -/
 theorem audit_G15_defective_local_tax_notification_rejected :
-    let home := soleOwnedBuilding .individual true true true 300000000
+    let home := evalSoleOwnedBuilding .individual true true true 300000000
     let defectiveAll : LocalBuildingNotification := ⟨false, false, false, 300000000, false, ymd 2026 4 1, false⟩
     let validNote : LocalBuildingNotification := ⟨true, true, true, 300000000, true, ymd 2026 4 1, true⟩
     let missingSig : LocalBuildingNotification := { validNote with hasAuthorizedSignatureAndStamp := false }
@@ -2752,7 +2752,7 @@ theorem audit_G15_defective_local_tax_notification_rejected :
     defectiveAll.isFormallyValid = false ∧
     evalBuildingSpecialTax 2026 home = .blocked (.missing [.transitionalAct 50002]) ∧
     evalBuildingSpecialTax 2026 (home.withNotification defectiveAll) = .blocked blockerInvalidLocalTaxNotification ∧
-    askBuildingSpecialTax 2026 (home.withNotification defectiveAll) = .blocked blockerInvalidLocalTaxNotification ∧
+    evalBuildingSpecialTaxQuote 2026 (home.withNotification defectiveAll) = .blocked blockerInvalidLocalTaxNotification ∧
     evalBuildingSpecialTax 2026 (home.withNotification missingSig) = .blocked blockerInvalidLocalTaxNotification ∧
     evalBuildingSpecialTax 2026 (home.withNotification missingIssuer) = .blocked blockerInvalidLocalTaxNotification ∧
     validNote.isFormallyValid = true ∧
@@ -2761,7 +2761,7 @@ theorem audit_G15_defective_local_tax_notification_rejected :
     -- Only a replacement formally valid notification clears `localNotificationInvalid`.
     evalBuildingSpecialTax 2026 (home.withNotification defectiveAll) (some defectiveAll.communicatedTaxableValueBani) =
       .blocked blockerInvalidLocalTaxNotification ∧
-    askBuildingSpecialTax 2026 (home.withNotification defectiveAll) (some defectiveAll.communicatedTaxableValueBani) =
+    evalBuildingSpecialTaxQuote 2026 (home.withNotification defectiveAll) (some defectiveAll.communicatedTaxableValueBani) =
       .blocked blockerInvalidLocalTaxNotification ∧
     evalBuildingSpecialTax 2026 ((home.withNotification defectiveAll).withNotification validNote) = .value 450000 := by
   decide +kernel

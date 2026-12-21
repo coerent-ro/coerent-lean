@@ -2118,7 +2118,7 @@ def annualChargeLei (mw x : Bani) : Rat :=
   cassRate.exactLei (bandBase mw x)
 
 /-- Exact rational annual CASS charge in BANI (`bandBase * 10 / 100`). -/
-def annualChargeBani (mw x : Bani) : Rat :=
+def annualChargeExactBani (mw x : Bani) : Rat :=
   cassRate.exactBani (bandBase mw x)
 
 /-- Specification equivalence: proves exhaustiveness, uniqueness, and exact inclusive/exclusive endpoints. -/
@@ -2284,10 +2284,10 @@ theorem healthContributionCeiling_eval (d : Day) :
       simp [h1, h2, h3]
 
 /-- Art. 156: 10% CASS rate. -/
-def goldCassRate : Rate := { num := 10, den := 100, den_pos := by omega }
+def d212CassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 
 /-- `Art. 170(2)-(3)`: strict 6 / 12 / 24 MW step bands for Bucket B c)-h) CASS. -/
-def computeGoldBucketBCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
+def computeBucketBCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
   if cumulExactBani < ((6 * mw : Nat) : Rat) then 0
   else if cumulExactBani < ((12 * mw : Nat) : Rat) then 6 * mw
   else if cumulExactBani < ((24 * mw : Nat) : Rat) then 12 * mw
@@ -2296,7 +2296,7 @@ def computeGoldBucketBCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
 /-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
     bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage
     act is not published. A year before the schedule starts is blocked with `beforeCoverage`. -/
-def januaryMinWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
+def januaryMinimumWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
   RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr givenBani (ymd incomeYear 1 1)
 
 end RoFiscal.Calculations.AnnualReturn

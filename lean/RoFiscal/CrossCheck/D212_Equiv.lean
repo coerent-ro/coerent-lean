@@ -59,16 +59,16 @@ def toSpecAYear : IncomeYear → TaxYearRule
   | .y2026 => .y2026
 
 /-- Convert Opus's whole-lei `MinimumWage` into Spec A's bani `Nat`. -/
-def mwBani (mw : MinimumWage) : Nat := mw.lei * 100
+def minimumWageBani (mw : MinimumWage) : Nat := mw.lei * 100
 
 theorem mw_times_eq (mw : MinimumWage) (k : Nat) :
-    mw.times k = ((k * mwBani mw : Nat) : Int) := by
-  simp only [MinimumWage.times, mwBani, Int.natCast_mul]
+    mw.times k = ((k * minimumWageBani mw : Nat) : Int) := by
+  simp only [MinimumWage.times, minimumWageBani, Int.natCast_mul]
   have h100 : ((100 : Nat) : Int) = 100 := rfl
   rw [h100, Int.mul_assoc]
 
 theorem mw_times_rat_eq (mw : MinimumWage) (k : Nat) :
-    (mw.times k : Rat) = ((k * mwBani mw : Nat) : Rat) := by
+    (mw.times k : Rat) = ((k * minimumWageBani mw : Nat) : Rat) := by
   rw [mw_times_eq, Rat.intCast_natCast]
 
 private theorem rat_eq_num_div_den (q : Rat) :
@@ -194,17 +194,17 @@ theorem equiv_art66_all_rat (q : Rat) (hq_nn : 0 ≤ q) :
 /-- Universal CAS equivalence (statutory minimum, no voluntary election):
     Exact equality of CAS base AND exact 25% CAS due for all `mw : MinimumWage` and all `net : Int`. -/
 theorem equiv_cas_mandatory (mw : MinimumWage) (net : Int) :
-    (computeCasBase (mwBani mw) net false false none : Int) = casBase mw net none ∧
-    casRate.exactBani (computeCasBase (mwBani mw) net false false none : Int) =
+    (computeCasBase (minimumWageBani mw) net false false none : Int) = casBase mw net none ∧
+    casRate.exactBani (computeCasBase (minimumWageBani mw) net false false none : Int) =
       casDue (casBase mw net none) := by
-  have hbase : (computeCasBase (mwBani mw) net false false none : Int) = casBase mw net none := by
+  have hbase : (computeCasBase (minimumWageBani mw) net false false none : Int) = casBase mw net none := by
     simp only [computeCasBase, casBase, Option.getD, Bool.false_eq_true, ↓reduceIte, mw_times_eq]
-    have h24eq : (24 * (mwBani mw : Int)) = ((24 * mwBani mw : Nat) : Int) := by omega
-    have h12eq : (12 * (mwBani mw : Int)) = ((12 * mwBani mw : Nat) : Int) := by omega
+    have h24eq : (24 * (minimumWageBani mw : Int)) = ((24 * minimumWageBani mw : Nat) : Int) := by omega
+    have h12eq : (12 * (minimumWageBani mw : Int)) = ((12 * minimumWageBani mw : Nat) : Int) := by omega
     rw [h24eq, h12eq]
-    by_cases h24 : ((24 * mwBani mw : Nat) : Int) ≤ net
+    by_cases h24 : ((24 * minimumWageBani mw : Nat) : Int) ≤ net
     · simp only [ge_iff_le, h24, ↓reduceIte, Nat.zero_max]
-    · by_cases h12 : ((12 * mwBani mw : Nat) : Int) ≤ net
+    · by_cases h12 : ((12 * minimumWageBani mw : Nat) : Int) ≤ net
       · simp only [ge_iff_le, h24, h12, ↓reduceIte, Nat.zero_max]
       · simp only [ge_iff_le, h24, h12, ↓reduceIte]; rfl
   refine ⟨hbase, ?_⟩
@@ -213,19 +213,19 @@ theorem equiv_cas_mandatory (mw : MinimumWage) (net : Int) :
 /-- Universal CAS equivalence (voluntary / chosen base `chosenBani : Nat`):
     Exact equality of CAS base AND exact 25% CAS due for all `mw : MinimumWage`, `net : Int`, `chosenBani : Nat`. -/
 theorem equiv_cas_elected (mw : MinimumWage) (net : Int) (chosenBani : Nat) :
-    (computeCasBase (mwBani mw) net false true (some chosenBani) : Int) =
+    (computeCasBase (minimumWageBani mw) net false true (some chosenBani) : Int) =
       casBase mw net (some ⟨(chosenBani : Int)⟩) ∧
-    casRate.exactBani (computeCasBase (mwBani mw) net false true (some chosenBani) : Int) =
+    casRate.exactBani (computeCasBase (minimumWageBani mw) net false true (some chosenBani) : Int) =
       casDue (casBase mw net (some ⟨(chosenBani : Int)⟩)) := by
-  have hbase : (computeCasBase (mwBani mw) net false true (some chosenBani) : Int) =
+  have hbase : (computeCasBase (minimumWageBani mw) net false true (some chosenBani) : Int) =
       casBase mw net (some ⟨(chosenBani : Int)⟩) := by
     simp only [computeCasBase, casBase, Option.getD, Bool.false_eq_true, ↓reduceIte, mw_times_eq]
-    have h24eq : (24 * (mwBani mw : Int)) = ((24 * mwBani mw : Nat) : Int) := by omega
-    have h12eq : (12 * (mwBani mw : Int)) = ((12 * mwBani mw : Nat) : Int) := by omega
+    have h24eq : (24 * (minimumWageBani mw : Int)) = ((24 * minimumWageBani mw : Nat) : Int) := by omega
+    have h12eq : (12 * (minimumWageBani mw : Int)) = ((12 * minimumWageBani mw : Nat) : Int) := by omega
     rw [h24eq, h12eq]
-    by_cases h24 : ((24 * mwBani mw : Nat) : Int) ≤ net
+    by_cases h24 : ((24 * minimumWageBani mw : Nat) : Int) ≤ net
     · simp only [ge_iff_le, h24, ↓reduceIte]; omega
-    · by_cases h12 : ((12 * mwBani mw : Nat) : Int) ≤ net
+    · by_cases h12 : ((12 * minimumWageBani mw : Nat) : Int) ≤ net
       · simp only [ge_iff_le, h24, h12, ↓reduceIte]; omega
       · simp only [ge_iff_le, h24, h12, ↓reduceIte]; omega
   refine ⟨hbase, ?_⟩
@@ -233,9 +233,9 @@ theorem equiv_cas_elected (mw : MinimumWage) (net : Int) (chosenBani : Nat) :
 
 /-- Unified universal CAS equivalence over any `elected : Option Nat`. -/
 theorem equiv_cas_base_and_due (mw : MinimumWage) (net : Int) (elected : Option Nat) :
-    (computeCasBase (mwBani mw) net false elected.isSome elected : Int) =
+    (computeCasBase (minimumWageBani mw) net false elected.isSome elected : Int) =
       casBase mw net (elected.map (fun c => ⟨(c : Int)⟩)) ∧
-    casRate.exactBani (computeCasBase (mwBani mw) net false elected.isSome elected : Int) =
+    casRate.exactBani (computeCasBase (minimumWageBani mw) net false elected.isSome elected : Int) =
       casDue (casBase mw net (elected.map (fun c => ⟨(c : Int)⟩))) := by
   cases elected with
   | none => exact equiv_cas_mandatory mw net
@@ -244,7 +244,7 @@ theorem equiv_cas_base_and_due (mw : MinimumWage) (net : Int) (elected : Option 
 /-- When `net < 0` and no IP income exists, Opus clamps `casIncome = max net 0 = 0`, which yields
     the exact same CAS base as passing signed `net` to Spec A (for any `mw : MinimumWage`). -/
 theorem equiv_cas_base_with_max_zero (mw : MinimumWage) (net : Int) (elected : Option Nat) :
-    (computeCasBase (mwBani mw) net false elected.isSome elected : Int) =
+    (computeCasBase (minimumWageBani mw) net false elected.isSome elected : Int) =
       casBase mw (max net 0) (elected.map (fun c => ⟨(c : Int)⟩)) := by
   by_cases h : 0 ≤ net
   · have hmax : max net 0 = net := by omega
@@ -258,26 +258,26 @@ theorem equiv_cas_base_with_max_zero (mw : MinimumWage) (net : Int) (elected : O
       rw [hmap]
       simp only [computeCasBase, casBase, Option.isSome, Option.getD,
                  Bool.false_eq_true, ↓reduceIte, mw_times_eq]
-      have h24n : ¬(net ≥ 24 * (mwBani mw : Int)) := by omega
-      have h12n : ¬(net ≥ 12 * (mwBani mw : Int)) := by omega
+      have h24n : ¬(net ≥ 24 * (minimumWageBani mw : Int)) := by omega
+      have h12n : ¬(net ≥ 12 * (minimumWageBani mw : Int)) := by omega
       simp only [h24n, h12n, ↓reduceIte]
-      by_cases h0 : mwBani mw = 0
+      by_cases h0 : minimumWageBani mw = 0
       · simp [h0]
-      · have h24z : ¬(((24 * mwBani mw : Nat) : Int) ≤ 0) := by omega
-        have h12z : ¬(((12 * mwBani mw : Nat) : Int) ≤ 0) := by omega
+      · have h24z : ¬(((24 * minimumWageBani mw : Nat) : Int) ≤ 0) := by omega
+        have h12z : ¬(((12 * minimumWageBani mw : Nat) : Int) ≤ 0) := by omega
         simp only [h24z, h12z, ↓reduceIte]; rfl
     | some c =>
       have hmap : (Option.map (fun x => ({ minor := x } : Ron)) (do let a ← (some c : Option Nat); pure (a : Int))) = some ⟨(c : Int)⟩ := rfl
       rw [hmap]
       simp only [computeCasBase, casBase, Option.isSome, Option.getD,
                  Bool.false_eq_true, ↓reduceIte, mw_times_eq]
-      have h24n : ¬(net ≥ 24 * (mwBani mw : Int)) := by omega
-      have h12n : ¬(net ≥ 12 * (mwBani mw : Int)) := by omega
+      have h24n : ¬(net ≥ 24 * (minimumWageBani mw : Int)) := by omega
+      have h12n : ¬(net ≥ 12 * (minimumWageBani mw : Int)) := by omega
       simp only [h24n, h12n, ↓reduceIte]
-      by_cases h0 : mwBani mw = 0
+      by_cases h0 : minimumWageBani mw = 0
       · simp [h0]
-      · have h24z : ¬(((24 * mwBani mw : Nat) : Int) ≤ 0) := by omega
-        have h12z : ¬(((12 * mwBani mw : Nat) : Int) ≤ 0) := by omega
+      · have h24z : ¬(((24 * minimumWageBani mw : Nat) : Int) ≤ 0) := by omega
+        have h12z : ¬(((12 * minimumWageBani mw : Nat) : Int) ≤ 0) := by omega
         simp only [h24z, h12z, ↓reduceIte]; omega
 
 /-! ### 2.3 Art. 170(1) & Art. 174(1)–(2) Bucket A PFA CASS Base & 10% Due (2025 60 MW & 2026 72 MW) -/
@@ -285,13 +285,13 @@ theorem equiv_cas_base_with_max_zero (mw : MinimumWage) (net : Int) (elected : O
 /-- Universal Bucket A PFA CASS base & 10% due equivalence across BOTH 2025 (60 MW cap)
     and 2026 (72 MW cap), for ALL `mw : MinimumWage` and ALL `net : Int`. -/
 theorem equiv_pfa_cass_base_and_due (y : IncomeYear) (mw : MinimumWage) (net : Int) :
-    (computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) =
+    (computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) =
       cassBBase y mw net ∧
-    cassRate.exactBani (computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) =
+    cassRate.exactBani (computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) =
       cassDue (cassBBase y mw net) := by
   have hcap : pfaCassCapMultiplier (toSpecAYear y) = y.cassCapMultiple := by
     cases y <;> rfl
-  have hbase : (computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) =
+  have hbase : (computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) =
       cassBBase y mw net := by
     simp only [computePfaCassBaseArt170_1, cassBBase, hcap, mw_times_eq]
     by_cases hle : net ≤ 0
@@ -305,14 +305,14 @@ theorem equiv_pfa_cass_base_and_due (y : IncomeYear) (mw : MinimumWage) (net : I
 /-- Universal Art. 174(6)–(8) PFA 6 MW floor top-up equivalence across BOTH 2025 and 2026,
     for ALL `mw : MinimumWage`, ALL `net : Int`, and ALL `exempt : Bool`. -/
 theorem equiv_pfa_cass_floor_topup (y : IncomeYear) (mw : MinimumWage) (net : Int) (exempt : Bool) :
-    let base1 := computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net
-    let baseEff := computePfaCassBaseEffective (toSpecAYear y) (mwBani mw) net exempt
+    let base1 := computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net
+    let baseEff := computePfaCassBaseEffective (toSpecAYear y) (minimumWageBani mw) net exempt
     cassRate.exactBani (baseEff : Int) - cassRate.exactBani (base1 : Int) =
       cassBTopUp mw net (cassBBase y mw net) exempt := by
   have hbase := (equiv_pfa_cass_base_and_due y mw net).1
   simp only [computePfaCassBaseEffective, cassBTopUp, cassRate_exactBani_eq_cassDue, ← hbase]
   by_cases hle : net ≤ 0
-  · have hb0 : computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net = 0 := by
+  · have hb0 : computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net = 0 := by
       simp [computePfaCassBaseArt170_1, hle]
     simp only [hle, hb0, decide_true, Bool.true_or, ↓reduceIte, cassDue]
     grind
@@ -323,14 +323,14 @@ theorem equiv_pfa_cass_floor_topup (y : IncomeYear) (mw : MinimumWage) (net : In
       grind
     | false =>
       simp only [Bool.not_false, Bool.and_true, mw_times_eq]
-      by_cases hlt : computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net < 6 * mwBani mw
-      · have hltI : (computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) <
-            ((6 * mwBani mw : Nat) : Int) := by omega
+      by_cases hlt : computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net < 6 * minimumWageBani mw
+      · have hltI : (computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) <
+            ((6 * minimumWageBani mw : Nat) : Int) := by omega
         simp only [decide_eq_true hlt, hltI, ↓reduceIte, cassDue]
         rw [Rat.intCast_sub]
         grind
-      · have hltI : ¬((computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) <
-            ((6 * mwBani mw : Nat) : Int)) := by omega
+      · have hltI : ¬((computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) <
+            ((6 * minimumWageBani mw : Nat) : Int)) := by omega
         simp only [decide_eq_false hlt, hltI, Bool.false_eq_true, ↓reduceIte]
         grind
 
@@ -339,38 +339,38 @@ theorem equiv_pfa_cass_floor_topup (y : IncomeYear) (mw : MinimumWage) (net : In
 /-- Universal Bucket B c)–h) CASS band & 10% due equivalence:
     Exact equality for ALL `mw : MinimumWage` and ALL integer qualifying cumulations `chCum : Int`. -/
 theorem equiv_groupCH_cass_band_and_due (mw : MinimumWage) (chCum : Int) :
-    (computeGroupCHCassBase (mwBani mw) (chCum : Rat) : Int) = chBase mw chCum ∧
-    cassRate.exactBani (computeGroupCHCassBase (mwBani mw) (chCum : Rat) : Int) =
+    (computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) : Int) = chBase mw chCum ∧
+    cassRate.exactBani (computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) : Int) =
       cassDue (chBase mw chCum) := by
-  have hbase : (computeGroupCHCassBase (mwBani mw) (chCum : Rat) : Int) = chBase mw chCum := by
+  have hbase : (computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) : Int) = chBase mw chCum := by
     simp only [computeGroupCHCassBase, chBase, mw_times_eq]
-    have h6 : (chCum : Rat) < ((6 * mwBani mw : Nat) : Rat) ↔ chCum < ((6 * mwBani mw : Nat) : Int) := by
+    have h6 : (chCum : Rat) < ((6 * minimumWageBani mw : Nat) : Rat) ↔ chCum < ((6 * minimumWageBani mw : Nat) : Int) := by
       rw [← Rat.intCast_natCast, Rat.intCast_lt_intCast]
-    have h12 : (chCum : Rat) < ((12 * mwBani mw : Nat) : Rat) ↔ chCum < ((12 * mwBani mw : Nat) : Int) := by
+    have h12 : (chCum : Rat) < ((12 * minimumWageBani mw : Nat) : Rat) ↔ chCum < ((12 * minimumWageBani mw : Nat) : Int) := by
       rw [← Rat.intCast_natCast, Rat.intCast_lt_intCast]
-    have h24 : (chCum : Rat) < ((24 * mwBani mw : Nat) : Rat) ↔ chCum < ((24 * mwBani mw : Nat) : Int) := by
+    have h24 : (chCum : Rat) < ((24 * minimumWageBani mw : Nat) : Rat) ↔ chCum < ((24 * minimumWageBani mw : Nat) : Int) := by
       rw [← Rat.intCast_natCast, Rat.intCast_lt_intCast]
-    by_cases c6 : chCum < ((6 * mwBani mw : Nat) : Int)
-    · have c6r : (chCum : Rat) < ((6 * mwBani mw : Nat) : Rat) := h6.mpr c6
-      have n6 : ¬(((6 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
-      have n12 : ¬(((12 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
-      have n24 : ¬(((24 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
+    by_cases c6 : chCum < ((6 * minimumWageBani mw : Nat) : Int)
+    · have c6r : (chCum : Rat) < ((6 * minimumWageBani mw : Nat) : Rat) := h6.mpr c6
+      have n6 : ¬(((6 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
+      have n12 : ¬(((12 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
+      have n24 : ¬(((24 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
       simp only [c6r, n6, n12, n24, ↓reduceIte]; rfl
-    · have c6r : ¬((chCum : Rat) < ((6 * mwBani mw : Nat) : Rat)) := fun h => c6 (h6.mp h)
-      by_cases c12 : chCum < ((12 * mwBani mw : Nat) : Int)
-      · have c12r : (chCum : Rat) < ((12 * mwBani mw : Nat) : Rat) := h12.mpr c12
-        have g6 : ((6 * mwBani mw : Nat) : Int) ≤ chCum := by omega
-        have n12 : ¬(((12 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
-        have n24 : ¬(((24 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
+    · have c6r : ¬((chCum : Rat) < ((6 * minimumWageBani mw : Nat) : Rat)) := fun h => c6 (h6.mp h)
+      by_cases c12 : chCum < ((12 * minimumWageBani mw : Nat) : Int)
+      · have c12r : (chCum : Rat) < ((12 * minimumWageBani mw : Nat) : Rat) := h12.mpr c12
+        have g6 : ((6 * minimumWageBani mw : Nat) : Int) ≤ chCum := by omega
+        have n12 : ¬(((12 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
+        have n24 : ¬(((24 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
         simp only [c6r, c12r, g6, n12, n24, ↓reduceIte]
-      · have c12r : ¬((chCum : Rat) < ((12 * mwBani mw : Nat) : Rat)) := fun h => c12 (h12.mp h)
-        by_cases c24 : chCum < ((24 * mwBani mw : Nat) : Int)
-        · have c24r : (chCum : Rat) < ((24 * mwBani mw : Nat) : Rat) := h24.mpr c24
-          have g12 : ((12 * mwBani mw : Nat) : Int) ≤ chCum := by omega
-          have n24 : ¬(((24 * mwBani mw : Nat) : Int) ≤ chCum) := by omega
+      · have c12r : ¬((chCum : Rat) < ((12 * minimumWageBani mw : Nat) : Rat)) := fun h => c12 (h12.mp h)
+        by_cases c24 : chCum < ((24 * minimumWageBani mw : Nat) : Int)
+        · have c24r : (chCum : Rat) < ((24 * minimumWageBani mw : Nat) : Rat) := h24.mpr c24
+          have g12 : ((12 * minimumWageBani mw : Nat) : Int) ≤ chCum := by omega
+          have n24 : ¬(((24 * minimumWageBani mw : Nat) : Int) ≤ chCum) := by omega
           simp only [c6r, c12r, c24r, g12, n24, ↓reduceIte]
-        · have c24r : ¬((chCum : Rat) < ((24 * mwBani mw : Nat) : Rat)) := fun h => c24 (h24.mp h)
-          have g24 : ((24 * mwBani mw : Nat) : Int) ≤ chCum := by omega
+        · have c24r : ¬((chCum : Rat) < ((24 * minimumWageBani mw : Nat) : Rat)) := fun h => c24 (h24.mp h)
+          have g24 : ((24 * minimumWageBani mw : Nat) : Int) ≤ chCum := by omega
           simp only [c6r, c12r, c24r, g24, ↓reduceIte]
   refine ⟨hbase, ?_⟩
   rw [hbase, cassRate_exactBani_eq_cassDue]
@@ -379,17 +379,17 @@ theorem equiv_groupCH_cass_band_and_due (mw : MinimumWage) (chCum : Int) :
     For ANY `mw : MinimumWage` with `0 < mw.lei` and ANY `chCum : Int`, Spec A's condition
     `0 < b.cassBaseBani ∧ 6 * mw ≤ b.cassBaseBani` is Boolean-identical to Opus's `mw.times 6 ≤ chCum`. -/
 theorem equiv_art174_7_b_waiver (mw : MinimumWage) (hmw : 0 < mw.lei) (chCum : Int) :
-    let baseA := computeGroupCHCassBase (mwBani mw) (chCum : Rat)
-    decide (0 < baseA ∧ 6 * mwBani mw ≤ baseA) = decide (mw.times 6 ≤ chCum) := by
+    let baseA := computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat)
+    decide (0 < baseA ∧ 6 * minimumWageBani mw ≤ baseA) = decide (mw.times 6 ≤ chCum) := by
   have hbase := (equiv_groupCH_cass_band_and_due mw chCum).1
   simp only [chBase, mw_times_eq] at hbase ⊢
-  have hmwb : 0 < mwBani mw := by simp only [mwBani]; omega
-  by_cases h6 : ((6 * mwBani mw : Nat) : Int) ≤ chCum
-  · have hge : 6 * mwBani mw ≤ computeGroupCHCassBase (mwBani mw) (chCum : Rat) := by
+  have hmwb : 0 < minimumWageBani mw := by simp only [minimumWageBani]; omega
+  by_cases h6 : ((6 * minimumWageBani mw : Nat) : Int) ≤ chCum
+  · have hge : 6 * minimumWageBani mw ≤ computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) := by
       split at hbase <;> omega
-    have hpos : 0 < computeGroupCHCassBase (mwBani mw) (chCum : Rat) := by omega
+    have hpos : 0 < computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) := by omega
     simp only [decide_eq_true (And.intro hpos hge), decide_eq_true h6]
-  · have hzero : computeGroupCHCassBase (mwBani mw) (chCum : Rat) = 0 := by
+  · have hzero : computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat) = 0 := by
       split at hbase <;> omega
     simp only [hzero, decide_eq_false h6]
     simp
@@ -427,8 +427,8 @@ theorem equiv_full_bucketA_engine
     (chItems : List ChItem)
     (hNoIp : ipNet chItems = 0) :
     let chCum := chCumulated chItems
-    let chBaseA := computeGroupCHCassBase (mwBani mw) (chCum : Rat)
-    let gWaive := decide (0 < chBaseA ∧ 6 * mwBani mw ≤ chBaseA)
+    let chBaseA := computeGroupCHCassBase (minimumWageBani mw) (chCum : Rat)
+    let gWaive := decide (0 < chBaseA ∧ 6 * minimumWageBani mw ≤ chBaseA)
     let pfaA : PfaYearFacts :=
       { grossRevenueBani := gross
         deductibleExpensesBani := deductible
@@ -449,7 +449,7 @@ theorem equiv_full_bucketA_engine
         pension := ⟨(pensionBani : Int)⟩
         exemptPreviousYear := exemptPrev
         chItems := chItems }
-    let a := evalBucketAWithRounding (toSpecAYear y) (mwBani mw) pfaA 0 gWaive true
+    let a := evalBucketAWithRounding (toSpecAYear y) (minimumWageBani mw) pfaA 0 gWaive true
     let r := engine y mw inpB
     a.netIncomeBani = inpB.pfaNet ∧
     (a.casBaseBani : Int) = r.casBase ∧
@@ -473,7 +473,7 @@ theorem equiv_full_bucketA_engine
     exact equiv_cas_base_with_max_zero mw net elected
   have hcasExact : a.casExactBani = r.cas := by
     simp only [a, r, evalBucketAWithRounding, engine]
-    have hb : (computeCasBase (mwBani mw) ((pfaA.grossRevenueBani : Int) - ((pfaA.deductibleExpensesBani + 0 : Nat) : Int))
+    have hb : (computeCasBase (minimumWageBani mw) ((pfaA.grossRevenueBani : Int) - ((pfaA.deductibleExpensesBani + 0 : Nat) : Int))
         pfaA.casExemptOwnSystemOrPensioner pfaA.voluntaryCasElection pfaA.chosenCasBaseBani : Int) =
         casBase mw (casIncome inpB) inpB.casElected := hcasBase
     rw [hb, casRate_exactBani_eq_casDue]
@@ -539,9 +539,9 @@ theorem equiv_full_bucketA_engine
       simp only [a, r, evalBucketAWithRounding, engine, hnetA_eq, hnet_eq, hcasInc, hmax_net,
                  hle, ↓reduceIte, deductibleContributions, hshare, pfaA, inpB] at hcasExact hcass174_1 ⊢
       rw [hrecalc]
-      have hcas_eq : casRate.exactBani (computeCasBase (mwBani mw) net false elected.isSome elected : Int) =
+      have hcas_eq : casRate.exactBani (computeCasBase (minimumWageBani mw) net false elected.isSome elected : Int) =
           casDue (casBase mw net (elected.map fun c => { minor := ↑c })) := hcasExact
-      have hcass_eq : cassRate.exactBani (computePfaCassBaseArt170_1 (toSpecAYear y) (mwBani mw) net : Int) =
+      have hcass_eq : cassRate.exactBani (computePfaCassBaseArt170_1 (toSpecAYear y) (minimumWageBani mw) net : Int) =
           cassDue (cassBBase y mw net) := hcass174_1
       rw [hcas_eq, hcass_eq, ratMaxZero_eq_max]
       let recalcR : Rat := (net : Rat) - lossUsed net ⟨(priorLoss : Int)⟩
@@ -662,9 +662,9 @@ def SharedDomainFacts.toOpusInput (y : IncomeYear) (s : SharedDomainFacts) : D21
     fiscal output! -/
 theorem equiv_full_shared_domain (y : IncomeYear) (mw : MinimumWage) (hmw : 0 < mw.lei)
     (s : SharedDomainFacts) :
-    let bA := evalBucketB (toSpecAYear y) (mwBani mw) s.toSpecAGroupCH
-    let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * mwBani mw ≤ bA.cassBaseBani)
-    let aA := evalBucketAWithRounding (toSpecAYear y) (mwBani mw) (s.toSpecAPfa mw) 0 gWaive true
+    let bA := evalBucketB (toSpecAYear y) (minimumWageBani mw) s.toSpecAGroupCH
+    let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * minimumWageBani mw ≤ bA.cassBaseBani)
+    let aA := evalBucketAWithRounding (toSpecAYear y) (minimumWageBani mw) (s.toSpecAPfa mw) 0 gWaive true
     let rB := engine y mw (s.toOpusInput y)
     -- Bucket B equivalence
     bA.cumulatedIncomeExactBani = (rB.chIncome : Rat) ∧
@@ -709,8 +709,8 @@ theorem equiv_full_shared_domain (y : IncomeYear) (mw : MinimumWage) (hmw : 0 < 
     rw [hCum]
     exact equiv_groupCH_cass_band_and_due mw (chCumulated (s.toOpusInput y).chItems)
   have hgWaive_eq : gWaive =
-      decide (0 < computeGroupCHCassBase (mwBani mw) (chCumulated (s.toOpusInput y).chItems : Rat) ∧
-              6 * mwBani mw ≤ computeGroupCHCassBase (mwBani mw) (chCumulated (s.toOpusInput y).chItems : Rat)) := by
+      decide (0 < computeGroupCHCassBase (minimumWageBani mw) (chCumulated (s.toOpusInput y).chItems : Rat) ∧
+              6 * minimumWageBani mw ≤ computeGroupCHCassBase (minimumWageBani mw) (chCumulated (s.toOpusInput y).chItems : Rat)) := by
     simp only [gWaive, bA, evalBucketB] at hCum ⊢
     rw [hCum]
   have hA := equiv_full_bucketA_engine y mw hmw
@@ -728,9 +728,9 @@ theorem equiv_full_shared_domain (y : IncomeYear) (mw : MinimumWage) (hmw : 0 < 
     `PermittedGroupCHCass`) on the shared domain! -/
 theorem specA_meets_opus_contracts_on_shared_domain
     (y : IncomeYear) (mw : MinimumWage) (hmw : 0 < mw.lei) (s : SharedDomainFacts) :
-    let bA := evalBucketB (toSpecAYear y) (mwBani mw) s.toSpecAGroupCH
-    let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * mwBani mw ≤ bA.cassBaseBani)
-    let aA := evalBucketAWithRounding (toSpecAYear y) (mwBani mw) (s.toSpecAPfa mw) 0 gWaive true
+    let bA := evalBucketB (toSpecAYear y) (minimumWageBani mw) s.toSpecAGroupCH
+    let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * minimumWageBani mw ≤ bA.cassBaseBani)
+    let aA := evalBucketAWithRounding (toSpecAYear y) (minimumWageBani mw) (s.toSpecAPfa mw) 0 gWaive true
     let inp := s.toOpusInput y
     PermittedPfaCas mw (casIncome inp) inp.casElected.isSome (aA.casBaseBani : Int) aA.casExactBani ∧
     PermittedPfaCass y.cassCapMultiple mw aA.netIncomeBani (floorExempt mw inp)
@@ -783,7 +783,7 @@ theorem specA_meets_opus_contracts_on_shared_domain
 
 /-! ### 2.8 Art. 135^1(3) Jan 1 Minimum Wage Selector Invariance (Joint Theorem) -/
 
-/-- Joint Art. 135^1(3) invariance: BOTH Spec A (`statutoryMinWageBani`) and Opus (`minWageForIncomeYear`)
+/-- Joint Art. 135^1(3) invariance: BOTH Spec A (`statutoryMinimumWageBani`) and Opus (`minimumWageForIncomeYear`)
     unconditionally ignore any mid-year minimum wage hike after January 1, selecting the exact same
     Jan 1 statutory minimum wage (`4,050 RON = 405,000 bani` for 2026). -/
 theorem equiv_art135_1_3_jan1_mw_invariance
@@ -791,15 +791,15 @@ theorem equiv_art135_1_3_jan1_mw_invariance
     (hAfterJan1 : ymd 2026 1 1 < laterStep.effective) :
     let schedA : MinimumWageSchedule := { jan1Bani := 405000, midYearBani := midBani }
     let schedB : List MinimumWageStep := [⟨ymd 2025 1 1, ⟨4050⟩⟩, laterStep]
-    statutoryMinWageBani schedA = 405000 ∧
-    minWageForIncomeYear schedB 2026 = some ⟨4050⟩ ∧
-    (minWageForIncomeYear schedB 2026).map mwBani = some (statutoryMinWageBani schedA) := by
-  have hB : minWageForIncomeYear ([⟨ymd 2025 1 1, ⟨4050⟩⟩] ++ [laterStep]) 2026 =
-      minWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩] 2026 :=
+    statutoryMinimumWageBani schedA = 405000 ∧
+    minimumWageForIncomeYear schedB 2026 = some ⟨4050⟩ ∧
+    (minimumWageForIncomeYear schedB 2026).map minimumWageBani = some (statutoryMinimumWageBani schedA) := by
+  have hB : minimumWageForIncomeYear ([⟨ymd 2025 1 1, ⟨4050⟩⟩] ++ [laterStep]) 2026 =
+      minimumWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩] 2026 :=
     minWage_ignores_later_steps [⟨ymd 2025 1 1, ⟨4050⟩⟩] laterStep 2026 hAfterJan1
-  have hBase : minWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩] 2026 = some ⟨4050⟩ := by
+  have hBase : minimumWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩] 2026 = some ⟨4050⟩ := by
     decide +kernel
-  have hB' : minWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩, laterStep] 2026 = some ⟨4050⟩ := by
+  have hB' : minimumWageForIncomeYear [⟨ymd 2025 1 1, ⟨4050⟩⟩, laterStep] 2026 = some ⟨4050⟩ := by
     simpa using hB.trans hBase
   refine ⟨rfl, hB', ?_⟩
   rw [hB']
@@ -826,7 +826,7 @@ theorem divergence1_nonsalaried_pfa_plus_ip :
                 (decide (0 < bA.cassBaseBani ∧ 6 * 405000 ≤ bA.cassBaseBani)) true
     let inpB : D212Facts :=
       { pfa (lei 68000) with chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB
     -- Opus cumulates IP into 24 MW CAS + pro-rated Art. 118(2^2) deduction:
     rB.casIncome = 11800000 ∧
     rB.casBase = 9720000 ∧
@@ -865,7 +865,7 @@ theorem divergence2_salaried_pfa_plus_ip_art150_2 :
       { pfa (lei 40000) with
         salary := lei 30000,
         chItems := [item .intellectualProperty (lei 20000)] }
-    let rB1 := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB1
+    let rB1 := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB1
     -- Witness 2b: PFA 68,000 + IP 50,000 + salary 30,000 (>= 6 MW)
     let pfaA2 : PfaYearFacts :=
       { grossRevenueBani := 6800000, deductibleExpensesBani := 0,
@@ -875,7 +875,7 @@ theorem divergence2_salaried_pfa_plus_ip_art150_2 :
       { pfa (lei 68000) with
         salary := lei 30000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB2 := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB2
+    let rB2 := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB2
     -- Witness 2a: Statute & Spec A owe 0 CAS; Opus overcharges 12,150 RON CAS!
     aA1.casBaseBani = 0 ∧ aA1.casExactBani = 0 ∧
     rB1.casBase = 4860000 ∧ rB1.cas = 1215000 ∧
@@ -904,7 +904,7 @@ theorem divergence3_pensioner_pfa_art150_1 :
         casExemptOwnSystemOrPensioner := true }
     let aA := evalBucketAWithRounding .y2026 405000 pfaA 0 false true
     let inpB : D212Facts := { pfa (lei 60000) with pension := lei 30000 }
-    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB
     aA.casBaseBani = 0 ∧ aA.casExactBani = 0 ∧ aA.incomeTaxRoundedBani = 540000 ∧
     rB.casBase = 4860000 ∧ rB.cas = 1215000 ∧ rB.tax = 418500 ∧
     (aA.casBaseBani : Int) ≠ rB.casBase ∧ aA.casExactBani ≠ rB.cas := by
@@ -924,7 +924,7 @@ theorem divergence4_opus_negative_share_bug_on_loss_plus_ip :
       { pfa (lei 0) with
         pfaDeductible := lei 10000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB
     -- Spec A: 0 taxable income, 0 income tax on a PFA fiscal loss
     aA.netIncomeBani = -1000000 ∧
     aA.taxableIncomeExactBani = 0 ∧
@@ -949,7 +949,7 @@ theorem divergence4_opus_violates_own_taxable_contract :
       { pfa (lei 0) with
         pfaDeductible := lei 10000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB
     ¬ PermittedPfaTaxableBase inpB.pfaNet (casIncome inpB) inpB.lossCarried
         rB.cas rB.cassB rB.lossUsed rB.taxableBase := by
   unfold PermittedPfaTaxableBase
@@ -966,7 +966,7 @@ theorem divergence5_pre2018_dividends_paid_in_2026 :
     let bA := evalBucketB .y2026 405000 chA
     let inpB : D212Facts :=
       { pfa (lei 0) with chItems := [item (.dividend 2017 true) (lei 100000) (lei 16000)] }
-    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 inpB
     rB.chIncome = 0 ∧ rB.chBase = 0 ∧ rB.cassCH = 0 ∧
     bA.cumulatedIncomeExactBani = 8400000 ∧ bA.cassBaseBani = 4860000 ∧ bA.cassAnnualExactBani = 486000 ∧
     (bA.cassBaseBani : Int) ≠ rB.chBase ∧ bA.cassAnnualExactBani ≠ rB.cassCH := by
@@ -986,20 +986,20 @@ theorem divergence5_pre2018_dividends_paid_in_2026 :
 theorem divergence6_open_texture_and_l1_gaps :
     -- 6a: Exact 50.00-ban tie (PFA net 40,050 RON -> taxExact = 3,604.50 RON)
     let pfaTie : PfaYearFacts := { grossRevenueBani := 4005000, deductibleExpensesBani := 0 }
-    let vA_tie := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.mw4050 pfaTie {}
-    let vB_tie := d212 2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 (pfa (lei 40050))
+    let vA_tie := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.minimumWage4050 pfaTie {}
+    let vB_tie := d212 2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 (pfa (lei 40050))
     -- 6b: L1 gap on positive FX loan interest (Art. 68(5)(n) -> repealed Art. 27(7)(b))
     let pfaFx : PfaYearFacts :=
       { grossRevenueBani := 5000000, deductibleExpensesBani := 0, fxLoanInterestBani := some 50000 }
-    let vA_fx := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.mw4050 pfaFx {}
-    let vB_fx := d212 2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 (pfa (lei 50000))
+    let vA_fx := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.minimumWage4050 pfaFx {}
+    let vB_fx := d212 2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 (pfa (lei 50000))
     -- 6c: Unknown tax year 2024 in Opus
-    let vB_2024 := d212 2024 RoFiscal.CrossCheck.D212_SpecB.mw4050 (pfa (lei 50000))
+    let vB_2024 := d212 2024 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 (pfa (lei 50000))
     -- 6d: Missing dividend payment status & disputed Art. 68(4)(j) expense in Spec A
-    let vA_divUnk := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.mw4050
+    let vA_divUnk := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.minimumWage4050
       { grossRevenueBani := 5000000, deductibleExpensesBani := 0 }
       { dividendsPaidGrossBani := 5000000, dividendPaymentStatusKnown := false }
-    let vA_disp := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.mw4050
+    let vA_disp := evalD212 .y2026 RoFiscal.CrossCheck.D212_SpecA.minimumWage4050
       { grossRevenueBani := 6000000, deductibleExpensesBani := 0,
         disputedExpense := some { expenseId := 7, amountBani := 1000000 } } {}
     -- Check all separating verdict shapes:
@@ -1023,14 +1023,14 @@ theorem divergence6_open_texture_and_l1_gaps :
    (base `max c (12 MW)`). -/
 theorem divergence7_type_and_election_edges :
     -- 7a: Negative lossCarried in Opus inflates recalculated net income (+1,000 RON)
-    let rNegLoss := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050
+    let rNegLoss := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050
       { pfa (lei 60000) with lossCarried := lei (-1000) }
-    let rZeroLoss := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.mw4050 (pfa (lei 60000))
+    let rZeroLoss := engine .y2026 RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 (pfa (lei 60000))
     rNegLoss.lossUsed = -100000 ∧
     rNegLoss.taxableBase = rZeroLoss.taxableBase + 100000 ∧
     -- 7b: Decoupled voluntary flag below 12 MW
     computeCasBase 405000 1000000 false false (some 5000000) = 0 ∧
-    casBase RoFiscal.CrossCheck.D212_SpecB.mw4050 1000000 (some ⟨5000000⟩) = 5000000 := by
+    casBase RoFiscal.CrossCheck.D212_SpecB.minimumWage4050 1000000 (some ⟨5000000⟩) = 5000000 := by
   decide +kernel
 
 end RoFiscal.CrossCheck.D212_Equiv

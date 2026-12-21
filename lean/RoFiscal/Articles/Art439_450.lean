@@ -341,7 +341,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
             | .value d => .dueOnWorkingDayArt447_1 d
             | _ => .calendarOutOf2025_2032RangeNeedsVerification
       let retOutcome : Art445AnnualReturnStatus :=
-        match nextWorkingDayVerdict (ymd (f.chargeabilityDate.year + 1) 4 30) with
+        match evalNextWorkingDayVerdict (ymd (f.chargeabilityDate.year + 1) 4 30) with
         | .value d => .dueOnWorkingDayFollowingApril30 d
         | _ => .calendarOutOf2025_2032RangeNeedsVerification
       let invOutcome : Art445InvoiceDisclosureStatus :=
@@ -430,7 +430,7 @@ private def latestArt448_1_5NoticeDay (changeDay : Day) : Day := changeDay - 6
     activity connection appraisal, and enforces the Art. 448^1(5) minimum 5-day prior customs notice.
     Refills mixing Art. 439(2)(a) with (b) or (c) follow the shorter HG pct. 165(8) list of Chapter I
     rules and Art. 444^1. That list does not name Art. 448^1(3) or (5). -/
-def evalArt448_1WarehouseException (f : Art448_1WarehouseFacts) : Verdict Art448_1WarehouseResult :=
+def evalArt448s1WarehouseException (f : Art448_1WarehouseFacts) : Verdict Art448_1WarehouseResult :=
   let regime : Art448_1WarehouseRegimeStatus :=
     match f.productKind, f.facilityActivity with
     | .otherArt439ProductIneligibleFor448_1, _
@@ -579,7 +579,7 @@ private def art448_3Chargeability (f : Art448_3TravelerFacts) (quantity : Art448
 /-- Evaluates Art. 448^3(1), (2), (5), and (6) for individuals transporting Art. 439(2)(a)/(g) tobacco
     products from another EU Member State into Romania, fixing the heated-tobacco alternative-limit
     model ("250 g sau 800 de stickuri") and enforcing the Art. 448^3(6) Romanian-consumption gate. -/
-def evalArt448_3PrivateIndividualTobacco (f : Art448_3TravelerFacts) : Verdict Art448_3TravelerResult :=
+def evalArt448s3PrivateIndividualTobacco (f : Art448_3TravelerFacts) : Verdict Art448_3TravelerResult :=
   let qtyVerdict : Verdict Art448_3QuantityCheckStatus :=
     match f.productQuantity with
     | .otherNonHarmonizedProductOutside448_3 => .value .outsideArt448_3ProductScope
@@ -1153,9 +1153,9 @@ private theorem fiveFreeDays_arith (change notice : Int) :
     notice and the change. -/
 theorem art448_1_5_timely_iff_five_free_days (changeDay noticeDay : Day) :
     Core.Verdict.map (·.discontinuationNoticeArt448_1_5)
-        (evalArt448_1WarehouseException (mixedTobaccoWarehouse changeDay noticeDay)) =
+        (evalArt448s1WarehouseException (mixedTobaccoWarehouse changeDay noticeDay)) =
       .value (.timelyCustomsNoticeMin5DaysPrior (changeDay - 6)) ↔ 5 ≤ changeDay - noticeDay - 1 := by
-  simp only [evalArt448_1WarehouseException, mixedTobaccoWarehouse, latestArt448_1_5NoticeDay, Core.Verdict.map]
+  simp only [evalArt448s1WarehouseException, mixedTobaccoWarehouse, latestArt448_1_5NoticeDay, Core.Verdict.map]
   have arith := fiveFreeDays_arith changeDay noticeDay
   by_cases h₁ : changeDay ≤ noticeDay
   · simp only [h₁, ite_true]
@@ -1169,13 +1169,13 @@ theorem art448_1_5_timely_iff_five_free_days (changeDay noticeDay : Day) :
 /-- Art. 448^1(5): a notice on or after the change is reported as not prior, never as merely late. -/
 theorem art448_1_5_notice_after_change (changeDay noticeDay : Day) (h : changeDay ≤ noticeDay) :
     Core.Verdict.map (·.discontinuationNoticeArt448_1_5)
-        (evalArt448_1WarehouseException (mixedTobaccoWarehouse changeDay noticeDay)) =
+        (evalArt448s1WarehouseException (mixedTobaccoWarehouse changeDay noticeDay)) =
       .value (.noticeNotPriorToDiscontinuation (changeDay - 6)) := by
-  simp [evalArt448_1WarehouseException, mixedTobaccoWarehouse, latestArt448_1_5NoticeDay, Core.Verdict.map, h]
+  simp [evalArt448s1WarehouseException, mixedTobaccoWarehouse, latestArt448_1_5NoticeDay, Core.Verdict.map, h]
 
 /-- Art. 448^3(5)(a): heated tobacco measured solely by sticks is within personal-use limits iff `sticks ≤ 800`. -/
 theorem art448_3_heated_sticks_only_within_limit (s : Nat) (hs : s ≤ 800) :
-    evalArt448_3PrivateIndividualTobacco
+    evalArt448s3PrivateIndividualTobacco
       { productQuantity := .heatedTobaccoBySticks s
         originTerritory := .otherEuMemberState
         acquiredByIndividualPersonallyTransported := .yes
@@ -1187,12 +1187,12 @@ theorem art448_3_heated_sticks_only_within_limit (s : Nat) (hs : s ≤ 800) :
         quantityStatus := .withinPersonalUseLimitsArt448_3_5
         taxabilityOutcome := .chargeableOnlyInAcquisitionMsArt448_3_1
       } := by
-  simp [evalArt448_3PrivateIndividualTobacco, art448_3Chargeability, Core.Verdict.bind, hs]
+  simp [evalArt448s3PrivateIndividualTobacco, art448_3Chargeability, Core.Verdict.bind, hs]
 
 /-- Art. 448^3(6): excess quantities NOT destined for consumption in Romania do not trigger Romanian
     commercial chargeability under alin. (6). -/
 theorem art448_3_6_excess_not_destined_ro (s : Nat) (hs : ¬ s ≤ 800) :
-    evalArt448_3PrivateIndividualTobacco
+    evalArt448s3PrivateIndividualTobacco
       { productQuantity := .heatedTobaccoBySticks s
         originTerritory := .otherEuMemberState
         acquiredByIndividualPersonallyTransported := .yes
@@ -1204,7 +1204,7 @@ theorem art448_3_6_excess_not_destined_ro (s : Nat) (hs : ¬ s ≤ 800) :
         quantityStatus := .exceedsPersonalUseLimitsArt448_3_5
         taxabilityOutcome := .exceedsLimitsNotDestinedForRoConsumptionCheckTransit
       } := by
-  simp [evalArt448_3PrivateIndividualTobacco, art448_3Chargeability, Core.Verdict.bind, hs]
+  simp [evalArt448s3PrivateIndividualTobacco, art448_3Chargeability, Core.Verdict.bind, hs]
 
 /-- Art. 448^3: a quantity within the alin. (5) limits is never described as exceeding them. -/
 theorem art448_3_within_limits_never_reported_as_excess (f : Art448_3TravelerFacts) :
@@ -1362,7 +1362,7 @@ theorem art439_450_kernel_regressions :
         invoiceDisclosureArt445_d := .requiredSeparateExciseLineArt445_d
       }) ∧
     -- 3. Art. 448^1(5): discontinuing manufactured tobacco on 2026-06-20 with notice on 2026-06-15 (4 free days) is late
-    (evalArt448_1WarehouseException
+    (evalArt448s1WarehouseException
       { productKind := .heatedTobaccoArt439_2_a
         facilityActivity := .productionOrTransformationInRomania
         hasAncillaryProductionActivities := .no
@@ -1376,7 +1376,7 @@ theorem art439_450_kernel_regressions :
         discontinuationNoticeArt448_1_5 := .lateCustomsNoticeBelow5DaysPrior (ymd 2026 6 14)
       }) ∧
     -- 4. Art. 448^3(5): split heated-tobacco metrics (200 g <= 250 g, 900 sticks > 800) flag joint-order verification
-    (evalArt448_3PrivateIndividualTobacco
+    (evalArt448s3PrivateIndividualTobacco
       { productQuantity := .heatedTobaccoGramsAndSticks 200 900
         originTerritory := .otherEuMemberState
         acquiredByIndividualPersonallyTransported := .yes

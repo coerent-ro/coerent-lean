@@ -43,7 +43,7 @@ def isInvestmentGoldBar : GoldItemKind → Bool
   | _ => false
 
 /-- `Art. 313(10)` record retention: last calendar year through which records must be kept (`operationYear + 5`). -/
-def goldRecordsKeptThroughYear (operationYear : Nat) : Nat :=
+def evalGoldRecordsKeptThroughYear (operationYear : Nat) : Nat :=
   operationYear + goldRecordRetentionYears
 
 end RoFiscal.Articles.VatSpecial
@@ -95,7 +95,7 @@ private def nonMetricWeightExactMg : NonMetricBarWeightHg87_1 → Rat
 /-- Statutory metric & exact-integer-mg weights listed in `HG 1/2016 Titlul VII pct. 87(1)` /
     `Implementing Regulation (EU) 282/2011 Annex III` (`> 1 g`):
     `2 g, 2.5 g, 5 g, 10 g, 20 g, 50 g, 100 g, 250 g, 500 g, 1 kg, 12.5 kg` plus exact integer-mg `10 oz` / `100 oz`. -/
-private def isStatutoryMetricWeightMgHG87_1 (wMg : Nat) : Bool :=
+private def isStatutoryMetricWeightMgHg87_1 (wMg : Nat) : Bool :=
   wMg == 2000 || wMg == 2500 || wMg == 5000 || wMg == 10000 || wMg == 20000 ||
   wMg == 50000 || wMg == 100000 || wMg == 250000 || wMg == 500000 ||
   wMg == 1000000 || wMg == 12500000 || wMg == 311035 || wMg == 3110350
@@ -196,7 +196,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
         let onStatutoryTable : Bool :=
           f.standardNonMetricWeightHG87_1.isSome ||
           (match f.weightMg with
-           | some w => isStatutoryMetricWeightMgHG87_1 w
+           | some w => isStatutoryMetricWeightMgHg87_1 w
            | none => false)
         let weightFloorOpt : Option Bool :=
           if onStatutoryTable then some true
@@ -1051,7 +1051,7 @@ deriving DecidableEq, Repr
 /-- Evaluates all `Art. 313(10)` obligations without conflating expiry of the 5-year minimum period with proof of
     past compliance:
     - Blocks operation years before coverage (`.beforeCoverage`);
-    - Computes exact retention endpoint `operationYear + 5` (matching `VatSpecial.goldRecordsKeptThroughYear`);
+    - Computes exact retention endpoint `operationYear + 5` (matching `VatSpecial.evalGoldRecordsKeptThroughYear`);
     - After expiry (`checkYear > operationYear + 5`), still fails if transaction records or customer ID docs were
       never kept or records were disposed of prematurely (`≤ operationYear + 5`), and withholds `compliant = some true`
       until past fulfillment is substantiated;
@@ -1063,7 +1063,7 @@ def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping3
   else if !f.isTaxablePersonTradingInvestmentGold then
     .value ⟨.notSubjectNotTradingInvestmentGold, false, none, none, none⟩
   else
-    let endYr := RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear
+    let endYr := RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear
     let badCheckYr : Bool := match f.checkYear with
       | some cy => decide (cy < f.operationYear)
       | none => false
@@ -1293,12 +1293,12 @@ theorem art313_9_producer_entitlement_independent_of_downstream_exempt
 
 /-- **Universal `Art. 313(10)` Retention Endpoint Consistency Theorem**:
     For every covered investment-gold trader, `evalArt313RecordKeeping` returns `retainThroughYear =
-    some (VatSpecial.goldRecordsKeptThroughYear f.operationYear)`. -/
+    some (VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear)`. -/
 theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
     (hYear : ¬ f.operationYear < RoFiscal.Articles.VatSpecial.firstCoveredYear)
     (hTrader : f.isTaxablePersonTradingInvestmentGold = true) :
     ∃ r, evalArt313RecordKeeping f = .value r ∧
-      r.retainThroughYear = some (RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear) := by
+      r.retainThroughYear = some (RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear) := by
   unfold evalArt313RecordKeeping
   simp only [hYear, hTrader, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   match h1 : (match f.checkYear with | some cy => decide (cy < f.operationYear) | none => false) ||
@@ -1309,12 +1309,12 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
              (f.disposalYear.isSome && f.recordsStillRetained == some true &&
               (match f.checkYear, f.disposalYear with | some cy, some dy => decide (dy ≤ cy) | none, some _ => true | _, _ => false)) ||
              (match f.disposalYear, f.retainedThroughMinimumEndYear with
-              | some dy, some true => decide (dy ≤ RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear)
-              | some dy, some false => decide (RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear < dy)
+              | some dy, some true => decide (dy ≤ RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear)
+              | some dy, some false => decide (RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear < dy)
               | _, _ => false) ||
              (match f.checkYear, f.recordsStillRetained, f.retainedThroughMinimumEndYear with
-              | some cy, some true, some false => decide (RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear < cy)
-              | some cy, some false, some true => decide (cy ≤ RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear)
+              | some cy, some true, some false => decide (RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear < cy)
+              | some cy, some false, some true => decide (cy ≤ RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear)
               | _, _, _ => false) with
   | true => simp
   | false =>
@@ -1327,9 +1327,9 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
         · simp only [h3]
           by_cases h4 :
               (f.retainedThroughMinimumEndYear == some false ||
-               (match f.disposalYear with | some dy => decide (dy ≤ RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear) | none => false) ||
+               (match f.disposalYear with | some dy => decide (dy ≤ RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear) | none => false) ||
                (match f.checkYear with
-                | some cy => decide (cy ≤ RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear) && f.recordsStillRetained == some false
+                | some cy => decide (cy ≤ RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear) && f.recordsStillRetained == some false
                 | none => false)) = true
           · simp [h4]
           · simp only [h4]
@@ -1339,18 +1339,18 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
                     (f.maintainsAllInvestmentGoldTxnRecords == some true &&
                      f.retainsCustomerIdentificationDocs == some true &&
                      (f.recordsStillRetained == some true || f.retainedThroughMinimumEndYear == some true ||
-                      (match f.disposalYear with | some dy => decide (RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true
+                      (match f.disposalYear with | some dy => decide (RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true
                 · simp only [h5, ↓reduceIte]
                   by_cases h6 : (f.recordsStillRetained == some true) = true <;> simp [h6]
                 · simp [h5]
             | some cy =>
-                by_cases h5 : RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear < cy
+                by_cases h5 : RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear < cy
                 · simp only [h5, ↓reduceIte]
                   by_cases h6 :
                       (f.maintainsAllInvestmentGoldTxnRecords == some true &&
                        f.retainsCustomerIdentificationDocs == some true &&
                        (f.recordsStillRetained == some true || f.retainedThroughMinimumEndYear == some true ||
-                        (match f.disposalYear with | some dy => decide (RoFiscal.Articles.VatSpecial.goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true <;>
+                        (match f.disposalYear with | some dy => decide (RoFiscal.Articles.VatSpecial.evalGoldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true <;>
                     simp [h6]
                 · simp only [h5, ↓reduceIte]
                   rcases f.maintainsAllInvestmentGoldTxnRecords with _ | (_ | _) <;>

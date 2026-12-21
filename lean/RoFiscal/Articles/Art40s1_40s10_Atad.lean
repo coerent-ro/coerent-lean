@@ -915,9 +915,9 @@ private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
           if effNomDay < RoFiscal.Procedure.CpfBridge.holidayTableMinDay ||
              effNomDay > RoFiscal.Procedure.CpfBridge.holidayTableMaxDay then none
           else if nomD.month == 12 && nomD.day == 25 then
-            some (RoFiscal.Procedure.CpfBridge.prevWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidays2025_2032)
+            some (RoFiscal.Procedure.CpfBridge.prevWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan)
           else
-            some (RoFiscal.Procedure.CpfBridge.nextWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidays2025_2032)
+            some (RoFiscal.Procedure.CpfBridge.nextWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan)
         some (nomD.toDay, adjOpt)
 
 /-- `Art. 40^3(1)-(7),(9),(11)`: Full exit-taxation and inbound-basis evaluator closing all open gaps:

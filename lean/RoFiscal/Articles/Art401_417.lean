@@ -77,7 +77,7 @@ def addWorkingDaysVerdict (startDay : Day) (n : Nat) : Verdict Day :=
   if startDay < holidayTableMinDay ∨ startDay > holidayTableMaxDay then
     .blocked (.missing [.historicalText 139 1])
   else
-    stepForwardWorkingDaysAux n (n * 10 + 32) startDay roHolidays2025_2032
+    stepForwardWorkingDaysAux n (n * 10 + 32) startDay roHolidaysFullSpan
 
 private def stepBackwardWorkingDaysAux : Nat → Nat → Day → List Day → Verdict Day
   | 0, _, cur, _ => .value cur
@@ -95,13 +95,13 @@ def subtractWorkingDaysVerdict (targetDay : Day) (n : Nat) : Verdict Day :=
   if targetDay < holidayTableMinDay ∨ targetDay > holidayTableMaxDay then
     .blocked (.missing [.historicalText 139 1])
   else
-    stepBackwardWorkingDaysAux n (n * 10 + 32) targetDay roHolidays2025_2032
+    stepBackwardWorkingDaysAux n (n * 10 + 32) targetDay roHolidaysFullSpan
 
 /-- `Art. 417(6)` & `HG 1/2016 pct. 139(16)`: 15th of the month following `refDay`, rolled via CPF Art. 75. -/
 def following15WorkingDayVerdict (refDay : Day) : Verdict Day :=
   let (y, m, _) := civilFromDays refDay
   let nominal := if m == 12 then ymd (y + 1) 1 15 else ymd y (m + 1) 15
-  nextWorkingDayVerdict nominal
+  evalNextWorkingDayVerdict nominal
 
 /-- `HG 1/2016 pct. 139(21)`: 25th of the month following the quarter of `paymentDay`, before any CPF Art. 75 roll. -/
 def quarterly25NominalDay (paymentDay : Day) : Day :=
@@ -113,7 +113,7 @@ def quarterly25NominalDay (paymentDay : Day) : Day :=
 
 /-- `HG 1/2016 pct. 139(21)`: quarterly claim deadline rolled via CPF Art. 75. -/
 def quarterly25WorkingDayVerdict (paymentDay : Day) : Verdict Day :=
-  nextWorkingDayVerdict (quarterly25NominalDay paymentDay)
+  evalNextWorkingDayVerdict (quarterly25NominalDay paymentDay)
 
 /-- `CPF Art. 219(1)` + `HG 1/2016 pct. 139(21)-(22)`: the 5-year term starts on 1 January after the year in
     which the refund right arose and, under `CPC Art. 181(1) pct. 3`, is completed on the corresponding day
@@ -1016,7 +1016,7 @@ def evalArt415DutyPaidMovementAndGuarantee (f : Art415DutyPaidMovementFacts) :
       match f.movementEndDate with
       | none => .nextWorkingDayAfterReceiptArt414_8_1_c
       | some endDay =>
-          match nextWorkingDayVerdict (endDay + 1) with
+          match evalNextWorkingDayVerdict (endDay + 1) with
           | .value dueDay => .dueOnDay dueDay
           | _ => .calendarOutOf2025_2032RangeNeedsVerification
     .value ⟨compSt, provSt, euSt, guarCalc, redTier, deadline⟩
@@ -1261,7 +1261,7 @@ def evalArt417InboundDistanceSale (f : Art417InboundDistanceSaleFacts) :
         match f.deliveryDate with
         | none => .nextWorkingDayAfterDeliveryPct139_14
         | some delDay =>
-            match nextWorkingDayVerdict (delDay + 1) with
+            match evalNextWorkingDayVerdict (delDay + 1) with
             | .value day => .dueOnDay day
             | _ => .calendarOutOf2025_2032RangeNeedsVerification
       let statement : Art417StatementDeadlineStatus :=
@@ -1356,7 +1356,7 @@ private def classifyArt417Claim (payDay claimDay : Day) : Art417RefundEligibilit
     .eligibleWithinQuarterlyDeadlinePct139_21
   else if claimDay ≤ anniversary then afterQuarter
   else
-    match nextWorkingDayVerdict anniversary with
+    match evalNextWorkingDayVerdict anniversary with
     | .value lastDay => if claimDay ≤ lastDay then afterQuarter else .deniedPrescribedCpfArt219
     | _ => .prescriptionEndNeedsHolidayCalendarCpfArt219
 
@@ -1645,9 +1645,9 @@ theorem art401_417_regressions :
     -- 4. HG pct. 139(21): Q1 2026 destination payment on 2026-03-10 -> 25 Apr 2026 (Saturday) -> 27 Apr 2026 (Mon)
     (quarterly25WorkingDayVerdict (ymd 2026 3 10) = .value (ymd 2026 4 27)) ∧
     -- 5. Art. 417(2) / HG pct. 139(14): delivery on 2026-06-12 (Fri) -> next working day 2026-06-15 (Mon)
-    (nextWorkingDayVerdict (ymd 2026 6 12 + 1) = .value (ymd 2026 6 15)) ∧
+    (evalNextWorkingDayVerdict (ymd 2026 6 12 + 1) = .value (ymd 2026 6 15)) ∧
     -- 6. CPF Art. 219(1) + CPC Art. 181(1) pct. 3, (2): payment in 2026 -> anniversary 1 Jan 2032 (holiday) -> 5 Jan 2032 (Mon)
-    (nextWorkingDayVerdict (art219PrescriptionAnniversaryDay (ymd 2026 3 10)) = .value (ymd 2032 1 5)) ∧
+    (evalNextWorkingDayVerdict (art219PrescriptionAnniversaryDay (ymd 2026 3 10)) = .value (ymd 2032 1 5)) ∧
     (classifyArt417Claim (ymd 2026 3 10) (ymd 2032 1 5) = .eligibleLateWithinFiveYearPrescriptionPct139_21) ∧
     (classifyArt417Claim (ymd 2026 3 10) (ymd 2032 1 6) = .deniedPrescribedCpfArt219) ∧
     -- 7. Payment in 2028: the anniversary 1 Jan 2034 needs the holiday table after 2032, so no denial is certified

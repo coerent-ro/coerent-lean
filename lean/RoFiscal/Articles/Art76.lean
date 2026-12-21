@@ -34,11 +34,11 @@ def eurCentsToRonBaniRat (eurCents bnrEurRon4 : Nat) : Rat :=
   ((eurCents * bnrEurRon4 : Nat) : Rat) / 10000
 
 /-- Statutory date anchors owned by Art. 76 coverage and CEI-D start (`Legea 202/2026 Art. 18, 20`). -/
-def day2025Jan1 : Day := ymd 2025 1 1
-def day2027Jan1 : Day := ymd 2027 1 1
+def dayCoverageStart : Day := ymd 2025 1 1
+def dayCeiStart : Day := ymd 2027 1 1
 
 /-- `OUG 8/2026 Art. 10(8),(10),(11)`: 1 March 2026 start date for occupational pension, PEPP, and Art. 96^1 deductions. -/
-def day2026Mar1 : Day := ymd 2026 3 1
+def dayOccupationalPensionStart : Day := ymd 2026 3 1
 
 def benefits33CapRate : Rate := { num := 33, den := 100, den_pos := by omega }
 
@@ -62,7 +62,7 @@ def factKeyCeiEmployerPaymentDay : FactKey := .transitionalAct 76130101
 
 /-- Why a payroll month has no result when the wage tables hold no wage for it: the month is before the
     first day the stored minimum wage acts cover. It is the blocker `Schedule.eval` gives for the wage
-    itself (`evalMinWage_general_eq_eval`). The sector wage tables start on the same day. -/
+    itself (`evalMinimumWage_general_eq_eval`). The sector wage tables start on the same day. -/
 def beforeWageCoverage : Blocker :=
   RoFiscal.Articles.Art135_150_Cas.beforeWageCoverage
 
@@ -78,12 +78,12 @@ def scheduledBani (schedule : Schedule Nat) (d : Day) : Option Nat :=
   | _ => none
 
 /-- General national gross minimum wage in bani on a day, read from its dated schedule. -/
-def generalMinWageBani (d : Day) : Option Nat :=
+def generalMinimumWageBani (d : Day) : Option Nat :=
   scheduledBani RoFiscal.Parameters.Payroll.minimumGrossWage d
 
 /-- Lowest active national minimum wage in force during the month (`Art. 77(3)`, `Art. 76(4^1) lit. c)`, `Art. 135^1(2)`). -/
-def lowestActiveMinWageBani (d : Day) : Option Nat :=
-  generalMinWageBani d
+def lowestActiveMinimumWageBani (d : Day) : Option Nat :=
+  generalMinimumWageBani d
 
 /-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`, read from its dated
     schedule. The `45 lei` of `Legea 165/2018 Art. 14` stays in force until an indexation order changes it. -/
@@ -143,13 +143,13 @@ def evalOug8PensionAllowance
     (bnrEurRon4 : Option Nat)
     (c : Oug8PensionClaim) : Verdict Rat :=
   if c.paidBani == 0 then .value 0
-  else if incomeMonthDay < day2026Mar1 then .value 0
+  else if incomeMonthDay < dayOccupationalPensionStart then .value 0
   else
     match c.paymentDay with
     | none => .blocked (.missing [factKeyOug8PaymentDay])
     | some payDay =>
         if payDay > endOfCalendarMonth incomeMonthDay then .blocked (.conflict 7802 8010)
-        else if payDay < day2026Mar1 then .value 0
+        else if payDay < dayOccupationalPensionStart then .value 0
         else
           evalAnnualEurAllowance 400 bnrEurRon4
             { paidBani := c.paidBani
@@ -172,7 +172,7 @@ private def yearMonthOf (d : Day) : Int × Nat :=
     employer's contribution and `Art. 78(2) lit. a) pct. (vii)` for the employee's. CEI accounts start
     on `2027-01-01` (`Legea 202/2026 Art. 18, 20`), so an earlier payment has no such month. -/
 def evalCeiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
-  if paymentDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  if paymentDay < dayCeiStart then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else .value (yearMonthOf paymentDay)
 
 /-- A CEI-D contribution stated on the payslip of an income month must have been paid in that month.
@@ -320,7 +320,7 @@ def evalFringeItem
       -- month of payment, so a contribution known to fail those conditions is taxed in full and its
       -- payment day is not asked.
       if paid == 0 then .value (0, 0)
-      else if d < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+      else if d < dayCeiStart then .blocked (.outOfScope scopeIdCeiBeforeStart)
       else if mayOpt == some false || condOpt == some false then .value (paid, 0)
       else
         Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
@@ -362,7 +362,7 @@ def evalFringeBenefits33Cap
     (receivesMealVouchers receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat)
     (ordered : List FringeBenefitItem) : Verdict Fringe33Result :=
-  match lowestActiveMinWageBani d with
+  match lowestActiveMinimumWageBani d with
   | none => .blocked beforeWageCoverage
   | some lowestMW =>
       if !listUnique (ordered.map FringeBenefitItem.kind) then
@@ -453,8 +453,8 @@ def evalSalaryFiling (incomeYear incomeMonth : Nat) (f : SalaryFilingFacts) : Ve
 def salaryFilingWithDeadline (filing : Verdict SalaryFilingResult) : Verdict (SalaryFilingResult × Day) :=
   Core.Verdict.bind filing fun r =>
     let due := if r.nominalDueMonth == 12 && r.nominalDueDay == 25 then
-                 RoFiscal.Procedure.CpfBridge.prevWorkingDayVerdict (ymd r.nominalDueYear 12 21)
-               else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd r.nominalDueYear r.nominalDueMonth r.nominalDueDay)
+                 RoFiscal.Procedure.CpfBridge.evalPrevWorkingDayVerdict (ymd r.nominalDueYear 12 21)
+               else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd r.nominalDueYear r.nominalDueMonth r.nominalDueDay)
     Core.Verdict.map (fun day => (r, day)) due
 
 end RoFiscal.Calculations.Payslip
@@ -470,7 +470,7 @@ open RoFiscal.Procedure.CpfBridge
 ## 1. Provenance Citations (16 Active Title IV `T05` Statutory Nodes for `Art. 76(1)-(14)`)
 -/
 
-private def art76_gold_t05_cites : List Cite := [
+private def art76_t05_cites : List Cite := [
   { art := 7600, para :=  100, textSha := 0x51800aa689d501e50bb60b4c3934ee45e3bc6b330c0b6768e5ba67f6aa93bb4c }, -- Art. 76(1)
   { art := 7600, para :=  200, textSha := 0xbc38880234d42250a58e7c5d6fed1fa2f829ae03c729394560c5eafabb32e60b }, -- Art. 76(2)
   { art := 7600, para :=  300, textSha := 0x57f22b123fc1fde955893a11b7c7ff6ac35e0525ee00d463624b6bf1fe0da3e6 }, -- Art. 76(3)
@@ -490,11 +490,11 @@ private def art76_gold_t05_cites : List Cite := [
 ]
 
 theorem art76_gold_cites_count :
-    art76_gold_t05_cites.length = 16 := by
+    art76_t05_cites.length = 16 := by
   decide +kernel
 
 theorem art76_gold_cites_fresh :
-    art76_gold_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
+    art76_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
 /-!
@@ -507,7 +507,7 @@ private def scopeIdArt76TravelInvalidCalendar : Nat := 76020001
 private def scopeIdArt76DelegationPreTravelApproval : Nat := 76060001
 private def scopeIdArt76DirectorDaysConflict : Nat := 76041201
 private def scopeIdArt76AttributionInvalidMonths : Nat := 76080001
-private def scopeIdArt76OccupationalPreMar2026 : Nat := 76092026
+private def scopeIdArt76OccupationalBeforeStart : Nat := 76092026
 private def scopeIdArt76FringeExcessDaysInMonth : Nat := 76040101
 private def scopeIdArt76DuplicateChildAcrossItems : Nat := 76040102
 
@@ -517,7 +517,7 @@ private def factKeyArt76TravelPublicPerDiem : FactKey := .transitionalAct 760200
 private def factKeyArt76Travel12HourGate : FactKey := .transitionalAct 76041001
 private def factKeyArt76TravelSpecialLimit : FactKey := .transitionalAct 76041201
 private def factKeyArt76TourismDocsRequirement : FactKey := .transitionalAct 76080001
-private def factKeyArt76TourismDecontMonth : FactKey := .transitionalAct 76080002
+private def factKeyArt76TourismSettlementStatementMonth : FactKey := .transitionalAct 76080002
 private def factKeyArt76BenefitSupportingDocs : FactKey := .transitionalAct 76090001
 
 private def ymLe (y1 m1 y2 m2 : Nat) : Bool :=
@@ -529,7 +529,7 @@ private def ymValid (y m : Nat) : Bool :=
 /-- The first day the stored law text of `Art. 76` covers. The corpus holds no dated text of the Fiscal
     Code before it, so a travel month, an attributed month or a benefit month that starts earlier is
     answered with `beforeCoverage` and this day. -/
-def art76FirstCoveredDay : Day := day2025Jan1
+def art76FirstCoveredDay : Day := dayCoverageStart
 
 /-- Whether a calendar month starts before the first day the stored text of `Art. 76` covers. -/
 private def isBeforeArt76Coverage (y m : Nat) : Bool :=
@@ -1297,7 +1297,7 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
                   .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7608)
                 else
                   finalize .attributedToExpenseReportApprovalMonthArt76_8 [⟨dY, dM⟩]
-            | _, _ => .blocked (.missing [factKeyArt76TourismDecontMonth])
+            | _, _ => .blocked (.missing [factKeyArt76TourismSettlementStatementMonth])
   | .pensionContributionArt76_9 isOcc payDay hasDocsOpt covered =>
       let (pYInt, pM, _) := Core.dayToYmd payDay
       if pYInt < 0 then
@@ -1305,7 +1305,7 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
       else
         let pY := Int.toNat pYInt
         if isOcc && (payDay < ymd 2026 3 1 || covered.any (fun ym => !ymLe 2026 3 ym.year ym.month)) then
-          .blocked (.outOfScope scopeIdArt76OccupationalPreMar2026)
+          .blocked (.outOfScope scopeIdArt76OccupationalBeforeStart)
         else
           handleDocumented pY pM hasDocsOpt covered
   | .healthInsuranceOrMedicalSubArt76_10 pY pM hasDocsOpt covered =>
@@ -1346,7 +1346,7 @@ private def eurAnnualRemRon (limitEur : Nat) (priorOpt bnrOpt : Option Nat) : Ra
       else ((limitCents - priorCents) * ron4 : Nat) / (10000 : Rat)
   | _, _ => 0
 
-private def applyCumulativeSubCap
+private def evalCumulativeSubCap
     (monthDays lowestMW : Nat)
     (bnrEurRon4 : Option Nat)
     (st : Art76SubCapUsage)
@@ -1423,7 +1423,7 @@ private def allocateOrderedLoop
   | item :: rest, remCap, st, accRev, totPaid, totEx, totTax =>
       Core.Verdict.bind (evalFringeItem d lowestMW receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
         fun (gross, rawAdm) =>
-          Core.Verdict.bind (applyCumulativeSubCap monthDays lowestMW bnrEurRon4 st item rawAdm)
+          Core.Verdict.bind (evalCumulativeSubCap monthDays lowestMW bnrEurRon4 st item rawAdm)
             fun (adm, st') =>
               let ex := RatUtil.minRat remCap adm
               let tax := (gross : Rat) - ex
@@ -1448,7 +1448,7 @@ def evalArt76FringeOrderAndCap
     (receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat)
     (orderedItems : List FringeBenefitItem) : Verdict Fringe33Result :=
-  match lowestActiveMinWageBani incomeMonthDay with
+  match lowestActiveMinimumWageBani incomeMonthDay with
   | none => .blocked beforeWageCoverage
   | some lowestMW =>
       let (y, m, _) := Core.dayToYmd incomeMonthDay
@@ -1496,7 +1496,7 @@ private theorem allocateOrderedLoop_conservation
       | value pair =>
           rcases pair with ⟨gross, rawAdm⟩
           simp only [Core.Verdict.bind, h1] at heval
-          cases h2 : applyCumulativeSubCap monthDays lowestMW bnr st item rawAdm with
+          cases h2 : evalCumulativeSubCap monthDays lowestMW bnr st item rawAdm with
           | blocked b => simp [Core.Verdict.bind, h2] at heval
           | ask q t e => simp [Core.Verdict.bind, h2] at heval
           | value pair2 =>
@@ -1540,7 +1540,7 @@ theorem art76_fringe_order_universal_conservation
     r.totalExemptExactBani + r.totalTaxableExactBani = (r.totalPaidBani : Rat) ∧
     r.totalExemptExactBani ≤ r.globalCap33ExactBani := by
   unfold evalArt76FringeOrderAndCap at h
-  cases hm : lowestActiveMinWageBani d with
+  cases hm : lowestActiveMinimumWageBani d with
   | none => rw [hm] at h; cases h
   | some mw =>
       rw [hm] at h
@@ -1604,7 +1604,7 @@ theorem art76_gold_kernel_regressions :
     (evalArt76BenefitMonthAttribution {
       benefit := .pensionContributionArt76_9 true (ymd 2026 2 15) (some true) [⟨2026, 2⟩]
       totalAmountBani := 50000, filingRegime := .domesticEmployerMonthlyArt80_1
-    } = .blocked (.outOfScope scopeIdArt76OccupationalPreMar2026)) ∧
+    } = .blocked (.outOfScope scopeIdArt76OccupationalBeforeStart)) ∧
     -- 6. Art. 76(4^2) repeated lodging items share the 20% * 4,050 = 810 lei (81,000 bani) monthly sub-cap
     (match evalArt76FringeOrderAndCap (ymd 2026 3 15) 1000000 false false none [
       .lodging 60000 (some true),

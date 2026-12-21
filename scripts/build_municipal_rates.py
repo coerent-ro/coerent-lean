@@ -55,7 +55,7 @@ def generate() -> str:
         "  landD : Rat",
         "",
         "/-- Current and prior residential ratios, then final lei/ha in zones A through D. -/",
-        "def schedule2026 : Nat → Option Schedule",
+        "def municipalSchedule : Nat → Option Schedule",
     ]
     for city, row in CITIES.items():
         current = Fraction(row["home_pct"]) / 100

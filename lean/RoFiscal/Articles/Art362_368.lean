@@ -678,7 +678,7 @@ private def complianceStatus : Option Bool → Art365_366Status
     - `(9)`: an authorization issued before `2016-01-01` and valid on that day extends by law to 5 years from its
       validity start. A 5-year period that does not contain `2016-01-01` contradicts that validity.
     - `Art. 366(1)-(3)`: the refusal is written and reasoned, and is challenged before the MF central structure. -/
-def evalArt365_366IssuanceAmendmentRenewalAndRefusal (f : Art365_366LifecycleFacts) : Art365_366LifecycleResult :=
+def evalArt365And366IssuanceAmendmentRenewalAndRefusal (f : Art365_366LifecycleFacts) : Art365_366LifecycleResult :=
   match f.operationKind with
   | .initialIssuanceArt365_1_2_6 =>
       match f.completeDossierSubmittedDay with
@@ -892,8 +892,8 @@ theorem art364_1_e_administrator_conviction_disqualifies (f : Art364ConditionsFa
 /-- **Universal Theorem (`Art. 365(6)`)**: For ALL tax warehouse authorization procedures, tacit approval
     NEVER applies. -/
 theorem art365_6_tacit_approval_never_applies (f : Art365_366LifecycleFacts) :
-    (evalArt365_366IssuanceAmendmentRenewalAndRefusal f).tacitApprovalAppliesArt365_6 = .no := by
-  unfold evalArt365_366IssuanceAmendmentRenewalAndRefusal
+    (evalArt365And366IssuanceAmendmentRenewalAndRefusal f).tacitApprovalAppliesArt365_6 = .no := by
+  unfold evalArt365And366IssuanceAmendmentRenewalAndRefusal
   repeat' (first | rfl | split | dsimp only)
 
 /-- **Universal Theorem (`Art. 365(7)-(8)`)**: for ANY expiry and filing dates, a written renewal is compliant
@@ -903,14 +903,14 @@ theorem art365_7_8_renewal_needs_sixty_full_days (f : Art365_366LifecycleFacts) 
     (hExp : f.currentAuthorizationExpiryDay = some expDay)
     (hReq : f.renewalRequestSubmittedDay = some reqDay)
     (hWritten : f.renewalSubmittedInWriting = some true) :
-    (evalArt365_366IssuanceAmendmentRenewalAndRefusal f).validityExtendedPendingRenewalArt365_8 =
+    (evalArt365And366IssuanceAmendmentRenewalAndRefusal f).validityExtendedPendingRenewalArt365_8 =
       (if reqDay + 61 ≤ expDay then .yes else .no) := by
   have hIff : (reqDay ≤ latestDayBefore expDay 60) ↔ (reqDay + 61 ≤ expDay) := by
     show reqDay ≤ expDay - ((60 : Nat) : Int) - 1 ↔ _
     unfold Day at *
     omega
   by_cases h : reqDay + 61 ≤ expDay <;>
-    simp [evalArt365_366IssuanceAmendmentRenewalAndRefusal, hOp, hExp, hReq, hWritten, hIff, h, optAnd, toBoolOut]
+    simp [evalArt365And366IssuanceAmendmentRenewalAndRefusal, hOp, hExp, hReq, hWritten, hIff, h, optAnd, toBoolOut]
 
 /-- **Universal Theorem (`Art. 368(1)-(2)`)**: Tax warehouse authorizations are NEVER transferable in any
     scenario, and never transfer to a new owner upon sale of premises. -/
@@ -1023,10 +1023,10 @@ private def issuanceFacts (approval : Day) (complete : Bool) : Art365_366Lifecyc
 /-- **Boundary Proofs (`Art. 365(1)-(2)`)**: a dossier complete on 2026-05-01 allows approval through 2026-07-01
     and not on 2026-07-02; validity from 2026-07-01 ends on 2031-06-30; missing elements yield no dates. -/
 theorem art365_1_2_issuance_boundaries :
-    let early := evalArt365_366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 6 18) true)
-    let lastDay := evalArt365_366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 7 1) true)
-    let late := evalArt365_366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 7 2) true)
-    let incomplete := evalArt365_366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 6 18) false)
+    let early := evalArt365And366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 6 18) true)
+    let lastDay := evalArt365And366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 7 1) true)
+    let late := evalArt365And366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 7 2) true)
+    let incomplete := evalArt365And366IssuanceAmendmentRenewalAndRefusal (issuanceFacts (ymd 2026 6 18) false)
     early.issuanceDeadline60DaysArt365_1 = .determined (ymd 2026 7 1) ∧
     early.validityStartDayHg32_2 = .determined (ymd 2026 7 1) ∧
     early.fiveYearExpiryDayArt365_2_9 = .determined (ymd 2031 6 30) ∧
@@ -1047,13 +1047,13 @@ private def pre2016Facts (issue start : Day) : Art365_366LifecycleFacts :=
     5-year period ending before 2016-01-01 is contradictory, and an authorization issued in 2016 is not covered
     even when its validity on that day is unknown. -/
 theorem art365_9_pre2016_boundaries :
-    let covered := evalArt365_366IssuanceAmendmentRenewalAndRefusal (pre2016Facts (ymd 2014 5 20) (ymd 2014 6 1))
-    let endsOnCutoff := evalArt365_366IssuanceAmendmentRenewalAndRefusal
+    let covered := evalArt365And366IssuanceAmendmentRenewalAndRefusal (pre2016Facts (ymd 2014 5 20) (ymd 2014 6 1))
+    let endsOnCutoff := evalArt365And366IssuanceAmendmentRenewalAndRefusal
       (pre2016Facts (ymd 2011 1 2) (ymd 2011 1 2))
-    let endsOnEve := evalArt365_366IssuanceAmendmentRenewalAndRefusal (pre2016Facts (ymd 2011 1 1) (ymd 2011 1 1))
-    let leapStart := evalArt365_366IssuanceAmendmentRenewalAndRefusal
+    let endsOnEve := evalArt365And366IssuanceAmendmentRenewalAndRefusal (pre2016Facts (ymd 2011 1 1) (ymd 2011 1 1))
+    let leapStart := evalArt365And366IssuanceAmendmentRenewalAndRefusal
       (pre2016Facts (ymd 2012 2 29) (ymd 2012 2 29))
-    let issuedIn2016 := evalArt365_366IssuanceAmendmentRenewalAndRefusal
+    let issuedIn2016 := evalArt365And366IssuanceAmendmentRenewalAndRefusal
       { lifecycleFacts .pre2016TransitionalExtensionArt365_9 with pre2016IssueDay := some (ymd 2016 6 1) }
     covered.status = .extendedByLawTo5YearsArt365_9 ∧
     covered.fiveYearExpiryDayArt365_2_9 = .determined (ymd 2019 5 31) ∧

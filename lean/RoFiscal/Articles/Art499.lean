@@ -9,7 +9,7 @@ import RoFiscal.Procedure.CpfBridge
 namespace RoFiscal.Articles.Art499
 
 open RoFiscal.Core
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict prevWorkingDayVerdict roHolidays2025_2032)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict evalPrevWorkingDayVerdict roHolidaysFullSpan)
 
 /-! ## 1. Provenance Citations (Pinned 10 Dec 2026 Fiscal Code Snapshot) -/
 
@@ -48,7 +48,7 @@ def constructionTaxFirstCoveredYear : Nat := 2025
 def constructionTaxBeforeCoverage : Blocker := .beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1)
 
 /-- Statutory 10% early-payment bonificatie rate (`Art. 499(4^1)`, OUG 21/2025). -/
-def rateArt499Bonificatie : Rat := 1 / 10
+def rateArt499Bonus : Rat := 1 / 10
 
 /-! ## 2. Core Domain Types (Articles 496, 498, 499 & 16(5)) -/
 
@@ -309,18 +309,18 @@ deriving DecidableEq, Repr
 /-! ## 3. Calendar, Fiscal-Year & CPF Art. 75 / Art. 155(2) Helpers -/
 
 /-- Year and month obtained by advancing `(startYear, startMonth)` by `offset` months (`offset = 0` is month 1). -/
-def fyYearMonth (startYear startMonth offset : Nat) : Int × Nat :=
+def fiscalYearMonth (startYear startMonth offset : Nat) : Int × Nat :=
   let total := (startMonth - 1) + offset
   ((startYear + total / 12 : Nat), total % 12 + 1)
 
 /-- Statutory day within fiscal-year month `offset` (`dayOpt = none` means last calendar day of that month). -/
-def fyMonthDay (startYear startMonth offset : Nat) (dayOpt : Option Nat) : Day :=
-  let (y, m) := fyYearMonth startYear startMonth offset
+def fiscalYearMonthDay (startYear startMonth offset : Nat) (dayOpt : Option Nat) : Day :=
+  let (y, m) := fiscalYearMonth startYear startMonth offset
   ymd y m (dayOpt.getD (daysInMonth y m))
 
 /-- Last inclusive calendar day of a standard 12-month fiscal year starting on `(startYear, startMonth, 1)`. -/
-def fyEndDay (startYear startMonth : Nat) : Day :=
-  fyMonthDay startYear startMonth 12 (some 1) - 1
+def fiscalYearEndDay (startYear startMonth : Nat) : Day :=
+  fiscalYearMonthDay startYear startMonth 12 (some 1) - 1
 
 /-- Identifies a 25 December statutory date within the verified 2025-2032 holiday calendar and maps it
     to 21 December of the same year for `CPF Art. 155(2)` backward rollover. -/
@@ -341,8 +341,8 @@ def dec25PullbackTarget? (d : Day) : Option Day :=
     next working day within the verified 2025-2032 Romanian holiday table. -/
 def centralMandatoryDueDay (d : Day) : Verdict Day :=
   match dec25PullbackTarget? d with
-  | some dec21 => prevWorkingDayVerdict dec21
-  | none => nextWorkingDayVerdict d
+  | some dec21 => evalPrevWorkingDayVerdict dec21
+  | none => evalNextWorkingDayVerdict d
 
 /-- Pure boolean Art. 496(1) scope classifier (`none` for `unknown`, never guessing). -/
 def inScopeArt496? : Art499TaxpayerScope → Option Bool
@@ -418,11 +418,11 @@ private def validateLifecycleInWindow (fyStart fyEnd : Day) (lifecycle : Art499E
     - Reconciles `basisDay` strictly against `fyStart` (existing/ceasing taxpayers) or `registrationDay`
       (newly established taxpayers) and rejects impossible communication dates outside entity existence.
     - Computes the `Art. 16(5)` 15-day ANAF notice clock as 15 FREE days (`CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)`:
-      `expectedBasis + 16`, rolled forward via `nextWorkingDayVerdict`).
+      `expectedBasis + 16`, rolled forward via `evalNextWorkingDayVerdict`).
     - Distinguishes substantive election absence (`calendarYearNoSubstantiveElection`) from late procedural
       ANAF communication (`lateNoticeElectionValidityUnsettledArt16_5`), because primary law does not
       expressly prescribe automatic calendar-year fallback on a late notice. -/
-def evalArt499ModifiedFyEligibility
+def evalArt499ModifiedFiscalYearEligibility
     (startYear : Nat)
     (fiscalYearMode : Art499FiscalYearMode)
     (lifecycle : Art499EntityLifecycle) :
@@ -473,7 +473,7 @@ def evalArt499ModifiedFyEligibility
           | none, _ | _, none => .blocked (.disputed 49921)
           | some true, some true =>
               let modStart := ymd (startYear : Int) startMonth 1
-              let modEnd := fyEndDay startYear startMonth
+              let modEnd := fiscalYearEndDay startYear startMonth
               Core.Verdict.bind (validateLifecycleInWindow modStart modEnd lifecycle) fun _ =>
                 match isExtendedOpt with
                   | none => .blocked (.disputed 49921)
@@ -487,7 +487,7 @@ def evalArt499ModifiedFyEligibility
                             | .newEntity regDay => regDay
                             | .ongoing | .ceasing _ => modStart
                           let statDue := expectedBasis + 16
-                          Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                          Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                             .value {
                               effectiveMode := .lateNoticeElectionValidityUnsettledArt16_5
                               substantiveElectionConditionsMet := some true
@@ -536,7 +536,7 @@ def evalArt499ModifiedFyEligibility
                                 else
                                   -- CPF Art. 75 + CPC Art. 181(1) pct. 2 & (2): 15 FREE days exclude both endpoints (+16), then roll forward.
                                   let statDue := expectedBasis + 16
-                                  Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
+                                  Core.Verdict.bind (evalNextWorkingDayVerdict statDue) fun effDue =>
                                     if commDay ≤ effDue then
                                       .value {
                                         effectiveMode := .modifiedFiscalYear12Months
@@ -569,7 +569,7 @@ def evalArt499ModifiedFyEligibility
 /-- Evaluates the 10% early-payment bonificatie (`Art. 499(4^1)`) and cessation recalculation (`Art. 499(4^2)`):
     - Separates the mandatory central declaration cutoff (`centralMandatoryDueDay`, applying `CPF Art. 155(2)`
       pullback when month 5 day 25 is 25 December for ongoing/ceasing taxpayers) from the voluntary `Art. 499(4^1)`
-      early-payment cutoff (`nextWorkingDayVerdict`, since early payment is not a mandatory maturity).
+      early-payment cutoff (`evalNextWorkingDayVerdict`, since early payment is not a mandatory maturity).
     - Validates pre-existence dates (`declDay < earliestExist` or `payDay < earliestExist`) FIRST, before
       final-29-day or post-cutoff short-circuits.
     - Short-circuits decisively for new entities registered in the final 29 days (`obs > fyEnd`) or strictly
@@ -577,7 +577,7 @@ def evalArt499ModifiedFyEligibility
     - Enforces actual cessation chronology (`declDay ≤ cessDay ∧ payDay ≤ cessDay`, NOT rolled `cessEff`)
       for `Art. 499(4^2)` recalculation.
     - Distinguishes pre-observation payment from early filing via `Art499PreObservationTrigger`. -/
-def evalArt499EarlyPaymentBonificatie
+def evalArt499EarlyPaymentBonus
     (startYear startMonth : Nat)
     (lifecycle : Art499EntityLifecycle)
     (annualTaxLei : Rat)
@@ -594,7 +594,7 @@ def evalArt499EarlyPaymentBonificatie
     .blocked (.conflict 4981 4981)
   else
     let fyStart := ymd (startYear : Int) startMonth 1
-    let fyEnd := fyEndDay startYear startMonth
+    let fyEnd := fiscalYearEndDay startYear startMonth
     Core.Verdict.bind (validateLifecycleInWindow fyStart fyEnd lifecycle) fun _ =>
       let earliestExist :=
         match lifecycle with
@@ -609,9 +609,9 @@ def evalArt499EarlyPaymentBonificatie
             if badDecl || badPay then .blocked (.conflict 49941 4981) else .value ()
         | _ => .value ()
       Core.Verdict.bind preExistCheck fun _ =>
-        let ordDeclStat := fyMonthDay startYear startMonth 4 (some 25)
+        let ordDeclStat := fiscalYearMonthDay startYear startMonth 4 (some 25)
         Core.Verdict.bind (centralMandatoryDueDay ordDeclStat) fun ordDeclEff =>
-          Core.Verdict.bind (nextWorkingDayVerdict ordDeclStat) fun volPayEff =>
+          Core.Verdict.bind (evalNextWorkingDayVerdict ordDeclStat) fun volPayEff =>
             let (assessedTax, obsOpt, obsPastEnd, effDeclCutoff, effPayCutoff, isCeasing) :
                 Rat × Option Day × Bool × Day × Day × Bool :=
               match lifecycle with
@@ -751,7 +751,7 @@ def evalArt499EarlyPaymentBonificatie
                           else
                             .blocked (.disputed 49941)
                       | some declDay, some payDay, some _ =>
-                          let disc := assessedTax * rateArt499Bonificatie
+                          let disc := assessedTax * rateArt499Bonus
                           let net := assessedTax - disc
                           match obsOpt with
                           | some obs =>
@@ -862,18 +862,18 @@ def evalArt499ConstructionTaxSchedule
           paymentPlan := .noneOutOfScope496
         }
       else
-        Core.Verdict.bind (evalArt499ModifiedFyEligibility startYear fiscalYearMode lifecycle) fun fyRes =>
+        Core.Verdict.bind (evalArt499ModifiedFiscalYearEligibility startYear fiscalYearMode lifecycle) fun fyRes =>
           if fyRes.effectiveMode == .lateNoticeElectionValidityUnsettledArt16_5 then
             .blocked (.disputed 16501)
           else
-            Core.Verdict.bind (evalArt499EarlyPaymentBonificatie fyRes.startYear fyRes.startMonth
+            Core.Verdict.bind (evalArt499EarlyPaymentBonus fyRes.startYear fyRes.startMonth
               lifecycle annualTaxLei earlySettlement preObservationPolicy) fun bonRes =>
-              let ordDeclStat := fyMonthDay fyRes.startYear fyRes.startMonth 4 (some 25)
+              let ordDeclStat := fiscalYearMonthDay fyRes.startYear fyRes.startMonth 4 (some 25)
               Core.Verdict.bind (centralMandatoryDueDay ordDeclStat) fun ordDeclEff =>
                 match lifecycle with
                 | .ongoing =>
-                    let inst1Stat := fyMonthDay fyRes.startYear fyRes.startMonth 5 none
-                    let inst2Stat := fyMonthDay fyRes.startYear fyRes.startMonth 9 none
+                    let inst1Stat := fiscalYearMonthDay fyRes.startYear fyRes.startMonth 5 none
+                    let inst2Stat := fiscalYearMonthDay fyRes.startYear fyRes.startMonth 9 none
                     Core.Verdict.bind (centralMandatoryDueDay inst1Stat) fun inst1Eff =>
                       Core.Verdict.bind (centralMandatoryDueDay inst2Stat) fun inst2Eff =>
                         let plan : Art499PaymentPlan :=
@@ -912,7 +912,7 @@ def evalArt499ConstructionTaxSchedule
                       let plan : Art499PaymentPlan :=
                         match bonRes.outcome with
                         | .determinate .qualifiedCessationRecalculatedArt499_4_2 disc revisedNet =>
-                            let priorAnnualNet := annualTaxLei - annualTaxLei * rateArt499Bonificatie
+                            let priorAnnualNet := annualTaxLei - annualTaxLei * rateArt499Bonus
                             let excess := priorAnnualNet - revisedNet
                             .cessationRecalculatedAfterPriorBonus499_4_2
                               cessDay cessEff bonRes.assessedTaxLei disc revisedNet priorAnnualNet excess
@@ -940,7 +940,7 @@ def evalArt499ConstructionTaxSchedule
                       }
                 | .newEntity regDay =>
                     let obs := regDay + 29
-                    let newDeclStat := fyMonthDay fyRes.startYear fyRes.startMonth 12 (some 25)
+                    let newDeclStat := fiscalYearMonthDay fyRes.startYear fyRes.startMonth 12 (some 25)
                     Core.Verdict.bind (centralMandatoryDueDay newDeclStat) fun newDeclEff =>
                       if fyRes.fyEndDay < obs then
                         -- Art. 498(2^2) yields 0 lei tax; Art. 499(4) filing dates are preserved separately (CPF Art. 101(3)(c)).
@@ -1020,15 +1020,15 @@ theorem art499_two_instalments_sum_exact (t : Rat) :
 /-- **U2 (`Art. 499(4^1)`)**: Universal 10% bonificatie conservation — discount plus net payable equals
     the assessed tax `t` for every rational `t`. -/
 theorem art499_bonificatie_conservation (t : Rat) :
-    t * rateArt499Bonificatie + (t - t * rateArt499Bonificatie) = t := by
+    t * rateArt499Bonus + (t - t * rateArt499Bonus) = t := by
   rw [Rat.add_comm, Rat.sub_add_cancel]
 
 /-- **U3 (`Art. 499(4^2)`)**: Universal recalculation commutativity — applying the 10% bonificatie to
     the cessation-prorated tax yields the exact same discount as prorating the annual 10% discount. -/
 theorem art499_cessation_bonificatie_commutes (annualTax : Rat) (activeDays : Int) :
-    (annualTax * ((activeDays : Rat) / 365)) * rateArt499Bonificatie =
-    (annualTax * rateArt499Bonificatie) * ((activeDays : Rat) / 365) := by
-  rw [Rat.mul_assoc, Rat.mul_comm ((activeDays : Rat) / 365) rateArt499Bonificatie, ← Rat.mul_assoc]
+    (annualTax * ((activeDays : Rat) / 365)) * rateArt499Bonus =
+    (annualTax * rateArt499Bonus) * ((activeDays : Rat) / 365) := by
+  rw [Rat.mul_assoc, Rat.mul_comm ((activeDays : Rat) / 365) rateArt499Bonus, ← Rat.mul_assoc]
 
 /-- **U4 (`Art. 499(4^2)` Excess Conservation)**: Revised net liability plus indicative overpayment equals
     the prior annual 90% settlement for every rational annual tax and prorated amount. -/
@@ -1125,17 +1125,17 @@ theorem art499_art16_5_notice_and_existence_regressions :
           (.electedThisYear (ymd 2025 7 1) (some (ymd 2025 7 18))))
         (.newEntity (ymd 2025 7 1)) 3650 .noEarlySettlement .surfaceStatutoryAmbiguity
       = .blocked (.disputed 16501)) ∧
-    (evalArt499ModifiedFyEligibility 2025
+    (evalArt499ModifiedFiscalYearEligibility 2025
         (.modifiedFiscalYear 7 (some true) (some true) (some false)
           (.electedThisYear (ymd 2025 10 2) (some (ymd 2025 10 17))))
         (.newEntity (ymd 2025 7 1))
       = .blocked (.conflict 49921 165)) ∧
-    (evalArt499ModifiedFyEligibility 2025
+    (evalArt499ModifiedFiscalYearEligibility 2025
         (.modifiedFiscalYear 7 (some true) (some true) (some false)
           (.electedThisYear (ymd 2025 7 1) (some (ymd 2025 7 3))))
         (.newEntity (ymd 2025 10 1))
       = .blocked (.conflict 49921 165)) ∧
-    (evalArt499ModifiedFyEligibility 2025
+    (evalArt499ModifiedFiscalYearEligibility 2025
         (.modifiedFiscalYear 7 (some true) (some true) (some false)
           (.electedThisYear (ymd 2025 7 1) (some (ymd 2026 4 10))))
         (.ceasing (ymd 2025 9 11))
@@ -1178,12 +1178,12 @@ theorem art499_new_entity_and_exempt_short_circuit_regressions :
     - Genuine May 22 settlement + June 30, 2026 cessation -> `1,810` gross, `181` discount, `1,629` revised net liability, `3,285` prior annual net, `1,656` indicative excess.
     - Apr 1, 2026 reg (obs Apr 30): pay Apr 29 + file May 4 -> `paymentBeforeObservation`; file Apr 29 + pay May 4 -> `declarationBeforeObservation`; both deadlines (`2026-05-25` & `2027-01-25`) preserved. -/
 theorem art499_cessation_chronology_and_pre_obs_trigger_regressions :
-    (match evalArt499EarlyPaymentBonificatie 2026 1 (.ceasing (ymd 2026 5 23)) 3650
+    (match evalArt499EarlyPaymentBonus 2026 1 (.ceasing (ymd 2026 5 23)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) (some (ymd 2026 5 25)) (some true))
         .surfaceStatutoryAmbiguity with
      | .value r => r.outcome == .determinate .notEligibleLateOrAfterCessation 0 1430
      | _ => false) = true ∧
-    (match evalArt499EarlyPaymentBonificatie 2026 1 (.ceasing (ymd 2026 5 23)) 3650
+    (match evalArt499EarlyPaymentBonus 2026 1 (.ceasing (ymd 2026 5 23)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 22)) (some (ymd 2026 5 22)) (some true))
         .surfaceStatutoryAmbiguity with
      | .value r => r.outcome == .determinate .qualifiedCessationRecalculatedArt499_4_2 143 1287
@@ -1270,7 +1270,7 @@ theorem art499_final_approval_regressions :
       evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026
         (.modifiedFiscalYear 7 (some true) (some false) (some false) .notCommunicated)
         (.ceasing (ymd 2026 3 31)) 3650 .noEarlySettlement .surfaceStatutoryAmbiguity,
-      evalArt499ModifiedFyEligibility 2026
+      evalArt499ModifiedFiscalYearEligibility 2026
         (.modifiedFiscalYear 2 (some false) none (some false) .notCommunicated)
         (.newEntity (ymd 2026 3 1)) with
      | .value rNew, .value rCess, .value rUnk =>
@@ -1280,18 +1280,18 @@ theorem art499_final_approval_regressions :
          rCess.assessedTaxLei == 900 && rCess.declarationEffectiveDueDay == some (ymd 2026 3 31) &&
          rUnk.effectiveMode == .calendarYearNoSubstantiveElection
      | _, _, _ => false) = true ∧
-    (match evalArt499EarlyPaymentBonificatie 2026 1 .ongoing 3650
+    (match evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650
         (.earlySettlementAttempted (some (ymd 2026 5 21)) none (some false)) .surfaceStatutoryAmbiguity,
-      evalArt499EarlyPaymentBonificatie 2026 1 .ongoing 3650
+      evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650
         (.earlySettlementAttempted (some (ymd 2026 5 26)) none none) .surfaceStatutoryAmbiguity,
-      evalArt499EarlyPaymentBonificatie 2026 1 .ongoing 3650
+      evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650
         (.earlySettlementAttempted none (some (ymd 2026 5 26)) none) .surfaceStatutoryAmbiguity with
      | .value rPart, .value rLateDecl, .value rLatePay =>
          rPart.outcome == .determinate .notEligiblePartialPayment 0 3650 &&
          rLateDecl.outcome == .determinate .notEligibleLateDeclarationOrPayment 0 3650 &&
          rLatePay.outcome == .determinate .notEligibleLateDeclarationOrPayment 0 3650
      | _, _, _ => false) = true ∧
-    (evalArt499EarlyPaymentBonificatie 2026 1 .ongoing 3650
+    (evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650
         (.earlySettlementAttempted (some (ymd 2026 5 21)) none (some true)) .surfaceStatutoryAmbiguity
       = .blocked (.disputed 49941)) := by
   decide +kernel
@@ -1307,7 +1307,7 @@ theorem art499_final_approval_regressions :
     - Apr 27 under `allowPreObservationPayment` and `surfaceStatutoryAmbiguity` still asks when `pay = none`, and
       with `pay = May 25` earns `249` (`2,241` net) or surfaces `2,241` vs `2,490` respectively. -/
 theorem art499_strict_policy_definite_denial_regressions :
-    (match evalArt499EarlyPaymentBonificatie 2026 1 (.newEntity (ymd 2026 4 27)) 3650
+    (match evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .requireObservationDateFirst,
       evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear
         (.newEntity (ymd 2026 4 27)) 3650
@@ -1318,7 +1318,7 @@ theorem art499_strict_policy_definite_denial_regressions :
          rs.assessedTaxLei == 2490 &&
          rs.paymentPlan == .singleSpecialDeadlinePayment (ymd 2027 1 25) (ymd 2027 1 25) 0 2490
      | _, _ => false) = true ∧
-    (evalArt499EarlyPaymentBonificatie 2026 1 (.newEntity (ymd 2026 4 26)) 3650
+    (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 26)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .requireObservationDateFirst
       = .blocked (.disputed 49941)) ∧
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear
@@ -1331,10 +1331,10 @@ theorem art499_strict_policy_definite_denial_regressions :
          rpd.paymentPlan == .singleSpecialDeadlinePayment (ymd 2027 1 25) (ymd 2027 1 25) 0 2750 &&
          rpp.paymentPlan == .singleSpecialDeadlinePayment (ymd 2027 1 25) (ymd 2027 1 25) 0 2750
      | _, _ => false) = true ∧
-    (evalArt499EarlyPaymentBonificatie 2026 1 (.newEntity (ymd 2026 4 27)) 3650
+    (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .allowPreObservationPayment
       = .blocked (.disputed 49941)) ∧
-    (evalArt499EarlyPaymentBonificatie 2026 1 (.newEntity (ymd 2026 4 27)) 3650
+    (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .surfaceStatutoryAmbiguity
       = .blocked (.disputed 49941)) := by
   decide +kernel

@@ -215,7 +215,7 @@ private def mkArt20Err (st : Art20RdStatus) : Art20_20s1Result :=
       credit remains to offset/refund (so fully utilized credits are applied in full!).
     - `Art. 20^1(7)` exact derivation of the 4-year prescription window starting on `creditFiscalYearEndDay + 1`.
     - `Art. 20^1(10)` fiscal-group credit equal to the sum of the credits reported by its members. -/
-def evalArt20_20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1Result :=
+def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1Result :=
   let badNeg : Bool :=
     (match f.eligibleRdExpensesLei with | some v => decide (v < 0) | none => false) ||
     (match f.groupCommunicatedMemberCreditsTotalLeiArt20s1_10 with | some v => decide (v < 0) | none => false) ||
@@ -650,7 +650,7 @@ private def mkArt22Err (st : Art22Status) : Art22_22s1Result :=
     - Modified FY starting in 2026 (`(9)(a)`): `modifiedFyStartDay ≤ d < addCalendarYears modifiedFyStartDay 1`
       with `modifiedFyStartDay` in calendar 2026 (explicitly EXCLUDING `2026-01-01 .. modifiedFyStartDay - 1`!).
     - Modified FY reverting to calendar year ending in 2026 (`(9)(b)`): `2026-01-01 ≤ d ≤ 2026-12-31`. -/
-private def inArt22_9Accelerated2026Window (wk : Art22FiscalWindowKind) (d : Day) (modStartOpt : Option Day) : Option Bool :=
+private def inArt22_9AcceleratedWindow (wk : Art22FiscalWindowKind) (d : Day) (modStartOpt : Option Day) : Option Bool :=
   let jan1_2026 := ymd 2026 1 1
   let dec31_2026 := ymd 2026 12 31
   match wk with
@@ -742,7 +742,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                 else
                   if cat != .subgroup2_1TechEquipment && cat != .computersAndPeripheralsClass2_2_9 then some false
                   else match f.fiscalWindowKindArt22_9_10, f.commissioningDay with
-                  | some wk, some cd => inArt22_9Accelerated2026Window wk cd f.modifiedFyStartDay
+                  | some wk, some cd => inArt22_9AcceleratedWindow wk cd f.modifiedFyStartDay
                   | _, _ => none
               match accelOkOpt with
               | none => mkArt22Err .needsEvidence
@@ -1674,7 +1674,7 @@ theorem art20s1_5_bars_pillar2_offset
     (hExcess : ¬ (RatUtil.clampNonneg (exp * (10 : Rat) / 100 -
       RatUtil.minRat (exp * (10 : Rat) / 100)
         (RatUtil.clampNonneg (grossTax - fCredit - art22 - l566 - spon - spec))) == 0)) :
-    let res := evalArt20_20s1RdIncentivesAndTaxCredit {
+    let res := evalArt20And20s1RdIncentivesAndTaxCredit {
       mode := .taxCredit10PctArt20s1
       researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       relevantToTaxpayerActivityArt20_3 := some true
@@ -1701,7 +1701,7 @@ theorem art20s1_5_bars_pillar2_offset
     }
     res.status = .offsetTargetExcludedArt20s1_5 ∧
     res.offsetTargetPermittedArt20s1_5 = .no := by
-  simp [evalArt20_20s1RdIncentivesAndTaxCredit, h1, h2, h3, h4, h5, h6, h7, hStart, hRange, hLength, hEnd, hExcess]
+  simp [evalArt20And20s1RdIncentivesAndTaxCredit, h1, h2, h3, h4, h5, h6, h7, hStart, hRange, hLength, hEnd, hExcess]
 
 /-- Universal invariant (`Art. 22(9)`): Superaccelerated depreciation (`Art. 28(8^1)`) is ALWAYS
     barred for reinvested-profit assets, even during the 2026 subgroup 2.1 / computer exception window. -/
@@ -1790,7 +1790,7 @@ theorem art31_recovery_bounded_by_70pct (avail prof : Rat) :
 
 theorem reg_art20s1_group_imca_4yr_window :
     -- Modified FY starting in 2026 (July 2026 - June 2027) -> 4-year prescription window July 2027 - June 2031!
-    let res := evalArt20_20s1RdIncentivesAndTaxCredit
+    let res := evalArt20And20s1RdIncentivesAndTaxCredit
       { mode := .taxCredit10PctArt20s1
       , researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       , relevantToTaxpayerActivityArt20_3 := some true
@@ -1969,7 +1969,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       originalExemptCitOnAssetLei := some 16000, exclusiveOg57InnovationRdActivityArt22s1 := none
       stateAidCompliantArt22s1 := none, activityCommencementDayArt22s1 := none, evaluationDayArt22s1 := none }
     -- F3 Counterexample B: 50,000 credit fully utilized against 200,000 CIT (0 excess!) -> applies in full despite withholdingTaxExcluded!
-    let f3Full := evalArt20_20s1RdIncentivesAndTaxCredit {
+    let f3Full := evalArt20And20s1RdIncentivesAndTaxCredit {
       mode := .taxCredit10PctArt20s1
       researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       relevantToTaxpayerActivityArt20_3 := some true, conductedInRoEuOrEeaAndUsableArt20_2 := some true
@@ -2010,7 +2010,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       settlorIsAlsoBeneficiaryArt30 := none, trusteeMaintainsSeparateAccountingAndQuarterlyStatementArt30_1_b := none
       settlorCarryoverTaxValueLeiArt30_1_c := some (-100) }
     -- Astra-2 P1 #1: FY 2025-12-31 (`wrongYear`) & July 2025-June 2026 rejected as pre-commencement!
-    let p1WrongYr := evalArt20_20s1RdIncentivesAndTaxCredit {
+    let p1WrongYr := evalArt20And20s1RdIncentivesAndTaxCredit {
       mode := .taxCredit10PctArt20s1
       researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       relevantToTaxpayerActivityArt20_3 := some true, conductedInRoEuOrEeaAndUsableArt20_2 := some true
@@ -2163,7 +2163,7 @@ theorem reg_art22_4_fiscal_quarter_numbering :
   decide +kernel
 
 private def creditForFiscalYear (fyStart fyEnd : Day) : Art20RdStatus × Art20_31DateStatus :=
-  let r := evalArt20_20s1RdIncentivesAndTaxCredit
+  let r := evalArt20And20s1RdIncentivesAndTaxCredit
     { mode := .taxCredit10PctArt20s1, researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       relevantToTaxpayerActivityArt20_3 := some true, conductedInRoEuOrEeaAndUsableArt20_2 := some true
       stateAidCompliantArt20_2 := some true, eligibleRdExpensesLei := some 500000

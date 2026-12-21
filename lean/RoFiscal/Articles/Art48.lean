@@ -15,7 +15,7 @@ open RoFiscal.Procedure.CpfBridge
 
 /-! ## 1. Provenance Pinning for All 9 Active Paragraphs of Article 48 + Supporting Article 54(4) -/
 
-private def art48_gold_cites : List Cite := [
+private def art48_cites : List Cite := [
   { art := 4800, para := 100, textSha := 0x07a5e6db6275560354ebc16de48f87f540e529e333eede30f3bace8ee8159593 }, -- Art. 48(1)
   { art := 4800, para := 200, textSha := 0xb830ce861da29bb1925d3542cd39e53614d96beb4b65d63117be18f3979f3c5a }, -- Art. 48(2)
   { art := 4800, para := 201, textSha := 0x33627e15790f9a78c313f50df30541303acd1a1668ef1f16c3f559c51d081985 }, -- Art. 48(2^1)
@@ -39,7 +39,7 @@ private def citeMatchesT04 (c : Cite) : Bool :=
            | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art48_gold_cites_fresh :
-    art48_gold_cites.all citeMatchesT04 = true := by
+    art48_cites.all citeMatchesT04 = true := by
   decide +kernel
 
 /-! ## Shared Calendar Quarter & Working-Day Helpers -/
@@ -72,7 +72,7 @@ private def nextQuarterAfterDay (d : Day) : Nat × Nat :=
   nextQuarterOf y q
 
 private def rollWorkingDayOpt (raw : Day) : Option Day :=
-  match nextWorkingDayVerdict raw roHolidays2025_2032 with
+  match evalNextWorkingDayVerdict raw roHolidaysFullSpan with
   | .value d => some d
   | _ => none
 

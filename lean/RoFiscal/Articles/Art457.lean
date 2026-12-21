@@ -110,7 +110,7 @@ def surfaceSqm457 : FloorAreaFacts → Rat
     - Rejects negative before/after values or `renovationYear < builtYear` as `.conflict 45762 45762`
     - Blocks `major && before == 0` as `.disputed 45762` (cannot establish ≥ 50% value increase)
     - Updates completion year to `renovationYear` iff `major && before * 3 ≤ after * 2` (i.e. `after ≥ 1.5 * before`). -/
-def evalEffectiveCompletionYear457 (builtYear renovationYear : Nat) (isMajorRenovation : Bool)
+def evalArt457EffectiveCompletionYear (builtYear renovationYear : Nat) (isMajorRenovation : Bool)
     (valueBefore valueAfter : Rat) : Verdict Nat :=
   if valueBefore < 0 || valueAfter < 0 || renovationYear < builtYear then
     .blocked (.conflict 45762 45762)
@@ -1013,7 +1013,7 @@ private def evalCumulativeUtilities457 (u : Art457UtilitiesStatus) : Verdict Boo
     | some true, some true, some true, some true => .value true
     | _, _, _, _ => .blocked (.disputed 4572)
 
-private def resolveFabricForUse (use : Art457BuildingUse) (fi : Art457FabricFacts) :
+private def evalFabricForUse (use : Art457BuildingUse) (fi : Art457FabricFacts) :
     Verdict RoFiscal.Articles.TitleIX_X.BuildingFabric :=
   match use, fi with
   | .residential, .directFabric f =>
@@ -1158,7 +1158,7 @@ def evalArt457ResidentialTax
             if !reliefCompatibleWithUse buildingUse relief then
               .blocked (.conflict 456 4572)
             else
-              Core.Verdict.bind (resolveFabricForUse buildingUse fabricInput) fun fab =>
+              Core.Verdict.bind (evalFabricForUse buildingUse fabricInput) fun fab =>
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>

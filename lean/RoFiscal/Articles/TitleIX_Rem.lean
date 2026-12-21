@@ -18,7 +18,7 @@ namespace RoFiscal.Articles.TitleIX_Rem
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Provenance Citations (`normalize_v1` 256-bit Nat SHA-256 digests pinned against `T10.tree`)
@@ -31,7 +31,7 @@ indexation of fixed-leu ceilings) = **55 live `T10.tree` citations**.
 
 /-- All 55 active `T10.tree` statutory nodes formalized in this Gold engine
     (all 51 `Arts. 473–483` nodes + `Art. 489(1)–(2)` + `Art. 491(1),(4)`). -/
-def titleIX_rem_gold_cites : List Cite := [
+def titleIX_rem_cites : List Cite := [
   -- Cap. V: Taxa pentru eliberarea certificatelor, avizelor și a autorizațiilor (Arts. 473-476)
   { art := 47300, para :=    0, textSha := 0x33e5798c108035e8c5327876161f0adf0e359ebb1292364a27ba4c304ea60083 }, -- Art. 473
   { art := 47400, para :=  100, textSha := 0xb277115870d3fe36bf73bc4bbdad169a77cb336de300130b435be4c692e75263 }, -- Art. 474(1)
@@ -101,25 +101,25 @@ private def distinctList {α : Type} [BEq α] : List α → List α
   | [] => []
   | x :: xs => let r := distinctList xs; if r.contains x then r else x :: r
 
-/-- Exact structural count of `titleIX_rem_gold_cites`:
+/-- Exact structural count of `titleIX_rem_cites`:
     55 total live nodes (`≥ 51`): 51 core `Arts. 473–483` nodes (11 active articles: 49 numbered
     paragraphs + 2 unnumbered whole articles `Arts. 473, 482`) + 2 `Art. 489(1),(2)` + 2 `Art. 491(1),(4)`. -/
 theorem titleIX_rem_gold_cites_count :
-    titleIX_rem_gold_cites.length = 55 ∧
-    51 ≤ titleIX_rem_gold_cites.length ∧
-    (titleIX_rem_gold_cites.filter (fun c => c.art ≤ 48300)).length = 51 ∧
-    (distinctList ((titleIX_rem_gold_cites.filter (fun c => c.art ≤ 48300)).map (·.art))).length = 11 ∧
-    (titleIX_rem_gold_cites.filter (fun c => c.art ≤ 48300 && c.para != 0)).length = 49 ∧
-    (titleIX_rem_gold_cites.filter (fun c => c.art ≤ 48300 && c.para == 0)).length = 2 ∧
-    (titleIX_rem_gold_cites.filter (fun c => c.art == 48900)).length = 2 ∧
-    (titleIX_rem_gold_cites.filter (fun c => c.art == 49100)).length = 2 := by
+    titleIX_rem_cites.length = 55 ∧
+    51 ≤ titleIX_rem_cites.length ∧
+    (titleIX_rem_cites.filter (fun c => c.art ≤ 48300)).length = 51 ∧
+    (distinctList ((titleIX_rem_cites.filter (fun c => c.art ≤ 48300)).map (·.art))).length = 11 ∧
+    (titleIX_rem_cites.filter (fun c => c.art ≤ 48300 && c.para != 0)).length = 49 ∧
+    (titleIX_rem_cites.filter (fun c => c.art ≤ 48300 && c.para == 0)).length = 2 ∧
+    (titleIX_rem_cites.filter (fun c => c.art == 48900)).length = 2 ∧
+    (titleIX_rem_cites.filter (fun c => c.art == 49100)).length = 2 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 55 pinned Gold citations is live, unrepealed,
     and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T10.tree`, with zero duplicate keys. -/
 theorem titleIX_rem_gold_cites_fresh :
-    titleIX_rem_gold_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree) = true ∧
-    uniqueKeys (titleIX_rem_gold_cites.map (fun c => (c.art, c.para))) = true := by
+    titleIX_rem_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree) = true ∧
+    uniqueKeys (titleIX_rem_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: a single-bit flip (`^^^ 1`) in any pinned SHA-256 digest immediately fails `citeFresh`. -/
@@ -150,8 +150,8 @@ def blockerMissingArt457Floor      : Blocker := .disputed 47407
 /-- CPF-integrated monthly 10th-of-next-month deadline (`Art. 477(7)`, `Art. 483(1)`, `CPF Art. 75`, `DIV-16`). -/
 def following10WorkingDay (year month : Nat) : Verdict Day :=
   if month < 1 || 12 < month then .blocked (.conflict 483 483)
-  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 10)
-  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 10)
+  else if month == 12 then evalNextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 10)
+  else evalNextWorkingDayVerdict (ymd (year : Int) (month + 1) 10)
 
 /-- Budget recipient allocation under `Arts. 473–480` & `HG 1/2016 pct. 139(1), 146(e), 147(2), 151(2), 154`. -/
 inductive LocalBudgetAllocation where
@@ -183,7 +183,7 @@ def urbanismBaseBandLe1000 (areaSqm : Rat) : Option (Rat × Rat) :=
 private def evalUrbanismOver1000Urban (areaSqm : Rat) (ctx : LocalTaxContext) (truncIntermediate : Bool) :
     Verdict Rat :=
   Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun qOpt =>
-    Core.Verdict.bind (resolveArt491Factor ctx) fun factor =>
+    Core.Verdict.bind (evalArt491Factor ctx) fun factor =>
       let rawBaseIndexed := (14 + ((1 : Rat) / 100) * (areaSqm - 1000)) * factor
       let baseIndexed :=
         if truncIntermediate then trunc2Decimals rawBaseIndexed else indexedLevel ctx.fiscalYear rawBaseIndexed
@@ -216,7 +216,7 @@ def evalUrbanismCertificateFeeExact (zone : UrbanismAreaZone) (areaSqm : Rat)
     else
       let urbanV : Verdict Rat :=
         match urbanismBaseBandLe1000 areaSqm with
-        | some (lo, hi) => resolveIndexedBandRate 47401 lo hi ctx hclUrbanRateOpt
+        | some (lo, hi) => evalIndexedBandRate 47401 lo hi ctx hclUrbanRateOpt
         | none => evalUrbanismOver1000Urban areaSqm ctx false
       Core.Verdict.bind urbanV fun urbanFee =>
         let zonedFee := match zone with
@@ -237,7 +237,7 @@ def evalUrbanismCertificateFee (zone : UrbanismAreaZone) (areaSqm : Rat)
       let urbanV : Verdict Rat :=
         match urbanismBaseBandLe1000 areaSqm with
         | some (lo, hi) =>
-            Core.Verdict.map (applyIntermediateArt489OnRate ctx) (resolveIndexedBandRate 47401 lo hi ctx hclUrbanRateOpt)
+            Core.Verdict.map (applyIntermediateArt489OnRate ctx) (evalIndexedBandRate 47401 lo hi ctx hclUrbanRateOpt)
         | none => evalUrbanismOver1000Urban areaSqm ctx true
       Core.Verdict.bind urbanV fun urbanFee =>
         let zonedFee := match zone with
@@ -246,7 +246,7 @@ def evalUrbanismCertificateFee (zone : UrbanismAreaZone) (areaSqm : Rat)
         .value (roundClaimWithRelief zonedFee mult)
 
 /-- `Norme pct. 139(1)`: Budget allocation for urbanism certificates (50%/50% if issued by county council). -/
-def urbanismBudgetAllocation (issuedByCountyCouncil isBucharest : Bool) : LocalBudgetAllocation :=
+def evalUrbanismBudgetAllocation (issuedByCountyCouncil isBucharest : Bool) : LocalBudgetAllocation :=
   if issuedByCountyCouncil then .county50PctAndUat50Pct
   else if isBucharest then .bucharestSectorBudget100Pct
   else .uatLocalBudget100Pct
@@ -277,7 +277,7 @@ def evalUrbanismEndorsementFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
       .value (rate * mult)
 
 /-- Canonical whole-leu `Art. 474(4)` urbanism certificate endorsement fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -286,7 +286,7 @@ def evalUrbanismEndorsementFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat 
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 /-- Owner legal status for `HG 1/2016 Titlul IX pct. 141(a)–(b)` building permit issuance (`BUG 3`). -/
@@ -314,7 +314,7 @@ def buildingPermitRate : BuildingPermitKind → Rat
 /-- Validate owner-type consistency against `Art. 476(2)(a)` (`HG IX pt. 148(2)`, `G16` closure):
     rejects contradictory `owner = .legalPerson` paired with `ownerIsNaturalPerson = some true`
     (and `owner = .naturalPerson` paired with `ownerIsNaturalPerson = some false`) with `.conflict 47602 148`. -/
-def checkOwnerReliefConsistency (owner : BuildingOwnerKind) (rel : ChapterVRelief) : Verdict Unit :=
+def evalOwnerReliefConsistency (owner : BuildingOwnerKind) (rel : ChapterVRelief) : Verdict Unit :=
   match rel.discretionary with
   | some (.hclHistoricalMonumentOwnerArt476_2_a _ _ (some true)) =>
       match owner with
@@ -343,7 +343,7 @@ def evalBuildingPermitFeeExact (kind : BuildingPermitKind) (owner : BuildingOwne
   else match relOpt with
   | none => .blocked blockerMissingArt476Relief
   | some rel =>
-      Core.Verdict.bind (checkOwnerReliefConsistency owner rel) fun _ =>
+      Core.Verdict.bind (evalOwnerReliefConsistency owner rel) fun _ =>
         Core.Verdict.bind (evalChapterVPayableMultiplier .buildingPermit rel) fun mult =>
           if mult == 0 then .value 0
           else
@@ -375,7 +375,7 @@ def evalBuildingPermitFee (kind : BuildingPermitKind) (owner : BuildingOwnerKind
   else match relOpt with
   | none => .blocked blockerMissingArt476Relief
   | some rel =>
-      Core.Verdict.bind (checkOwnerReliefConsistency owner rel) fun _ =>
+      Core.Verdict.bind (evalOwnerReliefConsistency owner rel) fun _ =>
         Core.Verdict.bind (evalChapterVPayableMultiplier .buildingPermit rel) fun mult =>
           if mult == 0 then .value 0
           else
@@ -434,7 +434,7 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
     distinct from day-counted `CPC Art. 181(1)(2)` free-day periods!). -/
 def evalArt474_15DayInclusiveDeadline (eventDay : Day) : Verdict Day :=
   if eventDay < (ymd localFeeFirstCoveredYear 1 1) then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
-  else nextWorkingDayVerdict (eventDay + 15)
+  else evalNextWorkingDayVerdict (eventDay + 15)
 
 /-- Exact `Norme pct. 141(d)`: Full refund of building permit fee if works were never started, no extension
     was requested, non-commencement is certified by local authority, and request is filed within 30 free days
@@ -532,7 +532,7 @@ def evalPublicSpaceKioskPanelAuthFeeExact (occupiedAreaSqm : Rat) (ctx : LocalTa
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47414 8 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47414 8 ctx hclRateOpt) fun rate =>
       .value (occupiedAreaSqm * rate * mult)
 
 /-- Canonical whole-leu `Art. 474(14)` public space placement authorization fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -542,7 +542,7 @@ def evalPublicSpaceKioskPanelAuthFee (occupiedAreaSqm : Rat) (ctx : LocalTaxCont
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47414 8 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47414 8 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx (occupiedAreaSqm * rate)) mult)
 
 /-- Exact `Art. 474(15)` & `Norme pct. 145(1)`: Utility connections permit (`≤ 13 lei/connection`, indexed). -/
@@ -552,7 +552,7 @@ def evalUtilityConnectionsAuthFeeExact (numConnections : Nat) (ctx : LocalTaxCon
   if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
       .value ((numConnections : Rat) * rate * mult)
 
 /-- Canonical whole-leu `Art. 474(15)` utility connections permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -562,7 +562,7 @@ def evalUtilityConnectionsAuthFee (numConnections : Nat) (ctx : LocalTaxContext)
   if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx ((numConnections : Rat) * rate)) mult)
 
 /-- Exact `Art. 474(16)` & `Norme pct. 145(2)`: Street nomenclature & address certificate (`≤ 9 lei`, indexed). -/
@@ -571,7 +571,7 @@ def evalStreetNomenclatureCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Opt
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
       .value (rate * mult)
 
 /-- Canonical whole-leu `Art. 474(16)` street nomenclature & address certificate fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -580,7 +580,7 @@ def evalStreetNomenclatureCertFee (ctx : LocalTaxContext) (hclRateOpt : Option R
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 /-!
@@ -593,7 +593,7 @@ def evalSanitaryPermitFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat 
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
       .value (rate * mult)
 
 /-- Canonical whole-leu `Art. 475(1)` sanitary operating permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -602,7 +602,7 @@ def evalSanitaryPermitFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := no
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 /-- Exact `Art. 475(2)` & `Norme pct. 147`: Agricultural producer certificate & booklet (`≤ 80 lei`, indexed). -/
@@ -611,7 +611,7 @@ def evalAgriculturalProducerCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : O
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
       .value (rate * mult)
 
 /-- Canonical whole-leu `Art. 475(2)` agricultural producer certificate & booklet fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -620,7 +620,7 @@ def evalAgriculturalProducerCertFee (ctx : LocalTaxContext) (hclRateOpt : Option
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 /-!
@@ -647,7 +647,7 @@ inductive AdvertisingFilingObligor where
   | serviceProviderArt477_7
 deriving DecidableEq, Repr
 
-def advertisingServicesFilingObligor : AdvertisingFilingObligor := .serviceProviderArt477_7
+def evalAdvertisingServicesFilingObligor : AdvertisingFilingObligor := .serviceProviderArt477_7
 
 /-- `Art. 477(1)–(7)`, `Art. 479(1)`, `Art. 489(1)–(2)`, & `Norme pct. 149` advertising services facts.
     Zero fact-asserting defaults: `isPublicInstitution` and `fiscalYear` are required; when
@@ -680,7 +680,7 @@ def evalAdvertisingServicesTaxExact (f : AdvertisingServiceFacts) : Verdict Rat 
       | some false => .value true
     Core.Verdict.bind exemptV fun isEx =>
       if isEx then .value 0
-      else Core.Verdict.bind (resolvePercentRateWithArt489 47705 ((1 : Rat) / 100) ((3 : Rat) / 100)
+      else Core.Verdict.bind (evalPercentRateWithArt489 47705 ((1 : Rat) / 100) ((3 : Rat) / 100)
           f.hclAdditionalQuotaRate f.hclRateOpt f.fiscalYear) fun rate =>
         .value ((f.contractValueExclVat + f.decorationAndMaintenanceExclVat) * rate)
 
@@ -701,7 +701,7 @@ def evalAdvertisingServicesTax (f : AdvertisingServiceFacts) : Verdict Int :=
       | some false => .value true
     Core.Verdict.bind exemptV fun isEx =>
       if isEx then .value 0
-      else Core.Verdict.bind (resolvePercentRateWithArt489 47705 ((1 : Rat) / 100) ((3 : Rat) / 100)
+      else Core.Verdict.bind (evalPercentRateWithArt489 47705 ((1 : Rat) / 100) ((3 : Rat) / 100)
           f.hclAdditionalQuotaRate f.hclRateOpt f.fiscalYear) fun rate =>
         .value (roundPercentTaxWithArt489 (f.contractValueExclVat + f.decorationAndMaintenanceExclVat)
           rate f.hclAdditionalQuotaRate)
@@ -776,7 +776,7 @@ def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (bi
       let baseCap : Rat := match kind with
         | .atPlaceOfEconomicActivity => 32
         | .otherDisplayOrPanel => 23
-      Core.Verdict.bind (resolveIndexedCappedRate 47802 baseCap ctx hclRateOpt) fun rate =>
+      Core.Verdict.bind (evalIndexedCappedRate 47802 baseCap ctx hclRateOpt) fun rate =>
         let billedSqm := ceilNonnegRat (lengthM * widthM)
         let fullAnnual := (billedSqm : Rat) * rate
         .value (fullAnnual * ((billedMonths : Rat) / 12))
@@ -796,7 +796,7 @@ def evalDisplayFee (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedM
       let baseCap : Rat := match kind with
         | .atPlaceOfEconomicActivity => 32
         | .otherDisplayOrPanel => 23
-      Core.Verdict.bind (resolveIndexedCappedRate 47802 baseCap ctx hclRateOpt) fun rate =>
+      Core.Verdict.bind (evalIndexedCappedRate 47802 baseCap ctx hclRateOpt) fun rate =>
         let billedSqm := ceilNonnegRat (lengthM * widthM)
         let fullAnnual := (billedSqm : Rat) * rate
         let prorated := fullAnnual * ((billedMonths : Rat) / 12)
@@ -898,7 +898,7 @@ def evalShowTaxExact (f : ShowTaxFacts) : Verdict Rat :=
           | some false => .value f.ticketAndPassReceiptsExclVat
           | some true => .value (f.ticketAndPassReceiptsExclVat - f.charityContributionLei)
         Core.Verdict.bind taxableBaseV fun base =>
-          Core.Verdict.bind (resolvePercentRateWithArt489 48102 0 (maxShowTaxRate f.category)
+          Core.Verdict.bind (evalPercentRateWithArt489 48102 0 (maxShowTaxRate f.category)
               f.hclAdditionalQuotaRate f.hclRateOpt f.fiscalYear) fun rate =>
             .value (base * rate)
 
@@ -926,7 +926,7 @@ def evalShowTax (f : ShowTaxFacts) : Verdict Int :=
           | some false => .value f.ticketAndPassReceiptsExclVat
           | some true => .value (f.ticketAndPassReceiptsExclVat - f.charityContributionLei)
         Core.Verdict.bind taxableBaseV fun base =>
-          Core.Verdict.bind (resolvePercentRateWithArt489 48102 0 (maxShowTaxRate f.category)
+          Core.Verdict.bind (evalPercentRateWithArt489 48102 0 (maxShowTaxRate f.category)
               f.hclAdditionalQuotaRate f.hclRateOpt f.fiscalYear) fun rate =>
             .value (roundPercentTaxWithArt489 base rate f.hclAdditionalQuotaRate)
 
@@ -948,7 +948,7 @@ theorem gold_roundHalfUpLei_nonneg_and_int (z : Int) (hz : 0 ≤ z) :
 
 /-- **G-U2 (`Art. 473`)**: Every Chapter V certificate, endorsement, and authorization fee is due before issuance. -/
 theorem gold_art473_fee_always_before_issue :
-    ∀ doc ∈ ChapterVDocument.all, feeDueBeforeIssue doc = true := by
+    ∀ doc ∈ ChapterVDocument.all, isFeeDueBeforeIssue doc = true := by
   decide +kernel
 
 /-- **G-U3 (`Art. 474(2)`)**: Rural urbanism certificate exact fee is universally half of the urban exact fee. -/
@@ -977,7 +977,7 @@ theorem gold_urbanism_rural_is_half_of_urban_exact (areaSqm u : Rat) (ctx : Loca
             rw [h0]
             simp only [↓reduceIte, *]
           · generalize (match urbanismBaseBandLe1000 areaSqm with
-              | some (lo, hi) => resolveIndexedBandRate 47401 lo hi ctx hclRateOpt
+              | some (lo, hi) => evalIndexedBandRate 47401 lo hi ctx hclRateOpt
               | none => evalUrbanismOver1000Urban areaSqm ctx false) = uv at h ⊢
             cases uv with
             | blocked b => cases h
@@ -1008,7 +1008,7 @@ theorem gold_residential_permit_respects_art457_floor (decl v457 : Rat) (hd : 0 
   have hdn : ¬ (decl < 0) := Rat.not_lt.mpr hd
   have hvn : ¬ (v457 < 0) := Rat.not_lt.mpr hv
   refine ⟨RatUtil.maxRat decl v457 * ((5 : Rat) / 1000), ?_, ?_, ?_⟩
-  · unfold evalBuildingPermitFeeExact checkOwnerReliefConsistency evalChapterVPayableMultiplier buildingPermitRate ChapterVRelief.noRelief
+  · unfold evalBuildingPermitFeeExact evalOwnerReliefConsistency evalChapterVPayableMultiplier buildingPermitRate ChapterVRelief.noRelief
     have h10 : ((1 : Rat) == 0) = false := by decide +kernel
     simp only [hdn, hvn, h10, List.any_nil, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind, Rat.mul_one]
   · unfold RatUtil.maxRat
@@ -1076,12 +1076,12 @@ theorem gold_display_two_instalments_conserve_total (taxLei : Int) :
 theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo baseHi : Rat)
     (yr : Nat) (hyr : localFeeFirstCoveredYear ≤ yr) (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi)
     (hclAdopted : Option Bool) (hclRate : Option Rat) :
-    resolveIndexedBandRate code baseLo baseHi ⟨yr, none, hclAdopted, none⟩ hclRate =
+    evalIndexedBandRate code baseLo baseHi ⟨yr, none, hclAdopted, none⟩ hclRate =
       .blocked blockerMissingArt491Indexation := by
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
   have hrange : ¬ (yr < localFeeFirstCoveredYear) := Nat.not_lt.mpr hyr
-  unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota resolveArt491Factor
+  unfold evalIndexedBandRate inLocalFeeYear validateArt489Quota evalArt491Factor
   simp only [hcond1, hrange, art489MaxQuotaForYear_covered yr hyr, Bool.false_eq_true, ↓reduceIte,
     Core.Verdict.bind]
 
@@ -1094,13 +1094,13 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi) (hf : 0 < f)
     (hclRate : Option Rat) :
     (0 ≤ q → q ≤ 1 →
-      resolveIndexedBandRate code baseLo baseHi ⟨2026, some f, some false, some q⟩ hclRate =
+      evalIndexedBandRate code baseLo baseHi ⟨2026, some f, some false, some q⟩ hclRate =
         .value (baseHi * f)) ∧
     (1 < q →
-      resolveIndexedBandRate code baseLo baseHi ⟨2026, some f, some true, some q⟩ hclRate =
+      evalIndexedBandRate code baseLo baseHi ⟨2026, some f, some true, some q⟩ hclRate =
         .blocked (.conflict 48902 48902)) ∧
     (∀ yr, yr < localFeeFirstCoveredYear →
-      resolveIndexedBandRate code baseLo baseHi ⟨yr, some f, some true, some q⟩ hclRate =
+      evalIndexedBandRate code baseLo baseHi ⟨yr, some f, some true, some q⟩ hclRate =
         .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))) := by
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
@@ -1112,16 +1112,16 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     have hqCond : (decide (q < 0) || decide (1 < q)) = false := by
       simp [Rat.not_lt.mpr hq0, Rat.not_lt.mpr hq1]
     have h26lvl : (2026 == indexedLevelsToHundredthsYear) = false := by decide +kernel
-    unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota resolveArt491Factor indexedLevel
+    unfold evalIndexedBandRate inLocalFeeYear validateArt489Quota evalArt491Factor indexedLevel
     simp only [hcond1, h26range, h26max, hqCond, hfn, h26lvl, Bool.false_eq_true, ↓reduceIte,
       Core.Verdict.bind]
   · intro hqGt
     have hqCond : (decide (q < 0) || decide (1 < q)) = true := by
       simp [hqGt]
-    unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota
+    unfold evalIndexedBandRate inLocalFeeYear validateArt489Quota
     simp only [hcond1, h26range, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
   · intro yr hyr
-    unfold resolveIndexedBandRate inLocalFeeYear
+    unfold evalIndexedBandRate inLocalFeeYear
     simp only [hyr, ↓reduceIte]
 
 /-- **G-U12 (`Art. 481(1)–(3)`)**: A valid pre-sale written charity deduction NEVER increases exact shows tax! -/
@@ -1141,7 +1141,7 @@ theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (re
   have h26max : art489MaxQuotaForYear 2026 = .value 1 := by decide +kernel
   have h26cov : ¬ (2026 < localFeeFirstCoveredYear) := by decide +kernel
   constructor
-  · unfold evalShowTaxExact resolvePercentRateWithArt489 inLocalFeeYear validateArt489Quota
+  · unfold evalShowTaxExact evalPercentRateWithArt489 inLocalFeeYear validateArt489Quota
     simp only [h26cov, hcond, h0m, h26max, hr0n, hrMax, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
     by_cases hcz : (char == 0) = true
     · have hceq : char = 0 := by simpa using hcz
@@ -1159,24 +1159,24 @@ theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (re
 -/
 
 private def ctxFactorOne : LocalTaxContext := ⟨2026, some 1, some true, none⟩
-private def ctx2026Missing : LocalTaxContext := ⟨2026, none, some true, none⟩
-private def ctx2026_125_hcl : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, none⟩
-private def ctx2026_125_quota0 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some 0⟩
-private def ctx2026_125_noHcl : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some false, none⟩
-private def ctx2026_125_quota50 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some ((1 : Rat) / 2)⟩
-private def ctx2026_125_quota150 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some ((3 : Rat) / 2)⟩
+private def ctxLocalMissing : LocalTaxContext := ⟨2026, none, some true, none⟩
+private def ctxLocal125Hcl : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, none⟩
+private def ctxLocal125Quota0 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some 0⟩
+private def ctxLocal125NoHcl : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some false, none⟩
+private def ctxLocal125Quota50 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some ((1 : Rat) / 2)⟩
+private def ctxLocal125Quota150 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some ((3 : Rat) / 2)⟩
 
 /-- **GOLD-REG-DIV-01..08**: Kernel-verified regressions for adjudicated divergences `DIV-01` through `DIV-08`. -/
 theorem gold_reg_divergences_01_to_08 :
     -- DIV-01: Art. 478(2) fractional display area 5.73m x 4.08m = 23.38 mp -> 24 mp billed (960 lei)
-    evalDisplayFeeExact .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctx2026_125_noHcl none =
+    evalDisplayFeeExact .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl none =
       .value 960 ∧
     -- DIV-02: Art. 489(1)-(2) additional quota +50% allows 11.25 lei urbanism & 4% advertising;
     -- omitting quota for rate in (hi, 2*hi] blocks `blockerMissingArt489Quota`; >100% quota blocks `.conflict 48902`!
-    evalUrbanismCertificateFeeExact .urban 100 ctx2026_125_quota50 (some ((1125 : Rat) / 100)) = .value ((1125 : Rat) / 100) ∧
-    evalUrbanismCertificateFee .urban 100 ctx2026_125_quota50 (some ((1125 : Rat) / 100)) = .value 11 ∧
-    evalUrbanismCertificateFeeExact .urban 100 ctx2026_125_hcl (some ((1125 : Rat) / 100)) = .blocked blockerMissingArt489Quota ∧
-    evalUrbanismCertificateFeeExact .urban 100 ctx2026_125_quota150 (some ((1125 : Rat) / 100)) = .blocked (.conflict 48902 48902) ∧
+    evalUrbanismCertificateFeeExact .urban 100 ctxLocal125Quota50 (some ((1125 : Rat) / 100)) = .value ((1125 : Rat) / 100) ∧
+    evalUrbanismCertificateFee .urban 100 ctxLocal125Quota50 (some ((1125 : Rat) / 100)) = .value 11 ∧
+    evalUrbanismCertificateFeeExact .urban 100 ctxLocal125Hcl (some ((1125 : Rat) / 100)) = .blocked blockerMissingArt489Quota ∧
+    evalUrbanismCertificateFeeExact .urban 100 ctxLocal125Quota150 (some ((1125 : Rat) / 100)) = .blocked (.conflict 48902 48902) ∧
     evalAdvertisingServicesTax ⟨.otherContractualPublicity, 10000, 0, false, none, some ((4 : Rat) / 100), some ((1 : Rat) / 2), 2026⟩ = .value 400 ∧
     evalAdvertisingServicesTax ⟨.otherContractualPublicity, 10000, 0, false, none, some ((4 : Rat) / 100), none, 2026⟩ = .blocked blockerMissingArt489Quota ∧
     evalAdvertisingServicesTax ⟨.otherContractualPublicity, 10000, 0, false, none, some ((7 : Rat) / 100), none, 2026⟩ = .blocked (.conflict 47705 48902) ∧
@@ -1188,13 +1188,13 @@ theorem gold_reg_divergences_01_to_08 :
     -- DIV-04: Zero index factor f = 0 & unknown hclAdoptedIndexation block
     evalSanitaryPermitFee ⟨2026, some 0, some false, none⟩ none = .blocked (.conflict 491 491) ∧
     evalSanitaryPermitFee ⟨2026, some ((125 : Rat) / 100), none, none⟩ none = .blocked (.disputed 49101) ∧
-    evalSanitaryPermitFee ctx2026Missing (some 20) = .blocked blockerMissingArt491Indexation ∧
+    evalSanitaryPermitFee ctxLocalMissing (some 20) = .blocked blockerMissingArt491Indexation ∧
     -- DIV-05: Fiscal year guard (a year before the stored wording of Art. 489 and 491 is before coverage)
     evalSanitaryPermitFee ⟨2024, some 1, some true, none⟩ (some 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalSanitaryPermitFee ⟨2025, some 1, some true, none⟩ (some 20) = .value 20 ∧
     evalSanitaryPermitFee ctxFactorOne (some 20) = .value 20 ∧
     -- DIV-06: Urbanism certificate area = 0 blocks
-    evalUrbanismCertificateFee .urban 0 ctx2026_125_noHcl none = .blocked (.conflict 47401 47401) ∧
+    evalUrbanismCertificateFee .urban 0 ctxLocal125NoHcl none = .blocked (.conflict 47401 47401) ∧
     -- DIV-07: Natural-person residential building permit missing Art. 457 floor & negative works value block
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 none (some .noRelief) = .blocked blockerMissingArt457Floor ∧
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 150000) (some .noRelief) = .value 750 ∧
@@ -1208,10 +1208,10 @@ theorem gold_reg_divergences_01_to_08 :
 /-- **GOLD-REG-DIV-09..16**: Kernel-verified regressions for adjudicated divergences `DIV-09` through `DIV-16`. -/
 theorem gold_reg_divergences_09_to_16 :
     -- DIV-09: HoReCa CAEN 561/563/932 with area = 0 blocks; non-HoReCa CAEN 620 with area = 0 cleanly returns 0!
-    evalHorecaOperatingVisaFee 561 0 ctx2026_125_noHcl none = .blocked (.conflict 47503 47503) ∧
-    evalHorecaOperatingVisaFee 620 0 ctx2026_125_noHcl none = .value 0 ∧
-    evalHorecaOperatingVisaFee 561 500 ctx2026_125_noHcl none = .value 5000 ∧
-    evalHorecaOperatingVisaFee 932 501 ctx2026_125_noHcl none = .value 10000 ∧
+    evalHorecaOperatingVisaFee 561 0 ctxLocal125NoHcl none = .blocked (.conflict 47503 47503) ∧
+    evalHorecaOperatingVisaFee 620 0 ctxLocal125NoHcl none = .value 0 ∧
+    evalHorecaOperatingVisaFee 561 500 ctxLocal125NoHcl none = .value 5000 ∧
+    evalHorecaOperatingVisaFee 932 501 ctxLocal125NoHcl none = .value 10000 ∧
     -- DIV-10: Art. 476(2)(a) requires natural person owner + Culture Directorate endorsement + reduction in [0, 1];
     -- mandatory Art. 476(1) overrides discretionary relief
     evalBuildingPermitFee .nonResidentialOrOther .naturalPerson .issuance 100000 none
@@ -1229,11 +1229,11 @@ theorem gold_reg_divergences_09_to_16 :
     -- DIV-11: Art. 479(1) public institution unknown economic activity blocks (Art. 477 & Art. 478)
     evalAdvertisingServicesTax ⟨.otherContractualPublicity, 10000, 0, true, none, some ((2 : Rat) / 100), none, 2026⟩ =
       .blocked (.disputed 47901) ∧
-    evalDisplayFee .otherDisplayOrPanel 2 1 12 ctx2026_125_noHcl none (.publicInstitution none) =
+    evalDisplayFee .otherDisplayOrPanel 2 1 12 ctxLocal125NoHcl none (.publicInstitution none) =
       .blocked (.disputed 47901) ∧
     -- DIV-12: Art. 478(3) invalid display months & inverted month range block
-    evalDisplayFee .otherDisplayOrPanel 2 1 15 ctx2026_125_noHcl none = .blocked (.conflict 47802 47803) ∧
-    evalDisplayFee .otherDisplayOrPanel 2 1 0 ctx2026_125_noHcl none = .blocked (.conflict 47802 47803) ∧
+    evalDisplayFee .otherDisplayOrPanel 2 1 15 ctxLocal125NoHcl none = .blocked (.conflict 47802 47803) ∧
+    evalDisplayFee .otherDisplayOrPanel 2 1 0 ctxLocal125NoHcl none = .blocked (.conflict 47802 47803) ∧
     evalDisplayBilledMonths 4 9 = .value 6 ∧
     evalDisplayBilledMonths 10 3 = .blocked (.conflict 47803 153) ∧
     -- DIV-13: Harmonized whole-leu Art. 478(4) payment schedule (75 -> 38 + 37, 50.40 -> 50 single, 50.50 -> 26 + 25, 0 -> noneDue)
@@ -1268,11 +1268,11 @@ theorem gold_reg_divergences_09_to_16 :
 theorem gold_reg_end_to_end_scenarios :
     -- Urbanism certificate >1,000 mp (3,000 mp, factor 1.25, explicit 0% quota -> 42.50 exact / 43 rounded;
     -- rural 21.25 / 21; omitted quota blocks `blockerMissingArt489Quota`!)
-    evalUrbanismCertificateFeeExact .urban 3000 ctx2026_125_quota0 = .value ((85 : Rat) / 2) ∧
-    evalUrbanismCertificateFee .urban 3000 ctx2026_125_quota0 = .value 43 ∧
-    evalUrbanismCertificateFeeExact .rural 3000 ctx2026_125_quota0 = .value ((85 : Rat) / 4) ∧
-    evalUrbanismCertificateFee .rural 3000 ctx2026_125_quota0 = .value 21 ∧
-    evalUrbanismCertificateFee .urban 3000 ctx2026_125_hcl = .blocked blockerMissingArt489Quota ∧
+    evalUrbanismCertificateFeeExact .urban 3000 ctxLocal125Quota0 = .value ((85 : Rat) / 2) ∧
+    evalUrbanismCertificateFee .urban 3000 ctxLocal125Quota0 = .value 43 ∧
+    evalUrbanismCertificateFeeExact .rural 3000 ctxLocal125Quota0 = .value ((85 : Rat) / 4) ∧
+    evalUrbanismCertificateFee .rural 3000 ctxLocal125Quota0 = .value 21 ∧
+    evalUrbanismCertificateFee .urban 3000 ctxLocal125Hcl = .blocked blockerMissingArt489Quota ∧
     -- Building permit regularization (top-up +500 & refund -200, CPF Art. 75 + CPC Art. 181(1)(2) 15 free-day deadlines)
     evalBuildingPermitRegularization .nonResidentialOrOther 2000 250000 (ymd 2026 5 1) (ymd 2026 6 1) none (some .noRelief) =
       .value ⟨2500, 2500, 500, 500, ymd 2026 5 18⟩ ∧
@@ -1286,23 +1286,23 @@ theorem gold_reg_end_to_end_scenarios :
     evalCampingPermitFee 80000 = .value 1600 ∧
     evalDrillingExcavationRegularization 300 25 (ymd 2026 4 1) ctxFactorOne (some 15) =
       .value ⟨375, 375, 75, 75, ymd 2026 5 4⟩ ∧
-    evalPublicSpaceKioskPanelAuthFee 10 ctx2026_125_noHcl = .value 100 ∧
-    evalUtilityConnectionsAuthFee 3 ctx2026_125_noHcl = .value 49 ∧
-    evalStreetNomenclatureCertFee ctx2026_125_noHcl = .value 11 ∧
-    evalAgriculturalProducerCertFee ctx2026_125_noHcl = .value 100 ∧
+    evalPublicSpaceKioskPanelAuthFee 10 ctxLocal125NoHcl = .value 100 ∧
+    evalUtilityConnectionsAuthFee 3 ctxLocal125NoHcl = .value 49 ∧
+    evalStreetNomenclatureCertFee ctxLocal125NoHcl = .value 11 ∧
+    evalAgriculturalProducerCertFee ctxLocal125NoHcl = .value 100 ∧
     -- Per-board & aggregated outdoor display result on Norme pct. 152(3) example (24 mp x 40 lei = 960 -> 480 + 480)
-    evalDisplayFee .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctx2026_125_noHcl =
+    evalDisplayFee .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl =
       .value ⟨24, 12, 960, 960, 960⟩ ∧
-    evalTaxpayerDisplaySchedule ctx2026_125_noHcl
+    evalTaxpayerDisplaySchedule ctxLocal125NoHcl
       [⟨.atPlaceOfEconomicActivity, (573 : Rat) / 100, (408 : Rat) / 100, 12, none, .none⟩] =
       .value ⟨1, [⟨24, 12, 960, 960, 960⟩], 960, 960, .twoWholeLeiInstalments 480 480 (ymd 2026 3 31) (ymd 2026 9 30)⟩ ∧
     -- Shows tax with Art. 489 +50% additional quota (culture cap 2% -> 3%)
     evalShowTax ⟨.theatreBalletOperaConcertCinemaCircusSports, 50000, 0, none, .nonHumanitarian,
       some ((3 : Rat) / 100), some ((1 : Rat) / 2), 2026⟩ = .value 1500 ∧
     -- Budget allocation & filing obligor metadata
-    urbanismBudgetAllocation true false = .county50PctAndUat50Pct ∧
-    urbanismBudgetAllocation false true = .bucharestSectorBudget100Pct ∧
-    advertisingServicesFilingObligor = .serviceProviderArt477_7 := by
+    evalUrbanismBudgetAllocation true false = .county50PctAndUat50Pct ∧
+    evalUrbanismBudgetAllocation false true = .bucharestSectorBudget100Pct ∧
+    evalAdvertisingServicesFilingObligor = .serviceProviderArt477_7 := by
   decide +kernel
 
 /-!
@@ -1310,7 +1310,7 @@ theorem gold_reg_end_to_end_scenarios :
 -/
 
 /-- **AUDIT-LANE-E-BLOCKER-3**: `CPF Art. 75` + `CPC Art. 181(1)(2)` free-day rule (`baseDay + n + 1` before
-    `nextWorkingDayVerdict`) on ALL day-counted deadlines (`Art. 474(7)(c)` 15d -> `+16`, `Art. 474(11)` 30d -> `+31`,
+    `evalNextWorkingDayVerdict`) on ALL day-counted deadlines (`Art. 474(7)(c)` 15d -> `+16`, `Art. 474(11)` 30d -> `+31`,
     `Art. 478(5)` 30d -> `+31`, `HG pct. 141(d)` 30d -> `+31`), keeping express ordinal-day (`Art. 474(7)(d)-(e)`)
     and fixed-calendar (`10th`, `Mar 31`, `Sep 30`) deadlines distinct! -/
 theorem reg_audit_astra_lane_e_blocker3_cpf_free_days :
@@ -1387,14 +1387,14 @@ theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
       .value ⟨(21 : Rat) / 2, 11, -(1 : Rat) / 2, 0, ymd 2026 4 2⟩ ∧
     -- BUG 7: HG pct. 11 lit. n) (iii) two-decimal intermediate truncation before Art. 489 surcharge
     trunc2Decimals ((2067 : Rat) * ((5 : Rat) / 1000)) = (1033 : Rat) / 100 ∧
-    applyArt489SurchargePayable ((2067 : Rat) * ((5 : Rat) / 1000)) ((1 : Rat) / 2) 2026 =
+    evalArt489SurchargePayable ((2067 : Rat) * ((5 : Rat) / 1000)) ((1 : Rat) / 2) 2026 =
       .value ⟨(6201 : Rat) / 400, (1033 : Rat) / 100, (3099 : Rat) / 200, 15⟩ ∧
     -- BUG 8: Art. 478(4) aggregate multiple boards per taxpayer/year/budget (30 + 30 = 60 -> 30 Mar + 30 Sep)
-    evalDisplayFee .atPlaceOfEconomicActivity 1 1 12 ctx2026_125_hcl (some 30) = .value ⟨1, 12, 30, 30, 30⟩ ∧
-    evalTaxpayerDisplaySchedule ctx2026_125_hcl [board30, board30] =
+    evalDisplayFee .atPlaceOfEconomicActivity 1 1 12 ctxLocal125Hcl (some 30) = .value ⟨1, 12, 30, 30, 30⟩ ∧
+    evalTaxpayerDisplaySchedule ctxLocal125Hcl [board30, board30] =
       .value ⟨2, [⟨1, 12, 30, 30, 30⟩, ⟨1, 12, 30, 30, 30⟩], 60, 60,
         .twoWholeLeiInstalments 30 30 (ymd 2026 3 31) (ymd 2026 9 30)⟩ ∧
-    evalTaxpayerDisplaySchedule ctx2026_125_hcl [board30] =
+    evalTaxpayerDisplaySchedule ctxLocal125Hcl [board30] =
       .value ⟨1, [⟨1, 12, 30, 30, 30⟩], 30, 30, .singlePayment 30 (ymd 2026 3 31)⟩ := by
   decide +kernel
 
@@ -1420,9 +1420,9 @@ theorem reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000 :
     evalHorecaOperatingVisaFee 561 400 ⟨2025, some 1, some false, none⟩ none = .value 4000 ∧
     evalHorecaOperatingVisaFee 561 400 ⟨2026, some 1, some false, none⟩ none = .value 4000 ∧
     -- 2027 levels are cut to hundredths: 23 lei times 1.073 is a cap of 24.67, not 24.679
-    resolveIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (2467 / 100)) =
+    evalIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (2467 / 100)) =
       .value (2467 / 100) ∧
-    resolveIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (24679 / 1000)) =
+    evalIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (24679 / 1000)) =
       .blocked (.conflict 47802 48902) ∧
     -- BUG 10: >1,000 m² in 2026 with +100% quota & unknown HCL indexation blocks .disputed 49101;
     -- explicit false -> 15 lei, explicit true -> 30 lei!

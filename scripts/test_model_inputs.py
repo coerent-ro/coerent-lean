@@ -97,9 +97,9 @@ class ModelInputTests(unittest.TestCase):
         self.assertNotIn("min_wage_jan1_lei", annual_return["required"])
         local = model_input_schema("title9_10_local_construction")
         self.assertEqual(local["required"].count("start_year"), 1)
-        rule = self.data["rules"]["evalMinWage"]
+        rule = self.data["rules"]["evalMinimumWage"]
         self.assertEqual([arg[0] for arg in rule["signature"]["args"]], ["s", "d"])
-        self.assertEqual(rule["schema"]["properties"]["evalMinWage_s"]["x-confirmation-default"], "general")
+        self.assertEqual(rule["schema"]["properties"]["evalMinimumWage_s"]["x-confirmation-default"], "general")
         self.assertEqual(rule["positions"][-1]["unit"], "bani")
 
     def test_every_whole_number_named_after_a_year_says_whether_it_is_one(self):

@@ -26,7 +26,7 @@ inductive AcquisitionKind where
   | reverseChargeArt307Or331
 deriving DecidableEq, Repr
 
-def buyerDeductionDeferredUntilPayment
+def isBuyerDeductionDeferredUntilPayment
     (supplierCashAccountingApplies buyerUsesCashAccounting : Bool)
     (acqKind : AcquisitionKind) : Bool :=
   match acqKind with
@@ -76,7 +76,7 @@ deriving DecidableEq, Repr
     - `.emergencySecurityCourier` (`Art. 298(3)(a)`): requires EXCLUSIVE business use (`some true` — B5!);
     - `.salesPurchasingAgent` (`Art. 298(3)(b)`): at most ONE vehicle per agent (`agentAlreadyHasExemptVehicle == some false` — G10!);
     - `(3)(c)-(f)`: private-use tolerance covers `(c)-(f)` per `HG VII pct. 68(5)`. -/
-def vehicleExemptFrom50PctCap (f : VehicleVatFacts) : Bool :=
+def isVehicleExemptFrom50PctCap (f : VehicleVatFacts) : Bool :=
   decide (3500 < f.maxAuthorizedMassKg) ||
   decide (9 < f.seatCountInclDriver) ||
   match f.exception with
@@ -146,7 +146,7 @@ def addVerdictRat : Verdict Rat → Verdict Rat → Verdict Rat
     cars already outside `Art. 298(1)` (`> 3,500 kg` or `> 9` seats), cars with proven exclusive business use
     (`exclusiveBusinessUse = some true`), wholly non-deductible / zero-entitlement cars (`documentHeldArt299 ≠ some true`,
     exempt activity, `proRataPct` not in `1..100`, or `inputVatBani = 0`) do NOT consume an agent's single `(3)(b)` mixed-use slot! -/
-def vehicleNeedsAgent3bSlot (vf : VehicleVatFacts) : Bool :=
+def isVehicleNeedsAgent3bSlot (vf : VehicleVatFacts) : Bool :=
   vf.exception == .salesPurchasingAgent &&
   !(3500 < vf.maxAuthorizedMassKg) &&
   !(9 < vf.seatCountInclDriver) &&
@@ -586,15 +586,15 @@ def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × Vehicle
   else if fleet.isEmpty then .value 0
   else
     let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
-      if !vehicleNeedsAgent3bSlot v then some v else none))
+      if !isVehicleNeedsAgent3bSlot v then some v else none))
     let nonSlotVerdict :=
       nonSlotCars.foldl (fun acc v => addVerdictRat acc (evalVehicleInputVat d v)) (.value 0)
     let knownSlot := fleet.filterMap (fun (a, v) =>
       match a with
-      | some aid => if vehicleNeedsAgent3bSlot v then some (aid, v) else none
+      | some aid => if isVehicleNeedsAgent3bSlot v then some (aid, v) else none
       | none => none)
     let unknownSlot := sortVehiclesCanon (fleet.filterMap (fun (a, v) =>
-      if a.isNone && vehicleNeedsAgent3bSlot v then some v else none))
+      if a.isNone && isVehicleNeedsAgent3bSlot v then some v else none))
     let slotVerdict : Verdict Rat :=
       let knownAids := knownSlot.foldl (fun acc (aid, _) => insertSortedUniqueNat aid acc) []
       let partitioned :
@@ -901,7 +901,7 @@ def effectiveCashVatDeferral298 (supplierInCashReg buyerInCashReg : Bool) (acqKi
   let supApplies := supplierCashVatAppliesToSupply supplierInCashReg acqKind
     affiliatedArt7_26 specialScheme311To313 supErr324_13
   let buyApplies := buyerInCashReg && !buyErrGeneral324_13
-  RoFiscal.Articles.TitleVII.buyerDeductionDeferredUntilPayment supApplies buyApplies acqKind
+  RoFiscal.Articles.TitleVII.isBuyerDeductionDeferredUntilPayment supApplies buyApplies acqKind
 
 inductive VehicleDeductionStatus298 where
   | deductibleGeneralRulesArt298_4
@@ -1343,7 +1343,7 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
     1. Multi-return cash VAT (June 400 + July 600 -> 600 now, 0 deferred; paid June, invoice July 5 -> 1,000 now on July 31);
     2. Affiliated cash-VAT supplier (`Art. 282(6)(d)` & `HG 67(6)`) -> 1,000 now for non-cash buyer; 0% pro rata never defers;
     3. Saturday correction expiry (`2026-07-17` -> Mon `2027-07-19` passes, Tue `2027-07-20` fails),
-       out-of-calendar correction (`2023-01-02` -> `2024-01-03`) blocks identically on both `canClaimDeduction301` and
+       out-of-calendar correction (`2023-01-02` -> `2024-01-03`) blocks identically on both `canArt301ClaimDeduction` and
        `evalArt298VehicleDeduction`, and confirmed 2030 first payment passes without `HG 71(3)` notification;
     4. Conflicting courier+mixed/commuting rejected; courier+paid-taxi exempt; purchasing agent missing primary-duty blocked;
     5. Retained `evalAgentFleetVehicleInputVat`: same-car grouping, `agent-other-1/2/None` (both orders), and
@@ -1413,13 +1413,13 @@ theorem art298_review_counterexamples_verified :
         formalitiesMetDay := some (ymd 2026 7 17), returnFilingDate := ⟨2027, 7, 20⟩,
         prescriptionEndDay := ymd 2026 12 31, correctionInvoiceReceived := some ⟨2026, 7, 17⟩
       } = .value ⟨.deniedTimeBarredArt301_2, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
-    (RoFiscal.Articles.VatResidual.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
+    (RoFiscal.Articles.VatResidual.canArt301ClaimDeduction true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value true) ∧
-    (RoFiscal.Articles.VatResidual.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
+    (RoFiscal.Articles.VatResidual.canArt301ClaimDeduction true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value false) ∧
     -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks on both routes (never silent false!):
-    --     the vehicle route on the 2022 chargeability before coverage, `canClaimDeduction301` on the holiday table
-    (RoFiscal.Articles.VatResidual.canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
+    --     the vehicle route on the 2022 chargeability before coverage, `canArt301ClaimDeduction` on the holiday table
+    (RoFiscal.Articles.VatResidual.canArt301ClaimDeduction true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
       (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,

@@ -25,7 +25,7 @@ Every non-repealed article/paragraph in Titlul VI (`Arts. 221–264`, with `Art.
 -/
 
 /-- All 88 active Titlul VI statutory nodes (`Arts. 221–237` & `Arts. 255–264`). -/
-def titleVI_gold_cites : List Cite := [
+def titleVI_cites : List Cite := [
   { art := 22100, para :=    0, textSha := 0x558c28fdd74b4e4326a47ac23287b7542f641054ae6bdf86dd825ef241384b4b }, -- Art. 221
   { art := 22200, para :=    0, textSha := 0x51002115bfcc091786683e3909f211175a261e5de5bbe6f727f603da98c3df1a }, -- Art. 222
   { art := 22300, para :=  100, textSha := 0x7325b5a1cab7283082484d70c2d61f22b0baa6cd3c8226b9bc9c0ccf27ab1c84 }, -- Art. 223(1)
@@ -116,13 +116,13 @@ def titleVI_gold_cites : List Cite := [
   { art := 26400, para :=    0, textSha := 0x4bbb6b011dab08de4ad08940e0ad8813928a413121ae9bf95141a59ca8185606 }  -- Art. 264
 ]
 
-theorem titleVI_gold_cites_count : titleVI_gold_cites.length = 88 := by
+theorem titleVI_gold_cites_count : titleVI_cites.length = 88 := by
   decide +kernel
 
 /-- Legislative CI theorem: EVERY one of the 88 active Titlul VI statutory nodes is live and byte-identical
     (after `normalize_v1`) to `RoFiscal.Generated.CF.T07.tree` from official `legislatie.just.ro`! -/
 theorem titleVI_gold_cites_fresh :
-    titleVI_gold_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T07.tree) = true := by
+    titleVI_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T07.tree) = true := by
   decide +kernel
 
 /-- Negative control: mutating any digest fails `Corpus.citeFresh`. -/
@@ -362,7 +362,7 @@ def IncomeKind.eligibleFor50PctAntiHaven : IncomeKind → Bool
 
 /-- Exact verbatim `Art. 224(4) lit. c^1)` scope for 10% EU/DTT individual rate:
     `Art. 223(1) lit. b)-i)` and `k)-p)` (excludes `a)` dividends and `j)` legal-person directors). -/
-def IncomeKind.eligibleFor10PctIndividualEUOrDTT : IncomeKind → Bool
+def IncomeKind.eligibleFor10PctIndividualEUOrTreaty : IncomeKind → Bool
   | .dividends | .foreignLegalPersonDirector | .gambling => false
   | _ => true
 
@@ -378,7 +378,7 @@ def IncomeKind.isInterestOrRoyalty (k : IncomeKind) : Bool :=
   k.isInterest || k.isRoyalty
 
 /-- Taxable excess base for liquidation / non-contribution capital reduction (`Art. 223(1)(o)`). -/
-def liquidationTaxableExcessMinor (distributionMinor contributionMinor : Nat) : Nat :=
+def evalLiquidationTaxableExcessMinor (distributionMinor contributionMinor : Nat) : Nat :=
   distributionMinor - contributionMinor
 
 /-!
@@ -459,7 +459,7 @@ def HoldingLeg.meetsYearsOnDay (leg : HoldingLeg) (years : Nat) (asOf : Day) : B
   decide (anniversary leg.heldSince years ≤ asOf)
 
 /-- Exact calendar anniversary test `anniversary heldSince years ≤ atDay.serial`. -/
-def HoldingLeg.meetsYears (leg : HoldingLeg) (years : Nat) (atDay : Core.Date) : Bool :=
+def HoldingLeg.hasHoldingYearsMet (leg : HoldingLeg) (years : Nat) (atDay : Core.Date) : Bool :=
   leg.meetsYearsOnDay years atDay.serial
 
 /-- Combined exact participation + calendar-anniversary check on day `asOf`. -/
@@ -525,7 +525,7 @@ def AssociationLegs.meets2YearsOnDay (asOf : Day) : AssociationLegs → Bool
   | .payerHoldsBeneficiary l | .beneficiaryHoldsPayer l => l.meetsYearsOnDay 2 asOf
   | .thirdEUCompanyHoldsBoth a b => a.meetsYearsOnDay 2 asOf && b.meetsYearsOnDay 2 asOf
 
-def AssociationLegs.meets2Years (atDay : Core.Date) (assoc : AssociationLegs) : Bool :=
+def AssociationLegs.hasTwoYearHoldingMet (atDay : Core.Date) (assoc : AssociationLegs) : Bool :=
   assoc.meets2YearsOnDay atDay.serial
 
 /-- Arm's-length valuation status under `Art. 259(2)` (unifies D8: exact partial split when known, blocks when unknown!). -/
@@ -736,13 +736,13 @@ def grossUpTax (net rate : Rat) : Rat :=
   net * rate / (1 - rate)
 
 /-- Exact rational grossed-up income: `gross = net + grossUpTax net rate`. -/
-def grossUpGross (net rate : Rat) : Rat :=
+def evalGrossUpGross (net rate : Rat) : Rat :=
   net + grossUpTax net rate
 
 /-- Exact conversion of foreign-currency minor units (e.g. cents, `100` minor = `1` major) to RON bani
     using a multi-unit BNR quote (`ron4` = RON × 10,000 per `units` major currency units):
     `amountFcyMinor * ron4 / (10000 * units)`. -/
-def convertFcyMinorToRonBani (amountFcyMinor : Rat) (fix : BnrFixing) : Rat :=
+def convertFcyMinorToRonExactBani (amountFcyMinor : Rat) (fix : BnrFixing) : Rat :=
   amountFcyMinor * (fix.rate.ron4 : Rat) / (10000 * (fix.units : Rat))
 
 /-- Monthly D100 declaration and payment deadline (`Art. 224(5)`, `Art. 227(1)`, `CPF Art. 155(2)`, `CPC Art. 181(2)`):
@@ -750,7 +750,7 @@ def convertFcyMinorToRonBani (amountFcyMinor : Rat) (fix : BnrFixing) : Rat :=
     - December payments (`month = 12`): 25 January of `year + 1` rolled forward to next working day (`CpfBridge.nextWorkingDay`).
     - Months `1..10`: 25th of the following month rolled forward to next working day (`CpfBridge.nextWorkingDay`). -/
 def d100DeadlinePaid (payment : Core.Date)
-    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidays2025_2032) : Day :=
+    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan) : Day :=
   if payment.month == 11 then
     RoFiscal.Procedure.CpfBridge.prevWorkingDay (ymd payment.year 12 21) holidays
   else if payment.month == 12 then
@@ -761,8 +761,8 @@ def d100DeadlinePaid (payment : Core.Date)
 /-- `Art. 224(5)` sentence 3 unpaid year-end dividend declaration & payment deadline (`CPF Art. 75`,
     `CPF Art. 155(2)`, `CPC Art. 181(2)`): 25 January of the following calendar year, or 25th of the
     first month of the following modified FY (`nextFYStartDay = payerFY.endDayExcl`), rolled per CPF/CPC. -/
-def d100DeadlineForFYEndExcl (nextFYStartDay : Day)
-    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidays2025_2032) : Day :=
+def d100DeadlineForFiscalYearEndExcl (nextFYStartDay : Day)
+    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan) : Day :=
   let (y, m, _) := civilYmdOfDay nextFYStartDay
   if m == 12 then
     RoFiscal.Procedure.CpfBridge.prevWorkingDay (ymd y 12 21) holidays
@@ -772,7 +772,7 @@ def d100DeadlineForFYEndExcl (nextFYStartDay : Day)
 /-- Annual Informative Return D207 deadline (`Art. 231(1)`, `CPF Art. 75`, `CPC Art. 181(2)`):
     last day of February inclusive of the year following the income year, rolled forward to next working day. -/
 def d207AnnualDeadline (incomeYear : Nat)
-    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidays2025_2032) : Day :=
+    (holidays : List Day := RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan) : Day :=
   let nextY : Int := ((incomeYear + 1 : Nat) : Int)
   RoFiscal.Procedure.CpfBridge.nextWorkingDay (ymd nextY 2 (daysInMonth nextY 2)) holidays
 
@@ -800,7 +800,7 @@ def evalAnnualD207Disclosure (incomeYear beneficiaryId : Nat) (agent : Withholdi
 
 /-- `Art. 255(15)` 1-year refund deadline for EU Interest & Royalties upon receipt of complete request + proof.
     A request before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def interestRoyaltyRefundDeadline (completeRequest : Core.Date) : Verdict Day :=
+def evalInterestRoyaltyRefundDeadline (completeRequest : Core.Date) : Verdict Day :=
   if completeRequest.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (anniversary completeRequest 1)
 
@@ -938,7 +938,7 @@ def buildResult (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
           -- (`paymentDate ≥ dt.payerFY.endDayExcl`) are due by 25 January (or 25th of month 1 of next modified FY), rolled per CPF/CPC!
           if dt.payerFY.startDay ≤ dt.distributionDay && dt.distributionDay < dt.payerFY.endDayExcl &&
              dt.payerFY.endDayExcl ≤ f.paymentDate.serial then
-            d100DeadlineForFYEndExcl dt.payerFY.endDayExcl
+            d100DeadlineForFiscalYearEndExcl dt.payerFY.endDayExcl
           else
             d100DeadlinePaid f.paymentDate
       | _, _ => d100DeadlinePaid f.paymentDate
@@ -992,7 +992,7 @@ def buildResult (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
               if fix.currencyIso != iso || fix.effectiveDay != f.paymentDate.serial then
                 .blocked (.conflict 2245 2245)
               else
-                let taxRon := convertFcyMinorToRonBani taxFcy fix
+                let taxRon := convertFcyMinorToRonExactBani taxFcy fix
                 .value {
                   appliedRegime := regime
                   effectiveRate := rate
@@ -1021,7 +1021,7 @@ def evalDomesticRate (f : TitleVIFacts) (certValid : Option Bool) : Verdict (App
         Core.Verdict.bind (validateDividendTimingForPayment dt f.paymentDate.serial) fun _ =>
           Core.Verdict.bind (dividendDomesticRate dt) (fun r => .value (.domesticDividendArt224_4_b, r))
   else if f.beneficiaryKind == .naturalPerson &&
-          f.incomeKind.eligibleFor10PctIndividualEUOrDTT &&
+          f.incomeKind.eligibleFor10PctIndividualEUOrTreaty &&
           (f.residencyZone == .euMemberState || f.hasDTTWithRomania) then
     match certValid with
     | some true => .value (.domesticIndividual10PctArt224_4_c1, rate10Pct)
@@ -1045,7 +1045,7 @@ def hasStatutoryTreatyRateArt225Or226 (f : TitleVIFacts) : Bool :=
       EXCEPT for `Art. 225(1)` (EU/EEA legal-person interest) and `Art. 226(1)` (EU/EEA individual independent professions),
       which are Title VI provisions directly importing the treaty rate by statute!
     - **D10 FIX**: If `f.treatyClaim = .termsUnknown` with valid cert, blocks `.missing [fkTreatyTerms]`! -/
-def applyDTT (f : TitleVIFacts) (certValid : Option Bool)
+def evalTreaty (f : TitleVIFacts) (certValid : Option Bool)
     (domRegime : AppliedRegime) (domRate : Rat) : Verdict (AppliedRegime × Rat) :=
   if !f.hasDTTWithRomania || f.isArtificialTxn == some true || (f.payerBearsTax && !hasStatutoryTreatyRateArt225Or226 f) then
     .value (domRegime, domRate)
@@ -1091,7 +1091,7 @@ def evalNormalTitleVI (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
     Core.Verdict.bind dividendTimingGate fun _ =>
       let fallbackRateAndBuild : Verdict TitleVIResult :=
         Core.Verdict.bind (evalDomesticRate f certValid) fun (domReg, domRate) =>
-          Core.Verdict.bind (applyDTT f certValid domReg domRate) fun (finalReg, finalRate) =>
+          Core.Verdict.bind (evalTreaty f certValid domReg domRate) fun (finalReg, finalRate) =>
             buildResult f finalReg finalRate 0 false true
       match f.directiveClaim with
       | .none => fallbackRateAndBuild
@@ -1286,7 +1286,7 @@ def evalUnpaidDividendYearEnd (f : TitleVIFacts) (nextFYStart : Core.Date) : Ver
           match prevCivilDateOfMonthStart nextFYStart with
           | none => .blocked (.outOfScope 2245)
           | some fyEndDate =>
-              let due := d100DeadlineForFYEndExcl nextFYStart.serial
+              let due := d100DeadlineForFiscalYearEndExcl nextFYStart.serial
               let fAtFyEnd : TitleVIFacts := { f with paymentDate := fyEndDate }
               let certValid := f.taxResidencyCert.validFor fyEndDate fyEndDate.serial
               let computeTaxDue : Verdict (Option (Rat × Day)) :=
@@ -1311,16 +1311,16 @@ def evalRepOfficeTaxBani (firstMonth lastMonth : Nat) : Verdict Nat :=
 /-- `Art. 237(1)` annual representative-office filing/payment deadline (`CPF Art. 75` & `CPC Art. 181(2)`):
     last day of February of the tax year, rolled forward to next working day if weekend/holiday (`T6-02`).
     A year before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
-def repOfficeAnnualDeadline (taxYear : Nat) : Verdict Day :=
-  RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2))
+def evalRepOfficeAnnualDeadline (taxYear : Nat) : Verdict Day :=
+  RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2))
 
 /-- `Art. 237(2)-(3)` 30-day establishment/dissolution filing deadline (`CPF Art. 75` -> `CPC Art. 181(1) pct. 2`):
     30 free days excluding both start day and completion day (`eventDate.serial + 31`), rolled forward to
     next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`).
     An event before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
-def repOfficeChangeDeadline (eventDate : Core.Date) : Verdict Day :=
+def evalRepOfficeChangeDeadline (eventDate : Core.Date) : Verdict Day :=
   if eventDate.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
-  else RoFiscal.Procedure.CpfBridge.nextWorkingDayVerdict (eventDate.serial + 31)
+  else RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (eventDate.serial + 31)
 
 /-!
 ## 9. Universal Algebraic, Safety, Precedence, and Evidence Theorems (Zero `sorry`)
@@ -1328,9 +1328,9 @@ def repOfficeChangeDeadline (eventDate : Core.Date) : Verdict Day :=
 
 /-- Universal gross-up gross identity: `net + grossUpTax net r = net / (1 - r)` for all `r < 1`. -/
 theorem grossUp_gross_eq_net_div_one_minus_rate (net r : Rat) (hr1 : r < 1) :
-    grossUpGross net r = net / (1 - r) := by
+    evalGrossUpGross net r = net / (1 - r) := by
   have h1r_ne : (1 - r) ≠ 0 := rat_ne_zero_of_pos (rat_one_sub_pos hr1)
-  unfold grossUpGross grossUpTax
+  unfold evalGrossUpGross grossUpTax
   have h1 : net = (net * (1 - r)) / (1 - r) := by
     rw [Rat.div_def, Rat.mul_assoc, Rat.mul_inv_cancel _ h1r_ne, Rat.mul_one]
   conv => lhs; arg 1; rw [h1]
@@ -1462,7 +1462,7 @@ theorem buildResult_safety_and_conservation (f : TitleVIFacts) (regime : Applied
               · simp only [hmis, Bool.false_eq_true, ↓reduceIte] at h
                 cases h
                 refine ⟨hr0, hr1, htax_nonneg, ?_, hcons _ _ _ _⟩
-                unfold convertFcyMinorToRonBani
+                unfold convertFcyMinorToRonExactBani
                 have hden : (0 : Rat) < 10000 * (fix.units : Rat) :=
                   Rat.mul_pos (by decide +kernel) (Rat.natCast_lt_natCast.mpr fix.units_pos)
                 exact rat_div_nonneg_of_pos (Rat.mul_nonneg htax_nonneg Rat.natCast_nonneg) hden
@@ -1513,9 +1513,9 @@ theorem buildResult_grossUp_ratio_eq_rate (f : TitleVIFacts) (regime : AppliedRe
     DTT NEVER raises the effective rate above `domRate` (nor above `tr` when applied)! -/
 theorem dtt_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (reg : AppliedRegime) (eff : Rat)
-    (hres : applyDTT f certValid domReg domRate = .value (reg, eff)) :
+    (hres : evalTreaty f certValid domReg domRate = .value (reg, eff)) :
     eff ≤ domRate := by
-  unfold applyDTT at hres
+  unfold evalTreaty at hres
   by_cases hskip : (!f.hasDTTWithRomania || f.isArtificialTxn == some true || (f.payerBearsTax && !hasStatutoryTreatyRateArt225Or226 f)) = true
   · simp only [hskip, ↓reduceIte] at hres
     cases hres; exact Rat.le_refl
@@ -1547,18 +1547,18 @@ theorem dtt_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Opt
 
 /-- Universal `HG 1/2016 Titlul VI pct. 18(5)` theorem (D1 & T6-03):
     outside the statutory Title VI treaty-import scopes (`Art. 225(1)` & `Art. 226(1)`),
-    when the Romanian payer bears the WHT (`payerBearsTax = true`), `applyDTT` ALWAYS preserves
+    when the Romanian payer bears the WHT (`payerBearsTax = true`), `evalTreaty` ALWAYS preserves
     the domestic Title VI rate regardless of any treaty cap or Tax Residency Certificate! -/
 theorem dtt_disallowed_when_payer_bears_tax_universal (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (hBear : f.payerBearsTax = true)
     (hNot225_226 : hasStatutoryTreatyRateArt225Or226 f = false) :
-    applyDTT f certValid domReg domRate = .value (domReg, domRate) := by
-  unfold applyDTT
+    evalTreaty f certValid domReg domRate = .value (domReg, domRate) := by
+  unfold evalTreaty
   simp [hBear, hNot225_226]
 
 /-- Universal `Art. 225(1)` / `Art. 226(1)` statutory treaty-rate theorem (`T6-03`):
     for EU/EEA legal-person interest (`Art. 225(1)`) or EU/EEA individual independent professions (`Art. 226(1)`)
-    with a DTT, valid certificate, and verified cap `0 ≤ tr < domRate`, `applyDTT` applies `tr` even when `payerBearsTax = true`! -/
+    with a DTT, valid certificate, and verified cap `0 ≤ tr < domRate`, `evalTreaty` applies `tr` even when `payerBearsTax = true`! -/
 theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIFacts)
     (domReg : AppliedRegime) (domRate tr : Rat)
     (hDTT : f.hasDTTWithRomania = true)
@@ -1566,8 +1566,8 @@ theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIFacts
     (hStat : hasStatutoryTreatyRateArt225Or226 f = true)
     (hCap : f.treatyClaim = .verifiedCap tr)
     (h0 : 0 ≤ tr) (h1 : tr < 1) (hlt : tr < domRate) :
-    applyDTT f (some true) domReg domRate = .value (.treatyMostFavorableArt230, tr) := by
-  unfold applyDTT
+    evalTreaty f (some true) domReg domRate = .value (.treatyMostFavorableArt230, tr) := by
+  unfold evalTreaty
   have hv : (0 ≤ tr && tr < 1) = true := by simp [h0, h1]
   have hmin : RatUtil.minRat domRate tr = tr := by
     unfold RatUtil.minRat
@@ -1644,13 +1644,13 @@ theorem unknown_account_eoi_blocks_universal (f : TitleVIFacts)
 
 /-- Universal missing-evidence blocking theorem (`Art. 230(1)` — D10):
     when `hasDTT = true`, `!payerBearsTax`, cert is valid, and `treatyClaim = .termsUnknown`,
-    `applyDTT` ALWAYS blocks `.missing [fkTreatyTerms]` instead of guessing! -/
+    `evalTreaty` ALWAYS blocks `.missing [fkTreatyTerms]` instead of guessing! -/
 theorem unknown_treaty_terms_blocks_universal (f : TitleVIFacts) (domReg : AppliedRegime) (domRate : Rat)
     (hReal : f.isArtificialTxn ≠ some true)
     (hDTT : f.hasDTTWithRomania = true) (hGross : f.payerBearsTax = false)
     (hUnk : f.treatyClaim = .termsUnknown) :
-    applyDTT f (some true) domReg domRate = .blocked (.missing [fkTreatyTerms]) := by
-  unfold applyDTT
+    evalTreaty f (some true) domReg domRate = .blocked (.missing [fkTreatyTerms]) := by
+  unfold evalTreaty
   simp [hDTT, hReal, hGross, hUnk]
 
 /-- Universal missing-evidence blocking theorem (`Art. 230(2)`):
@@ -1660,8 +1660,8 @@ theorem unknown_cert_blocks_dtt_universal (f : TitleVIFacts) (domReg : AppliedRe
     (hReal : f.isArtificialTxn ≠ some true)
     (hDTT : f.hasDTTWithRomania = true) (hGross : f.payerBearsTax = false)
     (hCap : f.treatyClaim = .verifiedCap tr) (h0 : 0 ≤ tr) (h1 : tr < 1) :
-    applyDTT f none domReg domRate = .blocked (.missing [fkTaxResidencyCert]) := by
-  unfold applyDTT
+    evalTreaty f none domReg domRate = .blocked (.missing [fkTaxResidencyCert]) := by
+  unfold evalTreaty
   have hv : (0 ≤ tr && tr < 1) = true := by simp [h0, h1]
   simp [hDTT, hReal, hGross, hCap, hv]
 
@@ -1806,10 +1806,10 @@ theorem repOffice_full_year_and_bounds :
 ## 10. Regression Proofs for ALL 15 Adjudicated Divergences (`D1`–`D15`)
 -/
 
-private def jul2026 : Core.Date := ⟨2026, 7, 1⟩
-private def jan2026 : Core.Date := ⟨2026, 1, 1⟩
-private def validCert2026 : ResidentCertDoc :=
-  ⟨true, ⟨jan2026.serial, some (ymd 2027 1 1)⟩, jan2026, false⟩
+private def testDateJulStart : Core.Date := ⟨2026, 7, 1⟩
+private def testDateJanStart : Core.Date := ⟨2026, 1, 1⟩
+private def validTestCert : ResidentCertDoc :=
+  ⟨true, ⟨testDateJanStart.serial, some (ymd 2027 1 1)⟩, testDateJanStart, false⟩
 
 /-- Regression D1 (`HG 1/2016 Titlul VI pct. 18(5)`): payer-borne tax disallows 5% DTT and uses 16% domestic gross-up
     (`8,400 * 16/84 = 1,600` bani, `gross = 10,000`, `tax / (net + tax) = 16%`). -/
@@ -1818,7 +1818,7 @@ theorem reg_D1_payer_borne_tax_uses_domestic_rate :
       incomeKind := .commissionsResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       agreedAmountMinor := 8400, payerBearsTax := true
-      taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
+      taxResidencyCert := .document validTestCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     (match evalTitleVI f with
      | .value r =>
@@ -1841,7 +1841,7 @@ theorem reg_D2_D3_antiHaven_override_and_missing_eoi_gate :
       txnId := 77, incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson
       residencyZone := .euMemberState, hasDTTWithRomania := true
       paymentAccountHasEOI := some false, isArtificialTxn := some true
-      agreedAmountMinor := 10000, taxResidencyCert := .document validCert2026
+      agreedAmountMinor := 10000, taxResidencyCert := .document validTestCert
       treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     (match evalTitleVI base with
@@ -1861,7 +1861,7 @@ theorem reg_D4_individual_10pct_cert_gate :
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       agreedAmountMinor := 10000
-      taxResidencyCert := .document validCert2026
+      taxResidencyCert := .document validTestCert
     }
     (match evalTitleVI base with
      | .value r => r.appliedRegime == .domesticIndividual10PctArt224_4_c1 && r.effectiveRate == rate10Pct && r.taxRonExactBani == 1000
@@ -1875,8 +1875,8 @@ theorem reg_D4_individual_10pct_cert_gate :
 /-- Regression D5 (`OUG 156/2024 Art. LXV` & `Legea 141/2025 Art. VII(1)(h),(2)`):
     2024 before coverage / 2025 10% / 2025 interim 10% / 2026 modified-FY pre-cutoff 10% / 2026 16% transitions. -/
 theorem reg_D5_dividend_multiyear_interim_and_modFY :
-    let mod25 := modifiedFY 2025 7 1 2026 7 1
-    let mod26 := modifiedFY 2026 7 1 2027 7 1
+    let mod25 := mkModifiedFiscalYear 2025 7 1 2026 7 1
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let d24 : Core.Date := ⟨2024, 12, 31⟩
     let d25 : Core.Date := ⟨2025, 6, 15⟩
     let d26jun : Core.Date := ⟨2026, 6, 30⟩
@@ -1885,9 +1885,9 @@ theorem reg_D5_dividend_multiyear_interim_and_modFY :
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := pDate, agreedAmountMinor := 10000, dividendTiming := some dt
     }
-    evalTitleVI (mkDiv { distributionDay := d24.serial, payerFY := calendarFY 2024 } d24) =
+    evalTitleVI (mkDiv { distributionDay := d24.serial, payerFY := mkCalendarFiscalYear 2024 } d24) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (match evalTitleVI (mkDiv { distributionDay := d25.serial, payerFY := calendarFY 2025 } d25) with
+    (match evalTitleVI (mkDiv { distributionDay := d25.serial, payerFY := mkCalendarFiscalYear 2025 } d25) with
      | .value r => r.effectiveRate == rate10Pct && r.taxRonExactBani == 1000 | _ => false) = true ∧
     (match evalTitleVI (mkDiv { distributionDay := d26jun.serial, payerFY := mod25,
                                 firstDayOfModifiedFYStarting2026 := some d26jul.serial } d26jun) with
@@ -1914,7 +1914,7 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := pay, agreedAmountMinor := 10000
-      taxResidencyCert := .document validCert2026
+      taxResidencyCert := .document validTestCert
       directiveClaim := .interestRoyaltiesEU {
         association := some assoc, isBeneficialOwner := true, bothEUCompaniesAnnexFormAndTax := true
         noThirdStatePEInvolved := true, attestationValidAtAssessment := some true
@@ -1939,11 +1939,11 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
     blocks outside prescription, AND respects exact 60-day calendar carryover in leap & non-leap years! -/
 theorem reg_D7_late_cert_reassessment_and_60day_carryover :
     let aug2026 : Core.Date := ⟨2026, 8, 1⟩
-    let lateCert : ResidentCertDoc := { validCert2026 with presented := aug2026 }
+    let lateCert : ResidentCertDoc := { validTestCert with presented := aug2026 }
     let f : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 10000
+      paymentDate := testDateJulStart, agreedAmountMinor := 10000
       taxResidencyCert := .document lateCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     let cert2025 : ResidentCertDoc :=
@@ -1983,14 +1983,14 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
     let fIR : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 10000000
-      taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
+      paymentDate := testDateJulStart, agreedAmountMinor := 10000000
+      taxResidencyCert := .document validTestCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
       directiveClaim := .interestRoyaltiesEU goodIR
     }
     let fShortStake : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
-      hasDTTWithRomania := false, paymentDate := jul2026, agreedAmountMinor := 10000
-      dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
+      hasDTTWithRomania := false, paymentDate := testDateJulStart, agreedAmountMinor := 10000
+      dividendTiming := some { distributionDay := testDateJulStart.serial, payerFY := mkCalendarFiscalYear 2026 }
       taxResidencyCert := .unknown
       directiveClaim := .parentSubEU {
         stake := some ⟨5, 100, by omega, oneYrAgo⟩, qualifyingLegalForm := true
@@ -2002,14 +2002,14 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
     let fTermsUnk : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 10000
-      taxResidencyCert := .document validCert2026, treatyClaim := .termsUnknown
+      paymentDate := testDateJulStart, agreedAmountMinor := 10000
+      taxResidencyCert := .document validTestCert, treatyClaim := .termsUnknown
     }
     let fGaarAsk : TitleVIFacts := {
       txnId := 55, incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
-      hasDTTWithRomania := false, paymentDate := jul2026, agreedAmountMinor := 10000
-      dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
-      taxResidencyCert := .document validCert2026
+      hasDTTWithRomania := false, paymentDate := testDateJulStart, agreedAmountMinor := 10000
+      dividendTiming := some { distributionDay := testDateJulStart.serial, payerFY := mkCalendarFiscalYear 2026 }
+      taxResidencyCert := .document validTestCert
       directiveClaim := .parentSubEU {
         stake := some ⟨10, 100, by omega, oneYrAgo⟩, qualifyingLegalForm := true
         beneficiarySubjectToCorpTax := true, beneficiaryNotThirdStateResident := true
@@ -2047,18 +2047,18 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     let eCapV : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .euMemberState, true, true, some true, true, true⟩
     let eNoHomeEOI : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, false, some true, false, true⟩
     let eGoodEEA : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, true, some true, false, true⟩
-    let jpyFix : BnrFixing := ⟨392, jul2026.serial, 100, by omega, ⟨31200, by decide⟩⟩
+    let jpyFix : BnrFixing := ⟨392, testDateJulStart.serial, 100, by omega, ⟨31200, by decide⟩⟩
     let fJpy : TitleVIFacts := {
       incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, paymentCurrency := .FCY 392, agreedAmountMinor := 100000 -- 1,000.00 JPY
+      paymentDate := testDateJulStart, paymentCurrency := .FCY 392, agreedAmountMinor := 100000 -- 1,000.00 JPY
       bnrFixing := some jpyFix
     }
     let fExemptEurDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
-      paymentDate := jul2026, paymentCurrency := .FCY 978, agreedAmountMinor := 1000000, bnrFixing := none
-      dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
-      taxResidencyCert := .document validCert2026
+      paymentDate := testDateJulStart, paymentCurrency := .FCY 978, agreedAmountMinor := 1000000, bnrFixing := none
+      dividendTiming := some { distributionDay := testDateJulStart.serial, payerFY := mkCalendarFiscalYear 2026 }
+      taxResidencyCert := .document validTestCert
       directiveClaim := .parentSubEU {
         stake := some ⟨10, 100, by omega, oneYrAgo⟩, qualifyingLegalForm := true
         beneficiarySubjectToCorpTax := true, beneficiaryNotThirdStateResident := true
@@ -2073,15 +2073,15 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     -- D12 0-tax EUR short-circuit + 100 JPY multi-unit quote (16% of 1,000 JPY = 160 JPY * 3.12/100 = 4.992 RON = 499.2 bani = 2496/5)
     (match evalTitleVI fExemptEurDiv with | .value r => r.taxRonExactBani == 0 | _ => false) = true ∧
     (match evalTitleVI fJpy with | .value r => r.taxRonExactBani == (2496 : Rat) / 5 | _ => false) = true ∧
-    evalTitleVI { fJpy with bnrFixing := some { jpyFix with effectiveDay := jul2026.serial - 1 } } =
+    evalTitleVI { fJpy with bnrFixing := some { jpyFix with effectiveDay := testDateJulStart.serial - 1 } } =
       .blocked (.conflict 2245 2245) ∧
     -- D15 unpaid dividend exempt -> none; non-exempt -> some (tax, 2027-01-25); Art. 255(15) 1-year refund
     evalUnpaidDividendYearEnd fExemptEurDiv nextFY = .value none ∧
     evalUnpaidDividendYearEnd { fExemptEurDiv with paymentCurrency := .RON, directiveClaim := .none } nextFY =
       .value (some (160000, ymd 2027 1 25)) ∧
-    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
-    repOfficeChangeDeadline jul2026 = .value (ymd 2026 8 3) ∧
-    interestRoyaltyRefundDeadline jul2026 = .value (ymd 2027 7 1) := by
+    evalRepOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    evalRepOfficeChangeDeadline testDateJulStart = .value (ymd 2026 8 3) ∧
+    evalInterestRoyaltyRefundDeadline testDateJulStart = .value (ymd 2027 7 1) := by
   decide +kernel
 
 /-- Regression on `Art. 223` source routing, `Art. 228` non-taxables, `Art. 229(1)(b),(h),(i)` exemptions,
@@ -2131,9 +2131,9 @@ theorem reg_T6_01_post_payment_holding_completion_refund :
     let held2YrShort : Core.Date := ⟨2024, 7, 2⟩
     let fDivEU : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
-      hasDTTWithRomania := true, paymentDate := jul2026, agreedAmountMinor := 100000
-      dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
-      taxResidencyCert := .document validCert2026
+      hasDTTWithRomania := true, paymentDate := testDateJulStart, agreedAmountMinor := 100000
+      dividendTiming := some { distributionDay := testDateJulStart.serial, payerFY := mkCalendarFiscalYear 2026 }
+      taxResidencyCert := .document validTestCert
       directiveClaim := .parentSubEU {
         stake := some ⟨10, 100, by omega, held1YrShort⟩
         qualifyingLegalForm := true, beneficiarySubjectToCorpTax := true
@@ -2145,8 +2145,8 @@ theorem reg_T6_01_post_payment_holding_completion_refund :
     let fRoyEU : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 100000
-      taxResidencyCert := .document validCert2026
+      paymentDate := testDateJulStart, agreedAmountMinor := 100000
+      taxResidencyCert := .document validTestCert
       directiveClaim := .interestRoyaltiesEU {
         association := some (.beneficiaryHoldsPayer ⟨25, 100, by omega, held2YrShort⟩)
         isBeneficialOwner := true, bothEUCompaniesAnnexFormAndTax := true
@@ -2189,9 +2189,9 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     d100DeadlinePaid sep2026 = ymd 2026 10 26 ∧
     d207AnnualDeadline 2026 = ymd 2027 3 1 ∧
     d207AnnualDeadline 2025 = ymd 2026 3 2 ∧
-    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
-    repOfficeAnnualDeadline 2027 = .value (ymd 2027 3 1) ∧
-    repOfficeAnnualDeadline 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalRepOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    evalRepOfficeAnnualDeadline 2027 = .value (ymd 2027 3 1) ∧
+    evalRepOfficeAnnualDeadline 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI fNov26 with
      | .value r => r.d100Deadline == ymd 2026 12 21 && r.d207Deadline == ymd 2027 3 1
      | _ => false) = true := by
@@ -2207,20 +2207,20 @@ theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
     let fArt225 : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 90000, payerBearsTax := true
-      taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap rate10Pct
+      paymentDate := testDateJulStart, agreedAmountMinor := 90000, payerBearsTax := true
+      taxResidencyCert := .document validTestCert, treatyClaim := .verifiedCap rate10Pct
     }
     let fArt226 : TitleVIFacts := {
       incomeKind := .independentProfessionsInRomania, beneficiaryKind := .naturalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 95000, payerBearsTax := true
-      taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
+      paymentDate := testDateJulStart, agreedAmountMinor := 95000, payerBearsTax := true
+      taxResidencyCert := .document validTestCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     let fComm : TitleVIFacts := {
       incomeKind := .commissionsResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 8400, payerBearsTax := true
-      taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
+      paymentDate := testDateJulStart, agreedAmountMinor := 8400, payerBearsTax := true
+      taxResidencyCert := .document validTestCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     (match evalTitleVI fArt225 with
      | .value r => r.appliedRegime == .treatyMostFavorableArt230 && r.effectiveRate == rate10Pct &&
@@ -2254,11 +2254,11 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkDividendTransitionalRule]) ∧
     evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkDividendTransitionalRule]) ∧
-    (match evalTitleVI (mkDivExplicit d2025 (calendarFY 2025)) with
+    (match evalTitleVI (mkDivExplicit d2025 (mkCalendarFiscalYear 2025)) with
      | .value r => r.appliedRegime == .domesticDividendArt224_4_b && r.effectiveRate == rate10Pct && r.taxRonExactBani == 10000
      | _ => false) = true ∧
-    evalTitleVI (mkDivExplicit d2024 (calendarFY 2024)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (match evalTitleVI (mkDivExplicit d2026 (calendarFY 2026)) with
+    evalTitleVI (mkDivExplicit d2024 (mkCalendarFiscalYear 2024)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (match evalTitleVI (mkDivExplicit d2026 (mkCalendarFiscalYear 2026)) with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 16000 | _ => false) = true := by
   decide +kernel
 
@@ -2285,11 +2285,11 @@ theorem routed_payment_before_coverage_first :
 theorem reg_T6_05_strict_constructors_block_and_ask :
     let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
-    let fStrictRoy := TitleVIFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry jul2026 100000
+    let fStrictRoy := TitleVIFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry testDateJulStart 100000
     let fStrictDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
-      paymentDate := jul2026, agreedAmountMinor := 100000, taxResidencyCert := .document validCert2026
-      dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
+      paymentDate := testDateJulStart, agreedAmountMinor := 100000, taxResidencyCert := .document validTestCert
+      dividendTiming := some { distributionDay := testDateJulStart.serial, payerFY := mkCalendarFiscalYear 2026 }
       directiveClaim := .parentSubEU {
         ParentSubEUInfo.mkStrict with
         stake := some ⟨10, 100, by omega, oneYrAgo⟩
@@ -2301,7 +2301,7 @@ theorem reg_T6_05_strict_constructors_block_and_ask :
     let fStrictIR : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 100000, taxResidencyCert := .document validCert2026
+      paymentDate := testDateJulStart, agreedAmountMinor := 100000, taxResidencyCert := .document validTestCert
       directiveClaim := .interestRoyaltiesEU {
         InterestRoyaltiesInfo.mkStrict with
         association := some (.beneficiaryHoldsPayer ⟨25, 100, by omega, twoYrsAgo⟩)
@@ -2322,7 +2322,7 @@ theorem reg_T6_06_negative_interest_short_circuits_antiHaven_50pct :
     let f : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some false, isArtificialTxn := some true
-      isNegativeInterest := true, paymentDate := jul2026, agreedAmountMinor := 100000
+      isNegativeInterest := true, paymentDate := testDateJulStart, agreedAmountMinor := 100000
     }
     (match evalTitleVI f with
      | .value r => r.appliedRegime == .negativeInterestNoIncomeHg_Pct8 && r.effectiveRate == 0 && r.taxRonExactBani == 0
@@ -2336,7 +2336,7 @@ theorem reg_T6_07_gambling_exemption_kind_guard :
     let fRoy : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 100000
+      paymentDate := testDateJulStart, agreedAmountMinor := 100000
       specificExemption := .foreignGamblingWithRoPrizePool
     }
     let fIndep : TitleVIFacts := { fRoy with incomeKind := .independentProfessionsInRomania }
@@ -2372,8 +2372,8 @@ theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
     let fSwissDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .equivalentEuAgreementState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
-      paymentDate := jul2026, agreedAmountMinor := 100000
-      taxResidencyCert := .document validCert2026
+      paymentDate := testDateJulStart, agreedAmountMinor := 100000
+      taxResidencyCert := .document validTestCert
     }
     let fSwissInt : TitleVIFacts := { fSwissDiv with incomeKind := .interestResident }
     let fSwissRoy : TitleVIFacts := { fSwissDiv with incomeKind := .royaltiesResident }
@@ -2398,7 +2398,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     let nr : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
-      dividendTiming := some { distributionDay := ymd 2025 12 20, payerFY := calendarFY 2025 }
+      dividendTiming := some { distributionDay := ymd 2025 12 20, payerFY := mkCalendarFiscalYear 2025 }
     }
     let cert2025Carry : ResidentCertDoc := {
       formalitiesMet := true
@@ -2435,14 +2435,14 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     let julPayBad : TitleVIFacts := { nr with paymentDate := ⟨2026, 7, 10⟩, dividendTiming := some junTiming }
     let julPayGood : TitleVIFacts := {
       nr with paymentDate := ⟨2026, 7, 10⟩
-              dividendTiming := some { junTiming with payerFY := modifiedFY 2025 7 1 2026 7 1 }
+              dividendTiming := some { junTiming with payerFY := mkModifiedFiscalYear 2025 7 1 2026 7 1 }
     }
     let euBadYear : TitleVIFacts := {
       parentNotHeldAtFyEnd with dividendTiming := some { distributionDay := ymd 2025 12 20 }
     }
-    let calendarBad : FiscalYear := { calendarFY 2025 with endDayExcl := ymd 2026 7 1 }
+    let calendarBad : FiscalYear := { mkCalendarFiscalYear 2025 with endDayExcl := ymd 2026 7 1 }
     let decBad : DividendTiming := { distributionDay := ymd 2025 12 20, payerFY := calendarBad }
-    let goodJuneDt : DividendTiming := { junTiming with payerFY := modifiedFY 2025 7 1 2026 7 1 }
+    let goodJuneDt : DividendTiming := { junTiming with payerFY := mkModifiedFiscalYear 2025 7 1 2026 7 1 }
     -- B3 part 1: evalTitleVI prior-year unpaid dividend gets 10% and Jan 26, 2026 deadline (NOT Feb 25)
     (match evalTitleVI nr with
      | .value r => r.effectiveRate == rate10Pct && r.taxRonExactBani == 100000 && r.d100Deadline == ymd 2026 1 26 && r.d207Deadline == ymd 2026 3 2
@@ -2458,16 +2458,16 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
       (ymd 2026 2 10) (some true) 100000 = .value (-100000) ∧
     -- Control: 1-year holding already complete on 2025-12-31 -> .value none (no tax, no deadline)
     evalUnpaidDividendYearEnd parentHeldAtFyEnd ⟨2026, 1, 1⟩ = .value none ∧
-    -- B3 V2 closure: mismatched distributionDay vs default calendarFY 2026 conflicts (NEVER silently Feb 25!),
-    -- and contradictory nextFYStart (2027-01-01 for calendarFY 2025) conflicts!
+    -- B3 V2 closure: mismatched distributionDay vs default mkCalendarFiscalYear 2026 conflicts (NEVER silently Feb 25!),
+    -- and contradictory nextFYStart (2027-01-01 for mkCalendarFiscalYear 2025) conflicts!
     evalTitleVI { nr with dividendTiming := some { distributionDay := ymd 2025 12 20 } } =
       .blocked (.conflict 2245 2245) ∧
     (match evalTitleVI { nr with dividendTiming := some { distributionDay := ymd 2026 1 5 } } with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 160000 && r.d100Deadline == ymd 2026 2 25
      | _ => false) = true ∧
     evalUnpaidDividendYearEnd nr ⟨2027, 1, 1⟩ = .blocked (.conflict 2245 2245) ∧
-    -- B3 V3 closure: modified-FY cutoff paired with omitted calendarFY 2026 conflicts on both evalTitleVI & evalUnpaidDividendYearEnd;
-    -- explicit modifiedFY 2025-07-01..2026-07-01 gives 10% (100,000 bani) due 2026-07-27; EU exemption path ALSO rejects bad dividendTiming!
+    -- B3 V3 closure: modified-FY cutoff paired with omitted mkCalendarFiscalYear 2026 conflicts on both evalTitleVI & evalUnpaidDividendYearEnd;
+    -- explicit mkModifiedFiscalYear 2025-07-01..2026-07-01 gives 10% (100,000 bani) due 2026-07-27; EU exemption path ALSO rejects bad dividendTiming!
     evalTitleVI julPayBad = .blocked (.conflict 2245 2245) ∧
     evalUnpaidDividendYearEnd julPayBad ⟨2026, 7, 1⟩ = .blocked (.conflict 2245 2245) ∧
     (match evalTitleVI julPayGood with
@@ -2476,7 +2476,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     evalUnpaidDividendYearEnd julPayGood ⟨2026, 7, 1⟩ = .value (some (100000, ymd 2026 7 27)) ∧
     evalTitleVI euBadYear = .blocked (.conflict 2245 2245) ∧
     evalUnpaidDividendYearEnd euBadYear ⟨2026, 1, 1⟩ = .blocked (.conflict 2245 2245) ∧
-    -- B3 V4 closure: corrupt calendarFY endDayExcl, payment before distribution, and future interimFYStartYear all conflict!
+    -- B3 V4 closure: corrupt mkCalendarFiscalYear endDayExcl, payment before distribution, and future interimFYStartYear all conflict!
     validateDividendTiming decBad = .blocked (.conflict 2245 2245) ∧
     evalTitleVI { nr with dividendTiming := some decBad } = .blocked (.conflict 2245 2245) ∧
     evalUnpaidDividendYearEnd { nr with dividendTiming := some decBad } ⟨2026, 7, 1⟩ =

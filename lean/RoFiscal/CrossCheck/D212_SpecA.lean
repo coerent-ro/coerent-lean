@@ -123,11 +123,11 @@ deriving DecidableEq, Repr
 
 /-- Art. 135^1(3): For Art. 148, 151, 170, 174, and 174^1, ALWAYS select the gross national
     minimum wage in force on January 1 of the income year, ignoring mid-year changes. -/
-def statutoryMinWageBani (s : MinimumWageSchedule) : Nat :=
+def statutoryMinimumWageBani (s : MinimumWageSchedule) : Nat :=
   s.jan1Bani
 
 /-- Reference Jan 1 minimum wage schedule: 4,050 RON = 405,000 bani. -/
-def mw4050 : MinimumWageSchedule :=
+def minimumWage4050 : MinimumWageSchedule :=
   { jan1Bani := 405000, midYearBani := none }
 
 /-!
@@ -389,7 +389,7 @@ def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYear
            (ch.dividendsPaidGrossBani > 0 || ch.dividendsDistributedUnpaidGrossBani > 0) then
           .blocked (.missing [.dividendPaidStatus])
         else
-          let mw := statutoryMinWageBani mwSched
+          let mw := statutoryMinimumWageBani mwSched
           let b := evalBucketB rule mw ch
           match pfa.disputedExpense with
           | none => evalD212Leaf rule mw pfa b 0
@@ -402,7 +402,7 @@ def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYear
          (ch.dividendsPaidGrossBani > 0 || ch.dividendsDistributedUnpaidGrossBani > 0) then
         .blocked (.missing [.dividendPaidStatus])
       else
-        let mw := statutoryMinWageBani mwSched
+        let mw := statutoryMinimumWageBani mwSched
         let b := evalBucketB rule mw ch
         match pfa.disputedExpense with
         | none => evalD212Leaf rule mw pfa b 0
@@ -917,7 +917,7 @@ theorem unknown_dividend_payment_blocks (rule : TaxYearRule) (mwSched : MinimumW
 theorem exact_50_ban_tie_asks_art66_rounding :
     (let pfa : PfaYearFacts := { grossRevenueBani := 4005000, deductibleExpensesBani := 0 }
      let ch : GroupCHFacts := {}
-     match evalD212 .y2026 mw4050 pfa ch with
+     match evalD212 .y2026 minimumWage4050 pfa ch with
      | .ask .roundingScopeArt66 (.value rDown) (.value rUp) =>
          decide (rDown.bucketA.incomeTaxExactBani = 360450 ∧
                  rDown.bucketA.incomeTaxRoundedBani = 360400 ∧
@@ -930,7 +930,7 @@ theorem exact_50_ban_tie_asks_art66_rounding :
 theorem non_tie_collapses_art66_question :
     (let pfa : PfaYearFacts := { grossRevenueBani := 5000000, deductibleExpensesBani := 0 }
      let ch : GroupCHFacts := {}
-     match evalD212 .y2026 mw4050 pfa ch with
+     match evalD212 .y2026 minimumWage4050 pfa ch with
      | .value r =>
          decide (r.bucketA.casExactBani = 1215000 ∧
                  r.bucketA.cassTotalExactBani = 500000 ∧
@@ -948,7 +948,7 @@ theorem disputed_expense_asks_business_purpose :
          deductibleExpensesBani := 0
          disputedExpense := some { expenseId := 7, amountBani := 1000000 } }
      let ch : GroupCHFacts := {}
-     match evalD212 .y2026 mw4050 pfa ch with
+     match evalD212 .y2026 minimumWage4050 pfa ch with
      | .ask (.businessPurpose 7) (.value rYes) (.value rNo) =>
          decide (rYes.bucketA.netIncomeBani = 5000000 ∧
                  rNo.bucketA.netIncomeBani = 6000000 ∧

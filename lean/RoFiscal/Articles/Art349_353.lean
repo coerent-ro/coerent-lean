@@ -68,7 +68,7 @@ namespace RoFiscal.Articles.Art349_353
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
+open RoFiscal.Procedure.CpfBridge (nextWorkingDay roHolidaysFullSpan holidayTableMinDay holidayTableMaxDay)
 open RoFiscal.Parameters.Excise
 
 /-!
@@ -172,7 +172,7 @@ private def firstOfNextMonth (d : Day) : Day :=
 
 private def cpfAdjustedDeadline (nominal : Day) : Section4DateStatus :=
   if holidayTableMinDay ≤ nominal && nominal ≤ holidayTableMaxDay then
-    .determined (nextWorkingDay nominal roHolidays2025_2032)
+    .determined (nextWorkingDay nominal roHolidaysFullSpan)
   else
     .outside2025_2032HolidayTable
 

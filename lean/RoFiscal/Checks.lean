@@ -182,9 +182,9 @@ def distinctActiveCiteKeysAll13 : List (Desig × Desig) :=
     RoFiscal.Articles.TitleII_III.titleII_III_all_cites ++
     activeD212Citations ++
     additionalStatutoryCitations ++
-    RoFiscal.Articles.TitleVI.titleVI_gold_cites ++
+    RoFiscal.Articles.TitleVI.titleVI_cites ++
     RoFiscal.Articles.TitleVII.titleVII_vat_cites ++
-    RoFiscal.Articles.TitleVIII.titleVIII_gold_cites ++
+    RoFiscal.Articles.TitleVIII.titleVIII_cites ++
     RoFiscal.Articles.TitleIX_X.titleIX_X_tax_cites
   )
 
@@ -193,14 +193,14 @@ def distinctActiveCiteKeysAll13 : List (Desig × Desig) :=
     Additional 23 + Title VI 88 + Title VII 98 + Title VIII 221 + Title IX–X 124) is live and
     byte-identical (after normalize_v1) to `corpus13` from legislatie.just.ro! -/
 theorem citations_fresh_all_13_titles :
-    RoFiscal.Articles.TitleVI.titleVI_gold_cites.length = 88 ∧
+    RoFiscal.Articles.TitleVI.titleVI_cites.length = 88 ∧
     RoFiscal.Articles.TitleVII.titleVII_vat_cites.length = 98 ∧
-    RoFiscal.Articles.TitleVIII.titleVIII_gold_cites.length = 221 ∧
+    RoFiscal.Articles.TitleVIII.titleVIII_cites.length = 221 ∧
     RoFiscal.Articles.TitleIX_X.titleIX_X_tax_cites.length = 124 ∧
     distinctActiveCiteKeysAll13.length = 670 ∧
-    RoFiscal.Articles.TitleVI.titleVI_gold_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleVI.titleVI_cites.all (citeFresh corpus13) = true ∧
     RoFiscal.Articles.TitleVII.titleVII_vat_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.TitleVIII.titleVIII_gold_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleVIII.titleVIII_cites.all (citeFresh corpus13) = true ∧
     RoFiscal.Articles.TitleIX_X.titleIX_X_tax_cites.all (citeFresh corpus13) = true := by
   decide +kernel
 
@@ -224,17 +224,17 @@ def distinctActiveCiteKeysTier1Full : List (Desig × Desig) :=
     RoFiscal.Articles.TitleII_III.titleII_III_all_cites ++
     activeD212Citations ++
     additionalStatutoryCitations ++
-    RoFiscal.Articles.TitleVI.titleVI_gold_cites ++
+    RoFiscal.Articles.TitleVI.titleVI_cites ++
     RoFiscal.Articles.TitleVII.titleVII_vat_cites ++
-    RoFiscal.Articles.TitleVIII.titleVIII_gold_cites ++
+    RoFiscal.Articles.TitleVIII.titleVIII_cites ++
     RoFiscal.Articles.TitleIX_X.titleIX_X_tax_cites ++
     RoFiscal.Calculations.Payslip.payroll_cites ++
-    RoFiscal.Articles.CapitalGains.capGains_cites ++
-    RoFiscal.Articles.CapitalGains.capGains_titleV_cites ++
+    RoFiscal.Articles.CapitalGains.capitalGain_cites ++
+    RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites ++
     RoFiscal.Articles.ProfitDeep.profitDeep_cites ++
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_gold_cites ++
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_gold_supporting_cites ++
-    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_gold_cites ++
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_cites ++
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_supporting_cites ++
+    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_cites ++
     titleXI_final_cites
   )
 
@@ -243,21 +243,21 @@ def distinctActiveCiteKeysTier1Full : List (Desig × Desig) :=
     `TitleIIs1_Xs1`, `TitleIX_Rem`) plus Titlul XI (`Arts. 501–503`) is live and byte-identical to `corpus13`! -/
 theorem citations_fresh_tier1_full_estate :
     RoFiscal.Calculations.Payslip.payroll_cites.length = 177 ∧
-    RoFiscal.Articles.CapitalGains.capGains_cites.length = 150 ∧
-    RoFiscal.Articles.CapitalGains.capGains_titleV_cites.length = 7 ∧
+    RoFiscal.Articles.CapitalGains.capitalGain_cites.length = 150 ∧
+    RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites.length = 7 ∧
     RoFiscal.Articles.ProfitDeep.profitDeep_cites.length = 130 ∧
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_gold_cites.length = 50 ∧
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_gold_supporting_cites.length = 1 ∧
-    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_gold_cites.length = 55 ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_cites.length = 50 ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_supporting_cites.length = 1 ∧
+    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_cites.length = 55 ∧
     titleXI_final_cites.length = 6 ∧
     distinctActiveCiteKeysTier1Full.length = 1223 ∧
     RoFiscal.Calculations.Payslip.payroll_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.CapitalGains.capGains_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.CapitalGains.capGains_titleV_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.CapitalGains.capitalGain_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites.all (citeFresh corpus13) = true ∧
     RoFiscal.Articles.ProfitDeep.profitDeep_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_gold_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_gold_supporting_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_gold_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_supporting_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_cites.all (citeFresh corpus13) = true ∧
     titleXI_final_cites.all (citeFresh corpus13) = true := by
   decide +kernel
 
@@ -279,25 +279,25 @@ def distinctActiveCiteKeysMergedEstate : List (Desig × Desig) :=
     RoFiscal.Articles.TitleII_III.titleII_III_all_cites ++
     activeD212Citations ++
     additionalStatutoryCitations ++
-    RoFiscal.Articles.TitleVI.titleVI_gold_cites ++
+    RoFiscal.Articles.TitleVI.titleVI_cites ++
     RoFiscal.Articles.TitleVII.titleVII_vat_cites ++
-    RoFiscal.Articles.TitleVIII.titleVIII_gold_cites ++
+    RoFiscal.Articles.TitleVIII.titleVIII_cites ++
     RoFiscal.Articles.TitleIX_X.titleIX_X_tax_cites ++
     RoFiscal.Calculations.Payslip.payroll_cites ++
-    RoFiscal.Articles.CapitalGains.capGains_cites ++
-    RoFiscal.Articles.CapitalGains.capGains_titleV_cites ++
+    RoFiscal.Articles.CapitalGains.capitalGain_cites ++
+    RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites ++
     RoFiscal.Articles.ProfitDeep.profitDeep_cites ++
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_gold_cites ++
-    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_gold_supporting_cites ++
-    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_gold_cites ++
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_Xs1_cites ++
+    RoFiscal.Articles.TitleIIs1_Xs1.titleIIs1_supporting_cites ++
+    RoFiscal.Articles.TitleIX_Rem.titleIX_rem_cites ++
     titleXI_final_cites ++
-    RoFiscal.Articles.VatSpecial.vatSpecial_gold_cites ++
-    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_gold_cites ++
-    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_gold_cites ++
-    RoFiscal.Articles.VatResidual.vatResidual_gold_cites ++
-    RoFiscal.Procedure.ProcSanctions.procSanctions_gold_fc_cites ++
+    RoFiscal.Articles.VatSpecial.vatSpecial_cites ++
+    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites ++
+    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_cites ++
+    RoFiscal.Articles.VatResidual.vatResidual_cites ++
+    RoFiscal.Procedure.ProcSanctions.procSanctions_fc_cites ++
     RoFiscal.Articles.CitResidual.citResidual_cites ++
-    RoFiscal.Articles.PitSscResidual.pitSscResidual_gold_cites ++
+    RoFiscal.Articles.PitSscResidual.pitSscResidual_cites ++
     RoFiscal.Registry.FcResidualPins.fcAllResidualPins
   )
 
@@ -306,25 +306,25 @@ def distinctActiveCiteKeysMergedEstate : List (Desig × Desig) :=
     `FcResidualPins.fcAllResidualPins` (`623 + 152 = 775`) is live and byte-identical to `corpus13`,
     achieving 100.00% (`2,958 / 2,958`) active pinnable leaf node freshness across all 548 active articles! -/
 theorem citations_fresh_merged_estate :
-    RoFiscal.Articles.VatSpecial.vatSpecial_gold_cites.length = 168 ∧
-    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_gold_cites.length = 84 ∧
-    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_gold_cites.length = 83 ∧
-    RoFiscal.Articles.VatResidual.vatResidual_gold_cites.length = 386 ∧
-    RoFiscal.Procedure.ProcSanctions.procSanctions_gold_fc_cites.length = 62 ∧
+    RoFiscal.Articles.VatSpecial.vatSpecial_cites.length = 168 ∧
+    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites.length = 84 ∧
+    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_cites.length = 83 ∧
+    RoFiscal.Articles.VatResidual.vatResidual_cites.length = 386 ∧
+    RoFiscal.Procedure.ProcSanctions.procSanctions_fc_cites.length = 62 ∧
     RoFiscal.Articles.CitResidual.citResidual_cites.length = 181 ∧
-    RoFiscal.Articles.PitSscResidual.pitSscResidual_gold_cites.length = 270 ∧
+    RoFiscal.Articles.PitSscResidual.pitSscResidual_cites.length = 270 ∧
     RoFiscal.Registry.FcResidualPins.fcResidualAdminDefPins.length = 623 ∧
     RoFiscal.Registry.FcResidualPins.fcPartialArticleResidualPins.length = 152 ∧
     RoFiscal.Registry.FcResidualPins.fcAllResidualPins.length = 775 ∧
     distinctActiveCiteKeysMergedEstate.length = 3009 ∧
     RoFiscal.Registry.FcResidualPins.strictlySortedKeys distinctActiveCiteKeysMergedEstate = true ∧
-    RoFiscal.Articles.VatSpecial.vatSpecial_gold_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_gold_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_gold_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.VatResidual.vatResidual_gold_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Procedure.ProcSanctions.procSanctions_gold_fc_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.VatSpecial.vatSpecial_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.VatResidual.vatResidual_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Procedure.ProcSanctions.procSanctions_fc_cites.all (citeFresh corpus13) = true ∧
     RoFiscal.Articles.CitResidual.citResidual_cites.all (citeFresh corpus13) = true ∧
-    RoFiscal.Articles.PitSscResidual.pitSscResidual_gold_cites.all (citeFresh corpus13) = true ∧
+    RoFiscal.Articles.PitSscResidual.pitSscResidual_cites.all (citeFresh corpus13) = true ∧
     RoFiscal.Registry.FcResidualPins.fcAllResidualPins.all (citeFresh corpus13) = true := by
   have hks :
       (let ks := distinctActiveCiteKeysMergedEstate

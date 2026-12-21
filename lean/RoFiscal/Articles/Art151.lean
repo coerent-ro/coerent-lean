@@ -38,7 +38,7 @@ def art151_art122_cites : List Cite := [
 ]
 
 /-- All 22 active Title V (`T06`) statutory nodes pinned for Arts. 148(1)-(4), 150(1)-(2), and 151(1)-(16). -/
-def art151_gold_cites : List Cite := [
+def art151_cites : List Cite := [
   -- Art. 148(1)-(4)
   { art := 14800, para :=  100, textSha := 0x3ae2db3fd80b833396e5414a42913d79a87074352b55ce85f5438f1e5a59bb95 }, -- Art. 148(1)
   { art := 14800, para :=  200, textSha := 0x8cbf942f8f36837af0e689576763cb64e95d708594c990f837926853afda35ee }, -- Art. 148(2)
@@ -69,12 +69,12 @@ def art151_gold_cites : List Cite := [
 theorem art151_gold_cites_fresh :
     art151_art122_cites.length = 1 ∧
     art151_art122_cites.all citeMatchesT05 = true ∧
-    art151_gold_cites.length = 22 ∧
-    art151_gold_cites.all citeMatchesT06 = true := by
+    art151_cites.length = 22 ∧
+    art151_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 theorem art151_gold_cites_mutation_detected :
-    ({ art := 15100, para := 100, textSha := 0x0 } :: art151_gold_cites).all citeMatchesT06 = false := by
+    ({ art := 15100, para := 100, textSha := 0x0 } :: art151_cites).all citeMatchesT06 = false := by
   decide +kernel
 
 /-!
@@ -83,7 +83,7 @@ theorem art151_gold_cites_mutation_detected :
 
 /-- `Art. 135^1(3)`: the gross minimum wage in force on 1 January of the income year, in bani, read
     from its dated schedule. Returns `none` for a year before the schedule starts. -/
-def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
+def jan1MinimumWageBaniForYear (year : Nat) : Option Nat :=
   match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
   | .inForce wage _ => some wage
   | _ => none
@@ -91,12 +91,12 @@ def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
 /-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024` (`405,000` bani),
     so `12 MW = 48,600 lei` and `24 MW = 97,200 lei`. -/
 theorem jan1MinWageBaniForYear_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
-    jan1MinWageBaniForYear year = some 405000 := by
+    jan1MinimumWageBaniForYear year = some 405000 := by
   rcases hyear with rfl | rfl <;> decide +kernel
 
 /-- On 1 January 2027 the wage is the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
 theorem jan1MinWageBaniForYear_bounds :
-    jan1MinWageBaniForYear 2027 = some 432500 ∧ jan1MinWageBaniForYear 2024 = none := by
+    jan1MinimumWageBaniForYear 2027 = some 432500 ∧ jan1MinimumWageBaniForYear 2024 = none := by
   decide +kernel
 
 /-- Minimum annual CAS base (Art. 148(2)-(3)) implied by realized cumulative applicable income: 24 wages once
@@ -483,7 +483,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
           else
             let fullGross3 : Nat := maxWithholdableGrossTimes3 f.sportsContractGrossBani countedIp
             calcDue mw fullCounted floor chosen fullGross3 fullGross3 false false
-  match jan1MinWageBaniForYear f.incomeYear with
+  match jan1MinimumWageBaniForYear f.incomeYear with
   | none => noRes .outsideSupportedMinimumWageYear
   | some mw =>
       match f.fullYearExemptArt150_1 with
@@ -723,7 +723,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
   if f.sourceKind == .otherNotWithholdingSubject then
     noRes .outsideArt151WithholdingScope (some false) none
   else
-    match jan1MinWageBaniForYear f.incomeYear with
+    match jan1MinimumWageBaniForYear f.incomeYear with
     | none => noRes .outsideSupportedMinimumWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
@@ -1046,7 +1046,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
   if f.realizedIpAndSportsSources.any (fun s => s.sourceKind == .otherNotWithholdingSubject) then
     mkRes .invalidSourceKind none
   else
-    match jan1MinWageBaniForYear f.incomeYear with
+    match jan1MinimumWageBaniForYear f.incomeYear with
     | none => mkRes .outsideSupportedMinimumWageYear none
     | some mw =>
         let mw12 : Nat := 12 * mw

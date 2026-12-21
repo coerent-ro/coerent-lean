@@ -35,7 +35,7 @@ def ChapterVDocument.all : List ChapterVDocument :=
    .utilityConnection, .streetAddressCert, .sanitaryPermit, .producerCert, .horecaAuthorization]
 
 /-- `Art. 473`: Chapter V fees are ALWAYS paid before the certificate, endorsement, or authorization is issued. -/
-def feeDueBeforeIssue (_ : ChapterVDocument) : Bool := true
+def isFeeDueBeforeIssue (_ : ChapterVDocument) : Bool := true
 
 /-- Mandatory `Art. 476(1)(a)–(k)` exemption grounds. -/
 inductive MandatoryExemptionArt476 where
@@ -164,7 +164,7 @@ def evalDrillingExcavationFeeExact (affectedAreaSqm : Rat) (ctx : LocalTaxContex
   else if affectedAreaSqm == 0 then .value 0
   else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
       .value (affectedAreaSqm * rate * mult)
 
 /-- Canonical whole-leu `Art. 474(10)` drilling & excavation permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -175,7 +175,7 @@ def evalDrillingExcavationFee (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
   else if affectedAreaSqm == 0 then .value 0
   else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
     if mult == 0 then .value 0
-    else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
+    else Core.Verdict.bind (evalIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx (affectedAreaSqm * rate)) mult)
 
 /-- Whether a 3-digit CAEN group falls under `Art. 475(3)` (`561` Restaurants, `563` Bars, `932` Recreation). -/
@@ -197,7 +197,7 @@ def evalHorecaOperatingVisaFeeExact (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx
     if mult == 0 then .value 0
     else
       let baseCap : Rat := if areaSqm ≤ 500 then 4000 else 8000
-      Core.Verdict.bind (resolveIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
+      Core.Verdict.bind (evalIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
         .value (rate * mult)
 
 /-- Canonical whole-leu `Art. 475(3)–(5)` HoReCa operating authorization & visa fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
@@ -211,7 +211,7 @@ def evalHorecaOperatingVisaFee (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx : Lo
     if mult == 0 then .value 0
     else
       let baseCap : Rat := if areaSqm ≤ 500 then 4000 else 8000
-      Core.Verdict.bind (resolveIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
+      Core.Verdict.bind (evalIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
         .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 end RoFiscal.Articles.TitleIX_Rem
@@ -220,7 +220,7 @@ namespace RoFiscal.Articles.Art453_476
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
+open RoFiscal.Procedure.CpfBridge (nextWorkingDay roHolidaysFullSpan holidayTableMinDay holidayTableMaxDay)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T10.tree`)
@@ -352,7 +352,7 @@ deriving DecidableEq, Repr
 
 private def cpfAdjustedDateOutcome (nominalDay : Day) : Art453DateStatus :=
   if decide (holidayTableMinDay ≤ nominalDay) && decide (nominalDay ≤ holidayTableMaxDay) then
-    let adj := nextWorkingDay nominalDay roHolidays2025_2032
+    let adj := nextWorkingDay nominalDay roHolidaysFullSpan
     if decide (adj ≤ holidayTableMaxDay) then .determined adj
     else .outside2025_2032HolidayTable
   else
@@ -387,7 +387,7 @@ private def localFeeStep (clause : Nat) : Verdict Int → LocalFeeStep
 /-- Legal ceiling indexed for the year, with the `Art. 489` additional percentage when one is given. The indexed
     level is cut to hundredths where `OUG nr. 52/2026 art. II alin. (2)` says so (`indexedLevel`). -/
 private def indexedCeiling (baseLei : Rat) (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext) : Art453AmountStatus :=
-  match RoFiscal.Articles.TitleIX_Rem.resolveArt491Factor ctx with
+  match RoFiscal.Articles.TitleIX_Rem.evalArt491Factor ctx with
   | .value factor =>
       .determined (RoFiscal.Articles.TitleIX_Rem.indexedLevel ctx.fiscalYear (baseLei * factor) * (1 + ctx.hclAdditionalQuotaRate.getD 0))
   | .blocked (.missing _) => .pendingEvidence
@@ -514,7 +514,7 @@ private def buildingUse (f : Art453_454DefinitionFacts) : Art453BuildingUseCateg
     it is known not to be one. Any other structure must also stay on the same site for at least one
     calendar year (`HG 1/2016 Titlul IX pct. 2`). Activities that serve the purpose of a public
     institution are not economic (`pct. 1(1)`). -/
-def evalArt453_454TitleIXDefinitionsAndScope (f : Art453_454DefinitionFacts) : Art453_454DefinitionResult :=
+def evalArt453And454TitleIXDefinitionsAndScope (f : Art453_454DefinitionFacts) : Art453_454DefinitionResult :=
   match f.queryKind with
   | .buildingDefinitionAndUseArt453 =>
       if f.isWindTurbineTowerOrFoundationArt453_b == some true then
@@ -663,7 +663,7 @@ private def noVehiclePayment (st : Art468_472Status) (debtor : Art468DebtorKind)
     above 10% after rounding is rounded down (`pct. 11 lit. n)`). A zero tax has no payment date.
     The bonus facts are needed only when the year is paid in full by the first deadline. `Arts. 468, 472` keep
     their wording through 2025, so a year before `TitleIX_Rem.storedTextFirstYear` is before coverage. -/
-def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
+def evalArt468To472VehicleTaxLiabilityBudgetAndPayment
     (f : Art468_472VehicleGeneralAndPaymentFacts) : Verdict Art468_472VehicleGeneralAndPaymentResult :=
   if f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1)) else
   .value <|
@@ -721,7 +721,7 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
                 if rate < 0 || 10 < rate then refusedBonus
                 else if rate == 0 then full .paidInFullWithoutBonusArt472_2 0
                 else match councilOrCgmbCompetent f.bonusAdoptingAuthorityArt472_2 f.isBucharestMunicipality with
-                | some true => full .advancePaymentBonusAppliedArt472_2 (RoFiscal.Articles.TitleIX_X.bonificatieLei total (rate / 100))
+                | some true => full .advancePaymentBonusAppliedArt472_2 (RoFiscal.Articles.TitleIX_X.bonusLei total (rate / 100))
                 | some false => refusedBonus
                 | none => needs
         | _, _, _ => needs
@@ -848,7 +848,7 @@ private def heavyFreightTableLei (cfg : Art470HeavyConfig) (m : Rat) : Option (R
     pct. 11 lit. n)`). `none` marks a percentage outside the limit of that year. -/
 private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year : Nat) : Option Rat :=
   if quotaPct.getD 0 == 0 then some (RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei amountLei : Rat)
-  else match RoFiscal.Articles.TitleIX_Rem.applyArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
+  else match RoFiscal.Articles.TitleIX_Rem.evalArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
   | .value claim => some (claim.payableLei : Rat)
   | _ => none
 
@@ -998,7 +998,7 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art
       | none => answer .needsEvidence .notApplicable .pendingEvidence doc
       | some year =>
           match localFeeStep 47080 (RoFiscal.Articles.TitleIX_Rem.roundFinalClaimLei
-              (RoFiscal.Articles.TitleIX_Rem.resolveIndexedCappedRate 47080 1119 (context year) f.adoptedSportVesselTaxLei)) with
+              (RoFiscal.Articles.TitleIX_Rem.evalIndexedCappedRate 47080 1119 (context year) f.adoptedSportVesselTaxLei)) with
           | .due lei => answer .indexedAnnualTaxDetermined .notApplicable (.determined lei) doc
           | .needsEvidence => answer .needsEvidence .notApplicable .pendingEvidence doc
           | .outsideReviewedTaxYears => answer .outsideReviewedTaxYears .notApplicable .notApplicable doc
@@ -1007,7 +1007,7 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art
       match f.taxYear with
       | none => answer .statutoryBaseTaxDetermined (.determined lei) .notApplicable doc
       | some year =>
-          match RoFiscal.Articles.TitleIX_Rem.resolveArt491Factor (context year) with
+          match RoFiscal.Articles.TitleIX_Rem.evalArt491Factor (context year) with
           | .value factor =>
               match withAdditionalQuota (RoFiscal.Articles.TitleIX_Rem.indexedLevel year (lei * factor)) f.additionalQuotaPctArt489 year with
               | some due => answer .indexedAnnualTaxDetermined (.determined lei) (.determined due) doc
@@ -1499,7 +1499,7 @@ private def permitReliefCheck (f : Art473_476PermitAndGovernanceFacts) : Art473_
     `Art. 491(1)` for 2016-2026 with any `Art. 489` percentage. Payable fees are whole lei
     (`HG 1/2016 Titlul IX pct. 11 lit. n)`). A tax year before `TitleIX_Rem.localFeeFirstCoveredYear` is
     before coverage, tested first. -/
-def evalArt473_476PermitsDrillingHorecaAndGovernance
+def evalArt473To476PermitsDrillingHorecaAndGovernance
     (f : Art473_476PermitAndGovernanceFacts) : Verdict Art473_476PermitAndGovernanceResult :=
   if f.taxYear.any (· < RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear) then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear 1 1)) else
@@ -1524,8 +1524,8 @@ theorem art453_b_wind_turbine_tower_always_building
     (f : Art453_454DefinitionFacts)
     (hKind : f.queryKind = .buildingDefinitionAndUseArt453)
     (hWind : f.isWindTurbineTowerOrFoundationArt453_b = some true) :
-    (evalArt453_454TitleIXDefinitionsAndScope f).qualifiesAsBuildingArt453_b = .yes := by
-  simp [evalArt453_454TitleIXDefinitionsAndScope, buildingAnswer, hKind, hWind]
+    (evalArt453And454TitleIXDefinitionsAndScope f).qualifiesAsBuildingArt453_b = .yes := by
+  simp [evalArt453And454TitleIXDefinitionsAndScope, buildingAnswer, hKind, hWind]
 
 /-- Art. 453(b): a structure without walls and roof is not refused while it may be a wind turbine tower. -/
 theorem art453_b_possible_wind_turbine_stays_open
@@ -1533,8 +1533,8 @@ theorem art453_b_possible_wind_turbine_stays_open
     (hKind : f.queryKind = .buildingDefinitionAndUseArt453)
     (hWalls : f.hasWallsAndRoofArt453_b = some false)
     (hWind : f.isWindTurbineTowerOrFoundationArt453_b = none) :
-    (evalArt453_454TitleIXDefinitionsAndScope f).status = .needsEvidence := by
-  simp [evalArt453_454TitleIXDefinitionsAndScope, buildingAnswer, anyRefuted, hKind, hWalls, hWind]
+    (evalArt453And454TitleIXDefinitionsAndScope f).status = .needsEvidence := by
+  simp [evalArt453And454TitleIXDefinitionsAndScope, buildingAnswer, anyRefuted, hKind, hWalls, hWind]
 
 /-- Arts. 468(2), 471(1): a vehicle not registered on 31 December of the previous year owes 0 vehicle tax. -/
 theorem art468_unregistered_owes_no_vehicle_tax
@@ -1542,12 +1542,12 @@ theorem art468_unregistered_owes_no_vehicle_tax
     (hYr : ¬ (f.taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear))
     (hUnreg : f.registeredInRomaniaOnPriorDec31Art471_1 = some false)
     (hTax : f.cumulativeSameBudgetVehicleTaxLei = none) :
-    (evalArt468_472VehicleTaxLiabilityBudgetAndPayment f).map (·.status) = .value .noVehicleTaxDueArt468_1_2 := by
+    (evalArt468To472VehicleTaxLiabilityBudgetAndPayment f).map (·.status) = .value .noVehicleTaxDueArt468_1_2 := by
   cases hMust : f.mustBeRegisteredInRomaniaArt468_1 with
   | none =>
-      simp [evalArt468_472VehicleTaxLiabilityBudgetAndPayment, noVehiclePayment, hYr, hTax, hMust, hUnreg, Core.Verdict.map]
+      simp [evalArt468To472VehicleTaxLiabilityBudgetAndPayment, noVehiclePayment, hYr, hTax, hMust, hUnreg, Core.Verdict.map]
   | some b =>
-      cases b <;> simp [evalArt468_472VehicleTaxLiabilityBudgetAndPayment, noVehiclePayment, hYr, hTax, hMust, hUnreg, Core.Verdict.map]
+      cases b <;> simp [evalArt468To472VehicleTaxLiabilityBudgetAndPayment, noVehiclePayment, hYr, hTax, hMust, hUnreg, Core.Verdict.map]
 
 /-- Art. 469(2^1)-(2^2): vehicles with engine capacity `≥ 2,000 cmc` NEVER qualify for disability reduction. -/
 theorem art469_disability_ge_2000cmc_never_qualifies
@@ -1577,7 +1577,7 @@ theorem art469_before_first_covered_year_is_before_coverage
   simp [evalArt469VehicleExemptionsAndDisabilityAnnual, hYr]
 
 private def vehiclePayment (totalLei : Rat) (paid : Option Bool) (ratePct : Option Rat) :=
-  evalArt468_472VehicleTaxLiabilityBudgetAndPayment {
+  evalArt468To472VehicleTaxLiabilityBudgetAndPayment {
     taxYear := 2026
     mustBeRegisteredInRomaniaArt468_1 := some true
     registeredInRomaniaOnPriorDec31Art471_1 := some true
@@ -1678,7 +1678,7 @@ theorem art474_476_fee_and_deadline_regressions :
       feeBeforeReliefLeiArt476_2 := some 1000
       cultureDirectorateOpinionRespectedPct148_2 := some true
       art489_1ConditionsMetArt476_2 := some true }
-    let eval := evalArt473_476PermitsDrillingHorecaAndGovernance
+    let eval := evalArt473To476PermitsDrillingHorecaAndGovernance
     (eval permit).map (·.feeLei) = .value (.determined 1235) ∧
     (eval { permit with worksCompletedDayArt474_7_c := some (ymd 2026 6 1), permitExpiryDayArt474_7_c := some (ymd 2026 9 1) }).map (·.applicableDeadline) = .value (.determined (ymd 2026 6 17)) ∧
     (eval { permit with worksCompletedDayArt474_7_c := some (ymd 2026 9 1), permitExpiryDayArt474_7_c := some (ymd 2026 6 1) }).map (·.applicableDeadline) = .value (.determined (ymd 2026 6 17)) ∧

@@ -19,7 +19,7 @@ open RoFiscal.Core
 /-- Statutory `3.5%` annual salary PIT redirection ceiling (`Art. 78(6)` & `Art. 123^1`).
     Kept in `namespace RoFiscal.Articles.PitSscResidual` so public catalog signatures and `exports.tsv`
     keep their stable qualified identifier. -/
-def ngoRedirectionMaxRate : Rate := { num := 35, den := 1000, den_pos := by omega }
+def evalNgoRedirectionMaxRate : Rate := { num := 35, den := 1000, den_pos := by omega }
 
 end RoFiscal.Articles.PitSscResidual
 
@@ -65,7 +65,7 @@ def evalSecuritiesDeduction
   if s.debitClaim.paidBani == 0 then .value 0
   else if s.settledInIncomeMonth && s.paymentDay > endOfCalendarMonth incomeMonthDay then
     .blocked (.conflict clauseSecuritiesPaymentAfterIncomeMonth clauseSecuritiesPaymentAfterIncomeMonth)
-  else if incomeMonthDay < day2026Mar1 || s.paymentDay < day2026Mar1 || !s.settledInIncomeMonth then
+  else if incomeMonthDay < dayOccupationalPensionStart || s.paymentDay < dayOccupationalPensionStart || !s.settledInIncomeMonth then
     .value 0
   else if s.transactionFeesBani > s.debitClaim.paidBani then
     .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
@@ -109,7 +109,7 @@ def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
     than the employee paid, so such facts contradict each other. -/
 def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
   if c.paidBani == 0 then .value 0
-  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else if incomeMonthDay < dayCeiStart then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else if c.isRefused then .value 0
   else
     Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
@@ -275,11 +275,11 @@ def due25FollowingMonthVerdict (refYear refMonth : Nat) : Verdict Day :=
   if refMonth < 1 || refMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
   else if refMonth == 11 then
-    prevWorkingDayVerdict (ymd (refYear : Int) 12 21)
+    evalPrevWorkingDayVerdict (ymd (refYear : Int) 12 21)
   else if refMonth == 12 then
-    nextWorkingDayVerdict (ymd ((refYear + 1 : Nat) : Int) 1 25)
+    evalNextWorkingDayVerdict (ymd ((refYear + 1 : Nat) : Int) 1 25)
   else
-    nextWorkingDayVerdict (ymd (refYear : Int) (refMonth + 1) 25)
+    evalNextWorkingDayVerdict (ymd (refYear : Int) (refMonth + 1) 25)
 
 /-- Following-quarter 25th due date (`Art. 80(2)`, `Art. 147(4)`), with `CPF Art. 75` working-day roll. -/
 def due25FollowingQuarterVerdict (refYear refMonth : Nat) : Verdict Day :=
@@ -288,14 +288,14 @@ def due25FollowingQuarterVerdict (refYear refMonth : Nat) : Verdict Day :=
   else
     let qEnd := ((refMonth - 1) / 3 + 1) * 3
     if qEnd == 12 then
-      nextWorkingDayVerdict (ymd ((refYear + 1 : Nat) : Int) 1 25)
+      evalNextWorkingDayVerdict (ymd ((refYear + 1 : Nat) : Int) 1 25)
     else
-      nextWorkingDayVerdict (ymd (refYear : Int) (qEnd + 1) 25)
+      evalNextWorkingDayVerdict (ymd (refYear : Int) (qEnd + 1) 25)
 
 /-- 30-day free-day deadline (`Art. 82(5)` + `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)`):
     excludes event day and expiry day (`+ 31` days), rolling to the next working day in `2025..2032`. -/
 def due30ClearDaysVerdict (eventDay : Day) : Verdict Day :=
-  nextWorkingDayVerdict (eventDay + 31)
+  evalNextWorkingDayVerdict (eventDay + 31)
 
 /-- Convert a `Day` to `(year, month)` via `Core.dayToYmd`. -/
 private def yearMonthOfDay (d : Day) : Nat × Nat :=
@@ -311,11 +311,11 @@ def evalSalaryTaxRate (day : Day) : Verdict Rate :=
 /-- The schedule gives `10%` from `2025-01-01`, and no rate before. -/
 theorem evalSalaryTaxRate_eq (day : Day) :
     evalSalaryTaxRate day =
-      if day < RoFiscal.Calculations.Payslip.day2025Jan1 then .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)
+      if day < RoFiscal.Calculations.Payslip.dayCoverageStart then .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)
       else .value { num := 1, den := 10, den_pos := by decide } := by
   unfold evalSalaryTaxRate Schedule.eval Schedule.on Schedule.stepOn
   by_cases h : day < ymd 2025 1 1 <;>
-    simp [RoFiscal.Parameters.Payroll.salaryIncomeTaxRate, RoFiscal.Calculations.Payslip.day2025Jan1, h]
+    simp [RoFiscal.Parameters.Payroll.salaryIncomeTaxRate, RoFiscal.Calculations.Payslip.dayCoverageStart, h]
 
 /-- Salary income tax at a rate, rounded under `Art. 66` (neglect ≤ 50 bani, round up > 50 bani). -/
 def salaryTaxArt66 (rate : Rate) (taxableBaseRat : Rat) : Bani :=
@@ -587,7 +587,7 @@ structure Art78SpecialPaymentResult where
 deriving DecidableEq, Repr
 
 /-- Shared statutory classification of third-party benefits across `Art. 78(2^1)(a)-(b)` and `Art. 82(2^1)-(2^2)`. -/
-def classifyThirdPartyBenefitDuty
+def evalThirdPartyBenefitDuty
     (employerIsRoTaxResident thirdPartyIsRoTaxResident paidThroughEmployer : Bool)
     (residentEmployerOptIn : Option Bool) : Verdict (Art78SpecialLegalBasis × Art78DutyHolder) :=
   if !employerIsRoTaxResident then
@@ -646,7 +646,7 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
         .blocked (.missing [factKeyArt82RoTaxability])
       else
         Core.Verdict.bind (checkedSalaryBase valBani contribBani) fun baseBani =>
-        Core.Verdict.bind (classifyThirdPartyBenefitDuty empRo tpRo paidThrough empOptIn) fun (basis, holder) =>
+        Core.Verdict.bind (evalThirdPartyBenefitDuty empRo tpRo paidThrough empOptIn) fun (basis, holder) =>
         let (ry, rm) := yearMonthOfDay receiptDay
         let cadence : Verdict Bool :=
           match holder with
@@ -797,7 +797,7 @@ def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxFacts) : Verdict Art78
           acc + (e.monthlyTaxWithheldBani : Int) + (e.recalculationIncreaseBani : Int) -
           (e.recalculationDecreaseBani : Int)) 0
     let annualTaxNonNeg : Bani := max 0 rawAnnualTax
-    let maxRedir : Rat := (annualTaxNonNeg : Rat) * RoFiscal.Articles.PitSscResidual.ngoRedirectionMaxRate.toRat
+    let maxRedir : Rat := (annualTaxNonNeg : Rat) * RoFiscal.Articles.PitSscResidual.evalNgoRedirectionMaxRate.toRat
     let mustIssue := obligor == .incomePayer && annualGross > 0 && inp.taxpayerRequestedCertificate
     let complianceOpt : Option Art81CertificateCompliance :=
       if !mustIssue then none
@@ -1257,7 +1257,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
             else
               Core.Verdict.bind (evalSalaryTaxRate (ymd (y : Int) m 1)) fun taxRate =>
               Core.Verdict.bind (checkedSalaryBase valBani contribBani) fun base =>
-              Core.Verdict.bind (classifyThirdPartyBenefitDuty empIsRo false false empOptIn) fun (_, holder) =>
+              Core.Verdict.bind (evalThirdPartyBenefitDuty empIsRo false false empOptIn) fun (_, holder) =>
               let employerPays := holder == .roResidentEmployer
               if employerPays && quarterly.isNone then .blocked (.missing [factKeyArt82PayerCadence])
               else
@@ -1418,7 +1418,7 @@ theorem art78_intermediate_withholding_conservation (taxDue inter : Bani) :
 theorem art78_secondary_ignores_main_deductions
     (inp : Art78MonthlyTaxFacts)
     (hMonth : 1 ≤ inp.incomeMonth ∧ inp.incomeMonth ≤ 12)
-    (hCovered : RoFiscal.Calculations.Payslip.day2025Jan1 ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
+    (hCovered : RoFiscal.Calculations.Payslip.dayCoverageStart ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
     (hContrib : inp.mandatoryRoSocialContribBani + inp.mandatoryIntlSocialContribBani +
         inp.individualStateBudgetContribBani ≤ inp.grossMonthlyBani)
     (hSec : inp.placeOfRealization = .secondaryOrOtherPlace) :
@@ -1430,7 +1430,7 @@ theorem art78_secondary_ignores_main_deductions
   unfold evalArt78MonthlyTax
   have hm1 : ¬(inp.incomeMonth < 1) := by omega
   have hm2 : ¬(inp.incomeMonth > 12) := by omega
-  have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.day2025Jan1) := Int.not_lt.mpr hCovered
+  have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.dayCoverageStart) := Int.not_lt.mpr hCovered
   simp [hm1, hm2, evalSalaryTaxRate_eq, hy, hSec, checkedSalaryBase, Nat.not_lt_of_ge hContrib,
     Core.Verdict.bind]
 
@@ -1439,21 +1439,21 @@ theorem art78_secondary_ignores_main_deductions
     receipt or payment day, whatever the other facts are. -/
 theorem art78_before_coverage :
     (∀ inp : Art78MonthlyTaxFacts, 1 ≤ inp.incomeMonth → inp.incomeMonth ≤ 12 →
-      ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.day2025Jan1 →
-      evalArt78MonthlyTax inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
-    (∀ inp : Art78AnnualTaxFacts, ymd (inp.fiscalYear : Int) 1 1 < RoFiscal.Calculations.Payslip.day2025Jan1 →
-      evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
+      ymd (inp.incomeYear : Int) inp.incomeMonth 1 < RoFiscal.Calculations.Payslip.dayCoverageStart →
+      evalArt78MonthlyTax inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)) ∧
+    (∀ inp : Art78AnnualTaxFacts, ymd (inp.fiscalYear : Int) 1 1 < RoFiscal.Calculations.Payslip.dayCoverageStart →
+      evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)) ∧
     (∀ (empRo tpRo paidThrough : Bool) (empOptIn empQuarterly tpQuarterly : Option Bool) (workRo : Bool)
-        (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < RoFiscal.Calculations.Payslip.day2025Jan1 →
+        (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < RoFiscal.Calculations.Payslip.dayCoverageStart →
       evalArt78SpecialPayments (.thirdPartyBenefit empRo tpRo paidThrough empOptIn empQuarterly tpQuarterly
-        workRo taxable value contributions receiptDay) = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
-    (∀ (priorEndDay payDay : Day) (gross contributions : Nat) (priorCas : Option Bool), payDay < RoFiscal.Calculations.Payslip.day2025Jan1 →
+        workRo taxable value contributions receiptDay) = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)) ∧
+    (∀ (priorEndDay payDay : Day) (gross contributions : Nat) (priorCas : Option Bool), payDay < RoFiscal.Calculations.Payslip.dayCoverageStart →
       evalArt78SpecialPayments (.priorPeriodSalaryArrears priorEndDay payDay gross contributions priorCas) =
-        .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) ∧
+        .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)) ∧
     (∀ (status : Art78JudgmentStatus) (judgmentDay payDay : Day) (principal interest inflation contributions : Nat)
-        (priorCas : Option Bool), payDay < RoFiscal.Calculations.Payslip.day2025Jan1 →
+        (priorCas : Option Bool), payDay < RoFiscal.Calculations.Payslip.dayCoverageStart →
       evalArt78SpecialPayments (.courtAwardedSalaryPayment status judgmentDay payDay principal interest
-        inflation contributions priorCas) = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.day2025Jan1)) := by
+        inflation contributions priorCas) = .blocked (.beforeCoverage RoFiscal.Calculations.Payslip.dayCoverageStart)) := by
   refine ⟨fun inp hm1 hm2 hbefore => ?_, fun inp hbefore => ?_, ?_, ?_, ?_⟩
   · have h1 : ¬(inp.incomeMonth < 1) := by omega
     have h2 : ¬(inp.incomeMonth > 12) := by omega
@@ -1471,9 +1471,9 @@ theorem art78_before_coverage :
     of third-party tax residency, mediation, or opt-in flag. -/
 theorem art78_third_party_nonresident_employer_routes_art82
     (tpRo paidThrough : Bool) (optIn : Option Bool) :
-    classifyThirdPartyBenefitDuty false tpRo paidThrough optIn =
+    evalThirdPartyBenefitDuty false tpRo paidThrough optIn =
       .value (.art82_nonResidentEmployerException, .taxpayerUnderArt82) := by
-  simp [classifyThirdPartyBenefitDuty]
+  simp [evalThirdPartyBenefitDuty]
 
 /-- Universal `Art. 80(3)` / `Art. 147(6)` exact fractional employee threshold:
     `avgEmployeesUnderThree counts = true` iff `sum(counts) < 3 * counts.length`. -/

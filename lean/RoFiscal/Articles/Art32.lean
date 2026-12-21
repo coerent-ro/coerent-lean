@@ -14,7 +14,7 @@ open RoFiscal.Corpus
 
 /-! ## 1. Provenance Pinning for All 7 Active Paragraphs of Article 32 -/
 
-private def art32_gold_cites : List Cite := [
+private def art32_cites : List Cite := [
   { art := 3200, para := 100, textSha := 0x2ff4ee4e8aba3f3ff0567195c229b49668c70b5069b58b14c3f5740dfec34786 }, -- Art. 32(1)
   { art := 3200, para := 200, textSha := 0xf669d96cb9a2c20a38b2672c7b2e63e4bc1f248fe5ee4bd291005072aa39ce76 }, -- Art. 32(2)
   { art := 3200, para := 300, textSha := 0x733bc66d3527e06faadab246746d1153ef15546d8c65373fadde34d1070649fc }, -- Art. 32(3)
@@ -35,7 +35,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art32_gold_cites_fresh :
-    art32_gold_cites.all citeMatchesT02 = true := by
+    art32_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## Shared Helpers -/

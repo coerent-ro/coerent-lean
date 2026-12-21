@@ -13,7 +13,7 @@ import RoFiscal.Articles.Art489_495s2
 namespace RoFiscal.Articles.TitleIX_Rem
 
 open RoFiscal.Core
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-- Ceiling of a nonnegative rational to a `Nat` (`0 -> 0`, `(0, 1] -> 1`, `(n, n+1] -> n+1`),
     used for `Art. 478(2)` ("numărului de metri pătrați sau a fracțiunii de metru pătrat", `DIV-01` resolution). -/
@@ -56,11 +56,11 @@ def buildDisplayPaymentSchedule (fiscalYear : Nat) (totalProratedExactLei : Rat)
   else
     let taxLei : Int := roundHalfUpLei totalProratedExactLei
     if taxLei ≤ 0 then .value .noneDue
-    else Core.Verdict.bind (nextWorkingDayVerdict (ymd (fiscalYear : Int) 3 31)) fun mar31 =>
+    else Core.Verdict.bind (evalNextWorkingDayVerdict (ymd (fiscalYear : Int) 3 31)) fun mar31 =>
       if taxLei ≤ 50 then
         .value (.singlePayment taxLei mar31)
       else
-        Core.Verdict.bind (nextWorkingDayVerdict (ymd (fiscalYear : Int) 9 30)) fun sep30 =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict (ymd (fiscalYear : Int) 9 30)) fun sep30 =>
           let inst1 : Int := (taxLei + 1) / 2
           let inst2 : Int := taxLei / 2
           .value (.twoWholeLeiInstalments inst1 inst2 mar31 sep30)
@@ -300,7 +300,7 @@ private def monthOfDayInYear (fiscalYear : Nat) (d : Day) : Nat :=
     `placementDay`, checking explicit `dateRange` starts regardless of assessment year (so an
     impossible prior-year start like `2025-11-01` vs placement `2025-12-01` is rejected in `2026`
     too), while allowing valid prior placements and later first display dates (`placementDay ≤ firstDisplay`). -/
-private def checkPlacementConsistentWithPeriod
+private def evalPlacementConsistentWithPeriod
     (fiscalYear : Nat) (placementDay : Option Day) (period : DisplayPeriodSpec) : Verdict Unit :=
   match placementDay with
   | none => .value ()
@@ -466,7 +466,7 @@ def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext)
       else
         Core.Verdict.bind (evalArt478MeasuredAreaSqm board.area) fun exactArea =>
           Core.Verdict.bind (evalArt478BilledMonths ctx.fiscalYear board.period) fun billedMonths =>
-            Core.Verdict.bind (checkPlacementConsistentWithPeriod ctx.fiscalYear board.placementDay board.period) fun _ =>
+            Core.Verdict.bind (evalPlacementConsistentWithPeriod ctx.fiscalYear board.placementDay board.period) fun _ =>
               Core.Verdict.bind (evalBoardDeclaration lr board.placementDay) fun decl =>
                 let billedSqm := RoFiscal.Articles.TitleIX_Rem.ceilNonnegRat exactArea
                 if billedMonths == 0 then
@@ -475,7 +475,7 @@ def evalArt478DisplayBoard (ctx : RoFiscal.Articles.TitleIX_Rem.LocalTaxContext)
                   let baseCap : Rat := match board.placementKind with
                     | .atPlaceOfEconomicActivity => 32
                     | .otherDisplayOrPanel => 23
-                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_Rem.resolveIndexedCappedRate 47802 baseCap ctx board.hclRateOpt) fun rate =>
+                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_Rem.evalIndexedCappedRate 47802 baseCap ctx board.hclRateOpt) fun rate =>
                     let fullAnnual : Rat := (billedSqm : Rat) * rate
                     let prorated : Rat := fullAnnual * ((billedMonths : Rat) / 12)
                     let propAreaFee : Rat := exactArea * rate * ((billedMonths : Rat) / 12)

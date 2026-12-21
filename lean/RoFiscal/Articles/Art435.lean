@@ -54,7 +54,7 @@ def subtractWorkingDaysVerdict (targetDay : Day) (n : Nat) : Verdict Day :=
   if targetDay < holidayTableMinDay || holidayTableMaxDay < targetDay then
     .blocked (.missing [.historicalText 139 1])
   else
-    seekPrevWorkingDays roHolidays2025_2032 (n * 4 + 14) targetDay n
+    seekPrevWorkingDays roHolidaysFullSpan (n * 4 + 14) targetDay n
 
 /-! ## 1. Art. 435(3), (3^16), (4), (5), (5^1), (13), (14) — Wholesale/Retail Registration, Exemptions & 30-Day Change Notice -/
 
@@ -200,7 +200,7 @@ def evalArt435WholesaleRetailRegistrationAndExemptions (f : Art435RegistrationFa
         | none => .changeNoticeRequiredWithin30DaysNeedsDates
         | some chDay =>
             -- CPF Art. 75 and CPC Art. 181 exclude the starting and expiry days.
-            match nextWorkingDayVerdict (chDay + 31) with
+            match evalNextWorkingDayVerdict (chDay + 31) with
             | .blocked _ | .ask _ _ _ => .calendarOutOf2025_2032RangeNeedsVerification
             | .value due =>
                 match f.changeNoticeDate with

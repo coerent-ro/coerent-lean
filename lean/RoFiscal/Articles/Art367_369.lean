@@ -13,7 +13,7 @@ namespace RoFiscal.Articles.Art367_369
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -249,7 +249,7 @@ def evalArt367CoreObligationsAndReporting (f : Art367CoreObligationsFacts) : Art
         let m := if month == 12 then 1 else month + 1
         let due := ymd y m (if isMonthly then 15 else 5)
         if f.reportSubmittedDay.any (· < ymd y m 1) then { r with status := .invalidInput }
-        else match unwrapVerdictDay (nextWorkingDayVerdict due) with
+        else match unwrapVerdictDay (evalNextWorkingDayVerdict due) with
         | none => { r with status := .outsideHolidayCalendar2025_2032 }
         | some day =>
             let timely := f.reportSubmittedDay.map (fun d => decide (d ≤ day))
@@ -287,7 +287,7 @@ def evalArt367CoreObligationsAndReporting (f : Art367CoreObligationsFacts) : Art
       match f.changeRegisteredAtTradeRegister, f.tradeRegisterEffectiveDay with
       | some false, _ => finish advance advOk
       | some true, some actual =>
-          match unwrapVerdictDay (nextWorkingDayVerdict (actual + 16)) with
+          match unwrapVerdictDay (evalNextWorkingDayVerdict (actual + 16)) with
           | none => { advance with status := .outsideHolidayCalendar2025_2032 }
           | some due =>
               let postOk := f.postRegistrationNoticeDay.map (fun d => decide (actual ≤ d && d ≤ due))
@@ -829,7 +829,7 @@ def evalArt367SmallProducerExcessObligations (f : Art367SmallProducerExcessFacts
         | none => { result with notificationDeadline60Days := .pendingEvidence, notificationTimely := .pendingEvidence }
         | some dd =>
             -- CPF Art. 75 and CPC Art. 181(1) pt. 2 exclude the discovery and expiry days.
-            match unwrapVerdictDay (nextWorkingDayVerdict (dd + 61)) with
+            match unwrapVerdictDay (evalNextWorkingDayVerdict (dd + 61)) with
             | none => { result with status := .outsideHolidayCalendar2025_2032 }
             | some due =>
                 let timely := f.notificationSubmittedDay.map (fun d => decide (d ≤ due))

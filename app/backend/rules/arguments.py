@@ -99,7 +99,7 @@ def _rat_scalar(lower: int, places: int):
     ]
 
 
-HOLIDAYS = "RoFiscal.Procedure.CpfBridge.roHolidays2025_2032"
+HOLIDAYS = "RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan"
 FIXED_ARGUMENTS = {}
 for name, signature in RULES.items():
     for param, term in signature.get("defaults", {}).items():
@@ -149,9 +149,9 @@ def _value_type(f: Position):
         return Annotated[int, Field(ge=2024, le=2031)]
     if f.path == "evalUnpaidDividendYearEnd_nextFYStart":
         return Annotated[date, Field(le=date(2032, 12, 31))]
-    if f.path in {"deliverySettlementVat_advDay", "regularizationDelta_advDay"}:
+    if f.path in {"evalDeliverySettlementVat_advDay", "evalRegularizationDelta_advDay"}:
         return Annotated[date, Field(ge=date(2025, 1, 1))]
-    if f.path == "evalNormDeVenitD212Verdict_ageReductionPct":
+    if f.path == "evalIncomeNormD212Verdict_ageReductionPct":
         return Annotated[StrictInt, Field(ge=0, le=100)]
     if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
         return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
@@ -167,10 +167,10 @@ def _value_type(f: Position):
         "settlementYear",
     }:
         return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.path in {"evalD212Bonus_filingDay", "bonificatie3PctEligibleOn_filingDay"}:
+    if f.path in {"evalD212Bonus_filingDay", "isAnafBonus3PctEligibleOn_filingDay"}:
         return Annotated[date, Field(ge=date(2026, 1, 1))]
     if (f.ty == BNR and f.ref in DEFAULTS) or f.path in {
-        "evalNormDeVenitD212Verdict_mw",
+        "evalIncomeNormD212Verdict_mw",
         "evalDividendCassBase_mw",
     }:
         statutory_value = Decimal(str(DEFAULTS[f.ref]))
@@ -184,7 +184,7 @@ def _value_type(f: Position):
     if ty == "String":
         return COUNTRY
     if ty == DAY or ty.rsplit(".", 1)[-1] in DATES:
-        if f.path.startswith("evalInformationOffence494_12_"):
+        if f.path.startswith("evalArt494Para12InformationOffence_"):
             # This evaluator accepts a Boolean callback. WorkCalendar itself enforces these bounds elsewhere.
             return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
         return date
@@ -269,14 +269,14 @@ def _fields_with_context(f, *, optional_records: tuple[str, ...] = (), parent_la
             model = create_model(
                 f.path + "_item", __base__=StrictModel, **_schema_fields([item])
             )
-        if f.path == "microTax2025QuarterlyScheduleRat_quarterlyBasesBani":
+        if f.path == "evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani":
             yield f, Annotated[list[model], Field(min_length=4, max_length=4)], (optional_records, parent_label, variant)
             return
         required = f.path in {
-            "evalArt84_sup1_CompanyEur_payments",
-            "weightedPlatoForReleases_batches",
-            "standardLateCostForTranches_tranches",
-            "interestDueForTranches_tranches",
+            "evalArt84s1CompanyEur_payments",
+            "evalWeightedPlatoForReleases_batches",
+            "evalStandardLateCostForTranches_tranches",
+            "evalInterestDueForTranches_tranches",
             "evalReverseChargeInvoice_lines",
         }
         yield (
@@ -497,10 +497,10 @@ class Arguments:
         if head == "Function":
             if (
                 f.ref
-                != "RoFiscal.Articles.TitleIX_Exemptions.evalInformationOffence494_12.isWorkingDay"
+                != "RoFiscal.Articles.TitleIX_Exemptions.evalArt494Para12InformationOffence.isWorkingDay"
             ):
                 raise ValueError("Unsupported function argument")
-            return "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidays2025_2032))"
+            return "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan))"
         if head == VERDICT:
             return f"(.value {self.literal(f.inner())})"
         if head == "Option":
@@ -624,13 +624,13 @@ class RuleArguments(FactInput):
                     "Enter filing, printer receipt, release, acquisition and stock check dates in chronological order for one lot.",
                     "Introdu in ordine cronologica datele depunerii, primirii la tipografie, eliberarii, achizitiei si verificarii aceluiasi lot.",
                 )
-        if self.rule in {"evalD212Bonus", "bonificatie3PctEligibleOn"}:
+        if self.rule in {"evalD212Bonus", "isAnafBonus3PctEligibleOn"}:
             if args.active[self.rule + "_incomeYear"] != 2025:
                 raise fact_conflict(
                     "The D212 discount under Art. 8 of OUG 8/2026 covers income earned in 2025.",
                     "Bonificația D212 din art. 8 al OUG 8/2026 privește veniturile din 2025.",
                 )
-        if self.rule in {"deliverySettlementVat", "regularizationDelta"}:
+        if self.rule in {"evalDeliverySettlementVat", "evalRegularizationDelta"}:
             if (
                 args.active[self.rule + "_advDay"]
                 > args.active[self.rule + "_deliveryDay"]
@@ -640,9 +640,9 @@ class RuleArguments(FactInput):
                     "Data avansului nu poate fi după data livrării.",
                 )
             if (
-                self.rule == "deliverySettlementVat"
-                and self.deliverySettlementVat_advBaseBani_lei
-                > self.deliverySettlementVat_totalBaseBani_lei
+                self.rule == "evalDeliverySettlementVat"
+                and self.evalDeliverySettlementVat_advBaseBani_lei
+                > self.evalDeliverySettlementVat_totalBaseBani_lei
             ):
                 raise fact_conflict(
                     "The advance exceeds the total price before VAT.",
@@ -659,13 +659,13 @@ class RuleArguments(FactInput):
                 "Impozitul reținut depășește dividendul brut.",
             )
         if self.rule in {
-            "microRate2025",
-            "microTax2025Rat",
-            "microTax2025QuarterlyScheduleRat",
+            "evalAnafMicroRate",
+            "evalAnafMicroTaxRat",
+            "evalAnafMicroTaxQuarterlyScheduleRat",
         }:
-            if self.rule == "microTax2025QuarterlyScheduleRat":
+            if self.rule == "evalAnafMicroTaxQuarterlyScheduleRat":
                 turnover = sum(
-                    self.microTax2025QuarterlyScheduleRat_quarterlyBasesBani_lei
+                    self.evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani_lei
                 )
             else:
                 turnover = args.active[self.rule + "_ytdRevBani_lei"]
@@ -674,13 +674,13 @@ class RuleArguments(FactInput):
                     "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
                     "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit.",
                 )
-        if self.rule == "transferTaxRateArt111":
+        if self.rule == "evalArt111TransferTaxRate":
             first, last = (
                 ("acqDate", "transferDate")
-                if self.transferTaxRateArt111_a == "interVivos"
+                if self.evalArt111TransferTaxRate_a == "interVivos"
                 else ("deathDate", "finalizationDate")
             )
-            prefix = "transferTaxRateArt111_a_" + self.transferTaxRateArt111_a + "_"
+            prefix = "evalArt111TransferTaxRate_a_" + self.evalArt111TransferTaxRate_a + "_"
             if args.active[prefix + first] > args.active[prefix + last]:
                 raise fact_conflict(
                     "The transfer cannot precede acquisition or death.",

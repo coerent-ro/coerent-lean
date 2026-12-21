@@ -1103,7 +1103,7 @@ theorem art68_transformation_boundaries :
 def evalPfaFxLoanInterestCap (ctx : RoFiscal.Resolve.EvalCtx) (isForeignCurrency : Bool)
     (bnrRefRateBps : Nat) (fxStatutoryCapBps : Nat) : Verdict Nat :=
   if !isForeignCurrency then .value bnrRefRateBps
-  else match RoFiscal.Resolve.resolveVerdict RoFiscal.Generated.CF.corpus
+  else match RoFiscal.Resolve.evalVerdict RoFiscal.Generated.CF.corpus
       RoFiscal.Generated.CF.reviewedSavingClauses
       RoFiscal.Generated.CF.unreviewedTransitionalRepeals ctx RoFiscal.Generated.CF.ref_68_5_n with
     | .value .ok => .value fxStatutoryCapBps

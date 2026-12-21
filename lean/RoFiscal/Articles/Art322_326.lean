@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art322_326
 
 open RoFiscal.Core
 open RoFiscal.Procedure.CpfBridge
-  (isNonWorkingDay nextWorkingDayVerdict prevWorkingDayVerdict roHolidays2025_2032
+  (isNonWorkingDay evalNextWorkingDayVerdict evalPrevWorkingDayVerdict roHolidaysFullSpan
    holidayTableMinDay holidayTableMaxDay)
 
 /-! ## 1. Provenance & Statutory Constants (Pinned 10 Dec 2026 Snapshot) -/
@@ -66,11 +66,11 @@ private def dec25PullbackTarget? (d : Day) : Option Day :=
 
 /-- Mandatory central ANAF tax filing/payment deadline (`CPF Art. 75` + `CPF Art. 155(2)`):
     a 25 December statutory deadline moves BACKWARD to 21 December (or last preceding working day);
-    all other dates roll forward via `nextWorkingDayVerdict` within `[2025-01-01, 2032-12-31]`. -/
+    all other dates roll forward via `evalNextWorkingDayVerdict` within `[2025-01-01, 2032-12-31]`. -/
 private def centralMandatoryDueDay (d : Day) : Verdict Day :=
   match dec25PullbackTarget? d with
-  | some dec21 => prevWorkingDayVerdict dec21
-  | none => nextWorkingDayVerdict d
+  | some dec21 => evalPrevWorkingDayVerdict dec21
+  | none => evalNextWorkingDayVerdict d
 
 /-- Statutory 25th of the month following `(year, month)` and its CPF Art. 75 / Art. 155(2) effective working day. -/
 private def nextMonth25thDeadlines (year month : Nat) : Verdict (Day × Day) :=
@@ -93,7 +93,7 @@ private def addWorkingDaysAux : Nat → Nat → Day → List Day → Day
         addWorkingDaysAux fuel (rem - 1) nextD holidays
 
 /-- Computes the `n`-th Romanian working day strictly after `d`, guarded by `[2025-01-01, 2032-12-31]`. -/
-private def addWorkingDaysVerdict (d : Day) (n : Nat) (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+private def addWorkingDaysVerdict (d : Day) (n : Nat) (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   if d < holidayTableMinDay || holidayTableMaxDay < d then
     .blocked (.missing [.historicalText 139 1])
   else
@@ -287,7 +287,7 @@ deriving DecidableEq, Repr
 /-- Evaluates `Art. 322(7)-(8)`:
     - Verifies quarterly VAT period status and Romanian ICA taxability before triggering a switch.
     - Handles all three quarter positions (month 1, month 2 with distinct 2-month D300 period and CPF Art. 75/155(2) due date, month 3 -> next quarter).
-    - Computes the exact 5-working-day notification deadline from month-end using `roHolidays2025_2032`.
+    - Computes the exact 5-working-day notification deadline from month-end using `roHolidaysFullSpan`.
     - Certifies the mandatory monthly lock through `chargeYear + 1` and evaluates quarterly reversion in `chargeYear + 2`
       with the `Art. 322(6)` 25 January filing (and Art. 310 deregistration exception). -/
 def evalArt322IcaMonthlySwitchAndReversion
@@ -717,7 +717,7 @@ private def optInAfterRegistration (y m : Nat) (prior : Option Rat) (current : R
     else if current > cashAccountingCeilingForDay stat then
       .value (excludedEntry (cashAccountingCeilingForDay stat))
     else
-      Core.Verdict.bind (nextWorkingDayVerdict stat) fun eff =>
+      Core.Verdict.bind (evalNextWorkingDayVerdict stat) fun eff =>
         match filed with
         | none => .blocked (.disputed 32412)
         | some day =>
@@ -767,7 +767,7 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
     else
       let (ny, nm) := addMonthsYM y m 1
       let stat := ymd (ny : Int) nm 20
-      Core.Verdict.bind (nextWorkingDayVerdict stat) fun eff =>
+      Core.Verdict.bind (evalNextWorkingDayVerdict stat) fun eff =>
         let notice := { continuing with
           notificationRequired := true, notificationStatutoryDeadlineDay := some stat
           notificationEffectiveDeadlineDay := some eff, notificationTimely := filed.map (· ≤ eff) }

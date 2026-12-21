@@ -67,7 +67,7 @@ theorem art414s2_414s10_cites_catch_mutation :
     CPC Art. 181(1) pct. 2 (neither the start day nor the end day is counted), then rolled forward to the next
     working day under CPC Art. 181(2). -/
 def addCalendarDaysRolledVerdict (baseDay : Day) (calendarDays : Int) : Verdict Day :=
-  nextWorkingDayVerdict (baseDay + calendarDays + 1)
+  evalNextWorkingDayVerdict (baseDay + calendarDays + 1)
 
 inductive Art414StatutoryDay where
   | determined (day : Day)
@@ -256,7 +256,7 @@ private def resolveRegistration (f : Art414_2To5RegistrationFacts) : Art414_2To5
     the five cumulative Art. 414^5(3) conditions and Art. 414^5(4) mandatory rejection, the limits of each special
     track, the valid-attestation operation gate, and the right to dispatch. The three results are independent: an
     applicant can be eligible for registration before holding an attestation. -/
-def evalArt414_2To414_5RegistrationAndDispatch (f : Art414_2To5RegistrationFacts) :
+def evalArt414s2To414s5RegistrationAndDispatch (f : Art414_2To5RegistrationFacts) :
     Verdict Art414_2To5RegistrationResult :=
   .value ⟨resolveRegistration f, resolveArt414_4Operation f, resolveArt414_3Dispatch f⟩
 
@@ -440,7 +440,7 @@ private def withoutDates (status : Art414_6To7OutcomeStatus) : Art414_6To7Proced
     without tacit approval, mandatory Art. 414^6(3) elements, regular vs 12-month occasional vs
     end-user validity, ex officio prior-notice amendments, on-request amendment terms and enclosures,
     and written reasoned rejection appealable under Title VIII CPF. -/
-def evalArt414_6To414_7IssuanceAmendmentAndRejection (f : Art414_6To7ProcedureFacts) :
+def evalArt414s6To414s7IssuanceAmendmentAndRejection (f : Art414_6To7ProcedureFacts) :
     Verdict Art414_6To7ProcedureResult :=
   match f.action with
   | .initialIssuanceArt414_6_1_to_5 holderKind dossier issued tacit elements =>
@@ -502,7 +502,7 @@ structure Art414_8ObligationsResult where
 
 /-- `Art. 414^8(2)` & `HG pct. 136^5(4)`: a change in the attestation data needs a request that meets `pct. 136^3(6)`.
     Correcting a drafting error is a different request and does not report a change. -/
-private def resolveArt414_8_2 : Art414_8ParticularsChange → Verdict Art414_8ComplianceStatus
+private def evalArt414_8_2 : Art414_8ParticularsChange → Verdict Art414_8ComplianceStatus
   | .unchanged => .value .compliantArt414_8
   | .changedNoApplicationFiled
   | .changedApplicationFiled .draftingErrorCorrectionPct136_3_6 =>
@@ -532,7 +532,7 @@ private def provenBreachArt414_8 (f : Art414_8ObligationsFacts) (due : Art414Sta
     some .breachRefusedControlOrUnder24hHoldArt414_8_1_d
   else if f.continuousArt414_5ComplianceArt414_8_1_e == some false then
     some .breachLostArt414_5ConditionsArt414_8_1_e
-  else match resolveArt414_8_2 f.attestationParticularsArt414_8_2 with
+  else match evalArt414_8_2 f.attestationParticularsArt414_8_2 with
     | .value .compliantArt414_8 | .value .needsEvidence => none
     | .value status => some status
     | _ => none
@@ -544,7 +544,7 @@ private def missingEvidenceArt414_8 (f : Art414_8ObligationsFacts) : Bool :=
   f.customsNotifiedAndGoodsRetained24hForControlArt414_8_1_d == none ||
   f.continuousArt414_5ComplianceArt414_8_1_e == none ||
   f.movementEndDate == none || f.excisePaymentDate == none ||
-  (match resolveArt414_8_2 f.attestationParticularsArt414_8_2 with
+  (match evalArt414_8_2 f.attestationParticularsArt414_8_2 with
     | .value .needsEvidence => true
     | _ => false)
 
@@ -553,9 +553,9 @@ private def missingEvidenceArt414_8 (f : Art414_8ObligationsFacts) : Bool :=
     retention for control, and ongoing Art. 414^5 compliance), the Art. 414^8(2) amendment duty with its
     pct. 136^3(6) terms and enclosures, and the Art. 414^8(3) ban on receiving at undeclared locations.
     Only a finding of full compliance depends on the holiday table. -/
-def evalArt414_8OngoingObligationsAndLocations (f : Art414_8ObligationsFacts) :
+def evalArt414s8OngoingObligationsAndLocations (f : Art414_8ObligationsFacts) :
     Verdict Art414_8ObligationsResult :=
-  let dueVerdict := f.movementEndDate.map (fun endDay => nextWorkingDayVerdict (endDay + 1))
+  let dueVerdict := f.movementEndDate.map (fun endDay => evalNextWorkingDayVerdict (endDay + 1))
   let due := match dueVerdict with
     | none => .undeterminedNeedsDates
     | some v => statutoryDay v
@@ -564,7 +564,7 @@ def evalArt414_8OngoingObligationsAndLocations (f : Art414_8ObligationsFacts) :
   | none =>
       if missingEvidenceArt414_8 f then .value ⟨.needsEvidence, due⟩
       else
-        Core.Verdict.bind (resolveArt414_8_2 f.attestationParticularsArt414_8_2) fun _ =>
+        Core.Verdict.bind (evalArt414_8_2 f.attestationParticularsArt414_8_2) fun _ =>
           Core.Verdict.bind (dueVerdict.getD (.blocked (.missing [.historicalText 139 1]))) fun dueDay =>
             .value ⟨.compliantArt414_8, .determined dueDay⟩
 
@@ -596,7 +596,7 @@ structure Art414_9TransferResult where
 /-- `Art. 414^9(1)-(2)`: Deterministic statutory rule enforcing that certified consignee attestations
     are issued strictly to named holders, are non-transferable, and do not transfer to the new owner
     when the reception site is sold. -/
-def evalArt414_9NonTransferability (f : Art414_9TransferFacts) : Verdict Art414_9TransferResult :=
+def evalArt414s9NonTransferability (f : Art414_9TransferFacts) : Verdict Art414_9TransferResult :=
   match f.scenario with
   | .sameNamedHolderRetainsAttestation => .value ⟨.validOnlyForNamedHolderArt414_9_1⟩
   | .transferToAnotherPersonArt414_9_1 => .value ⟨.transferProhibitedAttestationsNonTransferableArt414_9_1⟩
@@ -701,7 +701,7 @@ private def resolveGround (f : Art414_10RevocationFacts) : Art414_10RevocationSt
     arrears strictly > 30 days overdue, or voluntary surrender with at least 60 days' prior notice),
     the day the decision takes effect, and Title VIII CPF appealability. Effect and appeal follow from the
     communicated decision, even when the ground behind it is missing, because that is the decision to contest. -/
-def evalArt414_10RevocationNoticeAndService (f : Art414_10RevocationFacts) :
+def evalArt414s10RevocationNoticeAndService (f : Art414_10RevocationFacts) :
     Verdict Art414_10RevocationResult :=
   let service := if servedBeforeNotice f then .unknown else f.serviceMethod
   .value ⟨resolveGround f, resolveEffectiveDay service, resolveAppeal service⟩
@@ -714,13 +714,13 @@ def evalArt414_10RevocationNoticeAndService (f : Art414_10RevocationFacts) :
     state-budget payment document and a valid attestation, and who is not an Art. 413 private individual. -/
 theorem art414_3_2_dispatch_permitted_only_with_document_and_attestation
     (f : Art414_2To5RegistrationFacts) (reg : Art414_2To5RegistrationStatus) (op : Art414_4OperationStatus)
-    (h : evalArt414_2To414_5RegistrationAndDispatch f =
+    (h : evalArt414s2To414s5RegistrationAndDispatch f =
       .value ⟨reg, op, .dispatchPermittedExcisePaymentDocumentHeldArt414_3_2⟩) :
     f.holdsStateBudgetExcisePaymentDocForDispatchQtyArt414_3_2 = some true ∧
     f.holdsValidAttestationArt414_4_1 = some true ∧
     f.applicantCategory ≠ .privateIndividualOwnUseArt413 := by
   obtain ⟨cat, filed, att, loc, bulk, tanks, arrears, guar, sys, intends, doc⟩ := f
-  simp only [evalArt414_2To414_5RegistrationAndDispatch, Verdict.value.injEq,
+  simp only [evalArt414s2To414s5RegistrationAndDispatch, Verdict.value.injEq,
     Art414_2To5RegistrationResult.mk.injEq] at h
   have hd := h.2.2
   revert hd
@@ -734,21 +734,21 @@ theorem art414_5_4_overdue_arrears_mandates_rejection
     (hArrears : f.noOverdueExciseArrearsArt414_5_3_b = some false)
     (hPrivate : f.applicantCategory ≠ .privateIndividualOwnUseArt413)
     (hKnown : f.applicantCategory ≠ .unknown) :
-    ∃ op disp, evalArt414_2To414_5RegistrationAndDispatch f =
+    ∃ op disp, evalArt414s2To414s5RegistrationAndDispatch f =
       .value ⟨.mustRejectApplicationMissingArt414_5ConditionsArt414_5_4, op, disp⟩ := by
   refine ⟨resolveArt414_4Operation f, resolveArt414_3Dispatch f, ?_⟩
-  simp [evalArt414_2To414_5RegistrationAndDispatch, resolveRegistration, hFiled, hArrears, hPrivate, hKnown]
+  simp [evalArt414s2To414s5RegistrationAndDispatch, resolveRegistration, hFiled, hArrears, hPrivate, hKnown]
 
 /-- **U3 (`Art. 414^6(1), CPC Art. 181(1) pct. 2`)**: the 30-day term is 30 free days for every start day. -/
 theorem art414_6_1_term_is_thirty_free_days (d : Day) :
-    addCalendarDaysRolledVerdict d 30 = nextWorkingDayVerdict (d + 31) := by
+    addCalendarDaysRolledVerdict d 30 = evalNextWorkingDayVerdict (d + 31) := by
   have h : ∀ a : Int, a + 30 + 1 = a + 31 := by intro a; omega
-  exact congrArg nextWorkingDayVerdict (h d)
+  exact congrArg evalNextWorkingDayVerdict (h d)
 
 /-- **U4 (`Art. 414^6(2)`)**: silence never approves a registration, whatever the holder kind or filing date. -/
 theorem art414_6_2_tacit_approval_universally_excluded
     (hk : Art414_6HolderKind) (dossier : Option Day) :
-    ∃ due, evalArt414_6To414_7IssuanceAmendmentAndRejection
+    ∃ due, evalArt414s6To414s7IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_6_1_to_5 hk dossier none (some true) none⟩ =
       .value ⟨.rejectedNoTacitApprovalArt414_6_2, .notApplicable, due, .notApplicable, .notApplicable⟩ :=
   ⟨_, rfl⟩
@@ -756,39 +756,39 @@ theorem art414_6_2_tacit_approval_universally_excluded
 /-- **U5 (`Art. 414^6(1), (4)`)**: an attestation dated before the complete dossier is never certified valid. -/
 theorem art414_6_issuance_before_dossier_is_a_conflict
     (hk : Art414_6HolderKind) (dossier issued : Day) (tacit elements : Option Bool) (h : issued < dossier) :
-    evalArt414_6To414_7IssuanceAmendmentAndRejection
+    evalArt414s6To414s7IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_6_1_to_5 hk (some dossier) (some issued) tacit elements⟩ =
       .value ⟨.conflictingFacts, .undeterminedNeedsDates, .undeterminedNeedsDates, .notApplicable, .notApplicable⟩ := by
-  simp [evalArt414_6To414_7IssuanceAmendmentAndRejection, evalInitialIssuance, h]
+  simp [evalArt414s6To414s7IssuanceAmendmentAndRejection, evalInitialIssuance, h]
 
 /-- **U6 (`Art. 414^8(3)`)**: receiving excisable goods at an undeclared new location is a breach for every other
     fact, including a movement date outside the holiday table. -/
 theorem art414_8_3_undeclared_location_always_breach
     (f : Art414_8ObligationsFacts) (h : f.receivingAtUndeclaredNewLocationArt414_8_3 = some true) :
-    ∃ due, evalArt414_8OngoingObligationsAndLocations f =
+    ∃ due, evalArt414s8OngoingObligationsAndLocations f =
       .value ⟨.breachReceivingAtUndeclaredNewLocationArt414_8_3, due⟩ := by
-  simp [evalArt414_8OngoingObligationsAndLocations, provenBreachArt414_8, h]
+  simp [evalArt414s8OngoingObligationsAndLocations, provenBreachArt414_8, h]
 
 /-- **U7 (`Art. 414^9(1)-(2)`)**: Certified consignee attestations are universally non-transferable,
     both directly and upon sale of the reception site. -/
 theorem art414_9_non_transferability_universal :
-    evalArt414_9NonTransferability ⟨.transferToAnotherPersonArt414_9_1⟩ =
+    evalArt414s9NonTransferability ⟨.transferToAnotherPersonArt414_9_1⟩ =
       .value ⟨.transferProhibitedAttestationsNonTransferableArt414_9_1⟩ ∧
-    evalArt414_9NonTransferability ⟨.saleOfReceptionSiteToNewOwnerArt414_9_2⟩ =
+    evalArt414s9NonTransferability ⟨.saleOfReceptionSiteToNewOwnerArt414_9_2⟩ =
       .value ⟨.transferProhibitedUponSiteSaleNewOwnerMustRegisterArt414_9_2⟩ := by
   exact ⟨rfl, rfl⟩
 
 /-- **U8 (`Art. 414^10(1)(b)`)**: arrears allow revocation exactly when they are more than 30 days overdue. -/
 theorem art414_10_arrears_threshold (days : Nat) (m : Art414_10ServiceMethod) :
-    evalArt414_10RevocationNoticeAndService ⟨.exciseArrearsOverdueArt414_10_1_b (some days), m⟩ =
+    evalArt414s10RevocationNoticeAndService ⟨.exciseArrearsOverdueArt414_10_1_b (some days), m⟩ =
       .value ⟨if days > 30 then .revocableExciseArrearsOver30DaysArt414_10_1_b
         else .notRevocableArrearsNotOver30DaysArt414_10_1_b, resolveEffectiveDay m, resolveAppeal m⟩ := by
-  by_cases h : days > 30 <;> simp [evalArt414_10RevocationNoticeAndService, resolveGround, servedBeforeNotice, h]
+  by_cases h : days > 30 <;> simp [evalArt414s10RevocationNoticeAndService, resolveGround, servedBeforeNotice, h]
 
 /-- **U9 (`Art. 414^10(2)`)**: before any decision is communicated, a surrender notice is timely exactly when 60 full
     days lie between the notice and the surrender. -/
 theorem art414_10_2_surrender_notice_threshold (noticeDay surrenderDay : Day) (h : noticeDay ≤ surrenderDay) :
-    evalArt414_10RevocationNoticeAndService
+    evalArt414s10RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_10_1_c (some noticeDay) (some surrenderDay), .notYetCommunicated⟩ =
       .value ⟨if noticeDay + 61 ≤ surrenderDay then .voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_10_2
         else .voluntarySurrenderNoticeShortOf60DaysArt414_10_2,
@@ -797,17 +797,17 @@ theorem art414_10_2_surrender_notice_threshold (noticeDay surrenderDay : Day) (h
   have shift : ∀ a b : Int, (a ≤ b - 60 - 1) ↔ (a + 61 ≤ b) := by intro a b; omega
   have hiff := shift noticeDay surrenderDay
   by_cases hn : noticeDay + 61 ≤ surrenderDay <;>
-    simp [evalArt414_10RevocationNoticeAndService, resolveGround, servedBeforeNotice, serviceDay, resolveEffectiveDay,
+    simp [evalArt414s10RevocationNoticeAndService, resolveGround, servedBeforeNotice, serviceDay, resolveEffectiveDay,
       resolveAppeal, latestDayBefore, hlt, hiff, hn]
 
 /-- **U10 (`Art. 414^10(4)`)**: no ground makes an uncommunicated revocation effective or appealable. -/
 theorem art414_10_4_no_appeal_before_communication (g : Art414_10RevocationGround) :
-    evalArt414_10RevocationNoticeAndService ⟨g, .notYetCommunicated⟩ =
+    evalArt414s10RevocationNoticeAndService ⟨g, .notYetCommunicated⟩ =
       .value ⟨resolveGround ⟨g, .notYetCommunicated⟩, .notEffectiveUntilCommunicatedArt414_10_4_1,
         .noDecisionCommunicatedYet⟩ := by
   have h : servedBeforeNotice ⟨g, .notYetCommunicated⟩ = false := by
     rcases g with _ | _ | ⟨_ | _, _⟩ | _ | _ <;> rfl
-  simp [evalArt414_10RevocationNoticeAndService, h, resolveEffectiveDay, resolveAppeal, serviceDay]
+  simp [evalArt414s10RevocationNoticeAndService, h, resolveEffectiveDay, resolveAppeal, serviceDay]
 
 /-- Kernel-checked concrete regressions across terms, the 12-month anniversary and the 60-day surrender notice. -/
 theorem art414s2_414s10_regressions :
@@ -816,29 +816,29 @@ theorem art414s2_414s10_regressions :
     -- 2. From 2026-04-30 the term ends on Sunday 2026-05-31 and rolls over the 1 June holiday to 2026-06-02.
     (addCalendarDaysRolledVerdict (ymd 2026 4 30) 30 = .value (ymd 2026 6 2)) ∧
     -- 3. Art. 414^6(5): occasional attestation issued 2026-03-15, 12-month anniversary 2027-03-15.
-    (evalArt414_6To414_7IssuanceAmendmentAndRejection
+    (evalArt414s6To414s7IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_6_1_to_5 .occasionalCertifiedConsignee12MonthsArt414_6_5 (some (ymd 2026 3 2))
         (some (ymd 2026 3 15)) (some false) (some true)⟩ =
       .value ⟨.issuedValid12MonthsFromIssuanceDateArt414_6_5, .issuedWithin30DayTermArt414_6_1,
         .determined (ymd 2026 4 2), .determined (ymd 2027 3 15), .notApplicable⟩) ∧
     -- 4. HG pct. 136^3(6)(b): identification change registered 2026-06-01, request filed on the last day 2026-07-02.
-    (evalArt414_6To414_7IssuanceAmendmentAndRejection
+    (evalArt414s6To414s7IssuanceAmendmentAndRejection
       ⟨.amendmentOnRequestArt414_6_6_8 (.holderIdentificationChangePct136_3_6_b (some (ymd 2026 6 1))
         (some (ymd 2026 7 2)) (some true))⟩ =
       .value ⟨.amendmentRequestCompliantValidFromNewIssuanceDatePct136_3_8, .notApplicable, .notApplicable,
         .notApplicable, .determined (ymd 2026 7 2)⟩) ∧
     -- 5. Art. 414^8(1)(c): movement ended 2026-06-12 (Fri) -> next working day 2026-06-15 (Mon)
-    (evalArt414_8OngoingObligationsAndLocations
+    (evalArt414s8OngoingObligationsAndLocations
       ⟨some true, some true, some (ymd 2026 6 12), some (ymd 2026 6 15), some true, some true, .unchanged, some false⟩ =
       .value ⟨.compliantArt414_8, .determined (ymd 2026 6 15)⟩) ∧
     -- 6. Art. 414^10(2): notice 2026-04-01 leaves 60 full days before a surrender on 2026-06-01.
-    (evalArt414_10RevocationNoticeAndService
+    (evalArt414s10RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_10_1_c (some (ymd 2026 4 1)) (some (ymd 2026 6 1)),
        .anafSpvElectronicService (some (ymd 2026 6 1))⟩ =
       .value ⟨.voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_10_2, .determined (ymd 2026 6 1),
               .appealableUnderTitleViiiCpfArt414_10_4⟩) ∧
     -- 7. The same notice is short for a surrender one day earlier, and a served decision stays appealable.
-    (evalArt414_10RevocationNoticeAndService
+    (evalArt414s10RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_10_1_c (some (ymd 2026 4 1)) (some (ymd 2026 5 31)),
        .anafSpvElectronicService (some (ymd 2026 5 31))⟩ =
       .value ⟨.voluntarySurrenderNoticeShortOf60DaysArt414_10_2, .determined (ymd 2026 5 31),

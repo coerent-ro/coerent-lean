@@ -121,7 +121,7 @@ def validateArt489Quota (qOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict
         else .value (some q)
 
 /-- Resolve the positive `Art. 491` cumulative inflation multiplier of a fiscal year from `localFeeFirstCoveredYear`. -/
-def resolveArt491Factor (ctx : LocalTaxContext) : Verdict Rat :=
+def evalArt491Factor (ctx : LocalTaxContext) : Verdict Rat :=
   if ctx.fiscalYear < localFeeFirstCoveredYear then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
   else
     match ctx.cumulativeIndexFactor with
@@ -149,12 +149,12 @@ def validateCouncilRateWithArt489 (code : Nat) (lo hi : Rat)
 /-- Resolve a local-council fixed-leu rate within an `Art. 491(1)`-indexed statutory band `[baseLo, baseHi]`
     and the `Art. 489(1)–(2)` additional quota (`art489MaxQuotaForYear`). A council that adopts no indexation owes
     the indexed maximum (`localFeeFirstCoveredYear`). -/
-def resolveIndexedBandRate (code : Nat) (baseLo baseHi : Rat) (ctx : LocalTaxContext)
+def evalIndexedBandRate (code : Nat) (baseLo baseHi : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat) : Verdict Rat :=
   inLocalFeeYear ctx.fiscalYear <|
   if baseLo < 0 || baseHi < baseLo then .blocked (.conflict code 491)
   else Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun _ =>
-    Core.Verdict.bind (resolveArt491Factor ctx) fun factor =>
+    Core.Verdict.bind (evalArt491Factor ctx) fun factor =>
       let lo := indexedLevel ctx.fiscalYear (baseLo * factor)
       let hi := indexedLevel ctx.fiscalYear (baseHi * factor)
       match ctx.hclAdoptedIndexation with
@@ -164,13 +164,13 @@ def resolveIndexedBandRate (code : Nat) (baseLo baseHi : Rat) (ctx : LocalTaxCon
           validateCouncilRateWithArt489 code lo hi ctx.hclAdditionalQuotaRate hclRateOpt ctx.fiscalYear
 
 /-- Resolve a local-council fixed-leu rate bounded by an `Art. 491(1)`-indexed upper cap `[0, baseCap]`. -/
-def resolveIndexedCappedRate (code : Nat) (baseCap : Rat) (ctx : LocalTaxContext)
+def evalIndexedCappedRate (code : Nat) (baseCap : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat) : Verdict Rat :=
-  resolveIndexedBandRate code 0 baseCap ctx hclRateOpt
+  evalIndexedBandRate code 0 baseCap ctx hclRateOpt
 
 /-- Validate a local-council percentage rate (NOT indexed by `Art. 491`, MAY carry a versioned `Art. 489(1)–(2)`
     additional quota of up to `+100%`). -/
-def resolvePercentRateWithArt489 (code : Nat) (lo hi : Rat)
+def evalPercentRateWithArt489 (code : Nat) (lo hi : Rat)
     (qOpt : Option Rat) (hclRateOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict Rat :=
   inLocalFeeYear fiscalYear <|
   if lo < 0 || hi < lo then .blocked (.conflict code code)
@@ -201,7 +201,7 @@ deriving DecidableEq, Repr
 
 /-- Apply an explicit versioned `Art. 489(1)–(2)` local additional surcharge to an unrounded `*Exact`
     local fee/tax (analytical unrounded value). -/
-def applyArt489SurchargeExact (baseTaxExact : Rat) (additionalQuotaRate : Rat)
+def evalArt489SurchargeExact (baseTaxExact : Rat) (additionalQuotaRate : Rat)
     (fiscalYear : Nat := 2026) : Verdict Rat :=
   inLocalFeeYear fiscalYear <|
   if baseTaxExact < 0 then .blocked (.conflict 489 489)
@@ -212,7 +212,7 @@ def applyArt489SurchargeExact (baseTaxExact : Rat) (additionalQuotaRate : Rat)
 /-- Apply an explicit versioned `Art. 489(1)–(2)` local additional surcharge following `HG 1/2016
     Titlul IX pct. 11 lit. n) (ii)–(iv)`: truncates the intermediate base to 2 decimal places (`trunc2Decimals`)
     before applying `(1 + q)` and rounding half-up to whole lei, while preserving the exact analytical value! -/
-def applyArt489SurchargePayable (baseTaxExact : Rat) (additionalQuotaRate : Rat)
+def evalArt489SurchargePayable (baseTaxExact : Rat) (additionalQuotaRate : Rat)
     (fiscalYear : Nat := 2026) : Verdict SurchargedClaimResult :=
   inLocalFeeYear fiscalYear <|
   if baseTaxExact < 0 then .blocked (.conflict 489 489)
@@ -460,7 +460,7 @@ structure Art489_1_2Result where
     tax adoption (distinguishing Bucharest CGMB vs local councils), 3-working-day communication
     chronology check, mandatory check of prior suspensions under other laws, protected payments,
     and resumption upon proof. -/
-def evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension (f : Art489_1_2Facts) :
+def evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension (f : Art489_1_2Facts) :
     Verdict Art489_1_2Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none, none⟩
@@ -688,7 +688,7 @@ structure Art490To493Result where
     disciplinary liability), and Art. 493(4) & (7) (ticketing technical-norm breaches 325-1,578 lei,
     +300% for legal persons, half-up Art. 491 indexation, explicit negative-inflation handling, and
     `none` fine amounts when no contravention occurred). -/
-def evalArt490_492And493CompetenceAndContraventionRegime (f : Art490To493Facts) :
+def evalArt490To492And493CompetenceAndContraventionRegime (f : Art490To493Facts) :
     Verdict Art490To493Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
@@ -1012,7 +1012,7 @@ theorem art489_1_judicial_stamp_duty_always_excluded
     compliant regardless of `appliesTo2027AndInterimReviewDone` (no second-year review required). -/
 theorem art489_1_1_one_year_scheme_never_requires_2027_review
     (rev2027 : Option Bool) (planned rec : Option Nat) :
-    evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension
+    evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.localReliefSchemeArt489_1_1_2_3_4
         (some true) (some 1) (some (ymd 2025 12 18)) rev2027 (some true) planned rec⟩ =
       .value ⟨.reliefSchemeCompliant5PctCapExemptHg323Or395Art489_1_4,
@@ -1031,7 +1031,7 @@ theorem art491_1_carved_out_taxes_always_excluded
 /-- **U4 (`Art. 493(1)-(2)`)**: Simultaneous criminal offence and Title IX contravention is universally
     blocked under Art. 493(2)'s mutual-exclusion carve-out. -/
 theorem art493_1_2_criminal_and_contravention_conflict (disc : Option Bool) :
-    evalArt490_492And493CompetenceAndContraventionRegime
+    evalArt490To492And493CompetenceAndContraventionRegime
       ⟨.liabilityAndOg2_2001RegimeArt493_1_8 (some true) (some true) disc⟩ =
       .blocked (.conflict 49311 49311) := by
   rfl
@@ -1107,28 +1107,28 @@ theorem reg_art489_neglected_500pct :
   decide +kernel
 
 theorem reg_art489_1_one_year_scheme_compliant_without_2027_review :
-    evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension
+    evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.localReliefSchemeArt489_1_1_2_3_4
         (some true) (some 1) (some (ymd 2025 12 18)) (some false) (some false) (some 40000) (some 1000000)⟩ =
       .value ⟨.reliefSchemeCompliantWithin5PctCapArt489_1, some 50000, none, none⟩ := by
   decide +kernel
 
 theorem reg_art489_2_3_working_days_communication :
-    evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension
+    evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some false) (some true) (some (ymd 2025 12 18)) (some (ymd 2025 12 23))⟩ =
       .value ⟨.adoption2026AndCommunicationTimelyArt489_2_1_2,
               none, some (ymd 2025 12 23), none⟩ := by
   decide +kernel
 
 theorem reg_art489_2_cgmb_bucharest_distinguished :
-    evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension
+    evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some true) (some true) (some (ymd 2025 12 18)) (some (ymd 2025 12 23))⟩ =
       .value ⟨.cgmbBucharestAdoption2026AndCommunicationTimelyArt489_2_1_2,
               none, some (ymd 2025 12 23), none⟩ := by
   decide +kernel
 
 theorem reg_art489_2_reverse_chronology_blocked :
-    evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension
+    evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some false) (some true) (some (ymd 2025 12 20)) (some (ymd 2025 12 1))⟩ =
       .blocked (.conflict 48921 48921) := by
   decide +kernel
@@ -1140,7 +1140,7 @@ theorem reg_art491_omitted_2025_indexation_fallback :
   decide +kernel
 
 theorem reg_art493_ticketing_legal_person_indexed :
-    evalArt490_492And493CompetenceAndContraventionRegime
+    evalArt490To492And493CompetenceAndContraventionRegime
       ⟨.ticketingBreachAndFineIndexationArt493_4_7 (some true) (some true) (some (10 : Rat))⟩ =
       .value ⟨.ticketingContraventionFineBandAndIndexedLimitsComputedArt493_4_7,
               some 143000, some 694320⟩ := by
@@ -1206,7 +1206,7 @@ open RoFiscal.Core
 /-- `Art. 489(2), (4)-(5)` local additional (`≤ 100%`) and neglected-property (`≤ 500%`) surcharges (`D16`).
     NOTE (`HG 1/2016 pct. 11 lit. n) (ii), (iv)`, Opus `N2`): callers composing intermediate calculations MUST pass
     an unrounded `*Exact` `baseTax` and apply whole-leu `roundHalfUpLei` ONCE AFTER the Art. 489 surcharge. -/
-def applyArt489Surcharge (baseTax : Rat) (additionalRate : Rat) (neglectedRate : Rat) : Verdict Rat :=
+def evalArt489Surcharge (baseTax : Rat) (additionalRate : Rat) (neglectedRate : Rat) : Verdict Rat :=
   if baseTax < 0 then .blocked (.conflict 489 489)
   else if additionalRate < 0 || 1 < additionalRate then .blocked (.conflict 4892 4892)
   else if neglectedRate < 0 || 5 < neglectedRate then .blocked (.conflict 4894 4895)

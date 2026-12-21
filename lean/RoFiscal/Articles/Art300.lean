@@ -20,7 +20,7 @@ def fkArt300ProRataEntitlement : FactKey := .transitionalAct 30001
 def fkProRataZeroTurnover      : FactKey := .transitionalAct 30010
 
 export RoFiscal.Articles.VatSpecial
-  (art305DeMinimisRepealDay art305FormerDeMinimisBani applyArt305DeMinimis)
+  (art305DeMinimisRepealDay art305FormerDeMinimisExactBani applyArt305DeMinimis)
 
 end RoFiscal.Articles.TitleVII
 
@@ -38,9 +38,9 @@ def ceilProRataPct300 (num den : Nat) : Option Nat :=
     verified Romanian holiday calendar (`2025..2032`). -/
 private def effectiveD300Deadline (year : Int) (month dom : Nat) : Verdict Day :=
   if month == 12 && dom == 25 then
-    prevWorkingDayVerdict (ymd year 12 21)
+    evalPrevWorkingDayVerdict (ymd year 12 21)
   else
-    nextWorkingDayVerdict (ymd year month dom)
+    evalNextWorkingDayVerdict (ymd year month dom)
 
 /-!
 ## 1. Mixed-Regime & Partially Taxable Status (`Art. 300(1)-(2)` & `HG 1/2016 pct. 70(1)`)
@@ -274,7 +274,7 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
                           .value ⟨.noArt305AdjustmentDue, some 0, some 0, false⟩
                         else
                           let belowFormerDeMinimis : Bool :=
-                            -TitleVII.art305FormerDeMinimisBani < rawAdj && rawAdj < TitleVII.art305FormerDeMinimisBani
+                            -RoFiscal.Articles.VatSpecial.art305FormerDeMinimisExactBani < rawAdj && rawAdj < RoFiscal.Articles.VatSpecial.art305FormerDeMinimisExactBani
                           let finalAdjOpt : Option Rat :=
                             if ey ≤ 2023 then
                               some (TitleVII.applyArt305DeMinimis (ymd (ey : Int) 12 31) rawAdj)
@@ -356,7 +356,7 @@ structure TurnoverLine300 where
 deriving DecidableEq, Repr
 
 /-- `HG 1/2016 Titlul VII pct. 70(4)`: cumulative 3-factor test for whether an operation is incidental. -/
-def TurnoverLine300.isIncidentalHG70_4 (r : TurnoverLine300) : Bool :=
+def TurnoverLine300.isIncidentalHg70_4 (r : TurnoverLine300) : Bool :=
   r.limitedTechAndStaffResources && r.notDirectlyLinkedToMainActivity && r.insignificantPurchasesAndVat
 
 inductive ProRataComputationStatus300 where
@@ -390,7 +390,7 @@ private def aggregateLines300 (year : Int) (lines : List TurnoverLine300)
     if r.generalChargeDay < ymd year 1 1 || r.generalChargeDay > ymd year 12 31 then
       (num, den, hasDisputed)
     else
-      let inc := r.isIncidentalHG70_4
+      let inc := r.isIncidentalHg70_4
       let (included, disputed) : Bool × Bool :=
         match r.kind with
         | .ordinarySupply => (true, false)

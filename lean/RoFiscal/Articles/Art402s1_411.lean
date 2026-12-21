@@ -13,7 +13,7 @@ open RoFiscal.Articles.Art401_417
 /-!
 ## 0. Pinned Statutory Leaves
 The 36 active paragraphs of Arts. 402^1-406, 408-411 and the 7 paragraphs of Arts. 402 and 407 they rely on.
-(Arts. 336, 395 and 401 are pinned in `titleVIII_gold_cites`.)
+(Arts. 336, 395 and 401 are pinned in `titleVIII_cites`.)
 -/
 
 def art402s1_411_cites : List Cite := [
@@ -154,7 +154,7 @@ private def resolveArt402_1Forwarding (otherMs : Option Bool) : Art402_1Forwardi
     discrepancy notification, and abandoned-export non-exit notifications triggering Art. 402(9)
     cancellation or Art. 402(10) destination change. A movement under `Art. 401(2)(a)(3)` completes only
     when the goods leave the EU (`Art. 401(8)(2)`), so "completed" contradicts "no longer leaving". -/
-def evalArt402_1ExportEadProcessing (f : Art402_1ExportEadFacts) : Verdict Art402_1ExportEadResult :=
+def evalArt402s1ExportEadProcessing (f : Art402_1ExportEadFacts) : Verdict Art402_1ExportEadResult :=
   match f.exportRoute with
   | .nonExportRoute =>
       .value ⟨.notApplicableNonExportRoute, .notApplicableNonExportRoute, .notTriggered⟩
@@ -938,11 +938,11 @@ def evalArt411SimplifiedCustomsSuspension (f : Art411SimplifiedCustomsFacts) :
     pre-start movements to Art. 402(9) cancellation and in-progress movements to Art. 402(10) redirection. -/
 theorem art402_1_abandoned_export_actions
     (otherMs arc : Option Bool) (ver : Art402_1DataMatchStatus) :
-    evalArt402_1ExportEadProcessing
+    evalArt402s1ExportEadProcessing
       ⟨.euExitArt401_2_a_3, otherMs, arc, ver, .goodsNoLongerLeavingEu .notYetBegunArt401_7⟩ =
       .value ⟨.abandonedExportMustCancelEadArt402_9, resolveArt402_1Forwarding otherMs,
               .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5⟩ ∧
-    evalArt402_1ExportEadProcessing
+    evalArt402s1ExportEadProcessing
       ⟨.exitOfficeExternalTransitArt401_2_a_5, otherMs, arc, ver, .goodsNoLongerLeavingEu .inProgress⟩ =
       .value ⟨.abandonedExportMustRedirectArt402_10, resolveArt402_1Forwarding otherMs,
               .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5⟩ := by

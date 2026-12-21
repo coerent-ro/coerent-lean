@@ -1651,14 +1651,45 @@ def compare(before, after, names):
                             return True
         return False
 
+    def uses_with_private(user, used):
+        """Whether compiled `user` depends on `used` directly or through private helpers in the same module."""
+        if uses(user, used):
+            return True
+        compiled = after["declarations"].get(user)
+        if compiled is None:
+            return False
+        mod = compiled.get("module")
+        if not mod:
+            return False
+        prefix = f"_private.{mod}.0."
+        seen = set()
+        stack = [c for c in compiled["used_consts"] if c.startswith(prefix)]
+        while stack:
+            helper = stack.pop()
+            if helper in seen:
+                continue
+            seen.add(helper)
+            hdecl = after["declarations"].get(helper)
+            if hdecl is None:
+                continue
+            for dep in hdecl["used_consts"]:
+                if user_name(dep) == used:
+                    return True
+                if dep.startswith(prefix) and dep not in seen:
+                    stack.append(dep)
+        return False
+
     yield from differences("graph node", nodes(before["graph"], True), nodes(after["graph"], False))
     renamed_edges = Counter(
         ((names.modules.get(am, am), names.name(a)), (names.modules.get(bm, bm), names.name(b)))
         for (am, a), (bm, b) in before["graph"]["edges"]
     )
     edges = Counter(((am, a), (bm, b)) for (am, a), (bm, b) in after["graph"]["edges"])
-    for edge in sorted((renamed_edges - edges).elements()):
-        yield f"graph edge removed: {edge}"
+    for (user_mod, user), (used_mod, used) in sorted((renamed_edges - edges).elements()):
+        if not uses(user, used, user_mod, used_mod):
+            yield f"note: the source graph drops the false edge {user} -> {used}, which the compiled {user} never had"
+        else:
+            yield f"graph edge removed: {((user_mod, user), (used_mod, used))}"
     for (user_mod, user), (used_mod, used) in sorted((edges - renamed_edges).elements()):
         if uses(user, used, user_mod, used_mod):
             yield f"note: the source graph gains the edge {user} -> {used}, which the compiled {user} has: the new name is no longer ambiguous in the text"
@@ -1741,7 +1772,7 @@ def compare(before, after, names):
     yield from differences("catalog dependencies.tsv declaration", list(paths_before), list(paths_after))
     for helper in sorted(paths_before.keys() & paths_after.keys()):
         was, now = paths_before[helper], paths_after[helper]
-        if was != now and uses(was[0], helper) and uses(now[0], helper):
+        if was != now and uses_with_private(was[0], helper) and uses_with_private(now[0], helper):
             yield f"note: dependencies.tsv reaches {helper} through {now[0]} of {now[1]}, before through {was[0]} of {was[1]}: both call it, the table takes the first in name order"
         elif was != now:
             yield f"catalog dependencies.tsv: {helper} is reached through {now}, expected {was}"

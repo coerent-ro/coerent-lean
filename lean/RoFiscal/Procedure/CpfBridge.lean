@@ -18,7 +18,7 @@ def cpfRawSha256 : Nat :=
 
 /-- Exact SHA-256 of the pinned `legislatie.just.ro/Public/DetaliiDocument/175630` Codul civil snapshot
     (`data/raw/batch_d/legislatie_just_ro_175630_legea_287_2009_codul_civil.html`, `Legea nr. 287/2009`). -/
-def codulCivilRawSha256 : Nat :=
+def civilCodeRawSha256 : Nat :=
   0xebd475dcbd05b382ce50134b960d25f9d9146af01e7a4d81cdadc21f875e04d0
 
 /-- Exact SHA-256 of `CPF Art. 3` (`id_artA84`, `cpf_207_2015.json`), establishing that where CPF is silent
@@ -32,7 +32,7 @@ def cpfArt3TextSha : Nat :=
     UTF-8 NFC): `"Articolul 2.534 Efectele suspendării prescripţiei (1) ... (2) Prescripţia nu se
     va împlini mai înainte de expirarea unui termen de 6 luni de la data când suspendarea a
     încetat, ..."` (`BUG-11`). -/
-def codulCivilArt2534TextSha : Nat :=
+def civilCodeArt2534TextSha : Nat :=
   0x43576b990739ae69a4953fd981840fa4168f13fa3e97ec39c8101cb57b4385d7
 
 /-- Latest amendment date recorded in `data/processed/cpf_207_2015.json` metadata (`2026-08-08`). -/
@@ -174,7 +174,7 @@ def isNonWorkingDay (d : Day) (holidays : List Day) : Bool :=
 
 /-- Statutory Romanian public holidays for 2025 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     including 6-7 Jan (Legea 52/2023) and Orthodox Easter (2025-04-20) / Pentecost (2025-06-08). -/
-def roHolidays2025 : List Day := [
+def roHolidaysYear1 : List Day := [
   ymd 2025 1 1,   -- Anul Nou (ziua 1)
   ymd 2025 1 2,   -- Anul Nou (ziua 2)
   ymd 2025 1 6,   -- Boboteaza
@@ -197,7 +197,7 @@ def roHolidays2025 : List Day := [
 /-- Statutory Romanian public holidays for 2026 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2026-04-12) and Pentecost (2026-05-31 / 2026-06-01; note 2026-06-01 coincides
     with Ziua Copilului, giving 16 distinct calendar dates). -/
-def roHolidays2026 : List Day := [
+def roHolidaysYear2 : List Day := [
   ymd 2026 1 1,   -- Anul Nou (ziua 1)
   ymd 2026 1 2,   -- Anul Nou (ziua 2)
   ymd 2026 1 6,   -- Boboteaza
@@ -218,7 +218,7 @@ def roHolidays2026 : List Day := [
 
 /-- Statutory Romanian public holidays for 2027 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2027-05-02) and Pentecost (2027-06-20 / 2027-06-21). -/
-def roHolidays2027 : List Day := [
+def roHolidaysYear3 : List Day := [
   ymd 2027 1 1,   -- Anul Nou (ziua 1)
   ymd 2027 1 2,   -- Anul Nou (ziua 2)
   ymd 2027 1 6,   -- Boboteaza
@@ -240,7 +240,7 @@ def roHolidays2027 : List Day := [
 
 /-- Statutory Romanian public holidays for 2028 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2028-04-16) and Pentecost (2028-06-04 / 2028-06-05). -/
-def roHolidays2028 : List Day := [
+def roHolidaysYear4 : List Day := [
   ymd 2028 1 1,   -- Anul Nou (ziua 1)
   ymd 2028 1 2,   -- Anul Nou (ziua 2)
   ymd 2028 1 6,   -- Boboteaza
@@ -262,7 +262,7 @@ def roHolidays2028 : List Day := [
 
 /-- Statutory Romanian public holidays for 2029 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2029-04-08) and Pentecost (2029-05-27 / 2029-05-28). -/
-def roHolidays2029 : List Day := [
+def roHolidaysYear5 : List Day := [
   ymd 2029 1 1,   -- Anul Nou (ziua 1)
   ymd 2029 1 2,   -- Anul Nou (ziua 2)
   ymd 2029 1 6,   -- Boboteaza
@@ -284,7 +284,7 @@ def roHolidays2029 : List Day := [
 
 /-- Statutory Romanian public holidays for 2030 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2030-04-28) and Pentecost (2030-06-16 / 2030-06-17). -/
-def roHolidays2030 : List Day := [
+def roHolidaysYear6 : List Day := [
   ymd 2030 1 1,   -- Anul Nou (ziua 1)
   ymd 2030 1 2,   -- Anul Nou (ziua 2)
   ymd 2030 1 6,   -- Boboteaza
@@ -307,7 +307,7 @@ def roHolidays2030 : List Day := [
 /-- Statutory Romanian public holidays for 2031 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2031-04-13) and Pentecost (2031-06-01 / 2031-06-02; note 2031-06-01 coincides
     with Ziua Copilului, giving 16 distinct calendar dates). -/
-def roHolidays2031 : List Day := [
+def roHolidaysYear7 : List Day := [
   ymd 2031 1 1,   -- Anul Nou (ziua 1)
   ymd 2031 1 2,   -- Anul Nou (ziua 2)
   ymd 2031 1 6,   -- Boboteaza
@@ -328,7 +328,7 @@ def roHolidays2031 : List Day := [
 
 /-- Statutory Romanian public holidays for 2032 under Legea nr. 53/2003 (Codul muncii) Art. 139 alin. (1),
     with Orthodox Easter (2032-05-02) and Pentecost (2032-06-20 / 2032-06-21). -/
-def roHolidays2032 : List Day := [
+def roHolidaysYear8 : List Day := [
   ymd 2032 1 1,   -- Anul Nou (ziua 1)
   ymd 2032 1 2,   -- Anul Nou (ziua 2)
   ymd 2032 1 6,   -- Boboteaza
@@ -348,18 +348,18 @@ def roHolidays2032 : List Day := [
   ymd 2032 12 26  -- Craciunul (ziua 2)
 ]
 
-def roHolidays2025_2026 : List Day :=
-  roHolidays2025 ++ roHolidays2026
+def roHolidaysTwoYearSpan : List Day :=
+  roHolidaysYear1 ++ roHolidaysYear2
 
-def roHolidays2025_2027 : List Day :=
-  roHolidays2025 ++ roHolidays2026 ++ roHolidays2027
+def roHolidaysThreeYearSpan : List Day :=
+  roHolidaysYear1 ++ roHolidaysYear2 ++ roHolidaysYear3
 
 /-- Combined statutory Romanian public holidays for 2025-2032 (Codul muncii Art. 139 alin. (1)),
     covering the full 5-year prescription horizon through FY 2026 -> 2032. -/
-def roHolidays2025_2032 : List Day :=
-  roHolidays2025 ++ roHolidays2026 ++ roHolidays2027 ++
-  roHolidays2028 ++ roHolidays2029 ++ roHolidays2030 ++
-  roHolidays2031 ++ roHolidays2032
+def roHolidaysFullSpan : List Day :=
+  roHolidaysYear1 ++ roHolidaysYear2 ++ roHolidaysYear3 ++
+  roHolidaysYear4 ++ roHolidaysYear5 ++ roHolidaysYear6 ++
+  roHolidaysYear7 ++ roHolidaysYear8
 
 /-- Structurally terminating forward-roll helper (CPF Art. 75 + CPC Art. 181 alin. (2)). -/
 def nextWorkingDayAux : Nat → Day → List Day → Day
@@ -438,11 +438,11 @@ theorem prevWorkingDay_working_eq (d : Day) (holidays : List Day)
   rw [hf]
   simp [prevWorkingDayAux, h]
 
-/-- Earliest calendar day covered by `roHolidays2025_2032` (`2025-01-01`), also the first day the corpus
+/-- Earliest calendar day covered by `roHolidaysFullSpan` (`2025-01-01`), also the first day the corpus
     holds dated law text for. An earlier day answers `beforeCoverage` with this day. -/
 def holidayTableMinDay : Day := ymd 2025 1 1
 
-/-- Latest calendar day covered by `roHolidays2025_2032` (`2032-12-31`).
+/-- Latest calendar day covered by `roHolidaysFullSpan` (`2032-12-31`).
     Dates rolling onto or beyond `2033-01-01` cannot be reliably classified as working days
     without a verified post-2032 Romanian statutory holiday table (Codul muncii Art. 139 alin. (1)). -/
 def holidayTableMaxDay : Day := ymd 2032 12 31
@@ -455,7 +455,7 @@ def holidayTableBlocker (beforeTable : Bool) : Blocker :=
 
 /-- Range-guarded forward-roll helper (Opus C-7r): blocks with `holidayTableBlocker` whenever the input day
     or its forward-rolled working day falls outside `[2025-01-01, 2032-12-31]`. -/
-def nextWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+def evalNextWorkingDayVerdict (d : Day) (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let rolled := nextWorkingDay d holidays
   if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < rolled then
     .blocked (holidayTableBlocker (d < holidayTableMinDay))
@@ -464,7 +464,7 @@ def nextWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032)
 
 /-- Range-guarded backward-roll helper (CPF Art. 155(2) + Opus C-7r): blocks with `holidayTableBlocker`
     whenever the input day or its backward-rolled working day falls outside `[2025-01-01, 2032-12-31]`. -/
-def prevWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+def evalPrevWorkingDayVerdict (d : Day) (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let rolled := prevWorkingDay d holidays
   if d < holidayTableMinDay || holidayTableMaxDay < d || rolled < holidayTableMinDay then
     .blocked (holidayTableBlocker (d < holidayTableMinDay || rolled < holidayTableMinDay))
@@ -473,43 +473,43 @@ def prevWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032)
 
 /-- Universal C-7r guard: any date strictly after `2032-12-31` is blocked rather than silently
     rolled against an empty post-2032 holiday table. -/
-theorem nextWorkingDayVerdict_blocked_past_2032 (d : Day) (holidays : List Day := roHolidays2025_2032)
+theorem nextWorkingDayVerdict_blocked_past_2032 (d : Day) (holidays : List Day := roHolidaysFullSpan)
     (h : holidayTableMaxDay < d) :
-    nextWorkingDayVerdict d holidays = .blocked (.missing [.historicalText 139 1]) := by
+    evalNextWorkingDayVerdict d holidays = .blocked (.missing [.historicalText 139 1]) := by
   have hlt : holidayTableMinDay < holidayTableMaxDay := by decide +kernel
   have hmin : ¬ d < holidayTableMinDay := fun h' => Int.lt_irrefl d (Int.lt_trans h' (Int.lt_trans hlt h))
-  unfold nextWorkingDayVerdict holidayTableBlocker
+  unfold evalNextWorkingDayVerdict holidayTableBlocker
   simp [h, hmin]
 
 /-- Universal lower-bound guard: any date strictly before `2025-01-01` answers `beforeCoverage 2025-01-01`
     rather than being rolled against a holiday table the corpus does not date. -/
-theorem nextWorkingDayVerdict_before_coverage (d : Day) (holidays : List Day := roHolidays2025_2032)
+theorem nextWorkingDayVerdict_before_coverage (d : Day) (holidays : List Day := roHolidaysFullSpan)
     (h : d < holidayTableMinDay) :
-    nextWorkingDayVerdict d holidays = .blocked (.beforeCoverage holidayTableMinDay) := by
-  unfold nextWorkingDayVerdict holidayTableBlocker
+    evalNextWorkingDayVerdict d holidays = .blocked (.beforeCoverage holidayTableMinDay) := by
+  unfold evalNextWorkingDayVerdict holidayTableBlocker
   simp [h]
 
 /-- `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)` free-day rule for day-counted deadlines:
     excludes both the starting day and the terminal day (`baseDay + n + 1`), then rolls forward
-    to the next working day via `nextWorkingDayVerdict`.
+    to the next working day via `evalNextWorkingDayVerdict`.
     Coverage is checked on the target day only; use `cpcFreeDaysDeadlineVerdict` when a
     communication day before `2025-01-01` must also be rejected as `beforeCoverage`. -/
 def freeDaysDeadline (baseDay : Day) (n : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int)) holidays
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  evalNextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int)) holidays
 
 /-- Holiday-table-guarded `Verdict` free-day deadline (`CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)`):
     the period runs from `commDay`, so a communication before `2025-01-01` answers `beforeCoverage 2025-01-01`
     even when `commDay + freeDays + 1` falls inside `[2025-01-01, 2032-12-31]`. -/
 def cpcFreeDaysDeadlineVerdict (commDay : Day) (freeDays : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   if commDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else nextWorkingDayVerdict (commDay + (freeDays : Int) + 1) holidays
+  else evalNextWorkingDayVerdict (commDay + (freeDays : Int) + 1) holidays
 
 /-- When the anchor day is within coverage (`2025-01-01` or later), the two free-day deadline
     operators agree identically. -/
 theorem cpcFreeDaysDeadlineVerdict_eq_freeDaysDeadline_of_covered
-    (d : Day) (n : Nat) (holidays : List Day := roHolidays2025_2032)
+    (d : Day) (n : Nat) (holidays : List Day := roHolidaysFullSpan)
     (hcov : holidayTableMinDay ≤ d) :
     cpcFreeDaysDeadlineVerdict d n holidays = freeDaysDeadline d n holidays := by
   have hnot : ¬ d < holidayTableMinDay := Int.not_lt.mpr hcov
@@ -542,12 +542,12 @@ protected theorem addWorkingDays_ge : ∀ (n : Nat) (d : Day) (holidays : List D
       have ih := RoFiscal.Procedure.CpfBridge.addWorkingDays_ge k (nextWorkingDay (d + 1) holidays) holidays
       grind
 
-/-- Range-guarded working-day addition over `roHolidays2025_2032` (`[2025-01-01, 2032-12-31]`):
+/-- Range-guarded working-day addition over `roHolidaysFullSpan` (`[2025-01-01, 2032-12-31]`):
     a start before `2025-01-01` answers `beforeCoverage 2025-01-01`; a start or computed deadline after
     `2032-12-31` blocks with `.missing [.historicalText 139 1]`. Qualified (`protected`) to avoid
     colliding with local article helpers when `RoFiscal.Procedure.CpfBridge` is opened unqualified. -/
 protected def addWorkingDaysVerdict (d : Day) (n : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let res := addWorkingDays d n holidays
   if d < holidayTableMinDay || holidayTableMaxDay < res then
     .blocked (holidayTableBlocker (d < holidayTableMinDay))
@@ -557,7 +557,7 @@ protected def addWorkingDaysVerdict (d : Day) (n : Nat)
 /-- Because `d ≤ addWorkingDays d n holidays`, an explicit upper-bound check on `d` is redundant
     and yields the exact same verdict for every `d`, `n`, and `holidays`. -/
 protected theorem addWorkingDaysVerdict_eq_with_start_upper_check
-    (d : Day) (n : Nat) (holidays : List Day := roHolidays2025_2032) :
+    (d : Day) (n : Nat) (holidays : List Day := roHolidaysFullSpan) :
     RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d n holidays =
       let res := addWorkingDays d n holidays
       if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < res then
@@ -578,13 +578,13 @@ protected theorem addWorkingDaysVerdict_eq_with_start_upper_check
   rw [hcond]
 
 protected theorem addWorkingDaysVerdict_before_coverage (d : Day) (n : Nat)
-    (holidays : List Day := roHolidays2025_2032) (h : d < holidayTableMinDay) :
+    (holidays : List Day := roHolidaysFullSpan) (h : d < holidayTableMinDay) :
     RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d n holidays = .blocked (.beforeCoverage holidayTableMinDay) := by
   unfold RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict holidayTableBlocker
   simp [h]
 
 protected theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat)
-    (holidays : List Day := roHolidays2025_2032)
+    (holidays : List Day := roHolidaysFullSpan)
     (hd : holidayTableMinDay ≤ d) (h : holidayTableMaxDay < d + (n : Int)) :
     RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d n holidays = .blocked (.missing [.historicalText 139 1]) := by
   unfold RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict
@@ -596,15 +596,15 @@ protected theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat
 
 /-- Central-budget statutory deadline roll (`CPF Art. 155(2)` + `CPF Art. 75` + `CPC Art. 181(2)`):
     - Any central-budget liability whose nominal due date falls on 25 December is pulled back to
-      21 December, or to the previous working day if 21 December is non-working (`prevWorkingDayVerdict`).
-    - All other due dates roll forward to the next working day (`nextWorkingDayVerdict`). -/
+      21 December, or to the previous working day if 21 December is non-working (`evalPrevWorkingDayVerdict`).
+    - All other due dates roll forward to the next working day (`evalNextWorkingDayVerdict`). -/
 def centralBudgetEffectiveDeadline (nominalDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let (y, m, dom) := Core.dayToYmd nominalDay
   if m == 12 && dom == 25 then
-    prevWorkingDayVerdict (ymd y 12 21) holidays
+    evalPrevWorkingDayVerdict (ymd y 12 21) holidays
   else
-    nextWorkingDayVerdict nominalDay holidays
+    evalNextWorkingDayVerdict nominalDay holidays
 
 /-- Kernel regressions for `centralBudgetEffectiveDeadline` (`CPF Art. 155(2)`):
     - 2025-12-25 pulls back to 2025-12-21 (Sunday) -> 2025-12-19 (Friday).
@@ -620,9 +620,9 @@ theorem centralBudgetEffectiveDeadline_dec25_2025_2026 :
     - For December (`month == 12`): January 25 of `year + 1` rolled to next working day.
     - For all other months: 25th of `month + 1` rolled to next working day. -/
 def following25WorkingDay (year month : Nat) : Verdict Day :=
-  if month == 11 then prevWorkingDayVerdict (ymd (year : Int) 12 21)
-  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
-  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
+  if month == 11 then evalPrevWorkingDayVerdict (ymd (year : Int) 12 21)
+  else if month == 12 then evalNextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
+  else evalNextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
 
 /-- Statutory D100 filing & payment regime selector (CPF Arts. 154-155, CF Arts. 41(1), 41(8), 56(1), OUG 153/2020 Arts. I(13), VI).
     Selecting the tax claim & payment system BEFORE rolling the date prevents conflating Q4 micro
@@ -724,7 +724,7 @@ def d100QuarterlyDueDate (taxYear : Int) (quarter : Nat) (holidays : List Day) :
     Scope: ordinary calendar-year filers; modified fiscal years follow Art. 42(2) (`d101ModifiedYearDueDate`)
     and special taxpayers (NGOs, agriculture, liquidation) follow Art. 41(5),(16)-(17). -/
 def d101AnnualDueDate (taxYear : Int) (underOUG153 : Bool := true)
-    (holidays : List Day := roHolidays2025_2032) : Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Day :=
   let nominal :=
     if 2026 ≤ taxYear then
       ymd (taxYear + 1) 6 25
@@ -740,7 +740,7 @@ def d101AnnualDueDate (taxYear : Int) (underOUG153 : Bool := true)
     deadline BACKWARD to 21 December (or the last preceding working day if 21 December is non-working).
     Returns `none` if `closeMonth ∉ {1..12}`. -/
 def d101ModifiedYearDueDate (closeYear : Int) (closeMonth : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Option Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Option Day :=
   if 1 ≤ closeMonth && closeMonth ≤ 12 then
     let totalMonths := closeMonth + 6
     let (dueY, dueM) :=
@@ -780,54 +780,54 @@ def assessmentDecisionDueDate (commYear : Int) (commMonth commDay : Nat) (holida
     outside `[2025-01-01, 2032-12-31]`; returns `.value none` for invalid periods or when no Q4 D100 exists
     (`.profitTaxQuarterlyArt41_1` period 4). -/
 def d100DueDateForRegimeVerdict (regime : D100Regime) (taxYear : Int) (period : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict (Option Day) :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict (Option Day) :=
   match regime with
   | .microOug153_2020 =>
       match period with
-      | 1 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 4 25) holidays)
-      | 2 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 7 25) holidays)
-      | 3 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 10 25) holidays)
+      | 1 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 4 25) holidays)
+      | 2 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 7 25) holidays)
+      | 3 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 10 25) holidays)
       | 4 =>
           if 2021 ≤ taxYear && taxYear ≤ 2025 then
-            Core.Verdict.map some (nextWorkingDayVerdict (ymd (taxYear + 1) 6 25) holidays)
+            Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 6 25) holidays)
           else
-            Core.Verdict.map some (nextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
+            Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
       | _ => .value none
   | .profitTaxQuarterlyArt41_1 =>
       match period with
-      | 1 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 4 25) holidays)
-      | 2 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 7 25) holidays)
-      | 3 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 10 25) holidays)
+      | 1 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 4 25) holidays)
+      | 2 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 7 25) holidays)
+      | 3 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 10 25) holidays)
       | _ => .value none
   | .profitAdvanceArt41_8 =>
       match period with
-      | 1 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 4 25) holidays)
-      | 2 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 7 25) holidays)
-      | 3 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 10 25) holidays)
-      | 4 => Core.Verdict.map some (prevWorkingDayVerdict (ymd taxYear 12 21) holidays)
+      | 1 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 4 25) holidays)
+      | 2 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 7 25) holidays)
+      | 3 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 10 25) holidays)
+      | 4 => Core.Verdict.map some (evalPrevWorkingDayVerdict (ymd taxYear 12 21) holidays)
       | _ => .value none
   | .regularQuarterly =>
       match period with
-      | 1 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 4 25) holidays)
-      | 2 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 7 25) holidays)
-      | 3 => Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear 10 25) holidays)
-      | 4 => Core.Verdict.map some (nextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
+      | 1 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 4 25) holidays)
+      | 2 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 7 25) holidays)
+      | 3 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 10 25) holidays)
+      | 4 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
       | _ => .value none
   | .monthlyWithholding =>
       if period == 11 then
-        Core.Verdict.map some (prevWorkingDayVerdict (ymd taxYear 12 21) holidays)
+        Core.Verdict.map some (evalPrevWorkingDayVerdict (ymd taxYear 12 21) holidays)
       else if period == 12 then
-        Core.Verdict.map some (nextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
+        Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
       else if 1 ≤ period && period ≤ 10 then
-        Core.Verdict.map some (nextWorkingDayVerdict (ymd taxYear (period + 1) 25) holidays)
+        Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear (period + 1) 25) holidays)
       else
         .value none
 
 /-- Range-guarded Verdict entrypoint for D100 due dates (defaults to `.monthlyWithholding` and
-    `roHolidays2025_2032`, so `d100DueDateVerdict 2033 3` checks March 2033 D100). -/
+    `roHolidaysFullSpan`, so `d100DueDateVerdict 2033 3` checks March 2033 D100). -/
 def d100DueDateVerdict (taxYear : Int) (period : Nat)
     (regime : D100Regime := .monthlyWithholding)
-    (holidays : List Day := roHolidays2025_2032) : Verdict (Option Day) :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict (Option Day) :=
   d100DueDateForRegimeVerdict regime taxYear period holidays
 
 /-- Range-guarded Verdict entrypoint for annual D101 due dates (Opus C-7r & C-4):
@@ -836,7 +836,7 @@ def d100DueDateVerdict (taxYear : Int) (period : Nat)
     Blocks with `.missing [.historicalText 139 1]` whenever the nominal or rolled due date falls
     outside `[2025-01-01, 2032-12-31]`. -/
 def d101DueDateVerdict (taxYear : Int) (underOUG153 : Bool := true)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let nominal :=
     if 2026 ≤ taxYear then
       ymd (taxYear + 1) 6 25
@@ -844,21 +844,21 @@ def d101DueDateVerdict (taxYear : Int) (underOUG153 : Bool := true)
       ymd (taxYear + 1) 6 25
     else
       ymd (taxYear + 1) 3 25
-  nextWorkingDayVerdict nominal holidays
+  evalNextWorkingDayVerdict nominal holidays
 
 /-- Range-guarded Verdict entrypoint for Art. 42(2) modified fiscal year D101 due dates (with CPF Art. 155(2)
     21 December backward roll whenever the 6th month following fiscal-year close is December). -/
 def d101ModifiedYearDueDateVerdict (closeYear : Int) (closeMonth : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict (Option Day) :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict (Option Day) :=
   if 1 ≤ closeMonth && closeMonth ≤ 12 then
     let totalMonths := closeMonth + 6
     let (dueY, dueM) :=
       if totalMonths ≤ 12 then (closeYear, totalMonths)
       else (closeYear + 1, totalMonths - 12)
     if dueM == 12 then
-      Core.Verdict.map some (prevWorkingDayVerdict (ymd dueY 12 21) holidays)
+      Core.Verdict.map some (evalPrevWorkingDayVerdict (ymd dueY 12 21) holidays)
     else
-      Core.Verdict.map some (nextWorkingDayVerdict (ymd dueY dueM 25) holidays)
+      Core.Verdict.map some (evalNextWorkingDayVerdict (ymd dueY dueM 25) holidays)
   else
     .value none
 
@@ -866,18 +866,18 @@ def d101ModifiedYearDueDateVerdict (closeYear : Int) (closeMonth : Nat)
     blocks with `.missing [.historicalText 139 1]` whenever the nominal or rolled due date falls
     outside `[2025-01-01, 2032-12-31]`. -/
 def d212AnnualDueDateVerdict (incomeYear : Int)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (ymd (incomeYear + 1) 5 25) holidays
+    (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
+  evalNextWorkingDayVerdict (ymd (incomeYear + 1) 5 25) holidays
 
 /-- Range-guarded Verdict entrypoint for CPF Art. 156(1) assessment decision due dates (Opus C-7r):
     blocks with `.missing [.historicalText 139 1]` whenever the nominal or rolled due date falls
     outside `[2025-01-01, 2032-12-31]`; returns `.value none` for invalid civil dates. -/
 def assessmentDecisionDueDateVerdict (commYear : Int) (commMonth commDay : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict (Option Day) :=
+    (holidays : List Day := roHolidaysFullSpan) : Verdict (Option Day) :=
   if validDate commYear commMonth commDay then
     let (nextY, nextM) := if commMonth == 12 then (commYear + 1, 1) else (commYear, commMonth + 1)
     let dueDayNum := if commDay ≤ 15 then 5 else 20
-    Core.Verdict.map some (nextWorkingDayVerdict (ymd nextY nextM dueDayNum) holidays)
+    Core.Verdict.map some (evalNextWorkingDayVerdict (ymd nextY nextM dueDayNum) holidays)
   else
     .value none
 
@@ -885,24 +885,24 @@ def assessmentDecisionDueDateVerdict (commYear : Int) (commMonth commDay : Nat)
 
 /-- Q4 2025 microenterprise covered by OUG 153/2020 Art. I(13)(b): due 2026-06-25 (Thursday, working day). -/
 theorem d100_micro_oug153_2025_Q4_due :
-    d100DueDateForRegime .microOug153_2020 2025 4 roHolidays2025_2026 = some (ymd 2026 6 25) := by
+    d100DueDateForRegime .microOug153_2020 2025 4 roHolidaysTwoYearSpan = some (ymd 2026 6 25) := by
   decide +kernel
 
 /-- Q4 2025 ordinary calendar-year profit-tax advance (CF Art. 41(8) + CPF Art. 155(2)):
     nominal 25 Dec -> 21 Dec (Sunday) rolls BACKWARD to 2025-12-19 (Friday). -/
 theorem d100_profitAdvance_2025_Q4_due :
-    d100DueDateForRegime .profitAdvanceArt41_8 2025 4 roHolidays2025_2026 = some (ymd 2025 12 19) := by
+    d100DueDateForRegime .profitAdvanceArt41_8 2025 4 roHolidaysTwoYearSpan = some (ymd 2025 12 19) := by
   decide +kernel
 
 /-- Q4 2026 ordinary calendar-year profit-tax advance (CF Art. 41(8) + CPF Art. 155(2)):
     nominal 25 Dec -> 2026-12-21 (Monday, working day). -/
 theorem d100_profitAdvance_2026_Q4_due :
-    d100DueDateForRegime .profitAdvanceArt41_8 2026 4 roHolidays2025_2026 = some (ymd 2026 12 21) := by
+    d100DueDateForRegime .profitAdvanceArt41_8 2026 4 roHolidaysTwoYearSpan = some (ymd 2026 12 21) := by
   decide +kernel
 
 /-- Q4 2025 regular quarterly D100 (without OUG 153 or Art. 41(8)): 2026-01-25 (Sun) rolls forward to 2026-01-26 (Mon). -/
 theorem d100_regular_2025_Q4_due :
-    d100DueDateForRegime .regularQuarterly 2025 4 roHolidays2025_2026 = some (ymd 2026 1 26) := by
+    d100DueDateForRegime .regularQuarterly 2025 4 roHolidaysTwoYearSpan = some (ymd 2026 1 26) := by
   decide +kernel
 
 /-- Invalid quarter regression: `quarter = 0` and `quarter = 5` are rejected (`none`) across ALL quarterly regimes. -/
@@ -925,45 +925,45 @@ theorem d100_invalid_months_rejected (taxYear : Int) (holidays : List Day) :
 
 /-- Q1 2026 D100: 2026-04-25 (Saturday) rolls forward to 2026-04-27 (Monday). -/
 theorem d100_2026_Q1_due :
-    d100QuarterlyDueDate 2026 1 roHolidays2025_2026 = some (ymd 2026 4 27) := by
+    d100QuarterlyDueDate 2026 1 roHolidaysTwoYearSpan = some (ymd 2026 4 27) := by
   decide +kernel
 
 /-- Q2 2026 D100: 2026-07-25 (Saturday) rolls forward to 2026-07-27 (Monday). -/
 theorem d100_2026_Q2_due :
-    d100QuarterlyDueDate 2026 2 roHolidays2025_2026 = some (ymd 2026 7 27) := by
+    d100QuarterlyDueDate 2026 2 roHolidaysTwoYearSpan = some (ymd 2026 7 27) := by
   decide +kernel
 
 /-- Q3 2026 D100: 2026-10-25 (Sunday) rolls forward to 2026-10-26 (Monday). -/
 theorem d100_2026_Q3_due :
-    d100QuarterlyDueDate 2026 3 roHolidays2025_2026 = some (ymd 2026 10 26) := by
+    d100QuarterlyDueDate 2026 3 roHolidaysTwoYearSpan = some (ymd 2026 10 26) := by
   decide +kernel
 
 /-- FY 2025 D212 due in 2026: 2026-05-25 (Monday, working day) stays 2026-05-25. -/
 theorem d212_fy2025_due_2026 :
-    d212AnnualDueDate 2025 roHolidays2025_2026 = ymd 2026 5 25 := by
+    d212AnnualDueDate 2025 roHolidaysTwoYearSpan = ymd 2026 5 25 := by
   decide +kernel
 
 /-- Contrast: FY 2024 D212 due in 2025: 2025-05-25 (Sunday) rolls forward to 2025-05-26 (Monday). -/
 theorem d212_fy2024_due_2025 :
-    d212AnnualDueDate 2024 roHolidays2025_2026 = ymd 2025 5 26 := by
+    d212AnnualDueDate 2024 roHolidaysTwoYearSpan = ymd 2025 5 26 := by
   decide +kernel
 
 /-- FY 2025 D101 for BNR/ASF-regulated taxpayers excluded from OUG 153/2020 (`underOUG153 = false`):
     2026-03-25 (Wednesday) stays 2026-03-25. -/
 theorem d101_fy2025_standard_2026 :
-    d101AnnualDueDate 2025 false roHolidays2025_2026 = ymd 2026 3 25 := by
+    d101AnnualDueDate 2025 false roHolidaysTwoYearSpan = ymd 2026 3 25 := by
   decide +kernel
 
 /-- FY 2025 D101 OUG 153/2020 deadline: 2026-06-25 (Thursday) stays 2026-06-25. -/
 theorem d101_fy2025_oug153_2026 :
-    d101AnnualDueDate 2025 true roHolidays2025_2026 = ymd 2026 6 25 := by
+    d101AnnualDueDate 2025 true roHolidaysTwoYearSpan = ymd 2026 6 25 := by
   decide +kernel
 
 /-- FY 2026 D101 ordinary calendar-year filer (Fiscal Code Art. 42(1) & Art. 45(21^4)):
     due 2027-06-25 (Friday) regardless of the pre-2026 OUG 153 flag! -/
 theorem d101_fy2026_ordinary_2027 :
-    d101AnnualDueDate 2026 false roHolidays2025_2027 = ymd 2027 6 25 ∧
-    d101AnnualDueDate 2026 true roHolidays2025_2027 = ymd 2027 6 25 ∧
+    d101AnnualDueDate 2026 false roHolidaysThreeYearSpan = ymd 2027 6 25 ∧
+    d101AnnualDueDate 2026 true roHolidaysThreeYearSpan = ymd 2027 6 25 ∧
     d101AnnualDueDate 2026 false [] = ymd 2027 6 25 := by
   decide +kernel
 
@@ -978,7 +978,7 @@ theorem d101_fy2026_onward_is_june25 (taxYear : Int) (underOUG153 : Bool) (holid
 /-- Art. 42(2) modified fiscal year + CPF Art. 155(2) witness: modified FY closing 2026-06-30 -> 6th month is Dec 2026 ->
     nominal 25 December is pulled BACKWARD by CPF Art. 155(2) to 2026-12-21 (Monday, working day), NOT 2026-12-28. -/
 theorem d101_modified_fy_june2026_close :
-    d101ModifiedYearDueDate 2026 6 roHolidays2025_2026 = some (ymd 2026 12 21) := by
+    d101ModifiedYearDueDate 2026 6 roHolidaysTwoYearSpan = some (ymd 2026 12 21) := by
   decide +kernel
 
 /-- Regression theorem for BLOCKER-L3-01 / Opus C-1 (modified-FY D101 closing in June -> CPF Art. 155(2) Dec 21 backward roll):
@@ -987,11 +987,11 @@ theorem d101_modified_fy_june2026_close :
     - `2027-06-30` close -> Tuesday **`2027-12-21`**;
     verified on BOTH `d101ModifiedYearDueDate` and `d101ModifiedYearDueDateVerdict`. -/
 theorem cpf_reg_c1_modified_fy_june_close_art155_2 :
-    d101ModifiedYearDueDate 2025 6 roHolidays2025_2032 = some (ymd 2025 12 19) ∧
+    d101ModifiedYearDueDate 2025 6 roHolidaysFullSpan = some (ymd 2025 12 19) ∧
     d101ModifiedYearDueDateVerdict 2025 6 = .value (some (ymd 2025 12 19)) ∧
-    d101ModifiedYearDueDate 2026 6 roHolidays2025_2032 = some (ymd 2026 12 21) ∧
+    d101ModifiedYearDueDate 2026 6 roHolidaysFullSpan = some (ymd 2026 12 21) ∧
     d101ModifiedYearDueDateVerdict 2026 6 = .value (some (ymd 2026 12 21)) ∧
-    d101ModifiedYearDueDate 2027 6 roHolidays2025_2032 = some (ymd 2027 12 21) ∧
+    d101ModifiedYearDueDate 2027 6 roHolidaysFullSpan = some (ymd 2027 12 21) ∧
     d101ModifiedYearDueDateVerdict 2027 6 = .value (some (ymd 2027 12 21)) := by
   decide +kernel
 
@@ -999,11 +999,11 @@ theorem cpf_reg_c1_modified_fy_june_close_art155_2 :
     - Q4 FY 2025 stays on **`2026-06-25`** under OUG 153/2020 Art. I(13)(b);
     - Q4 FY 2026 reverts to CF Art. 56(1) **`2027-01-25`** (Monday, NOT `2027-06-25`!) on BOTH plain and Verdict entrypoints. -/
 theorem cpf_reg_c2_oug153_micro_sunset_2026 :
-    d100DueDateForRegime .microOug153_2020 2025 4 roHolidays2025_2032 = some (ymd 2026 6 25) ∧
+    d100DueDateForRegime .microOug153_2020 2025 4 roHolidaysFullSpan = some (ymd 2026 6 25) ∧
     d100DueDateForRegimeVerdict .microOug153_2020 2025 4 = .value (some (ymd 2026 6 25)) ∧
-    d100DueDateForRegime .microOug153_2020 2026 4 roHolidays2025_2032 = some (ymd 2027 1 25) ∧
+    d100DueDateForRegime .microOug153_2020 2026 4 roHolidaysFullSpan = some (ymd 2027 1 25) ∧
     d100DueDateForRegimeVerdict .microOug153_2020 2026 4 = .value (some (ymd 2027 1 25)) ∧
-    d100DueDateForRegime .microOug153_2020 2026 4 roHolidays2025_2032 ≠ some (ymd 2027 6 25) ∧
+    d100DueDateForRegime .microOug153_2020 2026 4 roHolidaysFullSpan ≠ some (ymd 2027 6 25) ∧
     d100DueDateForRegimeVerdict .microOug153_2020 2026 4 ≠ .value (some (ymd 2027 6 25)) := by
   decide +kernel
 
@@ -1011,9 +1011,9 @@ theorem cpf_reg_c2_oug153_micro_sunset_2026 :
     Q3 2026 rolls from Sunday `2026-10-25` to Monday **`2026-10-26`**, while Q4 2026 returns **`none`**
     (definitivated with annual D101 under CF Art. 42) on BOTH plain and Verdict entrypoints. -/
 theorem cpf_reg_c3_profit_tax_quarterly_no_q4_d100 :
-    d100DueDateForRegime .profitTaxQuarterlyArt41_1 2026 3 roHolidays2025_2032 = some (ymd 2026 10 26) ∧
+    d100DueDateForRegime .profitTaxQuarterlyArt41_1 2026 3 roHolidaysFullSpan = some (ymd 2026 10 26) ∧
     d100DueDateForRegimeVerdict .profitTaxQuarterlyArt41_1 2026 3 = .value (some (ymd 2026 10 26)) ∧
-    d100DueDateForRegime .profitTaxQuarterlyArt41_1 2026 4 roHolidays2025_2032 = none ∧
+    d100DueDateForRegime .profitTaxQuarterlyArt41_1 2026 4 roHolidaysFullSpan = none ∧
     d100DueDateForRegimeVerdict .profitTaxQuarterlyArt41_1 2026 4 = .value none := by
   decide +kernel
 
@@ -1029,37 +1029,37 @@ theorem cpf_reg_c4_d101_fy2025_default_june25 :
 
 /-- CPF Art. 155(2) backward roll: Nov 2025 monthly D100 (nominal 25 Dec -> 21 Dec Sunday) pulls back to 2025-12-19 (Friday). -/
 theorem d100_nov2025_art155_due :
-    d100MonthlyDueDate 2025 11 roHolidays2025_2026 = some (ymd 2025 12 19) := by
+    d100MonthlyDueDate 2025 11 roHolidaysTwoYearSpan = some (ymd 2025 12 19) := by
   decide +kernel
 
 /-- CPF Art. 155(2): Nov 2026 monthly D100 pulls back to 2026-12-21 (Monday, working day). -/
 theorem d100_nov2026_art155_due :
-    d100MonthlyDueDate 2026 11 roHolidays2025_2026 = some (ymd 2026 12 21) := by
+    d100MonthlyDueDate 2026 11 roHolidaysTwoYearSpan = some (ymd 2026 12 21) := by
   decide +kernel
 
 /-- Dec 2025 monthly D100: 2026-01-25 (Sunday) rolls forward to 2026-01-26 (Monday). -/
 theorem d100_dec2025_due_2026 :
-    d100MonthlyDueDate 2025 12 roHolidays2025_2026 = some (ymd 2026 1 26) := by
+    d100MonthlyDueDate 2025 12 roHolidaysTwoYearSpan = some (ymd 2026 1 26) := by
   decide +kernel
 
 /-- Multi-day holiday + weekend chain: 2026-01-01 (Thu, holiday) + Jan 2 (Fri, holiday) + Jan 3-4 (weekend) -> 2026-01-05 (Mon). -/
 theorem holiday_chain_new_year_2026 :
-    nextWorkingDay (ymd 2026 1 1) roHolidays2025_2026 = ymd 2026 1 5 := by
+    nextWorkingDay (ymd 2026 1 1) roHolidaysTwoYearSpan = ymd 2026 1 5 := by
   decide +kernel
 
 /-- CPF Art. 156(1)(a) + holiday roll: decision communicated 2026-03-10 -> nominal 2026-04-05 (Sunday) rolls to 2026-04-06 (Monday). -/
 theorem art156_comm_2026_03_10_due :
-    assessmentDecisionDueDate 2026 3 10 roHolidays2025_2026 = some (ymd 2026 4 6) := by
+    assessmentDecisionDueDate 2026 3 10 roHolidaysTwoYearSpan = some (ymd 2026 4 6) := by
   decide +kernel
 
 /-- CPF Art. 156(1)(b): decision communicated 2026-03-20 -> 2026-04-20 (Monday, working day). -/
 theorem art156_comm_2026_03_20_due :
-    assessmentDecisionDueDate 2026 3 20 roHolidays2025_2026 = some (ymd 2026 4 20) := by
+    assessmentDecisionDueDate 2026 3 20 roHolidaysTwoYearSpan = some (ymd 2026 4 20) := by
   decide +kernel
 
 /-- Invalid communication date (e.g., 2026-02-29 in a non-leap year) is rejected (`none`). -/
 theorem art156_invalid_date_rejected :
-    assessmentDecisionDueDate 2026 2 29 roHolidays2025_2026 = none := by
+    assessmentDecisionDueDate 2026 2 29 roHolidaysTwoYearSpan = none := by
   decide +kernel
 
 /-- Regression theorem for Opus C-7 (Codul muncii Art. 139 holidays extended through 2032):
@@ -1068,8 +1068,8 @@ theorem art156_invalid_date_rejected :
 theorem cpf_reg_c7_rusalii_2028_rolled :
     dayOfWeek (ymd 2028 6 4) = .sunday ∧
     dayOfWeek (ymd 2028 6 5) = .monday ∧
-    roHolidays2025_2032.contains (ymd 2028 6 5) = true ∧
-    assessmentDecisionDueDate 2028 5 10 roHolidays2025_2032 = some (ymd 2028 6 6) := by
+    roHolidaysFullSpan.contains (ymd 2028 6 5) = true ∧
+    assessmentDecisionDueDate 2028 5 10 roHolidaysFullSpan = some (ymd 2028 6 6) := by
   decide +kernel
 
 /-- Kernel verification that Orthodox Easter Sundays (2028-2032) fall on Sunday and Rusalii Mondays fall on Monday
@@ -1094,7 +1094,7 @@ def delayDays (dueDay payDay : Day) : Nat :=
     so the first accrual day is `dueDay + 1`. When that day or the pay day falls before `2025-01-01` it answers
     `beforeCoverage 2025-01-01`: part of the accrual, or the payment, would fall under text the corpus does not date.
     A `payDay > 2032-12-31` (e.g. `9999-12-31`) blocks with `.outOfScope 2032` (`t66 m3` fix) because the verified
-    holiday table (`roHolidays2025_2032`) ends on `2032-12-31`. -/
+    holiday table (`roHolidaysFullSpan`) ends on `2032-12-31`. -/
 def guardAccrualVerdict (dueDay payDay : Day) : Verdict Day :=
   if dueDay + 1 < holidayTableMinDay || payDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if holidayTableMaxDay < payDay then .blocked (.outOfScope 2032)
@@ -1126,23 +1126,23 @@ theorem delayDays_lt_of_lt (dueDay d1 d2 : Day) (h1 : dueDay ≤ d1) (h2 : d1 < 
   grind
 
 /-- CPF Art. 174 alin. (5): statutory daily interest rate = 0.02% (`2 / 10000`) for central-budget claims. -/
-def art174DailyRate : Rate :=
+def evalArt174DailyRate : Rate :=
   { num := 2, den := 10000, den_pos := by omega }
 
-theorem art174DailyRate_toRat : art174DailyRate.toRat = (2 : Rat) / 10000 := rfl
+theorem art174DailyRate_toRat : evalArt174DailyRate.toRat = (2 : Rat) / 10000 := rfl
 
 /-- Exact Art. 174 interest in bani (`Rat`) for a single unchanged positive central-budget principal,
     never silently truncated; non-positive principals (`principalBani ≤ 0`) are clamped to `0` (C-8).
     Scope: excludes fines/accessories (Art. 173), local-budget monthly charges (Art. 183),
     and Art. 174(2)-(4)/175 balance revisions or compensations; for partial payments across dates,
-    sum over balance slices via `interestDueForTranches`. -/
+    sum over balance slices via `evalInterestDueForTranches`. -/
 def interestDueRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
   if principalBani ≤ 0 then 0
-  else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * art174DailyRate.toRat
+  else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * evalArt174DailyRate.toRat
 
 /-- Range-guarded CPF Art. 174 interest (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
     and answers `beforeCoverage 2025-01-01` when accrual or payment starts before `2025-01-01`. -/
-def interestDueVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
+def evalInterestDueVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
   Core.Verdict.map (fun pd => interestDueRat principalBani dueDay pd) (guardAccrualVerdict dueDay payDay)
 
 /-- A balance tranche `(extinguishedPrincipalBani, payDay)` for piecewise Art. 174 interest when a
@@ -1160,7 +1160,7 @@ def guardTranchesVerdict (dueDay : Day) (tranches : List SettlementTranche) : Ve
 
 /-- Exact piecewise Art. 174 interest across partial settlement tranches (each extinguished tranche
     accrues interest only through its own settlement day), after `guardTranchesVerdict`. -/
-def interestDueForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
+def evalInterestDueForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
   Core.Verdict.map (fun _ => tranches.foldl (fun acc t => acc + interestDueRat t.principalBani dueDay t.payDay) 0)
     (guardTranchesVerdict dueDay tranches)
 
@@ -1168,13 +1168,13 @@ def interestDueForTranches (dueDay : Day) (tranches : List SettlementTranche) : 
     and `5,000 lei` settled on day 20, exact Art. 174 interest is `30 lei` (`3,000` bani), NOT `40 lei`! -/
 theorem art174_partial_payment_10k_gives_30lei :
     let due := ymd 2026 4 15
-    interestDueForTranches due [
+    evalInterestDueForTranches due [
       { principalBani := 500000, payDay := due + 10 },
       { principalBani := 500000, payDay := due + 20 }
     ] = .value 3000 ∧
-    interestDueForTranches (ymd 2024 12 30) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
+    evalInterestDueForTranches (ymd 2024 12 30) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    interestDueForTranches (ymd 2024 12 31) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
+    evalInterestDueForTranches (ymd 2024 12 31) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
       .value 1000 := by
   decide +kernel
 
@@ -1239,10 +1239,10 @@ theorem interestDueRat_strict_mono (principalBani : Bani) (dueDay d1 d2 : Day)
 /-! ## 5. Art. 176 Late-Payment Penalty (Penalitati de intarziere — 0.01% / day) -/
 
 /-- CPF Art. 176 alin. (2): statutory daily late-payment penalty rate = 0.01% (`1 / 10000`). -/
-def art176DailyRate : Rate :=
+def evalArt176DailyRate : Rate :=
   { num := 1, den := 10000, den_pos := by omega }
 
-theorem art176DailyRate_toRat : art176DailyRate.toRat = (1 : Rat) / 10000 := rfl
+theorem art176DailyRate_toRat : evalArt176DailyRate.toRat = (1 : Rat) / 10000 := rfl
 
 /-- Exact Art. 176 late-payment penalty in bani (`Rat`) for an unchanged positive central-budget principal;
     non-positive principals (`principalBani ≤ 0`) are clamped to `0` (C-8).
@@ -1250,11 +1250,11 @@ theorem art176DailyRate_toRat : art176DailyRate.toRat = (1 : Rat) / 10000 := rfl
 def latePenaltyDueRat (principalBani : Bani) (dueDay payDay : Day) (art181Owed : Bool) : Rat :=
   if art181Owed then 0
   else if principalBani ≤ 0 then 0
-  else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * art176DailyRate.toRat
+  else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * evalArt176DailyRate.toRat
 
 /-- Range-guarded CPF Art. 176 late-payment penalty (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
     and answers `beforeCoverage 2025-01-01` when accrual or payment starts before `2025-01-01`. -/
-def latePenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day) (art181Owed : Bool) : Verdict Rat :=
+def evalLatePenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day) (art181Owed : Bool) : Verdict Rat :=
   Core.Verdict.map (fun pd => latePenaltyDueRat principalBani dueDay pd art181Owed) (guardAccrualVerdict dueDay payDay)
 
 theorem latePenaltyDueRat_zero_of_timely (principalBani : Bani) (dueDay payDay : Day)
@@ -1278,19 +1278,19 @@ def standardLateCostRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
   interestDueRat principalBani dueDay payDay + latePenaltyDueRat principalBani dueDay payDay false
 
 /-- Declared principal extinguished by several payments, each with its own end date, after `guardTranchesVerdict`. -/
-def standardLateCostForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
+def evalStandardLateCostForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
   Core.Verdict.map (fun _ => tranches.foldl (fun acc t => acc + standardLateCostRat t.principalBani dueDay t.payDay) 0)
     (guardTranchesVerdict dueDay tranches)
 
 theorem standardLateCostForTranches_partial :
     let due := ymd 2026 4 15
-    standardLateCostForTranches due [⟨500000, due + 10⟩, ⟨500000, due + 20⟩] = .value 4500 ∧
-    standardLateCostForTranches due [⟨500000, due - 10⟩, ⟨500000, due⟩] = .value 0 := by
+    evalStandardLateCostForTranches due [⟨500000, due + 10⟩, ⟨500000, due + 20⟩] = .value 4500 ∧
+    evalStandardLateCostForTranches due [⟨500000, due - 10⟩, ⟨500000, due⟩] = .value 0 := by
   decide +kernel
 
 /-- Range-guarded standard late-payment cost (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
     and answers `beforeCoverage 2025-01-01` when accrual or payment starts before `2025-01-01`. -/
-def standardLateCostVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
+def evalStandardLateCostVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
   Core.Verdict.map (fun pd => standardLateCostRat principalBani dueDay pd) (guardAccrualVerdict dueDay payDay)
 
 /-- Regression theorem for Opus C-8: non-positive principals (`principalBani ≤ 0`) produce `0`
@@ -1343,7 +1343,7 @@ theorem standardLateCost_annual_365 (principalBani : Bani) (dueDay : Day) (hp : 
       through `payDay` inclusive per Art. 175(1) lit. d) sentence 3
       ("incepand cu data de 1 ianuarie a anului urmator celui de impunere"). -/
 def d212InterestStartDay (incomeYear : Int) (filedByMay25 : Bool)
-    (holidays : List Day := roHolidays2025_2032) : Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Day :=
   if filedByMay25 then
     d212AnnualDueDate incomeYear holidays
   else
@@ -1353,20 +1353,20 @@ def d212InterestStartDay (incomeYear : Int) (filedByMay25 : Bool)
     and social contributions (`Art. 175(4)`). When `filedByMay25 = false`, interest runs from
     1 January of `incomeYear + 1` inclusive rather than from the day after 25 May. -/
 def d212InterestDueRat (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
-    (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Rat :=
+    (payDay : Day) (holidays : List Day := roHolidaysFullSpan) : Rat :=
   interestDueRat principalBani (d212InterestStartDay incomeYear filedByMay25 holidays) payDay
 
 /-- Exact CPF Art. 174 + Art. 175(1) lit. d) + Art. 176(1) standard late-payment cost (0.02%/day interest
     + 0.01%/day late-payment penalty, when no Art. 181 penalty is owed) for annual D212 obligations. -/
 def d212StandardLateCostRat (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
-    (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Rat :=
+    (payDay : Day) (holidays : List Day := roHolidaysFullSpan) : Rat :=
   standardLateCostRat principalBani (d212InterestStartDay incomeYear filedByMay25 holidays) payDay
 
 /-- Range-guarded D212 Art. 174 + Art. 175(1)(d) interest (`t66 m3` fix): checks the start of accrual (the day after the
     25 May due date when `filedByMay25 = true`, else 1 January of `incomeYear + 1`) against the holiday table and coverage,
     then `payDay ≤ 2032-12-31` (`.outOfScope 2032`). -/
-def d212InterestDueVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
-    (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Rat :=
+def evalD212InterestDueVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
+    (payDay : Day) (holidays : List Day := roHolidaysFullSpan) : Verdict Rat :=
   let startV : Verdict Day :=
     if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
     else .value (ymd (incomeYear + 1) 1 1 - 1)
@@ -1374,9 +1374,9 @@ def d212InterestDueVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay
     Core.Verdict.map (fun pd => interestDueRat principalBani st pd) (guardAccrualVerdict st payDay)
 
 /-- Range-guarded D212 standard late-payment cost (`t66 m3` fix): checks the start of accrual against the holiday
-    table and coverage, as `d212InterestDueVerdict` does, then `payDay ≤ 2032-12-31` (`.outOfScope 2032`). -/
-def d212StandardLateCostVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
-    (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Rat :=
+    table and coverage, as `evalD212InterestDueVerdict` does, then `payDay ≤ 2032-12-31` (`.outOfScope 2032`). -/
+def evalD212StandardLateCostVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
+    (payDay : Day) (holidays : List Day := roHolidaysFullSpan) : Verdict Rat :=
   let startV : Verdict Day :=
     if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
     else .value (ymd (incomeYear + 1) 1 1 - 1)
@@ -1401,35 +1401,35 @@ theorem d212InterestStartDay_late_lt_timely (incomeYear : Int) (holidays : List 
     - `filedByMay25 = false`: `181` days (`2026-01-01..2026-06-30` inclusive) -> **`3,620` bani** (`36.20 lei`)
       interest + **`1,810` bani** (`18.10 lei`) late penalty = **`5,430` bani** (`54.30 lei`) total! -/
 theorem cpf_reg_c4_late_d212_art175_1_d_jan1_interest :
-    delayDays (d212InterestStartDay 2025 true roHolidays2025_2032) (ymd 2026 6 30) = 36 ∧
-    d212InterestDueRat 100000 2025 true (ymd 2026 6 30) roHolidays2025_2032 = 720 ∧
-    d212StandardLateCostRat 100000 2025 true (ymd 2026 6 30) roHolidays2025_2032 = 1080 ∧
-    delayDays (d212InterestStartDay 2025 false roHolidays2025_2032) (ymd 2026 6 30) = 181 ∧
-    d212InterestDueRat 100000 2025 false (ymd 2026 6 30) roHolidays2025_2032 = 3620 ∧
-    latePenaltyDueRat 100000 (d212InterestStartDay 2025 false roHolidays2025_2032) (ymd 2026 6 30) false = 1810 ∧
-    d212StandardLateCostRat 100000 2025 false (ymd 2026 6 30) roHolidays2025_2032 = 5430 := by
+    delayDays (d212InterestStartDay 2025 true roHolidaysFullSpan) (ymd 2026 6 30) = 36 ∧
+    d212InterestDueRat 100000 2025 true (ymd 2026 6 30) roHolidaysFullSpan = 720 ∧
+    d212StandardLateCostRat 100000 2025 true (ymd 2026 6 30) roHolidaysFullSpan = 1080 ∧
+    delayDays (d212InterestStartDay 2025 false roHolidaysFullSpan) (ymd 2026 6 30) = 181 ∧
+    d212InterestDueRat 100000 2025 false (ymd 2026 6 30) roHolidaysFullSpan = 3620 ∧
+    latePenaltyDueRat 100000 (d212InterestStartDay 2025 false roHolidaysFullSpan) (ymd 2026 6 30) false = 1810 ∧
+    d212StandardLateCostRat 100000 2025 false (ymd 2026 6 30) roHolidaysFullSpan = 5430 := by
   decide +kernel
 
 /-! ## 6. Art. 181 Non-Declaration Penalty (Penalitate de nedeclarare — 0.08% / day)
 
 Statutory staging per CPF Art. 181, OPANAF 3834/2015 points 3-10, and OPANAF 727/2019 Annex 1 Ch. II point 11:
-1. **Accrual & Cap (`nonDeclBasicBeforeThresholdRat`)**: 0.08%/day capped at 100% of principal (Art. 181(1),(11)),
+1. **Accrual & Cap (`nonDeclarationBasicBeforeThresholdRat`)**: 0.08%/day capped at 100% of principal (Art. 181(1),(11)),
    or doubled to 0.16%/day uncapped for judicially established tax evasion (Art. 181(3),(11)); `0` under Art. 181(7)/(8).
-2. **Establishment De Minimis (`nonDeclEstablishedRat`)**: Art. 181(6) waives establishment ONLY when the basic
+2. **Establishment De Minimis (`nonDeclarationEstablishedRat`)**: Art. 181(6) waives establishment ONLY when the basic
    established penalty is strictly below 50 lei (`5000` bani) — applied BEFORE any Art. 181(2) 75% reduction!
    (Note: per OPANAF 3834/2015, multi-item assessment decisions test grouping at decision level; this helper
    models a single assessed principal claim.)
-3. **Timely-Payment / Installment Relief (`nonDeclPenaltyDueRat`)**: Art. 181(2)(a)/(b) reduces the ALREADY
+3. **Timely-Payment / Installment Relief (`nonDeclarationPenaltyDueRat`)**: Art. 181(2)(a)/(b) reduces the ALREADY
    ESTABLISHED penalty by 75% (leaving 25% payable), even if the post-reduction payable amount falls below 50 lei!
-4. **Decision-Level Rounding (`nonDeclAssessedDecisionBani`)**: OPANAF 727/2019 Annex 1 Ch. II point 11 rounds
+4. **Decision-Level Rounding (`evalNonDeclarationAssessedDecisionBani`)**: OPANAF 727/2019 Annex 1 Ch. II point 11 rounds
    assessed decision amounts to whole lei with 50 bani inclusive rounded UP (`roundHalfUpRat`).
 -/
 
 /-- CPF Art. 181 alin. (1): statutory daily non-declaration penalty rate = 0.08% (`8 / 10000`). -/
-def art181DailyRate : Rate :=
+def evalArt181DailyRate : Rate :=
   { num := 8, den := 10000, den_pos := by omega }
 
-theorem art181DailyRate_toRat : art181DailyRate.toRat = (8 : Rat) / 10000 := rfl
+theorem art181DailyRate_toRat : evalArt181DailyRate.toRat = (8 : Rat) / 10000 := rfl
 
 /-- CPF Art. 181 alin. (6): establishment de minimis threshold = 50 lei (`5000` bani);
     a basic penalty strictly below 50 lei is not established. -/
@@ -1445,38 +1445,38 @@ inductive Art181Regime where
 deriving DecidableEq, Repr
 
 /-- Uncapped base Art. 181(1) formula: `principal * delayDays * 8 / 10000`. -/
-def nonDeclRawRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
-  (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * art181DailyRate.toRat
+def nonDeclarationRawRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
+  (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * evalArt181DailyRate.toRat
 
 /-- Art. 181(1) subject to the Art. 181(11) 100% principal cap (`min(raw, principal)`). -/
-def nonDeclCappedBaseRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
-  RatUtil.minRat (nonDeclRawRat principalBani dueDay payDay) (principalBani : Rat)
+def nonDeclarationCappedBaseRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
+  RatUtil.minRat (nonDeclarationRawRat principalBani dueDay payDay) (principalBani : Rat)
 
 /-- Stage 1 — Basic accrued Art. 181 penalty BEFORE the Art. 181(6) 50-lei establishment check
     and BEFORE any Art. 181(2) 75% timely-payment reduction.
     Note: for `.reduced75`, the basic penalty subject to establishment under Art. 181(1),(6),(11)
     is the full capped base; the 75% reduction applies at Stage 3 after establishment! -/
-def nonDeclBasicBeforeThresholdRat (principalBani : Bani) (dueDay payDay : Day)
+def nonDeclarationBasicBeforeThresholdRat (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Rat :=
   match regime with
-  | .standard => nonDeclCappedBaseRat principalBani dueDay payDay
-  | .reduced75 => nonDeclCappedBaseRat principalBani dueDay payDay
-  | .evasionIncreased100 => nonDeclRawRat principalBani dueDay payDay * 2
+  | .standard => nonDeclarationCappedBaseRat principalBani dueDay payDay
+  | .reduced75 => nonDeclarationCappedBaseRat principalBani dueDay payDay
+  | .evasionIncreased100 => nonDeclarationRawRat principalBani dueDay payDay * 2
   | .relianceExempt => 0
   | .omittedFromReport => 0
 
 /-- Stage 2 — Established Art. 181 penalty after applying the Art. 181(6) 50-lei de minimis threshold
     to the basic penalty BEFORE any Art. 181(2) 75% reduction. -/
-def nonDeclEstablishedRat (principalBani : Bani) (dueDay payDay : Day)
+def nonDeclarationEstablishedRat (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Rat :=
-  let basic := nonDeclBasicBeforeThresholdRat principalBani dueDay payDay regime
+  let basic := nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay regime
   if basic < (art181DeMinimisBani : Rat) then 0 else basic
 
 /-- Stage 3 — Payable Art. 181 non-declaration penalty in exact bani (`Rat`):
     applies the Art. 181(2)(a)/(b) 75% timely-payment reduction to the ALREADY ESTABLISHED penalty. -/
-def nonDeclPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)
+def nonDeclarationPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Rat :=
-  let est := nonDeclEstablishedRat principalBani dueDay payDay regime
+  let est := nonDeclarationEstablishedRat principalBani dueDay payDay regime
   match regime with
   | .reduced75 => est * ((1 : Rat) / 4)
   | _ => est
@@ -1484,46 +1484,46 @@ def nonDeclPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)
 /-- Range-guarded CPF Art. 181 non-declaration penalty (`t66 m3` fix): blocks `.outOfScope 2032`
     whenever `payDay > 2032-12-31`,
     and answers `beforeCoverage 2025-01-01` when accrual or payment starts before `2025-01-01`. -/
-def nonDeclPenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day)
+def evalNonDeclarationPenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Verdict Rat :=
-  Core.Verdict.map (fun pd => nonDeclPenaltyDueRat principalBani dueDay pd regime) (guardAccrualVerdict dueDay payDay)
+  Core.Verdict.map (fun pd => nonDeclarationPenaltyDueRat principalBani dueDay pd regime) (guardAccrualVerdict dueDay payDay)
 
 /-- Stage 4 — OPANAF 727/2019 Annex 1 Ch. II point 11 whole-leu assessment rounding (50 bani inclusive rounded UP)
     applied to the established Art. 181 decision amount (returned in bani, multiple of 100), after
     `guardAccrualVerdict`. -/
-def nonDeclAssessedDecisionBani (principalBani : Bani) (dueDay payDay : Day)
+def evalNonDeclarationAssessedDecisionBani (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Verdict Bani :=
-  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclEstablishedRat principalBani dueDay pd regime))
+  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclarationEstablishedRat principalBani dueDay pd regime))
     (guardAccrualVerdict dueDay payDay)
 
 /-- Stage 4b — OPANAF 727/2019 Annex 1 Ch. II point 11 whole-leu payable decision rounding (50 bani inclusive rounded UP)
-    applied to the post-reduction payable Art. 181 amount (`nonDeclPenaltyDueRat`, returned in bani, multiple of 100).
+    applied to the post-reduction payable Art. 181 amount (`nonDeclarationPenaltyDueRat`, returned in bani, multiple of 100).
     For `.reduced75`, this formalizes "Penalitati de nedeclarare reduse cu 75% - lei -" (e.g., `12.50 lei -> 13 lei`),
     after `guardAccrualVerdict`. -/
-def nonDeclPayableDecisionBani (principalBani : Bani) (dueDay payDay : Day)
+def evalNonDeclarationPayableDecisionBani (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Verdict Bani :=
-  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclPenaltyDueRat principalBani dueDay pd regime))
+  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclarationPenaltyDueRat principalBani dueDay pd regime))
     (guardAccrualVerdict dueDay payDay)
 
-/-- Helper: `nonDeclEstablishedRat` is always non-negative (either `0` or `≥ 5000 > 0`). -/
+/-- Helper: `nonDeclarationEstablishedRat` is always non-negative (either `0` or `≥ 5000 > 0`). -/
 theorem nonDeclEstablishedRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) :
-    0 ≤ nonDeclEstablishedRat principalBani dueDay payDay regime := by
-  unfold nonDeclEstablishedRat art181DeMinimisBani
+    0 ≤ nonDeclarationEstablishedRat principalBani dueDay payDay regime := by
+  unfold nonDeclarationEstablishedRat art181DeMinimisBani
   dsimp only
   split
   · exact Rat.le_refl
   · next h =>
-      have hge : ((5000 : Int) : Rat) ≤ nonDeclBasicBeforeThresholdRat principalBani dueDay payDay regime :=
+      have hge : ((5000 : Int) : Rat) ≤ nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay regime :=
         Rat.not_lt.mp h
       have hpos : (0 : Rat) ≤ ((5000 : Int) : Rat) := by decide +kernel
       exact Rat.le_trans hpos hge
 
-/-- Helper: `nonDeclPenaltyDueRat` is always non-negative. -/
+/-- Helper: `nonDeclarationPenaltyDueRat` is always non-negative. -/
 theorem nonDeclPenaltyDueRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) :
-    0 ≤ nonDeclPenaltyDueRat principalBani dueDay payDay regime := by
-  unfold nonDeclPenaltyDueRat
+    0 ≤ nonDeclarationPenaltyDueRat principalBani dueDay payDay regime := by
+  unfold nonDeclarationPenaltyDueRat
   have hEst := nonDeclEstablishedRat_nonneg principalBani dueDay payDay regime
   cases regime with
   | reduced75 =>
@@ -1533,14 +1533,14 @@ theorem nonDeclPenaltyDueRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
 
 /-- Art. 181(11): standard basic non-declaration penalty never exceeds 100% of principal. -/
 theorem nonDecl_standard_le_principal (principalBani : Bani) (dueDay payDay : Day) :
-    nonDeclBasicBeforeThresholdRat principalBani dueDay payDay .standard ≤ (principalBani : Rat) := by
-  unfold nonDeclBasicBeforeThresholdRat nonDeclCappedBaseRat
+    nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay .standard ≤ (principalBani : Rat) := by
+  unfold nonDeclarationBasicBeforeThresholdRat nonDeclarationCappedBaseRat
   exact RatUtil.minRat_le_right _ _
 
 /-- Exact crossover day: at 1,250 days of delay, `1250 * 0.08% = 100%` of principal. -/
 theorem nonDecl_raw_at_1250_days (principalBani : Bani) (dueDay : Day) :
-    nonDeclRawRat principalBani dueDay (dueDay + 1250) = (principalBani : Rat) := by
-  unfold nonDeclRawRat
+    nonDeclarationRawRat principalBani dueDay (dueDay + 1250) = (principalBani : Rat) := by
+  unfold nonDeclarationRawRat
   rw [art181DailyRate_toRat]
   have hd : delayDays dueDay (dueDay + 1250) = 1250 := delayDays_add_nat dueDay 1250
   rw [hd, Rat.mul_assoc]
@@ -1549,15 +1549,15 @@ theorem nonDecl_raw_at_1250_days (principalBani : Bani) (dueDay : Day) :
 
 /-- Art. 181(2): timely payment / installment leaves exact 1/4 of the ESTABLISHED penalty. -/
 theorem nonDecl_reduced75_is_quarter_of_established (principalBani : Bani) (dueDay payDay : Day) :
-    nonDeclPenaltyDueRat principalBani dueDay payDay .reduced75 =
-      nonDeclEstablishedRat principalBani dueDay payDay .standard * ((1 : Rat) / 4) := rfl
+    nonDeclarationPenaltyDueRat principalBani dueDay payDay .reduced75 =
+      nonDeclarationEstablishedRat principalBani dueDay payDay .standard * ((1 : Rat) / 4) := rfl
 
 /-- Art. 181(2) before the 1,250-day cap (when established `≥ 50 lei`):
     effective daily rate is `0.02% / day` (`2 / 10000`). -/
 theorem nonDecl_reduced75_rate_before_cap (principalBani : Bani) (dueDay payDay : Day)
     (hp : 0 ≤ principalBani) (hd : delayDays dueDay payDay ≤ 1250)
-    (hest : (art181DeMinimisBani : Rat) ≤ nonDeclRawRat principalBani dueDay payDay) :
-    nonDeclPenaltyDueRat principalBani dueDay payDay .reduced75 =
+    (hest : (art181DeMinimisBani : Rat) ≤ nonDeclarationRawRat principalBani dueDay payDay) :
+    nonDeclarationPenaltyDueRat principalBani dueDay payDay .reduced75 =
       (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * ((2 : Rat) / 10000) := by
   have hle : ((delayDays dueDay payDay : Nat) : Rat) * ((8 : Rat) / 10000) ≤ 1 := by
     have hdRat : ((delayDays dueDay payDay : Nat) : Rat) ≤ ((1250 : Nat) : Rat) :=
@@ -1567,28 +1567,28 @@ theorem nonDecl_reduced75_rate_before_cap (principalBani : Bani) (dueDay payDay 
     have h1250 : ((1250 : Nat) : Rat) * ((8 : Rat) / 10000) = 1 := by decide +kernel
     rw [h1250] at hmul
     exact hmul
-  have hcap : nonDeclRawRat principalBani dueDay payDay ≤ (principalBani : Rat) := by
-    unfold nonDeclRawRat
+  have hcap : nonDeclarationRawRat principalBani dueDay payDay ≤ (principalBani : Rat) := by
+    unfold nonDeclarationRawRat
     rw [art181DailyRate_toRat, Rat.mul_assoc]
     have hpRat : (0 : Rat) ≤ (principalBani : Rat) := rat_intCast_nonneg_of_nonneg hp
     have hmul := Rat.mul_le_mul_of_nonneg_left hle hpRat
     rw [Rat.mul_one] at hmul
     exact hmul
-  have hnotlt : ¬ (nonDeclRawRat principalBani dueDay payDay < (art181DeMinimisBani : Rat)) :=
+  have hnotlt : ¬ (nonDeclarationRawRat principalBani dueDay payDay < (art181DeMinimisBani : Rat)) :=
     Rat.not_lt.mpr hest
-  unfold nonDeclPenaltyDueRat nonDeclEstablishedRat nonDeclBasicBeforeThresholdRat nonDeclCappedBaseRat
+  unfold nonDeclarationPenaltyDueRat nonDeclarationEstablishedRat nonDeclarationBasicBeforeThresholdRat nonDeclarationCappedBaseRat
   rw [ratMin_eq_left_of_le hcap]
   simp only [hnotlt, ↓reduceIte]
-  unfold nonDeclRawRat
+  unfold nonDeclarationRawRat
   rw [art181DailyRate_toRat, Rat.mul_assoc]
   have hq : ((8 : Rat) / 10000) * ((1 : Rat) / 4) = (2 : Rat) / 10000 := by decide +kernel
   rw [hq]
 
 /-- Art. 181(3) + (11): tax evasion doubles the basic rate to `0.16% / day` (`16 / 10000`), uncapped. -/
 theorem nonDecl_evasion_rate_uncapped (principalBani : Bani) (dueDay payDay : Day) :
-    nonDeclBasicBeforeThresholdRat principalBani dueDay payDay .evasionIncreased100 =
+    nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay .evasionIncreased100 =
       (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * ((16 : Rat) / 10000) := by
-  simp only [nonDeclBasicBeforeThresholdRat, nonDeclRawRat, art181DailyRate_toRat]
+  simp only [nonDeclarationBasicBeforeThresholdRat, nonDeclarationRawRat, art181DailyRate_toRat]
   rw [Rat.mul_assoc]
   have h2 : ((8 : Rat) / 10000) * 2 = (16 : Rat) / 10000 := by decide +kernel
   rw [h2]
@@ -1596,7 +1596,7 @@ theorem nonDecl_evasion_rate_uncapped (principalBani : Bani) (dueDay payDay : Da
 /-- Art. 181(11) carve-out witness: at 1,500 days under Art. 181(3) evasion, penalty is 240% of principal (> 100%). -/
 theorem nonDecl_evasion_exceeds_principal_at_1500 (principalBani : Bani) (dueDay : Day)
     (hp : 0 < principalBani) :
-    (principalBani : Rat) < nonDeclBasicBeforeThresholdRat principalBani dueDay (dueDay + 1500) .evasionIncreased100 := by
+    (principalBani : Rat) < nonDeclarationBasicBeforeThresholdRat principalBani dueDay (dueDay + 1500) .evasionIncreased100 := by
   rw [nonDecl_evasion_rate_uncapped]
   have hd : delayDays dueDay (dueDay + 1500) = 1500 := delayDays_add_nat dueDay 1500
   rw [hd, Rat.mul_assoc]
@@ -1612,14 +1612,14 @@ theorem nonDecl_evasion_exceeds_principal_at_1500 (principalBani : Bani) (dueDay
     50 lei (`5000` bani), neither establishment nor payable penalty occurs (`0`). -/
 theorem nonDecl_below_50_lei_waived (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime)
-    (h : nonDeclBasicBeforeThresholdRat principalBani dueDay payDay regime < (5000 : Rat)) :
-    nonDeclEstablishedRat principalBani dueDay payDay regime = 0 ∧
-    nonDeclPenaltyDueRat principalBani dueDay payDay regime = 0 := by
-  have hEst : nonDeclEstablishedRat principalBani dueDay payDay regime = 0 := by
-    unfold nonDeclEstablishedRat art181DeMinimisBani
+    (h : nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay regime < (5000 : Rat)) :
+    nonDeclarationEstablishedRat principalBani dueDay payDay regime = 0 ∧
+    nonDeclarationPenaltyDueRat principalBani dueDay payDay regime = 0 := by
+  have hEst : nonDeclarationEstablishedRat principalBani dueDay payDay regime = 0 := by
+    unfold nonDeclarationEstablishedRat art181DeMinimisBani
     simp [h]
   refine ⟨hEst, ?_⟩
-  unfold nonDeclPenaltyDueRat
+  unfold nonDeclarationPenaltyDueRat
   rw [hEst]
   cases regime <;> simp
 
@@ -1628,57 +1628,57 @@ theorem nonDecl_below_50_lei_waived (principalBani : Bani) (dueDay payDay : Day)
     - Basic established penalty = `100 lei` (`10_000` bani ≥ 50 lei, so established!),
     - After the 75% timely-payment reduction (Art. 181(2)(a)), payable penalty = `25 lei` (`2_500` bani, NOT `0`!). -/
 theorem art181_100lei_established_reduced75_leaves_25lei (dueDay : Day) :
-    nonDeclEstablishedRat 100000 dueDay (dueDay + 125) .reduced75 = 10000 ∧
-    nonDeclPenaltyDueRat 100000 dueDay (dueDay + 125) .reduced75 = 2500 := by
+    nonDeclarationEstablishedRat 100000 dueDay (dueDay + 125) .reduced75 = 10000 ∧
+    nonDeclarationPenaltyDueRat 100000 dueDay (dueDay + 125) .reduced75 = 2500 := by
   have hd : delayDays dueDay (dueDay + 125) = 125 := delayDays_add_nat dueDay 125
-  have hraw : nonDeclRawRat 100000 dueDay (dueDay + 125) = 10000 := by
-    simp only [nonDeclRawRat, art181DailyRate_toRat, hd]
+  have hraw : nonDeclarationRawRat 100000 dueDay (dueDay + 125) = 10000 := by
+    simp only [nonDeclarationRawRat, art181DailyRate_toRat, hd]
     decide +kernel
-  simp only [nonDeclPenaltyDueRat, nonDeclEstablishedRat, nonDeclBasicBeforeThresholdRat,
-    nonDeclCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
+  simp only [nonDeclarationPenaltyDueRat, nonDeclarationEstablishedRat, nonDeclarationBasicBeforeThresholdRat,
+    nonDeclarationCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
   decide +kernel
 
 /-- Art. 181(6) waiver witness: on `1,000 lei` (`100_000` bani) for `60` days,
     basic penalty = `48 lei` (`4_800` bani < 50 lei) -> NOT established (`0`), payable = `0` (both standard & reduced75). -/
 theorem art181_48lei_below_50lei_waived (dueDay : Day) :
-    nonDeclBasicBeforeThresholdRat 100000 dueDay (dueDay + 60) .standard = 4800 ∧
-    nonDeclEstablishedRat 100000 dueDay (dueDay + 60) .standard = 0 ∧
-    nonDeclPenaltyDueRat 100000 dueDay (dueDay + 60) .standard = 0 ∧
-    nonDeclPenaltyDueRat 100000 dueDay (dueDay + 60) .reduced75 = 0 := by
+    nonDeclarationBasicBeforeThresholdRat 100000 dueDay (dueDay + 60) .standard = 4800 ∧
+    nonDeclarationEstablishedRat 100000 dueDay (dueDay + 60) .standard = 0 ∧
+    nonDeclarationPenaltyDueRat 100000 dueDay (dueDay + 60) .standard = 0 ∧
+    nonDeclarationPenaltyDueRat 100000 dueDay (dueDay + 60) .reduced75 = 0 := by
   have hd : delayDays dueDay (dueDay + 60) = 60 := delayDays_add_nat dueDay 60
-  have hraw : nonDeclRawRat 100000 dueDay (dueDay + 60) = 4800 := by
-    simp only [nonDeclRawRat, art181DailyRate_toRat, hd]
+  have hraw : nonDeclarationRawRat 100000 dueDay (dueDay + 60) = 4800 := by
+    simp only [nonDeclarationRawRat, art181DailyRate_toRat, hd]
     decide +kernel
-  simp only [nonDeclPenaltyDueRat, nonDeclEstablishedRat, nonDeclBasicBeforeThresholdRat,
-    nonDeclCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
+  simp only [nonDeclarationPenaltyDueRat, nonDeclarationEstablishedRat, nonDeclarationBasicBeforeThresholdRat,
+    nonDeclarationCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
   decide +kernel
 
 /-- Exact 50-lei boundary witness: on `1,250 lei` (`125_000` bani) for `50` days,
     basic penalty = exact `50 lei` (`5_000` bani, meets threshold -> established!). -/
 theorem art181_exact_50lei_established (dueDay : Day) :
-    nonDeclEstablishedRat 125000 dueDay (dueDay + 50) .standard = 5000 ∧
-    nonDeclPenaltyDueRat 125000 dueDay (dueDay + 50) .reduced75 = 1250 := by
+    nonDeclarationEstablishedRat 125000 dueDay (dueDay + 50) .standard = 5000 ∧
+    nonDeclarationPenaltyDueRat 125000 dueDay (dueDay + 50) .reduced75 = 1250 := by
   have hd : delayDays dueDay (dueDay + 50) = 50 := delayDays_add_nat dueDay 50
-  have hraw : nonDeclRawRat 125000 dueDay (dueDay + 50) = 5000 := by
-    simp only [nonDeclRawRat, art181DailyRate_toRat, hd]
+  have hraw : nonDeclarationRawRat 125000 dueDay (dueDay + 50) = 5000 := by
+    simp only [nonDeclarationRawRat, art181DailyRate_toRat, hd]
     decide +kernel
-  simp only [nonDeclPenaltyDueRat, nonDeclEstablishedRat, nonDeclBasicBeforeThresholdRat,
-    nonDeclCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
+  simp only [nonDeclarationPenaltyDueRat, nonDeclarationEstablishedRat, nonDeclarationBasicBeforeThresholdRat,
+    nonDeclarationCappedBaseRat, hraw, art181DeMinimisBani, RatUtil.minRat]
   decide +kernel
 
 /-- OPANAF 727/2019 Annex 1 Ch. II point 11 rounding regression:
     On `6,312.50 lei` (`631_250` bani) for `10` days, exact basic Art. 181 amount is `50.50 lei` (`5_050` bani);
     OPANAF 727/2019 half-up rounding issues `51 lei` (`5_100` bani), contrasting with D212 half-down (`50 lei`). -/
 theorem art181_opanaf_727_2019_half_up_50_50_to_51 (dueDay : Day) :
-    nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard = 5050 ∧
-    roundHalfUpRat (nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5100 ∧
-    roundArt66HalfDownRat (nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5000 := by
+    nonDeclarationEstablishedRat 631250 dueDay (dueDay + 10) .standard = 5050 ∧
+    roundHalfUpRat (nonDeclarationEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5100 ∧
+    roundArt66HalfDownRat (nonDeclarationEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5000 := by
   have hd : delayDays dueDay (dueDay + 10) = 10 := delayDays_add_nat dueDay 10
-  have hraw : nonDeclRawRat 631250 dueDay (dueDay + 10) = 5050 := by
-    simp only [nonDeclRawRat, art181DailyRate_toRat, hd]
+  have hraw : nonDeclarationRawRat 631250 dueDay (dueDay + 10) = 5050 := by
+    simp only [nonDeclarationRawRat, art181DailyRate_toRat, hd]
     decide +kernel
-  have hest : nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard = 5050 := by
-    simp only [nonDeclEstablishedRat, nonDeclBasicBeforeThresholdRat, nonDeclCappedBaseRat,
+  have hest : nonDeclarationEstablishedRat 631250 dueDay (dueDay + 10) .standard = 5050 := by
+    simp only [nonDeclarationEstablishedRat, nonDeclarationBasicBeforeThresholdRat, nonDeclarationCappedBaseRat,
       hraw, art181DeMinimisBani, RatUtil.minRat]
     decide +kernel
   refine ⟨hest, ?_, ?_⟩
@@ -1693,20 +1693,20 @@ theorem art181_opanaf_727_2019_half_up_50_50_to_51 (dueDay : Day) :
       half-up rounded payable decision = **`13 lei`** (`1_300` bani), contrasting with established `50 lei` (`5_000` bani). -/
 theorem cpf_reg_bug_l3_01_payable_decision_reduced75_rounding :
     let due := ymd 2026 1 5
-    nonDeclPayableDecisionBani 100000 due (due + 125) .reduced75 = .value 2500 ∧
-    nonDeclPenaltyDueRat 50000 due (due + 125) .reduced75 = 1250 ∧
-    nonDeclPayableDecisionBani 50000 due (due + 125) .reduced75 = .value 1300 ∧
-    nonDeclAssessedDecisionBani 50000 due (due + 125) .reduced75 = .value 5000 := by
+    evalNonDeclarationPayableDecisionBani 100000 due (due + 125) .reduced75 = .value 2500 ∧
+    nonDeclarationPenaltyDueRat 50000 due (due + 125) .reduced75 = 1250 ∧
+    evalNonDeclarationPayableDecisionBani 50000 due (due + 125) .reduced75 = .value 1300 ∧
+    evalNonDeclarationAssessedDecisionBani 50000 due (due + 125) .reduced75 = .value 5000 := by
   decide +kernel
 
 /-- The decision amounts answer before coverage for a first accrual day before `2025-01-01`, and otherwise
     round as `art181_opanaf_727_2019_half_up_50_50_to_51` shows. -/
 theorem nonDeclDecisionBani_coverage :
-    nonDeclAssessedDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
+    evalNonDeclarationAssessedDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    nonDeclPayableDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
+    evalNonDeclarationPayableDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    nonDeclAssessedDecisionBani 631250 (ymd 2025 1 31) (ymd 2025 2 10) .standard = .value 5100 := by
+    evalNonDeclarationAssessedDecisionBani 631250 (ymd 2025 1 31) (ymd 2025 2 10) .standard = .value 5100 := by
   decide +kernel
 
 /-! ### Unified Accessory Obligation Bridge (Art. 174 + Art. 176 + Art. 181) -/
@@ -1729,7 +1729,7 @@ def art181PenaltyIsOwed (principalBani : Bani) (dueDay payDay : Day)
     (art181Regime : Option Art181Regime) : Bool :=
   match art181Regime with
   | none => false
-  | some r => decide (0 < nonDeclPenaltyDueRat principalBani dueDay payDay r)
+  | some r => decide (0 < nonDeclarationPenaltyDueRat principalBani dueDay payDay r)
 
 /-- Compute statutory accessories for an unchanged positive central-budget principal tax claim:
     - Art. 174 interest always accrues (Art. 181(4)).
@@ -1741,7 +1741,7 @@ def computeAccessories (principalBani : Bani) (dueDay payDay : Day)
   let nonDecl :=
     match art181Regime with
     | none => 0
-    | some r => nonDeclPenaltyDueRat principalBani dueDay payDay r
+    | some r => nonDeclarationPenaltyDueRat principalBani dueDay payDay r
   { interest := interestDueRat principalBani dueDay payDay
     latePenalty := latePenaltyDueRat principalBani dueDay payDay owed181
     nonDeclPenalty := nonDecl }
@@ -1758,13 +1758,13 @@ theorem art176_art181_mutually_exclusive (principalBani : Bani) (dueDay payDay :
       right
       rfl
   | some r =>
-      by_cases hPos : 0 < nonDeclPenaltyDueRat principalBani dueDay payDay r
+      by_cases hPos : 0 < nonDeclarationPenaltyDueRat principalBani dueDay payDay r
       · left
         simp [hPos, latePenaltyDueRat]
       · right
-        have hGe : 0 ≤ nonDeclPenaltyDueRat principalBani dueDay payDay r :=
+        have hGe : 0 ≤ nonDeclarationPenaltyDueRat principalBani dueDay payDay r :=
           nonDeclPenaltyDueRat_nonneg principalBani dueDay payDay r
-        have hLe : nonDeclPenaltyDueRat principalBani dueDay payDay r ≤ 0 :=
+        have hLe : nonDeclarationPenaltyDueRat principalBani dueDay payDay r ≤ 0 :=
           Rat.not_lt.mp hPos
         exact Rat.le_antisymm hLe hGe
 
@@ -1772,16 +1772,16 @@ theorem art176_art181_mutually_exclusive (principalBani : Bani) (dueDay payDay :
 theorem art176_not_suppressed_by_relianceExempt (principalBani : Bani) (dueDay payDay : Day) :
     (computeAccessories principalBani dueDay payDay (some .relianceExempt)).latePenalty =
       latePenaltyDueRat principalBani dueDay payDay false := by
-  unfold computeAccessories art181PenaltyIsOwed nonDeclPenaltyDueRat nonDeclEstablishedRat
-    nonDeclBasicBeforeThresholdRat art181DeMinimisBani
+  unfold computeAccessories art181PenaltyIsOwed nonDeclarationPenaltyDueRat nonDeclarationEstablishedRat
+    nonDeclarationBasicBeforeThresholdRat art181DeMinimisBani
   simp
 
 /-- Regression (CPF Art. 176(4) vs Art. 181(8)): `.omittedFromReport` does NOT suppress Art. 176 late penalty! -/
 theorem art176_not_suppressed_by_omittedFromReport (principalBani : Bani) (dueDay payDay : Day) :
     (computeAccessories principalBani dueDay payDay (some .omittedFromReport)).latePenalty =
       latePenaltyDueRat principalBani dueDay payDay false := by
-  unfold computeAccessories art181PenaltyIsOwed nonDeclPenaltyDueRat nonDeclEstablishedRat
-    nonDeclBasicBeforeThresholdRat art181DeMinimisBani
+  unfold computeAccessories art181PenaltyIsOwed nonDeclarationPenaltyDueRat nonDeclarationEstablishedRat
+    nonDeclarationBasicBeforeThresholdRat art181DeMinimisBani
   simp
 
 /-- Positive Art. 181 witness: when Art. 181 is owed (`1,000 lei` for `125` days, `.reduced75`),
@@ -1790,7 +1790,7 @@ theorem accessories_art181_reduced75_1000lei_125d (dueDay : Day) :
     let acc := computeAccessories 100000 dueDay (dueDay + 125) (some .reduced75)
     acc.interest = 2500 ∧ acc.latePenalty = 0 ∧ acc.nonDeclPenalty = 2500 := by
   have hd : delayDays dueDay (dueDay + 125) = 125 := delayDays_add_nat dueDay 125
-  have h181 : nonDeclPenaltyDueRat 100000 dueDay (dueDay + 125) .reduced75 = 2500 :=
+  have h181 : nonDeclarationPenaltyDueRat 100000 dueDay (dueDay + 125) .reduced75 = 2500 :=
     (art181_100lei_established_reduced75_leaves_25lei dueDay).2
   have h174 : interestDueRat 100000 dueDay (dueDay + 125) = 2500 := by
     simp only [interestDueRat, art174DailyRate_toRat, hd]
@@ -1807,7 +1807,7 @@ theorem art181_preserves_art174_interest (principalBani : Bani) (dueDay payDay :
 
 /-- Verdict-wrapped accessory computation: if tax evasion status or Art. 181 regime is disputed /
     awaiting judicial determination (Art. 181(3)), returns a typed `Verdict.blocked` instead of guessing. -/
-def computeAccessoriesVerdict (principalBani : Bani) (dueDay payDay : Day)
+def evalAccessoriesVerdict (principalBani : Bani) (dueDay payDay : Day)
     (art181Regime : Option Art181Regime) (evasionPendingCourt : Bool) :
     Verdict AccessoryBreakdown :=
   if evasionPendingCourt then
@@ -1817,7 +1817,7 @@ def computeAccessoriesVerdict (principalBani : Bani) (dueDay payDay : Day)
 
 theorem accessoriesVerdict_complete_when_settled (principalBani : Bani) (dueDay payDay : Day)
     (art181Regime : Option Art181Regime) :
-    (computeAccessoriesVerdict principalBani dueDay payDay art181Regime false).isComplete = true := rfl
+    (evalAccessoriesVerdict principalBani dueDay payDay art181Regime false).isComplete = true := rfl
 
 /-! ## 7. Art. 110-111 Baseline Prescription Dates, Interruptions & Suspensions
 
@@ -1905,13 +1905,13 @@ def baselineStatus (startDay expiryDay assessmentDay : Day) : BaselinePrescripti
 /-- Baseline standard 5-year prescription final deadline day after CPF Art. 75 + CPC Art. 181(2)
     forward roll past non-working days (weekends and statutory holidays). -/
 def baselineStandardPrescriptionFinalDay (taxYear : Int)
-    (holidays : List Day := roHolidays2025_2032) : Day :=
+    (holidays : List Day := roHolidaysFullSpan) : Day :=
   nextWorkingDay (baselineStandardPrescriptionAnniversary taxYear) holidays
 
 /-- Baseline standard 5-year prescription status for `taxYear` (assuming NO Art. 111 interruptions or
     suspensions), applying CPF Art. 75 + CPC Art. 181(2) non-working-day extension on the end day. -/
 def checkBaselineStandardPrescription (taxYear : Int) (assessmentDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : BaselinePrescriptionStatus :=
+    (holidays : List Day := roHolidaysFullSpan) : BaselinePrescriptionStatus :=
   baselineStatus
     (baselineStandardPrescriptionStart taxYear)
     (baselineStandardPrescriptionFinalDay taxYear holidays)
@@ -1920,21 +1920,21 @@ def checkBaselineStandardPrescription (taxYear : Int) (assessmentDay : Day)
 /-- Range-guarded Verdict entrypoint for baseline standard 5-year prescription (Opus C-7r):
     blocks with `.missing [.historicalText 139 1]` whenever the anniversary or rolled final day
     falls outside `[2025-01-01, 2032-12-31]`. -/
-def checkBaselineStandardPrescriptionVerdict (taxYear : Int) (assessmentDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict BaselinePrescriptionStatus :=
+def evalBaselineStandardPrescriptionVerdict (taxYear : Int) (assessmentDay : Day)
+    (holidays : List Day := roHolidaysFullSpan) : Verdict BaselinePrescriptionStatus :=
   Core.Verdict.map
     (fun finalDay => baselineStatus (baselineStandardPrescriptionStart taxYear) finalDay assessmentDay)
-    (nextWorkingDayVerdict (baselineStandardPrescriptionAnniversary taxYear) holidays)
+    (evalNextWorkingDayVerdict (baselineStandardPrescriptionAnniversary taxYear) holidays)
 
 /-- Verdict-wrapped baseline 10-year criminal prescription check (CPF Art. 110(3)-(4) + CPF Art. 75 / CPC Art. 181(2)):
     1. Rejects impossible calendar dates (`!validDate offenseYear offenseMonth offenseDay`) with `.blocked (.conflict 1102 1102)`.
     2. Requires `hasFinalCriminalJudgment = true` per Art. 110(4); otherwise returns `.blocked (.disputed 11004)`.
-    3. Rolls the raw 10-year expiry `addYears offenseYear offenseMonth offenseDay 10` through `nextWorkingDayVerdict`
+    3. Rolls the raw 10-year expiry `addYears offenseYear offenseMonth offenseDay 10` through `evalNextWorkingDayVerdict`
        (enforcing BOTH CPC Art. 181(2) weekend/holiday extension AND the `[2025-01-01, 2032-12-31]` holiday guard). -/
-def checkBaselineCriminalPrescriptionVerdict
+def evalBaselineCriminalPrescriptionVerdict
     (offenseYear : Int) (offenseMonth offenseDay : Nat)
     (assessmentDay : Day) (hasFinalCriminalJudgment : Bool)
-    (holidays : List Day := roHolidays2025_2032) :
+    (holidays : List Day := roHolidaysFullSpan) :
     Verdict BaselinePrescriptionStatus :=
   if !validDate offenseYear offenseMonth offenseDay then
     .blocked (.conflict 1102 1102)
@@ -1947,7 +1947,7 @@ def checkBaselineCriminalPrescriptionVerdict
         (baselineCriminalPrescriptionStart offenseYear offenseMonth offenseDay)
         finalDay
         assessmentDay)
-      (nextWorkingDayVerdict rawExp holidays)
+      (evalNextWorkingDayVerdict rawExp holidays)
 
 /-- Statutory CPF Art. 111 events modifying a running baseline prescription period. -/
 inductive PrescriptionEvent where
@@ -2134,7 +2134,7 @@ deriving DecidableEq, Repr
       CPF Art. 110's 5-year prescription exceeds 6 months and CPF Art. 111 regulates only suspension grounds,
       not effects (pass `applyArt2534Tail := false` for pure day-addition comparison without the Civil Code tail). -/
 def applyPrescriptionEvent (state : PrescriptionWindow) (ev : PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true)
     (criminal : Bool := false) : PrescriptionWindow :=
   let legalFinalDay := nextWorkingDay state.termExpiry holidays
   match ev with
@@ -2171,7 +2171,7 @@ def applyPrescriptionEvent (state : PrescriptionWindow) (ev : PrescriptionEvent)
 
 /-- Universal monotonicity (C-20 / C-21 / C-23 / C-24 / Astra #1-#2 / BUG-11): no CPF Art. 111 event ever shortens an active prescription expiry. -/
 theorem applyPrescriptionEvent_never_shortens (state : PrescriptionWindow) (ev : PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) :
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) :
     state.termExpiry ≤ (applyPrescriptionEvent state ev holidays applyArt2534Tail).termExpiry := by
   unfold applyPrescriptionEvent
   cases ev with
@@ -2190,7 +2190,7 @@ theorem applyPrescriptionEvent_never_shortens (state : PrescriptionWindow) (ev :
     (starting on or before the CPC Art. 181(2)-rolled final working day with `max s state.termStart < e`)
     pushes `termExpiry` to at least `e`, so the claim can NEVER prescribe while the suspension is running. -/
 theorem accepted_suspension_expiry_ge_end (state : PrescriptionWindow) (s e : Day)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e) :
     e ≤ (applyPrescriptionEvent state (.art111_2_suspension s e) holidays applyArt2534Tail).termExpiry := by
@@ -2214,7 +2214,7 @@ theorem accepted_suspension_expiry_ge_end (state : PrescriptionWindow) (s e : Da
     tail (`applyArt2534Tail = true`), any accepted Art. 111(2) suspension `[s, e)` pushes `termExpiry` to at
     least `addMonthsToDay (intervalsMaxEnd merged) 6` (6 full calendar months after the latest suspension ends)! -/
 theorem accepted_suspension_expiry_ge_art2534_six_months (state : PrescriptionWindow) (s e : Day)
-    (holidays : List Day := roHolidays2025_2032)
+    (holidays : List Day := roHolidaysFullSpan)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e) :
     let merged := mergeIntervals ((max s state.termStart, e) :: state.suspensions)
@@ -2231,7 +2231,7 @@ theorem accepted_suspension_expiry_ge_art2534_six_months (state : PrescriptionWi
 /-- Universal C-24 corollary: every day `d < e` during an accepted Art. 111(2) suspension `[s, e)`
     lies strictly before the resulting CPC Art. 181(2)-rolled final working day (never `.prescribed`). -/
 theorem accepted_suspension_active_before_end (state : PrescriptionWindow) (s e d : Day)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e)
     (hd : d < e) :
@@ -2254,12 +2254,12 @@ private def chronologicalEvents (events : List PrescriptionEvent) : List Prescri
 
 /-- Replays CPF Art. 111 events against an initial `PrescriptionWindow`. -/
 def applyPrescriptionEvents (state : PrescriptionWindow) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
   (chronologicalEvents events).foldl (fun st ev => applyPrescriptionEvent st ev holidays applyArt2534Tail) state
 
 /-- Applies a chronological list of CPF Art. 111 events to the baseline standard 5-year prescription state. -/
 def effectiveStandardPrescriptionState (taxYear : Int) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
   let anniv := baselineStandardPrescriptionAnniversary taxYear
   applyPrescriptionEvents
     { termStart := baselineStandardPrescriptionStart taxYear
@@ -2273,13 +2273,13 @@ def effectiveStandardPrescriptionState (taxYear : Int) (events : List Prescripti
 /-- Applies a chronological list of CPF Art. 111 events to the baseline standard 5-year prescription expiry
     (raw unrolled expiry prior to CPC Art. 181(2) non-working-day extension). -/
 def effectiveStandardPrescriptionExpiry (taxYear : Int) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : Day :=
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) : Day :=
   (effectiveStandardPrescriptionState taxYear events holidays applyArt2534Tail).termExpiry
 
 /-- Final deadline day for standard prescription after replaying CPF Art. 111 events and applying
     CPF Art. 75 + CPC Art. 181(2) forward roll past non-working days (weekends and statutory holidays). -/
 def effectiveStandardPrescriptionFinalDay (taxYear : Int) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : Day :=
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) : Day :=
   nextWorkingDay (effectiveStandardPrescriptionExpiry taxYear events holidays applyArt2534Tail) holidays
 
 /-- Evaluates standard prescription status after replaying chronological CPF Art. 111 events and
@@ -2289,7 +2289,7 @@ def effectiveStandardPrescriptionFinalDay (taxYear : Int) (events : List Prescri
     - `assessmentDay == finalDay` -> `.onAnniversaryDay` (last inclusive day)
     - `finalDay < assessmentDay` -> `.prescribed`. -/
 def checkStandardPrescriptionWithEvents (taxYear : Int) (events : List PrescriptionEvent)
-    (assessmentDay : Day) (holidays : List Day := roHolidays2025_2032)
+    (assessmentDay : Day) (holidays : List Day := roHolidaysFullSpan)
     (applyArt2534Tail : Bool := true) : BaselinePrescriptionStatus :=
   let finalDay := effectiveStandardPrescriptionFinalDay taxYear events holidays applyArt2534Tail
   baselineStatus (baselineStandardPrescriptionStart taxYear) finalDay assessmentDay
@@ -2298,27 +2298,27 @@ def checkStandardPrescriptionWithEvents (taxYear : Int) (events : List Prescript
     rejects impossible calendar dates on `.art111_1_interruption y m d` with `.blocked (.conflict 1111 1111)`,
     and blocks with `.missing [.historicalText 139 1]` if computing `legalFinalDay` requires rolling
     outside `[2025-01-01, 2032-12-31]`. -/
-def applyPrescriptionEventVerdict (state : PrescriptionWindow) (ev : PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
+def evalPrescriptionEventVerdict (state : PrescriptionWindow) (ev : PrescriptionEvent)
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true)
     (criminal : Bool := false) : Verdict PrescriptionWindow :=
   match ev with
   | .art111_1_interruption y m d =>
       if !validDate y m d then
         .blocked (.conflict 1111 1111)
       else
-        Core.Verdict.bind (nextWorkingDayVerdict state.termExpiry holidays) (fun _ =>
+        Core.Verdict.bind (evalNextWorkingDayVerdict state.termExpiry holidays) (fun _ =>
           .value (applyPrescriptionEvent state ev holidays applyArt2534Tail criminal))
   | .art111_2_suspension s e =>
       if e ≤ s then .blocked (.conflict 1112 1112)
-      else Core.Verdict.bind (nextWorkingDayVerdict state.termExpiry holidays) (fun _ =>
+      else Core.Verdict.bind (evalNextWorkingDayVerdict state.termExpiry holidays) (fun _ =>
         .value (applyPrescriptionEvent state ev holidays applyArt2534Tail criminal))
 
 /-- Range-guarded chronological replay of CPF Art. 111 events (Opus C-7r & BUG-11). -/
-def applyPrescriptionEventsVerdict (state : PrescriptionWindow) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
+def evalPrescriptionEventsVerdict (state : PrescriptionWindow) (events : List PrescriptionEvent)
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true)
     (criminal : Bool := false) : Verdict PrescriptionWindow :=
   (chronologicalEvents events).foldl
-    (fun acc ev => Core.Verdict.bind acc (fun st => applyPrescriptionEventVerdict st ev holidays applyArt2534Tail criminal))
+    (fun acc ev => Core.Verdict.bind acc (fun st => evalPrescriptionEventVerdict st ev holidays applyArt2534Tail criminal))
     (.value state)
 
 /-- CPF 110(3)–(4) and 111. Only a final judgment enables the offense-date clock.
@@ -2332,10 +2332,10 @@ def effectiveCriminalPrescriptionFinalDayVerdict (y : Int) (m d : Nat)
     let init : PrescriptionWindow :=
       { termStart := baselineCriminalPrescriptionStart y m d
         baseTermExpiry := anniversary, termExpiry := anniversary }
-    Core.Verdict.bind (applyPrescriptionEventsVerdict init events (criminal := true))
-      (fun st => nextWorkingDayVerdict st.termExpiry)
+    Core.Verdict.bind (evalPrescriptionEventsVerdict init events (criminal := true))
+      (fun st => evalNextWorkingDayVerdict st.termExpiry)
 
-def checkCriminalPrescriptionWithEventsVerdict (y : Int) (m d : Nat)
+def evalCriminalPrescriptionWithEventsVerdict (y : Int) (m d : Nat)
     (judgment : Bool) (events : List PrescriptionEvent) (assessment : Day) :
     Verdict BaselinePrescriptionStatus :=
   Core.Verdict.map (fun finalDay => baselineStatus (baselineCriminalPrescriptionStart y m d) finalDay assessment)
@@ -2345,21 +2345,21 @@ def checkCriminalPrescriptionWithEventsVerdict (y : Int) (m d : Nat)
     blocks with `.missing [.historicalText 139 1]` whenever any intermediate or final holiday-table
     roll falls outside `[2025-01-01, 2032-12-31]`. -/
 def effectiveStandardPrescriptionFinalDayVerdict (taxYear : Int) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : Verdict Day :=
+    (holidays : List Day := roHolidaysFullSpan) (applyArt2534Tail : Bool := true) : Verdict Day :=
   let anniv := baselineStandardPrescriptionAnniversary taxYear
   let initState : PrescriptionWindow :=
     { termStart := baselineStandardPrescriptionStart taxYear
       baseTermExpiry := anniv
       termExpiry := anniv
       suspensions := [] }
-  Core.Verdict.bind (applyPrescriptionEventsVerdict initState events holidays applyArt2534Tail) (fun st =>
-    nextWorkingDayVerdict st.termExpiry holidays)
+  Core.Verdict.bind (evalPrescriptionEventsVerdict initState events holidays applyArt2534Tail) (fun st =>
+    evalNextWorkingDayVerdict st.termExpiry holidays)
 
 /-- Range-guarded Verdict entrypoint for standard prescription with CPF Art. 111 events (Opus C-7r & BUG-11):
     blocks with `.missing [.historicalText 139 1]` whenever any intermediate or final holiday-table
     roll falls outside `[2025-01-01, 2032-12-31]`. -/
-def checkStandardPrescriptionWithEventsVerdict (taxYear : Int) (events : List PrescriptionEvent)
-    (assessmentDay : Day) (holidays : List Day := roHolidays2025_2032)
+def evalStandardPrescriptionWithEventsVerdict (taxYear : Int) (events : List PrescriptionEvent)
+    (assessmentDay : Day) (holidays : List Day := roHolidaysFullSpan)
     (applyArt2534Tail : Bool := true) :
     Verdict BaselinePrescriptionStatus :=
   Core.Verdict.map
@@ -2376,7 +2376,7 @@ theorem july1_plus1_lt_july1_plus6 (taxYear : Int) :
     for ANY `taxYear` and holiday table `holidays`, one day before the rolled final deadline day is
     `.active`, the rolled final deadline day itself is `.onAnniversaryDay`, and the day after is
     unambiguously `.prescribed` (absent Art. 111 events). -/
-theorem baseline_standard_prescription_boundary (taxYear : Int) (holidays : List Day := roHolidays2025_2032) :
+theorem baseline_standard_prescription_boundary (taxYear : Int) (holidays : List Day := roHolidaysFullSpan) :
     let finalDay := baselineStandardPrescriptionFinalDay taxYear holidays
     checkBaselineStandardPrescription taxYear (finalDay - 1) holidays = .active ∧
     checkBaselineStandardPrescription taxYear finalDay holidays = .onAnniversaryDay ∧
@@ -2476,9 +2476,9 @@ theorem cpf_reg_astra2_suspension_crossing_expiry :
     checkStandardPrescriptionWithEvents 2020 evCross (ymd 2027 1 11) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2020 evCross (ymd 2027 1 12) = .prescribed ∧
     -- Pure day-addition contrast (`applyArt2534Tail = false`):
-    effectiveStandardPrescriptionExpiry 2020 evCross roHolidays2025_2032 false = ymd 2026 7 11 ∧
-    effectiveStandardPrescriptionFinalDay 2020 evCross roHolidays2025_2032 false = ymd 2026 7 13 ∧
-    checkStandardPrescriptionWithEvents 2020 evCross (ymd 2026 7 14) roHolidays2025_2032 false = .prescribed ∧
+    effectiveStandardPrescriptionExpiry 2020 evCross roHolidaysFullSpan false = ymd 2026 7 11 ∧
+    effectiveStandardPrescriptionFinalDay 2020 evCross roHolidaysFullSpan false = ymd 2026 7 13 ∧
+    checkStandardPrescriptionWithEvents 2020 evCross (ymd 2026 7 14) roHolidaysFullSpan false = .prescribed ∧
     -- Post-expiry suspension cannot revive a prescribed claim:
     effectiveStandardPrescriptionExpiry 2020 evAfterExpiry = ymd 2026 7 1 ∧
     checkStandardPrescriptionWithEvents 2020 evAfterExpiry (ymd 2026 7 5) = .prescribed := by
@@ -2517,16 +2517,16 @@ theorem fy2026_baseline_prescription_boundaries :
     (Thursday, working day), leap-day offense `2020-02-29` clamps to `2030-02-28` under CPC Art. 181(1) pct. 3,
     and leap-day offense `2024-02-29` clamps to `2034-02-28` while its Verdict blocks past the 2032 holiday table. -/
 theorem criminal_prescription_verdict_boundaries :
-    checkBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 24) false = .blocked (.disputed 11004) ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 24) true = .value .active ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 25) true = .value .onAnniversaryDay ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 26) true = .value .prescribed ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 24) false = .blocked (.disputed 11004) ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 24) true = .value .active ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 25) true = .value .onAnniversaryDay ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 25 (ymd 2030 4 26) true = .value .prescribed ∧
     baselineCriminalPrescriptionAnniversary 2020 2 29 = ymd 2030 2 28 ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 2 27) true = .value .active ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 2 28) true = .value .onAnniversaryDay ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 3 1) true = .value .prescribed ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 2 27) true = .value .active ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 2 28) true = .value .onAnniversaryDay ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 2 29 (ymd 2030 3 1) true = .value .prescribed ∧
     baselineCriminalPrescriptionAnniversary 2024 2 29 = ymd 2034 2 28 ∧
-    checkBaselineCriminalPrescriptionVerdict 2024 2 29 (ymd 2034 2 28) true =
+    evalBaselineCriminalPrescriptionVerdict 2024 2 29 (ymd 2034 2 28) true =
       .blocked (.missing [.historicalText 139 1]) := by
   decide +kernel
 
@@ -2560,10 +2560,10 @@ theorem cpf_reg_c23_fy2022_rolled_monday_interruption :
     checkStandardPrescriptionWithEvents 2022 evSuspMonday (ymd 2028 7 14) = .active ∧
     checkStandardPrescriptionWithEvents 2022 evSuspMonday (ymd 2029 1 15) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2022 evSuspMonday (ymd 2029 1 16) = .prescribed ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2028 7 4) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2028 7 14) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2029 1 15) = .value .onAnniversaryDay ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2029 1 16) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2028 7 4) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2028 7 14) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2029 1 15) = .value .onAnniversaryDay ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSuspMonday (ymd 2029 1 16) = .value .prescribed ∧
     effectiveStandardPrescriptionExpiry 2022 evTuesday = ymd 2028 7 1 ∧
     checkStandardPrescriptionWithEvents 2022 evTuesday (ymd 2028 7 4) = .prescribed := by
   decide +kernel
@@ -2593,27 +2593,27 @@ theorem cpf_reg_c24_rolled_suspension_active_throughout :
     checkStandardPrescriptionWithEvents 2022 evMon (ymd 2028 7 12) = .active ∧
     checkStandardPrescriptionWithEvents 2022 evMon (ymd 2029 1 15) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2022 evMon (ymd 2029 1 16) = .prescribed ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2028 7 12) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2029 1 15) = .value .onAnniversaryDay ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2029 1 16) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2028 7 12) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2029 1 15) = .value .onAnniversaryDay ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evMon (ymd 2029 1 16) = .value .prescribed ∧
     effectiveStandardPrescriptionExpiry 2022 evSun = ymd 2029 2 2 ∧
     effectiveStandardPrescriptionFinalDay 2022 evSun = ymd 2029 2 2 ∧
     checkStandardPrescriptionWithEvents 2022 evSun (ymd 2028 8 1) = .active ∧
     checkStandardPrescriptionWithEvents 2022 evSun (ymd 2029 2 2) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2022 evSun (ymd 2029 2 3) = .prescribed ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2028 8 1) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2029 2 2) = .value .onAnniversaryDay ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2029 2 3) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2028 8 1) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2029 2 2) = .value .onAnniversaryDay ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evSun (ymd 2029 2 3) = .value .prescribed ∧
     effectiveStandardPrescriptionExpiry 2022 evNested = ymd 2029 1 13 ∧
     effectiveStandardPrescriptionFinalDay 2022 evNested = ymd 2029 1 15 ∧
     checkStandardPrescriptionWithEvents 2022 evNested (ymd 2028 7 12) = .active ∧
     checkStandardPrescriptionWithEvents 2022 evNested (ymd 2029 1 15) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2022 evNested (ymd 2029 1 16) = .prescribed ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evNested (ymd 2028 7 12) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 evNested (ymd 2029 1 16) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evNested (ymd 2028 7 12) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 evNested (ymd 2029 1 16) = .value .prescribed ∧
     -- Pure day-addition contrast (`applyArt2534Tail = false`):
-    effectiveStandardPrescriptionExpiry 2022 evMon roHolidays2025_2032 false = ymd 2028 7 13 ∧
-    effectiveStandardPrescriptionExpiry 2022 evSun roHolidays2025_2032 false = ymd 2028 8 2 := by
+    effectiveStandardPrescriptionExpiry 2022 evMon roHolidaysFullSpan false = ymd 2028 7 13 ∧
+    effectiveStandardPrescriptionExpiry 2022 evSun roHolidaysFullSpan false = ymd 2028 8 2 := by
   decide +kernel
 
 /-- Regression theorem for Astra #1, Opus C-23, & `BUG-11` (Art. 111 events on the exact raw anniversary day):
@@ -2661,14 +2661,14 @@ theorem cpf_reg_astra_overlap_suspensions_union :
     effectiveStandardPrescriptionFinalDay 2020 evNested = ymd 2027 1 11 ∧
     checkStandardPrescriptionWithEvents 2020 evNested (ymd 2027 1 11) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2020 evNested (ymd 2027 1 12) = .prescribed ∧
-    effectiveStandardPrescriptionExpiry 2020 evNested roHolidays2025_2032 false = ymd 2026 7 11 ∧
-    effectiveStandardPrescriptionFinalDay 2020 evNested roHolidays2025_2032 false = ymd 2026 7 13 ∧
+    effectiveStandardPrescriptionExpiry 2020 evNested roHolidaysFullSpan false = ymd 2026 7 11 ∧
+    effectiveStandardPrescriptionFinalDay 2020 evNested roHolidaysFullSpan false = ymd 2026 7 13 ∧
     unionLength [(ymd 2026 6 30, ymd 2026 7 10), (ymd 2026 7 5, ymd 2026 7 15)] = 15 ∧
     effectiveStandardPrescriptionExpiry 2020 evPartial = ymd 2027 1 15 ∧
     effectiveStandardPrescriptionFinalDay 2020 evPartial = ymd 2027 1 15 ∧
     checkStandardPrescriptionWithEvents 2020 evPartial (ymd 2027 1 15) = .onAnniversaryDay ∧
     checkStandardPrescriptionWithEvents 2020 evPartial (ymd 2027 1 16) = .prescribed ∧
-    effectiveStandardPrescriptionExpiry 2020 evPartial roHolidays2025_2032 false = ymd 2026 7 16 := by
+    effectiveStandardPrescriptionExpiry 2020 evPartial roHolidaysFullSpan false = ymd 2026 7 16 := by
   decide +kernel
 
 /-- Regression theorem for Opus C-7r (holiday table range guard past `2032-12-31`):
@@ -2678,20 +2678,20 @@ theorem cpf_reg_astra_overlap_suspensions_union :
     2. FY 2022 interrupted `2028-06-12` (raw expiry Rusalii `2033-06-12`/`13`) -> `.blocked`.
     3. March 2033 D100 (raw due date Orthodox Easter Monday `2033-04-25`) -> `.blocked`.
     Additional post-2032 checks (`d101DueDateVerdict`, `d212AnnualDueDateVerdict`,
-    `assessmentDecisionDueDateVerdict`, `checkBaselineStandardPrescriptionVerdict`) likewise block,
+    `assessmentDecisionDueDateVerdict`, `evalBaselineStandardPrescriptionVerdict`) likewise block,
     while in-range positive contrasts (`2025-01-01..2032-12-31`) return exact `.value` results! -/
 theorem cpf_reg_c7r_post2032_blocked :
     let blocked := Blocker.missing [FactKey.historicalText 139 1]
-    checkStandardPrescriptionWithEventsVerdict 2022 [PrescriptionEvent.art111_1_interruption 2028 4 22] (ymd 2033 4 22) = .blocked blocked ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 [PrescriptionEvent.art111_1_interruption 2028 6 12] (ymd 2033 6 13) = .blocked blocked ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 [PrescriptionEvent.art111_1_interruption 2028 4 22] (ymd 2033 4 22) = .blocked blocked ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 [PrescriptionEvent.art111_1_interruption 2028 6 12] (ymd 2033 6 13) = .blocked blocked ∧
     d100DueDateVerdict 2033 3 = .blocked blocked ∧
     d101DueDateVerdict 2032 = .blocked blocked ∧
     d212AnnualDueDateVerdict 2032 = .blocked blocked ∧
     assessmentDecisionDueDateVerdict 2032 12 10 = .blocked blocked ∧
-    checkBaselineStandardPrescriptionVerdict 2027 (ymd 2033 7 1) = .blocked blocked ∧
+    evalBaselineStandardPrescriptionVerdict 2027 (ymd 2033 7 1) = .blocked blocked ∧
     effectiveStandardPrescriptionFinalDayVerdict 2022 [] = .value (ymd 2028 7 3) ∧
-    checkBaselineStandardPrescriptionVerdict 2022 (ymd 2028 7 3) = .value .onAnniversaryDay ∧
-    checkStandardPrescriptionWithEventsVerdict 2022 [] (ymd 2028 7 3) = .value .onAnniversaryDay ∧
+    evalBaselineStandardPrescriptionVerdict 2022 (ymd 2028 7 3) = .value .onAnniversaryDay ∧
+    evalStandardPrescriptionWithEventsVerdict 2022 [] (ymd 2028 7 3) = .value .onAnniversaryDay ∧
     d100DueDateVerdict 2026 3 = .value (some (ymd 2026 4 27)) ∧
     d101DueDateVerdict 2026 = .value (ymd 2027 6 25) ∧
     d212AnnualDueDateVerdict 2025 = .value (ymd 2026 5 25) ∧
@@ -2707,14 +2707,14 @@ theorem cpf_reg_c7r_post2032_blocked :
     3. Invalid offense date `2026-02-31`: blocked with `.conflict 1102 1102`.
     4. Invalid Art. 111(1) interruption date `2027-02-31`: blocked with `.conflict 1111 1111`. -/
 theorem cpf_reg_l3_03_criminal_roll_guard_and_valid_date :
-    checkBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 4 29) true = .value .active ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 4 30) true = .value .onAnniversaryDay ∧
-    checkBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 5 1) true = .value .prescribed ∧
-    checkBaselineCriminalPrescriptionVerdict 2026 6 1 (ymd 2036 6 1) true =
+    evalBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 4 29) true = .value .active ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 4 30) true = .value .onAnniversaryDay ∧
+    evalBaselineCriminalPrescriptionVerdict 2020 4 26 (ymd 2030 5 1) true = .value .prescribed ∧
+    evalBaselineCriminalPrescriptionVerdict 2026 6 1 (ymd 2036 6 1) true =
       .blocked (.missing [.historicalText 139 1]) ∧
-    checkBaselineCriminalPrescriptionVerdict 2026 2 31 (ymd 2030 1 1) true =
+    evalBaselineCriminalPrescriptionVerdict 2026 2 31 (ymd 2030 1 1) true =
       .blocked (.conflict 1102 1102) ∧
-    checkStandardPrescriptionWithEventsVerdict 2025
+    evalStandardPrescriptionWithEventsVerdict 2025
       [PrescriptionEvent.art111_1_interruption 2027 2 31] (ymd 2032 2 1) =
       .blocked (.conflict 1111 1111) := by
   decide +kernel
@@ -2724,8 +2724,8 @@ theorem cpf_reg_l3_03_criminal_roll_guard_and_valid_date :
        `Core.Verdict.map some (d212AnnualDueDateVerdict 2025)` evaluate cleanly as public API calls.
     2. **`t66 m3` (`pay_date` upper bound `≤ 2032-12-31`)**: `pay_date = 9999-12-31` and `2033-01-01`
        block cleanly with `.blocked (.outOfScope 2032)` across ALL holiday-range-guarded accessory entrypoints
-       (`delayDaysVerdict`, `interestDueVerdict`, `latePenaltyDueVerdict`, `standardLateCostVerdict`,
-       `d212InterestDueVerdict`, `d212StandardLateCostVerdict`, `nonDeclPenaltyDueVerdict`), while
+       (`delayDaysVerdict`, `evalInterestDueVerdict`, `evalLatePenaltyDueVerdict`, `evalStandardLateCostVerdict`,
+       `evalD212InterestDueVerdict`, `evalD212StandardLateCostVerdict`, `evalNonDeclarationPenaltyDueVerdict`), while
        `2032-12-31` and `2026-06-30` succeed!
     3. **`BUG-11` (`civilFromDays` / `addMonthsToDay` & Codul civil Art. 2534(2) provenance)**:
        verifies exact calendar inverse, month-end clamping (`2026-08-31 + 6m = 2027-02-28`, leap
@@ -2736,25 +2736,25 @@ theorem cpf_reg_b1_m3_bug11_public_map_paydate_and_art2534 :
     Core.Verdict.map some (d212AnnualDueDateVerdict 2025) = .value (some (ymd 2026 5 25)) ∧
     -- t66 m3: pay_date > 2032-12-31 (9999-12-31 & 2033-01-01) blocks cleanly as .outOfScope 2032
     delayDaysVerdict (ymd 2026 5 25) (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
-    interestDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
-    latePenaltyDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) false = .blocked (.outOfScope 2032) ∧
-    standardLateCostVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
-    d212InterestDueVerdict 100000 2025 true (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
-    d212StandardLateCostVerdict 100000 2025 true (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
-    nonDeclPenaltyDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) .standard = .blocked (.outOfScope 2032) ∧
-    interestDueVerdict 100000 (ymd 2026 5 25) (ymd 2033 1 1) = .blocked (.outOfScope 2032) ∧
+    evalInterestDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
+    evalLatePenaltyDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) false = .blocked (.outOfScope 2032) ∧
+    evalStandardLateCostVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
+    evalD212InterestDueVerdict 100000 2025 true (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
+    evalD212StandardLateCostVerdict 100000 2025 true (ymd 9999 12 31) = .blocked (.outOfScope 2032) ∧
+    evalNonDeclarationPenaltyDueVerdict 100000 (ymd 2026 5 25) (ymd 9999 12 31) .standard = .blocked (.outOfScope 2032) ∧
+    evalInterestDueVerdict 100000 (ymd 2026 5 25) (ymd 2033 1 1) = .blocked (.outOfScope 2032) ∧
     -- In-range pay_date <= 2032-12-31 succeeds cleanly
-    d212InterestDueVerdict 100000 2025 true (ymd 2026 6 30) = .value 720 ∧
-    d212StandardLateCostVerdict 100000 2025 true (ymd 2026 6 30) = .value 1080 ∧
+    evalD212InterestDueVerdict 100000 2025 true (ymd 2026 6 30) = .value 720 ∧
+    evalD212StandardLateCostVerdict 100000 2025 true (ymd 2026 6 30) = .value 1080 ∧
     delayDaysVerdict (ymd 2032 12 21) (ymd 2032 12 31) = .value 10 ∧
     -- BUG-11: civilFromDays / addMonthsToDay month-end & leap clamping + non-zero pinned digests
     civilFromDays (ymd 2026 7 10) = (2026, 7, 10) ∧
     addMonthsToDay (ymd 2026 7 10) 6 = ymd 2027 1 10 ∧
     addMonthsToDay (ymd 2026 8 31) 6 = ymd 2027 2 28 ∧
     addMonthsToDay (ymd 2027 8 31) 6 = ymd 2028 2 29 ∧
-    codulCivilRawSha256 ≠ 0 ∧
+    civilCodeRawSha256 ≠ 0 ∧
     cpfArt3TextSha ≠ 0 ∧
-    codulCivilArt2534TextSha ≠ 0 := by
+    civilCodeArt2534TextSha ≠ 0 := by
   decide +kernel
 
 /-- Accrual starts on the day after the due day (Art. 174(1), 176(1), 181(1)), and for a late D212 on 1 January
@@ -2762,14 +2762,14 @@ theorem cpf_reg_b1_m3_bug11_public_map_paydate_and_art2534 :
     paid on 10 January 2025 owes 20 lei interest; 1,000 lei of a late D212 for 2024 paid on 30 June 2025 owes
     36.20 lei for 181 days. A due day one day earlier, or a payment in 2024, is before coverage. -/
 theorem accrual_starts_the_day_after_the_due_day :
-    interestDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) = .value 2000 ∧
-    latePenaltyDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) false = .value 1000 ∧
-    standardLateCostVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) = .value 3000 ∧
-    nonDeclPenaltyDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) .standard = .value 8000 ∧
-    d212InterestDueVerdict 100000 2024 false (ymd 2025 6 30) = .value 3620 ∧
-    d212StandardLateCostVerdict 100000 2024 false (ymd 2025 6 30) = .value 5430 ∧
-    interestDueVerdict 1000000 (ymd 2024 12 30) (ymd 2025 1 10) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    interestDueVerdict 1000000 (ymd 2024 12 31) (ymd 2024 12 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    evalInterestDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) = .value 2000 ∧
+    evalLatePenaltyDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) false = .value 1000 ∧
+    evalStandardLateCostVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) = .value 3000 ∧
+    evalNonDeclarationPenaltyDueVerdict 1000000 (ymd 2024 12 31) (ymd 2025 1 10) .standard = .value 8000 ∧
+    evalD212InterestDueVerdict 100000 2024 false (ymd 2025 6 30) = .value 3620 ∧
+    evalD212StandardLateCostVerdict 100000 2024 false (ymd 2025 6 30) = .value 5430 ∧
+    evalInterestDueVerdict 1000000 (ymd 2024 12 30) (ymd 2025 1 10) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalInterestDueVerdict 1000000 (ymd 2024 12 31) (ymd 2024 12 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression theorem for `t6b` V2 Blocker (`CPF Art. 111(1)-(2)` + `Codul civil Art. 2534(2)`):
@@ -2810,15 +2810,15 @@ theorem cpf_reg_v2_interruption_preserves_running_suspension_tail :
     effectiveStandardPrescriptionFinalDay 2021 evCont = ymd 2032 6 18 ∧
     effectiveStandardPrescriptionFinalDayVerdict 2021 evCont = .value (ymd 2032 6 18) ∧
     checkStandardPrescriptionWithEvents 2021 evCont (ymd 2032 6 16) = .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 16) = .value .active ∧
-    checkStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 18) = .value .onAnniversaryDay ∧
-    checkStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 19) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 16) = .value .active ∧
+    evalStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 18) = .value .onAnniversaryDay ∧
+    evalStandardPrescriptionWithEventsVerdict 2021 evCont (ymd 2032 6 19) = .value .prescribed ∧
     effectiveStandardPrescriptionFinalDay 2021 evSplit = ymd 2032 6 18 ∧
     effectiveStandardPrescriptionFinalDayVerdict 2021 evSplit = .value (ymd 2032 6 18) ∧
     effectiveStandardPrescriptionState 2021 evCont = effectiveStandardPrescriptionState 2021 evSplit ∧
     effectiveStandardPrescriptionFinalDay 2021 evCtrl = ymd 2032 6 15 ∧
     effectiveStandardPrescriptionFinalDayVerdict 2021 evCtrl = .value (ymd 2032 6 15) ∧
-    checkStandardPrescriptionWithEventsVerdict 2021 evCtrl (ymd 2032 6 16) = .value .prescribed ∧
+    evalStandardPrescriptionWithEventsVerdict 2021 evCtrl (ymd 2032 6 16) = .value .prescribed ∧
     effectiveStandardPrescriptionFinalDay 2021 evSixMCont = ymd 2032 11 18 ∧
     effectiveStandardPrescriptionFinalDayVerdict 2021 evSixMCont = .value (ymd 2032 11 18) ∧
     effectiveStandardPrescriptionFinalDay 2021 evSixMSplit = ymd 2032 11 18 ∧

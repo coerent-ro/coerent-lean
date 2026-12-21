@@ -54,12 +54,12 @@ private def emitRoundtrip : IO Unit := do
   for (artDesig, p) in RoFiscal.Generated.CF.All.allParagraphs do
     let shaHex := natToHex64 p.textSha
     let status := paraLegalStatus p
-    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctx2026Cal artDesig p.desig)
+    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctxCurrentCal artDesig p.desig)
     IO.println s!"\{\"kind\":\"paragraph\",\"art_desig\":{artDesig},\"para_desig\":{p.desig},\"repealed\":{p.repealed},\"eliminated\":{p.eliminated},\"legal_status\":\"{status}\",\"lookup_2026\":\"{lookup2026}\",\"dom_id\":{p.domId},\"text_sha256\":\"{shaHex}\"}"
   for (artDesig, p) in RoFiscal.Generated.CF.All.portalDefectDomParas do
     let shaHex := natToHex64 p.textSha
     let status := paraLegalStatus p
-    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctx2026Cal artDesig p.desig)
+    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctxCurrentCal artDesig p.desig)
     IO.println s!"\{\"kind\":\"paragraph\",\"art_desig\":{artDesig},\"para_desig\":{p.desig},\"repealed\":{p.repealed},\"eliminated\":{p.eliminated},\"legal_status\":\"{status}\",\"lookup_2026\":\"{lookup2026}\",\"dom_id\":{p.domId},\"text_sha256\":\"{shaHex}\"}"
 
 def main (args : List String) : IO Unit := do
@@ -69,7 +69,7 @@ def main (args : List String) : IO Unit := do
   let artCount := corpus.count
   let wf := corpus.wellFormed
   let fresh := RoFiscal.Checks.allRuleCitations.all (citeFresh corpus)
-  let b2027 := breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctx2026Cal ctx2027Cal
+  let b2027 := breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctxCurrentCal ctxNextCal
   let ex3 : D212Facts :=
     { januaryMW := 405000
       pfaNetBani := 6800000

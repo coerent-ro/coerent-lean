@@ -12,7 +12,7 @@ namespace RoFiscal.Articles.Art386_393s1
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.Procedure.CpfBridge (nextWorkingDayVerdict)
+open RoFiscal.Procedure.CpfBridge (evalNextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -144,7 +144,7 @@ private def unwrapVerdictDay : Verdict Day → Option Day
     and the day it is fulfilled (`baseDay + n + 1`), then moves to the next working day. `none` outside
     the 2025-2032 public holiday calendar. The count is the same where the text says calendar days. -/
 private def freeDaysDeadline (baseDay : Day) (n : Nat) : Option Day :=
-  unwrapVerdictDay (nextWorkingDayVerdict (baseDay + (n : Int) + 1))
+  unwrapVerdictDay (evalNextWorkingDayVerdict (baseDay + (n : Int) + 1))
 
 /-- Last day for an act due at least `n` days before an event. `CPC Art. 181(1) pct. 2` leaves `n` full
     days between the act and the event. The day is not moved when it is non-working, since a later
@@ -209,7 +209,7 @@ deriving DecidableEq, Repr
       markings to products subject to the marking regime (`Art. 421(1)`: intermediate products, ethyl
       alcohol and manufactured tobacco). The right does not arise for other products, and is not
       applicable to an operator that neither needs nor holds the importer authorization. -/
-def evalArt386_387ImporterScopeExemptionAndMarking (f : Art386_387Facts) : Art386_387Result :=
+def evalArt386And387ImporterScopeExemptionAndMarking (f : Art386_387Facts) : Art386_387Result :=
   let markingRight : Art386BoolStatus :=
     match f.holdsValidCommissionAuthorizationArt387_1, f.productsSubjectToMarkingArt421 with
     | _, some false => .notApplicable
@@ -400,7 +400,7 @@ deriving DecidableEq, Repr
     - `(5)-(7)`: ex officio amendment requires prior notice + reasons; on-request amendment follows `HG pct. 56(4)`.
     - `Art. 390(1)-(2)`: written motivated refusal; appealable to MF central appeals structure under
       administrative litigation legislation. -/
-def evalArt389_390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFacts) :
+def evalArt389And390ImporterIssuanceAmendmentAndRefusal (f : Art389_390LifecycleFacts) :
     Art389_390LifecycleResult :=
   match f.operationKind with
   | .initialIssuanceArt389_1_4 =>
@@ -606,7 +606,7 @@ def evalArt391CoreObligationsLocationsAndReporting (f : Art391CoreFacts) : Art39
           if mo < 1 || mo > 12 ||
              precedes f.reportSubmittedDay (some (dayOfFollowingMonth (yr : Int) mo 1 - 1)) then invalid
           else
-            match unwrapVerdictDay (nextWorkingDayVerdict (dayOfFollowingMonth (yr : Int) mo 15)) with
+            match unwrapVerdictDay (evalNextWorkingDayVerdict (dayOfFollowingMonth (yr : Int) mo 15)) with
             | none => { base with status := .outsideHolidayCalendar2025_2032 }
             | some due =>
                 let timely : Option Bool := f.reportSubmittedDay.map (fun sub => decide (sub ≤ due))
@@ -999,14 +999,14 @@ def evalArt393ImporterRevocationAndAppeals (f : Art393RevocationFacts) : Art393R
     and/or registered consignor status NEVER require authorized importer authorization under `Art. 386(1)`. -/
 theorem art386_1_1_warehousekeeper_or_consignor_exempt_from_importer_auth (f : Art386_387Facts)
     (hEx : f.holdsWarehousekeeperOrConsignorStatusArt386_1_1 = some true) :
-    (evalArt386_387ImporterScopeExemptionAndMarking f).importerAuthorizationRequiredArt386_1 = .no := by
+    (evalArt386And387ImporterScopeExemptionAndMarking f).importerAuthorizationRequiredArt386_1 = .no := by
   cases f with
   | mk cat imp ex auth form marking =>
       simp only at hEx
       subst hEx
       cases cat <;> cases imp with
-      | none => simp [evalArt386_387ImporterScopeExemptionAndMarking]
-      | some b => cases b <;> simp [evalArt386_387ImporterScopeExemptionAndMarking]
+      | none => simp [evalArt386And387ImporterScopeExemptionAndMarking]
+      | some b => cases b <;> simp [evalArt386And387ImporterScopeExemptionAndMarking]
 
 /-- **Universal Theorem (`Art. 388(3)`)**: An authorized importer application declaring zero receiving
     and dispatch locations (`numberOfDeclaredLocations = 0`) is ALWAYS rejected (when arrears are non-negative). -/
@@ -1040,8 +1040,8 @@ theorem art388_4_d_positive_anaf_arrears_disqualifies (f : Art388ConditionsFacts
 /-- **Universal Theorem (`Art. 389(2)`)**: Tacit approval NEVER applies to authorized importer
     authorization procedures. -/
 theorem art389_2_tacit_approval_never_applies (f : Art389_390LifecycleFacts) :
-    (evalArt389_390ImporterIssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt389_2 = .no := by
-  unfold evalArt389_390ImporterIssuanceAmendmentAndRefusal
+    (evalArt389And390ImporterIssuanceAmendmentAndRefusal f).tacitApprovalAppliesArt389_2 = .no := by
+  unfold evalArt389And390ImporterIssuanceAmendmentAndRefusal
   dsimp only
   repeat (first | rfl | split)
 
@@ -1155,7 +1155,7 @@ theorem art391_7_risk_threshold_boundaries :
     - `Art. 393(1^1)`: mandatory 3-calendar-day high-risk revocation takes precedence over
       standard/surrender grounds; a proposal of `2026-06-03` rolls `2026-06-07 -> 2026-06-08`. -/
 theorem art386_393s1_boundary_regressions :
-    let iss36m := evalArt389_390ImporterIssuanceAmendmentAndRefusal {
+    let iss36m := evalArt389And390ImporterIssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceArt389_1_4
       completeDossierSubmittedDay := some (ymd 2026 6 16)
       authorizationIssuedDay := some (ymd 2026 6 18)

@@ -142,10 +142,10 @@ def batchDLawPins : List BatchDLawPin := [
 -/
 
 /-- Canonical `normalize_v1` SHA-256 hex digest of verbatim `"Abrogat."` repealed article text. -/
-def repealedAbrogatSha256Hex : String := "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65"
+def repealedSha256Hex : String := "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65"
 
 /-- Canonical 256-bit `Nat` SHA-256 digest of verbatim `"Abrogat."` repealed article text. -/
-def repealedAbrogatSha256 : Nat := 0x335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65
+def repealedSha256 : Nat := 0x335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65
 
 def batchDArticlePins : List BatchDArticlePin := [
   { pinId := "oug_70_2024_etva__art_3"
@@ -522,7 +522,7 @@ def accountingNonCalCompaniesDays : Nat := 150
 /-- Annual financial statements deadline for non-calendar FY other legal persons (`Legea 82/1991`, Art. 36(1^3)): `120 calendar days`. -/
 def accountingNonCalOtherDays : Nat := 120
 /-- Inactivity declaration deadline from FY end (`Legea 82/1991`, Art. 36(2)): `60 days`. -/
-def accountingInactivityDeclDays : Nat := 60
+def accountingInactivityDeclarationDays : Nat := 60
 /-- Mandatory statutory audit failure fine range (`Legea 82/1991`, Art. 42(1)(n)): `30,000` to `40,000 RON`. -/
 def accountingAuditFailureFineMinLei : Nat := 30000
 def accountingAuditFailureFineMaxLei : Nat := 40000
@@ -551,9 +551,9 @@ def disabilityMinEmployees : Nat := 50
 /-- Mandatory disability employment quota (`Legea 448/2006`, Art. 78(2)): `4%`. -/
 def disabilityQuotaPct : Nat := 4
 /-- Option (a) monthly state budget contribution per unfilled slot (`Legea 448/2006`, Art. 78(3)(a)): `100%` of gross minimum wage. -/
-def disabilityOptionAMwPct : Nat := 100
+def disabilityOptionAMinimumWagePct : Nat := 100
 /-- Option (b) minimum monthly state budget contribution per unfilled slot with protected-unit purchases (`Legea 448/2006`, Art. 78(3)(b)): `50%` of gross minimum wage. -/
-def disabilityOptionBMinMwPct : Nat := 50
+def disabilityOptionBLowerMinimumWagePct : Nat := 50
 
 -- OG nr. 2/2001 (Legal regime of contraventions)
 /-- General contravention fine floor (`OG 2/2001`, Art. 8(2)): `25 RON`. -/
@@ -628,8 +628,8 @@ theorem batchD_pins_wellformed :
     batchDArticlePins.all (fun p =>
       p.textSha256Hex.length == 64 &&
       decide (0 < p.textSha256)) = true ∧
-    repealedAbrogatSha256Hex.length = 64 ∧
-    0 < repealedAbrogatSha256 ∧
+    repealedSha256Hex.length = 64 ∧
+    0 < repealedSha256 ∧
     uniqueStrings (batchDLawPins.map (·.actId)) = true ∧
     uniqueStrings (batchDLawPins.map (·.docId)) = true ∧
     uniqueStrings (batchDLawPins.map (·.relRawPath)) = true ∧
@@ -645,8 +645,8 @@ theorem batchD_digests_unique_and_repealed_verified :
     uniqueStrings batchDActiveArticleHexDigests = true ∧
     uniqueNats batchDActiveArticleNatDigests = true ∧
     (batchDArticlePins.filter (·.repealed)).all (fun p =>
-      p.textSha256Hex == repealedAbrogatSha256Hex &&
-      p.textSha256 == repealedAbrogatSha256) = true := by
+      p.textSha256Hex == repealedSha256Hex &&
+      p.textSha256 == repealedSha256) = true := by
   decide +kernel
 
 /-- Statutory ordering and exact values of all Batch D thresholds, deadlines, and fine ceilings. -/
@@ -668,7 +668,7 @@ theorem batchD_statutory_constants_verified :
     amefUnjustifiedTier1MaxLei < amefUnjustifiedTier2MaxLei ∧
     amefUnjustifiedPctThreshold = 3 ∧
     amefUnjustifiedTopFineLei = 30000 ∧
-    accountingInactivityDeclDays < accountingNonCalOtherDays ∧
+    accountingInactivityDeclarationDays < accountingNonCalOtherDays ∧
     accountingNonCalOtherDays < accountingNonCalCompaniesDays ∧
     accountingAuditFailureFineMinLei < accountingAuditFailureFineMaxLei ∧
     omfp1802MicroAssetsLei < omfp1802AuditAssetsLei ∧
@@ -681,7 +681,7 @@ theorem batchD_statutory_constants_verified :
     omfp1802SmallEmployees < omfp1802GroupEmployees ∧
     disabilityMinEmployees = 50 ∧
     disabilityQuotaPct = 4 ∧
-    disabilityOptionBMinMwPct * 2 = disabilityOptionAMwPct ∧
+    disabilityOptionBLowerMinimumWagePct * 2 = disabilityOptionAMinimumWagePct ∧
     og2FineMinLei < og2FineMaxLawLei ∧
     og2CommLimitationMonths < og2LimitationMonths ∧
     og2HalfMinPayDays = 15 ∧

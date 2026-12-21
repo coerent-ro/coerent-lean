@@ -44,7 +44,7 @@ def VehicleActivity.uncappedM1DepreciationWithoutExclusivity : VehicleActivity �
   | .paidServicesRentalDrivingSchool | .operatingLeaseToCustomer | .testDriveOrDemonstration => true
   | .ordinary | .emergencySecurityCourier | .commercialStock => false
 
-def VehicleActivity.uncappedM1Depreciation : VehicleActivity → Bool
+def VehicleActivity.isUncappedM1Depreciation : VehicleActivity → Bool
   | .emergencySecurityCourier | .salesOrPurchasingAgent | .paidPassengersOrTaxi
   | .paidServicesRentalDrivingSchool | .operatingLeaseToCustomer | .testDriveOrDemonstration => true
   | .ordinary | .commercialStock => false
@@ -66,7 +66,7 @@ open RoFiscal.Articles.ProfitDeep (VehicleActivity DepreciationMethod)
 
 /-! ## 1. Provenance Pinning for All 34 Active Paragraphs of Articles 28 & 29 -/
 
-private def art28_29_gold_cites : List Cite := [
+private def art28_29_cites : List Cite := [
   { art := 2800, para :=  100, textSha := 0x53be4965750a96122b932ff082c9fb3dd1da0e40cdd085d7c1b7231676874533 }, -- Art. 28(1)
   { art := 2800, para :=  200, textSha := 0x12d9e164d4745275b8f5b1878c9b636dfa078211f4cbd5862d42c5a093009232 }, -- Art. 28(2)
   { art := 2800, para :=  300, textSha := 0x7a8e3f3ff34fdc0bed93dc4f7681659c4d101243d8b47dba4863155ac632cc84 }, -- Art. 28(3)
@@ -114,7 +114,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art28_29_gold_cites_fresh :
-    art28_29_gold_cites.all citeMatchesT02 = true := by
+    art28_29_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-! ## 1b. Core Art. 28 Depreciation Primitives & M1 Passenger Car Caps -/
@@ -187,12 +187,12 @@ def acceleratedSubsequentAnnual (entryValue electedY1Rate : Rat) (lifeYears : Na
   if lifeYears ≤ 1 then 0
   else (RatUtil.clampNonneg entryValue - acceleratedYear1Depreciation entryValue electedY1Rate) / ((lifeYears - 1 : Nat) : Rat)
 
-def superAccelerated2026Year1Depreciation (entryValue electedY1Rate : Rat) : Rat :=
+def superAcceleratedYear1Depreciation (entryValue electedY1Rate : Rat) : Rat :=
   RatUtil.clampNonneg entryValue * RatUtil.minRat (RatUtil.clampNonneg electedY1Rate) (65 / 100 : Rat)
 
-def superAccelerated2026SubsequentAnnual (entryValue electedY1Rate : Rat) (lifeYears : Nat) : Rat :=
+def superAcceleratedSubsequentAnnual (entryValue electedY1Rate : Rat) (lifeYears : Nat) : Rat :=
   if lifeYears ≤ 1 then 0
-  else (RatUtil.clampNonneg entryValue - superAccelerated2026Year1Depreciation entryValue electedY1Rate) / ((lifeYears - 1 : Nat) : Rat)
+  else (RatUtil.clampNonneg entryValue - superAcceleratedYear1Depreciation entryValue electedY1Rate) / ((lifeYears - 1 : Nat) : Rat)
 
 theorem accelerated_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
     (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
@@ -213,8 +213,8 @@ theorem accelerated_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : 
 
 theorem superAccelerated2026_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
     (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
-    superAccelerated2026Year1Depreciation entryValue electedY1Rate +
-    ((lifeYears - 1 : Nat) : Rat) * superAccelerated2026SubsequentAnnual entryValue electedY1Rate lifeYears =
+    superAcceleratedYear1Depreciation entryValue electedY1Rate +
+    ((lifeYears - 1 : Nat) : Rat) * superAcceleratedSubsequentAnnual entryValue electedY1Rate lifeYears =
     entryValue := by
   have hNotLe : ¬(lifeYears ≤ 1) := by omega
   have hRemPos : 0 < lifeYears - 1 := by omega
@@ -222,7 +222,7 @@ theorem superAccelerated2026_full_recovery (entryValue electedY1Rate : Rat) (lif
     intro h0
     have hlt : (0 : Rat) < ((lifeYears - 1 : Nat) : Rat) := Rat.natCast_lt_natCast.mpr hRemPos
     rw [h0] at hlt; exact absurd hlt (by decide +kernel)
-  unfold superAccelerated2026SubsequentAnnual
+  unfold superAcceleratedSubsequentAnnual
   simp only [hNotLe, ↓reduceIte]
   rw [Rat.div_def, ← Rat.mul_assoc, Rat.mul_comm (((lifeYears - 1 : Nat) : Rat)),
       Rat.mul_assoc, Rat.mul_inv_cancel _ hRemNe, Rat.mul_one, clampNonneg_of_nonneg entryValue hVal]
@@ -553,7 +553,7 @@ deriving DecidableEq, Repr
 
 /-- Exact nominal 12-month modified fiscal year starting on the 1st of month `m ∈ 2..12` in 2026
     and ending on the last day of month `m - 1` in 2027 (`Law 82/1991 Art. 27(2)` & `Art. 16(5)`). -/
-private def isValidNominal12MonthModFy2026 (s e : Day) : Bool :=
+private def isValidNominal12MonthModFiscalYear (s e : Day) : Bool :=
   (List.range 11).any fun idx =>
     let m := idx + 2
     s == ymd 2026 m 1 && e == ymd 2027 m 1 - 1
@@ -623,7 +623,7 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
   | .para8s1_to_8s3_superAccelerated2026 grp reg isNew claimsArt22 isWip acqOrWipStart commDay basis lifeY pct =>
       let badRegime : Bool := match reg with
         | .existingModifiedFiscalYearStarting2026 s e | .enteringFirstModifiedFiscalYearIn2026Art28s8s3a s e =>
-            !isValidNominal12MonthModFy2026 s e
+            !isValidNominal12MonthModFiscalYear s e
         | _ => false
       if basis ≤ 0 || lifeY < 2 || pct ≤ 0 || 65 < pct ||
          !credibleDay28 acqOrWipStart || !credibleDay28 commDay || commDay < acqOrWipStart ||

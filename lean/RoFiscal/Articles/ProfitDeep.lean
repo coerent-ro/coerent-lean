@@ -376,11 +376,11 @@ def evalIpoListingTotal (booked : Rat) (regulatedMarketOrMtf roOrInfoExchangeSta
 
 /-! ### 3.5 Assigned Receivables (`Art. 25(10)-(11)`), NGO Dues (`Art. 25(4) lit. k)`), & Sponsorship (`Art. 25(4) lit. i), (4^1), lit. ț)` — Divergence D3) -/
 
-def assignedReceivableDeductibleLoss (receivableValue assignmentPrice : Rat)
+def evalAssignedReceivableDeductibleLoss (receivableValue assignmentPrice : Rat)
     (isSovereignOrDebtInstrument : Bool) : Rat :=
   RoFiscal.Articles.Art25.assignedReceivableDeductibleLoss receivableValue assignmentPrice isSovereignOrDebtInstrument
 
-def ngoDuesDeductible (duesLei : Rat) (bnr : BnrRate) : Rat :=
+def evalNgoDuesDeductible (duesLei : Rat) (bnr : BnrRate) : Rat :=
   RoFiscal.Articles.Art25.ngoDuesDeductible duesLei bnr
 
 export RoFiscal.Articles.Art25
@@ -442,12 +442,12 @@ theorem receivableGold_guaranteed_or_affiliated_zero (inp : ReceivableImpairment
   RoFiscal.Articles.Art26.receivable_guaranteed_or_affiliated_zero inp h
 
 /-- `Art. 26(9^1)` (2026 reinvested-profit `Art. 22(5)` reserve 5-year lockup). -/
-def evalArt26_9_sup1 (amount : Rat) (yearsHeldAfterConstitution : Nat) (useKind : FacilityReserveUse) : Rat :=
+def evalArt26Para9s1 (amount : Rat) (yearsHeldAfterConstitution : Nat) (useKind : FacilityReserveUse) : Rat :=
   RoFiscal.Articles.Art26.evalArt26s9s1Lockup amount yearsHeldAfterConstitution useKind
 
 /-! ## 5. Tax Depreciation (`Art. 28` & `Art. 45(21^3)` — Divergences D1, D6, D7) -/
 
-def oug8_2026_ThresholdStartFy : Nat := 2026
+def oug8_2026_ThresholdStartFiscalYear : Nat := 2026
 
 /-- `Art. 28(2) lit. b)` & `OUG 8/2026 Art. 10(2)` (MO 147/25.02.2026): `2,500 lei` -> `5,000 lei`
     applies starting with fiscal year 2026 (`fyStartYear ≥ 2026`), NOT from publication date `2026-02-25`.
@@ -455,7 +455,7 @@ def oug8_2026_ThresholdStartFy : Nat := 2026
     taxpayers whose fiscal year began in `2025` (`fyStartYear = 2025`) retain `2,500 lei` until their
     modified fiscal year starting in `2026` (aligning with `Art. 45(21^3)`). -/
 def fixedAssetEntryThreshold (fyStartYear : Nat) : Rat :=
-  if fyStartYear < oug8_2026_ThresholdStartFy then 2500 else 5000
+  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000
 
 def meetsFixedAssetCriteria (usedInBusiness : Bool) (entryValueLei : Rat)
     (usefulLifeMonths : Nat) (fyStartYear : Nat) : Bool :=
@@ -464,23 +464,23 @@ def meetsFixedAssetCriteria (usedInBusiness : Bool) (entryValueLei : Rat)
   decide (12 < usefulLifeMonths)
 
 /-- Gold `Art. 45(21^3)` transitional recovery delegating to `Art45`. -/
-def evalArt45_21_sup3_Transitional (fy : InventoryFiscalYear) (entryDay : Day)
+def evalArt45Para21s3Transitional (fy : InventoryFiscalYear) (entryDay : Day)
     (disposalDay : Option Day) (entryValue : Rat) (rec : TransitionalRecovery) :
     Option TransitionalRecovery :=
-  RoFiscal.Articles.Art45.evalArt45_21_sup3_Transitional fy entryDay disposalDay entryValue rec
+  RoFiscal.Articles.Art45.evalArt45Para21s3Transitional fy entryDay disposalDay entryValue rec
 
 theorem oug8_2026_threshold_gold_transition (val : Rat) (hLo : 2500 ≤ val) (hHi : val < 5000) :
     meetsFixedAssetCriteria true val 36 2025 = true ∧
     meetsFixedAssetCriteria true val 36 2026 = false := by
   have hNotGe : ¬((5000 : Rat) ≤ val) := Rat.not_le.mpr hHi
-  unfold meetsFixedAssetCriteria fixedAssetEntryThreshold oug8_2026_ThresholdStartFy
+  unfold meetsFixedAssetCriteria fixedAssetEntryThreshold oug8_2026_ThresholdStartFiscalYear
   simp [hLo, hNotGe]
 
 export RoFiscal.Articles.Art28_29
   (DepreciationAssetCategory isDepreciationMethodPermitted decliningBalanceCoeff
    decliningScheduleAux decliningSchedule acceleratedYear1Depreciation
-   acceleratedSubsequentAnnual superAccelerated2026Year1Depreciation
-   superAccelerated2026SubsequentAnnual m1CarMonthlyCapLei M1DepResult)
+   acceleratedSubsequentAnnual superAcceleratedYear1Depreciation
+   superAcceleratedSubsequentAnnual m1CarMonthlyCapLei M1DepResult)
 
 /-- Art. 28(2),(4),(9). The statutory entry threshold concerns tangible assets. -/
 def depreciableAsset (cat : DepreciationAssetCategory) (value : Rat)
@@ -501,8 +501,8 @@ def depreciationSchedule (cat : DepreciationAssetCategory) (m : DepreciationMeth
   | .decliningBalance => decliningSchedule value life
   | .accelerated => acceleratedYear1Depreciation value electedRate ::
       List.replicate (life - 1) (acceleratedSubsequentAnnual value electedRate life)
-  | .superAccelerated2026 => superAccelerated2026Year1Depreciation value electedRate ::
-      List.replicate (life - 1) (superAccelerated2026SubsequentAnnual value electedRate life)
+  | .superAccelerated2026 => superAcceleratedYear1Depreciation value electedRate ::
+      List.replicate (life - 1) (superAcceleratedSubsequentAnnual value electedRate life)
 
 theorem art28_recovery_examples :
     depreciationSchedule .software .linear 3000 0 5 2026 true false = [1000, 1000, 1000] ∧
@@ -520,13 +520,13 @@ theorem acceleratedGold_full_recovery (entryValue electedY1Rate : Rat) (lifeYear
 
 theorem superAccelerated2026Gold_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
     (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
-    superAccelerated2026Year1Depreciation entryValue electedY1Rate +
-    ((lifeYears - 1 : Nat) : Rat) * superAccelerated2026SubsequentAnnual entryValue electedY1Rate lifeYears =
+    superAcceleratedYear1Depreciation entryValue electedY1Rate +
+    ((lifeYears - 1 : Nat) : Rat) * superAcceleratedSubsequentAnnual entryValue electedY1Rate lifeYears =
     entryValue :=
   RoFiscal.Articles.Art28_29.superAccelerated2026_full_recovery entryValue electedY1Rate lifeYears hVal hLife
 
 /-- `Art. 28(12) lit. a)` & `lit. l)`: Depreciation start month delegating to `Art28_29`. -/
-def depreciationStartYearMonth (commYear : Int) (commMonth : Nat)
+def evalDepreciationStartYearMonth (commYear : Int) (commMonth : Nat)
     (isReorgContinuation : Bool) : Int × Nat :=
   RoFiscal.Articles.Art28_29.depreciationStartYearMonth commYear commMonth isReorgContinuation
 
@@ -613,7 +613,7 @@ structure ReorganizationAssetResult where
   cancellationGainExempt : Option Bool
 deriving DecidableEq, Repr
 
-def reorgScopeEligible (scope : ReorganizationTerritorialScope)
+def reorganizationScopeEligible (scope : ReorganizationTerritorialScope)
     (losesEmpRep equivEuRep : Bool) : Bool :=
   match scope with
   | .domesticRO allRO => allRO
@@ -623,7 +623,7 @@ def reorgScopeEligible (scope : ReorganizationTerritorialScope)
       c.allSubjectToListedOrEquivalentTaxWithoutElectionOrExemption &&
       (!losesEmpRep || equivEuRep)
 
-def computeReorgAssetResult (inp : ReorganizationAssetFacts) (neutral : Bool) : ReorganizationAssetResult :=
+def computeReorganizationAssetResult (inp : ReorganizationAssetFacts) (neutral : Bool) : ReorganizationAssetResult :=
   if !neutral then
     -- Failure of Art. 32 / Art. 33 neutrality does not establish ordinary taxable gain,
     -- step-up market basis, or loss treatment: withhold those figures pending the applicable regime.
@@ -685,7 +685,7 @@ def evalAssetReorganization (inp : ReorganizationAssetFacts) : Verdict Reorganiz
     .blocked (.conflict 3205 3205)
   else
     let scopeOk :=
-      reorgScopeEligible inp.scope inp.losesExistingEmployeeRepresentation
+      reorganizationScopeEligible inp.scope inp.losesExistingEmployeeRepresentation
         inp.equivalentEuRepresentationRulesApply
     let dealOk := inp.deal.qualifies
     let peOk := match inp.scope with
@@ -707,22 +707,22 @@ def evalAssetReorganization (inp : ReorganizationAssetFacts) : Verdict Reorganiz
       decide ((10 / 100 : Rat) < inp.beneficiaryHoldingInCedent) &&
       !(inp.contributesToTaxBase && inp.continuesTaxValuesAndDepreciation)
     if !scopeOk || !dealOk then
-      .value (computeReorgAssetResult inp false)
+      .value (computeReorganizationAssetResult inp false)
     else if inp.isFraudOrTaxEvasion == some true then
-      .value (computeReorgAssetResult inp false)
+      .value (computeReorganizationAssetResult inp false)
     else if domesticCancelDispute then
       match inp.isFraudOrTaxEvasion with
-      | some true  => .value (computeReorgAssetResult inp false)
+      | some true  => .value (computeReorganizationAssetResult inp false)
       | some false => .blocked (.disputed 3205)
       | none       => .blocked (.disputed 3207)
     else
       let structurallyOk := contribOk && peOk && inp.continuesTaxValuesAndDepreciation
       if !structurallyOk then
-        .value (computeReorgAssetResult inp false)
+        .value (computeReorganizationAssetResult inp false)
       else
         match inp.isFraudOrTaxEvasion with
-        | some true  => .value (computeReorgAssetResult inp false)
-        | some false => .value (computeReorgAssetResult inp true)
+        | some true  => .value (computeReorganizationAssetResult inp false)
+        | some false => .value (computeReorganizationAssetResult inp true)
         | none       => .blocked (.disputed 3207)
 
 /-- Gold `Art. 32(1) lit. e), (4), (6) lit. c)` & `Art. 33(2) pct. 6, (8)` share exchange neutrality:
@@ -736,7 +736,7 @@ def evalShareExchange (txnId : Nat) (scope : ReorganizationTerritorialScope)
   let basisOk := match scope with
     | .domesticRO _ => decide (newBasis = oldBasis)
     | .crossBorderEU _ => decide (newBasis ≤ oldBasis)
-  let ok := reorgScopeEligible scope losesEmpRep equivEuRep &&
+  let ok := reorganizationScopeEligible scope losesEmpRep equivEuRep &&
             obtainsOrIncreasesMajority && withinCashBootLimit cash nominal && basisOk
   if !ok then .value false
   else match isFraudOrTaxEvasion with
@@ -753,10 +753,10 @@ def evalRegisteredOfficeMove (qualifyingOfficeMove inRomanianPE contributesToRoT
 theorem reorgGold_partial_division_loss_conservation (inp : ReorganizationAssetFacts) (xfr ret : Bool) (c n : Rat)
     (hDeal : inp.deal = .partialDivision xfr ret c n) :
     ∃ toBen rem,
-      (computeReorgAssetResult inp true).lossTransferredToBeneficiary = some toBen ∧
-      (computeReorgAssetResult inp true).lossRetainedByCedent = some rem ∧
+      (computeReorganizationAssetResult inp true).lossTransferredToBeneficiary = some toBen ∧
+      (computeReorganizationAssetResult inp true).lossRetainedByCedent = some rem ∧
       toBen + rem = RatUtil.clampNonneg inp.cedentTaxLoss := by
-  unfold computeReorgAssetResult
+  unfold computeReorganizationAssetResult
   simp only [hDeal, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, rfl, rfl, by grind⟩
 
@@ -768,10 +768,10 @@ theorem reorgGold_fraud_revokes_neutrality (inp : ReorganizationAssetFacts)
     (hRatio : (match inp.deal with | .merger _ _ | .absorptionBySoleOwner => true | _ => false) = true →
       inp.transferredAssetRatio = 1)
     (hFraud : inp.isFraudOrTaxEvasion = some true) :
-    evalAssetReorganization inp = .value (computeReorgAssetResult inp false) ∧
-    (computeReorgAssetResult inp false).isTaxNeutral = false ∧
-    (computeReorgAssetResult inp false).taxableCapitalGainNow = none ∧
-    (computeReorgAssetResult inp false).beneficiaryTaxValue = none := by
+    evalAssetReorganization inp = .value (computeReorganizationAssetResult inp false) ∧
+    (computeReorganizationAssetResult inp false).isTaxNeutral = false ∧
+    (computeReorganizationAssetResult inp false).taxableCapitalGainNow = none ∧
+    (computeReorganizationAssetResult inp false).beneficiaryTaxValue = none := by
   refine ⟨?_, rfl, rfl, rfl⟩
   unfold evalAssetReorganization
   have h1 : ¬ inp.beneficiaryHoldingInCedent < 0 := Rat.not_lt.mpr hHoldLo
@@ -849,7 +849,7 @@ def EbcBuckets.plus (a b : EbcBuckets) : EbcBuckets :=
   ⟨a.affiliatedNonAsset + b.affiliatedNonAsset, a.other + b.other⟩
 
 /-- `Art. 40^1 pct. 2`: Exceeding borrowing costs `max(0, borrowingCosts - interestIncome)`. -/
-def exceedingBorrowingCosts (borrowingCosts interestIncome : Rat) : Rat :=
+def evalExceedingBorrowingCosts (borrowingCosts interestIncome : Rat) : Rat :=
   RatUtil.clampNonneg (borrowingCosts - interestIncome)
 
 /-- `Art. 40^2(2)` verbatim tax EBITDA base: adds back ONLY **current-period** `currentEbc`
@@ -1220,7 +1220,7 @@ def evalExitTaxAndInstalments (inp : ExitTaxFacts) : ExitTaxResult :=
       instalmentSchedule := if granted then List.replicate 5 (balance / 5) else [] }
 
 /-- `Art. 40^3(6)-(7)`: Whether a 5-year exit-tax instalment plan immediately loses validity. -/
-def exitInstalmentLosesValidity (assetsSoldOrDisposed retransferredToNonQualifyingThirdCountry
+def isExitInstalmentLosesValidity (assetsSoldOrDisposed retransferredToNonQualifyingThirdCountry
     enteredBankruptcyOrLiquidation : Bool) (daysLateOnInstalment : Nat) : Bool :=
   assetsSoldOrDisposed || retransferredToNonQualifyingThirdCountry ||
   enteredBankruptcyOrLiquidation || decide (90 < daysLateOnInstalment)
@@ -1590,12 +1590,12 @@ theorem gold_regression_D1_to_D5 :
     and `Arts. 32–33` partial-division retained branch, asset-transfer zero boot, & EU share exchange. -/
 theorem gold_regression_D6_to_D9 :
     -- D6: Art. 45(21^3) closed [2500, 5000] + modified FY ending in 2026
-    evalArt45_21_sup3_Transitional .calendar2025 (ymd 2025 12 31) none 5000 ⟨2000, 24⟩ =
+    evalArt45Para21s3Transitional .calendar2025 (ymd 2025 12 31) none 5000 ⟨2000, 24⟩ =
       some ⟨2000, 24⟩ ∧
-    evalArt45_21_sup3_Transitional (.modifiedEnding2026 (ymd 2026 3 31)) (ymd 2026 1 1) none 4000 ⟨2000, 25⟩ =
+    evalArt45Para21s3Transitional (.modifiedEnding2026 (ymd 2026 3 31)) (ymd 2026 1 1) none 4000 ⟨2000, 25⟩ =
       some ⟨2000, 25⟩ ∧
     -- D7: Art. 28(8^1) 65% super-accelerated + HG pct. 25 exact 10-year declining schedule sum = 350,000
-    superAccelerated2026Year1Depreciation 100000 (65 / 100) = 65000 ∧
+    superAcceleratedYear1Depreciation 100000 (65 / 100) = 65000 ∧
     ratSum (decliningSchedule 350000 10) = 350000 ∧
     m1CarDisposalDeductible 60000 24 true 5 .ordinary false (some false) = .value 36000 ∧
     -- D8: Partial division requires retained branch; transfer of assets requires sharesOnly (0 cash boot)
@@ -1767,9 +1767,9 @@ theorem gold_audit_opus_B1_B2_G1_G4_closed :
     fixedAssetEntryThreshold 2026 = 5000 ∧
     fixedAssetEntryThreshold 2025 = 2500 ∧
     meetsFixedAssetCriteria true 3000 36 2026 = false ∧
-    evalArt45_21_sup3_Transitional .calendar2025 (ymd 2026 1 15) none 3000 ⟨3000, 36⟩ = none ∧
+    evalArt45Para21s3Transitional .calendar2025 (ymd 2026 1 15) none 3000 ⟨3000, 36⟩ = none ∧
     meetsFixedAssetCriteria true 3000 36 2025 = true ∧
-    evalArt45_21_sup3_Transitional (.modifiedEnding2026 (ymd 2026 3 31)) (ymd 2026 1 15) none 3000 ⟨3000, 36⟩ =
+    evalArt45Para21s3Transitional (.modifiedEnding2026 (ymd 2026 3 31)) (ymd 2026 1 15) none 3000 ⟨3000, 36⟩ =
       some ⟨3000, 36⟩ ∧
     -- B2: Art. 40^3(4^1) auto-includes exit tax in totalArrears (`otherArrearsExclExitTax + exitTax`):
     --     a 160,000 lei exit tax with 0 other arrears, no Art. 42^10 joint liability, and no guarantee
