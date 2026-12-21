@@ -53,7 +53,9 @@ import RoFiscal.L2.CitResidual_Gold
 import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L2.Attire_Gold
 import RoFiscal.L2.CompanyPayout_Gold
+import RoFiscal.L2.PfaOrMicro_Gold
 import RoFiscal.L2.Z3Witnesses
+import RoFiscal.L2.CompanyPayout_CrossCheck
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L3.NormeBridge
 import RoFiscal.L3.VATDirectiveBridge

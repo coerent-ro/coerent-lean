@@ -704,6 +704,11 @@ RoFiscal.L2.Payroll_Gold.payroll_cites	internal
 RoFiscal.L2.Payroll_Gold.payroll_t05_cites	internal
 RoFiscal.L2.Payroll_Gold.payroll_t06_cites	internal
 RoFiscal.L2.Payroll_Gold.salaryFilingWithDeadline	adapter reference
+RoFiscal.L2.PfaOrMicro_Gold.evalMicroCapBani	internal
+RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	internal
+RoFiscal.L2.PfaOrMicro_Gold.pfaFloorExempt	internal
+RoFiscal.L2.PfaOrMicro_Gold.pfaNetKeptArt66	internal
+RoFiscal.L2.PfaOrMicro_Gold.pfaNetKeptExact	internal
 RoFiscal.L2.PitSscResidual_Gold.allArt62Letters	internal
 RoFiscal.L2.PitSscResidual_Gold.art118LossCarryForwardAllowed	catalog
 RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas	catalog
