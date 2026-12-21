@@ -364,7 +364,6 @@ def evalArt32AssetTransferNeutrality (f : Art32AssetTransferFacts) :
       | some (some failSt) => ineligibleRes failSt
       | none =>
           let missing : List FactKey :=
-            (if f.transferorDissolutionStatus == .unknown then [.inputFact "f_transferor_dissolution_status" []] else []) ++
             (match f.dealKind with
              | .mergerByNewCompany | .totalDivision =>
                  if f.participatingCompanyCount.isNone then [.inputFact "f_participating_company_count" []] else []
@@ -378,7 +377,8 @@ def evalArt32AssetTransferNeutrality (f : Art32AssetTransferFacts) :
                  else
                    (if f.transfersWholeBusinessActivity.isNone then [.inputFact "f_transfers_whole_business_activity" []] else []) ++
                    (if f.transfersIndependentBranch.isNone then [.inputFact "f_transfers_independent_branch" []] else [])
-             | .mergerByAbsorption => [])
+             | .mergerByAbsorption => []) ++
+            (if f.transferorDissolutionStatus == .unknown then [.inputFact "f_transferor_dissolution_status" []] else [])
           ⟨.needsEvidence, none, some signedDiff, none, none, missing⟩
       | some none =>
           let needsArt32s2e : Bool := f.dealKind != .transferOfAssets
@@ -1343,6 +1343,24 @@ theorem art32_worked_examples :
       marketValueLei := 50000
       fiscalValueLei := 30000
     }).missingFacts = [.inputFact "f_transferor_dissolution_status" []] ∧
+    (evalArt32AssetTransferNeutrality {
+      dealKind := .mergerByNewCompany
+      allRomanianLegalPersons := some true
+      transferorDissolutionStatus := .unknown
+      participatingCompanyCount := none
+      parentHoldsAllCapital := none
+      transfersWholeBusinessActivity := none
+      transfersIndependentBranch := none
+      retainsAtLeastOneBranch := none
+      cashBootLei := 0
+      issuedNominalOrParValueLei := 1000
+      contributesToBeneficiaryTaxBase := some true
+      continuesTaxValuesAndDepreciation := some true
+      isFraudOrTaxEvasionArt32s7 := some false
+      marketValueLei := 50000
+      fiscalValueLei := 30000
+    }).missingFacts =
+      [.inputFact "f_participating_company_count" [], .inputFact "f_transferor_dissolution_status" []] ∧
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false

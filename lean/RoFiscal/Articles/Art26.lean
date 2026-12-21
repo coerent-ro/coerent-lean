@@ -1462,9 +1462,13 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
               f.useDay == none &&
               f.tranches.any (fun t => decide (useWindowStart ≤ t.registrationDay))
             if needsModCutoff || needsUseDay then
+              let askUseDay : Bool :=
+                needsUseDay &&
+                !(f.fiscalYearType == .modifiedFiscalYear &&
+                  (needsModCutoff || f.hasArt16IrregularFiscalYearChangeInWindow.isNone))
               let missing : List FactKey :=
                 (if needsModCutoff then [.inputFact "f_modified_fiscal_year2026_cutoff_date" []] else []) ++
-                (if needsUseDay then [.inputFact "f_use_date" []] else []) ++
+                (if askUseDay then [.inputFact "f_use_date" []] else []) ++
                 (if f.hasArt16IrregularFiscalYearChangeInWindow.isNone then [.inputFact "f_has_art16_irregular_fiscal_year_change_in_window" []] else [])
               ⟨.needsEvidence, totalAvail, none, none, none, none, none, none, missing⟩
             else
@@ -1875,6 +1879,37 @@ theorem art26_worked_examples :
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2026 3 15, none, 100⟩]
     }).missingFacts = [.inputFact "f_modified_fiscal_year2026_cutoff_date" []] ∧
+    -- FY 2027 with 2026-03-15 registration: do not ask prematurely for use_date before cutoff settles the FY window
+    (evalArt26s9s1ReserveFifo {
+      fiscalYearType := .modifiedFiscalYear
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2027
+      useDay := none
+      useKind := .distributionToShareholders
+      hasArt16IrregularFiscalYearChangeInWindow := some false
+      amountUsedLei := 100
+      tranches := [⟨2026, ymd 2026 3 15, none, 100⟩]
+    }).missingFacts = [.inputFact "f_modified_fiscal_year2026_cutoff_date" []] ∧
+    (evalArt26s9s1ReserveFifo {
+      fiscalYearType := .modifiedFiscalYear
+      modifiedFiscalYear2026CutoffDay := some (ymd 2026 6 30)
+      useFiscalYearEndYear := 2027
+      useDay := none
+      useKind := .distributionToShareholders
+      hasArt16IrregularFiscalYearChangeInWindow := some false
+      amountUsedLei := 100
+      tranches := [⟨2026, ymd 2026 3 15, none, 100⟩]
+    }) = ⟨.calculatedFifo, 100, some 100, some 0, some 100, some 0, none, none, []⟩ ∧
+    (evalArt26s9s1ReserveFifo {
+      fiscalYearType := .modifiedFiscalYear
+      modifiedFiscalYear2026CutoffDay := some (ymd 2026 2 28)
+      useFiscalYearEndYear := 2027
+      useDay := none
+      useKind := .distributionToShareholders
+      hasArt16IrregularFiscalYearChangeInWindow := some false
+      amountUsedLei := 100
+      tranches := [⟨2026, ymd 2026 3 15, none, 100⟩]
+    }).missingFacts = [.inputFact "f_use_date" []] ∧
     -- Art. 26(10): increasing reserve from 10k to 14k = 4k constitution, capped at 3k
     (evalArt26IncreaseEquivalence ⟨10000, 14000, 3000⟩) =
       ⟨.treatedAsConstitutionUnderArt26Para10, 4000, 3000, 1000⟩ := by

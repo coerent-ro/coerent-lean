@@ -2825,11 +2825,13 @@ def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQ
       .blocked (.conflict 4601 4601)
     else if f.secondHalfSplitTurnover.isSome && !isSplitPeriod then
       .blocked (.conflict 4601 460141)
-    else if needsMarketShare && f.completePriorYearMean != some true then
-      let key :=
-        if f.completePriorYearMean.isNone then "f_complete_prior_year_mean"
-        else "f_prior_year_observations"
-      .blocked (.missing [.inputFact key []])
+    else if needsMarketShare && f.completePriorYearMean.isNone then
+      let missing : List FactKey :=
+        (if f.priorYearObservations.isEmpty then [.inputFact "f_prior_year_observations" []] else []) ++
+        [.inputFact "f_complete_prior_year_mean" []]
+      .blocked (.missing missing)
+    else if needsMarketShare && f.completePriorYearMean == some false then
+      .blocked (.missing [.transitionalAct 4601])
     else
       match evalBankTurnoverTaxQuote f.entity f.fiscalYear f.quarter f.referenceDay f.priorYearObservations
         f.turnover f.secondHalfSplitTurnover f.priorQuartersTaxExactBani f.followingYearTurnover
@@ -3140,6 +3142,10 @@ theorem title_iis1_xs1_missing_facts_examples :
       communicatedTaxableValueBani := none, noticeValid := none, shareNum := 1, shareDen := 1 }
     evalArt46s1BankTurnoverTax bankBase =
       .blocked (.missing [.inputFact "f_complete_prior_year_mean" []]) ∧
+    evalArt46s1BankTurnoverTax { bankBase with priorYearObservations := [] } =
+      .blocked (.missing [.inputFact "f_prior_year_observations" [], .inputFact "f_complete_prior_year_mean" []]) ∧
+    evalArt46s1BankTurnoverTax { bankBase with completePriorYearMean := some false } =
+      .blocked (.missing [.transitionalAct 4601]) ∧
     evalArt46s1BankTurnoverTax { bankBase with completePriorYearMean := some true } =
       .blocked (.missing [.inputFact "f_prior_quarters_tax_lei" []]) ∧
     evalArt46s2IcasTurnoverTax {

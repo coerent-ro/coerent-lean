@@ -693,7 +693,8 @@ inductive FxRateBasis where
 deriving DecidableEq, Repr
 
 /-- `Art. 9(1)-(4)` exact foreign-currency conversion to RON (`amount * rate`). -/
-def evalFxToRon (_basis : FxRateBasis) (foreignAmount : Rat) (bnrRate : Option Rat) : Verdict Rat :=
+def evalFxToRon (basis : FxRateBasis) (foreignAmount : Rat) (bnrRate : Option Rat) : Verdict Rat :=
+  let _ := basis
   Core.Verdict.bind (needInput "bnr_rate" bnrRate) fun r =>
     if r ≤ 0 then .blocked (.conflict 900 400) else .value (foreignAmount * r)
 
@@ -1305,7 +1306,7 @@ deriving DecidableEq, Repr
     this exclusion only. Article 25(1)-(3) and other exclusions still apply. -/
 def evalArt25Shareholder (f : ShareholderFacts) : Verdict ShareholderStatus :=
   match f.role with
-  | .unknown => .blocked (.missing [.inputFact "f_role" []])
+  | .unknown => .value .needsEvidence
   | .remuneration => .value .payrollRules
   | .ordinarySupplier => .value .ordinaryExpenseRules
   | .ownerBenefit =>
@@ -3544,6 +3545,9 @@ theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
   decide +kernel
 
 theorem cit_residual_missing_facts_examples :
+    evalFxToRon .transactionDateBnrRate 100 none =
+      .blocked (.missing [.inputFact "bnr_rate" []]) ∧
+    evalFxToRon .foreignBooksAverageRate 100 (some 5) = .value 500 ∧
     evalPoem ⟨none, none, none, none, false, 1⟩ =
       .blocked (.missing [.inputFact "inp_dual_resident_under_treaty" []]) ∧
     evalInKind none none =
@@ -3551,9 +3555,11 @@ theorem cit_residual_missing_facts_examples :
     evalArt22s1Innovation ⟨2026, 1, 1⟩ ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ none none =
       .blocked (.missing [.inputFact "exclusive" [], .inputFact "state_aid_ok" []]) ∧
     evalArt25Shareholder ⟨.unknown, none, none⟩ =
-      .blocked (.missing [.inputFact "f_role" []]) ∧
+      .value .needsEvidence ∧
     evalArt25Shareholder ⟨.ownerBenefit, none, some true⟩ =
       .blocked (.missing [.inputFact "f_goods_or_services_received" []]) ∧
+    evalArt25Shareholder ⟨.ownerBenefit, none, none⟩ =
+      .blocked (.missing [.inputFact "f_goods_or_services_received" [], .inputFact "f_at_market_price" []]) ∧
     evalArt40s7ReverseHybrid none none ⟨none, none, none⟩ 100 0 =
       .blocked (.missing [.inputFact "associated_nonres_pct" [], .inputFact "jurisdiction_treats_as_taxpayer" []]) ∧
     evalArt40s7ReverseHybrid (some 60) (some true) ⟨some true, none, none⟩ 100 0 =
