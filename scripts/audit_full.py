@@ -865,7 +865,7 @@ MUTANTS: list[dict[str, Any]] = [
         "old": (
             "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)\n"
             "  (cmp == .ordinary) &&\n"
             "  (period == .annualFinal) &&\n"
             "  isPeriodEndDay fiscalYear day"
@@ -873,7 +873,7 @@ MUTANTS: list[dict[str, Any]] = [
         "new": (
             "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)\n"
             "  (cmp == .ordinary)"
         ),
         "description": "Drop (period == .annualFinal) && isPeriodEndDay fiscalYear day in art20_1CreditEligible (kills gold_reg9a/9b)",
