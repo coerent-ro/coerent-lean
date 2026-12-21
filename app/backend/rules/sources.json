@@ -4855,6 +4855,10 @@
     ["fiscal_code", "310"],
     ["og_22_2025", "overview"]
   ],
+  "salary_ip_contributions": [
+    ["fiscal_code", "150"],
+    ["fiscal_code", "154"]
+  ],
   "d212_filing": [
     ["fiscal_code", "68"],
     ["fiscal_code", "84"],
@@ -5021,6 +5025,9 @@
     ["fiscal_code", "462"],
     ["fiscal_code", "467"],
     ["fiscal_code", "472"]
+  ],
+  "common_srl_ownership": [
+    ["fiscal_code", "47"]
   ],
   "micro_eligibility_summary": [
     ["fiscal_code", "47"],

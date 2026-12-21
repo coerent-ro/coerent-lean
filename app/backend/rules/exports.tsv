@@ -939,6 +939,7 @@ RoFiscal.Articles.TitleII_III.LinkedGraph.evalEffectiveShareRat	catalog
 RoFiscal.Articles.TitleII_III.MicroQuarter.next	internal
 RoFiscal.Articles.TitleII_III.contractEq	internal
 RoFiscal.Articles.TitleII_III.evalArt17StandardProfitTaxRate	catalog
+RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership	catalog
 RoFiscal.Articles.TitleII_III.evalFiscalResultWithRd	catalog
 RoFiscal.Articles.TitleII_III.evalMicroEligibilitySummary	catalog
 RoFiscal.Articles.TitleII_III.evalMicroExitSettlement	catalog
@@ -1245,6 +1246,7 @@ RoFiscal.Calculations.AnnualReturn.d212MinimumWage4050	internal
 RoFiscal.Calculations.AnnualReturn.evalD212Filing	catalog
 RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate	catalog
 RoFiscal.Calculations.AnnualReturn.evalDividendAnnual	catalog
+RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions	catalog
 RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear	catalog
 RoFiscal.Calculations.AnnualReturn.evalFiling	internal
 RoFiscal.Calculations.AnnualReturn.evalPfaNetAfterLoss	catalog

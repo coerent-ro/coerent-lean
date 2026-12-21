@@ -8702,6 +8702,61 @@
       "excluded_debt_lei"
     ]
   },
+  "common_srl_ownership": {
+    "fields": [
+      "linked_by_these_shares",
+      "these_shares_prevent_two_micros"
+    ],
+    "standalone_answer": true,
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "linked_by_these_shares",
+            "eq": true
+          },
+          {
+            "field": "these_shares_prevent_two_micros",
+            "eq": true
+          }
+        ],
+        "fields": [],
+        "template": {
+          "en": "The two SRLs are linked. At most one can use the microenterprise tax regime.",
+          "ro": "Cele două SRL-uri sunt legate. Cel mult unul poate aplica regimul micro."
+        },
+        "caveats": [
+          {
+            "en": "The same person owns more than 25% of each SRL. The chosen company must also meet the other conditions, including the combined turnover limit.",
+            "ro": "Aceeași persoană deține peste 25% din fiecare SRL. Firma aleasă trebuie să îndeplinească și celelalte condiții, inclusiv cea privind plafonul cumulat."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "linked_by_these_shares",
+            "eq": false
+          },
+          {
+            "field": "these_shares_prevent_two_micros",
+            "eq": false
+          }
+        ],
+        "fields": [],
+        "template": {
+          "en": "These direct stakes alone do not link the SRLs or prevent both from using the microenterprise tax regime.",
+          "ro": "Doar aceste procente nu fac SRL-urile întreprinderi legate și nu impun alegerea unei singure firme pentru regimul micro."
+        },
+        "caveats": [
+          {
+            "en": "The threshold is strictly above 25% in each SRL. Other shareholders, indirect stakes and control rights can change the answer. Each company still needs a separate eligibility check.",
+            "ro": "Pragul este de peste 25% în fiecare SRL. Alți asociați, deținerile indirecte și drepturile de control pot schimba răspunsul. Eligibilitatea fiecărei firme se verifică separat."
+          }
+        ]
+      }
+    ]
+  },
   "company_building_tax": {
     "fields": [
       "revaluation_status",
@@ -9315,6 +9370,61 @@
       "nominal_due_month",
       "nominal_due_day",
       "covers_whole_activity_period"
+    ]
+  },
+  "salary_ip_contributions": {
+    "fields": [
+      "salary_exempts_ip_from_cas",
+      "salary_exempts_ip_from_cass"
+    ],
+    "standalone_answer": true,
+    "variants": [
+      {
+        "when": [
+          {
+            "field": "salary_exempts_ip_from_cas",
+            "eq": true
+          },
+          {
+            "field": "salary_exempts_ip_from_cass",
+            "eq": true
+          }
+        ],
+        "fields": [],
+        "template": {
+          "en": "Because you earned a salary in the same year, you owe neither pension contributions (CAS) nor health contributions (CASS) on the royalties.",
+          "ro": "Ai avut și salariu în același an, deci nu datorezi nici CAS (pensie), nici CASS (sănătate) pentru drepturile de autor."
+        },
+        "caveats": [
+          {
+            "en": "This exemption concerns intellectual property income. Income tax and any filing obligation are separate questions.",
+            "ro": "Scutirea se aplică veniturilor din drepturi de proprietate intelectuală. Impozitul pe venit și obligația de declarare se verifică separat."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "field": "salary_exempts_ip_from_cas",
+            "eq": false
+          },
+          {
+            "field": "salary_exempts_ip_from_cass",
+            "eq": false
+          }
+        ],
+        "fields": [],
+        "template": {
+          "en": "Without salary income that year, the salary exemption applies to neither CAS nor CASS on the royalties.",
+          "ro": "Fără venituri salariale în acel an, nu poți folosi scutirea pentru salariați la CAS sau CASS pentru drepturile de autor."
+        },
+        "caveats": [
+          {
+            "en": "You may still owe nothing. Other exemptions and annual income thresholds must be checked.",
+            "ro": "Este posibil să nu ai nimic de plată. Mai trebuie verificate alte scutiri și plafoanele anuale de venit."
+          }
+        ]
+      }
     ]
   },
   "section4_alcohol_classification": {

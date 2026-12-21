@@ -23240,6 +23240,9 @@
     "related": "fringe_item",
     "articles": [
       "76"
+    ],
+    "requested_outputs": [
+      "ceiling"
     ]
   },
   "art76_qualification_and_exemptions": {
@@ -23282,6 +23285,9 @@
       "76",
       "80",
       "82"
+    ],
+    "requested_outputs": [
+      "ceiling"
     ]
   },
   "art133_dismemberment_and_tourist": {
@@ -24193,21 +24199,24 @@
   },
   "company_payout_budget_summary": {
     "en": {
-      "name": "Arts. 16, 47, 68, 76, 97 company payout comparison from fixed budget",
+      "name": "Arts. 16, 47, 68, 76, 97 Take-home income for a PFA, SRL or employee",
       "purpose": "Compare Micro-SRL, Profit-SRL, PFA, and salary routes from a fixed company budget, certifying eligible route ranking, ties, pairwise comparisons, and dividend CASS cliff analysis",
       "evidence": "Tax year, company budget, operating expenses, dividend distribution year, micro and profit eligibility facts, and personal social contribution context",
       "result": "Per-route tax and net breakdown, ranked eligible routes, best route, ties, and pairwise beat flags",
       "excludes": "Reverse-solving the company budget required for a target net payout"
     },
     "ro": {
-      "name": "Art. 16, 47, 68, 76, 97 comparația rutelor de extragere din buget fix",
+      "name": "Venit net ca PFA, prin SRL sau din salariu (art. 16, 47, 68, 76, 97)",
       "purpose": "Compară rutele Micro-SRL, SRL impozit pe profit, PFA și salariu pornind de la un buget fix al firmei, certificând clasamentul rutelor eligibile, egalitățile, comparațiile în perechi și analiza pragului CASS la dividende",
       "evidence": "Anul fiscal, bugetul firmei, cheltuielile operaționale, anul distribuirii dividendelor, eligibilitatea micro și profit și contextul contribuțiilor personale",
       "result": "Detalierea taxelor și netului pe fiecare rută, clasamentul rutelor eligibile, cea mai bună rută, egalitățile și indicatorii comparativi",
       "excludes": "Calculul invers al bugetului necesar pentru un net țintă"
     },
     "related": "target_net_payout_summary, pfa_vs_micro, dividend_annual",
-    "tier": "primary"
+    "tier": "primary",
+    "requested_outputs": [
+      "planning"
+    ]
   },
   "company_revaluation": {
     "en": {
@@ -24849,20 +24858,60 @@
     },
     "related": "local_property_tax, company_building_tax, vehicle_tax_and_instalments"
   },
+  "common_srl_ownership": {
+    "en": {
+      "name": "Two SRLs with the same shareholder (Art. 47)",
+      "purpose": "Can both SRLs stay micro at once? Check the decisive common ownership restriction and linkage even when both turnovers are given. One sole shareholder has the entire capital in each.",
+      "evidence": "That same person's capital percentage in each SRL. Sole ownership means 100%.",
+      "result": "Two decisions based on those stakes alone. A negative result leaves other grounds open.",
+      "excludes": "Full eligibility, turnover ceilings, other shareholders, indirect stakes, voting and appointment rights"
+    },
+    "ro": {
+      "name": "Două SRL-uri cu același asociat (art. 47)",
+      "purpose": "Pot rămâne micro ambele SRL-uri? Verifică restricția decisivă privind asociatul comun și legătura dintre firme, chiar dacă sunt date ambele cifre de afaceri. Asociatul unic deține întregul capital.",
+      "evidence": "Procentul deținut direct de aceeași persoană în capitalul fiecărui SRL. Asociatul unic deține 100%.",
+      "result": "Două răspunsuri pentru aceste participații. Un răspuns negativ lasă deschise alte situații.",
+      "excludes": "Eligibilitatea completă, plafoanele de venit, alți asociați, deținerile indirecte, drepturile de vot sau de numire"
+    },
+    "related": "micro_eligibility_summary, effective_share_rat",
+    "tier": "primary",
+    "area": "micro",
+    "route_article": "47"
+  },
+  "salary_ip_contributions": {
+    "en": {
+      "name": "CAS and CASS on copyright income alongside a salary (Arts. 150, 154)",
+      "purpose": "Check separately whether salary income exempts copyright or other intellectual property income from pension (CAS) and health (CASS) contributions.",
+      "evidence": "Whether the person earned salary or equivalent income in the same year as the royalties.",
+      "result": "Separate salary-based exemptions for CAS and CASS. A negative result does not establish a payment obligation.",
+      "excludes": "Income tax, other exemptions, contributions on other income and annual filing obligations"
+    },
+    "ro": {
+      "name": "CAS și CASS pentru drepturi de autor când ai și salariu (art. 150, 154)",
+      "purpose": "Verifică separat dacă salariul te scutește de contribuțiile la pensie (CAS) și sănătate (CASS) pentru drepturi de autor sau alte drepturi de proprietate intelectuală.",
+      "evidence": "Ai avut venituri salariale sau asimilate salariilor în același an cu veniturile din drepturi de autor?",
+      "result": "Scutirea pe baza salariului, separat pentru CAS și CASS. Un răspuns negativ nu înseamnă automat că ai de plată.",
+      "excludes": "Impozitul pe venit, alte scutiri, contribuțiile pentru alte venituri și obligația de a depune declarația unică"
+    },
+    "related": "art72_ip_withholding, d212_filing",
+    "tier": "primary",
+    "area": "d212",
+    "route_article": "150"
+  },
   "micro_eligibility_summary": {
     "en": {
       "name": "Arts. 47-52 microenterprise eligibility and linked-enterprise ceiling",
       "purpose": "Determine Romanian microenterprise tax regime eligibility, certifying one-hop linked-enterprise turnover aggregation, annual EUR/RON entry ceiling, employee condition, and exit triggers",
       "evidence": "Assessment date, entry route, entity and linked-enterprise turnover graph, BNR year-end rate, shareholding, employee contracts, annual financial statement filing, and excluded activities",
       "result": "Eligibility verdict, aggregated linked turnover, annual RON ceiling, and disqualification reasons",
-      "excludes": "Quarterly microenterprise tax calculation on Art. 53 taxable base"
+      "excludes": "Simultaneous micro status of two SRLs under the same shareholder (common_srl_ownership), quarterly tax on the Art. 53 base"
     },
     "ro": {
       "name": "Art. 47-52 eligibilitatea microîntreprinderii și plafonul întreprinderilor legate",
       "purpose": "Determină eligibilitatea pentru regimul de microîntreprindere, certificând cumularea cifrei de afaceri cu întreprinderile legate, plafonul anual în EUR/RON, condiția de salariat și cauzele de ieșire",
       "evidence": "Data evaluării, ruta de intrare, graful cifrei de afaceri al întreprinderilor legate, cursul BNR de închidere, deținerile, contractele de muncă, situațiile financiare și activitățile excluse",
       "result": "Verdictul de eligibilitate, cifra de afaceri cumulată, plafonul anual în lei și motivele de neeligibilitate",
-      "excludes": "Calculul trimestrial al impozitului micro pe baza de la art. 53"
+      "excludes": "Regimul micro simultan pentru două SRL-uri cu același asociat (common_srl_ownership), calculul trimestrial al impozitului de la art. 53"
     },
     "related": "pfa_vs_micro, profit_imca, art48_temporary_inactivity_and_resumption",
     "tier": "primary"
@@ -25581,21 +25630,24 @@
   },
   "target_net_payout_summary": {
     "en": {
-      "name": "Arts. 16, 47, 68, 76, 97 company payout comparison for target net",
+      "name": "Arts. 16, 47, 68, 76, 97 Budget needed for a target take-home income",
       "purpose": "Reverse-solve the company budget and total tax required to deliver a target net personal payout across Micro-SRL, Profit-SRL, PFA, and salary routes with certified ranking",
       "evidence": "Tax year, target net personal amount, operating expenses, dividend distribution year, micro and profit eligibility facts, and personal contribution context",
       "result": "Required budget and total tax per route, ranked eligible routes, lowest-cost route, ties, and marginal micro dividend cost",
       "excludes": "Forward payout comparison from a fixed company budget"
     },
     "ro": {
-      "name": "Art. 16, 47, 68, 76, 97 comparația rutelor pentru un venit net țintă",
+      "name": "Bugetul necesar pentru venitul net dorit (art. 16, 47, 68, 76, 97)",
       "purpose": "Determină bugetul firmei și taxele totale necesare pentru a obține un venit net personal țintă pe rutele Micro-SRL, SRL impozit pe profit, PFA și salariu, cu clasament certificat",
       "evidence": "Anul fiscal, venitul net țintă, cheltuielile operaționale, anul distribuirii dividendelor, eligibilitatea micro și profit și contextul contribuțiilor personale",
       "result": "Bugetul necesar și taxele totale pe fiecare rută, clasamentul rutelor eligibile, ruta cu cost minim, egalitățile și costul marginal micro",
       "excludes": "Comparația directă pornind de la un buget fix al firmei"
     },
     "related": "company_payout_budget_summary, pfa_vs_micro",
-    "tier": "primary"
+    "tier": "primary",
+    "requested_outputs": [
+      "planning"
+    ]
   },
   "tax_inspection_duration": {
     "en": {

@@ -37,6 +37,7 @@ def card(rule: str, language: str = "en") -> dict:
     return {
         "rule": rule,
         "declaration": NAMES[rule],
+        **({"requested_outputs": entry["requested_outputs"]} if "requested_outputs" in entry else {}),
         **entry[language],
         "related": entry["related"],
         "inputs": list(given),

@@ -42,8 +42,8 @@ def test_real_catalog_passes_public_id_freeze() -> None:
     frozen_lines = (rules_dir / "public_ids.txt").read_text(encoding="utf-8").splitlines()
     aliases = json.loads((rules_dir / "public_id_aliases.json").read_text(encoding="utf-8"))
 
-    assert len(contract.NAMES) == 1379
-    assert len(frozen_lines) == 1379
+    assert len(contract.NAMES) == 1381
+    assert len(frozen_lines) == 1381
     assert frozen_lines == sorted(contract.NAMES)
     assert aliases == {}
 

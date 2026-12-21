@@ -1641,11 +1641,15 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47	(1^1) lit. d)	RoFiscal.Articles.TitleII_III.LinkedGraph.linkedLitD	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.totalDirectIncomingByKind	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
 47	(1)(i)	RoFiscal.Articles.TitleII_III.annualFilingSatisfied	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		doc	lead
+47	(1^1) lit. c)	RoFiscal.Articles.TitleII_III.commonSrlGraph	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		doc	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.dedupEntityNodes	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.dedupEntityNodesAux	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
 47	(1)(c)	RoFiscal.Articles.TitleII_III.evalAnnualEntryCeilingBani	RoFiscal.Articles.TitleII_III	topic	dependency	2	no		doc	lead
+47	(1) lit. h)	RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		doc	lead
+47	(1^1) lit. c)	RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		doc	lead
 47	(1)(g)	RoFiscal.Articles.TitleII_III.evalEmployeeCondition	RoFiscal.Articles.TitleII_III	topic	dependency	3	no		doc	lead
 47		RoFiscal.Articles.TitleII_III.hasEmployeeConditionMet	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
+47	(1) lit. h)	RoFiscal.Articles.TitleII_III.hasSoleMicroSelection	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		doc	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.pathShareAux	RoFiscal.Articles.TitleII_III	topic		1	no		section	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.sumFilteredTurnover	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
 47		RoFiscal.Calculations.CompanyPayout.evalCompanyPayoutBudgetSummary	RoFiscal.Calculations.CompanyPayout	calculation	catalog	0	no		card	checked
@@ -3810,6 +3814,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 150		RoFiscal.Articles.PitSscResidual.art151SinglePayerWithholdsCasAtJanuaryWage	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		doc	lead
 150	(1)	RoFiscal.Calculations.AnnualReturn.computeCasBaseProrated	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 150	(1)	RoFiscal.Calculations.AnnualReturn.computeD212CasBase	RoFiscal.Calculations.AnnualReturn	calculation	dependency	3	no		doc	lead
+150	(2)	RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		doc	lead
 150		RoFiscal.Calculations.AnnualReturn.ipForCasArt150_2	RoFiscal.Calculations.AnnualReturn	calculation	dependency	4	no		name	checked
 150		RoFiscal.Calculations.AnnualReturn.isArt150Para1CasExempt	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		card	checked
 150	(1)	RoFiscal.Calculations.AnnualReturn.isMissingPensionStartMonth	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
@@ -3875,6 +3880,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 154		RoFiscal.Articles.CapitalGains.evalSurvivorPensionWithExemption	RoFiscal.Articles.CapitalGains	topic	catalog	0	no		card	checked
 154		RoFiscal.Articles.CapitalGains.pensionCassExemptArt154	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		name	checked
 154	(1)(h^1)	RoFiscal.Articles.PitSscResidual.art174s1SinglePayerWithholdsCassAtJanuaryWage	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		doc	lead
+154	(1) lit. h^1)	RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		doc	lead
 154		RoFiscal.Calculations.AnnualReturn.ipForCassArt154_1_h1	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		name	checked
 155	(1)	RoFiscal.Articles.Art153_183_Cass.Art155IncomeCategory.isAnnualThresholdAssessed	RoFiscal.Articles.Art153_183_Cass	article		0	yes		doc	lead
 155		RoFiscal.Articles.Art153_183_Cass.Art155IncomeCategory.isArt155_1Taxable	RoFiscal.Articles.Art153_183_Cass	article		0	yes		name	checked

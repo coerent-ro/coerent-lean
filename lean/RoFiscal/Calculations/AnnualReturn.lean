@@ -554,6 +554,30 @@ def ipForCasArt150_2 (inp : AnnualReturnFacts) : Nat :=
 def ipForCassArt154_1_h1 (inp : AnnualReturnFacts) : Nat :=
   if inp.salaryBani > 0 || inp.pensionBani > 0 then 0 else inp.ipNetBani
 
+/-- Salary or salary-equivalent income actually received in the IP income year. -/
+structure SalaryIpContributionsFacts where
+  hasSalaryIncome : Bool
+deriving DecidableEq, Repr
+
+/-- False means salary alone gives no exemption. Other exemptions and thresholds remain open. -/
+structure SalaryIpContributionsResult where
+  salaryExemptsIpFromCas : Bool
+  salaryExemptsIpFromCass : Bool
+deriving DecidableEq, Repr
+
+/-- Art. 150(2) and Art. 154(1) lit. h^1): salary-based exclusions on IP income only. -/
+def evalSalaryIpContributions (facts : SalaryIpContributionsFacts) : SalaryIpContributionsResult :=
+  { salaryExemptsIpFromCas := facts.hasSalaryIncome
+    salaryExemptsIpFromCass := facts.hasSalaryIncome }
+
+/-- Recover both annual IP inputs for every return, preserving the independent pension exclusion. -/
+theorem salaryIpContributions_agreesWithAnnualReturn (f : AnnualReturnFacts) :
+    let result := evalSalaryIpContributions ⟨decide (f.salaryBani > 0)⟩
+    ipForCasArt150_2 f = (if result.salaryExemptsIpFromCas then 0 else f.ipNetBani) ∧
+    ipForCassArt154_1_h1 f =
+      (if result.salaryExemptsIpFromCass || f.pensionBani > 0 then 0 else f.ipNetBani) := by
+  simp [evalSalaryIpContributions, ipForCasArt150_2, ipForCassArt154_1_h1]
+
 /-- `Art. 148(3)`: CAS cumulated base = `max pfaNet 0 + ipForCas` (fiscal losses contribute `0`). -/
 def computeCasCumul (pfaNet : Int) (ipForCas : Nat) : Int :=
   max pfaNet 0 + (ipForCas : Int)

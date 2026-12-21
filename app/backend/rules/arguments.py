@@ -422,6 +422,18 @@ def chat_assumption_replaces_null(rule: str, path: str) -> bool:
     )
 
 
+def chat_input_dependencies(rule: str) -> dict[str, set[str]]:
+    """Return possible prerequisites for conditional values, for ordering questions only."""
+    dependencies: dict[str, set[str]] = {}
+    for spec in _CHAT_ASSUMPTIONS.get(rule, ()):
+        conditions = set(spec.get("when", ())) | set(spec.get("when_present", ()))
+        for key in spec.get("values", ()):
+            dependencies.setdefault(key, set()).update(conditions - {key})
+        for key, source in spec.get("copy_from", {}).items():
+            dependencies.setdefault(key, set()).update((conditions | {source}) - {key})
+    return dependencies
+
+
 def chat_assumptions_for(
     rule: str,
     params: dict,
