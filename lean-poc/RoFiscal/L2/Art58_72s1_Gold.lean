@@ -1428,4 +1428,49 @@ theorem title_iv_rules_before_2025_are_before_coverage
   exact ⟨by simp [evalArt58_59TaxpayerAndResidenceScope, hres],
     by simp [evalArt68s2AnrpIndependentAdvance, hanrp], by simp [evalArt61_66TitleIVGeneralRules, hgen]⟩
 
+/-!
+## 10. Art. 64 & Art. 66 Exact-Rat Title IV Tax Rounding Evaluator and Proofs
+-/
+
+/-- Art. 64: 10% Title IV income tax rate. -/
+def incomeTaxRate : Rate := { num := 10, den := 100, den_pos := by omega }
+
+/-- Art. 66 specification theorem over integer bani: result is whole lei (multiple of 100 bani),
+    and differs from input by at most +49 / -50 bani (strictly half-down at 50 bani). -/
+theorem art66_half_down_spec (b : Nat) :
+    roundArt66HalfDownBani b % 100 = 0 ∧
+    roundArt66HalfDownBani b ≤ b + 49 ∧
+    b ≤ roundArt66HalfDownBani b + 50 := by
+  unfold roundArt66HalfDownBani
+  dsimp only
+  split <;> omega
+
+/-- Exact-Rat evaluator for a Titlul IV 10% tax line when Art. 66 scope over computed tax is an open question.
+    Clamps fiscal losses (`netTaxableBani ≤ 0`) to `0` and never truncates `Rate.exactBani` before rounding. -/
+def evalTitleIVTaxRounded (netTaxableBani : Bani) : Verdict Int :=
+  let posBase : Bani := max 0 netTaxableBani
+  let exactTaxBani : Rat := incomeTaxRate.exactBani posBase
+  let vArt66 := roundArt66HalfDownRat exactTaxBani
+  let vHalfUp := roundHalfUpRat exactTaxBani
+  (Verdict.ask .roundingScopeArt66 (.value vArt66) (.value vHalfUp)).collapse
+
+/-- The Art. 66 D212 trap vector and exact-Rat regressions (501 bani & 1,234,505 bani). -/
+theorem d212_trap_vector_and_exact_rat_regressions :
+    roundArt66HalfDownRat (incomeTaxRate.exactBani 1234500) = 123400 ∧
+    roundHalfUpRat (incomeTaxRate.exactBani 1234500) = 123500 ∧
+    evalTitleIVTaxRounded 1234500 = .ask .roundingScopeArt66 (.value 123400) (.value 123500) ∧
+    evalTitleIVTaxRounded 1234505 = .value 123500 ∧
+    evalTitleIVTaxRounded 501 = .value 100 ∧
+    evalTitleIVTaxRounded 1234000 = .value 123400 := by
+  decide +kernel
+
+/-- Magnitude symmetry on negative rationals for both exact-Rat rounders, plus fiscal-loss zero-tax clamping. -/
+theorem art66_negative_symmetry_and_loss_zero :
+    roundArt66HalfDownRat 50 = 0 ∧
+    roundArt66HalfDownRat (-50) = 0 ∧
+    roundHalfUpRat 50 = 100 ∧
+    roundHalfUpRat (-50) = -100 ∧
+    evalTitleIVTaxRounded (-1234500) = .value 0 := by
+  decide +kernel
+
 end RoFiscal.L2.Art58_72s1_Gold

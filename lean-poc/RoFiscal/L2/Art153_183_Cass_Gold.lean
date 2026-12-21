@@ -1,12 +1,14 @@
 -- ABOUTME: Level 2 Gold formalization of Fiscal Code Arts. 153, 154, 155, 169, 170, 180, 182 & 183 (Title V CASS).
 -- ABOUTME: Covers CASS taxpayers/payers & foreign insurance, income-specific Art. 154 exemptions & Art. 155(2) Art. 60 interaction, Art. 169 D112 filing, Art. 170 bases & Art. 93/105 exclusions, and Arts. 180/182/183 optional CASS, 25%/75% payment tranches & death proration.
 
+import RoFiscal.Core.Dated
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L2.Art146_Gold
 import RoFiscal.L2.Art168_Gold
 import RoFiscal.Parameters.Income
@@ -2032,5 +2034,228 @@ theorem monthly_cass_scope_blocks_a_year_before_coverage :
   · intro f h
     unfold evalArt169CassD112FilingAndDeadline
     simp [h]
+
+/-!
+## 11. Art. 156, Art. 170(1)-(4) & Art. 174 / 174^1 CASS Base Helpers, Cliff Proofs & Dividend Composition
+-/
+
+/-- Art. 156: 10% CASS rate (shared with `Art168_Gold.art168StandardCassRate`). -/
+def cassRate : Rate := art168StandardCassRate
+
+/-- PFA annual CASS base in bani (`Art. 170 alin. (1)`, `Art. 174 alin. (2), (6)-(8)`).
+    - `floorExempt = true` models Art. 174 alin. (7)-(8) exceptions (e.g., employee earning >= 6 MW, student, disabled).
+    - `floorExempt = false` applies the mandatory 6 MW floor for any strictly positive net income `x > 0`.
+    - Capped at 72 minimum gross wages in 2026 per Art. 170 alin. (1). -/
+def pfaBase (mw x : Bani) (floorExempt : Bool) : Bani :=
+  if x ≤ 0 then 0
+  else if x ≥ 72 * mw then 72 * mw
+  else if floorExempt then x
+  else if x < 6 * mw then 6 * mw
+  else x
+
+/-- Universal smoothness when floor-exempt: +1 ban of net income increases PFA CASS base by 0 or 1 ban (1-Lipschitz). -/
+theorem pfa_exempt_lipschitz (mw x : Bani) (hmw : 0 < mw) (hx : 0 ≤ x) :
+    0 ≤ pfaBase mw (x + 1) true - pfaBase mw x true ∧
+    pfaBase mw (x + 1) true - pfaBase mw x true ≤ 1 := by
+  unfold pfaBase
+  grind
+
+/-- Universal cliff at zero when not floor-exempt: earning the first ban of profit triggers a 6*MW base jump. -/
+theorem pfa_cliff_at_zero (mw : Bani) (hmw : 0 < mw) :
+    pfaBase mw 1 false - pfaBase mw 0 false = 6 * mw := by
+  unfold pfaBase
+  grind
+
+/-- 2026 statutory cap invariant: PFA CASS base never exceeds `72 * mw` (Art. 170 alin. (1)). -/
+theorem pfa_capped_at_72_mw (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
+    pfaBase mw x fe ≤ 72 * mw := by
+  unfold pfaBase
+  grind
+
+/-- Year-aware PFA annual CASS base in bani (`Art. 170 alin. (1)`, `mw` in bani):
+    - `incomeYear == 2025` (or earlier): 60 minimum gross wages cap (`60 * mw`).
+    - `incomeYear ≥ 2026`: 72 minimum gross wages cap (`72 * mw`, Law 239/2025 XII.19 and XIII).
+    - `hasExempt = true` models `Art. 174 alin. (7)-(8)` floor exemptions; `false` applies the 6 MW floor. -/
+def pfaBaseForYear (incomeYear : Nat) (mw : Nat) (netPfaBani : Bani) (hasExempt : Bool) : Bani :=
+  let mwB : Bani := (mw : Int)
+  let capMul : Bani := if incomeYear == 2025 then 60 else if incomeYear ≥ 2026 then 72 else 60
+  if netPfaBani ≤ 0 then 0
+  else if netPfaBani ≥ capMul * mwB then capMul * mwB
+  else if hasExempt then netPfaBani
+  else if netPfaBani < 6 * mwB then 6 * mwB
+  else netPfaBani
+
+/-- `pfaBaseForYear` for 2026 agrees identically with `pfaBase`. -/
+theorem pfaBaseForYear_2026_eq_pfaBase (mw : Nat) (x : Bani) (fe : Bool) :
+    pfaBaseForYear 2026 mw x fe = pfaBase (mw : Int) x fe := by
+  unfold pfaBaseForYear pfaBase
+  rfl
+
+/-- Year-cap witness (`mw = 4,050 lei`): 300,000 lei PFA net caps at 60 MW (243,000 lei) in 2025
+    and at 72 MW (291,600 lei) in 2026. -/
+theorem pfaBaseForYear_2025_vs_2026_cap :
+    pfaBaseForYear 2025 405000 30000000 false = 24300000 ∧
+    pfaBaseForYear 2026 405000 30000000 false = 29160000 := by
+  decide +kernel
+
+/-- Mandatory annual CASS band base (in bani) for qualified Art. 155(1)(c)-(h) aggregate `x` and January MW `mw`. -/
+def bandBase (mw x : Bani) : Bani :=
+  if x < 6 * mw then 0
+  else if x < 12 * mw then 6 * mw
+  else if x < 24 * mw then 12 * mw
+  else 24 * mw
+
+/-- Independent relational specification of Art. 170 alin. (3). -/
+def PermittedBand (mw x b : Bani) : Prop :=
+  (x < 6 * mw ∧ b = 0) ∨
+  (6 * mw ≤ x ∧ x < 12 * mw ∧ b = 6 * mw) ∨
+  (12 * mw ≤ x ∧ x < 24 * mw ∧ b = 12 * mw) ∨
+  (24 * mw ≤ x ∧ b = 24 * mw)
+
+/-- Exact rational annual CASS charge in LEI (`bandBase / 100 * 10 / 100 = bandBase / 1000`). -/
+def annualChargeLei (mw x : Bani) : Rat :=
+  cassRate.exactLei (bandBase mw x)
+
+/-- Exact rational annual CASS charge in BANI (`bandBase * 10 / 100`). -/
+def annualChargeBani (mw x : Bani) : Rat :=
+  cassRate.exactBani (bandBase mw x)
+
+/-- Specification equivalence: proves exhaustiveness, uniqueness, and exact inclusive/exclusive endpoints. -/
+theorem band_spec (mw x b : Bani) (hmw : 0 < mw) :
+    PermittedBand mw x b ↔ b = bandBase mw x := by
+  unfold PermittedBand bandBase
+  grind
+
+/-- Base monotonicity: higher qualifying aggregate never lowers the CASS base. -/
+theorem band_monotone (mw x y : Bani) (hmw : 0 < mw) (hxy : x ≤ y) :
+    bandBase mw x ≤ bandBase mw y := by
+  unfold bandBase
+  grind
+
+/-- Universal one-ban base cliffs at 6, 12, and 24 MW (for all `mw > 0`). -/
+theorem inv_cliffs_6_12_24 (mw : Bani) (hmw : 0 < mw) :
+    (bandBase mw (6 * mw - 1) = 0 ∧ bandBase mw (6 * mw) = 6 * mw) ∧
+    (bandBase mw (12 * mw - 1) = 6 * mw ∧ bandBase mw (12 * mw) = 12 * mw) ∧
+    (bandBase mw (24 * mw - 1) = 12 * mw ∧ bandBase mw (24 * mw) = 24 * mw) := by
+  unfold bandBase
+  grind
+
+/-- Exact rational cliff witness at MW = 4,050 lei (405,000 bani):
+    +1 ban from 24,299.99 lei to 24,300.00 lei jumps annual CASS from 0 to 2,430 lei,
+    reducing net post-CASS cash by exactly 2,429.99 lei. -/
+theorem net_drops_at_six_exact :
+    let w : Bani := 405000
+    annualChargeLei w (6 * w - 1) = 0 ∧
+    annualChargeLei w (6 * w) = 2430 ∧
+    (((6 * w : Rat) / 100 - annualChargeLei w (6 * w)) -
+     (((6 * w - 1 : Bani) : Rat) / 100 - annualChargeLei w (6 * w - 1))) = -((242999 : Rat) / 100) := by
+  decide +kernel
+
+/-- D212 multi-bucket isolation model: PFA income (Art. 155(1)(b)) is never summed into the c)-h) bucket. -/
+structure D212Input where
+  januaryMW : Bani
+  pfaNetBani : Bani
+  ipNetBani : Bani
+  dividendsNetPaidBani : Bani
+  otherCHBani : Bani
+  cassAlreadyWithheldLei : Rat
+
+def groupCHAggregate (inp : D212Input) : Bani :=
+  inp.ipNetBani + inp.dividendsNetPaidBani + inp.otherCHBani
+
+def groupCHSettlementLei (inp : D212Input) : Rat :=
+  annualChargeLei inp.januaryMW (groupCHAggregate inp) - inp.cassAlreadyWithheldLei
+
+/-- Official ANAF AJFP Ilfov D212 Worked Example 3 (2025 income, filed in 2026; MW = 4,050 lei per Art. 135^1(3)):
+    IP 50,000 lei + paid net dividends 48,000 lei = 98,000 lei in c)-h); PFA 68,000 lei sits in its separate bucket;
+    base 24 * 4,050 = 97,200 lei -> annual CASS 9,720 lei -> withheld 4,860 lei -> balance due 4,860 lei. -/
+theorem anaf_ex3_group_b :
+    let ex3 : D212Input :=
+      { januaryMW := 405000
+        pfaNetBani := 6800000
+        ipNetBani := 5000000
+        dividendsNetPaidBani := 4800000
+        otherCHBani := 0
+        cassAlreadyWithheldLei := 4860 }
+    groupCHAggregate ex3 = 9800000 ∧
+    bandBase ex3.januaryMW (groupCHAggregate ex3) = 9720000 ∧
+    annualChargeLei ex3.januaryMW (groupCHAggregate ex3) = 9720 ∧
+    groupCHSettlementLei ex3 = 4860 := by
+  decide +kernel
+
+/-- Mandatory 10% CASS band charge on net dividend (in bani, floor-model helper; exact when `mw % 10 = 0`). -/
+def cassOnNetBani (mw grossBani : Bani) : Bani :=
+  bandBase mw (Art94_97_Gold.netDividendBani grossBani) * 10 / 100
+
+/-- Cash kept after both 16% dividend withholding and mandatory CASS band charge (in bani, floor-model helper). -/
+def keptBani (mw grossBani : Bani) : Bani :=
+  Art94_97_Gold.netDividendBani grossBani - cassOnNetBani mw grossBani
+
+/-- Exact-`Rat` annual CASS due in bani (`Art. 170(2)-(4)` & `Art. 156`, `mw` in bani) on a paid dividend,
+    reconciling with `D212_Gold` exact-rational band thresholds (`6 / 12 / 24 * mw`).
+    Blocked as `Art94_97_Gold.dividendNetExactRat` is for a distribution year before the first stored dividend rate. -/
+def cassInvestmentDueExactRat (mw : Nat) (distYear : Nat) (grossBani : Bani) : Verdict Rat :=
+  Core.Verdict.bind (Art94_97_Gold.dividendNetExactRat distYear grossBani) fun net =>
+    let baseBani : Bani :=
+      if net < ((6 * mw : Nat) : Rat) then 0
+      else if net < ((12 * mw : Nat) : Rat) then ((6 * mw : Nat) : Int)
+      else if net < ((24 * mw : Nat) : Rat) then ((12 * mw : Nat) : Int)
+      else ((24 * mw : Nat) : Int)
+    .value (cassRate.exactBani baseBani)
+
+/-- Payment-status evidence evaluator for dividend CASS base (`Art. 170(4)(d)`). -/
+def evalDividendCassBase (mw : Bani) (grossBani : Bani) (withheldBani : Option Bani) (isPaid : Option Bool) :
+    Verdict Bani :=
+  match isPaid with
+  | none => .blocked (.missing [.dividendPaidStatus])
+  | some false => .value 0
+  | some true =>
+      match withheldBani with
+      | none => .blocked (.missing [.dividendWithholdingEvidence])
+      | some w => .value (bandBase mw (grossBani - w))
+
+/-- Gross-vs-net witness (`Art. 170(4)(d)`): gross 25,000 lei, 16% withheld = 4,000 lei, paid net = 21,000 lei (< 6 MW):
+    net base is 0 lei, gross would falsely hit 24,300 lei, and missing payment status returns `.blocked (.missing [.dividendPaidStatus])`. -/
+theorem dividend_net_not_gross :
+    let mw : Bani := 405000
+    let gross : Bani := 2500000
+    let withheld : Bani := 400000
+    Art94_97_Gold.taxWithheldBani gross = withheld ∧
+    evalDividendCassBase mw gross (some withheld) (some true) = .value 0 ∧
+    bandBase mw gross = 2430000 ∧
+    evalDividendCassBase mw gross (some withheld) none = .blocked (.missing [.dividendPaidStatus]) := by
+  decide +kernel
+
+/-- Universal non-monotonicity theorem (for all `mw ≥ 100` bani and any gross dividend `g` crossing the 6 MW net cliff):
+    distributing +1 ban more gross dividend strictly lowers the cash kept by the shareholder. -/
+theorem kept_drops_at_threshold (mw g : Bani) (hmw : 100 ≤ mw)
+    (hbelow : Art94_97_Gold.netDividendBani g < 6 * mw)
+    (hat : 6 * mw ≤ Art94_97_Gold.netDividendBani (g + 1)) :
+    keptBani mw (g + 1) < keptBani mw g := by
+  unfold keptBani cassOnNetBani bandBase Art94_97_Gold.netDividendBani Art94_97_Gold.taxWithheldBani at *
+  grind
+
+/-- Exact-`Rat` reconciliation on the 6 / 12 / 24 MW 16%-dividend boundary points (`mw = 405,000` bani, `distYear = 2026`),
+    2025 10% rate, and pre-2025 `beforeCoverage` rejection (`OUG 156/2024 Art. LXV(4)-(5)`). -/
+theorem dividend_exact_rat_reconciles_with_d212_gold :
+    let mw : Nat := 405000
+    Art94_97_Gold.dividendNetExactRat 2026 2892856 = .value ((60749976 : Rat) / 25) ∧
+    cassInvestmentDueExactRat mw 2026 2892856 = .value 0 ∧
+    Art94_97_Gold.dividendNetExactRat 2026 2892857 = .value ((60749997 : Rat) / 25) ∧
+    cassInvestmentDueExactRat mw 2026 2892857 = .value 0 ∧
+    cassInvestmentDueExactRat mw 2026 2892858 = .value 243000 ∧
+    Art94_97_Gold.dividendNetExactRat 2026 5785714 = .value ((121499994 : Rat) / 25) ∧
+    cassInvestmentDueExactRat mw 2026 5785714 = .value 243000 ∧
+    cassInvestmentDueExactRat mw 2026 5785715 = .value 486000 ∧
+    Art94_97_Gold.dividendNetExactRat 2026 11571428 = .value ((242999988 : Rat) / 25) ∧
+    cassInvestmentDueExactRat mw 2026 11571428 = .value 486000 ∧
+    cassInvestmentDueExactRat mw 2026 11571429 = .value 972000 ∧
+    Art94_97_Gold.dividendNetExactRat 2025 2800000 = .value 2520000 ∧
+    cassInvestmentDueExactRat mw 2025 2800000 = .value 243000 ∧
+    Art94_97_Gold.dividendNetExactRat 2024 2650000 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    cassInvestmentDueExactRat mw 2024 2650000 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Art94_97_Gold.dividendNetExactRat 2017 2650000 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    cassInvestmentDueExactRat mw 2017 2650000 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 end RoFiscal.L2.Art153_183_Cass_Gold

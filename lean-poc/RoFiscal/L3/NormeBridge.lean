@@ -7,8 +7,8 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF
 import RoFiscal.L2.TitleII_III_Gold
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
+import RoFiscal.L2.Art135_150_Cas_Gold
+import RoFiscal.L2.Art153_183_Cass_Gold
 
 namespace RoFiscal.L3.NormeBridge
 
@@ -397,7 +397,7 @@ theorem hg_conflict_01_substantive_witness :
 theorem hg_conflict_02_substantive_witness :
     let mwBani : Bani := 405000
     let normOutputBani : Rat := ((12 * mwBani : Int) : Rat) * ((25 : Rat) / 100) -- 1,215,000 bani (12,150 lei)
-    let live2026OutputBani : Rat := RoFiscal.L2.CAS.minDueExact mwBani 10000000
+    let live2026OutputBani : Rat := RoFiscal.L2.Art135_150_Cas_Gold.minDueExact mwBani 10000000
     normOutputBani = 1215000 ∧
     live2026OutputBani = 2430000 ∧
     normOutputBani ≠ live2026OutputBani := by
@@ -415,9 +415,11 @@ theorem hg_conflict_03_substantive_witness :
     let mwBani : Bani := 405000
     let normOutputBani : Rat := ((12 * mwBani : Int) : Rat) * ((10 : Rat) / 100) -- 486,000 bani (4,860 lei)
     let liveBucketAOutputBani : Rat :=
-      RoFiscal.L2.CASS.cassRate.exactBani (RoFiscal.L2.CASS.pfaBaseForYear 2026 405000 20000000 false)
+      RoFiscal.L2.Art153_183_Cass_Gold.cassRate.exactBani
+        (RoFiscal.L2.Art153_183_Cass_Gold.pfaBaseForYear 2026 405000 20000000 false)
     let liveBucketBOutputBani : Rat :=
-      RoFiscal.L2.CASS.cassRate.exactBani (RoFiscal.L2.CASS.bandBase mwBani 10000000)
+      RoFiscal.L2.Art153_183_Cass_Gold.cassRate.exactBani
+        (RoFiscal.L2.Art153_183_Cass_Gold.bandBase mwBani 10000000)
     normOutputBani = 486000 ∧
     liveBucketAOutputBani = 2000000 ∧
     normOutputBani ≠ liveBucketAOutputBani ∧

@@ -3,7 +3,7 @@
 
 import RoFiscal.L1.Census13
 import RoFiscal.L2.Payroll_Gold
-import RoFiscal.L2.CASS
+import RoFiscal.L2.Art153_183_Cass_Gold
 import RoFiscal.L2.Art268_Gold
 import RoFiscal.L2.Art280_291_Gold
 import RoFiscal.L2.Art300_Gold
@@ -30,7 +30,8 @@ set_option maxHeartbeats 1000000
 
 /-! Salary and self-employment. Evaluators take bani. -/
 
-open Payroll_Gold CASS
+open Payroll_Gold
+open Art153_183_Cass_Gold (cassRate pfaBaseForYear)
 
 private def decemberNetBani (age dependants grossLei : Nat) : Option Int :=
   match evalMonthlyPayroll {

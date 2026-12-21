@@ -567,18 +567,21 @@ def run_provenance_and_data_gates() -> dict[str, Any]:
     }
 
 
-def build_combined_money_rounding_source(money_src: str, rounding_src: str) -> str:
-    """Combine Core/Money.lean and L2/Rounding.lean into one self-contained scratch Lean file."""
+def build_combined_money_rounding_source(money_src: str, art58_src: str) -> str:
+    """Combine Core/Money.lean and the Art. 64/66 rounding section of Art58_72s1_Gold.lean into one scratch file."""
     money_body = re.sub(r"^import\s+Init\.Data\.Rat\s*$", "", money_src, flags=re.MULTILINE)
-    rounding_body = re.sub(
-        r"^import\s+RoFiscal\.Core\.(Money|Verdict)\s*$", "", rounding_src, flags=re.MULTILINE
-    )
+    marker = "/-!\n## 10. Art. 64 & Art. 66 Exact-Rat Title IV Tax Rounding Evaluator and Proofs\n-/"
+    if art58_src.count(marker) != 1:
+        raise ValueError(f"Expected 1 occurrence of Art. 64/66 marker in Art58_72s1_Gold.lean, found {art58_src.count(marker)}")
+    rounding_tail = marker + art58_src.split(marker, 1)[1]
     return (
         "import Init.Data.Rat\n"
         "import RoFiscal.Core.Verdict\n\n"
         + money_body.strip()
         + "\n\n"
-        + rounding_body.strip()
+        + "namespace RoFiscal.L2.Art58_72s1_Gold\n\n"
+        + "open RoFiscal.Core\n\n"
+        + rounding_tail.strip()
         + "\n"
     )
 
@@ -651,9 +654,9 @@ MUTANTS: list[dict[str, Any]] = [
     {
         "id": "M2",
         "name": "M2_l2_rounding_art66_half_down_to_half_up",
-        "layer": "L2 Core (Rounding)",
+        "layer": "L2 Art58_72s1_Gold (Art. 66 Rounding)",
         "file": "RoFiscal/Core/Money.lean",
-        "target_module": "RoFiscal.L2.Rounding",
+        "target_module": "RoFiscal.L2.Art58_72s1_Gold",
         "expected_failure": "d212_trap_vector_and_exact_rat_regressions",
         "mode": "combined_money_rounding",
         "old": "if 2 * rem ≤ scale then leu * 100 else (leu + 1) * 100",
@@ -663,11 +666,12 @@ MUTANTS: list[dict[str, Any]] = [
     {
         "id": "M3",
         "name": "M3_l2_dividend_16pct_to_10pct_rate_bug",
-        "layer": "L2 Core (Dividend)",
-        "file": "RoFiscal/L2/Dividend.lean",
-        "target_module": "RoFiscal.L2.Dividend",
+        "layer": "L2 Art94_97_Gold + Art153_183_Cass_Gold (Dividend)",
+        "file": "RoFiscal/L2/Art94_97_Gold.lean",
+        "dependent": "RoFiscal/L2/Art153_183_Cass_Gold.lean",
+        "target_module": "RoFiscal.L2.Art153_183_Cass_Gold",
         "expected_failure": "dividend_net_not_gross",
-        "mode": "single_file",
+        "mode": "parameter_with_dependent",
         "old": "grossBani * 16 / 100",
         "new": "grossBani * 10 / 100",
         "description": "Flip 16% dividend withholding rate to 10% in taxWithheldBani",
@@ -675,9 +679,9 @@ MUTANTS: list[dict[str, Any]] = [
     {
         "id": "M4",
         "name": "M4_l2_micro_lt_to_le_boundary_gap",
-        "layer": "L2 Core (Micro + L1 bridge)",
-        "file": "RoFiscal/L2/Micro.lean",
-        "target_module": "RoFiscal.L2.Micro",
+        "layer": "L2 Art46s1_57_Micro_Gold (Micro)",
+        "file": "RoFiscal/L2/Art46s1_57_Micro_Gold.lean",
+        "target_module": "RoFiscal.L2.Art46s1_57_Micro_Gold",
         "expected_failure": "boundary_consistent",
         "mode": "single_file",
         "old": "decide (ron4 * 1000 < revBani)",
@@ -1576,9 +1580,9 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
             )
             return proc.returncode == 0, round(time.monotonic() - started, 3)
 
-        # Positive control for the M2 combined Money+Rounding scratch harness (unmutated MUST pass!)
+        # Positive control for the M2 combined Money+Art58_72s1_Gold scratch harness (unmutated MUST pass!)
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
-        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Rounding.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
         if "combined_money_rounding" in modes:
             m2_control_ok, m2_control_sec = compiles(
                 "M2_control_unmutated", build_combined_money_rounding_source(money_orig, rounding_orig)
