@@ -9,9 +9,9 @@
     },
     "ro": {
       "name": "Art. 282 data standard a exigibilității TVA",
-      "purpose": "Selecteaza cea mai timpurie data dintre faptul generator, facturi anterioare și avansuri",
+      "purpose": "Selectează cea mai timpurie dată dintre faptul generator, facturi anterioare și avansuri",
       "evidence": "Data faptului generator, datele facturilor anterioare sau avansurilor",
-      "result": "Cea mai timpurie data a exigibilității TVA",
+      "result": "Cea mai timpurie dată a exigibilității TVA",
       "excludes": "Data exigibilității TVA la încasare"
     },
     "related": "art282_charge_day"
@@ -1966,10 +1966,10 @@
       "excludes": "Conversion of the VAT taxable base"
     },
     "ro": {
-      "name": "Art. 290 sursă cursului valutar TVA",
-      "purpose": "Selecteaza sursă aplicabilă a cursului și data de referință a exigibilității",
-      "evidence": "Statut import, sursă cursului aleasă, curs bancar contractual, data exigibilității",
-      "result": "Sursă cursului și data de referință",
+      "name": "Art. 290 sursa cursului valutar TVA",
+      "purpose": "Selectează sursa aplicabilă a cursului și data de referință a exigibilității",
+      "evidence": "Statut import, sursa cursului aleasă, curs bancar contractual, data exigibilității",
+      "result": "Sursa cursului și data de referință",
       "excludes": "Conversia bazei de impozitare TVA"
     },
     "related": "art290_convert_fx"
@@ -2035,7 +2035,7 @@
     },
     "ro": {
       "name": "Cota dividendelor după anul distribuirii",
-      "purpose": "Selecteaza cota impozitului reținut pe dividende folosind anul distribuirii",
+      "purpose": "Selectează cota impozitului reținut pe dividende folosind anul distribuirii",
       "evidence": "Anul distribuirii dividendelor",
       "result": "Cota impozitului pe dividende în %",
       "excludes": "Suma impozitului reținut pe dividende"

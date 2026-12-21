@@ -180480,8 +180480,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.RoutePayoutBreakdown.route": [
-    "Company payout route (dividend, salary, PFA, or mix)",
-    "Ruta de retragere a banilor din firmă (dividende, salariu, PFA sau mixt)",
+    "Company payout route (Micro-SRL, Profit-SRL, PFA, or salary)",
+    "Ruta de retragere a banilor din firmă (Micro-SRL, SRL pe profit, PFA sau salariu)",
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.RoutePayoutBreakdown.sponsorshipCreditRat": [
