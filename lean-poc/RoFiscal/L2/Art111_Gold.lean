@@ -148,26 +148,12 @@ private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 
 ## Internal calendar & rational helpers
 -/
 
-/-- Exact inverse of `ymd` (Howard Hinnant algorithm): maps `Day` to `(year, month, day)`. -/
-private def dayToYmd (z : Day) : Int × Nat × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  (yFinal, m, d)
-
 /-- Monthly central-budget remittance deadline (`Art. 111(6)` & `(6^6)` + `CPF Art. 155(2)`):
     - Month 11 (November): advanced to **December 21** or the **preceding working day** (`CPF Art. 155(2)`).
     - Month 12 (December): January 25 next year, rolled to next working day.
     - Months 1–10: 25th of the following month, rolled to next working day. -/
 private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
-  let (y, m, _) := dayToYmd eventDay
+  let (y, m, _) := Core.dayToYmd eventDay
   if m == 11 then
     prevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
@@ -178,7 +164,7 @@ private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
 /-- Nominal 25th of the month following the calendar quarter containing `eventDay` (`Art. 111(6^1)-(6^3)`):
     Q1 (Jan-Mar) -> Apr 25; Q2 (Apr-Jun) -> Jul 25; Q3 (Jul-Sep) -> Oct 25; Q4 (Oct-Dec) -> Jan 25 next year. -/
 private def nominal25NextQuarter (eventDay : Day) : Day :=
-  let (y, m, _) := dayToYmd eventDay
+  let (y, m, _) := Core.dayToYmd eventDay
   if m ≤ 3 then ymd y 4 25
   else if m ≤ 6 then ymd y 7 25
   else if m ≤ 9 then ymd y 10 25

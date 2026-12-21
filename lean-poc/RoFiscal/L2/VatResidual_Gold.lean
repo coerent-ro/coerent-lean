@@ -10,6 +10,10 @@ import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Vat
+import RoFiscal.L2.Art269_270s1_Gold
+import RoFiscal.L2.Art297_306_Gold
+import RoFiscal.L2.Art307_Gold
+import RoFiscal.L2.Art315s1_Gold
 
 namespace RoFiscal.L2.VatResidual_Gold
 
@@ -451,32 +455,6 @@ def normeSnapshotSha : Nat := 0x5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a3
 ## 2. Civil Dates, Exact `Rat` Arithmetic & `Suta Marita` Helpers
 -/
 
-/-- Structured calendar date `(year, month, day)`. -/
-structure Date where
-  year : Int
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
-
-def Date.valid (d : Date) : Bool :=
-  validDate d.year d.month d.day
-
-def Date.serial (d : Date) : Day :=
-  ymd d.year d.month d.day
-
-/-- Advance a `Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
-def Date.shift (d : Date) (months : Nat) : Date :=
-  let m0 : Nat := if d.month ≥ 1 then d.month - 1 else 0
-  let total : Nat := m0 + months
-  let y : Int := d.year + (total / 12 : Nat)
-  let m : Nat := total % 12 + 1
-  { year := y, month := m, day := min d.day (daysInMonth y m) }
-
-/-- Given a date in month `(y, m)`, return the civil `Day` of day `dayNum` in the following month. -/
-def Date.next (d : Date) (dayNum : Nat) : Day :=
-  let nxt := d.shift 1
-  ymd nxt.year nxt.month dayNum
-
 /-- Blocker sentinel for invalid calendar dates. -/
 def invalidDateBlocker : Blocker := .outOfScope 80000
 
@@ -514,11 +492,7 @@ theorem vatPriceExamples :
 /-- Exact magnitude-symmetric display half-up (half-away-from-zero) rounding to integer minor units
     (`unitsPerLeu = 1` for lei, `100` for bani), matching `Core.Money.roundHalfUpRat`. -/
 def roundedDisplay (amount : Rat) (unitsPerLeu : Nat) : Int :=
-  let scaled : Rat := amount * (unitsPerLeu : Rat)
-  if 0 ≤ scaled then
-    (scaled + 1 / 2).floor
-  else
-    -((-scaled) + 1 / 2).floor
+  Core.roundHalfUpUnit (amount * (unitsPerLeu : Rat))
 
 /-- Supply the complete increasing list of working days strictly after `after`; returns the `n`-th working day. -/
 def workingDeadline (after : Day) (n : Nat) (workingDays : List Day) : Option Day :=
@@ -586,17 +560,13 @@ def classifyGoods270 : GoodsEvent → SupplyOutcome
 def protocolGiftCapBani : Nat := 10000
 
 /-- **Div 5 Resolution (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`)**:
-    Each entry is `(giftNetBani, inputVatDeducted)`. Only gifts with deductible input VAT
-    trigger a deemed supply on the excess above `100 lei` (`10,000 bani`)! -/
+    Delegates to `Art269_270s1_Gold.protocolExcessBase270WithCap` using `protocolGiftCapBani`. -/
 def protocolExcessBase270 (gifts : List (Nat × Bool)) : Nat :=
-  gifts.foldl (fun base (net, deducted) => if deducted then base + (net - protocolGiftCapBani) else base) 0
+  Art269_270s1_Gold.protocolExcessBase270WithCap protocolGiftCapBani gifts
 
-/-- **Div 5 Companion (`HG 1/2016 pct. 7(12)(b)`)**: Annual sponsorship/patronage goods base exceeding `3‰`
-    of annual turnover (cash sponsorships and non-deducted goods are excluded). -/
+/-- **Div 5 Companion (`HG 1/2016 pct. 7(12)(b)`)**: delegates to `Art269_270s1_Gold.sponsorshipExcessBase270`. -/
 def sponsorshipExcessBase270 (turnoverBani : Nat) (gifts : List (Nat × Bool × Bool)) : Rat :=
-  let goods := gifts.foldl (fun sum (net, isCash, deducted) =>
-    if !isCash && deducted then sum + net else sum) 0
-  RatUtil.clampNonneg ((goods : Rat) - (turnoverBani : Rat) * 3 / 1000)
+  Art269_270s1_Gold.sponsorshipExcessBase270 turnoverBani gifts
 
 /-- `Art. 270(8)(a)-(d)` free-gift exclusion categories. -/
 def excludedGift270 (reserveAid promotionOrBusiness smallSponsorOrProtocol qualifyingFoodWaste : Bool) : Bool :=
@@ -781,21 +751,6 @@ def icaThresholdException268 (buyer : IcaBuyerKind) (previousBani currentInclThi
     (opted : Bool) : Bool :=
   (buyer == .noDeductibleOutputs || buyer == .nonTaxableLegal) && !opted &&
   decide (previousBani ≤ icaCeilingBani ∧ currentInclThisBani ≤ icaCeilingBani)
-
-structure TriangulationCheck where
-  resellerNotEstablishedHere : Bool
-  resellerRegisteredElsewhere : Bool
-  onwardLocalSale : Bool
-  directFromThirdMember : Bool
-  transportBySupplierOrReseller : Bool
-  eligibleFinalRegisteredHere : Bool
-  finalDesignatedLiable : Bool
-deriving DecidableEq, Repr
-
-def TriangulationCheck.qualifies (t : TriangulationCheck) : Bool :=
-  t.resellerNotEstablishedHere && t.resellerRegisteredElsewhere && t.onwardLocalSale &&
-  t.directFromThirdMember && t.transportBySupplierOrReseller &&
-  t.eligibleFinalRegisteredHere && t.finalDesignatedLiable
 
 structure IcaScopeFacts where
   buyer : IcaBuyerKind
@@ -1559,35 +1514,6 @@ def firstSalesPoolCorrection300 (pool : List (Rat × Rat)) (firstSalesYearClosed
 def capitalProRataCorrection300 (tax : Rat) (immovable : Bool) (initialPct annualPct : Nat) : Rat :=
   (vatFromNet tax annualPct - vatFromNet tax initialPct) / (if immovable then 20 else 5)
 
-/-- `Art. 301(2)` 1-year correction-invoice cutoff adjusted for weekends and Romanian public holidays
-    per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CPFBridge.nextWorkingDayVerdict`. -/
-def art301CorrectionExpiryVerdict (correctionReceived : Date) : Verdict Day :=
-  if !correctionReceived.valid then .blocked (.outOfScope 30102)
-  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (correctionReceived.shift 12).serial
-
-/-- **Div 13 Resolution (`Art. 301(1)-(3)`)**: enforces `registered316`, `formalitiesMet ≤ filing`,
-    `filing.year ≤ arose.year + 3 || lateConditionsMet`, CPF prescription, and 1-year correction-invoice clock
-    adjusted to the first working day per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` via the shared guarded
-    `art301CorrectionExpiryVerdict` (blocking with missing holiday data outside `2025..2032` rather than refusing). -/
-def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet : Option Day)
-    (filing : Date) (prescription : Day) (correctionReceived : Option Date)
-    (lateConditionsMet : Bool) : Verdict Bool :=
-  let baseOk : Bool :=
-    registered316 && arose.valid && filing.valid && decide (arose.serial ≤ filing.serial) &&
-    formalitiesMet.any (fun d => decide (d ≤ filing.serial)) &&
-    (decide (filing.year ≤ arose.year + 3) || lateConditionsMet)
-  if !baseOk then
-    .value false
-  else match correctionReceived with
-    | none => .value (decide (filing.serial ≤ prescription))
-    | some d =>
-        if !d.valid || decide (filing.serial < d.serial) then
-          .value false
-        else match art301CorrectionExpiryVerdict d with
-          | .blocked b => .blocked b
-          | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
-          | .value cutoff => .value (decide (filing.serial ≤ cutoff))
-
 def netReturnBalance301 (outputBani inputBani : Nat) : Int :=
   (outputBani : Int) - (inputBani : Int)
 
@@ -1712,47 +1638,6 @@ def fiscalRepMode (s : EstablishmentSeat) (taxablePerson : Bool) : FiscalRepMode
     | .ro => .own
     | .otherMember => .optional
     | .thirdCountry => .mandatory
-
-inductive VatPayerRole where
-  | none
-  | supplier
-  | recipient
-  | personEndingRegime
-  | acquirer
-  | importer
-deriving DecidableEq, Repr
-
-structure SupplyLiabilityFacts where
-  taxableHere : Bool
-  supplierOutside : Bool
-  supplier316 : Bool
-  supplierSME310_2 : Bool
-  recipientRO : Bool
-  recipientTaxable : Bool
-  recipientLegal : Bool
-  recipient316 : Bool
-  recipient317 : Bool
-  service278_2 : Bool
-  network275 : Bool
-  triangle : Option TriangulationCheck
-  ending295 : Bool
-  ossServiceOrDistanceException : Bool
-  reverse331 : Bool
-deriving DecidableEq, Repr
-
-def payerForSupply307 (s : SupplyLiabilityFacts) : Verdict VatPayerRole :=
-  let registered := s.recipient316 || s.recipient317
-  let business := s.recipientTaxable || s.recipientLegal
-  if s.supplierSME310_2 && s.supplier316 then .blocked (.conflict 31002 316)
-  else if !s.taxableHere then .value .none
-  else if s.ending295 then .value .personEndingRegime
-  else if s.supplierSME310_2 then .value .none
-  else if s.reverse331 || (registered && business && s.triangle.any TriangulationCheck.qualifies) ||
-      (registered && s.network275 && s.supplierOutside) ||
-      (s.supplierOutside && s.service278_2 && (s.recipientTaxable || (s.recipientLegal && registered))) ||
-      (s.supplierOutside && !s.supplier316 && ((s.recipientRO && business) || s.recipient316) &&
-       !(!registered && s.ossServiceOrDistanceException)) then .value .recipient
-  else .value .supplier
 
 def payerForIca308 (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson : Bool) :
     VatPayerRole × FiscalRepMode :=
@@ -1998,19 +1883,6 @@ def specialRegistration317 (s : SpecialRegApplicant317) (op : SpecialRegOperatio
         if liable && (s.roSeat || s.inboundEX) then .beforeOperation else .none
     | .farmerIC315_1 => if s.farmer then .beforeOperation else .none
     | .opt315 => if s.roSeat then .optional else .none
-
-inductive SpecialRegBasis317 where
-  | threshold
-  | electedICA
-  | servicesOrFarm
-  | scheme315
-deriving DecidableEq, Repr
-
-def firstExitYear317 (startYear : Int) : SpecialRegBasis317 → Option Int
-  | .threshold => some (startYear + 2)
-  | .electedICA => some (startYear + 3)
-  | .servicesOrFarm => some (startYear + 1)
-  | .scheme315 => none
 
 /-- **Div 15 Resolution (`Art. 317(5)-(8)`)**: enforces `(5)-(7)` ICA ceiling retention even for
     `(1)(b)-(d)` service/farmer registrants! -/
@@ -2577,6 +2449,34 @@ theorem cash_entry_previous_year_ceiling_is_stored :
       true true false 0 0 0 = .value (some (ymd 2027 1 15)) ∧
     cashAccountingEntry282 false (.established 450000000 true) (ymd 2025 6 16) (ymd 2025 7 1)
       true true false 0 0 0 = .value (some (ymd 2025 6 16)) := by
+  decide +kernel
+
+/-- Downstream `Art. 307` / `Art. 268(8)(b)` triangulation reconciliation (`HG 1/2016 pct. 3(13)`):
+    when final buyer C arranges transport (`transportBySupplierOrReseller = false`), triangulation is
+    disqualified in `payerForSupply307`, `isIcaInScope268`, and `Art307_Gold.evalArt307Triangulation`. -/
+theorem art307_legacy_triangulation_c_arranger_rejected :
+    ((payerForSupply307 {
+        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
+        recipientRO := true, recipientTaxable := false, recipientLegal := true,
+        recipient316 := false, recipient317 := true, service278_2 := false, network275 := false,
+        triangle := some ⟨true, true, true, true, false, true, true⟩,
+        ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
+      }) = .value .supplier) ∧
+    ((isIcaInScope268 {
+        buyer := .ordinary, kind := .ordinary, forValueOrDeemed := true, placeRO := true,
+        supplierTaxableNonSME := true, priorNetBani := 0, yearNetInclThisBani := 100000000,
+        opted := true, exempt294hToN := false,
+        triangle := some ⟨true, true, true, true, false, true, true⟩,
+        customsEndsRO := false
+      }) = true) ∧
+    ((Art307_Gold.evalArt307Triangulation {
+        resellerIsTaxablePerson := true, resellerNotEstablishedInRo := true,
+        resellerRegisteredOtherEuMs := true, icaPlaceInRomaniaArt276_1 := true,
+        acquiredForOnwardSupplyInRo := true, dispatchedFromDifferentEuMs := true,
+        directTransportToFinalRecipient := true, transportArranger := some .finalRecipientOrThirdPartyForRecipient,
+        recipientType := .nonTaxableLegalPerson, recipientRegisteredArt316Or317 := true,
+        recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
+      }) = ⟨.doesNotApply, .doesNotApply, .failedTransportArrangerNotPermitted⟩) := by
   decide +kernel
 
 end RoFiscal.L2.VatResidual_Gold

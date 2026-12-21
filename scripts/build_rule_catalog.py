@@ -33,6 +33,7 @@ def inspect_rules():
                 "RoFiscal.L3.VATDirectiveBridge",
                 "RoFiscal.Oracles.ANAF",
                 "RoFiscal.Oracles.HG111Examples",
+                "RoFiscal.Parameters.LocalTypes",
             }
         )
     ]

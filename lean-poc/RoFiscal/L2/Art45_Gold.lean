@@ -7,19 +7,36 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.CitResidual_Gold
-import RoFiscal.L2.ProfitDeep_Gold
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Profit
+
+namespace RoFiscal.L2.ProfitDeep_Gold
+
+open RoFiscal.Core
+
+/-- `Art. 45(21^3)` fiscal-year cutoff selector: calendar (`2025-12-31`) or modified FY ending in 2026. -/
+inductive InventoryFiscalYear where
+  | calendar2025
+  | modifiedEnding2026 (lastDay : Day)
+deriving DecidableEq, Repr
+
+def InventoryFiscalYear.cutoffDay : InventoryFiscalYear → Option Day
+  | .calendar2025 => some (ymd 2025 12 31)
+  | .modifiedEnding2026 d =>
+      if ymd 2026 1 1 ≤ d ∧ d ≤ ymd 2026 12 31 then some d else none
+
+structure TransitionalRecovery where
+  remainingFiscalValue : Rat
+  remainingMonths : Nat
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.ProfitDeep_Gold
 
 namespace RoFiscal.L2.Art45_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CitResidual_Gold
-open RoFiscal.L2.ProfitDeep_Gold
-open RoFiscal.L2.TitleIIs1_Xs1_Gold
+open RoFiscal.L2.ProfitDeep_Gold (InventoryFiscalYear TransitionalRecovery)
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Provenance Pinning for All 27 Active Paragraphs of Article 45 -/
@@ -54,6 +71,16 @@ private def art45_gold_cites : List Cite := [
   { art := 4500, para := 2300, textSha := 0x70794ebe22ef6ecebb56acf8365ebf6fe347d3ae160a0987b22aed92b78a8590 }  -- Art. 45(23)
 ]
 
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
 theorem art45_gold_cites_fresh :
     art45_gold_cites.all citeMatchesT02 = true := by
   decide +kernel
@@ -71,13 +98,7 @@ private def credibleDay45 (d : Day) : Bool :=
     working day (`2025-12-19`, `2026-12-21`, `2027-12-21`); otherwise rolls forward to the next
     working day on weekends and Romanian public holidays within `roHolidays2025_2032`. -/
 private def rollCentralBudget45 (raw : Day) : Option Day :=
-  let (ry, rm, rd) := dayToYmd raw
-  let v :=
-    if rm == 12 && rd == 25 then
-      prevWorkingDayVerdict (ymd ry 12 21) roHolidays2025_2032
-    else
-      nextWorkingDayVerdict raw roHolidays2025_2032
-  match v with
+  match centralBudgetEffectiveDeadline raw roHolidays2025_2032 with
   | .value d => some d
   | _ => none
 
@@ -90,7 +111,7 @@ private def addMonthsFirst (y : Int) (m delta : Nat) : Day :=
 /-- Adds a non-negative rational number of months to `startDay`, clamping the day of month to the
     target month's length and adding any fractional month proportionally. -/
 private def addMonthsDay (startDay : Day) (months : Rat) : Day :=
-  let (sy, sm, sd) := dayToYmd startDay
+  let (sy, sm, sd) := Core.dayToYmd startDay
   let wholeM : Nat := (months.num / (months.den : Int)).toNat
   let totalMonths := (sm - 1) + wholeM
   let ny := sy + (totalMonths / 12 : Nat)
@@ -101,14 +122,14 @@ private def addMonthsDay (startDay : Day) (months : Rat) : Day :=
   baseDay + extraDays
 
 private def dayOf25thAfterMonths (closeDay : Day) (monthsAhead : Nat) : Day :=
-  let (cy, cm, _) := dayToYmd closeDay
+  let (cy, cm, _) := Core.dayToYmd closeDay
   let totalMonths := (cm - 1) + monthsAhead
   let ny := cy + (totalMonths / 12 : Nat)
   let nm := (totalMonths % 12) + 1
   ymd ny nm 25
 
 private def isMonthEndDay (d : Day) : Bool :=
-  let (_, _, nd) := dayToYmd (d + 1)
+  let (_, _, nd) := Core.dayToYmd (d + 1)
   nd == 1
 
 /-- Discrete attainable percentage reductions under `OUG 153/2020 Art. I(1)-(2)`:
@@ -217,13 +238,13 @@ private def art45LegacyOutcome (c : Art45LegacyScenario) : Art45LegacyResult :=
           ⟨.eligibleCalculated, none, some ded20, some false⟩
   | .para3_pre2013PeLossRecovery originY recY remLoss profit earlierApplied =>
       if !credibleYear45 originY || !credibleYear45 recY || recY < originY ||
-         remLoss < 0 || earlierApplied < 0 || rNonNeg profit < earlierApplied then
+         remLoss < 0 || earlierApplied < 0 || RatUtil.clampNonneg profit < earlierApplied then
         ⟨.invalidInput, none, none, none⟩
       else if 2013 ≤ originY || recY < 2013 || originY + 7 < recY then
         ⟨.outsideStatutoryCutoffOrWindow, none, some 0, some false⟩
       else
-        let availProfit := rNonNeg (rNonNeg profit - earlierApplied)
-        let recAmt := rMin remLoss availProfit
+        let availProfit := RatUtil.clampNonneg (RatUtil.clampNonneg profit - earlierApplied)
+        let recAmt := RatUtil.minRat remLoss availProfit
         ⟨.eligibleCalculated, none, some recAmt, some false⟩
   | .para4_reinvestedProfit2014To2016 limb commDay startDay costFromJul1 costBeforeJul1 =>
       if !credibleDay45 commDay || !credibleDay45 startDay || commDay < startDay ||
@@ -345,21 +366,6 @@ theorem art45_5_post_2021_jan1_always_applies (f : Art45IfrsLeasingFacts)
   have hNotLt : ¬ f.contractConcludedDay < ymd 2020 12 24 :=
     Int.not_lt.mpr (Int.le_trans (by decide : ymd 2020 12 24 ≤ ymd 2021 1 1) hPost)
   simp [hCred, hEff, hIfrs, hNotLt, hPost]
-
-/-- Cross-route consistency for `Art. 45(5)`: on every day in `2020-12-24 .. 2020-12-31`,
-    all three IFRS branches of `CitResidual_Gold.evalLeasing` block with `.disputed 4505`
-    and `evalArt45IfrsLeasingCutoff` returns `.disputedLaw296EffectiveDateWindow2020Dec24To31`. -/
-theorem art45_5_cross_route_dispute_aligned (d : Nat) (hd1 : 24 ≤ d) (hd2 : d ≤ 31)
-    (q22 b1 b2 b3 : Bool) :
-    let dt : CDate := ⟨2020, 12, d⟩
-    evalLeasing (.ifrsTransferOrPurchaseOption dt q22) = .blocked (.disputed 4505) ∧
-    evalLeasing (.ifrsNonTransfer dt b1 b2) = .blocked (.disputed 4505) ∧
-    evalLeasing (.ifrsShortTermOrLowValue dt b1 b2 b3) = .blocked (.disputed 4505) ∧
-    (evalArt45IfrsLeasingCutoff ⟨some true, dt.day, none⟩).status =
-      .disputedLaw296EffectiveDateWindow2020Dec24To31 := by
-  have hcases : d = 24 ∨ d = 25 ∨ d = 26 ∨ d = 27 ∨ d = 28 ∨ d = 29 ∨ d = 30 ∨ d = 31 := by omega
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    cases q22 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
 
 /-! ## 4. Fiscal Group Commencement & OUG 153/2020 Deductions / Group Member Reduction (`Art. 45(6)`, `(9)`, `(10)`, `(18)`) -/
 
@@ -540,7 +546,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
     | none => ⟨.holidayTableOutOfRange, some raw, none, amt, inclPay, q4Comm⟩
   match c with
   | .para8_q1Advance2022To2026 fyY fyStart q1End isAnnual qual shortQ profit =>
-      let (sy, sm, sd) := dayToYmd fyStart
+      let (sy, sm, sd) := Core.dayToYmd fyStart
       let expectedRegularQ1End := addMonthsFirst sy sm 3 - 1
       let expected1MonthEnd := addMonthsFirst sy sm 1 - 1
       let expected2MonthEnd := addMonthsFirst sy sm 2 - 1
@@ -567,19 +573,19 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
         | _, some false, _ => ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
         | _, _, some true => ⟨.shortInitialQuarterUsesGeneralRule, none, none, none, none, none⟩
         | some true, some true, some false =>
-            let adv := (16 / 100 : Rat) * rNonNeg profit
+            let adv := (16 / 100 : Rat) * RatUtil.clampNonneg profit
             let raw := dayOf25thAfterMonths q1End 1
             finishDay raw (some adv) (some true) none
         | some true, some true, none =>
             if isActualRegularFullQ1 then
-              let adv := (16 / 100 : Rat) * rNonNeg profit
+              let adv := (16 / 100 : Rat) * RatUtil.clampNonneg profit
               let raw := dayOf25thAfterMonths q1End 1
               finishDay raw (some adv) (some true) none
             else
               ⟨.needsEvidence, none, none, none, none, none⟩
         | _, _, _ => ⟨.needsEvidence, none, none, none, none, none⟩
   | .para11_consolidatedOug153ReturnAndQ4Comm fyY closeD anyMem isQtr =>
-      let (cy, _, _) := dayToYmd closeD
+      let (cy, _, _) := Core.dayToYmd closeD
       if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy || !isMonthEndDay closeD then
         ⟨.invalidInput, none, none, none, none, none⟩
       else if fyY < 2022 || 2025 < fyY then
@@ -616,7 +622,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               let raw := dayOf25thAfterMonths closeD 3
               finishDay raw none (some false) none
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
-      let (cy, cm, cd) := dayToYmd closeD
+      let (cy, cm, cd) := Core.dayToYmd closeD
       if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy then
         ⟨.invalidInput, none, none, none, none, none⟩
       else if fyY < 2026 then
@@ -649,13 +655,13 @@ private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
   match c with
   | .para8_q1Advance2022To2026 fyY .. => ymd fyY 1 1
   | .para11_consolidatedOug153ReturnAndQ4Comm fyY closeD .. =>
-      let (cy, _, _) := dayToYmd closeD
+      let (cy, _, _) := Core.dayToYmd closeD
       if fyY ≤ cy && cy ≤ fyY + 1 then dayOf25thAfterMonths closeD 6 else ymd fyY 1 1
   | .para12_liquidationOrDissolutionNoOug153Extension statDue => statDue
   | .para15_redirection2023OrMod2024 _ closeD qual153 =>
       dayOf25thAfterMonths closeD (if qual153 == some false then 3 else 6)
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
-      let (cy, cm, cd) := dayToYmd closeD
+      let (cy, cm, cd) := Core.dayToYmd closeD
       if fyY ≤ cy && cy ≤ fyY + 1 then
         match endKind with
         | .modifiedFyReversionToCalendarArt16s5s1a | .modifiedFyPreMicroEntryArt16s5s2 =>
@@ -850,8 +856,8 @@ private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
         f.outstandingEligibleImcaIcasFinancingForThisYearLei
       else 0
     let totalAlloc := f.remainingCarried2023ExcessForThisYearLei + eligible21s2
-    let headroom := rNonNeg (capLei - totalAlloc)
-    let overflow := rNonNeg (totalAlloc - capLei)
+    let headroom := RatUtil.clampNonneg (capLei - totalAlloc)
+    let overflow := RatUtil.clampNonneg (totalAlloc - capLei)
     let refTarget :=
       if 2025 ≤ f.fyStartYear then Art45AtadCrossRefTarget.substitutedArt46s2Para2And7From2025
       else Art45AtadCrossRefTarget.legacyArt18s3Para2And9
@@ -989,7 +995,7 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
             if invalidCutFy then
               ⟨.invalidInput, none, none, none, none⟩
             else
-              let reqM := rMin ((lifeM : Rat) / 2) 60
+              let reqM := RatUtil.minRat ((lifeM : Rat) / 2) 60
               if dedVal == 0 then
                 ⟨.outsideTransitionalScope, some reqM, some 0, some 0, some false⟩
               else
@@ -1048,10 +1054,22 @@ theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
   have hNotLt : ¬ heldM < 0 := Rat.not_lt.mpr hHeld
   have hLifeB : (lifeM == 0) = false := beq_false_of_ne hLife
   simp [hLifeB, hNotLt]
-  unfold rMin RatUtil.minRat
+  unfold RatUtil.minRat
   split
   · assumption
   · exact Rat.le_refl
+
+/-- `Art. 45(21^3)` transitional recovery: existing assets at `2025-12-31` (or last day of modified FY
+    ending in 2026) with entry value in the verbatim closed interval `[2,500, 5,000]` continue recovering
+    remaining unamortized value over remaining normal useful life. -/
+def evalArt45_21_sup3_Transitional (fy : InventoryFiscalYear) (entryDay : Day)
+    (disposalDay : Option Day) (entryValue : Rat) (rec : TransitionalRecovery) :
+    Option TransitionalRecovery := do
+  let cutoff ← fy.cutoffDay
+  let retained := disposalDay.all (cutoff < ·)
+  if entryDay ≤ cutoff ∧ retained ∧ 2500 ≤ entryValue ∧ entryValue ≤ 5000 ∧ 0 < rec.remainingMonths then
+    some rec
+  else none
 
 /-! ## 9. Kernel-Verified Boundary & Worked-Example Suite -/
 

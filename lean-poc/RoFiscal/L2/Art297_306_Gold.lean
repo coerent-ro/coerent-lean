@@ -5,44 +5,106 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.BatchA.Provenance
-import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.VatResidual_Gold
+import RoFiscal.L2.Art269_270s1_Gold
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.VatResidual_Gold
+
+open RoFiscal.Core
+
+/-- Structured calendar date `(year, month, day)`. -/
+structure Date where
+  year : Int
+  month : Nat
+  day : Nat
+deriving DecidableEq, Repr
+
+def Date.valid (d : Date) : Bool :=
+  validDate d.year d.month d.day
+
+def Date.serial (d : Date) : Day :=
+  ymd d.year d.month d.day
+
+/-- Advance a `Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
+def Date.shift (d : Date) (months : Nat) : Date :=
+  let m0 : Nat := if d.month ≥ 1 then d.month - 1 else 0
+  let total : Nat := m0 + months
+  let y : Int := d.year + (total / 12 : Nat)
+  let m : Nat := total % 12 + 1
+  { year := y, month := m, day := min d.day (daysInMonth y m) }
+
+/-- Given a date in month `(y, m)`, return the civil `Day` of day `dayNum` in the following month. -/
+def Date.next (d : Date) (dayNum : Nat) : Day :=
+  let nxt := d.shift 1
+  ymd nxt.year nxt.month dayNum
+
+/-- `Art. 301(2)` 1-year correction-invoice cutoff adjusted for weekends and Romanian public holidays
+    per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CPFBridge.nextWorkingDayVerdict`. -/
+def art301CorrectionExpiryVerdict (correctionReceived : Date) : Verdict Day :=
+  if !correctionReceived.valid then .blocked (.outOfScope 30102)
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (correctionReceived.shift 12).serial
+
+/-- **Div 13 Resolution (`Art. 301(1)-(3)`)**: enforces `registered316`, `formalitiesMet ≤ filing`,
+    `filing.year ≤ arose.year + 3 || lateConditionsMet`, CPF prescription, and 1-year correction-invoice clock
+    adjusted to the first working day per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` via the shared guarded
+    `art301CorrectionExpiryVerdict` (blocking with missing holiday data outside `2025..2032` rather than refusing). -/
+def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet : Option Day)
+    (filing : Date) (prescription : Day) (correctionReceived : Option Date)
+    (lateConditionsMet : Bool) : Verdict Bool :=
+  let baseOk : Bool :=
+    registered316 && arose.valid && filing.valid && decide (arose.serial ≤ filing.serial) &&
+    formalitiesMet.any (fun d => decide (d ≤ filing.serial)) &&
+    (decide (filing.year ≤ arose.year + 3) || lateConditionsMet)
+  if !baseOk then
+    .value false
+  else match correctionReceived with
+    | none => .value (decide (filing.serial ≤ prescription))
+    | some d =>
+        if !d.valid || decide (filing.serial < d.serial) then
+          .value false
+        else match art301CorrectionExpiryVerdict d with
+          | .blocked b => .blocked b
+          | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
+          | .value cutoff => .value (decide (filing.serial ≤ cutoff))
+
+end RoFiscal.L2.VatResidual_Gold
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+/-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
+def art305DeMinimisRepealDay : Day := ymd 2024 7 1
+def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
+
+/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG 1/2016 Titlul VII pct. 79(4)`):
+    For events strictly prior to `2024-07-01`, an adjustment whose magnitude is strictly below
+    `1,000 lei` (`100,000 bani`) is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani`
+    (and all adjustments on/after `2024-07-01`) remain due in full. -/
+def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
+  if eventDay < art305DeMinimisRepealDay then
+    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
+    else adjExactBani
+  else adjExactBani
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art297_306_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L1 RoFiscal.L2.VATSpecial_Gold
+open RoFiscal.Core RoFiscal.Corpus RoFiscal.L1
 
 /-- The first day the stored text of Title VII governs. -/
-private def firstCoveredDay : Day := vatRateMinValidDay
+private def firstCoveredDay : Day := VATSpecial_Gold.vatRateMinValidDay
 private def roEuAccessionDay : Day := ymd 2007 1 1
 private def art306CutoffDay : Day := ymd 2015 12 31
 
-/-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
+/-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day`. -/
 private def dayToDate297 (d : Day) : VatResidual_Gold.Date :=
-  let z : Int := d + 719468
-  let era : Int := z / 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let dayInt : Int := doy - (153 * mp + 2) / 5 + 1
-  let mInt : Int := mp + (if mp < 10 then 3 else -9)
-  let yr : Int := y + (if mInt ≤ 2 then 1 else 0)
-  { year := yr, month := mInt.toNat, day := dayInt.toNat }
-
-/-- Exact Gregorian calendar year of a civil `Day`. -/
-private def dayToYear297 (d : Day) : Int :=
-  (dayToDate297 d).year
-
-/-- Exact number of days in Gregorian month `m` (`1..12`) of calendar year `yr`. -/
-private def daysInMonth297 (yr : Int) (m : Nat) : Nat :=
-  if m == 2 then
-    if (yr % 4 == 0 && yr % 100 != 0) || yr % 400 == 0 then 29 else 28
-  else if m == 4 || m == 6 || m == 9 || m == 11 then 30
-  else 31
+  let (yr, m, dom) := Core.dayToYmd d
+  { year := yr, month := m, day := dom }
 
 /-- Exact T08 corpus pins for all 43 active leaves of `Arts. 297, 299, 301, 302, 303, 304, 305, 306`. -/
 def art297_306_gold_cites : List Cite := [
@@ -498,8 +560,8 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
       | .met | .metNeedsD300ReportingHG69_8 | .metD300ReportingUnknown => some true
       | .missingDoc => some false
       | .incomplete => none
-    let entYr := dayToYear297 f.entitlementDay
-    let filYr := dayToYear297 f.returnFilingDay
+    let entYr := yearOfDay f.entitlementDay
+    let filYr := yearOfDay f.returnFilingDay
     let over3Yrs : Bool := decide (entYr + 3 < filYr)
     let corrDayConflict : Bool :=
       (f.isCorrectiveInvoiceFromSupplierArt301_2 == some false && f.correctiveInvoiceReceivedDay.isSome) ||
@@ -740,7 +802,7 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
     | some refYr =>
         let yrEndDay : Day := ymd (refYr : Int) 12 31
         let sept30 : Day := ymd ((refYr + 1 : Nat) : Int) 9 30
-        if dayToYear297 f.operationDay < (refYr : Int) then .premature
+        if yearOfDay f.operationDay < (refYr : Int) then .premature
         else
           -- Determine whether the refund period has already ended by `f.operationDay`
           let periodEnded : Option Bool :=
@@ -749,14 +811,14 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
               | some (some (m, fullOrRemOpt, endMonthOpt)) =>
                   match endMonthOpt with
                   | some e =>
-                      let endDay : Day := ymd (refYr : Int) e (daysInMonth297 (refYr : Int) e)
+                      let endDay : Day := ymd (refYr : Int) e (daysInMonth (refYr : Int) e)
                       some (decide (endDay < f.operationDay))
                   | none =>
                       if fullOrRemOpt == some true then
                         some false -- remainder/full-year ends Dec 31, and operationDay <= yrEndDay
                       else
                         -- Earliest possible m-month period in refYr ends on the last day of month m
-                        let earliestEndDay : Day := ymd (refYr : Int) m (daysInMonth297 (refYr : Int) m)
+                        let earliestEndDay : Day := ymd (refYr : Int) m (daysInMonth (refYr : Int) m)
                         if f.operationDay ≤ earliestEndDay then some false
                         else none -- mid-year filing without claimEndMonth: need end month to verify chronology
               | _ => none
@@ -1488,7 +1550,7 @@ private def applyArt287Delta305 (period : Nat) (st : FoldState305) (d : Int) : E
 
 private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
     (st : FoldState305) (ev : CapitalAdjEvent305) : EventFold305 :=
-    let evYrInt := dayToYear297 ev.eventDay
+    let evYrInt := yearOfDay ev.eventDay
     if evYrInt < (startYr : Int) then
       .conflict
     else if st.terminated && ev.kind != .art287TaxableBaseAdjustmentArt305_4e_5e then

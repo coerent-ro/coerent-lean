@@ -6,13 +6,11 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
 
 namespace RoFiscal.L2.Art32_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
 
 /-! ## 1. Provenance Pinning for All 7 Active Paragraphs of Article 32 -/
 
@@ -25,6 +23,16 @@ private def art32_gold_cites : List Cite := [
   { art := 3200, para := 600, textSha := 0x0b3440f78fdccb2622520d9d0a54b58a65eaf758affb945d5bb4e41275966cfc }, -- Art. 32(6)
   { art := 3200, para := 700, textSha := 0x1fb100b370e900f1dfafc514228519b767dfd3e607498f7f3d8c839278030649 }  -- Art. 32(7)
 ]
+
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art32_gold_cites_fresh :
     art32_gold_cites.all citeMatchesT02 = true := by
@@ -633,41 +641,6 @@ theorem art32_5_exact_10pct_always_taxable (f : Art32CancellationFacts)
   have h5 : ¬ f.issuedNominalOrParValueLei < 0 := Rat.not_lt.mpr hNom
   simp [h1, h2, h3, h4, h5, hBoot, hRo, hQual, hNoFraud, hHoldLe]
 
-/-- Cross-route alignment (`Art. 32(5)` open question): whenever a domestic qualifying non-fraudulent
-    reorganization has `> 10%` holding and fails tax-base contribution or continuity, BOTH the legacy
-    `evalAssetReorganization` route (`.blocked (.disputed 3205)`) AND `evalArt32ParticipationCancellation`
-    (`.disputedNeutralityConditionDependency`) refuse to pick a single side. -/
-theorem art32_5_cross_route_dispute_alignment (contrib cont : Bool)
-    (hFail : (contrib && cont) = false) :
-    evalAssetReorganization {
-      txnId := 1, scope := .domesticRO true,
-      deal := .merger 0 1000,
-      contributesToTaxBase := contrib,
-      integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := cont,
-      losesExistingEmployeeRepresentation := false,
-      equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000,
-      transferredAssetRatio := 1, cedentTaxLoss := 0,
-      beneficiaryHoldingInCedent := (1001 / 10000 : Rat)
-    } = .blocked (.disputed 3205) ∧
-    (evalArt32ParticipationCancellation {
-      allRomanianLegalPersons := some true,
-      isQualifyingArt32s1Operation := some true,
-      cashBootLei := 0, issuedNominalOrParValueLei := 1000,
-      isFraudOrTaxEvasionArt32s7 := some false,
-      beneficiaryHoldingPct := (1001 / 100 : Rat),
-      cancellationIncomeLei := 5000,
-      transferredElementsContributeToTaxBase := some contrib,
-      beneficiaryContinuesTaxValuesAndDepreciation := some cont
-    }).status = .disputedNeutralityConditionDependency := by
-  cases contrib <;> cases cont
-  all_goals simp_all [evalAssetReorganization, reorgScopeEligible,
-    ReorgAssetDeal.qualifies, withinCashBootLimit,
-    evalArt32ParticipationCancellation, withinCashBoot32]
-  all_goals decide +kernel
-
 /-! ## 6. Provision & Reserve Continuity Without Art. 26(5) Recapture (`Art. 32(6)(f)` & `Art. 26(5)`) -/
 
 inductive Art32ReserveTransferStatus where
@@ -1208,8 +1181,8 @@ theorem art32_worked_examples :
       totalTransferredAssetsAllBeneficiariesLei := none
       totalCedentAssetsValueLei := 100
     }).status = .invalidInput ∧
-    -- 9. Final 5-item re-review regressions: GenericWhole preserves asset continuity & defers loss,
-    --    Undeducted & ProvUnprotected never certify Art. 32(6)(f) protection true, LegacyOver100 blocked!
+    -- 9. Re-review regressions: GenericWhole preserves asset continuity & defers loss,
+    --    Undeducted & ProvUnprotected never certify Art. 32(6)(f) protection true.
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
@@ -1248,67 +1221,7 @@ theorem art32_worked_examples :
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 0
       actuallyReducedOrCancelledDeductedLei := some 4000
-    }) = ⟨.zeroDeductedTakeoverUnprotected, some false, some 4000, some 0⟩ ∧
-    evalAssetReorganization {
-      txnId := 1, scope := .domesticRO true,
-      deal := .transferOfAssets true true,
-      contributesToTaxBase := false, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
-      cedentTaxLoss := 0, beneficiaryHoldingInCedent := (15 / 100 : Rat)
-    } = .value ⟨true, some 0, some 30000, some 0, some 0, none⟩ ∧
-    evalAssetReorganization {
-      txnId := 2, scope := .domesticRO true,
-      deal := .merger 0 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
-      cedentTaxLoss := 0, beneficiaryHoldingInCedent := (10001 / 10000 : Rat)
-    } = .blocked (.conflict 3205 3205) ∧
-    -- Final 3-item approval regressions: ExchangeAsk -> disputed:3207, SoleZero/SoleExact/SoleAlmost rejected,
-    -- SoleFull/FullMerger/TotalDivision preserved, RatioPart/ShortSole/RatioZero rejected.
-    evalShareExchange 1 (.domesticRO true) false false true 100 1000 100 100 none =
-      .blocked (.disputed 3207) ∧
-    evalAssetReorganization {
-      txnId := 3, scope := .domesticRO true, deal := .absorptionBySoleOwner,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
-      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (9999 / 10000 : Rat)
-    } = .blocked (.conflict 3205 3205) ∧
-    evalAssetReorganization {
-      txnId := 4, scope := .domesticRO true, deal := .absorptionBySoleOwner,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
-      cedentTaxLoss := 100, beneficiaryHoldingInCedent := 1
-    } = .value ⟨true, some 0, some 30000, some 100, some 0, some true⟩ ∧
-    evalAssetReorganization {
-      txnId := 5, scope := .domesticRO true, deal := .merger 100 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := (30 / 100 : Rat),
-      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (15 / 100 : Rat)
-    } = .blocked (.conflict 3205 3205) ∧
-    evalAssetReorganization {
-      txnId := 6, scope := .domesticRO true, deal := .fullDivision 100 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
-      continuesTaxValuesAndDepreciation := true,
-      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
-      isFraudOrTaxEvasion := some false,
-      marketValue := 50000, taxValue := 30000, transferredAssetRatio := (30 / 100 : Rat),
-      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (15 / 100 : Rat)
-    } = .value ⟨true, some 0, some 30000, some 30, some 0, some true⟩ := by
+    }) = ⟨.zeroDeductedTakeoverUnprotected, some false, some 4000, some 0⟩ := by
   decide +kernel
 
 end RoFiscal.L2.Art32_Gold

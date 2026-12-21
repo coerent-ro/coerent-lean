@@ -1,7 +1,39 @@
 -- ABOUTME: Implements Fiscal Code Articles 412, 413, 414, 414^1, 418, and 419 (Title VIII — Excise movement irregularities, private individuals, duty-paid movements, origin refunds, and transit losses).
 -- ABOUTME: Enforces Art. 412(1)-(9) timelines and exclusions, Art. 413(1)-(5) limits and atypical energy, Art. 414/414^1/418/419 gates, HG 1/2016 norms, and universal Lean invariants without false defaults.
 
-import RoFiscal.L2.ProcSanctions_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.ProcSanctions_Gold
+
+open RoFiscal.Core
+
+/-- Validated civil calendar date `(year, month, day)`. -/
+structure CivilDate where
+  year : Int
+  month : Nat
+  day : Nat
+  valid : validDate year month day = true
+deriving DecidableEq, Repr
+
+def CivilDate.serial (x : CivilDate) : Day := ymd x.year x.month x.day
+def CivilDate.monthIdx (x : CivilDate) : Int := 12 * x.year + x.month - 1
+def CivilDate.monthLast (x : CivilDate) : Day := ymd x.year x.month (daysInMonth x.year x.month)
+
+def dayFromMonthIdx (idx : Int) (day : Nat) : Day :=
+  let m := (idx % 12).toNat + 1
+  let y := idx / 12
+  ymd y m (Nat.min day (daysInMonth y m))
+
+/-- Add `n` calendar months clamping day to end of target month (`CPC Art. 181(1) pct. 3`). -/
+def CivilDate.addMonths (x : CivilDate) (n : Nat) : Day :=
+  dayFromMonthIdx (x.monthIdx + n) x.day
+
+abbrev MemberStateId := Nat
+
+end RoFiscal.L2.ProcSanctions_Gold
 
 namespace RoFiscal.L2.Art412_419_Gold
 
@@ -124,7 +156,7 @@ structure Art412SuspensiveResult where
 deriving DecidableEq, Repr
 
 private def withinExciseTerm (start : CivilDate) (months : Nat) (day : Day) : Option Bool :=
-  match rollToWorkingDay roWorkCal2025_2032 (start.addMonths months) with
+  match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (start.addMonths months) with
   | .value deadline => some (decide (day ≤ deadline))
   | _ => none
 

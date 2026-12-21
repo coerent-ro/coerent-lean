@@ -489,6 +489,141 @@ theorem nextWorkingDayVerdict_before_coverage (d : Day) (holidays : List Day := 
   unfold nextWorkingDayVerdict holidayTableBlocker
   simp [h]
 
+/-- `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)` free-day rule for day-counted deadlines:
+    excludes both the starting day and the terminal day (`baseDay + n + 1`), then rolls forward
+    to the next working day via `nextWorkingDayVerdict`.
+    Coverage is checked on the target day only; use `cpcFreeDaysDeadlineVerdict` when a
+    communication day before `2025-01-01` must also be rejected as `beforeCoverage`. -/
+def freeDaysDeadline (baseDay : Day) (n : Nat)
+    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+  nextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int)) holidays
+
+/-- Holiday-table-guarded `Verdict` free-day deadline (`CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)`):
+    the period runs from `commDay`, so a communication before `2025-01-01` answers `beforeCoverage 2025-01-01`
+    even when `commDay + freeDays + 1` falls inside `[2025-01-01, 2032-12-31]`. -/
+def cpcFreeDaysDeadlineVerdict (commDay : Day) (freeDays : Nat)
+    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+  if commDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else nextWorkingDayVerdict (commDay + (freeDays : Int) + 1) holidays
+
+/-- When the anchor day is within coverage (`2025-01-01` or later), the two free-day deadline
+    operators agree identically. -/
+theorem cpcFreeDaysDeadlineVerdict_eq_freeDaysDeadline_of_covered
+    (d : Day) (n : Nat) (holidays : List Day := roHolidays2025_2032)
+    (hcov : holidayTableMinDay ≤ d) :
+    cpcFreeDaysDeadlineVerdict d n holidays = freeDaysDeadline d n holidays := by
+  have hnot : ¬ d < holidayTableMinDay := Int.not_lt.mpr hcov
+  have hadd : d + (n : Int) + 1 = d + ((n + 1 : Nat) : Int) := by grind
+  unfold cpcFreeDaysDeadlineVerdict freeDaysDeadline
+  simp [hnot, hadd]
+
+/-- Concrete witness of the guard distinction: a communication on `2024-12-20` with 30 free days
+    is rejected as `beforeCoverage` by `cpcFreeDaysDeadlineVerdict` while `freeDaysDeadline` rolls
+    the target day (`2025-01-20`) directly. -/
+theorem freeDaysDeadline_vs_cpcFreeDaysDeadlineVerdict_pre2025 :
+    freeDaysDeadline (ymd 2024 12 20) 30 = .value (ymd 2025 1 20) ∧
+    cpcFreeDaysDeadlineVerdict (ymd 2024 12 20) 30 = .blocked (.beforeCoverage holidayTableMinDay) := by
+  decide +kernel
+
+/-- Advances `d` by `n` Romanian working days: the trigger day `d` is excluded, and each step lands
+    on the first working day strictly after the previous day. -/
+def addWorkingDays (d : Day) (n : Nat) (holidays : List Day) : Day :=
+  match n with
+  | 0 => d
+  | k + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) k holidays
+
+/-- Universal lower bound: advancing by `n` working days moves forward by at least `n` calendar days. -/
+protected theorem addWorkingDays_ge : ∀ (n : Nat) (d : Day) (holidays : List Day),
+    d + (n : Int) ≤ addWorkingDays d n holidays
+  | 0, _, _ => by simp [addWorkingDays]
+  | k + 1, d, holidays => by
+      simp only [addWorkingDays]
+      have hstep : d + 1 ≤ nextWorkingDay (d + 1) holidays := nextWorkingDay_ge (d + 1) holidays
+      have ih := RoFiscal.L3.CPFBridge.addWorkingDays_ge k (nextWorkingDay (d + 1) holidays) holidays
+      grind
+
+/-- Range-guarded working-day addition over `roHolidays2025_2032` (`[2025-01-01, 2032-12-31]`):
+    a start before `2025-01-01` answers `beforeCoverage 2025-01-01`; a start or computed deadline after
+    `2032-12-31` blocks with `.missing [.historicalText 139 1]`. Qualified (`protected`) to avoid
+    colliding with local article helpers when `RoFiscal.L3.CPFBridge` is opened unqualified. -/
+protected def addWorkingDaysVerdict (d : Day) (n : Nat)
+    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+  let res := addWorkingDays d n holidays
+  if d < holidayTableMinDay || holidayTableMaxDay < res then
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
+  else
+    .value res
+
+/-- Because `d ≤ addWorkingDays d n holidays`, an explicit upper-bound check on `d` is redundant
+    and yields the exact same verdict for every `d`, `n`, and `holidays`. -/
+protected theorem addWorkingDaysVerdict_eq_with_start_upper_check
+    (d : Day) (n : Nat) (holidays : List Day := roHolidays2025_2032) :
+    RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d n holidays =
+      let res := addWorkingDays d n holidays
+      if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < res then
+        .blocked (holidayTableBlocker (d < holidayTableMinDay))
+      else
+        .value res := by
+  have hge := RoFiscal.L3.CPFBridge.addWorkingDays_ge n d holidays
+  unfold RoFiscal.L3.CPFBridge.addWorkingDaysVerdict
+  dsimp only
+  have hcond : (d < holidayTableMinDay || holidayTableMaxDay < addWorkingDays d n holidays) =
+      (d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < addWorkingDays d n holidays) := by
+    by_cases h1 : d < holidayTableMinDay
+    · simp [h1]
+    · by_cases h2 : holidayTableMaxDay < d
+      · have h3 : holidayTableMaxDay < addWorkingDays d n holidays := by grind
+        simp [h1, h2, h3]
+      · simp [h1, h2]
+  rw [hcond]
+
+protected theorem addWorkingDaysVerdict_before_coverage (d : Day) (n : Nat)
+    (holidays : List Day := roHolidays2025_2032) (h : d < holidayTableMinDay) :
+    RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d n holidays = .blocked (.beforeCoverage holidayTableMinDay) := by
+  unfold RoFiscal.L3.CPFBridge.addWorkingDaysVerdict holidayTableBlocker
+  simp [h]
+
+protected theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat)
+    (holidays : List Day := roHolidays2025_2032)
+    (hd : holidayTableMinDay ≤ d) (h : holidayTableMaxDay < d + (n : Int)) :
+    RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d n holidays = .blocked (.missing [.historicalText 139 1]) := by
+  unfold RoFiscal.L3.CPFBridge.addWorkingDaysVerdict
+  have hge := RoFiscal.L3.CPFBridge.addWorkingDays_ge n d holidays
+  have hover : holidayTableMaxDay < addWorkingDays d n holidays := by grind
+  have hmin : ¬ d < holidayTableMinDay := Int.not_lt.mpr hd
+  unfold holidayTableBlocker
+  simp [hover, hmin]
+
+/-- Central-budget statutory deadline roll (`CPF Art. 155(2)` + `CPF Art. 75` + `CPC Art. 181(2)`):
+    - Any central-budget liability whose nominal due date falls on 25 December is pulled back to
+      21 December, or to the previous working day if 21 December is non-working (`prevWorkingDayVerdict`).
+    - All other due dates roll forward to the next working day (`nextWorkingDayVerdict`). -/
+def centralBudgetEffectiveDeadline (nominalDay : Day)
+    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+  let (y, m, dom) := Core.dayToYmd nominalDay
+  if m == 12 && dom == 25 then
+    prevWorkingDayVerdict (ymd y 12 21) holidays
+  else
+    nextWorkingDayVerdict nominalDay holidays
+
+/-- Kernel regressions for `centralBudgetEffectiveDeadline` (`CPF Art. 155(2)`):
+    - 2025-12-25 pulls back to 2025-12-21 (Sunday) -> 2025-12-19 (Friday).
+    - 2026-12-25 pulls back to 2026-12-21 (Monday). -/
+theorem centralBudgetEffectiveDeadline_dec25_2025_2026 :
+    centralBudgetEffectiveDeadline (ymd 2025 12 25) = .value (ymd 2025 12 19) ∧
+    centralBudgetEffectiveDeadline (ymd 2026 12 25) = .value (ymd 2026 12 21) := by
+  decide +kernel
+
+/-- CPF-integrated monthly 25th payment/filing deadline (`CPF Art. 155(2)`, `CPF Art. 75`,
+    `CPC Art. 181(2)`):
+    - For November (`month == 11`): December 21 (or previous working day if non-working) per `CPF Art. 155(2)`.
+    - For December (`month == 12`): January 25 of `year + 1` rolled to next working day.
+    - For all other months: 25th of `month + 1` rolled to next working day. -/
+def following25WorkingDay (year month : Nat) : Verdict Day :=
+  if month == 11 then prevWorkingDayVerdict (ymd (year : Int) 12 21)
+  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
+  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
+
 /-- Statutory D100 filing & payment regime selector (CPF Arts. 154-155, CF Arts. 41(1), 41(8), 56(1), OUG 153/2020 Arts. I(13), VI).
     Selecting the tax claim & payment system BEFORE rolling the date prevents conflating Q4 micro
     (25 June of Y+1 for 2021-2025 under OUG 153/2020 Art. VI, reverting to 25 Jan of Y+1 from FY 2026+),

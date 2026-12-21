@@ -7,18 +7,220 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
-import RoFiscal.L2.TitleIX_Rem_Gold
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art489_495s2_Gold
+import RoFiscal.L2.Art461_462_Gold
+
+namespace RoFiscal.L2.TitleIX_Rem_Gold
+
+open RoFiscal.Core
+
+/-!
+## Chapter V Documents, `Art. 476` Relief, `Art. 474(10)` Drilling & `Art. 475(3)–(5)` HoReCa Fees
+
+Owned by `Art453_476_Gold`, kept in `namespace RoFiscal.L2.TitleIX_Rem_Gold` to preserve wire and catalog names.
+-/
+
+/-- `Art. 473`: All Chapter V document categories (`Norme pct. 138(a)–(l)` & `Art. 475(1)–(3)`). -/
+inductive ChapterVDocument where
+  | urbanismCert | urbanismExtension | urbanismEndorsement
+  | buildingPermit | buildingPermitExtension | demolitionPermit | drillingPermit
+  | siteOrganizationPermit | campingPermit | publicSpacePlacement | utilityConnection
+  | streetAddressCert
+  | sanitaryPermit | producerCert | horecaAuthorization
+deriving DecidableEq, Repr
+
+def ChapterVDocument.all : List ChapterVDocument :=
+  [.urbanismCert, .urbanismExtension, .urbanismEndorsement, .buildingPermit, .buildingPermitExtension,
+   .demolitionPermit, .drillingPermit, .siteOrganizationPermit, .campingPermit, .publicSpacePlacement,
+   .utilityConnection, .streetAddressCert, .sanitaryPermit, .producerCert, .horecaAuthorization]
+
+/-- `Art. 473`: Chapter V fees are ALWAYS paid before the certificate, endorsement, or authorization is issued. -/
+def feeDueBeforeIssue (_ : ChapterVDocument) : Bool := true
+
+/-- Mandatory `Art. 476(1)(a)–(k)` exemption grounds. -/
+inductive MandatoryExemptionArt476 where
+  | warVeteranOrWidowArt476_1_a                        -- Exempts ALL certificates, endorsements & auths
+  | persecutedDL118OrOG105Art476_1_b                   -- Exempts ALL certificates, endorsements & auths
+  | placeOfWorshipOrAnnexArt476_1_c                    -- Urbanism cert & building permit (+ extensions) ONLY
+  | statePublicTransportInfraArt476_1_d                -- Urbanism cert & building permit (+ extensions) ONLY
+  | publicInterestWorksArt476_1_e                      -- Urbanism cert & building permit (+ extensions) ONLY
+  | publicInstitutionBeneficiaryArt476_1_f             -- Urbanism cert & building permit (+ extensions) ONLY
+  | concessionMotorwayOrRailwayArt476_1_g              -- Building permit (+ extension) ONLY (NOT urbanism cert!)
+  | educationOrYouthSportsUnitArt476_1_h               -- Urbanism cert & building permit (+ extensions) ONLY
+  | testamentaryCulturalFoundationArt476_1_i           -- Urbanism cert & building permit (+ extensions) ONLY
+  | freeSocialServicesNgoArt476_1_j                    -- Urbanism cert & building permit (+ extensions) ONLY
+  | naturalDisasterArt476_1_k                          -- Urbanism cert & building permit (+ extensions) ONLY
+deriving DecidableEq, Repr
+
+def MandatoryExemptionArt476.all : List MandatoryExemptionArt476 :=
+  [.warVeteranOrWidowArt476_1_a, .persecutedDL118OrOG105Art476_1_b, .placeOfWorshipOrAnnexArt476_1_c,
+   .statePublicTransportInfraArt476_1_d, .publicInterestWorksArt476_1_e, .publicInstitutionBeneficiaryArt476_1_f,
+   .concessionMotorwayOrRailwayArt476_1_g, .educationOrYouthSportsUnitArt476_1_h,
+   .testamentaryCulturalFoundationArt476_1_i, .freeSocialServicesNgoArt476_1_j, .naturalDisasterArt476_1_k]
+
+def isUrbanismOrBuildingDoc : ChapterVDocument → Bool
+  | .urbanismCert | .urbanismExtension | .buildingPermit | .buildingPermitExtension => true
+  | _ => false
+
+def isBuildingPermitDoc : ChapterVDocument → Bool
+  | .buildingPermit | .buildingPermitExtension => true
+  | _ => false
+
+/-- Exact `Art. 476(1)` letter-by-letter document scope. -/
+def MandatoryExemptionArt476.covers : MandatoryExemptionArt476 → ChapterVDocument → Bool
+  | .warVeteranOrWidowArt476_1_a, _ => true
+  | .persecutedDL118OrOG105Art476_1_b, _ => true
+  | .concessionMotorwayOrRailwayArt476_1_g, doc => isBuildingPermitDoc doc
+  | _, doc => isUrbanismOrBuildingDoc doc
+
+/-- Discretionary `Art. 476(2)(a)–(d)` HCL relief grounds (`Norme pct. 148(1)–(2)`, `BUG 4`, `BUG 5`):
+    - `(a)` Historical monuments: requires `ownerIsNaturalPerson = some true` (`Art. 476(2)(a)` verbatim
+      "proprietarii persoane fizice") AND `cultureEndorsementOk = some true` (`Norme pct. 148(2)`).
+    - `(b)` Monument protection zone: requires `cultureEndorsementOk = some true` (`Norme pct. 148(2)`).
+    - `(c)` Seismic risk (`OG 20/1994`) & `(d)` Urban regeneration (`Legea 350/2001`): HCL reduction in `[0, 1]`,
+      PLUS `Norme pct. 148(2)` protected-monument/site check (`isProtectedMonumentOrSite` +
+      `hasCultureDirectorateEndorsement`) so protected monuments/sites lacking Culture Directorate endorsement
+      can NEVER receive relief! -/
+inductive DiscretionaryReliefArt476 where
+  | hclHistoricalMonumentOwnerArt476_2_a
+      (hclReductionFraction : Option Rat := none)
+      (cultureEndorsementOk : Option Bool := none)
+      (ownerIsNaturalPerson : Option Bool := none)
+  | hclMonumentProtectionZoneArt476_2_b
+      (hclReductionFraction : Option Rat := none)
+      (cultureEndorsementOk : Option Bool := none)
+  | hclSeismicRiskOG20_1994Art476_2_c
+      (hclReductionFraction : Option Rat := none)
+      (isProtectedMonumentOrSite : Option Bool := none)
+      (hasCultureDirectorateEndorsement : Option Bool := none)
+  | hclUrbanRegenerationArt476_2_d
+      (hclReductionFraction : Option Rat := none)
+      (isProtectedMonumentOrSite : Option Bool := none)
+      (hasCultureDirectorateEndorsement : Option Bool := none)
+deriving DecidableEq, Repr
+
+/-- Combined Chapter V relief context: mandatory `Art. 476(1)` list takes precedence over discretionary `Art. 476(2)`. -/
+structure ChapterVRelief where
+  mandatory : List MandatoryExemptionArt476 := []
+  discretionary : Option DiscretionaryReliefArt476 := none
+deriving DecidableEq, Repr
+
+def ChapterVRelief.none : ChapterVRelief := {}
+
+/-- Explicit no-relief marker (`Art. 476(1)–(2)`): caller certifies neither mandatory nor discretionary relief applies. -/
+def ChapterVRelief.noRelief : ChapterVRelief := {}
+
+/-- Blocker returned when `Art. 476(1)–(2)` permit relief status is omitted (`none`) rather than explicitly stated
+    (`G16` closure: never silently assume no relief when an eligible veteran/exempt owner might owe `0`). -/
+def blockerMissingArt476Relief : Blocker := .missing [.transitionalAct 47601]
+
+/-- Evaluate the payable multiplier `m ∈ [0, 1]` after `Art. 476(1)–(2)` & `Norme pct. 148(1)–(2)` (`BUG 4`, `BUG 5`):
+    - Mandatory `Art. 476(1)` exemptions ALWAYS take priority over discretionary `Art. 476(2)` relief.
+    - Dispositive disqualifiers (e.g. legal person claiming `(a)`, lacking Culture Directorate endorsement on a
+      protected monument/site across ALL `(a)–(d)`) resolve immediately to `.value 1` without blocking on
+      immaterial unknowns! -/
+def evalChapterVPayableMultiplier (doc : ChapterVDocument) (rel : ChapterVRelief) : Verdict Rat :=
+  if rel.mandatory.any (fun e => e.covers doc) then .value 0
+  else match rel.discretionary with
+  | none => .value 1
+  | some (.hclHistoricalMonumentOwnerArt476_2_a redOpt cultOpt natPersonOpt) =>
+      if natPersonOpt == some false || cultOpt == some false then .value 1
+      else match redOpt with
+      | none => .blocked (.disputed 47602)
+      | some r =>
+          if r < 0 || 1 < r then .blocked (.conflict 47602 47602)
+          else if r == 0 then .value 1
+          else match natPersonOpt, cultOpt with
+          | some true, some true => .value (1 - r)
+          | _, _ => .blocked (.disputed 47602)
+  | some (.hclMonumentProtectionZoneArt476_2_b redOpt cultOpt) =>
+      if cultOpt == some false then .value 1
+      else match redOpt with
+      | none => .blocked (.disputed 47602)
+      | some r =>
+          if r < 0 || 1 < r then .blocked (.conflict 47602 47602)
+          else if r == 0 then .value 1
+          else match cultOpt with
+          | some true => .value (1 - r)
+          | _ => .blocked (.disputed 47602)
+  | some (.hclSeismicRiskOG20_1994Art476_2_c redOpt protOpt cultOpt)
+  | some (.hclUrbanRegenerationArt476_2_d redOpt protOpt cultOpt) =>
+      if protOpt == some true && cultOpt == some false then .value 1
+      else match redOpt with
+      | none => .blocked (.disputed 47602)
+      | some r =>
+          if r < 0 || 1 < r then .blocked (.conflict 47602 47602)
+          else if r == 0 then .value 1
+          else match protOpt, cultOpt with
+          | some false, _ => .value (1 - r)
+          | _, some true => .value (1 - r)
+          | _, _ => .blocked (.disputed 47602)
+
+/-- Exact `Art. 474(10)`: Drilling & excavation permit (`0–15 lei/mp`, indexed under `Art. 491(1)`). -/
+def evalDrillingExcavationFeeExact (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
+    (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if affectedAreaSqm < 0 then .blocked (.conflict 47410 47410)
+  else if affectedAreaSqm == 0 then .value 0
+  else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
+    if mult == 0 then .value 0
+    else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
+      .value (affectedAreaSqm * rate * mult)
+
+/-- Canonical whole-leu `Art. 474(10)` drilling & excavation permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
+def evalDrillingExcavationFee (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
+    (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if affectedAreaSqm < 0 then .blocked (.conflict 47410 47410)
+  else if affectedAreaSqm == 0 then .value 0
+  else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
+    if mult == 0 then .value 0
+    else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
+      .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx (affectedAreaSqm * rate)) mult)
+
+/-- Whether a 3-digit CAEN group falls under `Art. 475(3)` (`561` Restaurants, `563` Bars, `932` Recreation). -/
+def isHorecaCaenGroupArt475 (caenGroup3Digit : Nat) : Bool :=
+  caenGroup3Digit == 561 || caenGroup3Digit == 563 || caenGroup3Digit == 932
+
+/-- Exact `Art. 475(3)–(5)`: Annual HoReCa / recreation operating authorization & visa fee (`DIV-09` synthesized):
+    - Checks negative area first (`areaSqm < 0` invalid -> block).
+    - Non-listed CAEN groups (`∉ {561, 563, 932}`): `0` (out of `Art. 475(3)` scope, even if `areaSqm = 0`).
+    - Listed HoReCa CAEN (`561`/`563`/`932`): requires `areaSqm > 0` (`areaSqm = 0` blocks `.conflict 47503 47503`);
+      `≤ 500 mp -> ≤ 4,000 lei`, `> 500 mp -> ≤ 8,000 lei` (indexed under `Art. 491(1)`, `+Art. 489` allowed). -/
+def evalHorecaOperatingVisaFeeExact (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx : LocalTaxContext)
+    (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if areaSqm < 0 then .blocked (.conflict 47503 47503)
+  else if !isHorecaCaenGroupArt475 caenGroup3Digit then .value 0
+  else if areaSqm ≤ 0 then .blocked (.conflict 47503 47503)
+  else Core.Verdict.bind (evalChapterVPayableMultiplier .horecaAuthorization rel) fun mult =>
+    if mult == 0 then .value 0
+    else
+      let baseCap : Rat := if areaSqm ≤ 500 then 4000 else 8000
+      Core.Verdict.bind (resolveIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
+        .value (rate * mult)
+
+/-- Canonical whole-leu `Art. 475(3)–(5)` HoReCa operating authorization & visa fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
+def evalHorecaOperatingVisaFee (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx : LocalTaxContext)
+    (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if areaSqm < 0 then .blocked (.conflict 47503 47503)
+  else if !isHorecaCaenGroupArt475 caenGroup3Digit then .value 0
+  else if areaSqm ≤ 0 then .blocked (.conflict 47503 47503)
+  else Core.Verdict.bind (evalChapterVPayableMultiplier .horecaAuthorization rel) fun mult =>
+    if mult == 0 then .value 0
+    else
+      let baseCap : Rat := if areaSqm ≤ 500 then 4000 else 8000
+      Core.Verdict.bind (resolveIndexedCappedRate 47503 baseCap ctx hclRateOpt) fun rate =>
+        .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
+
+end RoFiscal.L2.TitleIX_Rem_Gold
 
 namespace RoFiscal.L2.Art453_476_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
-open RoFiscal.L2.TitleIX_X_Gold (bonificatieLei)
-open RoFiscal.L2.TitleIX_Rem_Gold (LocalTaxContext applyArt489SurchargePayable evalDrillingExcavationFee
-  evalHorecaOperatingVisaFee indexedLevel resolveArt491Factor resolveIndexedCappedRate roundClaimWithRelief roundFinalClaimLei
-  roundHalfUpLei)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T10.tree`)
@@ -184,10 +386,10 @@ private def localFeeStep (clause : Nat) : Verdict Int → LocalFeeStep
 
 /-- Legal ceiling indexed for the year, with the `Art. 489` additional percentage when one is given. The indexed
     level is cut to hundredths where `OUG nr. 52/2026 art. II alin. (2)` says so (`indexedLevel`). -/
-private def indexedCeiling (baseLei : Rat) (ctx : LocalTaxContext) : Art453AmountOutcome :=
-  match resolveArt491Factor ctx with
+private def indexedCeiling (baseLei : Rat) (ctx : TitleIX_Rem_Gold.LocalTaxContext) : Art453AmountOutcome :=
+  match TitleIX_Rem_Gold.resolveArt491Factor ctx with
   | .value factor =>
-      .determined (indexedLevel ctx.fiscalYear (baseLei * factor) * (1 + ctx.hclAdditionalQuotaRate.getD 0))
+      .determined (TitleIX_Rem_Gold.indexedLevel ctx.fiscalYear (baseLei * factor) * (1 + ctx.hclAdditionalQuotaRate.getD 0))
   | .blocked (.missing _) => .pendingEvidence
   | _ => .notApplicable
 
@@ -469,7 +671,7 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
     match f.cumulativeSameBudgetVehicleTaxLei with
     | some t => decide (t < 0)
     | none => false
-  let annualLei : Option Int := f.cumulativeSameBudgetVehicleTaxLei.map roundHalfUpLei
+  let annualLei : Option Int := f.cumulativeSameBudgetVehicleTaxLei.map TitleIX_Rem_Gold.roundHalfUpLei
   if negativeTax then
     noVehiclePayment .invalidInput .notApplicable .notApplicable
   else match f.mustBeRegisteredInRomaniaArt468_1, f.registeredInRomaniaOnPriorDec31Art471_1 with
@@ -519,7 +721,7 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
                 if rate < 0 || 10 < rate then refusedBonus
                 else if rate == 0 then full .paidInFullWithoutBonusArt472_2 0
                 else match councilOrCgmbCompetent f.bonusAdoptingAuthorityArt472_2 f.isBucharestMunicipality with
-                | some true => full .advancePaymentBonusAppliedArt472_2 (bonificatieLei total (rate / 100))
+                | some true => full .advancePaymentBonusAppliedArt472_2 (TitleIX_X_Gold.bonificatieLei total (rate / 100))
                 | some false => refusedBonus
                 | none => needs
         | _, _, _ => needs
@@ -646,7 +848,7 @@ private def heavyFreightTableLei (cfg : Art470HeavyConfig) (m : Rat) : Option (R
     pct. 11 lit. n)`). `none` marks a percentage outside the limit of that year. -/
 private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year : Nat) : Option Rat :=
   if quotaPct.getD 0 == 0 then some (TitleIX_Rem_Gold.roundHalfUpLei amountLei : Rat)
-  else match applyArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
+  else match TitleIX_Rem_Gold.applyArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
   | .value claim => some (claim.payableLei : Rat)
   | _ => none
 
@@ -782,7 +984,7 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art
     | none => .pendingEvidence
     | some .missingDocument => .no
     | some _ => .yes
-  let context (year : Nat) : LocalTaxContext :=
+  let context (year : Nat) : TitleIX_Rem_Gold.LocalTaxContext :=
     { fiscalYear := year
     , cumulativeIndexFactor := f.cumulativeIndexFactorArt491_1
     , hclAdoptedIndexation := f.councilAdoptedIndexationArt491_1
@@ -795,8 +997,8 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art
       match f.taxYear with
       | none => answer .needsEvidence .notApplicable .pendingEvidence doc
       | some year =>
-          match localFeeStep 47080 (roundFinalClaimLei
-              (resolveIndexedCappedRate 47080 1119 (context year) f.adoptedSportVesselTaxLei)) with
+          match localFeeStep 47080 (TitleIX_Rem_Gold.roundFinalClaimLei
+              (TitleIX_Rem_Gold.resolveIndexedCappedRate 47080 1119 (context year) f.adoptedSportVesselTaxLei)) with
           | .due lei => answer .indexedAnnualTaxDetermined .notApplicable (.determined lei) doc
           | .needsEvidence => answer .needsEvidence .notApplicable .pendingEvidence doc
           | .outsideReviewedTaxYears => answer .outsideReviewedTaxYears .notApplicable .notApplicable doc
@@ -805,9 +1007,9 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Verdict Art
       match f.taxYear with
       | none => answer .statutoryBaseTaxDetermined (.determined lei) .notApplicable doc
       | some year =>
-          match resolveArt491Factor (context year) with
+          match TitleIX_Rem_Gold.resolveArt491Factor (context year) with
           | .value factor =>
-              match withAdditionalQuota (indexedLevel year (lei * factor)) f.additionalQuotaPctArt489 year with
+              match withAdditionalQuota (TitleIX_Rem_Gold.indexedLevel year (lei * factor)) f.additionalQuotaPctArt489 year with
               | some due => answer .indexedAnnualTaxDetermined (.determined lei) (.determined due) doc
               | none => answer .invalidInput .notApplicable .notApplicable doc
           | .blocked (.missing _) => answer .needsEvidence (.determined lei) .pendingEvidence doc
@@ -1147,7 +1349,7 @@ private def buildingPermitCheck (f : Art473_476PermitAndGovernanceFacts) : Art47
       authorityCompetenceVerified := .ofKnown f.paidBeforeIssuanceToLocalDeptArt473 }
   else match f.paidBeforeIssuanceToLocalDeptArt473, f.worksValueIncludesInstallationsArt474_6, f.authorizedWorksValueLei with
   | some _, some _, some value =>
-      let fee : Art453AmountOutcome := .determined ((roundHalfUpLei (value / 100) : Int) : Rat)
+      let fee : Art453AmountOutcome := .determined ((TitleIX_Rem_Gold.roundHalfUpLei (value / 100) : Int) : Rat)
       match art474_7Deadline f with
       | some (day, basis) =>
           { permitAnswer .feeOrGovernanceCompliant fee with
@@ -1164,13 +1366,13 @@ private def buildingPermitCheck (f : Art473_476PermitAndGovernanceFacts) : Art47
 
 /-- `Art. 474(10)-(11)`: fee for the authorized area and the difference after the area actually
     affected is declared, within 30 free days from the end of the works. -/
-private def drillingCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
+private def drillingCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option TitleIX_Rem_Gold.LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
   let needs := permitAnswer .needsEvidence .pendingEvidence
   if f.isProspectingOrExplorationHolderArt474_10 == some false then permitAnswer .notEligibleOrNonCompliant
   else match ctx, f.isProspectingOrExplorationHolderArt474_10, f.authorizedAreaSqmArt474_10 with
   | some ctx, some _, some authorized =>
       let ceiling := indexedCeiling 15 ctx
-      let fee (area : Rat) := localFeeStep 47410 (evalDrillingExcavationFee area ctx f.drillingTariffLeiPerSqm)
+      let fee (area : Rat) := localFeeStep 47410 (TitleIX_Rem_Gold.evalDrillingExcavationFee area ctx f.drillingTariffLeiPerSqm)
       match fee authorized, fee (f.actualAffectedAreaSqmArt474_11.getD authorized) with
       | .due initial, .due final =>
           { permitAnswer .feeOrGovernanceCompliant (.determined initial) with
@@ -1193,7 +1395,7 @@ private def drillingCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option
     council, the issuing mayor and the local budget. When the council did not index the amounts of the
     year, the indexed ceiling applies by law: `Art. 491(1)` for 2026, `OUG nr. 52/2026 art. II alin. (3)` for
     2027 and `Art. 491(1^1)` after it, and `Art. 491(3)` in the 2025 wording (`TitleIX_Rem_Gold.localFeeFirstCoveredYear`). -/
-private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
+private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option TitleIX_Rem_Gold.LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
   let legalFallback : Bool :=
     f.taxYear.any (TitleIX_Rem_Gold.localFeeFirstCoveredYear ≤ ·) && f.councilAdoptedIndexationArt491_1 == some false
   let councilOk : Option Bool :=
@@ -1222,7 +1424,7 @@ private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option L
     match ctx, f.caenGroupArt475_3, f.activityAreaSqmArt475_3 with
     | some ctx, some _, some area =>
         let ceiling := indexedCeiling (if area ≤ 500 then 4000 else 8000) ctx
-        match localFeeStep 47503 (evalHorecaOperatingVisaFee 561 area ctx f.adoptedHorecaFeeLei) with
+        match localFeeStep 47503 (TitleIX_Rem_Gold.evalHorecaOperatingVisaFee 561 area ctx f.adoptedHorecaFeeLei) with
         | .due fee =>
             if anyUnknown [councilOk, mayorOk, f.legalConditionsMetArt475_5, f.isBucharestMunicipality] then
               { needs with indexedLegalCeilingLei := ceiling }
@@ -1288,7 +1490,7 @@ private def permitReliefCheck (f : Art473_476PermitAndGovernanceFacts) : Art473_
           { permitAnswer .exemptOrReducedArt476 (.determined 0) with authorityCompetenceVerified := .yes }
         else match fee with
         | some base =>
-            { permitAnswer .exemptOrReducedArt476 (.determined ((roundClaimWithRelief base (1 - rate / 100) : Int) : Rat)) with
+            { permitAnswer .exemptOrReducedArt476 (.determined ((TitleIX_Rem_Gold.roundClaimWithRelief base (1 - rate / 100) : Int) : Rat)) with
               authorityCompetenceVerified := .yes }
         | none => { needs with authorityCompetenceVerified := .yes }
     | none, _ => { needs with authorityCompetenceVerified := .yes }
@@ -1302,7 +1504,7 @@ def evalArt473_476PermitsDrillingHorecaAndGovernance
   if f.taxYear.any (· < TitleIX_Rem_Gold.localFeeFirstCoveredYear) then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1)) else
   .value <|
-  let ctx : Option LocalTaxContext := f.taxYear.map fun year =>
+  let ctx : Option TitleIX_Rem_Gold.LocalTaxContext := f.taxYear.map fun year =>
     { fiscalYear := year
     , cumulativeIndexFactor := f.cumulativeIndexFactorArt491_1
     , hclAdoptedIndexation := f.councilAdoptedIndexationArt491_1

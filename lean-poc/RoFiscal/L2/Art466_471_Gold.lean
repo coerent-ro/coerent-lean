@@ -1,18 +1,20 @@
 -- ABOUTME: Implements Fiscal Code Articles 466 and 471 (Titlul IX — Land Tax/Fee Declarations & Means-of-Transport Declarations, Registration, Deregistration and Liability).
 -- ABOUTME: Covers Art. 466(1)-(12) decision logic and Art. 471(1)-(7), (1^1), (4^1) decision logic with CPF Art. 75 2025-2032 rolled deadlines, leasing attribution, OCPI/exemption invariants, and universal Lean kernel proofs.
 
+import RoFiscal.Core.Time
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_X_Gold
-import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.L2.Art455_465_Gold
 import RoFiscal.L2.Art478_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art466_471_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
-open RoFiscal.L2.TitleIX_Rem_Gold (freeDaysDeadline)
+open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.L2.Art478_Gold (BucharestSector)
-open RoFiscal.L3.CPFBridge (civilFromDays nextWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (civilFromDays nextWorkingDayVerdict freeDaysDeadline)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 31 Paragraphs of Arts. 466 & 471)
@@ -197,8 +199,8 @@ def evalArt466LandOwnershipAndEventLiability
     (fiscalYear : Nat)
     (landTerritory : LocalTaxTerritory466_471)
     (scenario : Art466LiabilityScenario) : Verdict Art466OwnershipLiabilityResult :=
-  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
-    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  if (fiscalYear : Int) < TitleIX_X_Gold.instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
@@ -486,8 +488,8 @@ def evalArt471VehicleAnnualLiability
     (fiscalYear : Nat)
     (taxpayerDomicileOrSeatTerritory : LocalTaxTerritory466_471)
     (scenario : Art471LiabilityScenario) : Verdict Art471AnnualLiabilityResult :=
-  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
-    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  if (fiscalYear : Int) < TitleIX_X_Gold.instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
@@ -521,7 +523,7 @@ def evalArt471VehicleAnnualLiability
             .blocked (.outOfScope 471101)
           else
             .value ⟨fiscalYear, budget, true, .sameYearBuyerSellerArt471_1_1,
-              some soldDay, some (roundHalfUpLei annualTax), some soldDay, true⟩
+              some soldDay, some (TitleIX_X_Gold.roundHalfUpLei annualTax), some soldDay, true⟩
     | .voluntaryDeregistrationThenReregistrationArt471_4_1 volOpt deregDay reregDay =>
         if reregDay < deregDay then
           .blocked (.conflict 47141 47141)
@@ -763,7 +765,8 @@ theorem art471_leasing_lessee_attribution
     evalArt471VehicleAnnualLiability fy terr (.financialLeasingArt471_6_a cDay none) =
       .value ⟨fy, routeBudget466_471 terr, true, .financialLeasingLessee, none, none,
         some (ymd ((civilFromDays cDay).1 + 1) 1 1), true⟩ := by
-  have hNotLo : ¬ ((fy : Int) < instalmentsFirstCoveredYear) := by unfold instalmentsFirstCoveredYear; omega
+  have hNotLo : ¬ ((fy : Int) < TitleIX_X_Gold.instalmentsFirstCoveredYear) := by
+    unfold TitleIX_X_Gold.instalmentsFirstCoveredYear; omega
   have hNotHi : ¬ (2032 < fy) := by omega
   have hLater : (civilFromDays cDay).1 < (fy : Int) := by omega
   unfold evalArt471VehicleAnnualLiability

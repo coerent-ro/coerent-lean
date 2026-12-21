@@ -92,9 +92,6 @@ private def scopeIdArt84s1AnnualAmountOnWithholding : Nat := 8410802
 ## 3. Exact Arithmetic & Calendar Helpers
 -/
 
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
 /-- First calendar day of the month immediately following `d` (`Art. 84(6)`). -/
 private def firstDayOfNextMonth (d : Day) : Day :=
   let (y, m, _) := Core.dayToYmd d

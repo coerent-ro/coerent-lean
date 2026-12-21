@@ -5,28 +5,206 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.VatResidual_Gold
+import RoFiscal.L2.Art269_270s1_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
+
+namespace RoFiscal.L2.VatResidual_Gold
+
+inductive SpecialRegBasis317 where
+  | threshold
+  | electedICA
+  | servicesOrFarm
+  | scheme315
+deriving DecidableEq, Repr
+
+def firstExitYear317 (startYear : Int) : SpecialRegBasis317 → Option Int
+  | .threshold => some (startYear + 2)
+  | .electedICA => some (startYear + 3)
+  | .servicesOrFarm => some (startYear + 1)
+  | .scheme315 => none
+
+end RoFiscal.L2.VatResidual_Gold
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+namespace BlockId
+def termFrom29February : Nat := 31409 -- Arts. 314(9), 315(11), 315^1(15), 315^2(21): 2/3-yr term from 29 Feb
+end BlockId
+
+def fkArt315_1BuyerRecovery : FactKey := .transitionalAct 315017
+
+/-- Deduplicate `FactKey` lists preserving first occurrence. -/
+def dedupKeysFrom (seen : List FactKey) : List FactKey → List FactKey
+  | [] => []
+  | k :: ks => if seen.contains k then dedupKeysFrom seen ks else k :: dedupKeysFrom (k :: seen) ks
+
+def dedupKeys (ks : List FactKey) : List FactKey := dedupKeysFrom [] ks
+
+/-- Cumulative tri-state conjunction with honest missing-fact aggregation and immediate `false` short-circuit. -/
+def allOfFacts (cs : List (Option Bool × FactKey)) : Verdict Bool :=
+  if cs.any (fun c => c.1 == some false) then .value false
+  else
+    let unknown := cs.filter (fun c => c.1 == none)
+    if unknown.isEmpty then .value true
+    else .blocked (.missing (dedupKeys (unknown.map Prod.snd)))
+
+def farmerIcaThresholdRoBani : Nat := 3400000      -- 34,000.00 lei (Arts. 268(4), 315^1(9)-(11), HG VII pct. 87^1(6)-(8))
+def farmerIcaThresholdEurCents : Nat := 1000000   -- EUR 10,000.00 statutory headline reference (Art. 315^1(9))
+def farmerOptNormalLockInYears : Nat := 2         -- Art. 315^1(15)
+
+inductive FarmerLegalForm where
+  | naturalPerson
+  | pfa
+  | intreprindereIndividuala
+  | intreprindereFamiliala
+  | corporateEntitySrlSa
+deriving DecidableEq, Repr
+
+def FarmerLegalForm.isEligibleArt315_1 : FarmerLegalForm → Bool
+  | .naturalPerson | .pfa | .intreprindereIndividuala | .intreprindereFamiliala => true
+  | .corporateEntitySrlSa => false
+
+def farmerFlatRatePct (year : Int) : Option Nat :=
+  if year < 2017 then none
+  else if year = 2017 then some 1
+  else if year = 2018 then some 4
+  else some 8
+
+/-- F5 (`Art. 315^1(9)-(11)`, `Art. 268(4)`, `HG VII pct. 87^1(6)-(8)`): Farmer intra-Community acquisitions:
+    - Opted for general rules or BOTH years strictly exceed `34,000 lei` (`3,400,000 bani`) -> `.value true`;
+    - Not opted and BOTH years `≤ 34,000 lei` -> `.value false`;
+    - Not opted and ONLY ONE year exceeds `34,000 lei` -> `.blocked (.disputed 3150109)` (literal disjunctive
+      `"sau"` exception vs EU Directive 2006/112 Art. 3(2) & HG pct. 87^1(7)-(8)). -/
+def farmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani : Nat) : Verdict Bool :=
+  if optedGeneral then .value true
+  else
+    let pOver := decide (farmerIcaThresholdRoBani < priorYearIcaBani)
+    let cOver := decide (farmerIcaThresholdRoBani < currentYearIcaBani)
+    if pOver && cOver then .value true
+    else if !pOver && !cOver then .value false
+    else .blocked (.disputed 3150109)
+
+/-- `Art. 315^1(15)`: After opting into normal VAT regime, farmer cannot return for at least 2 years
+    from VAT registration date (blocks on 29 Feb registration day, Div 9). -/
+def evalFarmerMayRejoin (registrationDay requestDay : CivilDate) : Verdict Bool :=
+  if !requestDay.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else if requestDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !registrationDay.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else
+    match registrationDay.plusYears farmerOptNormalLockInYears with
+    | none =>
+        -- 29 Feb registration -> candidate 2-yr anniversaries are 28 Feb and 1 Mar of year+2.
+        -- Only 28 Feb sits on the seam (true under 28 Feb, false under 1 Mar).
+        let feb28 : CivilDate := { y := registrationDay.y + (farmerOptNormalLockInYears : Int), m := 2, d := 28 }
+        let mar01 : CivilDate := { y := registrationDay.y + (farmerOptNormalLockInYears : Int), m := 3, d := 1 }
+        if requestDay.day < feb28.day then .value false
+        else if mar01.day ≤ requestDay.day then .value true
+        else .blocked (.unresolvedRef BlockId.termFrom29February)
+    | some limit => .value (decide (limit.day ≤ requestDay.day))
+
+/-- `Art. 315^1(1)(d)-(e),(3)(a)-(b)`: Agricultural products qualify under both `(3)(a)` and `(3)(b)`;
+    agricultural services qualify under `(3)(a)` only. -/
+inductive FarmerSupplyKind where
+  | agriculturalProducts
+  | agriculturalServices
+deriving DecidableEq, Repr
+
+/-- `Art. 315^1(3)(a)-(b)` buyer classification (B5). -/
+inductive FarmerBuyerKind where
+  | otherTaxablePersonNotRoFlatRateFarmer             -- Art. 315^1(3)(a)
+  | roFlatRateFarmer                                  -- excluded from Art. 315^1(3)(a)
+  | nonTaxableLegalPersonOwingArrivalIcaVatArt294_2   -- Art. 315^1(3)(b) (products under Art. 294(2))
+  | otherNonTaxablePerson                             -- excluded
+deriving DecidableEq, Repr
+
+/-- `Art. 315^1(17)-(18)` buyer recovery route (strictly independent of seller's right to `8%` compensation, B5). -/
+inductive FarmerBuyerRecovery where
+  | none
+  | deductionArt315_1_17   -- Art. 316-registered buyer + paid + Art. 297-301 deduction right
+  | refundArt315_1_18      -- Non-established, non-Art. 316 taxable buyer + paid + deduction right
+deriving DecidableEq, Repr
+
+def FarmerBuyerRecovery.isDeductibleArt315_1_17 : FarmerBuyerRecovery → Bool
+  | .deductionArt315_1_17 => true
+  | _ => false
+
+/-- Standalone `Art. 315^1(17)-(18)` buyer recovery evaluator (B5). -/
+def evalFarmerBuyerRecovery (buyerKind : FarmerBuyerKind)
+    (buyerRegisteredArt316 buyerEstablishedInRomania invoicePaid buyerHasDeductionRight : Option Bool) :
+    Verdict FarmerBuyerRecovery :=
+  match buyerKind with
+  | .otherTaxablePersonNotRoFlatRateFarmer =>
+      -- Unpaid invoice or lacking Art. 297-301 deduction right immediately bars both (17) deduction and (18) refund!
+      if invoicePaid == some false || buyerHasDeductionRight == some false then
+        .value .none
+      else if buyerRegisteredArt316 == some false && buyerEstablishedInRomania == some true then
+        -- Domestic taxable buyer outside Art. 316 has neither (17) deduction nor (18) non-established refund!
+        .value .none
+      else
+        match buyerRegisteredArt316 with
+        | some true =>
+            match allOfFacts [(invoicePaid, fkArt315_1BuyerRecovery),
+                              (buyerHasDeductionRight, fkArt315_1BuyerRecovery)] with
+            | .blocked b => .blocked b
+            | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
+            | .value false => .value .none
+            | .value true => .value .deductionArt315_1_17
+        | some false =>
+            let nonEstRO : Option Bool := buyerEstablishedInRomania.map (!·)
+            match allOfFacts [(nonEstRO, fkArt315_1BuyerRecovery),
+                              (invoicePaid, fkArt315_1BuyerRecovery),
+                              (buyerHasDeductionRight, fkArt315_1BuyerRecovery)] with
+            | .blocked b => .blocked b
+            | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
+            | .value false => .value .none
+            | .value true => .value .refundArt315_1_18
+        | none => .blocked (.missing [fkArt315_1BuyerRecovery])
+  | .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2 =>
+      -- Non-taxable legal person has no Art. 315^1(17)/(18) taxable-person deduction/refund right
+      .value .none
+  | .roFlatRateFarmer | .otherNonTaxablePerson => .value .none
+
+/-- Universal `Art. 315^1(17)` invariant (B5): buyer deduction is granted ONLY when the buyer is
+    registered under `Art. 316`, has paid the invoice, and holds deduction entitlement under `Arts. 297-301`. -/
+theorem gold_farmer_buyer_deduction_requires_all_three
+    (bk : FarmerBuyerKind) (reg est paid right : Option Bool)
+    (h : evalFarmerBuyerRecovery bk reg est paid right = .value .deductionArt315_1_17) :
+    bk = .otherTaxablePersonNotRoFlatRateFarmer ∧
+    reg = some true ∧ paid = some true ∧ right = some true := by
+  cases bk <;>
+  rcases reg with _ | (_ | _) <;>
+  rcases est with _ | (_ | _) <;>
+  rcases paid with _ | (_ | _) <;>
+  rcases right with _ | (_ | _) <;>
+  simp [evalFarmerBuyerRecovery, allOfFacts, dedupKeys, dedupKeysFrom] at h ⊢
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art315s1_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold RoFiscal.L2.VatResidual_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L3.CPFBridge
 
 /-- `OG 22/2025` effective date for the `395,000 lei` `Art. 310` domestic SME exemption ceiling. -/
 private def art310Ceiling395kEffectiveDay : Day := ymd 2025 9 1
 
-private def firstOfNextMonthCivil (d : CivilDate) : CivilDate :=
+/-- `Art. 310(1)` domestic SME ceiling effective `2025-09-01` (`OG nr. 22/2025`, `395,000 lei = 39,500,000 bani`), read from `Parameters.Vat`. -/
+def art310SmeCeilingBani : Nat :=
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.stepOn art310Ceiling395kEffectiveDay).value
+
+private def firstOfNextMonthCivil (d : VATSpecial_Gold.CivilDate) : VATSpecial_Gold.CivilDate :=
   if d.m == 12 then { y := d.y + 1, m := 1, d := 1 }
   else { y := d.y, m := d.m + 1, d := 1 }
 
-private def firstOfNextMonthDay (d : CivilDate) : Day :=
+private def firstOfNextMonthDay (d : VATSpecial_Gold.CivilDate) : Day :=
   (firstOfNextMonthCivil d).day
 
-private def lastDayOfMonthDay (d : CivilDate) : Day :=
+private def lastDayOfMonthDay (d : VATSpecial_Gold.CivilDate) : Day :=
   ymd d.y d.m (daysInMonth d.y d.m)
 
-private def twentyFifthOfNextMonthDay (d : CivilDate) : Day :=
+private def twentyFifthOfNextMonthDay (d : VATSpecial_Gold.CivilDate) : Day :=
   if d.m == 12 then ymd (d.y + 1) 1 25
   else ymd d.y (d.m + 1) 25
 
@@ -34,9 +212,9 @@ private def twentyFifthOfNextMonthDay (d : CivilDate) : Day :=
     days 1-10 are unconditionally inside the nominal window; days 11-15 test `nextWorkingDayVerdict`
     of the 10th (e.g., Sunday 10 May 2026 -> Monday 11 May 2026 valid, Tuesday 12 May 2026 invalid);
     days > 15 are always outside the window. -/
-def isWithinDay1To10Cpf75Window (d : CivilDate) : Verdict Bool :=
+def isWithinDay1To10Cpf75Window (d : VATSpecial_Gold.CivilDate) : Verdict Bool :=
   if !d.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else if 1 ≤ d.d && d.d ≤ 10 then
     .value true
   else if 15 < d.d then
@@ -51,9 +229,9 @@ def isWithinDay1To10Cpf75Window (d : CivilDate) : Verdict Bool :=
       (`CPF Art. 155(2)`) rolled backward to the previous working day if non-working;
     - Otherwise, `25`th of the following month rolled forward to the next working day;
     - Blocks with `.missing [.historicalText 139 1]` outside the `2025..2032` holiday calendar. -/
-def effectiveFinalD300DueDateVerdict (comm : CivilDate) : Verdict Day :=
+def effectiveFinalD300DueDateVerdict (comm : VATSpecial_Gold.CivilDate) : Verdict Day :=
   if !comm.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else if comm.m == 11 then
     prevWorkingDayVerdict (ymd comm.y 12 21)
   else
@@ -65,8 +243,8 @@ def effectiveFinalD300DueDateVerdict (comm : CivilDate) : Verdict Day :=
 -/
 
 structure Art315s1EligibilityFacts where
-  evalDate : CivilDate
-  legalForm : FarmerLegalForm
+  evalDate : VATSpecial_Gold.CivilDate
+  legalForm : VATSpecial_Gold.FarmerLegalForm
   establishedInRomania : Option Bool := none
   /-- Performs agricultural production (`HG pct. 87^1(1)-(2)`) or agricultural services (`HG pct. 87^1(3)`). -/
   performsQualifyingAgriculturalActivity : Option Bool := none
@@ -87,7 +265,7 @@ structure Art315s1EligibilityFacts where
   /-- `Art. 315^1(5)` & `HG pct. 87^1(5)`: whether ANAF notification for the Register of Farmers was filed. -/
   notifiedAnafForFarmerRegister : Option Bool := none
   /-- Date of ANAF notification (`Art. 315^1(5)` enrolment deadline = 1st of the following month). -/
-  notificationDate : Option CivilDate := none
+  notificationDate : Option VATSpecial_Gold.CivilDate := none
   /-- Whether the farmer is already listed in the public ANAF Register of Farmers on `evalDate`. -/
   enrolledInFarmerRegisterOnEvalDate : Option Bool := none
 deriving DecidableEq, Repr
@@ -129,11 +307,11 @@ private def emptyEligibilityResult (st : Art315s1EligibilityStatus) : Art315s1El
 def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
     Verdict Art315s1EligibilityResult :=
   if !f.evalDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.evalDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.evalDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if match f.notificationDate with | some nd => !nd.valid | none => false then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     -- Reject contradictory fact combinations before certifying any eligibility result.
     let conflictOtherTurnover : Bool :=
@@ -172,14 +350,14 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
             | none =>
                 .value (emptyEligibilityResult .missingEligibilityEvidence)
             | some otherT =>
-                if roSmeCeilingBani < otherT then
+                if art310SmeCeilingBani < otherT then
                   -- Strictly > 395,000 lei: farmer ineligible; if other activities are exclusively Art. 292 exempt,
                   -- Art. 310(2)/(3) SME status depends on Art. 292(2) sub-letter & incidentality -> leave undetermined.
                   let otherElig : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some false
                   let mustReg : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some true
                   .value ⟨.ineligibleOtherActivitiesExceededArt310, some false, some false, none,
                           some otherT, otherElig, mustReg, some false, some false, none⟩
-                else if otherT == roSmeCeilingBani then
+                else if otherT == art310SmeCeilingBani then
                   -- Exact 395,000.00 lei: FAILS strict < 395,000 farmer ceiling (Art. 315^1(1)(b)).
                   -- Continuing person under Art. 310(1) still allows equality for SME relief;
                   -- when newlyEstablishedOtherActivity = true, starting a second activity does not prove Art. 310(4)
@@ -191,7 +369,7 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
                   .value ⟨.ineligibleFarmerCeilingAtExact395kArt315_1b, some false, some false, none,
                           some otherT, otherElig, mustReg, some false, some false, none⟩
                 else
-                  let pct := farmerFlatRatePct f.evalDate.y
+                  let pct := VATSpecial_Gold.farmerFlatRatePct f.evalDate.y
                   let enrolDeadline : Option Day := f.notificationDate.map firstOfNextMonthDay
                   -- Strict < 395,000 lei farmer ceiling passes, while separate Art. 310(4) startup SME
                   -- eligibility is withheld throughout <= 395,000 when newlyEstablishedOtherActivity = true.
@@ -213,7 +391,7 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
                       .value ⟨.eligiblePendingRegisterEnrolmentConfirmation, some true, none, pct,
                               some otherT, otherElig, mustReg, some true, some true, enrolDeadline⟩
           else
-            let pct := farmerFlatRatePct f.evalDate.y
+            let pct := VATSpecial_Gold.farmerFlatRatePct f.evalDate.y
             let enrolDeadline : Option Day := f.notificationDate.map firstOfNextMonthDay
             match f.enrolledInFarmerRegisterOnEvalDate, f.notifiedAnafForFarmerRegister with
             | some true, _ =>
@@ -252,15 +430,15 @@ inductive Art315s1OperationKind where
 deriving DecidableEq, Repr
 
 structure Art315s1TransactionFacts where
-  supplyDate : CivilDate
+  supplyDate : VATSpecial_Gold.CivilDate
   farmerAppliesSpecialScheme : Option Bool := none
   /-- `Art. 315^1(5)` & `HG pct. 87^1(15)`: farmer listed in ANAF Register of Farmers on `supplyDate` (governs buyer recovery & separate records). -/
   farmerEnrolledInRegisterOnSupplyDate : Option Bool := none
   /-- `HG pct. 87^1(5)`: farmer listed in ANAF Register of Farmers on the invoice issue date (governs right to include flat-rate compensation on invoice). -/
   farmerEnrolledInRegisterOnInvoiceDate : Option Bool := none
   operationKind : Art315s1OperationKind
-  supplyKind : FarmerSupplyKind
-  buyerKind : Option FarmerBuyerKind := none
+  supplyKind : VATSpecial_Gold.FarmerSupplyKind
+  buyerKind : Option VATSpecial_Gold.FarmerBuyerKind := none
   /-- `HG pct. 87^1(4)`: price/tariff excluding non-deductible input VAT paid by the farmer. -/
   priceExcludingNonDeductibleInputVatBani : Option Nat := none
   /-- Set `true` if the supplied price base still embeds non-deductible input VAT (violates `HG pct. 87^1(4)`). -/
@@ -299,20 +477,20 @@ structure Art315s1TransactionResult where
   /-- `Art. 315^1(6)`: taxable buyer established in RO or registered under `Art. 316` buying from a registered farmer. -/
   buyerSeparateRecordsRequiredArt315_1_6 : Option Bool
   /-- `Art. 315^1(17)-(18)` & `HG pct. 87^1(15)`: deduction `(17)` or refund `(18)` when farmer was registered on supply day. -/
-  buyerRecovery : Option FarmerBuyerRecovery
+  buyerRecovery : Option VATSpecial_Gold.FarmerBuyerRecovery
 deriving DecidableEq, Repr
 
 private def emptyTransactionResult (st : Art315s1TransactionStatus) : Art315s1TransactionResult :=
   ⟨st, none, none, none, none, none, none, none, none⟩
 
-private def buyerQualifiesForCompensation315_1_3 (sk : FarmerSupplyKind) (bk : FarmerBuyerKind) : Bool :=
+private def buyerQualifiesForCompensation315_1_3 (sk : VATSpecial_Gold.FarmerSupplyKind) (bk : VATSpecial_Gold.FarmerBuyerKind) : Bool :=
   match bk, sk with
   | .otherTaxablePersonNotRoFlatRateFarmer, _ => true
   | .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2, .agriculturalProducts => true
   | _, _ => false
 
 private def evalBuyerSeparateRecordsArt315_1_6
-    (enrolled : Option Bool) (op : Art315s1OperationKind) (bk : Option FarmerBuyerKind)
+    (enrolled : Option Bool) (op : Art315s1OperationKind) (bk : Option VATSpecial_Gold.FarmerBuyerKind)
     (buyerEstRO buyerReg316 : Option Bool) : Option Bool :=
   match op with
   | .deemedIntraEuTransferArt315_1_8d => some false
@@ -345,9 +523,9 @@ private def evalBuyerSeparateRecordsArt315_1_6
 def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
     Verdict Art315s1TransactionResult :=
   if !f.supplyDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.supplyDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.supplyDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if f.priceIncludesNonDeductibleInputVat then
     .value (emptyTransactionResult .invalidBaseIncludesNonDeductibleInputVat)
   else
@@ -379,7 +557,7 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
     | none =>
         .value (emptyTransactionResult .missingTransactionEvidence)
     | some true =>
-        let pct := farmerFlatRatePct f.supplyDate.y
+        let pct := VATSpecial_Gold.farmerFlatRatePct f.supplyDate.y
         let buyerRecords := evalBuyerSeparateRecordsArt315_1_6
           f.farmerEnrolledInRegisterOnSupplyDate f.operationKind f.buyerKind
           f.buyerEstablishedInRomania f.buyerRegisteredArt316
@@ -472,11 +650,11 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
                   | some false, _ | _, some false => some false
                   | some true, some true => some true
                   | _, _ => none
-                let knownDenialRecovery : Option FarmerBuyerRecovery :=
+                let knownDenialRecovery : Option VATSpecial_Gold.FarmerBuyerRecovery :=
                   match f.buyerKind with
                   | none => none
                   | some bk =>
-                      match evalFarmerBuyerRecovery bk f.buyerRegisteredArt316 f.buyerEstablishedInRomania
+                      match VATSpecial_Gold.evalFarmerBuyerRecovery bk f.buyerRegisteredArt316 f.buyerEstablishedInRomania
                               f.compensationPaidToFarmer effectiveDeductionRight with
                       | .value .none => some .none
                       | _ => none
@@ -502,11 +680,11 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
                   | some false, _ | _, some false => some false
                   | some true, some true => some true
                   | _, _ => none
-                let recoveryOpt : Option FarmerBuyerRecovery :=
+                let recoveryOpt : Option VATSpecial_Gold.FarmerBuyerRecovery :=
                   match f.buyerKind with
                   | none => none
                   | some bk =>
-                      match evalFarmerBuyerRecovery bk f.buyerRegisteredArt316 f.buyerEstablishedInRomania
+                      match VATSpecial_Gold.evalFarmerBuyerRecovery bk f.buyerRegisteredArt316 f.buyerEstablishedInRomania
                               f.compensationPaidToFarmer effectiveDeductionRight with
                       | .value r => some r
                       | _ => none
@@ -600,7 +778,7 @@ structure Art315s1CrossBorderResult where
   mayCancelArt317InEvalYear : Option Bool
 deriving DecidableEq, Repr
 
-private def toVatResidualBasis317 : Art315s1Art317Basis → Option SpecialRegBasis317
+private def toVatResidualBasis317 : Art315s1Art317Basis → Option VatResidual_Gold.SpecialRegBasis317
   | .noneNotRegistered => none
   | .thresholdBreachArt317_1a => some .threshold
   | .voluntaryOptionArt315_1_10 => some .electedICA
@@ -609,7 +787,7 @@ private def toVatResidualBasis317 : Art315s1Art317Basis → Option SpecialRegBas
 private def earliestCancelYearForBasis (regYear : Int) (b : Art315s1Art317Basis) : Option Int :=
   match toVatResidualBasis317 b with
   | none => none
-  | some rb => firstExitYear317 regYear rb
+  | some rb => VatResidual_Gold.firstExitYear317 regYear rb
 
 private def optMaxInt (a b : Option Int) : Option Int :=
   match a, b with
@@ -619,15 +797,15 @@ private def optMaxInt (a b : Option Int) : Option Int :=
   | none, none => none
 
 private def emptyCrossBorderResult (st : Art315s1CrossBorderStatus) : Art315s1CrossBorderResult :=
-  ⟨st, none, none, none, none, farmerIcaThresholdRoBani, none, none, none, none, none⟩
+  ⟨st, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani, none, none, none, none, none⟩
 
 def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) :
     Verdict Art315s1CrossBorderResult :=
-  if f.evalYear < (firstCoveredYear : Int) then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.evalYear < (VATSpecial_Gold.firstCoveredYear : Int) then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
-    let priorBreach : Option Bool := f.priorYearIcaBani.map (fun v => decide (farmerIcaThresholdRoBani < v))
-    let currentBreach : Option Bool := f.currentYearIcaBani.map (fun v => decide (farmerIcaThresholdRoBani < v))
+    let priorBreach : Option Bool := f.priorYearIcaBani.map (fun v => decide (VATSpecial_Gold.farmerIcaThresholdRoBani < v))
+    let currentBreach : Option Bool := f.currentYearIcaBani.map (fun v => decide (VATSpecial_Gold.farmerIcaThresholdRoBani < v))
     let badRegYear : Bool := match f.art317RegistrationYear with
       | some ry => decide (ry < 2007) || decide (f.evalYear < ry)
       | none => false
@@ -694,7 +872,7 @@ def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) 
       .value (emptyCrossBorderResult .conflictingCrossBorderFacts)
     else match f.farmerAppliesSpecialScheme with
     | some false =>
-        .value ⟨.notUnderFarmerScheme, none, none, none, none, farmerIcaThresholdRoBani, none, none, none, none, none⟩
+        .value ⟨.notUnderFarmerScheme, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani, none, none, none, none, none⟩
     | none =>
         .value (emptyCrossBorderResult .missingCrossBorderEvidence)
     | some true =>
@@ -795,7 +973,7 @@ def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) 
         if missingTacitHistory then
           let icaExc : Option Bool := if settledTaxableIca then some false else none
           let icaTax : Option Bool := if settledTaxableIca then some true else none
-          .value ⟨.missingCrossBorderEvidence, icaExc, icaTax, icaTax, icaTax, farmerIcaThresholdRoBani,
+          .value ⟨.missingCrossBorderEvidence, icaExc, icaTax, icaTax, icaTax, VATSpecial_Gold.farmerIcaThresholdRoBani,
                   estabReq317, estabReqD301, estabReqD390, none, none⟩
         else
           -- Shared Art. 317 cancellation test across ALL branches (excluded vehicle/excise does NOT create ordinary retention!).
@@ -804,8 +982,8 @@ def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) 
             else match earliestCancel, f.priorYearIcaBani, f.currentYearIcaBani with
               | some firstExit, some py, some cy =>
                   some (decide (firstExit ≤ f.evalYear) &&
-                        decide (py ≤ farmerIcaThresholdRoBani) &&
-                        decide (cy ≤ farmerIcaThresholdRoBani) &&
+                        decide (py ≤ VATSpecial_Gold.farmerIcaThresholdRoBani) &&
+                        decide (cy ≤ VATSpecial_Gold.farmerIcaThresholdRoBani) &&
                         !otherArt317Trigger)
               | _, _, _ => none
           if !f.performsIntraEuGoodsAcquisition then
@@ -813,33 +991,33 @@ def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) 
               otherArt317Trigger || currentYearBreachConfirmed || activeVoluntaryElection == some true
             let reqD301 := f.receivesIntraEuB2bServicesArt278_2
             let reqD390 := otherArt317Trigger
-            .value ⟨.noIcaOnlyOtherCrossBorderEvaluated, none, none, none, none, farmerIcaThresholdRoBani,
+            .value ⟨.noIcaOnlyOtherCrossBorderEvaluated, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani,
                     some req317, some reqD301, some reqD390, earliestCancel, sharedMayCancel⟩
           else if f.isNewMeansOfTransportOrExcisableGoods then
             -- Art. 268(3)(b)-(c) & Art. 324(1)(b)-(c): vehicle/excise itself is excluded from Art. 268(5),
             -- while any independent annual >34,000 lei qualifying-ICA excess OR active Art. 315^1(10) election
             -- preserves HG 87^1(7),(10) Art. 317/D390 duties, and unresolved turnover/election stays undetermined (none)!
             .value ⟨.icaTaxableNewVehicleOrExcisableArt268_3bc, some false, some true, some true, some true,
-                    farmerIcaThresholdRoBani, vehicleReq317, some true, vehicleReqD390, earliestCancel, sharedMayCancel⟩
+                    VATSpecial_Gold.farmerIcaThresholdRoBani, vehicleReq317, some true, vehicleReqD390, earliestCancel, sharedMayCancel⟩
           else if activeVoluntaryElection == some true then
             .value ⟨.icaTaxableOptedOrLockedInArt315_1_10, some false, some true, some true, some true,
-                    farmerIcaThresholdRoBani, some true, some true, some true, earliestCancel, sharedMayCancel⟩
+                    VATSpecial_Gold.farmerIcaThresholdRoBani, some true, some true, some true, earliestCancel, sharedMayCancel⟩
           else
             match effPriorBreach, effCurrentBreach with
             | some true, some true =>
                 -- Both years exceed 34,000 lei -> taxable under BOTH readings!
                 .value ⟨.icaTaxableBothYearsThresholdExceeded, some false, some true, some true, some true,
-                        farmerIcaThresholdRoBani, some true, some true, some true, earliestCancel, sharedMayCancel⟩
+                        VATSpecial_Gold.farmerIcaThresholdRoBani, some true, some true, some true, earliestCancel, sharedMayCancel⟩
             | some true, some false | some false, some true =>
                 -- Asymmetric single-year threshold breach: if option/voluntary lock-in is unknown, ask first;
                 -- once non-option is confirmed, surface BOTH competing readings explicitly while preserving HG 87^1(7) current-year Art. 317 duty!
                 match f.optedForGeneralIcaRegimeArt315_1_10, inActiveVoluntaryLockIn with
                 | some false, some false =>
                     .value ⟨.disputedAsymmetricSingleYearThresholdArt315_1_9, none, none,
-                            some false, some true, farmerIcaThresholdRoBani,
+                            some false, some true, VATSpecial_Gold.farmerIcaThresholdRoBani,
                             estabReq317, estabReqD301, estabReqD390, earliestCancel, sharedMayCancel⟩
                 | _, _ =>
-                    .value ⟨.missingCrossBorderEvidence, none, none, none, none, farmerIcaThresholdRoBani,
+                    .value ⟨.missingCrossBorderEvidence, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani,
                             estabReq317, estabReqD301, estabReqD390, earliestCancel, none⟩
             | some false, some false =>
                 match f.optedForGeneralIcaRegimeArt315_1_10, inActiveVoluntaryLockIn with
@@ -848,13 +1026,13 @@ def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) 
                     let reqD301 := f.receivesIntraEuB2bServicesArt278_2
                     let reqD390 := otherArt317Trigger
                     .value ⟨.icaExemptUnderArt315_1_9, some true, some false, some false, some false,
-                            farmerIcaThresholdRoBani, some req317, some reqD301, some reqD390, earliestCancel, sharedMayCancel⟩
+                            VATSpecial_Gold.farmerIcaThresholdRoBani, some req317, some reqD301, some reqD390, earliestCancel, sharedMayCancel⟩
                 | _, _ =>
-                    .value ⟨.missingCrossBorderEvidence, none, none, none, none, farmerIcaThresholdRoBani,
+                    .value ⟨.missingCrossBorderEvidence, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani,
                             estabReq317, estabReqD301, estabReqD390, earliestCancel, none⟩
             | _, _ =>
                 -- At least one year is unknown: preserve independently established duties (Art. 317/D301/D390) while asking for unknown total!
-                .value ⟨.missingCrossBorderEvidence, none, none, none, none, farmerIcaThresholdRoBani,
+                .value ⟨.missingCrossBorderEvidence, none, none, none, none, VATSpecial_Gold.farmerIcaThresholdRoBani,
                         estabReq317, estabReqD301, estabReqD390, earliestCancel, none⟩
 
 /-!
@@ -874,23 +1052,23 @@ deriving DecidableEq, Repr
 structure Art315s1TransitionFacts where
   transitionKind : Art315s1TransitionKind
   /-- For `(14)`: date `Art. 316` registration takes effect (or deemed effective date under `Art. 310(6)`). -/
-  art316EffectiveOrDeemedDate : Option CivilDate := none
+  art316EffectiveOrDeemedDate : Option VATSpecial_Gold.CivilDate := none
   /-- For `(14)`: whether the farmer failed to apply or applied late under `Art. 310(6)` (retroactive VAT incl. agricultural ops). -/
   lateOrUnfiledArt310_6Registration : Option Bool := none
   /-- For `(15)`: date the opt-out notification and `Art. 316` application are filed (`HG pct. 87^1(14)`: day 1-10). -/
-  voluntaryExitNotificationDate : Option CivilDate := none
+  voluntaryExitNotificationDate : Option VATSpecial_Gold.CivilDate := none
   /-- For `(15)` or `(16)`: prior `Art. 316` registration date following an `Art. 315^1(15)` opt-out (2-year ban anchor). -/
-  priorOptNormalArt316RegistrationDate : Option CivilDate := none
+  priorOptNormalArt316RegistrationDate : Option VATSpecial_Gold.CivilDate := none
   /-- For `(15)`: optional date on which re-entry eligibility after the 2-year ban is tested. -/
-  rejoinCheckDate : Option CivilDate := none
+  rejoinCheckDate : Option VATSpecial_Gold.CivilDate := none
   /-- For `(16)`: whether the taxpayer previously opted out of the farmer scheme under `Art. 315^1(15)`. -/
   previouslyOptedOutUnderArt315_1_15 : Option Bool := none
   /-- For `(16)`: date of the `Art. 316` deregistration request (must fall on day 1-10 of month following fiscal period). -/
-  deregistrationRequestDate : Option CivilDate := none
+  deregistrationRequestDate : Option VATSpecial_Gold.CivilDate := none
   /-- For `(16)`: whether `deregistrationRequestDate`'s month immediately follows the taxpayer's `Art. 322` fiscal period. -/
   isMonthFollowingTaxpayerFiscalPeriod : Option Bool := none
   /-- For `(16)`: date ANAF communicates the `Art. 316` cancellation decision (anchor for cessation & final D300). -/
-  cancellationDecisionCommunicationDate : Option CivilDate := none
+  cancellationDecisionCommunicationDate : Option VATSpecial_Gold.CivilDate := none
 deriving DecidableEq, Repr
 
 inductive Art315s1TransitionStatus where
@@ -934,13 +1112,13 @@ deriving DecidableEq, Repr
 private def emptyTransitionResult (st : Art315s1TransitionStatus) : Art315s1TransitionResult :=
   ⟨st, none, none, none, none, none, none, none, none, none, none, none, none⟩
 
-private def optDateValid : Option CivilDate → Bool
+private def optDateValid : Option VATSpecial_Gold.CivilDate → Bool
   | none => true
   | some d => d.valid
 
-private def optDateBeforeCoverage : Option CivilDate → Bool
+private def optDateBeforeCoverage : Option VATSpecial_Gold.CivilDate → Bool
   | none => false
-  | some d => d.valid && decide (d.day < vatRateMinValidDay)
+  | some d => d.valid && decide (d.day < VATSpecial_Gold.vatRateMinValidDay)
 
 def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
     Verdict Art315s1TransitionResult :=
@@ -949,14 +1127,14 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
      optDateBeforeCoverage f.rejoinCheckDate ||
      optDateBeforeCoverage f.deregistrationRequestDate ||
      optDateBeforeCoverage f.cancellationDecisionCommunicationDate then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !(optDateValid f.art316EffectiveOrDeemedDate &&
        optDateValid f.voluntaryExitNotificationDate &&
        optDateValid f.priorOptNormalArt316RegistrationDate &&
        optDateValid f.rejoinCheckDate &&
        optDateValid f.deregistrationRequestDate &&
        optDateValid f.cancellationDecisionCommunicationDate) then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     match f.transitionKind with
     | .art316RegistrationFromDualActivityArt315_1_14 =>
@@ -1003,7 +1181,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
                           if rc.day < suppliedReg.day then
                             .value (emptyTransitionResult .conflictingTransitionFacts)
                           else
-                            Core.Verdict.bind (evalFarmerMayRejoin suppliedReg rc) fun mayRejoin =>
+                            Core.Verdict.bind (VATSpecial_Gold.evalFarmerMayRejoin suppliedReg rc) fun mayRejoin =>
                               .value ⟨.voluntaryExitValidArt315_1_15, some true, some suppliedReg.day,
                                       some removalDeadlineDay, none, some suppliedReg.day,
                                       none, none, some mayRejoin, none, none, none, none⟩
@@ -1019,7 +1197,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
                           if rc.day < nd.day then
                             .value (emptyTransitionResult .conflictingTransitionFacts)
                           else
-                            Core.Verdict.bind (evalFarmerMayRejoin nd rc) fun mayRejoin =>
+                            Core.Verdict.bind (VATSpecial_Gold.evalFarmerMayRejoin nd rc) fun mayRejoin =>
                               .value ⟨.voluntaryExitValidArt315_1_15, some true, some nd.day,
                                       some removalDeadlineDay, none, some nd.day,
                                       none, none, some mayRejoin, none, none, none, none⟩
@@ -1039,7 +1217,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
                 if rc.day < regD.day then
                   .value (emptyTransitionResult .conflictingTransitionFacts)
                 else
-                  Core.Verdict.bind (evalFarmerMayRejoin regD rc) fun mayRejoin =>
+                  Core.Verdict.bind (VATSpecial_Gold.evalFarmerMayRejoin regD rc) fun mayRejoin =>
                     .value ⟨.reentryLockInCheckOnlyEvaluated, none, none, none, none, some regD.day,
                             none, none, some mayRejoin, none, none, none, none⟩
             | _, _ =>
@@ -1068,7 +1246,7 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
             | some true =>
                 match f.priorOptNormalArt316RegistrationDate, f.deregistrationRequestDate with
                 | some priorReg, some reqD =>
-                    Core.Verdict.map some (evalFarmerMayRejoin priorReg reqD)
+                    Core.Verdict.map some (VATSpecial_Gold.evalFarmerMayRejoin priorReg reqD)
                 | _, _ => .value none
           Core.Verdict.bind checkLockIn fun lockInResult =>
             match lockInResult with
@@ -1112,8 +1290,8 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
     (`readingLiteralDisjunctiveArt315_1_9Taxable = some false` vs `readingDirectiveAndHg87_1Taxable = some true`). -/
 theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
     (y : Int) (hy : 2025 ≤ y) (priorVal currVal : Nat)
-    (hAsym : (farmerIcaThresholdRoBani < priorVal ∧ currVal ≤ farmerIcaThresholdRoBani) ∨
-             (priorVal ≤ farmerIcaThresholdRoBani ∧ farmerIcaThresholdRoBani < currVal)) :
+    (hAsym : (VATSpecial_Gold.farmerIcaThresholdRoBani < priorVal ∧ currVal ≤ VATSpecial_Gold.farmerIcaThresholdRoBani) ∨
+             (priorVal ≤ VATSpecial_Gold.farmerIcaThresholdRoBani ∧ VATSpecial_Gold.farmerIcaThresholdRoBani < currVal)) :
     ∃ r, evalArt315s1IcaThresholdOptionAndCrossBorder
       { evalYear := y
         farmerAppliesSpecialScheme := some true
@@ -1126,12 +1304,12 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
       r.icaTaxableInRomania = none ∧
       r.readingLiteralDisjunctiveArt315_1_9Taxable = some false ∧
       r.readingDirectiveAndHg87_1Taxable = some true := by
-  have hyNotLt : ¬ (y < (firstCoveredYear : Int)) := by simp [firstCoveredYear]; omega
+  have hyNotLt : ¬ (y < (VATSpecial_Gold.firstCoveredYear : Int)) := by simp [VATSpecial_Gold.firstCoveredYear]; omega
   rcases hAsym with ⟨hP, hC⟩ | ⟨hP, hC⟩
-  · have hCNot : ¬ (farmerIcaThresholdRoBani < currVal) := by omega
+  · have hCNot : ¬ (VATSpecial_Gold.farmerIcaThresholdRoBani < currVal) := by omega
     unfold evalArt315s1IcaThresholdOptionAndCrossBorder
     simp [optMaxInt, hyNotLt, hP, hCNot]
-  · have hPNot : ¬ (farmerIcaThresholdRoBani < priorVal) := by omega
+  · have hPNot : ¬ (VATSpecial_Gold.farmerIcaThresholdRoBani < priorVal) := by omega
     unfold evalArt315s1IcaThresholdOptionAndCrossBorder
     simp [optMaxInt, hyNotLt, hPNot, hC]
 
@@ -1139,7 +1317,7 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
     Agricultural turnover of ANY magnitude NEVER disqualifies a dual-activity farmer from the `Art. 310` SME ceiling
     or the farmer scheme when non-agricultural turnover is strictly `< 395,000 lei` on/after `2025-09-01`. -/
 theorem art315s1_4c_agri_turnover_excluded_from_art310
-    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < roSmeCeilingBani) :
+    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < art310SmeCeilingBani) :
     ∃ r, evalArt315s1EligibilityAndDualActivity
       { evalDate := { y := 2026, m := 5, d := 15 }
         legalForm := .pfa
@@ -1157,13 +1335,13 @@ theorem art315s1_4c_agri_turnover_excluded_from_art310
       r.art310RelevantTurnoverBani = some otherTurnover ∧
       r.mustRegisterNormalArt316 = some false := by
   have hVal : validDate 2026 5 15 = true := by decide
-  have hNotGt : ¬ (roSmeCeilingBani < otherTurnover) := by omega
-  have hNe : (otherTurnover == roSmeCeilingBani) = false := by
-    have : otherTurnover ≠ roSmeCeilingBani := by omega
+  have hNotGt : ¬ (art310SmeCeilingBani < otherTurnover) := by omega
+  have hNe : (otherTurnover == art310SmeCeilingBani) = false := by
+    have : otherTurnover ≠ art310SmeCeilingBani := by omega
     simp [this]
   unfold evalArt315s1EligibilityAndDualActivity
-  simp [CivilDate.valid, hVal, FarmerLegalForm.isEligibleArt315_1, art310Ceiling395kEffectiveDay,
-        CivilDate.day, ymd, hNotGt, hNe, farmerFlatRatePct, vatRateMinValidDay,
+  simp [VATSpecial_Gold.CivilDate.valid, hVal, VATSpecial_Gold.FarmerLegalForm.isEligibleArt315_1, art310Ceiling395kEffectiveDay,
+        VATSpecial_Gold.CivilDate.day, ymd, hNotGt, hNe, VATSpecial_Gold.farmerFlatRatePct, VATSpecial_Gold.vatRateMinValidDay,
         RoFiscal.Parameters.Vat.standardVatRate]
 
 /-- **Universal `HG pct. 87^1(15)` Supply-Day Buyer-Recovery Gate Invariant**:
@@ -1189,23 +1367,23 @@ theorem art315s1_17_18_requires_register_enrolment_on_supply_day
   have hVal : validDate 2026 6 10 = true := by decide
   unfold evalArt315s1CompensationInvoiceAndBuyer buyerQualifiesForCompensation315_1_3
     evalBuyerSeparateRecordsArt315_1_6
-  have hCov : ¬ (({ y := 2026, m := 6, d := 10 } : CivilDate).day < vatRateMinValidDay) := by decide +kernel
+  have hCov : ¬ (({ y := 2026, m := 6, d := 10 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay) := by decide +kernel
   cases invListed with
-  | none => simp [CivilDate.valid, hVal, hCov, farmerFlatRatePct]
-  | some b => cases b <;> simp [CivilDate.valid, hVal, hCov, farmerFlatRatePct]
+  | none => simp [VATSpecial_Gold.CivilDate.valid, hVal, hCov, VATSpecial_Gold.farmerFlatRatePct]
+  | some b => cases b <;> simp [VATSpecial_Gold.CivilDate.valid, hVal, hCov, VATSpecial_Gold.farmerFlatRatePct]
 
 /-- **Universal `Art. 315^1(15)` Re-Entry Consistency with `VATSpecial_Gold.evalFarmerMayRejoin`**:
     On standalone 2-year re-entry checks on any covered check day `rc ≥ regD`,
     `evalArt315s1ExitReentryAndDeregistration` matches `VATSpecial_Gold.evalFarmerMayRejoin` exactly
     (including blocking with `termFrom29February` on the 29-Feb leap-day seam). -/
 theorem art315s1_15_rejoin_consistent_with_vatspecial
-    (regD rc : CivilDate) (hRegV : regD.valid = true) (hRcV : rc.valid = true)
-    (hRc : ¬ rc.day < vatRateMinValidDay) (hOrd : regD.day ≤ rc.day) :
+    (regD rc : VATSpecial_Gold.CivilDate) (hRegV : regD.valid = true) (hRcV : rc.valid = true)
+    (hRc : ¬ rc.day < VATSpecial_Gold.vatRateMinValidDay) (hOrd : regD.day ≤ rc.day) :
     evalArt315s1ExitReentryAndDeregistration
       { transitionKind := .voluntaryExitToNormalRegimeArt315_1_15
         priorOptNormalArt316RegistrationDate := some regD
         rejoinCheckDate := some rc } =
-    Core.Verdict.bind (evalFarmerMayRejoin regD rc) (fun mayRejoin =>
+    Core.Verdict.bind (VATSpecial_Gold.evalFarmerMayRejoin regD rc) (fun mayRejoin =>
       .value ⟨.reentryLockInCheckOnlyEvaluated, none, none, none, none, some regD.day,
               none, none, some mayRejoin, none, none, none, none⟩) := by
   have hNotLt : ¬ (rc.day < regD.day) := Int.not_lt.mpr hOrd
@@ -1281,7 +1459,7 @@ theorem art315s1_statutory_boundaries_verified :
       { transitionKind := .voluntaryExitToNormalRegimeArt315_1_15,
         priorOptNormalArt316RegistrationDate := some { y := 2024, m := 2, d := 29 },
         rejoinCheckDate := some { y := 2026, m := 2, d := 28 } } =
-      .blocked (.unresolvedRef BlockId.termFrom29February) ∧
+      .blocked (.unresolvedRef VATSpecial_Gold.BlockId.termFrom29February) ∧
     -- 8. Art. 315^1(16): November 2026 communication -> nominal 2026-12-25, CPF Art. 155(2) effective 2026-12-21 (Mon)
     (match evalArt315s1ExitReentryAndDeregistration
       { transitionKind := .reentryOrSwitchToFarmerSchemeArt315_1_16,

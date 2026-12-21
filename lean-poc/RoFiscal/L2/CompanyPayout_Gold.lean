@@ -17,10 +17,6 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
 import RoFiscal.Oracles.ANAF
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
-import RoFiscal.L2.Dividend
-import RoFiscal.L2.Micro
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.Payroll_Gold
@@ -167,11 +163,11 @@ deriving DecidableEq, Repr
 
 /-- Round a nonnegative `Rat` half-up to the nearest `Nat` (for basis points, lei rounding, and display). -/
 def roundHalfUpNat (q : Rat) : Nat :=
-  if q ≤ 0 then 0 else (q + (1 : Rat) / 2).floor.toNat
+  Core.roundHalfUpNat q
 
 /-- Round a nonnegative `Rat` in bani half-up to whole lei (returned as exact bani, multiple of `100`). -/
 def roundHalfUpToLeuBani (qExactBani : Rat) : Rat :=
-  ((roundHalfUpNat (qExactBani / 100) * 100 : Nat) : Rat)
+  if qExactBani ≤ 0 then 0 else (Core.roundHalfUpRat qExactBani : Rat)
 
 /-- Round a nonnegative `Rat` in bani half-down (`Art. 66`: `≤ 50` bani -> floor, `> 50` bani -> ceil)
     to whole lei (returned as exact bani, multiple of `100`), matching `RoFiscal.Core.roundArt66HalfDownRat`. -/

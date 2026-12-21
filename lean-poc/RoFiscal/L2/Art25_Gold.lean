@@ -3,16 +3,15 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
 
 namespace RoFiscal.L2.Art25_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
 
 /-! ## 1. Provenance Pinning for All 18 Active Paragraphs of Article 25 -/
 
@@ -37,9 +36,261 @@ private def art25_gold_cites : List Cite := [
   { art := 2500, para := 1500, textSha := 0x310d806c706a9e3f63fcd2f8ec483c7d3274b9522442a462508b3314944b5e71 }  -- Art. 25(15)
 ]
 
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
 theorem art25_gold_cites_fresh :
     art25_gold_cites.all citeMatchesT02 = true := by
   decide +kernel
+
+/-! ## 1b. Core Art. 25 Caps, Protocol, Social, Assigned Receivables, NGO Dues & Sponsorship -/
+
+private def eurToLei (eurAmount : Rat) (rate : BnrRate) : Rat :=
+  eurAmount * ((rate.ron4 : Rat) / 10000)
+
+private theorem cappedList_le_raw (cap : Rat) : ∀ xs : List Rat,
+    (xs.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) cap)).sum ≤ (xs.map RatUtil.clampNonneg).sum
+  | [] => Rat.le_refl
+  | x :: rest => by
+      simp only [List.map_cons, List.sum_cons]
+      have h1 : RatUtil.minRat (RatUtil.clampNonneg x) cap ≤ RatUtil.clampNonneg x := RatUtil.minRat_le_left _ _
+      exact Rat.le_trans (Rat.add_le_add_right.mpr h1) (Rat.add_le_add_left.mpr (cappedList_le_raw cap rest))
+
+structure ProtocolResult where
+  statutoryBase : Rat
+  statutoryCap : Rat
+  deductible : Rat
+  nonDeductible : Rat
+deriving DecidableEq, Repr
+
+/-- `Art. 25(3) lit. a)`: Protocol expenses (`<= 2% * max(0, accountingProfit + citExpense + protocolExpense)`).
+    `protocolExpense` includes collected VAT on gifts exceeding 100 lei. -/
+def evalProtocol (accountingProfit citExpense protocolExpense : Rat) : ProtocolResult :=
+  let base := RatUtil.clampNonneg (accountingProfit + citExpense + protocolExpense)
+  let cap := (2 / 100 : Rat) * base
+  let raw := RatUtil.clampNonneg protocolExpense
+  let ded := RatUtil.minRat raw cap
+  { statutoryBase := base
+    statutoryCap := cap
+    deductible := ded
+    nonDeductible := raw - ded }
+
+theorem protocol_conservation_and_bounds (p t e : Rat) :
+    let r := evalProtocol p t e
+    r.deductible + r.nonDeductible = RatUtil.clampNonneg e ∧
+    0 ≤ r.deductible ∧ r.deductible ≤ r.statutoryCap ∧ 0 ≤ r.nonDeductible := by
+  dsimp only [evalProtocol]
+  refine ⟨by grind, RatUtil.minRat_nonneg (RatUtil.clampNonneg_nonneg _)
+    (Rat.mul_nonneg (by decide +kernel) (RatUtil.clampNonneg_nonneg _)), RatUtil.minRat_le_right _ _, ?_⟩
+  have h := RatUtil.minRat_le_left (RatUtil.clampNonneg e) ((2 / 100 : Rat) * RatUtil.clampNonneg (p + t + e))
+  grind
+
+def earlyEducationChildMonthCapLei : Rat := 1500
+def privateScholarshipCapLei : Rat := 1500
+
+structure SocialExpenseInput where
+  salaryExpenseFund : Rat
+  otherSocialExpenses : Rat
+  earlyEducationPerChildMonths : List Rat
+  privateScholarships : List Rat
+deriving DecidableEq, Repr
+
+structure SocialExpenseResult where
+  socialCap : Rat
+  eligibleBefore5PctCap : Rat
+  totalOutlay : Rat
+  deductible : Rat
+  nonDeductible : Rat
+deriving DecidableEq, Repr
+
+/-- `Art. 25(3) lit. b)` & `Art. 25(13)`: Combined 5% payroll social expense ceiling with
+    per-child-month `1,500 lei` early education cap and per-scholarship `1,500 lei` private scholarship cap. -/
+def evalSocialExpenseDeduction (inp : SocialExpenseInput) : SocialExpenseResult :=
+  let cap := (5 / 100 : Rat) * RatUtil.clampNonneg inp.salaryExpenseFund
+  let eligEdu := (inp.earlyEducationPerChildMonths.map fun x =>
+    RatUtil.minRat (RatUtil.clampNonneg x) earlyEducationChildMonthCapLei).sum
+  let eligSch := (inp.privateScholarships.map fun x =>
+    RatUtil.minRat (RatUtil.clampNonneg x) privateScholarshipCapLei).sum
+  let eligTotal := RatUtil.clampNonneg inp.otherSocialExpenses + eligEdu + eligSch
+  let rawTotal := RatUtil.clampNonneg inp.otherSocialExpenses +
+                  (inp.earlyEducationPerChildMonths.map RatUtil.clampNonneg).sum +
+                  (inp.privateScholarships.map RatUtil.clampNonneg).sum
+  let ded := RatUtil.minRat eligTotal cap
+  { socialCap := cap
+    eligibleBefore5PctCap := eligTotal
+    totalOutlay := rawTotal
+    deductible := ded
+    nonDeductible := rawTotal - ded }
+
+theorem social_conservation_and_bounds (inp : SocialExpenseInput) :
+    let r := evalSocialExpenseDeduction inp
+    r.deductible + r.nonDeductible = r.totalOutlay ∧
+    r.deductible ≤ r.socialCap ∧
+    0 ≤ r.nonDeductible := by
+  dsimp only [evalSocialExpenseDeduction]
+  refine ⟨by grind, RatUtil.minRat_le_right _ _, ?_⟩
+  have hEdu := cappedList_le_raw earlyEducationChildMonthCapLei inp.earlyEducationPerChildMonths
+  have hSch := cappedList_le_raw privateScholarshipCapLei inp.privateScholarships
+  apply RatUtil.sub_nonneg_of_le
+  refine Rat.le_trans (RatUtil.minRat_le_left _ _) ?_
+  grind
+
+def assignedReceivableDeductibleLoss (receivableValue assignmentPrice : Rat)
+    (isSovereignOrDebtInstrument : Bool) : Rat :=
+  let netLoss := RatUtil.clampNonneg (receivableValue - assignmentPrice)
+  if isSovereignOrDebtInstrument then netLoss else (30 / 100 : Rat) * netLoss
+
+def ngoDuesDeductible (duesLei : Rat) (bnr : BnrRate) : Rat :=
+  RatUtil.minRat (RatUtil.clampNonneg duesLei) (eurToLei 4000 bnr)
+
+/-- Named `FactKey` alias for missing ANAF Register of non-profit/cult entities status at sponsorship
+    contract date (`Art. 25(4) lit. i)` & `Art. 25(4^1)`, `T02` node `art = 2500, para = 401`). -/
+def fkAnafRegisterAtContractDate : FactKey := .historicalText 2500 401
+
+/-- Verbatim `Art. 25(4) lit. i)` & `lit. ț)` beneficiary classification:
+    ANAF Register enrollment at contract date is required ONLY for `.nonProfitOrCult`. -/
+inductive SponsorshipBeneficiaryKind where
+  | nonProfitOrCult
+  | publicInstitutionOrLibraryOrMecenat
+  | unicefOrSpecialIntlOrg
+deriving DecidableEq, Repr
+
+/-- Single sponsorship outlay (`Art. 25(4) lit. i)` or `lit. ț)`). -/
+structure SponsorshipItem where
+  sponsorshipAmount : Rat
+  beneficiaryKind : SponsorshipBeneficiaryKind
+  registeredInAnafAtContract : Option Bool
+deriving DecidableEq, Repr
+
+structure SponsorshipInput where
+  sponsorshipAmount : Rat
+  turnover : Rat
+  citBeforeCredit : Rat
+  beneficiaryKind : SponsorshipBeneficiaryKind
+  registeredInAnafAtContract : Option Bool
+deriving DecidableEq, Repr
+
+structure SponsorshipResult where
+  expenseDeductible : Rat
+  turnoverCap : Rat
+  citCap : Rat
+  statutoryCap : Rat
+  taxCredit : Rat
+  citAfterCredit : Rat
+  carryforward : Rat
+deriving DecidableEq, Repr
+
+def sponsorshipKnownEligible (it : SponsorshipItem) : Rat :=
+  let amt := RatUtil.clampNonneg it.sponsorshipAmount
+  match it.beneficiaryKind with
+  | .publicInstitutionOrLibraryOrMecenat | .unicefOrSpecialIntlOrg => amt
+  | .nonProfitOrCult =>
+      match it.registeredInAnafAtContract with
+      | some true => amt
+      | _ => 0
+
+def sponsorshipUnknownEligible (it : SponsorshipItem) : Rat :=
+  let amt := RatUtil.clampNonneg it.sponsorshipAmount
+  match it.beneficiaryKind, it.registeredInAnafAtContract with
+  | .nonProfitOrCult, none => amt
+  | _, _ => 0
+
+private theorem sponsorshipKnownEligible_bounds (it : SponsorshipItem) :
+    0 ≤ sponsorshipKnownEligible it ∧ sponsorshipKnownEligible it ≤ RatUtil.clampNonneg it.sponsorshipAmount := by
+  unfold sponsorshipKnownEligible
+  cases it.beneficiaryKind with
+  | publicInstitutionOrLibraryOrMecenat => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
+  | unicefOrSpecialIntlOrg => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
+  | nonProfitOrCult =>
+      cases it.registeredInAnafAtContract with
+      | none => exact ⟨Rat.le_refl, RatUtil.clampNonneg_nonneg _⟩
+      | some b =>
+          cases b with
+          | true => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
+          | false => exact ⟨Rat.le_refl, RatUtil.clampNonneg_nonneg _⟩
+
+private theorem sponsorshipKnownEligible_sum_bounds : ∀ items : List SponsorshipItem,
+    0 ≤ (items.map sponsorshipKnownEligible).sum ∧
+    (items.map sponsorshipKnownEligible).sum ≤ (items.map (fun it => RatUtil.clampNonneg it.sponsorshipAmount)).sum
+  | [] => ⟨Rat.le_refl, Rat.le_refl⟩
+  | it :: rest => by
+      simp only [List.map_cons, List.sum_cons]
+      have ⟨h0, hle⟩ := sponsorshipKnownEligible_bounds it
+      have ⟨hr0, hrle⟩ := sponsorshipKnownEligible_sum_bounds rest
+      exact ⟨Rat.add_nonneg h0 hr0,
+        Rat.le_trans (Rat.add_le_add_right.mpr hle) (Rat.add_le_add_left.mpr hrle)⟩
+
+/-- `Art. 25(4) lit. i), (4^1), lit. ț)` combined sponsorship tax credit evaluator across a list
+    of sponsorships: sums all eligible `lit. i)` (NGO/cult/public/mecenat) and `lit. ț)` (UNICEF /
+    special international organizations) outlays before applying the single cap
+    `min(0.75% * turnover, 20% * CIT)`. -/
+def evalSponsorships (turnover citBeforeCredit : Rat) (items : List SponsorshipItem) :
+    Verdict SponsorshipResult :=
+  let tCap := (75 / 10000 : Rat) * RatUtil.clampNonneg turnover
+  let cCap := (20 / 100 : Rat) * RatUtil.clampNonneg citBeforeCredit
+  let cap := RatUtil.minRat tCap cCap
+  let knownElig := (items.map sponsorshipKnownEligible).sum
+  let unknownElig := (items.map sponsorshipUnknownEligible).sum
+  let mkRes (credit : Rat) : SponsorshipResult :=
+    { expenseDeductible := 0, turnoverCap := tCap, citCap := cCap, statutoryCap := cap,
+      taxCredit := credit, citAfterCredit := RatUtil.clampNonneg citBeforeCredit - credit, carryforward := 0 }
+  if cap ≤ knownElig then
+    .value (mkRes cap)
+  else if 0 < unknownElig then
+    .blocked (.missing [fkAnafRegisterAtContractDate])
+  else
+    .value (mkRes (RatUtil.minRat knownElig cap))
+
+/-- Single-item convenience wrapper delegating to `evalSponsorships`. -/
+def evalSponsorship (inp : SponsorshipInput) : Verdict SponsorshipResult :=
+  evalSponsorships inp.turnover inp.citBeforeCredit
+    [{ sponsorshipAmount := inp.sponsorshipAmount
+       beneficiaryKind := inp.beneficiaryKind
+       registeredInAnafAtContract := inp.registeredInAnafAtContract }]
+
+theorem sponsorships_zero_expense_zero_carryforward_and_bounds (turnover citBeforeCredit : Rat)
+    (items : List SponsorshipItem) (r : SponsorshipResult)
+    (h : evalSponsorships turnover citBeforeCredit items = .value r) :
+    r.expenseDeductible = 0 ∧
+    r.carryforward = 0 ∧
+    r.taxCredit ≤ r.turnoverCap ∧
+    r.taxCredit ≤ r.citCap ∧
+    r.taxCredit ≤ (items.map (fun it => RatUtil.clampNonneg it.sponsorshipAmount)).sum := by
+  have ⟨_, hSumLe⟩ := sponsorshipKnownEligible_sum_bounds items
+  unfold evalSponsorships at h
+  dsimp only at h
+  split at h
+  · next hSat =>
+      injection h with heq; subst heq
+      exact ⟨rfl, rfl, RatUtil.minRat_le_left _ _, RatUtil.minRat_le_right _ _, Rat.le_trans hSat hSumLe⟩
+  · split at h
+    · contradiction
+    · injection h with heq; subst heq
+      exact ⟨rfl, rfl,
+        Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_left _ _),
+        Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _),
+        Rat.le_trans (RatUtil.minRat_le_left _ _) hSumLe⟩
+
+theorem sponsorship_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipInput)
+    (r : SponsorshipResult) (h : evalSponsorship inp = .value r) :
+    r.expenseDeductible = 0 ∧
+    r.carryforward = 0 ∧
+    r.taxCredit ≤ r.turnoverCap ∧
+    r.taxCredit ≤ r.citCap ∧
+    r.taxCredit ≤ RatUtil.clampNonneg inp.sponsorshipAmount := by
+  have hAll := sponsorships_zero_expense_zero_carryforward_and_bounds
+    inp.turnover inp.citBeforeCredit
+    [{ sponsorshipAmount := inp.sponsorshipAmount
+       beneficiaryKind := inp.beneficiaryKind
+       registeredInAnafAtContract := inp.registeredInAnafAtContract }] r h
+  simpa [Rat.add_zero] using hAll
 
 /-! ## 2. Salaries and Salary-Equivalent Expenses (`Art. 25(2)` & `HG 1/2016 Titlul II pct. 14`) -/
 
@@ -87,12 +338,12 @@ def evalArt25SalaryExpense (f : SalaryExpenseFacts) : SalaryExpenseResult :=
       match f.art25Exception with
       | .unknown => ⟨.needsEvidence, none, none⟩
       | .none =>
-          ⟨.fullyDeductible, f.expenseLei.map rNonNeg, f.expenseLei.map (fun _ => 0)⟩
+          ⟨.fullyDeductible, f.expenseLei.map RatUtil.clampNonneg, f.expenseLei.map (fun _ => 0)⟩
       | .para3SocialOrVouchers => ⟨.governedByPara3Limit, none, none⟩
       | .para4EquitySettled =>
-          ⟨.nonDeductiblePara4Q, f.expenseLei.map (fun _ => 0), f.expenseLei.map rNonNeg⟩
+          ⟨.nonDeductiblePara4Q, f.expenseLei.map (fun _ => 0), f.expenseLei.map RatUtil.clampNonneg⟩
       | .para4CashSettledUntaxedTitleIV =>
-          ⟨.nonDeductiblePara4R, f.expenseLei.map (fun _ => 0), f.expenseLei.map rNonNeg⟩
+          ⟨.nonDeductiblePara4R, f.expenseLei.map (fun _ => 0), f.expenseLei.map RatUtil.clampNonneg⟩
       | .para4ShareholderBenefit | .otherPara3Or4Rule =>
           ⟨.governedByPara3Or4Exception, none, none⟩
 
@@ -130,7 +381,7 @@ def evalArt25TeleworkExpense (f : TeleworkExpenseFacts) : TeleworkExpenseResult 
   | some false, _, _ | _, some false, _ | _, _, some false =>
       ⟨.outsideArt25Para2s1, none, none⟩
   | some true, some true, some true =>
-      ⟨.fullyDeductible, f.expenseLei.map rNonNeg, f.expenseLei.map (fun _ => 0)⟩
+      ⟨.fullyDeductible, f.expenseLei.map RatUtil.clampNonneg, f.expenseLei.map (fun _ => 0)⟩
   | _, _, _ =>
       ⟨.needsEvidence, none, none⟩
 
@@ -190,9 +441,9 @@ deriving DecidableEq, Repr
 
 private def applyMarginalSocialCap (salaryFund otherUsed itemRaw itemEligible : Rat) :
     Rat × Rat × Rat :=
-  let cap := (5 / 100 : Rat) * rNonNeg salaryFund
-  let remainingCap := rNonNeg (cap - rNonNeg otherUsed)
-  let ded := rMin itemEligible remainingCap
+  let cap := (5 / 100 : Rat) * RatUtil.clampNonneg salaryFund
+  let remainingCap := RatUtil.clampNonneg (cap - RatUtil.clampNonneg otherUsed)
+  let ded := RatUtil.minRat itemEligible remainingCap
   (cap, ded, itemRaw - ded)
 
 /-- `Art. 25(3) lit. b)` (pct. 1–4, including `pct. 3^1` + `Art. 76(4^1) lit. i)`) and `Art. 25(13)`:
@@ -200,8 +451,8 @@ private def applyMarginalSocialCap (salaryFund otherUsed itemRaw itemEligible : 
     EACH private scholarship individually at `1,500 lei` before applying the marginal 5% payroll
     social-expense ceiling. Never pools ceilings across children, months, or scholarships. -/
 def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityResult :=
-  let cap := (5 / 100 : Rat) * rNonNeg f.salaryExpenseFundLei
-  let raw := rNonNeg f.itemOutlayLei
+  let cap := (5 / 100 : Rat) * RatUtil.clampNonneg f.salaryExpenseFundLei
+  let raw := RatUtil.clampNonneg f.itemOutlayLei
   match f.category with
   | .nonSocialExpense =>
       ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw⟩
@@ -219,18 +470,18 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
       if f.earlyEduChildMonthOutlaysLei.isEmpty then
         ⟨.needsEvidence, cap, none, none, none⟩
       else
-        let eduRaw := (f.earlyEduChildMonthOutlaysLei.map rNonNeg).sum
+        let eduRaw := (f.earlyEduChildMonthOutlaysLei.map RatUtil.clampNonneg).sum
         let effUnitCap :=
           match f.earlyEduEmployerMonthlyLimitLei with
           | none => earlyEducationChildMonthCapLei
-          | some empLim => rMin (rNonNeg empLim) earlyEducationChildMonthCapLei
+          | some empLim => RatUtil.minRat (RatUtil.clampNonneg empLim) earlyEducationChildMonthCapLei
         let docsOk : Option Bool :=
           if f.earlyEduPaidDirectlyByEmployee then f.earlyEduEmployeeSupportingDocs else some true
         match f.earlyEduSingleParentSingleEmployer, f.earlyEduSwornDeclarationObtained, docsOk with
         | some false, _, _ | _, some false, _ | _, _, some false =>
             ⟨.ineligibleForSocialCap, cap, some 0, some 0, some eduRaw⟩
         | some true, some true, some true =>
-            let elig := (f.earlyEduChildMonthOutlaysLei.map (fun x => rMin (rNonNeg x) effUnitCap)).sum
+            let elig := (f.earlyEduChildMonthOutlaysLei.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) effUnitCap)).sum
             let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei eduRaw elig
             ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed⟩
         | _, _, _ => ⟨.needsEvidence, cap, none, none, none⟩
@@ -238,8 +489,8 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
       if f.privateScholarshipOutlaysLei.isEmpty then
         ⟨.needsEvidence, cap, none, none, none⟩
       else
-        let schRaw := (f.privateScholarshipOutlaysLei.map rNonNeg).sum
-        let elig := (f.privateScholarshipOutlaysLei.map (fun x => rMin (rNonNeg x) privateScholarshipCapLei)).sum
+        let schRaw := (f.privateScholarshipOutlaysLei.map RatUtil.clampNonneg).sum
+        let elig := (f.privateScholarshipOutlaysLei.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) privateScholarshipCapLei)).sum
         let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei schRaw elig
         ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed⟩
 
@@ -289,11 +540,11 @@ deriving DecidableEq, Repr
 def evalArt25LimitedNormsAndVouchers (c : LimitedNormExpenseCase) : LimitedNormResult :=
   match c with
   | .litA_protocolWithGiftVat profit cit baseProto giftVat =>
-      let totalProto := rNonNeg baseProto + rNonNeg giftVat
+      let totalProto := RatUtil.clampNonneg baseProto + RatUtil.clampNonneg giftVat
       let res := evalProtocol profit cit totalProto
       ⟨.calculated, some totalProto, some res.statutoryCap, some res.deductible, some res.nonDeductible⟩
   | .litC_mealTicketsAndHolidayVouchers expense limOpt underLaw =>
-      let raw := rNonNeg expense
+      let raw := RatUtil.clampNonneg expense
       match underLaw with
       | some false => ⟨.outsideArt25Para3Limit, some raw, none, none, none⟩
       | none => ⟨.needsEvidence, some raw, none, none, none⟩
@@ -301,39 +552,39 @@ def evalArt25LimitedNormsAndVouchers (c : LimitedNormExpenseCase) : LimitedNormR
           match limOpt with
           | none => ⟨.needsEvidence, some raw, none, none, none⟩
           | some lim =>
-              let cap := rNonNeg lim
-              let ded := rMin raw cap
+              let cap := RatUtil.clampNonneg lim
+              let ded := RatUtil.minRat raw cap
               ⟨.calculated, some raw, some cap, some ded, some (raw - ded)⟩
   | .litD_shrinkagePerishablesHandling actual limOpt =>
-      let raw := rNonNeg actual
+      let raw := RatUtil.clampNonneg actual
       match limOpt with
       | none => ⟨.needsEvidence, some raw, none, none, none⟩
       | some lim =>
-          let cap := rNonNeg lim
-          let ded := rMin raw cap
+          let cap := RatUtil.clampNonneg lim
+          let ded := RatUtil.minRat raw cap
           ⟨.calculated, some raw, some cap, some ded, some (raw - ded)⟩
   | .litE_technologicalLosses actual normOpt =>
-      let raw := rNonNeg actual
+      let raw := RatUtil.clampNonneg actual
       match normOpt with
       | none => ⟨.needsEvidence, some raw, none, none, none⟩
       | some norm =>
-          let cap := rNonNeg norm
-          let ded := rMin raw cap
+          let cap := RatUtil.clampNonneg norm
+          let ded := RatUtil.minRat raw cap
           ⟨.calculated, some raw, some cap, some ded, some (raw - ded)⟩
   | .litF_electricityDistributionTechConsumption isDistOpt actual ownOpt anreOpt =>
-      let raw := rNonNeg actual
+      let raw := RatUtil.clampNonneg actual
       match isDistOpt with
       | some false => ⟨.outsideArt25Para3Limit, some raw, none, none, none⟩
       | none => ⟨.needsEvidence, some raw, none, none, none⟩
       | some true =>
           match ownOpt, anreOpt with
           | some ownNorm, _ =>
-              let cap := rNonNeg ownNorm
-              let ded := rMin raw cap
+              let cap := RatUtil.clampNonneg ownNorm
+              let ded := RatUtil.minRat raw cap
               ⟨.calculated, some raw, some cap, some ded, some (raw - ded)⟩
           | none, some anreNorm =>
-              let cap := rNonNeg anreNorm
-              let ded := rMin raw cap
+              let cap := RatUtil.clampNonneg anreNorm
+              let ded := RatUtil.minRat raw cap
               ⟨.calculated, some raw, some cap, some ded, some (raw - ded)⟩
           | none, none => ⟨.needsEvidence, some raw, none, none, none⟩
 
@@ -386,7 +637,7 @@ deriving DecidableEq, Repr
 def evalArt25HousingAndPremises (c : PremisesExpenseCase) : PremisesExpenseResult :=
   match c with
   | .litJ_serviceHousing expense occOpt law114Opt totalOpt =>
-      let raw := rNonNeg expense
+      let raw := RatUtil.clampNonneg expense
       match occOpt with
       | some false => ⟨.outsideServiceHousingScope, some 0, some 0, some raw, some 0⟩
       | none => ⟨.needsEvidence, none, none, none, none⟩
@@ -397,15 +648,15 @@ def evalArt25HousingAndPremises (c : PremisesExpenseCase) : PremisesExpenseResul
                 ⟨.invalidAreaInput, none, none, none, none⟩
               else
                 let allowed := lawArea * (110 / 100 : Rat)
-                let share := rMin 1 (allowed / totalArea)
+                let share := RatUtil.minRat 1 (allowed / totalArea)
                 let ded := raw * share
-                let bareShare := rMin 1 (lawArea / totalArea)
+                let bareShare := RatUtil.minRat 1 (lawArea / totalArea)
                 let bareDed := raw * bareShare
                 let dec := if share == 1 then .fullyDeductible else .deductibleUnderRatioOrCap
                 ⟨dec, some share, some ded, some (raw - ded), some bareDed⟩
           | _, _ => ⟨.needsEvidence, none, none, none, none⟩
   | .litK_headquartersInPersonalResidence expense contractOpt totalOpt mixedOpt docsOpt =>
-      let raw := rNonNeg expense
+      let raw := RatUtil.clampNonneg expense
       match docsOpt with
       | some false => ⟨.undocumentedZeroDeduction, some 0, some 0, some raw, none⟩
       | none => ⟨.needsEvidence, none, none, none, none⟩
@@ -422,7 +673,7 @@ def evalArt25HousingAndPremises (c : PremisesExpenseCase) : PremisesExpenseResul
                 ⟨dec, some share, some ded, some (raw - ded), none⟩
           | _, _, _ => ⟨.needsEvidence, none, none, none, none⟩
   | .litK1_purchasedResidentialHeadquarters expense shareholderUseOpt exclusiveOpt =>
-      let raw := rNonNeg expense
+      let raw := RatUtil.clampNonneg expense
       match shareholderUseOpt with
       | some true =>
           ⟨.nonDeductibleShareholderBenefitPara4D, some 0, some 0, some raw, none⟩
@@ -437,7 +688,7 @@ def evalArt25HousingAndPremises (c : PremisesExpenseCase) : PremisesExpenseResul
 
 theorem premises_litK1_shareholder_always_zero (expense : Rat) (ex : Option Bool) :
     evalArt25HousingAndPremises (.litK1_purchasedResidentialHeadquarters expense (some true) ex) =
-      ⟨.nonDeductibleShareholderBenefitPara4D, some 0, some 0, some (rNonNeg expense), none⟩ := by
+      ⟨.nonDeductibleShareholderBenefitPara4D, some 0, some 0, some (RatUtil.clampNonneg expense), none⟩ := by
   rfl
 
 /-! ## 7. Non-Taxable Revenue Expense Allocation & IFRS FVOCI Reserves (`Art. 25(4) lit. e)` & `Art. 25(12^1)`) -/
@@ -500,9 +751,9 @@ def evalArt25NonTaxableExpenseAllocation (f : NonTaxableAllocationFacts) :
   match f.hasDistinctAccounting with
   | none => ⟨.needsEvidence, none, none, none, none, none⟩
   | some true =>
-      ⟨.directAttribution, some 0, some 0, some 1, some (rNonNeg f.directExpensesForNonTaxableLei), some 0⟩
+      ⟨.directAttribution, some 0, some 0, some 1, some (RatUtil.clampNonneg f.directExpensesForNonTaxableLei), some 0⟩
   | some false =>
-      let common := rNonNeg f.commonAndManagementExpensesLei
+      let common := RatUtil.clampNonneg f.commonAndManagementExpensesLei
       match f.allocationMethod with
       | .rationalAllocationShare =>
           match f.rationalShare with
@@ -515,7 +766,7 @@ def evalArt25NonTaxableExpenseAllocation (f : NonTaxableAllocationFacts) :
                 let nonDed := common * w
                 ⟨.rationalAllocationApplied, some 0, some 0, some w, some nonDed, some (common - nonDed)⟩
       | .proportionalRevenueWeight =>
-          let fvociRaw := rNonNeg f.ifrsFvociReserveCreditOnDisposalLei
+          let fvociRaw := RatUtil.clampNonneg f.ifrsFvociReserveCreditOnDisposalLei
           let needsFvociCheck :=
             f.ifrsTaxpayer && f.irrevocableFvociParticipationsOption &&
             f.participationsSoldOrAssigned && decide (0 < fvociRaw)
@@ -532,9 +783,9 @@ def evalArt25NonTaxableExpenseAllocation (f : NonTaxableAllocationFacts) :
           | none => ⟨.needsEvidence, none, none, none, none, none⟩
           | some (false, _, _) => ⟨.invalidShareOrRevenues, none, none, none, none, none⟩
           | some (true, fvociNum, fvociDen) =>
-              let allocNonTax := rNonNeg f.allocableNonTaxableRevenuesLei
-              let totalRev := rNonNeg f.totalBookedRevenuesLei
-              let exclRev := rNonNeg f.excludedArt23DEFGLMORevenuesLei
+              let allocNonTax := RatUtil.clampNonneg f.allocableNonTaxableRevenuesLei
+              let totalRev := RatUtil.clampNonneg f.totalBookedRevenuesLei
+              let exclRev := RatUtil.clampNonneg f.excludedArt23DEFGLMORevenuesLei
               if totalRev < allocNonTax + exclRev then
                 ⟨.invalidShareOrRevenues, some fvociNum, some fvociDen, none, none, none⟩
               else
@@ -578,7 +829,7 @@ def evalArt25AssociationDues
     (relatedToActivity : Option Bool)
     (duesLei : Rat)
     (bnr : BnrRate) : AssociationDuesResult :=
-  let raw := rNonNeg duesLei
+  let raw := RatUtil.clampNonneg duesLei
   match recipient with
   | .chamberEmployerOrTradeUnionPara1 | .statutoryMandatoryDuesByLaw =>
       ⟨.fullyDeductiblePara1OrLaw, none, some raw, some 0⟩
@@ -588,7 +839,7 @@ def evalArt25AssociationDues
       | some false => ⟨.nonDeductibleUnrelatedToActivity, some 0, some 0, some raw⟩
       | some true =>
           let cap := eurToLei 4000 bnr
-          let ded := rMin raw cap
+          let ded := RatUtil.minRat raw cap
           ⟨.cappedAtEur4000LitK, some cap, some ded, some (raw - ded)⟩
 
 /-! ## 9. Sponsorship & UNICEF Profit-Tax Redirection (`Art. 25(4) lit. ț)` & `Art. 42(4)`) -/
@@ -652,14 +903,14 @@ def evalArt25SponsorshipRedirection (f : SponsorshipRedirectionFacts) :
     | none => none
     | some isOg26 =>
         let tRate : Rat := if isOg26 then (15 / 10000 : Rat) else (75 / 10000 : Rat)
-        let tCap := tRate * rNonNeg f.turnoverLei
-        let cCap := (20 / 100 : Rat) * rNonNeg f.citDueLei
-        let cap := rMin tCap cCap
+        let tCap := tRate * RatUtil.clampNonneg f.turnoverLei
+        let cCap := (20 / 100 : Rat) * RatUtil.clampNonneg f.citDueLei
+        let cap := RatUtil.minRat tCap cCap
         let used :=
-          rNonNeg f.priorCarryforwardAppliedLei +
-          rNonNeg f.directSponsorshipCreditUsedLei +
-          rNonNeg f.priorRedirectionFormsFiledLei
-        some (cap, rNonNeg (cap - used))
+          RatUtil.clampNonneg f.priorCarryforwardAppliedLei +
+          RatUtil.clampNonneg f.directSponsorshipCreditUsedLei +
+          RatUtil.clampNonneg f.priorRedirectionFormsFiledLei
+        some (cap, RatUtil.clampNonneg (cap - used))
   let capOpt := capAndMax.map Prod.fst
   let maxOpt := capAndMax.map Prod.snd
   if f.owesMinimumTurnoverTaxImcaArt18s1 == some true then
@@ -676,7 +927,7 @@ def evalArt25SponsorshipRedirection (f : SponsorshipRedirectionFacts) :
         if maxRedir == 0 then
           ⟨.noUnusedCapRemaining, some cap, some 0, some 0, needReg⟩
         else
-          ⟨.redirectionPermitted, some cap, some maxRedir, some (rMin (rNonNeg f.requestedRedirectionLei) maxRedir), needReg⟩
+          ⟨.redirectionPermitted, some cap, some maxRedir, some (RatUtil.minRat (RatUtil.clampNonneg f.requestedRedirectionLei) maxRedir), needReg⟩
     | _, _, _, _, _ =>
         ⟨.needsEvidence, capOpt, maxOpt, none, needReg⟩
 
@@ -731,7 +982,7 @@ deriving DecidableEq, Repr
     degraded inventory/depreciable fixed assets and related Title VII VAT are non-deductible
     unless one of the seven statutory exceptions (pct. 1–7) is satisfied. -/
 def evalArt25InventoryAndAssetLoss (f : InventoryLossFacts) : InventoryLossResult :=
-  let total := rNonNeg f.assetExpenseLei + rNonNeg f.relatedTitleVIIVatDueLei
+  let total := RatUtil.clampNonneg f.assetExpenseLei + RatUtil.clampNonneg f.relatedTitleVIIVatDueLei
   match f.isImputable with
   | none => ⟨.needsEvidence, total, none, none⟩
   | some true => ⟨.outsideLitCImputableLoss, total, none, none⟩
@@ -789,8 +1040,8 @@ deriving DecidableEq, Repr
     confirmation alone is insufficient — implementation (`punerea în aplicare`) of the confirmed
     reorganization plan is required. -/
 def evalArt25ReceivableWriteOff (f : ReceivableWriteOffFacts) : ReceivableWriteOffResult :=
-  let loss := rNonNeg f.writeOffLossLei
-  let covered := rMin loss (rNonNeg f.art26DeductibleProvisionLei)
+  let loss := RatUtil.clampNonneg f.writeOffLossLei
+  let covered := RatUtil.minRat loss (RatUtil.clampNonneg f.art26DeductibleProvisionLei)
   let uncovered := loss - covered
   if uncovered == 0 then
     ⟨.fullyDeductibleCoveredByProvisionOrException, covered, 0, some loss, some 0⟩
@@ -818,10 +1069,10 @@ def evalArt25ReceivableWriteOff (f : ReceivableWriteOffFacts) : ReceivableWriteO
 theorem writeoff_conservation (f : ReceivableWriteOffFacts) (d n : Rat)
     (h1 : (evalArt25ReceivableWriteOff f).deductibleLei = some d)
     (h2 : (evalArt25ReceivableWriteOff f).nonDeductibleLei = some n) :
-    d + n = rNonNeg f.writeOffLossLei := by
+    d + n = RatUtil.clampNonneg f.writeOffLossLei := by
   unfold evalArt25ReceivableWriteOff at h1 h2
   dsimp only at h1 h2
-  by_cases h0 : (rNonNeg f.writeOffLossLei - rMin (rNonNeg f.writeOffLossLei) (rNonNeg f.art26DeductibleProvisionLei) == 0) = true
+  by_cases h0 : (RatUtil.clampNonneg f.writeOffLossLei - RatUtil.minRat (RatUtil.clampNonneg f.writeOffLossLei) (RatUtil.clampNonneg f.art26DeductibleProvisionLei) == 0) = true
   · simp [h0] at h1 h2
     subst h1; subst h2; grind
   · simp [h0] at h1 h2
@@ -885,7 +1136,7 @@ deriving DecidableEq, Repr
     for open-textured `Art. 11(3)` artificiality (`lit. f)`) and economic purpose (`lit. f^1)`). -/
 def evalArt25NonDeductibleCategory (c : NonDeductibleCategoryCase) (expenseLei : Rat) :
     NonDeductibleCategoryResult :=
-  let raw := rNonNeg expenseLei
+  let raw := RatUtil.clampNonneg expenseLei
   match c with
   | .litA_ownForeignUnwithheldOrDeferredProfitTax
   | .litLtoO_revaluationOrIfrsFairValue _
@@ -1096,14 +1347,14 @@ def evalArt25SpecialStateEntities (c : SpecialStateEntityCase) (expenseLei : Opt
          curOrCapOpt == some false || kind == .unrelatedExpense then
         ⟨.outsideArt25Para5Or6, none, none⟩
       else if isRaOpt == some true && inAdminOpt == some true && curOrCapOpt == some true then
-        ⟨.fullyDeductible, expenseLei.map rNonNeg, expenseLei.map (fun _ => 0)⟩
+        ⟨.fullyDeductible, expenseLei.map RatUtil.clampNonneg, expenseLei.map (fun _ => 0)⟩
       else
         ⟨.needsEvidence, none, none⟩
   | .para6_imprimeriaNationala isImpOpt docKind legalOpt =>
       if isImpOpt == some false || docKind == .otherDocument || legalOpt == some false then
         ⟨.outsideArt25Para5Or6, none, none⟩
       else if isImpOpt == some true && legalOpt == some true then
-        ⟨.fullyDeductible, expenseLei.map rNonNeg, expenseLei.map (fun _ => 0)⟩
+        ⟨.fullyDeductible, expenseLei.map RatUtil.clampNonneg, expenseLei.map (fun _ => 0)⟩
       else
         ⟨.needsEvidence, none, none⟩
 
@@ -1174,7 +1425,7 @@ def evalArt25PublicDomainAssetExpense (f : PublicDomainExpenseFacts) : PublicDom
   else if f.isEconomicOperator == some true && tangibleCheck == some true &&
           ownerOk == some true && titleOk == some true &&
           f.requestedByOwningInstitutionHead == some true then
-    ⟨.fullyDeductible, f.expenseLei.map rNonNeg, f.expenseLei.map (fun _ => 0)⟩
+    ⟨.fullyDeductible, f.expenseLei.map RatUtil.clampNonneg, f.expenseLei.map (fun _ => 0)⟩
   else
     ⟨.needsEvidence, none, none⟩
 
@@ -1215,7 +1466,7 @@ def evalArt25VocationalDualEducation (f : VocationalEducationFacts) : Vocational
     ⟨.outsideArt25Para9, none, none⟩
   else if f.forOrganizingAndConducting == some true &&
           f.compliantWithNationalEducationLaw == some true then
-    ⟨.fullyDeductible, f.expenseLei.map rNonNeg, f.expenseLei.map (fun _ => 0)⟩
+    ⟨.fullyDeductible, f.expenseLei.map RatUtil.clampNonneg, f.expenseLei.map (fun _ => 0)⟩
   else
     ⟨.needsEvidence, none, none⟩
 
@@ -1282,16 +1533,16 @@ def evalArt25ReceivableAssignment (f : ReceivableAssignmentFacts) : ReceivableAs
     | .governmentSecurities | .bonds | .otherDebtInstrument => f.confersContractualRightToCash
   let ordinaryBasisOpt : Option Rat :=
     match f.assignorRole with
-    | .originalCreditor => f.receivableValueLei.map rNonNeg
-    | .subsequentAssignee => f.acquisitionCostLei.map rNonNeg
+    | .originalCreditor => f.receivableValueLei.map RatUtil.clampNonneg
+    | .subsequentAssignee => f.acquisitionCostLei.map RatUtil.clampNonneg
   match para11Eligible with
   | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
   | some true =>
       match ordinaryBasisOpt with
       | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
       | some basis =>
-          let netLoss := rNonNeg (basis - rNonNeg f.assignmentPriceLei)
-          let otherExp := rNonNeg f.otherAssignmentExpensesLei
+          let netLoss := RatUtil.clampNonneg (basis - RatUtil.clampNonneg f.assignmentPriceLei)
+          let otherExp := RatUtil.clampNonneg f.otherAssignmentExpensesLei
           ⟨.para11FullDebtInstrumentDeduction, some basis, some netLoss, none,
             some netLoss, some 0, none, some otherExp⟩
   | some false =>
@@ -1300,18 +1551,18 @@ def evalArt25ReceivableAssignment (f : ReceivableAssignmentFacts) : ReceivableAs
         | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
         | some true =>
             -- Art. 25(10) sentence 3: alienated receivable value; leave netLossLei = none!
-            match f.receivableValueLei.map rNonNeg with
+            match f.receivableValueLei.map RatUtil.clampNonneg with
             | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
             | some alienatedVal =>
-                let signedDiff := alienatedVal - rNonNeg f.assignmentPriceLei
-                let revLike := (70 / 100 : Rat) * rNonNeg signedDiff
+                let signedDiff := alienatedVal - RatUtil.clampNonneg f.assignmentPriceLei
+                let revLike := (70 / 100 : Rat) * RatUtil.clampNonneg signedDiff
                 ⟨.para10CreditInstitution70PctRevenueLike, some alienatedVal, none, some signedDiff,
                   none, none, some revLike, none⟩
         | some false =>
             match ordinaryBasisOpt with
             | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
             | some basis =>
-                let netLoss := rNonNeg (basis - rNonNeg f.assignmentPriceLei)
+                let netLoss := RatUtil.clampNonneg (basis - RatUtil.clampNonneg f.assignmentPriceLei)
                 let ded := (30 / 100 : Rat) * netLoss
                 ⟨.para10Standard30PctLossCap, some basis, some netLoss, none,
                   some ded, some (netLoss - ded), none, none⟩
@@ -1319,7 +1570,7 @@ def evalArt25ReceivableAssignment (f : ReceivableAssignmentFacts) : ReceivableAs
         match ordinaryBasisOpt with
         | none => ⟨.needsEvidence, none, none, none, none, none, none, none⟩
         | some basis =>
-            let netLoss := rNonNeg (basis - rNonNeg f.assignmentPriceLei)
+            let netLoss := RatUtil.clampNonneg (basis - RatUtil.clampNonneg f.assignmentPriceLei)
             let ded := (30 / 100 : Rat) * netLoss
             ⟨.para10Standard30PctLossCap, some basis, some netLoss, none,
               some ded, some (netLoss - ded), none, none⟩
@@ -1409,14 +1660,14 @@ def evalArt25SponsorshipRefundRecapture (f : SponsorshipRefundFacts) : Sponsorsh
     | none => ⟨.needsEvidence, none, none⟩
     | some false => ⟨.noAdjustmentNotRefunded, some 0, some 0⟩
     | some true =>
-        let ref := rNonNeg f.amountRefundedLei
-        let cred := rNonNeg f.creditPreviouslyDeductedLei
+        let ref := RatUtil.clampNonneg f.amountRefundedLei
+        let cred := RatUtil.clampNonneg f.creditPreviouslyDeductedLei
         if ref == 0 || cred == 0 then
           ⟨.noPriorCreditToRecapture, some 0, some 0⟩
         else
           match f.attributablePriorCreditVerified with
           | some true =>
-              let adj := rMin ref cred
+              let adj := RatUtil.minRat ref cred
               if f.grantFiscalYear < f.refundFiscalYear then
                 ⟨.addAsCitDifferenceLaterYear, some adj, some 0⟩
               else
@@ -1474,7 +1725,7 @@ deriving DecidableEq, Repr
     eligible/documented category (from FY 2026 commencement / ongoing process), exclusion of
     listing-state-aid-eligible costs, and the 12-month OMF window for post-admission maintenance. -/
 def evalArt25IpoListingDeduction (f : IpoListingFacts) : IpoListingResult :=
-  let booked := rNonNeg f.bookedExpenseLei
+  let booked := RatUtil.clampNonneg f.bookedExpenseLei
   let venueOk := f.venueKind == .regulatedMarket || f.venueKind == .multilateralTradingFacility
   let stageOk :=
     f.stage == .admissionProcess || f.stage == .maintenanceFirstFiscalYearAfterAdmission

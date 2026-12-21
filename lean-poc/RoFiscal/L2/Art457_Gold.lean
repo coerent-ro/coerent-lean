@@ -2,12 +2,239 @@
 -- ABOUTME: Covers Art. 457(1)-(6^2) for FY 2026: council/CGMB rate authority and 457(1^1) omitted-year open question, HG 29/31 cumulative utilities and same-address rows E/F with HG 35 distinct section summing, Art. 457(3) predominant wall material and HG 32 evidence, Art. 457(4)-(5) section area summation and HG 34(2) 1.4 fallback guard, Art. 457(6)-(6^2) rank/zone coefficients, age brackets and major structural renovation reception with Jan 1 cutoff, and HG 11(n) 2-decimal intermediate truncation and whole-leu rounding.
 
 import RoFiscal.Core.Time
+import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art489_495s2_Gold
+import RoFiscal.L2.Art455_465_Gold
+import RoFiscal.Parameters.LocalTaxes
+import RoFiscal.Parameters.LocalTypes
+
+namespace RoFiscal.L2.TitleIX_X_Gold
+
+open RoFiscal.Core
+open RoFiscal.Corpus
+open RoFiscal.Parameters.LocalTaxes
+
+/-!
+## Shared `Art. 457` Locality Zone/Rank, Building Fabric, Age & PF Residential Evaluators
+
+Owned by `Art457_Gold`, kept in `namespace RoFiscal.L2.TitleIX_X_Gold` to preserve exact wire
+and catalog fully-qualified names.
+-/
+
+/-- Locality urban zone (`A–D`, `Art. 457(6)` and `Art. 465`). -/
+inductive LocalityZone where
+  | zoneA | zoneB | zoneC | zoneD
+deriving DecidableEq, Repr
+
+/-- Exact `Art. 457(6)` 24-cell zone/rank correction coefficient table (also incorporated by `Art. 465(7)`). -/
+def zoneCoeff457 (z : LocalityZone) (r : LocalityRank) : Rat :=
+  match z, r with
+  | .zoneA, .rank0   => 260 / 100
+  | .zoneA, .rankI   => 250 / 100
+  | .zoneA, .rankII  => 240 / 100
+  | .zoneA, .rankIII => 230 / 100
+  | .zoneA, .rankIV  => 110 / 100
+  | .zoneA, .rankV   => 105 / 100
+  | .zoneB, .rank0   => 250 / 100
+  | .zoneB, .rankI   => 240 / 100
+  | .zoneB, .rankII  => 230 / 100
+  | .zoneB, .rankIII => 220 / 100
+  | .zoneB, .rankIV  => 105 / 100
+  | .zoneB, .rankV   => 100 / 100
+  | .zoneC, .rank0   => 240 / 100
+  | .zoneC, .rankI   => 230 / 100
+  | .zoneC, .rankII  => 220 / 100
+  | .zoneC, .rankIII => 210 / 100
+  | .zoneC, .rankIV  => 100 / 100
+  | .zoneC, .rankV   =>  95 / 100
+  | .zoneD, .rank0   => 230 / 100
+  | .zoneD, .rankI   => 220 / 100
+  | .zoneD, .rankII  => 210 / 100
+  | .zoneD, .rankIII => 200 / 100
+  | .zoneD, .rankIV  =>  95 / 100
+  | .zoneD, .rankV   =>  90 / 100
+
+theorem zoneCoeff457_bounds (z : LocalityZone) (r : LocalityRank) :
+    (90 / 100 : Rat) ≤ zoneCoeff457 z r ∧ zoneCoeff457 z r ≤ 260 / 100 := by
+  cases z <;> cases r <;> decide +kernel
+
+/-- Building structural fabric (`Art. 457(2)` types A–D). -/
+inductive BuildingFabric where
+  | typeA   -- Concrete frame / exterior walls of burnt brick or thermally/chemically treated materials
+  | typeB   -- Exterior walls of wood, natural stone, unburnt brick, cob or untreated materials
+  | typeC   -- Annex building with concrete frame / burnt brick / treated materials
+  | typeD   -- Annex building with wood, natural stone, unburnt brick, cob or untreated materials
+deriving DecidableEq, Repr
+
+/-- Room level factor (`Art. 457(2)` last rows: 100% ordinary, 75% basement/attic dwelling, 50% other). -/
+inductive RoomLevel where
+  | ordinary
+  | basementAtticDwelling
+  | basementAtticOther
+deriving DecidableEq, Repr
+
+/-- Building surface input (`Art. 457(4)–(5)`): gross floor area, or usable area × `1.4`. -/
+inductive FloorAreaInput where
+  | builtSqm (m2 : Rat)
+  | usefulSqm (m2 : Rat)
+deriving DecidableEq, Repr
+
+/-- Exact 2026 `Art. 457(2)` unit taxable values (lei/sqm) for PF residential buildings (`Legea 239/2025`). -/
+def unitValue457 (f : BuildingFabric) (allUtilities : Bool) : Rat :=
+  match f, allUtilities with
+  | .typeA, true  => 2677
+  | .typeA, false => 1606
+  | .typeB, true  =>  803
+  | .typeB, false =>  535
+  | .typeC, true  =>  535
+  | .typeC, false =>  469
+  | .typeD, true  =>  335
+  | .typeD, false =>  201
+
+/-- Room level multiplier (`Art. 457(2)`). -/
+def roomFactor457 : RoomLevel → Rat
+  | .ordinary              => 1
+  | .basementAtticDwelling => 3 / 4
+  | .basementAtticOther    => 1 / 2
+
+/-- Gross floor surface in sqm (`Art. 457(4)–(5)`). -/
+def surfaceSqm457 : FloorAreaInput → Rat
+  | .builtSqm m2  => m2
+  | .usefulSqm m2 => m2 * (14 / 10)
+
+/-- `Art. 457(6^2)` major structural renovation completion-year update (`D02` fix):
+    - Rejects negative before/after values or `renovationYear < builtYear` as `.conflict 45762 45762`
+    - Blocks `major && before == 0` as `.disputed 45762` (cannot establish ≥ 50% value increase)
+    - Updates completion year to `renovationYear` iff `major && before * 3 ≤ after * 2` (i.e. `after ≥ 1.5 * before`). -/
+def evalEffectiveCompletionYear457 (builtYear renovationYear : Nat) (isMajorRenovation : Bool)
+    (valueBefore valueAfter : Rat) : Verdict Nat :=
+  if valueBefore < 0 || valueAfter < 0 || renovationYear < builtYear then
+    .blocked (.conflict 45762 45762)
+  else if isMajorRenovation && valueBefore == 0 then
+    .blocked (.disputed 45762)
+  else
+    .value (if isMajorRenovation && valueBefore * 3 ≤ valueAfter * 2 then renovationYear else builtYear)
+
+/-- `Art. 457(6^1)` building age multiplier restored for 2026 by `OUG 9/2026 Art. VII`:
+    - `age > 100`: `25%` reduction (`3 / 4`)
+    - `50 ≤ age ≤ 100`: `15%` reduction (`85 / 100`)
+    - `age < 50`: `0%` reduction (`1`). -/
+def ageMultiplier457 (refYear effCompletionYear : Nat) : Rat :=
+  let age := refYear - effCompletionYear
+  if age > 100 then 3 / 4
+  else if age ≥ 50 then 85 / 100
+  else 1
+
+/-- **U01 (`Art. 457(6^1)`)**: Building age multiplier lies in `[3/4, 1]` for all years. -/
+theorem ageMultiplier457_bounds (refYear effYear : Nat) :
+    (3 / 4 : Rat) ≤ ageMultiplier457 refYear effYear ∧ ageMultiplier457 refYear effYear ≤ 1 := by
+  unfold ageMultiplier457
+  by_cases h1 : refYear - effYear > 100
+  · simp [h1]; decide +kernel
+  · by_cases h2 : refYear - effYear ≥ 50
+    · simp [h1, h2]; decide +kernel
+    · simp [h1, h2]; decide +kernel
+
+/-- Input for computing a PF residential building's `Art. 457` taxable base. -/
+structure Building457Input where
+  fabric           : BuildingFabric
+  allUtilities     : Bool
+  level            : RoomLevel := .ordinary
+  floorArea        : FloorAreaInput
+  zone             : LocalityZone
+  rank             : LocalityRank
+  refYear          : Nat := 2026
+  effectiveYear    : Nat
+  relief           : BuildingRelief456 := .none
+  disabilityTiming : Option DisabilityTiming := none
+  exemptionDocuments : ExemptionDocuments := {}
+deriving DecidableEq, Repr
+
+/-- Exact `Art. 457(2)–(6^1)` taxable base in lei for a fiscal year whose unit values are those of the Code
+    (`evalCodeAmountsYear`), guarding negative area, `effectiveYear = 0`, and `effectiveYear > refYear`
+    (`D02` fix!). -/
+def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
+  Core.Verdict.bind (evalCodeAmountsYear b.refYear) fun _ =>
+    let m := surfaceSqm457 b.floorArea
+    if m < 0 || b.effectiveYear == 0 || b.effectiveYear > b.refYear then
+      .blocked (.conflict 457 457)
+    else
+      .value (m * unitValue457 b.fabric b.allUtilities *
+              zoneCoeff457 b.zone b.rank *
+              roomFactor457 b.level *
+              ageMultiplier457 b.refYear b.effectiveYear)
+
+/-- **U02 (`Art. 457(2)-(6^1)`)**: For every valid 2026 residential building (`refYear = 2026`, `area ≥ 0`,
+    `0 < effYear ≤ 2026`), `evalResidentialBase457` produces a non-negative taxable value. -/
+theorem residentialBase457_nonneg (b : Building457Input)
+    (hy2026 : b.refYear = 2026)
+    (harea : 0 ≤ surfaceSqm457 b.floorArea)
+    (hy0 : 0 < b.effectiveYear) (hy : b.effectiveYear ≤ b.refYear) :
+    ∃ v : Rat, evalResidentialBase457 b = .value v ∧ 0 ≤ v := by
+  have hna : ¬(surfaceSqm457 b.floorArea < 0) := Rat.not_lt.mpr harea
+  have hne0 : (b.effectiveYear == 0) = false := beq_false_of_ne (by omega)
+  have hu : 0 ≤ unitValue457 b.fabric b.allUtilities := by cases b.fabric <;> cases b.allUtilities <;> decide +kernel
+  have hzc : 0 ≤ zoneCoeff457 b.zone b.rank :=
+    Rat.le_trans (by decide +kernel : (0 : Rat) ≤ 90 / 100) (zoneCoeff457_bounds b.zone b.rank).1
+  have hrf : 0 ≤ roomFactor457 b.level := by cases b.level <;> decide +kernel
+  have ham : 0 ≤ ageMultiplier457 b.refYear b.effectiveYear :=
+    Rat.le_trans (by decide +kernel : (0 : Rat) ≤ 3 / 4) (ageMultiplier457_bounds b.refYear b.effectiveYear).1
+  refine ⟨_, ?_, Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg harea hu) hzc) hrf) ham⟩
+  unfold evalResidentialBase457
+  have hng26 : ¬(b.effectiveYear > 2026) := by omega
+  simp [hy2026, first_covered_year_keeps_code_amounts, Core.Verdict.bind, hna, hne0, hng26]
+
+/-- Exact (pre-rounding) `Art. 457` PF residential building tax in lei (given `base ≥ 0`,
+    `relief`, `CouncilRate`, `refYear`, and `disabilityTiming`). Short-circuits `0%` exemptions without requiring
+    council rates, blocks a year before `firstCoveredTaxYear`, enforces the rate floor (`D01` fix!),
+    applies `OUG 9/2026` + `OUG 17/2026 Art. XVII` monthly disability proration (`B6` fix!), and adds the
+    supplementary rate of the council for the year (`evalCouncilSupplement`). -/
+def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
+    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  else if base < 0 then .blocked (.conflict 457 457)
+  else
+    Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming documents) fun mult =>
+      if mult == 0 then .value 0
+      else Core.Verdict.bind (validateBuildingRate true true c refYear) fun r =>
+        Core.Verdict.bind (evalCouncilSupplement refYear councilSupplement) fun supplement =>
+          .value (applyCouncilSupplement (base * r * mult) supplement)
+
+/-- Whole-leu rounded (`HG 1/2016 pct. 11 lit. n)`, `B1` fix!) `Art. 457` PF residential building tax
+    from an already computed `base ≥ 0`. -/
+def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
+    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  Core.Verdict.bind
+    (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents)
+    fun exact => .value (roundHalfUpLei exact : Rat)
+
+/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`.
+    An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
+    before any amount of the year is read. -/
+def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  if b.refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  else if b.relief == .exemptArt456_1 then withExemptionDocuments b.refYear b.exemptionDocuments (.value 0)
+  else Core.Verdict.bind (evalResidentialBase457 b) fun base =>
+    evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
+
+/-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
+def evalBuildingTaxResPF (b : Building457Input) (c : CouncilRate)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxResPFExact b c councilSupplement) fun exact =>
+    .value (roundHalfUpLei exact : Rat)
+
+end RoFiscal.L2.TitleIX_X_Gold
 
 namespace RoFiscal.L2.Art457_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
+open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.Parameters.LocalTaxes (buildingRateFloorYear)
 
 /-!
@@ -102,7 +329,7 @@ deriving DecidableEq, Repr
     (`none` when no wall materials are supplied or when exterior wall shares tie across classes on a
     reinforced-concrete-frame building), never mislabeling wood/untreated infill walls as `treatedOrConcrete`. -/
 structure Art457PredominantFabricResult where
-  buildingFabric : BuildingFabric
+  buildingFabric : TitleIX_X_Gold.BuildingFabric
   predominantClass : Option Art457MaterialClass
   classifiedByReinforcedConcreteFrame : Bool
   maxMaterialShare : Rat
@@ -137,7 +364,7 @@ private def aggregateWallShares :
       go entries [] 0
 
 private def fabricForCategoryAndClass (cat : Art457BuildingCategory)
-    (cls : Art457MaterialClass) : BuildingFabric :=
+    (cls : Art457MaterialClass) : TitleIX_X_Gold.BuildingFabric :=
   match cat, cls with
   | .mainResidentialBuilding, .treatedOrConcrete => .typeA
   | .mainResidentialBuilding, .untreatedNatural  => .typeB
@@ -166,13 +393,13 @@ def evalArt457PredominantBuildingFabric
         match wallMaterials with
         | [] =>
             .value ⟨fab, none, true, 0, 0, 0,
-              unitValue457 fab true, unitValue457 fab false⟩
+              TitleIX_X_Gold.unitValue457 fab true, TitleIX_X_Gold.unitValue457 fab false⟩
         | _ =>
             Core.Verdict.bind (aggregateWallShares wallMaterials) fun (grouped, totalW) =>
               match grouped with
               | [] =>
                   .value ⟨fab, none, true, 0, 0, 0,
-                    unitValue457 fab true, unitValue457 fab false⟩
+                    TitleIX_X_Gold.unitValue457 fab true, TitleIX_X_Gold.unitValue457 fab false⟩
               | (_, w0) :: _ =>
                   let maxW : Rat := grouped.foldl (fun best (_, w) => if best < w then w else best) w0
                   let hasTreatedMax : Bool :=
@@ -184,7 +411,7 @@ def evalArt457PredominantBuildingFabric
                     else if hasTreatedMax then some .treatedOrConcrete
                     else some .untreatedNatural
                   .value ⟨fab, wallClassOpt, true, maxW, totalW, maxW / totalW,
-                    unitValue457 fab true, unitValue457 fab false⟩
+                    TitleIX_X_Gold.unitValue457 fab true, TitleIX_X_Gold.unitValue457 fab false⟩
       else
         Core.Verdict.bind (aggregateWallShares wallMaterials) fun (grouped, totalW) =>
           match grouped with
@@ -208,8 +435,8 @@ def evalArt457PredominantBuildingFabric
                   maxW,
                   totalW,
                   maxW / totalW,
-                  unitValue457 fab true,
-                  unitValue457 fab false
+                  TitleIX_X_Gold.unitValue457 fab true,
+                  TitleIX_X_Gold.unitValue457 fab false
                 ⟩
 
 /-!
@@ -520,8 +747,8 @@ def evalArt457EffectiveAge
     (refYear : Nat)
     (originalCompletionYear : Nat)
     (renovations : List Art457RenovationRecord) : Verdict Art457EffectiveAgeResult :=
-  if refYear < firstCoveredTaxYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if refYear < TitleIX_X_Gold.firstCoveredTaxYear then
+    .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
   else if originalCompletionYear == 0 || originalCompletionYear > refYear then
     .blocked (.conflict 45761 45761)
   else if originalCompletionYear == refYear then
@@ -664,7 +891,7 @@ def evalArt457RateAuthority
   if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
-    let floorApplies : Bool := firstCoveredTaxYear ≤ refYear
+    let floorApplies : Bool := TitleIX_X_Gold.firstCoveredTaxYear ≤ refYear
     let belowStatedFloor : Bool :=
       refYear != 2026 && floorApplies && (match adoptedRateOpt, prior2025RateOpt with
         | some r, some old => r < old
@@ -682,11 +909,11 @@ def evalArt457RateAuthority
     let resValidity := classifyResolutionValidity authOk councilDecisionAdopted
     let badCur : Bool :=
       match adoptedRateOpt with
-      | some r => r < rateResMin || rateResMax < r
+      | some r => r < TitleIX_X_Gold.rateResMin || TitleIX_X_Gold.rateResMax < r
       | none => false
     let badOld : Bool :=
       match prior2025RateOpt with
-      | some old => old < rateResMin || rateResMax < old
+      | some old => old < TitleIX_X_Gold.rateResMin || TitleIX_X_Gold.rateResMax < old
       | none => false
     if badCur then
       .blocked (.conflict 4571 4571)
@@ -759,7 +986,7 @@ deriving DecidableEq, Repr
 /-- Building structural fabric input: either direct `Art. 457(2)` type (`A`-`D`, checked against
     residential vs annex use) or frame/mixed exterior walls resolved via `Art. 457(2)-(3)` and `HG pct. 32`. -/
 inductive Art457FabricInput where
-  | directFabric (fabric : BuildingFabric)
+  | directFabric (fabric : TitleIX_X_Gold.BuildingFabric)
   | mixedExteriorWalls
       (hasReinforcedConcreteFrame : Bool)
       (evidenceSource : Art457WallEvidenceSource)
@@ -787,7 +1014,7 @@ private def evalCumulativeUtilities457 (u : Art457UtilitiesStatus) : Verdict Boo
     | _, _, _, _ => .blocked (.disputed 4572)
 
 private def resolveFabricForUse (use : Art457BuildingUse) (fi : Art457FabricInput) :
-    Verdict BuildingFabric :=
+    Verdict TitleIX_X_Gold.BuildingFabric :=
   match use, fi with
   | .residential, .directFabric f =>
       match f with
@@ -808,7 +1035,7 @@ private def resolveFabricForUse (use : Art457BuildingUse) (fi : Art457FabricInpu
 /-- `HG 1/2016 Titlul IX pct. 8(2)` & `pct. 33`: locality rank must be consistent with the
     administrative territory (`rank0` is reserved exclusively to Bucharest; communes use `rankIV`/`rankV`;
     towns use `rankIII` or `rankV` for belonging villages; municipalities use `rankI`/`rankII`/`rankV`). -/
-private def territoryRankConsistent (t : Art457BuildingTerritory) (r : LocalityRank) : Bool :=
+private def territoryRankConsistent (t : Art457BuildingTerritory) (r : TitleIX_X_Gold.LocalityRank) : Bool :=
   match t, r with
   | .bucharestSector _, .rank0 => true
   | .municipality, .rankI | .municipality, .rankII | .municipality, .rankV => true
@@ -820,7 +1047,7 @@ private def territoryRankConsistent (t : Art457BuildingTerritory) (r : LocalityR
     - Agricultural greenhouse/silo relief (`Art. 456(3)`) cannot apply to a residential dwelling
       (permitted for qualifying agricultural annexes such as grain cribs/silos in `Art. 453(c)` for FY 2026).
     - Domicile-only reductions (`Art. 456(2^4)-(2^6)`) cannot apply to a standalone annex outside the dwelling. -/
-private def reliefCompatibleWithUse (use : Art457BuildingUse) (rel : BuildingRelief456) : Bool :=
+private def reliefCompatibleWithUse (use : Art457BuildingUse) (rel : TitleIX_X_Gold.BuildingRelief456) : Bool :=
   match use, rel with
   | .residential, .greenhouseSilo _ => false
   | .annex, .apuseniOrDanubeDeltaDomicile
@@ -840,7 +1067,7 @@ deriving DecidableEq, Repr
 /-- Complete certified FY 2026 `Art. 457(1)-(6^2)` residential or annex building tax assessment. -/
 structure Art457ResidentialTaxResult where
   refYear : Nat
-  resolvedFabric : BuildingFabric
+  resolvedFabric : TitleIX_X_Gold.BuildingFabric
   allFourUtilitiesPresent : Bool
   unitValueLeiPerSqm : Rat
   areaMethod : Art457AreaMethod
@@ -898,20 +1125,20 @@ def evalArt457ResidentialTax
     (fabricInput : Art457FabricInput)
     (utilities : Art457UtilitiesStatus)
     (areaInput : Art457AreaInput)
-    (zone : LocalityZone)
-    (rank : LocalityRank)
+    (zone : TitleIX_X_Gold.LocalityZone)
+    (rank : TitleIX_X_Gold.LocalityRank)
     (originalCompletionYear : Nat)
     (renovations : List Art457RenovationRecord)
-    (relief : BuildingRelief456 := .none)
-    (disabilityTiming : Option DisabilityTiming := none)
+    (relief : TitleIX_X_Gold.BuildingRelief456 := .none)
+    (disabilityTiming : Option TitleIX_X_Gold.DisabilityTiming := none)
     (art489AdditionalRate : Rat := 0)
     (art489NeglectedRate : Rat := 0)
     (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings)
     (councilSupplement : Option Rate := none) :
     Verdict Art457ResidentialTaxResult :=
-  if refYear < firstCoveredTaxYear then
-    .blocked (.beforeCoverage firstCoveredDay)
-  else Core.Verdict.bind (evalCodeAmountsYear refYear) fun _ =>
+  if refYear < TitleIX_X_Gold.firstCoveredTaxYear then
+    .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
+  else Core.Verdict.bind (TitleIX_X_Gold.evalCodeAmountsYear refYear) fun _ =>
   if art489AdditionalRate < 0 || 1 < art489AdditionalRate then
     .blocked (.conflict 4892 4892)
   else if art489NeglectedRate < 0 || 5 < art489NeglectedRate then
@@ -935,9 +1162,9 @@ def evalArt457ResidentialTax
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
-                      Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
-                        let uVal := unitValue457 fab allUtil
-                        let zc := zoneCoeff457 zone rank
+                      Core.Verdict.bind (TitleIX_X_Gold.evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
+                        let uVal := TitleIX_X_Gold.unitValue457 fab allUtil
+                        let zc := TitleIX_X_Gold.zoneCoeff457 zone rank
                         let ordVal := areaRes.ordinaryGrossSqm * uVal * zc * ageRes.ageTaxableMultiplier
                         let rowEVal := areaRes.rowEDwellingGrossSqm * uVal * (3 / 4) * zc * ageRes.ageTaxableMultiplier
                         let rowFVal := areaRes.rowFOtherGrossSqm * uVal * (1 / 2) * zc * ageRes.ageTaxableMultiplier
@@ -972,15 +1199,15 @@ def evalArt457ResidentialTax
                                       councilDecisionAdopted adoptedRate prior2025Rate floorPolicy) fun rateRes =>
                                 match rateRes.effectiveAdoptedRate, rateRes.prior2025Rate, rateRes.rateFloorStatus with
                                 | some r, some old, some floorSt =>
-                                  Core.Verdict.bind (evalCouncilSupplement refYear councilSupplement) fun supplement =>
+                                  Core.Verdict.bind (TitleIX_X_Gold.evalCouncilSupplement refYear councilSupplement) fun supplement =>
                                     let calcTax (rate : Rat) : Rat × Int :=
                                       let ordTax := trunc2Lei (ordVal * rate * relMult)
                                       let rowETax := trunc2Lei (rowEVal * rate * relMult)
                                       let rowFTax := trunc2Lei (rowFVal * rate * relMult)
                                       let pre := ordTax + rowETax + rowFTax
-                                      let post := applyCouncilSupplement pre supplement *
+                                      let post := TitleIX_X_Gold.applyCouncilSupplement pre supplement *
                                         (1 + art489AdditionalRate) * (1 + art489NeglectedRate)
-                                      (pre, roundHalfUpLei post)
+                                      (pre, TitleIX_X_Gold.roundHalfUpLei post)
                                     let (pre489, taxLei) := calcTax r
                                     let out : Art457TaxOutcome :=
                                       match floorSt with
@@ -1190,7 +1417,7 @@ theorem art457_6_1_and_6_2_age_and_renovation_verified :
      | _ => false) = true ∧
     -- 2027: age on 1 January 2027, and the floor is the 2026 rate with no omitted year
     (match evalArt457EffectiveAge 2027 1977 [] with | .value r => r.ageTaxableMultiplier == 85 / 100 | _ => false) = true ∧
-    evalArt457EffectiveAge 2025 1977 [] = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt457EffectiveAge 2025 1977 [] = .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay) ∧
     (match evalArt457RateAuthority 2027 .municipality (some .localCouncil) (some true)
         (some (12 / 10000)) (some (12 / 10000)) with
      | .value r => r.refYear == 2027 && r.rateFloorStatus == some .compliantUnderBothReadings
@@ -1287,7 +1514,7 @@ theorem art457_1_authority_open_question_and_tax_verified :
      tax2027 2027 (some ⟨73, 1000, by decide⟩) = .value (.determinate 747) ∧
      tax2027 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
      tax2027 2028 none = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
-     tax2027 2025 none = .blocked (.beforeCoverage firstCoveredDay)) := by
+     tax2027 2025 none = .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)) := by
   decide +kernel
 
 end RoFiscal.L2.Art457_Gold

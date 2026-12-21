@@ -1,13 +1,34 @@
 -- ABOUTME: Implements Fiscal Code Articles 439, 445, 447, 448^1, 448^3, 449, and 450 (Title VIII — Non-harmonized excise scope, obligations, payment deadlines, warehouse exception, private individuals, and excise sanctions).
 -- ABOUTME: Pins every covered leaf to the official text and proves the sugar, deadline, 5-day notice, traveller, sanction and competence boundaries in the kernel.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T09
+import RoFiscal.L1.Resolve
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.TitleVIII_Gold
+
+open RoFiscal.Core
+
+/-- Validated civil calendar date (prevents invalid calendar dates such as Feb 30). -/
+structure CivilDate where
+  year : Nat
+  month : Nat
+  day : Nat
+  valid : validDate (year : Int) month day = true
+deriving DecidableEq, Repr
+
+def CivilDate.serial (d : CivilDate) : Day :=
+  ymd (d.year : Int) d.month d.day
+
+end RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art439_450_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-!
 # Fiscal Code Articles 439, 445, 447, 448^1, 448^3, 449, and 450 (Titlul VIII — Accize)
@@ -252,7 +273,7 @@ deriving DecidableEq, Repr
 
 structure Art445And447Facts where
   operationRole : Art445OperationRole
-  chargeabilityDate : CivilDate
+  chargeabilityDate : RoFiscal.L2.TitleVIII_Gold.CivilDate
   hasArt319InvoicingObligation : Art439TriState
 deriving DecidableEq, Repr
 
@@ -1124,7 +1145,7 @@ theorem art439_restaurant_catering_excluded (ing : Art439AddedSugarIngredient)
 
 /-- Art. 445(d) separate excise invoice disclosure is NEVER required for intra-EU acquirers or importers
     (only for operators that both produce and sell Art. 439 products in Romania). -/
-theorem art445_d_not_required_for_intra_eu_acquirer (d : CivilDate) (h : ¬ d.year < 2025) (inv : Art439TriState) :
+theorem art445_d_not_required_for_intra_eu_acquirer (d : RoFiscal.L2.TitleVIII_Gold.CivilDate) (h : ¬ d.year < 2025) (inv : Art439TriState) :
     Core.Verdict.map (·.invoiceDisclosureArt445_d) (evalArt445And447ObligationsAndDeadlines
       { operationRole := .intraEUAcquisitionInRomaniaArt441_a
         chargeabilityDate := d

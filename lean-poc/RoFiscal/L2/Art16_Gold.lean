@@ -5,16 +5,12 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art16_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
-open RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Provenance Pinning for All 9 Active Paragraphs of Article 16 -/
@@ -30,6 +26,16 @@ private def art16_gold_cites : List Cite := [
   { art := 1600, para := 600, textSha := 0x2e8f0caf3886f80fe0d122c339f94300c4eb5708e9f7c4e2f622353593a5e121 }, -- Art. 16(6)
   { art := 1600, para := 700, textSha := 0x2f1bf1999aa0ee38bccc351db198f718235f553a071e89a27ea716c4f6eb7600 }  -- Art. 16(7)
 ]
+
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art16_gold_cites_fresh :
     art16_gold_cites.all citeMatchesT02 = true := by
@@ -225,8 +231,12 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
 
 /-- Exact 12-calendar-month closing day for a nominal modified fiscal year starting on `startDay`
     under `Law 82/1991 Art. 27(3)` (e.g. `2026-07-01` -> `2027-06-30`, `2026-03-27` -> `2027-03-26`). -/
+private def addMonthsYM (y : Int) (m k : Nat) : Int × Nat :=
+  let total0 := (m - 1) + k
+  (y + (total0 / 12 : Nat), (total0 % 12) + 1)
+
 private def expected12MonthEndDay (startDay : Day) : Day :=
-  let (sy, sm, sd) := dayToYmd startDay
+  let (sy, sm, sd) := Core.dayToYmd startDay
   let nextAnniv :=
     if sm == 2 && sd == 29 then ymd (sy + 1) 3 1 else ymd (sy + 1) sm sd
   nextAnniv - 1
@@ -279,7 +289,7 @@ def evalArt16ModifiedFyOption (f : ModifiedFyOptionFacts) : ModifiedFyOptionResu
           f.optedAccountingDifferentFy == none then
     ⟨.needsEvidence, none, none, none, none, none⟩
   else
-    let (sy, sm, sd) := dayToYmd f.modifiedFyStartDay
+    let (sy, sm, sd) := Core.dayToYmd f.modifiedFyStartDay
     if sm == 1 && sd == 1 then
       ⟨.invalidNotDifferentFromCalendarYear, none, none, none, none, none⟩
     else if f.modifiedFyEndDay != expected12MonthEndDay f.modifiedFyStartDay then
@@ -391,7 +401,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
       else if optOpt == none || groundOpt == none then
         ⟨.needsEvidence, none, none, none, none⟩
       else
-        let (_, lsm, lsd) := dayToYmd lastStart
+        let (_, lsm, lsd) := Core.dayToYmd lastStart
         if (lsm == 1 && lsd == 1) || wouldClose != expected12MonthEndDay lastStart then
           ⟨.invalidDates, none, none, none, none⟩
         else
@@ -408,7 +418,7 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
           match effStartOpt with
           | none => ⟨.invalidDates, none, none, none, none⟩
           | some effStart =>
-              let (cy, cm, _) := dayToYmd wouldClose
+              let (cy, cm, _) := Core.dayToYmd wouldClose
               let dec31 := ymd cy 12 31
               let (ny, nm) := addMonthsYM cy cm 3
               let rawNotice := ymd ny nm 25
@@ -435,8 +445,8 @@ def evalArt16ModifiedFyChange (c : ModifiedFyChangeCase) : ModifiedFyChangeResul
         ⟨.needsEvidence, none, none, none, none⟩
       else
         let oldNextStart := oldEnd + 1
-        let (_, osm, osd) := dayToYmd oldNextStart
-        let (_, nsm, nsd) := dayToYmd newStart
+        let (_, osm, osd) := Core.dayToYmd oldNextStart
+        let (_, nsm, nsd) := Core.dayToYmd newStart
         if nsm == 1 && nsd == 1 then
           ⟨.invalidUseLitARevertToCalendar, none, none, none, none⟩
         else if (osm == 1 && osd == 1) || newStart ≤ oldEnd || newEnd != expected12MonthEndDay newStart then
@@ -481,7 +491,7 @@ deriving DecidableEq, Repr
     qualification (`Art. 47`) from actual opt-in election (`Art. 48`); a qualifying company retaining
     CIT has no `Art. 16(5^2)` shortened transition period. Rejects Jan 1 calendar starts. -/
 def evalArt16ModifiedFyToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResult :=
-  let (y, m, d) := dayToYmd f.modifiedFyStartDay
+  let (y, m, d) := Core.dayToYmd f.modifiedFyStartDay
   if (m == 1 && d == 1) ||
      f.hasModifiedFiscalYear == some false ||
      f.meetsArt47MicroConditions == some false ||

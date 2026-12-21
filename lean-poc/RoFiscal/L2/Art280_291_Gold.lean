@@ -131,20 +131,6 @@ private def centralDueDay (stat : Day) : Verdict Day :=
   | some dec21 => prevWorkingDayVerdict dec21
   | none => nextWorkingDayVerdict stat
 
-/-- Convert a `Day` serial back to `(year, month, day)` using the inverse civil calendar algorithm. -/
-private def civilFromDay (z0 : Day) : Int × Nat × Nat :=
-  let z := z0 + 719468
-  let era := (if z ≥ 0 then z else z - 146096) / 146097
-  let doe := (z - era * 146097).toNat
-  let yoe := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y := (yoe : Int) + era * 400
-  let doy := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp := (5 * doy + 2) / 153
-  let d := doy - (153 * mp + 2) / 5 + 1
-  let m := if mp < 10 then mp + 3 else mp - 9
-  let yr := if m ≤ 2 then y + 1 else y
-  (yr, m, d)
-
 /-- `Art. 280(3)` + `Art. 322` + `Art. 324(1)` + `Art. 326(1)` VAT return / fiscal-period regime. -/
 inductive Art280FiscalPeriod where
   | monthly
@@ -167,7 +153,7 @@ deriving DecidableEq, Repr
 
 private def paymentExigibilityForChargeDay (chargeDay : Day) (period : Art280FiscalPeriod) :
     Verdict (Day × Day × Art280PaymentPeriodBasis) :=
-  let (cy, cm, _) := civilFromDay chargeDay
+  let (cy, cm, _) := Core.dayToYmd chargeDay
   let (endM, basis) := match period with
     | .monthly => (cm, Art280PaymentPeriodBasis.monthlyD300Art322_1)
     | .quarterly => (quarterEndMonth cm, Art280PaymentPeriodBasis.quarterlyD300Art322_2)
@@ -179,7 +165,7 @@ private def paymentExigibilityForChargeDay (chargeDay : Day) (period : Art280Fis
 /-- Payment exigibility for a taxable Romanian ICA (`Art. 284(2)` + `Art. 322(7)` / `Art. 324(1)` / `Art. 326(1)`). -/
 private def paymentExigibilityForTaxableIca (chargeDay : Day) (period : Art280FiscalPeriod) :
     Verdict (Day × Day × Art280PaymentPeriodBasis) :=
-  let (cy, cm, _) := civilFromDay chargeDay
+  let (cy, cm, _) := Core.dayToYmd chargeDay
   let (ny, nm) := nextMonthYM cy cm
   let stat := ymd ny nm 25
   let basis : Art280PaymentPeriodBasis :=
@@ -449,7 +435,7 @@ def evalArt280_281ChargeableEventAndRegime
           if usesCashAccountingArt282_3 || isVendingMachineSale then
             .blocked (.conflict 282110 282110)
           else
-            let (ey, em, _) := civilFromDay evDay
+            let (ey, em, _) := Core.dayToYmd evDay
             let (ny, nm) := nextMonthYM ey em
             let cap15 := ymd ny nm 15
             let qualInvOpt := earlierOptDay crossInvOpt earlyInvoiceDay
@@ -480,7 +466,7 @@ def evalArt280_281ChargeableEventAndRegime
             match icaChargeOpt with
             | none => .blocked (.conflict 284101 284101)
             | some chDay =>
-                let (ey, em, _) := civilFromDay evDay
+                let (ey, em, _) := Core.dayToYmd evDay
                 let (ny, nm) := nextMonthYM ey em
                 let cap15 := ymd ny nm 15
                 -- Invoice issued on or before the 15th (including the 15th itself!) retains the invoice trigger

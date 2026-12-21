@@ -3,14 +3,12 @@
 
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_Rem_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art316_317_Gold
 
 open RoFiscal.Core RoFiscal.Corpus
-open RoFiscal.L2.TitleIX_Rem_Gold (freeDaysDeadline)
-open RoFiscal.L3.CPFBridge (civilFromDays nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (civilFromDays freeDaysDeadline nextWorkingDayVerdict prevWorkingDayVerdict)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All Active Paragraphs of Arts. 316 & 317)
@@ -66,16 +64,6 @@ def roSmeCeilingLei : Rat := 395000
 
 /-- Statutory Romanian intra-Community acquisition (ICA) threshold (`Art. 268(4)(b)` / HG pct. 3(5) & 90(2)): 34,000 lei (10,000 EUR). -/
 def icaCeilingLei : Rat := 34000
-
-private def isLeapYear316 (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonth316 (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear316 y then 29 else 28
-  | _ => 30
 
 private def firstOfFollowingMonth316 (d : Day) : Day :=
   let (y, m, _) := civilFromDays d
@@ -736,7 +724,7 @@ def evalArt316ChangeAndCessationNotice (event : Art316NoticeEvent) : Verdict Art
       if m < 1 || m > 12 then
         .blocked (.conflict 31620 31620)
       else
-        let monthEnd := ymd y m (daysInMonth316 y m)
+        let monthEnd := ymd y m (daysInMonth y m)
         let unrolled := monthEnd + 16
         Core.Verdict.bind (freeDaysDeadline monthEnd 15) fun effDay =>
           match reqOpt with

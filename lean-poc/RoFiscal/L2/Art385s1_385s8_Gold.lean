@@ -6,15 +6,13 @@ import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.CPF_Full_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art385s1_385s8_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CPF_Full_Gold (cpcFreeDaysDeadlineVerdict)
-open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (cpcFreeDaysDeadlineVerdict nextWorkingDayVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -105,16 +103,6 @@ private def optOr : Option Bool → Option Bool → Option Bool
   | _, some true => some true
   | some false, some false => some false
   | _, _ => none
-
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
-private def daysInMonth (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear y then 29 else 28
-  | _ => 30
 
 private def firstOfNextMonth (d : Day) : Day :=
   let (y, m, _) := Core.dayToYmd d

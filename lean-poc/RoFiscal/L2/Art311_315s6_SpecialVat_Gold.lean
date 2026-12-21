@@ -21,18 +21,14 @@ def art311_315s6CorpusPins : List RoFiscal.Corpus.ArtRec :=
 
 /-- Exact half-up `suta marita` VAT extraction from a signed VAT-inclusive amount in bani. -/
 private def extractInsideVatBani (grossInclVatBani : Int) (vatRatePct : Nat) : Int :=
-  let denom : Int := (100 + vatRatePct : Nat)
-  let half : Int := ((100 + vatRatePct) / 2 : Nat)
   if grossInclVatBani ≥ 0 then
-    (grossInclVatBani * (vatRatePct : Int) + half) / denom
+    (Core.roundHalfUpDivNat (grossInclVatBani.toNat * vatRatePct) (100 + vatRatePct) : Int)
   else
-    let absG : Int := -grossInclVatBani
-    let absVat : Int := (absG * (vatRatePct : Int) + half) / denom
-    0 - absVat
+    -((Core.roundHalfUpDivNat ((-grossInclVatBani).toNat * vatRatePct) (100 + vatRatePct) : Int))
 
 /-- Exact half-up output VAT calculation on a VAT-exclusive base in bani. -/
 private def computeForwardVatBani (netBaseBani : Nat) (vatRatePct : Nat) : Nat :=
-  (netBaseBani * vatRatePct + 50) / 100
+  Core.roundHalfUpDivNat (netBaseBani * vatRatePct) 100
 
 -- The caller supplies the rate applicable to the transaction. The 2025 change
 -- replaced 19/9/5 with 21/11. Only standard rates apply to a taxable TOMS margin.
@@ -76,7 +72,7 @@ def firstWorkingDayOfOctober (year : Int) : Day :=
 /-- Exact Art. 315^4(2) whole-leu rounding from ten-thousandths of a leu:
     rounds up when the fractional part is `≥ 50` bani (`≥ 5000` ten-thousandths), down below 50 bani. -/
 def roundArt315_4ToWholeLeu (tenThousandthsOfLeu : Nat) : Nat :=
-  (tenThousandthsOfLeu + 5000) / 10000
+  Core.roundHalfUpDivNat tenThousandthsOfLeu 10000
 
 /-!
 ## 1. Article 311(1), (4)–(9), (11)–(12) — Travel Agency Scope, Margin/Exemptions, Input VAT Denial, Invoicing & Records
@@ -833,8 +829,9 @@ theorem art312_normal_option_direct_import_links_deduction_to_output_chargeabili
 theorem art315_4_whole_leu_rounding_half_up_exact (raw : Nat) :
     roundArt315_4ToWholeLeu raw =
       if raw % 10000 ≥ 5000 then raw / 10000 + 1 else raw / 10000 := by
-  unfold roundArt315_4ToWholeLeu
-  split <;> omega
+  unfold roundArt315_4ToWholeLeu Core.roundHalfUpDivNat
+  simp only [show (10000 : Nat) ≠ 0 by omega, ↓reduceIte]
+  split <;> split <;> omega
 
 theorem art315_6_before_coverage_is_blocked
     (d : Day) (hd : d < firstCoveredDay) (role : Option Art315_5SgrChainRole)

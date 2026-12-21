@@ -4,23 +4,53 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.VATSpecial_Gold
+import RoFiscal.L2.Art269_270s1_Gold
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+def goldBarMinPurityPerThousand : Nat := 995
+def goldBarMinWeightExclMg : Nat := 1000
+def goldCoinMinPurityPerThousand : Nat := 900
+def goldCoinMinMintYearExcl : Nat := 1800
+def goldRecordRetentionYears : Nat := 5
+
+inductive GoldItemKind where
+  | barOrWafer (purityPerThousand : Rat) (weightMg : Nat) (acceptedOnBullionMarkets : Bool)
+  | goldCoin (purityPerThousand : Rat) (mintYear : Nat) (wasOrIsLegalTender : Bool)
+      (normalSalePriceBani openMarketGoldValueBani : Nat)
+  | rawOrSemiFinishedGold (purityPerThousand : Rat)
+  | ordinaryFinishedGold
+deriving DecidableEq, Repr
+
+/-- Exact `Art. 313(1)` investment-gold qualification predicate (with `0 < marketVal` guard and exact rational purity `≤ 1000‰`, Div 7). -/
+def isInvestmentGold : GoldItemKind → Bool
+  | .barOrWafer purity weightMg accepted =>
+      accepted &&
+      decide ((goldBarMinPurityPerThousand : Rat) ≤ purity) &&
+      decide (purity ≤ (1000 : Rat)) &&
+      decide (goldBarMinWeightExclMg < weightMg)
+  | .goldCoin purity mintYear legalTender salePrice marketVal =>
+      legalTender &&
+      decide ((goldCoinMinPurityPerThousand : Rat) ≤ purity) &&
+      decide (purity ≤ (1000 : Rat)) &&
+      decide (goldCoinMinMintYearExcl < mintYear) &&
+      decide (0 < marketVal) &&
+      decide (5 * salePrice ≤ 9 * marketVal)
+  | .rawOrSemiFinishedGold _ | .ordinaryFinishedGold => false
+
+def isInvestmentGoldBar : GoldItemKind → Bool
+  | g@(.barOrWafer _ _ _) => isInvestmentGold g
+  | _ => false
+
+/-- `Art. 313(10)` record retention: last calendar year through which records must be kept (`operationYear + 5`). -/
+def goldRecordsKeptThroughYear (operationYear : Nat) : Nat :=
+  operationYear + goldRecordRetentionYears
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art313_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold
-
-/-- Exact Gregorian calendar year of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
-private def dayToYear313 (d : Day) : Int :=
-  let z : Int := d + 719468
-  let era : Int := z / 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let m : Int := mp + (if mp < 10 then 3 else -9)
-  y + (if m ≤ 2 then 1 else 0)
+open RoFiscal.Core
 
 /-!
 ## 1. Investment Gold Qualification, `HG pct. 87(1)` / `Reg. 282/2011 Annex III` Weight Floor,
@@ -178,10 +208,10 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           ⟨.invalidImpossibleAssetFacts, none, weightFloorOpt, none, none⟩
         else
           let failedWeight : Bool := match f.weightMg, f.standardNonMetricWeightHG87_1 with
-            | some w, none => decide (w ≤ goldBarMinWeightExclMg)
+            | some w, none => decide (w ≤ VATSpecial_Gold.goldBarMinWeightExclMg)
             | _, _ => false
           let failedPurity : Bool := match f.purityPerThousand with
-            | some p => decide (p < (goldBarMinPurityPerThousand : Rat))
+            | some p => decide (p < (VATSpecial_Gold.goldBarMinPurityPerThousand : Rat))
             | none => false
           let failedItemAcceptance : Bool := f.barItemAcceptedOnBullionMarkets == some false
           let failedOffTableMarket : Bool :=
@@ -191,7 +221,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           else
             let hasValidWeight : Bool :=
               onStatutoryTable ||
-              (match f.weightMg with | some w => decide (goldBarMinWeightExclMg < w) | none => false)
+              (match f.weightMg with | some w => decide (VATSpecial_Gold.goldBarMinWeightExclMg < w) | none => false)
             let weightMarketResolved : Bool :=
               onStatutoryTable || f.acceptedOnBullionMarkets == some true
             if hasValidWeight && weightMarketResolved && f.purityPerThousand.isSome then
@@ -203,7 +233,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           | some my, some ey => decide (ey < (my : Int))
           | _, _ => false
         let failedPurity : Bool := match f.purityPerThousand with
-          | some p => decide (p < (goldCoinMinPurityPerThousand : Rat))
+          | some p => decide (p < (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat))
           | none => false
         if f.openMarketGoldValueBani == some 0 then
           ⟨.invalidZeroMarketGoldValue, none, none, none, none⟩
@@ -219,7 +249,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
           ⟨.qualifyingGoldCoinAnnualEuListArt345, some true, none, some true, some true⟩
         else
           let failedMint := match f.mintYear with
-            | some y => decide (y ≤ goldCoinMinMintYearExcl)
+            | some y => decide (y ≤ VATSpecial_Gold.goldCoinMinMintYearExcl)
             | none => false
           let failedTender := f.wasOrIsLegalTender == some false
           let failedMarkup := match f.normalSalePriceBani, f.openMarketGoldValueBani with
@@ -303,10 +333,10 @@ deriving DecidableEq, Repr
     - Gates `confersOwnershipOrClaimOverInvestmentGold` strictly to loans/swaps/futures/forwards and
       `actsInNameAndOnBehalfOfPrincipal` strictly to disclosed-agency intermediation (no spurious cross-operation conflicts). -/
 def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption313Result :=
-  if f.operationDay < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.operationDay < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
     let optionOnIcaOrImport : Bool :=
       (f.operationKind == .intraCommunityAcquisition || f.operationKind == .importOfGoods) &&
       f.effectiveTaxationOptionApplies == some true
@@ -597,10 +627,10 @@ private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : Option
     - Never marks an existing election revocable merely because a separate service is for a different principal;
     - Scopes `supplierCashVatOutputExcludedArt282_6` strictly to `Art. 282(6)(a)-(c)` supplier output exigibility. -/
 def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice313Result :=
-  if f.operationDay < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.operationDay < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
     let principalChronologyConflict : Bool := match f.principalOptionEffectiveDay with
       | some pd => decide (f.operationDay < pd) && f.principalOptionEffectiveForUnderlyingSupply == some true
@@ -841,8 +871,8 @@ private def applyExercise301 (reg316 : Bool) (st : SpecificDeductionStatus313)
     - Separates substantive entitlement (`Art. 313(8)-(9)`) from current return exercise (`Art. 301(1)`) and leaves
       current `Art. 301(1)` exercise undetermined when merely referring to general `Art. 297` rules. -/
 def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict SpecificDeduction313Result :=
-  if f.acquisitionDay < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.acquisitionDay < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
     .value ⟨.conflictingDeductionFacts, none, none, none⟩
   else if !f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
@@ -1028,12 +1058,12 @@ deriving DecidableEq, Repr
     - Without `checkYear`, never certifies premature disposal from `recordsStillRetained = some false` alone without
       establishing `checkYear`, `disposalYear`, or `retainedThroughMinimumEndYear`. -/
 def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping313Result :=
-  if f.operationYear < firstCoveredYear then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.operationYear < VATSpecial_Gold.firstCoveredYear then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !f.isTaxablePersonTradingInvestmentGold then
     .value ⟨.notSubjectNotTradingInvestmentGold, false, none, none, none⟩
   else
-    let endYr := goldRecordsKeptThroughYear f.operationYear
+    let endYr := VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear
     let badCheckYr : Bool := match f.checkYear with
       | some cy => decide (cy < f.operationYear)
       | none => false
@@ -1130,7 +1160,7 @@ theorem art313_1b_coin_qualification_and_non_numismatic_consistent
       openMarketGoldValueBani := some marketVal,
       onAnnualEuInvestmentGoldCoinListForYear := some false
     }
-    let expected := isInvestmentGold (.goldCoin (purity : Rat) mintYear legalTender salePrice marketVal)
+    let expected := VATSpecial_Gold.isInvestmentGold (.goldCoin (purity : Rat) mintYear legalTender salePrice marketVal)
     res.isInvestmentGold = some expected ∧ res.deemedNonNumismaticArt313_2 = some expected := by
   have hNe0 : marketVal ≠ 0 := by omega
   have hNotLt0 : ¬ ((purity : Rat) < (0 : Rat)) := by
@@ -1148,35 +1178,35 @@ theorem art313_1b_coin_qualification_and_non_numismatic_consistent
     rw [← h1000] at h
     have : 1000 < purity := Rat.natCast_lt_natCast.mp h
     omega
-  unfold evalArt313QualificationAndNonNumismatic evalGoldAssetWithOpYear isInvestmentGold
+  unfold evalArt313QualificationAndNonNumismatic evalGoldAssetWithOpYear VATSpecial_Gold.isInvestmentGold
   cases legalTender with
   | false =>
-      by_cases hP : purity < goldCoinMinPurityPerThousand
-      · have hPR : (purity : Rat) < (goldCoinMinPurityPerThousand : Rat) :=
+      by_cases hP : purity < VATSpecial_Gold.goldCoinMinPurityPerThousand
+      · have hPR : (purity : Rat) < (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat) :=
           Rat.natCast_lt_natCast.mpr hP
         simp [hNe0, hNotLt0, hNotGt, hPR, hPos]
-      · have hPR : ¬ ((purity : Rat) < (goldCoinMinPurityPerThousand : Rat)) := fun h =>
+      · have hPR : ¬ ((purity : Rat) < (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat)) := fun h =>
           hP (Rat.natCast_lt_natCast.mp h)
         simp [hNe0, hNotLt0, hNotGt, hPR, hPos]
   | true =>
-      by_cases hP : purity < goldCoinMinPurityPerThousand
-      · have hPR : (purity : Rat) < (goldCoinMinPurityPerThousand : Rat) :=
+      by_cases hP : purity < VATSpecial_Gold.goldCoinMinPurityPerThousand
+      · have hPR : (purity : Rat) < (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat) :=
           Rat.natCast_lt_natCast.mpr hP
-        have hP2 : ¬ ((goldCoinMinPurityPerThousand : Rat) ≤ (purity : Rat)) := fun h => by
-          have : goldCoinMinPurityPerThousand ≤ purity := Rat.natCast_le_natCast.mp h
+        have hP2 : ¬ ((VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat) ≤ (purity : Rat)) := fun h => by
+          have : VATSpecial_Gold.goldCoinMinPurityPerThousand ≤ purity := Rat.natCast_le_natCast.mp h
           omega
         simp [hNe0, hNotLt0, hNotGt, hPR, hP2, hPos]
-      · have hPR : ¬ ((purity : Rat) < (goldCoinMinPurityPerThousand : Rat)) := fun h =>
+      · have hPR : ¬ ((purity : Rat) < (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat)) := fun h =>
           hP (Rat.natCast_lt_natCast.mp h)
-        by_cases hM : mintYear ≤ goldCoinMinMintYearExcl
-        · have hM2 : ¬ (goldCoinMinMintYearExcl < mintYear) := by omega
+        by_cases hM : mintYear ≤ VATSpecial_Gold.goldCoinMinMintYearExcl
+        · have hM2 : ¬ (VATSpecial_Gold.goldCoinMinMintYearExcl < mintYear) := by omega
           simp [hNe0, hNotLt0, hNotGt, hPR, hM, hM2, hPos]
         · by_cases hPr : 9 * marketVal < 5 * salePrice
           · have hPr2 : ¬ (5 * salePrice ≤ 9 * marketVal) := by omega
             simp [hNe0, hNotLt0, hNotGt, hPR, hM, hPr, hPr2, hPos]
-          · have hP2 : (goldCoinMinPurityPerThousand : Rat) ≤ (purity : Rat) :=
+          · have hP2 : (VATSpecial_Gold.goldCoinMinPurityPerThousand : Rat) ≤ (purity : Rat) :=
               Rat.natCast_le_natCast.mpr (by omega)
-            have hM2 : goldCoinMinMintYearExcl < mintYear := by omega
+            have hM2 : VATSpecial_Gold.goldCoinMinMintYearExcl < mintYear := by omega
             have hPr2 : 5 * salePrice ≤ 9 * marketVal := by omega
             simp [hNe0, hNotLt0, hNotGt, hPurLeRat, hPR, hM, hPr, hP2, hM2, hPr2, hPos]
 
@@ -1185,18 +1215,18 @@ theorem art313_1b_coin_qualification_and_non_numismatic_consistent
     confer or transfer a right of ownership or claim (`some false`), `Art. 313(3)(a)` exemption does NOT apply,
     regardless of `actsInNameAndOnBehalfOfPrincipal`. -/
 theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Facts)
-    (hDate : ¬ f.operationDay < vatRateMinValidDay)
+    (hDate : ¬ f.operationDay < VATSpecial_Gold.vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
     (hNoClaim : f.confersOwnershipOrClaimOverInvestmentGold = some false) :
     ∃ r, evalArt313ExemptionScope f = .value r ∧
       r.status = .excludedDerivativeNoOwnershipOrClaimArt313_3a ∧
       r.exemptUnderArt313_3 = some false := by
   have hQneF :
-      ((evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold == some false) = false := by
+      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold == some false) = false := by
     simp [hQual]
   unfold evalArt313ExemptionScope
   rcases hKind with hk | hk <;>
@@ -1209,15 +1239,15 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     certifies `reverseChargeArt331_2h`, `supplierCashVatOutputExcludedArt282_6 = some .excludedArt282_6aReverseCharge`,
     and `optionIrrevocable = some true`. -/
 theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice313Facts) (nd : Day)
-    (hDate : ¬ f.operationDay < vatRateMinValidDay)
+    (hDate : ¬ f.operationDay < VATSpecial_Gold.vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hRole : f.partyRole = .supplierProducerOrTransformerArt313_4)
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
     (hNoPday : f.principalOptionEffectiveDay = none)
     (hNoSme : f.supplierAppliesSmeExemptionArt310Or310_2 ≠ some true)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
     (hBuyerTax : f.buyerIsTaxablePerson = some true)
     (hMethod : f.noticeFilingMethod = .registeredAtAnaf ∨ f.noticeFilingMethod = .postedRegisteredMailWithReceipt)
     (hNoticeDay : f.noticeEffectiveDay = some nd)
@@ -1248,7 +1278,7 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     of `purchaseCategory` (`8(a)`, `8(b)`, `8(c)`, or `(9)`) and regardless of `downstreamSupplyExemptArt313`,
     preserving a single recovery (`generalArt297RulesApplyInstead = some false`). -/
 theorem art313_9_producer_entitlement_independent_of_downstream_exempt
-    (d : Day) (hDate : ¬ d < vatRateMinValidDay) (cat : SpecificInputCategory313)
+    (d : Day) (hDate : ¬ d < VATSpecial_Gold.vatRateMinValidDay) (cat : SpecificInputCategory313)
     (hCat : cat ≠ .generalOverheadOrOtherInput) (downExempt : Option Bool) :
     evalArt313SpecificDeduction {
       acquisitionDay := d,
@@ -1265,10 +1295,10 @@ theorem art313_9_producer_entitlement_independent_of_downstream_exempt
     For every covered investment-gold trader, `evalArt313RecordKeeping` returns `retainThroughYear =
     some (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear)`. -/
 theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
-    (hYear : ¬ f.operationYear < firstCoveredYear)
+    (hYear : ¬ f.operationYear < VATSpecial_Gold.firstCoveredYear)
     (hTrader : f.isTaxablePersonTradingInvestmentGold = true) :
     ∃ r, evalArt313RecordKeeping f = .value r ∧
-      r.retainThroughYear = some (goldRecordsKeptThroughYear f.operationYear) := by
+      r.retainThroughYear = some (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear) := by
   unfold evalArt313RecordKeeping
   simp only [hYear, hTrader, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   match h1 : (match f.checkYear with | some cy => decide (cy < f.operationYear) | none => false) ||
@@ -1279,12 +1309,12 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
              (f.disposalYear.isSome && f.recordsStillRetained == some true &&
               (match f.checkYear, f.disposalYear with | some cy, some dy => decide (dy ≤ cy) | none, some _ => true | _, _ => false)) ||
              (match f.disposalYear, f.retainedThroughMinimumEndYear with
-              | some dy, some true => decide (dy ≤ goldRecordsKeptThroughYear f.operationYear)
-              | some dy, some false => decide (goldRecordsKeptThroughYear f.operationYear < dy)
+              | some dy, some true => decide (dy ≤ VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear)
+              | some dy, some false => decide (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear < dy)
               | _, _ => false) ||
              (match f.checkYear, f.recordsStillRetained, f.retainedThroughMinimumEndYear with
-              | some cy, some true, some false => decide (goldRecordsKeptThroughYear f.operationYear < cy)
-              | some cy, some false, some true => decide (cy ≤ goldRecordsKeptThroughYear f.operationYear)
+              | some cy, some true, some false => decide (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear < cy)
+              | some cy, some false, some true => decide (cy ≤ VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear)
               | _, _, _ => false) with
   | true => simp
   | false =>
@@ -1297,9 +1327,9 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
         · simp only [h3]
           by_cases h4 :
               (f.retainedThroughMinimumEndYear == some false ||
-               (match f.disposalYear with | some dy => decide (dy ≤ goldRecordsKeptThroughYear f.operationYear) | none => false) ||
+               (match f.disposalYear with | some dy => decide (dy ≤ VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear) | none => false) ||
                (match f.checkYear with
-                | some cy => decide (cy ≤ goldRecordsKeptThroughYear f.operationYear) && f.recordsStillRetained == some false
+                | some cy => decide (cy ≤ VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear) && f.recordsStillRetained == some false
                 | none => false)) = true
           · simp [h4]
           · simp only [h4]
@@ -1309,18 +1339,18 @@ theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
                     (f.maintainsAllInvestmentGoldTxnRecords == some true &&
                      f.retainsCustomerIdentificationDocs == some true &&
                      (f.recordsStillRetained == some true || f.retainedThroughMinimumEndYear == some true ||
-                      (match f.disposalYear with | some dy => decide (goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true
+                      (match f.disposalYear with | some dy => decide (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true
                 · simp only [h5, ↓reduceIte]
                   by_cases h6 : (f.recordsStillRetained == some true) = true <;> simp [h6]
                 · simp [h5]
             | some cy =>
-                by_cases h5 : goldRecordsKeptThroughYear f.operationYear < cy
+                by_cases h5 : VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear < cy
                 · simp only [h5, ↓reduceIte]
                   by_cases h6 :
                       (f.maintainsAllInvestmentGoldTxnRecords == some true &&
                        f.retainsCustomerIdentificationDocs == some true &&
                        (f.recordsStillRetained == some true || f.retainedThroughMinimumEndYear == some true ||
-                        (match f.disposalYear with | some dy => decide (goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true <;>
+                        (match f.disposalYear with | some dy => decide (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear < dy) | none => false))) = true <;>
                     simp [h6]
                 · simp only [h5, ↓reduceIte]
                   rcases f.maintainsAllInvestmentGoldTxnRecords with _ | (_ | _) <;>
@@ -1364,9 +1394,9 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       onAnnualEuInvestmentGoldCoinListForYear := some true,
       assessmentYear := some 2026
     }
-    -- Item 6: dayToYear313 exactness, HG 87(1) 2 g without market flag, annual EU coin list (year + purity required!), future mint & >1000‰ rejected
-    (dayToYear313 (ymd 2026 6 15) = 2026 ∧ dayToYear313 (ymd 2024 2 29) = 2024 ∧
-     dayToYear313 (ymd 2026 12 31) = 2026 ∧ dayToYear313 (ymd 2027 1 1) = 2027) ∧
+    -- Item 6: yearOfDay exactness, HG 87(1) 2 g without market flag, annual EU coin list (year + purity required!), future mint & >1000‰ rejected
+    (yearOfDay (ymd 2026 6 15) = 2026 ∧ yearOfDay (ymd 2024 2 29) = 2024 ∧
+     yearOfDay (ymd 2026 12 31) = 2026 ∧ yearOfDay (ymd 2027 1 1) = 2027) ∧
     (evalArt313QualificationAndNonNumismatic validBar2g =
       ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true⟩) ∧
     (evalArt313QualificationAndNonNumismatic validBarOffTable =
@@ -1571,7 +1601,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2024,
       recordsStillRetained := some false
-    } = .blocked (.beforeCoverage vatRateMinValidDay)) ∧
+    } = .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)) ∧
     -- Opus P1-1 & P2-2: unregistered supplier withholds mechanism until SME/establishment known; Art. 307(6), Art. 310(10)(b), disputed Art. 282(6)(c)
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,

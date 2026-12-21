@@ -299,12 +299,9 @@ def addMonthsClamped (c : CivilDate) (k : Int) : Day :=
 def cpcFreeDaysDeadline (commDay : Day) (freeDays : Nat) (holidays : List Day) : Day :=
   nextWorkingDay (commDay + (freeDays : Int) + 1) holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`). The period runs
-    from the communication day, so a communication before `2025-01-01` answers `beforeCoverage 2025-01-01` even when
-    the deadline falls later. -/
-def cpcFreeDaysDeadlineVerdict (commDay : Day) (freeDays : Nat) : Verdict Day :=
-  if commDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else nextWorkingDayVerdict (commDay + (freeDays : Int) + 1)
+-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`),
+-- owned by `RoFiscal.L3.CPFBridge`.
+export RoFiscal.L3.CPFBridge (cpcFreeDaysDeadlineVerdict)
 
 /-- Holiday-table-guarded `Verdict` month-based deadline (`CPC Art. 181(1) pct. 3 & (2)`),
     rejecting invalid civil dates explicitly with `blockerInvalidCivilDate`. -/
@@ -324,20 +321,13 @@ def cpfArt205CalendarDeadlineVerdict (startDay : Day) (days : Nat) : Verdict Day
   if startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else nextWorkingDayVerdict (startDay + (days : Int))
 
-/-- Structurally terminating working-day stepper: advances `workingDays` working days strictly after `d`. -/
-def addWorkingDays (d : Day) (workingDays : Nat) (holidays : List Day) : Day :=
-  match workingDays with
-  | 0 => d
-  | n + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) n holidays
+-- Working-day stepper owned by `RoFiscal.L3.CPFBridge`.
+export RoFiscal.L3.CPFBridge (addWorkingDays)
 
 /-- Holiday-table-guarded `Verdict` variant of `addWorkingDays` (`[2025-01-01, 2032-12-31]`): a start before
     `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 def addWorkingDaysVerdict (d : Day) (workingDays : Nat) : Verdict Day :=
-  let r := addWorkingDays d workingDays roHolidays2025_2032
-  if d < holidayTableMinDay || holidayTableMaxDay < r then
-    .blocked (holidayTableBlocker (d < holidayTableMinDay))
-  else
-    .value r
+  L3.CPFBridge.addWorkingDaysVerdict d workingDays
 
 /-! ## 1. Art. 92 — Fiscal Inactivity, Reactivation & 1-Year Dissolution (Resolves Div 1, 2, 3) -/
 
@@ -2285,14 +2275,9 @@ theorem cpfArt205CalendarDeadline_ge (startDay : Day) (days : Nat) (holidays : L
     startDay + (days : Int) ≤ cpfArt205CalendarDeadline startDay days holidays :=
   nextWorkingDay_ge (startDay + (days : Int)) holidays
 
-theorem addWorkingDays_ge : ∀ (workingDays : Nat) (d : Day) (holidays : List Day),
-    d + (workingDays : Int) ≤ addWorkingDays d workingDays holidays
-  | 0, d, _ => by simp [addWorkingDays]
-  | n + 1, d, holidays => by
-      simp only [addWorkingDays]
-      have h1 : d + 1 ≤ nextWorkingDay (d + 1) holidays := nextWorkingDay_ge (d + 1) holidays
-      have ih := addWorkingDays_ge n (nextWorkingDay (d + 1) holidays) holidays
-      grind
+theorem addWorkingDays_ge (workingDays : Nat) (d : Day) (holidays : List Day) :
+    d + (workingDays : Int) ≤ addWorkingDays d workingDays holidays :=
+  L3.CPFBridge.addWorkingDays_ge workingDays d holidays
 
 /-- Universal theorem (`Art. 92(1)/(1^2)`): a natural person can NEVER be declared fiscally inactive under Art. 92. -/
 theorem art92_natural_person_never_inactive (f : InactivityDeclarationFacts)

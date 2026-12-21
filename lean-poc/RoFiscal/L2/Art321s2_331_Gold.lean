@@ -2,16 +2,137 @@
 -- ABOUTME: Returns typed outcomes, exact amounts and the specific facts still missing, and reuses the reviewed Art. 331 evaluator for the final reverse-charge test.
 
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVII_Gold
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.L3.VATDirectiveBridge
+import RoFiscal.Parameters.Vat
+import RoFiscal.Generated.CF.T08
 import RoFiscal.Generated.CF.T09
+
+namespace RoFiscal.L2.TitleVII_Gold
+
+open RoFiscal.Core
+open RoFiscal.L3.VATDirectiveBridge
+
+def fkTraderAnreList           : FactKey := .transitionalAct 33102
+def fkTraderAnreLicense        : FactKey := .transitionalAct 33103
+def fkTraderSellerDecl         : FactKey := .transitionalAct 33104
+
+def art331ElectronicsThresholdBani : Nat := 2250000
+
+/-- Last day of Art. 331(2)(c)-(f) and (i)-(l) as Art. 331(6) in force on `d` states it, read from the dated
+    schedule `reverseChargeArt331TemporaryEndDay`. The caller tests coverage first. -/
+def art331SunsetDayOn (d : Day) : Day :=
+  (RoFiscal.Parameters.Vat.reverseChargeArt331TemporaryEndDay.stepOn d).value
+
+/-- OUG nr. 52/2026 took effect before the earlier end day, so no day falls between the two texts:
+    a day is past the end day of its own text exactly when it is past 31 December 2030. -/
+theorem art331_sunset_has_no_gap (d : Day) : art331SunsetDayOn d < d ↔ ymd 2030 12 31 < d := by
+  unfold art331SunsetDayOn Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.reverseChargeArt331TemporaryEndDay, List.foldl]
+  by_cases h : ymd 2026 12 11 ≤ d
+  · simp [h]
+  · have h' : d < ymd 2026 12 11 := Int.not_le.mp h
+    have hEarlier : ¬ ymd 2026 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h' (by decide +kernel)))
+    have hLater : ¬ ymd 2030 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h' (by decide +kernel)))
+    simp [h, hEarlier, hLater]
+
+inductive ReverseChargeCategory where
+  | scrapWaste
+  | timber
+  | cerealsTechPlants
+  | co2Allowances
+  | electricityTrader
+  | greenCertificates
+  | taxedRealEstate
+  | investmentGold
+  | mobilePhones
+  | integratedCircuits
+  | consolesTabletsLaptops
+  | naturalGasTrader
+deriving DecidableEq, Repr
+
+def ReverseChargeCategory.hasArt331Sunset : ReverseChargeCategory → Bool
+  | .scrapWaste | .timber | .taxedRealEstate | .investmentGold => false
+  | .cerealsTechPlants | .co2Allowances | .electricityTrader | .greenCertificates
+  | .mobilePhones | .integratedCircuits | .consolesTabletsLaptops | .naturalGasTrader => true
+
+def ReverseChargeCategory.requires22500Threshold : ReverseChargeCategory → Bool
+  | .mobilePhones | .integratedCircuits | .consolesTabletsLaptops => true
+  | _ => false
+
+def ReverseChargeCategory.requiresAnafTraderList : ReverseChargeCategory → Bool
+  | .electricityTrader | .naturalGasTrader => true
+  | _ => false
+
+/-- Evidence route for electricity (`Art. 331(2)(e)`) and natural gas (`Art. 331(2)(l)`) traders:
+    - `annualAnafTraderList`: existing licensed trader subject to the Dec 10 / Jan 20 ANAF annual list;
+    - `marketOperatorOrSingleAcquirer`: `Art. 331(2)(e)` ONLY (ANRE-licensed organized electricity market
+      operator DAM/IDM or centralized electricity single acquirer);
+    - `gasCentralizedMarketOperatorCounterparty`: `Art. 331(2)(l)` ONLY (ANRE-licensed centralized
+      natural-gas market operator acting as counterparty);
+    - `firstYearLicenseSellerDecl`: buyer acquiring an ANRE license in the current calendar year who sends
+      the negligible-own-consumption self-declaration directly to the seller (`Art. 331(2)(e),(l)` final sentence). -/
+inductive EnergyTraderRoute where
+  | annualAnafTraderList
+  | marketOperatorOrSingleAcquirer
+  | gasCentralizedMarketOperatorCounterparty
+  | firstYearLicenseSellerDecl (hasValidAnreLicense : Option Bool) (buyerSentSellerDecl : Option Bool)
+deriving DecidableEq, Repr
+
+structure DomesticReverseChargeFacts where
+  exigibilityDay : Day
+  placeInRomania : Bool
+  isTaxableOp : Bool
+  supplierRegisteredArt316 : Bool
+  buyerRegisteredArt316 : Bool
+  category : Option ReverseChargeCategory
+  invoiceQualifyingBaseBani : Nat
+  buyerOnAnafTraderList : Option Bool
+  energyTraderRoute : EnergyTraderRoute := .annualAnafTraderList
+deriving DecidableEq, Repr
+
+def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
+  if f.exigibilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !f.placeInRomania || !f.isTaxableOp || !f.supplierRegisteredArt316 || !f.buyerRegisteredArt316 then
+    .value false
+  else match f.category with
+    | none => .value false
+    | some cat =>
+        if cat.hasArt331Sunset && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then
+          .value false
+        else if cat.requires22500Threshold && decide (f.invoiceQualifyingBaseBani < art331ElectronicsThresholdBani) then
+          .value false
+        else if cat.requiresAnafTraderList then
+          match f.energyTraderRoute with
+          | .marketOperatorOrSingleAcquirer =>
+              -- Art. 331(2)(e) ONLY (electricity); never qualifies natural gas under Art. 331(2)(l)!
+              .value (cat == .electricityTrader)
+          | .gasCentralizedMarketOperatorCounterparty =>
+              -- Art. 331(2)(l) ONLY (natural gas centralized market operator acting as counterparty)!
+              .value (cat == .naturalGasTrader)
+          | .firstYearLicenseSellerDecl hasLic hasDecl =>
+              match hasLic, hasDecl with
+              | some false, _ | _, some false => .value false
+              | some true, some true => .value true
+              | none, none => .blocked (.missing [fkTraderAnreLicense, fkTraderSellerDecl])
+              | none, some true => .blocked (.missing [fkTraderAnreLicense])
+              | some true, none => .blocked (.missing [fkTraderSellerDecl])
+          | .annualAnafTraderList =>
+              match f.buyerOnAnafTraderList with
+              | some true => .value true
+              | some false => .value false
+              | none => .blocked (.missing [fkTraderAnreList])
+        else .value true
+
+end RoFiscal.L2.TitleVII_Gold
 
 namespace RoFiscal.L2.Art321s2_331_Gold
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleVII_Gold
-open RoFiscal.L2.TitleIIs1_Xs1_Gold (dayToYmd)
-open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (centralBudgetEffectiveDeadline nextWorkingDayVerdict)
+open RoFiscal.L3.VATDirectiveBridge (vatRateMinValidDay)
 
 /-! ## 1. Source pins (10 December 2026 snapshot) -/
 
@@ -136,12 +257,12 @@ inductive MissingFact where
   | conditionMetFromDay
 deriving DecidableEq, Repr
 
-private def yearOf (d : Day) : Int := (dayToYmd d).1
+private def yearOf (d : Day) : Int := (Core.dayToYmd d).1
 
 /-- Coverage starts on 1 January, so a quarter is covered exactly when its year is. -/
-theorem coverage_starts_on_the_first_of_january : ymd (yearOf firstCoveredDay) 1 1 = firstCoveredDay := by
+theorem coverage_starts_on_the_first_of_january : ymd (yearOf vatRateMinValidDay) 1 1 = vatRateMinValidDay := by
   decide +kernel
-private def monthOf (d : Day) : Nat := (dayToYmd d).2.1
+private def monthOf (d : Day) : Nat := (Core.dayToYmd d).2.1
 
 /-- Last calendar day of month `m` in year `y`. -/
 private def monthEnd (y : Int) (m : Nat) : Day := ymd y m (daysInMonth y m)
@@ -155,8 +276,7 @@ private def rollForward (d : Day) : Option Day := valueDay (nextWorkingDayVerdic
 
 /-- CPF Art. 155(2) moves a 25 December due date to 21 December, or to the working day before it. -/
 private def rollCentralBudget (d : Day) : Option Day :=
-  let (y, m, dd) := dayToYmd d
-  if m == 12 && dd == 25 then valueDay (prevWorkingDayVerdict (ymd y 12 21)) else rollForward d
+  valueDay (centralBudgetEffectiveDeadline d)
 
 private def positivePart (a : Rat) : Rat := if 0 ≤ a then a else 0
 
@@ -430,7 +550,7 @@ private def quarterlyThreshold (f : QuarterlyPaymentFacts) : QuarterlyThresholdR
     across Member States exceeds it. The payee link is requested only when the threshold, the duty or the
     recordable total changes with it. -/
 def evalArt321s2QuarterlyThreshold (f : QuarterlyPaymentFacts) : Verdict QuarterlyThresholdResult :=
-  if (f.year : Int) < yearOf firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if (f.year : Int) < yearOf vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (quarterlyThreshold f)
 
 /-! ## 4. Retention and reporting (Art. 321^2(7)) -/
@@ -498,7 +618,7 @@ private def recordDuty (f : PaymentRecordDutyFacts) : PaymentRecordDutyResult :=
           (if f.madeAvailableDay.any (fun d => decide (due < d)) then [.madeAvailableLate] else []), []⟩
 
 def evalArt321s2RetentionAndReporting (f : PaymentRecordDutyFacts) : Verdict PaymentRecordDutyResult :=
-  if f.paymentDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.paymentDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (recordDuty f)
 
 /-! ## 5. Content of the records (Art. 321^2(11), (12)) -/
@@ -697,7 +817,7 @@ private def vatResponsibility (f : VatResponsibilityFacts) : VatResponsibilityRe
     month of the period began, or a recapitulative deadline that falls before that month ended, cannot belong to
     the period and is rejected. -/
 def evalArt327TaxpayerResponsibility (f : VatResponsibilityFacts) : Verdict VatResponsibilityResult :=
-  if ymd f.periodYear 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if ymd f.periodYear 12 31 < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (vatResponsibility f)
 
 /-! ## 7. The ministry's database (Art. 328) -/
@@ -939,7 +1059,7 @@ private def adjustmentDocument (f : TaxableAmountAdjustmentFacts) : AdjustmentDo
         ⟨.documentDetermined, some .summaryDocumentPerFiscalPeriod, none, none, none, []⟩
 
 def evalArt330AdjustmentDocument (f : TaxableAmountAdjustmentFacts) : Verdict AdjustmentDocumentResult :=
-  if f.eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.eventDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (adjustmentDocument f)
 
 /-! ## 10. Correction invoices after an inspection or a late registration (Art. 330(3), (3^1)) -/
@@ -1001,7 +1121,7 @@ private def normalRegimeDueFrom (exceeded : Day) : Option Day :=
 
 /-- One year after `d`, with 29 February ending on 28 February (CPC Art. 181(1) point 3). -/
 private def oneYearAfter (d : Day) : Day :=
-  let (y, m, dd) := dayToYmd d
+  let (y, m, dd) := Core.dayToYmd d
   ymd (y + 1) m (min dd (daysInMonth (y + 1) m))
 
 private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :=
@@ -1054,7 +1174,7 @@ private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :
     Art. 301(2) has expired. An operation, or a start of the normal regime, after the correction invoice is rejected,
     because the invoice corrects operations from a period that has already ended. -/
 def evalArt330LaterCorrection (f : LaterCorrectionFacts) : Verdict LaterCorrectionResult :=
-  if f.correctionInvoiceDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.correctionInvoiceDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (laterCorrection f)
 
 /-! ## 11. Domestic reverse-charge scope (Art. 331(1), (2), (5)-(7), HG 1/2016 Title VII point 109) -/
@@ -1167,7 +1287,7 @@ structure ReverseChargeScopeResult where
   missingFacts : List MissingFact
 deriving DecidableEq, Repr
 
-private def ReverseChargeItem.category : ReverseChargeItem → Option ReverseChargeCategory
+private def ReverseChargeItem.category : ReverseChargeItem → Option TitleVII_Gold.ReverseChargeCategory
   | .litA1FerrousAndNonFerrousScrap | .litA2MetalResidues | .litA3RecyclableMaterials
   | .litA4ProcessedRecyclables | .litA4Ingots | .assetForDismantlingOrElectronicWaste => some .scrapWaste
   | .litBTimber => some .timber
@@ -1304,7 +1424,7 @@ private def commonConditions (f : ReverseChargeScopeFacts) : List ReverseChargeC
    ⟨f.buyerRegisteredArt316, .buyerRegisteredArt316, .buyerNotRegisteredArt316⟩]
 
 /-- The facts as the reviewed `evalDomesticReverseCharge` takes them. An unknown yes/no fact is passed as no. -/
-private def reviewedFacts (f : ReverseChargeScopeFacts) : DomesticReverseChargeFacts :=
+private def reviewedFacts (f : ReverseChargeScopeFacts) : TitleVII_Gold.DomesticReverseChargeFacts :=
   { exigibilityDay := f.exigibilityDay
     placeInRomania := f.placeInRomania == some true
     isTaxableOp := f.taxableOperation == some true
@@ -1321,8 +1441,8 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : DomesticReverseChargeF
       | _ => .annualAnafTraderList }
 
 private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
-  let temporary := f.item.category.any ReverseChargeCategory.hasArt331Sunset
-  let endDay := if temporary then some (art331SunsetDayOn f.exigibilityDay) else none
+  let temporary := f.item.category.any TitleVII_Gold.ReverseChargeCategory.hasArt331Sunset
+  let endDay := if temporary then some (TitleVII_Gold.art331SunsetDayOn f.exigibilityDay) else none
   let fails (r : ReverseChargeFailure) : ReverseChargeScopeResult :=
     ⟨.reverseChargeDoesNotApply, some false, some r, endDay, []⟩
   if f.combinedNomenclatureCode.any (!validCnCode ·) ||
@@ -1335,7 +1455,7 @@ private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScop
     | some c => ⟨.reverseChargeDoesNotApply, some false, some c.failure, none, []⟩
     | none => ⟨.classificationConflict, none, none, none, []⟩
   else if f.item == .notListed then fails .itemNotListed
-  else if temporary && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then fails .temporaryMeasureExpired
+  else if temporary && decide (TitleVII_Gold.art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then fails .temporaryMeasureExpired
   else
     let conditions := commonConditions f ++ itemConditions f
     match conditions.find? (·.met == some false) with
@@ -1343,7 +1463,7 @@ private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScop
     | none =>
         match conditions.filter (·.met == none) with
         | [] =>
-            match evalDomesticReverseCharge (reviewedFacts f) with
+            match TitleVII_Gold.evalDomesticReverseCharge (reviewedFacts f) with
             | .value true => ⟨.reverseChargeApplies, some true, none, endDay, []⟩
             | _ => ⟨.invalidInput, none, none, none, []⟩
         | open_ => ⟨.needsEvidence, none, none, endDay, open_.map (·.fact)⟩
@@ -1354,7 +1474,7 @@ private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScop
     and i)-l), reported with the answer and tested for expiry, is the end day of Art. 331(6) in force on the
     chargeability day: 31 December 2026 until 10 December 2026, 31 December 2030 under OUG 52/2026. -/
 def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : Verdict ReverseChargeScopeResult :=
-  if f.exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.exigibilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (reverseChargeScope f)
 
 /-! ## 12. Invoice and VAT return entries (Art. 331(3), HG point 109(1)-(2)) -/
@@ -1541,7 +1661,7 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
       f.purchasedQuantity ≤ 0 || f.ownConsumptionQuantity < 0 ||
       f.purchasedQuantity < f.ownConsumptionQuantity ||
       (f.declarationFiled == some false && f.declarationDay.isSome) then stop .invalidInput
-  else if art331SunsetDayOn f.deliveryDay < f.deliveryDay then stop .temporaryMeasureExpired
+  else if TitleVII_Gold.art331SunsetDayOn f.deliveryDay < f.deliveryDay then stop .temporaryMeasureExpired
   else if f.deliveryDay < f.licenceValidFromDay then stop .buyerNotLicensedAtDelivery
   else
     let share := f.ownConsumptionQuantity / f.purchasedQuantity
@@ -1608,7 +1728,7 @@ private def energyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResult
     cannot precede the first licence, and in a late declaration it cannot follow the filing. From 1 December of the delivery year a declaration may
     already concern the next year, so the year it covers needs review. -/
 def evalArt331EnergyTraderDeclaration (f : EnergyTraderFacts) : Verdict EnergyTraderResult :=
-  if f.deliveryDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.deliveryDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (energyTraderDeclaration f)
 
 /-! ## 15. Properties that hold for every input -/
@@ -1633,8 +1753,8 @@ theorem threshold_is_strictly_above_25 (ms : String) (id n year q : Nat) (known 
 /-- Reverse charge is confirmed only when the reviewed evaluator confirms it on the same facts. -/
 theorem reverse_charge_agrees_with_reviewed_rule (f : ReverseChargeScopeFacts)
     (h : (reverseChargeScope f).status = .reverseChargeApplies) :
-    evalDomesticReverseCharge (reviewedFacts f) = .value true := by
-  by_cases hv : evalDomesticReverseCharge (reviewedFacts f) = .value true
+    TitleVII_Gold.evalDomesticReverseCharge (reviewedFacts f) = .value true := by
+  by_cases hv : TitleVII_Gold.evalDomesticReverseCharge (reviewedFacts f) = .value true
   · exact hv
   · exfalso
     unfold reverseChargeScope at h
@@ -1658,7 +1778,7 @@ theorem reverse_charge_needs_all_common_conditions (f : ReverseChargeScopeFacts)
     f.placeInRomania = some true ∧ f.taxableOperation = some true ∧
     f.supplierRegisteredArt316 = some true ∧ f.buyerRegisteredArt316 = some true := by
   have hv := reverse_charge_agrees_with_reviewed_rule f h
-  unfold evalDomesticReverseCharge at hv
+  unfold TitleVII_Gold.evalDomesticReverseCharge at hv
   split at hv
   · simp at hv
   · split at hv

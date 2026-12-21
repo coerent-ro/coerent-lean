@@ -1,11 +1,76 @@
 -- ABOUTME: Implements Fiscal Code Article 478 (Titlul IX — Taxa pentru afisaj in scop de reclama si publicitate).
 -- ABOUTME: Covers Art. 478(1)-(5): display-user liability, HG 151 public-place/final-user checks, budget routing by exact UAT/sector, area/cap/proration with placement consistency, multi-board 50 lei aggregation, and certified 30-day declaration deadlines.
 
-import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T10
+import RoFiscal.L1.Resolve
+import RoFiscal.L3.CPFBridge
+import RoFiscal.L2.Art489_495s2_Gold
+
+namespace RoFiscal.L2.TitleIX_Rem_Gold
+
+open RoFiscal.Core
+open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
+
+/-- Ceiling of a nonnegative rational to a `Nat` (`0 -> 0`, `(0, 1] -> 1`, `(n, n+1] -> n+1`),
+    used for `Art. 478(2)` ("numărului de metri pătrați sau a fracțiunii de metru pătrat", `DIV-01` resolution). -/
+def ceilNonnegRat (x : Rat) : Nat :=
+  if x ≤ 0 then 0
+  else
+    let fl : Int := x.floor
+    let n : Nat := fl.toNat
+    if (n : Rat) == x then n else n + 1
+
+/-- `Art. 478(2)` display placement category (`(a)` economic activity place `≤ 32 lei/mp`, `(b)` other `≤ 23 lei/mp`). -/
+inductive DisplayPlacementKind where
+  | atPlaceOfEconomicActivity   -- Art. 478(2)(a) & Norme pct. 152(2): base cap <= 32 lei/mp
+  | otherDisplayOrPanel         -- Art. 478(2)(b): base cap <= 23 lei/mp
+deriving DecidableEq, Repr
+
+/-- Validated `Norme pct. 153` billed month count from inclusive `[firstMonth, lastMonth]` (`1..12`, `DIV-12`). -/
+def evalDisplayBilledMonths (firstMonth lastMonth : Nat) : Verdict Nat :=
+  if firstMonth < 1 || 12 < firstMonth || lastMonth < 1 || 12 < lastMonth || lastMonth < firstMonth then
+    .blocked (.conflict 47803 153)
+  else
+    .value (lastMonth + 1 - firstMonth)
+
+/-- Harmonized whole-leu payment schedule under `Art. 478(4)` & `HG 1/2016 pct. 11 lit. n)` (`DIV-13`):
+    - `taxLei = 0`: `.noneDue`.
+    - `0 < taxLei ≤ 50`: single payment on CPF-rolled March 31 (`50.40 -> 50 -> single`, `50.50 -> 51 -> two`).
+    - `taxLei > 50`: two whole-leu instalments `firstLei = (taxLei + 1) / 2` (Mar 31, CPF-rolled) and
+      `secondLei = taxLei / 2` (Sep 30, CPF-rolled), conserving `firstLei + secondLei = taxLei`! -/
+inductive DisplayPaymentSchedule where
+  | noneDue
+  | singlePayment (amountLei : Int) (dueDay : Day)
+  | twoWholeLeiInstalments (firstLei secondLei : Int) (firstDueDay secondDueDay : Day)
+deriving DecidableEq, Repr
+
+/-- Build `Art. 478(4)` whole-leu payment schedule for a taxpayer's aggregated `totalProratedExactLei`
+    owed to one local budget in `fiscalYear` (`DIV-13`, `BUG 8`). -/
+def buildDisplayPaymentSchedule (fiscalYear : Nat) (totalProratedExactLei : Rat) : Verdict DisplayPaymentSchedule :=
+  inLocalFeeYear fiscalYear <|
+  if totalProratedExactLei < 0 then .blocked (.conflict 47804 47804)
+  else
+    let taxLei : Int := roundHalfUpLei totalProratedExactLei
+    if taxLei ≤ 0 then .value .noneDue
+    else Core.Verdict.bind (nextWorkingDayVerdict (ymd (fiscalYear : Int) 3 31)) fun mar31 =>
+      if taxLei ≤ 50 then
+        .value (.singlePayment taxLei mar31)
+      else
+        Core.Verdict.bind (nextWorkingDayVerdict (ymd (fiscalYear : Int) 9 30)) fun sep30 =>
+          let inst1 : Int := (taxLei + 1) / 2
+          let inst2 : Int := taxLei / 2
+          .value (.twoWholeLeiInstalments inst1 inst2 mar31 sep30)
+
+end RoFiscal.L2.TitleIX_Rem_Gold
 
 namespace RoFiscal.L2.Art478_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_Rem_Gold
+open RoFiscal.Core RoFiscal.Corpus
+open RoFiscal.L3.CPFBridge (freeDaysDeadline)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — Art. 478(1)–(5))
@@ -265,10 +330,10 @@ private def checkPlacementConsistentWithPeriod
 /-- `Art. 478(3)` & `Norme pct. 153`: billed months in `fiscalYear` (every started month counts as a full month).
     Returns `0` when a valid `dateRange` lies wholly outside `fiscalYear`. -/
 def evalArt478BilledMonths (fiscalYear : Nat) (period : DisplayPeriodSpec) : Verdict Nat :=
-  inLocalFeeYear fiscalYear <|
+  TitleIX_Rem_Gold.inLocalFeeYear fiscalYear <|
   match period with
   | .fullCalendarYear => .value 12
-  | .monthRange firstMonth lastMonth => evalDisplayBilledMonths firstMonth lastMonth
+  | .monthRange firstMonth lastMonth => TitleIX_Rem_Gold.evalDisplayBilledMonths firstMonth lastMonth
   | .suppliedBilledMonths months =>
       if months < 1 || 12 < months then .blocked (.conflict 47803 153)
       else .value months
@@ -317,7 +382,7 @@ deriving DecidableEq, Repr
     and propagates holiday-calendar bounds when `placementDay` lies after 2032. -/
 def evalArt478DeclarationDeadline (liability : Art478LiabilityFacts) (placementDay : Option Day) :
     Verdict Art478DeclarationResult :=
-  if placementDay.any (· < (ymd localFeeFirstCoveredYear 1 1)) then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1)) else
+  if placementDay.any (· < (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1)) then .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1)) else
   Core.Verdict.bind (evalArt478Liability liability) fun lr =>
     if !lr.liableUnderArt478 then
       .value ⟨false, lr.status, false, none, none⟩
@@ -335,7 +400,7 @@ def evalArt478DeclarationDeadline (liability : Art478LiabilityFacts) (placementD
 /-- Full input for one advertising display board (`Art. 478(1)–(3) & (5)`). -/
 structure Art478BoardInput where
   liability : Art478LiabilityFacts
-  placementKind : DisplayPlacementKind
+  placementKind : TitleIX_Rem_Gold.DisplayPlacementKind
   area : DisplayAreaSpec
   period : DisplayPeriodSpec
   hclRateOpt : Option Rat
@@ -361,11 +426,11 @@ structure Art478BoardAssessment where
 deriving DecidableEq, Repr
 
 /-- Local `HG 1/2016 Titlul IX pct. 11 lit. n) (iii)` two-decimal intermediate truncation for `Art. 489` surcharge. -/
-private def applyIntermediateArt489Local (ctx : LocalTaxContext) (amount : Rat) : Rat :=
+private def applyIntermediateArt489Local (ctx : TitleIX_Rem_Gold.LocalTaxContext) (amount : Rat) : Rat :=
   match ctx.hclAdditionalQuotaRate with
   | some q =>
       if 0 < q && ctx.hclAdoptedIndexation == some true then
-        trunc2Decimals (amount / (1 + q)) * (1 + q)
+        TitleIX_Rem_Gold.trunc2Decimals (amount / (1 + q)) * (1 + q)
       else
         amount
   | none => amount
@@ -390,7 +455,7 @@ private def evalBoardDeclaration (lr : Art478LiabilityResult) (placementDay : Op
     conditions, `Art. 477` exclusion, exact UAT/sector budget routing, exact enclosing area + started-sqm ceiling
     billing, `32`/`23 lei/mp` caps with `Art. 491`/`489`, placement-consistent calendar-year month proration,
     and isolated certified 30-free-day declaration status. -/
-def evalArt478DisplayBoard (ctx : LocalTaxContext) (board : Art478BoardInput) :
+def evalArt478DisplayBoard (ctx : TitleIX_Rem_Gold.LocalTaxContext) (board : Art478BoardInput) :
     Verdict Art478BoardAssessment :=
   if ctx.fiscalYear < TitleIX_Rem_Gold.localFeeFirstCoveredYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1))
@@ -403,18 +468,18 @@ def evalArt478DisplayBoard (ctx : LocalTaxContext) (board : Art478BoardInput) :
           Core.Verdict.bind (evalArt478BilledMonths ctx.fiscalYear board.period) fun billedMonths =>
             Core.Verdict.bind (checkPlacementConsistentWithPeriod ctx.fiscalYear board.placementDay board.period) fun _ =>
               Core.Verdict.bind (evalBoardDeclaration lr board.placementDay) fun decl =>
-                let billedSqm := ceilNonnegRat exactArea
+                let billedSqm := TitleIX_Rem_Gold.ceilNonnegRat exactArea
                 if billedMonths == 0 then
                   .value ⟨lr, exactArea, billedSqm, 0, 0, 0, 0, 0, 0, decl⟩
                 else
                   let baseCap : Rat := match board.placementKind with
                     | .atPlaceOfEconomicActivity => 32
                     | .otherDisplayOrPanel => 23
-                  Core.Verdict.bind (resolveIndexedCappedRate 47802 baseCap ctx board.hclRateOpt) fun rate =>
+                  Core.Verdict.bind (TitleIX_Rem_Gold.resolveIndexedCappedRate 47802 baseCap ctx board.hclRateOpt) fun rate =>
                     let fullAnnual : Rat := (billedSqm : Rat) * rate
                     let prorated : Rat := fullAnnual * ((billedMonths : Rat) / 12)
                     let propAreaFee : Rat := exactArea * rate * ((billedMonths : Rat) / 12)
-                    let payableLei : Int := roundHalfUpLei (applyIntermediateArt489Local ctx prorated)
+                    let payableLei : Int := TitleIX_Rem_Gold.roundHalfUpLei (applyIntermediateArt489Local ctx prorated)
                     .value ⟨lr, exactArea, billedSqm, billedMonths, rate, fullAnnual, prorated, propAreaFee, payableLei, decl⟩
 
 /-- Certified taxpayer-level `Art. 478(1)–(5)` aggregated assessment & payment schedule for ONE local budget.
@@ -431,10 +496,10 @@ structure Art478LocalBudgetScheduleResult where
   includedBoardAssessments : List Art478BoardAssessment
   totalProratedExactLei : Rat
   totalPayableLei : Int
-  schedule : DisplayPaymentSchedule
+  schedule : TitleIX_Rem_Gold.DisplayPaymentSchedule
   totalProportionalAreaExactLei : Rat
   proportionalAreaPayableLei : Int
-  proportionalAreaSchedule : DisplayPaymentSchedule
+  proportionalAreaSchedule : TitleIX_Rem_Gold.DisplayPaymentSchedule
   ceilingAreaConventionAffectsTotalOrSchedule : Bool
 deriving DecidableEq, Repr
 
@@ -448,7 +513,7 @@ deriving DecidableEq, Repr
       if definitively non-liable/exempt, it owes 0 and is counted in `unlocatedExemptBoardCount` (NOT as
       proven to belong to another local budget!). -/
 private def partitionAndEvalTargetBoards
-    (ctx : LocalTaxContext) (targetTerritory : DisplayTerritory) :
+    (ctx : TitleIX_Rem_Gold.LocalTaxContext) (targetTerritory : DisplayTerritory) :
     List Art478BoardInput → Verdict (List Art478BoardAssessment × Nat × Nat)
   | [] => .value ([], 0, 0)
   | b :: bs =>
@@ -467,16 +532,16 @@ private def partitionAndEvalTargetBoards
             Core.Verdict.bind (partitionAndEvalTargetBoards ctx targetTerritory bs) fun (rest, exclOther, unlocEx) =>
               .value (rest, exclOther, unlocEx + 1)
 
-private def aggregatePrescribedSum (ctx : LocalTaxContext) (amounts : List Rat) : Rat :=
+private def aggregatePrescribedSum (ctx : TitleIX_Rem_Gold.LocalTaxContext) (amounts : List Rat) : Rat :=
   match ctx.hclAdditionalQuotaRate with
   | some q =>
       if 0 < q && ctx.hclAdoptedIndexation == some true then
-        let baseSum2dp := amounts.foldl (fun acc amt => acc + trunc2Decimals (amt / (1 + q))) 0
+        let baseSum2dp := amounts.foldl (fun acc amt => acc + TitleIX_Rem_Gold.trunc2Decimals (amt / (1 + q))) 0
         baseSum2dp * (1 + q)
       else
-        amounts.foldl (fun acc amt => acc + trunc2Decimals amt) 0
+        amounts.foldl (fun acc amt => acc + TitleIX_Rem_Gold.trunc2Decimals amt) 0
   | none =>
-      amounts.foldl (fun acc amt => acc + trunc2Decimals amt) 0
+      amounts.foldl (fun acc amt => acc + TitleIX_Rem_Gold.trunc2Decimals amt) 0
 
 /-- `Art. 478(1)–(5)` taxpayer-level multi-board aggregation & payment schedule for ONE local budget
     (applies equally to natural and legal persons per `Art. 478(4)`):
@@ -489,7 +554,7 @@ private def aggregatePrescribedSum (ctx : LocalTaxContext) (amounts : List Rat) 
       and whole-leu rounding (`roundHalfUpLei`), computing BOTH the started-sqm ceiling schedule AND
       the `HG 1/2016 pct. 152(3)` proportional enclosing-area schedule with an explicit divergence flag. -/
 def evalArt478LocalBudgetSchedule
-    (ctx : LocalTaxContext)
+    (ctx : TitleIX_Rem_Gold.LocalTaxContext)
     (targetTerritory : DisplayTerritory)
     (allBoardsInTargetBudgetIncluded : Option Bool)
     (boards : List Art478BoardInput) :
@@ -504,10 +569,10 @@ def evalArt478LocalBudgetSchedule
           let totalPrescribed : Rat := aggregatePrescribedSum ctx (results.map (·.proratedFeeExactLei))
           let totalPropExact : Rat := results.foldl (fun acc r => acc + r.proportionalAreaFeeExactLei) 0
           let totalPropPrescribed : Rat := aggregatePrescribedSum ctx (results.map (·.proportionalAreaFeeExactLei))
-          Core.Verdict.bind (buildDisplayPaymentSchedule ctx.fiscalYear totalPrescribed) fun sched =>
-            Core.Verdict.bind (buildDisplayPaymentSchedule ctx.fiscalYear totalPropPrescribed) fun propSched =>
-              let ceilingPayable : Int := roundHalfUpLei totalPrescribed
-              let propPayable : Int := roundHalfUpLei totalPropPrescribed
+          Core.Verdict.bind (TitleIX_Rem_Gold.buildDisplayPaymentSchedule ctx.fiscalYear totalPrescribed) fun sched =>
+            Core.Verdict.bind (TitleIX_Rem_Gold.buildDisplayPaymentSchedule ctx.fiscalYear totalPropPrescribed) fun propSched =>
+              let ceilingPayable : Int := TitleIX_Rem_Gold.roundHalfUpLei totalPrescribed
+              let propPayable : Int := TitleIX_Rem_Gold.roundHalfUpLei totalPropPrescribed
               let ceilingAffects : Bool := decide (ceilingPayable != propPayable || sched != propSched)
               .value ⟨routeDisplayBudget targetTerritory,
                 routeDisplayRateAuthority targetTerritory,
@@ -565,7 +630,7 @@ theorem art478_1_bucharest_sector_routing (s : BucharestSector) :
 /-- **T5 (`Art. 478(2)` & `Norme pct. 152(3)`)**: Preserves exact enclosing area (`5.73 × 4.08 = 23.3784`)
     and proportional-area fee alongside the `24 mp` started-sqm ceiling fee (`552 lei` at `23 lei/mp`). -/
 theorem art478_2_enclosing_area_and_caps :
-    let ctxFlat : LocalTaxContext := ⟨2026, some 1, some true, none⟩
+    let ctxFlat : TitleIX_Rem_Gold.LocalTaxContext := ⟨2026, some 1, some true, none⟩
     let liabMuni : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.municipality 1)⟩
     (match evalArt478DisplayBoard ctxFlat ⟨liabMuni, .otherDisplayOrPanel, .boundingRectangle ((573 : Rat) / 100) ((408 : Rat) / 100), .fullCalendarYear, some 23, some (ymd 2026 1 1)⟩ with
       | .value r =>
@@ -585,7 +650,7 @@ theorem art478_2_enclosing_area_and_caps :
     - Later first display (`2026-03-02` placed, displayed `2026-04-01..2026-12-31`) succeeds (9 months)
     - `prior-placement` (`2023-08-01` placed, full-year 2026) succeeds with `26 lei` and isolates calendar gap! -/
 theorem art478_3_placement_consistency_and_prior_placement :
-    let ctxFlat : LocalTaxContext := ⟨2026, some 1, some true, none⟩
+    let ctxFlat : TitleIX_Rem_Gold.LocalTaxContext := ⟨2026, some 1, some true, none⟩
     let liabS3 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.bucharestSector .sector3)⟩
     -- impossible: placed Nov 24, 2026, claiming Jan 2026
     evalArt478DisplayBoard ctxFlat ⟨liabS3, .atPlaceOfEconomicActivity, .measuredAreaSqm 1, .monthRange 1 1, some 24, some (ymd 2026 11 24)⟩ =
@@ -615,7 +680,7 @@ theorem art478_3_placement_consistency_and_prior_placement :
     - Known Sector 4 board with UNKNOWN contract does NOT block Sector 3!
     - Distinct municipalities (`municipality 1` vs `municipality 2`) stay cleanly separated! -/
 theorem art478_4_territory_first_partitioning :
-    let ctxFlat : LocalTaxContext := ⟨2026, some 1, some true, none⟩
+    let ctxFlat : TitleIX_Rem_Gold.LocalTaxContext := ⟨2026, some 1, some true, none⟩
     let liabS3 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.bucharestSector .sector3)⟩
     let liabS4Indoor : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .insideBuilding, some (.bucharestSector .sector4)⟩
     let liabS4Unknown : Art478LiabilityFacts := ⟨some true, some true, some true, none, none, .none, some (.bucharestSector .sector4)⟩
@@ -663,7 +728,7 @@ theorem art478_5_declaration_deadlines :
     - `fraction-threshold` (`1.1 m² × 26`) exposes ceiling `52` (two instalments) alongside proportional `29` (single payment)
       and flags `ceilingAreaConventionAffectsTotalOrSchedule = true`! -/
 theorem art478_rereview_fixes_c_d_e :
-    let ctxFlat : LocalTaxContext := ⟨2026, some 1, some true, none⟩
+    let ctxFlat : TitleIX_Rem_Gold.LocalTaxContext := ⟨2026, some 1, some true, none⟩
     let liabS3 : Art478LiabilityFacts := ⟨some true, some true, some true, some false, none, .none, some (.bucharestSector .sector3)⟩
     let liabIndoorIncomplete : Art478LiabilityFacts := ⟨some true, some true, some true, none, none, .insideBuilding, some (.bucharestSector .sector3)⟩
     let liabAmbiguousExemption : Art478LiabilityFacts := ⟨some true, some true, some true, some true, none, .insideBuilding, some (.bucharestSector .sector3)⟩

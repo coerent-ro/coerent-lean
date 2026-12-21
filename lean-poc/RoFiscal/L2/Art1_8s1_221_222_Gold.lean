@@ -112,16 +112,9 @@ def evalArt1And2ScopeTreatyPriorityAndTaxCatalogue (f : Art1And2ScopeFacts) :
 Covers `Art. 4(1)-(4)`.
 -/
 
-/-- Exact civil-date check for 1 January using Howard Hinnant's inverse of `ymd`. -/
+/-- Exact civil-date check for 1 January using `RoFiscal.Core.dayToYmd`. -/
 def isJanuary1Day (d : Day) : Bool :=
-  let z := d + 719468
-  let era := z / 146097
-  let doe := z - era * 146097
-  let yoe := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let doy := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp := (5 * doy + 2) / 153
-  let dom := doy - (153 * mp + 2) / 5 + 1
-  let month := mp + (if mp < 10 then 3 else -9)
+  let (_, month, dom) := Core.dayToYmd d
   month == 1 && dom == 1
 
 inductive Art4InstrumentKind where

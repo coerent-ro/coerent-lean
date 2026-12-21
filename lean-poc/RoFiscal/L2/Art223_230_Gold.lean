@@ -238,7 +238,7 @@ theorem art223_230_gold_cites_mutation_detected :
 
 /-- Non-negative rational difference `max(0, a - b)`. -/
 def ratSubNonneg (a b : Rat) : Rat :=
-  if a ≤ b then 0 else a - b
+  RatUtil.subNonneg a b
 
 /-- Exact gross-up formula when the payer bears the withholding tax (`r < 1`): `gross = net / (1 - r)`. -/
 def grossUpAmount (net r : Rat) : Rat :=
@@ -1583,12 +1583,7 @@ theorem art224_4_c_50pct_antiabuse_precedence (f : Art223_230_Gold.Art230Coordin
 /-- Universal `Art. 230(4)` refund conservation: when `reassessed ≤ withheld`, `reassessed + refund = withheld`. -/
 theorem art230_4_refund_conservation (reassessed withheld : Rat) (h : reassessed ≤ withheld) :
     reassessed + ratSubNonneg withheld reassessed = withheld := by
-  unfold ratSubNonneg
-  split
-  · rename_i h2
-    have heq : withheld = reassessed := Rat.le_antisymm h2 h
-    rw [heq, Rat.add_zero]
-  · rw [Rat.add_comm, Rat.sub_add_cancel]
+  rw [ratSubNonneg, RatUtil.subNonneg_of_ge h, Rat.add_comm, Rat.sub_add_cancel]
 
 /-- Kernel-verified concrete regression suite across all six Arts. 223, 224, 225, and 230 evaluators. -/
 theorem art223_230_core_examples :

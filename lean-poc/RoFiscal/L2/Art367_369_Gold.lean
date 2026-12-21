@@ -6,14 +6,13 @@ import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.L2.Art349_353_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art367_369_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (standardAlcoholUnitRate)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
 /-!
@@ -125,16 +124,6 @@ private def optOr : Option Bool → Option Bool → Option Bool
   | _, some true => some true
   | some false, some false => some false
   | _, _ => none
-
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonth (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear y then 29 else 28
-  | _ => 30
 
 /-- Adds exact calendar months to `d`, clamping month-end days (e.g. Feb 29 -> Feb 28 in non-leap years). -/
 private def addMonths (d : Day) (months : Nat) : Day :=
@@ -778,7 +767,7 @@ private def excessCeilingFor : Art367SmallProducerExcessKind → Rat
 /-- Article 353(8) assesses at 31 December, at the Annex 1 ethyl alcohol level in force that day.
     A year that ends before the stored annex has no rate. -/
 private def distilleryRate (year : Nat) : Option Rat :=
-  match standardAlcoholUnitRate (ymd year 12 31) (.ethylAlcohol 100) with
+  match RoFiscal.L2.TitleVIII_Gold.standardAlcoholUnitRate (ymd year 12 31) (.ethylAlcohol 100) with
   | .value rate => some rate
   | _ => none
 

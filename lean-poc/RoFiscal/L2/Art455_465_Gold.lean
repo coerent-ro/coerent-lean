@@ -3,19 +3,274 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art489_495s2_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.LocalTaxes
+import RoFiscal.Parameters.LocalTypes
+
+namespace RoFiscal.L2.TitleIX_X_Gold
+
+open RoFiscal.Core
+open RoFiscal.Corpus
+open RoFiscal.Parameters.LocalTaxes
+
+/-!
+## Shared Title IX Coverage, Rounding, Rate-Validation & Building-Relief Primitives
+
+Owned by `Art455_465_Gold`, kept in `namespace RoFiscal.L2.TitleIX_X_Gold` to preserve exact wire
+and catalog fully-qualified names.
+-/
+
+/-- Require an optional factual input, blocking with `.disputed code` if omitted. -/
+def requireDisputedFact (code : Nat) : Option α → Verdict α
+  | none   => .blocked (.disputed code)
+  | some a => .value a
+
+/-- Require an optional `Rat` value within `[lo, hi]`, blocking `.disputed` if missing or `.conflict` if out of range. -/
+def requireInBand (code : Nat) (lo hi : Rat) (opt : Option Rat) : Verdict Rat :=
+  match opt with
+  | none => .blocked (.disputed code)
+  | some v => if v < lo || hi < v then .blocked (.conflict code code) else .value v
+
+/-- The first fiscal year whose amounts the stored Title IX text sets. `Legea nr. 239/2025 art. XII` and
+    `OUG nr. 78/2025 art. I` rewrote the tables of `Arts. 457, 465, 470` from 1 January 2026, and the corpus
+    holds no earlier wording of them. -/
+def firstCoveredTaxYear : Nat := 2026
+
+/-- 1 January of `firstCoveredTaxYear`. -/
+def firstCoveredDay : Day := ymd firstCoveredTaxYear 1 1
+
+/-- The dated values of a local tax start on the first covered day. -/
+theorem dated_values_start_on_first_covered_day :
+    councilSupplementaryRate.earliest.first = firstCoveredDay ∧
+    buildingRateFloorYear.earliest.first = firstCoveredDay ∧
+    greenhouseBuildingTaxReduction.earliest.first = firstCoveredDay := by
+  decide +kernel
+
+/-- Whether the lei amounts of the Code apply unchanged in a fiscal year. `Art. 491(1)` excepts the tables of
+    `Arts. 457, 465(4), (7), 470(2), (3^1)` from the 2026 indexation, and `OUG nr. 52/2026 art. II alin. (1)`
+    stops the indexation of `Arts. 457, 465, 470(2), (3^1)` for 2027. From 2028 `Art. 491(1^1)` indexes them
+    by an inflation rate that is not published, so the year is blocked as a pending act. -/
+def evalCodeAmountsYear (taxYear : Nat) : Verdict Unit :=
+  if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  else match localTaxInflationRate.on (ymd taxYear 1 1) with
+    | .pendingAct day => .blocked (.pendingAct localTaxInflationRate.name day)
+    | _ => .value ()
+
+/-- The first fiscal year with a supplementary rate: `OUG nr. 52/2026 art. II alin. (2)` creates it
+    "pentru anul fiscal 2027". -/
+private def councilSupplementFirstYear : Nat := 2027
+
+/-- The supplementary rate of a fiscal year over a tax of `Arts. 457, 465, 470(2), (3^1)`
+    (`OUG nr. 52/2026 art. II alin. (2)`). A year before `councilSupplementFirstYear` has none and reads no
+    parameter. For 2027 no council decision is stored, so the rate the taxpayer gives stands in: zero, or the
+    inflation rate of that year. Any other rate is blocked as `.conflict 522026 2`. -/
+def evalCouncilSupplement (taxYear : Nat) (givenRate : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalCodeAmountsYear taxYear) fun _ =>
+    if taxYear < councilSupplementFirstYear then .value 0 else
+    let day := ymd taxYear 1 1
+    Core.Verdict.bind (councilSupplementaryRate.evalOr givenRate day) fun rate =>
+      match localTaxInflationRate.on day with
+      | .inForce inflation _ =>
+          if rate.toRat == 0 || rate.toRat == inflation.toRat then .value rate.toRat
+          else .blocked (.conflict 522026 2)
+      | _ => .value rate.toRat
+
+/-- A tax of `Arts. 457, 465, 470` with the supplementary rate of the council. The tax before the rate is an
+    intermediate calculation, so it keeps its first two decimals (`HG 1/2016 Titlul IX pct. 11 lit. n)
+    (ii)–(iv)`), and the rounding to whole lei comes after the rate, as after a majoration of `Art. 489`. -/
+def applyCouncilSupplement (tax supplement : Rat) : Rat :=
+  if supplement == 0 then tax else TitleIX_Rem_Gold.trunc2Decimals tax * (1 + supplement)
+
+/-- `Art. 460(10)` in the wording of `OUG nr. 52/2026 art. I`, in force from 11 December 2026
+    (`art. XV alin. (1)`): from then the rate of a company's building has a floor too. -/
+def companyRateFloorFirstDay : Day := ymd 2026 12 11
+
+/-- The first covered year keeps the amounts of the Code. -/
+theorem first_covered_year_keeps_code_amounts : evalCodeAmountsYear 2026 = .value () := by
+  decide +kernel
+
+/-- Distinguishes unknown delivery/filing status from established non-delivery and dated delivery. -/
+inductive Delivery where
+  | unknown
+  | never
+  | onDay (day : Day)
+deriving DecidableEq, Repr
+
+/-- Evaluate whether a statutory notice or filing was delivered on or before `cutoff`. -/
+def evalTimely (code : Nat) (cutoff : Day) : Delivery → Verdict Bool
+  | .unknown => .blocked (.disputed code)
+  | .never   => .value false
+  | .onDay d => .value (decide (d ≤ cutoff))
+
+/-- Statutory building rate band endpoints for Title IX (`Arts. 457(1), 458(1), 460(1)–(2)`). -/
+def rateResMin              : Rat := 8 / 10000     -- 0.08% (Arts. 457(1), 460(1))
+def rateResMax              : Rat := 20 / 10000    -- 0.20% (Arts. 457(1), 460(1))
+def rateNonResMin           : Rat := 2 / 1000      -- 0.20% (Arts. 458(1), 460(2))
+def rateNonResMax           : Rat := 13 / 1000     -- 1.30% (Arts. 458(1), 460(2))
+
+/-- Validate a local building tax rate against its statutory `[lo, hi]` band and the rate floor of
+    `Art. 457(1^1)` / `Art. 458(2)` (`D01` fix) and, from `companyRateFloorFirstDay`, of `Art. 460(10)`.
+    A rate under the floor is blocked as `.conflict code floorYear`. -/
+def validateBuildingRate (residential individual : Bool) (c : CouncilRate)
+    (taxYear : Nat := firstCoveredTaxYear) : Verdict Rat :=
+  let code := if individual then (if residential then 4571 else 4581) else 46010
+  let lo := if residential then rateResMin else rateNonResMin
+  let hi := if residential then rateResMax else rateNonResMax
+  Core.Verdict.bind (requireInBand code lo hi c.currentRate) fun r =>
+    if individual || companyRateFloorFirstDay ≤ ymd taxYear 1 1 then
+      Core.Verdict.bind (buildingRateFloorYear.eval (ymd taxYear 1 1)) fun floorYear =>
+        Core.Verdict.bind (requireDisputedFact code c.prior2025Rate) fun old =>
+          if old < 0 || r < old then .blocked (.conflict code floorYear)
+          else .value r
+    else
+      .value r
+
+/-- Exact whole-leu half-up rounding (`HG 1/2016 pct. 11 lit. n)` & `pct. 114`, `B1` fix):
+    fractions `< 50 bani` round down, fractions `≥ 50 bani` round up (magnitude-symmetric on negatives). -/
+def roundHalfUpLei (q : Rat) : Int :=
+  Core.roundHalfUpUnit q
+
+/-- Helper: `roundHalfUpLei q ≥ 0` whenever `q ≥ 0`. -/
+theorem roundHalfUpLei_nonneg (q : Rat) (hq : 0 ≤ q) : 0 ≤ roundHalfUpLei q :=
+  Core.roundHalfUpUnit_nonneg hq
+
+/-- The first fiscal year of the declaration and payment terms. `Arts. 462, 467, 472` were last amended on
+    24 December 2020, and the corpus and its working-day calendar hold nothing before 1 January 2025. -/
+def instalmentsFirstCoveredYear : Int := 2025
+
+/-- The first fiscal year of `Arts. 456(1^1), 464(1^1), 469(1^1)`, in force from 11 December 2026
+    (`OUG nr. 52/2026 art. I pct. 2, 8, 10, art. XV alin. (1)`): "se aplică, începând cu data de 1 ianuarie a
+    anului fiscal". -/
+def exemptionDocumentsFirstYear : Nat := 2027
+
+/-- The first fiscal year of `Art. 464(2)(m)` in the wording of `OUG nr. 52/2026 art. I pct. 9`, in force from
+    11 December 2026: the land under the monuments "prevăzute la art. 456 alin. (2) lit. s)". -/
+def art464MonumentReferenceFirstYear : Nat := 2027
+
+/-- The days on which the supporting documents of a mandatory exemption of `Arts. 456(1), 464(1), 469(1)` were
+    issued and lodged. `none` is a day nobody stated. -/
+structure ExemptionDocuments where
+  issued : Option Day := none
+  lodged : Option Day := none
+deriving DecidableEq, Repr
+
+/-- A mandatory exemption of `Arts. 456(1), 464(1), 469(1)` in a fiscal year from `exemptionDocumentsFirstYear`
+    applies from 1 January to "persoanelor care dețin documente justificative emise până la data de 31 decembrie
+    a anului fiscal anterior și care sunt depuse ... până la primul termen de plată" (`Art. 456(1^1)`, and in the
+    same words `464(1^1)`, `469(1^1)`). `result` is the taxable multiplier the exemption leaves, and it is decided
+    first: a multiplier of 1 grants nothing, so it needs no documents. The first term is 31 March (`Art. 462(1)`,
+    "până la datele de 31 martie și 30 septembrie"), moved to the next working day (`CPF Art. 75`,
+    `CPC Art. 181(2)`). An unknown day is `.disputed 45611`. The paragraphs do not say from when a later document
+    counts, so that case is `.outOfScope 45611`. -/
+def withExemptionDocuments (taxYear : Nat) (documents : ExemptionDocuments) (result : Verdict Rat) :
+    Verdict Rat :=
+  if taxYear < exemptionDocumentsFirstYear then result
+  else Core.Verdict.bind result fun mult =>
+    if mult == 1 then .value 1
+    else match documents.issued, documents.lodged with
+    | some issued, some lodged =>
+        Core.Verdict.bind (RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
+          if ymd ((taxYear : Int) - 1) 12 31 < issued || firstTerm < lodged || lodged < issued then
+            .blocked (.outOfScope 45611)
+          else .value mult
+    | _, _ => .blocked (.disputed 45611)
+
+/-- `Art. 456(1), (2^4)–(2^6), (3)` building tax reliefs active in 2026 (`D16`, `BL-03`, `BL-04`). -/
+inductive BuildingRelief456 where
+  | none
+  | exemptArt456_1
+  | apuseniOrDanubeDeltaDomicile    -- Art. 456(2^4): 50% reduction on domicile building (HG 323/1996 & HG 395/1996)
+  | domicileSevereDisability        -- Art. 456(2^5): 50% reduction on domicile building
+  | domicileAccentuatedDisability   -- Art. 456(2^6): 25% reduction on domicile building
+  | greenhouseSilo (fy : Int)       -- Art. 456(3), (3^1): the reduction of `greenhouseBuildingTaxReduction`
+deriving DecidableEq, Repr
+
+/-- Supporting-document timing for 2026 disability tax reductions (`Arts. 456(2^5)–(2^8)`,
+    `464(2^5)–(2^8)`, `469(2^1)–(2^3)`, `OUG 9/2026 Art. VII pts. 2, 4, 5 & Art. XIII` as amended by
+    `OUG 17/2026 Art. XVII`, `B6` & `I3` closure):
+    - `.fullYearPriorDec31`: disability certificate/documents already valid on Dec 31 of the prior year ->
+      full annual reduction (`50%` severe / `25%` accentuated, taxable fraction `1/2` / `3/4`).
+    - `.filedInYear filingMonth validEndMonth`: first claimed in `filingMonth ∈ 1..12`, valid through
+      `validEndMonth ∈ 1..12` -> relief starts on the 1st of the month following filing (`filingMonth + 1`),
+      giving `max(0, validEndMonth - filingMonth)` eligible months out of `12`
+      (`taxableFraction = 1 - reduction * (eligibleMonths / 12)`).
+    - `.unfiled`: no qualifying documents filed -> `0` eligible months (`taxableFraction = 1`). -/
+inductive DisabilityTiming where
+  | fullYearPriorDec31
+  | filedInYear (filingMonth validEndMonth : Nat)
+  | unfiled
+deriving DecidableEq, Repr
+
+/-- Exact annual taxable multiplier `1 - baseReduction * (eligibleMonths / 12)` for `OUG 9/2026 Art. XIII`
+    + `OUG 17/2026 Art. XVII` disability relief (`B6` & `I3` closure):
+    - Omitting `timingOpt` (`none`) blocks cleanly with `.missing [.transitionalAct 45628]`.
+    - Invalid months outside `1..12` block cleanly with `.conflict 45628 45628`. -/
+def evalDisabilityTaxableMultiplier (baseReduction : Rat) (timingOpt : Option DisabilityTiming) : Verdict Rat :=
+  match timingOpt with
+  | none => .blocked (.missing [.transitionalAct 45628])
+  | some .fullYearPriorDec31 => .value (1 - baseReduction)
+  | some .unfiled => .value 1
+  | some (.filedInYear filingMonth validEndMonth) =>
+      if filingMonth == 0 || filingMonth > 12 || validEndMonth == 0 || validEndMonth > 12 then
+        .blocked (.conflict 45628 45628)
+      else if validEndMonth ≤ filingMonth then
+        .value 1
+      else
+        let eligibleMonths : Nat := validEndMonth - filingMonth
+        .value (1 - baseReduction * ((eligibleMonths : Rat) / 12))
+
+/-- Full-year baseline `Art. 456(1), (2^4)–(2^6), (3)` multiplier (for disability reliefs with mid-year
+    `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalBuildingReliefMult456`). A greenhouse relief
+    keeps the blocker of its schedule for a fiscal year the schedule does not cover. -/
+def reliefMultiplier456 : BuildingRelief456 → Verdict Rat
+  | .none                          => .value 1
+  | .exemptArt456_1                => .value 0
+  | .apuseniOrDanubeDeltaDomicile  => .value (1 / 2)
+  | .domicileSevereDisability      => .value (1 / 2)
+  | .domicileAccentuatedDisability => .value (3 / 4)
+  | .greenhouseSilo fy             =>
+      (greenhouseBuildingTaxReduction.eval (ymd fy 1 1)).map fun reduction => 1 - reduction.toRat
+
+/-- A greenhouse relief claimed for 2025 is before coverage instead of a multiplier of 1, and the 2027
+    greenhouse is fully exempt. -/
+theorem reliefMultiplier456_keeps_greenhouse_coverage :
+    reliefMultiplier456 (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    reliefMultiplier456 (.greenhouseSilo 2027) = .value 0 := by
+  decide +kernel
+
+/-- Timing-aware `Art. 456(1), (2^4)–(2^8), (3)` taxable multiplier (`B6` closure):
+    requires explicit `disabilityTiming` whenever `relief` is `.domicileSevereDisability` or
+    `.domicileAccentuatedDisability` (blocking cleanly if omitted!). A greenhouse relief claimed for another
+    fiscal year than `taxYear` is blocked as `.conflict 456 456`: `Art. 456(3^1)` sets the reduction per year.
+    An exemption of `Art. 456(1)` reads its `documents` (`withExemptionDocuments`). -/
+def evalBuildingReliefMult456 (taxYear : Nat) (relief : BuildingRelief456)
+    (disabilityTiming : Option DisabilityTiming := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  match relief with
+  | .none                          => .value 1
+  | .exemptArt456_1                => withExemptionDocuments taxYear documents (.value 0)
+  | .apuseniOrDanubeDeltaDomicile  => .value (1 / 2)
+  | .domicileSevereDisability      => evalDisabilityTaxableMultiplier (1 / 2) disabilityTiming
+  | .domicileAccentuatedDisability => evalDisabilityTaxableMultiplier (1 / 4) disabilityTiming
+  | .greenhouseSilo fy             =>
+      if fy != (taxYear : Int) then .blocked (.conflict 456 456)
+      else (greenhouseBuildingTaxReduction.eval (ymd fy 1 1)).map fun reduction => 1 - reduction.toRat
+
+/-- True iff `year` lies strictly in the 5 preceding years (`refYear - 5 ≤ year ≤ refYear - 1`). -/
+def inPriorFiveYears (refYear year : Nat) : Bool :=
+  decide (refYear - 5 ≤ year ∧ year < refYear)
+
+end RoFiscal.L2.TitleIX_X_Gold
 
 namespace RoFiscal.L2.Art455_465_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
-open RoFiscal.L2.TitleIX_X_Gold (roundHalfUpLei firstCoveredTaxYear art464MonumentReferenceFirstYear)
 open RoFiscal.Parameters.LocalTaxes (greenhouseBuildingTaxReduction)
 
 /-!
@@ -224,9 +479,9 @@ private def exemptFinalUse (kind : Art455PropertyKind) : Art455FinalUse → Bool
 def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdict Art455_463GeneralResult :=
   if f.taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
-  else if f.taxYear < firstCoveredTaxYear && f.ownershipRegime != .privateOwnership &&
+  else if f.taxYear < TitleIX_X_Gold.firstCoveredTaxYear && f.ownershipRegime != .privateOwnership &&
       f.situatedInRomania != some false then
-    .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1))
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.firstCoveredTaxYear 1 1))
   else
   .value <|
   let badTax : Bool := match f.annualTaxBaseLei with | some v => decide (v < 0) | none => false
@@ -519,7 +774,7 @@ theorem greenhouse_half_reduction_starts_with_the_stored_step :
       = .value (1 / 2) ∧
     (greenhouseBuildingTaxReduction.eval (ymd ((greenhouseHalfReductionFirstYear - 1 : Nat) : Int) 1 1)).map (·.toRat)
       = .value 1 ∧
-    (greenhouseBuildingTaxReduction.eval (ymd ((firstCoveredTaxYear : Nat) : Int) 1 1)).map (·.toRat)
+    (greenhouseBuildingTaxReduction.eval (ymd ((TitleIX_X_Gold.firstCoveredTaxYear : Nat) : Int) 1 1)).map (·.toRat)
       = .value 1 := by
   decide +kernel
 
@@ -539,7 +794,7 @@ theorem greenhouse_half_reduction_starts_with_the_stored_step :
       were issued and lodged (`Art. 456(1^1)`, `withExemptionDocuments`). -/
 def evalArt456BuildingExemptionsAndGreenhouse2027 (f : Art456BuildingExemptionFacts) :
     Verdict Art456BuildingExemptionResult :=
-  if f.taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1)) else
+  if f.taxYear < TitleIX_X_Gold.firstCoveredTaxYear then .blocked (.beforeCoverage (ymd TitleIX_X_Gold.firstCoveredTaxYear 1 1)) else
   let result : Art456BuildingExemptionResult :=
     let badQual : Bool :=
       match f.qualifyingAreaOrOwnershipFraction with
@@ -562,12 +817,12 @@ def evalArt456BuildingExemptionsAndGreenhouse2027 (f : Art456BuildingExemptionFa
         | none =>
             { status := .needsEvidence, taxableMultiplier := .pendingEvidence
             , effectiveFromYear := .determined
-                (if f.taxYear < greenhouseHalfReductionFirstYear then firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
+                (if f.taxYear < greenhouseHalfReductionFirstYear then TitleIX_X_Gold.firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
         | some qualFrac =>
             if f.taxYear < greenhouseHalfReductionFirstYear then
               { status := if qualFrac == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
               , taxableMultiplier := .determined (1 - qualFrac)
-              , effectiveFromYear := .determined firstCoveredTaxYear }
+              , effectiveFromYear := .determined TitleIX_X_Gold.firstCoveredTaxYear }
             else
               { status := .reductionAppliedOnQualifyingShare
               , taxableMultiplier := .determined (1 - qualFrac / 2)
@@ -726,7 +981,7 @@ private def missing458 (mode : Art458ValuationMode) : Art458_459IndividualBuildi
     comparator. -/
 private def checkRateFloors458 (f : Art458_459IndividualBuildingFacts)
     (answer : Art458_459IndividualBuildingResult) : Art458_459IndividualBuildingResult :=
-  if f.taxYear < firstCoveredTaxYear then answer
+  if f.taxYear < TitleIX_X_Gold.firstCoveredTaxYear then answer
   else if f.prior2025NonResRatePct.any (fun r => r < 0 || f.councilNonResRatePct < r) ||
       (f.valuationMode == .mixedUseDeclaredSplitArt459_1 &&
        f.prior2025ResRatePct.any (fun r => r < 0 || f.councilResRatePct.any (· < r))) then invalid458
@@ -742,7 +997,7 @@ private def checkRateFloors458 (f : Art458_459IndividualBuildingFacts)
 private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459IndividualBuildingResult :=
   let ordinary := checkRateFloors458 f
     ⟨.fallbackDeniedOrdinaryRateAppliedArt458_4, .determined f.councilNonResRatePct,
-      .determined (roundHalfUpLei (f.taxableValueBaseLei * f.councilNonResRatePct / 100)), .notApplicable, .no⟩
+      .determined (TitleIX_X_Gold.roundHalfUpLei (f.taxableValueBaseLei * f.councilNonResRatePct / 100)), .notApplicable, .no⟩
   let prev := (f.taxYear : Int) - 1
   if f.noticeCommunicatedDay.any (fun d => d < ymd prev 1 1 || ymd (prev + 2) 1 1 ≤ d) then invalid458
   else match f.noticeChannelUsed, f.taxpayerEnrolledInSpv with
@@ -753,7 +1008,7 @@ private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459Indivi
       | .value deadline, some day =>
           if day > deadline then ordinary
           else ⟨.fallback2PctAppliedArt458_4, .determined 2,
-                .determined (roundHalfUpLei (f.taxableValueBaseLei * 2 / 100)), .notApplicable, .yes⟩
+                .determined (TitleIX_X_Gold.roundHalfUpLei (f.taxableValueBaseLei * 2 / 100)), .notApplicable, .yes⟩
       | .value _, none => missing458 f.valuationMode
       | _, _ => outsideCalendar458
   | _, _ => missing458 f.valuationMode
@@ -768,7 +1023,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
   let missing := missing458 f.valuationMode
   let assessed := fun (base : Rat) (effective : Art455YearOutcome) =>
     checkRateFloors458 f ⟨.taxComputedCurrentYear, .determined rate,
-      .determined (roundHalfUpLei (base * rate / 100)), effective, .notApplicable⟩
+      .determined (TitleIX_X_Gold.roundHalfUpLei (base * rate / 100)), effective, .notApplicable⟩
   if f.taxableValueBaseLei < 0 || rate < 2 / 10 || 13 / 10 < rate then invalid458
   else match f.valuationMode with
   | .noTimelyValuationFallbackArt458_4 => notice458 f
@@ -782,7 +1037,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
               (f.taxableValueBaseLei * (1 - fraction) * resRate * relief / 100) supplement
             let nonResTax := f.taxableValueBaseLei * fraction * rate / 100
             checkRateFloors458 f ⟨.taxComputedCurrentYear, .notApplicable,
-              .determined (roundHalfUpLei (resTax + nonResTax)), .notApplicable, .notApplicable⟩
+              .determined (TitleIX_X_Gold.roundHalfUpLei (resTax + nonResTax)), .notApplicable, .notApplicable⟩
       | _, _, _ => missing
   | mode =>
       match f.valuationOrEventYear with
@@ -828,7 +1083,7 @@ def evalArt458_459IndividualNonResAndMixedBuilding
     (f : Art458_459IndividualBuildingFacts) : Verdict Art458_459IndividualBuildingResult :=
   if f.taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
-  else if f.taxYear < firstCoveredTaxYear then
+  else if f.taxYear < TitleIX_X_Gold.firstCoveredTaxYear then
     match f.agriculturalUseArt458_3 with
     | none => .value (missing458 f.valuationMode)
     | some true => .value (assess458_459 { f with councilNonResRatePct := agriculturalBuildingRatePct } 0)
@@ -891,10 +1146,10 @@ deriving DecidableEq, Repr
     1 January 2026. -/
 def evalArt464LandOptionalExemptionsAndProcedure
     (f : Art464LandOptionalExemptionFacts) : Verdict Art464LandOptionalExemptionResult :=
-  if f.taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1)) else
+  if f.taxYear < TitleIX_X_Gold.firstCoveredTaxYear then .blocked (.beforeCoverage (ymd TitleIX_X_Gold.firstCoveredTaxYear 1 1)) else
   .value <|
   let monumentFacade : Bool :=
-    f.optionalGround == .historicMonumentBuiltLand_m && art464MonumentReferenceFirstYear ≤ f.taxYear
+    f.optionalGround == .historicMonumentBuiltLand_m && TitleIX_X_Gold.art464MonumentReferenceFirstYear ≤ f.taxYear
   let badQual : Bool :=
     match f.qualifyingAreaFraction with
     | some q => decide (q ≤ 0) || decide (1 < q)
@@ -1244,7 +1499,7 @@ theorem art456_greenhouse_half_reduction_from_its_first_year
       beneficiaryOwnsPositiveShare := none
     }).map (·.taxableMultiplier) = .value (.determined ((1 : Rat) / 2)) := by
   have hFirst : greenhouseHalfReductionFirstYear = 2028 := rfl
-  have h2 : ¬ (yr < firstCoveredTaxYear) := by simp [firstCoveredTaxYear]; omega
+  have h2 : ¬ (yr < TitleIX_X_Gold.firstCoveredTaxYear) := by simp [TitleIX_X_Gold.firstCoveredTaxYear]; omega
   have h3 : ¬ (yr < greenhouseHalfReductionFirstYear) := by omega
   have h4 : ¬ ((1 : Rat) ≤ 0) := by decide
   have h5 : (1 : Rat) - ((1 : Rat) / 2) = (1 : Rat) / 2 := by decide +kernel

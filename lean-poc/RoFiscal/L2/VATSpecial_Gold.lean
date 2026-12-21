@@ -10,6 +10,12 @@ import RoFiscal.BatchA.Provenance
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.Parameters.Vat
+import RoFiscal.L2.Art269_270s1_Gold
+import RoFiscal.L2.Art297_306_Gold
+import RoFiscal.L2.Art313_Gold
+import RoFiscal.L2.Art314_315s3_Gold
+import RoFiscal.L2.Art315s1_Gold
+import RoFiscal.L2.Art315s2_Gold
 
 namespace RoFiscal.L2.VATSpecial_Gold
 
@@ -232,52 +238,25 @@ theorem vatSpecial_gold_cites_catches_mutation :
 
 /-!
 ## 2. Core Helpers, Civil Dates, Typed Blockers & Temporal VAT Rates (`Art. 291(1)-(2)`)
+
+`CivilDate`, `vatRateMinValidDay`, `firstCoveredYear`, `evalStandardVatRatePct`, `BlockId.invalidDate`,
+and `BlockId.invalidMonth` are defined in `RoFiscal.L2.Art269_270s1_Gold` (under `RoFiscal.L2.VATSpecial_Gold`).
+`art305DeMinimisRepealDay`, `art305FormerDeMinimisBani`, and `applyArt305DeMinimis` are defined in
+`RoFiscal.L2.Art297_306_Gold`. `art315_2_1SmeStartDay` and `BlockId.invalidQuarter` are defined in
+`RoFiscal.L2.Art314_315s3_Gold`. `BlockId.termFrom29February`, `dedupKeysFrom`, `dedupKeys`, `allOfFacts`,
+and `Art. 315^1` farmer helpers are defined in `RoFiscal.L2.Art315s1_Gold`. `iossConsignmentCapEurCents`,
+`ossCorrectionWindowYears`, `ossRecordRetentionYears`, `iossMonthlyDeadline`, `ossRecordsKeptThroughYear`,
+and `iossIntermediaryRemovedForInactivity` are defined in `RoFiscal.L2.Art315s2_Gold`.
 -/
 
-/-- Civil calendar date (`y-m-d`) with zero default field values. -/
-structure CivilDate where
-  y : Int
-  m : Nat
-  d : Nat
-deriving DecidableEq, Repr
-
-def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
-def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
-
-/-- Calendar quarter (`1..4`) of a valid `CivilDate` (`m ∈ 1..12`). -/
-def CivilDate.quarter (c : CivilDate) : Nat :=
-  (c.m - 1) / 3 + 1
-
-/-- Advance a `CivilDate` by `n` calendar years; returns `none` if that calendar day does not exist (29 Feb -> non-leap year). -/
-def CivilDate.plusYears (c : CivilDate) (n : Nat) : Option CivilDate :=
-  if !c.valid then none
-  else
-    let ny := c.y + (n : Int)
-    if c.d ≤ daysInMonth ny c.m then some { y := ny, m := c.m, d := c.d }
-    else none
-
-/-- First day the standard VAT rate schedule holds a value for. -/
-def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
-
-/-- The calendar year of `vatRateMinValidDay`, the first covered day. An operation year before it is before coverage. -/
-def firstCoveredYear : Nat := 2025
-
-theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
-
-/-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
-def art315_2_1SmeStartDay : Day := ymd 2025 9 1
+/-- Entry into force of `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art312_3cStartDay : Day := ymd 2025 9 1
 
 /-- Entry into force of the EU e-commerce OSS/IOSS/Art. 315^3 package (`OUG nr. 59/2021`, 2021-07-01). -/
 def euEcommercePackageStartDay : Day := ymd 2021 7 1
 
-/-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
-def art305DeMinimisRepealDay : Day := ymd 2024 7 1
-def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
-
 /-! Structured blocker IDs for statutory gaps, norms delegation, conflicts, and input validation. -/
 namespace BlockId
-def invalidDate               : Nat := 1
 def invalidAmountOrRate       : Nat := 2
 def outsideRoVatScope268_1    : Nat := 26801 -- Art. 268(1)(b): place of supply outside Romania
 def art269DelegatedToNorms    : Nat := 26909 -- Art. 269(9): "in conditiile si in limitele prevazute in normele metodologice"
@@ -296,12 +275,9 @@ def art313Clause6             : Nat := 31306 -- Art. 313(6): intermediary option
 def art313Clause7             : Nat := 31307 -- Art. 313(7): intermediary option refers to principal opted under alin. (5)
 def unregisteredSupplierArt307Or310 : Nat := 313041 -- Arts. 307(6), 310(10)(b), 310^2: unregistered supplier mechanism needs establishment & SME status
 def nonInvestmentUnregisteredSupplierArt307Or310 : Nat := 313042 -- Arts. 307(6), 310(10)(b), 310^2: non-investment / raw gold unregistered supplier mechanism needs general Art. 307/310 check
-def invalidQuarter            : Nat := 31407 -- Arts. 314(7), 315(6): quarter outside 1..4
 def ossPeriodMismatch314      : Nat := 31408 -- Art. 314(8): reporting quarter does not match supply quarter
-def termFrom29February        : Nat := 31409 -- Arts. 314(9), 315(11), 315^1(15), 315^2(21): 2/3-yr term from 29 Feb
 def ossPeriodMismatch315      : Nat := 31507 -- Art. 315(7): reporting quarter does not match supply quarter
 def iossPeriodMismatch315_2   : Nat := 31520 -- Art. 315^2(5),(18),(20): reporting month does not match payment month
-def invalidMonth              : Nat := 31528 -- Arts. 315^2(18), 315^3(6): month outside 1..12
 def art315_3CashConflict      : Nat := 31535 -- Art. 315^3(5)-(6): positive cash collected without collection date
 def art315_3PeriodBeforeImport : Nat := 31536 -- Art. 315^3(5)-(6): reporting month precedes import month
 def art315_4WrongOctYear      : Nat := 31541 -- Art. 315^4(1): exchange rate year is not preceding October
@@ -340,50 +316,11 @@ def fkArt315UnionOssFacts       : FactKey := .transitionalAct 31502
 def fkArt315RoNexus             : FactKey := .transitionalAct 315020
 def fkArt315_1FarmerFacts       : FactKey := .transitionalAct 315011
 def fkArt315_1FarmerStatus      : FactKey := .transitionalAct 315013
-def fkArt315_1BuyerRecovery     : FactKey := .transitionalAct 315017
 def fkArt315_2IossFacts         : FactKey := .transitionalAct 315022
 def fkArt315_2DispatchCountry   : FactKey := .transitionalAct 315023
 def fkArt315_3DeferralFacts     : FactKey := .transitionalAct 31503
 def fkArt315_3CashCollection    : FactKey := .transitionalAct 315035
 def fkArt315_4Oct1Rate          : FactKey := .transitionalAct 31504
-
-/-- Deduplicate `FactKey` lists preserving first occurrence. -/
-def dedupKeysFrom (seen : List FactKey) : List FactKey → List FactKey
-  | [] => []
-  | k :: ks => if seen.contains k then dedupKeysFrom seen ks else k :: dedupKeysFrom (k :: seen) ks
-
-def dedupKeys (ks : List FactKey) : List FactKey := dedupKeysFrom [] ks
-
-/-- Cumulative tri-state conjunction with honest missing-fact aggregation and immediate `false` short-circuit. -/
-def allOfFacts (cs : List (Option Bool × FactKey)) : Verdict Bool :=
-  if cs.any (fun c => c.1 == some false) then .value false
-  else
-    let unknown := cs.filter (fun c => c.1 == none)
-    if unknown.isEmpty then .value true
-    else .blocked (.missing (dedupKeys (unknown.map Prod.snd)))
-
-/-- Standard VAT rate in percent on a day (`Art. 291(1)`), read from its dated schedule. A day
-    before the first day the corpus holds law text for is blocked as before coverage. -/
-def evalStandardVatRatePct (d : Day) : Verdict Nat :=
-  (RoFiscal.Parameters.Vat.standardVatRate.eval d).map (fun rate => rate.num * 100 / rate.den)
-
-/-- The schedule gives `19%` from `2025-01-01` and `21%` from `2025-08-01` (`Legea nr. 141/2025`),
-    and nothing before 2025. -/
-theorem evalStandardVatRatePct_eq (d : Day) :
-    evalStandardVatRatePct d =
-      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-      else if d < ymd 2025 8 1 then .value 19
-      else .value 21 := by
-  unfold evalStandardVatRatePct Schedule.eval Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay,
-    Option.any_none, Bool.false_eq_true, ite_false]
-  by_cases h1 : d < ymd 2025 1 1
-  · simp [h1, Verdict.map]
-  · by_cases h2 : d < ymd 2025 8 1
-    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
-      simp [h1, h2, h3, Verdict.map]
-    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
-      simp [h1, h2, h3, Verdict.map]
 
 /-- Applicable VAT rate track for `Art. 312` goods (Div 5: supports `11%` reduced rate e.g. second-hand books, `Art. 291(2)(g)`). -/
 inductive VatRateTrack where
@@ -850,40 +787,11 @@ theorem gold_art312_imported_second_hand_ineligible (b v : Int) :
   contradiction via `.blocked (.conflict BlockId.art313Clause6 BlockId.art313Clause7)` (Div 8)!
 -/
 
-def goldBarMinPurityPerThousand : Nat := 995
-def goldBarMinWeightExclMg : Nat := 1000
-def goldCoinMinPurityPerThousand : Nat := 900
-def goldCoinMinMintYearExcl : Nat := 1800
+/-! `goldBarMinPurityPerThousand`, `goldBarMinWeightExclMg`, `goldCoinMinPurityPerThousand`,
+    `goldCoinMinMintYearExcl`, `goldRecordRetentionYears`, `GoldItemKind`, `isInvestmentGold`,
+    `isInvestmentGoldBar`, and `goldRecordsKeptThroughYear` are defined in `RoFiscal.L2.Art313_Gold`. -/
+
 def goldRawReverseChargeMinPurity : Nat := 325
-def goldRecordRetentionYears : Nat := 5
-
-inductive GoldItemKind where
-  | barOrWafer (purityPerThousand : Rat) (weightMg : Nat) (acceptedOnBullionMarkets : Bool)
-  | goldCoin (purityPerThousand : Rat) (mintYear : Nat) (wasOrIsLegalTender : Bool)
-      (normalSalePriceBani openMarketGoldValueBani : Nat)
-  | rawOrSemiFinishedGold (purityPerThousand : Rat)
-  | ordinaryFinishedGold
-deriving DecidableEq, Repr
-
-/-- Exact `Art. 313(1)` investment-gold qualification predicate (with `0 < marketVal` guard and exact rational purity `≤ 1000‰`, Div 7). -/
-def isInvestmentGold : GoldItemKind → Bool
-  | .barOrWafer purity weightMg accepted =>
-      accepted &&
-      decide ((goldBarMinPurityPerThousand : Rat) ≤ purity) &&
-      decide (purity ≤ (1000 : Rat)) &&
-      decide (goldBarMinWeightExclMg < weightMg)
-  | .goldCoin purity mintYear legalTender salePrice marketVal =>
-      legalTender &&
-      decide ((goldCoinMinPurityPerThousand : Rat) ≤ purity) &&
-      decide (purity ≤ (1000 : Rat)) &&
-      decide (goldCoinMinMintYearExcl < mintYear) &&
-      decide (0 < marketVal) &&
-      decide (5 * salePrice ≤ 9 * marketVal)
-  | .rawOrSemiFinishedGold _ | .ordinaryFinishedGold => false
-
-def isInvestmentGoldBar : GoldItemKind → Bool
-  | g@(.barOrWafer _ _ _) => isInvestmentGold g
-  | _ => false
 
 inductive GoldSupplierKind where
   | producerOrTransformer
@@ -1055,10 +963,6 @@ def evalArt313SpecificInputDeduction (k : Art313InputPurchaseKind) (isProducerOr
   | .productionOrTransformationInputByProducer => isProducerOrTransformer
   | .generalOverheadOrOtherInput => false
 
-/-- `Art. 313(10)` record retention: last calendar year through which records must be kept (`operationYear + 5`). -/
-def goldRecordsKeptThroughYear (operationYear : Nat) : Nat :=
-  operationYear + goldRecordRetentionYears
-
 /-- Universal `Art. 313(1)(b)` guard (Div 7): zero market gold value NEVER qualifies as investment gold. -/
 theorem gold_coin_zero_market_value_excluded (f : Rat) (yr : Nat) (lt : Bool) (pr : Nat) :
     isInvestmentGold (.goldCoin f yr lt pr 0) = false := by
@@ -1092,13 +996,7 @@ theorem gold_outside_ro_always_out_of_scope (inp : InvestmentGoldInput)
 
 def ossMicroThresholdEurCents : Nat := 1000000    -- EUR 10,000.00 (Art. 278^1(1)(c))
 def ossMicroThresholdRoBani : Nat := 4633700      -- 46,337.00 lei (Art. 278^1(5))
-def iossConsignmentCapEurCents : Nat := 15000     -- EUR 150.00 (Arts. 270(15), 315^2(1), 315^3(1))
-def ossCorrectionWindowYears : Nat := 3           -- Arts. 314(9), 315(11), 315^2(21)
-def ossRecordRetentionYears : Nat := 10           -- Arts. 314(13), 315(15), 315^2(26), 315^3(7)
 def art278_1OptionLockInYears : Nat := 2          -- Art. 278^1(3)
-def farmerIcaThresholdRoBani : Nat := 3400000      -- 34,000.00 lei (Arts. 268(4), 315^1(9)-(11), HG VII pct. 87^1(6)-(8))
-def farmerIcaThresholdEurCents : Nat := 1000000   -- EUR 10,000.00 statutory headline reference (Art. 315^1(9))
-def farmerOptNormalLockInYears : Nat := 2         -- Art. 315^1(15)
 
 /-- `Art. 315^4(1)-(2)`: Annual RON equivalent of `EUR 150` using Oct-1st working-day exchange rate,
     rounded HALF-UP to whole leu (`≥ 50 bani` rounds up, `< 50 bani` rounds down). -/
@@ -1151,15 +1049,6 @@ def ossQuarterlyDeadline (year : Int) (quarter : Nat) : Option CivilDate :=
   | 3 => some { y := year, m := 10, d := 31 }
   | 4 => some { y := year + 1, m := 1, d := 31 }
   | _ => none
-
-/-- `Art. 315^2(18),(18^1),(23)` monthly IOSS deadline: last calendar day of following month (incl. leap Feb 29). -/
-def iossMonthlyDeadline (year : Int) (month : Nat) : Option CivilDate :=
-  if month = 0 || 12 < month then none
-  else if month < 12 then
-    let nm := month + 1
-    some { y := year, m := nm, d := daysInMonth year nm }
-  else
-    some { y := year + 1, m := 1, d := 31 }
 
 /-- `Art. 315^3(5)-(6)` monthly import-VAT deferral deadline: 16th day of following month. -/
 def importDeferralMonthlyDeadline (year : Int) (month : Nat) : Option CivilDate :=
@@ -1239,9 +1128,6 @@ def unionOssRegistrationBindsThroughYear (choiceYear : Nat) : Nat := choiceYear 
 
 /-- `Art. 278^1(3)` destination-option binding end year (`optionYear + 1`, two calendar years). -/
 def art278_1OptionBindsThroughYear (optionYear : Nat) : Nat := optionYear + 1
-
-/-- `Arts. 314(13), 315(15), 315^2(26), 315^3(7)` 10-year record retention end year. -/
-def ossRecordsKeptThroughYear (operationYear : Nat) : Nat := operationYear + ossRecordRetentionYears
 
 /-! ### 6A. `Art. 278^1` EU Micro-Threshold (`EUR 10,000` / `46,337 lei`, D3 Closed) -/
 
@@ -1508,81 +1394,9 @@ def evalUnionOss (inp : UnionOssInput) : Verdict UnionOssOutcome :=
 
 /-! ### 6D. `Art. 315^1` Farmers Flat-Rate Scheme (`1%/4%/8%`, ICA `EUR 10,000`, 2-Yr Rejoin, B5 Closed) -/
 
-inductive FarmerLegalForm where
-  | naturalPerson
-  | pfa
-  | intreprindereIndividuala
-  | intreprindereFamiliala
-  | corporateEntitySrlSa
-deriving DecidableEq, Repr
-
-def FarmerLegalForm.isEligibleArt315_1 : FarmerLegalForm → Bool
-  | .naturalPerson | .pfa | .intreprindereIndividuala | .intreprindereFamiliala => true
-  | .corporateEntitySrlSa => false
-
-def farmerFlatRatePct (year : Int) : Option Nat :=
-  if year < 2017 then none
-  else if year = 2017 then some 1
-  else if year = 2018 then some 4
-  else some 8
-
-/-- F5 (`Art. 315^1(9)-(11)`, `Art. 268(4)`, `HG VII pct. 87^1(6)-(8)`): Farmer intra-Community acquisitions:
-    - Opted for general rules or BOTH years strictly exceed `34,000 lei` (`3,400,000 bani`) -> `.value true`;
-    - Not opted and BOTH years `≤ 34,000 lei` -> `.value false`;
-    - Not opted and ONLY ONE year exceeds `34,000 lei` -> `.blocked (.disputed 3150109)` (literal disjunctive
-      `"sau"` exception vs EU Directive 2006/112 Art. 3(2) & HG pct. 87^1(7)-(8)). -/
-def farmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani : Nat) : Verdict Bool :=
-  if optedGeneral then .value true
-  else
-    let pOver := decide (farmerIcaThresholdRoBani < priorYearIcaBani)
-    let cOver := decide (farmerIcaThresholdRoBani < currentYearIcaBani)
-    if pOver && cOver then .value true
-    else if !pOver && !cOver then .value false
-    else .blocked (.disputed 3150109)
-
-/-- `Art. 315^1(15)`: After opting into normal VAT regime, farmer cannot return for at least 2 years
-    from VAT registration date (blocks on 29 Feb registration day, Div 9). -/
-def evalFarmerMayRejoin (registrationDay requestDay : CivilDate) : Verdict Bool :=
-  if !requestDay.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if requestDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-  else if !registrationDay.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else
-    match registrationDay.plusYears farmerOptNormalLockInYears with
-    | none =>
-        -- 29 Feb registration -> candidate 2-yr anniversaries are 28 Feb and 1 Mar of year+2.
-        -- Only 28 Feb sits on the seam (true under 28 Feb, false under 1 Mar).
-        let feb28 : CivilDate := { y := registrationDay.y + (farmerOptNormalLockInYears : Int), m := 2, d := 28 }
-        let mar01 : CivilDate := { y := registrationDay.y + (farmerOptNormalLockInYears : Int), m := 3, d := 1 }
-        if requestDay.day < feb28.day then .value false
-        else if mar01.day ≤ requestDay.day then .value true
-        else .blocked (.unresolvedRef BlockId.termFrom29February)
-    | some limit => .value (decide (limit.day ≤ requestDay.day))
-
-/-- `Art. 315^1(1)(d)-(e),(3)(a)-(b)`: Agricultural products qualify under both `(3)(a)` and `(3)(b)`;
-    agricultural services qualify under `(3)(a)` only. -/
-inductive FarmerSupplyKind where
-  | agriculturalProducts
-  | agriculturalServices
-deriving DecidableEq, Repr
-
-/-- `Art. 315^1(3)(a)-(b)` buyer classification (B5). -/
-inductive FarmerBuyerKind where
-  | otherTaxablePersonNotRoFlatRateFarmer             -- Art. 315^1(3)(a)
-  | roFlatRateFarmer                                  -- excluded from Art. 315^1(3)(a)
-  | nonTaxableLegalPersonOwingArrivalIcaVatArt294_2   -- Art. 315^1(3)(b) (products under Art. 294(2))
-  | otherNonTaxablePerson                             -- excluded
-deriving DecidableEq, Repr
-
-/-- `Art. 315^1(17)-(18)` buyer recovery route (strictly independent of seller's right to `8%` compensation, B5). -/
-inductive FarmerBuyerRecovery where
-  | none
-  | deductionArt315_1_17   -- Art. 316-registered buyer + paid + Art. 297-301 deduction right
-  | refundArt315_1_18      -- Non-established, non-Art. 316 taxable buyer + paid + deduction right
-deriving DecidableEq, Repr
-
-def FarmerBuyerRecovery.isDeductibleArt315_1_17 : FarmerBuyerRecovery → Bool
-  | .deductionArt315_1_17 => true
-  | _ => false
+/-! `FarmerLegalForm`, `farmerFlatRatePct`, `farmerIcaTaxable`, `evalFarmerMayRejoin`, `FarmerSupplyKind`,
+    `FarmerBuyerKind`, `FarmerBuyerRecovery`, `evalFarmerBuyerRecovery`, and
+    `gold_farmer_buyer_deduction_requires_all_three` are defined in `RoFiscal.L2.Art315s1_Gold`. -/
 
 structure FarmerSchemeInput where
   supplyDate : CivilDate
@@ -1618,42 +1432,6 @@ inductive FarmerSchemeOutcome where
       (farmerDeductsInputVat : Bool)
       (buyerRecovery : Verdict FarmerBuyerRecovery)
 deriving DecidableEq, Repr
-
-/-- Standalone `Art. 315^1(17)-(18)` buyer recovery evaluator (B5). -/
-def evalFarmerBuyerRecovery (buyerKind : FarmerBuyerKind)
-    (buyerRegisteredArt316 buyerEstablishedInRomania invoicePaid buyerHasDeductionRight : Option Bool) :
-    Verdict FarmerBuyerRecovery :=
-  match buyerKind with
-  | .otherTaxablePersonNotRoFlatRateFarmer =>
-      -- Unpaid invoice or lacking Art. 297-301 deduction right immediately bars both (17) deduction and (18) refund!
-      if invoicePaid == some false || buyerHasDeductionRight == some false then
-        .value .none
-      else if buyerRegisteredArt316 == some false && buyerEstablishedInRomania == some true then
-        -- Domestic taxable buyer outside Art. 316 has neither (17) deduction nor (18) non-established refund!
-        .value .none
-      else
-        match buyerRegisteredArt316 with
-        | some true =>
-            match allOfFacts [(invoicePaid, fkArt315_1BuyerRecovery),
-                              (buyerHasDeductionRight, fkArt315_1BuyerRecovery)] with
-            | .blocked b => .blocked b
-            | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
-            | .value false => .value .none
-            | .value true => .value .deductionArt315_1_17
-        | some false =>
-            let nonEstRO : Option Bool := buyerEstablishedInRomania.map (!·)
-            match allOfFacts [(nonEstRO, fkArt315_1BuyerRecovery),
-                              (invoicePaid, fkArt315_1BuyerRecovery),
-                              (buyerHasDeductionRight, fkArt315_1BuyerRecovery)] with
-            | .blocked b => .blocked b
-            | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
-            | .value false => .value .none
-            | .value true => .value .refundArt315_1_18
-        | none => .blocked (.missing [fkArt315_1BuyerRecovery])
-  | .nonTaxableLegalPersonOwingArrivalIcaVatArt294_2 =>
-      -- Non-taxable legal person has no Art. 315^1(17)/(18) taxable-person deduction/refund right
-      .value .none
-  | .roFlatRateFarmer | .otherNonTaxablePerson => .value .none
 
 def evalFarmerFlatRateScheme (inp : FarmerSchemeInput) : Verdict FarmerSchemeOutcome :=
   if !inp.supplyDate.valid then
@@ -1697,20 +1475,6 @@ def evalFarmerFlatRateScheme (inp : FarmerSchemeInput) : Verdict FarmerSchemeOut
                           inp.invoicePaid inp.buyerHasDeductionRight
                         .value (.farmerSchemeFlatRateApplied pct comp false false recovery)
 
-/-- Universal `Art. 315^1(17)` invariant (B5): buyer deduction is granted ONLY when the buyer is
-    registered under `Art. 316`, has paid the invoice, and holds deduction entitlement under `Arts. 297-301`. -/
-theorem gold_farmer_buyer_deduction_requires_all_three
-    (bk : FarmerBuyerKind) (reg est paid right : Option Bool)
-    (h : evalFarmerBuyerRecovery bk reg est paid right = .value .deductionArt315_1_17) :
-    bk = .otherTaxablePersonNotRoFlatRateFarmer ∧
-    reg = some true ∧ paid = some true ∧ right = some true := by
-  cases bk <;>
-  rcases reg with _ | (_ | _) <;>
-  rcases est with _ | (_ | _) <;>
-  rcases paid with _ | (_ | _) <;>
-  rcases right with _ | (_ | _) <;>
-  simp [evalFarmerBuyerRecovery, allOfFacts, dedupKeys, dedupKeysFrom] at h ⊢
-
 /-! ### 6E. `Art. 315^2` IOSS (`<= EUR 150`) & `Art. 293(1)(d^1)` Import Exemption (B4, D4, D9, D10 Closed) -/
 
 inductive IossSupplierRoute where
@@ -1728,13 +1492,6 @@ def IossSupplierRoute.evalEligibility : IossSupplierRoute → Verdict Bool
   | .thirdCountryWithMutualAssistance (some false) => .value false
   | .thirdCountryWithMutualAssistance none => .blocked (.missing [fkArt315_2DispatchCountry])
   | .nonEuWithoutIntermediaryOrAgreement => .value false
-
-/-- `Art. 315^2(16)(a)`: Intermediary is deregistered after two consecutive calendar quarters of inactivity
-    (oldest quarter first; `false` = did not act for any IOSS taxpayer). -/
-def iossIntermediaryRemovedForInactivity : List Bool → Bool
-  | false :: false :: _ => true
-  | _ :: rest => iossIntermediaryRemovedForInactivity rest
-  | [] => false
 
 /-- `Art. 293(1)(d^1)` customs presentation evidence (D10, V2 Blocker 2 & V2 Bug 4):
     Valid individual IOSS ID must be presented to customs no later than the moment of import declaration
@@ -2125,16 +1882,6 @@ deriving DecidableEq, Repr
 def Art305EventKind.hasNegativeSaleCap : Art305EventKind → Bool
   | .oneShotTaxableSaleRecovery (some cap) => decide (cap < 0)
   | _ => false
-
-/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG 1/2016 Titlul VII pct. 79(4)`):
-    For events strictly prior to `2024-07-01`, an adjustment whose magnitude is strictly below
-    `1,000 lei` (`100,000 bani`) is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani`
-    (and all adjustments on/after `2024-07-01`) remain due in full. -/
-def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
-  if eventDay < art305DeMinimisRepealDay then
-    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
-    else adjExactBani
-  else adjExactBani
 
 private theorem applyArt305DeMinimis_zero (d : Day) : applyArt305DeMinimis d 0 = 0 := by
   unfold applyArt305DeMinimis art305FormerDeMinimisBani

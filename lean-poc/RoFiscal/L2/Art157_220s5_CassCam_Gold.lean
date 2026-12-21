@@ -1,14 +1,13 @@
 -- ABOUTME: Implements Fiscal Code Title V CASS & CAM provisions (Arts. 157, 157^1-157^9, 169^1-169^2, 182^1(3), 216(1), 217-218, 220^1-220^2, 220^4-220^5).
 -- ABOUTME: Incorporates HG 1/2016 Title V pct. 11, 30, 31, exact 2.5x/3-salary travel ceilings, the 30-free-day Art. 217 registration term (CPF Art. 75, CPC Art. 181), CAM Art. 60 & Art. 220^5 exclusions, and kernel proofs.
 
-import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Art157_220s5_CassCam_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleIX_Rem_Gold (freeDaysDeadline)
 
 /-!
 ## 1. Article 157(1)-(2) — Salary CASS Monthly Base, 2.5x / 3-Salary Travel Ceiling & Exclusions

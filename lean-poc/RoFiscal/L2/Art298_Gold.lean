@@ -4,13 +4,646 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.TitleVII_Gold
-import RoFiscal.L2.VatResidual_Gold
+import RoFiscal.L2.Art297_306_Gold
+import RoFiscal.L2.Art300_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.L3.VATDirectiveBridge
+
+namespace RoFiscal.L2.TitleVII_Gold
+
+open RoFiscal.Core
+open RoFiscal.L3.VATDirectiveBridge
+
+def fkArt298ExclusiveUse       : FactKey := .transitionalAct 29803
+def fkArt298AgentSingleVehicle : FactKey := .transitionalAct 29804
+def fkArt299InvoiceDoc         : FactKey := .transitionalAct 29901
+
+/-- Art. 297(2)-(3) buyer input-VAT deduction deferral & AIC/import/reverse-charge carve-outs. -/
+inductive AcquisitionKind where
+  | standardDomestic
+  | intraCommunityAcquisition
+  | importOfGoods
+  | reverseChargeArt307Or331
+deriving DecidableEq, Repr
+
+def buyerDeductionDeferredUntilPayment
+    (supplierCashAccountingApplies buyerUsesCashAccounting : Bool)
+    (acqKind : AcquisitionKind) : Bool :=
+  match acqKind with
+  | .intraCommunityAcquisition | .importOfGoods | .reverseChargeArt307Or331 => false
+  | .standardDomestic => supplierCashAccountingApplies || buyerUsesCashAccounting
+
+inductive InputAllocation where
+  | taxableOrZeroRated
+  | exemptNoDeductArt292
+  | mixedUseProRata
+  | nonDeductAlcoholTobacco
+  | passThroughDisbursement
+deriving DecidableEq, Repr
+
+inductive VehicleException where
+  | none
+  | emergencySecurityCourier
+  | salesPurchasingAgent
+  | paidPassengerTaxi
+  | paidServiceDrivingSchool
+  | rentalOrLeasing
+  | goodsForResale
+deriving DecidableEq, Repr
+
+structure VehicleVatFacts where
+  vehicleId : Nat
+  inputVatBani : Bani
+  maxAuthorizedMassKg : Nat
+  seatCountInclDriver : Nat
+  exception : VehicleException
+  exclusiveBusinessUse : Option Bool
+  /-- `Art. 299(1)(a)` formal invoice held (`none` blocks `.missing [fkArt299InvoiceDoc]` — G09!). -/
+  documentHeldArt299 : Option Bool := none
+  /-- `Art. 297(4)`: wholly exempt activity => `0` before `Art. 298`! -/
+  isExemptNoDeductActivity : Bool := false
+  /-- `HG Titlul VII pct. 68(4)` & `Art. 300`: general deduction entitlement / pro-rata percentage (`0..100`)
+      applied BEFORE the 50% cap (`none` blocks `.missing [fkArt300ProRataEntitlement]` — G09!). -/
+  proRataPct : Option Nat := none
+  /-- `Art. 298(3)(b)` & `HG Titlul VII pct. 68(6)(b)-(c)` (`G10`): whether the same sales/purchasing agent
+      already holds another concurrently exempt vehicle under `(3)(b)` (`none` blocks on `.salesPurchasingAgent`
+      unless exclusive business use is proven; `some true` caps the second car at 50% when mixed-use!). -/
+  agentAlreadyHasExemptVehicle : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Whether `f` is determinately exempt from the `Art. 298(1)` 50% cap:
+    - `> 3,500 kg` or `> 9` seats: outside `Art. 298(1)` (`HG VII pct. 68(1)`);
+    - `.emergencySecurityCourier` (`Art. 298(3)(a)`): requires EXCLUSIVE business use (`some true` — B5!);
+    - `.salesPurchasingAgent` (`Art. 298(3)(b)`): at most ONE vehicle per agent (`agentAlreadyHasExemptVehicle == some false` — G10!);
+    - `(3)(c)-(f)`: private-use tolerance covers `(c)-(f)` per `HG VII pct. 68(5)`. -/
+def vehicleExemptFrom50PctCap (f : VehicleVatFacts) : Bool :=
+  decide (3500 < f.maxAuthorizedMassKg) ||
+  decide (9 < f.seatCountInclDriver) ||
+  match f.exception with
+  | .none => false
+  | .emergencySecurityCourier => f.exclusiveBusinessUse == some true
+  | .salesPurchasingAgent => f.agentAlreadyHasExemptVehicle == some false
+  | .paidPassengerTaxi | .paidServiceDrivingSchool | .rentalOrLeasing | .goodsForResale => true
+
+/-- Gold `Art. 298(1)-(4)` + `Art. 299(1)` + `Art. 300` + `HG Titlul VII pct. 68(4)-(6)` vehicle input VAT evaluator:
+    - Blocks on missing `documentHeldArt299` or missing `proRataPct` (G09);
+    - Applies general deduction entitlement / `Art. 300` pro-rata FIRST, then the `Art. 298` 50% limitation;
+    - Enforces exclusive business use on `.emergencySecurityCourier` (`Art. 298(3)(a)` — B5: mixed use -> 50%, `none` blocks);
+    - Enforces the 1-vehicle-per-agent limit on `.salesPurchasingAgent` (`Art. 298(3)(b)`, `HG VII pct. 68(6)(b)-(c)` — G10). -/
+def evalVehicleInputVat (d : Day) (f : VehicleVatFacts) : Verdict Rat :=
+  if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else match f.documentHeldArt299 with
+    | none => .blocked (.missing [fkArt299InvoiceDoc])
+    | some false => .value 0
+    | some true =>
+        if f.isExemptNoDeductActivity then .value 0
+        else match f.proRataPct with
+          | none => .blocked (.missing [fkArt300ProRataEntitlement])
+          | some pct =>
+              if 100 < pct then .blocked (.outOfScope BlockId.invalidProRataPct)
+              else if f.inputVatBani == 0 || pct == 0 then .value 0
+              else
+                let full : Rat := (f.inputVatBani : Rat) * (pct : Rat) / 100
+                let half : Rat := full / 2
+                let applyOrdinaryArt298 : Verdict Rat :=
+                  match f.exclusiveBusinessUse with
+                  | some true => .value full
+                  | some false => .value half
+                  | none => Verdict.collapse (.ask (.exclusiveBusinessUse f.vehicleId) (.value full) (.value half))
+                if decide (3500 < f.maxAuthorizedMassKg) || decide (9 < f.seatCountInclDriver) then
+                  .value full
+                else match f.exception with
+                  | .emergencySecurityCourier =>
+                      -- B5 (`Art. 298(3)(a)`, `HG VII pct. 68(4)-(6)`): exclusive business use is mandatory!
+                      match f.exclusiveBusinessUse with
+                      | some true => .value full
+                      | some false => .value half
+                      | none => .blocked (.missing [fkArt298ExclusiveUse])
+                  | .salesPurchasingAgent =>
+                      -- G10 (`Art. 298(3)(b)`, `HG VII pct. 68(6)(b)-(c)`): at most 1 exempt vehicle per agent!
+                      if f.exclusiveBusinessUse == some true then .value full
+                      else match f.agentAlreadyHasExemptVehicle with
+                        | some false => .value full
+                        | some true => applyOrdinaryArt298
+                        | none => .blocked (.missing [fkArt298AgentSingleVehicle])
+                  | .paidPassengerTaxi | .paidServiceDrivingSchool | .rentalOrLeasing | .goodsForResale =>
+                      .value full
+                  | .none => applyOrdinaryArt298
+
+/-- Add a constant `Rat` to a `Verdict Rat` (structurally recursive for fast kernel reduction). -/
+def addRatToVerdict (x : Rat) : Verdict Rat → Verdict Rat
+  | .blocked b => .blocked b
+  | .value y => .value (x + y)
+  | .ask q a b => Verdict.collapse (.ask q (addRatToVerdict x a) (addRatToVerdict x b))
+
+/-- Add two `Verdict Rat` outcomes cleanly (structurally recursive; short-circuits `.blocked`, preserves `.ask`). -/
+def addVerdictRat : Verdict Rat → Verdict Rat → Verdict Rat
+  | .blocked b, _ => .blocked b
+  | .value x, v => addRatToVerdict x v
+  | .ask q a b, v => Verdict.collapse (.ask q (addVerdictRat a v) (addVerdictRat b v))
+
+/-- Whether a vehicle actually needs the `Art. 298(3)(b)` single-car mixed-use sales/purchasing agent slot (`G10`):
+    cars already outside `Art. 298(1)` (`> 3,500 kg` or `> 9` seats), cars with proven exclusive business use
+    (`exclusiveBusinessUse = some true`), wholly non-deductible / zero-entitlement cars (`documentHeldArt299 ≠ some true`,
+    exempt activity, `proRataPct` not in `1..100`, or `inputVatBani = 0`) do NOT consume an agent's single `(3)(b)` mixed-use slot! -/
+def vehicleNeedsAgent3bSlot (vf : VehicleVatFacts) : Bool :=
+  vf.exception == .salesPurchasingAgent &&
+  !(3500 < vf.maxAuthorizedMassKg) &&
+  !(9 < vf.seatCountInclDriver) &&
+  vf.exclusiveBusinessUse != some true &&
+  vf.documentHeldArt299 == some true &&
+  !vf.isExemptNoDeductActivity &&
+  vf.inputVatBani != 0 &&
+  match vf.proRataPct with
+  | some pct => decide (0 < pct && pct ≤ 100)
+  | none => false
+
+private def vehicleFullDeductibleVat (vf : VehicleVatFacts) : Rat :=
+  match vf.proRataPct with
+  | some pct => (vf.inputVatBani : Rat) * (pct : Rat) / 100
+  | none => 0
+
+private def insertSortedUniqueNat (x : Nat) : List Nat → List Nat
+  | [] => [x]
+  | y :: ys =>
+      if x < y then x :: y :: ys
+      else if x == y then y :: ys
+      else y :: insertSortedUniqueNat x ys
+
+private def distinctVehicleIds (cars : List VehicleVatFacts) : List Nat :=
+  cars.foldl (fun acc v => insertSortedUniqueNat v.vehicleId acc) []
+
+/-- Resolve a single agent's `Art. 298(3)(b)` slot-relevant mixed-use vehicles (`exclusiveBusinessUse = some false`),
+    grouping rows by **distinct `vehicleId`** so multiple invoices (e.g. purchase + fuel/repair) for the SAME
+    vehicle share ONE `(3)(b)` slot rather than being miscounted as separate cars, and guaranteeing 100%
+    permutation invariance (`G10`):
+    - Within one `vehicleId`, combining `agentAlreadyHasExemptVehicle = some false` and `some true` conflicts;
+    - At most one distinct `vehicleId` may explicitly hold `some false` (≥ 2 distinct `vehicleId`s conflict);
+    - Distinct `vehicleId`s marked `some true` always take `50%`;
+    - Remaining unspecified (`none`) distinct `vehicleId`s compete for the single remaining `(3)(b)` slot:
+      - If 0 or 1 distinct `vehicleId` (or slot already taken): deterministic;
+      - If ≥ 2 distinct `vehicleId`s compete: if all have identical summed deductible VAT, return that `.value`,
+        otherwise block `.missing [fkArt298AgentSingleVehicle]` symmetrically in every input order! -/
+private def evalAgentMixedSlotCars (cars : List VehicleVatFacts) : Verdict Rat :=
+  let sumFull (xs : List VehicleVatFacts) : Rat :=
+    xs.foldl (fun acc v => acc + vehicleFullDeductibleVat v) 0
+  let vids := distinctVehicleIds cars
+  let groups : List (Nat × List VehicleVatFacts) :=
+    vids.map (fun vid => (vid, cars.filter (fun v => v.vehicleId == vid)))
+  let hasInternalConflict : Bool :=
+    groups.any (fun (_, rows) =>
+      rows.any (fun v => v.agentAlreadyHasExemptVehicle == some false) &&
+      rows.any (fun v => v.agentAlreadyHasExemptVehicle == some true))
+  if hasInternalConflict then
+    .blocked (.conflict 2983 2983)
+  else
+    let claimed := groups.filter (fun (_, rows) =>
+      rows.any (fun v => v.agentAlreadyHasExemptVehicle == some false))
+    let capped := groups.filter (fun (_, rows) =>
+      rows.any (fun v => v.agentAlreadyHasExemptVehicle == some true))
+    let unspec := groups.filter (fun (_, rows) =>
+      rows.all (fun v => v.agentAlreadyHasExemptVehicle.isNone))
+    let sumGroupFull (gs : List (Nat × List VehicleVatFacts)) : Rat :=
+      gs.foldl (fun acc (_, rows) => acc + sumFull rows) 0
+    let sumGroupHalf (gs : List (Nat × List VehicleVatFacts)) : Rat :=
+      gs.foldl (fun acc (_, rows) => acc + sumFull rows / 2) 0
+    if 1 < claimed.length then
+      .blocked (.conflict 2983 2983)
+    else if claimed.length == 1 then
+      .value (sumGroupFull claimed + sumGroupHalf capped + sumGroupHalf unspec)
+    else
+      let baseCapped := sumGroupHalf capped
+      match unspec with
+      | [] => .value baseCapped
+      | [(_, rows)] => .value (baseCapped + sumFull rows)
+      | (_, rows0) :: rest =>
+          let f0 := sumFull rows0
+          if rest.all (fun (_, rows) => sumFull rows == f0) then
+            .value (baseCapped + f0 + sumGroupHalf rest)
+          else
+            .blocked (.missing [fkArt298AgentSingleVehicle])
+
+private def optBoolRank : Option Bool → Nat
+  | none => 0
+  | some false => 1
+  | some true => 2
+
+private def optNatRank : Option Nat → Nat × Nat
+  | none => (0, 0)
+  | some n => (1, n)
+
+private def vehicleExceptionRank : VehicleException → Nat
+  | .none => 0
+  | .emergencySecurityCourier => 1
+  | .salesPurchasingAgent => 2
+  | .paidPassengerTaxi => 3
+  | .paidServiceDrivingSchool => 4
+  | .rentalOrLeasing => 5
+  | .goodsForResale => 6
+
+private def vehicleCanonKey (v : VehicleVatFacts) : List Nat :=
+  let (prTag, prVal) := optNatRank v.proRataPct
+  [v.vehicleId,
+   if v.inputVatBani < 0 then 0 else 1,
+   v.inputVatBani.natAbs,
+   v.maxAuthorizedMassKg,
+   v.seatCountInclDriver,
+   vehicleExceptionRank v.exception,
+   optBoolRank v.documentHeldArt299,
+   prTag, prVal,
+   optBoolRank v.exclusiveBusinessUse,
+   optBoolRank v.agentAlreadyHasExemptVehicle,
+   if v.isExemptNoDeductActivity then 1 else 0]
+
+private def natListLt : List Nat → List Nat → Bool
+  | [], [] => false
+  | [], _ :: _ => true
+  | _ :: _, [] => false
+  | x :: xs, y :: ys =>
+      if x < y then true
+      else if x == y then natListLt xs ys
+      else false
+
+private def insertSortedVehicle (v : VehicleVatFacts) : List VehicleVatFacts → List VehicleVatFacts
+  | [] => [v]
+  | w :: ws =>
+      if natListLt (vehicleCanonKey v) (vehicleCanonKey w) then v :: w :: ws
+      else w :: insertSortedVehicle v ws
+
+private def sortVehiclesCanon (vs : List VehicleVatFacts) : List VehicleVatFacts :=
+  vs.foldl (fun acc v => insertSortedVehicle v acc) []
+
+/-- Summarizes resolved `(claimed, capped, unspecified)` vehicle-ID buckets within one known agent's
+    mixed-use slot cars (carrying summed full deductible VAT per unspecified vehicle), resolving all
+    invoices for each `vehicleId` together before any fleet check. -/
+private def summarizeAgentMixedSlotCars (cars : List VehicleVatFacts) :
+    List Nat × List Nat × List (Nat × Rat) :=
+  let vids := distinctVehicleIds cars
+  vids.foldl (fun (cl, cp, un) vid =>
+    let rows := cars.filter (fun v => v.vehicleId == vid)
+    if rows.any (fun v => v.agentAlreadyHasExemptVehicle == some false) then
+      (insertSortedUniqueNat vid cl, cp, un)
+    else if rows.any (fun v => v.agentAlreadyHasExemptVehicle == some true) then
+      (cl, insertSortedUniqueNat vid cp, un)
+    else
+      let tot := rows.foldl (fun acc v => acc + vehicleFullDeductibleVat v) 0
+      (cl, cp, un ++ [(vid, tot)])) ([], [], [])
+
+private def insertSortedUniqueRat (x : Rat) : List Rat → List Rat
+  | [] => [x]
+  | y :: ys =>
+      if x == y then y :: ys
+      else if x < y then x :: y :: ys
+      else y :: insertSortedUniqueRat x ys
+
+private def subsetSumsUpTo (base maxTarget : Rat) (ws : List Rat) : List Rat :=
+  ws.foldl (fun acc w =>
+    acc.foldl (fun acc2 s =>
+      let s' := s + w
+      if s' ≤ maxTarget then insertSortedUniqueRat s' acc2 else acc2) acc) [base]
+
+private def cappableSubsets : List Nat → List (List Nat)
+  | [] => [[]]
+  | v :: vs =>
+      let rest := cappableSubsets vs
+      rest ++ rest.map (fun s => v :: s)
+
+private def lookupCapCount (vid : Nat) : List (Nat × Nat) → Nat
+  | [] => 0
+  | (v, c) :: rest => if v == vid then c else lookupCapCount vid rest
+
+private def decCapCount (vid : Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | (v, c) :: rest => if v == vid then (v, c - 1) :: rest else (v, c) :: decCapCount vid rest
+
+private def lookupNonePool (vid : Nat) : List (Nat × List Rat) → List Rat
+  | [] => []
+  | (v, ws) :: rest => if v == vid then ws else lookupNonePool vid rest
+
+private def setNonePool (vid : Nat) (ws : List Rat) : List (Nat × List Rat) → List (Nat × List Rat)
+  | [] => [(vid, ws)]
+  | (v, cur) :: rest => if v == vid then (v, ws) :: rest else (v, cur) :: setNonePool vid ws rest
+
+private def insertSortedRat (x : Rat) : List Rat → List Rat
+  | [] => [x]
+  | y :: ys => if x ≤ y then x :: y :: ys else y :: insertSortedRat x ys
+
+private def insertUniqueRatList (xs : List Rat) : List (List Rat) → List (List Rat)
+  | [] => [xs]
+  | y :: ys => if xs == y then y :: ys else y :: insertUniqueRatList xs ys
+
+/-- Returns deduplicated remaining weight pools after choosing a subset of `ws` summing to `target`. -/
+private def subsetsSummingTo : List Rat → Rat → List (List Rat)
+  | ws, target =>
+      if target == 0 then [ws]
+      else if target < 0 then []
+      else
+        match ws with
+        | [] => []
+        | w :: rest =>
+            let taking := if w ≤ target then subsetsSummingTo rest (target - w) else []
+            let skipping := (subsetsSummingTo rest target).map (fun r => insertSortedRat w r)
+            skipping.foldl (fun acc r => insertUniqueRatList r acc) taking
+
+private def consumeForVehicles :
+    List (Nat × Rat) → Rat → List (Nat × List Rat) → List (List (Nat × List Rat))
+  | [], _, pool => [pool]
+  | (vid, base) :: rest, target, pool =>
+      let need := target - base
+      let nextPools : List (List (Nat × List Rat)) :=
+        if need == 0 then [pool]
+        else
+          let ws := lookupNonePool vid pool
+          (subsetsSummingTo ws need).map (fun rem => setNonePool vid rem pool)
+      nextPools.foldl (fun acc np => acc ++ consumeForVehicles rest target np) []
+
+private def commonEqualizableTargets (kGroup : List (Nat × Rat)) (nonePool : List (Nat × List Rat)) :
+    List Rat :=
+  match kGroup with
+  | [] => []
+  | (v0, b0) :: rest =>
+      let sumList (xs : List Rat) : Rat := xs.foldl (· + ·) 0
+      let minT := rest.foldl (fun m (_, b) => if m < b then b else m) b0
+      let maxT0 := b0 + sumList (lookupNonePool v0 nonePool)
+      let maxT := rest.foldl (fun m (v, b) =>
+        let cap := b + sumList (lookupNonePool v nonePool)
+        if cap < m then cap else m) maxT0
+      if maxT < minT then []
+      else
+        let ach0 := (subsetSumsUpTo b0 maxT (lookupNonePool v0 nonePool)).filter (fun s => minT ≤ s)
+        rest.foldl (fun common (v, b) =>
+          if common.isEmpty then []
+          else
+            let ach := (subsetSumsUpTo b maxT (lookupNonePool v nonePool)).filter (fun s => minT ≤ s)
+            common.filter (fun s => ach.contains s)) ach0
+
+/-- Exact decision procedure for Theorem 2: assuming no completion creates a conflict, returns `true`
+    iff there exist pairwise-disjoint subsets of unassigned rows resolving every currently-missing
+    known agent in `missingAgents` simultaneously to `.value`. -/
+private def canResolveMissingAgents :
+    List (List (Nat × Rat)) → Nat → List (Nat × Nat) → List (Nat × List Rat) → Bool
+  | [], _, _, _ => true
+  | un0 :: rest, claimCount, capCounts, nonePool =>
+      if rest.length + 1 ≤ claimCount then
+        true
+      else
+        let viaClaim :=
+          if 0 < claimCount then
+            canResolveMissingAgents rest (claimCount - 1) capCounts nonePool
+          else false
+        if viaClaim then true
+        else
+          let cappable := un0.filterMap (fun (v, _) =>
+            if 0 < lookupCapCount v capCounts then some v else none)
+          (cappableSubsets cappable).any (fun cappedSet =>
+            let newCaps := cappedSet.foldl (fun acc v => decCapCount v acc) capCounts
+            let kGroup := un0.filter (fun (v, _) => !cappedSet.contains v)
+            if kGroup.length ≤ 1 then
+              canResolveMissingAgents rest claimCount newCaps nonePool
+            else
+              let targets := commonEqualizableTargets kGroup nonePool
+              if targets.isEmpty then false
+              else if rest.isEmpty then true
+              else
+                targets.any (fun t =>
+                  (consumeForVehicles kGroup t nonePool).any (fun nextPool =>
+                    canResolveMissingAgents rest claimCount newCaps nextPool)))
+
+/-- Exact closed-form completion-invariance evaluator for mixed-use (`exclusiveBusinessUse = some false`)
+    slot cars across known and unassigned agent IDs (for positive-VAT slot rows):
+    - Returns `(true, .blocked (.conflict 2983 2983))` immediately if any known agent ALREADY has a
+      statutory `Art. 298(3)(b)` conflict (precedence: assigning missing agent IDs cannot cure an
+      existing contradiction within a known agent);
+    - If no known agent conflicts and at least one known agent ALREADY returns `.blocked (.missing [29804])`,
+      returns `(true, .blocked (.missing [29804]))` iff NO completion can create a conflict and NO
+      completion can simultaneously resolve every missing known agent to `.value` (preserving common
+      conditional `ask` trees when the missing agent ID cannot alter the leaf), and `(false, ...)` otherwise;
+    - If every known agent returns `.value`, checks the exact necessary-and-sufficient fresh-agent and
+      known-agent invariance conditions against every subset split of capped (`some true`), explicitly
+      claiming (`some false`), and unspecified (`none`) unassigned invoices, returning `(true, .value total)`
+      iff every assignment yields `total` and `(false, .blocked (.missing [fkArt298AgentSingleVehicle]))`
+      iff some assignment changes conflict, eligibility, tie resolution, or amount. -/
+private def evalMixedFleetAlgebraic (knownSlot : List (Nat × VehicleVatFacts))
+    (unknownSlot : List VehicleVatFacts) : Bool × Verdict Rat :=
+  let knownAids := knownSlot.foldl (fun acc (aid, _) => insertSortedUniqueNat aid acc) []
+  let knownEval : Bool × List (List (Nat × Rat)) × Rat × List (List Nat × List Nat × List (Nat × Rat)) :=
+    knownAids.foldl (fun (hasConflict, missingList, accSum, summaries) aid =>
+      let cars := knownSlot.filterMap (fun (a, v) => if a == aid then some v else none)
+      let summary := summarizeAgentMixedSlotCars cars
+      match evalAgentMixedSlotCars cars with
+      | .blocked (.conflict 2983 2983) => (true, missingList, accSum, summary :: summaries)
+      | .value x => (hasConflict, missingList, accSum + x, summary :: summaries)
+      | _ => (hasConflict, missingList ++ [summary.2.2], accSum, summary :: summaries))
+      (false, [], 0, [])
+  if knownEval.1 then
+    -- Conflict precedence applies identically whether or not unassigned rows remain (invariant to numeric agent IDs).
+    (true, .blocked (.conflict 2983 2983))
+  else if unknownSlot.isEmpty then
+    if knownEval.2.1.isEmpty then
+      (true, .value knownEval.2.2.1)
+    else
+      (true, .blocked (.missing [fkArt298AgentSingleVehicle]))
+  else
+    let missingAgents := knownEval.2.1
+    let knownSum := knownEval.2.2.1
+    let knownSummaries := knownEval.2.2.2
+    let uClaim := unknownSlot.filter (fun u => u.agentAlreadyHasExemptVehicle == some false)
+    let uCap := unknownSlot.filter (fun u => u.agentAlreadyHasExemptVehicle == some true)
+    let uNone := unknownSlot.filter (fun u => u.agentAlreadyHasExemptVehicle.isNone)
+    let claimVids := distinctVehicleIds uClaim
+    let capVids := distinctVehicleIds uCap
+    if !missingAgents.isEmpty then
+      let conflictReachable : Bool :=
+        1 < claimVids.length ||
+        claimVids.any (fun v => capVids.contains v) ||
+        knownSummaries.any (fun (cl, cp, _) =>
+          capVids.any (fun vc => cl.contains vc) ||
+          claimVids.any (fun vf => cp.contains vf) ||
+          (!cl.isEmpty && claimVids.any (fun vf => !cl.contains vf)))
+      if conflictReachable then
+        (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+      else
+        let relevantVids : List Nat :=
+          missingAgents.foldl (fun acc un =>
+            un.foldl (fun a (v, _) => insertSortedUniqueNat v a) acc) []
+        let capCounts : List (Nat × Nat) :=
+          relevantVids.map (fun vid =>
+            (vid, (uCap.filter (fun u => u.vehicleId == vid)).length))
+        let nonePool : List (Nat × List Rat) :=
+          relevantVids.map (fun vid =>
+            let ws := (uNone.filter (fun u => u.vehicleId == vid)).foldl
+              (fun acc u => insertSortedRat (vehicleFullDeductibleVat u) acc) []
+            (vid, ws))
+        if canResolveMissingAgents missingAgents uClaim.length capCounts nonePool then
+          (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+        else
+          (true, .blocked (.missing [fkArt298AgentSingleVehicle]))
+    else
+      let uNc := unknownSlot.filter (fun u => u.agentAlreadyHasExemptVehicle != some true)
+      let ncVids := distinctVehicleIds uNc
+      let hasNcNone := !uNone.isEmpty
+      -- Condition (I): Fresh-agent invariance across all subsets of unassigned rows.
+      if 1 < ncVids.length then
+        (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+      else
+        let v0Opt := ncVids.head?
+        let freshClash := match v0Opt with
+          | some v0 => capVids.contains v0
+          | none => false
+        if freshClash then
+          (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+        else
+          -- Condition (II): Known-agent invariance for every known agent after resolving its vehicle groups.
+          let allKnownInvariant := knownSummaries.all (fun (cl, cp, unPairs) =>
+            let un := unPairs.map Prod.fst
+            let capClashesClaimed := capVids.any (fun vc => cl.contains vc)
+            let capKillsAllUnspec := cl.isEmpty && !un.isEmpty && un.all (fun vu => capVids.contains vu)
+            let ncViolates := match v0Opt with
+              | none => false
+              | some v0 =>
+                  if !cl.isEmpty then !cl.contains v0
+                  else if cp.contains v0 then true
+                  else if un.isEmpty then false
+                  else if !un.contains v0 then true
+                  else 1 < un.length && hasNcNone
+            !(capClashesClaimed || capKillsAllUnspec || ncViolates))
+          if allKnownInvariant then
+            let freshContrib :=
+              uCap.foldl (fun acc u => acc + vehicleFullDeductibleVat u / 2) 0 +
+              uNc.foldl (fun acc u => acc + vehicleFullDeductibleVat u) 0
+            (true, .value (knownSum + freshContrib))
+          else
+            (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+
+private def findMinUnknownExclVidInFleet (knownSlot : List (Nat × VehicleVatFacts))
+    (unknownSlot : List VehicleVatFacts) : Option Nat :=
+  let step (best : Option Nat) (v : VehicleVatFacts) : Option Nat :=
+    if v.exclusiveBusinessUse.isNone then
+      match best with
+      | none => some v.vehicleId
+      | some b => if v.vehicleId < b then some v.vehicleId else some b
+    else best
+  let b1 := knownSlot.foldl (fun best (_, v) => step best v) none
+  unknownSlot.foldl step b1
+
+private def evalFleetSlotWithExclFuel :
+    Nat → List (Nat × VehicleVatFacts) → List VehicleVatFacts → Bool × Verdict Rat
+  | 0, knownSlot, unknownSlot => evalMixedFleetAlgebraic knownSlot unknownSlot
+  | fuel + 1, knownSlot, unknownSlot =>
+      match findMinUnknownExclVidInFleet knownSlot unknownSlot with
+      | none => evalMixedFleetAlgebraic knownSlot unknownSlot
+      | some vid =>
+          let isTarget (v : VehicleVatFacts) : Bool :=
+            v.vehicleId == vid && v.exclusiveBusinessUse.isNone
+          let addedTrue :=
+            knownSlot.foldl (fun acc (_, v) =>
+              if isTarget v then acc + vehicleFullDeductibleVat v else acc) 0 +
+            unknownSlot.foldl (fun acc v =>
+              if isTarget v then acc + vehicleFullDeductibleVat v else acc) 0
+          let kTrue := knownSlot.filter (fun (_, v) => !isTarget v)
+          let uTrue := unknownSlot.filter (fun v => !isTarget v)
+          let (invT, vt) := evalFleetSlotWithExclFuel fuel kTrue uTrue
+          if !invT then
+            (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+          else
+            let setMixed (v : VehicleVatFacts) : VehicleVatFacts :=
+              if isTarget v then { v with exclusiveBusinessUse := some false } else v
+            let kFalse := knownSlot.map (fun (a, v) => (a, setMixed v))
+            let uFalse := unknownSlot.map setMixed
+            let (invF, vf) := evalFleetSlotWithExclFuel fuel kFalse uFalse
+            if !invF then
+              (false, .blocked (.missing [fkArt298AgentSingleVehicle]))
+            else
+              (true, Verdict.collapse (.ask (.exclusiveBusinessUse vid) (addRatToVerdict addedTrue vt) vf))
+
+private def overlayMissingOnVerdict : Verdict Rat → Verdict Rat
+  | .value _ => .blocked (.missing [fkArt298AgentSingleVehicle])
+  | .blocked b => .blocked b
+  | .ask q vt vf =>
+      Verdict.collapse (.ask q (overlayMissingOnVerdict vt) (overlayMissingOnVerdict vf))
+
+private def evalSingleKnownAgentSlot (aid : Nat) (cars : List VehicleVatFacts) : Verdict Rat :=
+  let exclVids := distinctVehicleIds (cars.filter (fun v => v.exclusiveBusinessUse.isNone))
+  (evalFleetSlotWithExclFuel exclVids.length (cars.map (fun v => (aid, v))) []).2
+
+/-- Multi-vehicle fleet evaluator enforcing `Art. 298(3)(b)` & `HG Titlul VII pct. 68(6)(b)-(c)` (`G10`):
+    - Permutation-invariant across vehicle ordering for every known agent and unassigned invoice list;
+    - Uses exact closed-form completion-invariance checks over resolved per-agent `(claimed, capped, unspecified)`
+      vehicle groups with no search budget or partition enumeration:
+      1. Evaluates each known agent group individually first: any definite `Art. 298(3)(b)` contradiction
+         (`conflict 2983 2983`) takes immediate precedence regardless of agent ID ordering or unassigned rows;
+      2. For completed fleets (`unknownSlot` empty), accumulates already-determined per-agent `.value` amounts
+         and constant `.missing [29804]` flags separately and branches ONLY on genuinely unresolved `.ask`
+         agent groups, preserving common vehicle questions and conflict-over-missing precedence on every branch
+         in linear time across independent constant agents;
+      3. For partial fleets (`unknownSlot` non-empty), resolves `exclusiveBusinessUse = none` rows canonically
+         by `vehicleId` across all interacting rows, preserving any common conditional `ask` tree (including
+         common `.blocked (.missing [29804])` leaves) whenever every placement of capped, claiming, and
+         unspecified unassigned invoices across known and fresh agents produces the identical verdict, and
+         blocking on `missing [fkArt298AgentSingleVehicle]` (`29804`) otherwise. -/
+def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × VehicleVatFacts)) : Verdict Rat :=
+  if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if fleet.isEmpty then .value 0
+  else
+    let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
+      if !vehicleNeedsAgent3bSlot v then some v else none))
+    let nonSlotVerdict :=
+      nonSlotCars.foldl (fun acc v => addVerdictRat acc (evalVehicleInputVat d v)) (.value 0)
+    let knownSlot := fleet.filterMap (fun (a, v) =>
+      match a with
+      | some aid => if vehicleNeedsAgent3bSlot v then some (aid, v) else none
+      | none => none)
+    let unknownSlot := sortVehiclesCanon (fleet.filterMap (fun (a, v) =>
+      if a.isNone && vehicleNeedsAgent3bSlot v then some v else none))
+    let slotVerdict : Verdict Rat :=
+      let knownAids := knownSlot.foldl (fun acc (aid, _) => insertSortedUniqueNat aid acc) []
+      let partitioned :
+          Bool × Bool × Rat × List (Nat × VehicleVatFacts) :=
+        knownAids.foldl (fun (hasConflict, hasConstMissing, constValSum, askRows) aid =>
+          if hasConflict then
+            (true, hasConstMissing, constValSum, askRows)
+          else
+            let cars := knownSlot.filterMap (fun (a, v) => if a == aid then some v else none)
+            match evalSingleKnownAgentSlot aid cars with
+            | .blocked (.conflict 2983 2983) =>
+                (true, hasConstMissing, constValSum, askRows)
+            | .value x =>
+                (false, hasConstMissing, constValSum + x, askRows)
+            | .blocked (.missing [k]) =>
+                if k == fkArt298AgentSingleVehicle then
+                  (false, true, constValSum, askRows)
+                else
+                  (false, hasConstMissing, constValSum, askRows ++ cars.map (fun v => (aid, v)))
+            | _ =>
+                (false, hasConstMissing, constValSum, askRows ++ cars.map (fun v => (aid, v))))
+          (false, false, 0, [])
+      if partitioned.1 then
+        .blocked (.conflict 2983 2983)
+      else if unknownSlot.isEmpty then
+        let hasConstMissing := partitioned.2.1
+        let constValSum := partitioned.2.2.1
+        let askRows := partitioned.2.2.2
+        if askRows.isEmpty then
+          if hasConstMissing then .blocked (.missing [fkArt298AgentSingleVehicle])
+          else .value constValSum
+        else
+          let exclNoneVids := distinctVehicleIds (
+            (askRows.map Prod.snd).filter (fun v => v.exclusiveBusinessUse.isNone))
+          let (_, vAsk) := evalFleetSlotWithExclFuel exclNoneVids.length askRows []
+          if hasConstMissing then overlayMissingOnVerdict vAsk
+          else addRatToVerdict constValSum vAsk
+      else
+        let exclNoneVids := distinctVehicleIds (
+          (knownSlot.map Prod.snd ++ unknownSlot).filter (fun v => v.exclusiveBusinessUse.isNone))
+        let (inv, v) := evalFleetSlotWithExclFuel exclNoneVids.length knownSlot unknownSlot
+        if inv then v else .blocked (.missing [fkArt298AgentSingleVehicle])
+    addVerdictRat nonSlotVerdict slotVerdict
+
+end RoFiscal.L2.TitleVII_Gold
 
 namespace RoFiscal.L2.Art298_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.VatResidual_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L3.CPFBridge RoFiscal.L3.VATDirectiveBridge
 
 /-- `Art. 298(2)` strict physical thresholds: mass must strictly exceed `3,500 kg` or seats strictly exceed `9`. -/
 def art298MassLimitKg : Nat := 3500
@@ -243,7 +876,7 @@ deriving DecidableEq, Repr
 
 /-- One newly settled (not yet claimed in a prior VAT return) cash-VAT payment tranche (`Arts. 297(2)-(3), 301(3)`). -/
 structure CashVatPaymentTranche298 where
-  paymentDate : Date
+  paymentDate : VatResidual_Gold.Date
   paidVatBani : Nat
 deriving DecidableEq, Repr
 
@@ -256,19 +889,19 @@ deriving DecidableEq, Repr
 
 /-- Per-supply cash-VAT deferral applicability deriving `Art. 282(6)(a)-(d)`, `Art. 297(2)-(3)`,
     `Art. 324(13)`, and `HG 1/2016 pct. 67(6)` before applying buyer deferral. -/
-def supplierCashVatAppliesToSupply (supplierInCashReg : Bool) (acqKind : AcquisitionKind)
+def supplierCashVatAppliesToSupply (supplierInCashReg : Bool) (acqKind : TitleVII_Gold.AcquisitionKind)
     (affiliatedArt7_26 specialScheme311To313 errReg324_13 : Bool) : Bool :=
   match acqKind with
   | .standardDomestic =>
       supplierInCashReg && !affiliatedArt7_26 && !specialScheme311To313 && !errReg324_13
   | _ => false
 
-def effectiveCashVatDeferral298 (supplierInCashReg buyerInCashReg : Bool) (acqKind : AcquisitionKind)
+def effectiveCashVatDeferral298 (supplierInCashReg buyerInCashReg : Bool) (acqKind : TitleVII_Gold.AcquisitionKind)
     (affiliatedArt7_26 specialScheme311To313 supErr324_13 buyErrGeneral324_13 : Bool) : Bool :=
   let supApplies := supplierCashVatAppliesToSupply supplierInCashReg acqKind
     affiliatedArt7_26 specialScheme311To313 supErr324_13
   let buyApplies := buyerInCashReg && !buyErrGeneral324_13
-  buyerDeductionDeferredUntilPayment supApplies buyApplies acqKind
+  TitleVII_Gold.buyerDeductionDeferredUntilPayment supApplies buyApplies acqKind
 
 inductive VehicleDeductionStatus298 where
   | deductibleGeneralRulesArt298_4
@@ -310,7 +943,7 @@ deriving DecidableEq, Repr
 structure VehicleDeduction298Facts where
   inputVatBani : Nat
   capFacts : VehicleCap298Facts
-  allocation : InputAllocation
+  allocation : TitleVII_Gold.InputAllocation
   proRataPct : Option Nat := none
   /-- `Art. 300(5)`: taxpayer elects full deduction during a mixed-output investment in progress,
       subject to subsequent `Art. 305` adjustment upon first mixed use. -/
@@ -321,7 +954,7 @@ structure VehicleDeduction298Facts where
   postCancellationArt316_11gNonStockPaymentHG67_12 : Bool := false
   /-- `Art. 297(8)`: tax authorities have established beyond doubt involvement in VAT fraud. -/
   fraudRefusalEstablishedArt297_8 : Bool := false
-  acquisitionKind : AcquisitionKind := .standardDomestic
+  acquisitionKind : TitleVII_Gold.AcquisitionKind := .standardDomestic
   importVatEvidenceArt299 : Option ImportVatEvidence299 := none
   supplierUsesCashVat : Bool := false
   supplierBuyerAffiliatedArt7_26 : Bool := false
@@ -336,18 +969,18 @@ structure VehicleDeduction298Facts where
   /-- Invoice VAT base already exercised in earlier VAT returns (prevents double-counting across returns). -/
   previouslyClaimedVatBaseBani : Nat := 0
   /-- Date of the payment settling the newly claimed share (determines entitlement year for deferred cash VAT). -/
-  latestPaymentDate : Option Date := none
+  latestPaymentDate : Option VatResidual_Gold.Date := none
   /-- Confirmation that ALL newly claimed cash-VAT was settled in `latestPaymentDate`'s calendar year
       (required when `vatExigibleDate.year + 3 < returnFilingDate.year` and `unclaimedPaymentTranches` is empty). -/
   allNewlyClaimedSettledInLatestPaymentYear : Option Bool := none
   /-- Optional per-payment breakdown of newly settled (not yet claimed) cash-VAT tranches by payment date,
       allowing multi-year settlement histories to deny `> 3`-year tranches while preserving timely tranches. -/
   unclaimedPaymentTranches : Option (List CashVatPaymentTranche298) := none
-  vatExigibleDate : Date
+  vatExigibleDate : VatResidual_Gold.Date
   formalitiesMetDay : Option Day := none
-  returnFilingDate : Date
+  returnFilingDate : VatResidual_Gold.Date
   prescriptionEndDay : Day
-  correctionInvoiceReceived : Option Date := none
+  correctionInvoiceReceived : Option VatResidual_Gold.Date := none
   /-- `HG 1/2016 pct. 71(3)`: registered-mail notification sent to ANAF for > 3-year late deduction. -/
   hg71_3RegisteredMailNotificationSent : Option Bool := none
   /-- `HG 1/2016 pct. 71(3)`: copies of invoices/supporting documents attached to the notification. -/
@@ -427,8 +1060,8 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
            else false
      latestDateMismatch || singleYearFlagMismatch)
   -- `Art. 298` is tested on the day the tax becomes chargeable, before any other date or fact.
-  if f.vatExigibleDate.valid && f.vatExigibleDate.serial < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.vatExigibleDate.valid && f.vatExigibleDate.serial < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !f.vatExigibleDate.valid || !f.returnFilingDate.valid || corrInvalid || payDateInvalid || trancheDateInvalid then
     .value ⟨.invalidDates, capRes.status, cashDeferred, none, none, none⟩
   else if f.allocation == .mixedUseProRata &&
@@ -509,7 +1142,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
             match f.correctionInvoiceReceived with
             | none => .value (decide (f.returnFilingDate.serial ≤ f.prescriptionEndDay))
             | some c =>
-                match art301CorrectionExpiryVerdict c with
+                match VatResidual_Gold.art301CorrectionExpiryVerdict c with
                 | .blocked b => .blocked b
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value cutoff =>
@@ -719,9 +1352,9 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
        `Art. 297(8)` fraud refusal, `HG 67(12)` post-cancellation, `Art. 312(10),(12)` margin-scheme bar/conflict,
        and `HG 71(3)` empty-claim + multi-year tranche preservation (`400` in 2026 denied, `600` in 2030 preserved). -/
 theorem art298_review_counterexamples_verified :
-    let exDate : Date := ⟨2026, 6, 15⟩
-    let filJune : Date := ⟨2026, 6, 30⟩
-    let filJuly : Date := ⟨2026, 7, 31⟩
+    let exDate : VatResidual_Gold.Date := ⟨2026, 6, 15⟩
+    let filJune : VatResidual_Gold.Date := ⟨2026, 6, 30⟩
+    let filJuly : VatResidual_Gold.Date := ⟨2026, 7, 31⟩
     let prescEnd : Day := ymd 2031 12 31
     let taxiCap : VehicleCap298Facts := {
       maxAuthorizedMassKg := 3500, seatCountInclDriver := 9, category := .paidPassengerOrTaxi
@@ -780,13 +1413,13 @@ theorem art298_review_counterexamples_verified :
         formalitiesMetDay := some (ymd 2026 7 17), returnFilingDate := ⟨2027, 7, 20⟩,
         prescriptionEndDay := ymd 2026 12 31, correctionInvoiceReceived := some ⟨2026, 7, 17⟩
       } = .value ⟨.deniedTimeBarredArt301_2, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
-    (canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
+    (VatResidual_Gold.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value true) ∧
-    (canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
+    (VatResidual_Gold.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value false) ∧
     -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks on both routes (never silent false!):
     --     the vehicle route on the 2022 chargeability before coverage, `canClaimDeduction301` on the holiday table
-    (canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
+    (VatResidual_Gold.canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
       (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -834,26 +1467,26 @@ theorem art298_review_counterexamples_verified :
         agentAlreadyHasExemptVehicle := some false
       }) = ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false⟩) ∧
     -- 5. Item A: fleet same-car grouping, agent-other-1/2/None (both orders), agent-both-capped-None (both orders)!
-    (let c1 : VehicleVatFacts := {
+    (let c1 : TitleVII_Gold.VehicleVatFacts := {
        vehicleId := 1, inputVatBani := 100000, maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
        exception := .salesPurchasingAgent, exclusiveBusinessUse := some false,
        documentHeldArt299 := some true, proRataPct := some 100
      }
-     let c2Claim : VehicleVatFacts := { c1 with vehicleId := 2, agentAlreadyHasExemptVehicle := some false }
-     let c1Cap : VehicleVatFacts := { c1 with agentAlreadyHasExemptVehicle := some true }
-     let c2Cap : VehicleVatFacts := { c1 with vehicleId := 2, agentAlreadyHasExemptVehicle := some true }
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 1, c1)] = .value 200000 ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 1, c2Claim)] = .value 150000 ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 2, c2Claim)] = .value 200000 ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (none, c2Claim)] =
-       .blocked (.missing [fkArt298AgentSingleVehicle]) ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c2Claim), (some 1, c1)] =
-       .blocked (.missing [fkArt298AgentSingleVehicle]) ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c1Cap), (none, c2Cap)] = .value 100000 ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c2Cap), (none, c1Cap)] = .value 100000 ∧
-     evalAgentFleetVehicleInputVat (ymd 2026 6 15)
+     let c2Claim : TitleVII_Gold.VehicleVatFacts := { c1 with vehicleId := 2, agentAlreadyHasExemptVehicle := some false }
+     let c1Cap : TitleVII_Gold.VehicleVatFacts := { c1 with agentAlreadyHasExemptVehicle := some true }
+     let c2Cap : TitleVII_Gold.VehicleVatFacts := { c1 with vehicleId := 2, agentAlreadyHasExemptVehicle := some true }
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 1, c1)] = .value 200000 ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 1, c2Claim)] = .value 150000 ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (some 2, c2Claim)] = .value 200000 ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(some 1, c1), (none, c2Claim)] =
+       .blocked (.missing [TitleVII_Gold.fkArt298AgentSingleVehicle]) ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c2Claim), (some 1, c1)] =
+       .blocked (.missing [TitleVII_Gold.fkArt298AgentSingleVehicle]) ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c1Cap), (none, c2Cap)] = .value 100000 ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15) [(none, c2Cap), (none, c1Cap)] = .value 100000 ∧
+     TitleVII_Gold.evalAgentFleetVehicleInputVat (ymd 2026 6 15)
        [(none, { c1 with agentAlreadyHasExemptVehicle := some false }), (none, c2Claim)] =
-       .blocked (.missing [fkArt298AgentSingleVehicle])) ∧
+       .blocked (.missing [TitleVII_Gold.fkArt298AgentSingleVehicle])) ∧
     -- 6a. Before coverage, import evidence (Art. 299(1)(c)-(d)), Art. 300(5), Art. 297(8) fraud, HG 67(12)
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
