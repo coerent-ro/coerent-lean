@@ -1959,17 +1959,26 @@ structure AnnualReturnFilingResult extends D212Filing where
   assumptions : List Core.Assumption := []
 deriving DecidableEq, Repr
 
-private def d212Assumptions (minimumWageBani : Nat) : List Core.Assumption := [
+private def fmtBaniAsLei (bani : Nat) : String :=
+  let lei := bani / 100
+  let rem := bani % 100
+  if rem == 0 then toString lei
+  else if rem < 10 then toString lei ++ ".0" ++ toString rem
+  else toString lei ++ "." ++ toString rem
+
+private def d212Assumptions (minimumWageBani : Nat) (rf : AnnualReturnFacts) : List Core.Assumption := [
   { key := "d212_jan1_minimum_wage_applied"
     field := some "facts_given_january_wage_lei"
-    value := some (toString (minimumWageBani / 100)) },
+    value := some (fmtBaniAsLei minimumWageBani) },
   { key := "d212_prior_losses_eligible_same_activity"
     field := some "facts_return_facts_prior_loss_carryforward_lei"
     value := none },
   { key := "d212_salary_pension_exemptions_reported_periods" },
-  { key := "d212_prev_year_art174_8_separate_from_current_exemptions" },
-  { key := "d212_art180_option_valid_and_qualifies_for_credit" }
-]
+  { key := "d212_prev_year_art174_8_separate_from_current_exemptions" }
+] ++
+(if rf.exercisedArt180OptionSameYear then
+   [{ key := "d212_art180_option_valid_and_qualifies_for_credit" }]
+ else [])
 
 private def remapD212FilingBlocker (rf : AnnualReturnFacts) : Verdict D212Filing → Verdict D212Filing
   | .blocked (.missing keys) =>
@@ -1990,7 +1999,11 @@ private def remapD212FilingBlocker (rf : AnnualReturnFacts) : Verdict D212Filing
           if rows.isEmpty then [.inputFact "facts_return_facts_dividends_explicit_withheld_lei" []] else rows
         else if k == .historicalText 97 7 then
           let rows := rf.dividends.zipIdx.filterMap fun (d, idx) =>
-            if d.grossBani > 0 && d.isInterimDistribution && d.distributingEntityFiscalYearStartYear.isNone then
+            if d.isInterimDistribution &&
+               d.distributingEntityFiscalYearStartYear.isNone &&
+               d.explicitWithheldBani.isNone &&
+               decide (0 < d.grossBani) &&
+               hasPriorYearInterimDividendTransition d.distributedYear then
               some (.inputFact "facts_return_facts_dividends_distributing_entity_fiscal_year_start_year" [idx])
             else none
           if rows.isEmpty then [k] else rows
@@ -2066,7 +2079,7 @@ def evalD212Filing (facts : AnnualReturnFilingFacts) : Verdict AnnualReturnFilin
               bucketBCassThresholdBani := 6 * filing.minimumWageBani
               bucketBCassMinimumWageCount :=
                 if filing.minimumWageBani == 0 then 0 else filing.bucketBCassBaseBani / filing.minimumWageBani
-              assumptions := d212Assumptions filing.minimumWageBani }
+              assumptions := d212Assumptions filing.minimumWageBani normalizedFacts }
 
 /-- Single-year dated dividend burden facts (`Art. 97(7)`, `Art. 93(1)(e)`, `Art. 135^1(3)`,
     `Art. 154(1)(a),(b)`, `Art. 170(2)-(5)`). Every material fact (distribution year, payment status,
@@ -2244,12 +2257,35 @@ theorem d212_filing_wage_count_and_guards :
       } with
      | .value r =>
          r.bucketBCassThresholdBani == 2430000 && r.bucketBCassMinimumWageCount == 12 &&
-         r.assumptions.length == 5 &&
+         r.assumptions.length == 4 &&
+         !(r.assumptions.any fun a => a.key == "d212_art180_option_valid_and_qualifies_for_credit") &&
          r.assumptions.head? == some {
            key := "d212_jan1_minimum_wage_applied"
            field := some "facts_given_january_wage_lei"
            value := some "4050" }
      | _ => false) = true ∧
+    (match evalD212Filing {
+        incomeYear := 2026
+        returnFacts := { rentsNetBani := 5000000, exercisedArt180OptionSameYear := true }
+        rentTaxMethod := some .selfAssessed
+      } with
+     | .value r =>
+         r.assumptions.length == 5 &&
+         r.assumptions.any fun a => a.key == "d212_art180_option_valid_and_qualifies_for_credit"
+     | _ => false) = true ∧
+    evalD212Filing {
+      incomeYear := 2027
+      returnFacts := {
+        dividends := [
+          { grossBani := 1000000, distributedYear := 2026, paidInIncomeYear := some true,
+            isInterimDistribution := true, explicitWithheldBani := some 100000 },
+          { grossBani := 1000000, distributedYear := 2027, paidInIncomeYear := some true,
+            isInterimDistribution := true },
+          { grossBani := 1000000, distributedYear := 2026, paidInIncomeYear := some true,
+            isInterimDistribution := true }
+        ]
+      }
+    } = .blocked (.missing [.inputFact "facts_return_facts_dividends_distributing_entity_fiscal_year_start_year" [2]]) ∧
     (match evalD212Filing {
         incomeYear := 2026
         returnFacts := { rentsNetBani := 1000000 }

@@ -1155,25 +1155,29 @@ structure PayrollResult where
   assumptions : List Core.Assumption := []
 deriving DecidableEq, Repr
 
-private def payslipAssumptions (inp : PayrollFacts) : List Core.Assumption :=
-  let hasEmployerCeiD : Bool :=
-    inp.fringeBenefits33.any fun item =>
-      match item with
-      | .ceiDeductibleAccount paid _ _ _ => paid > 0
-      | _ => false
-  let empCeiPaid : Nat := inp.empArt78Deductions.ceiDeductibleAccount.paidBani
+private def fmtBaniAsLei (bani : Nat) : String :=
+  let lei := bani / 100
+  let rem := bani % 100
+  if rem == 0 then toString lei
+  else if rem < 10 then toString lei ++ ".0" ++ toString rem
+  else toString lei ++ "." ++ toString rem
+
+private def payslipAssumptions (fr33 : Fringe33Result) (empCeiDeductedBani : Nat) : List Core.Assumption :=
+  let employerCeiDExempt : Bool :=
+    fr33.allocated.any fun item =>
+      item.kind == .ceiDeductibleAccount && 0 < item.exemptWithin33CapExactBani
   [ { key := "payslip_art77_enrolled_minors_and_designation_evidence" },
     { key := "payslip_gifts_single_beneficiary_includes_prior_exemptions" },
     { key := "payslip_floor_exception_ground_is_only_claimed_exception" },
-    if empCeiPaid > 0 then
+    if empCeiDeductedBani > 0 then
       { key := "payslip_art78_deductions_union_health_and_cei_d"
         field := some "facts_emp_art78_deductions_cei_deductible_account_paid_lei"
-        value := some (toString (empCeiPaid / 100)) }
+        value := some (fmtBaniAsLei empCeiDeductedBani) }
     else
       { key := "payslip_art78_deductions_union_and_health" }
   ] ++
-  (if hasEmployerCeiD then
-     [{ key := "payslip_employer_cei_d_counted_last_in_33_pct_cap" }]
+  (if employerCeiDExempt then
+     [{ key := "payslip_employer_cei_d_allocated_in_caller_order_33_pct_cap" }]
    else [])
 
 private def fringeKeysForPayslip : FringeFactKeys := {
@@ -1350,7 +1354,6 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
         let netForPitRat : Rat :=
           RatUtil.clampNonneg (pitGrossRat - (casEmpBani : Rat) - (cassEmpBani : Rat))
         let grossCashRoundedBani : Bani := roundHalfUpToBan grossCashRat
-        let assumptions := payslipAssumptions inp
         match inp.pitExemption with
         | .severeOrAccentuatedDisability | .rdInnovationProject =>
             let empNetCash : Bani := grossCashRoundedBani - casEmpBani - cassEmpBani
@@ -1392,7 +1395,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
               totalVouchersFaceValueBani := totalVouchersFace
               employeeTotalNetValueBani := empTotalNetVal
               totalEmployerCostBani := totalEmpCost
-              assumptions := assumptions
+              assumptions := payslipAssumptions fr33 0
             }
         | .none =>
             Core.Verdict.bind
@@ -1400,6 +1403,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 (if useCatalogKeys then .inputFact "facts_personal_resident_eligible_art59" [] else factKeyResidentArt59)
                 lowestMW inp.isBaseFunction grossForArt77Rat netForPitRat inp.personal)
               fun pers =>
+            let emp78Keys := if useCatalogKeys then employeeArt78PayslipKeys else employeeArt78LegacyKeys
             let emp78Verdict :=
               if useCatalogKeys then
                 evalEmployeeArt78With employeeArt78PayslipKeys
@@ -1408,6 +1412,13 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 evalEmployeeArt78 inp.incomeMonthDay inp.isBaseFunction grossForArt77Rat
                   inp.bnrEurRon4 inp.empArt78Deductions
             Core.Verdict.bind emp78Verdict fun empArt78 =>
+              let empCeiDeductedBani : Nat :=
+                if !inp.isBaseFunction then 0
+                else
+                  match evalArt78CeiDeductionWith emp78Keys inp.incomeMonthDay
+                      inp.empArt78Deductions.ceiDeductibleAccount with
+                  | .value r => if 0 < r then r.num.toNat / r.den else 0
+                  | _ => 0
               let pitBaseRat : Rat :=
                 if inp.isBaseFunction then
                   RatUtil.clampNonneg (netForPitRat - (pers.totalAppliedBani : Rat) - empArt78)
@@ -1452,7 +1463,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 totalVouchersFaceValueBani := totalVouchersFace
                 employeeTotalNetValueBani := empTotalNetVal
                 totalEmployerCostBani := totalEmpCost
-                assumptions := assumptions
+                assumptions := payslipAssumptions fr33 empCeiDeductedBani
               }
 
 /-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
@@ -2695,11 +2706,52 @@ theorem payslip_and_salary_filing_deadline_sanity :
      | _ => false) = true ∧
     (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
         fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
-        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50075, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
      | .value r =>
          r.assumptions.length == 5 &&
-         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_health_and_cei_d") &&
-         r.assumptions.any (fun a => a.key == "payslip_employer_cei_d_counted_last_in_33_pct_cap")
+         r.assumptions.any (fun a =>
+           a.key == "payslip_art78_deductions_union_health_and_cei_d" && a.value == some "500.75") &&
+         r.assumptions.any (fun a => a.key == "payslip_employer_cei_d_allocated_in_caller_order_33_pct_cap")
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50005, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a =>
+           a.key == "payslip_art78_deductions_union_health_and_cei_d" && a.value == some "500.05")
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some false)]
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some false, some 0⟩ } } with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_and_health") &&
+         !(r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_health_and_cei_d")) &&
+         !(r.assumptions.any (fun a => a.key == "payslip_employer_cei_d_allocated_in_caller_order_33_pct_cap"))
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 50000⟩ } } with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_and_health") &&
+         !(r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_health_and_cei_d"))
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        isBaseFunction := false
+        fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_and_health") &&
+         !(r.assumptions.any (fun a => a.key == "payslip_employer_cei_d_allocated_in_caller_order_33_pct_cap"))
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        pitExemption := .severeOrAccentuatedDisability
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_and_health") &&
+         !(r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_health_and_cei_d"))
      | _ => false) = true ∧
     evalPayslip { fullTimePayslip (ymd 2026 3 1) 500000 with
       fringeBenefits33 := [.earlyEducation [
