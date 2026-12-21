@@ -89,12 +89,12 @@ class ModelInputTests(unittest.TestCase):
 
     def test_model_defaults_preserve_proof_requirements(self):
         schema = self.data["engines"]["pfa_vs_micro"]["schema"]
-        self.assertEqual(schema["properties"]["min_wage_jan1_lei"]["default"], "4050")
-        self.assertNotIn("min_wage_jan1_lei", schema["required"])
-        self.assertIn("min_wage_jan1_lei", ENGINE_INPUT_MODELS["pfa_vs_micro"].model_json_schema()["required"])
+        self.assertEqual(schema["properties"]["minimum_wage_jan1_lei"]["default"], "4050")
+        self.assertNotIn("minimum_wage_jan1_lei", schema["required"])
+        self.assertIn("minimum_wage_jan1_lei", ENGINE_INPUT_MODELS["pfa_vs_micro"].model_json_schema()["required"])
         annual_return = self.data["engines"]["d212"]["schema"]
-        self.assertIsNone(annual_return["properties"]["min_wage_jan1_lei"].get("default"))
-        self.assertNotIn("min_wage_jan1_lei", annual_return["required"])
+        self.assertIsNone(annual_return["properties"]["minimum_wage_jan1_lei"].get("default"))
+        self.assertNotIn("minimum_wage_jan1_lei", annual_return["required"])
         local = model_input_schema("title9_10_local_construction")
         self.assertEqual(local["required"].count("start_year"), 1)
         rule = self.data["rules"]["evalMinimumWage"]

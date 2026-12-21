@@ -260,7 +260,7 @@
       "en": "Adjustment established",
       "ro": "Ajustare stabilită"
     },
-    "admin_is_ro_or_pe": {
+    "admin_is_ro_or_permanent_establishment": {
       "en": "Administrator is RO resident / has RO PE",
       "ro": "Administratorul este rezident RO / are sediu permanent RO"
     },
@@ -728,7 +728,7 @@
       "en": "Asset class",
       "ro": "Clasa de activ"
     },
-    "asset_still_linked_to_ro_pe": {
+    "asset_still_linked_to_ro_permanent_establishment": {
       "en": "Assets remain linked to Romanian PE (residence abroad)?",
       "ro": "Activele rămân legate de sediul permanent din România (rezidența în străinătate)?"
     },
@@ -832,7 +832,7 @@
       "en": "Blocker",
       "ro": "Blocaj"
     },
-    "bnr_close_prev_fy": {
+    "bnr_close_prev_fiscal_year": {
       "en": "BNR EUR rate at the previous fiscal year close",
       "ro": "Cursul BNR EUR la închiderea anului fiscal precedent"
     },
@@ -848,7 +848,7 @@
       "en": "Board width (m)",
       "ro": "Lățimea panoului (m)"
     },
-    "bonificatie_pct": {
+    "bonus_pct": {
       "en": "Local early-payment bonus (%)",
       "ro": "Bonificație locală (%)"
     },
@@ -1164,7 +1164,7 @@
       "en": "Taxpayer participation %",
       "ro": "Participare contribuabil %"
     },
-    "cfc_pe_exempt_in_ro": {
+    "cfc_permanent_establishment_exempt_in_ro": {
       "en": "Profits of the foreign permanent establishment outside Romanian taxation",
       "ro": "Profiturile sediului permanent din străinătate nesupuse impozitării în România"
     },
@@ -1448,11 +1448,11 @@
       "en": "Date the ceiling was exceeded",
       "ro": "Data depășirii plafonului"
     },
-    "crypto_tx_count": {
+    "virtual_currency_tx_count": {
       "en": "Stated number of crypto transactions",
       "ro": "Numărul declarat de tranzacții cripto"
     },
-    "crypto_txs": {
+    "virtual_currency_txs": {
       "en": "All crypto transactions for the year",
       "ro": "Toate tranzacțiile cripto din anul respectiv"
     },
@@ -1460,7 +1460,7 @@
       "en": "Cultural and nursery vouchers (lei)",
       "ro": "Tichete culturale și tichete de creșă (lei)"
     },
-    "cumulative_cim_base_lei": {
+    "cumulative_employment_contract_base_lei": {
       "en": "Documented monthly gross income from all employment contracts (lei)",
       "ro": "Venit brut lunar dovedit din toate contractele de muncă (lei)"
     },
@@ -1840,7 +1840,7 @@
       "en": "Year the dividends were distributed",
       "ro": "Anul distribuirii dividendelor"
     },
-    "distributing_entity_fy_start_year": {
+    "distributing_entity_fiscal_year_start_year": {
       "en": "Fiscal year of the distributing company",
       "ro": "Anul fiscal al societății care distribuie"
     },
@@ -1936,7 +1936,7 @@
       "en": "Double termination days",
       "ro": "Zile încetare dublă"
     },
-    "dtt_rate_pct": {
+    "treaty_rate_pct": {
       "en": "Double taxation treaty rate (%)",
       "ro": "Cota din convenția de evitare a dublei impuneri (%)"
     },
@@ -2028,7 +2028,7 @@
       "en": "Effective unit rate (lei)",
       "ro": "Rata unitară efectivă (lei)"
     },
-    "effectively_connected_to_ro_pe": {
+    "effectively_connected_to_ro_permanent_establishment": {
       "en": "Effectively connected to RO PE",
       "ro": "Legat efectiv de sediul permanent din România"
     },
@@ -2412,7 +2412,7 @@
       "en": "Optional CASS (Art. 180)",
       "ro": "CASS opțional (art. 180)"
     },
-    "exigibility_date": {
+    "chargeability_date": {
       "en": "VAT exigibility date",
       "ro": "Data exigibilității TVA"
     },
@@ -2616,7 +2616,7 @@
       "en": "Flat deduction 30% (lei)",
       "ro": "Deducere forfetară de 30% (lei)"
     },
-    "food_listed_nc": {
+    "food_listed_cn": {
       "en": "Food listed nc",
       "ro": "Aliment listat NC"
     },
@@ -2728,15 +2728,15 @@
       "en": "Interest on non-bank foreign-currency loans (lei)",
       "ro": "Dobânzi la împrumuturi nebancare în valută (lei)"
     },
-    "fy2026_window": {
+    "fiscal_year_2026_window": {
       "en": "Fy2026 window",
       "ro": "Interval exercițiu financiar 2026"
     },
-    "fy_start_date": {
+    "fiscal_year_start_date": {
       "en": "Reporting FY start date",
       "ro": "Data de început a anului fiscal de raportare"
     },
-    "fy_start_year": {
+    "fiscal_year_start_year": {
       "en": "Year the fiscal year starts",
       "ro": "Anul în care începe anul fiscal"
     },
@@ -3012,7 +3012,7 @@
       "en": "Advance-payment agreement signed before August 2025",
       "ro": "Act pentru plată unui avans, încheiat înainte de august 2025"
     },
-    "has_qualifying_salary_at_least_6_mw": {
+    "has_qualifying_salary_at_least_6_minimum_wages": {
       "en": "Own employment income of at least six gross minimum wages per year",
       "ro": "Venituri salariale proprii de cel puțin șase salarii minime brute pe an"
     },
@@ -3024,7 +3024,7 @@
       "en": "Has repayment capacity",
       "ro": "Are capacitate de rambursare"
     },
-    "has_romanian_pe": {
+    "has_romanian_permanent_establishment": {
       "en": "Permanent establishment in Romania",
       "ro": "Sediu permanent în România"
     },
@@ -3436,7 +3436,7 @@
       "en": "Interest income (lei)",
       "ro": "Venituri din dobânzi (lei)"
     },
-    "interim_dividend_fy_start_year": {
+    "interim_dividend_fiscal_year_start_year": {
       "en": "Interim dividend FY start year",
       "ro": "An început exercițiu financiar dividend intermediar"
     },
@@ -4068,7 +4068,7 @@
       "en": "Micro-company's taxable revenue (lei)",
       "ro": "Venituri impozabile ale microîntreprinderii (lei)"
     },
-    "micro_use_cim_instead_of_mandate": {
+    "micro_use_employment_contract_instead_of_mandate": {
       "en": "Full-time employment contract at minimum wage",
       "ro": "Contract de muncă cu normă întreagă la salariul minim"
     },
@@ -4076,11 +4076,11 @@
       "en": "Minimum gross wage (lei)",
       "ro": "Salariu minim brut (lei)"
     },
-    "min_wage_jan1_lei": {
+    "minimum_wage_jan1_lei": {
       "en": "Minimum wage on January 1 (lei)",
       "ro": "Salariul minim la 1 ianuarie (lei)"
     },
-    "min_wage_lei": {
+    "minimum_wage_lei": {
       "en": "Min wage (lei)",
       "ro": "Salariu minim (lei)"
     },
@@ -4100,11 +4100,11 @@
       "en": "Type of calculation",
       "ro": "Tipul calculului"
     },
-    "modified_fy_end_excl": {
+    "modified_fiscal_year_end_excl": {
       "en": "End of the modified fiscal year, not included",
       "ro": "Sfârșitul anului fiscal modificat, neinclus"
     },
-    "modified_fy_start": {
+    "modified_fiscal_year_start": {
       "en": "Modified FY start date",
       "ro": "Data de început a exercițiului financiar modificat"
     },
@@ -4148,7 +4148,7 @@
       "en": "Natural person",
       "ro": "Persoană fizică"
     },
-    "nc2202": {
+    "cn2202": {
       "en": "Nc2202",
       "ro": "NC2202"
     },
@@ -4224,7 +4224,7 @@
       "en": "New deductible balance (lei)",
       "ro": "Sold nou deductibil (lei)"
     },
-    "next_fy_start_date": {
+    "next_fiscal_year_start_date": {
       "en": "Next FY start date",
       "ro": "Data de începere a următorului exercițiu financiar"
     },
@@ -4256,7 +4256,7 @@
       "en": "First home purchase at a reduced VAT rate since 1 January 2024 (Art. 291(2)(m), point 3)",
       "ro": "Prima achiziție de locuință cu TVA redus de la 1 ianuarie 2024 (art. 291 alin. (2) lit. m) pct. 3)"
     },
-    "no_third_state_pe": {
+    "no_third_state_permanent_establishment": {
       "en": "No third state PE",
       "ro": "Fără sediu permanent în stat terț"
     },
@@ -4696,11 +4696,11 @@
       "en": "Romanian payer bears the tax",
       "ro": "Plătitorul din România suportă impozitul"
     },
-    "payer_fy_end_exclusive": {
+    "payer_fiscal_year_end_exclusive": {
       "en": "First day after the payer’s fiscal year",
       "ro": "Prima zi după anul fiscal al plătitorului"
     },
-    "payer_fy_start": {
+    "payer_fiscal_year_start": {
       "en": "Start of the payer’s fiscal year",
       "ro": "Începutul anului fiscal al plătitorului"
     },
@@ -4752,7 +4752,7 @@
       "en": "Payments",
       "ro": "Plăți"
     },
-    "pe_profit_lei": {
+    "permanent_establishment_profit_lei": {
       "en": "Foreign PE profit (lei)",
       "ro": "Profit al sediului permanent străin (lei)"
     },
@@ -6492,7 +6492,7 @@
       "en": "Trader declaration",
       "ro": "Declarație comerciant"
     },
-    "trader_license": {
+    "trader_licence": {
       "en": "Trader license",
       "ro": "Licență comerciant"
     },
@@ -6648,7 +6648,7 @@
       "en": "Useful life (years)",
       "ro": "Durata de utilizare (ani)"
     },
-    "uses_art310_1_sme_in_consumption_ms": {
+    "uses_art310_1_small_enterprise_in_consumption_ms": {
       "en": "SME exemption used in the consumption state (Art. 310^1)",
       "ro": "Aplică scutirea IMM în statul de consum (art. 310^1)"
     },
@@ -9408,7 +9408,7 @@
         "ro": "D"
       }
     },
-    "fy2026_window": {
+    "fiscal_year_2026_window": {
       "calendar_fy_2026": {
         "en": "Calendar FY 2026",
         "ro": "An fiscal calendar 2026"
@@ -12830,7 +12830,7 @@
       "en": "Is the supplier registered for Union OSS with Romania as the member state of identification?",
       "ro": "Furnizorul este înregistrat în regimul UE OSS cu România ca stat membru de identificare?"
     },
-    "uses_art310_1_sme_in_consumption_ms": {
+    "uses_art310_1_small_enterprise_in_consumption_ms": {
       "en": "Does the supplier use the small business exemption in the member state of consumption?",
       "ro": "Furnizorul aplică scutirea pentru întreprinderi mici în statul membru de consum?"
     },
@@ -12866,7 +12866,7 @@
       "en": "What employment or mandate contracts does the company have? For example: no contract, one full-time contract, one part-time contract (how many hours a week) or a mandate contract (with its gross remuneration).",
       "ro": "Ce contracte de muncă sau de mandat are firma? De exemplu: niciun contract, un contract cu normă întreagă, unul cu normă parțială (câte ore pe săptămână) sau un contract de mandat (cu remunerația brută)."
     },
-    "cumulative_cim_base_lei": {
+    "cumulative_employment_contract_base_lei": {
       "en": "What total gross income from all your employment contracts can you document for your employer for that month (Art. 146(5^7)(e))?",
       "ro": "Ce venit brut total poți confirma angajatorului din toate contractele tale de muncă pentru luna respectivă (art. 146 alin. (5^7) lit. e))?"
     },
@@ -12938,7 +12938,7 @@
       "en": "Did you sign an agreement before 1 August 2025 that provided for an advance payment toward the purchase of the home (Law 141/2025, Art. III)?",
       "ro": "Ai încheiat înainte de 1 august 2025 un act care prevedea plată unui avans pentru cumpărarea locuinței (Legea 141/2025, art. III)?"
     },
-    "has_qualifying_salary_at_least_6_mw": {
+    "has_qualifying_salary_at_least_6_minimum_wages": {
       "en": "Did you personally earn gross employment or mandate income from other contracts of at least six gross minimum wages in the year you’re calculating for (Art. 174(7)(a))?",
       "ro": "Ai obținut din alte contracte de muncă sau de mandat venituri salariale brute de cel puțin șase salarii minime brute în anul pentru care calculezi (art. 174 alin. (7) lit. a))?"
     },
@@ -13350,7 +13350,7 @@
       "en": "Which type of beneficiary have you chosen?",
       "ro": "Ce tip de beneficiar ai ales?"
     },
-    "bnr_close_prev_fy": {
+    "bnr_close_prev_fiscal_year": {
       "en": "What was the BNR exchange rate at the end of the previous fiscal year?",
       "ro": "Care a fost cursul BNR la închiderea anului fiscal precedent?"
     },
@@ -13358,7 +13358,7 @@
       "en": "What BNR exchange rate applies in lei per euro?",
       "ro": "Ce curs BNR se aplică în lei pentru un euro?"
     },
-    "bonificatie_pct": {
+    "bonus_pct": {
       "en": "What percentage discount applies for early payment?",
       "ro": "Ce procent de bonificație se acordă pentru plată anticipată?"
     },
@@ -13422,7 +13422,7 @@
       "en": "Where is the foreign entity located?",
       "ro": "În ce jurisdicție se află entitatea străină?"
     },
-    "cfc_pe_exempt_in_ro": {
+    "cfc_permanent_establishment_exempt_in_ro": {
       "en": "Is the permanent establishment exempt from tax in Romania?",
       "ro": "Sediul permanent este scutit de impozit în România?"
     },
@@ -13562,7 +13562,7 @@
       "en": "How much is the disputed expense in lei?",
       "ro": "Care este valoarea cheltuielii contestate, în lei?"
     },
-    "distributing_entity_fy_start_year": {
+    "distributing_entity_fiscal_year_start_year": {
       "en": "In which year did the distributing company's fiscal year start?",
       "ro": "În ce an a început anul fiscal al firmei care a distribuit dividendele?"
     },
@@ -13578,7 +13578,7 @@
       "en": "Which dividends did you receive or have distributed to you?",
       "ro": "Ce dividende ai primit sau ți-au fost distribuite?"
     },
-    "dtt_rate_pct": {
+    "treaty_rate_pct": {
       "en": "What maximum tax rate applies under the double taxation treaty?",
       "ro": "Ce cotă maximă de impozit se aplică potrivit convenției de evitare a dublei impuneri?"
     },
@@ -13798,7 +13798,7 @@
       "en": "How many hours per week make up a full-time schedule?",
       "ro": "Câte ore pe săptămână are norma întreagă?"
     },
-    "fy_start_year": {
+    "fiscal_year_start_year": {
       "en": "Which year did the fiscal year start in?",
       "ro": "În ce an a început anul fiscal?"
     },
@@ -13874,7 +13874,7 @@
       "en": "Do you have the registry certificate for the transfer in lieu of payment?",
       "ro": "Ai certificatul din registrul operațiunilor de dare în plată?"
     },
-    "has_romanian_pe": {
+    "has_romanian_permanent_establishment": {
       "en": "Does the beneficiary have a permanent establishment in Romania?",
       "ro": "Beneficiarul are un sediu permanent în România?"
     },
@@ -14218,23 +14218,23 @@
       "en": "How much revenue did the business earn in quarter 4 of 2025, in lei?",
       "ro": "Ce venituri a avut firma în trimestrul 4 din 2025, în lei?"
     },
-    "micro_use_cim_instead_of_mandate": {
+    "micro_use_employment_contract_instead_of_mandate": {
       "en": "Will you use a full-time minimum-wage employment contract for the microenterprise in place of an administrator’s mandate agreement?",
       "ro": "Vei folosi pentru microîntreprindere un contract de muncă cu normă întreagă la salariul minim în locul unui contract de mandat de administrator?"
     },
-    "min_wage_jan1_lei": {
+    "minimum_wage_jan1_lei": {
       "en": "What was the gross monthly minimum wage on 1 January of the income year, in lei?",
       "ro": "Care a fost salariul minim brut lunar la 1 ianuarie în anul de venit, în lei?"
     },
-    "min_wage_lei": {
+    "minimum_wage_lei": {
       "en": "What was the gross monthly minimum wage, in lei, on the date for which you’re checking whether the company meets the requirement to have at least one employee?",
       "ro": "Care era salariul minim brut lunar la data pentru care verifici dacă firma îndeplinește condiția de a avea cel puțin un salariat, în lei?"
     },
-    "modified_fy_end_excl": {
+    "modified_fiscal_year_end_excl": {
       "en": "What is the first day after your modified fiscal year ends, for example April 1 if March 31 is the last day of the fiscal year?",
       "ro": "Care este prima zi după încheierea anului tău fiscal modificat, de exemplu 1 aprilie dacă ultima zi a anului fiscal este 31 martie?"
     },
-    "modified_fy_start": {
+    "modified_fiscal_year_start": {
       "en": "When does the modified fiscal year start?",
       "ro": "Când începe anul fiscal modificat?"
     },
@@ -14254,7 +14254,7 @@
       "en": "Is this the first home you are buying at a reduced VAT rate since the start of the statutory lookback period?",
       "ro": "Este această prima locuință pe care o cumperi cu cotă redusă de TVA de la începutul perioadei legale verificate?"
     },
-    "no_third_state_pe": {
+    "no_third_state_permanent_establishment": {
       "en": "Is the payment made without involving any permanent establishment of the payer or recipient outside the EU (Art. 255(8))?",
       "ro": "Plată se face fără implicarea vreunui sediu permanent din afara UE al plătitorului sau al beneficiarului (art. 255 alin. (8))?"
     },
@@ -14482,11 +14482,11 @@
       "en": "When was the payment made?",
       "ro": "Când s-a făcut plată?"
     },
-    "payer_fy_end_exclusive": {
+    "payer_fiscal_year_end_exclusive": {
       "en": "What is the first day after the payer's fiscal year ends?",
       "ro": "Care este prima zi după încheierea anului fiscal al plătitorului?"
     },
-    "payer_fy_start": {
+    "payer_fiscal_year_start": {
       "en": "When does the payer's fiscal year start?",
       "ro": "Când începe anul fiscal al plătitorului?"
     },
@@ -14950,7 +14950,7 @@
       "en": "Did the trader provide the required declaration?",
       "ro": "Comerciantul a furnizat declarația necesară?"
     },
-    "trader_license": {
+    "trader_licence": {
       "en": "Does the trader have a valid licence?",
       "ro": "Comerciantul are o licență valabilă?"
     },

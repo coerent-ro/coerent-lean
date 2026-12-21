@@ -80,13 +80,13 @@ class DividendItemInput(FactInput):
     )
     paid_in_income_year: bool | None = None
     explicit_withheld_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    distributing_entity_fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
+    distributing_entity_fiscal_year_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     is_interim_distribution: bool = False
 
     @model_validator(mode="after")
     def _distribution(self):
         if not self.is_interim_distribution:
-            self.reject_fields("distributing_entity_fy_start_year")
+            self.reject_fields("distributing_entity_fiscal_year_start_year")
         return self
 
     @field_validator("paid_in_income_year", mode="before")
@@ -115,7 +115,7 @@ class D212Input(FactInput):
     # The Lean rule decides which income years it covers and reads the January wage from its dated schedule.
     income_year: CalendarYear = Field(..., ge=1, le=9999)
     # Art. 135^1(3): counts only for an income year whose minimum wage act is not published.
-    min_wage_jan1_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
+    minimum_wage_jan1_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
     pfa_gross_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     pfa_deductible_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     prior_loss_carryforward_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
@@ -198,7 +198,7 @@ class D212Input(FactInput):
         return _coerce_tribool(v)
 
     @field_validator(
-        "min_wage_jan1_lei",
+        "minimum_wage_jan1_lei",
         "pfa_gross_lei",
         "pfa_deductible_lei",
         "prior_loss_carryforward_lei",
@@ -304,7 +304,7 @@ class D212Input(FactInput):
         if self.rents_net_lei and self.rents_pit_method is None:
             raise ValueError("Positive ordinary rent requires rents_pit_method. Use self_assessed for Art. 84^1(8).")
         for dividend in self.dividends:
-            fy = dividend.distributing_entity_fy_start_year
+            fy = dividend.distributing_entity_fiscal_year_start_year
             if fy is not None and fy not in (dividend.distributed_year - 1, dividend.distributed_year):
                 raise ValueError("An interim distribution must belong to the specified fiscal year.")
         if not self.exercised_art180_option_same_year and self.same_year_optional_cass_paid_lei:
@@ -331,10 +331,10 @@ class PfaVsMicroInput(FactInput):
         default=None, ge=0, le=MAX_MONEY_LEI,
         description="Annual gross outside salary. Only needed for positive PFA profit below six January minimum wages.",
     )
-    min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
+    minimum_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
     bnr_eur_ron: Decimal
 
-    @field_validator("annual_revenue_lei", "annual_expenses_lei", "salary_lei", "min_wage_jan1_lei", mode="before")
+    @field_validator("annual_revenue_lei", "annual_expenses_lei", "salary_lei", "minimum_wage_jan1_lei", mode="before")
     @classmethod
     def _val_money(cls, v: Any) -> Decimal:
         return _check_decimal_2dp(v)
@@ -353,15 +353,15 @@ class PfaVsMicroInput(FactInput):
                 f"{rate} lei/EUR under Arts. 47(1)(c) and 52(5)."
             )
         wage = Decimal(dated_value("minimumGrossWage", date(2026, 1, 1)))
-        if self.min_wage_jan1_lei != wage:
+        if self.minimum_wage_jan1_lei != wage:
             raise ValueError(
                 f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
                 f"governing FY 2026 PFA vs Micro CAS/CASS ceilings is {wage} lei "
-                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
+                f"(not {self.minimum_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2026 D212 ceilings."
             )
         # Art. 174(6)–(7): salary can only waive a top-up on a positive base below the floor.
-        if self.salary_lei is None and 0 < self.annual_revenue_lei - self.annual_expenses_lei < 6 * self.min_wage_jan1_lei:
+        if self.salary_lei is None and 0 < self.annual_revenue_lei - self.annual_expenses_lei < 6 * self.minimum_wage_jan1_lei:
             raise fact_missing("salary_lei")
         return self
 
@@ -530,7 +530,7 @@ class MicroEligibilityInput(FactInput):
         description="Use [] only for an explicitly empty roster, including mandates. Leave unstated staffing null.",
     )
     active_contracts: list[EmploymentContractInput] | None = Field(default=None)
-    min_wage_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
+    minimum_wage_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
     statements_filed_on: date | None = None
     statements_unfiled: bool | None = None
     employee_grace_kind: Literal["none", "suspended", "medical_leave", "single_employee_replaced"] = "none"
@@ -552,7 +552,7 @@ class MicroEligibilityInput(FactInput):
     linked_nodes: list[LinkedEntityNodeInput] = Field(...)
     linked_controls: list[ControlEdgeInput] | None = Field(default=None)
     linked_pfa_links: list[tuple[int, int]] | None = Field(default=None)
-    bnr_close_prev_fy: Decimal | None = None
+    bnr_close_prev_fiscal_year: Decimal | None = None
     artificial_split_txn_id: int | None = Field(default=None, ge=1, le=1000000)
     earlier_micro_tax_payer: bool | None = Field(
         default=None,
@@ -598,7 +598,7 @@ class MicroEligibilityInput(FactInput):
     @field_validator(
         "secondary_insurance_dist_rev_lei",
         "secondary_insurance_total_rev_lei",
-        "min_wage_lei",
+        "minimum_wage_lei",
         mode="before",
     )
     @classmethod
@@ -623,7 +623,7 @@ class MicroEligibilityInput(FactInput):
             return None
         return v
 
-    @field_validator("bnr_close_prev_fy", mode="before")
+    @field_validator("bnr_close_prev_fiscal_year", mode="before")
     @classmethod
     def _val_fx(cls, v: Any) -> Any:
         if v is None:
@@ -684,9 +684,9 @@ class MicroEligibilityInput(FactInput):
         else:
             self.reject_fields("statements_unfiled", "statements_filed_on", "filed_on_time")
         wage = dated_value("minimumGrossWage", staffing_day) if staffing_day else None
-        if self.min_wage_lei is None:
+        if self.minimum_wage_lei is None:
             if wage is not None:
-                self.min_wage_lei = Decimal(wage)
+                self.minimum_wage_lei = Decimal(wage)
             elif staffing_day is None:
                 raise fact_missing(*(k for k in ("registration_day", "days_since_registration_or_mention")
                                      if getattr(self, k) is None))
@@ -694,10 +694,10 @@ class MicroEligibilityInput(FactInput):
                 contract.kind == "mandate_contract" for contract in self.contracts + (self.active_contracts or [])
             ):
                 # No stored wage for the staffing day, and a mandate contract is measured against it (Art. 51(4)(b)).
-                raise fact_missing("min_wage_lei")
-        elif wage is not None and self.min_wage_lei != Decimal(wage):
+                raise fact_missing("minimum_wage_lei")
+        elif wage is not None and self.minimum_wage_lei != Decimal(wage):
             raise ValueError("The minimum gross wage must be the one in force on the day the staffing is tested.")
-        elif staffing_day is None and self.min_wage_lei not in {
+        elif staffing_day is None and self.minimum_wage_lei not in {
             Decimal(step["value"]) for step in _dated_parameters()["minimumGrossWage"]["steps"]
         }:
             raise ValueError("The minimum gross wage must be one that a government decision set.")
@@ -740,7 +740,7 @@ class MicroEligibilityInput(FactInput):
         before the entry, or the rate the user gave while the bank has not published one."""
         year = self.entry_year
         published = dated_value("bnrYearEndEurRate", date(year - 1, 12, 31)) if year else None
-        return Decimal(published) if published else self.bnr_close_prev_fy
+        return Decimal(published) if published else self.bnr_close_prev_fiscal_year
 
     def turnover_in_lei(self, lei: Decimal | None, eur: Decimal | None) -> Decimal:
         """An enterprise's turnover in lei, with an amount stated in euro converted at `turnover_rate`. An entry
@@ -755,7 +755,7 @@ class MicroEligibilityInput(FactInput):
         if rate is None:
             if self.dated_before_coverage:
                 return Decimal(0)
-            raise fact_missing("bnr_close_prev_fy")
+            raise fact_missing("bnr_close_prev_fiscal_year")
         converted = eur * rate
         if converted > MAX_MONEY_LEI or converted != converted.quantize(Decimal("0.01")):
             raise fact_conflict("Supply the accounting turnover in lei to the nearest ban.",
@@ -823,7 +823,7 @@ class ProfitImcaInput(FactInput):
     ytd_advances_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     current_quarter_advance_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     prior_instalments_due_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
-    bnr_close_prev_fy: Decimal | None = Field(default=None)
+    bnr_close_prev_fiscal_year: Decimal | None = Field(default=None)
     accounting_revenues_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     accounting_expenses_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
     non_deductible_expenses_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
@@ -910,7 +910,7 @@ class ProfitImcaInput(FactInput):
             return None
         return _check_decimal_2dp(v)
 
-    @field_validator("bnr_close_prev_fy", mode="before")
+    @field_validator("bnr_close_prev_fiscal_year", mode="before")
     @classmethod
     def _val_fx(cls, v: Any) -> Any:
         if v is None:
@@ -948,11 +948,11 @@ class ProfitImcaInput(FactInput):
 # ---------------------------------------------------------------------------
 class DividendCompareInput(FactInput):
     gross_dividend_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
-    min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
+    minimum_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
     other_bucket_b_income_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     exempt_art154_1_a_or_b: bool = False
 
-    @field_validator("gross_dividend_lei", "min_wage_jan1_lei", "other_bucket_b_income_lei", mode="before")
+    @field_validator("gross_dividend_lei", "minimum_wage_jan1_lei", "other_bucket_b_income_lei", mode="before")
     @classmethod
     def _val_money(cls, v: Any) -> Decimal:
         return _check_decimal_2dp(v)
@@ -960,12 +960,12 @@ class DividendCompareInput(FactInput):
     @model_validator(mode="after")
     def _check_jan1_min_wage(self) -> "DividendCompareInput":
         wages = {Decimal(dated_value("minimumGrossWage", date(year, 1, 1))) for year in (2025, 2026)}
-        if wages != {self.min_wage_jan1_lei}:
+        if wages != {self.minimum_wage_jan1_lei}:
             raise ValueError(
                 f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
                 f"governing FY 2025 vs FY 2026 dividend CASS ceilings is "
                 f"{' and '.join(f'{wage} lei' for wage in sorted(wages))} "
-                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
+                f"(not {self.minimum_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2025 or FY 2026 CASS ceilings."
             )
         return self
@@ -1284,12 +1284,12 @@ class CorpusLookupInput(FactInput):
     paragraph: str | None = Field(default=None, min_length=1, max_length=12)
     eval_date: date
     fiscal_year_type: Literal["calendar", "modified"]
-    modified_fy_start: date | None = None
-    modified_fy_end_excl: date | None = None
+    modified_fiscal_year_start: date | None = None
+    modified_fiscal_year_end_excl: date | None = None
 
     @staticmethod
     def conditional_facts(get):
-        return ["modified_fy_start", "modified_fy_end_excl"] if get("fiscal_year_type") == "modified" else []
+        return ["modified_fiscal_year_start", "modified_fiscal_year_end_excl"] if get("fiscal_year_type") == "modified" else []
 
     @field_validator("article", "paragraph")
     @classmethod
@@ -1306,14 +1306,14 @@ class CorpusLookupInput(FactInput):
         if self.fiscal_year_type == "modified":
             if parse_desig_to_nat(self.article) == 4601:
                 raise ValueError("Art. 46^1 uses calendar periods for credit institutions (Law 82/1991 Art. 27).")
-            if self.modified_fy_start is None or self.modified_fy_end_excl is None:
-                raise ValueError("modified fiscal_year_type requires modified_fy_start and modified_fy_end_excl.")
-            start, end = self.modified_fy_start, self.modified_fy_end_excl
+            if self.modified_fiscal_year_start is None or self.modified_fiscal_year_end_excl is None:
+                raise ValueError("modified fiscal_year_type requires modified_fiscal_year_start and modified_fiscal_year_end_excl.")
+            start, end = self.modified_fiscal_year_start, self.modified_fiscal_year_end_excl
             if not start <= self.eval_date < end:
                 raise ValueError("eval_date must fall within the specified fiscal year, excluding the end date.")
             if start.month == 1 or start.day != 1 or (end.year, end.month, end.day) != (start.year + 1, start.month, 1):
                 raise ValueError("Modified-year lookup supports a non-calendar 12-month year of complete months.")
-        elif self.modified_fy_start is not None or self.modified_fy_end_excl is not None:
+        elif self.modified_fiscal_year_start is not None or self.modified_fiscal_year_end_excl is not None:
             raise ValueError("Set fiscal_year_type to modified when providing fiscal-year boundaries.")
         return self
 
@@ -1433,7 +1433,7 @@ class Title6NonResidentsInput(WithholdingEvidence):
     treaty_cap_confirmed: bool | None = Field(
         default=None, description="A documented, applicable treaty ceiling after protocols and all eligibility tests."
     )
-    dtt_rate_pct: Decimal | None = Field(default=None, ge=0, lt=100)
+    treaty_rate_pct: Decimal | None = Field(default=None, ge=0, lt=100)
     has_tax_residency_cert: bool = Field(
         ..., description="Document formally valid, covering and presented by the initial withholding event."
     )
@@ -1448,8 +1448,8 @@ class Title6NonResidentsInput(WithholdingEvidence):
         income = get("income_kind")
         needed = ["amount_basis", "residence_has_treaty", "residence_state_has_eoi"]
         if income == "dividend":
-            needed.extend(("dividend_distribution_date", "is_interim_dividend", "payer_fy_start", "payer_fy_end_exclusive"))
-        if get("dtt_rate_pct") is not None:
+            needed.extend(("dividend_distribution_date", "is_interim_dividend", "payer_fiscal_year_start", "payer_fiscal_year_end_exclusive"))
+        if get("treaty_rate_pct") is not None:
             needed.append("treaty_cap_confirmed")
         if get("residence_zone") in ("eu_member_state", "eea_member_state") and get("beneficiary_kind") == "legal_person":
             if income == "dividend":
@@ -1467,7 +1467,7 @@ class Title6NonResidentsInput(WithholdingEvidence):
             return None
         return v
 
-    @field_validator("interim_dividend_fy_start_year", mode="before")
+    @field_validator("interim_dividend_fiscal_year_start_year", mode="before")
     @classmethod
     def _val_opt_fy_year(cls, v: Any) -> Any:
         if v is None:
@@ -1481,7 +1481,7 @@ class Title6NonResidentsInput(WithholdingEvidence):
     def _val_gross(cls, v: Any) -> Decimal:
         return _check_decimal_2dp(v)
 
-    @field_validator("dtt_rate_pct", mode="before")
+    @field_validator("treaty_rate_pct", mode="before")
     @classmethod
     def _val_dtt_rate(cls, v: Any) -> Decimal | None:
         if v is None:
@@ -1507,13 +1507,13 @@ class Title6NonResidentsInput(WithholdingEvidence):
                 raise ValueError("A gambling payout requires a natural-person beneficiary.")
             if self.gambling_location == "abroad" and self.romanian_prize_pool is None:
                 raise ValueError("Foreign gambling requires romanian_prize_pool.")
-        if self.dtt_rate_pct is not None and self.residence_has_treaty is False:
+        if self.treaty_rate_pct is not None and self.residence_has_treaty is False:
             raise ValueError("A treaty rate conflicts with residence_has_treaty=false.")
         if self.is_negative_interest and self.income_kind != "interest":
             raise ValueError("Negative-interest treatment applies only to interest.")
-        if self.treaty_cap_confirmed and self.dtt_rate_pct is None:
-            raise fact_missing("dtt_rate_pct")
-        if self.dtt_rate_pct is not None and not self.has_tax_residency_cert:
+        if self.treaty_cap_confirmed and self.treaty_rate_pct is None:
+            raise fact_missing("treaty_rate_pct")
+        if self.treaty_rate_pct is not None and not self.has_tax_residency_cert:
             raise ValueError("A treaty rate requires the residence certificate.")
         return self
 
@@ -1564,7 +1564,7 @@ class Title7VatOperationsInput(FactInput):
     registered_art316: bool | None = None
     in_single_vat_group: bool | None = None
     # Domestic reverse charge (Art. 331)
-    exigibility_date: date | None = None
+    chargeability_date: date | None = None
     category: Literal[
         "cereals",
         "timber",
@@ -1581,7 +1581,7 @@ class Title7VatOperationsInput(FactInput):
     taxable_operation: bool | None = Field(default=None, description="For real estate, taxable by law or by effective option under Art. 292(3).")
     electronics_kind: Literal["mobile_phone", "integrated_circuit", "console_tablet_laptop", "desktop_pc"] | None = None
     trader_route: Literal["annual_list", "electricity_market_operator", "gas_market_counterparty", "first_year"] | None = None
-    trader_license: bool | None = None
+    trader_licence: bool | None = None
     trader_declaration: bool | None = None
     buyer_on_anaf_trader_list: bool | None = None
 
@@ -1616,7 +1616,7 @@ class Title7VatOperationsInput(FactInput):
     @staticmethod
     def conditional_facts(get):
         # Before coverage Lean answers from the governing date alone, so no other fact is asked.
-        day_field = "exigibility_date" if get("query_kind") == "domestic_reverse_charge" else "eval_date"
+        day_field = "chargeability_date" if get("query_kind") == "domestic_reverse_charge" else "eval_date"
         if vat_dated_before_coverage(_excise_date(get(day_field))):
             return [day_field]
         if get("query_kind") == "service_place":
@@ -1649,7 +1649,7 @@ class Title7VatOperationsInput(FactInput):
         if get("query_kind") != "domestic_reverse_charge":
             return []
         required = [
-            "exigibility_date", "category", "invoice_base_lei", "place_in_romania", "taxable_operation",
+            "chargeability_date", "category", "invoice_base_lei", "place_in_romania", "taxable_operation",
             "supplier_registered_art316", "buyer_registered_art316",
         ]
         if get("category") == "electronics_mobile_pc":
@@ -1657,7 +1657,7 @@ class Title7VatOperationsInput(FactInput):
         if get("category") in ("electricity_trader", "natural_gas_trader"):
             required.append("trader_route")
         if get("trader_route") == "first_year":
-            required.extend(["trader_license", "trader_declaration"])
+            required.extend(["trader_licence", "trader_declaration"])
         elif get("trader_route") == "annual_list":
             required.append("buyer_on_anaf_trader_list")
         return required
@@ -1691,7 +1691,7 @@ class Title7VatOperationsInput(FactInput):
             return None
         return _check_decimal_2dp(v)
 
-    @field_validator("eval_date", "exigibility_date", "crossing_date", mode="before")
+    @field_validator("eval_date", "chargeability_date", "crossing_date", mode="before")
     @classmethod
     def _val_opt_date(cls, v: Any) -> Any:
         if v is None:
@@ -1703,7 +1703,7 @@ class Title7VatOperationsInput(FactInput):
     @field_validator(
         "buyer_on_anaf_trader_list", "already_applying_cash", "established_in_romania", "registered_art316",
         "in_single_vat_group", "taxable_operation", "place_in_romania", "supplier_registered_art316",
-        "buyer_registered_art316", "trader_license", "trader_declaration", "exclusive_business_use",
+        "buyer_registered_art316", "trader_licence", "trader_declaration", "exclusive_business_use",
         "document_held_art299", "agent_already_has_exempt_vehicle", mode="before",
     )
     @classmethod
@@ -1713,7 +1713,7 @@ class Title7VatOperationsInput(FactInput):
     @model_validator(mode="after")
     def _check_t7_required(self) -> "Title7VatOperationsInput":
         # Before coverage Lean answers from the governing date alone, so no other fact is checked.
-        day = self.exigibility_date if self.query_kind == "domestic_reverse_charge" else self.eval_date
+        day = self.chargeability_date if self.query_kind == "domestic_reverse_charge" else self.eval_date
         if vat_dated_before_coverage(day):
             return self
         if self.query_kind == "service_place":
@@ -1742,7 +1742,7 @@ class Title7VatOperationsInput(FactInput):
         if self.trader_route == "gas_market_counterparty" and self.category != "natural_gas_trader":
             raise ValueError("The gas counterparty route requires natural gas.")
         if self.trader_route != "first_year":
-            self.reject_fields("trader_license", "trader_declaration")
+            self.reject_fields("trader_licence", "trader_declaration")
         if self.trader_route != "annual_list":
             self.reject_fields("buyer_on_anaf_trader_list")
         return self
@@ -2230,7 +2230,7 @@ class Title910LocalConstructionInput(FactInput):
     # Building instalments & shared Title IX advance payment (Arts. 462, 467, 472)
     annual_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     pay_date: date | None = None
-    bonificatie_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
+    bonus_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
     start_year: CalendarYear = Field(..., ge=1000, le=9999, description="Assessment year for all Title IX and X modes.")
     # Title X Construction tax (Arts. 496-499)
     taxpayer_kind: Literal[
@@ -2307,8 +2307,8 @@ class Title910LocalConstructionInput(FactInput):
         if kind == "construction_tax_title_x":
             return ["public_domain_value_lei"]
         needed = ["vehicle_class"] if kind == "vehicle_tax_2026" else []
-        if get("pay_date") is not None or get("bonificatie_pct") is not None:
-            needed.extend(("pay_date", "bonificatie_pct"))
+        if get("pay_date") is not None or get("bonus_pct") is not None:
+            needed.extend(("pay_date", "bonus_pct"))
             if kind == "vehicle_tax_2026":
                 needed.append("other_vehicle_tax_lei")
         return needed
@@ -2321,7 +2321,7 @@ class Title910LocalConstructionInput(FactInput):
     def _val_dec(cls, v: Any) -> Decimal:
         return _check_decimal_2dp(v)
 
-    @field_validator("annual_tax_lei", "net_construction_value_lei", "bonificatie_pct", "hybrid_reduction_pct", "other_vehicle_tax_lei", mode="before")
+    @field_validator("annual_tax_lei", "net_construction_value_lei", "bonus_pct", "hybrid_reduction_pct", "other_vehicle_tax_lei", mode="before")
     @classmethod
     def _val_bonif(cls, v: Any) -> Decimal | None:
         if v is None:
@@ -2494,7 +2494,7 @@ class Title910LocalConstructionInput(FactInput):
 class Payroll20252026Input(FactInput):
     EVIDENCE: ClassVar = (
         "part_time_floor_exempt_known", "part_time_floor_documented", "public_old_age_pension",
-        "special_or_nonintegrated_pension", "cumulative_cim_base_lei", "employee_medical_claim",
+        "special_or_nonintegrated_pension", "cumulative_employment_contract_base_lei", "employee_medical_claim",
         "employee_medical_lei", "employee_medical_documented", "employee_medical_prior_used_eur",
         "fringe_cei_d_lei", "fringe_cei_d_payment_day", "fringe_cei_d_terms_met", "employee_cei_d_lei",
         "employee_cei_d_payment_day", "employee_cei_d_documented", "employee_cei_d_former_employer_deducted_lei",
@@ -2545,7 +2545,7 @@ class Payroll20252026Input(FactInput):
     fringe_pension_prior_used_eur: Decimal | None = Field(default=None, ge=0, le=Decimal("10000"))
     fringe_medical_prior_used_eur: Decimal | None = Field(default=None, ge=0, le=Decimal("10000"))
     fringe_sport_prior_used_eur: Decimal | None = Field(default=None, ge=0, le=Decimal("10000"))
-    cumulative_cim_base_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    cumulative_employment_contract_base_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     fringe_eur_documented: bool | None = None
     bnr_eur_ron: Decimal | None = None
     resident_eligible_art59: bool | None = None
@@ -2596,12 +2596,12 @@ class Payroll20252026Input(FactInput):
         if get("gift_amount_lei") not in (None, 0, "0", "0.00"):
             needed.extend(("gift_occasion", "gift_recipient", "gift_previously_exempt_lei"))
         if any(get(key) is not None for key in (
-            "cumulative_cim_base_lei", "part_time_floor_documented", "public_old_age_pension",
+            "cumulative_employment_contract_base_lei", "part_time_floor_documented", "public_old_age_pension",
             "special_or_nonintegrated_pension",
         )):
             needed.append("part_time_floor_exempt_known")
         if get("part_time_floor_exempt_known") == "multiple_cims":
-            needed.append("cumulative_cim_base_lei")
+            needed.append("cumulative_employment_contract_base_lei")
         if (get("employee_medical_claim") or get("employee_medical_documented") is not None
                 or get("employee_medical_prior_used_eur") is not None):
             needed.append("employee_medical_lei")
@@ -2635,7 +2635,7 @@ class Payroll20252026Input(FactInput):
         return _check_decimal_2dp(v)
 
     @field_validator("fringe_prior_used_eur", "fringe_pension_prior_used_eur", "fringe_medical_prior_used_eur",
-                     "fringe_sport_prior_used_eur", "cumulative_cim_base_lei", "employee_medical_lei",
+                     "fringe_sport_prior_used_eur", "cumulative_employment_contract_base_lei", "employee_medical_lei",
                      "employee_medical_prior_used_eur", "fringe_cei_d_lei", "employee_cei_d_lei",
                      "employee_cei_d_former_employer_deducted_lei", mode="before")
     @classmethod
@@ -2692,8 +2692,8 @@ class Payroll20252026Input(FactInput):
             raise ValueError("State the number of eligible enrolled children documented for this parent and employer.")
         if (self.designated_school_children or 0) > self.enrolled_school_children:
             raise ValueError("designated_school_children exceeds enrolled_school_children.")
-        if self.part_time_floor_exempt_known == "multiple_cims" and self.cumulative_cim_base_lei is None:
-            raise ValueError("Multiple employment contracts require documented cumulative_cim_base_lei.")
+        if self.part_time_floor_exempt_known == "multiple_cims" and self.cumulative_employment_contract_base_lei is None:
+            raise ValueError("Multiple employment contracts require documented cumulative_employment_contract_base_lei.")
         budgets = [
             used for amount, used in (
                 (self.fringe_voluntary_pension_lei, self.fringe_pension_prior_used_eur),
@@ -2706,7 +2706,7 @@ class Payroll20252026Input(FactInput):
         if len(budgets) == 1 and budgets[0] is not None and self.fringe_prior_used_eur is not None:
             raise ValueError("Use one prior usage amount for this benefit.")
         if self.part_time_floor_exempt_known != "multiple_cims":
-            self.reject_fields("cumulative_cim_base_lei")
+            self.reject_fields("cumulative_employment_contract_base_lei")
         if self.part_time_floor_exempt_known != "pensioner":
             self.reject_fields("public_old_age_pension", "special_or_nonintegrated_pension")
         if self.part_time_floor_exempt_known in (None, "unknown", "not_exempt", "apprentice_under18"):
@@ -2889,10 +2889,10 @@ class CapitalGainsVirtualCurrencyPensionsInput(FactInput):
     prior_loss_eligible_same_source: bool | None = None
     prior_loss_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Crypto (Art. 116(2^1)) — never pre-populated with example transactions!
-    crypto_tx_count: int | None = Field(
+    virtual_currency_tx_count: int | None = Field(
         default=None, ge=1, description="Number of transactions if explicitly stated by the user.",
     )
-    crypto_txs: list[VirtualCurrencyTxInput] | None = None
+    virtual_currency_txs: list[VirtualCurrencyTxInput] | None = None
     # Pensions (Arts. 100-101, 157^6) & shared pay_date for gambling
     pension_kind: Literal["public_monthly", "private_pillar2_3"] | None = None
     pay_date: date | None = None
@@ -3072,8 +3072,8 @@ class CapitalGainsVirtualCurrencyPensionsInput(FactInput):
     @model_serializer(mode="wrap")
     def _income_inputs(self, handler):
         inputs = handler(self)
-        if self.crypto_tx_count is None:
-            inputs.pop("crypto_tx_count", None)
+        if self.virtual_currency_tx_count is None:
+            inputs.pop("virtual_currency_tx_count", None)
         if self.acquisition_lots is None:
             inputs.pop("acquisition_lots", None)
         else:
@@ -3105,12 +3105,12 @@ class CapitalGainsVirtualCurrencyPensionsInput(FactInput):
         if self.mode not in self.cei_administrator_modes:
             self.reject_fields("cei_administrator_in_romania")
         if self.mode != "crypto":
-            self.reject_fields("crypto_tx_count", "crypto_txs")
+            self.reject_fields("virtual_currency_tx_count", "virtual_currency_txs")
         # Lean asks for the trades after it has tested the income year.
-        elif self.crypto_txs is not None and (
-                not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count)):
+        elif self.virtual_currency_txs is not None and (
+                not self.virtual_currency_txs or (self.virtual_currency_tx_count and len(self.virtual_currency_txs) != self.virtual_currency_tx_count)):
             if self.income_year is None or dated_value("virtualCurrencyGainTaxRate", date(self.income_year, 1, 1)):
-                raise fact_missing("crypto_txs")
+                raise fact_missing("virtual_currency_txs")
         public_pension = self.mode == "pension" and self.pension_kind == "public_monthly"
         if (public_pension or self.mode in ("survivor_pension", "multiple_pensions")) and self.pension_recipient_is_minor:
             if self.pension_cass_exempt is False:
@@ -3325,7 +3325,7 @@ class ProfitDeepAtadInput(FactInput):
         description="Exclusive emergency, security, protection or courier service, beyond general business use.")
 
     # Art. 28 depreciation (OUG 8/2026 5,000 lei threshold & 65% super-accelerated)
-    fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
+    fiscal_year_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     entry_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     asset_category: Literal[
@@ -3372,7 +3372,7 @@ class ProfitDeepAtadInput(FactInput):
         "ro_pe_business_abroad",
     ] | None = None
     loses_ro_tax_right: bool | None = None
-    asset_still_linked_to_ro_pe: bool | None = None
+    asset_still_linked_to_ro_permanent_establishment: bool | None = None
     temp_finance_return_months: int | None = Field(default=None, ge=0, le=120)
     exit_destination: Literal[
         "eu_member_state",
@@ -3393,7 +3393,7 @@ class ProfitDeepAtadInput(FactInput):
     cfc_subject_kind: Literal["foreign_company", "own_foreign_pe"] | None = None
     cfc_control_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
     cfc_participation_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
-    cfc_pe_exempt_in_ro: bool | None = None
+    cfc_permanent_establishment_exempt_in_ro: bool | None = None
     foreign_actual_cit_paid_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     notional_ro_cit_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     total_entity_revenues_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -3434,7 +3434,7 @@ class ProfitDeepAtadInput(FactInput):
             elif get("monthly_depreciation_lei") is None and any(get(field) is not None for field in (
                 "entry_value_lei", "useful_life_years", "depreciation_method", "used_in_business",
             )):
-                fields.extend(("entry_value_lei", "useful_life_years", "fy_start_year", "depreciation_method", "used_in_business"))
+                fields.extend(("entry_value_lei", "useful_life_years", "fiscal_year_start_year", "depreciation_method", "used_in_business"))
             else:
                 fields.append("monthly_depreciation_lei")
             return fields
@@ -3533,7 +3533,7 @@ class ProfitDeepAtadInput(FactInput):
         "vehicle_mass_kg",
         "vehicle_seats",
         "days_overdue",
-        "fy_start_year",
+        "fiscal_year_start_year",
         "useful_life_years",
         mode="before",
     )
@@ -3573,7 +3573,7 @@ class ProfitDeepAtadInput(FactInput):
         "has_associated_enterprise",
         "has_permanent_establishment",
         "loses_ro_tax_right",
-        "asset_still_linked_to_ro_pe",
+        "asset_still_linked_to_ro_permanent_establishment",
         "has_substantive_economic_activity",
         "has_applicable_treaty_art39",
         "foreign_tax_proof_art39_6",
@@ -3605,7 +3605,7 @@ class ProfitDeepAtadInput(FactInput):
     @model_validator(mode="after")
     def _check_mode_required_fields(self) -> "ProfitDeepAtadInput":
         if self.mode in self.VEHICLE_MODES:
-            allowed = {"mode", "fy_start_year", *self.conditional_facts(vars(self).get)}
+            allowed = {"mode", "fiscal_year_start_year", *self.conditional_facts(vars(self).get)}
             allowed.update(("vehicle_activity", "exclusive_business_use"))
             if self.mode == "art28_vehicle_cap":
                 allowed.update(("is_m1", "vehicle_seats", "is_extra_management_car"))
@@ -3685,7 +3685,7 @@ class ProfitDeepAtadInput(FactInput):
                 )
                 missing.extend(f for f in req if getattr(self, f) is None)
         elif self.mode == "art28_depreciation":
-            req = ("fy_start_year", "entry_value_lei", "asset_category", "depreciation_method")
+            req = ("fiscal_year_start_year", "entry_value_lei", "asset_category", "depreciation_method")
             if self.asset_category == "software":
                 self.reject_fields("useful_life_years")
             else:
@@ -3693,7 +3693,7 @@ class ProfitDeepAtadInput(FactInput):
             missing.extend(f for f in req if getattr(self, f) is None)
             if self.depreciation_method in ("accelerated", "super_accelerated_2026") and self.elected_y1_rate_pct is None:
                 missing.append("elected_y1_rate_pct")
-            if self.fy_start_year is not None and self.fy_start_year not in (2025, 2026):
+            if self.fiscal_year_start_year is not None and self.fiscal_year_start_year not in (2025, 2026):
                 raise ValueError("Art. 28 supports FY 2025 and FY 2026 only.")
             if self.depreciation_method == "super_accelerated_2026" and self.is_new_commissioned_2026 is None:
                 missing.append("is_new_commissioned_2026")
@@ -3720,13 +3720,13 @@ class ProfitDeepAtadInput(FactInput):
             req = ("exit_route", "exit_destination", "market_value_lei", "tax_value_lei")
             missing.extend(f for f in req if getattr(self, f) is None)
             if self.exit_route == "residence_abroad":
-                if self.asset_still_linked_to_ro_pe is None:
-                    missing.append("asset_still_linked_to_ro_pe")
+                if self.asset_still_linked_to_ro_permanent_establishment is None:
+                    missing.append("asset_still_linked_to_ro_permanent_establishment")
             elif self.loses_ro_tax_right is None:
                 missing.append("loses_ro_tax_right")
         elif self.mode == "art40_5_cfc":
-            if self.cfc_subject_kind == "own_foreign_pe" and "cfc_pe_exempt_in_ro" not in self.model_fields_set:
-                missing.append("cfc_pe_exempt_in_ro")
+            if self.cfc_subject_kind == "own_foreign_pe" and "cfc_permanent_establishment_exempt_in_ro" not in self.model_fields_set:
+                missing.append("cfc_permanent_establishment_exempt_in_ro")
             if self.total_listed_passive_rev_lei is not None and self.total_entity_revenues_lei is not None:
                 if not self.listed_rev_from_taxpayer_assoc_lei <= self.total_listed_passive_rev_lei <= self.total_entity_revenues_lei:
                     raise ValueError("Check related, listed and total revenue components.")

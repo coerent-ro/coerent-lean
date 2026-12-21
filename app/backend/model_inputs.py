@@ -29,13 +29,13 @@ def model_input_schema(engine: str, rule: str | None = None) -> dict[str, Any]:
     model = input_model(engine, {"rule": rule}) if rule is not None else ENGINE_INPUT_MODELS[engine]
     schema = model.model_json_schema()
     if engine in JANUARY_WAGE_ENGINES:
-        schema["required"].remove("min_wage_jan1_lei")
+        schema["required"].remove("minimum_wage_jan1_lei")
         if engine == "company_payout_comparison":
-            schema["properties"]["min_wage_jan1_lei"]["description"] = (
+            schema["properties"]["minimum_wage_jan1_lei"]["description"] = (
                 "Leave out. It defaults to the general minimum wage in force on 1 January of tax_year."
             )
         else:
-            schema["properties"]["min_wage_jan1_lei"]["default"] = JANUARY_WAGE
+            schema["properties"]["minimum_wage_jan1_lei"]["default"] = JANUARY_WAGE
     if year := LOCAL_ASSESSMENT_YEAR.get(engine):
         required = schema.setdefault("required", [])
         if year not in required:
