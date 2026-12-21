@@ -1058,12 +1058,12 @@ def test_live_pydantic_shared_helper_art313_swap_rejected() -> None:
     ), joined
 
     # Also verify intersection: a key valid for only ONE caller of a shared helper is rejected.
-    only_flat_in_shared = raw.replace(f'"{nested_key}"', '"f_assessment_year"', 1)
+    only_one_caller_in_shared = raw.replace(f'"{nested_key}"', '"f_operation_kind"', 1)
     inter_findings = law_lint._check_input_fact_paths(
         law_lint.ROOT,
-        [(rel, only_flat_in_shared.splitlines(), law_lint.strip_lean(only_flat_in_shared).splitlines())],
+        [(rel, only_one_caller_in_shared.splitlines(), law_lint.strip_lean(only_one_caller_in_shared).splitlines())],
     )
-    assert any("f_assessment_year" in f and "nestedGoldAsset313MissingKeys" in f for f in inter_findings), inter_findings
+    assert any("f_operation_kind" in f and "nestedGoldAsset313MissingKeys" in f for f in inter_findings), inter_findings
 
 
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
