@@ -75,23 +75,9 @@ private def firstDayNextQuarter (c : VATSpecial_Gold.CivilDate) : VATSpecial_Gol
   else { y := c.y, m := q * 3 + 1, d := 1 }
 
 /-- Add `n` calendar days to a `CivilDate` using `Core.Time` Gregorian civil date conversion. -/
-private def civilDateFromDay (d : Day) : VATSpecial_Gold.CivilDate :=
-  -- Recover civil date from Day via inverse search around year estimate; use `Date.shift` for month/year arithmetic.
-  -- Exact Gregorian inverse of `ymd` (Howard Hinnant algorithm).
-  let z : Int := d + 719468
-  let era : Int := if 0 ≤ z then z / 146097 else (z - 146096) / 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y0 : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let day : Int := doy - (153 * mp + 2) / 5 + 1
-  let month : Int := mp + (if mp < 10 then 3 else -9)
-  let year : Int := y0 + (if month ≤ 2 then 1 else 0)
-  { y := year, m := month.toNat, d := day.toNat }
-
 private def addDaysCivil (c : VATSpecial_Gold.CivilDate) (n : Nat) : VATSpecial_Gold.CivilDate :=
-  civilDateFromDay (c.day + (n : Int))
+  let (year, month, day) := Core.dayToYmd (c.day + (n : Int))
+  { y := year, m := month, d := day }
 
 /-!
 ## 1. Taxable Person Status, Real-Estate Individuals, Public Bodies & Unincorporated Associations

@@ -1152,16 +1152,10 @@ private def credibleYear (y : Nat) : Bool :=
 private def credibleDay (d : Day) : Bool :=
   decide (ymd 2000 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
-private def daysInMonth26 (y : Int) (m : Nat) : Nat :=
-  if m == 2 then
-    if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 then 29 else 28
-  else if m == 4 || m == 6 || m == 9 || m == 11 then 30
-  else 31
-
 private def regularModFyEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
   let (cy, cm, cd) := Core.dayToYmd cutoff
-  let isMonthEnd := cd == daysInMonth26 cy cm
-  let targetDim := daysInMonth26 (fyEndYear : Int) cm
+  let isMonthEnd := cd == daysInMonth cy cm
+  let targetDim := daysInMonth (fyEndYear : Int) cm
   let targetDay := if isMonthEnd then targetDim else min cd targetDim
   ymd (fyEndYear : Int) cm targetDay
 

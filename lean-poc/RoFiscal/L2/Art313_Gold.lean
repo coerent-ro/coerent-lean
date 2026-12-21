@@ -52,18 +52,6 @@ namespace RoFiscal.L2.Art313_Gold
 
 open RoFiscal.Core
 
-/-- Exact Gregorian calendar year of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
-private def dayToYear313 (d : Day) : Int :=
-  let z : Int := d + 719468
-  let era : Int := z / 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let m : Int := mp + (if mp < 10 then 3 else -9)
-  y + (if m ≤ 2 then 1 else 0)
-
 /-!
 ## 1. Investment Gold Qualification, `HG pct. 87(1)` / `Reg. 282/2011 Annex III` Weight Floor,
 ##    `Directive Art. 345` Annual Coin List, `Art. 313(2)` & `HG 86(2)(b)`
@@ -348,7 +336,7 @@ def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption
   if f.operationDay < VATSpecial_Gold.vatRateMinValidDay then
     .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
     let optionOnIcaOrImport : Bool :=
       (f.operationKind == .intraCommunityAcquisition || f.operationKind == .importOfGoods) &&
       f.effectiveTaxationOptionApplies == some true
@@ -642,7 +630,7 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
   if f.operationDay < VATSpecial_Gold.vatRateMinValidDay then
     .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
     let principalChronologyConflict : Bool := match f.principalOptionEffectiveDay with
       | some pd => decide (f.operationDay < pd) && f.principalOptionEffectiveForUnderlyingSupply == some true
@@ -1230,15 +1218,15 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     (hDate : ¬ f.operationDay < VATSpecial_Gold.vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
     (hNoClaim : f.confersOwnershipOrClaimOverInvestmentGold = some false) :
     ∃ r, evalArt313ExemptionScope f = .value r ∧
       r.status = .excludedDerivativeNoOwnershipOrClaimArt313_3a ∧
       r.exemptUnderArt313_3 = some false := by
   have hQneF :
-      ((evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold == some false) = false := by
+      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold == some false) = false := by
     simp [hQual]
   unfold evalArt313ExemptionScope
   rcases hKind with hk | hk <;>
@@ -1257,9 +1245,9 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
     (hNoPday : f.principalOptionEffectiveDay = none)
     (hNoSme : f.supplierAppliesSmeExemptionArt310Or310_2 ≠ some true)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
     (hBuyerTax : f.buyerIsTaxablePerson = some true)
     (hMethod : f.noticeFilingMethod = .registeredAtAnaf ∨ f.noticeFilingMethod = .postedRegisteredMailWithReceipt)
     (hNoticeDay : f.noticeEffectiveDay = some nd)
@@ -1406,9 +1394,9 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       onAnnualEuInvestmentGoldCoinListForYear := some true,
       assessmentYear := some 2026
     }
-    -- Item 6: dayToYear313 exactness, HG 87(1) 2 g without market flag, annual EU coin list (year + purity required!), future mint & >1000‰ rejected
-    (dayToYear313 (ymd 2026 6 15) = 2026 ∧ dayToYear313 (ymd 2024 2 29) = 2024 ∧
-     dayToYear313 (ymd 2026 12 31) = 2026 ∧ dayToYear313 (ymd 2027 1 1) = 2027) ∧
+    -- Item 6: yearOfDay exactness, HG 87(1) 2 g without market flag, annual EU coin list (year + purity required!), future mint & >1000‰ rejected
+    (yearOfDay (ymd 2026 6 15) = 2026 ∧ yearOfDay (ymd 2024 2 29) = 2024 ∧
+     yearOfDay (ymd 2026 12 31) = 2026 ∧ yearOfDay (ymd 2027 1 1) = 2027) ∧
     (evalArt313QualificationAndNonNumismatic validBar2g =
       ⟨.qualifyingBarOrWaferArt313_1a, some true, some true, none, some true⟩) ∧
     (evalArt313QualificationAndNonNumismatic validBarOffTable =

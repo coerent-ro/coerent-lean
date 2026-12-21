@@ -96,22 +96,6 @@ private def scopeIdArt129ExcludedScope : Nat := 1290001
 private def scopeIdArt132InvalidMonth : Nat := 1320001
 
 
-private def dayToYmd (z : Day) : Int × Nat × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  (yFinal, m, d)
-
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
 private def monthly25TaxDueVerdict (year : Int) (month : Nat) : Verdict Day :=
   if month == 11 then
     prevWorkingDayVerdict (ymd year 12 21)
@@ -580,7 +564,7 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
       exemptFromFiscalRegisterAndAccountingArt114s3 := true
       cecBankWithholdsOnAnrpDataArt115_1s2 := false }
     let withhold (base : Nat) : Verdict Art114_115Result :=
-      let (y, m, _) := dayToYmd inp.paymentDay
+      let (y, m, _) := Core.dayToYmd inp.paymentDay
       Core.Verdict.bind (evalArt115RateForCategory inp.paymentDay inp.category) fun rate =>
       Core.Verdict.bind (monthly25TaxDueVerdict y m) fun dueDay =>
         let tax := (base : Rat) * rate.toRat

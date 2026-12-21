@@ -55,7 +55,7 @@ private def credibleDay48 (d : Day) : Bool :=
   decide (ymd 2000 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
 private def daysInFiscalYear48 (y : Nat) : Nat :=
-  if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 then 366 else 365
+  if isLeapYear (y : Int) then 366 else 365
 
 /-- Calendar quarter `(year, quarter 1..4)` containing `d`, and the immediately following quarter
     `(nextYear, nextQuarter)` (rolling Q4 cleanly into Q1 of `year + 1`). -/

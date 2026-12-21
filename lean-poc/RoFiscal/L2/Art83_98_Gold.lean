@@ -110,28 +110,12 @@ private theorem bindVerdict_eq_value {α β : Type} {v : Verdict α} {f : α →
   | blocked b => simp [Core.Verdict.bind] at h
   | ask q y n => simp [Core.Verdict.bind] at h
 
-private def dayToYmd (z : Day) : Int × Nat × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  (yFinal, m, d)
-
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
 private def dayInYear (year : Nat) (d : Day) : Bool :=
   let y : Int := (year : Int)
   decide (ymd y 1 1 ≤ d && d ≤ ymd y 12 31)
 
 private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
-  let (y, m, _) := dayToYmd eventDay
+  let (y, m, _) := Core.dayToYmd eventDay
   if m == 11 then
     prevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
