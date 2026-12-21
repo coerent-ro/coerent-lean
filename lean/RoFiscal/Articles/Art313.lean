@@ -1003,6 +1003,8 @@ private def applyExercise301 (reg316 : Bool) (st : SpecificDeductionStatus313)
 def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict SpecificDeduction313Result :=
   let fkLink := FactKey.inputFact "f_linked_to_gold_production_or_transformation" []
   let fkDownstream := FactKey.inputFact "f_downstream_supply_exempt_art313" []
+  let linkFallback : List FactKey :=
+    if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then [fkLink] else []
   let downstreamMissing : List FactKey :=
     (if f.isProducerOrTransformer && f.purchaseCategory != .generalOverheadOrOtherInput &&
         f.linkedToGoldProductionOrTransformation.isNone then [fkLink] else []) ++ [fkDownstream]
@@ -1101,9 +1103,7 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
                       optMissing f.acquisitionRoute (.inputFact "f_acquisition_route" []) ++
                       optMissing f.subsequentlyTransformedIntoInvestmentGold (.inputFact "f_subsequently_transformed_into_investment_gold" []) ++
                       optMissing f.transformedByTaxpayerOrThirdPartyOnBehalf (.inputFact "f_transformed_by_taxpayer_or_third_party_on_behalf" [])
-                    let mf := if bMissing.isEmpty && f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone
-                              then [fkLink] else bMissing
-                    .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, mf⟩
+                    .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, bMissing ++ linkFallback⟩
     | .purchaseInvestmentGoldArt313_8a =>
         match f.downstreamSupplyExemptArt313 with
         | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, downstreamMissing⟩
@@ -1116,7 +1116,7 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
             match f.supplierOptedToTaxGold with
             | none =>
                 .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false,
-                        [.inputFact "f_supplier_opted_to_tax_gold" []]⟩
+                        [.inputFact "f_supplier_opted_to_tax_gold" []] ++ linkFallback⟩
             | some false =>
                 if f.isProducerOrTransformer && f.linkedToGoldProductionOrTransformation.isNone then
                   .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, [fkLink]⟩
@@ -1145,7 +1145,7 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
                   let cMissing :=
                     optMissing f.servicesRenderedForTaxpayerBenefit (.inputFact "f_services_rendered_for_taxpayer_benefit" []) ++
                     optMissing f.servicesChangeFormWeightOrPurity (.inputFact "f_services_change_form_weight_or_purity" [])
-                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, cMissing⟩
+                  .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false, cMissing ++ linkFallback⟩
     | .generalOverheadOrOtherInput =>
         match f.downstreamSupplyExemptArt313 with
         | none => .value ⟨.missingDeductionEvidence, none, none, if reg then none else some false, [fkDownstream]⟩

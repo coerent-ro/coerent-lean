@@ -119,6 +119,11 @@ private def addMonthsDay25 (startYear : Int) (startMonth addM : Nat) : Core.Date
   let m := (total0 % 12) + 1
   { year := y, month := m, day := 25 }
 
+private def optMissing {α : Type} (o : Option α) (k : FactKey) : List FactKey :=
+  match o with
+  | none => [k]
+  | some _ => []
+
 /-- Outcome status for ATAD evaluations (never emits false 0%/No on unresolved evidence). -/
 inductive AtadEvalStatus where
   | resolved
@@ -203,6 +208,7 @@ structure Art40s1Result where
   regulatedMarketTraderCarveOutApplied : Bool
   needsPayeeInclusionEvidence : Bool
   needsNonDualOffsetEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def patternUsesFiftyPctHybridTest (pat : AtadHybridPattern) : Bool :=
@@ -239,7 +245,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
       qualifiesAsHybridMismatch := none
       regulatedMarketTraderCarveOutApplied := false
       needsPayeeInclusionEvidence := false
-      needsNonDualOffsetEvidence := false }
+      needsNonDualOffsetEvidence := false
+      missingFacts := [] }
   else
     let ebc := RatUtil.clampNonneg (inp.borrowingCostsTotal - inp.interestAndEquivalentIncome)
     -- General association test respects `associationScope` when no hybrid pattern is active;
@@ -274,7 +281,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
           qualifiesAsHybridMismatch := some false
           regulatedMarketTraderCarveOutApplied := false
           needsPayeeInclusionEvidence := false
-          needsNonDualOffsetEvidence := false }
+          needsNonDualOffsetEvidence := false
+          missingFacts := [] }
     | .deductionWithoutInclusionFinancialInstrument_11a_i =>
         if !inLinkScope then
           { status := .resolved
@@ -286,7 +294,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
             qualifiesAsHybridMismatch := some false
             regulatedMarketTraderCarveOutApplied := false
             needsPayeeInclusionEvidence := false
-            needsNonDualOffsetEvidence := false }
+            needsNonDualOffsetEvidence := false
+            missingFacts := [] }
         else
           -- Art. 40^1 pct. 11 lit. b) & (e)(xiv): dealer carve-out applies ONLY to ordinary non-structured trading!
           let traderAllowed := inp.partyLink != .structuredArrangement
@@ -300,7 +309,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
               qualifiesAsHybridMismatch := some false
               regulatedMarketTraderCarveOutApplied := true
               needsPayeeInclusionEvidence := false
-              needsNonDualOffsetEvidence := false }
+              needsNonDualOffsetEvidence := false
+              missingFacts := [] }
           else
             match inp.payeeIncludesWithin12MonthsOrReasonableArmLength with
             | some true =>
@@ -313,8 +323,15 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                   qualifiesAsHybridMismatch := some false
                   regulatedMarketTraderCarveOutApplied := false
                   needsPayeeInclusionEvidence := false
-                  needsNonDualOffsetEvidence := false }
+                  needsNonDualOffsetEvidence := false
+                  missingFacts := [] }
             | none =>
+                let mf :=
+                  [.inputFact "inp_payee_includes_within12_months_or_reasonable_arm_length" []] ++
+                  (if traderAllowed then
+                    optMissing inp.regulatedMarketFinancialTraderIncludesAllReceipts
+                      (.inputFact "inp_regulated_market_financial_trader_includes_all_receipts" [])
+                   else [])
                 { status := .needsEvidence
                   exceedingBorrowingCosts := some ebc
                   applicableAssociationThresholdPct := thresholdNat
@@ -324,7 +341,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                   qualifiesAsHybridMismatch := none
                   regulatedMarketTraderCarveOutApplied := false
                   needsPayeeInclusionEvidence := true
-                  needsNonDualOffsetEvidence := false }
+                  needsNonDualOffsetEvidence := false
+                  missingFacts := mf }
             | some false =>
                 -- When non-structured and trader evidence is missing, ask before certifying mismatch Yes!
                 if traderAllowed && inp.regulatedMarketFinancialTraderIncludesAllReceipts.isNone then
@@ -337,7 +355,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                     qualifiesAsHybridMismatch := none
                     regulatedMarketTraderCarveOutApplied := false
                     needsPayeeInclusionEvidence := true
-                    needsNonDualOffsetEvidence := false }
+                    needsNonDualOffsetEvidence := false
+                    missingFacts := [.inputFact "inp_regulated_market_financial_trader_includes_all_receipts" []] }
                 else
                   { status := .resolved
                     exceedingBorrowingCosts := some ebc
@@ -348,7 +367,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                     qualifiesAsHybridMismatch := some true
                     regulatedMarketTraderCarveOutApplied := false
                     needsPayeeInclusionEvidence := false
-                    needsNonDualOffsetEvidence := false }
+                    needsNonDualOffsetEvidence := false
+                    missingFacts := [] }
     | .deductionWithoutInclusionPaymentByHybridEntity_11a_v | .deductionWithoutInclusionDeemedPermanentEstablishmentPayment_11a_vi | .doubleDeduction_11e_ii =>
         if !inLinkScope then
           { status := .resolved
@@ -360,7 +380,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
             qualifiesAsHybridMismatch := some false
             regulatedMarketTraderCarveOutApplied := false
             needsPayeeInclusionEvidence := false
-            needsNonDualOffsetEvidence := false }
+            needsNonDualOffsetEvidence := false
+            missingFacts := [] }
         else
           match inp.payerAllowsOffsetAgainstNonDualInclusion with
           | none =>
@@ -373,7 +394,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                 qualifiesAsHybridMismatch := none
                 regulatedMarketTraderCarveOutApplied := false
                 needsPayeeInclusionEvidence := false
-                needsNonDualOffsetEvidence := true }
+                needsNonDualOffsetEvidence := true
+                missingFacts := [.inputFact "inp_payer_allows_offset_against_non_dual_inclusion" []] }
           | some nonDualAllowed =>
               { status := .resolved
                 exceedingBorrowingCosts := some ebc
@@ -384,7 +406,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
                 qualifiesAsHybridMismatch := some nonDualAllowed
                 regulatedMarketTraderCarveOutApplied := false
                 needsPayeeInclusionEvidence := false
-                needsNonDualOffsetEvidence := false }
+                needsNonDualOffsetEvidence := false
+                missingFacts := [] }
     | .deductionWithoutInclusionPaymentToHybridEntity_11a_ii | .deductionWithoutInclusionAllocationBetweenHoAndPermanentEstablishment_11a_iii | .deductionWithoutInclusionDisregardedPermanentEstablishment_11a_iv =>
         { status := .resolved
           exceedingBorrowingCosts := some ebc
@@ -395,7 +418,8 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
           qualifiesAsHybridMismatch := some inLinkScope
           regulatedMarketTraderCarveOutApplied := false
           needsPayeeInclusionEvidence := false
-          needsNonDualOffsetEvidence := false }
+          needsNonDualOffsetEvidence := false
+          missingFacts := [] }
 
 /-!
 ## 4. Art. 40^2 — Excessive Borrowing Costs, EU Infrastructure, Reorganization, Asset Fiscal Value & Pre-2018 Art. 27
@@ -473,9 +497,11 @@ structure Art40s2Result where
   needsInfraEuVerification : Bool
   needsShelteredAllocation : Bool
   needsAssetDateEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def mkArt40s2Failure (st : AtadEvalStatus) (needBnr needInfra needAlloc needAssetDate : Bool) : Art40s2Result :=
+private def mkArt40s2Failure (st : AtadEvalStatus) (needBnr needInfra needAlloc needAssetDate : Bool)
+    (missing : List FactKey) : Art40s2Result :=
   { status := st
     taxEbitda := none
     euInfraExcludedEbc := none
@@ -495,7 +521,8 @@ private def mkArt40s2Failure (st : AtadEvalStatus) (needBnr needInfra needAlloc 
     needsBnrRate := needBnr
     needsInfraEuVerification := needInfra
     needsShelteredAllocation := needAlloc
-    needsAssetDateEvidence := needAssetDate }
+    needsAssetDateEvidence := needAssetDate
+    missingFacts := missing }
 
 /-- `Art. 40^2(1)-(9)`: Full borrowing-cost limitation engine extending `ProfitDeep` with:
     - `Art. 40^2(4)` explicit EUR 500k exemption enumeration;
@@ -514,7 +541,7 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
      inp.reorganizationTransferredAssets < 0 || inp.reorganizationRetainedAssets < 0 ||
      inp.assetRawFiscalValue < 0 || inp.capitalizedBorrowingCostsInAsset < 0 ||
      inp.capitalizedBorrowingCostsInAsset > inp.assetRawFiscalValue then
-    mkArt40s2Failure .invalidInput false false false false
+    mkArt40s2Failure .invalidInput false false false false []
   else
     let reorgTotalAssets := inp.reorganizationTransferredAssets + inp.reorganizationRetainedAssets
     let reorgInvalid :=
@@ -523,7 +550,7 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
       | .mergerOrDivisionCeasingExistence => decide (inp.reorganizationTransferredAssets ≤ 0) || decide (inp.reorganizationRetainedAssets > 0)
       | .partialSpinOffRetainingExistence => decide (inp.reorganizationTransferredAssets ≤ 0) || decide (inp.reorganizationRetainedAssets ≤ 0)
     if reorgInvalid then
-      mkArt40s2Failure .invalidInput false false false false
+      mkArt40s2Failure .invalidInput false false false false []
     else
       let hasInfra := decide (inp.infraBorrowingCosts > 0 ∨ inp.infraInterestIncome > 0)
       let infraQualOpt : Option Bool :=
@@ -533,14 +560,20 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
           | some true, some true => some true
           | _, _ => none
       match infraQualOpt with
-      | none => mkArt40s2Failure .needsEvidence false true false false
+      | none =>
+          let mf :=
+            optMissing inp.infraOperatorRegisteredInEu (.inputFact "inp_infra_operator_registered_in_eu" []) ++
+            optMissing inp.infraCostsAssetsRevenuesInEu (.inputFact "inp_infra_costs_assets_revenues_in_eu" [])
+          mkArt40s2Failure .needsEvidence false true false false mf
       | some infraQual =>
           -- HG pct. 40^1(4): Art. 40^2(8) asset borrowing-cost exclusion applies ONLY to assets acquired/produced after 1 Jan 2018!
           let assetDateOpt : Option Bool :=
             if inp.isIndependentEntityArt40s2_5 || inp.capitalizedBorrowingCostsInAsset == 0 then some false
             else inp.assetAcquiredOrProducedAfterJan1_2018Opt
           match assetDateOpt with
-          | none => mkArt40s2Failure .needsEvidence false false false true
+          | none =>
+              mkArt40s2Failure .needsEvidence false false false true
+                [.inputFact "inp_asset_acquired_or_produced_after_jan1_2018_opt" []]
           | some assetExcluded =>
               let infraSigned := inp.infraBorrowingCosts - inp.infraInterestIncome
               let infraExcluded := if infraQual then RatUtil.clampNonneg infraSigned else 0
@@ -586,7 +619,8 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                   needsBnrRate := false
                   needsInfraEuVerification := false
                   needsShelteredAllocation := false
-                  needsAssetDateEvidence := false }
+                  needsAssetDateEvidence := false
+                  missingFacts := [] }
               else
                 let poolAff := inp.openingCarryforwardAffiliated + inp.pre2018Art27CarryforwardAffiliated + currAff
                 let poolOth := inp.openingCarryforwardOther + inp.pre2018Art27CarryforwardOther + currOth
@@ -595,7 +629,7 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                   -- P2 (Item 8): Reject nonzero supplied affiliatedShelteredInCapOpt on an empty pool
                   -- while still allowing 0 or omitted allocation to resolve without FX evidence.
                   if (match inp.affiliatedShelteredInCapOpt with | some s => decide (s ≠ 0) | none => false) then
-                    mkArt40s2Failure .invalidInput false false false false
+                    mkArt40s2Failure .invalidInput false false false false []
                   else
                     { status := .resolved
                       taxEbitda := some ebitda
@@ -616,12 +650,15 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                       needsBnrRate := false
                       needsInfraEuVerification := false
                       needsShelteredAllocation := false
-                      needsAssetDateEvidence := false }
+                      needsAssetDateEvidence := false
+                      missingFacts := [] }
                 else
                   match inp.bnrRateEndOfPeriodOpt with
-                  | none => mkArt40s2Failure .needsEvidence true false false false
+                  | none =>
+                      mkArt40s2Failure .needsEvidence true false false false
+                        [.inputFact "inp_bnr_rate_end_of_period_opt" []]
                   | some bnr =>
-                      if bnr ≤ 0 then mkArt40s2Failure .invalidInput false false false false
+                      if bnr ≤ 0 then mkArt40s2Failure .invalidInput false false false false []
                       else
                         let cap1M := (1000000 : Rat) * bnr
                         let cap500k := (500000 : Rat) * bnr
@@ -648,7 +685,7 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                           | some s => !(decide (lo ≤ s ∧ s ≤ hi))
                           | none => false
                         if allocOutOfRange then
-                          mkArt40s2Failure .invalidInput false false false false
+                          mkArt40s2Failure .invalidInput false false false false []
                         else if cfTotal = 0 then
                           { status := .resolved
                             taxEbitda := some ebitda
@@ -669,7 +706,8 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                             needsBnrRate := false
                             needsInfraEuVerification := false
                             needsShelteredAllocation := false
-                            needsAssetDateEvidence := false }
+                            needsAssetDateEvidence := false
+                            missingFacts := [] }
                         else
                           -- F2: Separate out-of-range supplied sheltered amount (invalidInput) from omitted (disputedAllocation)!
                           match inp.affiliatedShelteredInCapOpt with
@@ -697,7 +735,8 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                                 needsBnrRate := false
                                 needsInfraEuVerification := false
                                 needsShelteredAllocation := false
-                                needsAssetDateEvidence := false }
+                                needsAssetDateEvidence := false
+                                missingFacts := [] }
                           | none =>
                               if lo = hi then
                                 let cfAff := if excessBefore30 = 0 then 0
@@ -723,9 +762,11 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Resu
                                   needsBnrRate := false
                                   needsInfraEuVerification := false
                                   needsShelteredAllocation := false
-                                  needsAssetDateEvidence := false }
+                                  needsAssetDateEvidence := false
+                                  missingFacts := [] }
                               else
                                 mkArt40s2Failure .disputedAllocation false false true false
+                                  [.inputFact "inp_affiliated_sheltered_in_cap_opt_lei" []]
 
 /-!
 ## 5. Art. 40^3 — Exit Taxation, Art. 41/42 Filing, Art. 42^10 Waiver, EEA Recovery, Invalidation & Inbound Value
@@ -839,9 +880,11 @@ structure Art40s3Result where
   needsInboundValueEvidence : Bool
   needsTemporaryReturnEvidence : Bool
   needsPaidPrincipalEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def mkArt40s3Failure (st : AtadEvalStatus) (needEea needGuar needInb needTemp needPaid : Bool) : Art40s3Result :=
+private def mkArt40s3Failure (st : AtadEvalStatus) (needEea needGuar needInb needTemp needPaid : Bool)
+    (missing : List FactKey) : Art40s3Result :=
   { status := st
     taxableExitEvent := none
     temporaryExemptionApplied := false
@@ -867,7 +910,8 @@ private def mkArt40s3Failure (st : AtadEvalStatus) (needEea needGuar needInb nee
     needsGuaranteeComplianceEvidence := needGuar
     needsInboundValueEvidence := needInb
     needsTemporaryReturnEvidence := needTemp
-    needsPaidPrincipalEvidence := needPaid }
+    needsPaidPrincipalEvidence := needPaid
+    missingFacts := missing }
 
 private def evalEeaMutualAssistance (cls : Art40s3JurisdictionClass)
     (hasAgreement equivDir : Option Bool) : Option Bool :=
@@ -931,13 +975,13 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
   if inp.marketValue < 0 || inp.fiscalValue < 0 || inp.priorSameNatureExitLossAvailable < 0 ||
      inp.offsettableCpfArt167AtFiling < 0 || inp.otherBudgetArrearsExclExitTax < 0 ||
      (match inp.instalmentPrincipalAlreadyPaidOpt with | some p => decide (p < 0) | none => false) then
-    mkArt40s3Failure .invalidInput false false false false false
+    mkArt40s3Failure .invalidInput false false false false false []
   else
     match inp.route with
     | .inboundFromEuMemberState =>
         match inp.transferringMemberStateExitValueOpt, inp.memberStateValueReflectsMarketValueOpt with
         | some msVal, some reflects =>
-            if msVal < 0 then mkArt40s3Failure .invalidInput false false false false false
+            if msVal < 0 then mkArt40s3Failure .invalidInput false false false false false []
             else
               let adopted := if reflects then msVal else inp.marketValue
               { status := .resolved
@@ -965,17 +1009,22 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                 needsGuaranteeComplianceEvidence := false
                 needsInboundValueEvidence := false
                 needsTemporaryReturnEvidence := false
-                needsPaidPrincipalEvidence := false }
-        | _, _ => mkArt40s3Failure .needsEvidence false false true false false
+                needsPaidPrincipalEvidence := false
+                missingFacts := [] }
+        | _, _ =>
+            let mf :=
+              optMissing inp.transferringMemberStateExitValueOpt (.inputFact "inp_transferring_member_state_exit_value_opt_lei" []) ++
+              optMissing inp.memberStateValueReflectsMarketValueOpt (.inputFact "inp_member_state_value_reflects_market_value_opt" [])
+            mkArt40s3Failure .needsEvidence false false true false false mf
     | _ =>
         if !isAtadDateValid inp.fiscalYearStart then
-          mkArt40s3Failure .invalidInput false false false false false
+          mkArt40s3Failure .invalidInput false false false false false []
         else if inp.filingCadence == .specialRegimeArt41_5_16_17 then
           -- F3: Do not apply the current Art. 42(1)-(2) deadlines to Art. 41(5)/(16)/(17) special regimes.
-          mkArt40s3Failure .outsideScope false false false false false
+          mkArt40s3Failure .outsideScope false false false false false []
         else
           match computeArt40s3Deadlines inp.filingCadence inp.fiscalYearStart inp.quarterIndex with
-          | none => mkArt40s3Failure .invalidInput false false false false false
+          | none => mkArt40s3Failure .invalidInput false false false false false []
           | some (nomDue, adjDue) =>
               let isAssetRoute :=
                 inp.route == .outboundHeadOfficeToForeignPermanentEstablishment || inp.route == .outboundRomanianPermanentEstablishmentToForeignOfficeOrPermanentEstablishment
@@ -984,6 +1033,7 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                 -- F3: Art. 40^3(11) temporary collateral/financing/prudential/liquidity asset transfer with
                 -- omitted return-period evidence must request evidence instead of certifying exit tax.
                 mkArt40s3Failure .needsEvidence false false false true false
+                  [.inputFact "inp_established_return_months_opt" []]
               else
                 let tempExempt :=
                   isAssetRoute && (inp.temporaryPurpose != .none) &&
@@ -1023,7 +1073,8 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                     needsGuaranteeComplianceEvidence := false
                     needsInboundValueEvidence := false
                     needsTemporaryReturnEvidence := false
-                    needsPaidPrincipalEvidence := false }
+                    needsPaidPrincipalEvidence := false
+                    missingFacts := [] }
                 else
                   let diff := inp.marketValue - inp.fiscalValue
                   let rawGain := RatUtil.clampNonneg diff
@@ -1067,7 +1118,10 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                         needsGuaranteeComplianceEvidence := false
                         needsInboundValueEvidence := false
                         needsTemporaryReturnEvidence := false
-                        needsPaidPrincipalEvidence := false }
+                        needsPaidPrincipalEvidence := false
+                        missingFacts :=
+                          optMissing inp.destEeaHasMutualAssistanceWithRoOrEu (.inputFact "inp_dest_eea_has_mutual_assistance_with_ro_or_eu" []) ++
+                          optMissing inp.destEeaEquivalentToDirective2010_24 (.inputFact "inp_dest_eea_equivalent_to_directive2010_24" []) }
                   | some destElig =>
                       let totalArrears := inp.otherBudgetArrearsExclExitTax + exitTax
                       let hasRisk := decide (90 < inp.oldestArrearsDays ∨ 20000 < totalArrears)
@@ -1106,7 +1160,8 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                             needsGuaranteeComplianceEvidence := true
                             needsInboundValueEvidence := false
                             needsTemporaryReturnEvidence := false
-                            needsPaidPrincipalEvidence := false }
+                            needsPaidPrincipalEvidence := false
+                            missingFacts := [.inputFact "inp_guarantee_provided_within10_days_opt" []] }
                       | some guarOk =>
                           let granted := baseEligible && guarOk
                           let annualInst := if granted then balance / 5 else 0
@@ -1153,7 +1208,8 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                               needsGuaranteeComplianceEvidence := false
                               needsInboundValueEvidence := false
                               needsTemporaryReturnEvidence := false
-                              needsPaidPrincipalEvidence := false }
+                              needsPaidPrincipalEvidence := false
+                              missingFacts := [] }
                           else
                             let retransferExemptOpt : Option Bool :=
                               if !granted || !inp.retransferHappened || otherInvalid then some true
@@ -1188,7 +1244,10 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                                   needsGuaranteeComplianceEvidence := false
                                   needsInboundValueEvidence := false
                                   needsTemporaryReturnEvidence := false
-                                  needsPaidPrincipalEvidence := false }
+                                  needsPaidPrincipalEvidence := false
+                                  missingFacts :=
+                                    optMissing inp.retransferEeaHasMutualAssistanceWithRoOrEu (.inputFact "inp_retransfer_eea_has_mutual_assistance_with_ro_or_eu" []) ++
+                                    optMissing inp.retransferEeaEquivalentToDirective2010_24 (.inputFact "inp_retransfer_eea_equivalent_to_directive2010_24" []) }
                             | some retransferPreserves =>
                                 let invalidByRetransfer := inp.retransferHappened && !retransferPreserves
                                 let eeaCarveOut := granted && inp.retransferHappened && !otherInvalid &&
@@ -1226,10 +1285,11 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                                         needsGuaranteeComplianceEvidence := false
                                         needsInboundValueEvidence := false
                                         needsTemporaryReturnEvidence := false
-                                        needsPaidPrincipalEvidence := true }
+                                        needsPaidPrincipalEvidence := true
+                                        missingFacts := [.inputFact "inp_instalment_principal_already_paid_opt_lei" []] }
                                   | some paid =>
                                       if paid > balance then
-                                        mkArt40s3Failure .invalidInput false false false false false
+                                        mkArt40s3Failure .invalidInput false false false false false []
                                       else
                                         { status := .resolved
                                           taxableExitEvent := some true
@@ -1256,7 +1316,8 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                                           needsGuaranteeComplianceEvidence := false
                                           needsInboundValueEvidence := false
                                           needsTemporaryReturnEvidence := false
-                                          needsPaidPrincipalEvidence := false }
+                                          needsPaidPrincipalEvidence := false
+                                          missingFacts := [] }
                                 else
                                   let dueNow := if granted then 0 else balance
                                   { status := .resolved
@@ -1284,7 +1345,8 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                                     needsGuaranteeComplianceEvidence := false
                                     needsInboundValueEvidence := false
                                     needsTemporaryReturnEvidence := false
-                                    needsPaidPrincipalEvidence := false }
+                                    needsPaidPrincipalEvidence := false
+                                    missingFacts := [] }
 
 /-- First fiscal year whose `Art. 40^3` and `Art. 31` wording the corpus holds. -/
 def art40s3FirstCoveredYear : Nat := 2025
@@ -1330,6 +1392,7 @@ structure Art40s4Result where
   finalCitDue : Option Rat
   additionalCitAdjustment : Option Rat
   needsGaarProngEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 40^4(1),(3)`: Evaluates the 3 cumulative GAAR prongs with short-circuiting on any known
@@ -1350,7 +1413,8 @@ def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Facts) : Art40s4Resul
       reconstructedGrossCit := none
       finalCitDue := none
       additionalCitAdjustment := none
-      needsGaarProngEvidence := false }
+      needsGaarProngEvidence := false
+      missingFacts := [] }
   else if inp.taxAdvantageMainPurposeOpt == some false ||
           inp.defeatsStatutoryPurposeOpt == some false ||
           inp.validCommercialReasonsOpt == some true then
@@ -1362,7 +1426,8 @@ def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Facts) : Art40s4Resul
       reconstructedGrossCit := none
       finalCitDue := some inp.reportedCitDue
       additionalCitAdjustment := some 0
-      needsGaarProngEvidence := false }
+      needsGaarProngEvidence := false
+      missingFacts := [] }
   else if inp.taxAdvantageMainPurposeOpt == some true &&
           inp.defeatsStatutoryPurposeOpt == some true &&
           inp.validCommercialReasonsOpt == some false then
@@ -1384,8 +1449,13 @@ def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Facts) : Art40s4Resul
       reconstructedGrossCit := some grossCit
       finalCitDue := some finalCit
       additionalCitAdjustment := some addAdj
-      needsGaarProngEvidence := false }
+      needsGaarProngEvidence := false
+      missingFacts := [] }
   else
+    let mf :=
+      optMissing inp.taxAdvantageMainPurposeOpt (.inputFact "inp_tax_advantage_main_purpose_opt" []) ++
+      optMissing inp.defeatsStatutoryPurposeOpt (.inputFact "inp_defeats_statutory_purpose_opt" []) ++
+      optMissing inp.validCommercialReasonsOpt (.inputFact "inp_valid_commercial_reasons_opt" [])
     { status := .needsEvidence
       arrangementDisregarded := none
       reconstructedFiscalResultBeforeLoss := none
@@ -1394,7 +1464,8 @@ def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Facts) : Art40s4Resul
       reconstructedGrossCit := none
       finalCitDue := none
       additionalCitAdjustment := none
-      needsGaarProngEvidence := true }
+      needsGaarProngEvidence := true
+      missingFacts := mf }
 
 /-!
 ## 7. Art. 40^5 — CFC Control Aggregation, Period Attribution, PE Loss Routing, Relief & Art. 39 Credit
@@ -1496,6 +1567,7 @@ structure Art40s5Result where
   remainingUnrecoveredCfcBalance : Option Rat
   needsSubstanceEvidence : Bool
   needsArt39CreditEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def mkArt40s5Invalid : Art40s5Result :=
@@ -1518,7 +1590,8 @@ private def mkArt40s5Invalid : Art40s5Result :=
     totalDoubleTaxRelief := none
     remainingUnrecoveredCfcBalance := none
     needsSubstanceEvidence := false
-    needsArt39CreditEvidence := false }
+    needsArt39CreditEvidence := false
+    missingFacts := [] }
 
 /-- `Art. 40^5(1)-(11)`: Full CFC evaluator closing all open gaps:
     - `(1)` aggregates direct + indirect taxpayer & associated holdings (>50%) and excludes exempt/untaxed
@@ -1621,7 +1694,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
         totalDoubleTaxRelief := some totRelief
         remainingUnrecoveredCfcBalance := some remBalance
         needsSubstanceEvidence := false
-        needsArt39CreditEvidence := false }
+        needsArt39CreditEvidence := false
+        missingFacts := [] }
     else
       let substOpt : Option Bool :=
         if !inp.locatedInEuOrEea then some false
@@ -1648,7 +1722,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
           totalDoubleTaxRelief := some totRelief
           remainingUnrecoveredCfcBalance := some remBalance
           needsSubstanceEvidence := false
-          needsArt39CreditEvidence := false }
+          needsArt39CreditEvidence := false
+          missingFacts := [] }
       else
         match substOpt with
         | none =>
@@ -1671,7 +1746,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
               totalDoubleTaxRelief := some totRelief
               remainingUnrecoveredCfcBalance := some remBalance
               needsSubstanceEvidence := true
-              needsArt39CreditEvidence := false }
+              needsArt39CreditEvidence := false
+              missingFacts := [.inputFact "inp_substantive_activity_staff_equip_assets_premises_opt" []] }
         | some true =>
             { status := .resolved
               aggregatedControlPct := some maxControl
@@ -1692,7 +1768,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
               totalDoubleTaxRelief := some totRelief
               remainingUnrecoveredCfcBalance := some remBalance
               needsSubstanceEvidence := false
-              needsArt39CreditEvidence := false }
+              needsArt39CreditEvidence := false
+              missingFacts := [] }
         | some false =>
             let inclBase := totalUndist * shareFrac
             let grossCit := atadCitRate * inclBase
@@ -1717,7 +1794,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
                 totalDoubleTaxRelief := some totRelief
                 remainingUnrecoveredCfcBalance := some remBalance
                 needsSubstanceEvidence := false
-                needsArt39CreditEvidence := false }
+                needsArt39CreditEvidence := false
+                missingFacts := [] }
             else
               -- F6: Require applicable treaty, documentary proof, AND Art. 39 credit method / payment-year confirmation before certifying net tax!
               match inp.hasApplicableTreatyArt39Opt, inp.hasDocumentaryForeignTaxProofOpt,
@@ -1742,7 +1820,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
                     totalDoubleTaxRelief := some totRelief
                     remainingUnrecoveredCfcBalance := some remBalance
                     needsSubstanceEvidence := false
-                    needsArt39CreditEvidence := false }
+                    needsArt39CreditEvidence := false
+                    missingFacts := [] }
               | _, _, some false =>
                   { status := .resolved
                     aggregatedControlPct := some maxControl
@@ -1763,7 +1842,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
                     totalDoubleTaxRelief := some totRelief
                     remainingUnrecoveredCfcBalance := some remBalance
                     needsSubstanceEvidence := false
-                    needsArt39CreditEvidence := false }
+                    needsArt39CreditEvidence := false
+                    missingFacts := [] }
               | some true, some true, some true =>
                   let ftc := RatUtil.minRat attrForeignTax grossCit
                   { status := .resolved
@@ -1785,9 +1865,14 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
                     totalDoubleTaxRelief := some totRelief
                     remainingUnrecoveredCfcBalance := some remBalance
                     needsSubstanceEvidence := false
-                    needsArt39CreditEvidence := false }
+                    needsArt39CreditEvidence := false
+                    missingFacts := [] }
               | _, _, _ =>
                   -- Key Art. 40^5(3) fix: inclusion & gross CIT are certified even while Art. 39 credit awaits evidence!
+                  let mf :=
+                    optMissing inp.hasApplicableTreatyArt39Opt (.inputFact "inp_has_applicable_treaty_art39_opt" []) ++
+                    optMissing inp.hasDocumentaryForeignTaxProofOpt (.inputFact "inp_has_documentary_foreign_tax_proof_opt" []) ++
+                    optMissing inp.art39CreditMethodAndPaymentYearConfirmedOpt (.inputFact "inp_art39_credit_method_and_payment_year_confirmed_opt" [])
                   { status := .needsEvidence
                     aggregatedControlPct := some maxControl
                     adjustedCfcActualTax := some adjActualTax
@@ -1807,7 +1892,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
                     totalDoubleTaxRelief := some totRelief
                     remainingUnrecoveredCfcBalance := some remBalance
                     needsSubstanceEvidence := false
-                    needsArt39CreditEvidence := true }
+                    needsArt39CreditEvidence := true
+                    missingFacts := mf }
 
 /-!
 ## 8. Art. 40^6 — Hybrid Mismatches Extended (DD Carryforward, Imported Mismatch, Exclusions, Disregarded PE, Hybrid Transfer)
@@ -1874,9 +1960,11 @@ structure Art40s6Result where
   exclusion4bBankingApplied : Bool
   needsForeignTreatmentEvidence : Bool
   needsChainOrExclusionEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-private def mkArt40s6Failure (st : AtadEvalStatus) (needFor needChain : Bool) : Art40s6Result :=
+private def mkArt40s6Failure (st : AtadEvalStatus) (needFor needChain : Bool)
+    (missing : List FactKey) : Art40s6Result :=
   { status := st
     disallowedDeductionCurrent := none
     allowedDeductionCurrent := none
@@ -1886,7 +1974,8 @@ private def mkArt40s6Failure (st : AtadEvalStatus) (needFor needChain : Bool) : 
     exclusion4aApplied := false
     exclusion4bBankingApplied := false
     needsForeignTreatmentEvidence := needFor
-    needsChainOrExclusionEvidence := needChain }
+    needsChainOrExclusionEvidence := needChain
+    missingFacts := missing }
 
 private def isExcluded4aPattern (pat : AtadHybridPattern) : Bool :=
   match pat with
@@ -1924,19 +2013,20 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
   if !isAtadDateValid inp.paymentDate || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
      inp.currentDualInclusionIncome < 0 || inp.claimedWithholdingRelief < 0 ||
      inp.netTaxableIncomeFromPayment < 0 then
-    mkArt40s6Failure .invalidInput false false
+    mkArt40s6Failure .invalidInput false false []
   else if inp.paymentDate.serial < ymd 2020 2 3 then
     -- F7: Art. 40^6 was introduced by OG 6/2020 effective 3 February 2020; refer pre-commencement payments!
-    mkArt40s6Failure .outsideScope false false
+    mkArt40s6Failure .outsideScope false false []
   else
     match inp.branch with
     | .doubleDeduction_40s6_1 =>
         -- F7: Reject contradictory explicit no-mismatch or DNI patterns on the double-deduction route!
         if inp.hybridPattern != .doubleDeduction_11e_ii then
-          mkArt40s6Failure .invalidInput false false
+          mkArt40s6Failure .invalidInput false false []
         else
           match inp.otherJurisdictionDeductsOpt with
-          | none => mkArt40s6Failure .needsEvidence true false
+          | none =>
+              mkArt40s6Failure .needsEvidence true false [.inputFact "inp_other_jurisdiction_deducts_opt" []]
           | some false =>
               -- F7: Prior denied double deductions can ONLY be released against current dual-inclusion income!
               let priorReleased := RatUtil.minRat inp.priorUnabsorbedDoubleDeduction inp.currentDualInclusionIncome
@@ -1951,7 +2041,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                 exclusion4aApplied := false
                 exclusion4bBankingApplied := false
                 needsForeignTreatmentEvidence := false
-                needsChainOrExclusionEvidence := false }
+                needsChainOrExclusionEvidence := false
+                missingFacts := [] }
           | some true =>
               -- F7: Separate current-period disallowed deduction (<= amount) from closing carryforward balance!
               let currAllowed := RatUtil.minRat inp.amount inp.currentDualInclusionIncome
@@ -1969,11 +2060,12 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                 exclusion4aApplied := false
                 exclusion4bBankingApplied := false
                 needsForeignTreatmentEvidence := false
-                needsChainOrExclusionEvidence := false }
+                needsChainOrExclusionEvidence := false
+                missingFacts := [] }
     | .deductionWithoutInclusion_40s6_2_4_5 =>
         -- F7: Reject non-DNI patterns (.none and .doubleDeduction_11e_ii) on the DNI route!
         if inp.hybridPattern == .none || inp.hybridPattern == .doubleDeduction_11e_ii then
-          mkArt40s6Failure .invalidInput false false
+          mkArt40s6Failure .invalidInput false false []
         else if inp.role == .payeeOrInvestor && isExcluded4aPattern inp.hybridPattern then
           -- F7: Art. 40^6(4)(a) immediately exempts recipients on 40^1(11)(a)(ii),(iii),(iv),(vi) without banking questions!
           { status := .resolved
@@ -1985,14 +2077,22 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
             exclusion4aApplied := true
             exclusion4bBankingApplied := false
             needsForeignTreatmentEvidence := false
-            needsChainOrExclusionEvidence := false }
+            needsChainOrExclusionEvidence := false
+            missingFacts := [] }
         else
           let bankOpt := evalBanking4bEligibility inp.hybridPattern inp.paymentDate.serial
             inp.bankingInterestToAssociatedEnterpriseOpt
             inp.bankingProng1ConversionBailIn inp.bankingProng2SoleLossAbsorbingPurpose
             inp.bankingProng3ParentLinkRequiredLevelNonStructured inp.bankingProng4GroupNetDeductionNotExceedMarket
           match bankOpt with
-          | none => mkArt40s6Failure .needsEvidence false true
+          | none =>
+              let mf :=
+                optMissing inp.bankingInterestToAssociatedEnterpriseOpt (.inputFact "inp_banking_interest_to_associated_enterprise_opt" []) ++
+                optMissing inp.bankingProng1ConversionBailIn (.inputFact "inp_banking_prong1_conversion_bail_in" []) ++
+                optMissing inp.bankingProng2SoleLossAbsorbingPurpose (.inputFact "inp_banking_prong2_sole_loss_absorbing_purpose" []) ++
+                optMissing inp.bankingProng3ParentLinkRequiredLevelNonStructured (.inputFact "inp_banking_prong3_parent_link_required_level_non_structured" []) ++
+                optMissing inp.bankingProng4GroupNetDeductionNotExceedMarket (.inputFact "inp_banking_prong4_group_net_deduction_not_exceed_market" [])
+              mkArt40s6Failure .needsEvidence false true mf
           | some true =>
               match inp.role with
               | .payerOrHybridEntity =>
@@ -2005,7 +2105,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                     exclusion4aApplied := false
                     exclusion4bBankingApplied := true
                     needsForeignTreatmentEvidence := false
-                    needsChainOrExclusionEvidence := false }
+                    needsChainOrExclusionEvidence := false
+                    missingFacts := [] }
               | .payeeOrInvestor =>
                   -- F7: A qualifying recipient receives 0 secondary inclusion, NEVER a payer deduction!
                   { status := .resolved
@@ -2017,7 +2118,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                     exclusion4aApplied := false
                     exclusion4bBankingApplied := true
                     needsForeignTreatmentEvidence := false
-                    needsChainOrExclusionEvidence := false }
+                    needsChainOrExclusionEvidence := false
+                    missingFacts := [] }
           | some false =>
               match inp.role with
               | .payerOrHybridEntity =>
@@ -2030,10 +2132,12 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                     exclusion4aApplied := false
                     exclusion4bBankingApplied := false
                     needsForeignTreatmentEvidence := false
-                    needsChainOrExclusionEvidence := false }
+                    needsChainOrExclusionEvidence := false
+                    missingFacts := [] }
               | .payeeOrInvestor =>
                   match inp.originJurisdictionDeductedOpt with
-                  | none => mkArt40s6Failure .needsEvidence true false
+                  | none =>
+                      mkArt40s6Failure .needsEvidence true false [.inputFact "inp_origin_jurisdiction_deducted_opt" []]
                   | some origDed =>
                       { status := .resolved
                         disallowedDeductionCurrent := none
@@ -2044,10 +2148,11 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                         exclusion4aApplied := false
                         exclusion4bBankingApplied := false
                         needsForeignTreatmentEvidence := false
-                        needsChainOrExclusionEvidence := false }
+                        needsChainOrExclusionEvidence := false
+                        missingFacts := [] }
     | .importedMismatch_40s6_3 =>
         if inp.role == .payeeOrInvestor then
-          mkArt40s6Failure .invalidInput false false
+          mkArt40s6Failure .invalidInput false false []
         else
           match inp.fundsHybridMismatchDirectlyOrIndirectlyOpt, inp.chainAssociated50PctOrStructuredOpt,
                 inp.otherInvolvedStateAdjustedOpt with
@@ -2061,14 +2166,16 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                 exclusion4aApplied := false
                 exclusion4bBankingApplied := false
                 needsForeignTreatmentEvidence := false
-                needsChainOrExclusionEvidence := false }
+                needsChainOrExclusionEvidence := false
+                missingFacts := [] }
           | some true, some true, some false =>
               -- F7: Deny ONLY the evidenced portion financing the imported hybrid mismatch (<= inp.amount)!
               match inp.importedMismatchFundedAmountOpt with
-              | none => mkArt40s6Failure .needsEvidence false true
+              | none =>
+                  mkArt40s6Failure .needsEvidence false true [.inputFact "inp_imported_mismatch_funded_amount_opt_lei" []]
               | some funded =>
                   if funded < 0 || funded > inp.amount then
-                    mkArt40s6Failure .invalidInput false false
+                    mkArt40s6Failure .invalidInput false false []
                   else
                     { status := .resolved
                       disallowedDeductionCurrent := some funded
@@ -2079,8 +2186,14 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                       exclusion4aApplied := false
                       exclusion4bBankingApplied := false
                       needsForeignTreatmentEvidence := false
-                      needsChainOrExclusionEvidence := false }
-          | _, _, _ => mkArt40s6Failure .needsEvidence false true
+                      needsChainOrExclusionEvidence := false
+                      missingFacts := [] }
+          | _, _, _ =>
+              let mf :=
+                optMissing inp.fundsHybridMismatchDirectlyOrIndirectlyOpt (.inputFact "inp_funds_hybrid_mismatch_directly_or_indirectly_opt" []) ++
+                optMissing inp.chainAssociated50PctOrStructuredOpt (.inputFact "inp_chain_associated50_pct_or_structured_opt" []) ++
+                optMissing inp.otherInvolvedStateAdjustedOpt (.inputFact "inp_other_involved_state_adjusted_opt" [])
+              mkArt40s6Failure .needsEvidence false true mf
     | .disregardedPermanentEstablishment_40s6_6 =>
         match inp.isRomanianTaxResident, inp.foreignActivityThroughDisregardedPermanentEstablishment,
               inp.incomeOtherwiseUntaxedInRo, inp.exemptUnderApplicableTreaty with
@@ -2094,7 +2207,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
               exclusion4aApplied := false
               exclusion4bBankingApplied := false
               needsForeignTreatmentEvidence := false
-              needsChainOrExclusionEvidence := false }
+              needsChainOrExclusionEvidence := false
+              missingFacts := [] }
         | some true, some true, some true, some false =>
             { status := .resolved
               disallowedDeductionCurrent := none
@@ -2105,13 +2219,21 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
               exclusion4aApplied := false
               exclusion4bBankingApplied := false
               needsForeignTreatmentEvidence := false
-              needsChainOrExclusionEvidence := false }
-        | _, _, _, _ => mkArt40s6Failure .needsEvidence true false
+              needsChainOrExclusionEvidence := false
+              missingFacts := [] }
+        | _, _, _, _ =>
+            let mf :=
+              optMissing inp.isRomanianTaxResident (.inputFact "inp_is_romanian_tax_resident" []) ++
+              optMissing inp.foreignActivityThroughDisregardedPermanentEstablishment (.inputFact "inp_foreign_activity_through_disregarded_permanent_establishment" []) ++
+              optMissing inp.incomeOtherwiseUntaxedInRo (.inputFact "inp_income_otherwise_untaxed_in_ro" []) ++
+              optMissing inp.exemptUnderApplicableTreaty (.inputFact "inp_exempt_under_applicable_treaty" [])
+            mkArt40s6Failure .needsEvidence true false mf
     | .hybridTransferWithholdingRelief_40s6_7 =>
-        if inp.amount ≤ 0 then mkArt40s6Failure .invalidInput false false
+        if inp.amount ≤ 0 then mkArt40s6Failure .invalidInput false false []
         else
           match inp.hybridTransferMultiPartyWithholdingReliefOpt with
-          | none => mkArt40s6Failure .needsEvidence false true
+          | none =>
+              mkArt40s6Failure .needsEvidence false true [.inputFact "inp_hybrid_transfer_multi_party_withholding_relief_opt" []]
           | some false =>
               { status := .resolved
                 disallowedDeductionCurrent := none
@@ -2122,7 +2244,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                 exclusion4aApplied := false
                 exclusion4bBankingApplied := false
                 needsForeignTreatmentEvidence := false
-                needsChainOrExclusionEvidence := false }
+                needsChainOrExclusionEvidence := false
+                missingFacts := [] }
           | some true =>
               let ratio := RatUtil.minRat 1 (inp.netTaxableIncomeFromPayment / inp.amount)
               let capped := inp.claimedWithholdingRelief * ratio
@@ -2135,7 +2258,8 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
                 exclusion4aApplied := false
                 exclusion4bBankingApplied := false
                 needsForeignTreatmentEvidence := false
-                needsChainOrExclusionEvidence := false }
+                needsChainOrExclusionEvidence := false
+                missingFacts := [] }
 
 /-!
 ## 9. Arts. 40^7, 40^9 & 40^10 — Reverse Hybrid Mismatches, OECD Action 2 Scope & EU ATAD Transposition
@@ -2195,6 +2319,7 @@ structure Art40s7_9_10Result where
   transposesAtadDirectives2016_1164And2017_952 : Bool
   needsReverseHybridEvidence : Bool
   needsCivEvidence : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def evalArt40s7Civ4Prong (roCiu wide div prot : Option Bool) : Option Bool :=
@@ -2258,7 +2383,8 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
       oecdAction2InterpretiveNormsApply := oecdApplies
       transposesAtadDirectives2016_1164And2017_952 := true
       needsReverseHybridEvidence := false
-      needsCivEvidence := false }
+      needsCivEvidence := false
+      missingFacts := [] }
   else
     let effVotingOpt := combineAxisOpt inp.nonResidentAssociatedDirectIndirectPctOpt inp.actingTogetherAddedPct
     let effCapitalOpt := combineAxisOpt inp.nonResidentAssociatedCapitalPctOpt inp.actingTogetherCapitalAddedPctOpt
@@ -2302,7 +2428,8 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
         oecdAction2InterpretiveNormsApply := oecdApplies
         transposesAtadDirectives2016_1164And2017_952 := true
         needsReverseHybridEvidence := false
-        needsCivEvidence := false }
+        needsCivEvidence := false
+        missingFacts := [] }
     else
       let civOpt := evalArt40s7Civ4Prong
         inp.isCollectiveInvestmentUndertakingInRoOpt inp.civWidelyHeldOpt
@@ -2321,7 +2448,8 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
           oecdAction2InterpretiveNormsApply := oecdApplies
           transposesAtadDirectives2016_1164And2017_952 := true
           needsReverseHybridEvidence := false
-          needsCivEvidence := false }
+          needsCivEvidence := false
+          missingFacts := [] }
       else
         match inp.establishedOrRegisteredInRomaniaOpt, inp.isHybridEntityOpt, effMeets50Opt,
               inp.investorJurisdictionTreatsAsTaxpayerOpt, civOpt with
@@ -2337,7 +2465,8 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
                   oecdAction2InterpretiveNormsApply := oecdApplies
                   transposesAtadDirectives2016_1164And2017_952 := true
                   needsReverseHybridEvidence := false
-                  needsCivEvidence := false }
+                  needsCivEvidence := false
+                  missingFacts := [] }
             | some totInc, some alreadyTaxed =>
                 let taxable := RatUtil.clampNonneg (totInc - alreadyTaxed)
                 let cit := atadCitRate * taxable
@@ -2350,8 +2479,12 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
                   oecdAction2InterpretiveNormsApply := oecdApplies
                   transposesAtadDirectives2016_1164And2017_952 := true
                   needsReverseHybridEvidence := false
-                  needsCivEvidence := false }
+                  needsCivEvidence := false
+                  missingFacts := [] }
             | _, _ =>
+                let mf :=
+                  optMissing inp.entityTotalIncome (.inputFact "inp_entity_total_income_lei" []) ++
+                  optMissing inp.incomeAlreadyTaxedElsewhere (.inputFact "inp_income_already_taxed_elsewhere_lei" [])
                 { status := .needsEvidence
                   effectiveAssociatedNonResidentPct := some effPct
                   civCarveOutApplies := some false
@@ -2361,8 +2494,14 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
                   oecdAction2InterpretiveNormsApply := oecdApplies
                   transposesAtadDirectives2016_1164And2017_952 := true
                   needsReverseHybridEvidence := true
-                  needsCivEvidence := false }
+                  needsCivEvidence := false
+                  missingFacts := mf }
         | some true, some true, some effPct, some true, none =>
+            let mf :=
+              optMissing inp.isCollectiveInvestmentUndertakingInRoOpt (.inputFact "inp_is_collective_investment_undertaking_in_ro_opt" []) ++
+              optMissing inp.civWidelyHeldOpt (.inputFact "inp_civ_widely_held_opt" []) ++
+              optMissing inp.civDiversifiedPortfolioOpt (.inputFact "inp_civ_diversified_portfolio_opt" []) ++
+              optMissing inp.civInvestorProtectionRegulatedOpt (.inputFact "inp_civ_investor_protection_regulated_opt" [])
             { status := .needsEvidence
               effectiveAssociatedNonResidentPct := some effPct
               civCarveOutApplies := none
@@ -2372,8 +2511,22 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
               oecdAction2InterpretiveNormsApply := oecdApplies
               transposesAtadDirectives2016_1164And2017_952 := true
               needsReverseHybridEvidence := false
-              needsCivEvidence := true }
+              needsCivEvidence := true
+              missingFacts := mf }
         | _, _, _, _, _ =>
+            let holdingMissing :=
+              if effPctOpt.isNone then
+                optMissing inp.nonResidentAssociatedDirectIndirectPctOpt (.inputFact "inp_non_resident_associated_direct_indirect_pct_opt_pct" []) ++
+                optMissing inp.actingTogetherAddedPct (.inputFact "inp_acting_together_added_pct" []) ++
+                optMissing inp.nonResidentAssociatedCapitalPctOpt (.inputFact "inp_non_resident_associated_capital_pct_opt_pct" []) ++
+                optMissing inp.actingTogetherCapitalAddedPctOpt (.inputFact "inp_acting_together_capital_added_pct_opt_pct" []) ++
+                optMissing inp.nonResidentAssociatedProfitPctOpt (.inputFact "inp_non_resident_associated_profit_pct_opt_pct" [])
+              else []
+            let mf :=
+              optMissing inp.establishedOrRegisteredInRomaniaOpt (.inputFact "inp_established_or_registered_in_romania_opt" []) ++
+              optMissing inp.isHybridEntityOpt (.inputFact "inp_is_hybrid_entity_opt" []) ++
+              optMissing inp.investorJurisdictionTreatsAsTaxpayerOpt (.inputFact "inp_investor_jurisdiction_treats_as_taxpayer_opt" []) ++
+              holdingMissing
             { status := .needsEvidence
               effectiveAssociatedNonResidentPct := effPctOpt
               civCarveOutApplies := civOpt
@@ -2383,7 +2536,8 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Ar
               oecdAction2InterpretiveNormsApply := oecdApplies
               transposesAtadDirectives2016_1164And2017_952 := true
               needsReverseHybridEvidence := true
-              needsCivEvidence := false }
+              needsCivEvidence := false
+              missingFacts := mf }
 
 /-!
 ## 10. Universal Lean Invariant Proofs
