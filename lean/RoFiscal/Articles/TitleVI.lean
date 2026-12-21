@@ -2543,10 +2543,17 @@ theorem check_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
 
 /-! ## 9. Validated Title VI Withholding Calculation -/
 
+private def holdingLegBounded (leg : HoldingLeg) : Bool :=
+  decide (leg.shareNum ≤ leg.shareDen)
+
+private def associationLegsBounded : AssociationLegs → Bool
+  | .payerHoldsBeneficiary l | .beneficiaryHoldsPayer l => holdingLegBounded l
+  | .thirdEUCompanyHoldsBoth a b => holdingLegBounded a && holdingLegBounded b
+
 /-- Validated Title VI initial withholding calculation (`Arts. 221-231, 255-264`):
-    enforces shared withholding consistency guards (negative interest / Chapter V interest restricted
-    to interest, dividend timing restricted to dividends, natural-person gambling, treaty cap vs treaty
-    existence, EU/EEA directive alignment, and arms-length cap bound) before delegating to `evalTitleVIInitial`. -/
+    enforces shared withholding, certificate, directive, beneficial-ownership, and shareholding consistency
+    guards and branches on unresolved `Art. 11(2)` artificial-transaction status instead of silently
+    granting treaty or directive relief before delegating to `evalTitleVIInitial`. -/
 def evalTitleVIWithholding (f : TitleVIFacts) : Verdict TitleVIResult :=
   let event := initialWithholdingDate f.paymentDate f.dividendTiming
   if f.paymentDate.serial < ymd 2025 1 1 || event.serial < ymd 2025 1 1 then
@@ -2558,32 +2565,55 @@ def evalTitleVIWithholding (f : TitleVIFacts) : Verdict TitleVIResult :=
   else if f.incomeKind != .dividends && f.dividendTiming.isSome then
     .blocked (.conflict 2245 224)
   else if f.incomeKind == .gambling && f.beneficiaryKind != .naturalPerson then
-    .blocked (.conflict 223 224)
+    .blocked (.conflict 223 2232)
+  else if (match f.taxResidencyCert with | .document doc => !doc.covered.wellFormed | _ => false) then
+    .blocked (.conflict 230 2302)
   else if !f.hasTreatyWithRomania &&
       (match f.treatyClaim with | .verifiedCap _ => true | _ => false) then
     .blocked (.conflict 230 224)
+  else if (match f.treatyClaim with | .verifiedCap _ => true | _ => false) &&
+      f.taxResidencyCert.validFor event event.serial == some false then
+    .blocked (.conflict 230 2302)
+  else if f.isArtificialTxn == some true &&
+      (match f.directiveClaim with | .none => false | _ => true) then
+    .blocked (.conflict 229 1102)
   else
     let badDirective : Option Blocker :=
       match f.directiveClaim with
       | .none => none
-      | .parentSubEU _ =>
+      | .parentSubEU ps =>
           if f.beneficiaryKind != .legalPerson || f.incomeKind != .dividends || f.residencyZone != .euMemberState then
             some (.conflict 229 224)
+          else if ps.stake.any (fun leg => !holdingLegBounded leg) then
+            some (.conflict 229 2291)
           else none
-      | .parentSubEEA _ =>
+      | .parentSubEEA eea =>
           if f.beneficiaryKind != .legalPerson || f.incomeKind != .dividends || f.residencyZone != .eeaNonEU then
             some (.conflict 229 224)
+          else if eea.stake.any (fun leg => !holdingLegBounded leg) then
+            some (.conflict 229 2291)
           else none
       | .interestRoyaltiesEU ir =>
           if f.beneficiaryKind != .legalPerson || !f.incomeKind.isInterestOrRoyalty || f.residencyZone != .euMemberState then
             some (.conflict 255 229)
+          else if !ir.isBeneficialOwner then
+            some (.conflict 255 2554)
+          else if ir.association.any (fun legs => !associationLegsBounded legs) then
+            some (.conflict 229 2291)
           else match ir.armsLength with
             | .cappedAt lim =>
                 if f.agreedAmountMinor < lim then some (.conflict 259 255) else none
             | _ => none
     match badDirective with
     | some b => .blocked b
-    | none => evalTitleVIInitial f
+    | none =>
+        if f.isArtificialTxn.isNone &&
+           (!f.incomeKind.eligibleFor50PctAntiHaven || f.paymentAccountHasEOI == some true) then
+          (Verdict.ask (.artificialTransaction f.txnId)
+            (evalTitleVIInitial { f with isArtificialTxn := some true })
+            (evalTitleVIInitial { f with isArtificialTxn := some false })).collapse
+        else
+          evalTitleVIInitial f
 
 theorem titleVIWithholding_guards_invalid_combinations :
     let base : TitleVIFacts := {
@@ -2595,15 +2625,39 @@ theorem titleVIWithholding_guards_invalid_combinations :
       paymentAccountHasEOI := some true
       isArtificialTxn := some false
     }
+    let unknownArtifTreaty : TitleVIFacts := {
+      base with
+      hasTreatyWithRomania := true
+      taxResidencyCert := .confirmedFor (ymd 2026 5 10)
+      treatyClaim := .verifiedCap (5 / 100)
+      isArtificialTxn := none
+    }
     evalTitleVIWithholding { base with isNegativeInterest := true } = .blocked (.conflict 224 228) ∧
     evalTitleVIWithholding { base with chapterVInterest := true } = .blocked (.conflict 255 224) ∧
-    evalTitleVIWithholding { base with incomeKind := .gambling } = .blocked (.conflict 223 224) ∧
+    evalTitleVIWithholding { base with incomeKind := .gambling } = .blocked (.conflict 223 2232) ∧
     evalTitleVIWithholding { base with hasTreatyWithRomania := false, treatyClaim := .verifiedCap (5 / 100) } =
       .blocked (.conflict 230 224) ∧
+    evalTitleVIWithholding {
+      base with
+      hasTreatyWithRomania := true
+      taxResidencyCert := .absent
+      treatyClaim := .verifiedCap (5 / 100)
+    } = .blocked (.conflict 230 2302) ∧
     evalTitleVIWithholding { base with
       incomeKind := .interestResident, residencyZone := .euMemberState,
-      directiveClaim := .interestRoyaltiesEU { armsLength := .cappedAt 200000 } } =
-      .blocked (.conflict 259 255) := by
+      directiveClaim := .interestRoyaltiesEU { isBeneficialOwner := false, armsLength := .whollyArmsLength } } =
+      .blocked (.conflict 255 2554) ∧
+    evalTitleVIWithholding { base with
+      incomeKind := .interestResident, residencyZone := .euMemberState,
+      directiveClaim := .interestRoyaltiesEU { isBeneficialOwner := true, armsLength := .cappedAt 200000 } } =
+      .blocked (.conflict 259 255) ∧
+    evalTitleVIWithholding { base with
+      incomeKind := .dividends, residencyZone := .euMemberState, isArtificialTxn := some true,
+      directiveClaim := .parentSubEU {} } = .blocked (.conflict 229 1102) ∧
+    (match evalTitleVIWithholding unknownArtifTreaty with
+     | .ask (.artificialTransaction 1) (.value rYes) (.value rNo) =>
+         rYes.effectiveRate == rate16Pct && rNo.effectiveRate == (5 / 100 : Rat)
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVI

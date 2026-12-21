@@ -2783,11 +2783,15 @@ structure Art46s1BankTurnoverFacts where
   priorCalendarYearObservations : Option (List MarketShareObservation)
 deriving DecidableEq, Repr
 
-/-- Single-record `Art. 46^1` bank turnover tax calculation enforcing observation bounds,
-    complete-mean confirmation, and split-base period consistency before delegating to `evalBankTurnoverTaxQuote`. -/
+/-- Single-record `Art. 46^1` bank turnover tax calculation enforcing quarter-end reference dates,
+    observation bounds, complete-mean confirmation, and split-base period consistency before delegating
+    to `evalBankTurnoverTaxQuote`. -/
 def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQuote :=
-  if f.referenceDay < bankWindowStart then
+  let qEnd := (fiscalYearQuarterBounds f.fiscalYear f.quarter).2
+  if f.referenceDay < bankWindowStart || qEnd < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
+  else if f.referenceDay != qEnd then
+    .blocked (.conflict 4601 46013)
   else
     let allObs := f.priorYearObservations ++ f.priorCalendarYearObservations.getD []
     let badObs : Bool :=
@@ -2824,7 +2828,7 @@ structure Art46s2IcasTurnoverFacts where
 deriving DecidableEq, Repr
 
 /-- Single-record `Art. 46^2` ICAS turnover tax calculation enforcing ANRE regulated-vs-unregulated
-    revenue consistency before delegating to `evalIcasTurnoverTaxQuote`. -/
+    revenue consistency and `Vs ≤ VT` exclusion bounds before delegating to `evalIcasTurnoverTaxQuote`. -/
 def evalArt46s2IcasTurnoverTax (f : Art46s2IcasTurnoverFacts) : Verdict IcasTaxQuote :=
   let periodEndDay := (fiscalYearQuarterBounds f.fiscalYear f.quarter).2
   if periodEndDay < icasFirstCoveredDay then
@@ -2837,8 +2841,25 @@ def evalArt46s2IcasTurnoverTax (f : Art46s2IcasTurnoverFacts) : Verdict IcasTaxQ
       | .mixedRegulated => !(hasPosReg && hasPosUnreg)
       | .unregulated => hasPosReg
       | .exclusivelyRegulated => false
+    let hasNegativeLine : Bool :=
+      f.vtLines.any (fun l => decide (l.amountBani < 0)) ||
+      f.vsLines.any (fun l => decide (l.amountBani < 0))
+    let unregVt : Bani :=
+      match f.entityStatus, f.foreignSupplies with
+      | .foreignWithoutPermanentEstablishment _ _, some supplies => foreignNonPermanentEstablishmentVtBani supplies
+      | _, _ => sumVtLines f.vtLines
+    let unregVs : Bani := sumVsLines f.vsLines
+    let regVt : Bani := (f.vtLines.filter (·.energyRegulated)).foldr (fun l acc => l.amountBani + acc) 0
+    let regVs : Bani := (f.vsLines.filter (·.energyRegulated)).foldr (fun l acc => l.amountBani + acc) 0
+    let unregVsExceedsVt : Bool :=
+      match f.entityStatus, f.foreignSupplies with
+      | .foreignWithoutPermanentEstablishment _ _, none => false
+      | _, _ => decide (unregVt < unregVs)
+    let badVsExceedsVt : Bool := hasNegativeLine || unregVsExceedsVt || decide (regVt < regVs)
     if badAnre then
       .blocked (.conflict 4602 4602)
+    else if badVsExceedsVt then
+      .blocked (.conflict 4602 46022)
     else
       evalIcasTurnoverTaxQuote f.entityStatus f.profile f.fiscalYear f.quarter
         f.vtLines f.vsLines f.assets f.foreignSupplies f.priorQuartersTaxExactBani
@@ -2869,8 +2890,8 @@ structure Art500s1BuildingTaxResult where
 deriving DecidableEq, Repr
 
 /-- Single-record `Arts. 500^1-500^3` high-value building special tax calculation:
-    validates ownership share bounds (`0 < shareDen`, `shareNum ≤ shareDen`) and valid-notice value
-    consistency inside Lean, and certifies `appliedRate` and `thresholdBani` alongside `LuxuryTaxQuote`. -/
+    validates ownership share bounds (`0 < shareDen`, `shareNum ≤ shareDen`), assessed-vs-communicated
+    value consistency, and local-notice verification before certifying `appliedRate` and `thresholdBani`. -/
 def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1BuildingTaxResult :=
   if f.taxYear < titleXs1FirstCoveredYear then
     .blocked titleXs1BeforeCoverage
@@ -2901,6 +2922,11 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
             effectiveDeadline := q.effectiveDeadline
             administration := q.administration }
     | .individual =>
+        let inScopeCandidate : Bool :=
+          f.locatedInRomania && f.isResidentialArt453f && f.ownedOnDec31PriorYear && 0 < f.shareNum
+        let aboveThresholdHint : Bool :=
+          decide (buildingLuxuryThresholdBani < f.taxableValueArt457Bani) ||
+          f.communicatedTaxableValueBani.any (fun v => decide (buildingLuxuryThresholdBani < v))
         let noticeConflict : Option Blocker :=
           match f.noticeValid, f.communicatedTaxableValueBani with
           | some true, none => some (.missing [.transitionalAct 50002])
@@ -2908,7 +2934,17 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
               if f.taxableValueArt457Bani > 0 && f.taxableValueArt457Bani != commVal then
                 some (.conflict 50001 50002)
               else none
-          | _, _ => none
+          | none, some commVal =>
+              if f.taxableValueArt457Bani > 0 && f.taxableValueArt457Bani != commVal then
+                some (.conflict 50001 50002)
+              else if inScopeCandidate && aboveThresholdHint then
+                some (.missing [.transitionalAct 50002])
+              else none
+          | none, none =>
+              if inScopeCandidate && aboveThresholdHint then
+                some (.missing [.transitionalAct 50002])
+              else none
+          | some false, _ => none
         match noticeConflict with
         | some b => .blocked b
         | none =>
@@ -2936,7 +2972,7 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
                 effectiveDeadline := q.effectiveDeadline
                 administration := q.administration }
   else
-    .blocked (.conflict 50001 50001)
+    .blocked (.conflict 50001 50003)
 
 /-- Input record for `Arts. 500^1-500^3` high-value passenger car special tax (zero defaults). -/
 structure Art500s1CarTaxFacts where
@@ -2972,32 +3008,56 @@ def evalArt500s1CarTax (f : Art500s1CarTaxFacts) : Verdict Art500s1CarTaxResult 
       administration := q.administration }
 
 theorem banks_icas_luxury_wrappers_sanity :
-    evalArt500s1BuildingTax {
-      taxYear := 2026, ownerKind := .individual, locatedInRomania := true, isResidentialArt453f := true,
-      ownedOnDec31PriorYear := true, taxableValueArt457Bani := 300000000,
-      communicatedTaxableValueBani := some 300000000, noticeValid := some true,
-      shareNum := 3, shareDen := 2
-    } = .blocked (.conflict 50001 50001) ∧
-    (evalArt500s1BuildingTax {
+    let bankBase : Art46s1BankTurnoverFacts := {
+      entity := .roCreditInstitution, fiscalYear := mkCalendarFiscalYear 2026,
+      quarter := .q1, referenceDay := ymd 2026 3 31,
+      priorYearObservations := [{ bankNetAssetsBani := 100, sectorTotalNetAssetsBani := 1000 }],
+      completePriorYearMean := some true, turnover := zeroBankTurnover,
+      secondHalfSplitTurnover := none, priorQuartersTaxExactBani := none,
+      followingYearTurnover := none, priorCalendarYearObservations := none
+    }
+    let bldgBase : Art500s1BuildingTaxFacts := {
       taxYear := 2026, ownerKind := .individual, locatedInRomania := true, isResidentialArt453f := true,
       ownedOnDec31PriorYear := true, taxableValueArt457Bani := 300000000,
       communicatedTaxableValueBani := some 300000000, noticeValid := some true,
       shareNum := 1, shareDen := 1
-    }).map (fun r => (r.thresholdBani, r.taxDueExactBani)) = .value (250000000, 450000) ∧
+    }
+    evalArt500s1BuildingTax { bldgBase with shareNum := 3, shareDen := 2 } =
+      .blocked (.conflict 50001 50003) ∧
+    evalArt500s1BuildingTax { bldgBase with
+      taxableValueArt457Bani := 200000000, communicatedTaxableValueBani := some 350000000,
+      noticeValid := none } = .blocked (.conflict 50001 50002) ∧
+    evalArt500s1BuildingTax { bldgBase with
+      taxableValueArt457Bani := 0, communicatedTaxableValueBani := some 350000000,
+      noticeValid := none } = .blocked (.missing [.transitionalAct 50002]) ∧
+    (evalArt500s1BuildingTax bldgBase).map (fun r => (r.thresholdBani, r.taxDueExactBani)) =
+      .value (250000000, 450000) ∧
     (evalArt500s1CarTax {
       taxYear := 2026
       car := { ownerKind := .individual, registeredInRomania := true,
                acquisitionValueBani := 47500000, handoverYear := 2025 }
     }).map (fun r => (r.withinFiveYearWindow, r.thresholdBani, r.taxDueExactBani)) =
       .value (true, 37500000, 90000) ∧
-    evalArt46s1BankTurnoverTax {
-      entity := .roCreditInstitution, fiscalYear := mkCalendarFiscalYear 2026,
-      quarter := .q1, referenceDay := ymd 2026 3 31,
-      priorYearObservations := [{ bankNetAssetsBani := 200, sectorTotalNetAssetsBani := 100 }],
-      completePriorYearMean := some true, turnover := zeroBankTurnover,
-      secondHalfSplitTurnover := none, priorQuartersTaxExactBani := none,
-      followingYearTurnover := none, priorCalendarYearObservations := none
-    } = .blocked (.conflict 4601 4601) := by
+    evalArt46s1BankTurnoverTax { bankBase with referenceDay := ymd 2026 3 15 } =
+      .blocked (.conflict 4601 46013) ∧
+    evalArt46s1BankTurnoverTax { bankBase with
+      priorYearObservations := [{ bankNetAssetsBani := 200, sectorTotalNetAssetsBani := 100 }] } =
+      .blocked (.conflict 4601 4601) ∧
+    let icasProf : IcasQuarterProfile := {
+      principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
+      anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue,
+      priorQuarterActivity := some .conductedQualifyingActivityInPriorQuarter
+    }
+    evalArt46s2IcasTurnoverTax {
+      entityStatus := .roLegalPerson false
+      profile := icasProf
+      fiscalYear := mkCalendarFiscalYear 2026, quarter := .q1
+      vtLines := [{ amountBani := 100000, energyRegulated := false }]
+      vsLines := [{ kind := .nonTaxableArt23_24, amountBani := 150000, energyRegulated := false }]
+      assets := [], foreignSupplies := none, priorQuartersTaxExactBani := none
+      annualCitReturnDay := none, modifiedFiscalYearStartDay := none
+      mixedPolicy := none, negativeBasePolicy := .floorAtZero
+    } = .blocked (.conflict 4602 46022) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIIs1_Xs1
