@@ -2211,15 +2211,16 @@ def cassInvestmentDueExactRat (minimumWage : Nat) (distYear : Nat) (grossBani : 
 def evalDividendCassBase (minimumWage : Bani) (grossBani : Bani) (withheldBani : Option Bani) (isPaid : Option Bool) :
     Verdict Bani :=
   match isPaid with
-  | none => .blocked (.missing [.dividendPaidStatus])
+  | none => .blocked (.missing [.inputFact "is_paid" none])
   | some false => .value 0
   | some true =>
       match withheldBani with
-      | none => .blocked (.missing [.dividendWithholdingEvidence])
+      | none => .blocked (.missing [.inputFact "withheld_lei" none])
       | some w => .value (bandBase minimumWage (grossBani - w))
 
 /-- Gross-vs-net witness (`Art. 170(4)(d)`): gross 25,000 lei, 16% withheld = 4,000 lei, paid net = 21,000 lei (< 6 MW):
-    net base is 0 lei, gross would falsely hit 24,300 lei, and missing payment status returns `.blocked (.missing [.dividendPaidStatus])`. -/
+    net base is 0 lei, gross would falsely hit 24,300 lei, missing payment status requests `is_paid`,
+    unpaid dividend yields 0 without requesting `withheld_lei`, and paid dividend without withholding requests `withheld_lei`. -/
 theorem dividend_net_not_gross :
     let mw : Bani := 405000
     let gross : Bani := 2500000
@@ -2227,7 +2228,9 @@ theorem dividend_net_not_gross :
     RoFiscal.Articles.Art94_97.taxWithheldBani gross = withheld ∧
     evalDividendCassBase mw gross (some withheld) (some true) = .value 0 ∧
     bandBase mw gross = 2430000 ∧
-    evalDividendCassBase mw gross (some withheld) none = .blocked (.missing [.dividendPaidStatus]) := by
+    evalDividendCassBase mw gross (some withheld) none = .blocked (.missing [.inputFact "is_paid" none]) ∧
+    evalDividendCassBase mw gross none (some false) = .value 0 ∧
+    evalDividendCassBase mw gross none (some true) = .blocked (.missing [.inputFact "withheld_lei" none]) := by
   decide +kernel
 
 /-- Universal non-monotonicity theorem (for all `mw ≥ 100` bani and any gross dividend `g` crossing the 6 MW net cliff):

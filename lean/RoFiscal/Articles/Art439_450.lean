@@ -299,6 +299,7 @@ structure Art445And447Result where
   paymentDeadline : Art447PaymentDeadlineStatus
   annualReturnDeadline : Art445AnnualReturnStatus
   invoiceDisclosureArt445_d : Art445InvoiceDisclosureStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 445(a)-(d) obligations (registration, remittance responsibility, April 30 annual return,
@@ -316,6 +317,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         paymentDeadline := .undeterminedNeedsEvidence
         annualReturnDeadline := .undeterminedNeedsEvidence
         invoiceDisclosureArt445_d := .undeterminedNeedsEvidence
+        missingFacts := [.inputFact "f_operation_role" none]
       }
   | .nonTaxableExportOrPersonalUseNotArt444 =>
       .value {
@@ -323,6 +325,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         paymentDeadline := .noPaymentDueNonTaxable
         annualReturnDeadline := .notRequiredNonTaxpayer
         invoiceDisclosureArt445_d := .notRequiredNonTaxpayer
+        missingFacts := []
       }
   | .romanianProductionWarehouseArt448_1 =>
       .value {
@@ -330,6 +333,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         paymentDeadline := .routedToChapterIArt345ViaArt448_1
         annualReturnDeadline := .routedToChapterIWarehouseRegimeArt448_1
         invoiceDisclosureArt445_d := .routedToChapterIWarehouseRegimeArt448_1
+        missingFacts := []
       }
   | .domesticProducerSellingInRomaniaArt441_c
   | .icaInRomaniaArt441_a
@@ -359,6 +363,10 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         paymentDeadline := payOutcome
         annualReturnDeadline := retOutcome
         invoiceDisclosureArt445_d := invOutcome
+        missingFacts :=
+          if invOutcome == .undeterminedNeedsArt319Status then
+            [.inputFact "f_has_art319_invoicing_obligation" none]
+          else []
       }
 
 /-! ## 3. Article 448^1 — Production Tax Warehouse Exception & 5-Day Discontinuation Notice -/
@@ -1362,7 +1370,24 @@ theorem art439_450_kernel_checks :
         paymentDeadline := .dueOnWorkingDayArt447_1 (ymd 2025 12 19)
         annualReturnDeadline := .dueOnWorkingDayFollowingApril30 (ymd 2026 4 30)
         invoiceDisclosureArt445_d := .requiredSeparateExciseLineArt445_d
+        missingFacts := []
       }) ∧
+    -- 2b. Art. 445 & 447 explicit unknown enums report exact missing input paths while preserving settled deadlines
+    (Core.Verdict.map (·.missingFacts) (evalArt445And447ObligationsAndDeadlines
+      { operationRole := .unknownOperation
+        chargeabilityDate := ⟨2026, 6, 15⟩
+        hasArt319InvoicingObligation := .unknown }) =
+      .value [.inputFact "f_operation_role" none]) ∧
+    (Core.Verdict.map (fun r => (r.paymentDeadline, r.missingFacts)) (evalArt445And447ObligationsAndDeadlines
+      { operationRole := .domesticProducerSellingInRomaniaArt441_c
+        chargeabilityDate := ⟨2025, 11, 10⟩
+        hasArt319InvoicingObligation := .unknown }) =
+      .value (.dueOnWorkingDayArt447_1 (ymd 2025 12 19), [.inputFact "f_has_art319_invoicing_obligation" none])) ∧
+    (Core.Verdict.map (·.missingFacts) (evalArt445And447ObligationsAndDeadlines
+      { operationRole := .icaInRomaniaArt441_a
+        chargeabilityDate := ⟨2026, 11, 5⟩
+        hasArt319InvoicingObligation := .unknown }) =
+      .value []) ∧
     -- 3. Art. 448^1(5): discontinuing manufactured tobacco on 2026-06-20 with notice on 2026-06-15 (4 free days) is late
     (evalArt448s1WarehouseException
       { productKind := .heatedTobaccoArt439_2_a

@@ -103,6 +103,8 @@ BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
 FACTKEY_0_RE = re.compile(r"\.(bnrFixingCloseFiscalYear|dividendPaidStatus|dividendWithholdingEvidence)\b")
 FACTKEY_1_RE = re.compile(rf"\.transitionalAct\s+{BLOCKER_ARG}")
 FACTKEY_2_RE = re.compile(rf"\.historicalText\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
+FACTKEY_INPUT_RE = re.compile(r'\.inputFact\s+"([^"]*)"')
+SNAKE_CASE_PATH_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 
 
 def strip_lean(text: str) -> str:
@@ -131,6 +133,72 @@ def strip_lean(text: str) -> str:
             out.append("\n" * tok.count("\n") + " ")
             pos = m.end()
     return "".join(out)
+
+
+def _strip_lean_comments_keep_strings(text: str) -> str:
+    """Strip Lean line/nested-block comments while preserving string literals and newlines."""
+    out: list[str] = []
+    pos, n = 0, len(text)
+    while pos < n:
+        m = OUTER_TOK_RE.search(text, pos)
+        if not m:
+            out.append(text[pos:])
+            break
+        out.append(text[pos : m.start()])
+        tok = m.group(0)
+        if tok == "/-":
+            depth, pos = 1, m.end()
+            out.append("  ")
+            while depth > 0 and pos < n:
+                bm = BLOCK_TOK_RE.search(text, pos)
+                if not bm:
+                    out.append("\n" * text[pos:].count("\n"))
+                    return "".join(out)
+                out.append("\n" * text[pos : bm.start()].count("\n") + "  ")
+                depth += 1 if bm.group(0) == "/-" else -1
+                pos = bm.end()
+        elif tok.startswith('"'):
+            out.append(tok)
+            pos = m.end()
+        else:
+            out.append("\n" * tok.count("\n") + " ")
+            pos = m.end()
+    return "".join(out)
+
+
+def _is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
+    qlen = len(qualifier)
+    return (
+        pos == 0
+        or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
+        or (
+            pos >= qlen
+            and body[pos - qlen : pos] == qualifier
+            and (pos == qlen or body[pos - qlen - 1] not in _IDENT_CHARS)
+        )
+    )
+
+
+def _check_input_fact_paths(files: list[tuple[str, list[str], list[str]]]) -> list[str]:
+    findings: list[str] = []
+    for rel, raw_lines, clean_lines in files:
+        if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
+            continue
+        code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
+        for lineno, _, _ in non_proof_lines(raw_lines, clean_lines):
+            if lineno - 1 >= len(code_lines):
+                continue
+            line = code_lines[lineno - 1]
+            rhs = line.split("=>", 1)[1] if ("=>" in line and line.lstrip().startswith("|")) else line
+            for m in FACTKEY_INPUT_RE.finditer(rhs):
+                if not _is_ctor_dot(rhs, m.start(), "FactKey"):
+                    continue
+                path_lit = m.group(1)
+                if not SNAKE_CASE_PATH_RE.fullmatch(path_lit):
+                    findings.append(
+                        f"{rel}:{lineno}: invalid FactKey.inputFact path {path_lit!r} (expected non-empty snake_case)"
+                    )
+    return findings
 
 
 def _load_lean_files(root: Path) -> list[tuple[str, list[str], list[str]]]:
@@ -405,38 +473,33 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
         if val := parse_fk(expr):
             fk_c[name] = fk_c[name.rsplit(".", 1)[-1]] = val
 
-    def is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
-        qlen = len(qualifier)
-        return (
-            pos == 0
-            or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
-            or (
-                pos >= qlen
-                and body[pos - qlen : pos] == qualifier
-                and (pos == qlen or body[pos - qlen - 1] not in _IDENT_CHARS)
-            )
-        )
-
     ids: set[str] = set()
     for body in bodies:
         for kind, pat in BLOCKER_1_RES:
-            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (v := rnat(m.group(1))) is not None)
-        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
-        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") for item in m.group(1).split(",") if (fk := parse_fk(item)))
-        ids.update(m.group(1) for m in FACTKEY_0_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey"))
-        ids.update(f"transitionalAct:{v}" for m in FACTKEY_1_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (v := rnat(m.group(1))) is not None)
-        ids.update(f"historicalText:{a}:{b}" for m in FACTKEY_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if _is_ctor_dot(body, m.start(), "Blocker") for item in m.group(1).split(",") if (fk := parse_fk(item)))
+        ids.update(m.group(1) for m in FACTKEY_0_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey"))
+        ids.update(f"transitionalAct:{v}" for m in FACTKEY_1_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"historicalText:{a}:{b}" for m in FACTKEY_2_RE.finditer(body) if _is_ctor_dot(body, m.start(), "FactKey") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
     return ids
 
 
 def check_blocker_coverage(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
-    ids = _collect_static_blockers(_load_lean_files(root) if lean_files is None else lean_files)
+    files = _load_lean_files(root) if lean_files is None else lean_files
+    ids = _collect_static_blockers(files)
+    input_fact_findings = _check_input_fact_paths(files)
     bpath = root / "app" / "backend" / "rules" / "blockers.json"
     if not bpath.is_file():
-        return {"status": "pending blockers.json", "count": 0, "static_blocker_count": len(ids), "findings": []}
+        return {
+            "status": "findings" if input_fact_findings else "pending blockers.json",
+            "count": len(input_fact_findings),
+            "static_blocker_count": len(ids),
+            "findings": input_fact_findings,
+        }
 
     data, dups = load_json_checked(bpath)
-    findings = [f"blockers.json: duplicate key {k!r}" for k in dups]
+    findings = input_fact_findings + [f"blockers.json: duplicate key {k!r}" for k in dups]
     covered: set[str] = set()
 
     def check_entry(key: str, val: Any) -> None:

@@ -446,6 +446,33 @@ def test_blocker_coverage_catches_computed_factkey_lists(tmp_path: Path) -> None
     assert "transitionalAct:9999999" not in joined
 
 
+def test_blocker_coverage_validates_input_fact_paths_without_requiring_blockers_json(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/InputFactPaths.lean",
+        "-- ABOUTME: Verifies FactKey.inputFact path linting without requiring blockers.json entries.\n"
+        "-- ABOUTME: Valid snake_case paths pass; empty, camelCase, dotted, and bracketed paths fail.\n"
+        'def okDirect : Verdict Bool := .blocked (.missing [.inputFact "is_paid" none])\n'
+        'def okIndexed (i : Nat) : List FactKey := [FactKey.inputFact "items_foreign_tax_paid_ron_lei" (some i)]\n'
+        '-- .inputFact "IgnoredInComment" none\n'
+        'def badEmpty : FactKey := .inputFact "" none\n'
+        'def badCamel : FactKey := FactKey.inputFact "withheldBani" none\n'
+        'def badBracket : FactKey := .inputFact "items[0].paid" (some 0)\n'
+        'def badDouble : FactKey := .inputFact "f__bad" none\n'
+        'theorem proof_ignored : FactKey.inputFact "NotCheckedInProof" none = FactKey.inputFact "NotCheckedInProof" none := rfl\n',
+    )
+    res = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert res["count"] == 4, res
+    for bad in ("''", "'withheldBani'", "'items[0].paid'", "'f__bad'"):
+        assert f"invalid FactKey.inputFact path {bad}" in joined, joined
+    assert "is_paid" not in joined
+    assert "items_foreign_tax_paid_ron_lei" not in joined
+    assert "IgnoredInComment" not in joined
+    assert "NotCheckedInProof" not in joined
+    assert "missing static Lean blocker" not in joined
+
+
 def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -> None:
     _make_clean_repo(tmp_path)
     _write(

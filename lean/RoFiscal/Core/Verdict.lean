@@ -15,13 +15,21 @@ inductive Question where
   | disputedNormFraction                      -- Art. 52(5^2): Q2-Q4 cumulative k/4 vs flat 1/4 of adjusted annual norm
 deriving DecidableEq, Repr
 
-/-- Typed keys for missing non-Boolean inputs (e.g., BNR fixing, dividend payment status). -/
+/-- Typed keys for missing non-Boolean inputs (e.g., BNR fixing, dividend payment status, catalog input paths). -/
 inductive FactKey where
   | bnrFixingCloseFiscalYear
   | dividendPaidStatus
   | dividendWithholdingEvidence
   | historicalText (art : Nat) (para : Nat)
   | transitionalAct (actId : Nat)
+  | inputFact (path : String) (rowIndex : Option Nat)
+deriving DecidableEq, Repr
+
+/-- Explicit assumption recorded by a Lean evaluator (e.g. conditional statutory default applied). -/
+structure Assumption where
+  key : String
+  field : Option String := none
+  value : Option String := none
 deriving DecidableEq, Repr
 
 /-- Reasons an evaluation cannot yield a single unconditional value. -/

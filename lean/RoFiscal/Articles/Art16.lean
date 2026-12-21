@@ -180,6 +180,7 @@ deriving DecidableEq, Repr
 structure PeriodEndResult where
   decision : PeriodEndStatus
   taxablePeriodEndDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 16(4) lit. a) pct. 1–3, b), c)` and `Law 31/1990 Art. 249(b)`:
@@ -194,38 +195,70 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
   match c with
   | .litA1_mergerOrDivisionNewEntities dissOpt days =>
       match dissOpt with
-      | some false => ⟨.outsideArt16Para4SurvivingEntity, none⟩
-      | none => ⟨.needsEvidence, none⟩
+      | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a1_merger_or_division_new_entities_dissolves_without_liquidation" none]⟩
       | some true =>
           match latestDayOpt days with
-          | none => ⟨.needsEvidence, none⟩
-          | some d => ⟨.determined, some d⟩
+          | none =>
+              ⟨.needsEvidence, none,
+                [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" none]⟩
+          | some d => ⟨.determined, some d, []⟩
   | .litA2_mergerOrDivisionResolutionOrAgreedDate dissOpt resDayOpt agreedDayOpt lastFsOpt acqCloseOpt =>
       match dissOpt with
-      | some false => ⟨.outsideArt16Para4SurvivingEntity, none⟩
-      | none => ⟨.needsEvidence, none⟩
+      | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_dissolves_without_liquidation" none]⟩
       | some true =>
           match agreedDayOpt, resDayOpt with
           | some agreed, _ =>
               match lastFsOpt, acqCloseOpt with
               | some lastFs, some acqClose =>
                   if agreed < lastFs || acqClose < agreed then
-                    ⟨.invalidMergerEffectiveDateOutsideLaw31Bounds, none⟩
+                    ⟨.invalidMergerEffectiveDateOutsideLaw31Bounds, none, []⟩
                   else
-                    ⟨.determined, some agreed⟩
-              | _, _ => ⟨.needsEvidence, none⟩
-          | none, some regDay => ⟨.determined, some regDay⟩
-          | none, none => ⟨.needsEvidence, none⟩
-  | .litA3_mergerFormingEuropeanEntity dayOpt
+                    ⟨.determined, some agreed, []⟩
+              | _, _ =>
+                  let missing : List FactKey :=
+                    (if lastFsOpt.isNone then
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" none]
+                    else []) ++
+                    (if acqCloseOpt.isNone then
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_acquirer_next_fs_close_date" none]
+                    else [])
+                  ⟨.needsEvidence, none, missing⟩
+          | none, some regDay => ⟨.determined, some regDay, []⟩
+          | none, none =>
+              ⟨.needsEvidence, none,
+                [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" none,
+                 .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" none]⟩
+  | .litA3_mergerFormingEuropeanEntity dayOpt =>
+      match dayOpt with
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_a3_merger_forming_european_entity_eu_entity_incorporation_date" none]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litC_permanentEstablishmentCessation dayOpt =>
       match dayOpt with
-      | none => ⟨.needsEvidence, none⟩
-      | some d => ⟨.determined, some d⟩
+      | none =>
+          ⟨.needsEvidence, none,
+            [.inputFact "c_lit_c_permanent_establishment_cessation_tax_deregistration_date" none]⟩
+      | some d => ⟨.determined, some d, []⟩
   | .litB_dissolutionWithLiquidation closeOpt filingOpt =>
       match closeOpt, filingOpt with
       | some closed, some filed =>
-          ⟨.determined, some (if closed ≤ filed then closed else filed)⟩
-      | _, _ => ⟨.needsEvidence, none⟩
+          ⟨.determined, some (if closed ≤ filed then closed else filed), []⟩
+      | _, _ =>
+          let missing : List FactKey :=
+            (if closeOpt.isNone then
+              [.inputFact "c_lit_b_dissolution_with_liquidation_liquidation_close_date" none]
+            else []) ++
+            (if filingOpt.isNone then
+              [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" none]
+            else [])
+          ⟨.needsEvidence, none, missing⟩
 
 /-! ## 5. Modified Fiscal Year Option, First-Year Aggregation & 15-Clear-Day Notice (`Art. 16(5)`) -/
 
@@ -567,12 +600,22 @@ theorem art16_worked_examples :
       ⟨.determined, some (ymd 2026 2 10)⟩ ∧
     -- Art. 16(4)(a)(1): division forming 2 new entities uses the LATEST registration date
     (evalArt16PeriodEnd (.litA1_mergerOrDivisionNewEntities (some true) [ymd 2026 5 10, ymd 2026 5 22])) =
-      ⟨.determined, some (ymd 2026 5 22)⟩ ∧
+      ⟨.determined, some (ymd 2026 5 22), []⟩ ∧
     -- Art. 16(4)(a)(2) Law 31/1990 Art. 249(b) inclusive bounds: 2025-12-31 & 2026-12-31 pass; 2025-12-30 rejected!
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) (some (ymd 2026 6 19)) (some (ymd 2025 12 31)) (some (ymd 2025 12 31)) (some (ymd 2026 12 31)))) =
-      ⟨.determined, some (ymd 2025 12 31)⟩ ∧
+      ⟨.determined, some (ymd 2025 12 31), []⟩ ∧
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) (some (ymd 2026 6 19)) (some (ymd 2025 12 30)) (some (ymd 2025 12 31)) (some (ymd 2026 12 31)))).decision =
       .invalidMergerEffectiveDateOutsideLaw31Bounds ∧
+    -- Art. 16(4) missing-fact reporting: empty registration list, conditional Law 31 bounds, and liquidation dates
+    (evalArt16PeriodEnd (.litA1_mergerOrDivisionNewEntities (some true) [])).missingFacts =
+      [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" none] ∧
+    (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none none none none)).missingFacts =
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" none,
+       .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" none] ∧
+    (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none (some (ymd 2026 6 1)) none (some (ymd 2026 12 31)))).missingFacts =
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" none] ∧
+    (evalArt16PeriodEnd (.litB_dissolutionWithLiquidation (some (ymd 2026 9 10)) none)).missingFacts =
+      [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" none] ∧
     -- Art. 16(5): 2026-07-01..2026-07-02 rejected as non-12-month cycle; March 2 reg gives 121 pre-days (not 181)!
     (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2026 7 2, none⟩).status =
       .invalidNot12MonthNominalCycle ∧

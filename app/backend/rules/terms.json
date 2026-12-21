@@ -84,6 +84,21 @@
     "Numărul alineatului din textul istoric",
     "plain"
   ],
+  "RoFiscal.Core.FactKey.inputFact": [
+    "Missing input fact",
+    "Fapt de intrare lipsă",
+    "plain"
+  ],
+  "RoFiscal.Core.FactKey.inputFact.path": [
+    "Input field path",
+    "Calea câmpului de intrare",
+    "plain"
+  ],
+  "RoFiscal.Core.FactKey.inputFact.rowIndex": [
+    "Row index",
+    "Indexul rândului",
+    "plain"
+  ],
   "RoFiscal.Core.FactKey.transitionalAct": [
     "Transitional act",
     "Act tranzitoriu",
@@ -184632,6 +184647,31 @@
   "RoFiscal.OtherActs.Compliance.ETransportPriorOffense.sanctionedOn": [
     "Date prior RO e-Transport sanction was applied",
     "Data sancționării contravenției anterioare RO e-Transport",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art16.PeriodEndResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art25.SocialEligibilityResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art174.Art174IndependentResult.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art321s2_331.VatResponsibilityResult.uncheckedFacts": [
+    "Unchecked facts remaining on a settled breach",
+    "Date neverificate rămase pentru o încălcare stabilită",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art445And447Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
     "plain"
   ]
 }

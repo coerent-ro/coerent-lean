@@ -2204,6 +2204,27 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
                   exemptedRoTaxExactBani := 0, netRoTaxPayableExactBani := roTax - credit, mustDeclareInD212 := true
                 }
 
+private def missingArt131PortfolioFacts (idx : Nat) : List Art131ForeignReliefFacts → List FactKey
+  | [] => []
+  | x :: xs =>
+      let rowMissing : List FactKey :=
+        if !x.incomeInArt61Category || !x.hasProofForeignTaxPaid then []
+        else match x.method with
+          | .noTreatyInForce => []
+          | .exemptionMethod =>
+              if x.proofMatchesIncomePeriodAndYear.isNone then
+                [.inputFact "items_proof_matches_income_period_and_year" (some idx)]
+              else []
+          | .creditMethod =>
+              match x.proofMatchesIncomePeriodAndYear with
+              | none => [.inputFact "items_proof_matches_income_period_and_year" (some idx)]
+              | some false => []
+              | some true =>
+                  if x.foreignTaxPaidRonBani.isNone then
+                    [.inputFact "items_foreign_tax_paid_ron_lei" (some idx)]
+                  else []
+      rowMissing ++ missingArt131PortfolioFacts (idx + 1) xs
+
 private def sumArt131Items : List Art131ForeignReliefFacts → Verdict Rat
   | [] => .value 0
   | x :: xs =>
@@ -2212,13 +2233,16 @@ private def sumArt131Items : List Art131ForeignReliefFacts → Verdict Rat
           .value (rx.netRoTaxPayableExactBani + rest)
 
 /-- **Div 8 Resolution (`Art. 131(4)`)**: Portfolio-level foreign tax relief enforcing unique
-    `(countryId, incomeKindId)` keys across all declared foreign income items. -/
+    `(countryId, incomeKindId)` keys across all declared foreign income items, and reporting
+    row-indexed missing evidence only for rows whose relief calculation actually uses it. -/
 def evalArt131ForeignReliefPortfolio (items : List Art131ForeignReliefFacts) : Verdict Rat :=
   let keys := items.map fun x => (x.countryId, x.incomeKindId)
   if !uniqueKeys keys then
     .blocked (.conflict BlockId.conflictArt131DuplicateCountryKind 13104)
   else
-    sumArt131Items items
+    let missing := missingArt131PortfolioFacts 0 items
+    if !missing.isEmpty then .blocked (.missing missing)
+    else sumArt131Items items
 
 /-!
 ## 8. Title V Social Contributions Residual
@@ -3617,6 +3641,20 @@ theorem check_B1_to_B8_and_D1_to_D15_closed :
       countryId := 1, incomeKindId := 2, method := .creditMethod, incomeInArt61Category := true
       hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := some false
       foreignIncomeTaxableRoBani := 10000, roTaxRateOnCategory := pitStandardRate, foreignTaxPaidRonBani := some 800 }) = .value 1000 ∧
+    -- D6b: Art. 131 portfolio row-indexed missing-fact blockers ignore rows where relief cannot apply
+    (let row0 : Art131ForeignReliefFacts := {
+        countryId := 1, incomeKindId := 1, method := .noTreatyInForce, incomeInArt61Category := true
+        hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := none
+        foreignIncomeTaxableRoBani := 10000, roTaxRateOnCategory := pitStandardRate, foreignTaxPaidRonBani := none }
+      let row1Proof : Art131ForeignReliefFacts := {
+        countryId := 2, incomeKindId := 1, method := .creditMethod, incomeInArt61Category := true
+        hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := none
+        foreignIncomeTaxableRoBani := 10000, roTaxRateOnCategory := pitStandardRate, foreignTaxPaidRonBani := none }
+      let row1Paid : Art131ForeignReliefFacts := { row1Proof with proofMatchesIncomePeriodAndYear := some true }
+      evalArt131ForeignReliefPortfolio [row0, row1Proof] =
+        .blocked (.missing [.inputFact "items_proof_matches_income_period_and_year" (some 1)]) ∧
+      evalArt131ForeignReliefPortfolio [row0, row1Paid] =
+        .blocked (.missing [.inputFact "items_foreign_tax_paid_ron_lei" (some 1)])) ∧
     -- D7: Arts. 136-137, 151(3) foreign coverage overrides domicile; prosumer consulting stays obligated; casObligated=false -> 0
     isArt136CasContributor true true false false 365 = false ∧
     isCasObligated {

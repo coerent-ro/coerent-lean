@@ -268,6 +268,7 @@ structure Art174IndependentResult where
   eligibleForOptionalArt180Art174_2 : Option Bool
   nominalD212DueDay : Option Day
   adjustedD212DueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 174(7)-(8)`: one established waiver is enough; the top-up is owed only once every waiver is denied. -/
@@ -290,7 +291,7 @@ def art174_7_8_waiver (f : Art174IndependentFacts) (minimumWage6 : Nat) : Option
     `Art. 174(7)` and `(8) lit. a)` apply to income of 2025 in their stored wording
     (`Legea 141/2025 Art. II pct. 34-35, Art. VII alin. (1) lit. f)`). -/
 def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174IndependentFacts) : Art174IndependentResult :=
-  let noRes (st : Art174IndependentStatus) (mwOpt rateOpt : Option Nat := none) : Art174IndependentResult := {
+  let noRes (st : Art174IndependentStatus) (mwOpt rateOpt : Option Nat := none) (missing : List FactKey := []) : Art174IndependentResult := {
     status := st
     cassRatePct := rateOpt
     jan1MinimumWageBani := mwOpt
@@ -314,6 +315,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     eligibleForOptionalArt180Art174_2 := none
     nominalD212DueDay := none
     adjustedD212DueDay := none
+    missingFacts := missing
   }
   match jan1MinimumWageBaniForYear f.incomeYear, cassCeilingForYear f.incomeYear with
     | none, _ | _, none => noRes .outsideSupportedMinimumWageYear
@@ -322,7 +324,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
           noRes .sportsWithholdingExceedsSportsGross (some mw)
         else
         match f.optedArt180SameYear with
-        | none => noRes .needsSameYearArt180OptionStatus (some mw)
+        | none => noRes .needsSameYearArt180OptionStatus (some mw) none [.inputFact "f_opted_art180_same_year" none]
         | some opted180 =>
             let mw6 : Nat := 6 * mw
             let mwCeiling : Nat := ceiling * mw
@@ -358,6 +360,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                 eligibleForOptionalArt180Art174_2 := some true
                 nominalD212DueDay := if opted180 then some nomDay else none
                 adjustedD212DueDay := if opted180 then adjDay else none
+                missingFacts := []
               }
             else
               let cappedBase : Nat := if totalPosBase ≤ mwCeiling then totalPosBase else mwCeiling
@@ -366,7 +369,12 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                 if cappedBase ≥ mw6 || opted180 then some none
                 else (art174_7_8_waiver f mw6).map some
               match waiverStep with
-              | none => noRes .needsArt174FloorWaiverCheck (some mw) (some 10)
+              | none =>
+                  let waiverMissing : List FactKey :=
+                    (if f.hasPensionIncomeArt174_7_c.isNone then [.inputFact "f_has_pension_income_art174_7_c" none] else []) ++
+                    (if f.priorYearArt154Category.isNone then [.inputFact "f_prior_year_art154_category" none] else []) ++
+                    (if f.priorYearOptedArt180.isNone then [.inputFact "f_prior_year_opted_art180" none] else [])
+                  noRes .needsArt174FloorWaiverCheck (some mw) (some 10) waiverMissing
               | some waivedOpt =>
                   let topUp : Rat := if waivedOpt == some false then RatUtil.subNonneg floorCass regCass else 0
                   let totalAnnual : Rat :=
@@ -381,6 +389,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                     topUp == 0 && !opted180 && excess11 == 0
                   if exemptIfPayersHadDuty && f.allSportsPayersHadWithholdingDuty.isNone then
                     noRes .needsSportsPayerDutyConfirmation (some mw) (some 10)
+                      [.inputFact "f_all_sports_payers_had_withholding_duty" none]
                   else
                     let exempt4 : Bool := exemptIfPayersHadDuty && f.allSportsPayersHadWithholdingDuty == some true
                     let mustFile : Bool := !exempt4
@@ -416,6 +425,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                       eligibleForOptionalArt180Art174_2 := none
                       nominalD212DueDay := if mustFile then some nomDay else none
                       adjustedD212DueDay := if mustFile then adjDay else none
+                      missingFacts := []
                     }
 
 /-!
@@ -1147,7 +1157,20 @@ theorem art174_independent_and_sports_examples :
     topUp.floorTopUpArt174_6ExactBani = some 143000 ∧
     topUp.totalAnnualCassDueExactBani = some 243000 ∧
     priorOptionWaives.totalAnnualCassDueExactBani = some 100000 ∧
+    priorOptionWaives.missingFacts = [] ∧
     waiverOpen.status = .needsArt174FloorWaiverCheck ∧
+    waiverOpen.missingFacts = [.inputFact "f_has_pension_income_art174_7_c" none] ∧
+    (evalArt174IndependentCassAndReconciliationForCoveredYear
+      ⟨2026, 1000000, 0, none, 0, none, 0, 0, none, none, none, 0, 0⟩).missingFacts =
+      [.inputFact "f_opted_art180_same_year" none] ∧
+    (evalArt174IndependentCassAndReconciliationForCoveredYear
+      ⟨2026, 1000000, 0, none, 0, some false, 0, 0, none, none, none, 0, 0⟩).missingFacts =
+      [.inputFact "f_has_pension_income_art174_7_c" none,
+       .inputFact "f_prior_year_art154_category" none,
+       .inputFact "f_prior_year_opted_art180" none] ∧
+    (evalArt174IndependentCassAndReconciliationForCoveredYear
+      ⟨2026, 0, 10000000, none, 1000000, some false, 0, 0, none, none, none, 0, 0⟩).missingFacts =
+      [.inputFact "f_all_sports_payers_had_withholding_duty" none] ∧
     option12.netD212CassPayableExactBani = some 357000 ∧
     optionLoss.totalAnnualCassDueExactBani = some 243000 ∧
     optionLoss.netD212CassPayableExactBani = some 0 ∧

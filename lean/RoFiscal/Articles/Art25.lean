@@ -437,6 +437,7 @@ structure SocialEligibilityResult where
   itemEligibleBefore5PctLei : Option Rat
   itemDeductibleLei : Option Rat
   itemNonDeductibleLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def applyMarginalSocialCap (salaryFund otherUsed itemRaw itemEligible : Rat) :
@@ -455,20 +456,20 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
   let raw := RatUtil.clampNonneg f.itemOutlayLei
   match f.category with
   | .nonSocialExpense =>
-      ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw⟩
+      ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw, []⟩
   | .pct1AidsForEventsOrChildren | .pct2AdministeredSocialUnits | .pct3GiftsVouchersHealthTourismMiners =>
       let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei raw raw
-      ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed⟩
+      ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed, []⟩
   | .pct4OtherCcmOrInternalReg =>
       match f.ccmOrInternalRegBasis with
-      | none => ⟨.needsEvidence, cap, none, none, none⟩
-      | some false => ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw⟩
+      | none => ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_ccm_or_internal_reg_basis" none]⟩
+      | some false => ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw, []⟩
       | some true =>
           let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei raw raw
-          ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed⟩
+          ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed, []⟩
   | .pct3s1EarlyEducation =>
       if f.earlyEduChildMonthOutlaysLei.isEmpty then
-        ⟨.needsEvidence, cap, none, none, none⟩
+        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" none]⟩
       else
         let eduRaw := (f.earlyEduChildMonthOutlaysLei.map RatUtil.clampNonneg).sum
         let effUnitCap :=
@@ -479,20 +480,31 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
           if f.earlyEduPaidDirectlyByEmployee then f.earlyEduEmployeeSupportingDocs else some true
         match f.earlyEduSingleParentSingleEmployer, f.earlyEduSwornDeclarationObtained, docsOk with
         | some false, _, _ | _, some false, _ | _, _, some false =>
-            ⟨.ineligibleForSocialCap, cap, some 0, some 0, some eduRaw⟩
+            ⟨.ineligibleForSocialCap, cap, some 0, some 0, some eduRaw, []⟩
         | some true, some true, some true =>
             let elig := (f.earlyEduChildMonthOutlaysLei.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) effUnitCap)).sum
             let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei eduRaw elig
-            ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed⟩
-        | _, _, _ => ⟨.needsEvidence, cap, none, none, none⟩
+            ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed, []⟩
+        | _, _, _ =>
+            let missing : List FactKey :=
+              (if f.earlyEduSingleParentSingleEmployer.isNone then
+                [.inputFact "f_early_edu_single_parent_single_employer" none]
+              else []) ++
+              (if f.earlyEduSwornDeclarationObtained.isNone then
+                [.inputFact "f_early_edu_sworn_declaration_obtained" none]
+              else []) ++
+              (if f.earlyEduPaidDirectlyByEmployee && f.earlyEduEmployeeSupportingDocs.isNone then
+                [.inputFact "f_early_edu_employee_supporting_docs" none]
+              else [])
+            ⟨.needsEvidence, cap, none, none, none, missing⟩
   | .art25s13PrivateScholarship =>
       if f.privateScholarshipOutlaysLei.isEmpty then
-        ⟨.needsEvidence, cap, none, none, none⟩
+        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_private_scholarship_outlays_lei" none]⟩
       else
         let schRaw := (f.privateScholarshipOutlaysLei.map RatUtil.clampNonneg).sum
         let elig := (f.privateScholarshipOutlaysLei.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) privateScholarshipCapLei)).sum
         let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei schRaw elig
-        ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed⟩
+        ⟨.eligibleUnder5PctCap, cap, some elig, some ded, some nonDed, []⟩
 
 /-! ## 5. Limited Protocol Gift VAT, Vouchers, Perishables & Norm-Capped Losses (`Art. 25(3) lit. a), c), d), e), f)`) -/
 
@@ -1771,7 +1783,7 @@ theorem art25_worked_examples :
       earlyEduEmployeeSupportingDocs := none
       ccmOrInternalRegBasis := none
       privateScholarshipOutlaysLei := [2500, 500]
-    }) = ⟨.eligibleUnder5PctCap, 5000, some 2000, some 2000, some 1000⟩ ∧
+    }) = ⟨.eligibleUnder5PctCap, 5000, some 2000, some 2000, some 1000, []⟩ ∧
     -- Art. 25(3)(b)(3^1) non-pooling: early education [1800 (child A), 200 (child B)] -> 1700 (not 2000)
     (evalArt25SocialEligibility {
       category := .pct3s1EarlyEducation
@@ -1786,7 +1798,50 @@ theorem art25_worked_examples :
       earlyEduEmployeeSupportingDocs := none
       ccmOrInternalRegBasis := none
       privateScholarshipOutlaysLei := []
-    }) = ⟨.eligibleUnder5PctCap, 5000, some 1700, some 1700, some 300⟩ ∧
+    }) = ⟨.eligibleUnder5PctCap, 5000, some 1700, some 1700, some 300, []⟩ ∧
+    -- Art. 25(3)(b) & (13) missing-fact reporting: empty lists, optional employer limit skipped, conditional docs
+    (evalArt25SocialEligibility {
+      category := .pct3s1EarlyEducation
+      salaryExpenseFundLei := 100000
+      otherEligibleSocialUsedLei := 0
+      itemOutlayLei := 0
+      earlyEduChildMonthOutlaysLei := []
+      earlyEduEmployerMonthlyLimitLei := none
+      earlyEduSingleParentSingleEmployer := some true
+      earlyEduSwornDeclarationObtained := some true
+      earlyEduPaidDirectlyByEmployee := false
+      earlyEduEmployeeSupportingDocs := none
+      ccmOrInternalRegBasis := none
+      privateScholarshipOutlaysLei := []
+    }) = ⟨.needsEvidence, 5000, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" none]⟩ ∧
+    (evalArt25SocialEligibility {
+      category := .art25s13PrivateScholarship
+      salaryExpenseFundLei := 100000
+      otherEligibleSocialUsedLei := 0
+      itemOutlayLei := 0
+      earlyEduChildMonthOutlaysLei := []
+      earlyEduEmployerMonthlyLimitLei := none
+      earlyEduSingleParentSingleEmployer := none
+      earlyEduSwornDeclarationObtained := none
+      earlyEduPaidDirectlyByEmployee := false
+      earlyEduEmployeeSupportingDocs := none
+      ccmOrInternalRegBasis := none
+      privateScholarshipOutlaysLei := []
+    }).missingFacts = [.inputFact "f_private_scholarship_outlays_lei" none] ∧
+    (evalArt25SocialEligibility {
+      category := .pct3s1EarlyEducation
+      salaryExpenseFundLei := 100000
+      otherEligibleSocialUsedLei := 0
+      itemOutlayLei := 0
+      earlyEduChildMonthOutlaysLei := [1200]
+      earlyEduEmployerMonthlyLimitLei := none
+      earlyEduSingleParentSingleEmployer := none
+      earlyEduSwornDeclarationObtained := some true
+      earlyEduPaidDirectlyByEmployee := false
+      earlyEduEmployeeSupportingDocs := none
+      ccmOrInternalRegBasis := none
+      privateScholarshipOutlaysLei := []
+    }).missingFacts = [.inputFact "f_early_edu_single_parent_single_employer" none] ∧
     -- Art. 25(3)(j): service housing 80/100 sqm on 2000 -> HG II.15(2) 110% gives 1760 AND bare Law 114 gives 1600
     (evalArt25HousingAndPremises (.litJ_serviceHousing 2000 (some true) (some 80) (some 100))) =
       ⟨.deductibleUnderRatioOrCap, some (22 / 25), some 1760, some 240, some 1600⟩ ∧

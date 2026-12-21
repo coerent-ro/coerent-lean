@@ -464,7 +464,7 @@ structure QuarterlyThresholdResult where
   countAcrossMemberStates : Option Nat
   recordablePayments : Option Nat
   recordablePaymentsAcrossMemberStates : Option Nat
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def art321s2PaymentThreshold : Nat := 25
@@ -539,7 +539,8 @@ private def quarterlyThreshold (f : QuarterlyPaymentFacts) : QuarterlyThresholdR
             { joined with largestCountInOneMemberState := top }
           else
             ⟨.needsEvidence, if apart.thresholdExceeded == some true then some true else none,
-              apart.largestCountInOneMemberState, some across, none, none, [.identifiersBelongToSamePayee]⟩
+              apart.largestCountInOneMemberState, some across, none, none,
+              [.inputFact "f_identifiers_belong_to_same_payee" none]⟩
 
 /-- Art. 321^2(4)-(6). The duty needs more than 25 payments. Payments exempt for the payer's provider
     stay in the count and leave only the recordable total. Identifiers are counted separately unless the
@@ -754,7 +755,8 @@ structure VatResponsibilityResult where
   effectiveDueDay : Option Day
   vatDifferenceLei : Option Rat
   unpaidAtDeadlineLei : Option Rat
-  missingFacts : List MissingFact
+  missingFacts : List FactKey
+  uncheckedFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- The 25th of the month after month `m` (Arts. 323(1), 324(2)). -/
@@ -776,20 +778,20 @@ private def vatResponsibility (f : VatResponsibilityFacts) : VatResponsibilityRe
     f.filingDay.any (fun d => decide (d < ymd f.periodYear f.periodMonth 1)) ||
     (!hasTax && f.recapitulativeDueDay.any fun d => decide (d ≤ monthEnd f.periodYear f.periodMonth)) ||
     f.paidByDeadlineLei.any (fun p => decide (p < 0))
-  if f.periodMonth < 1 || 12 < f.periodMonth then ⟨.invalidInput, [], none, none, none, none, []⟩
-  else if badDates then ⟨.invalidInput, [], none, none, none, none, []⟩
-  else if !f.obligedToPayVat then ⟨.outsideNotObligedToPayVat, [], none, none, none, none, []⟩
+  if f.periodMonth < 1 || 12 < f.periodMonth then ⟨.invalidInput, [], none, none, none, none, [], []⟩
+  else if badDates then ⟨.invalidInput, [], none, none, none, none, [], []⟩
+  else if !f.obligedToPayVat then ⟨.outsideNotObligedToPayVat, [], none, none, none, none, [], []⟩
   else
     let effective := nominal.bind fun d => if hasTax then rollCentralBudget d else rollForward d
     let passed := effective.any fun due => decide (due < f.checkDay)
     let vatDue := f.correctVatLei.any fun c => decide (0 < c)
-    let missing := absentFacts [
-      (hasTax || f.recapitulativeDueDay.isSome, .recapitulativeDueDay),
-      (!hasTax || !(f.returnFiled || passed) || f.correctVatLei.isSome, .correctVatLei),
-      (!hasTax || !f.returnFiled || f.declaredVatLei.isSome, .declaredVatLei),
-      (!hasTax || !passed || !vatDue || f.paidByDeadlineLei.isSome, .paidByDeadlineLei),
-      (!f.returnFiled || f.filingDay.isSome, .filingDay),
-      (!f.returnFiled || f.filedWithCompetentAuthority.isSome, .filedWithCompetentAuthority)]
+    let openFacts : List FactKey :=
+      (if hasTax || f.recapitulativeDueDay.isSome then [] else [.inputFact "f_recapitulative_due_date" none]) ++
+      (if !hasTax || !(f.returnFiled || passed) || f.correctVatLei.isSome then [] else [.inputFact "f_correct_vat_lei" none]) ++
+      (if !hasTax || !f.returnFiled || f.declaredVatLei.isSome then [] else [.inputFact "f_declared_vat_lei" none]) ++
+      (if !hasTax || !passed || !vatDue || f.paidByDeadlineLei.isSome then [] else [.inputFact "f_paid_by_deadline_lei" none]) ++
+      (if !f.returnFiled || f.filingDay.isSome then [] else [.inputFact "f_filing_date" none]) ++
+      (if !f.returnFiled || f.filedWithCompetentAuthority.isSome then [] else [.inputFact "f_filed_with_competent_authority" none])
     let difference := if hasTax && f.returnFiled then
         f.correctVatLei.bind fun c => f.declaredVatLei.map fun d => c - d
       else none
@@ -804,11 +806,13 @@ private def vatResponsibility (f : VatResponsibilityFacts) : VatResponsibilityRe
       (f.returnFiled && f.filedWithCompetentAuthority == some false, .filedWithWrongAuthority)]
     let status : VatResponsibilityStatus :=
       if !breaches.isEmpty then .breachesFound
-      else if !missing.isEmpty then .needsEvidence
+      else if !openFacts.isEmpty then .needsEvidence
       else if effective.isNone then .deadlineOutsideHolidayCalendar
       else if !passed then .deadlineStillOpen
       else .noBreachOnSuppliedFacts
-    ⟨status, breaches, nominal, effective, difference, unpaid, missing⟩
+    let missing := if status == .needsEvidence then openFacts else []
+    let unchecked := if status == .breachesFound then openFacts else []
+    ⟨status, breaches, nominal, effective, difference, unpaid, missing, unchecked⟩
 
 /-- The deadline is the 25th of the next month. The earlier deadline of Art. 324(2) for means of transport,
     before their registration in Romania, is outside this evaluator. VAT amounts are requested only when
@@ -1894,7 +1898,8 @@ theorem quarterly_threshold_examples :
     -- Two identifiers are added together only when they are known to belong to one payee.
     (quarter [count "RO" 1 20 0, count "RO" 2 6 0] (some false)).status = .thresholdNotExceeded ∧
     (quarter [count "RO" 1 20 0, count "RO" 2 6 0] (some true)).recordablePayments = some 26 ∧
-    (quarter [count "RO" 1 20 0, count "RO" 2 6 0] none).missingFacts = [.identifiersBelongToSamePayee] ∧
+    (quarter [count "RO" 1 20 0, count "RO" 2 6 0] none).missingFacts =
+      [.inputFact "f_identifiers_belong_to_same_payee" none] ∧
     (quarter [count "RO" 1 20 0, count "RO" 2 5 0] none).missingFacts = [] ∧
     -- Counts of one identifier in two Member States are never added together.
     (quarter [count "RO" 1 20 0, count "BG" 1 20 0] none).status = .thresholdNotExceeded ∧
@@ -1906,7 +1911,8 @@ theorem quarterly_threshold_examples :
     -- The payee link is not requested when both identifiers exceed the threshold on their own.
     quarter [count "RO" 1 26 0, count "ro" 2 26 0] none =
       ⟨.recordDutyApplies, some true, none, some 52, some 52, none, []⟩ ∧
-    (quarter [count "RO" 1 30 0, count "RO" 2 5 0] none).missingFacts = [.identifiersBelongToSamePayee] ∧
+    (quarter [count "RO" 1 30 0, count "RO" 2 5 0] none).missingFacts =
+      [.inputFact "f_identifiers_belong_to_same_payee" none] ∧
     -- Identifiers of one payee are added together below the threshold too.
     (quarter [count "RO" 1 10 0, count "RO" 2 10 0] (some true)).largestCountInOneMemberState = some 20 ∧
     (quarter [count "RO" 1 10 0, count "RO" 2 10 0] (some false)).largestCountInOneMemberState = some 10 ∧
@@ -1919,7 +1925,8 @@ theorem quarterly_threshold_examples :
     quarter [count "RO" 1 13 13, count "BG" 2 13 13] (some true) =
       ⟨.noRecordsWhileThresholdDependsOnAggregation, none, some 13, some 26, some 0, some 0, []⟩ ∧
     quarter [count "RO" 1 13 13, count "BG" 2 13 13] none =
-      ⟨.needsEvidence, none, some 13, some 26, none, none, [.identifiersBelongToSamePayee]⟩ ∧
+      ⟨.needsEvidence, none, some 13, some 26, none, none,
+        [.inputFact "f_identifiers_belong_to_same_payee" none]⟩ ∧
     (quarter [count "RO" 1 13 13, count "BG" 2 13 13] (some false)).thresholdExceeded = some false ∧
     (quarter [count "RO" 1 13 13, count "BG" 2 12 12] none).thresholdExceeded = some false ∧
     (quarter [count "RO" 1 13 13, count "BG" 2 13 12] (some true)).status =
@@ -1989,9 +1996,14 @@ theorem vat_responsibility_examples :
     -- A refund position leaves nothing unpaid, so the payment is not requested.
     vatResponsibility { november 0 (ymd 2026 12 21) with
       correctVatLei := some (-500), declaredVatLei := some (-500), paidByDeadlineLei := none } =
-      ⟨.noBreachOnSuppliedFacts, [], some (ymd 2026 12 25), some (ymd 2026 12 21), some 0, some 0, []⟩ ∧
-    (vatResponsibility { november 0 (ymd 2026 12 22) with paidByDeadlineLei := none }).status =
-      .breachesFound ∧
+      ⟨.noBreachOnSuppliedFacts, [], some (ymd 2026 12 25), some (ymd 2026 12 21), some 0, some 0, [], []⟩ ∧
+    -- A proven breach preserves unchecked facts without requesting follow-up clarification.
+    (let r := vatResponsibility { november 0 (ymd 2026 12 22) with paidByDeadlineLei := none }
+     r.status = .breachesFound ∧ r.breaches = [.filedAfterDeadline] ∧
+     r.missingFacts = [] ∧ r.uncheckedFacts = [.inputFact "f_paid_by_deadline_lei" none]) ∧
+    -- Without a proven breach, an omitted payment after the deadline requests `f_paid_by_deadline_lei`.
+    (let r := vatResponsibility { november 0 (ymd 2026 12 21) with paidByDeadlineLei := none }
+     r.status = .needsEvidence ∧ r.missingFacts = [.inputFact "f_paid_by_deadline_lei" none] ∧ r.uncheckedFacts = []) ∧
     -- A filing or a deadline from before the period cannot belong to it.
     (vatResponsibility (november 1000 (ymd 2026 10 31))).status = .invalidInput ∧
     (vatResponsibility (november 1000 (ymd 2026 11 1))).status = .noBreachOnSuppliedFacts ∧

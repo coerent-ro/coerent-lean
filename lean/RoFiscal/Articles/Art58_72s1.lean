@@ -261,7 +261,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
           -- Art. 59(3) names (2) only. Presence under (2^1) needs separate treaty review.
           let treaty := active && certValidEval && inp.foreignCert.targetStateHasRoTreaty
           if treaty && inp.vitalInterestsBasisArt59_2.isNone then
-            .blocked (.missing [.transitionalAct 59020001])
+            .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" none])
           else
             .value {
               isTitleIVTaxpayerArt58 := true
@@ -1414,17 +1414,28 @@ theorem art58_72s1_checks :
      | _ => false) = true := by
   decide +kernel
 
-/-- A treaty certificate changes the scope without cancelling a departure form under Art. 59(4). -/
+/-- A treaty certificate changes the scope without cancelling a departure form under Art. 59(4),
+    and omitting the Art. 59(2) vital-interests basis on an active treaty resident requests that input. -/
 theorem art59_treaty_and_departure :
-    (match evalArt58And59TaxpayerAndResidenceScope {
+    let base : Art58_59Facts := {
       evaluatedDay := ymd 2026 6 1
       taxpayerCategory := .residentOtherArt58a_59_1b (ymd 2026 2 1)
       vitalInterestsBasisArt59_2 := some true
       foreignCert := ⟨.foreignTaxAuthority, 2026, 2026, true⟩
       departure := .departingForeignResidentArt59_4 (ymd 2026 6 30) 184
-    } with
+    }
+    (match evalArt58And59TaxpayerAndResidenceScope base with
     | .value r => r.taxScope == .treatyGovernsArt59_3 && r.worldwideTaxableOnEvaluatedDay.isNone &&
         r.departureFormDueDay == some (ymd 2026 5 31)
+    | _ => false) = true ∧
+    evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := none } =
+      .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" none]) ∧
+    (match evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := some false } with
+    | .value r => r.taxScope == .presenceTreatyReviewArt59_2s1 && r.worldwideTaxableOnEvaluatedDay.isNone
+    | _ => false) = true ∧
+    (match evalArt58And59TaxpayerAndResidenceScope
+      { base with foreignCert := ⟨.foreignTaxAuthority, 2026, 2026, false⟩, vitalInterestsBasisArt59_2 := none } with
+    | .value r => r.taxScope == .worldwideUntilDateThenNonResident && r.worldwideTaxableOnEvaluatedDay == some true
     | _ => false) = true := by
   decide +kernel
 
