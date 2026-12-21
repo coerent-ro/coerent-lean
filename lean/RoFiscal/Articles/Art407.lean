@@ -5,6 +5,11 @@ import RoFiscal.Core.Verdict
 
 namespace RoFiscal.Articles.Art407
 
+open RoFiscal.Core (FactKey)
+
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-!
 # Fiscal Code Article 407 — Fallback Documents at Destination or in Export Cases
 
@@ -170,6 +175,7 @@ structure DestinationFallbackResult where
   consigneeDuty : DestinationFallbackDuty
   copyForwarding : DispatchCopyForwardingStatus
   templateModel : FallbackTemplate
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Helper evaluating Art. 407(2) copy forwarding when a fallback receipt report is required or actually submitted. -/
@@ -194,48 +200,62 @@ def evalArt407_2Forwarding (f : DestinationFallbackFacts) : DispatchCopyForwardi
     outage/Art. 406(1)-(3) triggers (referring unrelated failures to Art. 408); gates
     Art. 395(5)-(6) applicability; and keeps template status unresolved until known. -/
 def evalArt407DestinationFallback (f : DestinationFallbackFacts) : DestinationFallbackResult :=
-  match isArt407DestinationRoute f.movementKind with
-  | some false =>
-      ⟨.outsideArt407_1Scope, .notTriggered, .notApplicable⟩
-  | none =>
-      ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-  | some true =>
-      if f.movementSubjectToArts402To407 = some false then
-        ⟨.outsideArt407_1Scope, .notTriggered, .notApplicable⟩
-      else if f.movementKind = .toRegisteredConsigneeArt401_2_a_2 ∧
-              f.dispatchInOtherMemberState = some false then
-        ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable⟩
-      else if f.movementKind = .toArt395ExemptRecipientArt401_2_a_4 ∧
-              f.dispatchInOtherMemberState = some false then
-        ⟨.inconsistentRouteArt401_2_a_4RequiresOtherMsDispatch, .notTriggered, .notApplicable⟩
-      else if f.movementSubjectToArts402To407 = none then
-        ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-      else if f.cannotSubmitReceiptWithinArt404Deadline = some false ∨
-              f.inabilityCause = .noInabilityElectronicReportAlreadyFiledOrPossible then
-        ⟨.notTriggeredElectronicReceiptAvailable, .notTriggered, .notApplicable⟩
-      else if f.inabilityCause = .unrelatedFailureNotOutageOrArt406CheckArt408 then
-        ⟨.notTriggeredUnrelatedFailureCheckArt408, .notTriggered, .notApplicable⟩
-      else if f.cannotSubmitReceiptWithinArt404Deadline = none ∨ f.inabilityCause = .unknown then
-        ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-      else if f.dulyJustifiedFilingExceptionArt407_1 = some true then
-        match f.fallbackReceiptActuallySubmitted with
-        | some false =>
-            ⟨.waivedDulyJustifiedFilingArt407_1, .notTriggeredConfirmedNoFallbackReportSubmitted, .notApplicable⟩
-        | some true =>
-            ⟨.waivedDulyJustifiedFilingArt407_1, evalArt407_2Forwarding f, .annex35FallbackReceiptReport⟩
-        | none =>
-            ⟨.waivedDulyJustifiedFilingArt407_1, .needsFallbackSubmissionFactForArt407_2, .unresolvedNeedsEvidence⟩
-      else if f.dulyJustifiedFilingExceptionArt407_1 = none then
-        ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-      else
-        let duty :=
-          if f.containsSameDataAsReceiptReport = some false ∨ f.attestsMovementEnded = some false then
-            .submitFallbackReceiptIncompleteContent
-          else if f.containsSameDataAsReceiptReport = some true ∧ f.attestsMovementEnded = some true then
-            .submitFallbackReceiptCompliant
-          else
-            .submitFallbackReceiptContentUnverified
-        ⟨duty, evalArt407_2Forwarding f, .annex35FallbackReceiptReport⟩
+  let res : DestinationFallbackResult :=
+    match isArt407DestinationRoute f.movementKind with
+    | some false =>
+        ⟨.outsideArt407_1Scope, .notTriggered, .notApplicable, []⟩
+    | none =>
+        ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+    | some true =>
+        if f.movementSubjectToArts402To407 = some false then
+          ⟨.outsideArt407_1Scope, .notTriggered, .notApplicable, []⟩
+        else if f.movementKind = .toRegisteredConsigneeArt401_2_a_2 ∧
+                f.dispatchInOtherMemberState = some false then
+          ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable, []⟩
+        else if f.movementKind = .toArt395ExemptRecipientArt401_2_a_4 ∧
+                f.dispatchInOtherMemberState = some false then
+          ⟨.inconsistentRouteArt401_2_a_4RequiresOtherMsDispatch, .notTriggered, .notApplicable, []⟩
+        else if f.movementSubjectToArts402To407 = none then
+          ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+        else if f.cannotSubmitReceiptWithinArt404Deadline = some false ∨
+                f.inabilityCause = .noInabilityElectronicReportAlreadyFiledOrPossible then
+          ⟨.notTriggeredElectronicReceiptAvailable, .notTriggered, .notApplicable, []⟩
+        else if f.inabilityCause = .unrelatedFailureNotOutageOrArt406CheckArt408 then
+          ⟨.notTriggeredUnrelatedFailureCheckArt408, .notTriggered, .notApplicable, []⟩
+        else if f.cannotSubmitReceiptWithinArt404Deadline = none ∨ f.inabilityCause = .unknown then
+          ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+        else if f.dulyJustifiedFilingExceptionArt407_1 = some true then
+          match f.fallbackReceiptActuallySubmitted with
+          | some false =>
+              ⟨.waivedDulyJustifiedFilingArt407_1, .notTriggeredConfirmedNoFallbackReportSubmitted, .notApplicable, []⟩
+          | some true =>
+              ⟨.waivedDulyJustifiedFilingArt407_1, evalArt407_2Forwarding f, .annex35FallbackReceiptReport, []⟩
+          | none =>
+              ⟨.waivedDulyJustifiedFilingArt407_1, .needsFallbackSubmissionFactForArt407_2, .unresolvedNeedsEvidence, []⟩
+        else if f.dulyJustifiedFilingExceptionArt407_1 = none then
+          ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+        else
+          let duty :=
+            if f.containsSameDataAsReceiptReport = some false ∨ f.attestsMovementEnded = some false then
+              .submitFallbackReceiptIncompleteContent
+            else if f.containsSameDataAsReceiptReport = some true ∧ f.attestsMovementEnded = some true then
+              .submitFallbackReceiptCompliant
+            else
+              .submitFallbackReceiptContentUnverified
+          ⟨duty, evalArt407_2Forwarding f, .annex35FallbackReceiptReport, []⟩
+  { res with
+    missingFacts :=
+      if res.consigneeDuty == .needsEvidence then
+        missingIfNone (.inputFact "f_movement_subject_to_arts402_to407" []) f.movementSubjectToArts402To407 ++
+        missingIfNone (.inputFact "f_cannot_submit_receipt_within_art404_deadline" []) f.cannotSubmitReceiptWithinArt404Deadline ++
+        missingIfNone (.inputFact "f_duly_justified_filing_exception_art407_1" []) f.dulyJustifiedFilingExceptionArt407_1
+      else if res.copyForwarding == .needsFallbackSubmissionFactForArt407_2 then
+        missingIfNone (.inputFact "f_fallback_receipt_actually_submitted" []) f.fallbackReceiptActuallySubmitted
+      else if res.copyForwarding == .needsEvidence then
+        missingIfNone (.inputFact "f_consignee_can_submit_electronic_promptly" []) f.consigneeCanSubmitElectronicPromptly ++
+        missingIfNone (.inputFact "f_duly_justified_forwarding_exception_art407_2" []) f.dulyJustifiedForwardingExceptionArt407_2 ++
+        missingIfNone (.inputFact "f_dispatch_in_other_member_state" []) f.dispatchInOtherMemberState
+      else [] }
 
 /-! ## 2. Art. 407(3) — Post-Recovery Electronic Receipt Report & Art. 404(3)-(5), HG 128(3) -/
 
@@ -274,6 +294,7 @@ deriving DecidableEq, Repr
 structure DestinationRecoveryResult where
   recoveryDuty : DestinationRecoveryStatus
   art404Action : Art404VerificationAction
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 407(3), Art. 404(1)(c), (3)-(5), Art. 336 pt. 8,
@@ -284,45 +305,57 @@ deriving DecidableEq, Repr
     preserves established data validation when routing facts are omitted, and attributes domestic
     confirmation to Art. 404(5) and HG 1/2016 pt. 128(3) (AVR procedure). -/
 def evalArt407DestinationRecovery (f : DestinationRecoveryFacts) : DestinationRecoveryResult :=
-  match isArt407DestinationRoute f.movementKind with
-  | some false =>
-      ⟨.outsideArt407_3Scope, .notApplicable⟩
-  | none =>
-      ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-  | some true =>
-      if f.movementSubjectToArts402To407 = some false then
-        ⟨.outsideArt407_3Scope, .notApplicable⟩
-      else if f.movementKind = .toRegisteredConsigneeArt401_2_a_2 ∧
-              f.dispatchInOtherMemberState = some false then
-        ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notApplicable⟩
-      else if f.movementKind = .toArt395ExemptRecipientArt401_2_a_4 ∧
-              f.dispatchInOtherMemberState = some false then
-        ⟨.inconsistentRouteArt401_2_a_4RequiresOtherMsDispatch, .notApplicable⟩
-      else if f.movementSubjectToArts402To407 = none then
-        ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-      else if f.hadArt407_1FallbackSituation = some false then
-        ⟨.outsideArt407_3Scope, .notApplicable⟩
-      else if f.hadArt407_1FallbackSituation = none then
-        ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-      else
-        match recoveryTriggerHolds f.systemRestoredInRomania f.art406ProceduresCompleted with
-        | some false =>
-            ⟨.deferredUntilSystemRestoredOrArt406Completed, .notApplicable⟩
-        | none =>
-            ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-        | some true =>
-            let action :=
-              match f.electronicReportDataValid with
-              | some false => .notifyConsigneeImmediatelyOfIncorrectData
-              | none => .pendingElectronicVerification
-              | some true =>
-                  match f.dispatchInOtherMemberState, f.consignorInOtherMemberState with
-                  | some true, some true => .confirmRegistrationAndForwardViaDispatchMsAuthority
-                  | some false, some false => .confirmRegistrationToAuthorityAndConsignorArt404_5Hg128_3
-                  | some true, some false => .confirmRegistrationAndTransmitToConsignorAuthorityArt404_3
-                  | some false, some true => .confirmRegistrationDomesticRouteConsignorOtherMsArt404_4_5
-                  | _, _ => .verifiedReceiptNeedsDispatchAndConsignorRouting
-            ⟨.submitImmediateElectronicReceiptArt404_1_c, action⟩
+  let res : DestinationRecoveryResult :=
+    match isArt407DestinationRoute f.movementKind with
+    | some false =>
+        ⟨.outsideArt407_3Scope, .notApplicable, []⟩
+    | none =>
+        ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+    | some true =>
+        if f.movementSubjectToArts402To407 = some false then
+          ⟨.outsideArt407_3Scope, .notApplicable, []⟩
+        else if f.movementKind = .toRegisteredConsigneeArt401_2_a_2 ∧
+                f.dispatchInOtherMemberState = some false then
+          ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notApplicable, []⟩
+        else if f.movementKind = .toArt395ExemptRecipientArt401_2_a_4 ∧
+                f.dispatchInOtherMemberState = some false then
+          ⟨.inconsistentRouteArt401_2_a_4RequiresOtherMsDispatch, .notApplicable, []⟩
+        else if f.movementSubjectToArts402To407 = none then
+          ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+        else if f.hadArt407_1FallbackSituation = some false then
+          ⟨.outsideArt407_3Scope, .notApplicable, []⟩
+        else if f.hadArt407_1FallbackSituation = none then
+          ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+        else
+          match recoveryTriggerHolds f.systemRestoredInRomania f.art406ProceduresCompleted with
+          | some false =>
+              ⟨.deferredUntilSystemRestoredOrArt406Completed, .notApplicable, []⟩
+          | none =>
+              ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+          | some true =>
+              let action :=
+                match f.electronicReportDataValid with
+                | some false => .notifyConsigneeImmediatelyOfIncorrectData
+                | none => .pendingElectronicVerification
+                | some true =>
+                    match f.dispatchInOtherMemberState, f.consignorInOtherMemberState with
+                    | some true, some true => .confirmRegistrationAndForwardViaDispatchMsAuthority
+                    | some false, some false => .confirmRegistrationToAuthorityAndConsignorArt404_5Hg128_3
+                    | some true, some false => .confirmRegistrationAndTransmitToConsignorAuthorityArt404_3
+                    | some false, some true => .confirmRegistrationDomesticRouteConsignorOtherMsArt404_4_5
+                    | _, _ => .verifiedReceiptNeedsDispatchAndConsignorRouting
+              ⟨.submitImmediateElectronicReceiptArt404_1_c, action, []⟩
+  { res with
+    missingFacts :=
+      if res.recoveryDuty == .needsEvidence then
+        missingIfNone (.inputFact "f_movement_subject_to_arts402_to407" []) f.movementSubjectToArts402To407 ++
+        missingIfNone (.inputFact "f_had_art407_1_fallback_situation" []) f.hadArt407_1FallbackSituation ++
+        missingIfNone (.inputFact "f_system_restored_in_romania" []) f.systemRestoredInRomania ++
+        missingIfNone (.inputFact "f_art406_procedures_completed" []) f.art406ProceduresCompleted
+      else if res.art404Action == .verifiedReceiptNeedsDispatchAndConsignorRouting then
+        missingIfNone (.inputFact "f_dispatch_in_other_member_state" []) f.dispatchInOtherMemberState ++
+        missingIfNone (.inputFact "f_consignor_in_other_member_state" []) f.consignorInOtherMemberState
+      else [] }
 
 /-! ## 3. Art. 407(4)-(5) — Fallback Export / External-Transit / Non-Exit Report & Art. 407(5) Defect -/
 
@@ -384,6 +417,7 @@ structure ExportFallbackResult where
   exportAuthorityDuty : ExportFallbackDuty
   art407_5ConsignorCopy : Art407_5ConsignorCopyStatus
   templateModel : FallbackTemplate
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates event-bound data + attestation compliance for Art. 407(4) fallback documents.
@@ -445,36 +479,44 @@ def evalExportFallbackContent
     attestation checks (with event-specific unverified prompts), unresolved template status when
     pending, and explicitly surfaces the Art. 407(5) cross-reference defect ("alin. (1)" vs "alin. (4)"). -/
 def evalArt407ExportFallback (f : ExportFallbackFacts) : ExportFallbackResult :=
-  match isArt407ExportRoute f.exportRoute with
-  | some false =>
-      ⟨.outsideArt407_4Scope, .notTriggered, .notApplicable⟩
-  | none =>
-      ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-  | some true =>
-      match exportRouteMatchesEvent f.exportRoute f.eventKind with
-      | some false =>
-          ⟨.routeEventMismatch, .notTriggered, .notApplicable⟩
-      | _ =>
-          if f.cannotPrepareElectronicReportAtEventTime = some false ∨
-             f.inabilityCause = .noInabilityElectronicReportAlreadyFiledOrPossible then
-            ⟨.notTriggeredElectronicReportAlreadyFiledOrPossible, .notTriggered, .notApplicable⟩
-          else if f.inabilityCause = .unrelatedFailureNotOutageOrArt406CheckArt408 then
-            ⟨.notTriggeredUnrelatedFailureCheckArt408, .notTriggered, .notApplicable⟩
-          else if f.cannotPrepareElectronicReportAtEventTime = none ∨ f.inabilityCause = .unknown then
-            ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-          else if f.electronicCanBeCompletedPromptly = some true then
-            ⟨.waivedPromptElectronicCompletion, .notTriggered, .notApplicable⟩
-          else if f.dulyJustifiedCase = some true then
-            ⟨.waivedDulyJustifiedCase, .notTriggered, .notApplicable⟩
-          else if f.electronicCanBeCompletedPromptly = none ∨ f.dulyJustifiedCase = none then
-            ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-          else
-            match f.eventKind with
-            | .unknown =>
-                ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
-            | ev =>
-                let duty := evalExportFallbackContent ev f.paperDataMatch f.paperAttestation
-                ⟨duty, .transmitCopyWithDraftingDefectPara1VsPara4, .annex36FallbackExportReport⟩
+  let res : ExportFallbackResult :=
+    match isArt407ExportRoute f.exportRoute with
+    | some false =>
+        ⟨.outsideArt407_4Scope, .notTriggered, .notApplicable, []⟩
+    | none =>
+        ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+    | some true =>
+        match exportRouteMatchesEvent f.exportRoute f.eventKind with
+        | some false =>
+            ⟨.routeEventMismatch, .notTriggered, .notApplicable, []⟩
+        | _ =>
+            if f.cannotPrepareElectronicReportAtEventTime = some false ∨
+               f.inabilityCause = .noInabilityElectronicReportAlreadyFiledOrPossible then
+              ⟨.notTriggeredElectronicReportAlreadyFiledOrPossible, .notTriggered, .notApplicable, []⟩
+            else if f.inabilityCause = .unrelatedFailureNotOutageOrArt406CheckArt408 then
+              ⟨.notTriggeredUnrelatedFailureCheckArt408, .notTriggered, .notApplicable, []⟩
+            else if f.cannotPrepareElectronicReportAtEventTime = none ∨ f.inabilityCause = .unknown then
+              ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+            else if f.electronicCanBeCompletedPromptly = some true then
+              ⟨.waivedPromptElectronicCompletion, .notTriggered, .notApplicable, []⟩
+            else if f.dulyJustifiedCase = some true then
+              ⟨.waivedDulyJustifiedCase, .notTriggered, .notApplicable, []⟩
+            else if f.electronicCanBeCompletedPromptly = none ∨ f.dulyJustifiedCase = none then
+              ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+            else
+              match f.eventKind with
+              | .unknown =>
+                  ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence, []⟩
+              | ev =>
+                  let duty := evalExportFallbackContent ev f.paperDataMatch f.paperAttestation
+                  ⟨duty, .transmitCopyWithDraftingDefectPara1VsPara4, .annex36FallbackExportReport, []⟩
+  { res with
+    missingFacts :=
+      if res.exportAuthorityDuty == .needsEvidence then
+        missingIfNone (.inputFact "f_cannot_prepare_electronic_report_at_event_time" []) f.cannotPrepareElectronicReportAtEventTime ++
+        missingIfNone (.inputFact "f_electronic_can_be_completed_promptly" []) f.electronicCanBeCompletedPromptly ++
+        missingIfNone (.inputFact "f_duly_justified_case" []) f.dulyJustifiedCase
+      else [] }
 
 /-! ## 4. Art. 407(6) — Post-Recovery Electronic Export / External-Transit / Non-Exit Notification -/
 
@@ -516,6 +558,7 @@ deriving DecidableEq, Repr
 structure ExportRecoveryResult where
   recoveryDuty : ExportRecoveryStatus
   art405Action : Art405VerificationAction
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 407(6), Art. 405(1)-(3), and Art. 402^1(5).
@@ -523,63 +566,74 @@ deriving DecidableEq, Repr
     non-exit notification, applies message-specific verification readiness vs ongoing legal duty,
     and preserves established data verification when dispatch-state routing is omitted. -/
 def evalArt407ExportRecovery (f : ExportRecoveryFacts) : ExportRecoveryResult :=
-  match isArt407ExportRoute f.exportRoute with
-  | some false =>
-      ⟨.outsideArt407_6Scope, .notApplicable⟩
-  | none =>
-      ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-  | some true =>
-      match exportRouteMatchesEvent f.exportRoute f.eventKind with
-      | some false =>
-          ⟨.routeEventMismatch, .notApplicable⟩
-      | _ =>
-          if f.hadArt407_4FallbackSituation = some false then
-            ⟨.outsideArt407_6Scope, .notApplicable⟩
-          else if f.hadArt407_4FallbackSituation = none then
-            ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-          else
-            match recoveryTriggerHolds f.systemRestoredInExportMs f.art406ProceduresCompleted with
-            | some false =>
-                ⟨.deferredUntilSystemRestoredOrArt406Completed, .notApplicable⟩
-            | none =>
-                ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-            | some true =>
-                match f.eventKind with
-                | .unknown =>
-                    ⟨.needsEvidence, .unresolvedNeedsEvidence⟩
-                | .physicalExitFromEuArt401_2_a_3 =>
-                    let action :=
-                      match f.electronicMessageDataValidAndComplete with
-                      | some false => .incompleteExportReportDataCannotForwardArt405_3
-                      | none => .pendingExportReportDataVerification
-                      | some true =>
-                          match f.exportMsDiffersFromDispatchMs with
-                          | some true => .verifyAndForwardExportReportViaDispatchMsArt405_3
-                          | some false => .verifyAndForwardExportReportDirectlyToConsignorArt405_3
-                          | none => .verifiedExportReportNeedsDispatchMsRouting
-                    ⟨.sendImmediateElectronicExportReportArt405_1, action⟩
-                | .placedUnderExternalTransitAtExitOfficeArt401_2_a_5 =>
-                    let action :=
-                      match f.electronicMessageDataValidAndComplete with
-                      | some false => .incompleteExportReportDataCannotForwardArt405_3
-                      | none => .pendingExportReportDataVerification
-                      | some true =>
-                          match f.exportMsDiffersFromDispatchMs with
-                          | some true => .verifyAndForwardExportReportViaDispatchMsArt405_3
-                          | some false => .verifyAndForwardExportReportDirectlyToConsignorArt405_3
-                          | none => .verifiedExportReportNeedsDispatchMsRouting
-                    ⟨.sendImmediateExternalTransitExportReportArt405_2, action⟩
-                | .goodsNoLongerLeavingEuArt402_1_5 =>
-                    let action :=
-                      match f.electronicMessageDataValidAndComplete with
-                      | some false => .incompleteNonExitNotificationCannotForwardArt402_1_5
-                      | none => .pendingNonExitNotificationVerification
-                      | some true =>
-                          match f.exportMsDiffersFromDispatchMs with
-                          | some true => .forwardNonExitNotificationViaDispatchMsToConsignorArt402_1_5
-                          | some false => .forwardNonExitNotificationDirectlyToConsignorArt402_1_5
-                          | none => .verifiedNonExitNotificationNeedsDispatchMsRouting
-                    ⟨.sendImmediateNonExitNotificationArt402_1_5, action⟩
+  let res : ExportRecoveryResult :=
+    match isArt407ExportRoute f.exportRoute with
+    | some false =>
+        ⟨.outsideArt407_6Scope, .notApplicable, []⟩
+    | none =>
+        ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+    | some true =>
+        match exportRouteMatchesEvent f.exportRoute f.eventKind with
+        | some false =>
+            ⟨.routeEventMismatch, .notApplicable, []⟩
+        | _ =>
+            if f.hadArt407_4FallbackSituation = some false then
+              ⟨.outsideArt407_6Scope, .notApplicable, []⟩
+            else if f.hadArt407_4FallbackSituation = none then
+              ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+            else
+              match recoveryTriggerHolds f.systemRestoredInExportMs f.art406ProceduresCompleted with
+              | some false =>
+                  ⟨.deferredUntilSystemRestoredOrArt406Completed, .notApplicable, []⟩
+              | none =>
+                  ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+              | some true =>
+                  match f.eventKind with
+                  | .unknown =>
+                      ⟨.needsEvidence, .unresolvedNeedsEvidence, []⟩
+                  | .physicalExitFromEuArt401_2_a_3 =>
+                      let action :=
+                        match f.electronicMessageDataValidAndComplete with
+                        | some false => .incompleteExportReportDataCannotForwardArt405_3
+                        | none => .pendingExportReportDataVerification
+                        | some true =>
+                            match f.exportMsDiffersFromDispatchMs with
+                            | some true => .verifyAndForwardExportReportViaDispatchMsArt405_3
+                            | some false => .verifyAndForwardExportReportDirectlyToConsignorArt405_3
+                            | none => .verifiedExportReportNeedsDispatchMsRouting
+                      ⟨.sendImmediateElectronicExportReportArt405_1, action, []⟩
+                  | .placedUnderExternalTransitAtExitOfficeArt401_2_a_5 =>
+                      let action :=
+                        match f.electronicMessageDataValidAndComplete with
+                        | some false => .incompleteExportReportDataCannotForwardArt405_3
+                        | none => .pendingExportReportDataVerification
+                        | some true =>
+                            match f.exportMsDiffersFromDispatchMs with
+                            | some true => .verifyAndForwardExportReportViaDispatchMsArt405_3
+                            | some false => .verifyAndForwardExportReportDirectlyToConsignorArt405_3
+                            | none => .verifiedExportReportNeedsDispatchMsRouting
+                      ⟨.sendImmediateExternalTransitExportReportArt405_2, action, []⟩
+                  | .goodsNoLongerLeavingEuArt402_1_5 =>
+                      let action :=
+                        match f.electronicMessageDataValidAndComplete with
+                        | some false => .incompleteNonExitNotificationCannotForwardArt402_1_5
+                        | none => .pendingNonExitNotificationVerification
+                        | some true =>
+                            match f.exportMsDiffersFromDispatchMs with
+                            | some true => .forwardNonExitNotificationViaDispatchMsToConsignorArt402_1_5
+                            | some false => .forwardNonExitNotificationDirectlyToConsignorArt402_1_5
+                            | none => .verifiedNonExitNotificationNeedsDispatchMsRouting
+                      ⟨.sendImmediateNonExitNotificationArt402_1_5, action, []⟩
+  { res with
+    missingFacts :=
+      if res.recoveryDuty == .needsEvidence then
+        missingIfNone (.inputFact "f_had_art407_4_fallback_situation" []) f.hadArt407_4FallbackSituation ++
+        missingIfNone (.inputFact "f_system_restored_in_export_ms" []) f.systemRestoredInExportMs ++
+        missingIfNone (.inputFact "f_art406_procedures_completed" []) f.art406ProceduresCompleted
+      else if res.art405Action == .verifiedExportReportNeedsDispatchMsRouting ||
+              res.art405Action == .verifiedNonExitNotificationNeedsDispatchMsRouting then
+        missingIfNone (.inputFact "f_export_ms_differs_from_dispatch_ms" []) f.exportMsDiffersFromDispatchMs
+      else [] }
 
 /-! ## Kernel-Verified General Invariants & Counterexample Regressions -/
 
@@ -591,7 +645,7 @@ theorem registered_consignee_always_rejects_domestic_dispatch
     (hs : f.movementSubjectToArts402To407 ≠ some false)
     (hd : f.dispatchInOtherMemberState = some false) :
     evalArt407DestinationFallback f =
-      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable⟩ := by
+      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable, []⟩ := by
   unfold evalArt407DestinationFallback
   simp [hk, hs, hd, isArt407DestinationRoute]
 
@@ -603,7 +657,7 @@ theorem registered_consignee_recovery_always_rejects_domestic_dispatch
     (hs : f.movementSubjectToArts402To407 ≠ some false)
     (hd : f.dispatchInOtherMemberState = some false) :
     evalArt407DestinationRecovery f =
-      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notApplicable⟩ := by
+      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notApplicable, []⟩ := by
   unfold evalArt407DestinationRecovery
   simp [hk, hs, hd, isArt407DestinationRoute]
 
@@ -621,10 +675,11 @@ theorem filing_waiver_without_submission_fact_never_asserts_non_filing
     (hw : f.dulyJustifiedFilingExceptionArt407_1 = some true)
     (hsub : f.fallbackReceiptActuallySubmitted = none) :
     evalArt407DestinationFallback f =
-      ⟨.waivedDulyJustifiedFilingArt407_1, .needsFallbackSubmissionFactForArt407_2, .unresolvedNeedsEvidence⟩ := by
+      ⟨.waivedDulyJustifiedFilingArt407_1, .needsFallbackSubmissionFactForArt407_2, .unresolvedNeedsEvidence,
+       [.inputFact "f_fallback_receipt_actually_submitted" []]⟩ := by
   unfold evalArt407DestinationFallback
   rcases hcause with hca | hca <;>
-  simp [hr, hs, hpt2, hpt4, hc, hca, hw, hsub]
+  simp [hr, hs, hpt2, hpt4, hc, hca, hw, hsub, missingIfNone]
 
 /-- General invariant (Blocker 3): point-5 external-transit placement with matching export data and
     unknown attestation ALWAYS requests Art. 405(2) external-transit placement attestation (never exit/non-exit). -/
@@ -732,59 +787,70 @@ theorem art407_examples :
        .causedBySystemUnavailabilityAtStatutoryTime, some false, some false, some false,
        some true, some true, some true, none⟩ =
       ⟨.submitFallbackReceiptCompliant, .forwardCopyToDispatchMsAuthorityAndConsignor,
-       .annex35FallbackReceiptReport⟩ ∧
+       .annex35FallbackReceiptReport, []⟩ ∧
     -- 2. Blocker 2: waived filing under (1) with actual submission TRUE -> evaluates Art. 407(2) & Annex 35
     evalArt407DestinationFallback
       ⟨.toRegisteredConsigneeArt401_2_a_2, some true, some true,
        .causedBySystemUnavailabilityAtStatutoryTime, some true, some false, some false,
        some true, some true, some true, some true⟩ =
       ⟨.waivedDulyJustifiedFilingArt407_1, .forwardCopyToDispatchMsAuthorityAndConsignor,
-       .annex35FallbackReceiptReport⟩ ∧
+       .annex35FallbackReceiptReport, []⟩ ∧
     -- 3. Blocker 2: waived filing under (1) with confirmed NO submission -> notTriggeredConfirmedNoFallbackReportSubmitted
     evalArt407DestinationFallback
       ⟨.toRegisteredConsigneeArt401_2_a_2, some true, some true,
        .causedBySystemUnavailabilityAtStatutoryTime, some true, some false, some false,
        some true, some true, some true, some false⟩ =
       ⟨.waivedDulyJustifiedFilingArt407_1, .notTriggeredConfirmedNoFallbackReportSubmitted,
-       .notApplicable⟩ ∧
+       .notApplicable, []⟩ ∧
     -- 4. Art. 407(2) forwarding waiver never cancels Art. 407(1) filing duty
     evalArt407DestinationFallback
       ⟨.toRegisteredConsigneeArt401_2_a_2, some true, some true,
        .causedBySystemUnavailabilityAtStatutoryTime, some false, some true, some false,
        some true, some true, some true, none⟩ =
       ⟨.submitFallbackReceiptCompliant, .waivedDulyJustifiedForwardingArt407_2,
-       .annex35FallbackReceiptReport⟩ ∧
+       .annex35FallbackReceiptReport, []⟩ ∧
     -- 5. Blocker 1: domestic dispatch to Art. 401(2)(a)(2) registered consignee rejected per Art. 336 pt. 8
     evalArt407DestinationFallback
       ⟨.toRegisteredConsigneeArt401_2_a_2, some true, some true,
        .causedBySystemUnavailabilityAtStatutoryTime, some false, some false, some false,
        some false, some true, some true, none⟩ =
-      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable⟩ ∧
+      ⟨.inconsistentRouteArt401_2_a_2RequiresOtherMsDispatch, .notTriggered, .notApplicable, []⟩ ∧
     -- 6. Art. 407(3): domestic dispatch & domestic consignor -> Art. 404(5) + HG 128(3) AVR confirmation
     evalArt407DestinationRecovery
       ⟨.toFiscalWarehouseArt401_2_a_1, some true, some true, some true, some false,
        some true, some false, some false⟩ =
       ⟨.submitImmediateElectronicReceiptArt404_1_c,
-       .confirmRegistrationToAuthorityAndConsignorArt404_5Hg128_3⟩ ∧
+       .confirmRegistrationToAuthorityAndConsignorArt404_5Hg128_3, []⟩ ∧
     -- 7. Art. 407(4)-(5): point-3 physical EU exit during pending Art. 406(1)-(3) -> Annex 36 + Art. 407(5) defect
     evalArt407ExportFallback
       ⟨.euExitPlaceArt401_2_a_3, .physicalExitFromEuArt401_2_a_3, some true,
        .causedByPendingArt406_1To3DispatchProcedures, some false, some false,
        .matchesExportReportDataArt405, .attestsPhysicalEuExitArt405_1⟩ =
       ⟨.sendFallbackExportExitReportCompliant, .transmitCopyWithDraftingDefectPara1VsPara4,
-       .annex36FallbackExportReport⟩ ∧
+       .annex36FallbackExportReport, []⟩ ∧
     -- 8. Art. 407(6): post-recovery non-exit with incomplete data -> message-specific Art. 402^1(5) non-exit status
     evalArt407ExportRecovery
       ⟨.exitOfficeExternalTransitArt401_2_a_5, .goodsNoLongerLeavingEuArt402_1_5,
        some true, some true, some false, some false, some true⟩ =
       ⟨.sendImmediateNonExitNotificationArt402_1_5,
-       .incompleteNonExitNotificationCannotForwardArt402_1_5⟩ ∧
+       .incompleteNonExitNotificationCannotForwardArt402_1_5, []⟩ ∧
     -- 9. Art. 407(6): post-recovery point-5 external transit placement -> Art. 405(2) report + Art. 405(3) forward
     evalArt407ExportRecovery
       ⟨.exitOfficeExternalTransitArt401_2_a_5, .placedUnderExternalTransitAtExitOfficeArt401_2_a_5,
        some true, some true, some false, some true, some true⟩ =
       ⟨.sendImmediateExternalTransitExportReportArt405_2,
-       .verifyAndForwardExportReportViaDispatchMsArt405_3⟩ := by
+       .verifyAndForwardExportReportViaDispatchMsArt405_3, []⟩ := by
+  decide +kernel
+
+theorem art407_missing_facts_checks :
+    (evalArt407DestinationRecovery
+      ⟨.toFiscalWarehouseArt401_2_a_1, some true, some true, some true, some false,
+       some true, none, some false⟩).missingFacts =
+      [.inputFact "f_dispatch_in_other_member_state" []] ∧
+    (evalArt407ExportRecovery
+      ⟨.exitOfficeExternalTransitArt401_2_a_5, .placedUnderExternalTransitAtExitOfficeArt401_2_a_5,
+       some true, some true, some false, some true, none⟩).missingFacts =
+      [.inputFact "f_export_ms_differs_from_dispatch_ms" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art407

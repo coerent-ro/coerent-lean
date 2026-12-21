@@ -31,6 +31,14 @@ namespace RoFiscal.Articles.Art412_419
 open RoFiscal.Core
 open RoFiscal.Procedure.ProcSanctions
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
+private def firstNonEmpty : List (List FactKey) → List FactKey
+  | [] => []
+  | [] :: rest => firstNonEmpty rest
+  | xs :: _ => xs
+
 /-!
 # Fiscal Code Articles 412, 413, 414, 414^1, 418, and 419 (Titlul VIII — Accize)
 
@@ -144,6 +152,7 @@ structure Art412SuspensiveResult where
   chargeabilityMoment : Art412ChargeabilityMoment
   interAuthorityNotice : Art412InterAuthorityNotice
   refundRemissionStatus : Art412RefundRemissionStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def withinExciseTerm (start : Core.Date) (months : Nat) (day : Day) : Option Bool :=
@@ -153,7 +162,7 @@ private def withinExciseTerm (start : Core.Date) (months : Nat) (day : Day) : Op
 
 private def unresolved412 (status : Art412ResolutionStatus) : Art412SuspensiveResult :=
   ⟨status, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence,
-   .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
+   .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
 
 private def dispatchNotice (dispatchMs actualMs : MemberStateId) : Art412InterAuthorityNotice :=
   if actualMs != dispatchMs then .informDispatchMsAuthorityArt412_3
@@ -167,10 +176,10 @@ private def applyArt412_7LaterActual (f : Art412SuspensiveFacts)
     match detected with
     | some (ms, day) =>
         ⟨.chargeableInDetectionMsPresumedArt412_2, .memberState ms,
-         .detectionMomentArt412_2 day, notice, .notApplicableNoReallocation⟩
+         .detectionMomentArt412_2 day, notice, .notApplicableNoReallocation, []⟩
     | none =>
         ⟨.chargeableInDispatchMsNonArrivalArt412_4, .memberState f.dispatchMs,
-         .movementCommencementArt412_4 f.departure.serial, notice, .notApplicableNoReallocation⟩
+         .movementCommencementArt412_4 f.departure.serial, notice, .notApplicableNoReallocation, []⟩
   if firstDay < f.departure.serial then unresolved412 .invalidDateChronology
   else
     match f.laterActualPlace with
@@ -184,7 +193,7 @@ private def applyArt412_7LaterActual (f : Art412SuspensiveFacts)
           | some true =>
               if actualMs == presumedMs then
                 ⟨.actualPlaceConfirmedSameAsPresumedArt412_7, .memberState actualMs,
-                 .irregularityOccurrenceTimeArt412_1, notice, .notNeededSameMemberState⟩
+                 .irregularityOccurrenceTimeArt412_1, notice, .notNeededSameMemberState, []⟩
               else
                 let refund :=
                   match f.collectionProofInActualMs with
@@ -196,7 +205,7 @@ private def applyArt412_7LaterActual (f : Art412SuspensiveFacts)
                     Art412InterAuthorityNotice.actualMsInformsPriorChargingMsArt412_7
                   else .actualMsInformsChargingMsAndDispatchMsArt412_7
                 ⟨.reallocatedToActualMsWithin3YearsArt412_7, .memberState actualMs,
-                 .irregularityOccurrenceTimeArt412_1, recipients, refund⟩
+                 .irregularityOccurrenceTimeArt412_1, recipients, refund, []⟩
 
 private inductive Art412ProofEffect where
   | presumption
@@ -237,7 +246,7 @@ private def resolveArt412Irregularity (f : Art412SuspensiveFacts) : Art412Suspen
   | .unknown => unresolved412 .needsEvidence
   | .occurredAtKnownMemberState ms =>
       ⟨.chargeableInKnownIrregularityMsArt412_1, .memberState ms, .irregularityOccurrenceTimeArt412_1,
-       dispatchNotice f.dispatchMs ms, .notApplicableNoReallocation⟩
+       dispatchNotice f.dispatchMs ms, .notApplicableNoReallocation, []⟩
   | .detectedAtUnknownOccurrencePlace ms day => applyArt412_7LaterActual f (some (ms, day))
   | .nonArrivalNoIrregularityDetectedInTransit =>
       match art412ProofEffect f with
@@ -247,11 +256,11 @@ private def resolveArt412Irregularity (f : Art412SuspensiveFacts) : Art412Suspen
       | .presumption => applyArt412_7LaterActual f none
       | .completion =>
           ⟨.noIrregularityCompletionProvedArt412_5_6, .noneNoChargeableIrregularity,
-           .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation⟩
+           .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation, []⟩
       | .actualPlace ms byGuarantor =>
           ⟨if byGuarantor then .reallocatedToActualMsViaGuarantorProofArt412_6
            else .reallocatedToActualMsViaSenderProofArt412_5, .memberState ms,
-           .irregularityOccurrenceTimeArt412_1, dispatchNotice f.dispatchMs ms, .notApplicableNoReallocation⟩
+           .irregularityOccurrenceTimeArt412_1, dispatchNotice f.dispatchMs ms, .notApplicableNoReallocation, []⟩
 
 /-- Public evaluator for Fiscal Code Art. 412(1)-(9) and HG 1/2016 Title VIII pts. 3 and 134.
     Enforces Art. 412(8) definition & Art. 340(10)-(11) exclusion, Art. 412(9) cumulative metrology
@@ -259,29 +268,55 @@ private def resolveArt412Irregularity (f : Art412SuspensiveFacts) : Art412Suspen
     Art. 412(3) cross-border notification, Art. 412(5) 4-month sender proof, Art. 412(6) 1-month
     unaware-guarantor term, and Art. 412(7) 3-year reallocation, notice, and refund/remission. -/
 def evalArt412SuspensiveIrregularity (f : Art412SuspensiveFacts) : Art412SuspensiveResult :=
-  match f.eventQualification with
-  | .movementCompletedNormallyArt401_8 =>
-      ⟨.noIrregularityMovementCompletedArt401_8, .noneNoChargeableIrregularity,
-       .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation⟩
-  | .excludedDestructionOrLossArt340_10_11 =>
-      ⟨.excludedDestructionOrLossArt340_10_11, .noneNoChargeableIrregularity,
-       .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation⟩
-  | .incompleteMovementNoArt340_1_aRelease =>
-      ⟨.outsideArt412NoArt340_1_aRelease, .noneNoChargeableIrregularity,
-       .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation⟩
-  | .unknown =>
-      ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence,
-       .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-  | .metrologyDifferenceCandidateArt412_9 =>
-      if f.attributableToMeasuringInstrumentTolerance = some true ∧
-         f.withinHg711_2015AccuracyClass = some true then
-        ⟨.excludedMetrologyToleranceArt412_9, .noneNoChargeableIrregularity,
-         .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation⟩
-      else if f.attributableToMeasuringInstrumentTolerance = some false ∨
-              f.withinHg711_2015AccuracyClass = some false then
-        resolveArt412Irregularity f
-      else unresolved412 .needsEvidence
-  | .incompleteMovementWithArt340_1_aRelease => resolveArt412Irregularity f
+  let res : Art412SuspensiveResult :=
+    match f.eventQualification with
+    | .movementCompletedNormallyArt401_8 =>
+        ⟨.noIrregularityMovementCompletedArt401_8, .noneNoChargeableIrregularity,
+         .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation, []⟩
+    | .excludedDestructionOrLossArt340_10_11 =>
+        ⟨.excludedDestructionOrLossArt340_10_11, .noneNoChargeableIrregularity,
+         .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation, []⟩
+    | .incompleteMovementNoArt340_1_aRelease =>
+        ⟨.outsideArt412NoArt340_1_aRelease, .noneNoChargeableIrregularity,
+         .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation, []⟩
+    | .unknown =>
+        ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence,
+         .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .metrologyDifferenceCandidateArt412_9 =>
+        if f.attributableToMeasuringInstrumentTolerance = some true ∧
+           f.withinHg711_2015AccuracyClass = some true then
+          ⟨.excludedMetrologyToleranceArt412_9, .noneNoChargeableIrregularity,
+           .noneNoChargeableIrregularity, .notApplicableNoIrregularity, .notApplicableNoReallocation, []⟩
+        else if f.attributableToMeasuringInstrumentTolerance = some false ∨
+                f.withinHg711_2015AccuracyClass = some false then
+          resolveArt412Irregularity f
+        else unresolved412 .needsEvidence
+    | .incompleteMovementWithArt340_1_aRelease => resolveArt412Irregularity f
+  { res with
+    missingFacts :=
+      if res.refundRemissionStatus == .needsCollectionProofEvidenceArt412_7 then
+        missingIfNone (.inputFact "f_collection_proof_in_actual_ms" []) f.collectionProofInActualMs
+      else if res.status != .needsEvidence then []
+      else if f.eventQualification == .unknown then [.inputFact "f_event_qualification" []]
+      else if f.eventQualification == .metrologyDifferenceCandidateArt412_9 &&
+              f.attributableToMeasuringInstrumentTolerance != some false &&
+              f.withinHg711_2015AccuracyClass != some false then
+        missingIfNone (.inputFact "f_attributable_to_measuring_instrument_tolerance" []) f.attributableToMeasuringInstrumentTolerance ++
+        missingIfNone (.inputFact "f_within_hg711_2015_accuracy_class" []) f.withinHg711_2015AccuracyClass
+      else if f.scenario == .unknown then [.inputFact "f_scenario" []]
+      else
+        match f.proofSubmission with
+        | .noneSubmitted => []
+        | .senderProofOfCompletionArt401_7 _ acc =>
+            missingIfNone (.inputFact "f_proof_submission_sender_proof_of_completion_art401_7_accepted_by_dispatch_ms" []) acc
+        | .senderProofOfActualPlace _ _ acc =>
+            missingIfNone (.inputFact "f_proof_submission_sender_proof_of_actual_place_accepted_by_dispatch_ms" []) acc
+        | .guarantorProofOfCompletionArt401_7 _ _ unaware acc =>
+            missingIfNone (.inputFact "f_proof_submission_guarantor_proof_of_completion_art401_7_guarantor_had_no_knowledge" []) unaware ++
+            missingIfNone (.inputFact "f_proof_submission_guarantor_proof_of_completion_art401_7_accepted_by_dispatch_ms" []) acc
+        | .guarantorProofOfActualPlace _ _ _ unaware acc =>
+            missingIfNone (.inputFact "f_proof_submission_guarantor_proof_of_actual_place_guarantor_had_no_knowledge" []) unaware ++
+            missingIfNone (.inputFact "f_proof_submission_guarantor_proof_of_actual_place_accepted_by_dispatch_ms" []) acc }
 
 /-! ## 2. Article 413 — Private Individuals (Art. 413(1), (1^1), (2), (2^1), (3), (4), (5)) -/
 
@@ -346,6 +381,7 @@ deriving DecidableEq, Repr
 structure Art413PersonalResult where
   status : Art413DecisionStatus
   guideLimitStatus : Art413GuideLimitResult
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Exact statutory indicative quantity caps under Fiscal Code Art. 413(3)(a)-(b). -/
@@ -372,48 +408,68 @@ private def art413GuideStatus (f : Art413PersonalFacts) : Art413GuideLimitResult
     transport (acknowledging Art. 413(2^1) external AVR/ANAF order), gates Art. 413(2) multifactor
     own-use appraisal, and checks intended consumption in Romania under Art. 413(4). -/
 def evalArt413PrivateIndividualExcise (f : Art413PersonalFacts) : Art413PersonalResult :=
-  if f.sparklingWineMl > f.totalWineMl then
-    ⟨.invalidSparklingExceedsTotalWine, .invalidSparklingExceedsTotalWine⟩
-  else if f.isPhysicalPerson = some false then
-    ⟨.outsideArt413NotPhysicalPersonCheckArt414, .notApplicableAtypicalEnergyOrOutsideScope⟩
-  else if f.acquiredDutyPaidInOtherEuMs = some false then
-    ⟨.outsideArt413NotDutyPaidOtherEuMsCheckArt395_7, .notApplicableAtypicalEnergyOrOutsideScope⟩
-  else if f.isPhysicalPerson = none ∨ f.acquiredDutyPaidInOtherEuMs = none then
-    ⟨.needsEvidence, art413GuideStatus f⟩
-  else
-    -- Art. 413(5): atypical energy transport by OR ON BEHALF OF an individual -> exigible in RO
-    match f.energyTransportMode with
-    | .motorFuelInOtherContainerByOrOnBehalfOfIndividual
-    | .liquidHeatingFuelInOtherContainerByOrOnBehalfOfIndividual =>
-        ⟨.atypicalEnergyChargeableInRomaniaArt413_5, .notApplicableAtypicalEnergyOrOutsideScope⟩
-    | .unknown =>
-        ⟨.needsEvidence, art413GuideStatus f⟩
-    | .liquidHeatingFuelInRoadTankerForEconomicOperator =>
-        ⟨.commercialHeatingFuelTankerCheckArt414, .notApplicableAtypicalEnergyOrOutsideScope⟩
-    | .notEnergyProducts
-    | .motorFuelInVehicleTankOrAdequateCanister =>
-        if f.personallyTransportedByIndividual = some false then
-          ⟨.outsideArt413NotPersonallyTransportedCheckArt414Or417, .notApplicableAtypicalEnergyOrOutsideScope⟩
-        else if f.personallyTransportedByIndividual = none then
-          ⟨.needsEvidence, art413GuideStatus f⟩
+  let res : Art413PersonalResult :=
+    if f.sparklingWineMl > f.totalWineMl then
+      ⟨.invalidSparklingExceedsTotalWine, .invalidSparklingExceedsTotalWine, []⟩
+    else if f.isPhysicalPerson = some false then
+      ⟨.outsideArt413NotPhysicalPersonCheckArt414, .notApplicableAtypicalEnergyOrOutsideScope, []⟩
+    else if f.acquiredDutyPaidInOtherEuMs = some false then
+      ⟨.outsideArt413NotDutyPaidOtherEuMsCheckArt395_7, .notApplicableAtypicalEnergyOrOutsideScope, []⟩
+    else if f.isPhysicalPerson = none ∨ f.acquiredDutyPaidInOtherEuMs = none then
+      ⟨.needsEvidence, art413GuideStatus f, []⟩
+    else
+      -- Art. 413(5): atypical energy transport by OR ON BEHALF OF an individual -> exigible in RO
+      match f.energyTransportMode with
+      | .motorFuelInOtherContainerByOrOnBehalfOfIndividual
+      | .liquidHeatingFuelInOtherContainerByOrOnBehalfOfIndividual =>
+          ⟨.atypicalEnergyChargeableInRomaniaArt413_5, .notApplicableAtypicalEnergyOrOutsideScope, []⟩
+      | .unknown =>
+          ⟨.needsEvidence, art413GuideStatus f, []⟩
+      | .liquidHeatingFuelInRoadTankerForEconomicOperator =>
+          ⟨.commercialHeatingFuelTankerCheckArt414, .notApplicableAtypicalEnergyOrOutsideScope, []⟩
+      | .notEnergyProducts
+      | .motorFuelInVehicleTankOrAdequateCanister =>
+          if f.personallyTransportedByIndividual = some false then
+            ⟨.outsideArt413NotPersonallyTransportedCheckArt414Or417, .notApplicableAtypicalEnergyOrOutsideScope, []⟩
+          else if f.personallyTransportedByIndividual = none then
+            ⟨.needsEvidence, art413GuideStatus f, []⟩
+          else
+            let limStatus := art413GuideStatus f
+            let commercial (status : Art413DecisionStatus) : Art413PersonalResult :=
+              match f.destinedForConsumptionInRomania with
+              | some true => ⟨status, limStatus, []⟩
+              | some false => ⟨.commercialNotForConsumptionInRomaniaCheckDestMs, limStatus, []⟩
+              | none => ⟨.needsEvidence, limStatus, []⟩
+            match f.occasionalStatus with
+            | .unknownNeedsAvrAnafOrderCriteria => ⟨.needsEvidence, limStatus, []⟩
+            | .repetitiveOrSystematic => commercial .commercialRepetitiveOrNonOwnUseChargeableInRo
+            | .occasionalNotRepetitiveOrSystematic =>
+                -- The quantity presumption in (4) expressly concerns occasional transport.
+                if !withinArt413_3IndicativeLimits f then
+                  commercial .commercialExceedsGuideLimitsChargeableInRoArt413_4
+                else match f.ownUseFactorsConfirmedArt413_2 with
+                  | some true => ⟨.exciseDueInAcquisitionMsOnlyArt413_1, limStatus, []⟩
+                  | some false => commercial .commercialRepetitiveOrNonOwnUseChargeableInRo
+                  | none => ⟨.needsEvidence, limStatus, []⟩
+  { res with
+    missingFacts :=
+      if res.status != .needsEvidence then []
+      else
+        let prereqs := firstNonEmpty [
+          missingIfNone (.inputFact "f_is_physical_person" []) f.isPhysicalPerson ++
+          missingIfNone (.inputFact "f_acquired_duty_paid_in_other_eu_ms" []) f.acquiredDutyPaidInOtherEuMs,
+          if f.energyTransportMode == .unknown then [.inputFact "f_energy_transport_mode" []] else [],
+          missingIfNone (.inputFact "f_personally_transported_by_individual" []) f.personallyTransportedByIndividual
+        ]
+        if !prereqs.isEmpty then prereqs
+        else if f.occasionalStatus == .unknownNeedsAvrAnafOrderCriteria then
+          [.inputFact "f_occasional_status" []]
+        else if res.guideLimitStatus == .exceedsOneOrMoreArt413_3Limits ||
+                f.occasionalStatus == .repetitiveOrSystematic ||
+                f.ownUseFactorsConfirmedArt413_2 == some false then
+          missingIfNone (.inputFact "f_destined_for_consumption_in_romania" []) f.destinedForConsumptionInRomania
         else
-          let limStatus := art413GuideStatus f
-          let commercial (status : Art413DecisionStatus) : Art413PersonalResult :=
-            match f.destinedForConsumptionInRomania with
-            | some true => ⟨status, limStatus⟩
-            | some false => ⟨.commercialNotForConsumptionInRomaniaCheckDestMs, limStatus⟩
-            | none => ⟨.needsEvidence, limStatus⟩
-          match f.occasionalStatus with
-          | .unknownNeedsAvrAnafOrderCriteria => ⟨.needsEvidence, limStatus⟩
-          | .repetitiveOrSystematic => commercial .commercialRepetitiveOrNonOwnUseChargeableInRo
-          | .occasionalNotRepetitiveOrSystematic =>
-              -- The quantity presumption in (4) expressly concerns occasional transport.
-              if !withinArt413_3IndicativeLimits f then
-                commercial .commercialExceedsGuideLimitsChargeableInRoArt413_4
-              else match f.ownUseFactorsConfirmedArt413_2 with
-                | some true => ⟨.exciseDueInAcquisitionMsOnlyArt413_1, limStatus⟩
-                | some false => commercial .commercialRepetitiveOrNonOwnUseChargeableInRo
-                | none => ⟨.needsEvidence, limStatus⟩
+          missingIfNone (.inputFact "f_own_use_factors_confirmed_art413_2" []) f.ownUseFactorsConfirmedArt413_2 }
 
 /-! ## 3. Articles 414 & 414^1 — Duty-Paid Commercial Movements & Onboard Exemption -/
 
@@ -502,6 +558,7 @@ structure Art414MovementResult where
   status : Art414MovementStatus
   debtorScope : Art414DebtorScope
   chargeabilityAndRateDate : Art414ChargeabilityAndRateDate
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluate registration and transit breaches only after actual departure and chronology checks. -/
@@ -509,24 +566,24 @@ private def resolveArt414Started (f : Art414MovementFacts) (receipt : Option Day
   if f.certifiedConsignorRegistered = some false ∨ f.certifiedConsigneeRegistered = some false ∨
       f.otherParticipantUnregistered = some true then
     ⟨.routedToArt419IrregularityMissingRegistrationOrEsadOrEvent,
-     .unregisteredParticipantsJointlyLiableArt414s1_2AndArt419, .routedToArt419Irregularity⟩
+     .unregisteredParticipantsJointlyLiableArt414s1_2AndArt419, .routedToArt419Irregularity, []⟩
   else if f.certifiedConsignorRegistered = none ∨ f.certifiedConsigneeRegistered = none ∨
           f.otherParticipantUnregistered = none then
-    ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
+    ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
   else if f.accompaniedByArt416Esad = some false ∨ f.art419IrregularityOccurred = some true ∨
           f.dispatchCommencement = .leftUnnotifiedLocation ∨
           f.receptionCompletion = .receivedAtUnnotifiedLocation then
     ⟨.routedToArt419IrregularityMissingRegistrationOrEsadOrEvent,
-     .art419IrregularityGuarantorAndParticipants, .routedToArt419Irregularity⟩
+     .art419IrregularityGuarantorAndParticipants, .routedToArt419Irregularity, []⟩
   else if f.accompaniedByArt416Esad = none ∨ f.art419IrregularityOccurred = none ∨
           f.receptionCompletion = .unknown then
-    ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
+    ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
   else match receipt with
     | none =>
-        ⟨.inTransitCompliantNotYetExigibleArt414_3_4, .noneExemptOrNotYetExigible, .inTransitNotYetExigible⟩
+        ⟨.inTransitCompliantNotYetExigibleArt414_3_4, .noneExemptOrNotYetExigible, .inTransitNotYetExigible, []⟩
     | some day =>
         ⟨.chargeableCertifiedConsigneeAtDestinationArt414_1_414s1_1, .certifiedConsigneeArt414s1_1,
-         .destinationReceiptDateArt414_5_6 f.destinationMs day⟩
+         .destinationReceiptDateArt414_5_6 f.destinationMs day, []⟩
 
 /-- Public evaluator for Fiscal Code Arts. 414(1)-(6) and 414^1(1)-(3) and HG 1/2016 pts. 135-136.
     Checks Art. 414^1(3) cross-border vessel/aircraft non-sale exemption, Art. 414(2) commercial
@@ -534,46 +591,63 @@ private def resolveArt414Started (f : Art414MovementFacts) (receipt : Option Day
     pre-notified locations, certified consignor/consignee registration & Art. 415(1) e-SAD compliance,
     Art. 414^1(2) unregistered participant liability, and Art. 414(5)-(6) destination rate date. -/
 def evalArt414DutyPaidMovement (f : Art414MovementFacts) : Art414MovementResult :=
-  match f.onboardStatus with
-  | .onboardCrossBorderVesselOrAircraftNotAvailableForSale =>
-      ⟨.exemptOnboardNotAvailableForSaleArt414_1_3, .noneExemptOrNotYetExigible, .exemptOnboardNoChargeability⟩
-  | .unknown =>
-      ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-  | .notOnboardVesselOrAircraft
-  | .onboardCrossBorderVesselOrAircraftAvailableForSale
-  | .onboardDomesticOrNonCrossBorder =>
-      if f.releasedForConsumptionInDispatchMs = some false then
-        ⟨.outsideArt414NotReleasedForConsumptionInOtherMs, .noneExemptOrNotYetExigible, .outsideArt414Scope⟩
+  let res : Art414MovementResult :=
+    match f.onboardStatus with
+    | .onboardCrossBorderVesselOrAircraftNotAvailableForSale =>
+        ⟨.exemptOnboardNotAvailableForSaleArt414_1_3, .noneExemptOrNotYetExigible, .exemptOnboardNoChargeability, []⟩
+    | .unknown =>
+        ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .notOnboardVesselOrAircraft
+    | .onboardCrossBorderVesselOrAircraftAvailableForSale
+    | .onboardDomesticOrNonCrossBorder =>
+        if f.releasedForConsumptionInDispatchMs = some false then
+          ⟨.outsideArt414NotReleasedForConsumptionInOtherMs, .noneExemptOrNotYetExigible, .outsideArt414Scope, []⟩
+        else
+          match f.recipientAndPurpose with
+          | .individualPersonalOwnUseCarriageArt413 =>
+              ⟨.outsideArt414PersonalOwnUseCheckArt413, .noneExemptOrNotYetExigible, .outsideArt414Scope, []⟩
+          | .individualDistanceSaleArt417 =>
+              ⟨.outsideArt414DistanceSaleCheckArt417, .noneExemptOrNotYetExigible, .outsideArt414Scope, []⟩
+          | .unknown =>
+              ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+          | .nonIndividualRecipientCommercialArt414_2
+          | .individualOutsideArt413AndArt417CommercialArt414_2
+          | .ownBusinessUseInDestinationMsArt414_1 =>
+              if f.releasedForConsumptionInDispatchMs = none then
+                ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+              else
+                match f.dispatchCommencement with
+                | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+                | .notYetDeparted =>
+                    match f.receptionCompletion with
+                    | .inTransitNotYetReceived | .unknown =>
+                        ⟨.notYetDepartedNoMovementStartedArt414_3, .noneExemptOrNotYetExigible, .inTransitNotYetExigible, []⟩
+                    | _ => ⟨.invalidReceiptBeforeDeparture, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+                | .leftUnnotifiedLocation => resolveArt414Started f none
+                | .leftCertifiedConsignorPremises depDay | .leftPreNotifiedDispatchMsLocation depDay =>
+                    match f.receptionCompletion with
+                    | .receivedAtCertifiedConsigneePremises recDay
+                    | .receivedAtPreNotifiedDestinationLocation recDay =>
+                        if recDay < depDay then
+                          ⟨.invalidReceiptBeforeDeparture, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+                        else resolveArt414Started f (some recDay)
+                    | _ => resolveArt414Started f none
+  { res with
+    missingFacts :=
+      if res.status != .needsEvidence then []
       else
-        match f.recipientAndPurpose with
-        | .individualPersonalOwnUseCarriageArt413 =>
-            ⟨.outsideArt414PersonalOwnUseCheckArt413, .noneExemptOrNotYetExigible, .outsideArt414Scope⟩
-        | .individualDistanceSaleArt417 =>
-            ⟨.outsideArt414DistanceSaleCheckArt417, .noneExemptOrNotYetExigible, .outsideArt414Scope⟩
-        | .unknown =>
-            ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-        | .nonIndividualRecipientCommercialArt414_2
-        | .individualOutsideArt413AndArt417CommercialArt414_2
-        | .ownBusinessUseInDestinationMsArt414_1 =>
-            if f.releasedForConsumptionInDispatchMs = none then
-              ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-            else
-              match f.dispatchCommencement with
-              | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-              | .notYetDeparted =>
-                  match f.receptionCompletion with
-                  | .inTransitNotYetReceived | .unknown =>
-                      ⟨.notYetDepartedNoMovementStartedArt414_3, .noneExemptOrNotYetExigible, .inTransitNotYetExigible⟩
-                  | _ => ⟨.invalidReceiptBeforeDeparture, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-              | .leftUnnotifiedLocation => resolveArt414Started f none
-              | .leftCertifiedConsignorPremises depDay | .leftPreNotifiedDispatchMsLocation depDay =>
-                  match f.receptionCompletion with
-                  | .receivedAtCertifiedConsigneePremises recDay
-                  | .receivedAtPreNotifiedDestinationLocation recDay =>
-                      if recDay < depDay then
-                        ⟨.invalidReceiptBeforeDeparture, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-                      else resolveArt414Started f (some recDay)
-                  | _ => resolveArt414Started f none
+        firstNonEmpty [
+          if f.onboardStatus == .unknown then [.inputFact "f_onboard_status" []] else [],
+          if f.recipientAndPurpose == .unknown then [.inputFact "f_recipient_and_purpose" []] else [],
+          missingIfNone (.inputFact "f_released_for_consumption_in_dispatch_ms" []) f.releasedForConsumptionInDispatchMs,
+          if f.dispatchCommencement == .unknown then [.inputFact "f_dispatch_commencement" []] else [],
+          if f.receptionCompletion == .unknown then [.inputFact "f_reception_completion" []] else [],
+          missingIfNone (.inputFact "f_certified_consignor_registered" []) f.certifiedConsignorRegistered ++
+          missingIfNone (.inputFact "f_certified_consignee_registered" []) f.certifiedConsigneeRegistered ++
+          missingIfNone (.inputFact "f_other_participant_unregistered" []) f.otherParticipantUnregistered,
+          missingIfNone (.inputFact "f_accompanied_by_art416_esad" []) f.accompaniedByArt416Esad ++
+          missingIfNone (.inputFact "f_art419_irregularity_occurred" []) f.art419IrregularityOccurred
+        ] }
 
 /-! ## 4. Article 414(7) — Origin-State Refund on Intra-EU Delivery of Romanian Duty-Paid Goods -/
 
@@ -618,6 +692,7 @@ deriving DecidableEq, Repr
 structure Art414_7OriginRefundResult where
   status : Art414_7OriginRefundStatus
   proceduralTimeline : Art414_7ProceduralTimeline
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 414(7) and HG 1/2016 Title VIII pts. 136(2) and 122.
@@ -625,33 +700,50 @@ deriving DecidableEq, Repr
     prior customs notice, removal minutes, certified copy 3, provenance, Romanian payment proof, confirmation of
     exigibility & collection, and formal refund request ("la cerere"). -/
 def evalArt414Para7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7OriginRefundResult :=
-  if f.previouslyReleasedForConsumptionInRo = some false then
-    ⟨.notEligibleNotReleasedForConsumptionInRo, .notApplicable⟩
-  else if f.deliveredToOtherEuMs = some false then
-    ⟨.notEligibleNotDeliveredToOtherEuMs, .notApplicable⟩
-  else if f.accompaniedByArt416Esad = some false ∨
-          f.priorTwoWorkingDayCustomsNoticeGiven = some false ∨
-          f.markingStatus = .markedWithoutRemovalMinutes then
-    ⟨.notEligibleMissingEsadOrNoticeOrUnmarkingPt122, .notApplicable⟩
-  else if f.certifiedCopy3SentToTerritorialCustoms = some false ∨
-          f.productOriginDocumentsProvided = some false ∨ f.romanianExcisePaymentProofProvided = some false then
-    ⟨.missingCustomsCopyOrRefundDocumentsPt122, .notApplicable⟩
-  else if f.destinationMsConfirmedChargeabilityAndCollection = some false then
-    ⟨.notEligibleAwaitingDestMsChargeabilityAndCollectionProof, .notApplicable⟩
-  else if f.previouslyReleasedForConsumptionInRo = none ∨
-          f.deliveredToOtherEuMs = none ∨
-          f.accompaniedByArt416Esad = none ∨
-          f.priorTwoWorkingDayCustomsNoticeGiven = none ∨
-          f.markingStatus = .unknown ∨
-          f.certifiedCopy3SentToTerritorialCustoms = none ∨
-          f.productOriginDocumentsProvided = none ∨ f.romanianExcisePaymentProofProvided = none ∨
-          f.destinationMsConfirmedChargeabilityAndCollection = none then
-    ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  else
-    match f.refundRequestFiledWithRoFiscalAuthority with
-    | some true => ⟨.eligibleFor30DayRefundDecisionCpf168, .customsOpinion5WorkingDaysFiscalDecision30DaysCpf168⟩
-    | some false => ⟨.awaitingFormalRefundRequestArt414_7, .customsOpinion5WorkingDaysFiscalDecision30DaysCpf168⟩
-    | none => ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
+  let res : Art414_7OriginRefundResult :=
+    if f.previouslyReleasedForConsumptionInRo = some false then
+      ⟨.notEligibleNotReleasedForConsumptionInRo, .notApplicable, []⟩
+    else if f.deliveredToOtherEuMs = some false then
+      ⟨.notEligibleNotDeliveredToOtherEuMs, .notApplicable, []⟩
+    else if f.accompaniedByArt416Esad = some false ∨
+            f.priorTwoWorkingDayCustomsNoticeGiven = some false ∨
+            f.markingStatus = .markedWithoutRemovalMinutes then
+      ⟨.notEligibleMissingEsadOrNoticeOrUnmarkingPt122, .notApplicable, []⟩
+    else if f.certifiedCopy3SentToTerritorialCustoms = some false ∨
+            f.productOriginDocumentsProvided = some false ∨ f.romanianExcisePaymentProofProvided = some false then
+      ⟨.missingCustomsCopyOrRefundDocumentsPt122, .notApplicable, []⟩
+    else if f.destinationMsConfirmedChargeabilityAndCollection = some false then
+      ⟨.notEligibleAwaitingDestMsChargeabilityAndCollectionProof, .notApplicable, []⟩
+    else if f.previouslyReleasedForConsumptionInRo = none ∨
+            f.deliveredToOtherEuMs = none ∨
+            f.accompaniedByArt416Esad = none ∨
+            f.priorTwoWorkingDayCustomsNoticeGiven = none ∨
+            f.markingStatus = .unknown ∨
+            f.certifiedCopy3SentToTerritorialCustoms = none ∨
+            f.productOriginDocumentsProvided = none ∨ f.romanianExcisePaymentProofProvided = none ∨
+            f.destinationMsConfirmedChargeabilityAndCollection = none then
+      ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+    else
+      match f.refundRequestFiledWithRoFiscalAuthority with
+      | some true => ⟨.eligibleFor30DayRefundDecisionCpf168, .customsOpinion5WorkingDaysFiscalDecision30DaysCpf168, []⟩
+      | some false => ⟨.awaitingFormalRefundRequestArt414_7, .customsOpinion5WorkingDaysFiscalDecision30DaysCpf168, []⟩
+      | none => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+  { res with
+    missingFacts :=
+      if res.status != .needsEvidence then []
+      else
+        firstNonEmpty [
+          missingIfNone (.inputFact "f_previously_released_for_consumption_in_ro" []) f.previouslyReleasedForConsumptionInRo ++
+          missingIfNone (.inputFact "f_delivered_to_other_eu_ms" []) f.deliveredToOtherEuMs ++
+          missingIfNone (.inputFact "f_accompanied_by_art416_esad" []) f.accompaniedByArt416Esad ++
+          missingIfNone (.inputFact "f_prior_two_working_day_customs_notice_given" []) f.priorTwoWorkingDayCustomsNoticeGiven,
+          if f.markingStatus == .unknown then [.inputFact "f_marking_status" []] else [],
+          missingIfNone (.inputFact "f_certified_copy3_sent_to_territorial_customs" []) f.certifiedCopy3SentToTerritorialCustoms ++
+          missingIfNone (.inputFact "f_product_origin_documents_provided" []) f.productOriginDocumentsProvided ++
+          missingIfNone (.inputFact "f_romanian_excise_payment_proof_provided" []) f.romanianExcisePaymentProofProvided ++
+          missingIfNone (.inputFact "f_destination_ms_confirmed_chargeability_and_collection" []) f.destinationMsConfirmedChargeabilityAndCollection,
+          missingIfNone (.inputFact "f_refund_request_filed_with_ro_fiscal_authority" []) f.refundRequestFiledWithRoFiscalAuthority
+        ] }
 
 /-! ## 5. Article 418 — Transit Destruction & Loss Relief (Art. 418(1)-(5), HG pct. 140) -/
 
@@ -744,6 +836,7 @@ structure Art418LossResult where
   chargeabilityStatus : Art418ChargeabilityStatus
   proofAuthority : Art418ProofAuthority
   guaranteeReleaseStatus : Art418GuaranteeReleaseStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def resolveArt418ProofAuthority (locKnown : Option Bool) : Art418ProofAuthority :=
@@ -818,21 +911,56 @@ private def evalArt418Loss (f : Art418LossFacts) : Art418ChargeabilityStatus :=
     Art. 418(3) occurrence-MS vs detection-MS jurisdiction and authority satisfaction, and
     Art. 418(4) full or partial guarantee release for both Art. 414^8(1)(a) and Art. 417(4)(a). -/
 def evalArt418TransitDestructionAndLoss (f : Art418LossFacts) : Art418LossResult :=
-  if f.movementRegime = .otherOutsideArt418_419 ∨
-     f.occurredDuringTransportInOtherMsThanRelease = some false then
-    ⟨.outsideArt418Scope, .notApplicable, .outsideArt418GuaranteeScope⟩
-  else if f.movementRegime = .unknown ∨ f.occurredDuringTransportInOtherMsThanRelease = none then
-    ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-  else
-    let status := evalArt418Loss f
-    let guarantee := match status with
-      | .notExigibleTotalDestructionOrLossArt418_1
-      | .notExigibleNaturalPartialLossWithinThresholdArt418_2
-      | .excessOnlyArt418_2 .. => resolveArt418GuaranteeRelease f
-      | .needsEvidence | .invalidNegativeQuantityOrThreshold | .invalidZeroLossOrInconsistentExtent =>
-          .undeterminedNeedsEvidence
-      | _ => .noGuaranteeReleaseExciseExigible
-    ⟨status, resolveArt418ProofAuthority f.lossLocationKnown, guarantee⟩
+  let res : Art418LossResult :=
+    if f.movementRegime = .otherOutsideArt418_419 ∨
+       f.occurredDuringTransportInOtherMsThanRelease = some false then
+      ⟨.outsideArt418Scope, .notApplicable, .outsideArt418GuaranteeScope, []⟩
+    else if f.movementRegime = .unknown ∨ f.occurredDuringTransportInOtherMsThanRelease = none then
+      ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+    else
+      let status := evalArt418Loss f
+      let guarantee := match status with
+        | .notExigibleTotalDestructionOrLossArt418_1
+        | .notExigibleNaturalPartialLossWithinThresholdArt418_2
+        | .excessOnlyArt418_2 .. => resolveArt418GuaranteeRelease f
+        | .needsEvidence | .invalidNegativeQuantityOrThreshold | .invalidZeroLossOrInconsistentExtent =>
+            .undeterminedNeedsEvidence
+        | _ => .noGuaranteeReleaseExciseExigible
+      ⟨status, resolveArt418ProofAuthority f.lossLocationKnown, guarantee, []⟩
+  { res with
+    missingFacts :=
+      if res.chargeabilityStatus == .needsEvidence then
+        let prereqs := firstNonEmpty [
+          if f.movementRegime == .unknown then [.inputFact "f_movement_regime" []] else [],
+          missingIfNone (.inputFact "f_occurred_during_transport_in_other_ms_than_release" []) f.occurredDuringTransportInOtherMsThanRelease,
+          if f.lossKind == .unknown then [.inputFact "f_loss_kind" []] else []
+        ]
+        if !prereqs.isEmpty then prereqs
+        else if f.lossKind == .totalDestructionOrIrretrievableLossArt418_1 then
+          firstNonEmpty [
+            if f.destructionCauseArt418_1 == .unknown then [.inputFact "f_destruction_cause_art418_1" []] else [],
+            missingIfNone (.inputFact "f_unusable_as_excisable_goods" []) f.unusableAsExcisableGoods ++
+            missingIfNone (.inputFact "f_proof_satisfactory_to_competent_authority" []) f.proofSatisfactoryToCompetentAuthority
+          ]
+        else
+          firstNonEmpty [
+            missingIfNone (.inputFact "f_is_manufactured_tobacco_art354" []) f.isManufacturedTobaccoArt354,
+            missingIfNone (.inputFact "f_common_partial_loss_threshold" []) f.commonPartialLossThreshold,
+            missingIfNone (.inputFact "f_reasonable_grounds_to_suspect_fraud" []) f.reasonableGroundsToSuspectFraud ++
+            missingIfNone (.inputFact "f_reasonable_grounds_to_suspect_irregularity" []) f.reasonableGroundsToSuspectIrregularity,
+            missingIfNone (.inputFact "f_proof_satisfactory_to_competent_authority" []) f.proofSatisfactoryToCompetentAuthority
+          ]
+      else if res.chargeabilityStatus == .invalidNegativeQuantityOrThreshold ||
+              res.chargeabilityStatus == .invalidZeroLossOrInconsistentExtent then []
+      else if res.proofAuthority == .undeterminedNeedsEvidence then
+        missingIfNone (.inputFact "f_loss_location_known" []) f.lossLocationKnown
+      else if res.guaranteeReleaseStatus == .undeterminedNeedsEvidence then
+        firstNonEmpty [
+          if f.guaranteeScope == .unknown then [.inputFact "f_guarantee_scope" []] else [],
+          if f.lossExtent == .unknown then [.inputFact "f_loss_extent" []] else [],
+          missingIfNone (.inputFact "f_supporting_proof_presented_for_guarantee_release" []) f.supportingProofPresentedForGuaranteeRelease
+        ]
+      else [] }
 
 /-! ## 6. Article 419 — Duty-Paid Movement Irregularities (Art. 419(1)-(6), HG pct. 141) -/
 
@@ -909,6 +1037,7 @@ structure Art419IrregularityResult where
   debtorLiability : Art419DebtorLiability
   originRefundStatus : Art419OriginRefundStatus
   destinationGuaranteeRelease : Art419DestGuaranteeRelease
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def resolveArt419Debtors
@@ -940,11 +1069,11 @@ private def resolveArt419OriginAndGuarantee (f : Art419IrregularityFacts) :
 
 private def unresolved419 (status : Art419ResolutionStatus) : Art419IrregularityResult :=
   ⟨status, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence,
-   .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
+   .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
 
 private def noArt419Charge (status : Art419ResolutionStatus) : Art419IrregularityResult :=
   ⟨status, .noneNoChargeableIrregularity, .noneNoChargeableIrregularity,
-   .notApplicableNoChargeableIrregularity, .notApplicableNoChargeableIrregularity⟩
+   .notApplicableNoChargeableIrregularity, .notApplicableNoChargeableIrregularity, []⟩
 
 private def locateArt419Irregularity (f : Art419IrregularityFacts) : Art419IrregularityResult :=
   -- Art. 414^1(2) concerns certified commercial movements. Art. 417(4)(a) has its own registration duty.
@@ -955,10 +1084,10 @@ private def locateArt419Irregularity (f : Art419IrregularityFacts) : Art419Irreg
   match f.location with
   | .unknown => unresolved419 .needsEvidence
   | .knownOccurrenceMs ms =>
-      ⟨.chargeableInKnownIrregularityMsArt419_1, .actualIrregularityMs ms, debtors, refund, guarantee⟩
+      ⟨.chargeableInKnownIrregularityMsArt419_1, .actualIrregularityMs ms, debtors, refund, guarantee, []⟩
   | .detectedUnknownOccurrence detMs later =>
       let presumed : Art419IrregularityResult :=
-        ⟨.chargeableInDetectionMsPresumedArt419_2, .detectedMsPresumed detMs, debtors, refund, guarantee⟩
+        ⟨.chargeableInDetectionMsPresumedArt419_2, .detectedMsPresumed detMs, debtors, refund, guarantee, []⟩
       match later with
       | none => presumed
       | some (idDay, actualMs) =>
@@ -969,7 +1098,7 @@ private def locateArt419Irregularity (f : Art419IrregularityFacts) : Art419Irreg
             | some true =>
                 ⟨if actualMs == detMs then .actualPlaceConfirmedSameAsPresumedArt419_2
                  else .reallocatedToActualMsWithin3YearsOfAcquisitionArt419_2,
-                 .actualIrregularityMs actualMs, debtors, refund, guarantee⟩
+                 .actualIrregularityMs actualMs, debtors, refund, guarantee, []⟩
 
 /-- Public evaluator for Fiscal Code Art. 419(1)-(6) and HG 1/2016 Title VIII pt. 141.
     Enforces Art. 414(1)/417(1) scope, territoriality in another MS than release, Art. 419(5)
@@ -978,22 +1107,59 @@ private def locateArt419Irregularity (f : Art419IrregularityFacts) : Art419Irreg
     window anchored at `acquiredDate`, Art. 419(3) joint and several debtor liability, and
     Art. 419(4) origin-state refund/remission on request + destination-state guarantee release. -/
 def evalArt419DutyPaidIrregularity (f : Art419IrregularityFacts) : Art419IrregularityResult :=
-  if f.movementRegime = .otherOutsideArt418_419 ∨ f.occurredInOtherMsThanRelease = some false then
-    noArt419Charge .outsideArt419ScopeOrSameReleaseMs
-  else if f.movementRegime = .unknown ∨ f.occurredInOtherMsThanRelease = none ∨
-          f.missingRegistrationArt414_1Or417_4_a = none then unresolved419 .needsEvidence
-  else
-    let commercial := f.movementRegime = .commercialDutyPaidArt414_1
-    if f.missingRegistrationArt414_1Or417_4_a = some true ∨
-       (commercial ∧ f.nonComplianceArt415_1Esad = some true) then locateArt419Irregularity f
-    else if commercial ∧ f.nonComplianceArt415_1Esad = none then unresolved419 .needsEvidence
-    else if f.coveredByArt418LossRelief = some true then
-      noArt419Charge .excludedCoveredByArt418LossReliefArt419_5
-    else if f.movementEndedImproperlyOrSegmentUnclosed = some false then
-      noArt419Charge .noIrregularityMovementCompletedProperlyArt419_5
-    else if f.coveredByArt418LossRelief = some false ∧
-            f.movementEndedImproperlyOrSegmentUnclosed = some true then locateArt419Irregularity f
-    else unresolved419 .needsEvidence
+  let res : Art419IrregularityResult :=
+    if f.movementRegime = .otherOutsideArt418_419 ∨ f.occurredInOtherMsThanRelease = some false then
+      noArt419Charge .outsideArt419ScopeOrSameReleaseMs
+    else if f.movementRegime = .unknown ∨ f.occurredInOtherMsThanRelease = none ∨
+            f.missingRegistrationArt414_1Or417_4_a = none then unresolved419 .needsEvidence
+    else
+      let commercial := f.movementRegime = .commercialDutyPaidArt414_1
+      if f.missingRegistrationArt414_1Or417_4_a = some true ∨
+         (commercial ∧ f.nonComplianceArt415_1Esad = some true) then locateArt419Irregularity f
+      else if commercial ∧ f.nonComplianceArt415_1Esad = none then unresolved419 .needsEvidence
+      else if f.coveredByArt418LossRelief = some true then
+        noArt419Charge .excludedCoveredByArt418LossReliefArt419_5
+      else if f.movementEndedImproperlyOrSegmentUnclosed = some false then
+        noArt419Charge .noIrregularityMovementCompletedProperlyArt419_5
+      else if f.coveredByArt418LossRelief = some false ∧
+              f.movementEndedImproperlyOrSegmentUnclosed = some true then locateArt419Irregularity f
+      else unresolved419 .needsEvidence
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        let prereqs := firstNonEmpty [
+          if f.movementRegime == .unknown then [.inputFact "f_movement_regime" []] else [],
+          missingIfNone (.inputFact "f_occurred_in_other_ms_than_release" []) f.occurredInOtherMsThanRelease,
+          missingIfNone (.inputFact "f_missing_registration_art414_1_or417_4_a" []) f.missingRegistrationArt414_1Or417_4_a
+        ]
+        if !prereqs.isEmpty then prereqs
+        else if f.missingRegistrationArt414_1Or417_4_a == some false then
+          let commercial := f.movementRegime == .commercialDutyPaidArt414_1
+          if commercial && f.nonComplianceArt415_1Esad.isNone then
+            [.inputFact "f_non_compliance_art415_1_esad" []]
+          else if !commercial || f.nonComplianceArt415_1Esad == some false then
+            firstNonEmpty [
+              missingIfNone (.inputFact "f_covered_by_art418_loss_relief" []) f.coveredByArt418LossRelief ++
+              missingIfNone (.inputFact "f_movement_ended_improperly_or_segment_unclosed" []) f.movementEndedImproperlyOrSegmentUnclosed,
+              if f.location == .unknown then [.inputFact "f_location" []] else []
+            ]
+          else if f.location == .unknown then [.inputFact "f_location" []] else []
+        else if f.location == .unknown then [.inputFact "f_location" []] else []
+      else if res.status == .invalidDateChronology || res.status == .deadlineOutsideWorkingCalendar then []
+      else if res.debtorLiability == .undeterminedNeedsEvidence then
+        let dm :=
+          missingIfNone (.inputFact "f_has_guarantor_art414_8_or417_4" []) f.hasGuarantorArt414_8Or417_4 ++
+          missingIfNone (.inputFact "f_other_participants_in_irregularity" []) f.otherParticipantsInIrregularity
+        if !dm.isEmpty then dm
+        else [.inputFact "f_has_guarantor_art414_8_or417_4" [], .inputFact "f_other_participants_in_irregularity" []]
+      else if res.destinationGuaranteeRelease == .undeterminedNeedsEvidence && f.hasGuarantorArt414_8Or417_4.isNone then
+        [.inputFact "f_has_guarantor_art414_8_or417_4" []]
+      else if res.originRefundStatus == .undeterminedNeedsEvidence then
+        firstNonEmpty [
+          missingIfNone (.inputFact "f_excise_collected_in_irregularity_ms" []) f.exciseCollectedInIrregularityMs,
+          missingIfNone (.inputFact "f_origin_refund_requested" []) f.originRefundRequested
+        ]
+      else [] }
 
 /-! ## Kernel-Verified Universal Invariants & Concrete Examples -/
 
@@ -1028,7 +1194,7 @@ theorem art412_3_known_cross_border_irregularity_informs_dispatch_ms
     evalArt412SuspensiveIrregularity f =
       ⟨.chargeableInKnownIrregularityMsArt412_1, .memberState irregMs,
        .irregularityOccurrenceTimeArt412_1, .informDispatchMsAuthorityArt412_3,
-       .notApplicableNoReallocation⟩ := by
+       .notApplicableNoReallocation, []⟩ := by
   unfold evalArt412SuspensiveIrregularity
   have hb : (irregMs != f.dispatchMs) = true := bne_iff_ne.mpr hne
   simp [heq, hsc, resolveArt412Irregularity, dispatchNotice, hb]
@@ -1054,7 +1220,7 @@ theorem art413_5_atypical_energy_always_chargeable_in_ro (f : Art413PersonalFact
     (hm : f.energyTransportMode = .motorFuelInOtherContainerByOrOnBehalfOfIndividual ∨
           f.energyTransportMode = .liquidHeatingFuelInOtherContainerByOrOnBehalfOfIndividual) :
     evalArt413PrivateIndividualExcise f =
-      ⟨.atypicalEnergyChargeableInRomaniaArt413_5, .notApplicableAtypicalEnergyOrOutsideScope⟩ := by
+      ⟨.atypicalEnergyChargeableInRomaniaArt413_5, .notApplicableAtypicalEnergyOrOutsideScope, []⟩ := by
   unfold evalArt413PrivateIndividualExcise
   have hnw : ¬(f.sparklingWineMl > f.totalWineMl) := Nat.not_lt.mpr hw
   rcases hm with hm | hm <;> simp [hnw, hp, ha, hm]
@@ -1118,6 +1284,7 @@ theorem art418_partial_loss_never_releases_full_guarantee (f : Art418LossFacts)
       unfold resolveArt418GuaranteeRelease
       repeat' first | split | simp_all
     unfold evalArt418TransitDestructionAndLoss
+    dsimp only
     repeat' first | split | simp [noFull]
 
 /-- Universal invariant (Art. 419(4)): origin-state refund/remission and destination-state guarantee
@@ -1174,7 +1341,7 @@ theorem art412_419_examples :
        some true, some true, some false, some true, some false⟩) =
       ⟨.chargeableCertifiedConsigneeAtDestinationArt414_1_414s1_1,
        .certifiedConsigneeArt414s1_1,
-       .destinationReceiptDateArt414_5_6 642 (ymd 2026 4 5)⟩ ∧
+       .destinationReceiptDateArt414_5_6 642 (ymd 2026 4 5), []⟩ ∧
     -- 5. Art. 414(7) + HG pct. 122: RO duty-paid delivered to other EU MS with all proofs & request -> 30-day CPF 168 refund
     (evalArt414Para7OriginRefund
       ⟨some true, some true, some true, some true, .markedWithCustomsRemovalMinutesPt122_4,
@@ -1186,7 +1353,7 @@ theorem art412_419_examples :
        some false, some true, .art414_8_1_aCommercialGuarantee, .totalMovementLost, some true⟩ =
       ⟨.notExigibleTotalDestructionOrLossArt418_1,
        .detectionMsCompetentAuthorityLocationUnknownArt418_3,
-       .releaseFullGuaranteeArt418_4⟩ ∧
+       .releaseFullGuaranteeArt418_4, []⟩ ∧
     -- 7. Art. 419(2)+(3)+(4): Detected in 348, actual MS 276 found within 3 years of acquisition, collected & requested -> reallocated, joint liability, origin refund & dest guarantee release
     evalArt419DutyPaidIrregularity
       ⟨.commercialDutyPaidArt414_1, some true, some false, some true, some false, some false,
@@ -1196,7 +1363,24 @@ theorem art412_419_examples :
        .actualIrregularityMs 276,
        .jointAndSeveralGuarantorAndParticipantsArt419_3,
        .refundOrRemitInReleaseMsOnRequestArt419_4,
-       .releaseDestinationGuaranteeArt419_4⟩ := by
+       .releaseDestinationGuaranteeArt419_4, []⟩ := by
+  decide +kernel
+
+theorem art412_419_missing_facts_checks :
+    (evalArt412SuspensiveIrregularity
+      ⟨testDateJan10, 40, .incompleteMovementWithArt340_1_aRelease, none, none,
+       .detectedAtUnknownOccurrencePlace 348 (ymd 2026 1 15),
+       .noneSubmitted, some (ymd 2027 5 1, 276), none⟩).missingFacts =
+      [.inputFact "f_collection_proof_in_actual_ms" []] ∧
+    (evalArt413PrivateIndividualExcise
+      ⟨some true, some true, some true, .notEnergyProducts, .unknownNeedsAvrAnafOrderCriteria,
+       none, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩).missingFacts =
+      [.inputFact "f_occasional_status" []] ∧
+    (evalArt419DutyPaidIrregularity
+      ⟨.commercialDutyPaidArt414_1, some true, some false, some true, some false, some false,
+       testDateJan10, .knownOccurrenceMs 276, some false, some false, some true, some true⟩).missingFacts =
+      [.inputFact "f_has_guarantor_art414_8_or417_4" [],
+       .inputFact "f_other_participants_in_irregularity" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art412_419
