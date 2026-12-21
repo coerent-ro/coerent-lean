@@ -11,6 +11,7 @@ import RoFiscal.Corpus.CF.T08
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 import RoFiscal.Articles.Art269_270s1
 import RoFiscal.Articles.Art297_306
 import RoFiscal.Articles.Art307
@@ -2500,6 +2501,41 @@ private def otherEuMemberStateIso2Codes : List String :=
 private def isOtherEuMemberStateIso2 (code : String) : Bool :=
   otherEuMemberStateIso2Codes.contains code
 
+/-- Maximum annual national SME threshold under EU VAT Directive 2006/112/EC Art. 284(1)
+    (`data/processed/eu_vat_directive_2006_112.json`: EUR 85,000 in EUR cents). -/
+private def euDirectiveArt284MaxNationalCeilingEurCents : Nat := 8500000
+
+/-- Absolute maximum current-year SME ceiling including any Art. 288a(1) in-year tolerance
+    under EU VAT Directive 2006/112/EC Art. 288a(1) (`data/processed/eu_vat_directive_2006_112.json`:
+    EUR 100,000 in EUR cents). -/
+private def euDirectiveArt288aMaxCurrentCeilingEurCents : Nat := 10000000
+
+/-- Upper bound on the calendar-year opening RON/EUR rate (ten-thousandths of a RON per EUR)
+    for `Art. 310^1(15)` / Directive Art. 284c turnover consistency. Uses an explicit opening
+    ECB rate when supplied, or the published year-end BNR rate from `Parameters.ExchangeRates`
+    with a realistic FX tolerance band (+10% for published years, +25% for pre-table/projected years). -/
+private def openingEurUpperRateRon4 (calYear : Int) (explicitRateRon4 : Option Nat) : Option Nat :=
+  match explicitRateRon4 with
+  | some r => if r == 0 then none else some r
+  | none =>
+      let closingDay := ymd (calYear - 1) 12 31
+      match RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.on closingDay with
+      | .inForce bnrRon4 _ => some (bnrRon4 * 110 / 100)
+      | _ =>
+          let fallbackRon4 := (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.stepOn closingDay).value
+          some (fallbackRon4 * 125 / 100)
+
+private def roTurnoverExceedsUnion (calYear : Int) (roBani unionEurCents : Nat)
+    (explicitRateRon4 : Option Nat := none) : Bool :=
+  if roBani == 0 then
+    false
+  else if unionEurCents == 0 then
+    true
+  else
+    match openingEurUpperRateRon4 calYear explicitRateRon4 with
+    | none => true
+    | some upperRon4 => decide (roBani * 10000 > (unionEurCents + 1) * upperRon4)
+
 /-- Explicit zero-default input facts for combined `Art. 310^1` / `Art. 310^2` cross-border EU
     small-enterprise eligibility and EX registration verification. -/
 structure EuSmallEnterpriseCrossBorderFacts where
@@ -2520,6 +2556,8 @@ structure EuSmallEnterpriseCrossBorderFacts where
   exValidForHost : Bool
   hostNotificationEffectiveDay : Option Day
   exemptionCeased : Option Bool
+  priorOpeningYearEurRateRon4 : Option Nat := none
+  currentOpeningYearEurRateRon4 : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Combined certified result for `Art. 310^1` / `Art. 310^2` cross-border EU small-enterprise exemption. -/
@@ -2559,9 +2597,12 @@ def evalEuSmallEnterpriseCrossBorder (facts : EuSmallEnterpriseCrossBorderFacts)
             facts.supplyDay facts.exemptionCeased
           match facts.direction with
           | .inboundToRo =>
+              let supplyYear := yearOfDay facts.supplyDay
               if og22EuSmallEnterpriseStartDay ≤ facts.supplyDay &&
-                  ((facts.priorRoBani > 0 && facts.unionTurnover.priorEurCents == 0) ||
-                   (facts.currentRoBani > 0 && facts.unionTurnover.currentEurCents == 0)) then
+                  (roTurnoverExceedsUnion (supplyYear - 1) facts.priorRoBani facts.unionTurnover.priorEurCents
+                      facts.priorOpeningYearEurRateRon4 ||
+                   roTurnoverExceedsUnion supplyYear facts.currentRoBani facts.unionTurnover.currentEurCents
+                      facts.currentOpeningYearEurRateRon4) then
                 .blocked (.conflict 310021 310021)
               else
                 let euCapOpt : Option Nat :=
@@ -2586,7 +2627,10 @@ def evalEuSmallEnterpriseCrossBorder (facts : EuSmallEnterpriseCrossBorderFacts)
                 match facts.hostCurrency with
                 | none => .blocked (.missing [.transitionalAct 310014])
                 | some currency =>
-                    if facts.priorHostCeilingMinor == 0 || facts.currentHostCeilingMinor == 0 then
+                    if facts.priorHostCeilingMinor == 0 || facts.currentHostCeilingMinor == 0 ||
+                        (currency == .eur &&
+                          (facts.priorHostCeilingMinor > euDirectiveArt284MaxNationalCeilingEurCents ||
+                           facts.currentHostCeilingMinor > euDirectiveArt288aMaxCurrentCeilingEurCents)) then
                       .blocked (.conflict 310013 310013)
                     else if (currency == .eur &&
                         (facts.priorHostTurnoverMinor > facts.unionTurnover.priorEurCents ||
@@ -2746,6 +2790,32 @@ theorem vat_residual_combined_operations_verified :
       roDomesticCapBani := some 39500000
       euUnionCapEur := some 100000
     } ∧
+    -- Mathematically impossible positive RO turnover vs EUR 1 Union turnover blocks under opening-rate bound
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      unionTurnover := ⟨100, 100⟩
+      priorRoBani := 30000000
+      currentRoBani := 30000000
+    } = .blocked (.conflict 310021 310021) ∧
+    -- Outbound EUR host ceiling exceeding Directive Art. 284(1) EUR 85,000 max blocks
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := some .eur
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 9000000
+      currentHostCeilingMinor := 9000000
+    } = .blocked (.conflict 310013 310013) ∧
+    -- Outbound EUR host current-year ceiling exceeding Directive Art. 288a(1) EUR 100,000 max blocks
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := some .eur
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 8500000
+      currentHostCeilingMinor := 10500000
+    } = .blocked (.conflict 310013 310013) ∧
     -- Mathematically impossible positive RO turnover with zero Union turnover still blocks
     evalEuSmallEnterpriseCrossBorder { baseInbound with
       unionTurnover := ⟨0, 1000000⟩

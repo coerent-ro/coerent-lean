@@ -6,6 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.OtherActs.VatDirectiveBridge
 
@@ -1355,6 +1356,32 @@ def evalEuSmallEnterpriseHeadroom (facts : EuSmallEnterpriseHeadroomFacts) :
       statutoryMinimumFxRon4 := 46471
     }
 
+/-- Upper bound on the calendar-year opening RON/EUR rate (ten-thousandths of a RON per EUR)
+    for `Art. 310^1(15)` / Directive Art. 284c turnover consistency. Uses an explicit opening
+    ECB rate when supplied, or the published year-end BNR rate from `Parameters.ExchangeRates`
+    with a realistic FX tolerance band (+10% for published years, +25% for pre-table/projected years). -/
+private def openingEurUpperRateRon4 (calYear : Int) (explicitRateRon4 : Option Nat) : Option Nat :=
+  match explicitRateRon4 with
+  | some r => if r == 0 then none else some r
+  | none =>
+      let closingDay := ymd (calYear - 1) 12 31
+      match RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.on closingDay with
+      | .inForce bnrRon4 _ => some (bnrRon4 * 110 / 100)
+      | _ =>
+          let fallbackRon4 := (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.stepOn closingDay).value
+          some (fallbackRon4 * 125 / 100)
+
+private def roTurnoverExceedsUnion (calYear : Int) (roBani unionEurCents : Nat)
+    (explicitRateRon4 : Option Nat := none) : Bool :=
+  if roBani == 0 then
+    false
+  else if unionEurCents == 0 then
+    true
+  else
+    match openingEurUpperRateRon4 calYear explicitRateRon4 with
+    | none => true
+    | some upperRon4 => decide (roBani * 10000 > (unionEurCents + 1) * upperRon4)
+
 /-- Input facts for Art. 310^2 cross-border EU small-enterprise exemption eligibility. -/
 structure CrossBorderSmallEnterpriseFacts where
   evalDay : Day
@@ -1363,6 +1390,8 @@ structure CrossBorderSmallEnterpriseFacts where
   priorYearRoBani : Nat
   currentYearRoBani : Nat
   hasConfirmedExIdentifier : Bool
+  priorOpeningYearEurRateRon4 : Option Nat := none
+  currentOpeningYearEurRateRon4 : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Certified result for Art. 310^2 cross-border EU small-enterprise exemption eligibility. -/
@@ -1379,11 +1408,14 @@ deriving DecidableEq, Repr
     calendar-year opening ECB rate, not the fixed 2018-01-18 ceiling rate), and OG 22/2025 transition. -/
 def evalCrossBorderSmallEnterprise (facts : CrossBorderSmallEnterpriseFacts) :
     Verdict CrossBorderSmallEnterpriseResult :=
+  let evalYear := yearOfDay facts.evalDay
   if facts.evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
     .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
   else if roSmallEnterprise395kEffectiveDay ≤ facts.evalDay &&
-      ((facts.priorYearRoBani > 0 && facts.priorYearUnionEurCents == 0) ||
-       (facts.currentYearRoBani > 0 && facts.currentYearUnionEurCents == 0)) then
+      (roTurnoverExceedsUnion (evalYear - 1) facts.priorYearRoBani facts.priorYearUnionEurCents
+          facts.priorOpeningYearEurRateRon4 ||
+       roTurnoverExceedsUnion evalYear facts.currentYearRoBani facts.currentYearUnionEurCents
+          facts.currentOpeningYearEurRateRon4) then
     .blocked (.conflict 310021 310021)
   else
     (crossBorderSmallEnterpriseVerdict facts.evalDay
@@ -1584,6 +1616,14 @@ theorem cross_border_small_enterprise_verified :
       roThresholdEffectiveDay := ymd 2025 9 1
       hasConfirmedExIdentifier := true
     } ∧
+    evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2026 3 15
+      priorYearUnionEurCents := 100
+      currentYearUnionEurCents := 100
+      priorYearRoBani := 30000000
+      currentYearRoBani := 30000000
+      hasConfirmedExIdentifier := true
+    } = .blocked (.conflict 310021 310021) ∧
     evalCrossBorderSmallEnterprise {
       evalDay := ymd 2025 9 1
       priorYearUnionEurCents := 0
