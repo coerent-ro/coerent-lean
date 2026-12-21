@@ -489,12 +489,12 @@ deriving DecidableEq, Repr
 def evalForeignInterestCredit
     (interestEur : Nat) (treatyRate roRate : Rate) (bnrAvg : BnrRate) : ForeignInterestCreditResult :=
   let fTaxEur : Rat := (interestEur : Rat) * treatyRate.toRat
-  let ronPerEurBani : Rat := (bnrAvg.ron4 : Rat) / 100
-  let grossExact : Rat := (interestEur : Rat) * ronPerEurBani
+  let ronPerEurExactBani : Rat := (bnrAvg.ron4 : Rat) / 100
+  let grossExact : Rat := (interestEur : Rat) * ronPerEurExactBani
   let grossRounded : Bani := roundArt66HalfDownRat grossExact
   let roTaxExact : Rat := grossExact * roRate.toRat
   let roTaxRounded : Bani := roundArt66HalfDownRat roTaxExact
-  let fTaxExact : Rat := fTaxEur * ronPerEurBani
+  let fTaxExact : Rat := fTaxEur * ronPerEurExactBani
   let fTaxRounded : Bani := roundArt66HalfDownRat fTaxExact
   let credit : Bani := minBani fTaxRounded roTaxRounded
   { foreignTaxEur := fTaxEur

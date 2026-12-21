@@ -1546,8 +1546,8 @@ def hasArt302HgRefundThresholdsMet (refundYear : Int) (claimFiledDay : Day)
   let deadline := ymd (refundYear + 1) 9 30
   let periodOk := isFullYearOrYearEndRemainder || decide (3 ≤ claimPeriodMonths && claimPeriodMonths ≤ 12)
   let minEur : Int := if isFullYearOrYearEndRemainder then 50 else 400
-  let minBani : Rat := ((minEur * 100 : Int) : Rat) * ((eurJan2010RateRon4 : Rat) / 10000)
-  decide (claimFiledDay ≤ deadline) && periodOk && decide (requestedVatExactBani ≥ minBani)
+  let minExactBani : Rat := ((minEur * 100 : Int) : Rat) * ((eurJan2010RateRon4 : Rat) / 10000)
+  decide (claimFiledDay ≤ deadline) && periodOk && decide (requestedVatExactBani ≥ minExactBani)
 
 /-- Statutory D300 refund floor (`Art. 303(7)`): `5,000 lei = 500,000 bani` inclusive. -/
 def refundFloorBani303 : Nat := 500000

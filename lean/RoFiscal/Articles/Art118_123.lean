@@ -847,8 +847,8 @@ deriving DecidableEq, Repr
 private def sumUnitsTax (rateNum rateDen : Nat) (unitsLei : List Rat) : Rat × Bani :=
   unitsLei.foldl
     (fun (exAcc, r66Acc) uLei =>
-      let taxBani : Rat := (uLei * 100) * ((rateNum : Rat) / (rateDen : Rat))
-      (exAcc + taxBani, r66Acc + roundArt66HalfDownRat taxBani))
+      let taxExactBani : Rat := (uLei * 100) * ((rateNum : Rat) / (rateDen : Rat))
+      (exAcc + taxExactBani, r66Acc + roundArt66HalfDownRat taxExactBani))
     (0, 0)
 
 /-- Public `Ask RoFiscal` entrypoint: complete post-OUG 128/2024 `Art. 123(1), (1^2), (2), (7), (8)`

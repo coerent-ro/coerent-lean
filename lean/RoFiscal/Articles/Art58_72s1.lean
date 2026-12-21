@@ -1447,9 +1447,9 @@ theorem art66_half_down_spec (b : Nat) :
     Clamps fiscal losses (`netTaxableBani ≤ 0`) to `0` and never truncates `Rate.exactBani` before rounding. -/
 def evalTitleIVTaxRounded (netTaxableBani : Bani) : Verdict Int :=
   let posBase : Bani := max 0 netTaxableBani
-  let exactTaxBani : Rat := incomeTaxRate.exactBani posBase
-  let vArt66 := roundArt66HalfDownRat exactTaxBani
-  let vHalfUp := roundHalfUpRat exactTaxBani
+  let taxExactBani : Rat := incomeTaxRate.exactBani posBase
+  let vArt66 := roundArt66HalfDownRat taxExactBani
+  let vHalfUp := roundHalfUpRat taxExactBani
   (Verdict.ask .roundingScopeArt66 (.value vArt66) (.value vHalfUp)).collapse
 
 /-- The Art. 66 D212 trap vector and exact-Rat regressions (501 bani & 1,234,505 bani). -/

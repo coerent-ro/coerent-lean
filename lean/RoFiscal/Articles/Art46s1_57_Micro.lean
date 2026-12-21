@@ -430,8 +430,8 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
                     let cumNormRat : Rat := ((q : Rat) * (norm : Rat)) / 4
                     let totalFlatRat : Rat := baseExclNormRat + flatNormRat
                     let totalCumRat : Rat := baseExclNormRat + cumNormRat
-                    let ceilingEurBani : Rat := ((ceilingEur * 100 : Nat) : Rat)
-                    let ceilingBaniRat : Rat := ceilingEurBani * rate
+                    let ceilingEurExactBani : Rat := ((ceilingEur * 100 : Nat) : Rat)
+                    let ceilingBaniRat : Rat := ceilingEurExactBani * rate
                     let flatExceeds : Bool := decide (totalFlatRat > ceilingBaniRat)
                     let cumExceeds : Bool := decide (totalCumRat > ceilingBaniRat)
                     let exactTotalOpt : Option Rat :=

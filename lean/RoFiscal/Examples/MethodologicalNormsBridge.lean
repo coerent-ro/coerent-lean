@@ -396,11 +396,11 @@ theorem hg_conflict_01_substantive_witness :
     **`24,300 lei`** (`2,430,000 bani`), proving `normOutput ≠ live2026Output`! -/
 theorem hg_conflict_02_substantive_witness :
     let mwBani : Bani := 405000
-    let normOutputBani : Rat := ((12 * mwBani : Int) : Rat) * ((25 : Rat) / 100) -- 1,215,000 bani (12,150 lei)
-    let live2026OutputBani : Rat := RoFiscal.Articles.Art135_150_Cas.minDueExact mwBani 10000000
-    normOutputBani = 1215000 ∧
-    live2026OutputBani = 2430000 ∧
-    normOutputBani ≠ live2026OutputBani := by
+    let normOutputExactBani : Rat := ((12 * mwBani : Int) : Rat) * ((25 : Rat) / 100) -- 1,215,000 bani (12,150 lei)
+    let liveOutputExactBani : Rat := RoFiscal.Articles.Art135_150_Cas.minDueExact mwBani 10000000
+    normOutputExactBani = 1215000 ∧
+    liveOutputExactBani = 2430000 ∧
+    normOutputExactBani ≠ liveOutputExactBani := by
   decide +kernel
 
 /-- **Substantive Conflict Witness `HG-CONFLICT-03` (`Titlul V | pct. 16` vs live 2026 `Art153_183_Cass`)**:
@@ -413,18 +413,18 @@ theorem hg_conflict_02_substantive_witness :
        yields **`9,720 lei`** (`972,000 bani`) CASS, NOT `4,860 lei` (`486,000 ≠ 972,000`)! -/
 theorem hg_conflict_03_substantive_witness :
     let mwBani : Bani := 405000
-    let normOutputBani : Rat := ((12 * mwBani : Int) : Rat) * ((10 : Rat) / 100) -- 486,000 bani (4,860 lei)
-    let liveBucketAOutputBani : Rat :=
+    let normOutputExactBani : Rat := ((12 * mwBani : Int) : Rat) * ((10 : Rat) / 100) -- 486,000 bani (4,860 lei)
+    let liveBucketAOutputExactBani : Rat :=
       RoFiscal.Articles.Art153_183_Cass.cassRate.exactBani
         (RoFiscal.Articles.Art153_183_Cass.pfaBaseForYear 2026 405000 20000000 false)
-    let liveBucketBOutputBani : Rat :=
+    let liveBucketBOutputExactBani : Rat :=
       RoFiscal.Articles.Art153_183_Cass.cassRate.exactBani
         (RoFiscal.Articles.Art153_183_Cass.bandBase mwBani 10000000)
-    normOutputBani = 486000 ∧
-    liveBucketAOutputBani = 2000000 ∧
-    normOutputBani ≠ liveBucketAOutputBani ∧
-    liveBucketBOutputBani = 972000 ∧
-    normOutputBani ≠ liveBucketBOutputBani := by
+    normOutputExactBani = 486000 ∧
+    liveBucketAOutputExactBani = 2000000 ∧
+    normOutputExactBani ≠ liveBucketAOutputExactBani ∧
+    liveBucketBOutputExactBani = 972000 ∧
+    normOutputExactBani ≠ liveBucketBOutputExactBani := by
   decide +kernel
 
 /-- Kernel theorem: Titlul II | pct. 40^1 -> Art. 27 is `.okAnchoredHistorical` because of its explicit

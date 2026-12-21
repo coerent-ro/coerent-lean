@@ -421,9 +421,9 @@ private def evalArt68s3SingleReceipt (fiscalYear : Nat) (r : Art68s3ReceiptKind)
                       .blocked (.outOfScope scopeIdArt68s3InvalidBnrRate)
                     else
                       -- 1 foreign cent * (rate4 / 10000) RON/FX = (cents * rate4) / 10000 bani
-                      let grossBani : Rat := (((gCents - commCents) * rate4 : Nat) : Rat) / 10000
-                      let commBani : Rat := ((commCents * rate4 : Nat) : Rat) / 10000
-                      .value (grossBani, commBani, 0, 0, 1)
+                      let grossExactBani : Rat := (((gCents - commCents) * rate4 : Nat) : Rat) / 10000
+                      let commExactBani : Rat := ((commCents * rate4 : Nat) : Rat) / 10000
+                      .value (grossExactBani, commExactBani, 0, 0, 1)
   | .excludedArt68_3Receipt amt =>
       .value (0, 0, (amt : Rat), 1, 0)
 
@@ -608,11 +608,11 @@ def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNorm
             .blocked (.outOfScope scopeIdArt69InvalidBnrRate)
           else
             -- 25,000 EUR in bani = 25,000 * 100 * (rate4 / 10000) = (25000 * rate4) / 100 bani
-            let cap25kBani : Rat := ((25000 * rate4 : Nat) : Rat) / 100
-            if cap25kBani < (inp.priorYearGrossBani : Rat) then
-              .value (.mandatoryRealSystemOver25kEurArt69_9, some cap25kBani)
+            let cap25kExactBani : Rat := ((25000 * rate4 : Nat) : Rat) / 100
+            if cap25kExactBani < (inp.priorYearGrossBani : Rat) then
+              .value (.mandatoryRealSystemOver25kEurArt69_9, some cap25kExactBani)
             else
-              .value (.incomeNormArt69, some cap25kBani)
+              .value (.incomeNormArt69, some cap25kExactBani)
   Core.Verdict.bind regimeVerdict fun (regime, capOpt) =>
   Core.Verdict.bind (d212AnnualDueDateVerdict (inp.fiscalYear : Int)) fun dueDay =>
   if regime != .incomeNormArt69 then
