@@ -56,7 +56,7 @@ private def art84Cites : List Cite := [
   { art := 8401, para :=  900, textSha := 0xcf27ea3d3d0d00281301adeaff84cc949e2342533cf6dec40745fc4a332c8556 }  -- Art. 84^1(9)
 ]
 
-theorem art84_gold_cites_fresh :
+theorem art84_cites_fresh :
     art84Cites.length = 20 ∧
     art84Cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     art84Cites.all (fun c =>
@@ -140,7 +140,7 @@ private def pit10RateRat : Rat := (10 : Rat) / 100
 ## 4. Universal Algebraic Invariants
 -/
 
-theorem flatDed20_add_netAfter20 (g : Rat) :
+theorem flatDeduction20_add_netAfter20 (g : Rat) :
     flatDeduction20 g + netAfter20 g = g := by
   unfold flatDeduction20 netAfter20
   rw [Rat.add_comm]
@@ -952,7 +952,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art8
 /-- Verifies `Art. 84(1)-(3^1)` ordinary rental: accrual with tenant-paid landlord expenses,
     FX monthly conversion at BNR annual average rate, co-ownership 1/3 split, category exclusions,
     and missing-evidence states returning `none` instead of `0%`/`No`. -/
-theorem art84_ordinary_rental_regressions :
+theorem art84_ordinary_rental_checks :
     -- (1) FX monthly rent: 500 EUR/mo * 12 mo at 4.9746 RON/EUR = 29,847.60 lei + 1,000 lei tenant-paid landlord repair
     --     = 30,847.60 lei gross -> 20% ded = 6,169.52 lei -> net = 24,678.08 lei -> 10% PIT = 2,467.808 lei -> Art. 66 rounded = 2,468 lei.
     (match evalArt84OrdinaryRentalAnnual {
@@ -1031,7 +1031,7 @@ theorem art84_ordinary_rental_regressions :
 /-- Verifies `Art. 84(4)-(10)` agricultural lease (`arendă`): in-kind valuation via county council
     average prices, `Art. 84(6)` 1st-of-next-month revision switch (before vs on/after July 1),
     `Art. 84(5)` pre-year-start deadline check, and `CPF Art. 155(2)` Nov -> Dec 19 (2025) / Dec 21 (2026). -/
-theorem art84_arenda_regressions :
+theorem art84_agricultural_lease_checks :
     let item : Art84AgriculturalLeaseInKindItem := {
       quantityUnits := 1000
       initialCouncilPriceBani := some 100
@@ -1095,7 +1095,7 @@ theorem art84_arenda_regressions :
     rejected, mixed cash+in-kind stays in withholding, exclusively in-kind & guarantee route to `(8)` D212 + `(9)`
     Form 205 (including leap-year 2028-02-29 & Saturday-rollover 2026-03-02), a payment of 2024 blocked before coverage,
     and November CPF Art. 155(2) Dec 19/21. -/
-theorem art84s1_legal_entity_regressions :
+theorem art84s1_legal_entity_checks :
     -- (1) 2027 EUR-linked payment: 1,000 EUR at 5.0500 RON/EUR on 2027-11-10 (rateDay 2027-11-09)
     --     gross = 5,050 lei -> ded 1,010 -> net 4,040 -> PIT 404 -> net payable 4,646; remit 2027-12-21; Form 205 leap-year 2028-02-29!
     (match evalArt84s1LegalEntityRental {
@@ -1183,7 +1183,7 @@ theorem art84s1_cash_and_annual_rounding :
 
 /-- Verifies `Art. 84(10)` & `Art. 84^1(7)` REF/accounting exemptions vs `Art. 85(7)` / `Art. 68^3(7)`
     revenue-register requirements, the coverage start, and post-2032 holiday guard. -/
-theorem art84_records_and_holiday_guard_regressions :
+theorem art84_records_and_holiday_guard_checks :
     (match evalArt84RentalRecordsAndFiling {
         incomeYear := 2026, arrangement := .ordinaryIndividualTenant, eventDay := none } with
       | .value r =>

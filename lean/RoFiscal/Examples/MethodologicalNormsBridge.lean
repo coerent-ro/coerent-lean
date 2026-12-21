@@ -489,7 +489,7 @@ theorem unnumbered_article_para_ref_detected :
 /-- Regression theorem for Astra D6 (never-operative eliminated paragraph `Art. 45(24)`):
     an active HG 1/2016 reference targeting `Art. 45(24)` (`target := 4500`, `targetPara := 2400`)
     MUST return `.danglingEliminatedParagraph 4500 2400` and NEVER `.ok`! -/
-theorem norme_reg_d6_art45_24_eliminated_rejected :
+theorem methodological_norms_reg_d6_art45_24_eliminated_rejected :
     let r : NormRef :=
       { titleIdx := 2, pointDesig := mkDesig 1, active := true,
         target := 4500, targetPara := 2400, normTextSha := 0 }

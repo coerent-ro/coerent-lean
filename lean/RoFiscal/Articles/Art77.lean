@@ -47,15 +47,15 @@ private def art77_t05_cites : List Cite := [
   { art := 7700, para := 1400, textSha := 0x7ebb7ea538620b9dbd6afc8dfe3ace1632a905333f8047c8e7ba68c19328cea1 }  -- Art. 77(14)
 ]
 
-theorem art77_gold_cites_count :
+theorem art77_cites_count :
     art77_t05_cites.length = 23 := by
   decide +kernel
 
-theorem art77_gold_cites_fresh :
+theorem art77_cites_fresh :
     art77_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
-theorem art77_gold_cites_catches_single_bit_mutation :
+theorem art77_cites_catches_single_bit_mutation :
     Corpus.citeFresh RoFiscal.Generated.CF.T05.tree
       { art := 7700, para := 1000
         textSha := 0x41ae55ce7493bcca888ae2f9947bee821ca8a9639448e699893f7ad1280d1dcb ^^^ 1 } = false := by
@@ -1282,7 +1282,7 @@ private theorem minPosListAux_le_mem (cur : Nat) (ws : List Nat) (lo w : Nat)
 
 /-- Universal `Art. 77(3)` invariant: when multiple national minimum wages are active in the same month,
     `selectLowestMinimumWageBani` returns a value `≤` every active minimum wage in the list. -/
-theorem art77_3_selectLowestMinWage_le_all (ws : List Nat) (lo w : Nat)
+theorem art77_3_selectLowestMinimumWage_le_all (ws : List Nat) (lo w : Nat)
     (h : selectLowestMinimumWageBani ws = .value lo) (hw : w ∈ ws) : lo ≤ w := by
   cases ws with
   | nil => cases hw
@@ -1475,7 +1475,7 @@ theorem art77_2_and_14_invariants (inp : Art77PersonalDeductionFacts) (out : Art
     presence and `Art. 59(7)` exclusion, `HG IV pct. 16(4)` transfer, `HG IV pct. 13(6)-(13)`
     occasional-income timing, institutional minor care, custody, `Art. 77(10)` birthday-month block,
     and `Art. 77(12)-(13)` parent/employer document checks. -/
-theorem art77_gold_regressions :
+theorem art77_checks :
     -- 1. Core.dayToYmd exact on pre-1970, leap-day, and 2026 anchors
     Core.dayToYmd (ymd 1940 3 15) = (1940, 3, 15) ∧
     Core.dayToYmd (ymd 2000 2 29) = (2000, 2, 29) ∧
@@ -1553,7 +1553,7 @@ theorem art77_gold_regressions :
     } = .blocked (.conflict scopeIdArt77ContradictoryOtherEmployerClaim 7713) := by
   decide +kernel
 
-theorem art77_gold_final2_regressions :
+theorem art77_final2_checks :
     -- 11. Same-year December visit (closed or open) never overrides completed April 25 departure in May 2026
     evalPhysicalPresence183Art59_2s1 2026 (ymd 2026 5 15)
       [{ arrivalDay := ymd 2025 10 1, departureDay := some (ymd 2026 4 25) },

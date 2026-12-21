@@ -116,22 +116,22 @@ def titleVI_cites : List Cite := [
   { art := 26400, para :=    0, textSha := 0x4bbb6b011dab08de4ad08940e0ad8813928a413121ae9bf95141a59ca8185606 }  -- Art. 264
 ]
 
-theorem titleVI_gold_cites_count : titleVI_cites.length = 88 := by
+theorem titleVI_cites_count : titleVI_cites.length = 88 := by
   decide +kernel
 
 /-- Legislative CI theorem: EVERY one of the 88 active Titlul VI statutory nodes is live and byte-identical
     (after `normalize_v1`) to `RoFiscal.Generated.CF.T07.tree` from official `legislatie.just.ro`! -/
-theorem titleVI_gold_cites_fresh :
+theorem titleVI_cites_fresh :
     titleVI_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T07.tree) = true := by
   decide +kernel
 
 /-- Negative control: mutating any digest fails `Corpus.citeFresh`. -/
-theorem titleVI_gold_cites_catches_mutation :
+theorem titleVI_cites_catches_mutation :
     Corpus.citeFresh RoFiscal.Generated.CF.T07.tree { art := 22400, para := 400, textSha := 12345 } = false := by
   decide +kernel
 
 /-- Corpus sentinel: `Art. 231(2)` and repealed Cap. III/IV `Arts. 238–254` are confirmed repealed in `T07.tree`. -/
-theorem titleVI_gold_repealed_sentinels :
+theorem titleVI_repealed_sentinels :
     (match RoFiscal.Generated.CF.T07.tree.find 23100 with
      | some a => match a.paras.find 200 with | some p => p.repealed | none => false
      | none => false) = true ∧
@@ -1511,7 +1511,7 @@ theorem buildResult_grossUp_ratio_eq_rate (f : TitleVIFacts) (regime : AppliedRe
 
 /-- Universal DTT most-favorable-rate theorem (`Art. 230(1)`):
     DTT NEVER raises the effective rate above `domRate` (nor above `tr` when applied)! -/
-theorem dtt_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Option Bool)
+theorem treaty_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (reg : AppliedRegime) (eff : Rat)
     (hres : evalTreaty f certValid domReg domRate = .value (reg, eff)) :
     eff ≤ domRate := by
@@ -1549,7 +1549,7 @@ theorem dtt_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Opt
     outside the statutory Title VI treaty-import scopes (`Art. 225(1)` & `Art. 226(1)`),
     when the Romanian payer bears the WHT (`payerBearsTax = true`), `evalTreaty` ALWAYS preserves
     the domestic Title VI rate regardless of any treaty cap or Tax Residency Certificate! -/
-theorem dtt_disallowed_when_payer_bears_tax_universal (f : TitleVIFacts) (certValid : Option Bool)
+theorem treaty_disallowed_when_payer_bears_tax_universal (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (hBear : f.payerBearsTax = true)
     (hNot225_226 : hasStatutoryTreatyRateArt225Or226 f = false) :
     evalTreaty f certValid domReg domRate = .value (domReg, domRate) := by
@@ -1597,7 +1597,7 @@ theorem negative_interest_always_zero_even_antiHaven (f : TitleVIFacts)
 /-- Universal `Art. 224(4)(c)` & `HG 1/2016 pct. 9(1)` theorem (D2 & T6-06):
     a non-negative-interest artificial transaction paid to a non-EOI bank account on an exposed income kind
     ALWAYS triggers the 50% punitive rate, overriding ANY DTT or EU Directive claim! -/
-theorem antiHaven_50pct_overrides_dtt_universal (f : TitleVIFacts)
+theorem antiHaven_50pct_overrides_treaty_universal (f : TitleVIFacts)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hExp : f.incomeKind.eligibleFor50PctAntiHaven = true)
     (hNoEOI : f.paymentAccountHasEOI = some false)
@@ -1656,7 +1656,7 @@ theorem unknown_treaty_terms_blocks_universal (f : TitleVIFacts) (domReg : Appli
 /-- Universal missing-evidence blocking theorem (`Art. 230(2)`):
     unknown Tax Residency Certificate (`none`) when claiming a valid verified DTT cap
     ALWAYS blocks `.missing [fkTaxResidencyCert]`! -/
-theorem unknown_cert_blocks_dtt_universal (f : TitleVIFacts) (domReg : AppliedRegime) (domRate tr : Rat)
+theorem unknown_cert_blocks_treaty_universal (f : TitleVIFacts) (domReg : AppliedRegime) (domRate tr : Rat)
     (hReal : f.isArtificialTxn ≠ some true)
     (hDTT : f.hasTreatyWithRomania = true) (hGross : f.payerBearsTax = false)
     (hCap : f.treatyClaim = .verifiedCap tr) (h0 : 0 ≤ tr) (h1 : tr < 1) :
@@ -1813,7 +1813,7 @@ private def validTestCert : ResidentCertDoc :=
 
 /-- Regression D1 (`HG 1/2016 Titlul VI pct. 18(5)`): payer-borne tax disallows 5% DTT and uses 16% domestic gross-up
     (`8,400 * 16/84 = 1,600` bani, `gross = 10,000`, `tax / (net + tax) = 16%`). -/
-theorem reg_D1_payer_borne_tax_uses_domestic_rate :
+theorem check_D1_payer_borne_tax_uses_domestic_rate :
     let f : TitleVIFacts := {
       incomeKind := .commissionsResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasTreatyWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -1836,7 +1836,7 @@ theorem reg_D1_payer_borne_tax_uses_domestic_rate :
     - Unknown bank-account EOI (`none`) when artificial -> blocks `.missing [fkPaymentAccountEOI]`!
     - Unknown artificiality on non-EOI account -> emits `Verdict.ask (.artificialTransaction 77)`!
     - Non-artificial (`some false`) short-circuits unknown bank-account EOI to 5% DTT! -/
-theorem reg_D2_D3_antiHaven_override_and_missing_eoi_gate :
+theorem check_D2_D3_antiHaven_override_and_missing_eoi_gate :
     let base : TitleVIFacts := {
       txnId := 77, incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson
       residencyZone := .euMemberState, hasTreatyWithRomania := true
@@ -1856,7 +1856,7 @@ theorem reg_D2_D3_antiHaven_override_and_missing_eoi_gate :
 
 /-- Regression D4 (`Art. 224(4)(c^1)`, `HG 1/2016 pct. 10`):
     EU individual gets 10% WITH valid cert, falls back to 16% WITHOUT cert, and blocks `.missing` if cert unknown. -/
-theorem reg_D4_individual_10pct_cert_gate :
+theorem check_D4_individual_10pct_cert_gate :
     let base : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .euMemberState
       hasTreatyWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -1874,7 +1874,7 @@ theorem reg_D4_individual_10pct_cert_gate :
 
 /-- Regression D5 (`OUG 156/2024 Art. LXV` & `Legea 141/2025 Art. VII(1)(h),(2)`):
     2024 before coverage / 2025 10% / 2025 interim 10% / 2026 modified-FY pre-cutoff 10% / 2026 16% transitions. -/
-theorem reg_D5_dividend_multiyear_interim_and_modFY :
+theorem check_D5_dividend_multiyear_interim_and_modFiscalYear :
     let mod25 := mkModifiedFiscalYear 2025 7 1 2026 7 1
     let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let d24 : Core.Date := ⟨2024, 12, 31⟩
@@ -1904,7 +1904,7 @@ theorem reg_D5_dividend_multiyear_interim_and_modFY :
     - Leap-year 2-year holding: `2024-02-01` -> `2026-01-31` (730 days, 1 day short of `2026-02-01`) DENIED (16%),
       while `2024-02-01` -> `2026-02-01` (exact 2-year calendar anniversary) EXEMPT (0%)!
     - Common EU parent (`Art. 258(b)(iii)`): BOTH legs must independently satisfy ≥25% and ≥2 calendar years! -/
-theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
+theorem check_D6_calendar_anniversary_and_two_leg_sister_companies :
     let acq : Core.Date := ⟨2024, 2, 1⟩
     let dayBefore : Core.Date := ⟨2026, 1, 31⟩
     let exactAnniv : Core.Date := ⟨2026, 2, 1⟩
@@ -1937,7 +1937,7 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
 /-- Regression D7 (`Art. 230(2)` & `Art. 230(4)`):
     late certificate presentation withholds 16% at source, refunds `-1100` bani on timely reassessment,
     blocks outside prescription, AND respects exact 60-day calendar carryover in leap & non-leap years! -/
-theorem reg_D7_late_cert_reassessment_and_60day_carryover :
+theorem check_D7_late_cert_reassessment_and_60day_carryover :
     let aug2026 : Core.Date := ⟨2026, 8, 1⟩
     let lateCert : ResidentCertDoc := { validTestCert with presented := aug2026 }
     let f : TitleVIFacts := {
@@ -1970,7 +1970,7 @@ theorem reg_D7_late_cert_reassessment_and_60day_carryover :
     - D10: `TreatyClaim.termsUnknown` with valid cert blocks `.missing [fkTreatyTerms]`!
     - D13: `Art. 229(2)` unknown genuineness emits `Verdict.ask (.artificialTransaction 55)`!
     - D14: `Art. 255(12)` attestation + cert suffices for Cap. V 0% without extra declaration! -/
-theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
+theorem check_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
     let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
     let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let goodIR : InterestRoyaltiesInfo := {
@@ -2041,7 +2041,7 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
     - D12: 0-tax EUR payment short-circuits missing fixing; 100 JPY multi-unit quote & day-mismatch validation work!
     - D15: Exempt unpaid dividend at FY-end returns `.value none` (no tax/due date), non-exempt returns `(tax, Jan 25)`,
       and Cap. II rep office tax + Art. 255(15) 1-year refund deadline work! -/
-theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
+theorem check_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let nextFY : Core.Date := ⟨2027, 1, 1⟩
     let eCapV : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .euMemberState, true, true, some true, true, true⟩
@@ -2086,7 +2086,7 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
 
 /-- Regression on `Art. 223` source routing, `Art. 228` non-taxables, `Art. 229(1)(b),(h),(i)` exemptions,
     and `HG 1/2016 pct. 8` negative interest exclusion! -/
-theorem reg_source_routing_art228_art229_and_negative_interest :
+theorem source_routing_art228_art229_and_negative_interest :
     let sPE : SourceFacts := { kind := .royaltiesResident, payer := .chargedToRomanianPermanentEstablishment, beneficiary := .legalPerson }
     let sForeignArtist : SourceFacts := { kind := .sportsEntertainment, beneficiary := .naturalPerson, payerIsInForeignState := true }
     let sIndivDir : SourceFacts := { kind := .foreignLegalPersonDirector, beneficiary := .naturalPerson }
@@ -2126,7 +2126,7 @@ theorem reg_source_routing_art228_art229_and_negative_interest :
       `16,000` withheld at source, `0` refund on `2026-07-01`, `-16,000` refund on/after `2026-07-02` (`2026-08-01`)!
     - EU Cap. V Interest/Royalties (`≥ 25%`, held since `2024-07-02`, paid `2026-07-01` = 1 day short of 2-yr anniversary):
       `16,000` withheld at source, `0` refund on `2026-07-01`, `-16,000` refund on `2026-08-01`! -/
-theorem reg_T6_01_post_payment_holding_completion_refund :
+theorem check_T6_01_post_payment_holding_completion_refund :
     let held1YrShort : Core.Date := ⟨2025, 7, 2⟩
     let held2YrShort : Core.Date := ⟨2024, 7, 2⟩
     let fDivEU : TitleVIFacts := {
@@ -2175,7 +2175,7 @@ theorem reg_T6_01_post_payment_holding_completion_refund :
     - D207 for 2025 income -> `2026-03-02` (Mon, Feb 28 Sat rolled forward)
     - Representative Office annual deadline 2026 -> `2026-03-02` (Mon, Feb 28 Sat rolled forward)
     - Representative Office annual deadline 2027 -> `2027-03-01` (Mon, Feb 28 Sun rolled forward). -/
-theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
+theorem check_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     let nov2026 : Core.Date := ⟨2026, 11, 10⟩
     let nov2025 : Core.Date := ⟨2025, 11, 10⟩
     let sep2026 : Core.Date := ⟨2026, 9, 15⟩
@@ -2203,7 +2203,7 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     - EU individual independent professions with net `95,000`, `5%` DTT cap, valid cert, and `payerBearsTax = true`:
       applies `5%` under `Art. 226(1)` (`tax = 5,000`, `gross = 100,000`)!
     - Non-`225/226` income (e.g. commissions) with `payerBearsTax = true`: still uses `16%` domestic gross-up per `HG pct. 18(5)`! -/
-theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
+theorem check_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
     let fArt225 : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasTreatyWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -2240,7 +2240,7 @@ theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
     omitting `dividendTiming = none` ALWAYS blocks `.missing [fkDividendTransitionalRule]` instead of
     silently substituting `paymentDate`; explicit `dividendTiming` selects `10%` (2025) and `16%` (2026),
     and a 2024 payment answers `beforeCoverage 2025-01-01`. -/
-theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
+theorem check_T6_04_default_dividend_timing_tracks_paymentDate :
     let d2024 : Core.Date := ⟨2024, 5, 15⟩
     let d2025 : Core.Date := ⟨2025, 5, 15⟩
     let d2026 : Core.Date := ⟨2026, 5, 15⟩
@@ -2282,7 +2282,7 @@ theorem routed_payment_before_coverage_first :
     - `TitleVIFacts.mkStrict` on royalties blocks `.missing [fkPaymentAccountEOI]`.
     - `ParentSubEUInfo.mkStrict` with valid stake/forms/cert/decl emits `.ask (.artificialTransaction 1)` for GAAR.
     - `InterestRoyaltiesInfo.mkStrict` with valid assoc/forms/cert/att/noFraud blocks `.missing [fkArmsLengthSplit]`. -/
-theorem reg_T6_05_strict_constructors_block_and_ask :
+theorem check_T6_05_strict_constructors_block_and_ask :
     let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
     let fStrictRoy := TitleVIFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry testDateJulStart 100000
@@ -2318,7 +2318,7 @@ theorem reg_T6_05_strict_constructors_block_and_ask :
 /-- Regression `T6-06` (`HG 1/2016 pct. 8` negative interest short-circuits BEFORE 50% anti-haven):
     negative interest paid to a non-EOI account on an artificial transaction STILL returns `0` tax
     (`negativeInterestNoIncomeHg_Pct8`), NEVER `50%`! -/
-theorem reg_T6_06_negative_interest_short_circuits_antiHaven_50pct :
+theorem check_T6_06_negative_interest_short_circuits_antiHaven_50pct :
     let f : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some false, isArtificialTxn := some true
@@ -2332,7 +2332,7 @@ theorem reg_T6_06_negative_interest_short_circuits_antiHaven_50pct :
 /-- Regression `T6-07` (`Art. 229(1)(i)` gambling exemption kind guard):
     `.foreignGamblingWithRoPrizePool` NEVER exempts `.royaltiesResident` or `.independentProfessionsInRomania`
     (falls through to `16%`), while exempting qualifying foreign gambling for a natural person. -/
-theorem reg_T6_07_gambling_exemption_kind_guard :
+theorem check_T6_07_gambling_exemption_kind_guard :
     let fRoy : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -2356,7 +2356,7 @@ theorem reg_T6_07_gambling_exemption_kind_guard :
 /-- Regression `T6-08` (`Art. 223(4)` foreign-paid Romanian artist/sportsperson routing):
     `payer := .foreignNoRomanianPermanentEstablishment` routes directly to `.routedToTitleIV` (natural person) or `.routedToTitleII` (legal person)
     without needing `payerIsInForeignState := true`! -/
-theorem reg_T6_08_art223_4_foreign_paid_artist_routing :
+theorem check_T6_08_art223_4_foreign_paid_artist_routing :
     classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPermanentEstablishment, beneficiary := .naturalPerson } =
       .routedToTitleIV ∧
     classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPermanentEstablishment, beneficiary := .legalPerson } =
@@ -2368,7 +2368,7 @@ theorem reg_T6_08_art223_4_foreign_paid_artist_routing :
 /-- Regression `T6-09` (`Art. 230(1)` last sentence — EU equivalent-measures agreement state e.g. Switzerland):
     dividends, interest, and royalties paid to `.equivalentEuAgreementState` block `.missing [fkEuEquivalentAgreementTerms]`
     instead of silently falling through to `16%` domestic WHT! -/
-theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
+theorem check_T6_09_equivalent_eu_agreement_state_blocks :
     let fSwissDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .equivalentEuAgreementState
       hasTreatyWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -2394,7 +2394,7 @@ theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
        `evalUnpaidDividendYearEnd` tests 1-year holding STRICTLY on `2025-12-31` (NOT `2026-02-10`) -> NOT exempt
        at year-end (`100,000` bani due `2026-01-26`); separate post-holding-completion reassessment on `2026-02-10`
        (`HG 1/2016 pct. 15(2)`) refunds `-100,000` bani; a stake acquired `2024-12-31` IS exempt at year-end (`.value none`). -/
-theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
+theorem check_B3_unpaid_dividend_deadline_and_fiscal_year_end_holding :
     let nr : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
@@ -2506,7 +2506,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
       facts give `50%` (`500,000` bani), explicit clean EOI gives `16%` (`160,000` bani), omitted cert
       `formalitiesMet` defaults `false`, omitted `ParentSubEUInfo.isGenuineArrangement` defaults `none`, and
       omitted `InterestRoyaltiesInfo.armsLength` defaults `.splitUnknown`! -/
-theorem reg_audit_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
+theorem check_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
     let nrOmittedTiming : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩

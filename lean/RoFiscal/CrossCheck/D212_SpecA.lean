@@ -418,7 +418,7 @@ def evalD212 (rule : TaxYearRule) (minimumWageSched : MinimumWageSchedule) (pfa 
 /-! ### 6.1 Art. 135^1(3) Jan 1 Minimum Wage Selector Invariance -/
 
 /-- Art. 135^1(3): Mid-year minimum wage increases NEVER alter D212 thresholds or liabilities. -/
-theorem art135_1_3_ignores_midyear_mw (rule : TaxYearRule) (jan1 : Nat)
+theorem art135_1_3_ignores_midyear_minimum_wage (rule : TaxYearRule) (jan1 : Nat)
     (mid1 mid2 : Option Nat) (pfa : PfaYearFacts) (ch : GroupCHFacts) :
     evalD212 rule { jan1Bani := jan1, midYearBani := mid1 } pfa ch =
     evalD212 rule { jan1Bani := jan1, midYearBani := mid2 } pfa ch := by
@@ -640,7 +640,7 @@ theorem art170_4_d_unpaid_dividends_excluded_from_cass (rule : TaxYearRule) (mw 
 
 /-- Universal 12 MW CAS cliff (`Art. 148(1)-(2)`, `Art. 138(a)`):
     For any `mw > 0`, crossing from `12 * mw - 1` to `12 * mw` (1 single ban!) jumps CAS from `0` to `3 * mw`. -/
-theorem cas_cliff_12mw (mw : Nat) (hmw : 0 < mw) :
+theorem cas_cliff_12MinimumWage (mw : Nat) (hmw : 0 < mw) :
     computeCasBase mw ((12 * mw : Int) - 1) false false none = 0 ∧
     casRate.exactBani (computeCasBase mw ((12 * mw : Int) - 1) false false none : Int) = 0 ∧
     computeCasBase mw (12 * mw : Int) false false none = 12 * mw ∧
@@ -655,7 +655,7 @@ theorem cas_cliff_12mw (mw : Nat) (hmw : 0 < mw) :
 
 /-- Universal 24 MW CAS cliff (`Art. 148(2)(b)`, `Art. 138(a)`):
     For any `mw > 0`, crossing from `24 * mw - 1` to `24 * mw` (1 single ban!) jumps CAS from `3 * mw` to `6 * mw`. -/
-theorem cas_cliff_24mw (mw : Nat) (hmw : 0 < mw) :
+theorem cas_cliff_24MinimumWage (mw : Nat) (hmw : 0 < mw) :
     computeCasBase mw ((24 * mw : Int) - 1) false false none = 12 * mw ∧
     casRate.exactBani (computeCasBase mw ((24 * mw : Int) - 1) false false none : Int) = ((3 * mw : Nat) : Rat) ∧
     computeCasBase mw (24 * mw : Int) false false none = 24 * mw ∧
@@ -668,7 +668,7 @@ theorem cas_cliff_24mw (mw : Nat) (hmw : 0 < mw) :
   refine ⟨trivial, by grind, trivial, by grind⟩
 
 /-- Art. 148(4) voluntary CAS opt-in: below 12 MW, electing voluntary CAS sets base to `max chosen (12 * mw)`. -/
-theorem cas_voluntary_below_12mw (mw : Nat) (net : Int) (chosen : Option Nat)
+theorem cas_voluntary_below_12MinimumWage (mw : Nat) (net : Int) (chosen : Option Nat)
     (hlt : net < (12 * mw : Int)) :
     computeCasBase mw net false true chosen = max (chosen.getD 0) (12 * mw) := by
   simp only [computeCasBase, Bool.false_eq_true, ↓reduceIte]
@@ -703,7 +703,7 @@ theorem pfa_cass_capped (rule : TaxYearRule) (mw : Nat) (net : Int) :
 
 /-- Universal 6 MW Bucket B CASS cliff (`Art. 170(2)-(3)`):
     For any `mw > 0`, `6 * mw - 1` yields base `0` (CASS `0`), while `6 * mw` yields base `6 * mw` (CASS `6/10 * mw`). -/
-theorem groupCH_cass_cliff_6mw (mw : Nat) (hmw : 0 < mw) :
+theorem groupCH_cass_cliff_6MinimumWage (mw : Nat) (hmw : 0 < mw) :
     computeGroupCHCassBase mw (((6 * mw : Nat) : Rat) - 1) = 0 ∧
     cassRate.exactBani (computeGroupCHCassBase mw (((6 * mw : Nat) : Rat) - 1) : Int) = 0 ∧
     computeGroupCHCassBase mw ((6 * mw : Nat) : Rat) = 6 * mw ∧
@@ -719,7 +719,7 @@ theorem groupCH_cass_cliff_6mw (mw : Nat) (hmw : 0 < mw) :
 
 /-- Universal 12 MW Bucket B CASS cliff (`Art. 170(3)(a)-(b)`):
     For any `mw > 0`, `12 * mw - 1` yields base `6 * mw` (`6/10 * mw`), while `12 * mw` yields base `12 * mw` (`12/10 * mw`). -/
-theorem groupCH_cass_cliff_12mw (mw : Nat) (hmw : 0 < mw) :
+theorem groupCH_cass_cliff_12MinimumWage (mw : Nat) (hmw : 0 < mw) :
     computeGroupCHCassBase mw (((12 * mw : Nat) : Rat) - 1) = 6 * mw ∧
     cassRate.exactBani (computeGroupCHCassBase mw (((12 * mw : Nat) : Rat) - 1) : Int) =
       ((mw : Int) : Rat) * ((6 : Rat) / 10) ∧
@@ -744,7 +744,7 @@ theorem groupCH_cass_cliff_12mw (mw : Nat) (hmw : 0 < mw) :
 
 /-- Universal 24 MW Bucket B CASS cliff (`Art. 170(3)(b)-(c)`):
     For any `mw > 0`, `24 * mw - 1` yields base `12 * mw` (`12/10 * mw`), while `24 * mw` yields base `24 * mw` (`24/10 * mw`). -/
-theorem groupCH_cass_cliff_24mw (mw : Nat) (hmw : 0 < mw) :
+theorem groupCH_cass_cliff_24MinimumWage (mw : Nat) (hmw : 0 < mw) :
     computeGroupCHCassBase mw (((24 * mw : Nat) : Rat) - 1) = 12 * mw ∧
     cassRate.exactBani (computeGroupCHCassBase mw (((24 * mw : Nat) : Rat) - 1) : Int) =
       ((mw : Int) : Rat) * ((12 : Rat) / 10) ∧
@@ -799,7 +799,7 @@ theorem delta_2026_vs_2025_dividend_withholding (mw : Nat) (ch : GroupCHFacts) :
     1. PFA CASS increases by EXACTLY `+1.2 * mw` (`10% * (72 - 60) * mw`).
     2. Because PFA CASS is deductible against 10% income tax (`Art. 118(2)(b)`), PFA income tax DECREASES by `-0.12 * mw`!
     3. Therefore the NET combined PFA fiscal burden hike is EXACTLY `+1.08 * mw` (90% of the CASS hike)! -/
-theorem delta_2026_vs_2025_pfa_cap_above_72mw (mw : Nat) (hmw : 0 < mw) (pfa : PfaYearFacts)
+theorem delta_2026_vs_2025_pfa_cap_above_72MinimumWage (mw : Nat) (hmw : 0 < mw) (pfa : PfaYearFacts)
     (extraDed : Nat) (gWaive useArt66 : Bool)
     (hnet : (72 * mw : Int) ≤ (pfa.grossRevenueBani : Int) - ((pfa.deductibleExpensesBani + extraDed : Nat) : Int))
     (hloss : pfa.priorLossCarryforwardBani = 0)
@@ -853,7 +853,7 @@ theorem delta_2026_vs_2025_combined_pfa_and_dividends (mw : Nat) (hmw : 0 < mw)
       ((mw : Int) : Rat) * ((108 : Rat) / 100) +
       ((ch.dividendsPaidGrossBani : Int) : Rat) * ((6 : Rat) / 100) +
       ((ch.dividendsDistributedUnpaidGrossBani : Int) : Rat) * ((6 : Rat) / 100) := by
-  have hpfa := delta_2026_vs_2025_pfa_cap_above_72mw mw hmw pfa 0 false useArt66 (by simpa using hnet) hloss hchosen
+  have hpfa := delta_2026_vs_2025_pfa_cap_above_72MinimumWage mw hmw pfa 0 false useArt66 (by simpa using hnet) hloss hchosen
   have hcas_eq : (evalBucketAWithRounding .y2026 mw pfa 0 false useArt66).casExactBani =
                  (evalBucketAWithRounding .y2025 mw pfa 0 false useArt66).casExactBani := rfl
   have hdiv_paid : (evalBucketB .y2026 mw ch).dividendWithholdingPaidExactBani -

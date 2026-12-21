@@ -1082,7 +1082,7 @@ theorem art435_10_unauthorized_raw_tobacco_excise_apr2026 (q : Rat) (hq : ¬ q <
   simp [evalArt435RawTobaccoTradingAndSanction, hr, hq]
 
 /-- Concrete kernel regression checks across all seven Art. 435 evaluators. -/
-theorem art435_kernel_regressions :
+theorem art435_kernel_checks :
     -- 1. Small still-wine producer selling own wine only -> exempt under Art. 435(5)/(5^1)
     (evalArt435WholesaleRetailRegistrationAndExemptions
       { activityKind := .wholesaleAlcoholTobaccoOrListedEnergyWithStorage

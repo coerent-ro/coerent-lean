@@ -1930,7 +1930,7 @@ private theorem rat_pos_of_nat_pos {n : Nat} (hn : 0 < n) : (0 : Rat) < (n : Rat
   exact h1
 
 /-- Theorem 1: Exact citation counts (`4 + 6 + 11 + 14 = 35`) and pairwise unique `(art, para)` keys. -/
-theorem companyPayout_gold_cites_counts_and_unique :
+theorem companyPayout_cites_counts_and_unique :
     companyPayout_cites_T02.length = 4 ∧
     companyPayout_cites_T04.length = 6 ∧
     companyPayout_cites_T05.length = 11 ∧
@@ -1941,7 +1941,7 @@ theorem companyPayout_gold_cites_counts_and_unique :
 
 /-- Theorem 2 (Legislative CI): ALL 35 pinned Fiscal Code nodes across `T02`, `T04`, `T05`, `T06`
     are live and byte-identical (after `normalize_v1`) to the official corpus snapshot. -/
-theorem companyPayout_gold_cites_fresh :
+theorem companyPayout_cites_fresh :
     companyPayout_cites_T02.all (verifyPayoutCite RoFiscal.Generated.CF.T02.tree) = true ∧
     companyPayout_cites_T04.all (verifyPayoutCite RoFiscal.Generated.CF.T04.tree) = true ∧
     companyPayout_cites_T05.all (verifyPayoutCite RoFiscal.Generated.CF.T05.tree) = true ∧
@@ -1951,7 +1951,7 @@ theorem companyPayout_gold_cites_fresh :
 
 /-- Theorem 3 (Negative Control): flipping a single bit (LSB `xor 1`) of ANY of the 35 pinned
     SHA-256 digests immediately fails `verifyCompanyPayoutCite`. -/
-theorem companyPayout_gold_cites_catches_mutation :
+theorem companyPayout_cites_catches_mutation :
     companyPayout_cites.all (fun c => !verifyCompanyPayoutCite { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 

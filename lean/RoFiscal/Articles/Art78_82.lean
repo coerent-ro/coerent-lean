@@ -228,7 +228,7 @@ private def art78_82_t06_cites : List Cite := [
   { art := 14700, para := 1700, textSha := 0x4c6733ea1aa65a7533aaceedd970f545fec4bab228a60d4b0c5e85006533513f }  -- Art. 147(17)
 ]
 
-theorem art78_82_gold_cites_verified :
+theorem art78_82_cites_verified :
     art78_82_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     art78_82_t06_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T06.tree) = true := by
   decide +kernel
@@ -1547,14 +1547,14 @@ theorem art82_3_no_overrun_no_retro_deadline
 -/
 
 -- An excess annual adjustment survives as credit. An absent checklist leaves compliance unverified.
-theorem art78_annual_credit_regression :
+theorem art78_annual_credit_check :
     Core.Verdict.map (fun r => (r.annualSalaryTaxTotalBani, r.annualOverwithheldCreditBani, r.certificateCompliance))
       (evalArt78AnnualTaxAndCertificate ⟨2026, false, [⟨1, 500000, 0, 50000, 0, 80000⟩], true, none⟩) =
       .value (0, 30000, some .unverifiedChecklist) := by
   decide +kernel
 
 -- Offset the excess in January against February before separating tax due and credit.
-theorem art82_period_credit_regression :
+theorem art82_period_credit_check :
     Core.Verdict.map (fun r => (r.taxDueBani, r.excessTaxPaidBani, r.liableParty))
       (evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .internationalBodyRepAuthorizedInRo,
         true, some true, .treatyStayOverrun 183 184 (some (ymd 2026 7 3))
@@ -1622,7 +1622,7 @@ private def refusedCeiClaimAfterMove (qualifyingDocumentation holderMayContribut
     A claim with no supporting document from the account administrator, or of a holder who may no longer
     contribute, deducts nothing after a move too, and the former employer's documents are not asked:
     the tax stays `520 lei`. -/
-theorem art78_cei_deduction_regression :
+theorem art78_cei_deduction_check :
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSingleEmployer none)) = .value 47000 ∧
     evalArt78MonthlyTax (ceiClaimMonth 2026 12 .mainFunctionSingleEmployer none) =
@@ -1680,7 +1680,7 @@ theorem art78_82_first_covered_month :
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-theorem art78_82_gold_regressions :
+theorem art78_82_checks :
     -- 1. Art. 78(2) main job with international SSC (1,000 lei) + state budget contrib (500 lei) + personal deduction (810 lei)
     Core.Verdict.map (fun r => (r.netSalaryIncomeBani, r.monthlyTaxDueBani, r.taxToWithholdAtFinalPayBani))
       (evalArt78MonthlyTax {

@@ -80,12 +80,12 @@ def art219_220s8_cites : List Cite := [
   { art := 22008, para := 700, textSha := 0x6e61a3e67d1bba0ee03057fec4e80300a08ea03bb8c1c107e1119e501847c831 }  -- Art. 220^8(7)
 ]
 
-theorem art219_220s8_gold_cites_fresh :
+theorem art219_220s8_cites_fresh :
     art219_220s8_cites.length = 45 ∧
     art219_220s8_cites.all citeMatchesT06 = true := by
   decide +kernel
 
-theorem art219_220s8_gold_cites_mutation_detected :
+theorem art219_220s8_cites_mutation_detected :
     ({ art := 22006, para := 100, textSha := 0x0 } :: art219_220s8_cites).all citeMatchesT06 = false := by
   decide +kernel
 

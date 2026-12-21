@@ -816,7 +816,7 @@ theorem art308_2_mutually_exclusive_eu_non_eu_conflict (rep : Option Bool) :
 
 -- 8 Kernel Regressions (`decide +kernel`)
 
-theorem reg_art266_3_land_vehicle_ignores_missing_maritime_flag_and_blocks_true :
+theorem art266_3_land_vehicle_ignores_missing_maritime_flag_and_blocks_true :
     (evalArt265To267VatDefinitionsNewMeansAndTerritory
       ⟨.newMeansOfTransportArt266_3 .landMotorVehicle (some true) none
         (some (1500 : Rat)) (some (85 : Rat)) (some (10 : Rat)) (some (4500 : Rat))⟩ =
@@ -827,7 +827,7 @@ theorem reg_art266_3_land_vehicle_ignores_missing_maritime_flag_and_blocks_true 
       .blocked (.conflict 266301 266301)) := by
   decide +kernel
 
-theorem reg_art266_3_fractional_rat_boundaries :
+theorem art266_3_fractional_rat_boundaries :
     -- 7.55m vessel > 7.5m, 7.25 kW car > 7.2 kW, 6.03 months > 6 months with 7000 km -> not new!
     (evalArt265To267VatDefinitionsNewMeansAndTerritory
       ⟨.newMeansOfTransportArt266_3 .vessel (some true) (some false)
@@ -839,13 +839,13 @@ theorem reg_art266_3_fractional_rat_boundaries :
       .value ⟨.notNewMeansOfTransportArt266_3⟩) := by
   decide +kernel
 
-theorem reg_art267_4_b_isle_of_man_conflict :
+theorem art267_4_b_isle_of_man_conflict :
     evalArt265To267VatDefinitionsNewMeansAndTerritory
       ⟨.territorialStatusArt267 .isleOfManAssimilatedUkArt267_4_b⟩ =
       .value ⟨.ukIsleOfManPreBrexitTextVsPostBrexitThirdCountryConflictArt267_4_b⟩ := by
   decide +kernel
 
-theorem reg_art283_1_december_rollover_and_invalid_month_conflict :
+theorem art283_1_december_rollover_and_invalid_month_conflict :
     (evalArt272To274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) 2026 12 none (some true) (some false)⟩ =
       .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2,
@@ -855,20 +855,20 @@ theorem reg_art283_1_december_rollover_and_invalid_month_conflict :
       .blocked (.conflict 28301 28301)) := by
   decide +kernel
 
-theorem reg_art292_2_3_contradiction_blocked :
+theorem art292_2_3_contradiction_blocked :
     evalArt292And292_1DomesticAndPlatformVatExemptions
       ⟨.otherDomesticAndOptionArt292_2_3 (some true) (some true) (some true)⟩ =
       .blocked (.conflict 29201 29201) := by
   decide +kernel
 
-theorem reg_art294_1_1_post_inspection_reverification :
+theorem art294_1_1_post_inspection_reverification :
     evalArt294ExportIcsCertificateCovidAndProstheses
       ⟨.directCertificateForPrivilegedRoBeneficiaryArt294_1_1
         (some true) .obtainedPostInspectionWithinPrescriptionArt294_1_1_c⟩ =
       .value ⟨.regularizeExemptionSubjectToLaw207ReverificationArt294_1_1_c⟩ := by
   decide +kernel
 
-theorem reg_art294_1_exact_two_year_boundary :
+theorem art294_1_exact_two_year_boundary :
     -- 2024-06-15 -> 2026-06-14 is early (<2y); 2026-06-15 is >=2y (no repayment)
     (evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.diplomaticVehicleDisposalArt294_1_1_2 (some true) (some (ymd 2024 6 15))
@@ -880,13 +880,13 @@ theorem reg_art294_1_exact_two_year_boundary :
       .value ⟨.noRepaymentHeldAtLeastTwoYearsArt294_1_1, some 0, some (ymd 2026 6 15)⟩) := by
   decide +kernel
 
-theorem reg_art295_1_e_import_into_ro_vat_warehouse :
+theorem art295_1_e_import_into_ro_vat_warehouse :
     evalArt294s1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.customsOffshoreOrRoVatWarehouseArt295_1 (some false) (some false) (some true) (some false) none none⟩ =
       .value ⟨.exemptInternationalTrafficOrRoVatWarehouseArt295_1, none, none⟩ := by
   decide +kernel
 
-theorem reg_art266_independent_thresholds :
+theorem art266_independent_thresholds :
     evalArt265To267VatDefinitionsNewMeansAndTerritory
       ⟨.newMeansOfTransportArt266_3 .landMotorVehicle (some true) none (some 2000) none (some 1) none⟩ =
       .value ⟨.qualifiesAsNewMeansOfTransportArt266_3⟩ ∧
@@ -901,7 +901,7 @@ theorem art283_unknown_invoice_independent_of_advances (advance : Option Bool) :
       .value ⟨.needsEvidence, none⟩ := by
   rfl
 
-theorem reg_vat_relief_requires_specific_evidence :
+theorem vat_relief_requires_specific_evidence :
     evalArt292And292_1DomesticAndPlatformVatExemptions
       ⟨.publicInterestExemptionArt292_1 .independentCostSharingGroupExactReimbursementArt292_1_q
         (some true) (some false) (some true)⟩ = .value ⟨.noPublicInterestExemptionArt292_1⟩ ∧

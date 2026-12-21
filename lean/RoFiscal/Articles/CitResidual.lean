@@ -247,20 +247,20 @@ def citResidual_cites_T04 : List Cite := [
 def citResidual_cites : List Cite :=
   citResidual_cites_T01 ++ citResidual_cites_T02 ++ citResidual_cites_T04
 
-theorem citResidual_gold_cites_counts :
+theorem citResidual_cites_counts :
     citResidual_cites_T01.length = 23 ∧
     citResidual_cites_T02.length = 144 ∧
     citResidual_cites_T04.length = 14 ∧
     citResidual_cites.length = 181 := by
   decide +kernel
 
-theorem citResidual_gold_cites_unique :
+theorem citResidual_cites_unique :
     uniqueCiteKeys (citResidual_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Legislative CI theorem: EVERY single one of the `181` active Fiscal Code nodes across `T01`,
     `T02`, and `T04` matches `legislatie.just.ro` byte-for-byte after `normalize_v1`. -/
-theorem citResidual_gold_cites_fresh :
+theorem citResidual_cites_fresh :
     citResidual_cites_T01.all (Corpus.citeFresh RoFiscal.Generated.CF.T01.tree) = true ∧
     citResidual_cites_T02.all (Corpus.citeFresh RoFiscal.Generated.CF.T02.tree) = true ∧
     citResidual_cites_T04.all (Corpus.citeFresh RoFiscal.Generated.CF.T04.tree) = true ∧
@@ -269,12 +269,12 @@ theorem citResidual_gold_cites_fresh :
 
 /-- Exhaustive single-bit mutation test: flipping the least-significant bit of ANY of the `181`
     pinned SHA-256 digests immediately causes `verifyLaneLCite` to reject it! -/
-theorem citResidual_gold_cites_catches_mutation :
+theorem citResidual_cites_catches_mutation :
     citResidual_cites.all (fun c => !verifyLaneLCite { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
 /-- Companion acts (`Corpus.BatchAProvenance` + `Corpus.BatchCProvenance`) and repealed/eliminated corpus sentinels. -/
-theorem citResidual_gold_companion_acts_and_sentinels :
+theorem citResidual_companion_acts_and_sentinels :
     (findBatchCSuppActPin "legea_213_2026").map (·.rawSha256) =
       some 0x5b88a37c04613afb8726f021fd2c893443e3a75c9b278f7922b4a91cd870239f ∧
     (findBatchCSuppActPin "omf_987_2026").map (·.rawSha256) =
@@ -2400,18 +2400,18 @@ def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionActi
 -/
 
 /-- Universal `Art. 8(7)` irrelevance theorem: corporate control alone never alters `evalPermanentEstablishmentStatus`. -/
-theorem gold_art8s7_control_irrelevant (inp : PermanentEstablishmentFacts) (b : Bool) :
+theorem art8s7_control_irrelevant (inp : PermanentEstablishmentFacts) (b : Bool) :
     evalPermanentEstablishmentStatus { inp with controlRelationWithResident := b } = evalPermanentEstablishmentStatus inp := rfl
 
 /-- Universal `Art. 8(4)` override theorem (**D1**): a construction site covered by `Art. 8(4)`
     NEVER creates a construction-site PE regardless of duration! -/
-theorem gold_D1_art8s4_construction_excluded (main : DateSpan) (linked : List DateSpan) :
+theorem check_D1_art8s4_construction_excluded (main : DateSpan) (linked : List DateSpan) :
     evalConstructionPermanentEstablishment { main := main, linked := linked, excludedByArt8_4 := true } = .value false := rfl
 
 /-- Universal `Legea 213/2026` temporal gate theorem (**D3**, **U7**, **U8**): for any valid covered date `d`,
     a dependent agent playing the principal role without formal signing authority creates NO PE
     before `2027-01-01` and ALWAYS creates `dependentAgentPrincipalRolePermanentEstablishment2027` from `2027-01-01` onward. -/
-theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = true)
+theorem check_D3_law213_temporal_gate (d : Core.Date) (hd : CDate.valid d = true)
     (hcov : profitTaxCoveredFrom ≤ d.serial) (sc : AgentContractScope) (hsc : sc ≠ .none) :
     let ag : PermanentEstablishmentAgentFacts :=
       { actsInRomaniaForNonresident := true
@@ -2449,7 +2449,7 @@ theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = tru
     - `Art. 18` 5% floor applies strictly to `taxableSpecialActivityIncome` (`citSpecial`), never over-flooring ordinary revenue;
     - `citDue = citOrdinary + citSpecial`;
     - Zero taxable other income always yields zero CIT due (`U21`). -/
-theorem gold_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : NonprofitResult)
+theorem check_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : NonprofitResult)
     (h : evalNonprofitArt15 inp = .value r) :
     r.exemptOtherIncome + r.taxableOtherIncome = inp.otherIncome ∧
     r.taxableOrdinaryIncome + r.taxableSpecialActivityIncome = r.taxableOtherIncome ∧
@@ -2580,7 +2580,7 @@ theorem gold_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : Nonpr
     - `objectivesAchieved` never changes `evalRdProject`;
     - Across ANY multi-project & fiscal-group portfolio, `creditUsed + creditExcessRefundable = grossCredit`
       and `0 ≤ creditExcessRefundable`! -/
-theorem gold_art20s1_rd_credit_conservation (fy : Nat) (choice : RdChoice) (p : RdProjectFacts)
+theorem art20s1_rd_credit_conservation (fy : Nat) (choice : RdChoice) (p : RdProjectFacts)
     (ps : List RdProjectFacts) (grp : List Rat) (target : RdCreditTarget) (b : Bool) :
     evalRdProject fy choice { p with objectivesAchieved := b } target =
       evalRdProject fy choice p target ∧
@@ -2617,7 +2617,7 @@ theorem gold_art20s1_rd_credit_conservation (fy : Nat) (choice : RdChoice) (p : 
               | bothArt20AndArt20s1 => simp at hr
 
 /-- Universal `recoverFifoWith` boundedness theorem: recovered loss is always in `[0, room]`. -/
-theorem gold_recoverFifoWith_bounded (usable : LossVintage → Bool) (vs : List LossVintage) :
+theorem recoverFifoWith_bounded (usable : LossVintage → Bool) (vs : List LossVintage) :
     ∀ room : Rat, 0 ≤ room →
       0 ≤ (recoverFifoWith usable room vs).1 ∧ (recoverFifoWith usable room vs).1 ≤ room := by
   induction vs with
@@ -2635,7 +2635,7 @@ theorem gold_recoverFifoWith_bounded (usable : LossVintage → Bool) (vs : List 
 
 /-- Universal `Art. 31(1),(6),(7),(8)` 70% cap theorem: recovered losses never exceed `70%` of taxable profit
     in either a regular fiscal year or a collapsed liquidation period (**U18**). -/
-theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List LossVintage)
+theorem art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List LossVintage)
     (r : Rat × List LossVintage) (h : evalArt31LossRecoveryInPeriod period prof vs = .value r) :
     0 ≤ r.1 ∧ r.1 ≤ 7 / 10 * RatUtil.clampNonneg prof := by
   unfold evalArt31LossRecoveryInPeriod at h
@@ -2650,7 +2650,7 @@ theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List L
             simp only [Verdict.value.injEq] at h
             subst h
             have hp : 0 ≤ RatUtil.clampNonneg prof := by unfold RatUtil.clampNonneg; split <;> grind
-            exact gold_recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg prof) (by grind)
+            exact recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg prof) (by grind)
         | liquidationCollapsed openY closeY =>
             simp only at h
             split at h
@@ -2658,14 +2658,14 @@ theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List L
             · simp only [Verdict.value.injEq] at h
               subst h
               have hp : 0 ≤ RatUtil.clampNonneg prof := by unfold RatUtil.clampNonneg; split <;> grind
-              exact gold_recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg prof) (by grind)
+              exact recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg prof) (by grind)
 
 /-- Universal `Art. 40` foreign PE ring-fencing & scope theorem (**D9**, **B5**):
     - In-scope ring-fenced results always have `isForeignPermanentEstablishmentLossRingFenced s = true`, domestic RO offset `0`,
       and `samePe ∈ [0, pos(inc)]`;
     - Out-of-scope EU/EFTA+DTT states leave loss vintages strictly untouched (`.notRingFencedUseArt31 vs`);
     - Same-year losses (`v.year = y`) are universally excluded (`art40LossUsable ⟨y, amt⟩ y = false`). -/
-theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPermanentEstablishmentFacts) (y : Nat) (inc : Rat)
+theorem check_D9_art40_ring_fenced_invariants (s : ForeignPermanentEstablishmentFacts) (y : Nat) (inc : Rat)
     (vs : List LossVintage) :
     (∀ samePe domRo rem,
       evalArt40RingFencedRecovery s y inc vs = .value (.ringFenced samePe domRo rem) →
@@ -2692,14 +2692,14 @@ theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPermanentEstablishmentF
             rcases h with ⟨hsame, hdom, _⟩
             subst hsame; subst hdom
             have hi : 0 ≤ RatUtil.clampNonneg inc := by unfold RatUtil.clampNonneg; split <;> grind
-            exact ⟨hrfTrue, rfl, gold_recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg inc) (by grind)⟩
+            exact ⟨hrfTrue, rfl, recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg inc) (by grind)⟩
   · intro hy hrf hasc hnonneg
     simp [evalArt40RingFencedRecovery, Nat.not_lt.mpr hy, hrf, hasc, hnonneg]
   · intro amt
     simp [art40LossUsable]
 
 /-- Universal `Art. 40^6(1)` double-deduction conservation theorem: `disallowed + allowed = pos(duplicated)`. -/
-theorem gold_art40s6_double_ded_conservation (otherDed : Bool) (dup dualInc : Rat) :
+theorem art40s6_double_deduction_conservation (otherDed : Bool) (dup dualInc : Rat) :
     ∃ dis all, evalArt40s6DoubleDeduction (some otherDed) dup dualInc = .value (dis, all) ∧
       dis + all = RatUtil.clampNonneg dup ∧ 0 ≤ dis := by
   cases otherDed with
@@ -2712,18 +2712,18 @@ theorem gold_art40s6_double_ded_conservation (otherDed : Bool) (dup dualInc : Ra
 
 /-- Universal `Art. 40^8` dual-residence scope theorem (**D10**): if NOT deductible in both
     jurisdictions, Romania NEVER denies the deduction, even under an EU DTT tie-breaker! -/
-theorem gold_D10_art40s8_no_denial_without_double_ded (dual eu : Bool)
+theorem check_D10_art40s8_no_denial_without_double_deduction (dual eu : Bool)
     (tie off : Option Bool) (amt : Rat) :
     evalArt40s8DualResidence dual false eu tie off amt = .value 0 := by
   simp [evalArt40s8DualResidence]
 
 /-- Universal `Art. 45(21^1)` retention cap theorem (**D14**): retention never exceeds 60 months (5 years). -/
-theorem gold_D14_art45s21s1_cap_60 (life : Nat) : imcaAssetRetentionMonths life ≤ 60 := by
+theorem check_D14_art45s21s1_cap_60 (life : Nat) : imcaAssetRetentionMonths life ≤ 60 := by
   unfold imcaAssetRetentionMonths RatUtil.minRat
   split <;> grind
 
 /-- Universal `Art. 46` bank IFRS 3-tranche conservation theorem: the 3 equal tranches sum to `pos(debit)`. -/
-theorem gold_art46_tranches_sum (debit : Rat) :
+theorem art46_tranches_sum (debit : Rat) :
     (evalBankIfrsDebitTranches debit).foldl (· + ·) 0 = RatUtil.clampNonneg debit := by
   simp [evalBankIfrsDebitTranches]
   grind
@@ -2734,7 +2734,7 @@ theorem gold_art46_tranches_sum (debit : Rat) :
       other arrears (`some false`) unconditionally short-circuit to `.value 0`;
     - Omitted returns covered by a qualifying ANAF tax assessment (`some false, some true`) satisfy
       lit. a) and grant the exact 3% bonification when timely payment and zero arrears hold! -/
-theorem gold_D15_bonus_disqualifier_short_circuits (p : BonusPayerProfile) (c1 c2 c3 : Option Bool) :
+theorem check_D15_bonus_disqualifier_short_circuits (p : BonusPayerProfile) (c1 c2 c3 : Option Bool) :
     evalBonus3Pct 2025 p ⟨some false, some false, c1, c2⟩ none = .value 0 ∧
     evalBonus3Pct 2025 p ⟨c1, c2, some false, c3⟩ none = .value 0 ∧
     evalBonus3Pct 2025 p ⟨c1, c2, c3, some false⟩ none = .value 0 ∧
@@ -2755,7 +2755,7 @@ theorem gold_D15_bonus_disqualifier_short_circuits (p : BonusPayerProfile) (c1 c
 
 /-- Universal `OUG 8/2026 Art. 7(6)(a)` & `OMF 5/2026 pct. 8^1(a)` downward revision conservation theorem (**B6**, **U1**):
     whenever downward modification fires, `newBonus + clawback = grantedBonus` and `0 ≤ clawback`! -/
-theorem gold_bonus_downward_revision_conservation (inp : BonusRevisionFacts) (newB claw : Rat)
+theorem bonus_downward_revision_conservation (inp : BonusRevisionFacts) (newB claw : Rat)
     (h : evalBonusPostDecision inp = .value (.modifyDownward newB claw)) :
     newB + claw = inp.grantedBonus ∧ 0 ≤ claw := by
   unfold evalBonusPostDecision at h
@@ -2816,7 +2816,7 @@ theorem gold_bonus_downward_revision_conservation (inp : BonusRevisionFacts) (ne
 -/
 
 /-- Kernel-checked verification of adjudicated divergences `D1`–`D6` (Title I & Arts. 15–16). -/
-theorem gold_adjudications_D1_to_D6 :
+theorem adjudications_D1_to_D6 :
     -- D1: Art. 8(4) overrides Art. 8(3) construction site
     evalConstructionPermanentEstablishment ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 31⟩⟩, [], true⟩ = .value false ∧
     -- D2 + U8: Exact Gregorian linked-contract duration + bounded 31 Aug month-end seam
@@ -2839,7 +2839,7 @@ theorem gold_adjudications_D1_to_D6 :
   decide +kernel
 
 /-- Kernel-checked verification of adjudicated divergences `D7`–`D12` (Arts. 20–42). -/
-theorem gold_adjudications_D7_to_D12 :
+theorem adjudications_D7_to_D12 :
     -- D7 + U2: Art. 20(2) state-aid compliance enforced + Art. 20^1(4)(b) IMCA credit in FY2026
     (match evalRdProject 2026 .extraDeduction50PctArt20
         ⟨.applied, some true, some false, some true, some true, true, 400⟩
@@ -2882,7 +2882,7 @@ theorem gold_adjudications_D7_to_D12 :
   decide +kernel
 
 /-- Kernel-checked verification of adjudicated divergences `D13`–`D16` (Arts. 43, 45 & 3% Bonification). -/
-theorem gold_adjudications_D13_to_D16 :
+theorem adjudications_D13_to_D16 :
     -- D13 + B2: Art. 43(3) unpaid exempt at year-end -> noJan25TaxDeferredToPayment + 2025 interim 10%
     evalDividendWithholding ⟨1000, ⟨2026, 4, 20⟩, ⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, none, none,
         some ⟨⟨true, true⟩, ⟨true, true⟩, ⟨15, ⟨2020, 1, 1⟩⟩, false⟩, none⟩ =
@@ -2906,7 +2906,7 @@ theorem gold_adjudications_D13_to_D16 :
 
 /-- Kernel-checked closure theorem proving ALL 6 blockers (`B1`–`B6`) and ALL 21 bugs (`U1`–`U21`)
     from `audit_lane_l_astra63.md` plus positive/negative controls! -/
-theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
+theorem check_B1_to_B6_and_U1_to_U21_closed :
     let snap5 : DividendSnapshot := ⟨⟨true, true⟩, ⟨true, true⟩, ⟨5, ⟨2026, 2, 1⟩⟩, false⟩
     let snap10 : DividendSnapshot := ⟨⟨true, true⟩, ⟨true, true⟩, ⟨10, ⟨2026, 2, 1⟩⟩, false⟩
     let snap10Old : DividendSnapshot := ⟨⟨true, true⟩, ⟨true, true⟩, ⟨10, ⟨2025, 1, 1⟩⟩, false⟩
@@ -3112,7 +3112,7 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
 
 /-- Kernel-checked closure theorem proving ALL 3 blockers (`V01`–`V03`) and ALL 8 bugs (`V04`–`V11`)
     from `recheck_lane_l_astra63_v2.md` plus positive/negative controls! -/
-theorem gold_recheck_astra63_V01_to_V11_closed :
+theorem recheck_case01_to_case11_closed :
     let stubLoss : PrepaymentFacts :=
       ⟨2026, 1, .annualWithAccountingProfitQ1ToQ3, false, false, some 0, 0, 0, none, some 1000, true, 1⟩
     let newCo : PriorYearFacts := ⟨true, false, false, false, false, none, false, false⟩
@@ -3231,7 +3231,7 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
       period is answered by the law of its closure year;
     - `BUG 3`: negative loss vintages block with `.blocked (.conflict 3101 3107)` in both period modes,
       while zero-amount vintages still succeed. -/
-theorem gold_audit_merged_bug2_bug3_art31_closed :
+theorem merged_bug2_bug3_art31_closed :
     evalArt31LossRecovery 2023 1000 [⟨2022, 500⟩] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2022 2023) 1000 [⟨2021, 500⟩] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -3255,7 +3255,7 @@ theorem gold_audit_merged_bug2_bug3_art31_closed :
       before FIFO with `.blocked (.conflict 4000 101)`;
     - Non-negative (including zero-amount) vintages recover cleanly under Art. 40's 5-year rule;
     - A 2023 recovery is before coverage. -/
-theorem gold_audit_merged_v2_art40_negative_loss_closed :
+theorem merged_case2_art40_negative_loss_closed :
     evalForeignPermanentEstablishmentLoss ⟨false, false, false⟩ 2026 1000 [⟨2024, -1⟩, ⟨2025, 200⟩] =
       .blocked (.conflict 4000 101) ∧
     evalArt40RingFencedRecovery ⟨false, false, false⟩ 2026 1000 [⟨2024, -1⟩, ⟨2025, 200⟩] =

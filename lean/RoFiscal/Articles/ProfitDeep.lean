@@ -186,19 +186,19 @@ def citeMatchesT02 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 /-- Exact pinned citation count (`130 >= 127` active Title II nodes). -/
-theorem profitDeep_gold_cites_count :
+theorem profitDeep_cites_count :
     profitDeep_cites.length = 130 ∧ 127 ≤ profitDeep_cites.length := by
   decide +kernel
 
 /-- Legislative CI theorem: EVERY one of the 130 pinned Title II statutory nodes is active and
     byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T02.tree`. -/
-theorem profitDeep_gold_cites_fresh :
+theorem profitDeep_cites_fresh :
     profitDeep_cites.all citeMatchesT02 = true := by
   decide +kernel
 
 /-- Negative control: flipping the least-significant bit (1-bit mutation) of any pinned SHA-256
     digest immediately fails `citeMatchesT02`. -/
-theorem profitDeep_gold_cites_rejects_single_bit_mutation :
+theorem profitDeep_cites_rejects_single_bit_mutation :
     citeMatchesT02 { art := 2500, para := 300, textSha := 0x5eb29f3c04598f21f3f5e22e5702f474ead2c5b1cb4c73f5c9b3e882575fb53b } = false ∧
     citeMatchesT02 { art := 2800, para := 200, textSha := 0x12d9e164d4745275b8f5b1878c9b636dfa078211f4cbd5862d42c5a093009233 } = false ∧
     citeMatchesT02 { art := 4002, para := 400, textSha := 0xa2be2fcdd942dffe355dc7b1d8a9b6bd10760ea8e89e43eafb69066d4c55567d } = false ∧
@@ -207,7 +207,7 @@ theorem profitDeep_gold_cites_rejects_single_bit_mutation :
 
 /-- Corpus sentinels verified in the kernel against `T02.tree`:
     `Art. 33^1` absent, `Art. 40^3(8)` repealed, `Art. 40^2(4^1)/(11)` absent, `Art. 27` repealed. -/
-theorem profitDeep_gold_corpus_sentinels :
+theorem profitDeep_corpus_sentinels :
     RoFiscal.Generated.CF.T02.tree.find 3301 = none ∧
     (match RoFiscal.Generated.CF.T02.tree.find 4003 with
      | some a => match a.paras.find 800 with | some p => p.repealed | none => false
@@ -243,7 +243,7 @@ export RoFiscal.Articles.Art25 (ProtocolResult)
 def evalProtocol (accountingProfit citExpense protocolExpense : Rat) : ProtocolResult :=
   RoFiscal.Articles.Art25.evalProtocol accountingProfit citExpense protocolExpense
 
-theorem protocolGold_conservation_and_bounds (p t e : Rat) :
+theorem protocol_conservation_and_bounds (p t e : Rat) :
     let r := evalProtocol p t e
     r.deductible + r.nonDeductible = RatUtil.clampNonneg e ∧
     0 ≤ r.deductible ∧ r.deductible ≤ r.statutoryCap ∧ 0 ≤ r.nonDeductible :=
@@ -259,7 +259,7 @@ export RoFiscal.Articles.Art25
 def evalSocialExpenseDeduction (inp : SocialExpenseFacts) : SocialExpenseResult :=
   RoFiscal.Articles.Art25.evalSocialExpenseDeduction inp
 
-theorem socialGold_conservation_and_bounds (inp : SocialExpenseFacts) :
+theorem social_conservation_and_bounds (inp : SocialExpenseFacts) :
     let r := evalSocialExpenseDeduction inp
     r.deductible + r.nonDeductible = r.totalOutlay ∧
     r.deductible ≤ r.socialCap ∧
@@ -322,7 +322,7 @@ def evalVehicleExpenseDeduction (inp : VehicleExpenseFacts) : Verdict VehicleExp
           (.value (mkVehicleResult base 1))
           (.value (mkVehicleResult base (1 / 2)))).collapse
 
-theorem vehicleGold_conservation_and_extraMgmt_zero (inp : VehicleExpenseFacts) :
+theorem vehicle_conservation_and_extraMgmt_zero (inp : VehicleExpenseFacts) :
     (∀ r, evalVehicleExpenseDeduction inp = .value r → r.deductible + r.nonDeductible = r.applicableBase) ∧
     (inp.isExtraManagementCar = true →
       evalVehicleExpenseDeduction inp = .value (mkVehicleResult (vehicleApplicableBase inp) 0)) := by
@@ -391,7 +391,7 @@ export RoFiscal.Articles.Art25
 def evalSponsorship (inp : SponsorshipFacts) : Verdict SponsorshipResult :=
   RoFiscal.Articles.Art25.evalSponsorship inp
 
-theorem sponsorshipsGold_zero_expense_zero_carryforward_and_bounds (turnover citBeforeCredit : Rat)
+theorem sponsorships_zero_expense_zero_carryforward_and_bounds (turnover citBeforeCredit : Rat)
     (items : List SponsorshipItem) (r : SponsorshipResult)
     (h : evalSponsorships turnover citBeforeCredit items = .value r) :
     r.expenseDeductible = 0 ∧
@@ -401,7 +401,7 @@ theorem sponsorshipsGold_zero_expense_zero_carryforward_and_bounds (turnover cit
     r.taxCredit ≤ (items.map (fun it => RatUtil.clampNonneg it.sponsorshipAmount)).sum :=
   RoFiscal.Articles.Art25.sponsorships_zero_expense_zero_carryforward_and_bounds turnover citBeforeCredit items r h
 
-theorem sponsorshipGold_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipFacts)
+theorem sponsorship_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipFacts)
     (r : SponsorshipResult) (h : evalSponsorship inp = .value r) :
     r.expenseDeductible = 0 ∧
     r.carryforward = 0 ∧
@@ -420,7 +420,7 @@ export RoFiscal.Articles.Art26 (LegalReserveFacts LegalReserveResult)
 def evalLegalReserve (inp : LegalReserveFacts) : LegalReserveResult :=
   RoFiscal.Articles.Art26.evalLegalReserve inp
 
-theorem legalReserveGold_conservation_and_bounds (inp : LegalReserveFacts)
+theorem legalReserve_conservation_and_bounds (inp : LegalReserveFacts)
     (hOpenLeCeil : RatUtil.clampNonneg inp.openingReserve ≤ (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital) :
     let r := evalLegalReserve inp
     r.deductible + r.nonDeductibleBooked = RatUtil.clampNonneg inp.bookedAddition ∧
@@ -436,7 +436,7 @@ export RoFiscal.Articles.Art26 (ReceivableImpairmentFacts)
 def evalReceivableImpairment (inp : ReceivableImpairmentFacts) : Verdict Rat :=
   RoFiscal.Articles.Art26.evalReceivableImpairment inp
 
-theorem receivableGold_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentFacts)
+theorem receivable_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentFacts)
     (h : inp.isGuaranteedByThirdParty = true ∨ inp.isAffiliatedDebtor = true) :
     evalReceivableImpairment inp = .value 0 :=
   RoFiscal.Articles.Art26.receivable_guaranteed_or_affiliated_zero inp h
@@ -469,7 +469,7 @@ def evalArt45Para21s3Transitional (fiscalYear : InventoryFiscalYear) (entryDay :
     Option TransitionalRecovery :=
   RoFiscal.Articles.Art45.evalArt45Para21s3Transitional fiscalYear entryDay disposalDay entryValue rec
 
-theorem oug8_2026_threshold_gold_transition (val : Rat) (hLo : 2500 ≤ val) (hHi : val < 5000) :
+theorem oug8_2026_threshold_transition (val : Rat) (hLo : 2500 ≤ val) (hHi : val < 5000) :
     meetsFixedAssetCriteria true val 36 2025 = true ∧
     meetsFixedAssetCriteria true val 36 2026 = false := by
   have hNotGe : ¬((5000 : Rat) ≤ val) := Rat.not_le.mpr hHi
@@ -511,14 +511,14 @@ theorem art28_recovery_examples :
       [3000, 2100, 4900/3, 4900/3, 4900/3] := by
   decide +kernel
 
-theorem acceleratedGold_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
+theorem accelerated_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
     (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
     acceleratedYear1Depreciation entryValue electedY1Rate +
     ((lifeYears - 1 : Nat) : Rat) * acceleratedSubsequentAnnual entryValue electedY1Rate lifeYears =
     entryValue :=
   RoFiscal.Articles.Art28_29.accelerated_full_recovery entryValue electedY1Rate lifeYears hVal hLife
 
-theorem superAccelerated2026Gold_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
+theorem superAccelerated2026_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
     (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
     superAcceleratedYear1Depreciation entryValue electedY1Rate +
     ((lifeYears - 1 : Nat) : Rat) * superAcceleratedSubsequentAnnual entryValue electedY1Rate lifeYears =
@@ -542,7 +542,7 @@ def m1CarDisposalDeductible (remainingUnamortized : Rat) (remainingMonths : Nat)
     (exclusiveBusinessUse : Option Bool) : Verdict Rat :=
   RoFiscal.Articles.Art28_29.m1CarDisposalDeductible remainingUnamortized remainingMonths isM1 seats activity isExtraManagementCar exclusiveBusinessUse
 
-theorem m1CarGold_cap_and_conservation (raw : Rat) (seats : Nat) (hs : seats ≤ 9)
+theorem m1Car_cap_and_conservation (raw : Rat) (seats : Nat) (hs : seats ≤ 9)
     (excl : Option Bool) :
     (∃ r, evalM1CarDepreciation raw true seats .ordinary false excl = .value r ∧
       r.deductible ≤ 1500 ∧ r.deductible + r.nonDeductible = RatUtil.clampNonneg raw) ∧
@@ -750,7 +750,7 @@ def evalRegisteredOfficeMove (qualifyingOfficeMove inRomanianPermanentEstablishm
   if qualifyingOfficeMove && inRomanianPermanentEstablishment && contributesToRoTaxBase &&
       continuesDepreciationAndGains then some oldBasis else none
 
-theorem reorgGold_partial_division_loss_conservation (inp : ReorganizationAssetFacts) (xfr ret : Bool) (c n : Rat)
+theorem reorganization_partial_division_loss_conservation (inp : ReorganizationAssetFacts) (xfr ret : Bool) (c n : Rat)
     (hDeal : inp.deal = .partialDivision xfr ret c n) :
     ∃ toBen rem,
       (computeReorganizationAssetResult inp true).lossTransferredToBeneficiary = some toBen ∧
@@ -760,7 +760,7 @@ theorem reorgGold_partial_division_loss_conservation (inp : ReorganizationAssetF
   simp only [hDeal, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, rfl, rfl, by grind⟩
 
-theorem reorgGold_fraud_revokes_neutrality (inp : ReorganizationAssetFacts)
+theorem reorganization_fraud_revokes_neutrality (inp : ReorganizationAssetFacts)
     (hHoldLo : 0 ≤ inp.beneficiaryHoldingInCedent) (hHoldHi : inp.beneficiaryHoldingInCedent ≤ 1)
     (hRatLo : 0 ≤ inp.transferredAssetRatio) (hRatHi : inp.transferredAssetRatio ≤ 1)
     (hMkt : 0 ≤ inp.marketValue) (hTax : 0 ≤ inp.taxValue) (hLoss : 0 ≤ inp.cedentTaxLoss)
@@ -966,7 +966,7 @@ def evalAtadBorrowingCosts (inp : AtadBorrowingFacts) : Verdict AtadBorrowingRes
 def evalFiscalGroup (memberFiscalResults : List Rat) : Rat :=
   RatUtil.sumRat memberFiscalResults
 
-theorem atadGold_standalone_short_circuit (inp : AtadBorrowingFacts)
+theorem atad_standalone_short_circuit (inp : AtadBorrowingFacts)
     (hStand : inp.borrower.isStandalone = true) :
     ∃ r, evalAtadBorrowingCosts inp = .value r ∧
       r.totalDeductible = r.euPublicInfraDeductible + r.poolTotal ∧ r.carryforwardTotal = 0 := by
@@ -978,7 +978,7 @@ theorem atadGold_standalone_short_circuit (inp : AtadBorrowingFacts)
     For EVERY resolved evaluation, `totalDeductible + carryforwardTotal = euPublicInfraDeductible + poolTotal`
     AND `carryforwardAffiliated + carryforwardOther = carryforwardTotal`; furthermore `safeHarborDeductible`,
     `totalDeductible`, and `carryforwardTotal` are completely invariant to `affiliatedShelteredOpt`! -/
-theorem atadGold_conservation_and_split_invariance (inp : AtadBorrowingFacts) (r : AtadBorrowingResult)
+theorem atad_conservation_and_split_invariance (inp : AtadBorrowingFacts) (r : AtadBorrowingResult)
     (hEval : evalAtadBorrowingCosts inp = .value r) :
     r.totalDeductible + r.carryforwardTotal = r.euPublicInfraDeductible + r.poolTotal ∧
     r.carryforwardAffiliated + r.carryforwardOther = r.carryforwardTotal := by
@@ -1033,7 +1033,7 @@ theorem atadGold_conservation_and_split_invariance (inp : AtadBorrowingFacts) (r
                 dsimp only
                 exact ⟨by grind, by grind⟩
 
-theorem atadGold_nonpositive_ebitda_zero_allowance (inp : AtadBorrowingFacts) (r : AtadBorrowingResult)
+theorem atad_nonpositive_ebitda_zero_allowance (inp : AtadBorrowingFacts) (r : AtadBorrowingResult)
     (hEval : evalAtadBorrowingCosts inp = .value r) (hEb : r.taxEbitda ≤ 0) :
     r.ebitdaDeductible = 0 ∧ r.totalDeductible = r.euPublicInfraDeductible + r.safeHarborDeductible := by
   have hEx0 : ∀ (bnr : BnrRate) (aff oth : Rat), 0 ≤ aff → 0 ≤ oth →
@@ -1227,7 +1227,7 @@ def isExitInstalmentLosesValidity (assetsSoldOrDisposed retransferredToNonQualif
 
 /-- Universal exit-tax principal conservation theorem:
     `cpfArt167Offset + dueNow + ratSum instalmentSchedule = exitTaxDue` for EVERY input! -/
-theorem exitTaxGold_principal_conservation (inp : ExitTaxFacts) :
+theorem exitTax_principal_conservation (inp : ExitTaxFacts) :
     let r := evalExitTaxAndInstalments inp
     r.cpfArt167Offset + r.dueNow + ratSum r.instalmentSchedule = r.exitTaxDue := by
   unfold evalExitTaxAndInstalments
@@ -1273,7 +1273,7 @@ def evalAtadGaarTax (inp : GaarAssessmentFacts) : Verdict Rat :=
       (.value inp.taxWithoutArrangement)
       (.value inp.taxAsStructured)).collapse
 
-theorem gaarGold_short_circuit_and_collapse (inp : GaarAssessmentFacts) :
+theorem gaar_short_circuit_and_collapse (inp : GaarAssessmentFacts) :
     (inp.validCommercialReasonsReflectingEconomicReality = some true →
       evalAtadGaarTax inp = .value inp.taxAsStructured) ∧
     (inp.taxAsStructured = inp.taxWithoutArrangement →
@@ -1418,20 +1418,20 @@ def evalCfcInclusion (inp : CfcFacts) : Verdict CfcResult :=
           (.value (mkCfcResult true true false inp))
           (evalCfcIncluded inp)).collapse
 
-theorem cfcGold_lowTax_iff_half_notional (actual notional : Rat) :
+theorem cfc_lowTax_iff_half_notional (actual notional : Rat) :
     meetsCfcLowTaxTest actual notional = true ↔ actual < (1 / 2 : Rat) * notional := by
   unfold meetsCfcLowTaxTest
   simp only [decide_eq_true_eq]
   grind
 
-theorem cfcGold_eea_substance_no_inclusion (inp : CfcFacts)
+theorem cfc_eea_substance_no_inclusion (inp : CfcFacts)
     (hEu : inp.location.inEuOrEea = true)
     (hSub : inp.hasSubstantiveEconomicActivity = some true) :
     ∃ r, evalCfcInclusion inp = .value r ∧ r.includedPassiveBase = 0 ∧ r.netAdditionalRoCit = 0 := by
   unfold evalCfcInclusion
   cases meetsCfcCriteria inp <;> simp [hEu, hSub, mkCfcResult]
 
-theorem cfcGold_net_tax_nonneg_and_ftc_bounded (inp : CfcFacts) (r : CfcResult)
+theorem cfc_net_tax_nonneg_and_ftc_bounded (inp : CfcFacts) (r : CfcResult)
     (h : evalCfcInclusion inp = .value r) :
     0 ≤ r.netAdditionalRoCit ∧ r.netAdditionalRoCit ≤ r.grossRoCitOnCfc := by
   have hMk : ∀ c e ac, 0 ≤ (mkCfcResult c e ac inp).netAdditionalRoCit ∧
@@ -1541,7 +1541,7 @@ theorem cfcGold_net_tax_nonneg_and_ftc_bounded (inp : CfcFacts) (r : CfcResult)
 
 /-- Regression Suite A (Divergences D1–D5): Vehicle lit. m) + asymmetry, IPO maintenance Year 1 vs 2,
     sponsorship non-NGO registry scope, legal reserve `bookedAddition`, and pre-2024 receivable gating. -/
-theorem gold_regression_D1_to_D5 :
+theorem check_D1_to_D5 :
     -- D1: Art. 25(3) lit. m) extra management car -> 0%, testDrive 50% operating / 100% M1 dep
     evalVehicleExpenseDeduction {
       vehicleId := 1, maxAuthorizedMassKg := 1900, passengerSeatsInclDriver := 5,
@@ -1588,7 +1588,7 @@ theorem gold_regression_D1_to_D5 :
 /-- Regression Suite B (Divergences D6–D9): `Art. 45(21^3)` exact `5,000` & modified FY,
     `Art. 28(8^1)` 65% super-accelerated + HG `pct. 25` 10-yr declining balance,
     and `Arts. 32–33` partial-division retained branch, asset-transfer zero boot, & EU share exchange. -/
-theorem gold_regression_D6_to_D9 :
+theorem check_D6_to_D9 :
     -- D6: Art. 45(21^3) closed [2500, 5000] + modified FY ending in 2026
     evalArt45Para21s3Transitional .calendar2025 (ymd 2025 12 31) none 5000 ⟨2000, 24⟩ =
       some ⟨2000, 24⟩ ∧
@@ -1630,7 +1630,7 @@ theorem gold_regression_D6_to_D9 :
     Exit tax tax-right gate / 12-mo asset-only scope / CPF Art. 167 offset / guarantee precedent,
     GAAR 3-prong short-circuit, CFC foreign PE / listed-vs-undistributed / financial double gate,
     and zero fact-asserting `Verdict` discipline. -/
-theorem gold_regression_D10_to_D16 :
+theorem check_D10_to_D16 :
     let bnr5 : BnrRate := { ron4 := 50000, pos := by decide +kernel }
     let grp : AtadBorrowerProfile := {
       inConsolidatedGroup := true, enterpriseLinks := [], hasPermanentEstablishment := false,
@@ -1726,7 +1726,7 @@ theorem gold_regression_D10_to_D16 :
 
 /-- HG 1/2016 Stale Worked-Example Drift Proofs (`pct. 16` 21% VAT, `pct. 18(2)` 0.75% + 0 carryforward,
     and `pct. 40^1` 2026 ATAD EUR 500k / EUR 1M + 30% EBITDA vs stale 2018 EUR 200k + 10% EBITDA). -/
-theorem gold_hg_norme_drift_proofs :
+theorem hg_methodological_norms_drift_proofs :
     let bnr46 : BnrRate := { ron4 := 46000, pos := by decide +kernel }
     let grp : AtadBorrowerProfile := {
       inConsolidatedGroup := true, enterpriseLinks := [], hasPermanentEstablishment := false,
@@ -1756,7 +1756,7 @@ theorem gold_hg_norme_drift_proofs :
 
 /-- Wave 3 Opus Audit Closure Regressions (`B1`, `B2`, `G1`, `G2`, `G3`, `G4`):
     Every counterexample from `discussion/audit_lane_c_opus.md` is kernel-verified closed. -/
-theorem gold_audit_opus_B1_B2_G1_G4_closed :
+theorem check_B1_B2_G1_G4_closed :
     let bnr5 : BnrRate := { ron4 := 50000, pos := by decide +kernel }
     let grp : AtadBorrowerProfile := {
       inConsolidatedGroup := true, enterpriseLinks := [], hasPermanentEstablishment := false,
@@ -1846,7 +1846,7 @@ theorem gold_audit_opus_B1_B2_G1_G4_closed :
     - exclusive business use (`some true`) yields `1,200` deductible;
     - unknown (`none`) yields `Verdict.ask (.exclusiveBusinessUse _)`;
     - `pct. 2–5` activities remain 100% deductible even with `exclusiveBusinessUse = some false`. -/
-theorem gold_reg_art25_3_l_pct1_emergency_mixed_use_50pct :
+theorem art25_3_l_pct1_emergency_mixed_use_50pct :
     let mkEmerg (vid kg seats : Nat) (excl : Option Bool) : VehicleExpenseFacts := {
       vehicleId := vid, maxAuthorizedMassKg := kg, passengerSeatsInclDriver := seats,
       activity := .emergencySecurityCourier, exclusiveBusinessUse := excl,
@@ -1882,7 +1882,7 @@ theorem gold_reg_art25_3_l_pct1_emergency_mixed_use_50pct :
 /-- Dedicated `M31` mutant witness (`Art. 28(2) lit. b)` & `OUG 8/2026 Art. 10(2)`):
     FY 2025 retains `2,500 lei`, while FY 2026 enforces the exact `5,000 lei` boundary
     (`4,999 -> false`, `5,000 -> true`). -/
-theorem gold_mutant_M31_fy2026_5000_boundary :
+theorem mutant_M31_fiscal_year2026_5000_boundary :
     fixedAssetEntryThreshold 2025 = 2500 ∧
     fixedAssetEntryThreshold 2026 = 5000 ∧
     meetsFixedAssetCriteria true 4999 36 2026 = false ∧
@@ -1892,7 +1892,7 @@ theorem gold_mutant_M31_fy2026_5000_boundary :
 /-- Dedicated `M32` mutant witness (`Art. 40^2(4)` ATAD `EUR 1,000,000` general safe-harbor cap):
     an unaffiliated non-standalone borrower with `0` EBITDA and `4,500,000 lei` current EBC at
     `5.0000 RON/EUR` (`EUR 1M = 5,000,000 > 4,500,000 > EUR 600k = 3,000,000`) deducts the full `4,500,000 lei`. -/
-theorem gold_mutant_M32_atad_unaffiliated_eur1m_cap :
+theorem mutant_M32_atad_unaffiliated_eur1m_cap :
     let bnr5 : BnrRate := { ron4 := 50000, pos := by decide +kernel }
     let grp : AtadBorrowerProfile := {
       inConsolidatedGroup := true, enterpriseLinks := [], hasPermanentEstablishment := false,
@@ -1919,7 +1919,7 @@ theorem gold_mutant_M32_atad_unaffiliated_eur1m_cap :
       - `hasApplicableTreatyArt39 = some true`, `foreignTaxProofArt39_6 = none` -> `.blocked (.missing [.historicalText 39 6])`;
       - `hasApplicableTreatyArt39 = some true`, `foreignTaxProofArt39_6 = some false` -> **`0` credit (`160` due)**;
       - `hasApplicableTreatyArt39 = some true`, `foreignTaxProofArt39_6 = some true` -> **`50` credit (`110` due)**. -/
-theorem gold_audit_astra63_B5_G1_closed :
+theorem check_B5_G1_closed :
     let mkCfc (treaty proof : Option Bool) : CfcFacts :=
       ⟨7, .company ⟨100, 100, 100⟩ 100, 50, 160, 1000, { financialAssetIncome := 1000 },
        { financialAssetIncome := 1000 }, false, 0, .thirdCountry, none, treaty, proof, 0, 0⟩
@@ -1982,7 +1982,7 @@ theorem art32_5_cross_route_dispute_alignment (contrib cont : Bool)
 /-- Kernel-verified domestic reorganization worked examples for `evalAssetReorganization` and
     `evalShareExchange` (`Art. 32` transfer of assets, holding ratio bounds, sole-owner absorption,
     merger vs full division transferred-asset ratio, and share-exchange fraud dispute). -/
-theorem art32_reorg_worked_examples :
+theorem art32_reorganization_worked_examples :
     evalAssetReorganization {
       txnId := 1, scope := .domesticRO true,
       deal := .transferOfAssets true true,

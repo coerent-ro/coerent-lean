@@ -824,7 +824,7 @@ theorem art385s8_3_effect_requires_valid_service (f : Art385s8RevocationFacts) (
     - `Art. 385^6(2)`: the February 2026 report is due on Monday 16 March after rollover.
     - `Art. 385^8(1)(b),(3),(5)`: the arrears ground starts at 31 days overdue. An appeal
       against the decision served via SPV does not suspend its effects. -/
-theorem art385s1_385s8_boundary_regressions :
+theorem art385s1_385s8_boundary_checks :
     let whExempt := evalArt385s1_385s2ExporterScopeAndActivity {
       productCategory := .art435_3EnergyProductsPetrolDieselKeroseneLpgFuelOilBiofuels
       intendsToExport := some true

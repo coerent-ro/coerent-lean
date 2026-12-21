@@ -1057,7 +1057,7 @@ theorem art411_participating_ms_and_border_transit_invariants
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Concrete kernel-verified regressions across Art. 404 5-working-day deadline and Section 16 branches. -/
-theorem art402s1_411_regressions :
+theorem art402s1_411_checks :
     -- Art. 404(1)(c): movement ended 2026-06-05 (Fri) -> 5 working days due 2026-06-12 (Fri); filed 2026-06-12 timely
     (evalArt404ReceiptReportAndConfirmation
       ⟨.fiscalWarehouseArt401_2_a_1, .otherMemberState, some true, some true,

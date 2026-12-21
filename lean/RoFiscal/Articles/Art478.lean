@@ -608,7 +608,7 @@ theorem art478_1_art477_contract_excluded (pub : Option Bool) (t : Option Displa
       .value ⟨false, .excludedSubjectToArt477, none, none, none⟩ := rfl
 
 /-- **T3 (`HG 1/2016 pct. 151`)**: Closed non-public site and non-final display user are outside `Art. 478(1)`. -/
-theorem art478_1_norme151_public_place_and_final_user :
+theorem art478_1_methodological_norms151_public_place_and_final_user :
     evalArt478Liability ⟨some true, some true, some false, some false, none, .none, some (.municipality 1)⟩ =
       .value ⟨false, .notInPublicPlaceMethodologicalNorms151, none, none, none⟩ ∧
     evalArt478Liability ⟨some true, some false, some true, some false, none, .none, some (.municipality 1)⟩ =

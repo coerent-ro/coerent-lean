@@ -2514,7 +2514,7 @@ theorem art291_8_ica_never_regularizes_rate
             exact ⟨rfl, rfl⟩
 
 /-- **T7 (Concrete Kernel Regression Suite Across All 5 Evaluators & All 10 Review Findings)**. -/
-theorem art280_291_kernel_regressions :
+theorem art280_291_kernel_checks :
     -- 1. Finding 1: Art. 281(11) + Art. 283(1)-(2) Nov 2026 ICS -> Nov 30 event, Dec 15 chargeability (even with Oct 25 advance!);
     --    and quarterly ICA Jan 18 + Jan 21 inv -> Feb 25 (322(7)(a)), no inv Feb 15 -> Mar 25 (322(7)(b)), inv on 15th -> invoice trigger!
     (match evalArt280And281ChargeableEventAndRegime

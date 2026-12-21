@@ -148,19 +148,19 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
 /-- Exact count of pinned active Title VII Gold statutory nodes (98 nodes across 25 articles). -/
-theorem titleVII_gold_cites_count : titleVII_vat_cites.length = 98 := by
+theorem titleVII_cites_count : titleVII_vat_cites.length = 98 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 98 pinned Title VII Gold citations is live,
     unrepealed, and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T08.tree`,
     with zero duplicate `(art, para)` keys! -/
-theorem titleVII_gold_cites_fresh :
+theorem titleVII_cites_fresh :
     titleVII_vat_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
     uniqueCiteKeys (titleVII_vat_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned Title VII Gold SHA-256 digest immediately fails `citeFresh`. -/
-theorem titleVII_gold_cites_fresh_catches_mutation :
+theorem titleVII_cites_fresh_catches_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree
       { art := 33100, para := 700, textSha := 99999 } = false := by
   decide +kernel
@@ -476,7 +476,7 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
               | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
 
 /-- Universal `Art. 278(2)` B2B & `Art. 278(3)` B2C general rules, for every covered day. -/
-theorem gold_art278_general_b2b_b2c (d : Day) (hd : firstCoveredDay ≤ d)
+theorem art278_general_b2b_b2c (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc : Territory) (cs : CustomerStatus) (hB2B : cs.isB2B = true) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some cs, .general⟩ = .value bLoc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some .nonTaxable, .general⟩ = .value sLoc := by
@@ -485,7 +485,7 @@ theorem gold_art278_general_b2b_b2c (d : Day) (hd : firstCoveredDay ≤ d)
 
 /-- Universal `Art. 278(4)` overrides: immovable property, passenger transport, restaurant/catering,
     onboard EU catering, and physical events ignore customer status completely. -/
-theorem gold_art278_4_overrides (d : Day) (hd : firstCoveredDay ≤ d)
+theorem art278_4_overrides (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc loc : Territory) (ocs : Option CustomerStatus) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .immovableProperty loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .passengerTransport loc⟩ = .value loc ∧
@@ -716,7 +716,7 @@ def evalCashAccountingPartialVat (grossPaymentBani : Bani) (r : Rate) : Rat :=
   (grossPaymentBani : Rat) * r.toRat / (1 + r.toRat)
 
 /-- Universal `Art. 282(8)` partial-payment additivity theorem (zero penny drift in exact `Rat`!). -/
-theorem gold_art282_8_partial_payments_additive (p1 p2 : Bani) (r : Rate) :
+theorem art282_8_partial_payments_additive (p1 p2 : Bani) (r : Rate) :
     evalCashAccountingPartialVat p1 r + evalCashAccountingPartialVat p2 r =
       evalCashAccountingPartialVat (p1 + p2) r := by
   unfold evalCashAccountingPartialVat
@@ -725,7 +725,7 @@ theorem gold_art282_8_partial_payments_additive (p1 p2 : Bani) (r : Rate) :
 
 /-- Universal `Art. 282(8)` exact *suta mărită* recovery theorem for EVERY integer percentage rate `pct : Nat`:
     gross payment `base * (100 + pct)` recovers VAT `base * pct` identically! -/
-theorem gold_art282_8_exact_suta_marita_recovery (base : Int) (pct : Nat) :
+theorem art282_8_exact_gross_extraction_recovery (base : Int) (pct : Nat) :
     evalCashAccountingPartialVat (base * ((100 + pct : Nat) : Int)) (pctRate pct) =
       (base : Rat) * (pct : Rat) := by
   unfold evalCashAccountingPartialVat pctRate Rate.toRat
@@ -741,7 +741,7 @@ theorem gold_art282_8_exact_suta_marita_recovery (base : Int) (pct : Nat) :
   rw [hCast]; grind
 
 /-- Universal `Art. 297(2)-(3)` buyer deferral & carve-out theorem. -/
-theorem gold_art297_buyer_deferral_carveouts (supCash buyCash : Bool) :
+theorem art297_buyer_deferral_carveouts (supCash buyCash : Bool) :
     isBuyerDeductionDeferredUntilPayment true buyCash .standardDomestic = true ∧
     isBuyerDeductionDeferredUntilPayment supCash true .standardDomestic = true ∧
     isBuyerDeductionDeferredUntilPayment supCash buyCash .ica = false ∧
@@ -822,7 +822,7 @@ def evalTaxableBase (chargeabilityDay : Day) (items : List BaseItem)
 
 /-- Universal `Art. 286(4)(b)-(e)` invariance: penalties, late interest, returnable uninvoiced packaging,
     and pass-through disbursements NEVER affect the taxable base. -/
-theorem gold_art286_excluded_items_invariant (d : Day) (items : List BaseItem) (x : Bani) :
+theorem art286_excluded_items_invariant (d : Day) (items : List BaseItem) (x : Bani) :
     evalTaxableBase d (items ++ [.damagesOrPenalty x, .latePaymentInterest x,
       .returnablePackagingNoInvoice x, .paidOnBehalfOfCustomer x]) =
       evalTaxableBase d items := by
@@ -1081,7 +1081,7 @@ def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
     - Non-EU export with unknown transport proof ALWAYS blocks `[fkExportTransportProof]`;
     - Standard LIC with unknown VIES ID ALWAYS blocks `[fkLicViesVatId]`;
     - Standard LIC with incorrect D390 and unknown justification ALWAYS blocks `[fkLicD390Proof]`. -/
-theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDay ≤ d) (ms : Nat) :
+theorem art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDay ≤ d) (ms : Nat) :
     evalExportZeroRate d { destination := .nonEU, isPrivatePleasureTransportEquipmentByBuyer := false,
                            hasExportTransportProof := none, hasJustifyingDocuments := some true,
                            transportRoute := .supplierOrOnBehalfArt294_1a } =
@@ -1113,7 +1113,7 @@ Vehicle deduction types and evaluators (`InputAllocation`, `VehicleException`, `
 /-- Kernel-verified regression examples for symmetric repeated-vehicle fleets (`Art. 298(3)(b)`):
     verifies four concrete 7-row vehicle-17 patterns (`all absent`, `first known 1`, `last known 1` -> `700 lei`,
     and `7 all-capped` -> `350 lei`) without search exhaustion. -/
-theorem gold_art298_fleet_seven_repeated_vehicle_exact :
+theorem art298_fleet_seven_repeated_vehicle_exact :
     let d := ymd 2026 6 15
     let v17 (capped : Bool) : VehicleVatFacts := {
       vehicleId := 17, inputVatBani := 10000, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
@@ -1137,7 +1137,7 @@ theorem gold_art298_fleet_seven_repeated_vehicle_exact :
     2. `[(1,17,100,none),(1,17,100,true),(none,17,100,true)]` resolves car 17 as already capped on agent 1 and
        certifies `150` (and `350` for 7 rows), while the genuine two-row clash `[(1,17,100,none),(none,17,100,true)]`
        still blocks `29804`. -/
-theorem gold_art298_fleet_split_and_resolved_cap_exact :
+theorem art298_fleet_split_and_resolved_cap_exact :
     let d := ymd 2026 6 15
     let mkCar (vid : Nat) (vat : Bani) (flag : Option Bool) : VehicleVatFacts := {
       vehicleId := vid, inputVatBani := vat, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
@@ -1175,7 +1175,7 @@ theorem gold_art298_fleet_split_and_resolved_cap_exact :
        and preserves `ask(exclusiveBusinessUse 18, value 500, missing 29804)` (both single and split-18 variants);
     3. Replacing row 3 with `(none,17,100,false,none)` creates a 200/200 tie on agent 1 (value 300) while a fresh ID
        leaves the mixed branch unresolved, so it genuinely blocks on `missing 29804` (both single and split-18 variants). -/
-theorem gold_art298_fleet_common_conditional_ask_exact :
+theorem art298_fleet_common_conditional_ask_exact :
     let d := ymd 2026 6 15
     let mkCar (vid : Nat) (vat : Bani) (excl flag : Option Bool) : VehicleVatFacts := {
       vehicleId := vid, inputVatBani := vat, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
@@ -1218,7 +1218,7 @@ theorem gold_art298_fleet_common_conditional_ask_exact :
        to agent 3 returns `ask(18, 800, conflict 2983 2983)` identically when swapping IDs 1 and 3 (`id-3-3` vs `id-1-1`),
        and assigning row 6 to a fresh agent (0 or 4) returns `ask(18, 800, missing 29804)`;
     3. 5-row conditional precedence variant (`precedence-1-*`): returns `ask(18, 550, conflict 2983 2983)` under both ID swaps. -/
-theorem gold_art298_fleet_conflict_precedence_and_id_renaming :
+theorem art298_fleet_conflict_precedence_and_id_renaming :
     let d := ymd 2026 6 15
     let mkCar (vid : Nat) (vat : Bani) (excl flag : Option Bool) : VehicleVatFacts := {
       vehicleId := vid, inputVatBani := vat, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
@@ -1280,7 +1280,7 @@ theorem gold_art298_fleet_conflict_precedence_and_id_renaming :
        -> `ask(exclusiveBusinessUse 12, value 1,300 lei, missing 29804)`;
     3. 10 independent agents (`1..10`) + 1 missing agent (`11`) + 1 conditional-conflict agent (`12`, car 13 unknown use)
        -> `ask(exclusiveBusinessUse 13, missing 29804, conflict 2983 2983)`. -/
-theorem gold_art298_fleet_twelve_independent_and_companion_ask :
+theorem art298_fleet_twelve_independent_and_companion_ask :
     let d := ymd 2026 6 15
     let mkCar (vid : Nat) (vat : Bani) (excl flag : Option Bool) : VehicleVatFacts := {
       vehicleId := vid, inputVatBani := vat, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
@@ -1309,7 +1309,7 @@ theorem gold_art298_fleet_twelve_independent_and_companion_ask :
 /-- Universal `Art. 298` 50% vehicle cap bounds theorem: for EVERY day, EVERY vehicle (including any
     general pro-rata `0..100%` or wholly exempt activity), and EVERY non-negative `inputVatBani ≥ 0`,
     every leaf value `r` of `evalVehicleInputVat` satisfies `0 ≤ r ≤ inputVat`! -/
-theorem gold_art298_vehicle_cap_bounds (d : Day) (f : VehicleVatFacts)
+theorem art298_vehicle_cap_bounds (d : Day) (f : VehicleVatFacts)
     (hNonNeg : (0 : Bani) ≤ f.inputVatBani) :
     EveryValue (fun r => (0 : Rat) ≤ r ∧ r ≤ (f.inputVatBani : Rat)) (evalVehicleInputVat d f) := by
   have hx : (0 : Rat) ≤ (f.inputVatBani : Rat) := by exact_mod_cast hNonNeg
@@ -1434,7 +1434,7 @@ def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani
     1. `p ≤ 100`,
     2. `100 * num ≤ p * den` (never understates the ratio), AND
     3. `0 < p → (p - 1) * den < 100 * num` (exact ceiling — least such integer!). -/
-theorem gold_art300_8_proRata_exact_ceiling (num ex : Nat) (hPos : 0 < num + ex) :
+theorem art300_8_proRata_exact_ceiling (num ex : Nat) (hPos : 0 < num + ex) :
     let den := num + ex
     let p := (100 * num + den - 1) / den
     p ≤ 100 ∧ 100 * num ≤ p * den ∧ (0 < p → (p - 1) * den < 100 * num) := by
@@ -1590,7 +1590,7 @@ def evalCapitalGoodAnnualProRataAdjustment (eventDate : Core.Date) (kind : Capit
         initialDeductibleVatBani initialProRataPct currentProRataPct))
 
 /-- Universal `Art. 305(3),(5)` remaining-years & `Art. 305(5)` lump-sum = `rem * singleYear` theorem. -/
-theorem gold_art305_remaining_and_lump_sum (kind : CapitalGoodKind) (startYear eventYear : Nat)
+theorem art305_remaining_and_lump_sum (kind : CapitalGoodKind) (startYear eventYear : Nat)
     (initVat : Bani) :
     let n := capitalGoodPeriodYears kind
     remainingAdjustmentYears startYear eventYear n ≤ n ∧
@@ -1620,7 +1620,7 @@ theorem gold_art305_remaining_and_lump_sum (kind : CapitalGoodKind) (startYear e
 
 /-- Universal `Art. 305(4)(c)` taxable-sale recovery cap theorem: positive recovery on a taxable sale
     NEVER exceeds output VAT collected on that sale (`∀ cap ≥ 0`). -/
-theorem gold_art305_4_c_sale_vat_cap (kind : CapitalGoodKind) (startYear eventYear : Nat)
+theorem art305_4_c_sale_vat_cap (kind : CapitalGoodKind) (startYear eventYear : Nat)
     (initVat : Bani) (cap : Rat) (hCap : 0 ≤ cap) :
     capitalGoodLumpSumAdjustment kind startYear eventYear initVat .positiveRecovery (some cap) ≤ cap := by
   unfold capitalGoodLumpSumAdjustment
@@ -1737,7 +1737,7 @@ def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
       fallbackArt331Or307_1
 
 /-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2025-01-01 ≤ d ≤ 2030-12-31`). -/
-theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCategory)
+theorem art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCategory)
     (baseBani : Nat) (trList : Option Bool) (route : EnergyTraderRoute)
     (hGe : firstCoveredDay ≤ d) (hLe : d ≤ ymd 2030 12 31)
     (hElec : cat = .mobilePhones ∨ cat = .integratedCircuits ∨ cat = .consolesTabletsLaptops) :
@@ -1959,7 +1959,7 @@ def smallEnterpriseCeilingFirstCoveredDay : Day :=
 
 /-- The two ceilings this module names are the scheduled ceiling of `Art. 310(1)` on every covered day:
     `300,000 lei` before `OG nr. 22/2025` art. I took effect on `2025-09-01`, `395,000 lei` from that day. -/
-theorem sme_ceilings_are_the_scheduled_ceiling (d : Day) (hCovered : smallEnterpriseCeilingFirstCoveredDay ≤ d) :
+theorem small_enterprise_ceilings_are_the_scheduled_ceiling (d : Day) (hCovered : smallEnterpriseCeilingFirstCoveredDay ≤ d) :
     RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d =
       .value (if d < roSmallEnterprise395kEffectiveDay then roSmallEnterpriseFormer300kThresholdBani else roSmallEnterpriseThresholdBani) := by
   have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
@@ -2232,7 +2232,7 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationStat
       is due (`OG 22/2025 Art. III(1)`), and from 2026 the question does not arise;
     - an option for the normal regime on `2025-03-15` is valid from `2025-04-01`;
     - `firstDayOfLaterMonth` carries a December month into the next year. -/
-theorem gold_vat_registration_before_og22_boundaries :
+theorem vat_registration_before_og22_boundaries :
     let base : VatRegistrationFacts :=
       { actionDay := ymd 2025 3 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 29999999 }
@@ -2421,7 +2421,7 @@ def evalD300 (f : D300ReturnFacts) : D300Settlement :=
     For ANY ordinary (non-pre-opening-insolvency) D300 return with a positive `negativeBalanceRat`,
     carryforward continues uninterrupted (`carryforwardContinuesPerIccjRil6_2026 = true`) REGARDLESS
     of whether the refund claim is prescribed under `CPF Art. 219(1)`! -/
-theorem gold_iccj_ril_6_2026_carryforward_never_prescribes (f : D300ReturnFacts)
+theorem iccj_ril_6_2026_carryforward_never_prescribes (f : D300ReturnFacts)
     (hOrd : f.isPreOpeningInsolvencyReturn = false)
     (hPos : (0 : Rat) < (evalD300 f).negativeBalanceRat) :
     (evalD300 f).carryforwardContinuesPerIccjRil6_2026 = true := by
@@ -2431,7 +2431,7 @@ theorem gold_iccj_ril_6_2026_carryforward_never_prescribes (f : D300ReturnFacts)
 /-- **Universal D300 Reverse-Charge Neutrality Theorem (`Art. 331(3)` & `Art. 326(2)`)**:
     For ANY full-deduction taxpayer, adding reverse-charge VAT `v` to BOTH collected and deductible
     VAT leaves the entire D300 settlement identically invariant! -/
-theorem gold_d300_reverse_charge_neutral (f : D300ReturnFacts) (v : Rat) :
+theorem d300_reverse_charge_neutral (f : D300ReturnFacts) (v : Rat) :
     evalD300 { f with
       reverseChargeCollectedRat := f.reverseChargeCollectedRat + v
       reverseChargeDeductibleRat := f.reverseChargeDeductibleRat + v } = evalD300 f := by
@@ -2447,7 +2447,7 @@ theorem gold_d300_reverse_charge_neutral (f : D300ReturnFacts) (v : Rat) :
 /-- **Universal D300 Accounting Partition Theorem (`Art. 303(6)`)**:
     For EVERY D300 return, `vatPayableRat ≥ 0`, `negativeBalanceRat ≥ 0`,
     `vatPayableRat - negativeBalanceRat = netBalanceRat`, and at least one of them is `0`. -/
-theorem gold_d300_accounting_partition (f : D300ReturnFacts) :
+theorem d300_accounting_partition (f : D300ReturnFacts) :
     let s := evalD300 f
     0 ≤ s.vatPayableRat ∧ 0 ≤ s.negativeBalanceRat ∧
     s.vatPayableRat - s.negativeBalanceRat = s.netBalanceRat ∧
@@ -2470,7 +2470,7 @@ theorem gold_d300_accounting_partition (f : D300ReturnFacts) :
     · left; rfl
 
 /-- Universal `Art. 322(2)` prior-year ICA short-circuit theorem, for every covered day. -/
-theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay ≤ d) (turnover : Nat) :
+theorem art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay ≤ d) (turnover : Nat) :
     evalFiscalPeriod d turnover true none = .value .monthly := by
   have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalFiscalPeriod, h]
@@ -2485,7 +2485,7 @@ theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay
       the `≤ 5.0M` non-deregistration safe harbor per `OUG 8/2026 Art. 9(1)-(2)`!
     - Exceeding `5.0M` on `2026-02-15` for an existing monthly filer stays active through `2026-03-31`
       (and blocks `[fkCashCrossingDate]` if `crossingDate` is omitted instead of dropping to `false`!). -/
-theorem reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor :
+theorem div01_cash_accounting_pre2026_and_oug8_safe_harbor :
     evalCashAccountingEligible ⟨2025, 6, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 400000000,
@@ -2516,7 +2516,7 @@ theorem reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor :
     - Current-year turnover `> 5.5M` in `2028` immediately disqualifies a new entrant (fixes SpecB!);
     - On `2027-01-01` a new entrant's prior-year turnover is held against the 2026 ceiling of `5.0M`:
       `5,250,000 lei` and exactly `5,000,000 lei` are ineligible, `4,999,999.99 lei` is eligible. -/
-theorem reg_div02_cash_accounting_current_cap_and_2027_prior_year_cap :
+theorem div02_cash_accounting_current_cap_and_2027_prior_year_cap :
     evalCashAccountingEligible ⟨2028, 6, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 400000000,
@@ -2543,7 +2543,7 @@ theorem reg_div02_cash_accounting_current_cap_and_2027_prior_year_cap :
     - Non-RO EU supplier who opted into OSS is placed at destination (`.romania`) (fixes SpecB!);
     - RO supplier `46,337.00 lei` stays `.romania`, `46,337.01 lei` moves to `.otherEU 2`;
     - Short-term vs long-term land vehicle hire (`30` vs `31` days) is decided without `.outOfScope`! -/
-theorem reg_div03_oss_eu_opt_in_and_vehicle_hire :
+theorem div03_oss_eu_opt_in_and_vehicle_hire :
     evalServicePlaceOfSupply (ymd 2026 6 1)
       ⟨.otherEU 1, .romania, some .nonTaxable,
        .tbeElectronic ⟨some true, some true, some (.eurCents 100000), some (.eurCents 100000)⟩⟩ =
@@ -2567,7 +2567,7 @@ theorem reg_div03_oss_eu_opt_in_and_vehicle_hire :
       `activeJudicialProceedings = some true` (`Art. 287(f)` small-debt limb requires commercial measures);
     - `> 1,000 lei` requires active judicial proceedings;
     - Exact 12-month anniversary (`2026-03-15` false, `2026-03-16` true), 5-year window, and leap-day block! -/
-theorem reg_div04_art287_bad_debt_and_insolvency :
+theorem div04_art287_bad_debt_and_insolvency :
     evalArt287BaseReduction ⟨2026, 6, 1⟩
       (.unpaidByIndividual ⟨.agreedPaymentTerm ⟨2025, 3, 15⟩, some false, 50000, some false, some true⟩) =
       .value false ∧
@@ -2586,7 +2586,7 @@ theorem reg_div04_art287_bad_debt_and_insolvency :
   decide +kernel
 
 /-- Regression D5 (`Art. 291(3)` repealed vs reclassified + `Legea 141/2025` / `Legea 161/2026` housing). -/
-theorem reg_div05_art291_reclassified_and_repealed_block :
+theorem div05_art291_reclassified_and_repealed_block :
     evalSupplyVat (ymd 2025 8 1) (.reclassified .former5to11) 100000 = .value 11000 ∧
     evalSupplyVat (ymd 2025 8 1) .repealedArt291_3Unreclassified 100000 =
       .blocked (.unresolvedRef BlockId.repealed291_3) ∧
@@ -2599,7 +2599,7 @@ theorem reg_div05_art291_reclassified_and_repealed_block :
     - New means of transport by Art. 310 SME to private consumer without buyer VIES ID IS exempt (fixes SpecB bug!);
     - Erroneous D390 properly justified to ANAF IS exempt (fixes SpecA omission!);
     - Erroneous D390 NOT justified (`some false, some false`) is NOT exempt! -/
-theorem reg_div06_art294_new_transport_sme_and_justified_d390 :
+theorem div06_art294_new_transport_small_enterprise_and_justified_d390 :
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := true,
         customerTaxableInOtherMemberState := some false, supplierIsArt310SmallEnterprise := true,
@@ -2621,7 +2621,7 @@ theorem reg_div06_art294_new_transport_sme_and_justified_d390 :
   decide +kernel
 
 /-- Regression D7 (`Art. 298` zero-VAT collapse + `Art. 299(1)` formal invoice gate + `Art. 300` pro-rata). -/
-theorem reg_div07_art298_collapse_and_art299_invoice :
+theorem div07_art298_collapse_and_art299_invoice :
     evalVehicleInputVat (ymd 2026 6 1)
       { vehicleId := 7, inputVatBani := 0, maxAuthorizedMassKg := 1800, seatCountInclDriver := 5,
         exception := .none, exclusiveBusinessUse := none, documentHeldArt299 := some true,
@@ -2644,7 +2644,7 @@ theorem reg_div07_art298_collapse_and_art299_invoice :
   decide +kernel
 
 /-- Regression D8 (`Art. 305(1)(a)` zero-value modernization fix + `Art. 305(4)(c)` sale-VAT cap). -/
-theorem reg_div08_art305_zero_modernization_and_sale_cap :
+theorem div08_art305_zero_modernization_and_sale_cap :
     capitalGoodPeriodYears (.immovableModernization 0 0) = 0 ∧
     capitalGoodPeriodYears (.immovableModernization 19999 100000) = 0 ∧
     capitalGoodPeriodYears (.immovableModernization 20000 100000) = 20 ∧
@@ -2655,7 +2655,7 @@ theorem reg_div08_art305_zero_modernization_and_sale_cap :
   decide +kernel
 
 /-- Regression D9 (`Art. 331(2)(e),(l)` ANAF trader list + `Art. 331(1)` taxable-op precondition + sunset). -/
-theorem reg_div09_art331_anaf_trader_list_and_taxable_gate :
+theorem div09_art331_anaf_trader_list_and_taxable_gate :
     evalDomesticReverseCharge
       { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
@@ -2696,7 +2696,7 @@ theorem reg_div09_art331_anaf_trader_list_and_taxable_gate :
 /-- Regression D10 (`Art. 307(2),(6)` & `Art. 310^2` — FIXES SPECA CRITICAL FALLTHROUGH BUG!):
     Non-RO-established EU SME applying `Art. 310^2` in Romania resolves to `.exemptSmallEnterpriseArt310_2`
     (NOT `.supplierArt307_1` and NOT `.beneficiaryArt307_2`)! -/
-theorem reg_div10_art307_non_established_art310s2_sme_fixed :
+theorem div10_art307_non_established_art310s2_small_enterprise_fixed :
     let drcFalse : DomesticReverseChargeFacts :=
       { chargeabilityDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := true,
@@ -2720,7 +2720,7 @@ theorem reg_div10_art307_non_established_art310s2_sme_fixed :
 /-- Regression D11 (`Art. 316(4)` non-established carveouts + `Art. 316(1^1)(d)` `r + 5` + `Art. 310(3)`):
     Fixes SpecA's non-established registration bug while preserving `Art. 310(3)` exempt-292 immunity
     and chronological `Art. 310(2),(6)` fixed-asset exclusion! -/
-theorem reg_div11_art316_4_carveouts_and_art310_3_immunity :
+theorem div11_art316_4_carveouts_and_art310_3_immunity :
     evalVatRegistration
       { actionDay := ymd 2026 6 1, establishedInRomania := false, exclusivelyExemptArt292 := false,
         optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 10000000,
@@ -2745,7 +2745,7 @@ theorem reg_div11_art316_4_carveouts_and_art310_3_immunity :
   decide +kernel
 
 /-- Regression D12 (`Art. 322(2),(3),(7)` + `Corpus.BatchAProvenance.bnrPriorYearEndEurRon4` + `Art. 303(7)` D300). -/
-theorem reg_div12_art322_bnr_new_registrant_ica_and_d300 :
+theorem div12_art322_bnr_new_registrant_ica_and_d300 :
     let bnr2025 : BnrRate := ⟨bnrPriorYearEndEurRon4, by decide +kernel⟩
     evalFiscalPeriod (ymd 2026 1 1) 50985000 false (some bnr2025) = .value .quarterly ∧
     evalFiscalPeriod (ymd 2026 1 1) 50985001 false (some bnr2025) = .value .monthly ∧
@@ -2774,7 +2774,7 @@ theorem reg_div12_art322_bnr_new_registrant_ica_and_d300 :
     - Under `Art. 282(4)(c)-(d)`, an in-year Art. 316 registrant with `9M` prior-year turnover is EXCLUDED
       (`.value .ineligible` / `.value false`) on BOTH `(3^1)(b)` entry routes, while a compliant in-year
       registrant (`priorYearTurnoverBani ≤ cap`, `currentYearTurnoverBani ≤ cap`) IS eligible! -/
-theorem reg_audit_blocker01_cash_accounting_exit_and_in_year_entrant :
+theorem cash_accounting_exit_and_in_year_entrant :
     let monthlyCross : CashAccountingEligibilityFacts :=
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := true, priorYearTurnoverBani := 400000000,
@@ -2821,7 +2821,7 @@ theorem reg_audit_blocker01_cash_accounting_exit_and_in_year_entrant :
       is governed by `(2)(a)+(2^1)` -> `false` (NOT `true`!);
     - New vehicle WITHOUT communicated buyer VIES ID (`some false`) falls under `(2)(b)` -> `true`;
     - Qualifying excise goods under Title VIII rules without buyer VIES ID fall under `(2)(c)` -> `true`! -/
-theorem reg_audit_blocker02_art294_export_and_lic_routes :
+theorem art294_export_and_lic_routes :
     evalExportZeroRate (ymd 2026 6 15)
       { destination := .nonEU, isPrivatePleasureTransportEquipmentByBuyer := false,
         hasExportTransportProof := some true, hasJustifyingDocuments := some true,
@@ -2860,7 +2860,7 @@ theorem reg_audit_blocker02_art294_export_and_lic_routes :
     - `Art. 307(3)` shifts VAT onto RO VAT-registered buyer for `Art. 275(1)(e)-(f)` network energy
       EVEN WHEN the non-established supplier is RO-registered under `Art. 316`;
     - Contradictory outer vs nested `Art. 331` registration flags return `.blocked (.conflict 3071 3311)`! -/
-theorem reg_audit_blocker03_art307_consumer_network_and_conflict :
+theorem art307_consumer_network_and_conflict :
     let drcPrivate : DomesticReverseChargeFacts :=
       { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
@@ -2901,7 +2901,7 @@ theorem reg_audit_blocker03_art307_consumer_network_and_conflict :
     - `1,000` input VAT × `34%` pro-rata × `50%` = `170` on a 3,500 kg, 9-seat mixed-use car;
     - `1,000` input VAT × `34%` pro-rata = `340` when `> 3,500 kg` (outside 50% cap);
     - `0` on a wholly exempt `Art. 292` activity even for a `> 3,500 kg` vehicle! -/
-theorem reg_audit_blocker04_art298_prorata_before_vehicle_cap :
+theorem art298_prorata_before_vehicle_cap :
     evalVehicleInputVat (ymd 2026 6 15)
       { vehicleId := 1, inputVatBani := 1000, maxAuthorizedMassKg := 3500, seatCountInclDriver := 9,
         exception := .none, exclusiveBusinessUse := some false, documentHeldArt299 := some true,
@@ -2921,7 +2921,7 @@ theorem reg_audit_blocker04_art298_prorata_before_vehicle_cap :
     - `400,000 lei` realized turnover with `optedForNormalRegime = true` -> mandatory crossing (NOT optional!);
     - Pre-operation declared over cap (`Art. 316(1)(a)(1)`) -> `.mandatoryArt316 none`;
     - Non-established seller using another MS's OSS scheme (`Art. 316(5)`) -> `.noRegistrationNeededNonEstOssArt316_5`! -/
-theorem reg_audit_blocker05_art310_year_reset_and_art316_precedence :
+theorem art310_year_reset_and_art316_precedence :
     civilYearOfDay (ymd 2025 12 31) = 2025 ∧
     civilYearOfDay (ymd 2026 1 1) = 2026 ∧
     evalSmallEnterpriseExceeding310 false
@@ -2951,7 +2951,7 @@ theorem reg_audit_blocker05_art310_year_reset_and_art316_precedence :
 /-- **Audit BUG 1 (`Art. 278(5)(g)` long-term pleasure-boat hire)**:
     91-day hire of a pleasure boat to a private resident of another MS, handed over at the Romanian
     operator's operating establishment in Romania, has place of supply `.romania`! -/
-theorem reg_audit_bug01_art278_5g_pleasure_boat_long_term :
+theorem bug01_art278_5g_pleasure_boat_long_term :
     evalServicePlaceOfSupply (ymd 2026 6 15)
       ⟨.romania, .otherEU 1, some .nonTaxable,
        .vehicleHire .pleasureBoat 91 .romania (some .romania)⟩ = .value .romania ∧
@@ -2967,7 +2967,7 @@ theorem reg_audit_bug01_art278_5g_pleasure_boat_long_term :
     - Affiliated parties with BOTH full deduction rights (`100` vs MV `120`) stay at `100` (NO override!);
     - Underpriced sale (`100 < 120`) when buyer lacks full deduction (`pct. 1`) overrides to `120`;
     - Overpriced sale (`150 > 120`) when supplier lacks full deduction (`pct. 3`) overrides to `120`! -/
-theorem reg_audit_bug02_art286_1e_affiliated_conditions :
+theorem bug02_art286_1e_affiliated_conditions :
     evalTaxableBase (ymd 2026 6 15) [.consideration 100]
       (some { marketValueBani := 120, buyerHasFullDeductionRight := some true,
               supplierHasFullDeductionRight := some true }) = .value 100 ∧
@@ -2984,7 +2984,7 @@ theorem reg_audit_bug02_art286_1e_affiliated_conditions :
       instead of returning uncapped `8,000`;
     - Supplying collected output VAT `2,000` caps recovery at `2,000`;
     - Non-sale recovery event (`isTaxableSale = false`) legitimately recovers `8,000`! -/
-theorem reg_audit_bug03_art305_4c_taxable_sale_requires_cap :
+theorem bug03_art305_4c_taxable_sale_requires_cap :
     evalCapitalGoodLumpSumAdjustment ⟨2026, 6, 15⟩ .movable5Yr 2025 10000 .positiveRecovery none true =
       .blocked (.missing [fkArt305SaleOutputVat]) ∧
     evalCapitalGoodLumpSumAdjustment ⟨2026, 6, 15⟩ .movable5Yr 2025 10000 .positiveRecovery (some 2000) true =
@@ -2998,7 +2998,7 @@ theorem reg_audit_bug03_art305_4c_taxable_sale_requires_cap :
       `buyerOnAnafTraderList = some false`;
     - Specified ANRE market operator / single acquirer qualifies (`true`);
     - Existing annual-list trader with `buyerOnAnafTraderList = some false` remains `false`! -/
-theorem reg_audit_bug04_art331_2e_energy_trader_routes :
+theorem bug04_art331_2e_energy_trader_routes :
     evalDomesticReverseCharge
       { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
@@ -3023,7 +3023,7 @@ theorem reg_audit_bug04_art331_2e_energy_trader_routes :
     A pre-opening insolvency return with `1,000 lei` (`100,000` bani, `≤ 5,000 lei`) negative balance
     has `canRequestRefund = true`, `mandatoryRefundNoCarryforward = true`, and
     `negativeTreatment = .mandatoryRefundInsolvencyArt303_7` (no carryforward into opening period!). -/
-theorem reg_audit_bug05_art303_7_pre_opening_insolvency_refund :
+theorem bug05_art303_7_pre_opening_insolvency_refund :
     let preInsolv := evalD300
       { collectedVatRat := 0, deductibleVatRat := 100000, reverseChargeCollectedRat := 0,
         reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0, priorPayableCarryRat := 0,
@@ -3049,7 +3049,7 @@ theorem reg_audit_bug05_art303_7_pre_opening_insolvency_refund :
     `9,000,000 lei` prior-year turnover, `0` current turnover, no existing election -> `.value .ineligible`
     (`evalCashAccountingEligible = .value false`) on BOTH `(3^1)(b)` entry routes, while a compliant
     in-year registrant (`prior = 0`, `current = 0`) is eligible on BOTH routes! -/
-theorem reg_recheck_v2_blocker01_art282_4_prior_year_exclusion :
+theorem recheck_case2_art282_4_prior_year_exclusion :
     let baseExcluded : CashAccountingEligibilityFacts :=
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 900000000,
@@ -3075,7 +3075,7 @@ theorem reg_recheck_v2_blocker01_art282_4_prior_year_exclusion :
     - For an OSS-covered distance sale / `Art. 278(4)-(5)` service (`supplyCoveredByOssOrIoss = true`) by an
       OSS-registered seller to an unregistered RO taxable business, liability stays on the supplier (`Art. 307(6)`
       sentence 2), while a VAT-registered RO buyer still owes under `Art. 307(6)`! -/
-theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
+theorem recheck_case2_art316_5_and_art307_6_transaction_scoped :
     let drcUnregBoth : DomesticReverseChargeFacts :=
       { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
@@ -3132,7 +3132,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
       without a VAT ID return `.value true`;
     - Same supply to an ordinary private individual (`some false, some false`) returns `.value false`;
     - Same supply with unknown legal-person status (`some false, none`) blocks `[fkLicBuyerTaxable]`! -/
-theorem reg_recheck_v2_bug01_art294_2c_excise_non_taxable_legal_person :
+theorem recheck_case2_bug01_art294_2c_excise_non_taxable_legal_person :
     let baseExcise : LicFacts :=
       { destination := .otherEU 4, isNewMeansOfTransport := false,
         customerTaxableInOtherMemberState := some false, supplierIsArt310SmallEnterprise := false,
@@ -3154,7 +3154,7 @@ theorem reg_recheck_v2_bug01_art294_2c_excise_non_taxable_legal_person :
     - Natural-gas purchase with `buyerOnAnafTraderList = some false` returns `.value false` on electricity-only
       `.marketOperatorOrSingleAcquirer`, and `.value true` ONLY on gas-specific
       `.gasCentralizedMarketOperatorCounterparty` (or valid first-year license + seller decl / ANAF list)! -/
-theorem reg_recheck_v2_bug02_art287f_and_art331_2l_gas_route :
+theorem recheck_case2_bug02_art287f_and_art331_2l_gas_route :
     evalArt287BaseReduction ⟨2026, 6, 15⟩
       (.unpaidByIndividual ⟨.agreedPaymentTerm ⟨2025, 3, 15⟩, some false, 50000, some false, some true⟩) =
       .value false ∧
@@ -3189,7 +3189,7 @@ theorem reg_recheck_v2_bug02_art287f_and_art331_2l_gas_route :
     - 60-day pleasure boat with unknown maritime status (`none`) blocks `[fkArt278MaritimeVessel]` when
       readings diverge, while an inland 60-day boat handed over at the supplier's RO establishment agrees
       on `.value .romania` under both readings! -/
-theorem reg_recheck_v2_interp_art278_inland_vs_maritime_pleasure_boat :
+theorem recheck_case2_interp_art278_inland_vs_maritime_pleasure_boat :
     evalServicePlaceOfSupply (ymd 2026 6 15)
       ⟨.otherEU 2, .otherEU 1, some .nonTaxable,
        .vehicleHire .pleasureBoat 60 .romania (some (.otherEU 2)) (some false)⟩ =
@@ -3219,7 +3219,7 @@ theorem reg_recheck_v2_interp_art278_inland_vs_maritime_pleasure_boat :
     - Same protection for a Feb 2026 crossing (`2026-02-20`) at `5.0M` on `2026-04-01`;
     - Any non-Jan-Feb 2026 `crossingDate` (e.g. `2026-06-15`) while `currentYearTurnoverBani ≤ curCap`
       returns `.blocked (.conflict 2825 2825)` (never silently `.value false`!). -/
-theorem reg_final_recheck_01_protected_jan_feb_crossing_and_conflict :
+theorem final_recheck_01_protected_jan_feb_crossing_and_conflict :
     let janCrossProtected : CashAccountingEligibilityFacts :=
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := true, priorYearTurnoverBani := 10000,
@@ -3243,7 +3243,7 @@ theorem reg_final_recheck_01_protected_jan_feb_crossing_and_conflict :
       `priorYearTurnoverBani = 4,500,000.01 lei` (`450,000,001` bani) is determinately excluded
       (`.value .ineligible` / `.value false`), NOT `.blocked (.disputed 28201)`!
     - At exactly `4,500,000.00 lei` (`450,000,000` bani), the 2026 applicant IS eligible (`.value true`). -/
-theorem reg_final_recheck_02_art282_4c_2026_prior_year_4_5m :
+theorem final_recheck_02_art282_4c_2026_prior_year_4_5m :
     let over45AtReg : CashAccountingEligibilityFacts :=
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 450000001,
@@ -3267,7 +3267,7 @@ theorem reg_final_recheck_02_art282_4c_2026_prior_year_4_5m :
     `2027-02-01` (consistency is checked against `priorYearTurnoverBani` vs 2026 cap, not 2027 turnover).
     Conversely, claiming a `2026-12-15` crossing with `priorYearTurnoverBani = 4,000,000 ≤ 5,000,000`
     blocks as contradictory `.conflict 2825 2825`. -/
-theorem reg_final_v2_december_to_january_rollover_crossing :
+theorem final_case2_december_to_january_rollover_crossing :
     let decCross : CashAccountingEligibilityFacts :=
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := true, priorYearTurnoverBani := 600000000,
@@ -3290,7 +3290,7 @@ theorem reg_final_v2_december_to_january_rollover_crossing :
     `2026`), a taxable sale on `2027-12-31` requires no adjustment (`.value 0`) even without a
     sale output-VAT cap, matching `VatSpecial`; inside the window (`2026-12-31`), omitting
     `saleCollectedVatCap` on a taxable sale still blocks on `fkArt305SaleOutputVat`. -/
-theorem reg_lane_f_d8_expired_capital_good_sale_cap :
+theorem d8_expired_capital_good_sale_cap :
     evalCapitalGoodLumpSumAdjustment ⟨2027, 12, 31⟩ .movable5Yr 2022 50000
       .positiveRecovery none true = .value 0 ∧
     evalCapitalGoodLumpSumAdjustment ⟨2026, 12, 31⟩ .movable5Yr 2022 50000
@@ -3310,7 +3310,7 @@ theorem reg_lane_f_d8_expired_capital_good_sale_cap :
     - Mixed private/courier use (`some false`) on 2,500 kg, 2-seat M1 van gets **50%** (`10,500` bani = `105` lei, NOT `210`!);
     - Exclusive courier use (`some true`) gets **100%** (`21,000` bani = `210` lei);
     - Unknown exclusivity (`none`) blocks `.missing [fkArt298ExclusiveUse]`! -/
-theorem reg_audit_B5_courier_vehicle_requires_exclusive_use :
+theorem check_B5_courier_vehicle_requires_exclusive_use :
     let d := ymd 2026 4 15
     let van : VehicleVatFacts := {
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
@@ -3329,7 +3329,7 @@ theorem reg_audit_B5_courier_vehicle_requires_exclusive_use :
     - Omitting `documentHeldArt299` blocks `[fkArt299InvoiceDoc]`;
     - Omitting `proRataPct` blocks `[fkArt300ProRataEntitlement]`;
     - Omitting `hasJustifyingDocuments` or `transportRoute` on `ExportFacts` blocks cleanly instead of returning `true`! -/
-theorem reg_audit_G09_no_fact_asserting_defaults_vehicle_and_export :
+theorem check_G09_no_fact_asserting_defaults_vehicle_and_export :
     let d := ymd 2026 4 15
     let vanDefault : VehicleVatFacts := {
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
@@ -3358,7 +3358,7 @@ theorem reg_audit_G09_no_fact_asserting_defaults_vehicle_and_export :
     - First car (`some false`) gets `100%` (`21,000` bani); second concurrent mixed-use car (`some true`) gets `50%` (`10,500` bani);
     - Fleet evaluator on two concurrent mixed-use cars for the SAME agent `1` totals `31,500` bani (`315` lei, NOT `420`!),
       while two distinct agents (`1` and `2`) total `42,000` bani (`420` lei)! -/
-theorem reg_audit_G10_sales_agent_single_vehicle_limit :
+theorem check_G10_sales_agent_single_vehicle_limit :
     let d := ymd 2026 4 15
     let car1 : VehicleVatFacts := {
       vehicleId := 1, inputVatBani := 21000, maxAuthorizedMassKg := 2500, seatCountInclDriver := 2,
@@ -3441,7 +3441,7 @@ theorem reg_audit_G10_sales_agent_single_vehicle_limit :
     - Crossing `300,000` (e.g. `350k`) in August 2025 WITHOUT crossing `395,000` requires NO registration until `395,000` is crossed;
     - Filing on `2025-09-02` at `400k` WITHOUT August crossing history blocks `[fkOg22_2025Crossing]` instead of silently returning `2025-09-02`,
       while explicit `exceeded395kInAug2025 := some false` returns `2025-09-02`! -/
-theorem reg_audit_G11_og22_aug2025_sme_transitional_window :
+theorem check_G11_og22_aug2025_small_enterprise_transitional_window :
     let aug400k : List SmallEnterpriseTxn := [⟨ymd 2025 8 20, 40000000, .qualifying⟩]
     let aug350k : List SmallEnterpriseTxn := [⟨ymd 2025 8 20, 35000000, .qualifying⟩]
     let augAndSep : List SmallEnterpriseTxn :=
@@ -3555,7 +3555,7 @@ theorem reg_audit_G11_og22_aug2025_sme_transitional_window :
 /-- **Tier 2 BUG F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG VII pct. 79(4)`)**:
     an event before coverage is blocked, so the de minimis of the repealed paragraph is never reached;
     a covered event is due in full (matching `VatSpecial`). -/
-theorem reg_audit_F6_art305_9_pre_jul2024_de_minimis :
+theorem check_F6_art305_9_pre_jul2024_de_minimis :
     evalCapitalGoodSingleYearAdjustment ⟨2024, 6, 30⟩ .movable5Yr 2022 400000 .negativeClawback =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalCapitalGoodSingleYearAdjustment ⟨2026, 7, 1⟩ .movable5Yr 2024 400000 .negativeClawback = .value (-80000) ∧
@@ -3569,7 +3569,7 @@ theorem reg_audit_F6_art305_9_pre_jul2024_de_minimis :
     - When `refundClaimPrescribedCpf219 = some true`, `refundPermittedAfterCpf219 = .value false` while
       `carryforwardContinuesPerIccjRil6_2026 = true` (carryforward NEVER prescribes per `ÎCCJ RIL 6/2026`!);
     - When `refundClaimPrescribedCpf219 = some false`, `refundPermittedAfterCpf219 = .value true`! -/
-theorem reg_audit_M4_d300_iccj_ril_6_2026_vs_cpf219 :
+theorem check_M4_d300_iccj_ril_6_2026_vs_cpf219 :
     let base : D300ReturnFacts := {
       collectedVatRat := 0, deductibleVatRat := 0, reverseChargeCollectedRat := 0,
       reverseChargeDeductibleRat := 0, inputAdjustmentsRat := 0,

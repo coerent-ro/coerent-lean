@@ -566,7 +566,7 @@ theorem art220_5_budget_funded_benefits_excluded_from_cam
 
 /-- Travel ceiling: rate ceiling, fractional rate ceiling, pay ceiling, foreign employer, nothing paid, then refusals for
     zero travel days, 32 travel days and zero or 24 working days, and requests for missing facts. -/
-theorem art157_220_4_travel_excess_regressions :
+theorem art157_220_4_travel_excess_checks :
     [travelAllowanceExcess (some 100000) (some 2300) (some 500000) (some 10) (some 20) (some false),
      travelAllowanceExcess (some 100000) (some 2301) (some 500000) (some 1) (some 20) (some false),
      travelAllowanceExcess (some 100000) (some 40000) (some 100000) (some 1) (some 21) (some false),
@@ -588,7 +588,7 @@ private def salaryCass (gross vouchers excluded travel : Option Nat) : Verdict A
     ⟨some true, gross, vouchers, excluded, travel, some 2300, some 500000, some 10, some 20, some false⟩
 
 /-- `Art. 157(1)-(2)`: vouchers stay in the base, every amount must be stated, and exclusions above gross pay are refused. -/
-theorem art157_salary_cass_regressions :
+theorem art157_salary_cass_checks :
     [salaryCass (some 500000) (some 40000) (some 0) (some 100000), salaryCass (some 500001) (some 0) (some 10000) (some 0),
      salaryCass (some 500000) none (some 0) (some 0), salaryCass (some 500000) (some 0) none (some 0),
      salaryCass (some 500000) (some 0) (some 0) none, salaryCass (some 100000) (some 40000) (some 250000) (some 0)] =
@@ -602,7 +602,7 @@ private def specialCass (track : Art157SpecialCassTrack) : Verdict Art157Special
   evalArt157s1To157s9SpecialCassBases ⟨track⟩
 
 /-- `Arts. 157^1, 157^4, 157^5`: special bases, including medical-leave codes inside and outside Art. 155(1)(i). -/
-theorem art157s_special_base_regressions :
+theorem art157s_special_base_checks :
     [specialCass (.art157_1SuspendedFromOffice none (some 405000)),
      specialCass (.art157_4UnemploymentSocialProtectionOrHealthAllowance (some .unemploymentBenefitArt155_1_j) none (some 150005)),
      specialCass (.art157_4UnemploymentSocialProtectionOrHealthAllowance (some .healthIndemnityArt155_1_i) (some 1) (some 300000)),
@@ -631,7 +631,7 @@ private def dependantOption (payer : Option Bool) (filed : Option Day) : Verdict
 
 /-- `Art. 182^1`: an option filed on 31 December 2024 is before coverage; the option exists from 1 August 2025;
     25 May 2031 is a Sunday, so that instalment moves to Monday. -/
-theorem art182_1_dependant_option_regressions :
+theorem art182_1_dependant_option_checks :
     [dependantOption (some true) (some (ymd 2024 12 31)), dependantOption (some true) (some (ymd 2025 1 1)),
      dependantOption (some true) (some (ymd 2025 7 31)), dependantOption (some true) (some (ymd 2025 8 1)),
      dependantOption (some true) (some (ymd 2026 12 31)), dependantOption (some true) (some (ymd 2030 3 1)),
@@ -649,7 +649,7 @@ private def registration (entry : Option Day) : Verdict Art216To218Result :=
     ⟨.roSalaryAndForeignIndependentArt216_4, some true, entry, some 1200000⟩
 
 /-- `Art. 217`: entry on 2 June 2026 gives Friday 3 July; a term ending on Saturday 4 July moves to Monday 6 July. -/
-theorem art217_registration_regressions :
+theorem art217_registration_checks :
     [registration (some (ymd 2026 6 2)), registration (some (ymd 2026 6 3)), registration none] =
     [.value ⟨.roCasCassOnForeignIndependentArts148_170, .mustRegisterWithin30DaysAsSscPayerArt217,
              .dueOnDay (ymd 2026 7 3), some 1200000⟩,
@@ -664,7 +664,7 @@ private def camTaxpayer (relationship : Art220_1TaxpayerRelationship) (inRomania
   evalArt220s1And220s2CamTaxpayerAndScope ⟨relationship, some true, inRomania, art60⟩
 
 /-- `Arts. 220^1-220^2`: effect of an Art. 60 exemption, and income under (b) earned inside or outside Romania. -/
-theorem art220_1_taxpayer_regressions :
+theorem art220_1_taxpayer_checks :
     [camTaxpayer .roOrCoordinatedForeignEmployerWithRoDomiciledWorkerArt220_1_a none (some true),
      camTaxpayer .roOrCoordinatedForeignEmployerWithRoDomiciledWorkerArt220_1_a none (some false),
      camTaxpayer .roOrCoordinatedForeignEmployerWithRoDomiciledWorkerArt220_1_a none none,
@@ -685,7 +685,7 @@ private def monthlyCam (source : Art220_5BenefitFundingSource) (ro : Option Bool
     ⟨source, ro, gross, excluded, travel, some 2300, some 500000, some 10, some 20, some false⟩
 
 /-- `Arts. 220^3-220^5`: exact 2.25%, required amounts, and contradictory exclusions or funding sources. -/
-theorem art220_4_220_5_cam_regressions :
+theorem art220_4_220_5_cam_checks :
     [monthlyCam .employerOrGeneralSalaryFunding (some true) (some 1000000) (some 40000) (some 0),
      monthlyCam .employerOrGeneralSalaryFunding (some true) (some 100300) (some 0) (some 0),
      monthlyCam .employerOrGeneralSalaryFunding (some true) (some 500000) (some 0) (some 100000),

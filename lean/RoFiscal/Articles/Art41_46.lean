@@ -1705,7 +1705,7 @@ theorem art41_14_a_foreign_transferor_cit_excluded
   simp [art41ReorganizationOutcome, hAbs, hFor, hQ1, hQ4]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators + all 7 review findings. -/
-theorem art41_46_concrete_regressions :
+theorem art41_46_concrete_checks :
     -- 1. Art. 41(8)+(9)+(11): eligible ordinary elector, 2026 Q4 advance (500k - 100k + 40k) * 1.05 / 4 = 115,500; Q4 due 2026-12-21
     let advQ4 := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15

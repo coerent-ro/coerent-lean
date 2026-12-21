@@ -141,7 +141,7 @@ private def art118_123_t05_cites : List Cite := [
   { art := 12300, para := 800, textSha := 0x518e0c5ed95119825f80dbcb9ece98d0e7072b505713f811724d3d177230a36d }  -- Art. 123(8)
 ]
 
-theorem art118_123_gold_cites_verified :
+theorem art118_123_cites_verified :
     art118_123_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1048,7 +1048,7 @@ theorem art118_2s4_deductions_capped_at_recalculated_net (recalc propCas propCas
 ## 8. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)
 -/
 
-theorem art118_123_gold_regressions :
+theorem art118_123_checks :
     -- 1. Art. 118(2),(2^1),(2^2),(2^3),(2^4),(4),(5): multi-source real-system PFA + IP + preserved loss + proportional CAS/CASS (excl. Art. 174(6) top-up)
     evalArt118AnnualTaxableIncome {
       fiscalYear := 2026

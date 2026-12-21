@@ -236,30 +236,30 @@ def capitalGain_titleV_cites : List Cite := [
 ]
 
 /-- Exact count of pinned Title IV (`T05`) citations: `150`. -/
-theorem capGains_gold_cites_count : capitalGain_cites.length = 150 := by
+theorem capitalGain_cites_count : capitalGain_cites.length = 150 := by
   decide +kernel
 
 /-- Exact count of pinned Title V (`T06`) citations: `7`. -/
-theorem capGains_gold_titleV_cites_count : capitalGain_titleV_cites.length = 7 := by
+theorem capitalGain_titleV_cites_count : capitalGain_titleV_cites.length = 7 := by
   decide +kernel
 
 /-- Exact combined count of pinned Lane B Gold statutory citations: `157`. -/
-theorem capGains_gold_total_cites_count :
+theorem capitalGain_total_cites_count :
     capitalGain_cites.length + capitalGain_titleV_cites.length = 157 := by
   decide +kernel
 
 /-- Kernel freshness proof: all 150 Title IV (`T05`) nodes are active and SHA-256 identical to `T05.tree`. -/
-theorem capGains_gold_cites_fresh :
+theorem capitalGain_cites_fresh :
     capitalGain_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
 /-- Kernel freshness proof: all 7 Title V (`T06`) pension-CASS nodes are active and SHA-256 identical to `T06.tree`. -/
-theorem capGains_gold_titleV_cites_fresh :
+theorem capitalGain_titleV_cites_fresh :
     capitalGain_titleV_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T06.tree) = true := by
   decide +kernel
 
 /-- Single-bit mutation rejection (`textSha ^^^ 1` on real pinned nodes fails `Corpus.citeFresh`). -/
-theorem capGains_gold_cites_single_bit_mutation_rejected :
+theorem capitalGain_cites_single_bit_mutation_rejected :
     let flipBit0 (c : Cite) : Cite := { c with textSha := c.textSha ^^^ 1 }
     Corpus.citeFresh RoFiscal.Generated.CF.T05.tree
       (flipBit0 { art :=  9700, para := 801, textSha := 0x2f822755455be9481c3a8fa27b2e927b6ed4a83201ad5b9cb2a57c0831de62aa }) = false ∧
@@ -275,7 +275,7 @@ theorem capGains_gold_cites_single_bit_mutation_rejected :
 
 /-- Repealed-node sentinels in `T05.tree` (`Art. 101^1` repealed `2025-03-13`, `Art. 102`, `Art. 96(3)-(4)`,
     `Art. 97(9)`, `Art. 110(7)-(13)`, `Art. 116(3^3),(4),(6)`). -/
-theorem capGains_gold_repealed_sentinels :
+theorem capitalGain_repealed_sentinels :
     (match RoFiscal.Generated.CF.T05.tree.find 10101 with
      | some a => a.repealed && a.repealedOn == some (ymd 2025 3 13)
      | none => false) = true ∧
@@ -2007,7 +2007,7 @@ private theorem rate_toRat_nonneg (r : Rate) : 0 ≤ r.toRat := by
 
 /-- T1 (`Art. 97(8^1)-(8^2)`): Universal exact cost-basis and quantity conservation for EVERY valid
     resident-broker sale (`soldCost + remainingCost = initialCost` AND `remainingQty + qtySold = initialQty`). -/
-theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSaleFacts)
+theorem broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSaleFacts)
     (r : BrokerSaleResult) (heq : evalBrokerSale l s = .value r) :
     r.soldCostExactBani + r.remainingLedger.pooledCostExactBani = l.pooledCostExactBani ∧
     r.remainingLedger.qty + s.qtySold = l.qty ∧
@@ -2092,7 +2092,7 @@ theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSa
 
 /-- T2 (`Div 4` universal guard): Overselling (`s.qtySold > l.qty`) on a covered sale day ALWAYS blocks
     and never silently clamps! -/
-theorem gold_broker_oversell_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
+theorem broker_oversell_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
     (hcov : ymd 2025 1 1 ≤ s.saleDay) (hover : l.qty < s.qtySold) :
     evalBrokerSale l s = .blocked (.outOfScope scopeBrokerSaleInvalid) := by
   obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered s.saleDay hcov
@@ -2105,7 +2105,7 @@ theorem gold_broker_oversell_always_blocks (l : BrokerLedger) (s : BrokerSaleFac
 /-- T2b (`B1` universal guard): ANY future-dated lot (`saleDay < lot.acquiredDay`) anywhere in `BrokerLedger`
     ALWAYS blocks a sale on a covered day with `.conflict` (when qty/lot invariants hold), so future
     purchases NEVER enter WAC! -/
-theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
+theorem broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
     (hcov : ymd 2025 1 1 ≤ s.saleDay)
     (hpos : s.qtySold ≠ 0) (hqty : s.qtySold ≤ l.qty) (hsum : sumBrokerLotQty l.lots = l.qty)
     (lot : BrokerLot) (hmem : lot ∈ l.lots) (hfut : s.saleDay < lot.acquiredDay) :
@@ -2150,7 +2150,7 @@ private theorem sumActiveVintageBalances_sort (currentYear : Nat) (vs : List Cap
       rw [sumActiveVintageBalances_insert, ih]
       rfl
 
-private theorem absorbGoldArt119LossesSorted_conserves_and_bounds (currentYear : Nat) (remCap : Rat)
+private theorem absorbArt119LossesSorted_conserves_and_bounds (currentYear : Nat) (remCap : Rat)
     (hcap : 0 ≤ remCap) (vs : List CapitalLossVintage) :
     let (applied, surviving) := absorbArt119LossesSorted currentYear remCap vs
     0 ≤ applied ∧
@@ -2235,20 +2235,20 @@ private theorem absorbGoldArt119LossesSorted_conserves_and_bounds (currentYear :
     For ANY `currentYear`, ANY nonnegative `remCap`, and ANY list of vintages `vs`:
     - `0 ≤ absorbed ≤ remCap`, AND
     - `absorbed + sumVintageBalances surviving = sumActiveVintageBalances currentYear vs` (ZERO loss destruction!). -/
-theorem absorbGoldArt119Losses_conserves_and_bounds (currentYear : Nat) (remCap : Rat)
+theorem absorbArt119Losses_conserves_and_bounds (currentYear : Nat) (remCap : Rat)
     (hcap : 0 ≤ remCap) (vs : List CapitalLossVintage) :
     let (applied, surviving) := absorbArt119LossesOldestFirst currentYear remCap vs
     0 ≤ applied ∧
     applied ≤ remCap ∧
     applied + sumVintageBalances surviving = sumActiveVintageBalances currentYear vs := by
   unfold absorbArt119LossesOldestFirst
-  have h := absorbGoldArt119LossesSorted_conserves_and_bounds currentYear remCap hcap (sortVintagesByYear vs)
+  have h := absorbArt119LossesSorted_conserves_and_bounds currentYear remCap hcap (sortVintagesByYear vs)
   rw [sumActiveVintageBalances_sort] at h
   exact h
 
 /-- T5 (`Div 7` universal guard): Any future-dated vintage (`lossYear ≥ incomeYear`) in `priorLosses`
     ALWAYS blocks `evalDirectCapitalGainBucket` for an income year whose rate is in force! -/
-theorem gold_art119_future_vintage_always_blocks (f : DirectCapitalGainFacts)
+theorem art119_future_vintage_always_blocks (f : DirectCapitalGainFacts)
     (rate : Rate) (hcov : evalDirectCapitalGainTaxRate f.incomeYear = .value rate)
     (v : CapitalLossVintage) (hmem : v ∈ f.priorLosses) (hfut : f.incomeYear ≤ v.lossYear) :
     evalDirectCapitalGainBucket f = .blocked (.outOfScope scopeArt119MalformedVintage) := by
@@ -2286,7 +2286,7 @@ private theorem evalPensionAllowanceAndRate_covered (d : Day) (hcov : pensionCov
     `thr = 3,000 lei` and a `10%` rate, the values `evalPensionAllowanceAndRate` gives on every covered
     day: `≤ thr` -> `0` CASS, `0` PIT, `net = gross`; above `thr`, `10%` CASS + `9%` PIT = `19%` effective
     inside `[2025-08-01, 2028-01-01)` and `0%` CASS + `10%` PIT outside it. -/
-theorem gold_pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (rate : Rate)
+theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (rate : Rate)
     (hEq : thr = pensionThresholdBani) (hrate : rate.toRat = 10 / 100) :
     (grossBani ≤ thr →
       pensionMonthlyCassExactBani d grossBani = 0 ∧
@@ -2379,7 +2379,7 @@ theorem gold_pension_closed_form_universal (d : Day) (grossBani : Int) (thr : In
 /-- T6a: on every day from `pensionFlatRateFrom`, and on every covered day before it for a pension without a
     non-contributory part, the monthly rule and the net-pension rule compute with the `3,000 lei` and the
     `10%` rate that T6 closes, so its closed forms hold for those pension months. -/
-theorem gold_pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d) (nc : Option Bool)
+theorem pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d) (nc : Option Bool)
     (hreg : pensionRegimeVerdict d nc = .value ()) (grossBani : Int) :
     ∃ rate : Rate, rate.toRat = 10 / 100 ∧
       evalPensionMonthlyNetExact d grossBani nc =
@@ -2393,7 +2393,7 @@ theorem gold_pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom 
 
 /-- T6b: every day before `pensionCoveredFrom` is blocked with `.beforeCoverage` in every pension rule,
     before any other fact is looked at. -/
-theorem gold_pension_before_coverage_universal (d : Day) (hpre : d < pensionCoveredFrom)
+theorem pension_before_coverage_universal (d : Day) (hpre : d < pensionCoveredFrom)
     (grossBani : Int) (dis cassExempt : Bool) (rights : List Int) (total : Int) (count : Nat)
     (f : PrivatePensionFacts) (hf : f.payDay = d) :
     evalMonthlyPension d grossBani dis cassExempt = .blocked (.beforeCoverage pensionCoveredFrom) ∧
@@ -2416,7 +2416,7 @@ theorem gold_pension_before_coverage_universal (d : Day) (hpre : d < pensionCove
     for every in-scope payout (`evalPrivatePensionPayoutTax f = .value r`),
     `cassDeductedForPit ≤ preCassTaxable`, `0 ≤ taxableBase`, `0 ≤ pit`, and whenever
     `cass ≥ preCassTaxable` OR `hasSevereOrPronouncedDisability = true` the PIT is identically `0`! -/
-theorem gold_private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r : PrivatePensionResult)
+theorem private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r : PrivatePensionResult)
     (hr : evalPrivatePensionPayoutTax f = .value r) :
     r.cassDeductedForPitExactBani ≤ r.preCassTaxableExactBani ∧
     0 ≤ r.taxableBaseExactBani ∧
@@ -2467,7 +2467,7 @@ theorem gold_private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r :
 
 /-- T8 (`Art. 110(2),(2^2),(4)(b)`): under every barem the casino, poker, slot and scratch-card tax above
     `66,750 lei` is `40%` of the excess, and nothing up to it. -/
-theorem gold_gambling_casino_invariance (b : GamblingBarem) (grossBani : Int) :
+theorem gambling_casino_invariance (b : GamblingBarem) (grossBani : Int) :
     gamblingTaxExact b .casinoPokerSlotScratch grossBani =
       (if grossBani ≤ gamblingBracket2Bani then 0
        else rate40Pct.exactBani (grossBani - gamblingBracket2Bani)) := by
@@ -2483,7 +2483,7 @@ theorem gold_gambling_casino_invariance (b : GamblingBarem) (grossBani : Int) :
 /-- T8a (`Art. 110(2)`, `Legea nr. 141/2025` art. VII alin. (1) lit. b)): the stored baremes are continuous at
     `10,000 lei` and `66,750 lei`. A payout of 31 July 2025 takes `3%`, `300 lei` and `11,650 lei`, one of
     1 August 2025 `4%`, `400 lei` and `11,750 lei`, and one of 31 December 2024 is before coverage. -/
-theorem gold_gambling_barem_continuity :
+theorem gambling_barem_continuity :
     (match evalGamblingBarem (ymd 2025 7 31), evalGamblingBarem (ymd 2025 8 1) with
      | .value b1, .value b2 =>
          b1.firstBracketRate.toRat == 3 / 100 && b1.secondBracketBaseBani == 30000 &&
@@ -2520,7 +2520,7 @@ theorem evalGamblingBarem_from_august (d : Day) (hd : ymd 2025 8 1 ≤ d) :
 /-- T9 (`Art. 110(2)`): the general gambling tax under the barem of `Legea nr. 141/2025`, which
     `evalGamblingBarem_from_august` gives every day from `2025-08-01`, grows with the payout
     (`g1 ≤ g2 → tax(g1) ≤ tax(g2)`). -/
-theorem gold_gambling_monotone (b : GamblingBarem) (hrate : b.firstBracketRate.toRat = 4 / 100)
+theorem gambling_monotone (b : GamblingBarem) (hrate : b.firstBracketRate.toRat = 4 / 100)
     (hb1 : b.secondBracketBaseBani = 40000) (hb2 : b.thirdBracketBaseBani = 1175000)
     (g1 g2 : Int) (h : g1 ≤ g2) :
     gamblingGeneralTax b g1 ≤ gamblingGeneralTax b g2 := by
@@ -2588,11 +2588,11 @@ theorem gold_gambling_monotone (b : GamblingBarem) (hrate : b.firstBracketRate.t
         simp only [ha2, hb2', ↓reduceIte]
         rw [Rat.intCast_sub, Rat.intCast_sub]; grind
 
-private theorem goldArt111Rate_nonneg (m : RealEstateTransferMode) (r : Rate)
+private theorem art111Rate_nonneg (m : RealEstateTransferMode) (r : Rate)
     (_ : evalArt111TransferTaxRate m = .value r) : 0 ≤ r.toRat :=
   rate_toRat_nonneg r
 
-private theorem gold_real_estate_taxable_budget_split (f : RealEstateFacts) (r : RealEstateTaxResult)
+private theorem real_estate_taxable_budget_split (f : RealEstateFacts) (r : RealEstateTaxResult)
     (heq : evalRealEstateTaxable f = .value r) :
     r.stateBudgetShareExactBani + r.uatBudgetShareExactBani = r.taxExactBani ∧
     0 ≤ r.taxExactBani := by
@@ -2607,7 +2607,7 @@ private theorem gold_real_estate_taxable_budget_split (f : RealEstateFacts) (r :
     | ask _ _ _ => simp [hrV] at heq
     | value rate =>
         simp only [hrV] at heq
-        have hrate_nn : 0 ≤ rate.toRat := goldArt111Rate_nonneg f.mode rate hrV
+        have hrate_nn : 0 ≤ rate.toRat := art111Rate_nonneg f.mode rate hrV
         by_cases hr0 : rate.num == 0
         · simp only [hr0, ↓reduceIte] at heq
           injection heq with hr; subst hr
@@ -2650,7 +2650,7 @@ private theorem gold_real_estate_taxable_budget_split (f : RealEstateFacts) (r :
                 | ask _ _ _ => simp [hrV] at heq
                 | value rate =>
                     simp only [hrV] at heq
-                    have hrate_nn : 0 ≤ rate.toRat := goldArt111Rate_nonneg f.mode rate hrV
+                    have hrate_nn : 0 ≤ rate.toRat := art111Rate_nonneg f.mode rate hrV
                     by_cases hr0 : rate.num == 0
                     · simp only [hr0, ↓reduceIte] at heq
                       injection heq with hr; subst hr
@@ -2677,7 +2677,7 @@ private theorem gold_real_estate_taxable_budget_split (f : RealEstateFacts) (r :
 
 /-- T10 (`Art. 111(7),(7^1)`): Universal budget-split conservation — for EVERY real-estate transfer
     yielding `.value r`, `stateBudgetShare + uatBudgetShare = taxExactBani` AND `0 ≤ taxExactBani`! -/
-theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealEstateTaxResult)
+theorem real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealEstateTaxResult)
     (heq : evalRealEstate f = .value r) :
     r.stateBudgetShareExactBani + r.uatBudgetShareExactBani = r.taxExactBani ∧
     0 ≤ r.taxExactBani := by
@@ -2698,7 +2698,7 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
       simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
       by_cases hsusp : f.isSuspensiveDismemberment = true
       · simp only [hsusp, ↓reduceIte] at heq
-        exact gold_real_estate_taxable_budget_split f r heq
+        exact real_estate_taxable_budget_split f r heq
       · simp only [hsusp, Bool.false_eq_true, ↓reduceIte] at heq
         by_cases h1 : f.exemption.isUnconditionalExempt = true
         · simp only [h1, ↓reduceIte] at heq
@@ -2712,12 +2712,12 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
               | none => simp [hcert] at heq
               | some b =>
                   cases b
-                  · simp only [hcert] at heq; exact gold_real_estate_taxable_budget_split f r heq
+                  · simp only [hcert] at heq; exact real_estate_taxable_budget_split f r heq
                   · simp only [hcert] at heq; injection heq with hr; subst hr
                     simp [zeroRealEstateResult, Rat.add_zero]
             · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
               · simp only [hforf, ↓reduceIte] at heq
-                exact gold_real_estate_taxable_budget_split f r heq
+                exact real_estate_taxable_budget_split f r heq
               · simp only [hforf] at heq
                 by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
                 · simp only [hok, ↓reduceIte] at heq
@@ -2727,7 +2727,7 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
                   cases heq
             · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
               · simp only [hforf, ↓reduceIte] at heq
-                exact gold_real_estate_taxable_budget_split f r heq
+                exact real_estate_taxable_budget_split f r heq
               · simp only [hforf] at heq
                 by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
                 · simp only [hok, ↓reduceIte] at heq
@@ -2736,7 +2736,7 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
                 · simp only [hok] at heq
                   cases heq
           · simp only [h2] at heq
-            exact gold_real_estate_taxable_budget_split f r heq
+            exact real_estate_taxable_budget_split f r heq
     · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
       cases heq
   · simp only [hvt, Bool.not_false, ↓reduceIte] at heq
@@ -2746,7 +2746,7 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
     unconditional `Art. 111(2)(a)-(d)` exempt transfer and every non-suspensive `≤ 2 yr` inheritance
     on a covered transfer day evaluates to `.value zeroRealEstateResult` EVEN when `notaryGridMinBani = none`!
     (Late disability inheritances are NOT short-circuited without dated classification & proof evidence.) -/
-theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
+theorem real_estate_exempt_short_circuits (f : RealEstateFacts)
     (hvalid : f.mode.hasValidDates = true)
     (hchron : f.mode.hasChronologicalDates = true)
     (hcov : art111CoveredFrom ≤ f.mode.transferDay)
@@ -2777,7 +2777,7 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
     the tax at `16%` against the tax at `10%` on the same gains (`16/10` scaling). -/
-theorem gold_crypto_bounds_and_2026_scaling (txs : List VirtualCurrencySale) :
+theorem virtual_currency_bounds_and_2026_scaling (txs : List VirtualCurrencySale) :
     0 ≤ virtualCurrencyAnnualTaxableGainsBani txs ∧
     virtualCurrencyAnnualTaxableGainsBani txs ≤ virtualCurrencyTotalGainsBani txs ∧
     (virtualCurrencyAnnualAtRate rate16Pct txs).taxExactBani * 10 =
@@ -2818,7 +2818,7 @@ theorem gold_crypto_bounds_and_2026_scaling (txs : List VirtualCurrencySale) :
 
 /-- T13 (`Art. 115(1^2),(2^1)` & `Art. 116(2)(b),(3^2)` / `Div 13` & `D12`): Universal ANRP `lit. k^1)`
     advance regularization conservation (`advanceWithheld + evalRegularizationDelta = finalD212Tax`). -/
-theorem gold_anrp_regularization_conservation (instalmentBani totalClaimBani totalCostBani : Int)
+theorem anrp_regularization_conservation (instalmentBani totalClaimBani totalCostBani : Int)
     (r : AnrpRegularizationResult)
     (heq : evalAnrpRegularization instalmentBani totalClaimBani totalCostBani = .value r) :
     r.advanceWithheldExactBani + r.regularizationDeltaExactBani = r.finalD212TaxExactBani := by
@@ -2842,7 +2842,7 @@ theorem evalUnidentifiedSource_covered (incomeYear : Nat) (b : Int) (hcov : ymd 
 
 /-- T14 (`Art. 117`): at the `70%` that `evalUnidentifiedSource_covered` gives every covered year, the tax is
     non-negative, `0` on a non-positive base and `70%` of a positive one. -/
-theorem gold_art117_unidentified_universal (rate : Rate) (hrate : rate.toRat = 70 / 100) (b : Int) :
+theorem art117_unidentified_universal (rate : Rate) (hrate : rate.toRat = 70 / 100) (b : Int) :
     0 ≤ (unidentifiedSourceAtRate rate b).taxExactBani ∧
     (b ≤ 0 → (unidentifiedSourceAtRate rate b).taxExactBani = 0) ∧
     (0 < b → (unidentifiedSourceAtRate rate b).taxExactBani = (b : Rat) * (70 / 100)) := by
@@ -2859,7 +2859,7 @@ theorem gold_art117_unidentified_universal (rate : Rate) (hrate : rate.toRat = 7
 
 /-- T15 (`Art. 105(2)`): Complete Agriculture table verification — `sheep = 50 ≠ goats = 25` and
     `own-forest timber ≤ 20 mc/yr` exact boundary. -/
-theorem gold_art105_limits_and_timber_boundary :
+theorem art105_limits_and_timber_boundary :
     animalExemptLimitCount .sheep = 50 ∧
     animalExemptLimitCount .goats = 25 ∧
     plantExemptLimitAres .protectedVegetables = 20 ∧
@@ -2873,7 +2873,7 @@ theorem gold_art105_limits_and_timber_boundary :
 /-! ## 10. Regression Proofs for ALL 13 Adjudicated SpecA-vs-SpecB Divergences (`decide +kernel`) -/
 
 /-- Regression Div 1: Exact `Rat` + `Art. 66` half-down rounding on `183.50 lei` (`3%` = `550.5` bani -> `600` bani). -/
-theorem gold_reg_div01_rat_art66_exact :
+theorem div01_rat_art66_exact :
     evalBrokerGainWithholding (ymd 2026 3 1) 365 18350 none = .value ((1101 : Rat) / 2) ∧
     roundArt66HalfDownRat ((1101 : Rat) / 2) = 600 ∧
     evalBrokerGainWithholding (ymd 2024 12 31) 365 18350 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2891,7 +2891,7 @@ theorem gold_reg_div01_rat_art66_exact :
     - A dividend of `1,000 lei` in 2027: `0`, or `160 lei` outside a CEI account.
     - A broker gain of `1,000 lei` held `366` days in 2027: `0` in a CEI account, `30 lei` outside one.
     - A broker sale at exactly the pooled cost asks nothing. -/
-theorem gold_cei_income_during_holding :
+theorem cei_income_during_holding :
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) =
@@ -2971,7 +2971,7 @@ theorem gold_cei_income_during_holding :
     Interest is tested on the day of the event `Art. 97` names: a deposit credited on `2025-01-02` owes
     `100 lei` on `1,000 lei` whatever the payment day, while a civil loan, lent securities and an `Art. 97^1`
     bond paid on `2024-12-31` block. -/
-theorem gold_reg_div02_dividends_and_art93 :
+theorem div02_dividends_and_art93 :
     (match evalDividend {
         distDay := ymd 2025 3 1, grossDividendBani := 1000000
         is2024InterimProtected := true, is2025InterimProtected := false
@@ -3038,7 +3038,7 @@ theorem gold_reg_div02_dividends_and_art93 :
 
 /-- Regression Div 3: `Art. 94(11)` liquidation contribution deduction, missing-contribution blocker,
     and `Art. 93(2)(g)` pure-contribution-return short-circuit. -/
-theorem gold_reg_div03_liquidation_contribution :
+theorem div03_liquidation_contribution :
     (match evalLiquidation 2026 {
         distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
         isCapitalReduction := false, isPureContributionReturn := false } with
@@ -3060,7 +3060,7 @@ theorem gold_reg_div03_liquidation_contribution :
   decide +kernel
 
 /-- Regression Div 4: Overselling `11` shares out of `10` open shares blocks via `Verdict.blocked`! -/
-theorem gold_reg_div04_broker_oversell_blocked :
+theorem div04_broker_oversell_blocked :
     let led := BrokerLedger.empty.buy (ymd 2025 1 2) 10 100000
     evalBrokerSale led {
       saleDay := ymd 2026 3 2, qtySold := 11, grossProceedsBani := 200000
@@ -3070,7 +3070,7 @@ theorem gold_reg_div04_broker_oversell_blocked :
 
 /-- Regression Div 5: Two sequential `100`-share sales on a `200`-share (`10k + 14k = 24k`) position
     conserve exact `24,000 lei` basis, `6,000 lei` total gain, and `270 lei` total tax! -/
-theorem gold_reg_div05_broker_wac_basis_conservation :
+theorem div05_broker_wac_basis_conservation :
     let led0 := (BrokerLedger.empty.buy (ymd 2024 6 1) 100 1000000).buy (ymd 2025 11 1) 100 1400000
     (match evalBrokerSale led0 {
         saleDay := ymd 2026 3 1, qtySold := 100, grossProceedsBani := 1500000
@@ -3090,7 +3090,7 @@ theorem gold_reg_div05_broker_wac_basis_conservation :
 
 /-- Regression Div 6: Exact `Rat` pooled WAC (`3` shares @ `10,000` bani, sell `1` @ `5,000` bani)
     yields exact `5,000/3` bani gain and `100` bani tax with ZERO integer-division drift! -/
-theorem gold_reg_div06_broker_wac_no_int_div_drift :
+theorem div06_broker_wac_no_int_div_drift :
     let led := BrokerLedger.empty.buy (ymd 2026 1 1) 3 10000
     (match evalBrokerSale led {
         saleDay := ymd 2026 2 1, qtySold := 1, grossProceedsBani := 5000
@@ -3105,7 +3105,7 @@ theorem gold_reg_div06_broker_wac_no_int_div_drift :
 
 /-- Regression Div 7: Exact `Rat` `Art. 119(2)` `70%` carryforward (`1` ban gain vs `10` ban loss leaves
     exact `93/10` bani, zero loss destruction!) AND malformed future-dated vintage blocks! -/
-theorem gold_reg_div07_art119_exact_rat_and_future_blocker :
+theorem div07_art119_exact_rat_and_future_blocker :
     (match evalDirectCapitalGainBucket {
         incomeYear := 2026, country := .romania, nature := .transferOfSecurities, annualNetGainBani := 1
         priorLosses := [{ lossYear := 2024, country := .romania, nature := .transferOfSecurities, remainingLossExactBani := 10 }] } with
@@ -3122,7 +3122,7 @@ theorem gold_reg_div07_art119_exact_rat_and_future_blocker :
 /-- Regression Div 8: Verbatim `Art. 99(2)` + `Art. 157^6` + `Art. 100(2)-(5)` Pillar II payout of
     `50,000 lei` (`46,000 lei` net contributions, `4,000 lei` gain) in `2026-03`:
     `CASS = 4,700 lei`, `cassDeductedForPit = 1,000 lei` (clamped), `taxable = 0`, `PIT = 0`! -/
-theorem gold_reg_div08_pillar2_verbatim_cass_and_clamp :
+theorem div08_pillar2_verbatim_cass_and_clamp :
     (match evalPrivatePensionPayoutTax {
         payDay := ymd 2026 3 15, payoutBani := 5000000, netContributionsBani := 4600000
         hasSevereOrPronouncedDisability := false } with
@@ -3141,7 +3141,7 @@ theorem gold_reg_div08_pillar2_verbatim_cass_and_clamp :
 
 /-- Regression Div 9: `Art. 105(4)` own-livestock fodder exemption (`0` tax, no D212) AND exact `Rat`
     agriculture norm + calamity (`250` ares cereals, `105` bani/ha, `35%` damage -> `273/80` bani). -/
-theorem gold_reg_div09_agri_fodder_and_exact_rat :
+theorem div09_agricultural_fodder_and_exact_rat :
     (match evalAgriculturalNorm 2026 [{
         category := .fodderCrops, heldAres := 500, normPerHaBani := 100000
         attestedDamagePct := 0, forOwnNormOrExemptLivestockFodder := true }] [] 0 365 with
@@ -3158,7 +3158,7 @@ theorem gold_reg_div09_agri_fodder_and_exact_rat :
 /-- Regression Div 10: `Art. 108(2)` commercial discounts / promotional materials exempt (`0` tax)
     while ordinary `1,000 lei` prize (including `Art. 108(1)` product-promotion cash prize) pays `40 lei`.
     A `500 lei` prize is within the `600 lei` of `Art. 110(4)(a)` and asks nothing; a `1,000 lei` prize asks. -/
-theorem gold_reg_div10_prizes_promo_exclusion :
+theorem div10_prizes_promo_exclusion :
     (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := none, grossPrizeBani := 50000 }).map
       (·.taxExactBani) = .value 0 ∧
     (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := none, grossPrizeBani := 100000 }).map
@@ -3176,7 +3176,7 @@ theorem gold_reg_div10_prizes_promo_exclusion :
     - Inter vivos elapsed holding: `2024-02-29` -> `2027-02-28` is `3%`, `2027-03-01` is `1%` (no weekend rollover).
     - Inheritance 2-year closing deadline: `2024-02-29` -> nominal `2026-02-28` (Sat) rolls to Mon `2026-03-02` (`0%`),
       `2026-03-03` is `1%`; `2024-02-07` -> nominal `2026-02-07` (Sat) rolls to Mon `2026-02-09` (`0%`), `2026-02-10` is `1%`. -/
-theorem gold_reg_div11_art111_leap_year_anniversary :
+theorem div11_art111_leap_year_anniversary :
     let dLeap : Core.Date := ⟨2024, 2, 29⟩
     evalArt111TransferTaxRate (.interVivos dLeap ⟨2027, 3, 1⟩) = .value rate1Pct ∧
     evalArt111TransferTaxRate (.interVivos dLeap ⟨2027, 2, 28⟩) = .value rate3Pct ∧
@@ -3197,7 +3197,7 @@ theorem transferTaxRateArt111_before_coverage :
 
 /-- Regression Div 12: Missing notary grid blocks, `Art. 111(4^1)(b),(c)` `20%/80%` floors, inheritance
     grid floor, `Art. 111(2^2)` single-use `dare in plata`, and `Art. 111(7)/(7^1)` budget split. -/
-theorem gold_reg_div12_art111_grid_20_80_and_dare_in_plata :
+theorem div12_art111_grid_20_80_and_dation_in_payment :
     let d0 : Core.Date := ⟨2020, 1, 1⟩
     let d1 : Core.Date := ⟨2026, 5, 1⟩
     evalRealEstate {
@@ -3244,7 +3244,7 @@ theorem gold_reg_div12_art111_grid_20_80_and_dare_in_plata :
 /-- Regression Div 13: Exhaustive `Art114Letter`, `lit. g)` affidavit blocker & withholding relief,
     `lit. e)/f)` `≤ 20 mc` qualifying timber exemption, `OUG 89/2025` `16%` on `lit. h)/i)`, and
     ANRP `lit. k^1)` documented net-assessment + advance-payment credit regularization! -/
-theorem gold_reg_div13_other_sources_and_anrp :
+theorem div13_other_sources_and_anrp :
     Art114Letter.listedArt114_2.length = 20 ∧
     Art114Letter.all.length = 21 ∧
     evalOtherSource {
@@ -3287,7 +3287,7 @@ theorem gold_reg_div13_other_sources_and_anrp :
   decide +kernel
 
 /-- Concrete boundary verification for Crypto `Art. 116(2^1)` `16%` (2026) & `< 200 / ≤ 600` cliff. -/
-theorem gold_crypto_cliff_2026_verified :
+theorem virtual_currency_cliff_2026_verified :
     let txsExempt : List VirtualCurrencySale := [
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
@@ -3312,7 +3312,7 @@ theorem gold_crypto_cliff_2026_verified :
     - Adding an Apr 2026 purchase for `900` BLOCKS via `.conflict` (never enters Mar 2026 WAC!).
     - Entering two past purchases (`2025-11-15` then `2025-01-15`) in reverse date order STILL
       consumes `2025-01-15` first via chronological FIFO -> `12` (`1200` bani), NOT `24` (`2400`)! -/
-theorem gold_audit_B1_broker_chronology_and_fifo_sort :
+theorem check_B1_broker_chronology_and_fifo_sort :
     let ledBase := BrokerLedger.empty.buy (ymd 2025 1 15) 1 10000
     let ledFuture := ledBase.buy (ymd 2026 4 1) 1 90000
     let ledReverseBuy := (BrokerLedger.empty.buy (ymd 2025 11 15) 1 10000).buy (ymd 2025 1 15) 1 10000
@@ -3340,7 +3340,7 @@ theorem gold_audit_B1_broker_chronology_and_fifo_sort :
     active, `2027` expired) subject to `70%` cap: `2025` gain `1,000` - `2019` loss `700` -> `300`
     taxable -> **`30` tax** (`3000` bani, NOT `100`!). Post-2024 (`2024`) loss uses 5 years (`2029`
     active, `2030` expired). -/
-theorem gold_audit_B2_art133_27_legacy_7yr_loss :
+theorem check_B2_art133_27_legacy_7yr_loss :
     let v2019 : CapitalLossVintage := {
       lossYear := 2019, country := .romania, nature := .transferOfSecurities, remainingLossExactBani := 70000 }
     let v2024 : CapitalLossVintage := {
@@ -3360,7 +3360,7 @@ theorem gold_audit_B2_art133_27_legacy_7yr_loss :
 /-- Regression B3 (`Art. 119(4)`): A `2026` German gain of `1,000` and a prior French loss of `1,000`
     NEVER cross-offset -> **`160` tax** (`16000` bani, NOT `48`!) on Germany AND French `1,000` loss
     preserved untouched! -/
-theorem gold_audit_B3_art119_4_country_nature_partition :
+theorem check_B3_art119_4_country_nature_partition :
     let frLoss : CapitalLossVintage := {
       lossYear := 2024, country := .foreign "FR", nature := .transferOfSecurities, remainingLossExactBani := 100000 }
     (match evalDirectCapitalGainBucket {
@@ -3380,7 +3380,7 @@ theorem gold_audit_B3_art119_4_country_nature_partition :
 
 /-- Regression B4 (`Art. 105(2)` & `Art. 107(3)`): Two rows of `30` sheep (`60` total) at norm `100`
     share ONE `50`-sheep allowance -> `10` taxable -> **`100` tax** (`10000` bani) & `d212Required = true`! -/
-theorem gold_audit_B4_agri_single_category_allowance_split_rows :
+theorem check_B4_agricultural_single_category_allowance_split_rows :
     let row30 : AgriculturalAnimalEntry := {
       category := .sheep, heldCount := 30, normPerUnitBani := 10000, attestedDamagePct := 0 }
     (match evalAgriculturalNorm 2026 [] [row30, row30] 0 365 with
@@ -3399,7 +3399,7 @@ theorem gold_audit_B4_agri_single_category_allowance_split_rows :
     - Does NOT block when `notaryGridMinBani = none`.
     - Assigns `.withholdingMonthly25` when `payerKeepsAccounts = some true`, `.quarterly25thSuspensive`
       when `some false`, and blocks on missing `payerKeepsAccounts` or `suspensiveRecipient`! -/
-theorem gold_audit_B5_art111_suspensive_cash_and_channel :
+theorem check_B5_art111_suspensive_cash_and_channel :
     let d0 : Core.Date := ⟨2020, 1, 1⟩
     let d1 : Core.Date := ⟨2026, 5, 1⟩
     let mkSusp (proc : RealEstateProcedure) (grid : Option Int) (acc : Option Bool) : RealEstateFacts := {
@@ -3428,7 +3428,7 @@ theorem gold_audit_B5_art111_suspensive_cash_and_channel :
     - D4 (`Art. 97(2)` & `Legea 141/2025 Art. VII(1)(d)`): Civil-loan interest gets
       `.withholdingAtInterestPayment`; foreign RO bond switches to `.selfAssessmentD212` iff BOTH
       `issuerPaymentDay` AND `accountCreditDay` are `≥ 2025-08-01`! -/
-theorem gold_audit_D1_to_D4 :
+theorem check_D1_to_D4 :
     let v2025 : CapitalLossVintage := {
       lossYear := 2025, country := .romania, nature := .transferOfSecurities, remainingLossExactBani := 70000 }
     let v2024 : CapitalLossVintage := {
@@ -3470,7 +3470,7 @@ theorem gold_audit_D1_to_D4 :
     - D8 (`Art. 111(6)`): Ordinary taxable judicial/foreclosure transfer -> `.anafAssessment60Days`!
     - D9 (`Art. 111(2^4)-(2^8)`): First judicial *dare in plata* requires `timely90DayApplication`
       and `hasRegistryCert` (`some true` -> `0`; `some false` -> taxable; `none` -> blocked)! -/
-theorem gold_audit_D5_to_D9 :
+theorem check_D5_to_D9 :
     let pDis := evalMonthlyPension (ymd 2026 3 15) 400000 true
     let aDis := evalAgriculturalNorm 2026 [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 0 }] 365 365
     let eDis := evalRealEstate {
@@ -3523,7 +3523,7 @@ theorem gold_audit_D5_to_D9 :
     - D12: `lit. k^1)` blocks on `hasDocumentedNetAssessment = none`, assigns final `.withholdingMonthly25`
       on `some false` vs `.withholdingAdvanceD212` on `some true`; AND `500` instalment on `1,000` claim
       costing `400` allocates `200` cost (`Art. 116(3^2)`) -> `300` net -> **`30`** (`3000` bani) final tax! -/
-theorem gold_audit_D10_to_D12 :
+theorem check_D10_to_D12 :
     -- D10: lit. g) affidavit route & unlistedArt114_1
     (match evalOtherSource {
         grantDay := ymd 2026 3 1, letter := .g, grossBani := 100000
@@ -3595,7 +3595,7 @@ theorem gold_audit_D10_to_D12 :
          with `totalClaimEntitlementBani = none` (or `some 100000`) -> `10` tax (`1000` bani)!
        - Instalment receipt (`isPaidInInstalments = true`) of `500` on `1,000` claim costing `400` ->
          `30` tax (`3000` bani), and blocks when `totalClaimEntitlementBani = none`! -/
-theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
+theorem case2_B3_B5_D5D7_D6_D12_closed :
     -- B3: domestic annual & prior-year cross-nature netting vs foreign (country, nature) isolation
     let roGoldLoss2025 : CapitalLossVintage := {
       lossYear := 2025, country := .romania, nature := .investmentGold, remainingLossExactBani := 100000 }
@@ -3768,7 +3768,7 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
       `1,000 lei` for December 2024 paid on `2025-01-20` owe no tax, and `4,000 lei` for March 2025 paid on
       `2025-03-10` need the answer. A month before coverage without a payment day asks for it. A payment on
       `2024-12-20` blocks before coverage, also with no month. -/
-theorem gold_reg_pension_coverage_boundaries :
+theorem pension_coverage_boundaries :
     evalMonthlyPension (ymd 2024 12 31) 400000 false false (some false) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMonthlyPension (ymd 2024 10 15) 250000 false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -3828,7 +3828,7 @@ theorem gold_reg_pension_coverage_boundaries :
 
 /-- Dedicated `M30` mutant witness (`Art. 111(6^3)` & `Art. 111(2)(b)`): a successor suspensive receipt
     of `100 lei` (`10,000` bani) after a family gift owes `3%` (`300` bani) via `.quarterly25thSuspensive`. -/
-theorem gold_mutant_M30_successor_family_gift_300bani :
+theorem mutant_M30_successor_family_gift_300bani :
     (match evalRealEstate {
         mode := .interVivos ⟨2025, 1, 1⟩ ⟨2026, 5, 1⟩, procedure := .notarial, rightKind := .dismemberment
         declaredValueBani := 10000, notaryGridMinBani := none, exemption := .familyDonationUpTo3rdDegree
@@ -3848,7 +3848,7 @@ theorem gold_mutant_M30_successor_family_gift_300bani :
       `is2025InterimProtected = true` rejects with `.blocked (.conflict clauseDividendDualProtection ...)`.
     - `M1` (`CalDate` validity): impossible calendar date `2026-02-31` blocks with
       `.blocked (.outOfScope scopeRealEstateInvalidDate)` instead of returning `0`. -/
-theorem gold_audit_astra63_B1_G05_M1_closed :
+theorem check_B1_G05_M1_closed :
     let mkEstate (death fin : Core.Date) : Verdict RealEstateTaxResult :=
       evalRealEstate
         ⟨.inheritance death fin, .notarial, .fullOwnership, 10000000, some 10000000,

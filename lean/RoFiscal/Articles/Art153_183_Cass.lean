@@ -1524,7 +1524,7 @@ theorem art153_2_complete_foreign_insurance_excludes_ro_citizen (cat : Art153Ent
 /-- Art. 154(1)(a) universal invariant: for ANY `y ≥ 2016`, `1 ≤ m ≤ 12`, a confirmed CASS taxpayer under `lit. a)`
     (student/child under 26, no Art. 60 PIT status) is NOT exempt on salary (`155(1)(a)` -> direct `cassDueOnThisIncome`),
     independent activities (`155(1)(b)`), or agriculture (`155(1)(f)` -> annual Art. 170/174 scope). -/
-theorem art154_1_a_student_owes_cass_on_salary_indep_agri (y m : Nat)
+theorem art154_1_a_student_owes_cass_on_salary_indep_agricultural (y m : Nat)
     (hy : y ≥ 2016) (hm : 1 ≤ m ∧ m ≤ 12)
     (inc : Art155IncomeCategory)
     (hinc : inc = .salaryOrAssimilatedLitA ∨ inc = .independentActivitiesLitB ∨ inc = .agricultureForestryFisheriesLitF) :
@@ -1735,7 +1735,7 @@ theorem art182_183_death_proration_conservation (mw m paid : Nat) (hmw : mw > 0)
       grind
 
 /-- Kernel regressions for ALL blocking (B1-B4) and non-blocking (N1-N5) findings in `neon2_crossval_art153_183.md`. -/
-theorem art153_183_crossval_audit_regressions :
+theorem art153_183_crossval_checks :
     -- B1: m=2 -> prorated 405, original t1=607.50, t2=1822.50, reduction=2025; with paid=607.50 -> rem=0, excess=202.50;
     --     with paid=none -> rem=none, excess=none; m=12 rejected; death=none -> needsDeathStatusCheck
     let b1M2Paid := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
@@ -1814,7 +1814,7 @@ theorem art153_183_crossval_audit_regressions :
   decide +kernel
 
 /-- Kernel regressions for ALL 8 correction groups in Astra-2 review `art_153_183_1dea95e4.md`. -/
-theorem art153_183_astra2_8groups_regressions :
+theorem art153_183_8groups_checks :
     -- Group 1: `eu-proof` (member state vs bilateral vs omitted) & `nomad-2022-183`
     let euProofMember := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some true, none⟩
     let euProofBilat := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some false, none⟩
@@ -1900,7 +1900,7 @@ theorem art153_183_astra2_8groups_regressions :
   decide +kernel
 
 /-- Kernel regressions for ALL 4 P1 + 1 P2 findings in Astra-2 final review `art_153_183_cc199477.md`. -/
-theorem art153_183_astra2_final_5items_regressions :
+theorem art153_183_final_5items_checks :
     -- 1. P1 (`f8back-2`, `back2-2`): Mixed Jul+Aug 2025 arrears paid Nov 2026 preserve Aug 2025 (1 qualifying month, due 2026-12-21)!
     let f8Back2 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
@@ -2068,7 +2068,7 @@ theorem pfa_cliff_at_zero (mw : Bani) (hmw : 0 < mw) :
   grind
 
 /-- 2026 statutory cap invariant: PFA CASS base never exceeds `72 * mw` (Art. 170 alin. (1)). -/
-theorem pfa_capped_at_72_mw (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
+theorem pfa_capped_at_72_minimum_wage (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
     pfaBase mw x fe ≤ 72 * mw := by
   unfold pfaBase
   grind
@@ -2238,7 +2238,7 @@ theorem kept_drops_at_threshold (mw g : Bani) (hmw : 100 ≤ mw)
 
 /-- Exact-`Rat` reconciliation on the 6 / 12 / 24 MW 16%-dividend boundary points (`mw = 405,000` bani, `distYear = 2026`),
     2025 10% rate, and pre-2025 `beforeCoverage` rejection (`OUG 156/2024 Art. LXV(4)-(5)`). -/
-theorem dividend_exact_rat_reconciles_with_d212_gold :
+theorem dividend_exact_rat_reconciles_with_d212 :
     let mw : Nat := 405000
     RoFiscal.Articles.Art94_97.dividendNetExactRat 2026 2892856 = .value ((60749976 : Rat) / 25) ∧
     cassInvestmentDueExactRat mw 2026 2892856 = .value 0 ∧
@@ -2267,7 +2267,7 @@ open RoFiscal.Core
 
 /-- The schedule gives the cap of `Art. 170(1)` in force for income of 2025 and the cap of
     `Legea 239/2025 Art. XII pct. 19` from income of 2026, and nothing before 2025. -/
-theorem healthContributionCeiling_eval (d : Day) :
+theorem cassCeiling_eval (d : Day) :
     RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval d =
       if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
       else if d < ymd 2026 1 1 then .value 60

@@ -939,29 +939,29 @@ theorem d100_2026_Q3_due :
   decide +kernel
 
 /-- FY 2025 D212 due in 2026: 2026-05-25 (Monday, working day) stays 2026-05-25. -/
-theorem d212_fy2025_due_2026 :
+theorem d212_fiscal_year2025_due_2026 :
     d212AnnualDueDate 2025 roHolidaysTwoYearSpan = ymd 2026 5 25 := by
   decide +kernel
 
 /-- Contrast: FY 2024 D212 due in 2025: 2025-05-25 (Sunday) rolls forward to 2025-05-26 (Monday). -/
-theorem d212_fy2024_due_2025 :
+theorem d212_fiscal_year2024_due_2025 :
     d212AnnualDueDate 2024 roHolidaysTwoYearSpan = ymd 2025 5 26 := by
   decide +kernel
 
 /-- FY 2025 D101 for BNR/ASF-regulated taxpayers excluded from OUG 153/2020 (`underOUG153 = false`):
     2026-03-25 (Wednesday) stays 2026-03-25. -/
-theorem d101_fy2025_standard_2026 :
+theorem d101_fiscal_year2025_standard_2026 :
     d101AnnualDueDate 2025 false roHolidaysTwoYearSpan = ymd 2026 3 25 := by
   decide +kernel
 
 /-- FY 2025 D101 OUG 153/2020 deadline: 2026-06-25 (Thursday) stays 2026-06-25. -/
-theorem d101_fy2025_oug153_2026 :
+theorem d101_fiscal_year2025_oug153_2026 :
     d101AnnualDueDate 2025 true roHolidaysTwoYearSpan = ymd 2026 6 25 := by
   decide +kernel
 
 /-- FY 2026 D101 ordinary calendar-year filer (Fiscal Code Art. 42(1) & Art. 45(21^4)):
     due 2027-06-25 (Friday) regardless of the pre-2026 OUG 153 flag! -/
-theorem d101_fy2026_ordinary_2027 :
+theorem d101_fiscal_year2026_ordinary_2027 :
     d101AnnualDueDate 2026 false roHolidaysThreeYearSpan = ymd 2027 6 25 ∧
     d101AnnualDueDate 2026 true roHolidaysThreeYearSpan = ymd 2027 6 25 ∧
     d101AnnualDueDate 2026 false [] = ymd 2027 6 25 := by
@@ -969,7 +969,7 @@ theorem d101_fy2026_ordinary_2027 :
 
 /-- Universal FY 2026+ D101 theorem: for any `taxYear ≥ 2026`, `d101AnnualDueDate` uses 25 June of `taxYear + 1`
     independent of the pre-2026 `underOUG153` boolean. -/
-theorem d101_fy2026_onward_is_june25 (taxYear : Int) (underOUG153 : Bool) (holidays : List Day)
+theorem d101_fiscal_year2026_onward_is_june25 (taxYear : Int) (underOUG153 : Bool) (holidays : List Day)
     (h : 2026 ≤ taxYear) :
     d101AnnualDueDate taxYear underOUG153 holidays = nextWorkingDay (ymd (taxYear + 1) 6 25) holidays := by
   unfold d101AnnualDueDate
@@ -977,7 +977,7 @@ theorem d101_fy2026_onward_is_june25 (taxYear : Int) (underOUG153 : Bool) (holid
 
 /-- Art. 42(2) modified fiscal year + CPF Art. 155(2) witness: modified FY closing 2026-06-30 -> 6th month is Dec 2026 ->
     nominal 25 December is pulled BACKWARD by CPF Art. 155(2) to 2026-12-21 (Monday, working day), NOT 2026-12-28. -/
-theorem d101_modified_fy_june2026_close :
+theorem d101_modified_fiscal_year_june2026_close :
     d101ModifiedYearDueDate 2026 6 roHolidaysTwoYearSpan = some (ymd 2026 12 21) := by
   decide +kernel
 
@@ -986,7 +986,7 @@ theorem d101_modified_fy_june2026_close :
     - `2026-06-30` close -> Monday **`2026-12-21`**;
     - `2027-06-30` close -> Tuesday **`2027-12-21`**;
     verified on BOTH `d101ModifiedYearDueDate` and `d101ModifiedYearDueDateVerdict`. -/
-theorem cpf_reg_c1_modified_fy_june_close_art155_2 :
+theorem cpf_reg_c1_modified_fiscal_year_june_close_art155_2 :
     d101ModifiedYearDueDate 2025 6 roHolidaysFullSpan = some (ymd 2025 12 19) ∧
     d101ModifiedYearDueDateVerdict 2025 6 = .value (some (ymd 2025 12 19)) ∧
     d101ModifiedYearDueDate 2026 6 roHolidaysFullSpan = some (ymd 2026 12 21) ∧
@@ -1020,7 +1020,7 @@ theorem cpf_reg_c3_profit_tax_quarterly_no_q4_d100 :
 /-- Regression theorem for Opus C-4 (`d101AnnualDueDate` & `d101DueDateVerdict` FY 2025 default):
     ordinary profit-tax payers default to `underOUG153 := true` (`2026-06-25` under OUG 153/2020 Art. I(1),(13)(a)),
     while BNR/ASF-regulated taxpayers explicitly pass `underOUG153 := false` (`2026-03-25`). -/
-theorem cpf_reg_c4_d101_fy2025_default_june25 :
+theorem cpf_reg_c4_d101_fiscal_year2025_default_june25 :
     d101AnnualDueDate 2025 = ymd 2026 6 25 ∧
     d101DueDateVerdict 2025 = .value (ymd 2026 6 25) ∧
     d101AnnualDueDate 2025 false = ymd 2026 3 25 ∧
@@ -1065,7 +1065,7 @@ theorem art156_invalid_date_rejected :
 /-- Regression theorem for Opus C-7 (Codul muncii Art. 139 holidays extended through 2032):
     Assessment decision communicated `2028-05-10` -> nominal `2028-06-05` is Monday Rusalii (ziua 2),
     so CPF Art. 75 rolls the due date forward to Tuesday **`2028-06-06`**. -/
-theorem cpf_reg_c7_rusalii_2028_rolled :
+theorem cpf_reg_c7_pentecost_2028_rolled :
     dayOfWeek (ymd 2028 6 4) = .sunday ∧
     dayOfWeek (ymd 2028 6 5) = .monday ∧
     roHolidaysFullSpan.contains (ymd 2028 6 5) = true ∧
@@ -1506,7 +1506,7 @@ def evalNonDeclarationPayableDecisionBani (principalBani : Bani) (dueDay payDay 
     (guardAccrualVerdict dueDay payDay)
 
 /-- Helper: `nonDeclarationEstablishedRat` is always non-negative (either `0` or `≥ 5000 > 0`). -/
-theorem nonDeclEstablishedRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
+theorem nonDeclarationEstablishedRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) :
     0 ≤ nonDeclarationEstablishedRat principalBani dueDay payDay regime := by
   unfold nonDeclarationEstablishedRat art181DeMinimisBani
@@ -1520,11 +1520,11 @@ theorem nonDeclEstablishedRat_nonneg (principalBani : Bani) (dueDay payDay : Day
       exact Rat.le_trans hpos hge
 
 /-- Helper: `nonDeclarationPenaltyDueRat` is always non-negative. -/
-theorem nonDeclPenaltyDueRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
+theorem nonDeclarationPenaltyDueRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) :
     0 ≤ nonDeclarationPenaltyDueRat principalBani dueDay payDay regime := by
   unfold nonDeclarationPenaltyDueRat
-  have hEst := nonDeclEstablishedRat_nonneg principalBani dueDay payDay regime
+  have hEst := nonDeclarationEstablishedRat_nonneg principalBani dueDay payDay regime
   cases regime with
   | reduced75 =>
       have hq : (0 : Rat) ≤ (1 : Rat) / 4 := by decide +kernel
@@ -1532,13 +1532,13 @@ theorem nonDeclPenaltyDueRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
   | _ => exact hEst
 
 /-- Art. 181(11): standard basic non-declaration penalty never exceeds 100% of principal. -/
-theorem nonDecl_standard_le_principal (principalBani : Bani) (dueDay payDay : Day) :
+theorem nonDeclaration_standard_le_principal (principalBani : Bani) (dueDay payDay : Day) :
     nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay .standard ≤ (principalBani : Rat) := by
   unfold nonDeclarationBasicBeforeThresholdRat nonDeclarationCappedBaseRat
   exact RatUtil.minRat_le_right _ _
 
 /-- Exact crossover day: at 1,250 days of delay, `1250 * 0.08% = 100%` of principal. -/
-theorem nonDecl_raw_at_1250_days (principalBani : Bani) (dueDay : Day) :
+theorem nonDeclaration_raw_at_1250_days (principalBani : Bani) (dueDay : Day) :
     nonDeclarationRawRat principalBani dueDay (dueDay + 1250) = (principalBani : Rat) := by
   unfold nonDeclarationRawRat
   rw [art181DailyRate_toRat]
@@ -1548,13 +1548,13 @@ theorem nonDecl_raw_at_1250_days (principalBani : Bani) (dueDay : Day) :
   rw [h1, Rat.mul_one]
 
 /-- Art. 181(2): timely payment / installment leaves exact 1/4 of the ESTABLISHED penalty. -/
-theorem nonDecl_reduced75_is_quarter_of_established (principalBani : Bani) (dueDay payDay : Day) :
+theorem nonDeclaration_reduced75_is_quarter_of_established (principalBani : Bani) (dueDay payDay : Day) :
     nonDeclarationPenaltyDueRat principalBani dueDay payDay .reduced75 =
       nonDeclarationEstablishedRat principalBani dueDay payDay .standard * ((1 : Rat) / 4) := rfl
 
 /-- Art. 181(2) before the 1,250-day cap (when established `≥ 50 lei`):
     effective daily rate is `0.02% / day` (`2 / 10000`). -/
-theorem nonDecl_reduced75_rate_before_cap (principalBani : Bani) (dueDay payDay : Day)
+theorem nonDeclaration_reduced75_rate_before_cap (principalBani : Bani) (dueDay payDay : Day)
     (hp : 0 ≤ principalBani) (hd : delayDays dueDay payDay ≤ 1250)
     (hest : (art181DeMinimisBani : Rat) ≤ nonDeclarationRawRat principalBani dueDay payDay) :
     nonDeclarationPenaltyDueRat principalBani dueDay payDay .reduced75 =
@@ -1585,7 +1585,7 @@ theorem nonDecl_reduced75_rate_before_cap (principalBani : Bani) (dueDay payDay 
   rw [hq]
 
 /-- Art. 181(3) + (11): tax evasion doubles the basic rate to `0.16% / day` (`16 / 10000`), uncapped. -/
-theorem nonDecl_evasion_rate_uncapped (principalBani : Bani) (dueDay payDay : Day) :
+theorem nonDeclaration_evasion_rate_uncapped (principalBani : Bani) (dueDay payDay : Day) :
     nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay .evasionIncreased100 =
       (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * ((16 : Rat) / 10000) := by
   simp only [nonDeclarationBasicBeforeThresholdRat, nonDeclarationRawRat, art181DailyRate_toRat]
@@ -1594,10 +1594,10 @@ theorem nonDecl_evasion_rate_uncapped (principalBani : Bani) (dueDay payDay : Da
   rw [h2]
 
 /-- Art. 181(11) carve-out witness: at 1,500 days under Art. 181(3) evasion, penalty is 240% of principal (> 100%). -/
-theorem nonDecl_evasion_exceeds_principal_at_1500 (principalBani : Bani) (dueDay : Day)
+theorem nonDeclaration_evasion_exceeds_principal_at_1500 (principalBani : Bani) (dueDay : Day)
     (hp : 0 < principalBani) :
     (principalBani : Rat) < nonDeclarationBasicBeforeThresholdRat principalBani dueDay (dueDay + 1500) .evasionIncreased100 := by
-  rw [nonDecl_evasion_rate_uncapped]
+  rw [nonDeclaration_evasion_rate_uncapped]
   have hd : delayDays dueDay (dueDay + 1500) = 1500 := delayDays_add_nat dueDay 1500
   rw [hd, Rat.mul_assoc]
   have h1500 : ((1500 : Nat) : Rat) * ((16 : Rat) / 10000) = (24 : Rat) / 10 := by decide +kernel
@@ -1610,7 +1610,7 @@ theorem nonDecl_evasion_exceeds_principal_at_1500 (principalBani : Bani) (dueDay
 
 /-- Art. 181(6) universal de minimis theorem: when the basic penalty BEFORE reduction is strictly below
     50 lei (`5000` bani), neither establishment nor payable penalty occurs (`0`). -/
-theorem nonDecl_below_50_lei_waived (principalBani : Bani) (dueDay payDay : Day)
+theorem nonDeclaration_below_50_lei_waived (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime)
     (h : nonDeclarationBasicBeforeThresholdRat principalBani dueDay payDay regime < (5000 : Rat)) :
     nonDeclarationEstablishedRat principalBani dueDay payDay regime = 0 ∧
@@ -1701,7 +1701,7 @@ theorem cpf_reg_bug_l3_01_payable_decision_reduced75_rounding :
 
 /-- The decision amounts answer before coverage for a first accrual day before `2025-01-01`, and otherwise
     round as `art181_opanaf_727_2019_half_up_50_50_to_51` shows. -/
-theorem nonDeclDecisionBani_coverage :
+theorem nonDeclarationDecisionBani_coverage :
     evalNonDeclarationAssessedDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalNonDeclarationPayableDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
@@ -1763,7 +1763,7 @@ theorem art176_art181_mutually_exclusive (principalBani : Bani) (dueDay payDay :
         simp [hPos, latePenaltyDueRat]
       · right
         have hGe : 0 ≤ nonDeclarationPenaltyDueRat principalBani dueDay payDay r :=
-          nonDeclPenaltyDueRat_nonneg principalBani dueDay payDay r
+          nonDeclarationPenaltyDueRat_nonneg principalBani dueDay payDay r
         have hLe : nonDeclarationPenaltyDueRat principalBani dueDay payDay r ≤ 0 :=
           Rat.not_lt.mp hPos
         exact Rat.le_antisymm hLe hGe
@@ -2392,7 +2392,7 @@ theorem baseline_standard_prescription_boundary (taxYear : Int) (holidays : List
 
 /-- FY 2020 baseline 5-year prescription (pure CPF Art. 110(1)-(2), absent Art. 111 events):
     starts `2021-07-01`, active on `2026-06-30`, anniversary nuance on `2026-07-01` (Wednesday), prescribed on `2026-07-02`. -/
-theorem fy2020_baseline_prescription_boundaries :
+theorem fiscal_year2020_baseline_prescription_boundaries :
     baselineStandardPrescriptionStart 2020 = ymd 2021 7 1 ∧
     baselineStandardPrescriptionAnniversary 2020 = ymd 2026 7 1 ∧
     checkBaselineStandardPrescription 2020 (ymd 2021 6 30) = .beforeStart ∧
@@ -2406,7 +2406,7 @@ theorem fy2020_baseline_prescription_boundaries :
     restarts a fresh 5-year clock with raw expiry Sunday `2031-06-15`, rolled under CPC Art. 181(2) to
     Monday `2031-06-16`: active on `2026-07-02`, `2031-06-14`, and `2031-06-15`; `.onAnniversaryDay` on
     Monday `2031-06-16`; `.prescribed` on Tuesday `2031-06-17`. -/
-theorem fy2020_art111_1_interruption_restarts_clock :
+theorem fiscal_year2020_art111_1_interruption_restarts_clock :
     let ev := [PrescriptionEvent.art111_1_interruption 2026 6 15]
     effectiveStandardPrescriptionExpiry 2020 ev = ymd 2031 6 15 ∧
     effectiveStandardPrescriptionFinalDay 2020 ev = ymd 2031 6 16 ∧
@@ -2419,7 +2419,7 @@ theorem fy2020_art111_1_interruption_restarts_clock :
 
 /-- Post-expiry filing cannot revive an already-prescribed claim: an event on `2026-07-15` leaves FY 2020
     expiry at `2026-07-01`. -/
-theorem fy2020_late_event_does_not_revive :
+theorem fiscal_year2020_late_event_does_not_revive :
     let ev := [PrescriptionEvent.art111_1_interruption 2026 7 15]
     effectiveStandardPrescriptionExpiry 2020 ev = ymd 2026 7 1 ∧
     checkStandardPrescriptionWithEvents 2020 ev (ymd 2026 7 2) = .prescribed := by
@@ -2464,7 +2464,7 @@ theorem cpf_reg_c21_suspension_counts_overlap_only :
     - Contrast (`applyArt2534Tail = false`, pure day-addition without Civil Code tail): raw `2026-07-11`,
       rolled `2026-07-13`, prescribed `2026-07-14`.
     - A suspension starting AFTER expiry (`2026-07-05..2026-07-15`) is rejected and cannot revive the claim. -/
-theorem cpf_reg_astra2_suspension_crossing_expiry :
+theorem cpf_suspension_crossing_expiry :
     let evCross := [PrescriptionEvent.art111_2_suspension (ymd 2026 6 30) (ymd 2026 7 10)]
     let evAfterExpiry := [PrescriptionEvent.art111_2_suspension (ymd 2026 7 5) (ymd 2026 7 15)]
     -- Live default with Codul civil Art. 2534(2) 6-month post-suspension floor:
@@ -2489,7 +2489,7 @@ theorem cpf_reg_astra2_suspension_crossing_expiry :
     Monday **`2028-07-03`**. Both `checkBaselineStandardPrescription` and `checkStandardPrescriptionWithEvents`
     report `.active` on Saturday `2028-07-01`, **`.onAnniversaryDay`** on Monday **`2028-07-03`**
     (NOT `.prescribed`), and `.prescribed` on Tuesday `2028-07-04`. -/
-theorem cpf_reg_c2_fy2022_saturday_rolls_to_monday :
+theorem cpf_reg_c2_fiscal_year2022_saturday_rolls_to_monday :
     dayOfWeek (ymd 2028 7 1) = .saturday ∧
     baselineStandardPrescriptionAnniversary 2022 = ymd 2028 7 1 ∧
     baselineStandardPrescriptionFinalDay 2022 = ymd 2028 7 3 ∧
@@ -2504,7 +2504,7 @@ theorem cpf_reg_c2_fy2022_saturday_rolls_to_monday :
 
 /-- FY 2026 baseline 5-year prescription (pure CPF Art. 110(1)-(2)):
     starts `2027-07-01`, anniversary `2032-07-01`. -/
-theorem fy2026_baseline_prescription_boundaries :
+theorem fiscal_year2026_baseline_prescription_boundaries :
     baselineStandardPrescriptionStart 2026 = ymd 2027 7 1 ∧
     baselineStandardPrescriptionAnniversary 2026 = ymd 2032 7 1 ∧
     checkBaselineStandardPrescription 2026 (ymd 2032 6 30) = .active ∧
@@ -2532,7 +2532,7 @@ theorem criminal_prescription_verdict_boundaries :
 
 /-- Even for an offense on the very first day of FY 2020 or FY 2026, the baseline 10-year criminal anniversary
     strictly outlasts the baseline 5-year standard anniversary. -/
-theorem criminal_outlasts_standard_fy2020_fy2026 :
+theorem criminal_outlasts_standard_fiscal_year2020_fiscal_year2026 :
     baselineStandardPrescriptionAnniversary 2020 < baselineCriminalPrescriptionAnniversary 2020 1 1 ∧
     baselineStandardPrescriptionAnniversary 2026 < baselineCriminalPrescriptionAnniversary 2026 1 1 := by
   decide +kernel
@@ -2547,7 +2547,7 @@ theorem criminal_outlasts_standard_fy2020_fy2026 :
       `2028-07-04`, `2028-07-12`, `2028-07-14`, and `2029-01-13`, `.onAnniversaryDay` on `2029-01-15`, and
       `.prescribed` on `2029-01-16` across both plain and `*Verdict` entrypoints.
     - Contrast: a corrective return filed one day later on Tuesday `2028-07-04` is ignored (stays `.prescribed`). -/
-theorem cpf_reg_c23_fy2022_rolled_monday_interruption :
+theorem cpf_reg_c23_fiscal_year2022_rolled_monday_interruption :
     let evMonday := [PrescriptionEvent.art111_1_interruption 2028 7 3]
     let evTuesday := [PrescriptionEvent.art111_1_interruption 2028 7 4]
     let evSuspMonday := [PrescriptionEvent.art111_2_suspension (ymd 2028 7 3) (ymd 2028 7 13)]
@@ -2623,7 +2623,7 @@ theorem cpf_reg_c24_rolled_suspension_active_throughout :
       floor -> raw Sun `2027-01-10`, rolled Mon **`2027-01-11`**, so `2026-07-05` & `2026-07-11` are `.active`,
       `2027-01-11` is `.onAnniversaryDay`, and `2027-01-12` is `.prescribed`.
     - Contrast: an inspection starting on `2026-07-02..2026-07-10` is post-expiry and ignored (`2026-07-05` is `.prescribed`). -/
-theorem cpf_reg_c23_fy2020_anniversary_day_events :
+theorem cpf_reg_c23_fiscal_year2020_anniversary_day_events :
     let evInt := [PrescriptionEvent.art111_1_interruption 2026 7 1]
     let evSusp := [PrescriptionEvent.art111_2_suspension (ymd 2026 7 1) (ymd 2026 7 10)]
     let evSuspLate := [PrescriptionEvent.art111_2_suspension (ymd 2026 7 2) (ymd 2026 7 10)]
@@ -2647,7 +2647,7 @@ theorem cpf_reg_c23_fy2020_anniversary_day_events :
     - Partial overlap: FY 2020 with `2026-06-30..2026-07-10` (10 days) + `2026-07-05..2026-07-15` (10 days, 5 overlapping)
       -> merged union is `[2026-06-30, 2026-07-15)` = `15` days (NOT `20`), Art. 2534(2) expiry is Fri **`2027-01-15`**
       (and pure day-addition `applyArt2534Tail = false` confirms `2026-07-16`, NOT `2026-07-21`)! -/
-theorem cpf_reg_astra_overlap_suspensions_union :
+theorem cpf_overlap_suspensions_union :
     let evNested := [
       PrescriptionEvent.art111_2_suspension (ymd 2026 6 30) (ymd 2026 7 10),
       PrescriptionEvent.art111_2_suspension (ymd 2026 7 1) (ymd 2026 7 4)

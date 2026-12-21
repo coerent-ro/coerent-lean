@@ -2344,7 +2344,7 @@ theorem art342_cert_art342_15_17_wine_and_diesel_boundaries :
     dieselStdBelowMin.status = .standardRateBelowDirectiveMinimum := by
   decide +kernel
 
-theorem art342_prior_year_breach_date_signal_regressions :
+theorem art342_prior_year_breach_date_signal_checks :
     let mkCase (cat : Art342SmallProducerCategory) (mv : Art342ProducerMovementKind)
         (priorOpt : Option Bool) (breachOpt : Option Day) :=
       evalArt342SmallProducerStatus {

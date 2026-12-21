@@ -66,14 +66,14 @@ def art147_cites : List Cite := [
   { art := 14700, para := 2200, textSha := 0xfccd0f1214d6b5645c10cfc2518315d985985e5651edc35d1542f5f64d884e32 }  -- Art. 147(22)
 ]
 
-theorem art147_gold_cites_fresh :
+theorem art147_cites_fresh :
     art147_art80_cites.length = 3 ∧
     art147_art80_cites.all citeMatchesT05 = true ∧
     art147_cites.length = 24 ∧
     art147_cites.all citeMatchesT06 = true := by
   decide +kernel
 
-theorem art147_gold_cites_mutation_detected :
+theorem art147_cites_mutation_detected :
     ({ art := 14700, para := 100, textSha := 0x0 } :: art147_cites).all citeMatchesT06 = false := by
   decide +kernel
 
@@ -1511,7 +1511,7 @@ theorem art147_core_examples :
 
 /-- Kernel regressions for Art. 147(8) startup option effective start months bounded to the incorporation
     month (2026 & 2027). -/
-theorem art147_gold_option_timing_regressions :
+theorem art147_option_timing_checks :
     let eStartupFeb26Timely := evalArt147QuarterlyRegimeAndOptions
       ⟨.profitTaxCompanyArt80_2_b, 2026, 2, true, some 2, none, none, [],
        none, none, some true, some 299, some 10000000, none, true, some (ymd 2026 2 2), false, none⟩

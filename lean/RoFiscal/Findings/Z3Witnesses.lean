@@ -141,7 +141,7 @@ theorem microSrl_loss_no_dividend_tax_refund :
     - `deductible CASS = 2,000 lei` (`200,000` bani, excluding the `430 lei` Art. 174(6) floor top-up!)
     - `IV = 1,800 lei` (`180,000` bani = 10% of `18,000 lei`)
     - **`net kept = 15,770 lei` (`1,577,000` bani)** under BOTH exact rational and Art. 66 whole-leu rounding! -/
-theorem z3_query2a_art118_2_b_sub6mw_regression :
+theorem z3_query2a_art118_2_b_sub6MinimumWage_check :
     let mw : Bani := 405000
     let profit : Bani := 2000000
     (((pfaBase mw profit false : Int) : Rat) / 10 = 243000) ∧
@@ -155,7 +155,7 @@ theorem z3_query2a_art118_2_b_sub6mw_regression :
     `-1,215.00` lei deductible income tax, causing an exact `-10,934.9919` lei (`-10,934.99` lei
     under `pfaNetKeptArt66` exact-Rat intermediates + whole-leu tax/CASS) drop in net cash kept.
     Note: under row-by-row whole-leu D212 form rounding, `48,599.99` rounds to `48,600` lei. -/
-theorem z3_query2a_pfa_12mw_and_24mw_cliffs :
+theorem z3_query2a_pfa_12MinimumWage_and_24MinimumWage_cliffs :
     let mw : Bani := 405000
     -- 12 MW cliff: 48,599.99 -> 48,600.00 lei
     pfaNetKeptExact mw 4860000 - pfaNetKeptExact mw 4859999 = (-109349919 : Rat) / 100 ∧

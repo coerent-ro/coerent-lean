@@ -325,7 +325,7 @@ private def art100_110_t05_cites : List Cite := [
   { art := 11000, para := 600, textSha := 0x11aad317387533398093a5ae5d5dea19f297887c18b24c6e97a40928986614c8 }
 ]
 
-theorem art100_110_gold_cites_verified :
+theorem art100_110_cites_verified :
     art100_110_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1305,7 +1305,7 @@ theorem art105_3_pastures_and_hayfields_always_exempt :
 
 /-- Universal `Art. 106(8)` invariant: every value result of `evalArt106And107AgriculturalNormCalamityAndFiling`
     confirms exemption from both the Fiscal Record Register and accounting records. -/
-theorem art106_8_norm_agri_exempt_from_register_and_accounting
+theorem art106_8_norm_agricultural_exempt_from_register_and_accounting
     (inp : Art106_107AgriculturalFacts) (out : Art106_107AgriculturalResult)
     (h : evalArt106And107AgriculturalNormCalamityAndFiling inp = .value out) :
     out.exemptFromFiscalRegisterArt106_8 = true ∧
@@ -1384,7 +1384,7 @@ theorem art110_2s1_online_wallet_untransferred_no_withholding
 ## 9. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)
 -/
 
-theorem art100_110_gold_regressions :
+theorem art100_110_checks :
     -- 1. Art. 100(2)+(5): Pillar II lump sum (1 allowance) + Pillar III 2 monthly instalments (2 allowances, allocated contributions)
     evalArt100PrivatePensionFund {
       beneficiaryKind := .participant

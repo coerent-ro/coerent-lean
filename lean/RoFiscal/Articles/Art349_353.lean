@@ -1555,7 +1555,7 @@ theorem art349_353_review_counterexamples :
     contradictory ordinary+mixture blocked) and F3/F4 (all 4 cap+1 forecasts rejected/referred preserving
     excess and withholding zero clawback; new wine producer without prior vintage; ceiling undertaking without
     exact numeric forecast) review items. -/
-theorem art349_353_final_f2_f3_f4_regressions :
+theorem art349_353_final_f2_f3_f4_checks :
     -- F3/F4: all 4 cap+1 forecasts refer contradictory forecast, keep excess = 1, NEVER certify 0.00 or filing complete
     let capPlus1 (k : Section4SmallProducerKind) (c : Rat) (wy : Option Bool) (fb : Option Section4FermentedExcessBucket) (ds : Option Bool) :=
       evalSection4SmallProducerAnnualObligations {
@@ -1783,7 +1783,7 @@ theorem art349_353_p2_pre_og4_2022_not_applicable_all_kinds
   simp [evalSection4SmallProducerAnnualObligations, mkAnnualErr, hNotLt2016, hLt]
 
 /-- Concrete kernel-verified regressions closing Opus P1, P2-1..P2-5 and P3 findings. -/
-theorem art349_353_opus_p1_p2_regressions :
+theorem art349_353_p1_p2_checks :
     -- P1: Port wine (NC 2204, 20%, +77% spirit), vermouth (NC 2205, 16%, +77% spirit), beer (NC 2203, 8%, +77% spirit)
     let p1Port := evalSection4AlcoholClassification {
       cnCode := .cn2204Other, abvPct := 20, isBeerNonAlcoholicMix := none

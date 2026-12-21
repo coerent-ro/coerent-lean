@@ -1095,7 +1095,7 @@ theorem art227_1_payer_always_withholding_obligor
 
 /-- Art. 224(4)(c^1) & (d): non-EU/non-DTT individuals (including non-EU EEA without DTT) are taxed
 at 16% statutory gross WHT, never 10%. -/
-theorem art224_4_non_eu_non_dtt_individual_gross_wht_is_16
+theorem art224_4_non_eu_non_treaty_individual_gross_withholding_is_16
     (f : Art226_227RegularizationFacts)
     (hCurrent : ymd 2021 1 1 ≤ f.paymentDay)
     (hNonEuNonDtt : isEuOrTreatyResidency f.residencyStatus = false) :

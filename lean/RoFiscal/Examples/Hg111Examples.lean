@@ -551,7 +551,7 @@ def evalDistributionToAssociates (vatRegistered inputVatDeducted : Bool) : Distr
 
 /-- HG #36 (`Titlul VII pct. 7`): VAT-registered agricultural company that deducted input VAT on seeds,
     fertilizers, and field services must collect output VAT when distributing produce to associates. -/
-theorem hg_oracle_036_agri_distribution_associates :
+theorem hg_oracle_036_agricultural_distribution_associates :
     evalDistributionToAssociates true true = .assimilatedSupplyCollectVat ∧
     evalDistributionToAssociates true false = .outsideVatScope := by
   decide +kernel

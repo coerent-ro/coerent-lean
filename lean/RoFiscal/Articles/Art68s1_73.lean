@@ -94,7 +94,7 @@ private def art68s1_73_t05_cites : List Cite := [
   { art := 7300, para :=  400, textSha := 0x784981cc568994c703b5861601edc17e98928f55dafc9ab55cc9e6f469a38ac1 }
 ]
 
-theorem art68s1_73_gold_cites_verified :
+theorem art68s1_73_cites_verified :
     art68s1_73_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1147,7 +1147,7 @@ theorem art73_4_obligations_iff_real_system_active
 ## 9. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)
 -/
 
-theorem art68s1_73_gold_regressions :
+theorem art68s1_73_checks :
     -- 1. Art. 68^1(1)-(6): Nov 2026 sports payment (10,000 lei, CASS 1,000, PIT 900) -> CPF Art. 155(2) Dec 21, 2026!
     evalArt68s1SportsContract {
       paymentDay := ymd 2026 11 15

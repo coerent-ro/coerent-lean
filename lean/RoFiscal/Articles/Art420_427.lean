@@ -727,7 +727,7 @@ theorem art427_6_neutralization_always_prohibited_with_diesel_rate
   rfl
 
 /-- Kernel-checked concrete regressions across Art. 421/424 deadlines, Art. 425 exceptions, and Art. 426 tolerances. -/
-theorem art420_427_regressions :
+theorem art420_427_checks :
     -- 1. Art. 421(1)(a) / HG pct. 147(c): 10% ABV beverage is exempt
     (evalArt421To423MarkingScopeAndValidity
       ⟨.intermediateOrEthylAlcoholArt421_1_a (some (10 : Rat)) (some ((7 : Rat) / 10)) none none,

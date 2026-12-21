@@ -66,7 +66,7 @@ def law161HousingEnd : Day := ymd 2026 10 1
 /-- Legea 161/2026 Art. II(5): refunds may be requested "începând cu data de 1 octombrie 2026". -/
 def law161RefundClaimsFrom : Day := ymd 2026 10 1
 
-theorem legea161_in_force_is_aug_7 : law161InForce = ymd 2026 8 7 := by decide +kernel
+theorem law161_in_force_is_aug_7 : law161InForce = ymd 2026 8 7 := by decide +kernel
 
 /-! ## Evidence, disputed points and the result type
 

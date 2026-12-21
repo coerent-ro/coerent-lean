@@ -134,7 +134,7 @@ def euEurLexPinnedArticleDigests : List Nat := [
 ]
 
 /-- Provenance theorem linking Lane H Gold constants and all 9 EUR-Lex article digests to `Corpus.BatchCProvenance`. -/
-theorem laneH_gold_provenance_verified :
+theorem laneH_provenance_verified :
     treatyTotalCount = 90 ∧
     treatyActiveCount = 88 ∧
     treatySuspendedCount = 2 ∧
@@ -3933,27 +3933,27 @@ theorem consulting_exemption_requires_evidence (p : ConsultingPermanentEstablish
 
 /-! ### Registry Completeness, Uniqueness & Provenance Invariants -/
 
-theorem dttRegistry_count : treatyRegistry.length = 90 := by
+theorem treatyRegistry_count : treatyRegistry.length = 90 := by
   decide +kernel
 
-theorem dttRegistry_rows_anaf_order :
+theorem treatyRegistry_rows_anaf_order :
     treatyRegistry.map (·.anafRowNr) = List.range' 1 90 := by
   decide +kernel
 
-theorem dttRegistry_active_count :
+theorem treatyRegistry_active_count :
     (treatyRegistry.filter TreatyEntry.isActive).length = 88 := by
   decide +kernel
 
-theorem dttRegistry_suspended_count :
+theorem treatyRegistry_suspended_count :
     (treatyRegistry.filter TreatyEntry.isSuspended).length = 2 := by
   decide +kernel
 
-theorem dttRegistry_partition :
+theorem treatyRegistry_partition :
     (treatyRegistry.filter TreatyEntry.isActive).length +
     (treatyRegistry.filter TreatyEntry.isSuspended).length = treatyRegistry.length := by
   decide +kernel
 
-theorem dttRegistry_suspended_exact_iso2_and_dates :
+theorem treatyRegistry_suspended_exact_iso2_and_dates :
     (treatyRegistry.filter TreatyEntry.isSuspended).map (fun e => (e.iso2, e.status)) =
       [("BY", .suspended evalBySuspensionDay "OMAE nr. 2412/2024" byOmae2412Sha256),
        ("RU", .suspended evalRuSuspensionDay "OMAE nr. 2009/2024" ruOmae2009Sha256)] := by
@@ -3962,27 +3962,27 @@ theorem dttRegistry_suspended_exact_iso2_and_dates :
 /-- Active bilateral treaties currently modified by OECD BEPS MLI: `57` (the 2025 UK replacement
     convention `MareaBritanie2025.pdf` carries its own bilateral PPT `Art. 27` rather than the
     superseded 1975 convention's MLI synthesis, V4 D6). -/
-theorem dttRegistry_mli_active_count :
+theorem treatyRegistry_mli_active_count :
     (treatyRegistry.filter (fun e => e.isActive && e.mliCovered)).length = 57 := by
   decide +kernel
 
-theorem dttRegistry_commissions_count :
+theorem treatyRegistry_commissions_count :
     (treatyRegistry.filter TreatyEntry.hasCommissionsCap).length = 28 := by
   decide +kernel
 
-theorem dttRegistry_iso2_pairwise_unique :
+theorem treatyRegistry_iso2_pairwise_unique :
     uniqueStrings (treatyRegistry.map (·.iso2)) = true := by
   decide +kernel
 
 /-- All 90 treaty raw SHA-256 digests are nonzero, and excluding the Montenegro (`ME`) / Serbia (`RS`)
     shared 1998 Yugoslavia successor-state treaty text (`0x43926a…668a`), all 89 remaining digests
     are pairwise distinct. -/
-theorem dttRegistry_raw_sha256_distinct_except_me_rs :
+theorem treatyRegistry_raw_sha256_distinct_except_me_rs :
     uniqueNats ((treatyRegistry.filter (fun e => e.iso2 != "ME")).map (·.rawSha256)) = true ∧
     (findTreaty "ME").map (·.rawSha256) = (findTreaty "RS").map (·.rawSha256) := by
   decide +kernel
 
-theorem dttRegistry_entries_wellformed :
+theorem treatyRegistry_entries_wellformed :
     treatyRegistry.all (fun e =>
       e.iso2.length == 2 &&
       decide (0 < e.rawSha256) &&
@@ -4002,7 +4002,7 @@ theorem dttRegistry_entries_wellformed :
     (treatyRegistry.filter (fun e => e.residencyZone == .equivalentEuAgreementState)).length = 1 := by
   decide +kernel
 
-theorem dttRegistry_recent_2025_2026_and_suspended_anchors :
+theorem treatyRegistry_recent_2025_2026_and_suspended_anchors :
     (match findTreaty "LI" with
      | some e => e.isActive && e.inForceDay == ymd 2025 1 1 && e.dividendsGeneralBps == 1000 &&
                  e.dividendsReducedBps == some 0 && e.interestBps == 500 && e.royaltiesBps == 500 &&
@@ -4075,7 +4075,7 @@ def dividendDomesticBps (dt : RoFiscal.Articles.TitleVI.DividendTiming) : Verdic
   (RoFiscal.Articles.TitleVI.dividendDomesticRate dt).map fun r => (r * 10000).floor.toNat
 
 /-- Exact kernel proof that `dividendDomesticBps` matches `TitleVI.dividendDomesticRate` on EVERY input. -/
-theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : RoFiscal.Articles.TitleVI.DividendTiming) :
+theorem dividendDomesticBps_equiv_TitleVI (dt : RoFiscal.Articles.TitleVI.DividendTiming) :
     match dividendDomesticBps dt, RoFiscal.Articles.TitleVI.dividendDomesticRate dt with
     | .value bps, .value r => bpsToRat bps = r
     | .blocked b1, .blocked b2 => b1 = b2
@@ -4991,7 +4991,7 @@ private theorem collapse_leaves [DecidableEq α] (P : α → Prop) (v : Verdict 
 def WithholdingLeDomestic (res : TreatyWithholdingResult) : Prop :=
   res.effectiveRateBps ≤ res.domesticRateBps ∧ res.effectiveRate ≤ RatUtil.bpsToRat res.domesticRateBps
 
-private theorem mkWhtResult_le_domestic {eff dom : Nat} (h : eff ≤ dom)
+private theorem mkWithholdingResult_le_domestic {eff dom : Nat} (h : eff ≤ dom)
     (cap : Option Nat) (basis : AppliedWithholdingBasis) (gross : Nat) :
     WithholdingLeDomestic (mkWithholdingResult eff dom cap basis gross) :=
   ⟨h, bpsToRat_le_of_le h⟩
@@ -5052,33 +5052,33 @@ private theorem blended_two_rate_le_domestic {arm gross rArm rEx dom : Nat}
     rw [hCancel] at hDiv
     exact hDiv
 
-private theorem applyEffectiveDttCore_leaves_le_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
+private theorem applyEffectiveTreatyCore_leaves_le_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) :
     VerdictLeavesSatisfy WithholdingLeDomestic (evalEffectiveTreatyCore req entry certValid domBps) := by
   unfold evalEffectiveTreatyCore
   dsimp only
   split
-  · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+  · exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
   · cases certValid with
     | none => trivial
     | some cb =>
         cases cb with
-        | false => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+        | false => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
         | true =>
             cases req.beneficialOwner with
             | none => trivial
             | some bo =>
                 cases bo with
-                | false => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+                | false => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
                 | true =>
                     apply bindVerdict_leaves
                     intro pptOk
                     split
-                    · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+                    · exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
                     · apply bindVerdict_leaves
                       intro resCap
                       cases resCap.1 with
-                      | none => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+                      | none => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
                       | some capBps =>
                           dsimp only
                           have hExLe : (match req.excessReliefBasis with
@@ -5105,48 +5105,48 @@ private theorem applyEffectiveDttCore_leaves_le_domestic (req : TreatyWithholdin
                             apply bindVerdict_leaves
                             intro armStatus
                             cases armStatus with
-                            | whollyArmsLength => exact mkWhtResult_le_domestic (Nat.min_le_left _ _) _ _ _
+                            | whollyArmsLength => exact mkWithholdingResult_le_domestic (Nat.min_le_left _ _) _ _ _
                             | splitUnknown => trivial
                             | cappedAt armLengthLimit =>
                                 dsimp only
                                 by_cases hle : req.grossAmountMinor ≤ armLengthLimit
                                 · simp only [hle, ↓reduceIte]
-                                  exact mkWhtResult_le_domestic (Nat.min_le_left _ _) _ _ _
+                                  exact mkWithholdingResult_le_domestic (Nat.min_le_left _ _) _ _ _
                                 · simp only [hle, ↓reduceIte]
                                   have hlt : armLengthLimit < req.grossAmountMinor := by omega
                                   exact blended_two_rate_le_domestic hlt (Nat.min_le_left _ _) hExLe _ _
                           · simp only [hcond]
-                            exact mkWhtResult_le_domestic (Nat.min_le_left _ _) _ _ _
+                            exact mkWithholdingResult_le_domestic (Nat.min_le_left _ _) _ _ _
 
-private theorem applyRegistryDtt_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
+private theorem applyRegistryTreaty_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (certValid : Option Bool) (domBps : Nat) :
     VerdictLeavesSatisfy WithholdingLeDomestic (evalRegistryTreaty req optEntry certValid domBps) := by
   unfold evalRegistryTreaty
   cases optEntry with
-  | none => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+  | none => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
   | some entry =>
       dsimp only
       split
       · split
         · split
-          · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+          · exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
           · cases certValid with
             | none => trivial
             | some cb =>
                 cases cb with
-                | false => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+                | false => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
                 | true => trivial
-        · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+        · exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
       · cases entry.status with
-        | active => exact applyEffectiveDttCore_leaves_le_domestic req entry certValid domBps
+        | active => exact applyEffectiveTreatyCore_leaves_le_domestic req entry certValid domBps
         | suspended _ _ _ =>
             dsimp only
             split
-            · exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
-            · exact applyEffectiveDttCore_leaves_le_domestic req entry certValid domBps
+            · exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
+            · exact applyEffectiveTreatyCore_leaves_le_domestic req entry certValid domBps
 
 /-- Universal leaf invariant for `evalNormalEffectiveWithholding`. -/
-theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
+theorem evalNormalEffectiveWithholding_leaves_le_domestic (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
     (zone : RoFiscal.Articles.TitleVI.ResidencyZone) (hasEffectiveDtt : Bool) (certValid : Option Bool) :
     VerdictLeavesSatisfy WithholdingLeDomestic
       (evalNormalEffectiveWithholding req optEntry zone hasEffectiveDtt certValid) := by
@@ -5154,38 +5154,38 @@ theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingReques
   apply bindVerdict_leaves
   intro domBps
   split
-  · exact mkWhtResult_le_domestic (Nat.zero_le _) _ _ _
+  · exact mkWithholdingResult_le_domestic (Nat.zero_le _) _ _ _
   · cases req.directiveClaim with
-    | none => exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+    | none => exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
     | parentSubEU ps =>
         dsimp only
         by_cases hheld : (!(match ps.stake with | some leg => directiveLegHeldOnPayment leg req.paymentDate.serial (observableHoldingEndDay req) | none => true)) = true
         · simp only [hheld, ↓reduceIte]
-          exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
         · simp only [hheld]
           apply collapse_leaves
           apply bindVerdict_leaves
           intro exempt
           split
-          · exact mkWhtResult_le_domestic (Nat.zero_le _) _ _ _
-          · exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          · exact mkWithholdingResult_le_domestic (Nat.zero_le _) _ _ _
+          · exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
     | parentSubEEA eea =>
         dsimp only
         by_cases hheld : (!(match eea.stake with | some leg => directiveLegHeldOnPayment leg req.paymentDate.serial (observableHoldingEndDay req) | none => true)) = true
         · simp only [hheld, ↓reduceIte]
-          exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
         · simp only [hheld]
           apply collapse_leaves
           apply bindVerdict_leaves
           intro exempt
           split
-          · exact mkWhtResult_le_domestic (Nat.zero_le _) _ _ _
-          · exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          · exact mkWithholdingResult_le_domestic (Nat.zero_le _) _ _ _
+          · exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
     | interestRoyaltiesEU ir =>
         dsimp only
         by_cases hheld : (!(match ir.association with | some legs => directiveAssocHeldOnPayment legs req.paymentDate.serial (observableHoldingEndDay req) | none => true)) = true
         · simp only [hheld, ↓reduceIte]
-          exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
         · simp only [hheld]
           apply collapse_leaves
           apply bindVerdict_leaves
@@ -5194,13 +5194,13 @@ theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingReques
           · apply bindVerdict_leaves
             intro armStatus
             cases armStatus with
-            | whollyArmsLength => exact mkWhtResult_le_domestic (Nat.zero_le _) _ _ _
+            | whollyArmsLength => exact mkWithholdingResult_le_domestic (Nat.zero_le _) _ _ _
             | splitUnknown => trivial
             | cappedAt armLengthLimit =>
                 dsimp only
                 by_cases hle : req.grossAmountMinor ≤ armLengthLimit
                 · simp only [hle, ↓reduceIte]
-                  exact mkWhtResult_le_domestic (Nat.zero_le _) _ _ _
+                  exact mkWithholdingResult_le_domestic (Nat.zero_le _) _ _ _
                 · simp only [hle, ↓reduceIte]
                   have hlt : armLengthLimit < req.grossAmountMinor := by omega
                   cases req.excessReliefBasis with
@@ -5208,14 +5208,14 @@ theorem evalNormalEffectiveWht_leaves_le_domestic (req : TreatyWithholdingReques
                       exact blended_two_rate_le_domestic hlt (Nat.zero_le domBps) (Nat.le_refl domBps) _ _
                   | separateVerifiedCapBps capBps _ =>
                       exact blended_two_rate_le_domestic hlt (Nat.zero_le domBps) (Nat.min_le_left domBps capBps) _ _
-          · exact applyRegistryDtt_leaves_le_domestic req optEntry certValid domBps
+          · exact applyRegistryTreaty_leaves_le_domestic req optEntry certValid domBps
 
 /-- UNIVERSAL MASTER THEOREM (`Art. 230(2)` most-favorable-rate guarantee):
     For EVERY request `req` (including every active valid DTT + cert + BO + non-abusive PPT,
     EU/EEA Directives including `Art. 259(2)` & `Art. 11(6)/12(6)` `.cappedAt` arm's-length splits,
     specific exemptions, and suspended/fallback cases), whenever `evalEffectiveWithholding req = .value res`,
     BOTH `res.effectiveRateBps ≤ res.domesticRateBps` AND `res.effectiveRate ≤ bpsToRat res.domesticRateBps` hold! -/
-theorem effectiveWht_le_domestic_universal (req : TreatyWithholdingRequest) (res : TreatyWithholdingResult)
+theorem effectiveWithholding_le_domestic_universal (req : TreatyWithholdingRequest) (res : TreatyWithholdingResult)
     (h : evalEffectiveWithholding req = .value res) :
     res.effectiveRateBps ≤ res.domesticRateBps ∧
     res.effectiveRate ≤ bpsToRat res.domesticRateBps := by
@@ -5229,22 +5229,22 @@ theorem effectiveWht_le_domestic_universal (req : TreatyWithholdingRequest) (res
         intro _
         dsimp only
         split
-        · exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+        · exact evalNormalEffectiveWithholding_leaves_le_domestic _ _ _ _ _
         · cases req.paymentAccountHasEOI with
           | none => trivial
           | some eoi =>
               cases eoi with
-              | true => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+              | true => exact evalNormalEffectiveWithholding_leaves_le_domestic _ _ _ _ _
               | false =>
                   cases req.isArtificialTxn with
                   | none =>
                       apply collapse_leaves
-                      exact ⟨mkWhtResult_le_domestic (Nat.le_refl _) _ _ _,
-                             evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _⟩
+                      exact ⟨mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _,
+                             evalNormalEffectiveWithholding_leaves_le_domestic _ _ _ _ _⟩
                   | some art =>
                       cases art with
-                      | true => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
-                      | false => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+                      | true => exact mkWithholdingResult_le_domestic (Nat.le_refl _) _ _ _
+                      | false => exact evalNormalEffectiveWithholding_leaves_le_domestic _ _ _ _ _
   rw [h] at hleaves
   exact hleaves
 
@@ -5252,7 +5252,7 @@ theorem effectiveWht_le_domestic_universal (req : TreatyWithholdingRequest) (res
     On any active in-force bilateral treaty with valid cert, beneficial owner, non-gross-up,
     non-abusive PPT, wholly arm's-length payment, and resolved cap `some capBps`, `evalRegistryTreaty`
     returns exact `Nat.min domBps capBps ≤ domBps`! -/
-theorem applyRegistryDtt_active_cap_is_min (req : TreatyWithholdingRequest) (entry : TreatyEntry)
+theorem applyRegistryTreaty_active_cap_is_min (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (domBps capBps : Nat) (capBasis : AppliedWithholdingBasis)
     (hActive : entry.status = .active)
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
@@ -5276,7 +5276,7 @@ theorem applyRegistryDtt_active_cap_is_min (req : TreatyWithholdingRequest) (ent
 /-- UNIVERSAL PURPOSE-TEST BLOCKING THEOREM (MLI from `2024-01-01` + bilateral PPT + income-specific anti-abuse):
     On any active treaty where `requiresPurposeTestOn` is `true` for `(incomeCategory, paymentDate)`,
     valid cert + BO with `mliPptPassed = none` ALWAYS blocks! -/
-theorem applyRegistryDtt_mli_none_blocks (req : TreatyWithholdingRequest) (entry : TreatyEntry) (domBps : Nat)
+theorem applyRegistryTreaty_mli_none_blocks (req : TreatyWithholdingRequest) (entry : TreatyEntry) (domBps : Nat)
     (hActive : entry.status = .active)
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
     (hNotGrossUp : req.payerBearsTax = false)
@@ -5292,7 +5292,7 @@ theorem applyRegistryDtt_mli_none_blocks (req : TreatyWithholdingRequest) (entry
 /-- UNIVERSAL PURPOSE-TEST DENIAL THEOREM (MLI from `2024-01-01` + bilateral PPT + income-specific anti-abuse):
     On any active treaty where `requiresPurposeTestOn` is `true` for `(incomeCategory, paymentDate)`,
     `mliPptPassed = some false` ALWAYS denies the treaty cap and falls back to the domestic rate `domBps`! -/
-theorem applyRegistryDtt_mli_denied_falls_back_to_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
+theorem applyRegistryTreaty_mli_denied_falls_back_to_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (domBps : Nat)
     (hActive : entry.status = .active)
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
@@ -5310,7 +5310,7 @@ theorem applyRegistryDtt_mli_denied_falls_back_to_domestic (req : TreatyWithhold
 
 /-- UNIVERSAL SUSPENDED TREATY FALLBACK THEOREM (`RU` from `2024-10-14`, `BY` from `2024-11-12`):
     On any payment day `≥ sinceDay`, `evalRegistryTreaty` ALWAYS falls back to domestic rate `domBps`! -/
-theorem applyRegistryDtt_suspended_falls_back_to_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
+theorem applyRegistryTreaty_suspended_falls_back_to_domestic (req : TreatyWithholdingRequest) (entry : TreatyEntry)
     (sinceDay : Day) (omae : String) (sha : Nat) (certValid : Option Bool) (domBps : Nat)
     (hSusp : entry.status = .suspended sinceDay omae sha)
     (hInForce : ¬(req.paymentDate.serial < entry.inForceDay))
@@ -6814,7 +6814,7 @@ private def mkWithholdingReq (iso2 : String) (cat : TreatyIncomeCategory)
     specificExemption := .none }
 
 /-- **D1–D6 Regression Suite (`decide +kernel`)**. -/
-theorem gold_regressions_div01_to_div06 :
+theorem checks_div01_to_div06 :
     let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let dRuPre : Core.Date := ⟨2024, 10, 13⟩
     let leg10 : RoFiscal.Articles.TitleVI.HoldingLeg := ⟨10, 100, by omega, ⟨2024, 1, 1⟩⟩
@@ -6868,7 +6868,7 @@ theorem gold_regressions_div01_to_div06 :
   decide +kernel
 
 /-- **D7–D12 Regression Suite & Engine #21 End-to-End Verification (`decide +kernel`)**. -/
-theorem gold_regressions_div07_to_div12_and_engine21 :
+theorem checks_div07_to_div12_and_engine21 :
     let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let d2029 : Day := ymd 2029 12 1
     let inboundDe25 : Eu883Scenario := .postedEmployed
@@ -6962,7 +6962,7 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
     - **B5**: RO resident working 30% RO / 70% DE for DE employer: single 30% RO row AND two split 15%+15% RO rows
       produce IDENTICAL `RO` determination (`evalEu883Coordination` & `evalTreatyAndEuA1`)!
     - **D1–D10**: All 10 V1 statutory bug reproducers & controls verified! -/
-theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
+theorem check_B1_to_B5_and_D1_to_D10_closed :
     let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
     let d2012Dec31 : Core.Date := ⟨2012, 12, 31⟩
@@ -7193,7 +7193,7 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     - **V2 D7 (`Reg. 987/2009 Art. 16(3)` vs `Art. 16(4)` distinct procedural attribution)**:
       - Definitive `Art. 16(3)` residence determination returns `.art16_3_definitiveResidenceDetermination`,
         while `Art. 16(4)` common agreement returns `.art16_4_commonAgreement`! -/
-theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
+theorem case2_B1_to_B4_and_D1_to_D7_closed :
     let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
     let d2015Jun01 : Core.Date := ⟨2015, 6, 1⟩
@@ -7395,7 +7395,7 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
         `.missing [fkRecipientStateOwnership]`; explicit `0 bps` returns `3%`/`1%`/`3%`/`5%`; natural person does not block.
     - **V3 D5 (`Fractional government ownership in basis points`)**:
       - `CN Art. 10(3)` (`> 5000 bps`): `5050` (`50.5%`) & `5001` (`50.01%`) -> `0%`; `5000` (`50.0%`) -> `3%`; `10001` -> `.conflict`! -/
-theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
+theorem case3_B1_to_B3_and_D1_to_D5_closed :
     let d2024Dec31 : Core.Date := ⟨2024, 12, 31⟩
     let d2025Jan01 : Core.Date := ⟨2025, 1, 1⟩
     let d2025Jun01 : Core.Date := ⟨2025, 6, 1⟩
@@ -7625,7 +7625,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
         while `requiresPurposeTestOn .royalties (ymd 2026 1 1) = true` via `hasBilateralPpt = true` (`Art. 27`).
     - **V4 Joint Evaluator Date Contract**:
       - `evalTreatyAndEuA1` with outer `asOfDay = 2026-06-01` and nested `withholdingRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
-theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
+theorem case4_B1_to_B3_and_D1_to_D6_closed :
     let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
     let d2024Jan01 : Core.Date := ⟨2024, 1, 1⟩
     let d2026Jun01 : Core.Date := ⟨2026, 6, 1⟩
@@ -7811,7 +7811,7 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
       - 5% direct since `2022-01-01` with `indirectCapitalBps := none` blocks `.missing [fkParticipationMeasure]`
         on `BE`, `GB`, `ES`; `some 0` returns `15%`/`5%`/`5%`; `some 2000`/`some 500`/`some 500` returns `5%`/`0%`/`0%`;
         directly sufficient `25%`/`10%`/`10%` with `indirectCapitalBps := none` passes directly! -/
-theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
+theorem case5_B1_B2_D1_D2_closed :
     let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
     let d2025Jan01 : Core.Date := ⟨2025, 1, 1⟩
     let d2025Jun01 : Core.Date := ⟨2025, 6, 1⟩
@@ -7921,7 +7921,7 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
         `.missing [TitleVI.fkDividendTransitionalRule]`;
       - Mismatched `payerFiscalYear` (`mkCalendarFiscalYear 2026` on a `2027-02-01` payment) -> blocks
         `.missing [TitleVI.fkDividendTransitionalRule]`. -/
-theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
+theorem case6_D1_ph_modified_fiscal_year_closed :
     let d2025Jul01 : Core.Date := ⟨2025, 7, 1⟩
     let d2026Jan01 : Core.Date := ⟨2026, 1, 1⟩
     let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
@@ -7990,7 +7990,7 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
       - Newly incorporated payer in first FY (`.noPriorTaxYear`) -> **`10%`**;
       - Invalid prior FY starting on/after current FY (`.startedOn (ymd 2026 7 1)`) -> **`.blocked (.conflict 1605 1002)`**;
       - Acquired mid-current-FY `2026-08-01` with `.unknown` -> **`15%`** immediately without blocking! -/
-theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
+theorem case7_D1_ph_prior_fiscal_year_evidence_closed :
     let d2025Apr01 : Core.Date := ⟨2025, 4, 1⟩
     let d2026Aug01 : Core.Date := ⟨2026, 8, 1⟩
     let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
@@ -8029,7 +8029,7 @@ theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
 /-- **Full Merged-Estate Audit Closure (`BUG 1` — `Art. 224(4)(b), (5)` + `Legea 141/2025`)**:
     `evalEffectiveWithholding` runs `TitleVI.validateDividendTimingForPayment` before applying the domestic
     dividend rate, matching `TitleVI.evalTitleVI` on conflicting distribution/FY dates and valid controls. -/
-theorem gold_audit_merged_bug1_dividend_timing_closed :
+theorem merged_bug1_dividend_timing_closed :
     let pay : Core.Date := ⟨2026, 1, 15⟩
     let badDist := mkDivTiming (ymd 2026 1 16) 2026
     let staleFY := mkDivTiming (ymd 2025 12 31) 2026

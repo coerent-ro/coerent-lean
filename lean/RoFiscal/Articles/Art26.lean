@@ -62,7 +62,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | none => false
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
-theorem art26_gold_cites_fresh :
+theorem art26_cites_fresh :
     art26_cites.all citeMatchesT02 = true := by
   decide +kernel
 
@@ -345,7 +345,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
           ⟨.calculatedNoRecapture, annCap, currCeil,
             some ded, some (booked - ded), some 0, some 0, some (openBal + ded)⟩
 
-theorem legal_reserve_reorg_exception_zero_recapture (f : LegalReserveAndReductionFacts)
+theorem legal_reserve_reorganization_exception_zero_recapture (f : LegalReserveAndReductionFacts)
     (hEx : f.reductionException = .statutoryReorganizationExcessOverOneFifth)
     (hTot : ∀ t, f.openingTotalLegalReserveLei = some t → RatUtil.clampNonneg f.openingDeductedReserveLei ≤ t)
     (hLayer : f.priorExcessFromLawfulReorganization = some true ∨

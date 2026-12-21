@@ -113,7 +113,7 @@ def beforeOg22Blocker (d : Day) : Blocker :=
 
 /-- The ceilings this module names are the scheduled ceilings on every day from `2025-09-01`:
     `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
-theorem sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : og22EffectiveDay ≤ d) :
+theorem small_enterprise_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : og22EffectiveDay ≤ d) :
     (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
       .value domesticSmallEnterpriseCeilingArt310Bani ∧
     (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d).map (fun (eur : Nat) => (eur : Rat)) =
@@ -128,7 +128,7 @@ theorem sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : og22Effect
 
 /-- The ceiling of the text in force before `OG nr. 22/2025` is the scheduled ceiling on every covered day
     before `2025-09-01`: `300,000 lei`. -/
-theorem legacy_sme_ceiling_is_the_scheduled_ceiling (d : Day)
+theorem legacy_small_enterprise_ceiling_is_the_scheduled_ceiling (d : Day)
     (hCovered : firstCoveredDay ≤ d) (hBefore : d < og22EffectiveDay) :
     (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
       .value legacySmallEnterpriseCeiling300kBani := by
@@ -1582,7 +1582,7 @@ theorem art310_1_quarterly_breach_boundaries :
   decide +kernel
 
 /-- **T6 (Concrete Kernel Regression Suite Across All 4 Evaluators & Astra-3 Findings F1–F7)**. -/
-theorem art310_310s2_kernel_regressions :
+theorem art310_310s2_kernel_checks :
     -- 0. Exact Gregorian calendar year inverse verification on leap/year-end boundaries
     (yearOfDay (ymd 2025 1 1) == 2025 && yearOfDay (ymd 2025 12 31) == 2025 &&
      yearOfDay (ymd 2026 1 1) == 2026 && yearOfDay (ymd 2026 12 31) == 2026 &&

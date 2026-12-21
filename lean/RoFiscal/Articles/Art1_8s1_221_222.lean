@@ -650,7 +650,7 @@ theorem art7_definition_excludes_titles_vii_viii (n : Art7PaymentNature) (ex : O
   rfl
 
 /-- Kernel-checked concrete regressions across Arts. 1-2, 4, 5-6, 7, 8^1, and 221-222. -/
-theorem art1_8s1_221_222_regressions :
+theorem art1_8s1_221_222_checks :
     -- 1. Art. 2(2)(b): CASS -> Single National Health Insurance Fund
     (evalArt1And2ScopeTreatyPriorityAndTaxCatalogue
       ⟨.healthInsuranceContributionCassArt2_2_b, some false, some false⟩ =

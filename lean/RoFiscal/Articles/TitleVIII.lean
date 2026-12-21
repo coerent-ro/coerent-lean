@@ -291,19 +291,19 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
 /-- Exact count of pinned active Title VIII Gold statutory nodes (221 unique nodes across 49 articles). -/
-theorem titleVIII_gold_cites_count : titleVIII_cites.length = 221 := by
+theorem titleVIII_cites_count : titleVIII_cites.length = 221 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 221 pinned Title VIII Gold citations is live,
     unrepealed, and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T09.tree`,
     with zero duplicate `(art, para)` keys! -/
-theorem titleVIII_gold_cites_fresh :
+theorem titleVIII_cites_fresh :
     titleVIII_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T09.tree) = true ∧
     uniqueCiteKeys (titleVIII_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned Title VIII SHA-256 digest immediately fails `citeFresh`. -/
-theorem titleVIII_gold_cites_catches_mutation :
+theorem titleVIII_cites_catches_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T09.tree
       { art := 34200, para := 100, textSha := 99999 } = false := by
   decide +kernel
@@ -1797,7 +1797,7 @@ def isPermittedSuspensiveMovement (_orig : SuspensiveOrigin) (dest : SuspensiveD
     times the floor it is given. The theorem takes the floor as an argument: it does not prove that the floor is the
     Annex 1 level in force, nor that the floor is positive. `evalCigaretteExcise` reads that level from
     `cigaretteTotalExciseFloorPer1000` and writes the same `max` itself. -/
-theorem gold_cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa : Rat) :
+theorem cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa : Rat) :
     (cigaretteExciseCore d floor packs rolls len k1 pa).minimumLei ≤
       (cigaretteExciseCore d floor packs rolls len k1 pa).dueLei := by
   unfold cigaretteExciseCore RatUtil.maxRat
@@ -1809,7 +1809,7 @@ theorem gold_cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls le
 /-- **U2 (`Art. 343(2),(4),(6)`)**: for every date, floor, lot and specific rate, raising the declared retail price
     `pa1 ≤ pa2` never lowers `dueLei` of the core formula `cigaretteExciseCore`. Like U1, it is a property of the
     formula for a floor it is given, not of the floor in force. -/
-theorem gold_cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa1 pa2 : Rat)
+theorem cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa1 pa2 : Rat)
     (h : pa1 ≤ pa2) :
     (cigaretteExciseCore d floor packs rolls len k1 pa1).dueLei ≤
       (cigaretteExciseCore d floor packs rolls len k1 pa2).dueLei := by
@@ -1834,7 +1834,7 @@ theorem gold_cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len 
     is exactly `1.5×` the positive level of 5–8 g/100 ml, from the same first day, and on four sample days
     (1 August 2025, 31 March and 1 April 2026, 1 June 2027) a drink under 5 g/100 ml owes nothing while the two
     brackets read their own levels. -/
-theorem gold_sugar_drink_1_5x_ratio_and_monotonicity :
+theorem sugar_drink_1_5x_ratio_and_monotonicity :
     sugarDrinkExcise5To8Grams.steps.length = sugarDrinkExciseOver8Grams.steps.length ∧
     (sugarDrinkExcise5To8Grams.steps.zip sugarDrinkExciseOver8Grams.steps).all
       (fun (lo, hi) => lo.first == hi.first && decide (0 < lo.value) && 2 * hi.value == 3 * lo.value) = true ∧
@@ -1847,7 +1847,7 @@ theorem gold_sugar_drink_1_5x_ratio_and_monotonicity :
 /-- **U4 (`Art. 439(4)`)**: Universal sugar-drink zero-excise guarantees:
     ANY beverage with no added sugar (`some false`) OR `< 5 g/100 ml` OR restaurant/catering service
     ALWAYS yields `0` non-harmonized excise on every covered day (for nonnegative `qty` and `sugar`, `stamp = 0`)! -/
-theorem gold_sugar_drink_exempt_cases_zero (d : Core.Date) (hd : annexCoveredFrom ≤ d.serial)
+theorem sugar_drink_exempt_cases_zero (d : Core.Date) (hd : annexCoveredFrom ≤ d.serial)
     (op : NonHarmonizedOperation)
     (hasAdded : Option Bool) (sugar qty : Rat) (isRest : Bool)
     (hs : 0 ≤ sugar) (hq : 0 ≤ qty)
@@ -1881,7 +1881,7 @@ theorem gold_sugar_drink_exempt_cases_zero (d : Core.Date) (hd : annexCoveredFro
     electricity, on the Annex 1 base rates of three days (1 August 2025, 1 January 2026, 1 June 2027) and on the
     effective rates of three days of 2026 indexed by `exciseCpiFactor` (equal to `insCpiEvidence = 1.6202`; remediates
     **F1**). -/
-theorem gold_energy_commercial_le_noncommercial :
+theorem energy_commercial_le_noncommercial :
     [annexCoveredFrom, ymd 2026 1 1, ymd 2027 6 1].all (fun day =>
       match annex1BaseEnergyRate day .naturalGasHeatingCommercialPerGJ,
             annex1BaseEnergyRate day .naturalGasHeatingNonCommercialPerGJ,
@@ -1903,7 +1903,7 @@ theorem gold_energy_commercial_le_noncommercial :
 /-- **U6 (`Art. 342(1^1)`, `Art. 353(2)`)**: in every column of the stored Annex 1 the small brewery and small
     distillery levels start on the same day as the standard level and are strictly lower, and the reduced level
     of sparkling wine is half the standard one on every day. -/
-theorem gold_alcohol_small_producer_strict_benefit :
+theorem alcohol_small_producer_strict_benefit :
     smallBreweryBeerExcise.steps.length = beerExcise.steps.length ∧
     (smallBreweryBeerExcise.steps.zip beerExcise.steps).all
       (fun (r, s) => r.first == s.first && decide (r.value < s.value)) = true ∧
@@ -1925,7 +1925,7 @@ theorem exciseCpiFactor_is_ins2026 :
 /-- **U7 (`Art. 340(9)` & `Art. 443(1)`)**: Universal export & intra-EU short-circuiting for ALL harmonized
     and non-harmonized products on every day the stored Title VIII text covers, including the days before the
     stored annexes. -/
-theorem gold_export_and_eu_exemptions_universal
+theorem export_and_eu_exemptions_universal
     (d : Core.Date) (hd : exciseTextCoveredFrom ≤ d.serial) (alc : AlcoholProduct) (en : EnergyProduct) (nh : NonHarmonizedProduct)
     (qty : Rat) (hq : 0 ≤ qty) (sp : Option SmallProducerProfile) (ex397 : AlcoholExemptionArt397)
     (hh : HouseholdAllowanceClaim) (m15 : Bool) (ex394 : EnergyExceptionArt394) (ex399 : EnergyExemptionArt399)
@@ -1954,7 +1954,7 @@ theorem gold_export_and_eu_exemptions_universal
 
 /-- **U8 (`Art. 400(5)`)**: Universal cumulative refund safety invariant: approved refund plus prior refunds
     can NEVER exceed total excise actually paid in Romania! -/
-theorem gold_art400_5_cumulative_refund_never_exceeds_paid
+theorem art400_5_cumulative_refund_never_exceeds_paid
     (g : ReliefGround) (req prev paid out : Rat)
     (hr : 0 ≤ req) (hp : 0 ≤ prev) (hprev : prev ≤ paid) (ho : 0 ≤ out) :
     evalReliefCeilingLei ⟨g, some true, some true, req, prev, paid, out⟩ .refund =
@@ -1970,7 +1970,7 @@ theorem gold_art400_5_cumulative_refund_never_exceeds_paid
     split <;> grind
 
 /-- **U9 (`HG 1/2016 pct. 8(39^1)`)**: Universal guarantee floor preservation & `Art. 401` movement gate. -/
-theorem gold_guarantee_floor_and_art401_movement_gate
+theorem guarantee_floor_and_art401_movement_gate
     (cat : ProductionGuaranteeCategory) (annualExcise : Rat) (cleanMonths : Nat)
     (orig : SuspensiveOrigin) (codes : Bool) :
     minProductionGuaranteeLei cat ≤ evalStandardProductionGuaranteeLei cat annualExcise cleanMonths ∧
@@ -2002,7 +2002,7 @@ private def gDec31 : Core.Date := ⟨2026, 12, 31⟩
 
 /-- **REG-D1**: Annex 1 energy rows 13–18 are CPI-indexed (`× 1.6202`, `Art. 342(1),(4)`), while
     rows 10–12 (petrol & diesel) remain frozen per `Legea 141/2025 Art. V(1)`! -/
-theorem reg_D1_energy_cpi_indexation_rows_13_18_and_frozen_10_12 :
+theorem check_D1_energy_cpi_indexation_rows_13_18_and_frozen_10_12 :
     insCpiEvidence.factor = (16202 : Rat) / 10000 ∧
     evalEnergyExciseLei gApr01 .electricitySupplyToFinalConsumer .electricityCommercialPerMWh 1 true = .value ((384 : Rat) / 100) ∧
     evalEnergyExciseLei gApr01 .electricitySupplyToFinalConsumer .electricityNonCommercialPerMWh 1 true = .value ((768 : Rat) / 100) ∧
@@ -2016,7 +2016,7 @@ theorem reg_D1_energy_cpi_indexation_rows_13_18_and_frozen_10_12 :
 /-- **REG-D2 & REG-D3**: Long cigarettes (`81 mm`, `eqv = 2`) do NOT double-count ad valorem (`HG 1/2016 pct. 5(1)(d)`),
     and the published specific excise (`576.360` / `584.025`) applies automatically, while from 1 April 2027 the
     unpublished order is a pending act. -/
-theorem reg_D2_D3_long_cigarette_no_adval_double_count_and_omf377_defaults :
+theorem check_D2_D3_long_cigarette_no_adval_double_count_and_omf377_defaults :
     let d2027 : Core.Date := ⟨2027, 5, 1⟩
     evalCigaretteExcise gApr01 .exitFromSuspension ⟨50, 20, some 81, some 30, none, false, false, false⟩ =
       .value ⟨(116805 : Rat) / 100, 150, (143794 : Rat) / 100, (143794 : Rat) / 100⟩ ∧
@@ -2032,7 +2032,7 @@ theorem reg_D2_D3_long_cigarette_no_adval_double_count_and_omf377_defaults :
     (never leaking to `heavyFuelOilUsedAsMotorFuelPerTonne`), reverts on `2026-07-01`, defaults to the
     official MF published `Legea 162/2026` segments (`2026-08-16 .. 2026-12-15`), and blocks for
     later unarchived segments (`2026-12-16 .. 2027-02-01`) when no MF publication is supplied! -/
-theorem reg_D4_diesel_crisis_window_no_heavy_oil_leak_and_legea162 :
+theorem check_D4_diesel_crisis_window_no_heavy_oil_leak_and_law162 :
     let gDec16 : Core.Date := ⟨2026, 12, 16⟩
     let quote : DieselPlattsPublication :=
       ⟨⟨gSep01.serial, some (ymd 2026 9 16)⟩, .tonne, 25, (82969 : Rat) / 100⟩
@@ -2053,7 +2053,7 @@ theorem reg_D4_diesel_crisis_window_no_heavy_oil_leak_and_legea162 :
 /-- **REG-D5 & REG-D6**: Small producer startup `<` boundary (`200,000` denied vs `199,999` allowed),
     cooperating aggregation (`150k + 50k` allowed vs `150k + 50,001` denied), next-month excess cutoff,
     distillery `Art. 353(2)` contract-household exclusion (`12 - 2 = 10 hl` allowed), AND `Art. 351(1^2)` `< 8.5%` ABV! -/
-theorem reg_D5_D6_small_producer_boundaries_and_fermented_8_5_abv :
+theorem check_D5_D6_small_producer_boundaries_and_fermented_8_5_abv :
     let mkSP (h : SmallProductionHistory) : SmallProducerProfile :=
       ⟨true, true, true, true, false, some false, some true, h⟩
     evalAlcoholExciseLei gMay01 .exitFromSuspension (.beer 10) 1 (some (mkSP (.newDeclaration 200000))) =
@@ -2077,7 +2077,7 @@ theorem reg_D5_D6_small_producer_boundaries_and_fermented_8_5_abv :
 /-- **REG-D7, REG-D8, REG-D9, REG-D10**: CPF-integrated Nov 21 deadline (`CPF Art. 155(2)`), holiday rollover
     (`2026-04-27`), 5 clear days (`2026-03-04 → 2026-03-10`, `CPC Art. 181(1)(2)`), utility invoice-month anchor
     (`Art. 345(2)(a)`), `OUG 13/2026` renewal cohort switch (`2026-03-31`), & zero-duty household LPG allowed! -/
-theorem reg_D7_D8_D9_D10_cpf_deadlines_and_advance_payment :
+theorem check_D7_D8_D9_D10_cpf_deadlines_and_advance_payment :
     let renewedSite := DispatchSite.fiscalWarehouse (ymd 2021 3 15) (ymd 2026 3 15)
     evalHarmonizedPaymentDeadline gNov10 .exitFromSuspension .beer .other = .value (.byDay (ymd 2026 12 21)) ∧
     evalHarmonizedPaymentDeadline gMar31 .exitFromSuspension .beer .other = .value (.byDay (ymd 2026 4 27)) ∧
@@ -2093,7 +2093,7 @@ theorem reg_D7_D8_D9_D10_cpf_deadlines_and_advance_payment :
 
 /-- **REG-D11**: High-risk warehouse `2026-03-31` effective date (`Art. 348(1^4)`, `OUG 89/2025`),
     `Art. 367(2)` reserve-warehouse exemption, AND computed `HG 1/2016 pct. 8` standard schedule! -/
-theorem reg_D11_high_risk_warehouse_mar31_reserve_and_standard_schedule :
+theorem check_D11_high_risk_warehouse_mar31_reserve_and_standard_schedule :
     evalOperatorGuaranteeLei gMar30 .fiscalWarehouse (some true) false (some 80) (some 100) (some 0) = .value 80 ∧
     evalOperatorGuaranteeLei gMar31 .fiscalWarehouse (some true) false (some 80) (some 100) (some 0) = .value 120 ∧
     evalOperatorGuaranteeLei gApr01 .fiscalWarehouse (some false) true none none none = .value 0 ∧
@@ -2105,7 +2105,7 @@ theorem reg_D11_high_risk_warehouse_mar31_reserve_and_standard_schedule :
 /-- **REG-D12 & REG-D13**: Misuse of exempt product (`Art. 340(4)`) NEVER gets relief; `Art. 399(1)(e)` applies
     only to gas/coal (NOT petrol); `Art. 399(1)(n)` (`< 250 kW`) & Annex 1 fn `**` kerosene are `0`;
     and `Art. 342(1^10)` 200 L traditional allowance properly taxes 0 on 100 L (fixing SpecA line-707 typo)! -/
-theorem reg_D12_D13_misuse_override_product_scoping_and_household_200L :
+theorem check_D12_D13_misuse_override_product_scoping_and_household_200L :
     evalAlcoholExciseLei gApr01 .misuseOfExemptProduct .stillWine 10 none .completelyDenatured .commercial = .value 110 ∧
     evalEnergyExciseLei gApr01 .exitFromSuspension .unleadedPetrolPer1000L 1 true .none .householdOrCharityGasCoalSolid =
       .value ((305980 : Rat) / 100) ∧
@@ -2122,7 +2122,7 @@ theorem reg_D12_D13_misuse_override_product_scoping_and_household_200L :
 /-- **REG-D14, REG-D15, REG-D16**: Strict `Art. 442(5)` stamp validation + `HG 39/2026` mixed refills +
     `Art. 448^3` traveler limits; `Art. 400(5)-(7)` cumulative refund & remission-only-for-(2)&(4);
     and 3-state `Art. 340(11^1)` partial natural loss! -/
-theorem reg_D14_D15_D16_stamps_refills_remission_and_partial_loss :
+theorem check_D14_D15_D16_stamps_refills_remission_and_partial_loss :
     evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .tobaccoSubstituteInhalation 1 10 =
       .blocked (.conflict 4425 439) ∧
     evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .heatedTobaccoCn2404_11_00 1 2000 =
@@ -2166,7 +2166,7 @@ private def testDateProjectedFeb01 : Core.Date := ⟨2027, 2, 1⟩
       (and blocks `.conflict` if stale `insCpiEvidence` is forced)
     - Rows 13–18 (electricity) are before coverage in `2024`, need the INS series that is not stored in `2025`
       (computing `4.74` from a given factor of `2`), compute `3.84` in `2026`, and wait for the 2027 factor! -/
-theorem reg_F1_date_gated_cpi_and_2026_only_freeze :
+theorem check_F1_date_gated_cpi_and_2026_only_freeze :
     isExemptFromCpiIndexation testDateFirstYearSep01 .dieselPer1000L = false ∧
     isExemptFromCpiIndexation testDateSecondYearFeb01 .dieselPer1000L = true ∧
     isExemptFromCpiIndexation testDateProjectedFeb01 .dieselPer1000L = false ∧
@@ -2191,7 +2191,7 @@ theorem reg_F1_date_gated_cpi_and_2026_only_freeze :
     blocks with `.missing` instead of silently returning `2,804.29`, while explicit `.domesticStandard`
     gets `2,504.29`, explicit `.otherDiesel` gets `2,804.29`, and dates outside the crisis window still
     resolve cleanly! -/
-theorem reg_F3_diesel_crisis_market_omitted_blocks :
+theorem check_F3_diesel_crisis_market_omitted_blocks :
     evalEnergyExciseLei testDateSecondYearMay04 .exitFromSuspension .dieselPer1000L 1 true =
       .blocked blockerMissingDieselMarket ∧
     energyEffectiveUnitRate testDateSecondYearMay04 .dieselPer1000L =
@@ -2211,7 +2211,7 @@ theorem reg_F3_diesel_crisis_market_omitted_blocks :
     column stays in force in 2027. Household beer (`Art. 342(1^5)`) and tobacco for scientific tests
     (`Art. 398(1)`) owe `0` on 1 May 2025, from the stored text that needs no annex level, and 31 December 2024
     is before the stored Title VIII text. -/
-theorem reg_F4_legea141_2025_08_01_effective_date :
+theorem check_F4_law141_2025_08_01_effective_date :
     evalAlcoholExciseLei testDateFirstYearMay01 .exitFromSuspension (.beer 10) 1 none .none (.homeBrewBeerWineFermented true) =
       .value 0 ∧
     evalOtherTobaccoExciseLei testDateFirstYearMay01 .exitFromSuspension .cigarsAndCigarillos 1 false true = .value 0 ∧
@@ -2240,7 +2240,7 @@ theorem reg_F4_legea141_2025_08_01_effective_date :
       `2026-04-01`, NOT reusing Row 2 heated tobacco!
     - Rejects contradictory caller overrides (`some 0`, `some 500`) with `.conflict 439 442` while
       accepting an explicit matching rate (`some 1198.28`)! -/
-theorem reg_F6_chewing_nasal_tobacco_pinned_row7 :
+theorem check_F6_chewing_nasal_tobacco_pinned_row7 :
     let g2025Dec15 : Core.Date := ⟨2025, 12, 15⟩
     evalNonHarmonizedExciseLei testDateFirstYearDec14 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .blocked blockerProductNotInEffectBeforeDate ∧
@@ -2264,7 +2264,7 @@ theorem reg_F6_chewing_nasal_tobacco_pinned_row7 :
 
 /-- **REG-F7**: `Art. 448^3(5)(a)` traveler limit enforces BOTH `grams ≤ 250` AND `sticks ≤ 800`
     (conjunction `&&`, NOT disjunction `||`), so `5,000 g` loose tobacco with `0` sticks returns `false`! -/
-theorem reg_F7_traveler_heated_tobacco_conjunction :
+theorem check_F7_traveler_heated_tobacco_conjunction :
     isTravelerPersonalUseExemptArt448_3 true (.heatedTobacco 5000 0) = false ∧
     isTravelerPersonalUseExemptArt448_3 true (.heatedTobacco 251 0) = false ∧
     isTravelerPersonalUseExemptArt448_3 true (.heatedTobacco 250 801) = false ∧
@@ -2278,7 +2278,7 @@ theorem reg_F7_traveler_heated_tobacco_conjunction :
       (or previous working day: `2026-12-19 → 2026-12-21`, `2025-12-19 → 2025-12-19`, NOT Dec 28!)
     - `Art. 414^8(1)(c)`: `.commercialHoldingEUReleased` (certified consignee) is due on the next
       working day (`2026-05-04 → 2026-05-05`, Friday `2026-05-08 → 2026-05-11`, NOT 25th of next month!). -/
-theorem reg_F8_F9_dec25_pullback_and_certified_consignee :
+theorem check_F8_F9_dec25_pullback_and_certified_consignee :
     isDecember25 (ymd 2025 12 25) = true ∧
     isDecember25 (ymd 2026 12 25) = true ∧
     isDecember25 (ymd 2026 12 24) = false ∧
@@ -2297,7 +2297,7 @@ theorem reg_F8_F9_dec25_pullback_and_certified_consignee :
     (`.fermented abv true ...`) belong to Annex 1 row `3.2` (`83.81 lei/hl`), NOT still cider / row `3.2.1`
     (`11 lei/hl`), while still cider/berry `< 8.5%` and `Art. 351(5)` sparkling apple/pear cider `< 8.5%`
     receive `11 lei/hl`! -/
-theorem reg_F11_sparkling_fermented_row_3_2 :
+theorem check_F11_sparkling_fermented_row_3_2 :
     evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.fermented 7 true true) 1 =
       .value ((8381 : Rat) / 100) ∧
     evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.fermented 7 false true) 1 =
@@ -2313,7 +2313,7 @@ theorem reg_F11_sparkling_fermented_row_3_2 :
     `ins_cpi_2026_exact_ratio_verified`, all 16 `mf_tabel1_09012026` CPI-indexed energy/electricity rows,
     `omf377SpecificCigaretteMilliLei`, and exact `OUG 19/2026` / `OUG 24/2026` / `2026-07-01..2026-08-15` gap /
     `Legea 162/2026` / `HG 937/2026` diesel boundaries (including the real `16-31 Aug 2026` MF 20% publication)! -/
-theorem titleVIII_gold_batchB_provenance_pinned :
+theorem titleVIII_batchB_provenance_pinned :
     let g2026Jun30 : Core.Date := ⟨2026, 6, 30⟩
     let g2026Aug15 : Core.Date := ⟨2026, 8, 15⟩
     let g2026Aug16 : Core.Date := ⟨2026, 8, 16⟩
@@ -2367,7 +2367,7 @@ theorem titleVIII_gold_batchB_provenance_pinned :
 
 /-- Direct kernel linkage to `RoFiscal.Corpus.BatchBProvenance.ins_cpi_2026_exact_ratio_verified`,
     `title8_annex_pins_wellformed`, and `title8_crisis_timeline_ordered`. -/
-theorem titleVIII_gold_links_provenance_kernel_invariants :
+theorem titleVIII_links_provenance_kernel_invariants :
     insCpiEvidence.factor = (insCpiFactorBps : Rat) / 10000 ∧
     (insCpiCurSum100 * 10000 * 2 + insCpiRefSum100) / (2 * insCpiRefSum100) = insCpiFactorBps ∧
     title8AnnexPins.length = 2 ∧
@@ -2389,7 +2389,7 @@ theorem titleVIII_gold_links_provenance_kernel_invariants :
       without failing on the foreign-MS certificate field!
     - Omitting `evalOperatorGuaranteeLei`'s `evaluatedPrejudiceOpt` (default `none`) for a high-risk operator
       blocks `.disputed 34814` (while non-high-risk still computes cleanly)! -/
-theorem reg_F10_no_fact_asserting_defaults :
+theorem check_F10_no_fact_asserting_defaults :
     let lotDefault : CigaretteLot :=
       { physicalPacks := 50, rollsPerPack := 20, declaredRetailPricePerPack := some 30,
         isConfiscatedUnknownRsp := false, isNonTobaccoMedical := false, isScientificQualityTest := false }
@@ -2433,7 +2433,7 @@ theorem reg_F10_no_fact_asserting_defaults :
 /-- **AUDIT-LANE-E-BLOCKER-1**: Pinned statutory rates, INS 2026 CPI, `OMF 377/2026` specific cigarette rate,
     and all 8 official MF `Legea 162/2026` half-month diesel segments (`2026-08-16 .. 2026-12-15`) reject
     contradictory caller overrides/evidence with `.blocked (.conflict ...)` and compute exact pinned statutory answers! -/
-theorem reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel :
+theorem pinned_periods_and_mf_diesel :
     let g2026Aug16 : Core.Date := ⟨2026, 8, 16⟩
     let g2026Dec15 : Core.Date := ⟨2026, 12, 15⟩
     let g2026Dec16 : Core.Date := ⟨2026, 12, 16⟩
@@ -2485,7 +2485,7 @@ theorem reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel :
 /-- **AUDIT-LANE-E-BLOCKER-2**: `Art. 340(11^1)-(11^2)` cigarette partial natural loss prices specific,
     ad-valorem, and minimum excise strictly on chargeable packs (`1 pack` out of `50 packs` = `16.6805 lei`,
     NOT `834.025 lei`), and rejects impossible loss (`lossQty > lotTotalQty`, e.g. `100 > 50`) with `.conflict`! -/
-theorem reg_audit_astra_lane_e_blocker2_cigarette_loss_chargeable_qty :
+theorem cigarette_loss_chargeable_qty :
     let lot50 : CigaretteLot := ⟨50, 20, some 80, some 50, none, false, false, false⟩
     evalCigaretteExcise gApr01 (.partialNaturalLoss 2 1 .noSuspicion) lot50 =
       .value ⟨(23361 : Rat) / 2000, 5, (71897 : Rat) / 5000, (33361 : Rat) / 2000⟩ ∧
@@ -2506,7 +2506,7 @@ theorem reg_audit_astra_lane_e_blocker2_cigarette_loss_chargeable_qty :
     - **BUG 2 (`OMF 377/2026` + `Art. 342(2)` April cycle)**: `584.025` & `718.97` floor carry through
       `2027-03-31`; from `2027-04-01` the `718.97` Annex 1 floor stays in force, while the ordinary path
       blocks awaiting the April 2027 MF order unless the user gives the specific excise. -/
-theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle :
+theorem bug1_bug2_domestic_brewery_and_omf377_april_cycle :
     let roBrewNone : SmallProducerProfile :=
       ⟨true, true, true, true, false, some false, none, .measured 10000 0 0⟩
     let roBrewFalse : SmallProducerProfile :=
@@ -2565,7 +2565,7 @@ theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle
       retain validity through printed expiry `2026-12-31` even without Mar 31–May 31 reapplication;
     - Omitting transitional reauthorization facts on a pre-`2026-03-31` permit on `2026-06-01` blocks
       `blockerMissingOug89ArtVReauth` instead of falsely returning `.value true`! -/
-theorem reg_audit_B2_oug89_artV_reauthorization_window :
+theorem check_B2_oug89_artV_reauthorization_window :
     let oldPermit := WarehousePermit.issued (ymd 2025 1 1) (ymd 2026 12 31) none none
     let newPermit := WarehousePermit.issued (ymd 2026 4 15) (ymd 2031 4 15) none none
     let fuelNoReapp : Oug89ArtVReauthFacts := {
@@ -2645,7 +2645,7 @@ theorem reg_audit_B2_oug89_artV_reauthorization_window :
     - Without documented traditional non-sale exclusion (`0 hl`): `15,001 > 15,000` -> `.value false`;
     - On `2026-10-24` (before `Legea 204/2026` effective date): `.value false`;
     - Applying the fermented-drink exclusion to `.beer` rejects with `.blocked (.conflict 342111 342102)`! -/
-theorem reg_audit_G12_art342_1s11_traditional_non_sale_exclusion :
+theorem check_G12_art342_1s11_traditional_non_sale_exclusion :
     let dNov01 : Core.Date := ⟨2026, 11, 1⟩
     let dOct24 : Core.Date := ⟨2026, 10, 24⟩
     let mkFerm (own trad : Rat) : SmallProducerProfile :=
@@ -2663,7 +2663,7 @@ theorem reg_audit_G12_art342_1s11_traditional_non_sale_exclusion :
     - Rejects `(.stillWine, .ownFruitAlcohol50L (some true) 0)` with `.blocked (.conflict 342106 342105)`;
     - Grants `0` taxable litres for `50 L` (and `20` for `70 L`) on `.ethylAlcohol 40`;
     - Preserves `.homeBrewBeerWineFermented true` for `.beer 12` (`0` taxable) while rejecting it on `.ethylAlcohol 40`! -/
-theorem reg_audit_M2_art342_1s6_product_claim_compatibility :
+theorem check_M2_art342_1s6_product_claim_compatibility :
     let dNov01 : Core.Date := ⟨2026, 11, 1⟩
     householdTaxableLitres dNov01 (.beer 12) 50 (.ownFruitAlcohol50L (some true) 0) =
       .blocked (.conflict 342106 342105) ∧

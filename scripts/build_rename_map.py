@@ -1,12 +1,13 @@
 # ABOUTME: Generates deterministic TSV rename maps (kind, old, new) for Phase 3 naming waves from the Lean source tree.
-# ABOUTME: Supports --wave 3b (modules/namespaces), 3c (types/constructors), 3d (functions), and 3e (fields/binders).
+# ABOUTME: Supports --wave 3b (modules/namespaces), 3c (types/constructors), 3d (functions), 3e (fields/binders), and 3f (theorems).
 """Run from the law repository root:
 
     python -m scripts.build_rename_map --wave 3b
     python -m scripts.build_rename_map --wave 3c
     python -m scripts.build_rename_map --wave 3d
     python -m scripts.build_rename_map --wave 3e
-    python -m scripts.build_rename_map --wave 3e --out consolidation/maps/wave-3e-fields-binders.tsv
+    python -m scripts.build_rename_map --wave 3f
+    python -m scripts.build_rename_map --wave 3f --out consolidation/maps/wave-3f-theorems.tsv
 """
 
 from __future__ import annotations
@@ -1181,11 +1182,255 @@ def build_wave_3e(lean_root: Path = LEAN) -> list[tuple[str, str, str]]:
     return rows
 
 
+# Generated _wellFormed theorems owned by build_parameters.py alongside their schedules.
+SKIP_GENERATED_PARAMETER_THEOREMS: frozenset[str] = frozenset({
+    f"{qname}_wellFormed" for qname in SKIP_GENERATED_PARAMETERS
+})
+
+# Domain-meaningful overrides for Wave 3.3f theorems where mechanical cleanup would collide or mislabel statutory tiers.
+THEOREM_OVERRIDES: dict[str, str] = {
+    "RoFiscal.Articles.Art151.art151_opus_final_regressions": "art151_ip_credit_and_base_checks",
+    "RoFiscal.Articles.Art151.art151_astra3_final_regressions": "art151_zero_estimate_payer_checks",
+    "RoFiscal.Articles.VatSpecial.gold_div07_and_div08_gold_coin_notice_date_raw325_and_intermediary_conflict": (
+        "div07_and_div08_goldCoin_notice_date_raw325_and_intermediary_conflict"
+    ),
+    "RoFiscal.Checks.citations_fresh_tier1_full_estate": "citations_fresh_extended_estate",
+    "RoFiscal.Procedure.Cpf_Full.art278_tier1_le_100k": "art278_bracket1_le_100k",
+    "RoFiscal.Procedure.Cpf_Full.art278_tier2_bounds": "art278_bracket2_bounds",
+    "RoFiscal.Procedure.Cpf_Full.art278_tier3_bounds": "art278_bracket3_bounds",
+    "RoFiscal.Procedure.Cpf_Full.art278_tier4_lower": "art278_bracket4_lower",
+}
+
+
+def apply_glossary_theorem_leaf(name: str, chosen: dict, rejected: dict) -> str:
+    """Replace rejected glossary forms in a theorem leaf, using snake_case for lowercase underscore-delimited tokens."""
+    cur = name
+    for _ in range(5):
+        matches = list(naming_lint.SEGMENT.finditer(cur))
+        parts = [m.group(0) for m in matches]
+        if not parts:
+            return cur
+        lowered = [p.lower() for p in parts]
+        cased = [p[:1].upper() + p[1:] if p.islower() else p for p in parts]
+
+        def at(entry: naming_lint.GlossaryForm, i: int) -> bool:
+            window = cased[i : i + len(entry.key)] if entry.exact else lowered[i : i + len(entry.key)]
+            return tuple(window) == entry.key
+
+        covered: set[int] = set()
+        for i, part in enumerate(lowered):
+            for entry in chosen.get(part, ()):
+                if at(entry, i):
+                    covered.update(range(i, i + len(entry.key)))
+
+        cands: list[tuple[int, int, naming_lint.GlossaryForm]] = []
+        for i, part in enumerate(lowered):
+            for entry in rejected.get(part, ()):
+                j = i + len(entry.key)
+                span = set(range(i, j))
+                if at(entry, i) and (entry.exact or not span & covered):
+                    cands.append((i, j, entry))
+        if not cands:
+            return cur
+
+        cands.sort(key=lambda item: (-(item[1] - item[0]), not item[2].exact, item[0]))
+        chosen_spans: list[tuple[int, int, naming_lint.GlossaryForm]] = []
+        used: set[int] = set()
+        for i, j, entry in cands:
+            if not (set(range(i, j)) & used):
+                chosen_spans.append((i, j, entry))
+                used.update(range(i, j))
+        chosen_spans.sort(key=lambda item: item[0])
+
+        out: list[str] = []
+        pos = 0
+        for i, j, entry in chosen_spans:
+            start_char = matches[i].start()
+            end_char = matches[j - 1].end()
+            prefix = cur[pos:start_char]
+            rep_segs = naming_lint.segments(entry.use)
+            prev_text = "".join(out) + prefix
+            before_ch = cur[start_char - 1] if start_char > 0 else ""
+            after_ch = cur[end_char] if end_char < len(cur) else ""
+            token_is_snake = (
+                "_" in cur
+                and all(p.islower() or p.isdigit() for p in parts[i:j])
+                and before_ch in ("", "_")
+                and (after_ch in ("", "_") or after_ch.isdigit())
+            )
+            if prev_text and not prev_text.endswith("_"):
+                prev_low = [s.lower() for s in naming_lint.segments(prev_text)]
+                rep_low = [s.lower() for s in rep_segs]
+                overlap = 0
+                for k in range(min(len(prev_low), len(rep_low)), 0, -1):
+                    if prev_low[-k:] == rep_low[:k] and not any(s.isdigit() for s in rep_low[:k]):
+                        overlap = k
+                        break
+                if overlap:
+                    rep_segs = rep_segs[overlap:]
+            suffix_text = cur[end_char:]
+            if rep_segs and suffix_text and not suffix_text.startswith("_"):
+                next_m = naming_lint.SEGMENT.match(suffix_text)
+                if next_m and not next_m.group(0).isdigit():
+                    if rep_segs[-1].lower() + "s" == next_m.group(0).lower():
+                        rep_segs = rep_segs[:-1]
+            out.append(prefix)
+            if rep_segs:
+                if token_is_snake:
+                    rep = "_".join(s.lower() for s in rep_segs)
+                else:
+                    rep = "".join(rep_segs)
+                    if parts[i][0].islower() and (not prev_text or prev_text.endswith("_")):
+                        rep = rep[:1].lower() + rep[1:]
+                out.append(rep)
+            pos = end_char
+        out.append(cur[pos:])
+        nxt = "".join(out)
+        if nxt == cur:
+            break
+        cur = nxt
+    return cur
+
+
+def clean_theorem_leaf(qname: str, leaf: str, stem: str, chosen: dict, rejected: dict) -> str:
+    """Compute the Wave 3.3f target leaf name for a Lean theorem or lemma declaration."""
+    if qname in SKIP_GENERATED_PARAMETER_THEOREMS:
+        return leaf
+    if qname in THEOREM_OVERRIDES:
+        return THEOREM_OVERRIDES[qname]
+
+    cur = leaf
+    was_lower = bool(leaf and leaf[0].islower())
+
+    if _has_process_gold(cur, stem):
+        cur = re.sub(r"_gold(?=_|$)", "", cur, flags=re.I)
+        cur = re.sub(r"^gold_", "", cur, flags=re.I)
+        cur = re.sub(r"(?i)^gold(?=[A-Z])", "", cur)
+        if _has_process_gold(cur, stem):
+            cur = re.sub(r"(?i)gold", "", cur)
+
+    if naming_lint.PROCESS_WORDS.search(cur):
+        cur = re.sub(r"(?i)regressions(?=_|$)", "checks", cur)
+        cur = re.sub(r"(?i)regression(?=_|$)", "check", cur)
+        cur = re.sub(r"(?i)(?:^|_)(?:opus|astra\d*|neon|carbon)(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)(?:opus|astra\d*|neon|carbon)", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)audit(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)audit", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)lane_[a-z](?=_|$)", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)blocker\d+(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)blocker\d+", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)tier\d+(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)phase\d+(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)round\d+(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)(?:^|_)wave\d*(?=_|$)", "", cur)
+        cur = re.sub(r"(?i)_v(\d+)(?=_|$)", r"_case\1", cur)
+        cur = re.sub(r"(?i)(?:^|_)reg_", "_", cur)
+        cur = re.sub(r"(?i)^reg(?=[A-Z0-9])", "case_", cur)
+
+    if naming_lint.SUPERSCRIPT.search(cur):
+        cur = _replace_superscript(cur)
+
+    cur = re.sub(r"__+", "_", cur).strip("_")
+
+    if naming_lint.rejected_forms(cur, chosen, rejected):
+        cur = apply_glossary_theorem_leaf(cur, chosen, rejected)
+
+    cur = re.sub(r"__+", "_", cur).strip("_")
+
+    if cur and cur[0].isdigit():
+        cur = "check_" + cur
+    elif was_lower and cur and cur[0].isupper():
+        if "_" in cur and (re.match(r"^[A-Z]+\d", cur) or re.match(r"^Bug\d", cur)):
+            cur = "check_" + cur
+        else:
+            cur = cur[0].lower() + cur[1:]
+
+    return cur
+
+
+def build_wave_3f(lean_root: Path = LEAN) -> list[tuple[str, str, str]]:
+    """Build `(kind, old, new)` rows for Wave 3.3f (Lean theorem/lemma declarations only)."""
+    defs_by_file_line, all_decls_by_ns = _load_ilean_definitions(lean_root)
+    chosen, rejected = naming_lint.glossary()
+
+    thm_map: dict[str, str] = {}
+    thm_new_by_ns: dict[tuple[str, str], str] = {}
+    lint_errors: list[str] = []
+
+    for path in sorted((lean_root / "RoFiscal").rglob("*.lean")):
+        rel = path.relative_to(lean_root).as_posix()
+        stem = path.stem
+        source = naming_lint.COMMENT.sub(_blank_comments, path.read_text(encoding="utf-8"))
+
+        for match in naming_lint.DECLARATION.finditer(source):
+            kind, decl_name = match.groups()
+            if kind not in ("theorem", "lemma"):
+                continue
+            leaf = decl_name.rsplit(".", 1)[-1]
+            line_no = source.count("\n", 0, match.start(2)) + 1
+            cands = [
+                u for _, u in defs_by_file_line.get((rel, line_no), ()) if u.endswith("." + decl_name) or u == decl_name
+            ]
+            if not cands:
+                continue
+            qname = cands[0]
+            if qname in SKIP_GENERATED_PARAMETER_THEOREMS:
+                continue
+            ns = qname.rpartition(".")[0]
+
+            flagged = (
+                bool(naming_lint.PROCESS_WORDS.search(leaf))
+                or _has_process_gold(leaf, stem)
+                or bool(naming_lint.rejected_forms(leaf, chosen, rejected))
+                or bool(naming_lint.SUPERSCRIPT.search(leaf))
+            )
+            if not flagged:
+                continue
+
+            new_leaf = clean_theorem_leaf(qname, leaf, stem, chosen, rejected)
+            if not new_leaf or not re.match(r"^[A-Za-z_][A-Za-z0-9_']*$", new_leaf):
+                lint_errors.append(f"invalid-ident: {qname} -> {new_leaf!r}")
+            if naming_lint.PROCESS_WORDS.search(new_leaf):
+                lint_errors.append(f"theorem-process-word: {qname} -> {new_leaf}")
+            if _has_process_gold(new_leaf, stem):
+                lint_errors.append(f"declaration-gold: {qname} -> {new_leaf}")
+            if naming_lint.SUPERSCRIPT.search(new_leaf):
+                lint_errors.append(f"superscript-notation: {qname} -> {new_leaf}")
+            held = naming_lint.rejected_forms(new_leaf, chosen, rejected)
+            if held:
+                lint_errors.append(f"glossary-term: {qname} -> {new_leaf} ({held})")
+
+            if new_leaf != leaf:
+                if qname in thm_map and thm_map[qname] != new_leaf:
+                    raise ValueError(f"Conflicting Wave 3.3f target for {qname}: {thm_map[qname]} vs {new_leaf}")
+                thm_map[qname] = new_leaf
+                thm_new_by_ns[(ns, leaf)] = new_leaf
+
+    if lint_errors:
+        raise ValueError("Wave 3.3f target lint errors:\n" + "\n".join(lint_errors))
+
+    # Guard against same-namespace collisions among all declarations.
+    collisions: list[str] = []
+    for ns, leaves in sorted(all_decls_by_ns.items()):
+        by_target: dict[str, list[str]] = defaultdict(list)
+        for leaf in leaves:
+            by_target[thm_new_by_ns.get((ns, leaf), leaf)].append(leaf)
+        for target, origs in sorted(by_target.items()):
+            if len(origs) > 1:
+                collisions.append(f"namespace collision in {ns}: {sorted(origs)} -> {target}")
+
+    if collisions:
+        raise ValueError("Wave 3.3f collisions detected:\n" + "\n".join(collisions))
+
+    return [("theorem", qname, new_leaf) for qname, new_leaf in sorted(thm_map.items())]
+
+
 WAVES = {
     "3b": ("wave-3b-modules.tsv", build_wave_3b),
     "3c": ("wave-3c-types.tsv", build_wave_3c),
     "3d": ("wave-3d-functions.tsv", build_wave_3d),
     "3e": ("wave-3e-fields-binders.tsv", build_wave_3e),
+    "3f": ("wave-3f-theorems.tsv", build_wave_3f),
 }
 
 

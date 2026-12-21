@@ -528,7 +528,7 @@ theorem batchCFxPins_count : batchCFxPins.length = 5 := by
   decide +kernel
 
 /-- All 3 EU/DTT raw files (ANAF DTT index + EUR-Lex Reg. 883/2004 + Impl. Reg. 987/2009) are pinned. -/
-theorem batchCEuDttPins_count : batchCEuTreatyPins.length = 3 := by
+theorem batchCEuTreatyPins_count : batchCEuTreatyPins.length = 3 := by
   decide +kernel
 
 /-- Every Batch C pin has 64-character hex digests, nonzero 256-bit `Nat` digests, and unique identifiers and raw paths. -/
@@ -586,7 +586,7 @@ theorem batchC_fx_feeds_verified :
   decide +kernel
 
 /-- ANAF bilateral DTT treaty inventory partition (`88 active + 2 suspended = 90 total`, `100` raw files pinned). -/
-theorem batchC_dtt_counts_verified :
+theorem batchC_treaty_counts_verified :
     treatyActiveCount + treatySuspendedCount = treatyTotalCount ∧
     treatyTotalCount = 90 ∧
     treatyActiveCount = 88 ∧

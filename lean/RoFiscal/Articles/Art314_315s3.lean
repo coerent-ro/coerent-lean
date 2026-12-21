@@ -77,7 +77,7 @@ def art314_315s3_cites : List Cite := [
   { art := 31503, para := 700, textSha := 0x8432cb72035dbbb692ff80d6ee7d99b0a87686085667036e290c0e565c215c8a }
 ]
 
-theorem art314_315s3_gold_cites_fresh :
+theorem art314_315s3_cites_fresh :
     art314_315s3_cites.length = 40 ∧
     art314_315s3_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
   decide +kernel

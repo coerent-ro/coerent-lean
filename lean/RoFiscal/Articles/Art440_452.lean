@@ -932,7 +932,7 @@ theorem art452_4_transitional_decriminalization (dt : Day) (start : ¬ dt < ymd 
   simp [evalArt452ExciseCriminalOffences, start, hnot]
 
 /-- Kernel-checked concrete regressions across Arts. 440-441, 443/448^2, 444/446, 444^1, 448/451, and 452. -/
-theorem art440_452_regressions :
+theorem art440_452_checks :
     -- 1. Art. 441(a): intra-EU acquisition exigible on receipt date in Romania; non-sugary catering NOT excluded
     (evalArt440And441NonHarmonizedTaxableEventAndChargeability
       ⟨.icaInRomania (some (ymd 2026 6 10))⟩ =

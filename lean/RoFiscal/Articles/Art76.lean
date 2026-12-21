@@ -489,11 +489,11 @@ private def art76_t05_cites : List Cite := [
   { art := 7600, para := 1400, textSha := 0x11a80d3f5d2f10c41594dee7e83634069945170b2caab1443838efe216933fe5 }  -- Art. 76(14)
 ]
 
-theorem art76_gold_cites_count :
+theorem art76_cites_count :
     art76_t05_cites.length = 16 := by
   decide +kernel
 
-theorem art76_gold_cites_fresh :
+theorem art76_cites_fresh :
     art76_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1559,7 +1559,7 @@ theorem art76_fringe_order_universal_conservation
     - `Art. 76(8)-(14)` tourism, `OUG 8/2026` occupational pension gate, documented multi-month allocation, and loan/deposit interest.
     - `Art. 76(4^2)` repeated category ordering without sub-cap double-dipping.
     - `Art. 76(2)(l)` delegation vs secondment timing, unknown vehicle value, commute-only use, loan months and reimbursed tourism. -/
-theorem art76_gold_kernel_regressions :
+theorem art76_kernel_checks :
     -- 1. Art. 76(5) imputed benefit -> 0 taxable; non-imputed partial payment -> difference taxable
     (evalArt76QualificationAndExemptions (.benefitInCashOrKindArt76_3 .assetOrGoodsBelowMarketArt76_3b (some true) 50000 0) =
       .value ⟨.exemptImputedToEmployeeArt76_5, some false, some 50000, some 50000, some 0, some false⟩) ∧

@@ -171,7 +171,7 @@ theorem citations_fresh_full_estate :
 
 /-- Legislative CI theorem (Title II-III Gold 73 — core 59 + supplemental 14):
     EVERY one of the 73 statutory nodes pinned in `TitleII_III` is live and byte-identical to `corpus`! -/
-theorem titleII_III_gold_all_73_cites_fresh :
+theorem titleII_III_all_73_cites_fresh :
     RoFiscal.Articles.TitleII_III.titleII_III_all_cites.all (citeFresh corpus) = true := by
   decide +kernel
 
@@ -241,7 +241,7 @@ def distinctActiveCiteKeysTier1Full : List (Desig × Desig) :=
 /-- Legislative CI theorem (Tier 1 Full Estate — 1,274 pin entries = 1,223 distinct active Fiscal Code nodes across ALL 13/13 titles):
     EVERY active statutory node pinned across all 5 Tier 1 Gold modules (`Payroll`, `CapGains`, `ProfitDeep`,
     `TitleIIs1_Xs1`, `TitleIX_Rem`) plus Titlul XI (`Arts. 501–503`) is live and byte-identical to `corpus13`! -/
-theorem citations_fresh_tier1_full_estate :
+theorem citations_fresh_extended_estate :
     RoFiscal.Calculations.Payslip.payroll_cites.length = 177 ∧
     RoFiscal.Articles.CapitalGains.capitalGain_cites.length = 150 ∧
     RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites.length = 7 ∧

@@ -1161,7 +1161,7 @@ theorem art460_6_7_7_1_revaluation_and_waivers :
 
 /-- **T3 (`Art. 460(8)` notice applicability, `HG pct. 11(n)` rounding, `Art. 456(1)/(3)` precedence,
     and honest missing/invalid rate blockers on agricultural omission)**: -/
-theorem art460_notice_rounding_exemptions_and_agri_dispute :
+theorem art460_notice_rounding_exemptions_and_agricultural_dispute :
     let resR : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (10 / 10000), none⟩
     let nrR  : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (100 / 10000), none⟩
     let badNr : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (131 / 10000), none⟩
@@ -1220,7 +1220,7 @@ theorem art460_notice_rounding_exemptions_and_agri_dispute :
     - On 100,010 at 1%: holder ordinary 1,000.10 -> 1,000; owner difference 4,000.40 -> **4,000** (NOT 4,001!); total 5,000.50 -> 5,001.
     - On stale unnotified agricultural building: ownerDifferenceApplies = false, ownerTaxDifferenceLei = 0,
       while holder's base charge surfaces both Art. 460(8) readings (4,000 vs 10,000)! -/
-theorem art460_9_per_claim_rounding_and_unnotified_agri :
+theorem art460_9_per_claim_rounding_and_unnotified_agricultural :
     let nrR : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (100 / 10000), none⟩
     let valid2026Notice : Art460NoticeFacts := ⟨some true, .spvPublication, some (ymd 2025 10 31), some true, some true, some true⟩
     let late2026Notice  : Art460NoticeFacts := ⟨some true, .spvPublication, some (ymd 2025 11 1), some true, some true, some true⟩

@@ -30,16 +30,16 @@ private def art60_t05_cites : List Cite := [
   { art := 12200, para := 500, textSha := 0x2b85a07c79b004096b683a6d7b3f49fd28b90a79e8aae6cf890132656f0db959 }  -- Art. 122(5)
 ]
 
-theorem art60_gold_cites_count :
+theorem art60_cites_count :
     art60_t05_cites.length = 7 := by
   decide +kernel
 
-theorem art60_gold_cites_fresh :
+theorem art60_cites_fresh :
     art60_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     (match RoFiscal.Generated.CF.T05.tree.find 6001 with | some a => a.repealed | none => false) = true := by
   decide +kernel
 
-theorem art60_gold_cites_catches_single_bit_mutation :
+theorem art60_cites_catches_single_bit_mutation :
     Corpus.citeFresh RoFiscal.Generated.CF.T05.tree
       { art := 6000, para := 0
         textSha := 0x93cb3740439d6d23488b68766e9ff548704909ba1d89a5aceb2f86c946770531 ^^^ 1 } = false := by
@@ -961,7 +961,7 @@ theorem art60_6_prosumer_invariants (inp : Art60ProsumerFacts) (out : Art60Prosu
 
 /-- Kernel regression suite covering `Art. 60 pct. 1-7`, `HG IV pct. 1`, `Art. 122(5)` activity
     intersection, `Art. 60 pct. 1 lit. e)` effective date & open questions, and `Art. 60 pct. 6` zero-power check. -/
-theorem art60_gold_regressions :
+theorem art60_checks :
     -- 1. OPEN QUESTION: disabled heir + post-death suspensive receipt (Art. 111(6^3)) blocks as disputed 60010511
     evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
@@ -1065,7 +1065,7 @@ theorem art60_gold_regressions :
 
 /-- Kernel regressions for final Art. 60 review fixes: R&D allocation bounds, 2017 16% rate,
     Art. 105 separation, annual proration non-fabrication/validation, and OUG 138/2024 Dec 5 date gate. -/
-theorem art60_gold_final5_regressions :
+theorem art60_final5_checks :
     -- 1. Art. 105 agricultural income sets exemptUnderArt60Pct1 := false and alreadyNonTaxableUnderArt105 := true
     evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .none

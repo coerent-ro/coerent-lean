@@ -156,7 +156,7 @@ theorem brokerRates_covered (d : Day) (hcov : ymd 2025 1 1 ≤ d) :
 
 /-- T3 (`Art. 97(8^1),(8^5)`): on every covered day the rate in force is `1%` or `3%` before
     `2026-01-01` and `3%` or `6%` from that day, by the 365-day holding period, and a loss bears no tax. -/
-theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int)
+theorem broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int)
     (cei : Option Bool) :
     (evalBrokerWithholdingRate d heldDays).map Rate.toRat =
       .value (if d < dayReformStart then
@@ -235,7 +235,7 @@ def evalDirectCapitalGainTaxRate (incomeYear : Nat) : Verdict Rate :=
 
 /-- Income of 2024 is before coverage. The schedule holds `10%` for income of 2025 and `16%` for
     income of 2026 and 2027. -/
-theorem evalDirectCapGainsTaxRate_scheduled :
+theorem evalDirectCapitalGainTaxRate_scheduled :
     evalDirectCapitalGainTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalDirectCapitalGainTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
     (evalDirectCapitalGainTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
@@ -283,7 +283,7 @@ private def art94_97Cites : List Cite := [
   { art := 9700, para :=  805, textSha := 0x8ddea8df9377f5b9769d7072171e1bbfd0107c81f2cbba6ae3fbc71f7e3bffa1 }  -- Art. 97(8^5)
 ]
 
-theorem art94_97_gold_cites_fresh :
+theorem art94_97_cites_fresh :
     art94_97Cites.length = 24 ∧
     art94_97Cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     art94_97Cites.all (fun c =>
@@ -1497,7 +1497,7 @@ theorem borrowed_dividend_distribution_and_payment :
       | _ => false) = true := by
   decide +kernel
 
-theorem art94_97_comprehensive_regressions :
+theorem art94_97_comprehensive_checks :
     -- 1. Art. 94(2) mass privatization: sale 15,000 - nominal 2,500 = +12,500 (through Art. 96^1 -> conclusion date)
     (match evalArt94GainLossAndTiming {
         isDerivativeInstrument := false

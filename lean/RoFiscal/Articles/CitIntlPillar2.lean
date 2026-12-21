@@ -140,14 +140,14 @@ def pillar2LawRawSha256 : Nat :=
 def pillar2LawKeyExtractSha256 : Nat :=
   0x6832f471649d420026331639eeac81682ec03458b08776a313bd12aae7512793
 
-theorem citIntlPillar2_gold_cites_count :
+theorem citIntlPillar2_cites_count :
     citIntlPillar2_cites.length = 84 ∧
     citIntlPillar2_cites_T01.length = 14 ∧
     citIntlPillar2_cites_T02.length = 70 := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-theorem citIntlPillar2_gold_cites_fresh :
+theorem citIntlPillar2_cites_fresh :
     citIntlPillar2_cites_T01.all (Corpus.citeFresh RoFiscal.Generated.CF.T01.tree) = true ∧
     citIntlPillar2_cites_T02.all (Corpus.citeFresh RoFiscal.Generated.CF.T02.tree) = true ∧
     uniqueCiteKeys (citIntlPillar2_cites.map (fun c => (c.art, c.para))) = true ∧
@@ -155,7 +155,7 @@ theorem citIntlPillar2_gold_cites_fresh :
   decide +kernel
 
 set_option maxRecDepth 8192 in
-theorem citIntlPillar2_gold_cites_rejects_single_bit_mutation :
+theorem citIntlPillar2_cites_rejects_single_bit_mutation :
     citIntlPillar2_cites_T01.all
       (fun c => !Corpus.citeFresh RoFiscal.Generated.CF.T01.tree { c with textSha := c.textSha ^^^ 1 }) = true ∧
     citIntlPillar2_cites_T02.all
@@ -2446,7 +2446,7 @@ theorem evalPillar2FullAssessment_foreignIir_invariant_to_initialPhase
 /-- Regression `Div 1–4` (CIT Fiscal Group): PE barred as responsible person, leap-year 1-year continuity,
     missing holding blocking, multi-vintage FIFO 70% recovery, `≥ 75%` no-exit vs `< 25%` safe harbour +
     `Art. 42^8(4)` tax inspection, `Art. 42^4(3)` mid-year reorg, and signed corrective difference. -/
-theorem gold_reg_div01_to_div04_fiscal_group :
+theorem div01_to_div04_fiscal_group :
     let fy24 := mkCalendarFiscalYear 2024
     let fy25 := mkCalendarFiscalYear 2025
     let parentM : FiscalGroupMember :=
@@ -2481,7 +2481,7 @@ theorem gold_reg_div01_to_div04_fiscal_group :
 /-- Regression `Div 5–7` (Foreign PE & FTC): `Art. 38(1)(b)` missing treaty taxing right blocks,
     `Art. 39` missing payment proof blocks, exempt PE loss floored at `0` & separate tax accounting,
     `Art. 37` cross-owner PE blocked, and `Art. 36(4)` 3-way deferral. -/
-theorem gold_reg_div05_to_div07_pe_and_ftc :
+theorem div05_to_div07_permanent_establishment_and_ftc :
     let pe1 : PermanentEstablishmentSiteFacts := ⟨10, 1, 1000, 200, 0⟩
     let peWrongOwner : PermanentEstablishmentSiteFacts := ⟨20, 2, 1000, 200, 0⟩
     let bMissing : ForeignTaxBucket := ⟨1, 1, .treatyCredit, 1000, 100, 2026, none⟩
@@ -2505,7 +2505,7 @@ theorem gold_reg_div05_to_div07_pe_and_ftc :
     2026 modified-FY transition, `Art. 22(1^1)` dual education, exact `Rat` base & `15/2 = 7.5` retention,
     `Art. 7 pct. 26` separate votes `≥ 25%`, missing TP benchmark blocking, buyer-side adjustment,
     and `Art. 11(1)-(3)` `Verdict.ask`. -/
-theorem gold_reg_div08_to_div10_art22_and_tp :
+theorem div08_to_div10_art22_and_tp :
     let invBase : ReinvestedProfitFacts :=
       ⟨.techEquipmentSubgroup21, true, true, true, 10000, 20000, 0, 1200, 200, .acceleratedArt28_5b, .calendarFiscalYear2026⟩
     let invStubA : ReinvestedProfitFacts := { invBase with fiscalYear2026Window := .litA_preModifiedCalendarStub2026 }
@@ -2537,7 +2537,7 @@ theorem gold_reg_div08_to_div10_art22_and_tp :
     `Art. 16(9)` all-suspended restoration, `Art. 36(24)` UTPR safe harbour & `Art. 53` initial phase,
     `Art. 34(2)` unknown prior year blocking, `Art. 36(10)-(11)` CbCR lower bound & SBIE disclosure, and
     `Arts. 48(7)-(10), 53(5), 55` filing deadlines! -/
-theorem gold_reg_div11_to_div17_pillar2 :
+theorem div11_to_div17_pillar2 :
     let leapFY : PriorFiscalYearScopeRecord := ⟨true, 366, 750000000⟩
     let shortFY : PriorFiscalYearScopeRecord := ⟨false, 182, 373950000⟩
     let smallFY : PriorFiscalYearScopeRecord := ⟨true, 365, 0⟩
@@ -2587,7 +2587,7 @@ theorem gold_reg_div11_to_div17_pillar2 :
     - **Bug 3 (`Legea 431/2023 Art. 2(2)`)**: validates `isTwelveMonths` vs `days` consistency across all
       4 preceding FYs, blocking `.conflict 2 2` on contradictions (`⟨true, 200, _⟩`, `⟨false, 365, _⟩`,
       `⟨false, 366, _⟩`, `⟨false, 0, _⟩`). -/
-theorem gold_audit_opus_Bug1_Bug2_Bug3_closed :
+theorem check_Bug1_Bug2_Bug3_closed :
     -- Bug 1 (Art. 52 SBIE reading menu & 2033 non-Dec-31 dispute block):
     evalSbieRates ⟨2024, 1, 1⟩ (some .anchoredDec31OnOrAfter) = .value (1000, 800) ∧
     evalSbieRates ⟨2024, 1, 1⟩ (some .annualRowByStartYear) = .value (980, 780) ∧
@@ -2637,7 +2637,7 @@ theorem gold_audit_opus_Bug1_Bug2_Bug3_closed :
 
 /-- Regression closing ALL Tier 2 Lane-G findings (`G2`–`G9`, including V2 recheck controls `G2` & `G3`)
     via `decide +kernel` (plus positive & negative controls). -/
-theorem gold_audit_tier2_fgik_G2_to_G9_closed :
+theorem fgik_G2_to_G9_closed :
     -- G2 (`Arts. 18^1(5),(8)(d),(9)-(11^1), 42^5`): loss group, binding IMCA + sponsorship, & Art. 22 ordinary branch!
     let lossRows : List MemberPeriodFacts := [⟨1, -1000, [], 0⟩, ⟨2, -1000, [], 0⟩]
     let ordZero := evalFiscalGroupConsolidation 2026 2026 true lossRows []

@@ -304,7 +304,7 @@ theorem fxOfficialFeedPins_ecb_bnr_verified :
   decide +kernel
 
 /-- Strict chronological ordering of the `Legea nr. 161/2026` statutory milestones. -/
-theorem legea161_timeline_ordered :
+theorem law161_timeline_ordered :
     law161RefundWindowStart < law161PublishedDay ∧
     law161PublishedDay < law161EntryIntoForceDay ∧
     law161EntryIntoForceDay < law161HousingVatEndDay ∧

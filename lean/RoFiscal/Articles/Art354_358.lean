@@ -812,7 +812,7 @@ theorem art354_6_medical_excludes_non_tobacco_roll :
     }).tobaccoCategory = some .excludedNonTobaccoMedicalArt354_6 := by
   rfl
 
-theorem art355_2_special_nc2710_bulk_vs_retail :
+theorem art355_2_special_cn2710_bulk_vs_retail :
     (evalArt355EnergyProductScopeAndExcise {
       cnBucket := .cn2710_11_21_25Or19_29Special
       isSyntheticOrigin := none
@@ -871,7 +871,7 @@ theorem art355_8_onsite_production_vs_vehicle_propulsion :
     }).isChargeableEvent = some true := by
   decide
 
-theorem art358_1_non_nc2716_excluded_and_356_4_excess_taxed :
+theorem art358_1_non_cn2716_excluded_and_356_4_excess_taxed :
     (evalArts356_358NetworkAndSolidFuels {
       energyKind := .electricityArt358
       cnCodeIsCn2716 := some false

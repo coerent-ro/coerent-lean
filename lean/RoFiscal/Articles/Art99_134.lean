@@ -1351,7 +1351,7 @@ theorem art117_70pct_nonneg (base : Nat) :
 
 /-- Universal `Art. 121(1)` bonification conservation: bonus + net tax = gross annual tax, and bonus ≤ 10%
     (`≤ 1000` bps) of annual tax. -/
-theorem art121_bonification_bounded_10pct (tax bps : Nat) (hbps : bps ≤ 1000) :
+theorem art121_bonus_bounded_10pct (tax bps : Nat) (hbps : bps ≤ 1000) :
     let bonus : Rat := (tax : Rat) * ((bps : Rat) / 10000)
     bonus + ((tax : Rat) - bonus) = (tax : Rat) ∧
     bonus ≤ (tax : Rat) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat := by
@@ -1380,7 +1380,7 @@ theorem art128_deduction_bounded_by_gross (gross claimed limit : Nat) :
   exact ⟨h1, h2, Nat.add_sub_of_le h1⟩
 
 /-- Universal `Art. 126(2)` PE attribution partition: total flows = PE revenues + PE expenses + excluded non-PE flows. -/
-theorem art126_pe_flows_partition (flows : List Art126PermanentEstablishmentFlowItem) :
+theorem art126_permanent_establishment_flows_partition (flows : List Art126PermanentEstablishmentFlowItem) :
     art126PermanentEstablishmentRevenues flows + art126PermanentEstablishmentExpenses flows + art126NonPermanentEstablishmentExcluded flows =
       flows.foldl (fun acc x => acc + x.amountBani) 0 := by
   suffices h : ∀ (acc : Nat),
@@ -1396,7 +1396,7 @@ theorem art126_pe_flows_partition (flows : List Art126PermanentEstablishmentFlow
       cases x.isRevenue <;> cases x.attributableToRomanianPermanentEstablishment <;> simp <;> omega
 
 /-- Kernel regressions exercising all 8 public Gold evaluators across boundary, statutory, and cross-validation fixes. -/
-theorem art99_134_kernel_regressions :
+theorem art99_134_kernel_checks :
     -- 1. Art. 104(2) leaves real-system open (none) & wires association flag; Art. 99 respects Art. 62(k) pension exemption.
     (match evalArt99To108DefinitionsAndRealSystem {
         event := .agriculturalPlantCultivation

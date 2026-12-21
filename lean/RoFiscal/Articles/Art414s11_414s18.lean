@@ -615,7 +615,7 @@ theorem art414_18_arrears_threshold_and_door_posting (d : Nat) (postDay : Day) :
 
 /-- Kernel-checked concrete regressions across 30-day issuance rollover, product-type 30-day pre-dispatch
     amendment deadline, Art. 414^16 compliance, and Art. 414^18(2) 60-day surrender boundary. -/
-theorem art414s11_414s18_regressions :
+theorem art414s11_414s18_checks :
     -- 1. Art. 414^14(1): complete dossier 2026-05-01 -> +31 days = 2026-06-01 (holiday) -> 2026-06-02
     (evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_14_1_to_4 .regularCertifiedConsignorUnlimitedPct136_8_2 (some (ymd 2026 5 1))

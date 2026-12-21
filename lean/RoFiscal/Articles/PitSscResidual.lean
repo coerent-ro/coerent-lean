@@ -343,7 +343,7 @@ private def distinctList {α : Type} [BEq α] : List α → List α
   | x :: xs => let r := distinctList xs; if r.contains x then r else x :: r
 
 /-- Exact structural counts: 270 active nodes = 182 T05 + 88 T06 across 47 distinct articles (30 T05 + 17 T06). -/
-theorem pitSscResidual_gold_cites_count :
+theorem pitSscResidual_cites_count :
     pitSscResidual_cites.length = 270 ∧
     pitSscResidual_t05_cites.length = 182 ∧
     pitSscResidual_t06_cites.length = 88 ∧
@@ -354,14 +354,14 @@ theorem pitSscResidual_gold_cites_count :
 
 /-- Legislative CI freshness proof: EVERY ONE of the 182 T05 cites and 88 T06 cites is live,
     unrepealed, uneliminated, digest-identical to `T05.tree`/`T06.tree`, with unique `(art, para)` keys. -/
-theorem pitSscResidual_gold_cites_fresh :
+theorem pitSscResidual_cites_fresh :
     pitSscResidual_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
     pitSscResidual_t06_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T06.tree) = true ∧
     uniqueKeys (pitSscResidual_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Exhaustive mutation test: flipping 1 bit (`^^^ 1`) in ANY of the 270 pinned digests is caught! -/
-theorem pitSscResidual_gold_cites_mutation_detected :
+theorem pitSscResidual_cites_mutation_detected :
     pitSscResidual_t05_cites.all (fun c =>
       !Corpus.citeFresh RoFiscal.Generated.CF.T05.tree { art := c.art, para := c.para, textSha := c.textSha ^^^ 1 }) = true ∧
     pitSscResidual_t06_cites.all (fun c =>
@@ -369,7 +369,7 @@ theorem pitSscResidual_gold_cites_mutation_detected :
   decide +kernel
 
 /-- Provenance proof for `Legea nr. 202/2026` against `RoFiscal.Corpus.BatchCProvenance.findBatchCSuppActPin`. -/
-theorem legea202_2026_provenance_verified :
+theorem law202_2026_provenance_verified :
     (RoFiscal.Corpus.BatchCProvenance.findBatchCSuppActPin "legea_202_2026").map (·.rawSha256) =
       some law202_2026_sha256 := by
   decide +kernel
@@ -2898,13 +2898,13 @@ theorem applyRateRat_nat_nonneg (r : Rate) (n : Nat) : (0 : Rat) ≤ applyRateRa
     (Rat.mul_nonneg Rat.natCast_nonneg (natCast_inv_nonneg r.den))
 
 /-- Universal Theorem 1 (`Art. 62`): All 29 verbatim letters of `Art. 62` are distinct. -/
-theorem gold_art62_catalogue_29_distinct :
+theorem art62_catalogue_29_distinct :
     allArt62Letters.length = 29 ∧ uniqueKeys allArt62Letters = true := by
   decide +kernel
 
 /-- Universal Theorem 2 (`Art. 59(7)`): Non-DTT emigration keeps worldwide tax through `Dec 31` of
     `changeYear + 3` and transitions to RO-source-only on `Jan 1` of `changeYear + 4` (derived strictly from `evalDay`). -/
-theorem gold_art59_non_dtt_three_year_tail (changeYear : Nat) :
+theorem art59_non_treaty_three_year_tail (changeYear : Nat) :
     evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState changeYear, evalDay := ymd ((changeYear + 3 : Nat) : Int) 12 31 } = .value .worldwide ∧
     evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState changeYear, evalDay := ymd ((changeYear + 4 : Nat) : Int) 1 1 } = .value .roSourceOnly := by
   unfold evalArt59PitScopeOnCoveredDay
@@ -2923,7 +2923,7 @@ theorem gold_art59_non_dtt_three_year_tail (changeYear : Nat) :
 
 /-- Universal Theorem 3 (`Art. 69^1(2)` / `Art. 73(2)`): Any valid revert year binds the first 2 years
     (`optYear` and `optYear + 1`) strictly to the real system regardless of timely/late filing status. -/
-theorem gold_art69_1_option_binds_two_years (o r : Int) (timely : Bool) (h : art69s1RevertYearValid o r = true) :
+theorem art69_1_option_binds_two_years (o r : Int) (timely : Bool) (h : art69s1RevertYearValid o r = true) :
     evalRealSystemByOption o (some r) (some timely) o = .value true ∧
     evalRealSystemByOption o (some r) (some timely) (o + 1) = .value true := by
   have hr : o + 2 ≤ r := by
@@ -2956,13 +2956,13 @@ private theorem compensateLossesSorted_used_le_cap (year : Int) (vs : List LossV
 
 /-- Universal Theorem 4 (`Art. 118(4)-(5)` & `Art. 133(27)`): Chronological FIFO loss consumption
     (after oldest-first sorting) NEVER exceeds the yearly cap. -/
-theorem gold_art118_fifo_used_le_cap (year : Int) (vs : List LossVintage) :
+theorem art118_fifo_used_le_cap (year : Int) (vs : List LossVintage) :
     ∀ cap : Rat, 0 ≤ cap → (compensateLossesFifo year cap vs).1 ≤ cap := by
   intro cap h
   exact compensateLossesSorted_used_le_cap year (sortLossVintagesOldestFirst vs) cap h
 
 /-- Universal Theorem 5 (`Art. 118(2)(b), (2^4)`): Taxable base after SSC deduction is ALWAYS nonnegative. -/
-theorem gold_art118_taxable_after_ssc_nonneg (recalcNet cas cass : Rat) :
+theorem art118_taxable_after_ssc_nonneg (recalcNet cas cass : Rat) :
     (0 : Rat) ≤ art118TaxableBaseAfterSsc recalcNet cas cass := by
   unfold art118TaxableBaseAfterSsc
   have hle := RatUtil.minRat_le_left (RatUtil.clampNonneg recalcNet) (RatUtil.clampNonneg cas + RatUtil.clampNonneg cass)
@@ -2995,7 +2995,7 @@ private theorem allocateArt123_1Ceiling_le (btype : RedirectionBeneficiaryKind)
     withholding routes, across year-1 and year-2 carryforwards, and for both standalone and combined
     scholarship + nonprofit claims), and ALWAYS decomposes cleanly as
     `scholarshipReimbursedExactBani + nonprofitRedirectedExactBani`. -/
-theorem gold_art123_1_redirection_le_3_5_pct (f : Art123s1RedirectionFacts) (res : Art123s1RedirectionResult)
+theorem art123_1_redirection_le_3_5_pct (f : Art123s1RedirectionFacts) (res : Art123s1RedirectionResult)
     (h : evalArt123s1RedirectionOnCoveredYear f = .value res) :
     res.redirectedAmountExactBani ≤ applyRateRat evalNgoRedirectionMaxRate (f.annualSalaryPitBani : Rat) ∧
     res.redirectedAmountExactBani = res.scholarshipReimbursedExactBani + res.nonprofitRedirectedExactBani := by
@@ -3083,7 +3083,7 @@ theorem gold_art123_1_redirection_le_3_5_pct (f : Art123s1RedirectionFacts) (res
     separates final withholding from creditable advances, satisfies
     `totalAnnualPitExactBani = finalWithholdingTaxExactBani + annualAssessmentPitDueExactBani`, and settles ONLY
     `annualAssessmentPitDueExactBani - advanceWithheldByCecBankExactBani`. -/
-theorem gold_art68_2_anrp_accounting_identities (f : Art68s2AnrpFacts) (res : Art68s2AnrpResult)
+theorem art68_2_anrp_accounting_identities (f : Art68s2AnrpFacts) (res : Art68s2AnrpResult)
     (h : evalArt68s2Anrp f = .value res) :
     res.totalAnnualPitExactBani = res.finalWithholdingTaxExactBani + res.annualAssessmentPitDueExactBani ∧
     res.annualSettlementDiffExactBani = res.annualAssessmentPitDueExactBani - res.advanceWithheldByCecBankExactBani := by
@@ -3107,7 +3107,7 @@ theorem gold_art68_2_anrp_accounting_identities (f : Art68s2AnrpFacts) (res : Ar
 
 /-- Universal Theorem 7 (`Art. 131(1),(3)-(4)`): Foreign tax credit NEVER exceeds Romanian tax on the item,
     AND `netRoTaxPayableExactBani ≥ 0` across all three relief methods. -/
-theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res : Art131ForeignReliefResult)
+theorem art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res : Art131ForeignReliefResult)
     (h : evalArt131ForeignRelief f = .value res) :
     res.foreignTaxCreditAllowedExactBani ≤ res.roTaxBeforeReliefExactBani ∧
     (0 : Rat) ≤ res.netRoTaxPayableExactBani := by
@@ -3158,7 +3158,7 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
     before floor is `≤` the cap `ceiling` in minimum wages of 1 January that the core is given, and every
     year before 2025 blocks as before coverage. `art174_bucket_a_public_rule_uses_the_cap_of_the_year`
     shows that the public rule gives it the cap of the year. -/
-theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174BucketAFacts) :
+theorem art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174BucketAFacts) :
     (f.incomeYear < 2025 →
       evalArt174BucketACassAtJanuaryWage mw ceiling f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (∀ res, evalArt174BucketACassAtJanuaryWage mw ceiling f = .value res →
@@ -3183,7 +3183,7 @@ theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174Bucket
 /-- The public rule gives the core the cap of `healthContributionCeilingInMinimumWages` for the income
     year: 60 minimum wages for income of 2025 (`Art. 170(1)` as worded in 2025, "60 de salarii minime
     brute pe țară") and 72 from 2026 (`Legea 239/2025 Art. XII pct. 19`), so the bound of
-    `gold_art174_cap_and_historical_gate` is the cap of the year. -/
+    `art174_cap_and_historical_gate` is the cap of the year. -/
 theorem art174_bucket_a_public_rule_uses_the_cap_of_the_year (f : Art174BucketAFacts) (wage : Nat)
     (hwage : RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani = .value wage)
     (hcovered : 2025 ≤ f.incomeYear) :
@@ -3192,7 +3192,7 @@ theorem art174_bucket_a_public_rule_uses_the_cap_of_the_year (f : Art174BucketAF
   unfold evalArt174BucketACass
   rw [hwage]
   simp only [Verdict.bind]
-  rw [RoFiscal.Calculations.AnnualReturn.healthContributionCeiling_eval]
+  rw [RoFiscal.Calculations.AnnualReturn.cassCeiling_eval]
   have hfrom : ¬ (ymd (f.incomeYear : Int) 1 1 < ymd 2025 1 1) := by
     rcases Nat.eq_or_lt_of_le hcovered with h | h
     · rw [← h]; decide
@@ -3239,7 +3239,7 @@ theorem january_wage_rules_read_the_schedule :
 
 /-- Universal Theorem 9 (`Art. 182^1(4)`): The 25% filing tranche and 75% May-25 tranche of dependant
     optional CASS ALWAYS sum to the exact total CASS due. -/
-theorem gold_art182_1_tranches_sum_to_total (filingDay : Day) (jan1MW depCount : Nat)
+theorem art182_1_tranches_sum_to_total (filingDay : Day) (jan1MW depCount : Nat)
     (res : Art182s1DependantCassResult)
     (h : evalArt182s1DependantCassAtJanuaryWage filingDay jan1MW true depCount = .value res) :
     res.tranche1AtFiling25ExactBani + res.tranche2ByMay25NextYear75ExactBani = res.totalCassDueExactBani := by
@@ -3255,7 +3255,7 @@ theorem gold_art182_1_tranches_sum_to_total (filingDay : Day) (jan1MW depCount :
 /-- Universal Theorem 10 (`Legea 202/2026 Arts. 18 & 20`): the CEI rules start "la data de 1 ianuarie a
     anului următor publicării", 1 January 2027 for the law published in 2026, so every CEI contribution,
     withdrawal, holding check and CASS check before that day is before coverage with that day. -/
-theorem gold_cei_strictly_blocked_before_2027
+theorem cei_strictly_blocked_before_2027
     (fc : CeiContributionFacts) (fw : CeiWithdrawalFacts) (d : Day) (adminRo : Bool)
     (hc : fc.evalDay < ymd 2027 1 1) (hw : fw.evalDay < ymd 2027 1 1) (hd : d < ymd 2027 1 1) :
     evalCeiContribution fc = .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
@@ -3269,7 +3269,7 @@ theorem gold_cei_strictly_blocked_before_2027
   · simp [evalCeiWithdrawalInCassBase, law202_2026_effDay, hd]
 
 /-- Universal Theorem 11 (`Arts. 72(2),(4), 84(3), 68^3(2)`): Exact flat-deduction identities (6% IP, 8% rent, 7% accomm). -/
-theorem gold_flat_deduction_identities (gross rent booked : Nat) :
+theorem flat_deduction_identities (gross rent booked : Nat) :
     (evalArt84Rental { channel := .individualTenantArt84, contractualRentBani := rent, landlordExpensesPaidByTenantBani := 0 }).pitDueExactBani =
       (rent : Rat) * ((8 : Rat) / 100) ∧
     evalArt68s3ShortTermAccommodation { incomeYear := 2026, grossReceiptsBani := booked, platformCommissionRetainedBani := 0 } =
@@ -3303,7 +3303,7 @@ theorem gold_flat_deduction_identities (gross rent booked : Nat) :
     congr 1; congr 1 <;> grind
 
 /-- Complete kernel-checked regression proving ALL 13 arbitrated divergence resolutions in Gold! -/
-theorem gold_all_13_divergences_resolved :
+theorem all_13_divergences_resolved :
     -- Div 1: Art. 62 has 29 letters; lit. t) requires BOTH reciprocity AND MAE confirmation; lit. b) excludes salaried
     allArt62Letters.length = 29 ∧
     isArt62NonTaxable {
@@ -3450,7 +3450,7 @@ theorem gold_all_13_divergences_resolved :
 
 /-- Complete kernel-checked audit closure proof for ALL 8 V1 blockers (`B1-B8`), ALL 15 V1 bugs (`D1-D15`),
     and `M1` from `audit_lane_p_astra63.md`, plus positive/negative controls! -/
-theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
+theorem check_B1_to_B8_and_D1_to_D15_closed :
     -- Calendar helper round-trip controls
     Core.dayToYmd (ymd 2026 12 31) = (2026, 12, 31) ∧
     Core.dayToYmd (ymd 2026 7 1) = (2026, 7, 1) ∧
@@ -3712,7 +3712,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
 
 /-- Complete kernel-checked V2 audit closure proof for ALL 4 V2 blockers (`B1-B4`) and ALL 9 V2 bugs (`D1-D9`)
     from `recheck_lane_p_astra63_v2.md`, plus positive and negative controls! -/
-theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
+theorem case2_B1_to_B4_and_D1_to_D9_closed :
     -- V2 B1: ANRP multi-operation, proportional instalment cost (Art. 116(3^2)), final vs advance separated (Art. 115(2)-(2^1))
     evalArt68s2Anrp {
       operations := [
@@ -3947,7 +3947,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
     from `recheck_lane_p_astra63_v3.md`, including all 3 ANRP table rows, exempt gambling self-declaration,
     year-end ETF payment/settlement allocation, Form 230 non-employer duration expiry, and private scholarship
     documented expenditure cap & priority. -/
-theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
+theorem case3_B1_and_D1_to_D4_closed :
     -- V3 B1 Row 1: Single undocumented 10k ANRP op (< 4 criteria) -> final=1000, advance=0, assess=0, total=1000, diff=0, finalOnly=true
     evalArt68s2Anrp {
       operations := [{ grossPaymentBani := 10000, totalClaimRightValueBani := 10000, documentedTotalCostBani := 0, hasExpenseSubstantiation := false }]
@@ -4149,7 +4149,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       election into year 2, never year-1 scholarship (and refuses unregistered NGO or pure scholarship in year 2);
     - `D3` (`OPANAF 103/2025` pct. 13(a)-(b)): filed single-entity Form 230 with `none` (blank) or `> 350 bps` (`3.50%`) uses the `350 bps`
       ceiling while `some 0` stays `0`, preserving employer withholding validation (`none` and `some 360` blocked `12301`). -/
-theorem gold_audit_astra63_v4_form230_closed :
+theorem case4_form230_closed :
     -- V4 B1: Mixed Form 230 table (PIT = 120,000, maxLegalCap = 4,200)
     evalArt123s1RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true

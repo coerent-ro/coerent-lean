@@ -425,24 +425,24 @@ def vatResidual_cites : List Cite := [
   ]
 
 /-- Exact count of pinned active Lane V Gold statutory nodes (386 unique live nodes across 43 Title VII articles). -/
-theorem vatResidual_gold_cites_count : vatResidual_cites.length = 386 := by
+theorem vatResidual_cites_count : vatResidual_cites.length = 386 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 386 pinned citations is live, unrepealed, and
     byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T08.tree`, with zero duplicate keys. -/
-theorem vatResidual_gold_cites_fresh :
+theorem vatResidual_cites_fresh :
     vatResidual_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
     uniqueCiteKeys (vatResidual_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned paragraph SHA-256 digest immediately fails `citeFresh`. -/
-theorem vatResidual_gold_cites_catches_mutation :
+theorem vatResidual_cites_catches_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree
       { art := 31505, para := 500, textSha := 123456 } = false := by
   decide +kernel
 
 /-- Negative control: mutating any pinned whole-article (`para = 0`) SHA-256 digest immediately fails `citeFresh`. -/
-theorem vatResidual_gold_cites_catches_whole_art_mutation :
+theorem vatResidual_cites_catches_whole_art_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree
       { art := 27001, para := 0, textSha := 123456 } = false := by
   decide +kernel
@@ -1736,7 +1736,7 @@ def smallEnterpriseRegistrationEffective (hasEx validForHost : Bool) (start : Op
     (supply : Day) (ceased : Option Bool) : Bool :=
   hasEx && validForHost && start.any (fun d => decide (d ≤ supply)) && ceased == some false
 
-theorem sme_registration_requires_host_confirmation (hasEx validForHost : Bool)
+theorem small_enterprise_registration_requires_host_confirmation (hasEx validForHost : Bool)
     (start : Option Day) (supply : Day) (ceased : Option Bool) :
     smallEnterpriseRegistrationEffective hasEx validForHost start supply ceased = true ↔
       hasEx = true ∧ validForHost = true ∧ (∃ day, start = some day ∧ day ≤ supply) ∧ ceased = some false := by
@@ -2211,7 +2211,7 @@ theorem art325_2_blocks_without_opanaf_day (d : Core.Date) (hd : d.isValid = tru
 -- === 10.2 Adjudicated Boundary Checks & HG 1/2016 Title VII Worked-Example Kernel Oracles ===
 
 /-- **Boundary Oracle Suite (`Div 1`–`Div 16` Resolutions)**: kernel-verifies every adjudicated edge! -/
-theorem gold_adjudicated_boundaries :
+theorem adjudicated_boundaries :
     -- Div 1: Art. 315^5(5)-(6) suta marita on positive & negative SGR year-end difference
     evalSgrAdminYearEnd315_5 2026 (ymd 2027 5 31) 242 121 21 =
       ⟨⟨ymd 2026 12 31, ymd 2027 5 31⟩, 100, 21, false⟩ ∧
@@ -2364,7 +2364,7 @@ theorem hg_1_2016_ex64_to_103_oracles :
     statutory 5th-day registration rule in `evalArt316EffectiveRegDay` (`Art. 316(1^1)(d)-(e)`), and
     house-convention `.missing` blockers for missing valuation reports (`Art. 292(2)(f)`) and
     missing/unagreed FX rates (`Art. 290`). -/
-theorem gold_audit_opus_bug1_and_minors_closed :
+theorem bug1_and_minors_closed :
     -- BUG 1 + Minor 2: the item list in force until 2025-07-31, and invalid date blocked
     liveVatRate291 ⟨2025, 7, 31⟩ .standard = .value 19 ∧
     liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false false false 0) =
@@ -2410,7 +2410,7 @@ theorem gold_audit_opus_bug1_and_minors_closed :
       accepting leap-year `2028-02-29`;
     - `BUG 6`: `roundedDisplay` rounds absolute magnitude half-away-from-zero and restores sign,
       matching `Core.Money.roundHalfUpRat` on negative ties (including SGR year-end `-1050` bani -> `-11` lei). -/
-theorem gold_audit_merged_bug4_bug5_bug6_closed :
+theorem merged_bug4_bug5_bug6_closed :
     let febEnd (y : Int) : Core.Date := ⟨y, 2, 29⟩
     let recapEvent (y : Int) : RecapLine325 := ⟨.taxableIca, false, false, febEnd y, 1, 10000⟩
     let adjusted := evalSgrAdminYearEnd315_5 2026 (ymd 2027 5 31) 12100 18150 21

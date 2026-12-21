@@ -92,14 +92,14 @@ def art174_cites : List Cite := [
   { art := 18200, para := 0,    textSha := 0x2b6c0950416f678b1a8811b1d0c1786937c9f75a74fdb7b0b432c169714f2eb1 }  -- Art. 182
 ]
 
-theorem art174_gold_cites_fresh :
+theorem art174_cites_fresh :
     art174_art122_cites.length = 1 ∧
     art174_art122_cites.all citeMatchesT05 = true ∧
     art174_cites.length = 39 ∧
     art174_cites.all citeMatchesT06 = true := by
   decide +kernel
 
-theorem art174_gold_cites_mutation_detected :
+theorem art174_cites_mutation_detected :
     ({ art := 17400, para := 100, textSha := 0x0 } :: art174_cites).all citeMatchesT06 = false := by
   decide +kernel
 
@@ -128,7 +128,7 @@ def cassCeilingForYear (year : Nat) : Option Nat :=
 
 /-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024`, on 1 January 2027
     the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
-theorem jan1MinWageBaniForYear_eq :
+theorem jan1MinimumWageBaniForYear_eq :
     jan1MinimumWageBaniForYear 2024 = none ∧
     jan1MinimumWageBaniForYear 2025 = some 405000 ∧
     jan1MinimumWageBaniForYear 2026 = some 405000 ∧

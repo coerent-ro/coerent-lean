@@ -82,7 +82,7 @@ def titleII_III_primary_cites : List Cite := [
   { art := 5600, para := 100, textSha := 0xd6d57e91d7d9cbd2cd02383bff472932c4c851cd42ba40571ce18c4a9f0de44b }  -- Art. 56(1)
 ]
 
-theorem titleII_III_gold_cites_count : titleII_III_primary_cites.length = 59 := by
+theorem titleII_III_cites_count : titleII_III_primary_cites.length = 59 := by
   decide +kernel
 
 /-- Supplemental verified statutory citations closing Opus G-32 provenance gaps (Arts. 18, 18^1(6)-(8),(11),
@@ -108,7 +108,7 @@ def titleII_III_supplemental_cites : List Cite := [
 def titleII_III_all_cites : List Cite :=
   titleII_III_primary_cites ++ titleII_III_supplemental_cites
 
-theorem titleII_III_gold_all_cites_count :
+theorem titleII_III_all_cites_count :
     titleII_III_supplemental_cites.length = 14 ∧
     titleII_III_all_cites.length = 73 := by
   decide +kernel
@@ -199,20 +199,20 @@ def evalImcaScopeTurnoverBani (fiscalYear : FiscalYear) (givenRate : Option BnrR
 
 /-- Regression 5A: July 2026 modified FY extended through 2027-12-31 (`endDayExcl = ymd 2028 1 1`)
     assessed on its last inclusive day `2027-12-31` yields `some (1/200)` (0.5%), fixing SpecA! -/
-theorem gold_reg5a_modified_fy_2026_to_2027_12_31 :
+theorem reg5a_modified_fiscal_year_2026_to_2027_12_31 :
     imcaRateForFiscalYear (mkModifiedFiscalYear 2026 7 1 2028 1 1) (ymd 2027 12 31) = some ((1 : Rat) / 200) ∧
     imcaRateForFiscalYear (mkModifiedFiscalYear 2026 7 1 2028 1 1) (ymd 2028 1 1) = none := by
   decide +kernel
 
 /-- Regression 5B: 2027-start modified FY stub `mkModifiedFiscalYear 2027 4 1 2028 1 1` assessed on `2027-06-30`
     is strictly past the Art. 18^1(16)-(17) window and yields `none`, fixing SpecB! -/
-theorem gold_reg5b_modified_fy_2027_stub_none :
+theorem reg5b_modified_fiscal_year_2027_stub_none :
     imcaRateForFiscalYear (mkModifiedFiscalYear 2027 4 1 2028 1 1) (ymd 2027 6 30) = none := by
   decide +kernel
 
 /-- Schedule sanity across calendar and standard modified fiscal years 2024–2027. A fiscal year that starts
     before 2025 has no stored rate. -/
-theorem gold_reg5c_imca_rate_schedule :
+theorem reg5c_imca_rate_schedule :
     imcaRateForFiscalYear (mkCalendarFiscalYear 2024) (ymd 2024 6 30) = none ∧
     imcaRateForFiscalYear (mkCalendarFiscalYear 2025) (ymd 2025 6 30) = some ((1 : Rat) / 100) ∧
     imcaRateForFiscalYear (mkCalendarFiscalYear 2026) (ymd 2026 6 30) = some ((1 : Rat) / 200) ∧
@@ -360,7 +360,7 @@ private theorem consumeSortedAux_bounds (nowPeriod : Nat) (b : Rat) (hb : 0 ≤ 
         · exact ih b hb
 
 /-- Universal invariant: `consumeLossesFIFO` always recovers between `0` and `ratNonNeg budget`. -/
-theorem consumeLossesFIFOGold_bounds (nowPeriod : Nat) (budget : Rat) (vs : List LossVintage) :
+theorem consumeLossesFIFO_bounds (nowPeriod : Nat) (budget : Rat) (vs : List LossVintage) :
     0 ≤ (consumeLossesFIFO nowPeriod budget vs).totalRecoveredRat ∧
     (consumeLossesFIFO nowPeriod budget vs).totalRecoveredRat ≤ ratNonNeg budget :=
   consumeSortedAux_bounds nowPeriod (RatUtil.clampNonneg budget) (RatUtil.clampNonneg_nonneg budget) (sortLossVintages vs)
@@ -368,7 +368,7 @@ theorem consumeLossesFIFOGold_bounds (nowPeriod : Nat) (budget : Rat) (vs : List
 /-- Regression 6A (Astra unsorted FIFO counterexample):
     Passing unsorted `[(2024, 70), (2019, 70)]` in 2026 with budget `70` sorts oldest-first and draws
     `70` from `2019` (leaving `[(2019, 0), (2024, 70)]`), NOT from `2024`! -/
-theorem gold_reg6a_unsorted_fifo_draws_2019_first :
+theorem reg6a_unsorted_fifo_draws_2019_first :
     let unsorted : List LossVintage := [
       { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 70 },
       { originPeriod := 2019, originFiscalYearStartYear := 2019, balanceRat := 70 }
@@ -386,7 +386,7 @@ theorem gold_reg6a_unsorted_fifo_draws_2019_first :
     In 2026, profit `101` bani (70% cap = `70.7` bani) against `[(2024, 80), (2023, 40)]` draws
     `40` from 2023 and `30.7` (`307/10`) from 2024, leaving `30.3` (`303/10`) taxable profit and
     exact `49.3` (`493/10`) closing 2024 balance — which replays cleanly into 2027! -/
-theorem gold_reg6b_exact_rat_sub_ban_replay :
+theorem reg6b_exact_rat_sub_ban_replay :
     let opening : List LossVintage := [
       { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 80 },
       { originPeriod := 2023, originFiscalYearStartYear := 2023, balanceRat := 40 }
@@ -999,7 +999,7 @@ private def sampleBnrRate5 : BnrRate := { ron4 := 50000, pos := by omega }
 /-- **Regression 1 (Astra Blocker — No R&D Double Deduction on Ordinary Profit Tax):**
     Profit `1,100 lei` (`110,000` bani) before `100 lei` (`10,000` bani) Art. 20 supplementary R&D deduction,
     zero IMCA, no other credits -> exact ordinary profit tax = **`160 lei` (`16,000` bani)**, NOT `144 lei`! -/
-theorem gold_reg1_no_rd_double_deduction :
+theorem reg1_no_rd_double_deduction :
     let f : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -1018,7 +1018,7 @@ theorem gold_reg1_no_rd_double_deduction :
 /-- **Regression 2 (Astra Blocker — Binding IMCA Foreign Tax Credit under Art. 39 + HG 1393/2024 pct. 5^1(1)(e)-(h)):**
     Gross binding IMCA `100 lei` (`10,000` bani; base `2,000,000` bani × 0.5%), substantiated foreign tax credit
     `20 lei` (`2,000` bani), zero other relief -> payable IMCA = **`80 lei` (`8,000` bani)**! -/
-theorem gold_reg2_binding_imca_foreign_tax_credit :
+theorem reg2_binding_imca_foreign_tax_credit :
     let f : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -1037,7 +1037,7 @@ theorem gold_reg2_binding_imca_foreign_tax_credit :
        is settled AFTER the Art. 18^1(5) comparison — does NOT distort comparison into IMCA, yields `82 lei` (`8,200` bani)!
     2. Binding IMCA case (`cmpTax = 80 lei < 100 lei gross IMCA`): IMCA binds at `100 lei`, and the same `30 lei`
        Art. 20^1 credit reduces payable IMCA to `70 lei` (`7,000` bani)! -/
-theorem gold_reg3_art20_1_rd_credit_post_comparison :
+theorem reg3_art20_1_rd_credit_post_comparison :
     let base : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -1064,7 +1064,7 @@ theorem gold_reg3_art20_1_rd_credit_post_comparison :
     pass the group gate. Current bases `+100m lei` (`10,000,000,000` bani) and `-100m lei` (`-10,000,000,000` bani)
     are clamped member-by-member BEFORE summing, giving a **`500,000 lei` (`50,000,000` bani)** group floor at 0.5%,
     NOT `0`! -/
-theorem gold_reg4a_fiscal_group_imca_per_member_clamp :
+theorem reg4a_fiscal_group_imca_per_member_clamp :
     let m1 : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 15000000000 -- 150m lei = 30m EUR
@@ -1093,7 +1093,7 @@ theorem gold_reg4a_fiscal_group_imca_per_member_clamp :
     - `.cumulativeAdvances 12000` vs floor `10000` -> `.ordinaryApplies 10000`, `finalTaxDueRat = 12000`.
     - `.cumulativeAdvances 8000` vs floor `10000` -> `.imcaBinds 10000`, `finalTaxDueRat = 10000`.
     - `.annualOnlyNoInterimComparison` -> `.noInterimComparison` (distinct from `.exemptOutsideScope`!). -/
-theorem gold_reg4b_advances_and_annual_no_interim :
+theorem reg4b_advances_and_annual_no_interim :
     let base : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
@@ -1116,7 +1116,7 @@ theorem gold_reg4b_advances_and_annual_no_interim :
     - Regulated energy receipts at exact `95%` stay in IMCA scope; `95% + 1` ban is `.exemptOutsideScope`.
     - When `stdTax = 160` and `otherSpecialLawDeductions = 200` against IMCA floor `0`, `cmpTax` clamps to `0`
       so `0 < 0` is false -> `.ordinaryApplies 0` (NEVER `.imcaBinds 0`!). -/
-theorem gold_reg4c_anre_95pct_and_zero_floor_clamp :
+theorem reg4c_anre_95pct_and_zero_floor_clamp :
     -- one ban above 50,000,000 EUR at the published rate of 31 December 2025 (5.0985)
     let turn : Bani := 25492500001
     let exact95 : Rat := (turn : Rat) * 95 / 100
@@ -1333,7 +1333,7 @@ def LinkedGraph.cumulatedTurnoverOneHop (g : LinkedGraph) (root : EntityId) : Na
     2. Direct + indirect aggregation (HG 1393/2024 Title III pct. 1 example 1):
        `20% direct + 21% indirect = 41% > 25%` links A and B!
     3. Board appointment right alone at `25%` NEVER links a shareholder's PFA under lit. (d)! -/
-theorem gold_reg7a_strict_one_hop_and_direct_plus_indirect :
+theorem reg7a_strict_one_hop_and_direct_plus_indirect :
     let gChain : LinkedGraph := {
       nodes := [
         { id := 1, kind := .romanianLegalPerson, turnoverBani := 48000000 },
@@ -2276,7 +2276,7 @@ theorem micro_exit_first_ban_above_cap :
 
 /-- **Regression 7B (Art. 48(2) FY 2026 March 31 Late-Filing Concession):**
     Annual statements filed late on `2026-03-31` satisfy FY 2026 eligibility; `2026-04-01` fails! -/
-theorem gold_reg7b_2026_march31_filing_grace :
+theorem reg7b_2026_march31_filing_grace :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -2294,7 +2294,7 @@ theorem gold_reg7b_2026_march31_filing_grace :
 /-- **Regression 7C (Art. 48(3^2) Resumed Activity Route):**
     Resuming from temporary inactivity tests lit. d), h), i) + 30-day employee clock (omits lit. c) turnover cap):
     prior turnover `600k` lei (> `500k` cap) with `days = some 15` is eligible; `days = some 31` is ineligible! -/
-theorem gold_reg7c_resume_activity_route :
+theorem reg7c_resume_activity_route :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 60000000 }]
       controls := [], pfaLinks := []
@@ -2314,7 +2314,7 @@ theorem gold_reg7c_resume_activity_route :
 /-- **Regression 7D (Art. 53 Negative Base Clamping):**
     Exclusions exceeding revenues preserve signed `rawBaseBani = -500` while clamping `taxableBaseBani = 0`
     and `microTaxDue = 0`! -/
-theorem gold_reg7d_art53_negative_base_clamped :
+theorem reg7d_art53_negative_base_clamped :
     let b : Art53Base := { totalRevenuesAnySource := 1000, d_d_subsidies := 1500 }
     b.rawBaseBani false = -500 ∧
     b.taxableBaseBani false = 0 ∧
@@ -2327,7 +2327,7 @@ theorem gold_reg7d_art53_negative_base_clamped :
     - Literal flat `1/4` (`no` branch): `470k + 20k = 490k ≤ 500k` -> `.staysMicro`.
     - Cumulative `2/4` (`yes` branch): `470k + 40k = 510k > 500k` -> `.switchToProfitFrom .q2 .turnoverOver100k_52_1`.
     - In Q1 (`quarter := .q1`), both readings equal `490k` and collapse unconditionally to `.value .staysMicro`! -/
-theorem gold_reg7e_art52_5_2_q2_norm_split :
+theorem reg7e_art52_5_2_q2_norm_split :
     let evQ2 : MicroQuarterExitEvents := {
       quarter := .q2
       cumulatedTurnover := { accountingTurnoverBani := 47000000 }
@@ -2347,7 +2347,7 @@ theorem gold_reg7e_art52_5_2_q2_norm_split :
     FY 2025, `700 lei` (`70,000` bani) taxable profit + `300 lei` (`30,000` bani) eligible R&D expenditure,
     turnover below IMCA gate -> `rdCredit10PctUsedRat = 0` and **`finalTaxDueRat = 112 lei` (`11,200` bani)**,
     NOT `82 lei` (`8,200` bani)! -/
-theorem gold_reg8a_art20_1_credit_not_in_2025 :
+theorem reg8a_art20_1_credit_not_in_2025 :
     let f : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2025
       assessmentDay := ymd 2025 12 31
@@ -2367,7 +2367,7 @@ theorem gold_reg8a_art20_1_credit_not_in_2025 :
     `2026-06-30`, `120 lei` (`12,000` bani) cumulative advances vs `100 lei` (`10,000` bani) IMCA floor +
     `300 lei` (`30,000` bani) eligible R&D -> `rdCredit10PctUsedRat = 0` and **`finalTaxDueRat = 120 lei`
     (`12,000` bani)**, NOT `90 lei` (`9,000` bani)! -/
-theorem gold_reg8b_art20_1_credit_not_on_q2_advances :
+theorem reg8b_art20_1_credit_not_on_q2_advances :
     let f : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
@@ -2390,7 +2390,7 @@ theorem gold_reg8b_art20_1_credit_not_on_q2_advances :
        `120 lei` (`12,000` bani), zero relief -> overrides to **`.imcaBinds 10000` (`100 lei`)**, NOT `120 lei`!
     2. Q2 cumulative obligation `120 lei` (`12,000` bani) with `priorInstalmentsDueBani = 50 lei` (`5,000` bani)
        leaves **`currentTermPayableExactBani = 70 lei` (`7,000` bani)** for the quarter! -/
-theorem gold_reg8c_group_loss_override_and_instalments :
+theorem reg8c_group_loss_override_and_instalments :
     let m1 : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 15000000000 -- 150m lei = 30m EUR
@@ -2518,7 +2518,7 @@ theorem annual_entry_follows_the_stored_law :
     `300 lei` (`30,000` bani) eligible R&D, `.ordinary` comparator -> **`112 lei` (`11,200` bani)**
     with `rdCredit10PctUsedRat = 0` (NOT `82 lei`!), whether `settlementPeriod` is `.interimQuarter`
     or left at its default `.annualFinal` (guarded by `isPeriodEndDay`). -/
-theorem gold_reg9a_astra_q2_ordinary_no_art20_1_credit :
+theorem case_9a_q2_ordinary_no_art20_1_credit :
     let fDefault : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
@@ -2545,7 +2545,7 @@ theorem gold_reg9a_astra_q2_ordinary_no_art20_1_credit :
     whether `settlementPeriod` is `.interimQuarter` or left at default `.annualFinal`.
     Contrast: on `2026-12-31` (fiscal year end), `.annualFinal` grants `50 lei` -> `110 lei`, while
     explicit `.interimQuarter` still withholds the annual credit (`160 lei`). -/
-theorem gold_reg9b_opus_q1_ordinary_no_art20_1_credit :
+theorem case_9b_q1_ordinary_no_art20_1_credit :
     let fQ1Default : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
@@ -2578,7 +2578,7 @@ theorem gold_reg9b_opus_q1_ordinary_no_art20_1_credit :
     A `LinkedGraph` containing two conflicting turnover rows for `id = 1` (`100k lei` vs `600k lei`
     at `5.0000` RON/EUR where the 100k EUR cap is `500k lei`) returns `.blocked (.conflict 4701 4701)`
     in BOTH list orders, so reversing duplicate enterprise rows can NEVER flip eligibility! -/
-theorem gold_reg9c_conflicting_duplicate_entity_ids_blocked :
+theorem reg9c_conflicting_duplicate_entity_ids_blocked :
     let nLow  : LinkedEntityNode := { id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }
     let nHigh : LinkedEntityNode := { id := 1, kind := .romanianLegalPerson, turnoverBani := 60000000 }
     let gLowFirst  : LinkedGraph := { nodes := [nLow, nHigh], controls := [], pfaLinks := [] }
@@ -2606,7 +2606,7 @@ theorem gold_reg9c_conflicting_duplicate_entity_ids_blocked :
       gives `30 lei` (`3,000` bani) credit at annual final settlement.
     - Exact statutory group liability = **`100 - 16 - 30 = 54 lei` (`5,400` bani)** (NOT `84` or `70 lei`!).
     - Setting BOTH top-level `rdRelief` and per-member `rdRelief` is blocked with `.conflict 2001 2000`. -/
-theorem gold_reg_g7_astra5_mixed_group_rd_54lei :
+theorem g7_mixed_group_rd_54lei :
     let mA : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 15000000000
@@ -2640,7 +2640,7 @@ theorem gold_reg_g7_astra5_mixed_group_rd_54lei :
     - `imcaMembers := []` returns `.blocked (.outOfScope 1801)` (NOT `exemptOutsideScope` tax 0!).
     - A single 150M lei member listed twice with `memberId := 1` returns `.blocked (.conflict 1808 1808)`
       (NOT `imcaBinds 20000`!). -/
-theorem gold_reg_g9_empty_and_duplicate_members_blocked :
+theorem g9_empty_and_duplicate_members_blocked :
     let m : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 15000000000 -- 150m lei = 30m EUR (below 50m EUR alone!)
@@ -2663,7 +2663,7 @@ theorem gold_reg_g9_empty_and_duplicate_members_blocked :
     A 100% regulated ANRE energy member + a non-ANRE member (each with 300M lei prior turnover and
     `10,000` bani individual floor) computes IMCA ONLY on the non-ANRE operator, yielding
     **`.imcaBinds 10000` (`10,000` bani)** instead of `20,000` bani! -/
-theorem gold_reg_g10_anre_excluded_per_member :
+theorem g10_anre_excluded_per_member :
     let mAnre : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 30000000000
@@ -2694,7 +2694,7 @@ theorem gold_reg_g10_anre_excluded_per_member :
     1. Loss-making IMCA payer (`stdTax = 0`, binding IMCA `100 lei`): cap = `0` -> pays `100 lei` (`10,000` bani).
     2. `500 lei` profit (`stdTax = 80 lei`, binding IMCA `100 lei`, `25 lei` sponsorship): cap = `20% × 80 = 16 lei`
        -> pays `100 - 16 = 84 lei` (`8,400` bani). -/
-theorem gold_reg_g11_sponsorship_cap_hg1393_pct4_1_b :
+theorem g11_sponsorship_cap_hg1393_pct4_1_b :
     let base : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -2718,7 +2718,7 @@ theorem gold_reg_g11_sponsorship_cap_hg1393_pct4_1_b :
 /-- **Regression G-12 (Interim Comparators Blocked at Fiscal Year-End — `Art. 18^1(6)-(7)`):**
     On `2026-12-31` (year-end), BOTH `.annualOnlyNoInterimComparison` and `.cumulativeAdvances 12000`
     are rejected with explicit conflict blockers! -/
-theorem gold_reg_g12_comparator_term_mismatch_blocked :
+theorem g12_comparator_term_mismatch_blocked :
     let base : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -2738,7 +2738,7 @@ theorem gold_reg_g12_comparator_term_mismatch_blocked :
        (`imcaRateForFiscalYear = none`, `.exemptOutsideScope`), honoring the `2026-12-31` cutoff in `Art. 18^1(17)`.
     2. Malformed `FiscalYear` (`startYear := 2026`, `startDay := ymd 2027 1 1`) is blocked with `.conflict 1601 1606`.
     3. Contested modified FY starting AND ending in 2027 (`2027-04-01..2027-12-31`) returns `.blocked (.disputed 1817)`. -/
-theorem gold_reg_g15_liquidation_2027_no_imca :
+theorem g15_liquidation_2027_no_imca :
     let liqFY : FiscalYear := {
       startDay := ymd 2026 1 1
       endDayExcl := ymd 2027 7 1
@@ -2779,7 +2779,7 @@ theorem gold_reg_g15_liquidation_2027_no_imca :
     1. Fiscal year 2024 returns `beforeCoverage` with 1 January 2025, also for a casino, a negative adjustment
        or a fiscal year that is not well formed, which are tested after the date.
     2. Mismatched loss vintage `{ originPeriod := 2025, originFiscalYearStartYear := 2019 }` returns `.blocked (.conflict 3101 3107)`. -/
-theorem gold_reg_g17_fy2024_before_coverage :
+theorem g17_fiscal_year2024_before_coverage :
     let f2024 : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2024
       assessmentDay := ymd 2024 12 31
@@ -2806,7 +2806,7 @@ theorem gold_reg_g17_fy2024_before_coverage :
 /-- **Regression G-19 (Annual Current-Year Fiscal Loss Appended to `closingLossLedger` for Replay):**
     A FY 2026 annual loss of `-50,000 lei` (`-5,000,000` bani) appends `{ originPeriod := 2026,
     originFiscalYearStartYear := 2026, balanceRat := 5000000 }` to `closingLossLedger`, ready for 5-year FIFO replay! -/
-theorem gold_reg_g19_current_year_loss_carried :
+theorem g19_current_year_loss_carried :
     let fLoss : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -2825,7 +2825,7 @@ theorem gold_reg_g19_current_year_loss_carried :
        **`610,000 lei` -> `.ineligible [.turnoverOver100kEur]`**!
     2. `HG 1393/2024` Exemplul 1: `PJ1 → 70% → PJ2 → 50% → PJ3 → 60% → PJ4` plus direct `PJ1 → 20% → PJ4`
        automatically computes `PJ1 → PJ3 = 35%` and `PJ1 → PJ4 = 20% + 21% = 41%`! -/
-theorem gold_reg_g21_transitive_chain_610k_ineligible :
+theorem g21_transitive_chain_610k_ineligible :
     let g100 : LinkedGraph := {
       nodes := [
         { id := 1, kind := .romanianLegalPerson, turnoverBani := 1000000 },
@@ -2869,7 +2869,7 @@ theorem gold_reg_g21_transitive_chain_610k_ineligible :
 /-- **Regression G-22 (Separate Capital vs Voting Measures & Illegal Subject Kind Blocked):**
     1. `15% capitalShare + 15% votingRights` stay `15%` each (NEVER summed to `30%`, no linkage!).
     2. A PFA subject node with `isRomanianLegalPerson := true` returns `.blocked (.conflict 4701 4702)`! -/
-theorem gold_reg_g22_split_measure_and_pfa_blocked :
+theorem g22_split_measure_and_pfa_blocked :
     let gSplit : LinkedGraph := {
       nodes := [
         { id := 1, kind := .romanianLegalPerson, turnoverBani := 30000000 },
@@ -2905,7 +2905,7 @@ theorem gold_reg_g22_split_measure_and_pfa_blocked :
   decide +kernel
 
 /-- **Regression G-24 (Resume-Activity Route Blocked When `isExistingMicro = false` — `Art. 48(3^2)`):** -/
-theorem gold_reg_g24_resume_non_micro_blocked :
+theorem g24_resume_non_micro_blocked :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 80000000 }]
       controls := [], pfaLinks := []
@@ -2925,7 +2925,7 @@ theorem gold_reg_g24_resume_non_micro_blocked :
     2. Zero-day `.medicalLeave 0` and `.suspended 0 true` are rejected with `.blocked (.conflict 4831 4831)` EVEN with `contracts := []` inside an initial staffing window, while `.singleEmployeeReplaced 0` remains valid.
     3. An invalid `.partTimeEmploymentContract 80 40 _` contract does NOT satisfy `hasActiveMicroEmployee` and returns
        `.blocked (.conflict 5104 5104)` in `evalMicroEligibility`. -/
-theorem gold_reg_g25_empty_contracts_grace_ineligible :
+theorem g25_empty_contracts_grace_ineligible :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -2970,7 +2970,7 @@ theorem gold_reg_g25_empty_contracts_grace_ineligible :
     nonqualifying mandate (`4,049.99 lei < 4,050 lei`) or single `20/40` part-time contract defer
     with `.blocked (.disputed 5203)`, while qualifying two `20/40` contracts or a `4,050 lei` mandate
     pass and late hires fail. -/
-theorem gold_reg_g25b_timely_hire_nonempty_nonqualifying_defers_5203 :
+theorem g25b_timely_hire_nonempty_nonqualifying_defers_5203 :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -3015,7 +3015,7 @@ theorem gold_reg_g25b_timely_hire_nonempty_nonqualifying_defers_5203 :
     2. Omitting `daysSinceRegistration` / `daysSinceMention` with a timely hire (`day 0` or `day 1`) and
        failed current staffing (`lowMandate` or `[]`) preserves `.blocked (.disputed 5203)` across
        `StartNoClockLow0`, `PendingNoClockLow0`, and `ResumeNoClockLow0`. -/
-theorem gold_reg_g25c_failed_replacement_and_omitted_clock_verified :
+theorem g25c_failed_replacement_and_omitted_clock_verified :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -3067,7 +3067,7 @@ theorem gold_reg_g25c_failed_replacement_and_omitted_clock_verified :
     1. With `otherEligibleMicrosOfOver25Shareholder := 3` and default flags, `.annual 2026` returns
        `.ineligible [.shareholderMultiMicroNotSelected]` (no silent `true` default!).
     2. On `.newlyIncorporated`, `Art. 48(3)` checks `designatedAsSoleMicroAtRegistration` (NOT March 31!). -/
-theorem gold_reg_g26_multiple_micros_requires_designation :
+theorem g26_multiple_micros_requires_designation :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -3094,7 +3094,7 @@ theorem gold_reg_g26_multiple_micros_requires_designation :
 
 /-- **Regression G-28, G-29, G-30 & G-31 (Negative Art. 11 Adj, Moot Micro `.ask` Collapse,
     Art. 18 Casino Block, and Art. 53 `o)`/`m)` Deduplication + Profit-Tax Switch FX Block):** -/
-theorem gold_reg_g28_to_g31_closures :
+theorem g28_to_g31_closures :
     let fNegArt11 : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
@@ -3148,7 +3148,7 @@ theorem gold_reg_g28_to_g31_closures :
     2. `Art. 47(1^1) lit. c)`: unlisted natural person `99` controls subject `1` directly (`99→1`) and
        company `5` through 3 unlisted holding companies (`99→10→11→12→5`) -> derives `linkedLitC 1 5 = true`,
        cumulates `550,000 lei` -> `.value (.ineligible [.turnoverOver100kEur])`! -/
-theorem gold_reg_g21r_unlisted_chain_550k_ineligible :
+theorem g21r_unlisted_chain_550k_ineligible :
     let gUnlisted : LinkedGraph := {
       nodes := [
         { id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 },
@@ -3205,7 +3205,7 @@ theorem gold_reg_g21r_unlisted_chain_550k_ineligible :
     `Art. 48(3^3)` `.medicalLeave 1` nor `Art. 48(3^1)` `.suspended 1 true` can flip it to `.eligible`!
     Positive contrast: a qualifying `.fullTimeEmploymentContract` with `.medicalLeave 10` stays `.eligible` in an entry of 2027,
     while exceeding the statutory grace cap (`.medicalLeave 31` or `.suspended 30 true`) becomes ineligible. -/
-theorem gold_reg_g25_1hr_parttime_grace_ineligible :
+theorem g25_1hr_parttime_grace_ineligible :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 10000000 }]
       controls := [], pfaLinks := []
@@ -3232,7 +3232,7 @@ theorem gold_reg_g25_1hr_parttime_grace_ineligible :
     2. Contrast: `400,000 lei` turnover (eligible on turnover) + unresolved `artificialSplitTxnId := some 99`
        remains `.ask (.artificialTransaction 99) (.value (.ineligible [.artificialFragmentationArt11])) (.value .eligible)`.
     3. Direct collapse of mutually exclusive conditional disqualifiers (`common = []`) preserves `.ask`. -/
-theorem gold_reg_g29_600k_art11_preserves_unconditional_ground :
+theorem g29_600k_art11_preserves_unconditional_ground :
     let g600k : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 60000000 }]
       controls := [], pfaLinks := []
@@ -3272,7 +3272,7 @@ theorem gold_reg_g29_600k_art11_preserves_unconditional_ground :
        - without `activeContracts` -> **`.blocked (.disputed 4701)`** (refuses to guess which worker is absent);
        - with `activeContracts := some [.fullTimeEmploymentContract]` (half-timer absent) -> **`.eligible`**;
        - with `activeContracts := some [.partTimeEmploymentContract 20 40]` (full-timer absent) -> **`.ineligible [.noQualifyingEmployee]`**. -/
-theorem gold_reg_astra_v3_two_employees_absence_does_not_mask_active_staff :
+theorem case3_two_employees_absence_does_not_mask_active_staff :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 1000000 }]
       controls := [], pfaLinks := []
@@ -3323,7 +3323,7 @@ theorem gold_reg_astra_v3_two_employees_absence_does_not_mask_active_staff :
          -> `.value (.ineligible [.noQualifyingEmployee])`.
     4. **Astra V4 conservative turnover note**: `600,000 lei` turnover + ambiguous `[FT, 20/40]` `.medicalLeave 31`
        immediately returns established `.value (.ineligible [.turnoverOver100kEur])`. -/
-theorem gold_reg_g38_astra_v4_roster_and_routes_verified :
+theorem g38_case4_roster_and_routes_verified :
     let g10k : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 1000000 }]
       controls := [], pfaLinks := []
@@ -3406,7 +3406,7 @@ theorem gold_reg_g38_astra_v4_roster_and_routes_verified :
          -> `.blocked (.conflict 5104 5105)`.
        - `[FT, FT, 20/40]` + `.medicalLeave 31` + `activeContracts = some [20/40]`
          -> `.blocked (.conflict 5104 5105)`. -/
-theorem gold_reg_astra_v5_first_hire_and_single_absence_verified :
+theorem case5_first_hire_and_single_absence_verified :
     let g10k : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 1000000 }]
       controls := [], pfaLinks := []
@@ -3468,7 +3468,7 @@ theorem gold_reg_astra_v5_first_hire_and_single_absence_verified :
       `900,000` lei, `prior = 650,000` lei -> IMCA binds, `finalTaxDueRat = 900,000` lei and
       `currentTermPayableExactBani = 900,000 - 650,000 = 250,000` lei (`25,000,000` bani)!
     - **Year-end (`2026-12-31`)**: `.cumulativeAdvancesQuarterly` is rejected with `.blocked (.conflict 1801 1806)`. -/
-theorem gold_reg_hg1393_example3_q1_q2_q3_exact :
+theorem hg1393_example3_q1_q2_q3_exact :
     let base : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
@@ -3528,7 +3528,7 @@ theorem gold_reg_hg1393_example3_q1_q2_q3_exact :
        (`500M lei` at `5.0000` RON/EUR) is `.exemptOutsideScope` from `Art. 18^1` IMCA (`Art. 45(21)`).
     4. A `LinkedGraph` with `60% + 60% = 120%` direct incoming `.capitalShare` edges returns
        `.blocked (.conflict 4701 4703)`. -/
-theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
+theorem c_bug06_inactivity_art45_21_and_over100_graph :
     let gForeign : LinkedGraph := {
       nodes := [{ id := 1, kind := .naturalOrForeignPerson, turnoverBani := 1000000 }]
       controls := [], pfaLinks := []
@@ -3627,7 +3627,7 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       `.value (.ineligible [.noQualifyingEmployee])`.
     - Registered `2026-02-25` (OUG 8/2026 entry into force) or `2026-03-01`, evaluated at day `45`
       with no employee -> `.value .eligible` (within 90-day window!). -/
-theorem gold_reg_d17_pre_oug8_2026_incorp_30d_limit :
+theorem d17_pre_oug8_2026_incorp_30d_limit :
     let g : LinkedGraph := {
       nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 1000000 }]
       controls := [], pfaLinks := []
@@ -3662,7 +3662,7 @@ theorem gold_reg_d17_pre_oug8_2026_incorp_30d_limit :
     2. **Opus Q2 credit reproducer**: `cmpAdv = 580k`, `qAdv = 300k`, `grossFloor = 600k`,
        `foreignTaxCredit = 60k`, `prior = 350k` -> `.imcaBinds 60000000`, `finalTaxDueRat = 540k` (`54,000,000` bani),
        `currentTermPayableExactBani = 190k` (`19,000,000` bani, NOT `300k`!). -/
-theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
+theorem r1_r5_precredit_imca_quarterly_comparison :
     let fQ1Credit : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
@@ -3708,7 +3708,7 @@ theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
       `currentTermPayableExactBani = 30,000,000` (NOT `35,000,000`!).
     - Modified FY `2026-07-01..2027-07-01`: `q3EndDay = 2027-03-31`, so `2027-06-25` is Q4 (`isQ4InterimDay = true`)
       and pays scheduled `30,000,000` without IMCA comparison! -/
-theorem gold_reg_r6_q4_no_imca_comparison :
+theorem r6_q4_no_imca_comparison :
     let fQ4_2026_HighVT : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 25
@@ -3764,7 +3764,7 @@ theorem gold_reg_r6_q4_no_imca_comparison :
     Carbon's `fQ2Legacy` (`ytdAdv = 580k`, `grossFloor = 550k`, `prior = 350k`) now returns
     `.blocked (.conflict 1801 1806)` instead of illegally underpaying `230,000 lei` (`23,000,000` bani);
     callers with `priorInstalmentsDueBani > 0` MUST use `.cumulativeAdvancesQuarterly`. -/
-theorem gold_reg_r1_r17_legacy_cumulative_advances_q2_blocked :
+theorem r1_r17_legacy_cumulative_advances_q2_blocked :
     let fQ2Legacy : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
@@ -3786,7 +3786,7 @@ theorem gold_reg_r1_r17_legacy_cumulative_advances_q2_blocked :
     - On `2026-12-25` (`vt = 25B`, gross floor `125M`, `prior = 90M`):
       - `.cumulativeAdvances 118000000` -> `.blocked (.conflict 1801 1806)` (NEVER returns `35,000,000`!);
       - `.cumulativeAdvancesQuarterly 118000000 30000000` -> `imcaApplied = false`, `currentTermPayableExactBani = 30,000,000`. -/
-theorem gold_reg_final_f6_legacy_cumulative_advances_q4_blocked :
+theorem final_f6_legacy_cumulative_advances_q4_blocked :
     let fQ4Legacy : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 25
@@ -3818,7 +3818,7 @@ theorem gold_reg_final_f6_legacy_cumulative_advances_q4_blocked :
        prior-year turnover under `Art. 18^1(8)` still includes the bank member, keeping the ordinary member's
        `5,000 lei` (`500,000` bani) IMCA floor binding!
     3. When ALL members are `exemptFromImcaArt46 := true`, the group is `.exemptOutsideScope` (`0` IMCA). -/
-theorem gold_reg_mixed_group_bank_imca_5000lei :
+theorem mixed_group_bank_imca_5000lei :
     let mOrd : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 30000000000          -- 300,000,000 lei
@@ -3887,7 +3887,7 @@ theorem gold_reg_mixed_group_bank_imca_5000lei :
     `isAnreExcluded = true`) paired with a bank (`exemptFromImcaArt46 = true`) returns `0` when
     `subjectToArt46_1Or46_2 = false`, and blocks `.conflict 4521 1808` in both orders when the
     contradictory group-level Art. 46 override is turned on. -/
-theorem gold_reg_mixed_group_anre_bank_override_parity :
+theorem mixed_group_anre_bank_override_parity :
     let mAnre : ImcaGroupMember := {
       memberId := 1
       prevYearVT := 30000000000
@@ -3925,7 +3925,7 @@ theorem gold_reg_mixed_group_anre_bank_override_parity :
       `500 lei` (`50,000` bani) sponsorship with omitted `sponsorshipBeneficiaryRegistered` (`none`) blocks
       with `.blocked (.missing [.historicalText 2500 401])`; `some true` grants credit (`1,280 lei` = `128,000`);
       `some false` denies credit (`1,600 lei` = `160,000`). -/
-theorem gold_audit_astra63_G01_G02_closed :
+theorem check_G01_G02_closed :
     let startup : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true, minimumWageBani := 405000
       route := .newlyIncorporated (some 45), bnrClosePrevFiscalYear := some ⟨50985, by decide⟩

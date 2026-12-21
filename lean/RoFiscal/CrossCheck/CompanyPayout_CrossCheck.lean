@@ -48,7 +48,7 @@ private def mkCleanBudget (rev exp : Nat) : CompanyPayoutBudgetFacts := {
 /-- Theorem 4: Companion Batch A acts (7), Batch B meal-voucher acts (5), 2025 historical regime pins
     (`Arts. 47, 51, 97, 170` from `RoFiscal.Examples.Anaf.historicalAmendmentPins`), BNR 2025 XML closing
     rate (`5.0985`), and the 2026 employment baselines. -/
-theorem companyPayout_gold_companion_acts_pinned :
+theorem companyPayout_companion_acts_pinned :
     (findBatchAActPin "hg_1506_2024").isSome = true ∧
     (findBatchAActPin "hg_146_2026").isSome = true ∧
     (findBatchAActPin "oug_156_2024").isSome = true ∧

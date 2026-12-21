@@ -726,7 +726,7 @@ theorem art416_6_1_refused_controls_non_compliant (esadOpt attOpt : Option Bool)
 
 /-- Kernel-checked concrete regressions across 7-working-day e-SAD upload window, 5-working-day
     receipt report deadline, outage fallback, alternative proof, and RO-to-RO transit. -/
-theorem art416_416s6_regressions :
+theorem art416_416s6_checks :
     -- 1. Art. 416 / HG pct. 138(3): dispatch 2026-06-15 (Mon) - 7 working days -> 2026-06-04 (Thu) (2026-06-01 is holiday, 6-7 & 13-14 weekends)
     (evalArt416EsadSubmissionAndRedirection
       ⟨some .completelyDenaturedAlcoholBetweenRoAndAnotherMsPct138_2, some true, some (ymd 2026 6 15), some (ymd 2026 6 4),

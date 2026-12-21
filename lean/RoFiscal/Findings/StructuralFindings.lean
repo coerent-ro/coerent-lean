@@ -92,7 +92,7 @@ theorem art40_2_unmapped_para_not_redirected :
        - On 2025-03-01 at Jan 15, 2025 knowledge cut (before OG 3/2025): returns `.value (.needsTransitionalCheck 1803)`.
        - On 2025-03-01 at Feb 1, 2025 knowledge cut (after OG 3/2025): returns `.ask .priorScopeOg3` (article-level preserved if in prior scope; broken otherwise!).
        - Fabricated paragraph `Art. 18^3(999)` (Astra probe): returns `.unverifiableHistorical` even in the `yes` branch (NEVER evidence-free `okPreservedHistorical`!). -/
-theorem og3_saved_modified_fy_and_regressions :
+theorem og3_saved_modified_fiscal_year_and_checks :
     let fyMod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
     let refArtLevel : RefOcc := { id := 90, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3 }, anchor := .live }
     let refFab999 : RefOcc := { id := 91, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3, para := mkDesig 999 }, anchor := .live }
@@ -146,7 +146,7 @@ theorem art133_28_cohort :
         - 6 unanchored candidate occurrences (IDs 100..105: Art. 20^1(4), 25(4), 40^2(4), 40^2(7^1), 45(20), 45(21))
           stop resolving `.ok` on 2027-01-01 for calendar FY 2027 (candidates pending cohort/exhaustion review, e.g. Art. 45(20) targets FY 2024).
         - For modified FY [2026-07-01, 2027-07-01), ZERO candidates break on 2027-03-01. -/
-theorem breaks_on_2027_01_01_calendar_and_modFY :
+theorem breaks_on_2027_01_01_calendar_and_modFiscalYear :
     breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctxCurrentCal ctxNextCal = [100, 101, 102, 103, 104, 105] ∧
     breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctxCurrentCal ctxModifiedFiscalYear = [] := by
   decide +kernel

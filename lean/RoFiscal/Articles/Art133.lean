@@ -746,7 +746,7 @@ private def legacy? (s : Art133LegacyScenario) : Option (Art133LegacyStatus × O
 /-- Paragraph scopes of `Art. 133(1)-(12)` from 2025: a dividend of 2016 and interest of 2018 are before
     coverage, a 2025 dividend falls outside the `5%` window, and 2025 interest on a 2017 deposit takes the
     `10%` of `(11)`. -/
-theorem art133_legacy_regressions :
+theorem art133_legacy_checks :
     evalArt133Legacy2015_2018Commencement (.dividend5PctFrom2016_8 (ymd 2016 1 1) 1000000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt133Legacy2015_2018Commencement (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2017 12 31) (ymd 2018 1 1) 400000) =
@@ -763,7 +763,7 @@ theorem art133_legacy_regressions :
   decide +kernel
 
 /-- `Art. 133(13)-(19)` concern income of 2017 and 2018, which is before coverage. -/
-theorem art133_filing_regressions :
+theorem art133_filing_checks :
     evalArt133Filing2017_2018AndBonuses (.year2017FilingAndAnafAssessment_13 (ymd 2018 7 15) 1000000 200000 28000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndTreaty_18_19 1000000 200000 30000) =
@@ -777,7 +777,7 @@ private def transition? (s : Art133TransitionScenario) (p : Art133Transition2020
 
 /-- `Art. 133(15^2)-(15^7),(20),(21)`: days before 2025 and the 2022 norms of `(21)` are before coverage,
     and the rules that start in 2021 apply to an operation or income of 2025. -/
-theorem art133_transition_regressions :
+theorem art133_transition_checks :
     evalArt133Transition2020_2022 (.cashRegister2020TaxCredit_15s6 (ymd 2020 12 31) 100000 150000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt133Transition2020_2022 (.touristRooms2022MandatoryNorms_21 4 true) =
@@ -796,7 +796,7 @@ private def secLoss? (s : Art133SecLossScenario) (p : Art133SecLossResult → Bo
 /-- `Art. 133(22),(24),(25),(27),(28)`: results and sales before 2025 before coverage, a 2025 sale of a
     position acquired before 2023 at `1%` (held more than 365 days by then), a position acquired in 2024
     outside the paragraph, and a 2019 loss whose last offset year is 2026. -/
-theorem art133_securities_and_loss_regressions :
+theorem art133_securities_and_loss_checks :
     evalArt133SecuritiesAndLosses (.securitiesResultThrough2022_22ac 2022 false (-500)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt133SecuritiesAndLosses (.intermediatedGainOnPre2023Acquisition_22b (ymd 2022 6 1) (ymd 2023 6 1) 1000000) =
@@ -827,7 +827,7 @@ private def leaseOption? (s : Art133LeaseOptionScenario) (p : Art133LeaseOptionR
     coverage, no registration question for a lease that had ended, and the initial period of an option
     not reported as a renewal. An option evaluated for 2024 is before coverage before its years are
     compared. -/
-theorem art133_lease_and_option_regressions :
+theorem art133_lease_and_option_checks :
     leaseOption? (.leaseOngoing2023_90DayDeadline_23 true (ymd 2025 1 1)) (fun r =>
       r.special90DayRegistrationNominalDay == some (ymd 2025 4 1)) = true ∧
     evalArt133LeasesNotariesAndRealOption (.leaseOngoing2023_90DayDeadline_23 true (ymd 2023 1 1)) =
@@ -854,7 +854,7 @@ private def dismember? (s : Art133DismemberTouristScenario) (p : Art133Dismember
 
 /-- `Art. 133(31)-(35)`: income received in Q4 2024 is before coverage, and payer withholding starts on
     `2025-01-01`. -/
-theorem art133_dismemberment_and_tourist_regressions :
+theorem art133_dismemberment_and_tourist_checks :
     evalArt133DismembermentAndTourist (.suspensiveDismembermentReceipt_31_33 (ymd 2024 12 20) (some true)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     dismember? (.suspensiveDismembermentReceipt_31_33 (ymd 2025 1 1) (some true)) (fun r =>

@@ -1278,7 +1278,7 @@ theorem art340_11_suspicion_not_masked_by_missing_tech_evidence
     simp [evalArt340PartialNaturalLoss, hCat, hSusp, hNat, hFraud, hTechFalse, hTotPos, hNotLe0, hNotGeTot, hNoThresh, mkNatRes]
 
 /-- Concrete kernel-checked regressions for final approval items F2, F3, F5, and F7. -/
-theorem art340_final_approval_regressions :
+theorem art340_final_approval_checks :
     -- F3a: Revocation held stock, comm July 2, eff July 10, marketability=false -> deemed release yes, stated date applies no, date withheld
     let f3RevNonMkt := evalArt340WarehouseTerminationRelease {
       terminationKind := .revocationArt340_6

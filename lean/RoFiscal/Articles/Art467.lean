@@ -751,7 +751,7 @@ theorem art467_multibudget_aggregation_and_isolation :
 /-- T4: `HG 1/2016 Titlul IX pct. 11 lit. n)` worked example (`67 lei`):
     - Two instalments: `34 lei` (31 March) + `33 lei` (30 September) with `oddLeuSplitApplied = true`
     - 10% advance bonificatie by 31 March: `67 × 10% = 6.70 -> floor 6 lei -> 61 lei` net! -/
-theorem art467_hg11n_odd_leu_and_bonificatie_cap :
+theorem art467_hg11n_odd_leu_and_bonus_cap :
     (match evalArt467LandTaxSchedule 2026 .naturalPerson (.municipality 1) (some true)
         [⟨.municipality 1, 67⟩] {} with
      | .value r =>

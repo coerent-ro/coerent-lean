@@ -4724,7 +4724,7 @@ EXPECTED_NORME_SCALAR_DEFS: tuple[str, ...] = (
 _NORME_SYNTHETIC_NEG_CONTROLS: dict[tuple[str, str], set[tuple[int, int]]] = {
     ("theorem", "missing_article_detected"): {(99900, 0)},
     ("theorem", "unnumbered_article_para_ref_detected"): {(1700, 9900)},
-    ("theorem", "norme_reg_d6_art45_24_eliminated_rejected"): {(4500, 2400)},
+    ("theorem", "methodological_norms_reg_d6_art45_24_eliminated_rejected"): {(4500, 2400)},
 }
 
 _TOP_DECL_RE = re.compile(

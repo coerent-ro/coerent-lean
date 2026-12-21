@@ -810,7 +810,7 @@ theorem art414_10_4_no_appeal_before_communication (g : Art414_10RevocationGroun
   simp [evalArt414s10RevocationNoticeAndService, h, resolveEffectiveDay, resolveAppeal, serviceDay]
 
 /-- Kernel-checked concrete regressions across terms, the 12-month anniversary and the 60-day surrender notice. -/
-theorem art414s2_414s10_regressions :
+theorem art414s2_414s10_checks :
     -- 1. Art. 414^6(1): 30 free days from 2026-06-01 end on Thursday 2026-07-02.
     (addCalendarDaysRolledVerdict (ymd 2026 6 1) 30 = .value (ymd 2026 7 2)) ∧
     -- 2. From 2026-04-30 the term ends on Sunday 2026-05-31 and rolls over the 1 June holiday to 2026-06-02.

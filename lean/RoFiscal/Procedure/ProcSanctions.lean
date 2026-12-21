@@ -141,20 +141,20 @@ def procSanctions_t10_cites : List Cite := [
 def procSanctions_fc_cites : List Cite :=
   procSanctions_t09_cites ++ procSanctions_t10_cites
 
-theorem procSanctions_gold_fc_cites_count :
+theorem procSanctions_fc_cites_count :
     procSanctions_t09_cites.length = 54 ∧
     procSanctions_t10_cites.length = 8 ∧
     procSanctions_fc_cites.length = 62 := by
   decide +kernel
 
-theorem procSanctions_gold_fc_cites_fresh :
+theorem procSanctions_fc_cites_fresh :
     procSanctions_t09_cites.all (citeFreshInTree RoFiscal.Generated.CF.T09.tree) = true ∧
     procSanctions_t10_cites.all (citeFreshInTree RoFiscal.Generated.CF.T10.tree) = true ∧
     uniqueCiteKeys (procSanctions_fc_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative mutation control across EVERY single one of the 62 pinned FC citations. -/
-theorem procSanctions_gold_fc_cites_catches_mutation :
+theorem procSanctions_fc_cites_catches_mutation :
     procSanctions_t09_cites.all (fun c =>
       !citeFreshInTree RoFiscal.Generated.CF.T09.tree { c with textSha := c.textSha ^^^ 1 }) = true ∧
     procSanctions_t10_cites.all (fun c =>
@@ -243,7 +243,7 @@ def procSanctionsBatchDActIds : List String := [
   "og_2_2001_contraventii"
 ]
 
-theorem procSanctions_gold_provenance_verified :
+theorem procSanctions_provenance_verified :
     cpfArticlePins.length = 45 ∧
     0 < cpfJsonRawSha256 ∧
     cpfArticlePins.all (fun p => decide (0 < p.textSha)) = true ∧
@@ -2383,7 +2383,7 @@ def evalOg2CourtAppeal31 (cal : WorkCalendar) (party : AppealParty31) (obj : App
 
 /-- **Universal 1 (`CPF Art. 168`)**: For every valid entitled refund payout, every ban of
     `grossRefundBani + priorRetainedBani` is conserved across arrears offset, ledger retention, and cash payout. -/
-theorem gold_cpf_art168_conservation (inp : RefundPayoutInput168) (res : RefundPayoutResult168)
+theorem cpf_art168_conservation (inp : RefundPayoutInput168) (res : RefundPayoutResult168)
     (hEnt : inp.entitledRecipient = true)
     (hEval : evalRefundPayoutArt168 inp = .value res) :
     res.offsetAgainstArrearsBani + res.retainedInLedgerBani + res.netCashRefundBani =
@@ -2400,7 +2400,7 @@ theorem gold_cpf_art168_conservation (inp : RefundPayoutInput168) (res : RefundP
 
 /-- **Universal 2 (`CPF Art. 173(2)`)**: Non-principal fiscal claims (fines, accessories, costs, confiscations)
     ALWAYS accrue zero delay days, zero interest, and zero late penalty. -/
-theorem gold_cpf_art173_2_nonprincipal_zero (cal : WorkCalendar) (cat : FiscalClaimCategory)
+theorem cpf_art173_2_nonprincipal_zero (cal : WorkCalendar) (cat : FiscalClaimCategory)
     (hCat : cat ≠ .principal) (principalBani : Nat) (dueDay : Day)
     (mode : SettlementMode173) (nonDecl : Bool) :
     evalCentralAccessories cal cat principalBani dueDay mode nonDecl =
@@ -2412,7 +2412,7 @@ theorem gold_cpf_art173_2_nonprincipal_zero (cal : WorkCalendar) (cat : FiscalCl
   rfl
 
 /-- **Universal 3 (`CPF Art. 218(2)`)**: Voluntary post-prescription collection payment is NEVER refundable. -/
-theorem gold_cpf_art218_2_never_refundable (y : Int) (res : PrescriptionResult)
+theorem cpf_art218_2_never_refundable (y : Int) (res : PrescriptionResult)
     (evalDay : Day) (hExp : res.finalInclusiveDay < evalDay) (comp : Bool) :
     evalPrescriptionEffect (.collect y) res evalDay comp = .ceaseEnforcementWriteOff false := by
   unfold evalPrescriptionEffect
@@ -2421,7 +2421,7 @@ theorem gold_cpf_art218_2_never_refundable (y : Int) (res : PrescriptionResult)
 
 /-- **Universal 4 (`OUG 70/2024 Art. 3(5)` & `OUG 13/2026`)**: Post-`2026-03-09` RO e-TVA conformity notices
     are ALWAYS unavailable regardless of cash-VAT status or row differences. -/
-theorem gold_etva_post_repeal_unavailable (d : Day) (cashVat : Bool) (due : Core.Date)
+theorem etva_post_repeal_unavailable (d : Day) (cashVat : Bool) (due : Core.Date)
     (row : ETvaComparisonRow) (hAfter : eTvaArts5_8_16RepealDay ≤ d) :
     evalETvaNoticeArt5 d cashVat due row = .value .unavailable := by
   unfold evalETvaNoticeArt5 eTvaNoticePhaseOn
@@ -2430,7 +2430,7 @@ theorem gold_etva_post_repeal_unavailable (d : Day) (cashVat : Bool) (due : Core
 
 /-- **Universal 5 (`Legea 70/2015 Art. 1(1^2)`)**: Non-legal persons (PFA/II/IF/natural persons) NEVER
     incur the `Legea 239/2025` mandatory payment-account fine when dates are well-ordered. -/
-theorem gold_cash_mandatory_account_nonlegal_exempt (cal : WorkCalendar) (formed evalDay : Day)
+theorem cash_mandatory_account_nonlegal_exempt (cal : WorkCalendar) (formed evalDay : Day)
     (active : Bool) (acct : Option Day) (cont : Option Bool)
     (hOrd : ¬ (evalDay < formed || acct.any (fun d => d < formed || d > evalDay)) = true) :
     evalMandatoryPaymentAccountFine cal formed evalDay false active acct cont = .value zeroFine := by
@@ -2440,7 +2440,7 @@ theorem gold_cash_mandatory_account_nonlegal_exempt (cal : WorkCalendar) (formed
 
 /-- **Universal 6 (`Legea 296/2023 Art. LVIII`)**: CPF, Fiscal Code, Cash, AMEF, and Accounting fines
     NEVER qualify for the `OG 2/2001 Art. 28(1)` 15-clear-day half-minimum discount. -/
-theorem gold_legea296_art_lviii_blocks_half_min (cal : WorkCalendar) (band : FineRangeLei) (applied : Nat)
+theorem law296_art_lviii_blocks_half_min (cal : WorkCalendar) (band : FineRangeLei) (applied : Nat)
     (served pay : Day)
     (hValid : ¬ (pay < served || applied < band.minLei || applied > band.maxLei || band.minLei == 0) = true) :
     evalOg2EarlyPayment28 cal .cpf band applied served pay = .value none ∧
@@ -2458,14 +2458,14 @@ theorem gold_legea296_art_lviii_blocks_half_min (cal : WorkCalendar) (band : Fin
 
 /-- **Universal 8 (`CPF Art. 181(7)`)**: When the taxpayer applied the fiscal organ's published
     norm/instruction/circular/opinion, the Art. 181 non-declaration penalty is ALWAYS `0`. -/
-theorem gold_cpf_art181_7_published_interp_zero (principalBani delayDays : Nat) :
+theorem cpf_art181_7_published_interp_zero (principalBani delayDays : Nat) :
     evalNonDeclarationPenaltyArt181 principalBani delayDays .appliedPublishedInterpretation = 0 := by
   unfold evalNonDeclarationPenaltyArt181 art181DeMinimisBani
   dsimp only
   decide +kernel
 
 /-- **Universal 7 (`Legea 448/2006 Art. 78(4)`)**: Public defense/order/security institutions are ALWAYS exempt. -/
-theorem gold_disability_art78_4_defense_exempt (period : Core.Date) (emp : DisabilityEmployer78)
+theorem disability_art78_4_defense_exempt (period : Core.Date) (emp : DisabilityEmployer78)
     (opt : DisabilityQuotaOption78)
     (hDate : ymd 2025 1 1 ≤ period.serial)
     (hPub : emp.isPublicEntity = true)
@@ -2488,7 +2488,7 @@ theorem gold_disability_art78_4_defense_exempt (period : Core.Date) (emp : Disab
 
 /-- **Kernel Regression Suite 1 (Divergences D2–D9 & Audit Closures B1, M1–M3, Minors 1–2)**:
     Verifies every single adjudicated CPF rule inside Lean 4's kernel. -/
-theorem gold_reg_cpf_d2_to_d9 :
+theorem cpf_d2_to_d9 :
     let d1 : Core.Date := ⟨2026, 1, 1⟩
     let d15 : Core.Date := ⟨2026, 1, 15⟩
     let f10 : Core.Date := ⟨2026, 2, 10⟩
@@ -2599,7 +2599,7 @@ theorem gold_reg_cpf_d2_to_d9 :
   decide +kernel
 
 /-- **Kernel Regression Suite 2 (Divergences D10–D14 & Minor 4: DAC3/DAC6, CPF 336/339, FC Title VIII/IX & Legea 137/2026)** -/
-theorem gold_reg_dac_fc_legea137_d10_to_d14 :
+theorem dac_fc_law137_d10_to_d14 :
     -- D10: DAC3 strictly after 2026-01-01 & determinesTaxResidence overrides WHT exclusion
     evalArt291s1Dac3IndividualRuling ⟨2026, 1, 1⟩ (some 2000000) false false = .value .inapplicable ∧
     evalArt291s1Dac3IndividualRuling ⟨2026, 1, 31⟩ none true true =
@@ -2633,7 +2633,7 @@ theorem gold_reg_dac_fc_legea137_d10_to_d14 :
   decide +kernel
 
 /-- **Kernel Regression Suite 3 (Divergences D15–D18 & Audit Closures B1, Minors 3 & 5: Batch D Compliance Laws)** -/
-theorem gold_reg_batchD_d15_to_d18 :
+theorem batchD_d15_to_d18 :
     -- B1 + D15: OUG 70/2024 20 clear days + weekend roll (2025-07-05 -> Sat 07-26 -> Mon 2025-07-28); 07-27 timely -> zeroFine; 08-15 -> 5k-10k
     eTvaNoticePhaseOn (ymd 2025 8 15) false = .responseAndFineLive ∧
     eTvaResponseDeadlineArt5_8 roWorkCal2025_2032 (ymd 2025 7 5) false = .value (some (ymd 2025 7 28)) ∧
@@ -2704,7 +2704,7 @@ theorem gold_reg_batchD_d15_to_d18 :
       to `2027-12-21` (`.rightOpen` on `2027-09-01` and `2027-12-21`, `.ceaseTitleIssuance` on `2027-12-22`);
     - Earlier suspension `[2026-06-10, 2026-06-21)` where the 6-month floor does not bind stays `2027-07-12`;
     - Out-of-time inspection (`.inspection false`) does not suspend and stays `2027-07-01`. -/
-theorem gold_audit_merged_blocker1_art2534_floor_closed :
+theorem merged_art2534_floor_closed :
     let suspLateInsp := evalPrescription roWorkCal2025_2032 (.assess 2021)
       [.suspend (ymd 2027 6 10) (ymd 2027 6 21) (.inspection true)]
     let suspLateInact := evalPrescription roWorkCal2025_2032 (.assess 2021)

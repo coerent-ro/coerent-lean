@@ -164,7 +164,7 @@ theorem d212BonusDeadlineAndRounding :
        - Filing & paying on `2026-04-15` with all obligations paid -> `true`;
        - Filing on `2026-04-16` -> `false`; paying on `2026-04-16` -> `false`;
        - Unpaid `Art. 180(2)` / other obligation (`false`) -> `false`; FY 2026 -> `false`. -/
-theorem anaf_bonificatie_tie_asks_and_apr15_date_checked :
+theorem anaf_bonus_tie_asks_and_apr15_date_checked :
     -- 1. Exact .50 ties emit Verdict.ask .roundingScopeArt66 on BOTH bonificație and net tax after bonificație
     bonus3PctRoundedVerdict 2025 true 5000 =
       .ask .roundingScopeArt66 (.value 100) (.value 200) ∧
@@ -324,7 +324,7 @@ def evalIncomeNormD212Verdict (rule : TaxYear) (minimumWage : Nat) (baseNormBani
        emits `.ask .roundingScopeArt66` between `taxRounded = 2,750` and `taxRounded = 2,751` (both with and without bonificație)!
     3. Non-ties collapse cleanly to `.value`: ANAF Ex. 1 (`baseNorm = 44,400`, `40%` reduction -> `26,640 lei`)
        AND `norm = 36,800 lei` (`0%` reduction -> `tax = 3,680`, `bonif = 110.40 -> 110`, `taxAfter = 3,570`)! -/
-theorem anaf_reg_final_f5_norma_de_venit_verdict_ties_ask :
+theorem anaf_reg_final_f5_income_norm_verdict_ties_ask :
     (match evalIncomeNormD212Verdict .y2025 minimumWage4050Bani 2750000 0 false true true with
      | .ask .roundingScopeArt66 (.value rDown) (.value rUp) =>
          decide (rDown.incomeTaxRoundedBani = 275000 ∧
@@ -371,7 +371,7 @@ theorem anaf_reg_final_f5_norma_de_venit_verdict_ties_ask :
       - `filedAndPaidBy2026Apr15 = false` (e.g., 16 April 2026 filing): bonificație = **`0 lei`**,
         net tax = `2,664 lei`, total D212 balance due = **`5,328 lei`**!
       - Wrong tax year (`rule = .y2026`): bonificație = **`0 lei`** even if `filedAndPaidBy2026Apr15 = true`! -/
-theorem anaf_d212_example1_norma_de_venit :
+theorem anaf_d212_example1_income_norm :
     let rEligible := evalIncomeNormD212 .y2025 minimumWage4050Bani 4440000 40 true true true
     let rLateApr16 := evalIncomeNormD212 .y2025 minimumWage4050Bani 4440000 40 true true false
     let rYear2026 := evalIncomeNormD212 .y2026 minimumWage4050Bani 4440000 40 true true true
@@ -689,7 +689,7 @@ theorem anaf_d212_example4_rentals_and_typo_invariance :
      | _, _ => false) = true := by
   decide +kernel
 
-private theorem evalGoldCore_rents_in_6_12mw (r : Nat) (hlo : 2430000 ≤ r) (hhi : r < 4860000) :
+private theorem evalCore_rents_in_6_12MinimumWage (r : Nat) (hlo : 2430000 ≤ r) (hhi : r < 4860000) :
     (evalD212Core .y2025 minimumWage4050Bani { rentsNetBani := r } 0 true).bucketBCassBaseBani = 2430000 ∧
     (evalD212Core .y2025 minimumWage4050Bani { rentsNetBani := r } 0 true).bucketBCassAnnualExactBani = 243000 := by
   have hcumul : (evalD212Core .y2025 minimumWage4050Bani { rentsNetBani := r } 0 true).bucketBCumulExactBani = (r : Rat) := by
@@ -725,8 +725,8 @@ theorem anaf_d212_example4_general_bracket_invariance (pj1 pj2 : Nat)
     r1.bucketBCassBaseBani = 2430000 ∧
     r2.bucketBCassBaseBani = 2430000 ∧
     r1.bucketBCassAnnualExactBani = r2.bucketBCassAnnualExactBani := by
-  have h1 := evalGoldCore_rents_in_6_12mw (1920000 + pj1) h1lo h1hi
-  have h2 := evalGoldCore_rents_in_6_12mw (1920000 + pj2) h2lo h2hi
+  have h1 := evalCore_rents_in_6_12MinimumWage (1920000 + pj1) h1lo h1hi
+  have h2 := evalCore_rents_in_6_12MinimumWage (1920000 + pj2) h2lo h2hi
   exact ⟨h1.1, h2.1, h1.2.trans h2.2.symm⟩
 
 /-! ### 2.5 Example 5 — Cap. II Optional CASS 2026 (`Art. 180(2)` + `Art. 182`, No Income, Pages 54–55) -/
@@ -1305,7 +1305,7 @@ theorem impact_2025_vs_2026_dividends_and_cass_band_drop :
     - Because Bucket A CASS is deductible against 10% income tax (`Art. 118(2)(b)`), PFA income tax drops
       by **`−486 RON`**
     - Exact net combined PFA fiscal burden increase = **`+4,374 RON`**! -/
-theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : AnnualReturnFacts)
+theorem impact_2025_vs_2026_pfa_cass_cap_minimum_wage4050_universal (inp : AnnualReturnFacts)
     (extraDed : Nat) (useArt66 : Bool)
     (hnet : (29160000 : Int) ≤ effectivePfaNetBani inp extraDed)
     (hloss : inp.priorLossCarryforwardBani = 0)

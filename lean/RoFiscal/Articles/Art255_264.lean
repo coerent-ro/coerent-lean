@@ -1152,7 +1152,7 @@ theorem art256_late_payment_penalty_never_interest :
 /-- Art. 255(8): when gross payment and deductibility are valid, payments by or to a third-state PE
 of an EU company through which the company's business is carried on ALWAYS exclude Art. 255 and
 prevent Art. 255(3) PE attribution & Art. 255(6) exclusivity. -/
-theorem art255_8_third_state_pe_blocks_art255_attribution
+theorem art255_8_third_state_permanent_establishment_blocks_art255_attribution
     (f : Art255PermanentEstablishmentAttributionFacts)
     (hGross : ¬ (f.grossPaymentAmountLei ≤ 0))
     (hDed : (match f.romanianPermanentEstablishmentDeductibleExpenseAmountLei with

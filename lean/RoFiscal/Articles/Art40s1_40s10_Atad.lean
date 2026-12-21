@@ -2751,7 +2751,7 @@ theorem art40s7_civ_exempts_reverse_hybrid (inp : Art40s7_9_10Facts)
 -/
 
 /-- Kernel regressions for `Art. 40^1` definitions (25% vs 50%, acting-together, financial trader carve-out, missing evidence). -/
-theorem art40s1_kernel_regressions :
+theorem art40s1_kernel_checks :
     -- 1. General 25% associated enterprise + EBC = 200k
     (let r := evalArt40s1AtadDefinitions {
         borrowingCostsTotal := 500000, interestAndEquivalentIncome := 300000,
@@ -2810,7 +2810,7 @@ theorem art40s1_kernel_regressions :
   decide +kernel
 
 /-- Kernel regressions for `Art. 40^2` (EU infra expense+income exclusion, spin-off split, Art. 40^2(8) asset value, Art. 40^2(9) pre-2018). -/
-theorem art40s2_kernel_regressions :
+theorem art40s2_kernel_checks :
     -- 1. Independent entity: full deduction of pre-2018 Art. 27 carryforward, no Art. 40^2(8) asset exclusion
     (let r := evalArt40s2BorrowingLimitsAndCarryforward {
         isIndependentEntityArt40s2_5 := true, financialSubcapExemption := .none,
@@ -2870,7 +2870,7 @@ theorem art40s2_kernel_regressions :
   decide +kernel
 
 /-- Kernel regressions for `Art. 40^3` (Art. 42^10 waiver, EEA retransfer carve-out, inbound EU basis, Dec 21 pullback). -/
-theorem art40s3_kernel_regressions :
+theorem art40s3_kernel_checks :
     -- 1. Outbound to EU with >20k exit tax, waived guarantee via Art. 42^10 CIT fiscal group, and eligible EEA retransfer
     (let r := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
@@ -2950,7 +2950,7 @@ theorem art40s3_kernel_regressions :
   decide +kernel
 
 /-- Kernel regressions for `Art. 40^4` GAAR recomputation & `Art. 40^5` CFC period/credit decoupling/PE loss. -/
-theorem art40s4_art40s5_kernel_regressions :
+theorem art40s4_art40s5_kernel_checks :
     -- 1. Art. 40^4(3): disregarded arrangement recomputes Title II CIT with 70% Art. 31 loss cap
     (let r := evalArt40s4GaarDisregardAndRecomputation {
         taxAdvantageMainPurposeOpt := some true, defeatsStatutoryPurposeOpt := some true,
@@ -3026,7 +3026,7 @@ theorem art40s4_art40s5_kernel_regressions :
   decide +kernel
 
 /-- Kernel regressions for `Art. 40^6`, `Art. 40^7`, `Art. 40^9` & `Art. 40^10`. -/
-theorem art40s6_40s10_kernel_regressions :
+theorem art40s6_40s10_kernel_checks :
     -- 1. Art. 40^6(1)(c): prior unabsorbed 40k + current 60k = 100k pool; 70k dual inclusion -> 70k allowed, 30k carryforward
     (let r := evalArt40s6HybridMismatchesExtended {
         branch := .doubleDeduction_40s6_1, role := .payerOrHybridEntity, amount := 60000,
@@ -3115,7 +3115,7 @@ theorem art40s6_40s10_kernel_regressions :
   decide +kernel
 
 /-- Kernel regressions for EVERY counterexample raised in the independent ATAD review (Findings 1-8). -/
-theorem art40s1_40s10_review_fix_regressions :
+theorem art40s1_40s10_review_fix_checks :
     -- F1: g25/h25 — 25% votes on pt. 11(a)(ii) stays No regardless of associationScope
     (let rG := evalArt40s1AtadDefinitions {
         borrowingCostsTotal := 0, interestAndEquivalentIncome := 0,
@@ -3319,7 +3319,7 @@ theorem art40s1_40s10_review_fix_regressions :
   decide +kernel
 
 /-- Final approval kernel regressions for EVERY counterexample in `art_40s1_40s10_5045051d.md` (Items 2-8). -/
-theorem art40s1_40s10_final_approval_regressions :
+theorem art40s1_40s10_final_approval_checks :
     -- Item 2: Art. 40^6 effective date 3 Feb 2020 (OG 6/2020) — 2017, 2020-01-01, 2020-02-02 -> outsideScope; 2020-02-03 banking works
     (let r2017 := evalArt40s6HybridMismatchesExtended {
         branch := .deductionWithoutInclusion_40s6_2_4_5, role := .payerOrHybridEntity, amount := 100,

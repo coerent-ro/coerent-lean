@@ -122,12 +122,12 @@ def citeMatchesT01 (c : Cite) : Bool :=
         | none => false
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
-theorem art8_gold_cites_fresh :
+theorem art8_cites_fresh :
     art8_cites.all citeMatchesT01 = true ∧
     art8_cites.length = 9 := by
   decide +kernel
 
-theorem art8_gold_cites_mutation_detected :
+theorem art8_cites_mutation_detected :
     art8_cites.all (fun c =>
       !citeMatchesT01 { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
@@ -1038,7 +1038,7 @@ def evalArt8ContractRegistrationDuty (f : Art8ContractRegistrationFacts) :
 -/
 
 /-- Art. 8(7): Control relationship alone NEVER creates a PE for any input. -/
-theorem art8_control_alone_never_creates_pe (f : Art8ControlRelationFacts) :
+theorem art8_control_alone_never_creates_permanent_establishment (f : Art8ControlRelationFacts) :
     (evalArt8ControlRelationPermanentEstablishment f).controlAloneCreatesPermanentEstablishment = false := by
   unfold evalArt8ControlRelationPermanentEstablishment
   cases f.hasIndependentPermanentEstablishmentGround with
@@ -1119,7 +1119,7 @@ theorem art8_2027_no_negotiation_never_infers_ro_exercise (f : Art8AgentFacts)
     | some b => cases b <;> simp
 
 /-- Kernel-verified regressions for EVERY finding (Changes 1-7) in `Art8`. -/
-theorem art8_review_regressions_and_examples :
+theorem art8_review_checks_and_examples :
     let mkC (tk : Art8TaxpayerKind) (s e : Core.Date) (links : List DateSpan) (asOf : Option Core.Date := none) :=
       evalArt8ConstructionSitePermanentEstablishment {
         taxpayerKind := tk, activityKind := .constructionSite, excludedByArt8s4 := false,

@@ -57,7 +57,7 @@
     "RoFiscal.Findings.StructuralFindings.art40_2_unmapped_para_not_redirected": [
       "propext"
     ],
-    "RoFiscal.Findings.StructuralFindings.og3_saved_modified_fy_and_regressions": [
+    "RoFiscal.Findings.StructuralFindings.og3_saved_modified_fiscal_year_and_checks": [
       "propext"
     ],
     "RoFiscal.Findings.StructuralFindings.para_repeal_date_and_enactment_bound": [
@@ -69,7 +69,7 @@
     "RoFiscal.Findings.StructuralFindings.art133_28_cohort": [
       "propext"
     ],
-    "RoFiscal.Findings.StructuralFindings.breaks_on_2027_01_01_calendar_and_modFY": [
+    "RoFiscal.Findings.StructuralFindings.breaks_on_2027_01_01_calendar_and_modFiscalYear": [
       "propext"
     ],
     "RoFiscal.Findings.StructuralFindings.findings_in_scope_2026_12_10": [

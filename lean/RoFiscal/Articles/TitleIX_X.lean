@@ -173,24 +173,24 @@ def citeMatchesTitleIX_X (c : Cite) : Bool :=
   if c.art < 49600 then Corpus.citeFresh RoFiscal.Generated.CF.T10.tree c
   else Corpus.citeFresh RoFiscal.Generated.CF.T11.tree c
 
-theorem titleIX_X_gold_cites_count : titleIX_X_tax_cites.length = 124 := by
+theorem titleIX_X_cites_count : titleIX_X_tax_cites.length = 124 := by
   decide +kernel
 
 /-- Legislative CI theorem: EVERY one of the 124 Title IX & Title X statutory citations is live and
     byte-identical (after `normalize_v1`) to `T10.tree` / `T11.tree` from `legislatie.just.ro`. -/
-theorem titleIX_X_gold_cites_fresh :
+theorem titleIX_X_cites_fresh :
     titleIX_X_tax_cites.all citeMatchesTitleIX_X = true := by
   decide +kernel
 
 /-- Negative control: mutating a cited SHA-256 digest immediately fails `citeMatchesTitleIX_X`. -/
-theorem titleIX_X_gold_cites_catches_mutation :
+theorem titleIX_X_cites_catches_mutation :
     citeMatchesTitleIX_X { art := 45700, para := 101, textSha := 12345 } = false ∧
     citeMatchesTitleIX_X { art := 49800, para := 100, textSha := 99999 } = false := by
   decide +kernel
 
 /-- Corpus sentinels: 2026-repealed paragraphs `Art. 457(7)-(9)`, `Art. 458(3)`, `Art. 465(2^1)`,
     and repealed `Art. 500` are confirmed repealed in `T10.tree` and `T11.tree`. -/
-theorem titleIX_X_gold_repealed_sentinels :
+theorem titleIX_X_repealed_sentinels :
     (match RoFiscal.Generated.CF.T10.tree.find 45700 with
      | some a =>
          (match a.paras.find 700 with | some p => p.repealed | none => false) &&
@@ -1152,7 +1152,7 @@ private def apr01 : Delivery := .onDay (ymd 2026 4 1)
     - `D03`: Appraisal filed `2026-04-01` or drawn in `2020` falls back to `Art. 458(4)` `2%`; acquisition uses roll fallback.
     - `D04`: Zero residential/non-res share in mixed-use PF short-circuits without requiring unused council rate
       (exact `696.02` / `3480.1` -> whole-leu rounded `696` / `3480`). -/
-theorem reg_D01_to_D04_pf_building_fixes :
+theorem check_D01_to_D04_pf_building_fixes :
     -- D01
     evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ = .blocked (.disputed 4571) ∧
     evalBuildingTaxResPF sampleApt ⟨some (8 / 10000), some (9 / 10000)⟩ = .blocked (.conflict 4571 2025) ∧
@@ -1183,7 +1183,7 @@ theorem reg_D01_to_D04_pf_building_fixes :
     - `D05`: Stale + unnotified agricultural PJ building blocks `.disputed 46008` (surfacing verbatim `Art. 460(8)` defect!),
       while stale + notified gets `5%` and stale + unnotified ordinary non-res gets normal `Art. 460(2)` rate.
     - `D06`: Zero home component skips residential rate; 3-way mixed PJ (`home + nonres + agri`) computes exact sum! -/
-theorem reg_D05_to_D06_pj_building_fixes :
+theorem check_D05_to_D06_pj_building_fixes :
     -- D05
     evalBuildingTaxPJ 2026 ⟨0, 0, 100000⟩ .stale nov01 noCouncilRate (fixedCouncilRate (130 / 10000)) =
       .blocked (.disputed 46008) ∧
@@ -1205,7 +1205,7 @@ theorem reg_D05_to_D06_pj_building_fixes :
       when `indexedIn2025 = false`.
     - `D08`: Unknown PJ agricultural accounting books (`none`) blocks `.disputed 4656`.
     - `D09`: `Art. 465(7^1)` religious non-economic overlay blocks `.disputed 46571` when `none` and zeroes `.orchard` when `some true`. -/
-theorem reg_D07_to_D09_land_tax_fixes :
+theorem check_D07_to_D09_land_tax_fixes :
     let cell : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 160, 400, true, some 380⟩
     -- D07
     evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell)) none (some false) = .value 380 ∧
@@ -1231,7 +1231,7 @@ theorem reg_D07_to_D09_land_tax_fixes :
     - `D15`: `OUG 7/2026` same-year vehicle sale is before coverage ahead of `2026-02-25`, blocks misordered dates and a
       sale in another year than the acquisition, and succeeds on `2026-02-25` and in 2027.
     - `D16`: Disability building/vehicle (`< 2000 cmc`), 2026 greenhouse, indexed trailers, `Art. 461(4)`, `Art. 489` surcharges! -/
-theorem reg_D10_to_D16_vehicle_and_relief_fixes :
+theorem check_D10_to_D16_vehicle_and_relief_fixes :
     -- D10, D11, D12
     evalMotorVehicleTax .car (some 3001) (.combustion (some .euro6)) (some false) = .blocked (.disputed 470206) ∧
     evalRegistrationBand470_2_2 (.localRecordedCapacity 4800) = .blocked (.disputed 47022) ∧
@@ -1278,7 +1278,7 @@ theorem reg_D10_to_D16_vehicle_and_relief_fixes :
     - `D18` & `VX-F5`: `2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`), `2024` is before coverage;
       dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` returns `.value none`;
       modified FY July 1 uses `Nov 25 / Dec 31 / Apr 30`! -/
-theorem reg_D17_to_D18_titleX_fixes :
+theorem check_D17_to_D18_titleX_fixes :
     let aOwn : ConstructionAssetX :=
       ⟨1, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .own (some 1000000) (some 200000)⟩
     let aPub : ConstructionAssetX :=
@@ -1322,7 +1322,7 @@ theorem reg_D17_to_D18_titleX_fixes :
     - `50.40 lei -> 50 lei` -> single March 31 payment (`Art. 462(3)`); `50.50 lei -> 51 lei` -> `26 + 25`
     - `1800 cc Euro 6` car: `225.9 -> 226` (`Norme pct. 114`)
     - `80 m² Type A, Zone A Rank I, 0.1%`: `535.40 -> 535`. -/
-theorem audit_B1_whole_leu_and_bonificatie_rounding :
+theorem check_B1_whole_leu_and_bonus_rounding :
     roundHalfUpLei (53540 / 100) = 535 ∧
     roundHalfUpLei (53550 / 100) = 536 ∧
     roundHalfUpLei (2259 / 10) = 226 ∧
@@ -1474,7 +1474,7 @@ theorem exemptions_ask_for_their_documents :
     - A year before 2026 is before coverage.
     - Indexed amount below 2016 base blocks `.conflict 4707 4911`.
     - Valid indexed 2026 amount returns whole-leu `roundHalfUpLei amt`. -/
-theorem audit_B3_trailer_indexation_and_combination_guard :
+theorem check_B3_trailer_indexation_and_combination_guard :
     evalTrailerTax470_7 750 = .blocked (.missing [.historicalText 491 1]) ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1) (evalTrailerTax470_7 750) =
       .blocked (.missing [.historicalText 491 1]) ∧
@@ -1497,7 +1497,7 @@ theorem audit_B3_trailer_indexation_and_combination_guard :
     - `VX-F2`: Vehicles not registered in Romania on Dec 31 or deregistered before tax year owe `0` (`Art. 471(1),(4)`).
     - `VX-F5`: Title X `startYear ≥ 2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`).
     - `VX-F7`: Electric vehicles with disability relief block `.disputed 46921` instead of silent `< 2000 cmc` cut. -/
-theorem audit_opus_bugs_closure :
+theorem bugs_closure :
     let cell500 : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 200, 500, true, some 500⟩
     let cellBad : IndexedCell465_2 := ⟨.zoneA, .rankI, (6878, 17194), 50, 100, true, some 100⟩
     -- BL-03: Art. 456(3) greenhouse/silo 100% exempt in 2026 on PJ & PF non-residential
@@ -1549,7 +1549,7 @@ theorem audit_opus_bugs_closure :
       1,800 cc Euro 6 car `225.90 * 2/3 = 150.60` (`753 / 5`, whole-leu `151`, NOT `112.95`!).
     - Full-year pre-existing severe disability (`.fullYearPriorDec31`) retains `50%` (`600` / `66` / `112.95` / `600`).
     - Omitting `disabilityTiming` when disability ≠ `.none` blocks cleanly across building, land, and `< 2000 cc` vehicles! -/
-theorem audit_B6_I3_midyear_disability_timing_proration :
+theorem check_B6_I3_midyear_disability_timing_proration :
     let cell1200 : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 200, 1200, true, some 1200⟩
     -- June filing (6..12 -> 6/12 at 50% -> 3/4 taxable): home 900, 1600cc Euro 6 car 99, land 900
     evalBuildingTaxResPFFromBaseExact 1200000 .domicileSevereDisability (fixedCouncilRate (1 / 1000)) 2026

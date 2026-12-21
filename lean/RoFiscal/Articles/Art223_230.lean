@@ -213,12 +213,12 @@ def art223_230_cites : List Cite := [
   { art := 23000, para := 900, textSha := 0x08072010df423744f9e3e9ebf8d25ec2ff4e139e87622b54444c58fd9e6220d6 }  -- Art. 230(9)
 ]
 
-theorem art223_230_gold_cites_fresh :
+theorem art223_230_cites_fresh :
     art223_230_cites.length = 27 ∧
     art223_230_cites.all citeMatchesT07 = true := by
   decide +kernel
 
-theorem art223_230_gold_cites_mutation_detected :
+theorem art223_230_cites_mutation_detected :
     ({ art := 22400, para := 400, textSha := 0x0 } :: art223_230_cites).all citeMatchesT07 = false := by
   decide +kernel
 

@@ -88,7 +88,7 @@ decision needs nothing.
    `scripts/verify_tier1_cross_lane.py`, and needs its `batchAActPins` record.
 2. Add the step to `minimumGrossWage` with the quote of the amount and the start day. Regenerate with
    `python -m scripts.build_parameters`.
-3. Build Lean (section 7). The build stops at `generalMinWageBani_eq`
+3. Build Lean (section 7). The build stops at `generalMinimumWageBani_eq`
    (`lean/RoFiscal/Calculations/Payslip.lean`), which states every stored wage and its start day. Add the
    new step to that theorem and to the wage constants of `Corpus/BatchAProvenance.lean`.
 

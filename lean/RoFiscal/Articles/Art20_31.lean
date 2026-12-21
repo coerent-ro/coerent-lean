@@ -1788,7 +1788,7 @@ theorem art31_recovery_bounded_by_70pct (avail prof : Rat) :
 
 /-! ### Concrete Kernel Regressions -/
 
-theorem reg_art20s1_group_imca_4yr_window :
+theorem art20s1_group_imca_4yr_window :
     -- Modified FY starting in 2026 (July 2026 - June 2027) -> 4-year prescription window July 2027 - June 2031!
     let res := evalArt20And20s1RdIncentivesAndTaxCredit
       { mode := .taxCredit10PctArt20s1
@@ -1823,7 +1823,7 @@ theorem reg_art20s1_group_imca_4yr_window :
     res.prescriptionEndDayArt20s1_6_7 = .determined (ymd 2031 6 30) := by
   decide +kernel
 
-theorem reg_art21_inflation_dep_reduction_is_reserve_use :
+theorem art21_inflation_dep_reduction_is_reserve_use :
     (evalArt21IfrsAndArt30Fiducie
       { domainKind := .ifrsAdjustmentArt21
       , ifrsItemKindArt21 := some .inflationCreditFixedAssetsOrLandArt21_a_1_2
@@ -1838,7 +1838,7 @@ theorem reg_art21_inflation_dep_reduction_is_reserve_use :
       .taxedOnReserveUseInclInflationDepReductionArt21_a_2_i := by
   decide +kernel
 
-theorem reg_art22_9_a_pre_modified_stub_barred_vs_modified_fy_allowed :
+theorem art22_9_a_pre_modified_stub_barred_vs_modified_fiscal_year_allowed :
     let stub := evalArt22ReinvestedProfitAndArt22s1Innovation
       { checkKind := .investmentReliefAnd2026DepExceptionArt22_1_4_6_7_9_10
       , assetCategoryArt22_1 := some .subgroup2_1TechEquipment
@@ -1866,7 +1866,7 @@ theorem reg_art22_9_a_pre_modified_stub_barred_vs_modified_fy_allowed :
     stub.acceleratedDep2026ExceptionAppliesArt22_9 = .no := by
   decide +kernel
 
-theorem reg_art24_2_retroactive_1yr_completion_refund :
+theorem art24_2_retroactive_1yr_completion_refund :
     let res := evalArt23NonTaxableAndArt24EuDividends
       { checkKind := .art24EuParentSubsidiaryDividend
       , art23Category := none, issuerIsRoOrTreatyState := none
@@ -1892,7 +1892,7 @@ theorem reg_art24_2_retroactive_1yr_completion_refund :
     res.retroactiveRectifyingReturnAndRefundLeiArt24_2 = .determined 80000 := by
   decide +kernel
 
-theorem reg_art31_6_liquidation_collapses_years_to_one :
+theorem art31_6_liquidation_collapses_years_to_one :
     let res := art31LossOutcome
       { checkKind := .liquidationCollapsedRecoveryYearArt31_6
       , establishedByCitReturnD101Art31_1_7 := some true
@@ -1915,7 +1915,7 @@ theorem reg_art31_6_liquidation_collapses_years_to_one :
   decide +kernel
 
 /-- Kernel regressions closing ALL F1–F5 & M2 counterexamples from Audit #9 AND all 7 P1 groups from astra-2. -/
-theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
+theorem art20_31_crossval_f1_to_f5_and_m2 :
     -- F1 Counterexample A: 2018 pre-2024 loss (50k) expired in 2026 (elapsed 8 > 7); only 2024 loss (10k) recovered!
     let f1a := art31LossOutcome {
       checkKind := .combinedLossRecoveryAndCapArt31_1_7_8
@@ -2090,7 +2090,7 @@ private def capitalReturn (laterBuyer : Bool) (limit : Option Rat) : Art23_24Sta
   (r.status, r.exemptAmountLeiArt23_o)
 
 /-- HG II pct. 12(6): a share-capital return is exempt only up to own contributed capital or acquisition cost. -/
-theorem reg_art23_o_return_capped_for_every_shareholder :
+theorem art23_o_return_capped_for_every_shareholder :
     [capitalReturn false none, capitalReturn false (some 8000), capitalReturn false (some 12000),
      capitalReturn true none, capitalReturn true (some 8000)] =
     [(.needsEvidence, .notApplicable),
@@ -2117,7 +2117,7 @@ private def oldAndNewLoss (originYear recoveryYear : Nat) (oldLoss newLoss : Rat
 
 /-- Art. 31(7): a 2015 loss has run out by every covered recovery year and never blocks a later loss; a recovery
     year before 2025 is before coverage. -/
-theorem reg_art31_7_loss_before_2016_runs_out_under_its_own_horizon :
+theorem art31_7_loss_before_2016_runs_out_under_its_own_horizon :
     [oldAndNewLoss 2015 2022 10000 0, oldAndNewLoss 2015 2025 10000 0,
      oldAndNewLoss 2015 2026 10000 40000, oldAndNewLoss 2014 2015 10000 0] =
     [.blocked (.beforeCoverage (ymd 2025 1 1)),
@@ -2146,7 +2146,7 @@ private def yearEndReserve (legalReserve : Rat) (capital opening : Option Rat) :
   (r.status, r.exemptProfitOrReserveLei)
 
 /-- Art. 26(1)(a): once share capital is stated, a legal-reserve portion needs the existing reserve to prove headroom. -/
-theorem reg_art22_5_legal_reserve_headroom_needs_existing_reserve :
+theorem art22_5_legal_reserve_headroom_needs_existing_reserve :
     [yearEndReserve 5000 (some 25000) none, yearEndReserve 5000 (some 25000) (some 0),
      yearEndReserve 5000 (some 25000) (some 1), yearEndReserve 0 (some 25000) none, yearEndReserve 5000 none none] =
     [(.needsEvidence, .pendingEvidence),
@@ -2157,7 +2157,7 @@ theorem reg_art22_5_legal_reserve_headroom_needs_existing_reserve :
   decide +kernel
 
 /-- Art. 22(4): fiscal quarters of a year starting 1 April, with dates before the year reported as 0. -/
-theorem reg_art22_4_fiscal_quarter_numbering :
+theorem art22_4_fiscal_quarter_numbering :
     [ymd 2026 3 31, ymd 2026 4 1, ymd 2026 6 30, ymd 2026 7 1, ymd 2026 12 31, ymd 2027 1 1, ymd 2027 3 31].map
       (fiscalQuarterOf (ymd 2026 4 1)) = [0, 1, 1, 2, 3, 4, 4] := by
   decide +kernel
@@ -2179,7 +2179,7 @@ private def creditForFiscalYear (fiscalYearStart fiscalYearEnd : Day) : Art20RdS
 
 /-- OUG 8/2026 Art. 10(2) and Art. 16(5): the credit needs a fiscal year that starts in 2026 or later and is shorter
     than two years. -/
-theorem reg_art20s1_fiscal_year_start_and_length :
+theorem art20s1_fiscal_year_start_and_length :
     [creditForFiscalYear (ymd 2025 7 1) (ymd 2026 6 30), creditForFiscalYear (ymd 2026 7 1) (ymd 2027 6 30),
      creditForFiscalYear (ymd 2026 1 1) (ymd 2027 11 30), creditForFiscalYear (ymd 2026 1 1) (ymd 2027 12 31)] =
     [(.ineligibleRdActivityOrCompliance, .notApplicable),
@@ -2210,7 +2210,7 @@ private def modifiedYearMicroSwitch (switchQuarter statedQuarter : Nat) : Art22S
       activityCommencementDayArt22s1 := none, evaluationDayArt22s1 := none }).status
 
 /-- Art. 22(4): 15 May in a year starting 1 April is calendar quarter 2 or fiscal quarter 1, never 3 or 4. -/
-theorem reg_art22_4_stated_quarter_must_match_date :
+theorem art22_4_stated_quarter_must_match_date :
     [modifiedYearMicroSwitch 3 4, modifiedYearMicroSwitch 3 3, modifiedYearMicroSwitch 3 2,
      modifiedYearMicroSwitch 2 2, modifiedYearMicroSwitch 1 1] =
     [.invalidInput, .invalidInput, .commissioningBeforeMicroSwitchQuarterExcludedArt22_4,

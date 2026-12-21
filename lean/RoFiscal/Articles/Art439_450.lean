@@ -1336,7 +1336,7 @@ theorem art450_2_non_legal_entity_representative (off : Art449Offence)
       .value .applySanctionToEntityRepresentativeArt450_2 := rfl
 
 /-- Concrete kernel regression checks covering all six evaluators and key statutory boundaries. -/
-theorem art439_450_kernel_regressions :
+theorem art439_450_kernel_checks :
     -- 1. Art. 439(2)(d)/(e) & (4): beverage with honey sugar at 6 g/100 ml -> (d); at 9 g -> (e); intrinsic -> excluded
     (evalArt439ProductScopeAndSugar
       { productCandidate := .nonAlcoholicBeverageCn2202

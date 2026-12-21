@@ -264,7 +264,7 @@ def citeFresh (t : ATree) (c : Cite) : Bool :=
       and `lookupLiteralWithPins` rejects Art. 999(1) even on `2026-12-11`;
     - Scheduled insertion Art. 68(4^3) (`effective = 2027-01-01`, `knownFrom = 2026-12-10`) is `.brokenMissingPara`
       on `2026-12-31` and `.ok` on `2027-01-01` at `knowledgeCut = 2026-12-11`. -/
-theorem lookupLiteralVersioned_m2_soundness_regressions :
+theorem lookupLiteralVersioned_m2_soundness_checks :
     let art68 : ArtRec :=
       { desig := 6800, titleIdx := 5, repealed := false, repealedOn := none,
         app := .always, numberedParas := true, paras := .leaf, textSha := 68, domId := 68 }

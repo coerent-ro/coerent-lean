@@ -1506,7 +1506,7 @@ theorem art456_greenhouse_half_reduction_from_its_first_year
   simp [evalArt456BuildingExemptionsAndGreenhouse, h2, h3, h4, h5, Core.Verdict.map]
 
 /-- Art. 465(6): natural persons NEVER qualify for the corporate intravilan-to-extravilan agricultural exception. -/
-theorem art465_6_natural_person_stays_intravilan
+theorem art465_6_natural_person_stays_built_up_area
     (f : Art465GovernanceFacts)
     (hKind : f.checkKind = .corporateAgriculturalExceptionArt465_6)
     (hNat : f.isLegalPersonTaxpayer = some false)
@@ -1516,7 +1516,7 @@ theorem art465_6_natural_person_stays_intravilan
   simp [evalArt465LandGovernanceCorporateExceptionAndRegister, hKind, hNat, hArea, hTariff]
 
 /-- Concrete kernel-checked regressions across all 6 evaluators. -/
-theorem art455_465_concrete_regressions :
+theorem art455_465_concrete_checks :
     -- 1. Art. 455(2),(3),(5),(5^1): Bucharest state-domain building leased to private entity + intra-year switch
     let bFee := evalArt455To463PropertyTaxVsFeeAndBudget {
       propertyKind := .buildingArt455

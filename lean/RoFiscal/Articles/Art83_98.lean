@@ -1748,7 +1748,7 @@ theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : RoFiscal.Articl
     (g ≤ 0 → RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding d held g cei = .value 0) := by
   have hnot : ¬(d < RoFiscal.Articles.CapitalGains.dayReformStart) := Int.not_lt.mpr hd
   have hcov : ymd 2025 1 1 ≤ d := Int.le_trans (by decide +kernel) hd
-  have h := RoFiscal.Articles.CapitalGains.gold_broker_2026_scaling_and_loss_zero d hcov held g cei
+  have h := RoFiscal.Articles.CapitalGains.broker_2026_scaling_and_loss_zero d hcov held g cei
   refine ⟨?_, h.2⟩
   rw [h.1]
   simp only [hnot, ↓reduceIte]
@@ -1756,7 +1756,7 @@ theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : RoFiscal.Articl
 
 /-- Kernel regressions covering all 7 public evaluators across boundary, FX, reclassification,
     exemption, derivative, intermediary/gold, portfolio, and foreign-market bond scenarios. -/
-theorem art83_98_kernel_regressions :
+theorem art83_98_kernel_checks :
     -- 1. Art. 83(2)-(4) F1: 2 dwellings totaling 8 short-term rooms reclassify to Art. 68^3 (even if one room has >30d stay!);
     --    different dwellings with same roomId do NOT collide; contiguous calendar-day & year-end stays count accurately.
     (match evalArt83RentalScopeAndShortTerm {

@@ -66,14 +66,14 @@ def art151_cites : List Cite := [
   { art := 15100, para := 1600, textSha := 0x23d19205e715451b519ee39a6d30e9bf313beaa4beebec9afbbdcff3187cae9e }  -- Art. 151(16)
 ]
 
-theorem art151_gold_cites_fresh :
+theorem art151_cites_fresh :
     art151_art122_cites.length = 1 ∧
     art151_art122_cites.all citeMatchesT05 = true ∧
     art151_cites.length = 22 ∧
     art151_cites.all citeMatchesT06 = true := by
   decide +kernel
 
-theorem art151_gold_cites_mutation_detected :
+theorem art151_cites_mutation_detected :
     ({ art := 15100, para := 100, textSha := 0x0 } :: art151_cites).all citeMatchesT06 = false := by
   decide +kernel
 
@@ -90,12 +90,12 @@ def jan1MinimumWageBaniForYear (year : Nat) : Option Nat :=
 
 /-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024` (`405,000` bani),
     so `12 MW = 48,600 lei` and `24 MW = 97,200 lei`. -/
-theorem jan1MinWageBaniForYear_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+theorem jan1MinimumWageBaniForYear_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
     jan1MinimumWageBaniForYear year = some 405000 := by
   rcases hyear with rfl | rfl <;> decide +kernel
 
 /-- On 1 January 2027 the wage is the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
-theorem jan1MinWageBaniForYear_bounds :
+theorem jan1MinimumWageBaniForYear_bounds :
     jan1MinimumWageBaniForYear 2027 = some 432500 ∧ jan1MinimumWageBaniForYear 2024 = none := by
   decide +kernel
 
@@ -1487,8 +1487,8 @@ theorem art151_full_year_art150_1_exempt_zero_cas (f : Art151AnnualFacts)
     | some b => cases b with
       | false => rfl
       | true => exact False.elim (hnoset hs)
-  have h2025 := jan1MinWageBaniForYear_eq 2025 (Or.inl rfl)
-  have h2026 := jan1MinWageBaniForYear_eq 2026 (Or.inr rfl)
+  have h2025 := jan1MinimumWageBaniForYear_eq 2025 (Or.inl rfl)
+  have h2026 := jan1MinimumWageBaniForYear_eq 2026 (Or.inr rfl)
   rcases hy with h | h <;>
     simp [evalArt151AnnualSelfAssessmentForCoveredYear, h2025, h2026, h, hex, hent, hnomid, hnoground, hbeq]
 
@@ -1644,7 +1644,7 @@ theorem art151_core_examples :
   decide +kernel
 
 /-- Kernel regressions for all 5 remaining review findings + narrow notes in `art_151_2e56fee1.md`. -/
-theorem art151_final_review_regressions :
+theorem art151_final_review_checks :
     -- 1. Sports 60k fully settled -> settledByPayerWithholdingNoD212 (no D212); 100 withheld + settled=true -> rejected!
     let eSportSettled := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 6000000, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, some true, 0⟩
@@ -1713,7 +1713,7 @@ theorem art151_final_review_regressions :
   decide +kernel
 
 /-- Kernel regressions for all 5 remaining approval-pass items in `art_151_b170bef1.md`. -/
-theorem art151_approval_pass_regressions :
+theorem art151_approval_pass_checks :
     -- 1. Independent activity alone 60k + 12,150 claimed payer withholding + settled=false/none -> rejected (never 0 payable!)
     let ePfaNo := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 0, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, some false, 0⟩
@@ -1787,7 +1787,7 @@ theorem art151_approval_pass_regressions :
 /-- Kernel regressions for the final 2 blockers in `art_151_3a55b7b3.md`:
     1) Token/zero sports payments cannot unlock 12,150 credit; ambiguous mixed/aggregate annual IP defers to reconciliation;
     2) Failed Art. 151(7) designation never reports Art. 151(10); decisive facts first on `knownHighBare` & `lownone`. -/
-theorem art151_final_2item_approval_regressions :
+theorem art151_final_2item_approval_checks :
     let eTinyOmit := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 5999900, 100, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, none, 0⟩
     let eSmallest := evalArt151AnnualSelfAssessmentForCoveredYear
@@ -1852,7 +1852,7 @@ theorem art151_final_2item_approval_regressions :
     2) Zero-realization positive-estimate IP (`ipEst0`) rejects unsupported credit while preserving zero due / D212 duty;
     3) Positive realized net IP (`10,000` on `60,000` est) remains separate from the sports gross ceiling;
     4) Excess credit (`12,150.01`) on `tinyomit` preserves `annualCasDueExactBani = 12,150` and `mustFileD212ForCas = some true`. -/
-theorem art151_empty_ip_and_excess_credit_regressions :
+theorem art151_empty_ip_and_excess_credit_checks :
     let sp0 := Art151ReconciliationSource.mk 1 .sportsContractArt68_1_2 (some 6000000) 0
     let sp1 := Art151ReconciliationSource.mk 1 .sportsContractArt68_1_2 (some 6000000) 100
     let ip0 := Art151ReconciliationSource.mk 1 .intellectualPropertyArt72_2 (some 0) 0
@@ -1916,7 +1916,7 @@ theorem art151_gross_ceiling_exact_iff (wh sp ip : Nat) :
     withheld `12,150` on `48,600` (with `ip >= 7,290` net so `gross >= 12,150`), BOTH
     `evalArt151AnnualSelfAssessmentForCoveredYear` (with confirmed settlement) AND `evalArt151MultiSourceReconciliationForCoveredYear`
     agree on `mustFileD212 = some false`! -/
-theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
+theorem art151_annual_reconciliation_agree_below_24MinimumWage (y indep ip est : Nat)
     (hy : y = 2025 ∨ y = 2026)
     (hLow : 4860000 ≤ indep + ip) (hHigh : indep + ip < 9720000)
     (hEst : 4860000 ≤ est) (hIpGross : 3645000 ≤ 5 * ip) :
@@ -1936,7 +1936,7 @@ theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
   have hNotOverGross5 : ¬ (3645000 > 5 * ip) := by omega
   have hLeGross5 : 3645000 ≤ 5 * ip := hIpGross
   have hCasEq : art151CasRate.exactBani (4860000 : Bani) = (1215000 : Rat) := by decide +kernel
-  have hmw := jan1MinWageBaniForYear_eq y hy
+  have hmw := jan1MinimumWageBaniForYear_eq y hy
   rcases hy with rfl | rfl <;>
     exact ⟨by simp [evalArt151AnnualSelfAssessmentForCoveredYear, hmw, maxWithholdableGrossTimes3,
                     hIpPos, hNotLt12, hNotGe24, hNotOverGross5, hFiveIpGt, hCasEq],
@@ -1945,7 +1945,7 @@ theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
                     hIpGt, hEstGt, hEst, hNotLt12, hNotGe24, hFiveIpNz, hFiveIpGt, hLeGross5, hCasEq]⟩
 
 /-- Kernel regressions for ALL 3 P1 + 3 P2 + P3-2 findings in Opus 5.5 review `art_151_f2e96230.md`. -/
-theorem art151_opus_final_regressions :
+theorem art151_ip_credit_and_base_checks :
     -- P1-1: 0.01 lei (1 ban) realized IP MUST NOT unlock 12,150 credit (solo or with sports);
     --       48,600 net IP (81k gross) MUST NOT accept 100,000 withheld on 400,000 base in either evaluator;
     --       10,000 net IP (16,666.67 gross) with 12,150 withheld STILL passes!
@@ -2046,7 +2046,7 @@ theorem art151_opus_final_regressions :
   decide +kernel
 
 /-- Kernel regressions for ALL 3 blocking findings + P3-1 pooling residual in Astra-3 review `art_151_e9332739.md`. -/
-theorem art151_astra3_final_regressions :
+theorem art151_zero_estimate_payer_checks :
     -- Finding 1a (`Designate2x0` & `Designate1x0`): zero-estimate payer 2 without proven zero realization MUST NOT be dropped!
     let rDes2x0 := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 0, none⟩],
@@ -2119,7 +2119,7 @@ theorem art151_astra3_final_regressions :
   decide +kernel
 
 /-- Kernel regressions for ALL 3 Opus P2 findings + P3 notes + mutation guards in `art_151_0c6d33f1.md`. -/
-theorem art151_opus_final_p2_and_mutation_regressions :
+theorem art151_final_p2_and_mutation_checks :
     -- P2-1: Per-payer mismatch (A est 60k, realized 10k; B est 0, realized 60k; total 70k; A designated, flag=true)
     -- MUST use dedicated status and leave D212 OPEN (`none`), NEVER `some false`!
     let rP2_1 := evalArt151SourceWithholdingAndD112ForCoveredYear
@@ -2223,7 +2223,7 @@ theorem art151_opus_final_p2_and_mutation_regressions :
        omitting D212 due date when filing is genuinely open (`missingReal`);
     2) Opus P3-2 annual rule preserves 24,300 CAS with D212 & date open on 24,299.99 withheld without payer base,
        while reconciliation confirms D212=true on verified 48,600 base / 12,150 credit. -/
-theorem art151_astra2_final_3items_regressions :
+theorem art151_final_3items_checks :
     let rCap48599None := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],

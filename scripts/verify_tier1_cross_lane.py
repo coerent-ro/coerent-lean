@@ -893,7 +893,7 @@ theorem inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts :
     RoFiscal.Procedure.CpfBridge.roHolidaysYear3.length = RoFiscal.Corpus.BatchAProvenance.art139StatutoryHolidayCount ∧
     RoFiscal.Procedure.CpfBridge.roHolidaysYear2.length = 16 := by
   refine ⟨
-    RoFiscal.Checks.citations_fresh_tier1_full_estate.2.2.2.2.2.2.2.2.1,
+    RoFiscal.Checks.citations_fresh_extended_estate.2.2.2.2.2.2.2.2.1,
     RoFiscal.Checks.citations_fresh_all_13_titles.2.2.2.2.1,
     RoFiscal.Checks.citations_fresh_full_estate.2.2.2.2.1,
     RoFiscal.Corpus.BatchAProvenance.batchAActPins_count,

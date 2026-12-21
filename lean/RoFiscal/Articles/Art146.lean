@@ -62,13 +62,13 @@ def citeMatchesT06 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 /-- Every pinned Art. 136, Art. 138, Art. 139^1, Art. 140(1), and Art. 146(1)-(12) node matches `T06.tree`. -/
-theorem art146_gold_cites_fresh :
+theorem art146_cites_fresh :
     art146_cites.length = 25 ∧
     art146_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit in an Art. 146 digest fails verification immediately. -/
-theorem art146_gold_cites_catches_single_bit_mutation :
+theorem art146_cites_catches_single_bit_mutation :
     citeMatchesT06
       { art := 14600, para := 201
         textSha := 0x511a75259ea4c122de548755dd93673f6da711af6e235eee5e4c919350fe850f ^^^ 1 } = false ∧
@@ -1313,7 +1313,7 @@ set_option synthInstance.maxSize 1024 in
     - F5: `art136dUnemployedSicknessWithheld` & `art136eCnasSicknessWithheld` withhold at source (`some true`); contradictory inputs rejected; Dec 2032 returns `determinedNominalOnlyOutsideCalendarRange`;
     - F6: Art. 141-exempt CIM zero base -> `0` top-up; July 2026 `2,000` -> `531.25`; July 2026 `1,999` -> exact `531.50`, D112 rounded **`531`** matching `Payslip`; birthday month at `5,000` -> `aboveFloorNoTopUpDue` with known CAS `1,250` and `0` top-up; birthday month at `2,000` -> `birthdayMonthAgeLimitOpen` preserving known CAS `500`;
     - F7: a 2016 director is before coverage; confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
-theorem art146_review_counterexample_regressions :
+theorem art146_review_counterexample_checks :
     -- F1: split same sourceId=7 vs distinct 7 & 8 at G=9,192
     let f1Split := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 3000000⟩, ⟨7, 2000000⟩]⟩
     let f1Merged := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 5000000⟩]⟩
@@ -1392,7 +1392,7 @@ theorem art146_review_counterexample_regressions :
        April 2019 at the construction rate of `21.25%`, and January 2017;
     4. Direct resident third-party payment with coordinated foreign employer lacking RO presence & no agreement -> `unresolvedDirectThirdPartyNoAgreement`;
     5. Confirmed foreign-only coverage under Art. 146(12) -> `casRatePct = none` (no `0%` label) while preserving `annualCasDueExactBani = some 0`. -/
-theorem art146_rereview_counterexample_regressions :
+theorem art146_rereview_counterexample_checks :
     let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
     let r2125 : Rate := { num := 85, den := 400, den_pos := by omega }
     let r50 : Rate := { num := 50, den := 100, den_pos := by omega }
@@ -1448,7 +1448,7 @@ theorem art146_rereview_counterexample_regressions :
     1. F3 (rate basis): `(9^2)` 0%->4% and 0%->8% both report `callerSuppliedWorkingConditionTiers` (never unique rate);
     2. F4 (zero-row G merge): zero-base row with omitted `G` on `(May 2026, source 7)` merges neutrally in BOTH
        orders with a positive row supplying `G = 9,192` -> `250` on both `(10)` and institutional `(11)`. -/
-theorem art146_approval_pass_regressions :
+theorem art146_approval_pass_checks :
     let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
     let r0 : Rate := { num := 0, den := 100, den_pos := by omega }
     let r4 : Rate := { num := 4, den := 100, den_pos := by omega }

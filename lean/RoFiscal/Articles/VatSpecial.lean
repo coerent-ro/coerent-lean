@@ -220,18 +220,18 @@ private def uniqueCiteKeys : List (Desig × Desig) → Bool
   | x :: xs => !(xs.contains x) && uniqueCiteKeys xs
 
 /-- Exact count of pinned active Lane F Gold statutory nodes (168 nodes across 20 articles: 143 Core + 25 companions). -/
-theorem vatSpecial_gold_cites_count : vatSpecial_cites.length = 168 := by
+theorem vatSpecial_cites_count : vatSpecial_cites.length = 168 := by
   decide +kernel
 
 /-- Legislative CI freshness proof: EVERY ONE of the 168 pinned citations is live, unrepealed, and
     byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T08.tree`, with zero duplicate keys. -/
-theorem vatSpecial_gold_cites_fresh :
+theorem vatSpecial_cites_fresh :
     vatSpecial_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree) = true ∧
     uniqueCiteKeys (vatSpecial_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: mutating any pinned SHA-256 digest immediately fails `citeFresh`. -/
-theorem vatSpecial_gold_cites_catches_mutation :
+theorem vatSpecial_cites_catches_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T08.tree
       { art := 31100, para := 400, textSha := 123456 } = false := by
   decide +kernel
@@ -571,7 +571,7 @@ def evalToms (inp : TomsFacts) : Verdict TomsStatus :=
 
 /-- Universal `Art. 311(10)(a)` invariant: a natural-person traveller with consistent geography NEVER triggers
     `.normalRegimeByOption`, and short-circuits to `.value false` even if `optedForNormalRegime = none` (Div 4). -/
-theorem gold_toms_natural_person_short_circuits (inp : TomsFacts)
+theorem toms_natural_person_short_circuits (inp : TomsFacts)
     (hNat : inp.travellerIsNaturalPerson = some true)
     (hGeo : !(tomsScopeEntailsOutsideRO inp.tripScope && inp.hasComponentsOutsideRO == some false) = true) :
     evalTomsNormalOption inp = .value false := by
@@ -581,7 +581,7 @@ theorem gold_toms_natural_person_short_circuits (inp : TomsFacts)
   simp [hNoConflict, hNat]
 
 /-- Universal `Art. 311(5)` invariant: pure non-EU travel carries `0` taxable base and `0` VAT. -/
-theorem gold_toms_outside_eu_zero_vat (g : Int) (r : Nat) :
+theorem toms_outside_eu_zero_vat (g : Int) (r : Nat) :
     (computeSplitMargin g r 1).taxableBaseExactBani = 0 ∧
     (computeSplitMargin g r 1).vatDueExactBani = 0 ∧
     (computeSplitMargin g r 1).exemptPartExactBani = (g : Rat) := by
@@ -765,14 +765,14 @@ def evalArt312 (inp : Art312Facts) : Verdict Art312Status :=
                       | some false => evalArt312MarginTax inp
 
 /-- Universal `Art. 312(1)(c)` invariant: antiques aged `≤ 100` years NEVER qualify. -/
-theorem gold_art312_antique_over_100 (age : Nat) (h : age ≤ 100) :
+theorem art312_antique_over_100 (age : Nat) (h : age ≤ 100) :
     (Art312GoodsCategory.antique age).isQualifying = false := by
   unfold Art312GoodsCategory.isQualifying
   have : ¬ (100 < age) := by omega
   simp [this]
 
 /-- Universal `Art. 312(3)(a)` invariant: imported second-hand goods are ALWAYS ineligible for the margin scheme. -/
-theorem gold_art312_imported_second_hand_ineligible (b v : Int) :
+theorem art312_imported_second_hand_ineligible (b v : Int) :
     (Art312Acquisition.importedByDealer b v).eligibility .secondHandGood = .ineligible := by
   rfl
 
@@ -969,7 +969,7 @@ theorem gold_coin_zero_market_value_excluded (f : Rat) (yr : Nat) (lt : Bool) (p
   unfold isInvestmentGold; simp
 
 /-- Universal `Art. 313(3)-(5)` invariant: on every covered day, domestic RO B2C investment gold is exempt. -/
-theorem gold_b2c_always_exempt (inp : InvestmentGoldFacts)
+theorem b2c_always_exempt (inp : InvestmentGoldFacts)
     (hValid : inp.supplyDate.isValid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.serial)
     (hRO : inp.supplyPlaceInRO = some true)
     (hGold : isInvestmentGold inp.item = true) (hB2C : inp.buyerIsTaxablePerson = some false) :
@@ -981,7 +981,7 @@ theorem gold_b2c_always_exempt (inp : InvestmentGoldFacts)
 
 /-- Universal `Art. 268(1)(b)` / `Art. 331(5)` invariant (B2): on every covered day, a gold supply with place of
     supply outside Romania NEVER charges Romanian supplier VAT or reverse charge: `.blocked (.outOfScope 26801)`. -/
-theorem gold_outside_ro_always_out_of_scope (inp : InvestmentGoldFacts)
+theorem outside_ro_always_out_of_scope (inp : InvestmentGoldFacts)
     (hValid : inp.supplyDate.isValid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.serial)
     (hOut : inp.supplyPlaceInRO = some false) :
     evalInvestmentGold inp = .blocked (.outOfScope BlockId.outsideRoVatScope268_1) := by
@@ -1396,7 +1396,7 @@ def evalUnionOss (inp : UnionOssFacts) : Verdict UnionOssStatus :=
 
 /-! `FarmerLegalForm`, `farmerFlatRatePct`, `evalFarmerIcaTaxable`, `evalFarmerMayRejoin`, `FarmerSupplyKind`,
     `FarmerBuyerKind`, `FarmerBuyerRecovery`, `evalFarmerBuyerRecovery`, and
-    `gold_farmer_buyer_deduction_requires_all_three` are defined in `RoFiscal.Articles.Art315s1`. -/
+    `farmer_buyer_deduction_requires_all_three` are defined in `RoFiscal.Articles.Art315s1`. -/
 
 structure FarmerSchemeFacts where
   supplyDate : Core.Date
@@ -1690,7 +1690,7 @@ def evalImportVatDeferral (inp : ImportVatDeferralFacts) : Verdict ImportVatDefe
                                                 ossRecordRetentionYears)
 
 /-- Universal `Art. 315^3(1)` invariant: IOSS and `Art. 315^3` import-VAT deferral are mutually exclusive. -/
-theorem gold_importDeferral_excludes_ioss (inp : ImportVatDeferralFacts)
+theorem importDeferral_excludes_ioss (inp : ImportVatDeferralFacts)
     (hValid : inp.importDate.isValid = true) (hDate : vatRateMinValidDay ≤ inp.importDate.serial)
     (hNotExc : inp.isExcisableGood = false)
     (hCap : evalConsignmentWithinCap inp.consignmentValue inp.importDate.year = .value true)
@@ -1792,7 +1792,7 @@ def evalVatGroupNormEffect : VatGroupNormEffect → Verdict Bool
 
 /-- Universal `Art. 269(9)` invariant: any non-RO member ALWAYS short-circuits to `.value false`,
     regardless of unknown other members or close-links judgment! -/
-theorem gold_vatGroup_foreign_member_short_circuits (dt : Core.Date)
+theorem vatGroup_foreign_member_short_circuits (dt : Core.Date)
     (hValid : dt.isValid = true) (hInForce : vatRateMinValidDay ≤ dt.serial)
     (taxable indep links : Option Bool) :
     evalVatGroupEligibility ⟨dt, [some true, some false, none], taxable, indep, links⟩ = .value false := by
@@ -1973,7 +1973,7 @@ def evalArt305Adjustment (inp : Art305Facts) : Verdict Rat :=
   | .ask q a b => .ask q a b
 
 /-- Universal `Art. 305(2),(3)` invariant: remaining adjustment years never exceed `n` and drop to `0` at `start + n`. -/
-theorem gold_art305_remaining_bounds (s e n : Nat) :
+theorem art305_remaining_bounds (s e n : Nat) :
     evalRemainingAdjustmentYears s e n ≤ n ∧ (s + n ≤ e → evalRemainingAdjustmentYears s e n = 0) := by
   unfold evalRemainingAdjustmentYears
   constructor
@@ -1987,7 +1987,7 @@ theorem gold_art305_remaining_bounds (s e n : Nat) :
 
 /-- Universal `Art. 305(4)(c)` cap invariant (D6): positive recovery on a taxable sale NEVER exceeds collected output VAT
     and is ALWAYS non-negative (negative caps are rejected!). -/
-theorem gold_art305_taxable_sale_capped (inp : Art305Facts) (cap : Bani) (hCap : 0 ≤ cap)
+theorem art305_taxable_sale_capped (inp : Art305Facts) (cap : Bani) (hCap : 0 ≤ cap)
     (hEv : inp.eventKind = .oneShotTaxableSaleRecovery (some cap)) (q : Rat)
     (hEval : evalArt305Adjustment inp = .value q) :
     q ≤ (cap : Rat) := by
@@ -2032,7 +2032,7 @@ theorem gold_art305_taxable_sale_capped (inp : Art305Facts) (cap : Bani) (hCap :
 
 /-- Universal `Art. 305(4)(c),(5)(c)` no-double-deduction invariant (D6): on one-shot SME exit recovery,
     `initialDeductedVatBani + recovery ≤ initialDeductibleVatBani` ALWAYS holds! -/
-theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
+theorem art305_no_double_deduction_small_enterprise_exit (inp : Art305Facts)
     (hEv : inp.eventKind = .oneShotTransitionFromSmallEnterpriseArt310) (q : Rat)
     (hEval : evalArt305Adjustment inp = .value q) :
     (inp.initialDeductedVatBani : Rat) + q ≤ (inp.initialDeductibleVatBani : Rat) := by
@@ -2076,7 +2076,7 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
                         rw [← hr]
                         have hRemLeN : evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat
                             (capitalAssetPeriodYears inp.asset) ≤ capitalAssetPeriodYears inp.asset :=
-                          (gold_art305_remaining_bounds _ _ _).1
+                          (art305_remaining_bounds _ _ _).1
                         have hnPos : (0 : Rat) < (capitalAssetPeriodYears inp.asset : Rat) := by
                           have : 0 < capitalAssetPeriodYears inp.asset := by omega
                           exact_mod_cast this
@@ -2129,7 +2129,7 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Facts)
 /-- Universal `Art. 305` expired-period short-circuit invariant (Div 12, D8 & V3 Bug 3): once `startYear + n ≤ eventDate.y`,
     any `(a)-(d)` event (incl. `oneShotTaxableSaleRecovery none`) with valid VAT amounts and non-negative cap returns `.value 0`
     rather than blocking on missing sale VAT! -/
-theorem gold_art305_expired_sale_short_circuits (inp : Art305Facts)
+theorem art305_expired_sale_short_circuits (inp : Art305Facts)
     (hValid : inp.eventDate.isValid = true) (hDate : vatRateMinValidDay ≤ inp.eventDate.serial)
     (hNonNeg : 0 ≤ inp.eventDate.year)
     (hAmt1 : 0 ≤ inp.initialDeductibleVatBani) (hAmt2 : 0 ≤ inp.initialDeductedVatBani)
@@ -2158,7 +2158,7 @@ theorem gold_art305_expired_sale_short_circuits (inp : Art305Facts)
     · rfl
     · exact absurd (beq_iff_eq.mp h) hNot287
   have hrem0 : evalRemainingAdjustmentYears inp.startYear inp.eventDate.year.toNat (capitalAssetPeriodYears inp.asset) = 0 :=
-    (gold_art305_remaining_bounds _ _ _).2 hExpired
+    (art305_remaining_bounds _ _ _).2 hExpired
   unfold evalArt305Adjustment evalArt305Raw
   simp [hValid, hnotLt, hnotNeg, hnotBad1, hnotBad2, hnotBad3, hCapNegFalse, hNot287b, hrem0,
     applyArt305DeMinimis_zero]
@@ -2170,7 +2170,7 @@ Every single arbitrated divergence (`Div 1`–`Div 12`) is locked down by a kern
 theorem on `VatSpecial`, plus end-to-end Ask RoFiscal Engine #19 (`vat_special_regimes`) checks.
 -/
 
-theorem gold_div01_rate_window_2025_transition :
+theorem div01_rate_window_2025_transition :
     evalStandardVatRatePct (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalStandardVatRatePct (ymd 2025 1 1) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
@@ -2181,7 +2181,7 @@ theorem gold_div01_rate_window_2025_transition :
     evalVatRatePct .reduced11 (ymd 2025 8 1) = .value 11 := by
   decide +kernel
 
-theorem gold_div02_negative_travel_margin_blocked_second_hand_zero :
+theorem div02_negative_travel_margin_blocked_second_hand_zero :
     let tomsNeg : TomsFacts := {
       supplyDate := { year := 2026, month := 3, day := 1 }, intermediaryUnder286_4e := some false,
       actsInOwnNameForTraveller := some true, usesSuppliesOfOthers := some true,
@@ -2203,7 +2203,7 @@ theorem gold_div02_negative_travel_margin_blocked_second_hand_zero :
     evalArt312 art312Neg = .value (.marginSchemeTaxed ⟨0, 0, 0, 0, 21⟩ false false false) := by
   decide +kernel
 
-theorem gold_div03_and_div04_toms_mixed_key_and_natural_short_circuit :
+theorem div03_and_div04_toms_mixed_key_and_natural_short_circuit :
     let base : TomsFacts := {
       supplyDate := { year := 2026, month := 3, day := 1 }, intermediaryUnder286_4e := some false,
       actsInOwnNameForTraveller := some true, usesSuppliesOfOthers := some true,
@@ -2217,7 +2217,7 @@ theorem gold_div03_and_div04_toms_mixed_key_and_natural_short_circuit :
     evalToms withShare = .value (.tomsApplied ⟨121000, 48400, 60000, 12600, 21⟩ false false) := by
   decide +kernel
 
-theorem gold_div05_and_div06_art312_reduced11_export_and_gates :
+theorem div05_and_div06_art312_reduced11_export_and_gates :
     let base : Art312Facts := {
       supplyDate := { year := 2026, month := 3, day := 1 }, category := .secondHandGood,
       acquisition := .fromNonTaxablePerson, rateTrack := .reduced11,
@@ -2235,7 +2235,7 @@ theorem gold_div05_and_div06_art312_reduced11_export_and_gates :
     evalArt312 { base with category := .antique 100 } = .value .excludedNotQualifyingAntique := by
   decide +kernel
 
-theorem gold_div07_and_div08_gold_coin_notice_date_raw325_and_intermediary_conflict :
+theorem div07_and_div08_goldCoin_notice_date_raw325_and_intermediary_conflict :
     let goldBase : InvestmentGoldFacts := {
       supplyDate := { year := 2027, month := 3, day := 15 }, item := .barOrWafer 999 100000 true,
       supplierKind := .producerOrTransformer, buyerIsTaxablePerson := some true,
@@ -2254,7 +2254,7 @@ theorem gold_div07_and_div08_gold_coin_notice_date_raw325_and_intermediary_confl
     evalGoldIntermediaryOption .underPara5 = .blocked (.conflict BlockId.art313Clause6 BlockId.art313Clause7) := by
   decide +kernel
 
-theorem gold_div09_oss_ioss_farmers_deferral_and_leap_day :
+theorem div09_oss_ioss_farmers_deferral_and_leap_day :
     let rate50034 : BnrRate := { ron4 := 50034, pos := by omega }
     let iossJan2028 : IossFacts := {
       paymentAcceptedDate := { year := 2028, month := 1, day := 15 },
@@ -2290,7 +2290,7 @@ theorem gold_div09_oss_ioss_farmers_deferral_and_leap_day :
     evalArt315s4Eur150InRonBani rate50034 = 75100 := by
   decide +kernel
 
-theorem gold_div10_vat_group_verbatim_norms_delegation :
+theorem div10_vat_group_verbatim_norms_delegation :
     let grp : VatGroupFacts := {
       formationDate := { year := 2026, month := 1, day := 1 },
       membersEstablishedInRO := [some true, some true],
@@ -2309,7 +2309,7 @@ theorem gold_div10_vat_group_verbatim_norms_delegation :
     evalVatGroupNormEffect .jointAndSeveralLiability = .blocked (.unresolvedRef BlockId.art269DelegatedToNorms) := by
   decide +kernel
 
-theorem gold_div11_and_div12_art305_art300_15_prorata_and_expired_cap :
+theorem div11_and_div12_art305_art300_15_prorata_and_expired_cap :
     let proRataMove : Art305Facts := {
       eventDate := { year := 2025, month := 12, day := 31 }, asset := .movable5Yr, startYear := 2023,
       initialDeductibleVatBani := 500000, initialDeductedVatBani := 400000,
@@ -2341,7 +2341,7 @@ Proves EVERY single reproducer and positive control from `discussion/audit_lane_
 via `decide +kernel`.
 -/
 
-theorem gold_audit_astra_B1_to_B6_and_D1_to_D11_closed :
+theorem check_B1_to_B6_and_D1_to_D11_closed :
     -- B1 (Art. 311(3)): Paris HO + Bucharest FE — Paris supplying -> outside RO; unknown -> missing; Bucharest supplying -> 2,100 VAT
     let tomsB1Base : TomsFacts := {
       supplyDate := { year := 2026, month := 3, day := 10 }, intermediaryUnder286_4e := some false,
@@ -2578,7 +2578,7 @@ Proves ALL 6 V2 recheck follow-ups (2 blockers + 4 Lane-F bugs) and their positi
 via `decide +kernel`.
 -/
 
-theorem gold_audit_astra_v2_recheck_closed :
+theorem case2_recheck_closed :
     -- V2 Blocker 1 (B2 follow-up, Art. 294(1)(a)): RO Art. 316 supplier dispatches 325‰ raw gold to Switzerland
     let goldSwissBase : InvestmentGoldFacts := {
       supplyDate := { year := 2027, month := 1, day := 1 }, item := .rawOrSemiFinishedGold 325,
@@ -2683,7 +2683,7 @@ theorem gold_audit_astra_v2_recheck_closed :
 Proves ALL 4 V3 remaining bugs and their positive/negative controls via `decide +kernel`.
 -/
 
-theorem gold_audit_astra_v3_recheck_closed :
+theorem case3_recheck_closed :
     -- V3 Bug 3: Expired 5-yr movable asset (2022 -> sold 2027-12-31, undeducted 50,000) with cap = some (-1) vs none vs some 10000
     let art305ExpiredBase : Art305Facts := {
       eventDate := { year := 2027, month := 12, day := 31 }, asset := .movable5Yr, startYear := 2022,
@@ -2734,7 +2734,7 @@ Proves ALL 7 Tier 2 Lane-F findings (`discussion/audit_tier2_fgik_astra63.md`) a
 controls via `decide +kernel`.
 -/
 
-theorem gold_audit_tier2_fgik_F1_to_F7_closed :
+theorem fgik_F1_to_F7_closed :
     -- F1 (`Art. 312(3)(c)`, `OG 22/2025`): gated strictly on 2025-09-01
     let art3c (d : Core.Date) : Art312Facts := {
       supplyDate := d, category := .workOfArt, acquisition := .artFromOtherTaxablePerson,

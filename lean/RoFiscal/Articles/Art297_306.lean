@@ -139,7 +139,7 @@ def art297_306_cites : List Cite := [
   { art := 30600, para := 200, textSha := 0xd05004f25db8e957b7b49c37cd3dfc4de87dc8d8202916e6fd2bc1f32abb7095 }  -- fiscal_code:306(2)
 ]
 
-theorem art297_306_gold_cites_fresh :
+theorem art297_306_cites_fresh :
     art297_306_cites.length = 43 ∧
     art297_306_cites.all (citeFresh RoFiscal.Generated.CF.T08.tree) = true := by
   decide +kernel

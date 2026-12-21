@@ -34,7 +34,7 @@ private def citeMatchesT02 (c : Cite) : Bool :=
         | none => false
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
-theorem art32_gold_cites_fresh :
+theorem art32_cites_fresh :
     art32_cites.all citeMatchesT02 = true := by
   decide +kernel
 

@@ -2240,7 +2240,7 @@ def canBypassAppealAfter6MonthsVerdict (filingDate : Core.Date)
 
 /-- Provenance theorem: pins `Legea nr. 207/2015` against `RoFiscal.Corpus.BatchCProvenance`, `CpfBridge`,
     and verifies all 72 article SHA-256 digests are non-zero, pairwise unique, and match `CpfBridge` on Arts. 75 & 174. -/
-theorem cpf_gold_provenance_verified :
+theorem cpf_provenance_verified :
     (findBatchCLawPin "legea_207_2015_cpf").map (fun p => (p.rawSha256, p.keyExtractSha256)) =
       some (cpfBatchCRawSha256, cpfBatchCKeyExtractSha256) ∧
     cpfLatestAmendmentDay = cpfConsolidatedDay ∧
@@ -2276,7 +2276,7 @@ theorem art92_natural_person_never_inactive (f : InactivityDeclarationFacts)
 
 /-- Universal theorem (`Art. 92(1^1)`): an entity in simplified insolvency, bankruptcy, or dissolution
     cannot be declared inactive on any `Art. 92(1)` ground other than `lit. a)`. -/
-theorem art92_insolvency_only_lit_a_for_alin1 (f : InactivityDeclarationFacts)
+theorem art92_insolvency_only_lit_a_for_para1 (f : InactivityDeclarationFacts)
     (hIns : f.insolvencyStatus = .simplifiedInsolvency ∨
             f.insolvencyStatus = .bankruptcy ∨
             f.insolvencyStatus = .dissolutionDecided)
@@ -3291,14 +3291,14 @@ theorem art278_2_guarantee_nonneg (subj : Art278SuspensionSubject) :
                   · exact Rat.add_nonneg (by decide +kernel)
                       (Rat.mul_nonneg (Rat.intCast_le_intCast.mpr (by grind)) (by decide +kernel))
 
-private theorem art278_tier1_le_100k {v : Bani} (h2 : v ≤ 1000000) :
+private theorem art278_bracket1_le_100k {v : Bani} (h2 : v ≤ 1000000) :
     (v : Rat) * ((10 : Rat) / 100) ≤ (100000 : Rat) := by
   have hv : (v : Rat) ≤ ((1000000 : Int) : Rat) := Rat.intCast_le_intCast.mpr h2
   have hm := Rat.mul_le_mul_of_nonneg_right hv (by decide +kernel : (0 : Rat) ≤ (10 : Rat) / 100)
   have hc : ((1000000 : Int) : Rat) * ((10 : Rat) / 100) = (100000 : Rat) := by decide +kernel
   rw [hc] at hm; exact hm
 
-private theorem art278_tier2_bounds {v : Bani} (hlo : ¬(v ≤ 1000000)) (hhi : v ≤ 10000000) :
+private theorem art278_bracket2_bounds {v : Bani} (hlo : ¬(v ≤ 1000000)) (hhi : v ≤ 10000000) :
     (100000 : Rat) ≤ (100000 : Rat) + ((v - 1000000 : Int) : Rat) * ((5 : Rat) / 100) ∧
     (100000 : Rat) + ((v - 1000000 : Int) : Rat) * ((5 : Rat) / 100) ≤ (550000 : Rat) := by
   have hr : (0 : Rat) ≤ (5 : Rat) / 100 := by decide +kernel
@@ -3313,7 +3313,7 @@ private theorem art278_tier2_bounds {v : Bani} (hlo : ¬(v ≤ 1000000)) (hhi : 
       decide +kernel
     rw [hc] at hadd; exact hadd
 
-private theorem art278_tier3_bounds {v : Bani} (hlo : ¬(v ≤ 10000000)) (hhi : v ≤ 100000000) :
+private theorem art278_bracket3_bounds {v : Bani} (hlo : ¬(v ≤ 10000000)) (hhi : v ≤ 100000000) :
     (550000 : Rat) ≤ (550000 : Rat) + ((v - 10000000 : Int) : Rat) * ((1 : Rat) / 100) ∧
     (550000 : Rat) + ((v - 10000000 : Int) : Rat) * ((1 : Rat) / 100) ≤ (1450000 : Rat) := by
   have hr : (0 : Rat) ≤ (1 : Rat) / 100 := by decide +kernel
@@ -3328,7 +3328,7 @@ private theorem art278_tier3_bounds {v : Bani} (hlo : ¬(v ≤ 10000000)) (hhi :
       decide +kernel
     rw [hc] at hadd; exact hadd
 
-private theorem art278_tier4_lower {v : Bani} (hlo : ¬(v ≤ 100000000)) :
+private theorem art278_bracket4_lower {v : Bani} (hlo : ¬(v ≤ 100000000)) :
     (1450000 : Rat) ≤ (1450000 : Rat) + ((v - 100000000 : Int) : Rat) * ((1 : Rat) / 1000) := by
   have hm := Rat.mul_nonneg (Rat.intCast_le_intCast.mpr (by grind : 0 ≤ v - 100000000))
     (by decide +kernel : (0 : Rat) ≤ (1 : Rat) / 1000)
@@ -3352,15 +3352,15 @@ theorem art278_2_guarantee_monotone (v1 v2 : Bani) (hle : v1 ≤ v2) :
           split
           · exact Rat.mul_le_mul_of_nonneg_right (Rat.intCast_le_intCast.mpr hle) (by decide +kernel)
           · next h2_1 =>
-              have hA := art278_tier1_le_100k h1_1
+              have hA := art278_bracket1_le_100k h1_1
               split
-              · next h2_2 => exact Rat.le_trans hA (art278_tier2_bounds h2_1 h2_2).1
+              · next h2_2 => exact Rat.le_trans hA (art278_bracket2_bounds h2_1 h2_2).1
               · next h2_2 =>
                   split
                   · next h2_3 =>
-                      exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_tier3_bounds h2_2 h2_3).1)
+                      exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_bracket3_bounds h2_2 h2_3).1)
                   · next h2_3 =>
-                      exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_tier4_lower h2_3))
+                      exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_bracket4_lower h2_3))
       · next h1_1 =>
           have h2_1 : ¬(v2 ≤ 1000000) := by grind
           simp only [h2_1, ↓reduceIte]
@@ -3370,10 +3370,10 @@ theorem art278_2_guarantee_monotone (v1 v2 : Bani) (hle : v1 ≤ v2) :
               · exact Rat.add_le_add_left.mpr (Rat.mul_le_mul_of_nonneg_right
                   (Rat.intCast_le_intCast.mpr (by grind)) (by decide +kernel))
               · next h2_2 =>
-                  have hA := (art278_tier2_bounds h1_1 h1_2).2
+                  have hA := (art278_bracket2_bounds h1_1 h1_2).2
                   split
-                  · next h2_3 => exact Rat.le_trans hA (art278_tier3_bounds h2_2 h2_3).1
-                  · next h2_3 => exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_tier4_lower h2_3))
+                  · next h2_3 => exact Rat.le_trans hA (art278_bracket3_bounds h2_2 h2_3).1
+                  · next h2_3 => exact Rat.le_trans hA (Rat.le_trans (by decide +kernel) (art278_bracket4_lower h2_3))
           · next h1_2 =>
               have h2_2 : ¬(v2 ≤ 10000000) := by grind
               simp only [h2_2, ↓reduceIte]
@@ -3382,7 +3382,7 @@ theorem art278_2_guarantee_monotone (v1 v2 : Bani) (hle : v1 ≤ v2) :
                   split
                   · exact Rat.add_le_add_left.mpr (Rat.mul_le_mul_of_nonneg_right
                       (Rat.intCast_le_intCast.mpr (by grind)) (by decide +kernel))
-                  · next h2_3 => exact Rat.le_trans (art278_tier3_bounds h1_2 h1_3).2 (art278_tier4_lower h2_3)
+                  · next h2_3 => exact Rat.le_trans (art278_bracket3_bounds h1_2 h1_3).2 (art278_bracket4_lower h2_3)
               · next h1_3 =>
                   have h2_3 : ¬(v2 ≤ 100000000) := by grind
                   simp only [h2_3, ↓reduceIte]
@@ -3416,7 +3416,7 @@ theorem art278_2_guarantee_le_10pct (v : Bani) (hv : 0 ≤ v) :
 /-- Regression 1 (`Div 1, 2, 3` — `Art. 92`): natural person excluded, `Art. 92(1^1)` strictly scoped to
     `alin. (1)`, `Art. 92(8)` requires request & actual filings, and `Art. 92(4^1)-(4^3)` handles late
     reactivation, criminal referral, and Trade Register temporary inactivity. -/
-theorem reg_div01_02_03_art92 :
+theorem div01_02_03_art92 :
     -- Div 1: natural person always false; bankrupt PJ on Art. 92(1^2)(a) is true (verbatim alin. (1) scope)
     canDeclareInactiveVerdict
       { entityForm := .naturalPerson, insolvencyStatus := .activeOrdinary,
@@ -3469,7 +3469,7 @@ theorem reg_div01_02_03_art92 :
 
 /-- Regression 2 (`Div 4, 5` — `Arts. 121^1, 122, 126, 149`): fixed 15-free-day notice (`2026-03-02 -> 2026-03-18`),
     inverted-date blocker, double-duration termination (`360/180/90`), and documentary check workflow. -/
-theorem reg_div04_05_inspection_and_doccheck :
+theorem div04_05_inspection_and_doccheck :
     -- Div 4: 2026-03-02 + 15 free days -> earliest start 2026-03-18 (NOT 2026-03-19!)
     inspectionEarliestStartVerdict .medium (ymd 2026 3 2) false none = .value (ymd 2026 3 18) ∧
     evalInspectionNoticeCompliantVerdict .medium (ymd 2026 3 2) (ymd 2026 3 17) false none = .value false ∧
@@ -3501,7 +3501,7 @@ theorem reg_div04_05_inspection_and_doccheck :
 
 /-- Regression 3 (`Div 6, 7, 8, 9, 10` — Classic Rescheduling): exact-50% gap, month-49 gap, prior encumbrances,
     `0` rejected vs `> 60` capped, sliced Art. 181 revocation carve-out, and verbatim maintenance rules. -/
-theorem reg_div06_07_08_09_10_classic_rescheduling :
+theorem div06_07_08_09_10_classic_rescheduling :
     -- Div 6: exact 50% insufficient guarantee blocks
     classicMaxMonthsVerdict (.insufficient 500000 1000000) = .blocked gapArt186_4ExactlyHalf ∧
     classicMaxMonthsVerdict (.insufficient 499999 1000000) = .value 6 ∧
@@ -3552,7 +3552,7 @@ theorem reg_div06_07_08_09_10_classic_rescheduling :
 
 /-- Regression 4 (`Div 8, 11, 12` — Simplified Rescheduling): capped certified public receivables grant,
     association 12-month seniority enforcement, `requestedMonths = 0` rejection & `> 12` cap, and `Legea 170/2026`. -/
-theorem reg_div11_12_simplified_rescheduling :
+theorem div11_12_simplified_rescheduling :
     let cleanLine (amt : Nat) : SimplifiedDebtLine :=
       ⟨amt, false, false, false, false, false, false⟩
     let base : SimplifiedApplicationFacts :=
@@ -3586,7 +3586,7 @@ theorem reg_div11_12_simplified_rescheduling :
 /-- Regression 5 (`Div 13, 14, 15, 16` — `Art. 165`, Forced Execution & Appeals): multi-context waterfall,
     `Art. 230^1` mediation lifecycle, `Art. 235(1)` zero-debt + 6-month calendar check, and `Art. 270` invalid-date
     & pre-communication rejection + `Art. 278(2),(5)`. -/
-theorem reg_div13_14_15_16_execution_and_appeals :
+theorem div13_14_15_16_execution_and_appeals :
     -- Div 13: Art. 165 local property owner fine outranks principal
     vmap (·.entries) (evalAllocatePaymentArt165Verdict .localPropertyOwner .separateAccount false false .none 50000 [
       { id := 1, budgetId := 1, taxTypeId := 10, origin := .selfDeclaredOrOrdinary, kind := .principalDue,
@@ -3632,7 +3632,7 @@ theorem reg_div13_14_15_16_execution_and_appeals :
 
 /-- Comprehensive Wave 3 V1 audit-closure theorem proving EVERY SINGLE ONE of findings `J01–J18`
     from `discussion/audit_lane_j_astra.md` yields its exact statutory outcome (`decide +kernel`). -/
-theorem gold_audit_astra_J01_to_J18_closed :
+theorem check_J01_to_J18_closed :
     let mkInact (d : Day) : InactivityDeclarationFacts :=
       ⟨.legalPerson, .activeOrdinary, .noRoOrTreasuryPaymentAccount, true, d, none, false⟩
     let small : TaxpayerInspectionProfile := ⟨.other, false, false⟩
@@ -3783,7 +3783,7 @@ theorem gold_audit_astra_J01_to_J18_closed :
 
 /-- Comprehensive Wave 3 V2 recheck-closure theorem proving EVERY SINGLE ONE of findings `R01–R13`
     from `discussion/recheck_lane_j_astra.md` now yields its exact statutory outcome (`decide +kernel`). -/
-theorem gold_audit_astra_R01_to_R13_closed :
+theorem check_R01_to_R13_closed :
     let legacyNonCo (evalD : Day) (taxDebt otherClaim : Option Bool) : Art92DissolutionFacts :=
       ⟨⟨2023, 12, 1⟩, evalD, none, false, none, .unknown, taxDebt, otherClaim, some false⟩
     let cleanLine (amt : Nat) : SimplifiedDebtLine :=
@@ -3889,7 +3889,7 @@ theorem gold_audit_astra_R01_to_R13_closed :
 
 /-- Comprehensive Wave 3 V3 recheck-closure theorem proving EVERY SINGLE ONE of findings `S01–S05`
     from `discussion/recheck_lane_j_astra_v3.md` now yields its exact statutory outcome (`decide +kernel`). -/
-theorem gold_audit_astra_S01_to_S05_closed :
+theorem check_S01_to_S05_closed :
     let jan14 (ordinary recovery : Nat) : SimplifiedApplicationFacts :=
       { filedOn := ⟨2026, 1, 14⟩, resolutionDay := ymd 2026 1 14,
         debtorKind := .legalPerson,
@@ -3958,7 +3958,7 @@ theorem gold_audit_astra_S01_to_S05_closed :
 
 /-- Comprehensive Wave 3 V4 recheck-closure theorem proving EVERY SINGLE ONE of findings `T01–T05`
     from `discussion/recheck_lane_j_astra_v4.md` now yields its exact statutory outcome (`decide +kernel`). -/
-theorem gold_audit_astra_T01_to_T05_closed :
+theorem check_T01_to_T05_closed :
     let mkSimpLines (filed : Core.Date) (ls : List SimplifiedDebtLine) : SimplifiedApplicationFacts :=
       { filedOn := filed, resolutionDay := filed.serial,
         debtorKind := .legalPerson, debtLines := ls,
@@ -4047,7 +4047,7 @@ theorem gold_audit_astra_T01_to_T05_closed :
 
 /-- Comprehensive Wave 3 V5 recheck-closure theorem proving EVERY SINGLE ONE of findings `U01–U07`
     plus the `Art. 163` provenance pin from `discussion/recheck_lane_j_astra63_v5.md` (`decide +kernel`). -/
-theorem gold_audit_astra63_U01_to_U07_closed :
+theorem check_U01_to_U07_closed :
     let summary (r : AllocationResult) : List (Nat × Nat) × Nat :=
       (r.entries.map (fun e => (e.obligationId, e.paidBani)), r.unallocatedBani)
     let aDue : FiscalObligation := ⟨1, 1, 7, .selfDeclaredOrOrdinary, .principalDue, 10, 100⟩

@@ -995,7 +995,7 @@ theorem art46_1_4_2_exact_rat_delta_nonneg_bases
   simp [evalArt46s1BankTurnoverDeclarationAndH1Rectification, hlo, hhi, hd, hnot1, hnot2, hcov]
 
 /-- Kernel-checked concrete regressions covering core rules and every astra-1 review counterexample. -/
-theorem art46s1_57_regressions :
+theorem art46s1_57_checks :
     -- 1. Art. 46^1(3): Q4 2025 due 2026-03-25; modified FY rejected per Law 82/1991 Art. 27(3)-(4) (ModBefore/ModFar)
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000)⟩ =

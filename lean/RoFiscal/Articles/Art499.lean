@@ -1019,13 +1019,13 @@ theorem art499_two_instalments_sum_exact (t : Rat) :
 
 /-- **U2 (`Art. 499(4^1)`)**: Universal 10% bonificatie conservation — discount plus net payable equals
     the assessed tax `t` for every rational `t`. -/
-theorem art499_bonificatie_conservation (t : Rat) :
+theorem art499_bonus_conservation (t : Rat) :
     t * rateArt499Bonus + (t - t * rateArt499Bonus) = t := by
   rw [Rat.add_comm, Rat.sub_add_cancel]
 
 /-- **U3 (`Art. 499(4^2)`)**: Universal recalculation commutativity — applying the 10% bonificatie to
     the cessation-prorated tax yields the exact same discount as prorating the annual 10% discount. -/
-theorem art499_cessation_bonificatie_commutes (annualTax : Rat) (activeDays : Int) :
+theorem art499_cessation_bonus_commutes (annualTax : Rat) (activeDays : Int) :
     (annualTax * ((activeDays : Rat) / 365)) * rateArt499Bonus =
     (annualTax * rateArt499Bonus) * ((activeDays : Rat) / 365) := by
   rw [Rat.mul_assoc, Rat.mul_comm ((activeDays : Rat) / 365) rateArt499Bonus, ← Rat.mul_assoc]
@@ -1061,7 +1061,7 @@ theorem art499_in_scope_always_state_budget_and_anaf
     - Dec 2026 FY new entity (reg Dec 2, 2026): `2027-12-25` -> `2027-12-21`
     - Cessation on Dec 22 for either Aug 2025 or Aug 2026 requires a rectifying declaration (`true`),
       while May 26 / May 27, 2025 cessation control switches `false` -> `true`. -/
-theorem art499_dec25_cpf155_and_rectification_regressions :
+theorem art499_dec25_cpf155_and_rectification_checks :
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2025
         (.modifiedFiscalYear 8 (some true) (some true) (some false) .alreadyActiveFromPriorYear)
         .ongoing 3650 .noEarlySettlement .surfaceStatutoryAmbiguity with
@@ -1111,7 +1111,7 @@ theorem art499_dec25_cpf155_and_rectification_regressions :
     - Comm 2025-07-18 -> `lateNoticeElectionValidityUnsettledArt16_5` and schedule blocks `disputed 16501`.
     - Mismatched basis (Oct 2 for July 1 reg), notice before registration (July 3 for Oct 1 reg), and notice after
       cessation (Apr 2026 after Sept 11, 2025) are all rejected as `conflict 49921 165`. -/
-theorem art499_art16_5_notice_and_existence_regressions :
+theorem art499_art16_5_notice_and_existence_checks :
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2025
         (.modifiedFiscalYear 7 (some true) (some true) (some false)
           (.electedThisYear (ymd 2025 7 1) (some (ymd 2025 7 17))))
@@ -1147,7 +1147,7 @@ theorem art499_art16_5_notice_and_existence_regressions :
     - June 4, 2026 reg with `earlySettlement = unknown` -> decisive `2,110` due `2027-01-25` (NOT blocked on 49941).
     - Dec 3, 2026 reg with Feb 1/2, 2026 acts -> `blocked (conflict 49941 4981)`.
     - Exempt public institution with missing modified-FY elections -> immediately out of scope (NOT blocked on 49921). -/
-theorem art499_new_entity_and_exempt_short_circuit_regressions :
+theorem art499_new_entity_and_exempt_short_circuit_checks :
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2025 .calendarYear
         (.newEntity (ymd 2025 12 3)) 3650 .noEarlySettlement .surfaceStatutoryAmbiguity with
      | .value r => r.assessedTaxLei == 0 &&
@@ -1177,7 +1177,7 @@ theorem art499_new_entity_and_exempt_short_circuit_regressions :
     - Cease Sat May 23, 2026 + declare/pay Mon May 25, 2026 -> NOT qualified (`0` discount, `1,430`), whereas Fri May 22 -> `143` discount, `1,287` revised net liability.
     - Genuine May 22 settlement + June 30, 2026 cessation -> `1,810` gross, `181` discount, `1,629` revised net liability, `3,285` prior annual net, `1,656` indicative excess.
     - Apr 1, 2026 reg (obs Apr 30): pay Apr 29 + file May 4 -> `paymentBeforeObservation`; file Apr 29 + pay May 4 -> `declarationBeforeObservation`; both deadlines (`2026-05-25` & `2027-01-25`) preserved. -/
-theorem art499_cessation_chronology_and_pre_obs_trigger_regressions :
+theorem art499_cessation_chronology_and_pre_obs_trigger_checks :
     (match evalArt499EarlyPaymentBonus 2026 1 (.ceasing (ymd 2026 5 23)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) (some (ymd 2026 5 25)) (some true))
         .surfaceStatutoryAmbiguity with
@@ -1245,7 +1245,7 @@ theorem art499_all_24_starts_2025_2026_schedule_verified :
       Mar 1 reg -> `3,060` due `2027-01-25`, Mar 31 cess -> `900` due `2026-03-31`, and explicit false + `none` companion resolves immediately.
     - Conclusive partial (`paidFull = false`, no payment date) and late (`decl = May 26` alone or `pay = May 26` alone)
       resolve immediately without blocking on 49941, while `decl = May 21`, `paidFull = true`, `pay = none` still blocks on 49941. -/
-theorem art499_final_approval_regressions :
+theorem art499_final_approval_checks :
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear
         (.newEntity (ymd 2026 4 1)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) (some (ymd 2026 5 25)) (some true))
@@ -1306,7 +1306,7 @@ theorem art499_final_approval_regressions :
       under `requireObservationDateFirst` resolves immediately (`0` discount, `2,750` due `2027-01-25`, `preObservationTrigger = none`).
     - Apr 27 under `allowPreObservationPayment` and `surfaceStatutoryAmbiguity` still asks when `pay = none`, and
       with `pay = May 25` earns `249` (`2,241` net) or surfaces `2,241` vs `2,490` respectively. -/
-theorem art499_strict_policy_definite_denial_regressions :
+theorem art499_strict_policy_definite_denial_checks :
     (match evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .requireObservationDateFirst,
       evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear

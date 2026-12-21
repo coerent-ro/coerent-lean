@@ -1417,7 +1417,7 @@ theorem art42s5_4_1_notional_tax_never_owed_or_transmitted
 
 /-- Art. 42^8(3)-(4): statutory dissolution or Art. 32/33 reorganization NEVER triggers recalculation
     and ALWAYS requires both responsible-entity notification and mandatory tax inspection (even after 5 years). -/
-theorem art42s8_3_4_dissolution_or_reorg_exempt_and_inspected
+theorem art42s8_3_4_dissolution_or_reorganization_exempt_and_inspected
     (f : Art42s8ExitFacts)
     (hScen : f.exitScenario = .statutoryDissolutionExceptionArt42s8_3_b ∨ f.exitScenario = .reorganizationArt32Or33ExceptionArt42s8_3_c)
     (hNoP : f.retainedParticipationPctAfterSale = none)
@@ -1442,7 +1442,7 @@ theorem art42s10_outside_membership_period_no_joint_liability
   simp [art42s6_9_10Outcome, hChk, hYr, hNoPrior, hNoCpi, hOut]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators + all 6 review findings. -/
-theorem art42s1_42s11_concrete_regressions :
+theorem art42s1_42s11_concrete_checks :
     -- 1. Art. 42^3(1)-(2): 5-year lock-in starting 2026-01-01, filed 2025-11-01 -> lock-in ends 2030, continuous not pre-certified
     let form := art42s2_42s3Outcome {
       lifecycleMode := .initialFormationArt42s3_1_2
@@ -1609,7 +1609,7 @@ theorem art42s1_42s11_concrete_regressions :
 /-- Concrete kernel-verified regressions closing the final F1 (Q1 16% profit, Art. 45(8), Art. 41(7)/(10),
     modified FY quarters & CPF 155(2) Dec 21), F4 (HoldLow5/6 inspection after year 5), and F5 (PreCap 2023,
     FifoEmpty, PrevOver/ScalarOver) review items. -/
-theorem art42s1_42s11_final_f1_f4_f5_regressions :
+theorem art42s1_42s11_final_f1_f4_f5_checks :
     let mkAdv (yr : Nat) (pk : Option Art42s9FiscalPeriodKind) (endD : Option Day) (q : Art42s9Quarter)
         (oug : Option Bool) (prior cpi prof : Option Rat) :=
       art42s6_9_10Outcome {

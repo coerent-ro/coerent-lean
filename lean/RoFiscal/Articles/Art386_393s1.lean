@@ -1154,7 +1154,7 @@ theorem art391_7_risk_threshold_boundaries :
     - `Art. 391(9)`: 36-month high-risk cessation.
     - `Art. 393(1^1)`: mandatory 3-calendar-day high-risk revocation takes precedence over
       standard/surrender grounds; a proposal of `2026-06-03` rolls `2026-06-07 -> 2026-06-08`. -/
-theorem art386_393s1_boundary_regressions :
+theorem art386_393s1_boundary_checks :
     let iss36m := evalArt389And390ImporterIssuanceAmendmentAndRefusal {
       operationKind := .initialIssuanceArt389_1_4
       completeDossierSubmittedDay := some (ymd 2026 6 16)

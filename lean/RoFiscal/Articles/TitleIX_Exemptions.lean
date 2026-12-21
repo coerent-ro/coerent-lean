@@ -160,7 +160,7 @@ private def paraRepealedInT10 (art para : Desig) : Bool :=
 
 /-- Exact structural count of `titleIX_exemptions_cites`: 83 live `T10.tree` nodes
     (all 51 core active Lane I manifest nodes + 32 supporting Title IX nodes). -/
-theorem titleIX_exemptions_gold_cites_count :
+theorem titleIX_exemptions_cites_count :
     titleIX_exemptions_cites.length = 83 ∧
     51 ≤ titleIX_exemptions_cites.length ∧
     uniqueCiteKeys (titleIX_exemptions_cites.map (fun c => (c.art, c.para))) = true := by
@@ -168,20 +168,20 @@ theorem titleIX_exemptions_gold_cites_count :
 
 /-- Legislative CI freshness proof: EVERY ONE of the 83 pinned Gold citations is live, unrepealed,
     and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T10.tree`. -/
-theorem titleIX_exemptions_gold_cites_fresh :
+theorem titleIX_exemptions_cites_fresh :
     titleIX_exemptions_cites.all
       (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree) = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit (`^^^ 1`) in ANY pinned SHA-256 digest fails `citeFresh`. -/
-theorem titleIX_exemptions_gold_cites_catches_mutation :
+theorem titleIX_exemptions_cites_catches_mutation :
     titleIX_exemptions_cites.all
       (fun c => !RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree
                   { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 
 /-- All 17 repealed paragraphs across Lane I (`Arts. 456, 464, 469, 494`) are confirmed repealed in `T10.tree`. -/
-theorem titleIX_exemptions_gold_repealed_sentinels :
+theorem titleIX_exemptions_repealed_sentinels :
     paraRepealedInT10 45600 201 = true ∧ paraRepealedInT10 45600 202 = true ∧
     paraRepealedInT10 45600 203 = true ∧ paraRepealedInT10 45600 301 = true ∧
     paraRepealedInT10 45600 600 = true ∧ paraRepealedInT10 45600 601 = true ∧
@@ -195,7 +195,7 @@ theorem titleIX_exemptions_gold_repealed_sentinels :
 
 /-- All 5 external 2026 supplemental acts & binding ICCJ decisions are cryptographically pinned in
     `RoFiscal.Corpus.BatchCProvenance`. -/
-theorem titleIX_exemptions_gold_batchC_pins :
+theorem titleIX_exemptions_batchC_pins :
     (findBatchCSuppActPin "oug_9_2026").map (fun p => (p.docId, p.rawSha256)) =
       some ("307948", 0x2c7bb638a138061f9f47433d67012d79321fa8655b5dbee2c86177cfb96c0f96) ∧
     (findBatchCSuppActPin "oug_17_2026").map (fun p => (p.docId, p.rawSha256)) =
@@ -1920,7 +1920,7 @@ private def mkCouncilGrant (taxYear : Nat) (rate spend priorRev : Rat)
     Missing-fact blocking + disqualifier short-circuit, historical Art. 464(2)(m) reference to 456(2)(t),
     spouse-only `0`-share rejection, `Art. 489^1(4)` Apuseni/Delta 5%-cap exemption,
     and the 2026 assessment limit under Art. 489^1(1). -/
-theorem reg_div01_to_div05 :
+theorem div01_to_div05 :
     -- DIV-01: unknown representative care blocks; ≥ 2000 cmc short-circuits to 1 (no discount)
     evalDisabilityPointInTime testDateYearStart (.legalRepresentative .severe none)
       (.vehicle (some true) (some (some 1)) 1 (some 1600)) (.previouslyExempt (some true)) =
@@ -1983,7 +1983,7 @@ theorem reg_div01_to_div05 :
     Both point-in-time & annual proration for disability first claims, Apuseni/Delta ownership + area carve-out,
     `Art. 457(6^1)–(6^2)` pre-2026 guard & Jan 1 renovation cutoff, `ÎCCJ HP 67/2026` strict guard & dispatcher,
     `ÎCCJ HP 94/2026` `inOwnName` + 7 titleholders filter, `cmc = 0` guard, & `Art. 470(3)–(3^1)`. -/
-theorem reg_div06_to_div11 :
+theorem div06_to_div11 :
     -- DIV-06: first-claim disability filed March 2026: 1 in March, 1/2 in April, 5/8 annualized (9/12 * 1/2 off)
     evalDisabilityPointInTime testDateQuarterOneEnd (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
@@ -2045,7 +2045,7 @@ theorem reg_div06_to_div11 :
     `Art. 493` 20 refs + HCL-indexed payable band, `Art. 494(12)` 15-working-day counter, `Art. 494` 11-bucket
     Bucharest 60/40 split, `Legea 168/2020` `d/e` building-only & `456(1)(a)` vs `464(1)(a)` counterparty rule,
     `464(1)(h)` flood disjunction, `456(1)(r)` tenure check, & `Arts. 495–495^2` + 2026 regularization. -/
-theorem reg_div12_to_div20 :
+theorem div12_to_div20 :
     -- DIV-12: 2025 60% additional quota blocked (>50%); 2026 100% allowed; 1-yr unworked +500% blocked conflict
     evalArt489SurchargedTax 2025 1000 false true true (60 / 100) .none 0 = .blocked (.conflict 4891 4892) ∧
     evalArt489SurchargedTax 2026 1000 false true true 1 .none 0 = .value 2000 ∧
@@ -2109,7 +2109,7 @@ theorem reg_div12_to_div20 :
       validates `AreaCarveOut` geometry (`totalArea > 0`), and returns `.value 0` when `excludedArea = 0`.
     - `BUG-2`: `Art. 464(1)(e)` mirrors `Art. 456(1)(e)`'s short-circuit for accredited schools with
       zero non-exempt economic area when nursery status is unknown (`none`). -/
-theorem gold_audit_opus_BUG1_BUG2_closed :
+theorem check_BUG1_BUG2_closed :
     -- BUG-1 Opus reproducer & mixed-area contradiction
     evalBuildingMandatory456_1 (.a_stateOrUatDomain (some true) ⟨100, 100⟩ (some true)) =
       .blocked (.conflict 45601 45601) ∧
@@ -2137,7 +2137,7 @@ theorem gold_audit_opus_BUG1_BUG2_closed :
 
 /-- Tier 2 F/G/I/K Adversarial Audit Closure (`I1`, `I2`, `I4`) + `t65 BUG-12` (`OUG 9/2026 Art. VIII`)
     verified via `decide +kernel` with positive and negative controls. -/
-theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
+theorem fgik_I1_I2_I4_and_BUG12_closed :
     let hcl2026 : LocalCouncilGrant := {
       hclAdopted := some true, adoptionDate := some ⟨2025, 12, 15⟩,
       firstApplicableYear := 2026, grantDurationYears := 2, taxYear := 2026, reductionRate := 1,

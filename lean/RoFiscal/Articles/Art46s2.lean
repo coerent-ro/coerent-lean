@@ -50,7 +50,7 @@ private def art46s2_cites : List Cite := [
   { art := 4602, para := 2200, textSha := 0x09a0d0dc419ac119abdc463fb348af7dff6c441774007fd9ed1b965213c05a5b }  -- Art. 46^2(22)
 ]
 
-theorem art46s2_gold_cites_fresh :
+theorem art46s2_cites_fresh :
     art46s2_cites.all (citeFresh RoFiscal.Generated.CF.T03.tree) = true ∧
     art46s2_cites.length = 28 := by
   decide +kernel
@@ -297,7 +297,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
                   | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment, some true, some true, some false⟩
                   | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs, some true, some true, some false⟩
 
-theorem art46s2_10_mod_fy_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts)
+theorem art46s2_10_mod_fiscal_year_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts)
     (hMod : f.isModifiedFiscalYear = true)
     (hStart : f.fiscalYearStartDay = ymd 2027 1 2)
     (hClose : f.fiscalYearCloseDay = ymd 2028 1 1)
@@ -319,7 +319,7 @@ theorem art46s2_10_mod_fy_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts
       ymd 2028 1 1 = ymd (Core.dayToYmd (ymd 2027 1 2)).1 12 31) := by decide
   simp [hMod, hStart, hClose, hQ, hCess, hExcl, hc1, hc2, hlt1, hlt2, hlt3, hSpan, hy, hNotCal]
 
-theorem art46s2_og3_2024_start_mod_fy_never_enters_art46s2 (f : Art46s2ScopeFacts) (was18s3 : Bool)
+theorem art46s2_og3_2024_start_mod_fiscal_year_never_enters_art46s2 (f : Art46s2ScopeFacts) (was18s3 : Bool)
     (hMod : f.isModifiedFiscalYear = true)
     (hStart : f.fiscalYearStartDay = ymd 2024 7 1)
     (hClose : f.fiscalYearCloseDay = ymd 2025 6 30)

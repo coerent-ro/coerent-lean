@@ -990,7 +990,7 @@ theorem art18_tax_at_least_five_pct_of_revenues
   simp [evalArt15SpecialNonprofitRulesAndArt18NightVenues, hRev]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators. -/
-theorem art13_19_concrete_regressions :
+theorem art13_19_concrete_checks :
     -- 1. Art. 13(2)(l) + Art. 14: local cult unit using income for statutory purposes -> excluded
     let cultEx := evalArt13And14CitTaxpayerAndTerritorialScope {
       entityKind := .localCultUnitArt7Pct48_13_2_l

@@ -135,7 +135,7 @@ theorem equiv_art291_four_tracks_universal (cat : VatSupplyCategory) (d : Day) :
 -/
 
 /-- Both specs pin the identical `2025-09-01` OG 22/2025 commencement day and the identical ECB 2018-01-18 `4.6480` rate. -/
-theorem equiv_sme_dates_and_ecb_rate :
+theorem equiv_small_enterprise_dates_and_ecb_rate :
     roSmallEnterprise395kEffectiveDay = og22InForce ∧
     roSmallEnterprise395kEffectiveDay = ymd 2025 9 1 ∧
     ecbRate2018_01_18_ron4 = ecbRon20180118Recorded.ron4 ∧
@@ -146,7 +146,7 @@ theorem equiv_sme_dates_and_ecb_rate :
     and ALL days `d ≥ 2025-09-01`:
     - SpecB `domesticCapCompliance d (some r)` returns `complies = true` iff SpecA `roSmallEnterpriseCompliesAtRate r.ron4`;
     - SpecB `headroomBani * 100` equals SpecA's exact `10^-4 RON` margin `(euSmallEnterpriseDomesticCapEur * r.ron4 - roSmallEnterpriseThresholdRon * 10000)`. -/
-theorem equiv_domestic_sme_cap_universal (d : Day) (r : EcbRate) (hGe : og22InForce ≤ d) :
+theorem equiv_domestic_small_enterprise_cap_universal (d : Day) (r : EcbRate) (hGe : og22InForce ≤ d) :
     ∃ c : CapCompliance,
       domesticCapCompliance d (some r) = .value c ∧
       (c.complies = true ↔ roSmallEnterpriseCompliesAtRate r.ron4) ∧
@@ -166,7 +166,7 @@ theorem equiv_domestic_sme_cap_universal (d : Day) (r : EcbRate) (hGe : og22InFo
 
 /-- Exact Art. 284(6) boundary witnesses at ECB `4.6480` (80.00 RON headroom), `4.6471` (+3.50 RON), `4.6470` (-5.00 RON),
     and pre-OG-22/2025 `2025-08-31` (`300,000 RON` cap with `95,080 RON` headroom in SpecB). -/
-theorem equiv_sme_80_ron_headroom_and_pre_sep2025_cap :
+theorem equiv_small_enterprise_80_ron_headroom_and_pre_sep2025_cap :
     domesticCapCompliance (ymd 2025 9 1) (some ecbRon20180118Recorded) =
       .value ⟨39500000, 39508000, true, 8000⟩ ∧
     euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 - roSmallEnterpriseThresholdRon * 10000 = 800000 ∧
@@ -186,7 +186,7 @@ theorem equiv_sme_80_ron_headroom_and_pre_sep2025_cap :
 
 /-- Universal cross-border SME equivalence for ALL days `d ≥ 2025-09-01`, ALL four turnovers, and `hasEx : Bool`:
     SpecA `crossBorderSmallEnterpriseVerdict` returns `.value true` iff SpecB `crossBorderSmallEnterprise` returns `.value .eligible`. -/
-theorem equiv_cross_border_sme_universal
+theorem equiv_cross_border_small_enterprise_universal
     (d : Day) (pu cu pr cr : Nat) (hasEx : Bool) (hGe : og22InForce ≤ d) :
     crossBorderSmallEnterpriseVerdict d pu cu pr cr hasEx = .value true ↔
     crossBorderSmallEnterprise (toSpecBCrossBorderClaim d pu cu pr cr hasEx) = .value .eligible := by
@@ -211,7 +211,7 @@ theorem equiv_cross_border_sme_universal
     `+1` cent / `+1` ban over every cap, and `ex = false`:
     - On `2025-08-31` at `395,000 lei`: SpecA blocks (pre-OG-22/2025 ceiling), SpecB rejects against the `300,000 lei` cap;
     - On `2025-09-01`: exact caps pass in BOTH, while `+1` cent/ban over ANY cap or `ex = false` fails in BOTH! -/
-theorem equiv_cross_border_sme_boundaries :
+theorem equiv_cross_border_small_enterprise_boundaries :
     -- 2025-08-31: SpecA blocks, SpecB rejects 395k against 300k cap
     crossBorderSmallEnterpriseVerdict (ymd 2025 8 31) 10000000 10000000 25000000 39500000 true =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
@@ -266,7 +266,7 @@ theorem equiv_municipality_housing_rate_universal
     RoFiscal.Corpus.BatchAProvenance.law161MunicipalityVatEndDay
     transitionalMunicipalityChecks advanceContractCheck decideChecks
     roStandardRateOn vatTransitionDay law141InForce law141HousingEnd law161HousingEnd
-  rw [legea161_in_force_is_aug_7]
+  rw [law161_in_force_is_aug_7]
   by_cases hPreAug : d < ymd 2025 8 1
   · exact ⟨9, ⟨pct 9, .art291_2_m_pt4_2025, []⟩,
       by simp [hNotPreA, hPreAug],
@@ -352,7 +352,7 @@ theorem equiv_residential_housing_boundaries :
     - Refund claims open on `2026-10-01` (`09-30` barred, `10-01` open) in BOTH;
     - First-purchase gate (`some true` eligible, `some false` barred, `none` blocked/missing) and paid-21% gate agree in BOTH;
     - Municipality Art. II(4) gap refund (`hasAdv = true` eligible independent of 600k/first-dwelling; `hasAdv = false` barred) agrees in BOTH! -/
-theorem equiv_legea161_aug1_6_gap_refund :
+theorem equiv_law161_aug1_6_gap_refund :
     let mkIndivRefund (del claim : Day) (paid21 firstInGap : Option Bool) : GapRefundClaim :=
       { sale := toSpecBIndividualSale del true true true
         rateChargedBp := paid21.map (fun b => if b then pct 21 else pct 9)

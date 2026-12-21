@@ -190,7 +190,7 @@ def complianceArticleCites : List ComplianceArticleCite := [
 
 /-- All 9 Batch C primary/companion laws (both `rawSha256` and `keyExtractSha256`) plus `OG 6/2026`
     supplemental act pin are kernel-verified against `RoFiscal.Corpus.BatchCProvenance`. -/
-theorem compliance_gold_provenance_verified :
+theorem compliance_provenance_verified :
     complianceLawIds.all (fun id => (findBatchCLawPin id).isSome) = true ∧
     (findBatchCLawPin "oug_120_2021_efactura").map (fun p => (p.rawSha256, p.keyExtractSha256)) =
       some (0xc2ac75c0febe61e797bc6ee99100ade75d15a7ca848cec3b4c9ed96913d7faf1,
@@ -224,7 +224,7 @@ theorem compliance_gold_provenance_verified :
   decide +kernel
 
 /-- All 45 article/annex SHA-256 digests are non-zero, pairwise-distinct, and linked to pinned Batch C laws. -/
-theorem compliance_gold_article_cites_wellformed :
+theorem compliance_article_cites_wellformed :
     complianceArticleCites.length = 45 ∧
     complianceArticleCites.all (fun c => decide (0 < c.textSha256) && (findBatchCLawPin c.actId).isSome) = true ∧
     uniqueNats (complianceArticleCites.map (·.textSha256)) = true := by
@@ -1918,7 +1918,7 @@ theorem saft_sanction_independent_of_liabilityDay (inp : SaftSanctionFacts) (d1 
   rfl
 
 /-- Universal SAF-T `Stocuri` 30-day statutory floor (`Anexa nr. 4` pct. 10) with `CPF Art. 75` working-day roll. -/
-theorem saft_stocuri_30_day_floor_iff (covered : SaftCoveredPeriod) (req due : Day) (hreq : ymd 2025 1 1 ≤ req) :
+theorem saft_inventory_30_day_floor_iff (covered : SaftCoveredPeriod) (req due : Day) (hreq : ymd 2025 1 1 ≤ req) :
     evalSaftFilingSchedule (.inventory covered (some (req, due))) = .value .inventoryRequestUnderThirtyDays ↔
       due < req + 30 := by
   have hn : ¬ req < coveredFrom := Int.not_lt.mpr hreq
@@ -1965,7 +1965,7 @@ private def baseInvoice (rel : EFacturaRelationship) (d : Day) : EFacturaInvoice
     pre-`2026-01-01` deadline provenance block (`M2`), holiday skips (New Year & Orthodox Easter 2026), 2032 overflow block,
     and 3-stage CNP supplier timeline (`2026-01-20` historical, `2026-02-10` OG 6/2026 outside eff. `2026-02-02` without
     caller flag (`M1`), `2026-06-01` elective, `Art. 10(1^1)` always mandatory). -/
-theorem gold_regressions_div01_div02 :
+theorem checks_div01_div02 :
     -- Div 1: deadlines & guards
     evalEFacturaDeadline (ymd 2024 6 20) (ymd 2024 6 20) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
@@ -1986,7 +1986,7 @@ theorem gold_regressions_div01_div02 :
 /-- Regressions for **Div 3**, **Div 4**, & **Div 5**: farmer & cultural-institute `Legea 88/2026` cutover,
     NGO buyer registry check (`Art. 10^6(6)`), RO-to-RO export mandatory (`Art. 10(1)`), B2G without `placeOfSupplyRo`,
     and `OUG 138/2024` non-receipt simplified invoices. -/
-theorem gold_regressions_div03_div04_div05 :
+theorem checks_div03_div04_div05 :
     let farmer := { ordinaryParty with naturalPersonFarmerArt315_1 := true }
     let cultural := { ordinaryParty with foreignCulturalInstitute := true }
     let ngo := { ordinaryParty with nonprofit := some .associationOrFoundationOg26, vatRegisteredArt316 := false }
@@ -2020,7 +2020,7 @@ theorem gold_regressions_div03_div04_div05 :
 /-- Regressions for **Div 6** & **Div 7**: `Art. 13^2(1)(a),(b)` 15% exact-`Rat` fine with cumulative recording,
     `Art. 10(1^1)` exclusion, `Art. 10^2` enforcement-organ scope & `2024-07-01` guard, `Art. 13^1(2)` B2G 500-1,000 lei,
     `Art. 10^1(4)` separate delivery carve-out, and `Art. 13^3` OG 2/2001 half-minimum facility. -/
-theorem gold_regressions_div06_div07 :
+theorem checks_div06_div07 :
     let inv := baseInvoice .b2bEstablished (ymd 2026 6 1)
     evalEFacturaOffSystemFineBani ⟨inv, .buyerReceivedOutsideSystem false, 10001, false⟩ = .value 0 ∧
     evalEFacturaOffSystemFineBani ⟨inv, .buyerReceivedOutsideSystem true, 10001, false⟩ =
@@ -2050,7 +2050,7 @@ theorem gold_regressions_div06_div07 :
     domestic high-risk, `onRomanianPublicRoads`, intra-day pre-declare cutoff, `Art. 11(5)` guards, the
     `2025-01-01` coverage block, 12-month progressive confiscation `0/15/50/100%` + reset + leap-day anniversary, and
     `2025-12-31` → `2026-01-01` GPS reactivation. -/
-theorem gold_regressions_div08_to_div11 :
+theorem checks_div08_to_div11 :
     let cExact : ETransportConsignmentFacts :=
       { operation := .ica, onRomanianPublicRoads := true, exemption := .none,
         grossGrams := 500000, valueExclVatBani := 1000000 }
@@ -2101,7 +2101,7 @@ theorem gold_regressions_div08_to_div11 :
     reclassification preservation, `CPF Art. 59^1(3)` 5-working-day validation cure (`2026-04-30 → 2026-05-08`),
     quarterly grace end (`Q1 2025 → 2025-06-30`), anti-reset `matchesLiabilityStart` block, and
     `CPF Art. 337^1(3)` correction relief restricted strictly to `.incorrectOrIncomplete` (NOT `.nonFiling`). -/
-theorem gold_regressions_div12_div13_div14 :
+theorem checks_div12_div13_div14 :
     let jan2025 : CivilMonth := ⟨2025, 1, by decide⟩
     let mar2026 : CivilMonth := ⟨2026, 3, by decide⟩
     let tSmall : SaftTaxpayerFacts :=
@@ -2143,7 +2143,7 @@ theorem gold_regressions_div12_div13_div14 :
   decide +kernel
 
 /-- Wave 3 Opus Audit Closure (`B1`, `B2`, `M1`, `M2`): kernel-checked proofs of all 4 Opus reproducers and controls. -/
-theorem gold_audit_opus_B1_B2_M1_M2_closed :
+theorem check_B1_B2_M1_M2_closed :
     let mkRec (d : CivilDate) : ETransportPriorOffense := ⟨d, d⟩
     let d2025_03_10 : ETransportPriorOffense := mkRec ⟨⟨2025, 3, by decide⟩, 10, by decide⟩
     let d2025_04_01 : ETransportPriorOffense := mkRec ⟨⟨2025, 4, by decide⟩, 1, by decide⟩
@@ -2256,7 +2256,7 @@ theorem gold_audit_opus_B1_B2_M1_M2_closed :
 
 /-- Tier 2 F/G/I/K Adversarial Audit Closure (`K1`–`K4`) from `discussion/audit_tier2_fgik_astra63.md`
     verified via `decide +kernel` with positive and negative controls. -/
-theorem gold_audit_tier2_fgik_K1_to_K4_closed :
+theorem fgik_K1_to_K4_closed :
     -- K1 (`OUG 120/2021` Arts. 10^5(2),(6), 10^10(1)-(3), 13^2(1)(a),(2), `Legea 88/2026`):
     -- Buyer's opt-in removes ONLY buyer's exception; CNP non-opted-in supplier stays `.elective` (0 fine)!
     let cnpBill := { baseInvoice .b2bEstablished (ymd 2026 6 2) with supplierId := .cnp }

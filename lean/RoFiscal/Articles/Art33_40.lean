@@ -1661,7 +1661,7 @@ theorem art40_fifo_conservation (curYear : Nat) :
 
 /-- Kernel-checked regression battery across all 8 Arts. 33–40 evaluators, boundary conditions,
     and HG 1/2016 worked examples (including pct. 39(6) Country X PE + WHT and pct. 38 real estate). -/
-theorem art33_40_kernel_regressions :
+theorem art33_40_kernel_checks :
     -- 1. Art. 33 cross-border partial division: neutral, domestic vs foreign-PE reserve split, 40% loss ratio, >10% vs 10% exact, partial-division shareholder ceiling, foreign EU PE taxing right
     (let r := evalArt33CrossBorderReorganization {
         operationKind := .partialDivision
@@ -1839,7 +1839,7 @@ theorem art33_40_kernel_regressions :
   constructor <;> decide +kernel
 
 /-- Kernel-checked regressions for ALL 6 blocking findings (F1–F6) from neon-7 cross-validation audit `neon7_crossval_art33_40.md`. -/
-theorem art33_40_neon7_crossval_regressions :
+theorem art33_40_7_crossval_checks :
     -- F1: zero-shares cash-boot bypass rejected; transferOfAssets ignores shareholder basis; dissolved non-neutral retains 0 loss; decisive disqualifier precedes missing fraud; SE move omits Art. 33(12)
     (let zeroShares := evalArt33CrossBorderReorganization {
         operationKind := .mergerAbsorptionOrNewCo

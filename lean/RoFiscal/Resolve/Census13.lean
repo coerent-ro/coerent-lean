@@ -429,7 +429,7 @@ theorem parserExcluded_census :
     `Art. 154(2)` cites the range `lit. d)–ș)` whose first endpoint d and several interior letters were repealed)
     appears in `allInternalRefs` (zero certified as `.value .ok`), and ALL 7 are explicitly recorded in
     `allParserExcludedRefs` with their exact reason codes (`4` = external-act collision, `5` = repealed target `litera`). -/
-theorem external_collisions_and_repealed_litera_1111_excluded_from_census :
+theorem external_collisions_and_repealed_lit_1111_excluded_from_census :
     let sampleIds : List Nat := [954, 1111, 1927, 1928, 2627, 3352, 3490]
     (allInternalRefs.filter (fun r => r.id ∈ sampleIds)) = [] ∧
     (allParserExcludedRefs.filter (fun r => r.1 ∈ sampleIds)).map (fun r => (r.1, r.2.2.2.2.2)) =

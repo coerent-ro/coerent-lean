@@ -1607,7 +1607,7 @@ private def noPermitFacts (check : Art473_476CheckKind) : Art473_476PermitAndGov
 
 /-- `Art. 472` and `HG 1/2016 Titlul IX pct. 11 lit. n)`: whole lei, the bonus within 10%, the odd leu
     in the first instalment, and no schedule while the bonus rate of a full payment is unknown. -/
-theorem art472_whole_lei_payment_regressions :
+theorem art472_whole_lei_payment_checks :
     (vehiclePayment 1000 (some true) (some 10)).map (·.firstInstalmentOrFullPayableLei) = .value (.determined 900) ∧
     (vehiclePayment 1000 (some true) (some 10)).map (·.liableDebtorArt468) = .value (.financialLeasingLesseeArt468_4) ∧
     (vehiclePayment 67 (some true) (some 10)).map (·.bonusDiscountLei) = .value (.determined 6) ∧
@@ -1624,7 +1624,7 @@ theorem art472_whole_lei_payment_regressions :
   decide +kernel
 
 /-- Table lookups of `Art. 470(5), (6), (8)` and their indexed yearly amounts. -/
-theorem art470_table_and_indexation_regressions :
+theorem art470_table_and_indexation_checks :
     let heavy (cfg : Art470HeavyConfig) (mass : Rat) (susp : Option Art470DrivingAxleSuspension)
         (year : Option Nat) (approved : Option Rat) :=
       evalArt470HeavyFreightAndCombinationsTax ⟨cfg, mass, susp, some .vehicleIdentityCardCiv, year, approved, none⟩
@@ -1649,7 +1649,7 @@ theorem art470_table_and_indexation_regressions :
   decide +kernel
 
 /-- `Arts. 474-476`: free days, indexed ceilings, whole-leu fees and the fee left by a partial relief. -/
-theorem art474_476_fee_and_deadline_regressions :
+theorem art474_476_fee_and_deadline_checks :
     let permit := { noPermitFacts .buildingPermit1PctAndDeadlinesArt473_474_6_7 with
       paidBeforeIssuanceToLocalDeptArt473 := some true
       authorizedWorksValueLei := some 123456

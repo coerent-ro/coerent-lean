@@ -929,89 +929,89 @@ theorem art278_1_domestic_only_outside_threshold (singleOpt roOpt : Option Bool)
 
 -- Kernel regressions for individual statutory branches
 
-theorem reg_art271_commissionaire_own_name :
+theorem art271_commissionaire_own_name :
     evalArt271SupplyOfServicesClassification
       ⟨.undisclosedCommissionaireArt271_2 (some true) (some true) (some true)⟩ =
       .value ⟨.commissionaireDeemedReceivedAndSuppliedOwnNameArt271_2⟩ := by
   decide +kernel
 
-theorem reg_art271_6_ordinary_supply_not_art271_5 :
+theorem art271_6_ordinary_supply_not_art271_5 :
     evalArt271SupplyOfServicesClassification
       ⟨.shareholderOrBusinessTransferArt271_6 (some false) (some false)⟩ =
       .value ⟨.ordinarySupplyOutsideArt271_6SpecialRules⟩ := by
   decide +kernel
 
-theorem reg_art271_5_b_c_promo_rejected_for_asset_use :
+theorem art271_5_b_c_promo_rejected_for_asset_use :
     evalArt271SupplyOfServicesClassification
       ⟨.deemedPaidFreeOrPrivateUseArt271_4_5
         (some false) (some true) (some false) (some true) (some false) (some true) (some false) none⟩ =
       .blocked (.conflict 271003 271003) := by
   decide +kernel
 
-theorem reg_art271_1_goods_with_service_category_conflict :
+theorem art271_1_goods_with_service_category_conflict :
     evalArt271SupplyOfServicesClassification
       ⟨.generalAndNamedServiceArt271_1_3 (some true) .rentalOrLeasingArt271_3_a⟩ =
       .blocked (.conflict 271001 271001) := by
   decide +kernel
 
-theorem reg_art273_eu_csdp_deemed_ica :
+theorem art273_eu_csdp_deemed_ica :
     evalArt273IcaAndImportRefund
       ⟨.roArmedForcesEuCsdpArt273_2_c (some true) (some true) (some false) (some true)⟩ =
       .value ⟨.qualifiesAsDeemedPaidIcaArt273_2_3⟩ := by
   decide +kernel
 
-theorem reg_art274_1_spv_redemption_diff_issuer_uncovered :
+theorem art274_1_spv_redemption_diff_issuer_uncovered :
     evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.spvRedemptionArt274_1_2_3 (some true) (some (ymd 2026 5 10)) (some 15000) (some 10000) (some 10000)⟩ =
       .value ⟨.spvRedemptionDeemedSupplyToIssuerOnRedemptionDateArt274_1_3,
               some 5000, some (ymd 2026 5 10)⟩ := by
   decide +kernel
 
-theorem reg_art274_1_mpv_redemption_with_identifiable_service :
+theorem art274_1_mpv_redemption_with_identifiable_service :
     evalArt274s1VouchersSpvMpvAndIntermediaries
       ⟨.mpvTransferOrRedemptionArt274_1_5_6 (some true) (some true)⟩ =
       .value ⟨.mpvRedemptionInVatScopePlusIdentifiableServiceTaxableArt274_1_5_6, none, none⟩ := by
   decide +kernel
 
-theorem reg_art275_10_intermediary_departure_vat_id :
+theorem art275_10_intermediary_departure_vat_id :
     evalArt275To277GoodsChainIcaAndImportPlace
       ⟨.chainAndPlatformAllocationArt275_6_9_10_11_12 (some false) (some true) (some true) (some true)⟩ =
       .value ⟨.transportAttributedToSupplyByIntermediaryDepartureVatIdArt275_10, none⟩ := by
   decide +kernel
 
-theorem reg_art276_3_arrival_exceeds_ro_blocked :
+theorem art276_3_arrival_exceeds_ro_blocked :
     evalArt275To277GoodsChainIcaAndImportPlace
       ⟨.icaSafetyNetReductionAndTriangulationArt276_3_5
         (some false) (some true) (some 10000) (some 50000)⟩ =
       .blocked (.conflict 276001 276001) := by
   decide +kernel
 
-theorem reg_art276_3_omitted_triangulation_needs_evidence :
+theorem art276_3_omitted_triangulation_needs_evidence :
     evalArt275To277GoodsChainIcaAndImportPlace
       ⟨.icaSafetyNetReductionAndTriangulationArt276_3_5
         none (some false) (some 100000) none⟩ =
       .value ⟨.needsEvidence, none⟩ := by
   decide +kernel
 
-theorem reg_art277_2_3_both_free_and_nonfree_blocked :
+theorem art277_2_3_both_free_and_nonfree_blocked :
     evalArt275To277GoodsChainIcaAndImportPlace
       ⟨.importSuspensiveRegimeArt277_2_3 (some true) (some true)⟩ =
       .blocked (.conflict 277001 277001) := by
   decide +kernel
 
-theorem reg_art278_6_a_effective_use_in_ro :
+theorem art278_6_a_effective_use_in_ro :
     evalArt278ServicePlaceAndUseAndEnjoyment
       ⟨.effectiveUseAndEnjoymentAndB2bEventArt278_6_7 (some true) (some false) (some false) (some false)⟩ =
       .value ⟨.effectiveUseInRomaniaForNonEuTaxableArt278_6_a⟩ := by
   decide +kernel
 
-theorem reg_art278_6_7_mutually_exclusive_blocked :
+theorem art278_6_7_mutually_exclusive_blocked :
     evalArt278ServicePlaceAndUseAndEnjoyment
       ⟨.effectiveUseAndEnjoymentAndB2bEventArt278_6_7 (some true) (some true) (some true) none⟩ =
       .blocked (.conflict 278002 278002) := by
   decide +kernel
 
-theorem reg_art278_1_ro_two_year_option_no_ecb_needed :
+theorem art278_1_ro_two_year_option_no_ecb_needed :
     evalArt278s1EuThresholdAndArt279CalafatVidinOverride
       ⟨.euMicroThresholdAndElectionArt278_1_1_3_5
         (some true) (some true) (some true) none

@@ -1634,7 +1634,7 @@ theorem art417_outbound_denial_independent_of_dates
   rfl
 
 /-- Kernel-checked concrete regressions across calendar deadlines and statutory branches. -/
-theorem art401_417_regressions :
+theorem art401_417_checks :
     -- 1. Art. 401(3)/(5): 5 working days after 2026-06-05 (Friday) -> 2026-06-12 (Friday)
     (addWorkingDaysVerdict (ymd 2026 6 5) 5 = .value (ymd 2026 6 12)) ∧
     -- 2. Art. 402(2) / HG pct. 126(3): 7 working days before 2026-06-15 (Mon) -> 2026-06-04 (Thu)

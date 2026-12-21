@@ -79,7 +79,7 @@ private def art58_72s1Citations : List Cite := [
   { art :=  7201, para :=  400, textSha := 0x1a0c2487974c39291151068e5249033ebce840cf73e355ef1e76e17d6a0997cc }  -- Art. 72^1(4)
 ]
 
-theorem art58_72s1_gold_cites_verified :
+theorem art58_72s1_cites_verified :
     art58_72s1Citations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1243,7 +1243,7 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
 
 /-- T3 (`Art. 71`): Any qualifying IP right is Romanian-source iff received from a Romanian resident
     payer or through a non-resident's Romanian permanent establishment. -/
-theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
+theorem art71_ip_ro_source_iff_ro_payer_or_ro_permanent_establishment
     (inp : Art70_72s1Facts) (res : Art70_72s1Result)
     (h : evalArt70To72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty) :
@@ -1308,7 +1308,7 @@ theorem art72s1_3_4_ip_register_and_filing_rules
   | value d => rw [hd] at h; cases h; simp
 
 /-- Kernel regressions across all six evaluators (`Arts. 58–72^1`). -/
-theorem art58_72s1_gold_regressions :
+theorem art58_72s1_checks :
     -- 1. Art. 59(6)+(7): Romanian domicile moving to non-DTT state with 2026 proof -> worldwide through 2029-12-31, non-resident on 2030-06-01!
     (match evalArt58And59TaxpayerAndResidenceScope {
        evaluatedDay := ymd 2030 6 1
@@ -1453,7 +1453,7 @@ def evalTitleIVTaxRounded (netTaxableBani : Bani) : Verdict Int :=
   (Verdict.ask .roundingScopeArt66 (.value vArt66) (.value vHalfUp)).collapse
 
 /-- The Art. 66 D212 trap vector and exact-Rat regressions (501 bani & 1,234,505 bani). -/
-theorem d212_trap_vector_and_exact_rat_regressions :
+theorem d212_trap_vector_and_exact_rat_checks :
     roundArt66HalfDownRat (incomeTaxRate.exactBani 1234500) = 123400 ∧
     roundHalfUpRat (incomeTaxRate.exactBani 1234500) = 123500 ∧
     evalTitleIVTaxRounded 1234500 = .ask .roundingScopeArt66 (.value 123400) (.value 123500) ∧

@@ -1221,7 +1221,7 @@ theorem art316_17_erroneous_cancellation_preserves_continuity
     `Art. 316(12)(c)` AND `(12)(d)`:
     - The `Art. 316(14)` SME bar applies unless suspended by court order (`!courtSusp`), independently of RO establishment.
     - `Art. 11(6)/(8)` applies strictly iff the supplier is established in Romania AND cancellation is not court-suspended (`estRo && !courtSusp`). -/
-theorem art316_14_blocks_sme_while_awaiting_restoration
+theorem art316_14_blocks_small_enterprise_while_awaiting_restoration
     (submitted committed swornDecl estRo courtSusp : Bool) (commDay : Day) :
     (match evalArt316CancellationAndRestoration (.restoreAfterNonFilingArt316_12_c submitted committed commDay estRo courtSusp) with
      | .value r => r.art316_14BarOnArt310SmallEnterpriseApplies = !courtSusp ∧ r.mustApplyArt11_6_8WhileCancelled = (estRo && !courtSusp)

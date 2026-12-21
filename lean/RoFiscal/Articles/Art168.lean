@@ -55,12 +55,12 @@ def art168_cites : List Cite := [
   { art := 16800, para := 1100, textSha := 0x5ab7075aea11b0e110136e1d521f023e63fd6ac279a54ceccd50955ad3957a66 }  -- Art. 168(11)
 ]
 
-theorem art168_gold_cites_fresh :
+theorem art168_cites_fresh :
     art168_cites.length = 29 ∧
     art168_cites.all citeMatchesT06 = true := by
   decide +kernel
 
-theorem art168_gold_cites_mutation_detected :
+theorem art168_cites_mutation_detected :
     art168_cites.all (fun c => !citeMatchesT06 { c with textSha := c.textSha ^^^ 1 }) = true := by
   decide +kernel
 

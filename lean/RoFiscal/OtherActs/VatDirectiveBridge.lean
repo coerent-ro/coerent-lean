@@ -294,7 +294,7 @@ def roSmallEnterpriseThresholdBani : Nat := 39500000     -- RON 395,000.00 in ex
 def roSmallEnterprise395kEffectiveDay : Day := ymd 2025 9 1
 
 /-- Pins OG 22/2025 Art. II commencement of Romania's 395,000 RON domestic SME ceiling on 2025-09-01. -/
-theorem ro_sme_395k_effective_day_is_2025_09_01 :
+theorem ro_small_enterprise_395k_effective_day_is_2025_09_01 :
     roSmallEnterprise395kEffectiveDay = ymd 2025 9 1 := by
   decide +kernel
 
@@ -310,7 +310,7 @@ def roSmallEnterpriseCompliesAtRate (ron4 : Nat) : Prop :=
 
 /-- Universal exact-integer characterization: Romania's RON 395,000 SME ceiling complies with
     EU Directive Art. 284(1)'s EUR 85,000 cap if and only if `ron4 ≥ 46471` (`≥ 4.6471` RON/EUR). -/
-theorem ro_sme_threshold_iff_fx_ge_46471 (ron4 : Nat) :
+theorem ro_small_enterprise_threshold_iff_fx_ge_46471 (ron4 : Nat) :
     roSmallEnterpriseCompliesAtRate ron4 ↔ 46471 ≤ ron4 := by
   unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
   omega
@@ -319,7 +319,7 @@ theorem ro_sme_threshold_iff_fx_ge_46471 (ron4 : Nat) :
     Romania's `395,000 RON` domestic threshold complies with the EUR `85,000` Directive ceiling at the
     statutory 18 January 2018 ECB rate: `85,000 × 4.6480 = 395,080.00 RON`, giving exact **`80.00 RON` headroom**
     (`800,000` in units of `10^-4 RON`). -/
-theorem ro_sme_complies_at_ecb_2018_01_18 :
+theorem ro_small_enterprise_complies_at_ecb_2018_01_18 :
     roSmallEnterpriseCompliesAtRate ecbRate2018_01_18_ron4 ∧
     euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 = 3950800000 ∧
     euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 - roSmallEnterpriseThresholdRon * 10000 = 800000 := by
@@ -330,7 +330,7 @@ theorem ro_sme_complies_at_ecb_2018_01_18 :
 /-- Exact boundary failure witness at `ron4 = 46470` (4.6470 RON/EUR):
     `85,000 * 4.6470 = 394,995.00 RON < 395,000.00 RON`, breaching EUR 85,000 by exactly `5.00 RON`
     (`50,000` in units of `10^-4 RON`). -/
-theorem ro_sme_boundary_46470_breaches :
+theorem ro_small_enterprise_boundary_46470_breaches :
     ¬ roSmallEnterpriseCompliesAtRate 46470 ∧
     roSmallEnterpriseThresholdRon * 10000 - euSmallEnterpriseDomesticCapEur * 46470 = 50000 := by
   unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
@@ -339,7 +339,7 @@ theorem ro_sme_boundary_46470_breaches :
 /-- Exact boundary compliance witness at `ron4 = 46471` (4.6471 RON/EUR):
     `85,000 * 4.6471 = 395,003.50 RON ≥ 395,000.00 RON`, complying with an exact margin of `3.50 RON`
     (`35,000` in units of `10^-4 RON`). -/
-theorem ro_sme_boundary_46471_complies :
+theorem ro_small_enterprise_boundary_46471_complies :
     roSmallEnterpriseCompliesAtRate 46471 ∧
     euSmallEnterpriseDomesticCapEur * 46471 - roSmallEnterpriseThresholdRon * 10000 = 35000 := by
   unfold roSmallEnterpriseCompliesAtRate roSmallEnterpriseThresholdRon euSmallEnterpriseDomesticCapEur
@@ -347,13 +347,13 @@ theorem ro_sme_boundary_46471_complies :
 
 /-- Illustrative FX sensitivity check ONLY (NOT the Directive Art. 284(6) legal premise — that is ECB 2018-01-18 `4.6480` above):
     shows that at illustrative 2025-2026 BNR market rates (`≥ 4.9700 RON/EUR`), 395,000 RON would also remain below EUR 85,000. -/
-theorem ro_sme_illustrative_fx_sensitivity_bnr_ge_49700 (ron4 : Nat) (h : 49700 ≤ ron4) :
+theorem ro_small_enterprise_illustrative_fx_sensitivity_bnr_ge_49700 (ron4 : Nat) (h : 49700 ≤ ron4) :
     roSmallEnterpriseCompliesAtRate ron4 := by
-  rw [ro_sme_threshold_iff_fx_ge_46471]
+  rw [ro_small_enterprise_threshold_iff_fx_ge_46471]
   omega
 
 /-- Illustrative FX sensitivity witnesses at `4.9700` and `5.1000` RON/EUR (NOT the Art. 284(6) statutory rate). -/
-theorem ro_sme_illustrative_bnr_sensitivity_witnesses :
+theorem ro_small_enterprise_illustrative_bnr_sensitivity_witnesses :
     roSmallEnterpriseCompliesAtRate 49700 ∧
     euSmallEnterpriseDomesticCapEur * 49700 - roSmallEnterpriseThresholdRon * 10000 = 274500000 ∧
     roSmallEnterpriseCompliesAtRate 51000 ∧
@@ -385,7 +385,7 @@ def roCrossBorderSmallEnterpriseEligible
     satisfies Directive Art. 284(2)(a) (`≤ EUR 100,000.00` Union turnover in BOTH prior & current years),
     and stays within Directive Art. 284(1)'s EUR 85,000 domestic ceiling at the statutory 2018-01-18 ECB rate
     `4.6480` (and at every `ron4 ≥ 46471`). -/
-theorem ro_cross_border_sme_satisfies_art284_2
+theorem ro_cross_border_small_enterprise_satisfies_art284_2
     (priorUnionCents currUnionCents priorRoBani currRoBani ron4 : Nat)
     (hasEx : Bool)
     (hElig : roCrossBorderSmallEnterpriseEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true)
@@ -399,7 +399,7 @@ theorem ro_cross_border_sme_satisfies_art284_2
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hElig
   obtain ⟨⟨⟨⟨hEx, hPU⟩, hCU⟩, hPR⟩, hCR⟩ := hElig
   have hCap : roSmallEnterpriseThresholdRon * 10000 ≤ euSmallEnterpriseDomesticCapEur * ron4 :=
-    (ro_sme_threshold_iff_fx_ge_46471 ron4).2 hFx
+    (ro_small_enterprise_threshold_iff_fx_ge_46471 ron4).2 hFx
   have hPR' : priorRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ron4 := by
     have h1 : priorRoBani * 100 ≤ roSmallEnterpriseThresholdRon * 10000 := Nat.mul_le_mul_right 100 hPR
     exact Nat.le_trans h1 hCap
@@ -409,7 +409,7 @@ theorem ro_cross_border_sme_satisfies_art284_2
   exact ⟨hEx, hPU, hCU, hPR', hCR'⟩
 
 /-- Specialized soundness at the statutory Directive Art. 284(6) ECB rate (`2018-01-18`: `4.6480`). -/
-theorem ro_cross_border_sme_satisfies_art284_at_ecb_2018
+theorem ro_cross_border_small_enterprise_satisfies_art284_at_ecb_2018
     (priorUnionCents currUnionCents priorRoBani currRoBani : Nat)
     (hasEx : Bool)
     (hElig : roCrossBorderSmallEnterpriseEligible priorUnionCents currUnionCents priorRoBani currRoBani hasEx = true) :
@@ -418,25 +418,25 @@ theorem ro_cross_border_sme_satisfies_art284_at_ecb_2018
     currUnionCents ≤ euSmallEnterpriseUnionCapEurCents ∧
     priorRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 ∧
     currRoBani * 100 ≤ euSmallEnterpriseDomesticCapEur * ecbRate2018_01_18_ron4 :=
-  ro_cross_border_sme_satisfies_art284_2
+  ro_cross_border_small_enterprise_satisfies_art284_2
     priorUnionCents currUnionCents priorRoBani currRoBani ecbRate2018_01_18_ron4 hasEx hElig (by decide +kernel)
 
 /-- BLOCKER 2 adversarial regression 1: prior-year Union turnover of `EUR 100,000.01` (`10_000_001` euro-cents)
     is REJECTED (`false`), even if current-year turnovers are zero and `-EX` is confirmed. -/
-theorem ro_cross_border_sme_rejects_prior_union_over_one_cent :
+theorem ro_cross_border_small_enterprise_rejects_prior_union_over_one_cent :
     roCrossBorderSmallEnterpriseEligible 10000001 0 0 0 true = false := by
   simp [roCrossBorderSmallEnterpriseEligible, euSmallEnterpriseUnionCapEurCents, roSmallEnterpriseThresholdBani]
 
 /-- BLOCKER 2 adversarial regression 2: missing confirmed `-EX` identifier (`false`) is REJECTED (`false`),
     even when all four turnover figures are zero! -/
-theorem ro_cross_border_sme_rejects_missing_ex_identifier :
+theorem ro_cross_border_small_enterprise_rejects_missing_ex_identifier :
     roCrossBorderSmallEnterpriseEligible 0 0 0 0 false = false := by
   simp [roCrossBorderSmallEnterpriseEligible]
 
 /-- BLOCKER 2 adversarial regression 3: exact statutory boundary (`EUR 100,000.00` both years,
     `RON 395,000.00` both years, confirmed `-EX` identifier) is ACCEPTED (`true`), while exceeding
     ANY single limit by 1 euro-cent or 1 ban is REJECTED (`false`). -/
-theorem ro_cross_border_sme_exact_boundary_and_one_unit_over :
+theorem ro_cross_border_small_enterprise_exact_boundary_and_one_unit_over :
     roCrossBorderSmallEnterpriseEligible 10000000 10000000 39500000 39500000 true = true ∧
     roCrossBorderSmallEnterpriseEligible 10000000 10000001 39500000 39500000 true = false ∧
     roCrossBorderSmallEnterpriseEligible 10000000 10000000 39500001 39500000 true = false ∧
@@ -445,7 +445,7 @@ theorem ro_cross_border_sme_exact_boundary_and_one_unit_over :
 
 /-- The ceilings of `roCrossBorderSmallEnterpriseEligible` are the scheduled ceilings on every day from `2025-09-01`:
     `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
-theorem cross_border_sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSmallEnterprise395kEffectiveDay ≤ d) :
+theorem cross_border_small_enterprise_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSmallEnterprise395kEffectiveDay ≤ d) :
     RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d = .value roSmallEnterpriseThresholdBani ∧
     RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d = .value euSmallEnterpriseUnionCapEur := by
   have h1 : ymd 2025 9 1 ≤ d := hInForce
@@ -475,7 +475,7 @@ def crossBorderSmallEnterpriseVerdict
 
 /-- Regression theorem for Opus M-5: pins `crossBorderSmallEnterpriseVerdict` across the `2025-09-01` OG 22/2025 boundary.
     `2025-08-31` is blocked; `2025-09-01` returns `.value true` at the exact caps and `.value false` over cap or without `-EX`. -/
-theorem cross_border_sme_verdict_sep1_2025_boundary :
+theorem cross_border_small_enterprise_verdict_sep1_2025_boundary :
     crossBorderSmallEnterpriseVerdict (ymd 2024 12 31) 10000000 10000000 39500000 39500000 true =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     crossBorderSmallEnterpriseVerdict (ymd 2025 8 31) 10000000 10000000 39500000 39500000 true =
@@ -969,7 +969,7 @@ theorem residential_housing_transitional_blocked :
     qualifying pre-Aug 2025 housing contracts delivered on `2026-08-20` or `2026-09-30` (and `2026-08-01`
     under Art. II refund window) are blocked on `.transitionalAct 1612026`, while delivery on `2026-10-01`
     takes the standard `21%` VAT rate. -/
-theorem vat_reg_v1_legea_161_2026_extension :
+theorem vat_reg_v1_law_161_2026_extension :
     evalResidentialHousingRate (ymd 2026 8 1) true true = .blocked (.missing [.transitionalAct 1612026]) ∧
     evalResidentialHousingRate (ymd 2026 8 20) true true = .blocked (.missing [.transitionalAct 1612026]) ∧
     evalResidentialHousingRate (ymd 2026 9 30) true true = .blocked (.missing [.transitionalAct 1612026]) ∧
@@ -1138,7 +1138,7 @@ theorem evalResidentialHousingRateForBuyer_eq
       with `meetsPreAug2025Criteria = false`, `hasPreAug2025AdvanceContract = false`, `noPriorReduced = false`;
     - M-7: `municipality9PctWindowActive` agrees with the 9% rate across all three windows (`2025-05-01`,
       `2026-07-31`, `2026-08-07`, `2026-09-30`) and is `false` in the `2026-08-01..2026-08-06` gap and from `2026-10-01`. -/
-theorem vat_reg_opus_bug1_bug2_m7_verified :
+theorem vat_bug1_bug2_m7_verified :
     evalResidentialHousingRateForBuyer (ymd 2024 12 31) true false true false =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalResidentialHousingRateForBuyer (ymd 2024 12 31) false false false true =
@@ -1168,7 +1168,7 @@ theorem vat_reg_opus_bug1_bug2_m7_verified :
     - `2026-08-03` (inside gap before MO publication) IS refund-eligible and NOT in the direct-9% window;
     - `2026-08-07` (entry into force) is NOT in the gap window because 9% is back in force under Art. I(1) & I(4);
     - `2026-10-01` is exclusive (`false`) for Art. I(4) direct 9% and `true` for Art. II(5) refund claim start. -/
-theorem legea161_artII_refund_window_verified :
+theorem law161_artII_refund_window_verified :
     law161ArtIIRefundEligible (ymd 2026 7 31) true true true = false ∧
     law161ArtIIRefundEligible (ymd 2026 8 1) true true true = true ∧
     law161ArtIIRefundEligible (ymd 2026 8 3) true true true = true ∧
@@ -1216,7 +1216,7 @@ theorem vat_reg_v7_municipal_window_and_gap_verified :
     for EVERY civil day `d` and municipality flag `m`, the `Legea nr. 161/2026` Art. I(4) direct-9% window
     (`2026-08-07 ≤ d < 2026-10-01`) and the Art. II(4) gap-refund window (`2026-08-01 ≤ d < 2026-08-07`)
     are strictly disjoint. -/
-theorem legea161_municipality_window_gap_disjoint (d : Day) (m : Bool) :
+theorem law161_municipality_window_gap_disjoint (d : Day) (m : Bool) :
     ¬(law161Municipality9PctWindow d m = true ∧
       law161MunicipalityGapRefundEligible d true m true = true) := by
   unfold law161Municipality9PctWindow law161MunicipalityGapRefundEligible
@@ -1251,7 +1251,7 @@ theorem vat_reg_l3_04_luxury_21_first_purchase_and_chrono :
       `.blocked (.missing [.transitionalAct 1612026])` (NEVER silently approves a second 48,000 lei refund!).
     - Outside gap window (`2026-07-31`, `2026-08-07`), failed criteria (`false`), or no pre-Aug-2025 advance
       contract (`false`) -> `.value false` even when `isFirstQualifyingPurchase = none`. -/
-theorem vat_reg_d5_r29_legea161_first_purchase_verdict :
+theorem vat_reg_d5_r29_law161_first_purchase_verdict :
     law161MunicipalityGapRefundEligible (ymd 2026 8 2) true true false = false ∧
     law161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true (some false) (some true) = .value false ∧
     law161ArtIIRefundEligibleVerdict (ymd 2026 8 2) true true none (some true) =

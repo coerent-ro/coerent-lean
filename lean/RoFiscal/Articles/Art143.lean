@@ -44,13 +44,13 @@ def citeMatchesT06 (c : Cite) : Bool :=
         | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 /-- Every pinned Art. 136, Art. 138, Art. 143(1)-(5), and Art. 146(5)-(6) node matches `T06.tree`. -/
-theorem art143_gold_cites_fresh :
+theorem art143_cites_fresh :
     art143_cites.length = 9 ∧
     art143_cites.all citeMatchesT06 = true := by
   decide +kernel
 
 /-- Negative control: flipping a single bit in an Art. 143 or Art. 146(6) digest fails verification immediately. -/
-theorem art143_gold_cites_catches_single_bit_mutation :
+theorem art143_cites_catches_single_bit_mutation :
     citeMatchesT06
       { art := 14300, para := 200
         textSha := 0x7110ac7accf0099fbf01e41a12c5cf8d8fd8f15d9855a3621bd31b58b8b75dfc ^^^ 1 } = false ∧

@@ -104,7 +104,7 @@ private def distinctList {α : Type} [BEq α] : List α → List α
 /-- Exact structural count of `titleIX_rem_cites`:
     55 total live nodes (`≥ 51`): 51 core `Arts. 473–483` nodes (11 active articles: 49 numbered
     paragraphs + 2 unnumbered whole articles `Arts. 473, 482`) + 2 `Art. 489(1),(2)` + 2 `Art. 491(1),(4)`. -/
-theorem titleIX_rem_gold_cites_count :
+theorem titleIX_rem_cites_count :
     titleIX_rem_cites.length = 55 ∧
     51 ≤ titleIX_rem_cites.length ∧
     (titleIX_rem_cites.filter (fun c => c.art ≤ 48300)).length = 51 ∧
@@ -117,13 +117,13 @@ theorem titleIX_rem_gold_cites_count :
 
 /-- Legislative CI freshness proof: EVERY ONE of the 55 pinned Gold citations is live, unrepealed,
     and byte-identical (after `normalize_v1`) to `RoFiscal.Generated.CF.T10.tree`, with zero duplicate keys. -/
-theorem titleIX_rem_gold_cites_fresh :
+theorem titleIX_rem_cites_fresh :
     titleIX_rem_cites.all (RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree) = true ∧
     uniqueKeys (titleIX_rem_cites.map (fun c => (c.art, c.para))) = true := by
   decide +kernel
 
 /-- Negative control: a single-bit flip (`^^^ 1`) in any pinned SHA-256 digest immediately fails `citeFresh`. -/
-theorem titleIX_rem_gold_cites_catches_single_bit_mutation :
+theorem titleIX_rem_cites_catches_single_bit_mutation :
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree
       { art := 47400, para := 100, textSha := 0xb277115870d3fe36bf73bc4bbdad169a77cb336de300130b435be4c692e75263 ^^^ 1 } = false ∧
     RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.T10.tree
@@ -940,19 +940,19 @@ def evalShowTaxDeadline (showYear showMonth : Nat) : Verdict Day :=
 
 /-- **G-U1 (`HG 1/2016 pct. 11 lit. n)`)**: `roundHalfUpLei` is nonnegative on every nonnegative rational,
     exact on integers, and symmetric on negatives (`roundHalfUpLei (-q) = -roundHalfUpLei q`). -/
-theorem gold_roundHalfUpLei_nonneg_and_int (z : Int) (hz : 0 ≤ z) :
+theorem roundHalfUpLei_nonneg_and_int (z : Int) (hz : 0 ≤ z) :
     roundHalfUpLei (z : Rat) = z ∧ 0 ≤ roundHalfUpLei (z : Rat) := by
   refine ⟨Core.roundHalfUpUnit_intCast z, ?_⟩
   rw [roundHalfUpLei, Core.roundHalfUpUnit_intCast]
   exact hz
 
 /-- **G-U2 (`Art. 473`)**: Every Chapter V certificate, endorsement, and authorization fee is due before issuance. -/
-theorem gold_art473_fee_always_before_issue :
+theorem art473_fee_always_before_issue :
     ∀ doc ∈ ChapterVDocument.all, isFeeDueBeforeIssue doc = true := by
   decide +kernel
 
 /-- **G-U3 (`Art. 474(2)`)**: Rural urbanism certificate exact fee is universally half of the urban exact fee. -/
-theorem gold_urbanism_rural_is_half_of_urban_exact (areaSqm u : Rat) (ctx : LocalTaxContext)
+theorem urbanism_rural_is_half_of_urban_exact (areaSqm u : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat) (rel : ChapterVRelief)
     (h : evalUrbanismCertificateFeeExact .urban areaSqm ctx hclRateOpt rel = .value u) :
     evalUrbanismCertificateFeeExact .rural areaSqm ctx hclRateOpt rel = .value (u / 2) := by
@@ -991,7 +991,7 @@ theorem gold_urbanism_rural_is_half_of_urban_exact (areaSqm u : Rat) (ctx : Loca
 
 /-- **G-U4 (`Art. 474(3)` & `(8)`)**: Unexempt urbanism certificate or building permit extension is
     universally `30%` of the initial fee. -/
-theorem gold_extension_is_thirty_percent_exact (init : Rat) (h : 0 ≤ init) :
+theorem extension_is_thirty_percent_exact (init : Rat) (h : 0 ≤ init) :
     evalPermitOrCertExtensionFeeExact .urbanismExtension init .none = .value (init * ((30 : Rat) / 100)) ∧
     evalPermitOrCertExtensionFeeExact .buildingPermitExtension init .none = .value (init * ((30 : Rat) / 100)) := by
   have hnn : ¬ (init < 0) := Rat.not_lt.mpr h
@@ -1002,7 +1002,7 @@ theorem gold_extension_is_thirty_percent_exact (init : Rat) (h : 0 ≤ init) :
 /-- **G-U5 (`Art. 474(5)` & `(7)(b)`, `HG pct. 141(b)`)**: Unexempt natural-person residential building permit
     at issuance (and ANY residential permit at regularization) NEVER falls below `0.5%` of the `Art. 457`
     taxable value floor OR `0.5%` of the declared works value. -/
-theorem gold_residential_permit_respects_art457_floor (decl v457 : Rat) (hd : 0 ≤ decl) (hv : 0 ≤ v457) :
+theorem residential_permit_respects_art457_floor (decl v457 : Rat) (hd : 0 ≤ decl) (hv : 0 ≤ v457) :
     ∃ fee, evalBuildingPermitFeeExact .residentialOrAnnex .naturalPerson .issuance decl (some v457) (some .noRelief) = .value fee ∧
       v457 * ((5 : Rat) / 1000) ≤ fee ∧ decl * ((5 : Rat) / 1000) ≤ fee := by
   have hdn : ¬ (decl < 0) := Rat.not_lt.mpr hd
@@ -1022,7 +1022,7 @@ theorem gold_residential_permit_respects_art457_floor (decl v457 : Rat) (hd : 0 
 
 /-- **G-U6 (`Art. 476(1)`)**: Every mandatory exemption covers `.buildingPermit`; ONLY `lit. a)–b)` cover
     `Art. 475` authorizations; and `lit. g)` covers building permits/extensions ONLY (NOT urbanism certs). -/
-theorem gold_art476_mandatory_scoping_universal :
+theorem art476_mandatory_scoping_universal :
     (∀ e ∈ MandatoryExemptionArt476.all, e.covers .buildingPermit = true) ∧
     (∀ e ∈ MandatoryExemptionArt476.all, ∀ doc ∈ [ChapterVDocument.sanitaryPermit, .producerCert, .horecaAuthorization],
       e.covers doc = true → (e = .warVeteranOrWidowArt476_1_a ∨ e = .persecutedDL118OrOg105Art476_1_b)) ∧
@@ -1032,7 +1032,7 @@ theorem gold_art476_mandatory_scoping_universal :
 
 /-- **G-U7 (`Art. 476(1)` > `Art. 476(2)`)**: Any applicable mandatory `Art. 476(1)` exemption universally
     yields multiplier `0` regardless of whether discretionary `Art. 476(2)` relief is missing or incomplete. -/
-theorem gold_art476_mandatory_overrides_discretionary (doc : ChapterVDocument)
+theorem art476_mandatory_overrides_discretionary (doc : ChapterVDocument)
     (e : MandatoryExemptionArt476) (es : List MandatoryExemptionArt476)
     (disc : Option DiscretionaryReliefArt476) (hcov : e.covers doc = true) :
     evalChapterVPayableMultiplier doc ⟨e :: es, disc⟩ = .value 0 := by
@@ -1041,7 +1041,7 @@ theorem gold_art476_mandatory_overrides_discretionary (doc : ChapterVDocument)
 
 /-- **G-U8 (`Art. 477(1)–(2)`)**: Written press/print, radio, TV, and internet advertising ALWAYS yield `0`
     tax for any nonnegative contract and decoration values. -/
-theorem gold_art477_mass_media_always_zero (ch : AdvertisingChannel) (v dec : Rat)
+theorem art477_mass_media_always_zero (ch : AdvertisingChannel) (v dec : Rat)
     (hch : ch ≠ .otherContractualPublicity) (hv : 0 ≤ v) (hd : 0 ≤ dec)
     (isPub : Bool) (advEc : Option Bool) (hcl qOpt : Option Rat) (fy : Nat)
     (hfy : localFeeFirstCoveredYear ≤ fy) :
@@ -1065,7 +1065,7 @@ theorem gold_art477_mass_media_always_zero (ch : AdvertisingChannel) (v dec : Ra
 
 /-- **G-U9 (`Art. 478(4)` & `HG 1/2016 pct. 11 lit. n)`)**: Whole-leu two-instalment split ALWAYS conserves
     the total annual whole-leu display tax (`(taxLei + 1) / 2 + taxLei / 2 = taxLei`) with `0 ≤ inst1 - inst2 ≤ 1`! -/
-theorem gold_display_two_instalments_conserve_total (taxLei : Int) :
+theorem display_two_instalments_conserve_total (taxLei : Int) :
     (taxLei + 1) / 2 + taxLei / 2 = taxLei ∧
     0 ≤ (taxLei + 1) / 2 - taxLei / 2 ∧
     (taxLei + 1) / 2 - taxLei / 2 ≤ 1 := by
@@ -1073,7 +1073,7 @@ theorem gold_display_two_instalments_conserve_total (taxLei : Int) :
 
 /-- **G-U10 (`Art. 491`)**: For ANY covered fiscal year, omitting
     `cumulativeIndexFactor` ALWAYS blocks fixed-leu rate resolution with `blockerMissingArt491Indexation`. -/
-theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo baseHi : Rat)
+theorem art491_post2016_blocks_without_indexation (code : Nat) (baseLo baseHi : Rat)
     (yr : Nat) (hyr : localFeeFirstCoveredYear ≤ yr) (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi)
     (hclAdopted : Option Bool) (hclRate : Option Rat) :
     evalIndexedBandRate code baseLo baseHi ⟨yr, none, hclAdopted, none⟩ hclRate =
@@ -1090,7 +1090,7 @@ theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo base
         the fallback is ALWAYS the un-surcharged indexed statutory maximum `baseHi * f`.
     (b) In `2026`, any `Art. 489` quota `q > 1` (`> 100%`) ALWAYS blocks `.conflict 48902 48902`.
     (c) A fiscal year before `localFeeFirstCoveredYear` is ALWAYS before coverage. -/
-theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Rat)
+theorem art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Rat)
     (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi) (hf : 0 < f)
     (hclRate : Option Rat) :
     (0 ≤ q → q ≤ 1 →
@@ -1125,7 +1125,7 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     simp only [hyr, ↓reduceIte]
 
 /-- **G-U12 (`Art. 481(1)–(3)`)**: A valid pre-sale written charity deduction NEVER increases exact shows tax! -/
-theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (rec char rate : Rat)
+theorem art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (rec char rate : Rat)
     (hrec : 0 ≤ rec) (hch0 : 0 ≤ char) (hchLe : char ≤ rec)
     (hr0 : 0 ≤ rate) (hrMax : rate ≤ maxShowTaxRate cat) :
     evalShowTaxExact ⟨cat, rec, char, some true, .nonHumanitarian, some rate, none, 2026⟩ =
@@ -1167,7 +1167,7 @@ private def ctxLocal125Quota50 : LocalTaxContext := ⟨2026, some ((125 : Rat) /
 private def ctxLocal125Quota150 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some ((3 : Rat) / 2)⟩
 
 /-- **GOLD-REG-DIV-01..08**: Kernel-verified regressions for adjudicated divergences `DIV-01` through `DIV-08`. -/
-theorem gold_reg_divergences_01_to_08 :
+theorem divergences_01_to_08 :
     -- DIV-01: Art. 478(2) fractional display area 5.73m x 4.08m = 23.38 mp -> 24 mp billed (960 lei)
     evalDisplayFeeExact .atPlaceOfEconomicActivity ((573 : Rat) / 100) ((408 : Rat) / 100) 12 ctxLocal125NoHcl none =
       .value 960 ∧
@@ -1206,7 +1206,7 @@ theorem gold_reg_divergences_01_to_08 :
   decide +kernel
 
 /-- **GOLD-REG-DIV-09..16**: Kernel-verified regressions for adjudicated divergences `DIV-09` through `DIV-16`. -/
-theorem gold_reg_divergences_09_to_16 :
+theorem divergences_09_to_16 :
     -- DIV-09: HoReCa CAEN 561/563/932 with area = 0 blocks; non-HoReCa CAEN 620 with area = 0 cleanly returns 0!
     evalHorecaOperatingVisaFee 561 0 ctxLocal125NoHcl none = .blocked (.conflict 47503 47503) ∧
     evalHorecaOperatingVisaFee 620 0 ctxLocal125NoHcl none = .value 0 ∧
@@ -1265,7 +1265,7 @@ theorem gold_reg_divergences_09_to_16 :
   decide +kernel
 
 /-- **GOLD-REG-E2E**: Full end-to-end `Ask RoFiscal` scenarios across Chapters V–VII (`Arts. 473–483`). -/
-theorem gold_reg_end_to_end_scenarios :
+theorem end_to_end_scenarios :
     -- Urbanism certificate >1,000 mp (3,000 mp, factor 1.25, explicit 0% quota -> 42.50 exact / 43 rounded;
     -- rural 21.25 / 21; omitted quota blocks `blockerMissingArt489Quota`!)
     evalUrbanismCertificateFeeExact .urban 3000 ctxLocal125Quota0 = .value ((85 : Rat) / 2) ∧
@@ -1313,7 +1313,7 @@ theorem gold_reg_end_to_end_scenarios :
     `evalNextWorkingDayVerdict`) on ALL day-counted deadlines (`Art. 474(7)(c)` 15d -> `+16`, `Art. 474(11)` 30d -> `+31`,
     `Art. 478(5)` 30d -> `+31`, `HG pct. 141(d)` 30d -> `+31`), keeping express ordinal-day (`Art. 474(7)(d)-(e)`)
     and fixed-calendar (`10th`, `Mar 31`, `Sep 30`) deadlines distinct! -/
-theorem reg_audit_astra_lane_e_blocker3_cpf_free_days :
+theorem cpf_free_days :
     -- Permit expired Mar 2, 2026 -> 30 free days = Apr 2, 2026 (Thu): filing Apr 2 gets 1,000 lei refund; Apr 3 gets 0!
     evalUnstartedPermitRefund 1000 (ymd 2026 3 2) (ymd 2026 4 2) (some false) (some false) (some true) = .value 1000 ∧
     evalUnstartedPermitRefund 1000 (ymd 2026 3 2) (ymd 2026 4 3) (some false) (some false) (some true) = .value 0 ∧
@@ -1343,7 +1343,7 @@ theorem reg_audit_astra_lane_e_blocker3_cpf_free_days :
     - **BUG 5 (Dispositive evidence first)**: War veteran (`Art. 476(1)(a)`) requesting site-org permit with
       `includedInBuildingPermit = none` resolves immediately to `0`; confirmed legal person claiming `Art. 476(2)(a)`
       with `cultureEndorsementOk = none` resolves immediately to full fee (`1,000 lei`)! -/
-theorem reg_audit_astra_lane_e_bug3_bug4_bug5_permits_monuments_and_dispositive :
+theorem bug3_bug4_bug5_permits_monuments_and_dispositive :
     -- BUG 3: company vs natural-person residential issuance vs regularization
     evalBuildingPermitFee .residentialOrAnnex .legalPerson .issuance 100000 (some 150000) (some .noRelief) = .value 500 ∧
     evalBuildingPermitFee .residentialOrAnnex .legalPerson .issuance 100000 none (some .noRelief) = .value 500 ∧
@@ -1378,7 +1378,7 @@ theorem reg_audit_astra_lane_e_bug3_bug4_bug5_permits_monuments_and_dispositive 
     - **BUG 8 (`Art. 478(4)` taxpayer display aggregation)**: Two boards at `30 lei` each aggregate to `60 lei`
       -> `30 Mar 31 + 30 Sep 30` (whereas a single `30 lei` board in `evalTaxpayerDisplaySchedule` pays `30 Mar 31`,
       and `evalDisplayFee` returns per-board fee only without attaching a premature single-payment schedule)! -/
-theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
+theorem bug6_bug7_bug8_trunc_and_display_agg :
     let board30 : DisplayBoardFacts := ⟨.atPlaceOfEconomicActivity, 1, 1, 12, some 30, .none⟩
     -- BUG 6: Building & drilling regularization payable adjustment = roundedFinal - roundedPaid (11 - 11 = 0!)
     evalBuildingPermitRegularization .nonResidentialOrOther 11 1050 (ymd 2026 3 2) (ymd 2026 6 1) none (some .noRelief) =
@@ -1405,7 +1405,7 @@ theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
       `Art. 491(1)`, `OUG nr. 52/2026 art. II alin. (3)`).
     - **BUG 10**: On `1,100 m²` in `2026` with `factor = 1` and `+100%` quota, `hclAdoptedIndexation = none`
       blocks `.disputed 49101` (since `some false -> 15 lei` while `some true -> 30 lei`)! -/
-theorem reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000 :
+theorem bug9_bug10_versioned_art489_491_and_gt1000 :
     inLocalFeeYear 2026 (evalShowTaxDeadline 2026 12) = .value (ymd 2027 1 11) ∧
     inLocalFeeYear 2027 (.value (0 : Int)) = .value 0 ∧
     inLocalFeeYear 2025 (.value (0 : Int)) = .value 0 ∧
@@ -1445,7 +1445,7 @@ theorem reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000 :
       `factor = 1`, confirmed adoption (`some true`), omitted quota (`none`) blocks `blockerMissingArt489Quota`;
       explicit `some 0` returns `15`, explicit `some 1` returns `30`, and non-adoption fallback (`some false`)
       returns `15` without requiring a surcharge! -/
-theorem reg_audit_astra_lane_e_recheck_bugs3_4_5 :
+theorem recheck_bugs3_4_5 :
     let ctx2026Flat : LocalTaxContext := ⟨2026, some 1, some true, some 0⟩
     let board1 : DisplayBoardFacts := ⟨.atPlaceOfEconomicActivity, 1, 1, 1, some 32, .none⟩
     let board2 : DisplayBoardFacts := ⟨.otherDisplayOrPanel, 1, 1, 1, some 22, .none⟩
@@ -1496,7 +1496,7 @@ theorem reg_audit_astra_lane_e_recheck_bugs3_4_5 :
     2. Omitting permit relief status (`none`) blocks cleanly with `blockerMissingArt476Relief` (NEVER silently assumes
        no relief!), while explicit `some .noRelief` (or coerced `ChapterVRelief.noRelief`) returns `1,000` and an
        eligible veteran (`Art. 476(1)(a)`) returns `0`! -/
-theorem audit_G16_permit_owner_contradiction_and_explicit_relief :
+theorem check_G16_permit_owner_contradiction_and_explicit_relief :
     let veteranRel : ChapterVRelief := { mandatory := [.warVeteranOrWidowArt476_1_a] }
     let noRel : ChapterVRelief := .noRelief
     -- 1. Contradictory owner vs Art. 476(2)(a) natural-person flag blocks as .conflict 47602 148

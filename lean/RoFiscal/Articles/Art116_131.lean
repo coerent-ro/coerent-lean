@@ -55,7 +55,7 @@ def evalGainOnVirtualCurrencySaleBani (tx : VirtualCurrencySale) : Int :=
 def virtualCurrencySaleFromNetGain (gainBani : Int) : VirtualCurrencySale :=
   { salePriceBani := gainBani, acquisitionPriceBani := 0, directFeesBani := 0 }
 
-theorem cryptoSaleFromNetGain_equiv (tx : VirtualCurrencySale) :
+theorem virtualCurrencySaleFromNetGain_equiv (tx : VirtualCurrencySale) :
     evalGainOnVirtualCurrencySaleBani (virtualCurrencySaleFromNetGain
       (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)) =
     evalGainOnVirtualCurrencySaleBani tx := by
@@ -122,7 +122,7 @@ def evalVirtualCurrencyAnnualInForce (incomeYear : Nat) (txs : Option (List Virt
 
 /-- Gains of 2024 are before coverage, gains of 2025 are taxed at `10%`, and gains of 2026 and 2027 at
     `16%`. -/
-theorem evalCryptoGainsTaxRate_scheduled :
+theorem evalVirtualCurrencyGainsTaxRate_scheduled :
     evalVirtualCurrencyGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalVirtualCurrencyGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
     (evalVirtualCurrencyGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
@@ -177,7 +177,7 @@ private def art116_131Citations : List Cite := [
   { art := 13100, para :=  600, textSha := 0xd85928b5e1ea51cd9dbd98771292b551d9ae14e06c9ac810ee7bd7ce15be97ef }  -- Art. 131(6)
 ]
 
-theorem art116_131_gold_cites_verified :
+theorem art116_131_cites_verified :
     art116_131Citations.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true := by
   decide +kernel
 
@@ -1901,7 +1901,7 @@ theorem art131_4_item_relief_conserves_ro_tax
                   | true => cases h; dsimp only; rw [Rat.add_zero, Rat.add_comm, Rat.sub_add_cancel]
 
 /-- Kernel regressions across all five evaluators (`Arts. 116, 119, 125, 130, 131`) & Astra F1-F8 counterexamples. -/
-theorem art116_131_gold_regressions :
+theorem art116_131_checks :
     -- 1. Art. 116(3)+(3^2)+(7): lit. l) claim with cash + in-kind + prior-year payment + 50% staggered instalment
     (match evalArt116OtherSourceD212 {
        incomeYear := 2026

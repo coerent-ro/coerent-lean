@@ -339,7 +339,7 @@ theorem cas_cliff_24 (mw : MinimumWage) (h : 0 < mw.lei) :
   omega
 
 /-- Art. 135^1(3): a minimum-wage change dated after 1 January never changes that year's value. -/
-theorem minWage_ignores_later_steps (schedule : List MinimumWageStep) (s : MinimumWageStep) (year : Int)
+theorem minimumWage_ignores_later_steps (schedule : List MinimumWageStep) (s : MinimumWageStep) (year : Int)
     (h : ymd year 1 1 < s.effective) :
     minimumWageForIncomeYear (schedule ++ [s]) year = minimumWageForIncomeYear schedule year := by
   have hs : decide (s.effective ≤ ymd year 1 1) = false := decide_eq_false (Int.not_le.mpr h)
@@ -524,7 +524,7 @@ theorem v9_kills_mutant :
 def schedule : List MinimumWageStep :=
   [⟨ymd 2025 1 1, ⟨4050⟩⟩, ⟨ymd 2026 7 1, ⟨4325⟩⟩]
 
-theorem v10_min_wage_on_january_1 :
+theorem v10_minimum_wage_on_january_1 :
     minimumWageForIncomeYear schedule 2026 = some ⟨4050⟩ ∧
     minimumWageForIncomeYear schedule 2027 = some ⟨4325⟩ ∧
     minimumWageForIncomeYear schedule 2024 = none ∧

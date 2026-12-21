@@ -74,7 +74,7 @@ theorem ruleSetForIncomeYear_ceiling (incomeYear : Nat) (y : TaxYear)
     RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1) =
       .value y.pfaCassCapMultiplier := by
   unfold ruleSetForIncomeYear at h
-  rw [healthContributionCeiling_eval] at h ⊢
+  rw [cassCeiling_eval] at h ⊢
   by_cases h1 : ymd incomeYear 1 1 < ymd 2025 1 1
   · simp [h1, Verdict.bind] at h
   · by_cases h2 : ymd incomeYear 1 1 < ymd 2026 1 1
@@ -917,7 +917,7 @@ def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (minimumWage : Nat)
 
 /-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
     the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/
-theorem januaryMinWageBani_eq :
+theorem januaryMinimumWageBani_eq :
     januaryMinimumWageBani 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     januaryMinimumWageBani 2025 none = .value 405000 ∧
     januaryMinimumWageBani 2026 none = .value 405000 ∧
@@ -926,7 +926,7 @@ theorem januaryMinWageBani_eq :
   decide +kernel
 
 /-- A year whose wage the schedule holds keeps that wage, whatever wage is given. -/
-theorem januaryMinWageBani_stored (year : Nat) (given : Option Nat) (mw : Nat)
+theorem januaryMinimumWageBani_stored (year : Nat) (given : Option Nat) (mw : Nat)
     (hstored : januaryMinimumWageBani year none = .value mw) :
     januaryMinimumWageBani year given = .value mw := by
   unfold januaryMinimumWageBani at *
@@ -956,7 +956,7 @@ def extractArt66Branch : Verdict D212Result → Option D212Result
     elected CAS, dividends, or losses), and BOTH rounding policies: whenever effective PFA net income
     is `≤ 0`, `taxableBase = 0`, `taxExact = 0`, `taxRounded = 0`, `deductibleCas = 0`,
     `deductibleCass = 0`, and Bucket A PFA CASS (`cassAArt174_1`, `cassATopUp`) is `0`! -/
-theorem gold_loss_never_taxed (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
+theorem loss_never_taxed (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
     (extraDed : Nat) (useArt66 : Bool)
     (hle : effectivePfaNetBani inp extraDed ≤ 0) :
     let r := evalD212Core year mw inp extraDed useArt66
@@ -983,7 +983,7 @@ theorem gold_loss_never_taxed (year : TaxYear) (mw : Nat) (inp : AnnualReturnFac
 
 /-- **Art. 170(4)(d)**: Dividends distributed before 2018 (`distributedYear = 2017`) and paid in 2026
     contribute `0` to Bucket B CASS cumulation and `0` to Bucket B CASS. -/
-theorem gold_pre2018_dividends_excluded :
+theorem pre2018_dividends_excluded :
     let inp : AnnualReturnFacts :=
       { dividends :=
           [{ grossBani := 10000000
@@ -1010,7 +1010,7 @@ theorem gold_pre2018_dividends_excluded :
         **`cassB = 9,720 RON`**, settlement balance **`4,860 RON`**.
       - Pro-rated deductible CAS `24,300 * 68/118 = 826,200/59 RON`, `recalc = 48,000 RON`,
         `taxable = 1,604,600/59 RON`, `taxExact = 160,460/59 = 2,719.661... RON`, **`tax = 2,720 RON`**! -/
-theorem gold_anaf_example2_and_example3 :
+theorem anaf_example2_and_example3 :
     -- ANAF D212 Example 2: 22,000 RON PFI employee (salary >= 6 MW)
     let ex2 : AnnualReturnFacts :=
       { pfaGrossBani := 2200000
@@ -1069,7 +1069,7 @@ theorem gold_anaf_example2_and_example3 :
     3. `Art. 174(7)(b)` interaction: a salaried employee with salary `< 6 MW` (`10,000 lei`), `10,000 lei` PFA,
        and `50,000 lei` exempt IP cannot use the exempt IP to waive the 6 MW PFA CASS floor
        (`bucketBCumulExactBani = 0`, `cassABaseEffectiveBani = 24,300 lei`, `cassATotalExactBani = 2,430 lei`)! -/
-theorem gold_reg_art154_1_h1_salaried_ip_cass_exempt :
+theorem art154_1_h1_salaried_ip_cass_exempt :
     let salIp : AnnualReturnFacts :=
       { salaryBani := 3000000
         ipNetBani := 5000000 }
@@ -1105,7 +1105,7 @@ theorem gold_reg_art154_1_h1_salaried_ip_cass_exempt :
        rate of 2024 is stored, instead of silently assuming 10% (which would yield `23,850` net and `0` CASS!).
     2. With `explicitWithheldBani := some 212000` (protected 8% rate = `2,120 lei`): yields exact
        `net = 24,380 lei` (`2,438,000` bani `>= 6 MW = 24,300 lei`) -> **`bucketBCassAnnualExactBani = 2,430 lei`**! -/
-theorem gold_reg_pre2025_dividend_requires_withheld :
+theorem pre2025_dividend_requires_withheld :
     let missingEv : AnnualReturnFacts :=
       { dividends :=
           [{ grossBani := 2650000
@@ -1132,7 +1132,7 @@ theorem gold_reg_pre2025_dividend_requires_withheld :
 /-! ## 6. Verdict Tree, Blockers, & Art. 135^1(3) Minimum Wage Invariance Theorems -/
 
 /-- `Art. 135^1(3)`: Mid-year minimum wage hikes NEVER affect `evalAnnualReturn`. -/
-theorem gold_ignores_midyear_mw (year jan1 : Nat) (mid1 mid2 : Option Nat) (inp : AnnualReturnFacts) :
+theorem ignores_midyear_minimum_wage (year jan1 : Nat) (mid1 mid2 : Option Nat) (inp : AnnualReturnFacts) :
     evalAnnualReturn year { jan1Bani := jan1, midYearBani := mid1 } inp =
     evalAnnualReturn year { jan1Bani := jan1, midYearBani := mid2 } inp := by
   rfl
@@ -1146,18 +1146,18 @@ theorem incomeYear_beforeCoverage_blocks (mwSched : D212MinimumWageSchedule) (in
 
 /-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`
     once no dividend is before coverage. -/
-theorem gold_fx_loan_blocks_l1_gap (y : TaxYear) (mwSched : D212MinimumWageSchedule)
+theorem fx_loan_blocks_l1_gap (y : TaxYear) (mwSched : D212MinimumWageSchedule)
     (inp : AnnualReturnFacts) (amt : Nat) (hamt : amt > 0)
     (hdiv : hasHistoricalPreCoverageDividendMissingEvidence inp.dividends = false) :
     evalAnnualReturn y.toNat mwSched { inp with fxLoanInterestBani := some amt } =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
-  have h2025 := januaryMinWageBani_stored 2025 (some (d212MinimumWageBani mwSched)) 405000 (by decide +kernel)
-  have h2026 := januaryMinWageBani_stored 2026 (some (d212MinimumWageBani mwSched)) 405000 (by decide +kernel)
+  have h2025 := januaryMinimumWageBani_stored 2025 (some (d212MinimumWageBani mwSched)) 405000 (by decide +kernel)
+  have h2026 := januaryMinimumWageBani_stored 2026 (some (d212MinimumWageBani mwSched)) 405000 (by decide +kernel)
   cases y <;> simp [evalAnnualReturn, evalAnnualReturnAtJanuaryWage, TaxYear.toNat, h2025, h2026,
     ruleSetForIncomeYear_sixtyWages, ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt, hdiv]
 
 /-- Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) blocks with `.missing [.dividendPaidStatus]`. -/
-theorem gold_unknown_dividend_payment_blocks :
+theorem unknown_dividend_payment_blocks :
     let inp : AnnualReturnFacts :=
       { dividends :=
           [{ grossBani := 5000000
@@ -1169,7 +1169,7 @@ theorem gold_unknown_dividend_payment_blocks :
 
 /-- Verdict open-texture checks: exact 50.00-ban tie emits `.ask .roundingScopeArt66` (`3,604` vs `3,605` RON),
     and a disputed `Art. 68(4)(j)` expense emits `.ask (.businessPurpose 7)`. -/
-theorem gold_verdict_open_texture_branches :
+theorem verdict_open_texture_branches :
     let vTie := evalAnnualReturn 2026 d212MinimumWage4050 { pfaGrossBani := 4005000 }
     let vDisp := evalAnnualReturn 2026 d212MinimumWage4050
       { pfaGrossBani := 6000000
@@ -1206,7 +1206,7 @@ theorem gold_verdict_open_texture_branches :
     - Opus `R3`: Salaried employee (`30,000 lei`) with `50,000 lei` IP (`Art. 154(1)(h^1)` CASS-exempt)
       and `4,860 lei` Bucket B CASS withheld: `bucketBCassAnnual = 0`, `bucketBCassSettlement = 0`,
       **`bucketBCassExcessWithheldExactBani = 4,860 lei`** (`486,000` bani refundable/compensable per `Art. 174(12)`!). -/
-theorem gold_reg_art151_4_nonrefundable_cas_no_cross_netting :
+theorem art151_4_nonrefundable_cas_no_cross_netting :
     let pensionerWithheld : AnnualReturnFacts :=
       { pfaGrossBani := 6000000
         pensionBani := 3000000
@@ -1261,7 +1261,7 @@ theorem gold_reg_art151_4_nonrefundable_cas_no_cross_netting :
        (`2,800 lei`, NOT `16%` = `4,480 lei`), net `25,200 lei ≥ 24,300` -> **`2,430 lei` Bucket B CASS**!
     5. `2025` interim dividend (`26,500 lei`) of a `2024`-start modified FY -> taxed at **`8%`**
        (`2,120 lei`, NOT `10%`), net `24,380 lei ≥ 24,300` -> **`2,430 lei` Bucket B CASS**! -/
-theorem gold_reg_dividend_chronology_and_modfy_interim :
+theorem dividend_chronology_and_modfy_interim :
     let futureDiv : AnnualReturnFacts :=
       { dividends := [{ grossBani := 3000000, distributedYear := 2027, paidInIncomeYear := some true }] }
     let excessiveWh : AnnualReturnFacts :=
@@ -1316,7 +1316,7 @@ theorem gold_reg_dividend_chronology_and_modfy_interim :
       - Length-mismatched or both pooled + per-source losses -> `.blocked (.conflict 1182 1184)`;
       - Per-source `[0, 42,000]` (loss belongs to B) -> `recalc = 60,000`, `CASS = 6,000`, **`PIT = 5,400`** (NOT `1,200`!);
       - Per-source `[42,000, 0]` (loss belongs to A) -> `recalc = 18,000`, `CASS = 6,000`, **`PIT = 1,200`**! -/
-theorem gold_reg_b1_multi_activity_no_cross_loss_netting :
+theorem b1_multi_activity_no_cross_loss_netting :
     let multiAct : AnnualReturnFacts :=
       { independentActivitiesNetBani := [6000000, -5000000]
         salaryBani := 3000000 }
@@ -1400,7 +1400,7 @@ theorem gold_reg_b1_multi_activity_no_cross_loss_netting :
        `.blocked (.conflict 1501 1513)`.
     7. Invalid `pensionStartMonth` (`some 0`, `some 13`, or `some 7` with `pensionBani = 0`) ->
        `.blocked (.conflict 1513 1513)`. -/
-theorem gold_reg_b2_midyear_pensioner_art151_3_proration :
+theorem b2_midyear_pensioner_art151_3_proration :
     let julyRetireeElected : AnnualReturnFacts :=
       { pfaGrossBani := 6000000
         pensionBani := 10000
@@ -1483,7 +1483,7 @@ theorem gold_reg_b2_midyear_pensioner_art151_3_proration :
       **Bucket B CASS = `0`** (NOT `4,860 lei`!).
     - Contrast with `exemptArt154_1_a_or_b = false` -> Bucket B CASS = `4,860 lei`.
     - Bucket A independent (`30,000 lei` PFA) and agricultural (`30,000 lei`) CASS still apply! -/
-theorem gold_reg_b5_art154_1_ab_student_dividend_cass_exempt :
+theorem b5_art154_1_ab_student_dividend_cass_exempt :
     let studentDiv : AnnualReturnFacts :=
       { exemptPreviousYear := true
         exemptArt154_1_a_or_b := true
@@ -1525,7 +1525,7 @@ theorem gold_reg_b5_art154_1_ab_student_dividend_cass_exempt :
          the optional CASS again to Bucket B -> **`bucketBCassSettlement = 2,430 lei`** (NOT `1,000 lei`!).
        - Bucket B only (`pfa = 0` + `30,000 lei` rents + `2,430 lei` optional CASS paid):
          `Art. 174(9)` does not apply, so `Art. 174^1(10)` credits Bucket B -> **`bucketBCassSettlement = 0`**! -/
-theorem gold_reg_d1_d2_art118_2_4_cap_and_art174_9_credit :
+theorem d1_d2_art118_2_4_cap_and_art174_9_credit :
     let capLoss : AnnualReturnFacts :=
       { pfaGrossBani := 10000000
         priorLossCarryforwardBani := 7000000 }
@@ -1578,7 +1578,7 @@ theorem gold_reg_d1_d2_art118_2_4_cap_and_art174_9_credit :
     positive-sum `Art. 170(1)` aggregation, so `evalAnnualReturn` blocks cleanly with
     `.blocked (.conflict 1182 1700)` on BOTH Astra's (`[+60k, -50k]` + `[42k, 0]` + disputed `10k`)
     and Opus's (`[+100k, -50k]` + `[60k, 0]` + disputed `20k`) reproducers. -/
-theorem gold_reg_final_b1_f7_disputed_expense_multi_activity_blocked :
+theorem final_b1_f7_disputed_expense_multi_activity_blocked :
     let astraB1 : AnnualReturnFacts :=
       { pensionBani := 3000000
         independentActivitiesNetBani := [6000000, -5000000]
@@ -1602,7 +1602,7 @@ theorem gold_reg_final_b1_f7_disputed_expense_multi_activity_blocked :
          `CAS = 6,075 lei`** (`607,500` bani)!
     2. **Opus `F1` orphan `prePensionCasIncomeBani`**: supplying `prePensionCasIncomeBani = some 6000000`
        while `pensionStartMonth = none` blocks with `.blocked (.conflict 1513 1513)` (never silently ignored!). -/
-theorem gold_reg_final_b2_f1_gross_bound_and_orphan_prepension :
+theorem final_b2_f1_gross_bound_and_orphan_prepension :
     let astraB2Missing : AnnualReturnFacts :=
       { pfaGrossBani := 6000000
         pfaDeductibleBani := 5000000
@@ -1640,7 +1640,7 @@ theorem gold_reg_final_b2_f1_gross_bound_and_orphan_prepension :
          **`bucketBCassSettlement = 243,000`** (`2,430 lei`) — eliminating the 1-ban cliff!
     3. **Excessive optional CASS payment guard**: `sameYearOptionalCassPaidBani = 243,001 > 243,000`
        blocks with `.blocked (.conflict 1802 1749)`. -/
-theorem gold_reg_final_d2_f2_art180_instalment_and_pfa_loss_continuity :
+theorem final_d2_f2_art180_instalment_and_pfa_loss_continuity :
     let astraD2Partial : AnnualReturnFacts :=
       { pfaGrossBani := 1000000
         salaryBani := 3000000
@@ -1694,7 +1694,7 @@ theorem gold_reg_final_d2_f2_art180_instalment_and_pfa_loss_continuity :
        elector (`exercisedArt180OptionSameYear := true`, `sameYearOptionalCassPaidBani := 0`) earning
        `10,000` PFA, `30,000` salary, and `30,000` net rents:
        - Returns exact tuple `(cassASettlement = 0, art180OptionUnpaidBalance = 2,430, bucketBCassSettlement = 2,430)`! -/
-theorem gold_reg_final_v2_astra_b2_multinet_and_d2_zero_cash_option :
+theorem final_case2_b2_multinet_and_d2_zero_cash_option :
     let astraB2MultiOmitted : AnnualReturnFacts :=
       { pensionBani := 10000
         pensionStartMonth := some 7
@@ -1738,7 +1738,7 @@ theorem gold_reg_final_v2_astra_b2_multinet_and_d2_zero_cash_option :
     - `G06` (`Arts. 150(1), 151(3)`): pensioner (`pensionBani = 6,000`, `pfaGrossBani = 60,000`) with
       omitted `pensionStartMonth = none` blocks with `.missing [.historicalText 151 3]`, while
       `some 1` gives `0` CAS and `some 7` + `prePensionCasIncomeBani = some 3000000` gives `6,075` CAS. -/
-theorem gold_audit_astra63_G03_G04_G05_G06_closed :
+theorem check_G03_G04_G05_G06_closed :
     let div1 : DividendDistribution := { grossBani := 3000000, distributedYear := 2026 }
     let retired : AnnualReturnFacts := { pfaGrossBani := 6000000, pensionBani := 600000 }
     -- G03: omitted paidInIncomeYear blocks; some true -> 2,430 CASS; some false -> 0 CASS
@@ -1884,8 +1884,8 @@ theorem d212_rules_read_the_stored_wage (year mw : Nat)
            if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
            else filingVerdict inp rentWithheld (calendarDaysInYear year) (some daysExempt) annual) := by
   constructor
-  · simp [evalAnnualReturn, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
-  · simp [evalAnnualReturnFiling, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
+  · simp [evalAnnualReturn, januaryMinimumWageBani_stored year _ mw hstored, Verdict.bind]
+  · simp [evalAnnualReturnFiling, januaryMinimumWageBani_stored year _ mw hstored, Verdict.bind]
 
 /-- PFA receipts of 2024 are before coverage whether or not the disability days are given. For 2025
     the return asks for the days, and with none of them it computes. Receipts of 1,000 lei against

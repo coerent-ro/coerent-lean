@@ -806,7 +806,7 @@ theorem art438_2_bankrupt_non_marketable_processing_only (supvOpt : Option Bool)
   rfl
 
 /-- Kernel-checked concrete regressions covering all core rules and audit #11 counterexamples. -/
-theorem art428_438_regressions :
+theorem art428_438_checks :
     -- 1. Art. 428-430: compliant marine diesel; unmarked non-exempt road diesel NOT prohibited; pre-2025 app date does NOT crash
     (evalArt428To430MarineDieselMarking
       ⟨.directExemptNavigationArt399_1_b, some true,

@@ -108,7 +108,7 @@ theorem floorNonNegLei_bounds (q : Rat) (hq : 0 ≤ q) :
 /-- **U04a (`HG 1/2016 pct. 11 lit. n) (v)`, Opus `N1`)**: for any `taxLei ≥ 0` and statutory council rate
     `r ∈ [0, 10%]`, `bonusLei` is ALWAYS non-negative and NEVER exceeds the statutory `10%` cap
     `taxLei * (10 / 100)`! -/
-theorem bonificatieLei_bounds (taxLei : Int) (r : Rat)
+theorem bonusLei_bounds (taxLei : Int) (r : Rat)
     (ht : 0 ≤ taxLei) (hr : 0 ≤ r) (hr10 : r ≤ rateMaxBonusTitleIX) :
     0 ≤ bonusLei taxLei r ∧ (bonusLei taxLei r : Rat) ≤ (taxLei : Rat) * rateMaxBonusTitleIX := by
   unfold bonusLei
@@ -170,7 +170,7 @@ theorem titleIX_instalments_sum_conservation :
     have hnr0 : ¬(r < 0) := Rat.not_lt.mpr hr0
     have hnr10 : ¬(rateMaxBonusTitleIX < r) := Rat.not_lt.mpr hr10
     have htax0 : 0 ≤ roundHalfUpLei annual := roundHalfUpLei_nonneg annual h0
-    have hbon := bonificatieLei_bounds (roundHalfUpLei annual) r htax0 hr0 hr10
+    have hbon := bonusLei_bounds (roundHalfUpLei annual) r htax0 hr0 hr10
     refine ⟨?_, hbon.1, hbon.2⟩
     unfold titleIXInstalmentSchedule Core.Verdict.bind requireInBand
     simp [hnt, hnp1, hp2, hnr0, hnr10]

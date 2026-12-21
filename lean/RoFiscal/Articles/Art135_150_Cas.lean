@@ -227,7 +227,7 @@ def evalJan1MinimumWageBani (year : Nat) : Option Nat :=
 
 /-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` (`405,000 bani`) of
     `HG nr. 1506/2024`. -/
-theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+theorem jan1MinimumWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
     evalJan1MinimumWageBani year = some 405000 := by
   rcases hyear with rfl | rfl <;> decide +kernel
 
@@ -1514,7 +1514,7 @@ theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
       ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).map
         (·.selectedMinimumWageBani)
       = .value (if sup.any (· != 405000) then none else some 405000) := by
-  have hjan := jan1MinWageBani_eq y hy
+  have hjan := jan1MinimumWageBani_eq y hy
   have hcov : isBeforeWageCoverage y = false := by rcases hy with rfl | rfl <;> decide +kernel
   rcases hy with rfl | rfl <;> cases c <;>
     simp_all [evalArt135TitleVScopeAndMinimumWage, Core.Verdict.map] <;>
@@ -1531,7 +1531,7 @@ theorem art137_2_preserves_salary_cas_under_art60 (y : Nat) (hy : evalCasYearCov
 
 /-- Universal Art. 139(4) invariant: administrator/censor/committee remuneration enters the monthly CAS base
     identically regardless of entity affiliation, pensioner status, or CIM employee status. -/
-theorem art139_4_invariant_to_affiliation_pensioner_cim (y base adm exc : Nat)
+theorem art139_4_invariant_to_affiliation_pensioner_employment_contract (y base adm exc : Nat)
     (ext1 pen1 cim1 ext2 pen2 cim2 : Bool) (entries : List Art140EmployeeBaseEntry) :
     evalArt139And140SalaryAndEmployerCasBase
       ⟨y, some true, false, base, adm, ext1, pen1, cim1, .none, 0, none, none, none, none, none, exc, entries, none, none⟩ =
@@ -1553,7 +1553,7 @@ theorem art144_capped_at_five_bass (y amt g : Nat) (hy : evalCasYearCovered y = 
 
 /-- Universal Art. 145(2) spouse invariant: in every tax year with a stored CAS rate, accompanying spouse
     CAS base NEVER exceeds `3 * lowestMW`. -/
-theorem art145_2_spouse_capped_at_three_mw (y amt mw : Nat) (hy : evalCasYearCovered y = .value ()) (hmw : 0 < mw) :
+theorem art145_2_spouse_capped_at_three_minimum_wage (y amt mw : Nat) (hy : evalCasYearCovered y = .value ()) (hmw : 0 < mw) :
     (evalArt144And145SpecialInstitutionalCasBase
       ⟨.accompanyingSpouseSuspendedArt145_1_b, y, some amt, none, some mw, none⟩).map (·.cappedMonthlyCasBaseBani)
       = .value (some (min amt (3 * mw))) := by
@@ -1581,7 +1581,7 @@ theorem art150_2_salary_never_exempts_sports_or_independent (y indepReal indepNo
 
 set_option synthInstance.maxSize 1024 in
 /-- Kernel-checked regression suite across all 7 evaluators (Arts. 135–150). -/
-theorem art135_150_cas_gold_regressions :
+theorem art135_150_cas_checks :
     -- 1. Art. 135^1(2) lowest of [458200, 405000, 432500] = 405000; Art. 135^1(3) 2026 Jan-1 = 405000
     let lowestWageResult := evalArt135TitleVScopeAndMinimumWage
       ⟨.casPublicPension, .lowestConcurrentArt145SpouseCap, 2026, some true, none, [458200, 405000, 432500], none, none, .notApplicableDomestic, none⟩
@@ -1669,7 +1669,7 @@ theorem art135_150_cas_gold_regressions :
   decide +kernel
 
 /-- Kernel regressions for ALL blocking (B1-B2) and non-blocking (N2-N5) findings in `neon2_crossval_art135_150.md`. -/
-theorem art135_150_crossval_audit_regressions :
+theorem art135_150_crossval_checks :
     -- B1: Individual exemptUnderArt141 = true preserves employer Art. 140(1) 4% deosebite base & 400 lei CAS!
     let b1Emp := evalArt139And140SalaryAndEmployerCasBase
       ⟨2026, some true, true, 0, 0, false, false, false, .none, 0, none, none, none, none, none, 0,

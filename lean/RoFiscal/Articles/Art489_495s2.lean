@@ -1100,60 +1100,60 @@ theorem art495_1_2_early_bonus_conserves_total (taxBani : Nat) (bonusPct : Rat)
 
 -- Kernel Regressions (`decide +kernel`)
 
-theorem reg_art489_neglected_500pct :
+theorem art489_neglected_500pct :
     evalArt489LocalSurchargesAndNeglectedProperty
       ⟨.neglectedBuiltUpAreaPropertyArt489_5_6_7_8 (some true) (some true) (some true) (some false) (some true) (some 500) (some 100000)⟩ =
       .value ⟨.validNeglectedBuiltUpAreaSurchargeIndividualHclArt489_5_8, some 600000, some 500000⟩ := by
   decide +kernel
 
-theorem reg_art489_1_one_year_scheme_compliant_without_2027_review :
+theorem art489_1_one_year_scheme_compliant_without_2027_review :
     evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.localReliefSchemeArt489_1_1_2_3_4
         (some true) (some 1) (some (ymd 2025 12 18)) (some false) (some false) (some 40000) (some 1000000)⟩ =
       .value ⟨.reliefSchemeCompliantWithin5PctCapArt489_1, some 50000, none, none⟩ := by
   decide +kernel
 
-theorem reg_art489_2_3_working_days_communication :
+theorem art489_2_3_working_days_communication :
     evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some false) (some true) (some (ymd 2025 12 18)) (some (ymd 2025 12 23))⟩ =
       .value ⟨.adoption2026AndCommunicationTimelyArt489_2_1_2,
               none, some (ymd 2025 12 23), none⟩ := by
   decide +kernel
 
-theorem reg_art489_2_cgmb_bucharest_distinguished :
+theorem art489_2_cgmb_bucharest_distinguished :
     evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some true) (some true) (some (ymd 2025 12 18)) (some (ymd 2025 12 23))⟩ =
       .value ⟨.cgmbBucharestAdoption2026AndCommunicationTimelyArt489_2_1_2,
               none, some (ymd 2025 12 23), none⟩ := by
   decide +kernel
 
-theorem reg_art489_2_reverse_chronology_blocked :
+theorem art489_2_reverse_chronology_blocked :
     evalArt489s1And489s2LocalReliefAndAdoptionTransferSuspension
       ⟨.adoption2026AndCommunicationArt489_2_1_2 (some false) (some true) (some (ymd 2025 12 20)) (some (ymd 2025 12 1))⟩ =
       .blocked (.conflict 48921 48921) := by
   decide +kernel
 
-theorem reg_art491_omitted_2025_indexation_fallback :
+theorem art491_omitted_2025_indexation_fallback :
     evalArt491LocalTaxInflationAndHgvEuroIndexation
       ⟨.generalLeiTaxInflation2026Art491_1_4 (some false) (some false) (some (56 / 10 : Rat)) (some 100000)⟩ =
       .value ⟨.omitted2025IndexationAppliesIndexedMaxLevelsArt491_1, some 105600⟩ := by
   decide +kernel
 
-theorem reg_art493_ticketing_legal_person_indexed :
+theorem art493_ticketing_legal_person_indexed :
     evalArt490To492And493CompetenceAndContraventionRegime
       ⟨.ticketingBreachAndFineIndexationArt493_4_7 (some true) (some true) (some (10 : Rat))⟩ =
       .value ⟨.ticketingContraventionFineBandAndIndexedLimitsComputedArt493_4_7,
               some 143000, some 694320⟩ := by
   decide +kernel
 
-theorem reg_art494_5_one_ban_half_up :
+theorem art494_5_one_ban_half_up :
     evalArt494BudgetAllocationAndFreeInfoDuty
       ⟨.revenueAndFinesRoutingArt494_4_to_9
         .heavyGoodsVehicleArt470_5_6SurchargesOrFinesArt494_5 (some false) (some 1)⟩ =
       .value ⟨.split60Local40CountyRoadWorksOnlyArt494_5, some 1, some 0, none⟩ := by
   decide +kernel
 
-theorem reg_art494_12_free_disclosure_15_working_days :
+theorem art494_12_free_disclosure_15_working_days :
     evalArt494BudgetAllocationAndFreeInfoDuty
       ⟨.freeInfoRequestAnd15WorkingDayDutyArt494_12
         (some true) (some true) (some true) (some (ymd 2026 3 2)) (some (ymd 2026 3 23)) (some false) (some true)⟩ =
@@ -1161,7 +1161,7 @@ theorem reg_art494_12_free_disclosure_15_working_days :
               none, none, some (ymd 2026 3 23)⟩ := by
   decide +kernel
 
-theorem reg_art495_2_mixed_use_legal_person_not_applicable :
+theorem art495_2_mixed_use_legal_person_not_applicable :
     evalArt495To495_2TransitionalLocalTaxRules
       ⟨.mixedUseNonResidentialAreaDeclaration2021Art495_2 (some false) (some true) (some false) (some false) (some (ymd 2021 4 1))⟩ =
       .value ⟨.notApplicableNot2020NaturalPersonMixedUseOwnerArt495_2, none, none, none⟩ := by

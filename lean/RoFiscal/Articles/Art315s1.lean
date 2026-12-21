@@ -169,7 +169,7 @@ def evalFarmerBuyerRecovery (buyerKind : FarmerBuyerKind)
 
 /-- Universal `Art. 315^1(17)` invariant (B5): buyer deduction is granted ONLY when the buyer is
     registered under `Art. 316`, has paid the invoice, and holds deduction entitlement under `Arts. 297-301`. -/
-theorem gold_farmer_buyer_deduction_requires_all_three
+theorem farmer_buyer_deduction_requires_all_three
     (bk : FarmerBuyerKind) (reg est paid right : Option Bool)
     (h : evalFarmerBuyerRecovery bk reg est paid right = .value .deductionArt315_1_17) :
     bk = .otherTaxablePersonNotRoFlatRateFarmer ∧
@@ -1316,7 +1316,7 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
 /-- **Universal `Art. 315^1(4)(c)` & `(13)` Invariant (Strict `< 395,000 lei` Farmer Ceiling)**:
     Agricultural turnover of ANY magnitude NEVER disqualifies a dual-activity farmer from the `Art. 310` SME ceiling
     or the farmer scheme when non-agricultural turnover is strictly `< 395,000 lei` on/after `2025-09-01`. -/
-theorem art315s1_4c_agri_turnover_excluded_from_art310
+theorem art315s1_4c_agricultural_turnover_excluded_from_art310
     (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < art310SmallEnterpriseCeilingBani) :
     ∃ r, evalArt315s1EligibilityAndDualActivity
       { evalDate := { year := 2026, month := 5, day := 15 }
