@@ -3016,12 +3016,14 @@ private def evalPrescriptionEventsOnOrBefore (assessmentDay : Day) : List Prescr
           if !validDate y m d then
             .blocked (.conflict 1111 1111)
           else if assessmentDay < ymd y m d then
-            .blocked (.conflict 1111 1111)
+            .blocked (.conflict 11111 11111)
           else
             evalPrescriptionEventsOnOrBefore assessmentDay rest
       | .art111_2_suspension s e =>
-          if e ≤ s || assessmentDay < s then
+          if e ≤ s then
             .blocked (.conflict 1112 1112)
+          else if assessmentDay < s then
+            .blocked (.conflict 11121 11121)
           else
             evalPrescriptionEventsOnOrBefore assessmentDay rest
 
@@ -3097,7 +3099,12 @@ theorem cpf_bridge_combined_calculations_sanity :
       { mode := .standardFiveYear 2020
         assessmentDay := ymd 2026 6 1
         events := [.art111_1_interruption 2026 6 15] } =
-      .blocked (.conflict 1111 1111) := by
+      .blocked (.conflict 11111 11111) ∧
+    evalCpfPrescription
+      { mode := .standardFiveYear 2020
+        assessmentDay := ymd 2026 6 1
+        events := [.art111_2_suspension (ymd 2026 6 15) (ymd 2026 7 1)] } =
+      .blocked (.conflict 11121 11121) := by
   decide +kernel
 
 end RoFiscal.Procedure.CpfBridge

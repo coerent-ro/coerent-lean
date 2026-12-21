@@ -2831,7 +2831,7 @@ def evalDailyCashDiscipline (facts : DailyCashDisciplineFacts) : Verdict DailyCa
   if facts.onDay < ymd 2025 1 1 then
     return ← (.blocked (.beforeCoverage (ymd 2025 1 1)) : Verdict DailyCashDisciplineResult)
   if facts.channel != .associateOrPfFinancing && facts.financingByResolutionLei.isSome then
-    return ← invalidArg 1203
+    return ← invalidArg 12031
   let base ← evalDailyCashArt3_4_10
     { onDay := facts.onDay
       channel := facts.channel
@@ -2841,21 +2841,24 @@ def evalDailyCashDiscipline (facts : DailyCashDisciplineFacts) : Verdict DailyCa
       isCrime := facts.isCrime }
   let resolvedFine : Rat ←
     if facts.channel == .associateOrPfFinancing then
-      if facts.isCrime || base.excessLei == 0 then
-        pure 0
-      else
-        let resolutions : List (List Rat) ←
-          match facts.financingByResolutionLei with
-          | some rs =>
-              if (rs.map List.sum).sum != base.excessLei then
-                return ← invalidArg 1203
-              else
-                pure rs
-          | none =>
-              let posAmounts := (facts.byCounterpartyLei.map Prod.snd).filter (fun x => 0 < x)
-              pure (posAmounts.map (fun x => [x]))
-        let fines ← evalFinancingFinesIccjHp51 facts.onDay resolutions false
-        pure fines.sum
+      match facts.financingByResolutionLei with
+      | some rs =>
+          if rs.any (fun xs => xs.isEmpty || xs.any (· ≤ 0)) then
+            return ← invalidArg 1203
+          else if (rs.map List.sum).sum != base.excessLei then
+            return ← invalidArg 12032
+          else if facts.isCrime || base.excessLei == 0 then
+            pure 0
+          else
+            let fines ← evalFinancingFinesIccjHp51 facts.onDay rs false
+            pure fines.sum
+      | none =>
+          if facts.isCrime || base.excessLei == 0 then
+            pure 0
+          else
+            let posAmounts := (facts.byCounterpartyLei.map Prod.snd).filter (fun x => 0 < x)
+            let fines ← evalFinancingFinesIccjHp51 facts.onDay (posAmounts.map (fun x => [x])) false
+            pure fines.sum
     else
       base.fineLei
   return {
@@ -2880,7 +2883,7 @@ def evalAmefOffence (facts : AmefOffenceFacts) : Verdict AmefSanction11 :=
   if facts.offenceDay < ymd 2025 1 1 || facts.sanctionDay < ymd 2025 1 1 || facts.asOfKnowledgeDay < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if facts.asOfKnowledgeDay < facts.sanctionDay then
-    invalidArg 11
+    invalidArg 1109
   else
     evalAmefOffenceArt11 facts.offenceDay facts.sanctionDay facts.asOfKnowledgeDay facts.offence
       facts.priorSameClass facts.isCrime facts.qualifyingVendingContract
@@ -2998,6 +3001,34 @@ theorem proc_sanctions_combined_calculations_sanity :
         splitAboveCeiling := false
         isCrime := false } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- Empty counterparty list with explicit financing resolutions must fail reconciliation (never 0 fine)
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := []
+        financingByResolutionLei := some [[1000], [1000]]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .blocked (.conflict 12032 12032) ∧
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := []
+        financingByResolutionLei := some [[1000], [1000]]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := true } =
+      .blocked (.conflict 12032 12032) ∧
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .receiptB2B false
+        byCounterpartyLei := [(1, 2000)]
+        financingByResolutionLei := some [[2000]]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .blocked (.conflict 12031 12031) ∧
     evalAmefOffence
       { offenceDay := ymd 2024 6 1
         sanctionDay := ymd 2024 6 10
@@ -3015,7 +3046,7 @@ theorem proc_sanctions_combined_calculations_sanity :
         priorSameClass := none
         isCrime := false
         qualifyingVendingContract := false } =
-      .blocked (.conflict 11 11) ∧
+      .blocked (.conflict 1109 1109) ∧
     evalOg2EarlyPaymentAndAppeal
       { sector := .generalOther
         generalOg2Applicable := some true

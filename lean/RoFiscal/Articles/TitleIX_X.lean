@@ -1618,7 +1618,7 @@ def evalCompanyRevaluation (facts : CompanyRevaluationFacts) : Verdict CompanyRe
         .blocked (.missing [.historicalText 460 6])
     | some refYear, some filedDay =>
         if yearOfDay filedDay != (facts.taxYear : Int) then
-          .blocked (.conflict 4606 4606)
+          .blocked (.conflict 46061 46061)
         else
           (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear (.onDay filedDay)).map fun s =>
             { status := s, valuationCurrent := s == .current }
@@ -1670,7 +1670,7 @@ def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBu
   let hasRevalFields : Bool :=
     facts.priorEffectiveYear.isSome || facts.valuationReferenceYear.isSome || facts.valuationFiledDay.isSome
   if facts.explicitStatus.isSome && hasRevalFields then
-    .blocked (.conflict 4606 4606)
+    .blocked (.conflict 46062 46062)
   else if facts.valuationNoticeReceived == some false && facts.valuationNoticeDay.isSome then
     .blocked (.conflict 4608 4608)
   else if match facts.valuationNoticeDay with
@@ -1880,11 +1880,15 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
                 (evalTitleIXInstalments (facts.taxYear : Int) aggregateInput facts.fullAdvancePaidDay facts.bonusRate)
                 fun dues =>
                   let totalPayable : Rat := sumDuesLei dues
+                  let aggRounded : Rat := (roundHalfUpLei aggregateInput : Rat)
+                  let bonusGranted : Bool :=
+                    facts.fullAdvancePaidDay.isSome && facts.bonusRate.isSome && decide (totalPayable < aggRounded)
+                  let bonusSaved : Rat := if bonusGranted then aggregateInput - totalPayable else 0
                   .value
                     { annualTaxExactLei := exact
                       annualTaxLei := rounded
                       aggregateBaseLei := some aggregateInput
-                      bonusSavedLei := some (aggregateInput - totalPayable)
+                      bonusSavedLei := some bonusSaved
                       totalPayableLei := some totalPayable
                       instalmentCount := dues.length
                       instalments := dues }
@@ -2212,6 +2216,64 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         paidByMay25 := some true
         filedByMay25 := some true }).map (fun r => (r.assessedTaxLei, r.bonusSavedLei, r.netPayableLei)) =
       .value (5000, 500, 4500) := by
+  decide +kernel
+
+theorem title_ix_x_bonus_and_conflict_checks :
+    -- Without advance bonus, fractional otherVehicleTaxLei never leaks rounding noise into bonusSavedLei
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some (51 / 100)
+        fullAdvancePaidDay := none
+        bonusRate := none }).map (fun r => (r.bonusSavedLei, r.totalPayableLei)) =
+      .value (some 0, some 133) ∧
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some (49 / 100)
+        fullAdvancePaidDay := none
+        bonusRate := none }).map (fun r => (r.bonusSavedLei, r.totalPayableLei)) =
+      .value (some 0, some 132) ∧
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some (49 / 100)
+        fullAdvancePaidDay := some (ymd 2026 3 10)
+        bonusRate := some (10 / 100) }).map (fun r => (r.bonusSavedLei, r.totalPayableLei)) =
+      .value (some (1349 / 100), some 119) ∧
+    evalCompanyRevaluation
+      { taxYear := 2026
+        priorEffectiveYear := some 2020
+        valuationReferenceYear := some 2025
+        valuationFiledDay := some (ymd 2025 3 15) } =
+      .blocked (.conflict 46061 46061) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIX_X

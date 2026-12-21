@@ -1763,7 +1763,7 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
           decide ((facts.taxContext.fiscalYear : Int) < py) ||
           (py == (facts.taxContext.fiscalYear : Int) && decide (13 - pm < facts.billedMonths))
     if placementConflict then
-      .blocked (.conflict 47802 47803)
+      .blocked (.conflict 47806 47806)
     else
       let measuredArea : Rat := facts.lengthM * facts.widthM
       let hg151NonLiable : Bool :=
@@ -1997,6 +1997,22 @@ theorem titleIX_rem_combined_calculations_sanity :
         placementDay := some (ymd 2026 1 15)
         soleBoardInBudget := true } =
       .blocked (.missing [.historicalText 478 2]) ∧
+    -- Placement conflict uses fresh non-colliding conflict 47806 47806
+    evalDisplayBoardTax
+      { taxContext := { fiscalYear := 2026, hclAdoptedIndexation := some true, hclAdditionalQuotaRate := some 0 }
+        placementKind := some .otherDisplayOrPanel
+        lengthM := 1
+        widthM := 1
+        billedMonths := 12
+        hclRateLei := some 10
+        isPublicInstitution := false
+        advertisesEconomicActivity := none
+        exemption := some .none
+        isFinalDisplayUser := some true
+        placedInPublicPlace := some true
+        placementDay := some (ymd 2026 6 15)
+        soleBoardInBudget := true } =
+      .blocked (.conflict 47806 47806) ∧
     evalShowTaxAndDeadline
       { fiscalYear := 2026
         category := .theatreBalletOperaConcertCinemaCircusSports
