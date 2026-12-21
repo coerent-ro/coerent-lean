@@ -735,7 +735,26 @@ structure VehicleCap298Result where
   capApplies : Option Bool
   status : VehicleCapStatus298
   logbookRequired : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art298CapMissingFacts : VehicleCapStatus298 → List FactKey
+  | .missingUsageEvidence => [.inputFact "f_usage_pattern" []]
+  | .missingEmergencyUseEvidence => [.inputFact "f_emergency_courier_use" []]
+  | .missingLogbookEvidence => [.inputFact "f_logbook_complete_hg68_2_7" []]
+  | .missingAgentEmployeePrimaryDutyEvidence => [.inputFact "f_agent_is_employee_with_primary_duty_hg68_6bc" []]
+  | .missingAgentSingleVehicleEvidence => [.inputFact "f_agent_already_has_exempt_vehicle" []]
+  | .missingPaidServiceEssentialityEvidence => [.inputFact "f_essential_for_direct_paid_service_hg68_6d" []]
+  | _ => []
+
+private def art298NestedCapMissingFacts : VehicleCapStatus298 → List FactKey
+  | .missingUsageEvidence => [.inputFact "f_cap_facts_usage_pattern" []]
+  | .missingEmergencyUseEvidence => [.inputFact "f_cap_facts_emergency_courier_use" []]
+  | .missingLogbookEvidence => [.inputFact "f_cap_facts_logbook_complete_hg68_2_7" []]
+  | .missingAgentEmployeePrimaryDutyEvidence => [.inputFact "f_cap_facts_agent_is_employee_with_primary_duty_hg68_6bc" []]
+  | .missingAgentSingleVehicleEvidence => [.inputFact "f_cap_facts_agent_already_has_exempt_vehicle" []]
+  | .missingPaidServiceEssentialityEvidence => [.inputFact "f_cap_facts_essential_for_direct_paid_service_hg68_6d" []]
+  | _ => []
 
 /-- Detects contradictions between `emergencyCourierUse` and `usagePattern` (e.g. claiming zero-personal-use
     `emergencyCourierPlusOtherEconomicOnly` alongside `mixedBusinessAndPersonal`, or exclusive courier use
@@ -754,14 +773,14 @@ private def hasUsageContradiction (usage : Option VehicleUsagePattern298)
 private def evalOrdinaryArt298 (usage : Option VehicleUsagePattern298) (logbook : Option Bool)
     (abusiveFallback : Bool) : VehicleCap298Result :=
   match usage with
-  | none => ⟨none, .missingUsageEvidence, false⟩
+  | none => ⟨none, .missingUsageEvidence, false, art298CapMissingFacts .missingUsageEvidence⟩
   | some .mixedBusinessAndPersonal | some .employeeCommutingWithoutDiff =>
-      ⟨some true, if abusiveFallback then .capped50PctAbusivePracticeHg68_5 else .capped50PctArt298_1, false⟩
+      ⟨some true, if abusiveFallback then .capped50PctAbusivePracticeHg68_5 else .capped50PctArt298_1, false, []⟩
   | some .exclusiveBusinessNoCommuting | some .employeeCommutingWithPublicDiff =>
       match logbook with
-      | some true => ⟨some false, .exemptExclusiveBusinessUseArt298_1, true⟩
-      | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
-      | none => ⟨none, .missingLogbookEvidence, true⟩
+      | some true => ⟨some false, .exemptExclusiveBusinessUseArt298_1, true, []⟩
+      | some false => ⟨some true, .capped50PctMissingLogbook, true, []⟩
+      | none => ⟨none, .missingLogbookEvidence, true, art298CapMissingFacts .missingLogbookEvidence⟩
 
 private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategory298_3) : VehicleCap298Result :=
   match cat with
@@ -769,41 +788,41 @@ private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategor
       evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
   | .emergencyInterventionHg68_6a1 | .securityProtectionLaw333Hg68_6a2 | .courierParcelDeliveryHg68_6a3 =>
       match f.emergencyCourierUse with
-      | none => ⟨none, .missingEmergencyUseEvidence, true⟩
-      | some .includesPersonalUse => ⟨some true, .capped50PctArt298_1, false⟩
+      | none => ⟨none, .missingEmergencyUseEvidence, true, art298CapMissingFacts .missingEmergencyUseEvidence⟩
+      | some .includesPersonalUse => ⟨some true, .capped50PctArt298_1, false, []⟩
       | some .exclusivelyEmergencySecurityCourier =>
           match f.logbookCompleteHg68_2_7 with
-          | some true => ⟨some false, .exemptArt298_3aExclusive, true⟩
-          | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
-          | none => ⟨none, .missingLogbookEvidence, true⟩
+          | some true => ⟨some false, .exemptArt298_3aExclusive, true, []⟩
+          | some false => ⟨some true, .capped50PctMissingLogbook, true, []⟩
+          | none => ⟨none, .missingLogbookEvidence, true, art298CapMissingFacts .missingLogbookEvidence⟩
       | some .emergencyCourierPlusOtherEconomicOnly =>
           match f.logbookCompleteHg68_2_7 with
-          | some true => ⟨some false, .exemptArt298_3aPlusOtherEconomicHg68_5, true⟩
-          | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
-          | none => ⟨none, .missingLogbookEvidence, true⟩
+          | some true => ⟨some false, .exemptArt298_3aPlusOtherEconomicHg68_5, true, []⟩
+          | some false => ⟨some true, .capped50PctMissingLogbook, true, []⟩
+          | none => ⟨none, .missingLogbookEvidence, true, art298CapMissingFacts .missingLogbookEvidence⟩
   | .salesAgent | .purchasingAgent =>
       if f.abusivePracticeProvenHg68_5 then
         evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
       else match f.agentIsEmployeeWithPrimaryDutyHg68_6bc with
         | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
-        | none => ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false⟩
+        | none => ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false, art298CapMissingFacts .missingAgentEmployeePrimaryDutyEvidence⟩
         | some true =>
             match f.agentAlreadyHasExemptVehicle with
-            | some false => ⟨some false, .exemptArt298_3bAgentSingleVehicle, false⟩
+            | some false => ⟨some false, .exemptArt298_3bAgentSingleVehicle, false, []⟩
             | some true => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
-            | none => ⟨none, .missingAgentSingleVehicleEvidence, false⟩
+            | none => ⟨none, .missingAgentSingleVehicleEvidence, false, art298CapMissingFacts .missingAgentSingleVehicleEvidence⟩
   | .paidServiceOrDrivingSchool =>
       if f.abusivePracticeProvenHg68_5 then
         evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
       else match f.essentialForDirectPaidServiceHg68_6d with
-        | some true => ⟨some false, .exemptArt298_3cToF, false⟩
+        | some true => ⟨some false, .exemptArt298_3cToF, false, []⟩
         | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
-        | none => ⟨none, .missingPaidServiceEssentialityEvidence, false⟩
+        | none => ⟨none, .missingPaidServiceEssentialityEvidence, false, art298CapMissingFacts .missingPaidServiceEssentialityEvidence⟩
   | .paidPassengerOrTaxi | .rentalOrLeasingOut | .goodsForResale =>
       if f.abusivePracticeProvenHg68_5 then
         evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
       else
-        ⟨some false, .exemptArt298_3cToF, false⟩
+        ⟨some false, .exemptArt298_3cToF, false, []⟩
 
 /-- Evaluates `Art. 298(1)-(3)` and `HG 1/2016 Titlul VII pct. 68(1)-(7)`:
     - Direct vehicle attributability (`HG 68(1)`) and strict `> 3,500 kg` or `> 9` seats (`Art. 298(2)`);
@@ -813,12 +832,12 @@ private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategor
     - Enforces `HG 68(6)(b)-(c)` employee & primary-duty requirement for sales/purchasing agents. -/
 def evalArt298ExceptionAndCap (f : VehicleCap298Facts) : VehicleCap298Result :=
   if !f.expenseDirectlyAttributableToVehicle then
-    ⟨some false, .outsideCapNotVehicleAttributableHg68_1, false⟩
+    ⟨some false, .outsideCapNotVehicleAttributableHg68_1, false, []⟩
   else if decide (art298MassLimitKg < f.maxAuthorizedMassKg) ||
           decide (art298SeatLimitInclDriver < f.seatCountInclDriver) then
-    ⟨some false, .outsideCapPhysicalThresholdArt298_2, false⟩
+    ⟨some false, .outsideCapPhysicalThresholdArt298_2, false, []⟩
   else if hasUsageContradiction f.usagePattern f.emergencyCourierUse then
-    ⟨none, .conflictingUsageEvidence, false⟩
+    ⟨none, .conflictingUsageEvidence, false, []⟩
   else
     let primaryRes := evalSingleCategory298 f f.category
     let secondaryResOpt : Option VehicleCap298Result :=
@@ -837,7 +856,7 @@ def evalArt298ExceptionAndCap (f : VehicleCap298Facts) : VehicleCap298Result :=
           if secRes.capApplies == some false then
             secRes
           else if ordinaryExclusiveOk then
-            ⟨some false, .exemptExclusiveBusinessUseArt298_1, true⟩
+            ⟨some false, .exemptExclusiveBusinessUseArt298_1, true, []⟩
           else if primaryRes.capApplies.isNone then
             primaryRes
           else if secRes.capApplies.isNone then
@@ -846,7 +865,7 @@ def evalArt298ExceptionAndCap (f : VehicleCap298Facts) : VehicleCap298Result :=
             primaryRes
       | none =>
           if ordinaryExclusiveOk then
-            ⟨some false, .exemptExclusiveBusinessUseArt298_1, true⟩
+            ⟨some false, .exemptExclusiveBusinessUseArt298_1, true, []⟩
           else
             primaryRes
 
@@ -994,7 +1013,27 @@ structure VehicleDeduction298Result where
   deductibleNowBani : Option Rat
   deferredPendingPaymentBani : Option Rat
   nonDeductibleCap50Bani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art298DeductionMissingFacts (f : VehicleDeduction298Facts)
+    (st : VehicleDeductionStatus298) (capStatus : VehicleCapStatus298) : List FactKey :=
+  match st with
+  | .missingSpecialSchemeClassificationArt311To313 => [.inputFact "f_special_scheme_kind_art311_to313" []]
+  | .missingProRataEvidence => [.inputFact "f_pro_rata_pct" []]
+  | .missingImportEvidenceArt299_1cd => [.inputFact "f_import_vat_evidence_art299" []]
+  | .missingCashVatPaymentEvidence =>
+      if f.cumulativePaidVatBani.isNone then [.inputFact "f_cumulative_paid_vat_lei" []]
+      else [.inputFact "f_latest_payment_date" []]
+  | .missingCashVatPaymentHistoryByYear =>
+      if f.allNewlyClaimedSettledInLatestPaymentYear.isNone then
+        [.inputFact "f_all_newly_claimed_settled_in_latest_payment_year" []]
+      else [.inputFact "f_unclaimed_payment_tranches" []]
+  | .missingLateOver3YearsNotificationHg71_3 =>
+      (if f.hg71_3RegisteredMailNotificationSent.isNone then [.inputFact "f_hg71_3_registered_mail_notification_sent" []] else []) ++
+      (if f.hg71_3SupportingCopiesAttached.isNone then [.inputFact "f_hg71_3_supporting_copies_attached" []] else [])
+  | .needsArt298Evidence => art298NestedCapMissingFacts capStatus
+  | _ => []
 
 /-- `Art. 298(1)-(4)` + `Arts. 282(6), 297, 299-301, 324, 501` + `HG 1/2016 pct. 67, 68, 71` + `CPF 75`
     vehicle input VAT evaluator:
@@ -1063,49 +1102,50 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
   if f.vatExigibleDate.isValid && f.vatExigibleDate.serial < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
   else if !f.vatExigibleDate.isValid || !f.returnFilingDate.isValid || corrInvalid || payDateInvalid || trancheDateInvalid then
-    .value ⟨.invalidDates, capRes.status, cashDeferred, none, none, none⟩
+    .value ⟨.invalidDates, capRes.status, cashDeferred, none, none, none, []⟩
   else if f.allocation == .mixedUseProRata &&
           (match f.proRataPct with | some p => decide (100 < p) | none => false) then
-    .value ⟨.invalidProRataPct, capRes.status, cashDeferred, none, none, none⟩
+    .value ⟨.invalidProRataPct, capRes.status, cashDeferred, none, none, none, []⟩
   else if cashDeferred && trancheDateConflict then
-    .value ⟨.conflictingCashVatPaymentDates, capRes.status, cashDeferred, none, none, none⟩
+    .value ⟨.conflictingCashVatPaymentDates, capRes.status, cashDeferred, none, none, none, []⟩
   else if cashDeferred &&
           ((match f.cumulativePaidVatBani with | some p => decide (f.inputVatBani < p) | none => false) ||
            (!tranches.isEmpty &&
             decide (f.inputVatBani < f.previouslyClaimedVatBaseBani + totalAllTranches)) ||
            trancheMismatchWithCumPaid) then
-    .value ⟨.conflictingPaidVatExceedsInvoice, capRes.status, cashDeferred, none, none, none⟩
+    .value ⟨.conflictingPaidVatExceedsInvoice, capRes.status, cashDeferred, none, none, none, []⟩
   else if decide (f.inputVatBani < f.previouslyClaimedVatBaseBani) ||
           (cashDeferred &&
            (match f.cumulativePaidVatBani with
             | some p => decide (p < f.previouslyClaimedVatBaseBani)
             | none => false)) then
-    .value ⟨.conflictingPriorDeductionExceedsEligible, capRes.status, cashDeferred, none, none, none⟩
+    .value ⟨.conflictingPriorDeductionExceedsEligible, capRes.status, cashDeferred, none, none, none, []⟩
   else if !f.supplyUnderSpecialSchemeArt311To313 && f.specialSchemeKindArt311To313.isSome then
-    .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none⟩
+    .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none, []⟩
   else if f.supplyUnderSpecialSchemeArt311To313 && f.specialSchemeKindArt311To313.isNone then
-    .value ⟨.missingSpecialSchemeClassificationArt311To313, capRes.status, false, none, none, none⟩
+    .value ⟨.missingSpecialSchemeClassificationArt311To313, capRes.status, false, none, none, none,
+      art298DeductionMissingFacts f .missingSpecialSchemeClassificationArt311To313 capRes.status⟩
   else if f.supplyUnderSpecialSchemeArt311To313 &&
           f.specialSchemeKindArt311To313 == some .travelAgencyMarginArt311 then
     if 0 < f.inputVatBani then
-      .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none⟩
+      .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none, []⟩
     else
-      .value ⟨.deniedTravelAgencyMarginArt311_8, capRes.status, false, some 0, some 0, some 0⟩
+      .value ⟨.deniedTravelAgencyMarginArt311_8, capRes.status, false, some 0, some 0, some 0, []⟩
   else if f.supplyUnderSpecialSchemeArt311To313 &&
           f.specialSchemeKindArt311To313 == some .secondHandMarginArt312 then
     if 0 < f.inputVatBani then
-      .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none⟩
+      .value ⟨.conflictingSpecialSchemeVatArt311_312, capRes.status, false, none, none, none, []⟩
     else
-      .value ⟨.deniedMarginSchemeArt312_10, capRes.status, false, some 0, some 0, some 0⟩
+      .value ⟨.deniedMarginSchemeArt312_10, capRes.status, false, some 0, some 0, some 0, []⟩
   else if f.supplyUnderSpecialSchemeArt311To313 &&
           f.specialSchemeKindArt311To313 == some .investmentGoldTaxedByOptionArt313 &&
           f.acquisitionKind == .standardDomestic &&
           (f.taxpayerRegisteredArt316 || f.postCancellationArt316_11gNonStockPaymentHg67_12) then
     -- Arts. 282(3^1), 313(4)-(5), 331(1),(2)(h), 297(3): domestic opted investment gold between Art. 316
     -- registered parties is subject to mandatory reverse charge, incompatible with standardDomestic cash-VAT wait.
-    .value ⟨.conflictingInvestmentGoldReverseChargeArt331_2h, capRes.status, false, none, none, none⟩
+    .value ⟨.conflictingInvestmentGoldReverseChargeArt331_2h, capRes.status, false, none, none, none, []⟩
   else if f.fraudRefusalEstablishedArt297_8 then
-    .value ⟨.deniedFraudRefusalArt297_8, capRes.status, false, some 0, some 0, some 0⟩
+    .value ⟨.deniedFraudRefusalArt297_8, capRes.status, false, some 0, some 0, some 0, []⟩
   else if f.supplyUnderSpecialSchemeArt311To313 &&
           f.specialSchemeKindArt311To313 == some .investmentGoldTaxedByOptionArt313 &&
           f.acquisitionKind == .standardDomestic &&
@@ -1116,13 +1156,13 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
     -- investment-gold supply where buyer is unregistered under Art. 316 is disputed -> withhold cashVatDeferralApplies!
     .blocked (.disputed 28206)
   else if !f.taxpayerRegisteredArt316 && !(cashDeferred && f.postCancellationArt316_11gNonStockPaymentHg67_12) then
-    .value ⟨.deniedNotRegisteredArt316, capRes.status, cashDeferred, some 0, some 0, some 0⟩
+    .value ⟨.deniedNotRegisteredArt316, capRes.status, cashDeferred, some 0, some 0, some 0, []⟩
   else if f.allocation == .exemptNoDeductArt292 ||
           f.allocation == .nonDeductAlcoholTobacco ||
           f.allocation == .passThroughDisbursement then
-    .value ⟨.deniedExcludedAllocationArt297, capRes.status, false, some 0, some 0, some 0⟩
+    .value ⟨.deniedExcludedAllocationArt297, capRes.status, false, some 0, some 0, some 0, []⟩
   else if decide (f.returnFilingDate.serial < f.vatExigibleDate.serial) then
-    .value ⟨.deferredNotYetExigibleArt297_1, capRes.status, cashDeferred, some 0, some 0, some 0⟩
+    .value ⟨.deferredNotYetExigibleArt297_1, capRes.status, cashDeferred, some 0, some 0, some 0, []⟩
   else
     let generalPctOpt : Option Nat :=
       match f.allocation with
@@ -1132,11 +1172,12 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
       | _ => some 0
     match generalPctOpt with
     | none =>
-        .value ⟨.missingProRataEvidence, capRes.status, cashDeferred, none, none, none⟩
+        .value ⟨.missingProRataEvidence, capRes.status, cashDeferred, none, none, none,
+          art298DeductionMissingFacts f .missingProRataEvidence capRes.status⟩
     | some pct =>
         -- HG 1/2016 pct. 67(8): deferral applies ONLY to otherwise deductible VAT; at 0% pro rata, never defer or request payment!
         if pct == 0 then
-          .value ⟨.deniedZeroProRataArt300, capRes.status, false, some 0, some 0, some 0⟩
+          .value ⟨.deniedZeroProRataArt300, capRes.status, false, some 0, some 0, some 0, []⟩
         else
           let windowVerdict : Verdict Bool :=
             match f.correctionInvoiceReceived with
@@ -1151,7 +1192,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
           | .blocked b => .blocked b
           | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
           | .value false =>
-              .value ⟨.deniedTimeBarredArt301_2, capRes.status, cashDeferred, some 0, some 0, some 0⟩
+              .value ⟨.deniedTimeBarredArt301_2, capRes.status, cashDeferred, some 0, some 0, some 0, []⟩
           | .value true =>
               let importDocCheck : Option VehicleDeductionStatus298 :=
                 if f.acquisitionKind != .importOfGoods then none
@@ -1162,14 +1203,15 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                   | some .deferredImportCustomsAndReturnSelfChargeArt299_1d => none
               match importDocCheck with
               | some .missingImportEvidenceArt299_1cd =>
-                  .value ⟨.missingImportEvidenceArt299_1cd, capRes.status, cashDeferred, none, none, none⟩
+                  .value ⟨.missingImportEvidenceArt299_1cd, capRes.status, cashDeferred, none, none, none,
+                    art298DeductionMissingFacts f .missingImportEvidenceArt299_1cd capRes.status⟩
               | some st =>
-                  .value ⟨st, capRes.status, cashDeferred, some 0, some 0, some 0⟩
+                  .value ⟨st, capRes.status, cashDeferred, some 0, some 0, some 0, []⟩
               | none =>
                   let formalitiesOk : Bool :=
                     f.formalitiesMetDay.any (fun d => decide (d ≤ f.returnFilingDate.serial))
                   if !formalitiesOk then
-                    .value ⟨.deferredPendingDocumentArt299_301, capRes.status, cashDeferred, some 0, some 0, some 0⟩
+                    .value ⟨.deferredPendingDocumentArt299_301, capRes.status, cashDeferred, some 0, some 0, some 0, []⟩
                   else
                     -- Resolve newly exercised timely vs >3-year late shares and remaining unpaid VAT base.
                     -- HG 1/2016 pct. 71(3) applies STRICTLY to a newly exercised share (never to unpaid/already-claimed VAT).
@@ -1250,18 +1292,22 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                           .missingHg71_3Notification
                     match shareRes with
                     | .missingPaymentEvidence =>
-                        .value ⟨.missingCashVatPaymentEvidence, capRes.status, cashDeferred, none, none, none⟩
+                        .value ⟨.missingCashVatPaymentEvidence, capRes.status, cashDeferred, none, none, none,
+                          art298DeductionMissingFacts f .missingCashVatPaymentEvidence capRes.status⟩
                     | .missingPaymentHistoryByYear =>
-                        .value ⟨.missingCashVatPaymentHistoryByYear, capRes.status, cashDeferred, none, none, none⟩
+                        .value ⟨.missingCashVatPaymentHistoryByYear, capRes.status, cashDeferred, none, none, none,
+                          art298DeductionMissingFacts f .missingCashVatPaymentHistoryByYear capRes.status⟩
                     | .missingHg71_3Notification =>
-                        .value ⟨.missingLateOver3YearsNotificationHg71_3, capRes.status, cashDeferred, none, none, none⟩
+                        .value ⟨.missingLateOver3YearsNotificationHg71_3, capRes.status, cashDeferred, none, none, none,
+                          art298DeductionMissingFacts f .missingLateOver3YearsNotificationHg71_3 capRes.status⟩
                     | .resolved dedNowBaseBani deniedLateBaseBani remainingUnpaidBani =>
                         match capRes.capApplies with
                         | none =>
                             let st :=
                               if capRes.status == .conflictingUsageEvidence then .conflictingUsageEvidence
                               else .needsArt298Evidence
-                            .value ⟨st, capRes.status, cashDeferred, none, none, none⟩
+                            .value ⟨st, capRes.status, cashDeferred, none, none, none,
+                              art298DeductionMissingFacts f st capRes.status⟩
                         | some capped =>
                             let genNow : Rat := (dedNowBaseBani : Rat) * (pct : Rat) / 100
                             let genDef : Rat := (remainingUnpaidBani : Rat) * (pct : Rat) / 100
@@ -1293,7 +1339,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                                 .deductibleMixedInvestmentArt300_5SubjectToArt305
                               else
                                 .deductibleGeneralRulesArt298_4
-                            .value ⟨st, capRes.status, cashDeferred, some dedNow, some defPay, some capLost⟩
+                            .value ⟨st, capRes.status, cashDeferred, some dedNow, some defPay, some capLost, []⟩
 
 /-!
 ## 3. Kernel-Verified Theorems & Counterexample Proofs
@@ -1367,7 +1413,7 @@ theorem art298_review_counterexamples_verified :
         latestPaymentDate := some ⟨2026, 6, 20⟩,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.partiallyDeferredCashVatGeneralArt298_4, .exemptArt298_3cToF, true, some 40000, some 60000, some 0⟩) ∧
+      } = .value ⟨.partiallyDeferredCashVatGeneralArt298_4, .exemptArt298_3cToF, true, some 40000, some 60000, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
@@ -1375,7 +1421,7 @@ theorem art298_review_counterexamples_verified :
         latestPaymentDate := some ⟨2026, 7, 10⟩,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJuly, prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 60000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 60000, some 0, some 0, []⟩) ∧
     -- 1b. Paid 1000 in June, invoice received July 5, 0 paid in July -> July 31 gets 1000 now, 0 deferred!
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -1384,7 +1430,7 @@ theorem art298_review_counterexamples_verified :
         latestPaymentDate := some ⟨2026, 6, 20⟩,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 7 5),
         returnFilingDate := filJuly, prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 100000, some 0, some 0, []⟩) ∧
     -- 2a. Affiliated cash-VAT supplier (Art. 282(6)(d) & HG 67(6)), non-cash buyer, unpaid -> 1000 now!
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -1392,27 +1438,27 @@ theorem art298_review_counterexamples_verified :
         supplierBuyerAffiliatedArt7_26 := true, buyerUsesCashVat := false,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, false, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, false, some 100000, some 0, some 0, []⟩) ∧
     -- 2b. 0% pro rata with cash VAT and missing payment -> deniedZeroProRataArt300 (never asks for payment!)
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .mixedUseProRata,
         proRataPct := some 0, taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.deniedZeroProRataArt300, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
+      } = .value ⟨.deniedZeroProRataArt300, .exemptArt298_3cToF, false, some 0, some 0, some 0, []⟩) ∧
     -- 3a. Correction received 2026-07-17 (nominal Sat 2027-07-17): Mon 2027-07-19 PASSES, Tue 2027-07-20 FAILS!
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 7 17), returnFilingDate := ⟨2027, 7, 19⟩,
         prescriptionEndDay := ymd 2026 12 31, correctionInvoiceReceived := some ⟨2026, 7, 17⟩
-      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, false, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, false, some 100000, some 0, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 7 17), returnFilingDate := ⟨2027, 7, 20⟩,
         prescriptionEndDay := ymd 2026 12 31, correctionInvoiceReceived := some ⟨2026, 7, 17⟩
-      } = .value ⟨.deniedTimeBarredArt301_2, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
+      } = .value ⟨.deniedTimeBarredArt301_2, .exemptArt298_3cToF, false, some 0, some 0, some 0, []⟩) ∧
     (RoFiscal.Articles.VatResidual.canArt301ClaimDeduction true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value true) ∧
     (RoFiscal.Articles.VatResidual.canArt301ClaimDeduction true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
@@ -1436,7 +1482,7 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 1, 31⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleGeneralRulesArt298_4, .exemptArt298_3cToF, true, some 100000, some 0, some 0, []⟩) ∧
     -- 4a. Contradictory courier+mixed/commuting rejected; courier+paid-taxi exempt; purchasing agent missing primary-duty blocked
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
@@ -1444,14 +1490,14 @@ theorem art298_review_counterexamples_verified :
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .emergencyCourierPlusOtherEconomicOnly,
         logbookCompleteHg68_2_7 := some true
-      }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
+      }) = ⟨none, .conflictingUsageEvidence, false, []⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
         category := .courierParcelDeliveryHg68_6a3,
         usagePattern := some .employeeCommutingWithoutDiff,
         emergencyCourierUse := some .exclusivelyEmergencySecurityCourier,
         logbookCompleteHg68_2_7 := some true
-      }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
+      }) = ⟨none, .conflictingUsageEvidence, false, []⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
         category := .courierParcelDeliveryHg68_6a3,
@@ -1459,13 +1505,14 @@ theorem art298_review_counterexamples_verified :
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .includesPersonalUse,
         abusivePracticeProvenHg68_5 := false
-      }) = ⟨some false, .exemptArt298_3cToF, false⟩) ∧
+      }) = ⟨some false, .exemptArt298_3cToF, false, []⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
         category := .purchasingAgent,
         agentIsEmployeeWithPrimaryDutyHg68_6bc := none,
         agentAlreadyHasExemptVehicle := some false
-      }) = ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false⟩) ∧
+      }) = ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false,
+        [.inputFact "f_agent_is_employee_with_primary_duty_hg68_6bc" []]⟩) ∧
     -- 5. Item A: fleet same-car grouping, agent-other-1/2/None (both orders), agent-both-capped-None (both orders)!
     (let c1 : RoFiscal.Articles.TitleVII.VehicleVatFacts := {
        vehicleId := 1, inputVatBani := 100000, maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
@@ -1500,20 +1547,21 @@ theorem art298_review_counterexamples_verified :
         importVatEvidenceArt299 := none, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 6 15), returnFilingDate := filJune,
         prescriptionEndDay := prescEnd
-      } = .value ⟨.missingImportEvidenceArt299_1cd, .exemptArt298_3cToF, false, none, none, none⟩) ∧
+      } = .value ⟨.missingImportEvidenceArt299_1cd, .exemptArt298_3cToF, false, none, none, none,
+        [.inputFact "f_import_vat_evidence_art299" []]⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, fraudRefusalEstablishedArt297_8 := true,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.deniedFraudRefusalArt297_8, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
+      } = .value ⟨.deniedFraudRefusalArt297_8, .exemptArt298_3cToF, false, some 0, some 0, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .mixedUseProRata,
         proRataPct := some 60, isMixedInvestmentInProgressArt300_5 := true,
         taxpayerRegisteredArt316 := true, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 6 15), returnFilingDate := filJune,
         prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleMixedInvestmentArt300_5SubjectToArt305, .exemptArt298_3cToF, false, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleMixedInvestmentArt300_5SubjectToArt305, .exemptArt298_3cToF, false, some 100000, some 0, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := false, postCancellationArt316_11gNonStockPaymentHg67_12 := true,
@@ -1521,7 +1569,7 @@ theorem art298_review_counterexamples_verified :
         latestPaymentDate := some ⟨2026, 6, 20⟩, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 6 15), returnFilingDate := filJune,
         prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleViaArt324_9cPostCancellationHg67_12, .exemptArt298_3cToF, true, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleViaArt324_9cPostCancellationHg67_12, .exemptArt298_3cToF, true, some 100000, some 0, some 0, []⟩) ∧
     -- 6b. Item B: margin-scheme Art. 312(10),(12) bars positive VAT input & combined flag asks for classification
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -1530,7 +1578,7 @@ theorem art298_review_counterexamples_verified :
         specialSchemeKindArt311To313 := some .secondHandMarginArt312,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.conflictingSpecialSchemeVatArt311_312, .exemptArt298_3cToF, false, none, none, none⟩) ∧
+      } = .value ⟨.conflictingSpecialSchemeVatArt311_312, .exemptArt298_3cToF, false, none, none, none, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 0, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, supplierUsesCashVat := true,
@@ -1538,14 +1586,15 @@ theorem art298_review_counterexamples_verified :
         specialSchemeKindArt311To313 := some .secondHandMarginArt312,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.deniedMarginSchemeArt312_10, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
+      } = .value ⟨.deniedMarginSchemeArt312_10, .exemptArt298_3cToF, false, some 0, some 0, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, supplierUsesCashVat := true,
         supplyUnderSpecialSchemeArt311To313 := true, specialSchemeKindArt311To313 := none,
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := filJune, prescriptionEndDay := prescEnd
-      } = .value ⟨.missingSpecialSchemeClassificationArt311To313, .exemptArt298_3cToF, false, none, none, none⟩) ∧
+      } = .value ⟨.missingSpecialSchemeClassificationArt311To313, .exemptArt298_3cToF, false, none, none, none,
+        [.inputFact "f_special_scheme_kind_art311_to313" []]⟩) ∧
     -- 6c. Item C: HG 71(3) empty-claim (y-unpaid-no, old-no-new, y-stale-no) & multi-year tranches (400 in 2026 denied, 600 in 2030 preserved)
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -1554,7 +1603,7 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 1, 31⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.deferredPendingPaymentArt297_2_3, .exemptArt298_3cToF, true, some 0, some 100000, some 0⟩) ∧
+      } = .value ⟨.deferredPendingPaymentArt297_2_3, .exemptArt298_3cToF, true, some 0, some 100000, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
@@ -1562,7 +1611,7 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 1, 31⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.deferredPendingPaymentArt297_2_3, .exemptArt298_3cToF, true, some 0, some 60000, some 0⟩) ∧
+      } = .value ⟨.deferredPendingPaymentArt297_2_3, .exemptArt298_3cToF, true, some 0, some 60000, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
@@ -1570,7 +1619,7 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 1, 31⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.alreadyFullyDeductedInPriorReturn, .exemptArt298_3cToF, true, some 0, some 0, some 0⟩) ∧
+      } = .value ⟨.alreadyFullyDeductedInPriorReturn, .exemptArt298_3cToF, true, some 0, some 0, some 0, []⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
@@ -1579,7 +1628,8 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 6, 30⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.missingCashVatPaymentHistoryByYear, .exemptArt298_3cToF, true, none, none, none⟩) ∧
+      } = .value ⟨.missingCashVatPaymentHistoryByYear, .exemptArt298_3cToF, true, none, none, none,
+        [.inputFact "f_all_newly_claimed_settled_in_latest_payment_year" []]⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, buyerUsesCashVat := true,
@@ -1587,7 +1637,7 @@ theorem art298_review_counterexamples_verified :
         vatExigibleDate := exDate, formalitiesMetDay := some (ymd 2026 6 15),
         returnFilingDate := ⟨2030, 6, 30⟩, prescriptionEndDay := prescEnd,
         hg71_3RegisteredMailNotificationSent := some false
-      } = .value ⟨.partiallyDeniedLateTrancheArt301_3, .exemptArt298_3cToF, true, some 60000, some 0, some 0⟩) := by
+      } = .value ⟨.partiallyDeniedLateTrancheArt301_3, .exemptArt298_3cToF, true, some 60000, some 0, some 0, []⟩) := by
   decide +kernel
 
 end RoFiscal.Articles.Art298

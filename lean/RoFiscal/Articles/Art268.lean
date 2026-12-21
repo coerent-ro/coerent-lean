@@ -68,7 +68,25 @@ structure DomesticScope268Result where
   /-- `Art. 268(10)` sentence 2 & `HG 1/2016 pct. 3(15)`: for R&D projects without transfer of results,
       qualifies potential input-VAT eligibility subject to `Arts. 297-300` without asserting unconditional deduction. -/
   rdInputDeductionEligibilityArt268_10 : Option RdInputDeductionEligibility268_10
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art268DomesticScopeMissingFacts (f : DomesticScope268Facts)
+    (st : DomesticScopeStatus268) (rdElig : Option RdInputDeductionEligibility268_10) : List FactKey :=
+  match st with
+  | .missingRdTransferEvidenceArt268_10 =>
+      if f.rdResultsTransferredToOtherPerson.isNone then [.inputFact "f_rd_results_transferred_to_other_person" []] else []
+  | .outsideScopeRdNoTransferArt268_10 =>
+      if rdElig == some .missingActorOrEconomicActivityEvidence then
+        (if f.byTaxablePersonActingAsSuch.isNone then [.inputFact "f_by_taxable_person_acting_as_such" []] else []) ++
+        (if f.fromEconomicActivity.isNone then [.inputFact "f_from_economic_activity" []] else [])
+      else []
+  | .missingScopeEvidence =>
+      (if f.supplyOrDeemedWithConsideration.isNone then [.inputFact "f_supply_or_deemed_with_consideration" []] else []) ++
+      (if f.placeInRomaniaArt275Or278.isNone then [.inputFact "f_place_in_romania_art275_or278" []] else []) ++
+      (if f.byTaxablePersonActingAsSuch.isNone then [.inputFact "f_by_taxable_person_acting_as_such" []] else []) ++
+      (if f.fromEconomicActivity.isNone then [.inputFact "f_from_economic_activity" []] else [])
+  | _ => []
 
 /-- Evaluates `Art. 268(1)(a)-(d)`, `Art. 268(10)`, and `HG 1/2016 Titlul VII pct. 3(1)-(2),(15)`:
     - Blocks a day before `2025-01-01` as before coverage;
@@ -91,23 +109,26 @@ def evalArt268DomesticScope (f : DomesticScope268Facts) : Verdict DomesticScope2
       else
         none
     if f.isRdInnovationProject && f.rdResultsTransferredToOtherPerson == some false then
-      .value ⟨some false, .outsideScopeRdNoTransferArt268_10, rdEligibility⟩
+      .value ⟨some false, .outsideScopeRdNoTransferArt268_10, rdEligibility,
+        art268DomesticScopeMissingFacts f .outsideScopeRdNoTransferArt268_10 rdEligibility⟩
     else if f.supplyOrDeemedWithConsideration == some false then
-      .value ⟨some false, .outsideScopeFailedConditionA_NoSupplyOrConsideration, none⟩
+      .value ⟨some false, .outsideScopeFailedConditionA_NoSupplyOrConsideration, none, []⟩
     else if f.placeInRomaniaArt275Or278 == some false then
-      .value ⟨some false, .outsideScopeFailedConditionB_OutsideRoHg3_1, none⟩
+      .value ⟨some false, .outsideScopeFailedConditionB_OutsideRoHg3_1, none, []⟩
     else if f.byTaxablePersonActingAsSuch == some false then
-      .value ⟨some false, .outsideScopeFailedConditionC_NotTaxablePerson, none⟩
+      .value ⟨some false, .outsideScopeFailedConditionC_NotTaxablePerson, none, []⟩
     else if f.fromEconomicActivity == some false then
-      .value ⟨some false, .outsideScopeFailedConditionD_NotEconomicActivity, none⟩
+      .value ⟨some false, .outsideScopeFailedConditionD_NotEconomicActivity, none, []⟩
     else if f.isRdInnovationProject && f.rdResultsTransferredToOtherPerson.isNone then
-      .value ⟨none, .missingRdTransferEvidenceArt268_10, none⟩
+      .value ⟨none, .missingRdTransferEvidenceArt268_10, none,
+        art268DomesticScopeMissingFacts f .missingRdTransferEvidenceArt268_10 none⟩
     else match f.supplyOrDeemedWithConsideration, f.placeInRomaniaArt275Or278,
                f.byTaxablePersonActingAsSuch, f.fromEconomicActivity with
       | some true, some true, some true, some true =>
-          .value ⟨some true, .inScopeArt268_1, none⟩
+          .value ⟨some true, .inScopeArt268_1, none, []⟩
       | _, _, _, _ =>
-          .value ⟨none, .missingScopeEvidence, none⟩
+          .value ⟨none, .missingScopeEvidence, none,
+            art268DomesticScopeMissingFacts f .missingScopeEvidence none⟩
 
 /-!
 ## 2. ICA Threshold Turnover Composition & Resolved `Art. 268(4)(b)` Two-Year Test (`Art. 268(4)-(5)`, `HG pct. 3(5)-(9)`)
@@ -282,10 +303,28 @@ structure IcaOptionResult268 where
   requiresNewArt317Registration : Option Bool
   canRequestCancellationArt317 : Option Bool
   earliestCancellationYear : Option Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
+private def art268IcaOptionMissingFacts (f : IcaOptionFacts268) : List FactKey :=
+  match f.registrationBasis with
+  | .notRegisteredForIca =>
+      if f.establishedInRomaniaOrAppliesArt310_2.isNone then [.inputFact "f_established_in_romania_or_applies_art310_2" []] else []
+  | .registeredArt317ForServicesOrFarmerOnly =>
+      if f.communicatedServicesArt317CodeForGoodsIca.isNone then
+        [.inputFact "f_communicated_services_art317_code_for_goods_ica" []]
+      else if f.communicatedServicesArt317CodeForGoodsIca == some true then
+        if f.tacitReExerciseYear.isNone then [.inputFact "f_tacit_re_exercise_year" []] else []
+      else
+        if f.registrationYear.isNone then [.inputFact "f_registration_year" []] else []
+  | .mandatoryThresholdBreachArt317_1a | .voluntaryOptionArt268_6And317_2 =>
+      if f.registrationYear.isNone then [.inputFact "f_registration_year" []]
+      else if f.madeIcaUsingArt317CodeAfterLockIn.isNone then [.inputFact "f_made_ica_using_art317_code_after_lock_in" []]
+      else if f.tacitReExerciseYear.isNone then [.inputFact "f_tacit_re_exercise_year" []]
+      else []
+
 private def emptyOptionResult268 (st : IcaOptionStatus268) : IcaOptionResult268 :=
-  ⟨st, none, none, none, none, none⟩
+  ⟨st, none, none, none, none, none, []⟩
 
 /-- Evaluates `Art. 268(6)` option eligibility, `Art. 317(1)(a),(2),(5)-(7),(9)` registration/lock-in/cancellation,
     `HG 1/2016 pct. 3(8)-(12)`, `HG pct. 90(2)-(3),(6)`, and `Reg. 282/2011 Art. 4`:
@@ -358,34 +397,34 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
       .value (emptyOptionResult268 .conflictingOptionFacts)
     else if f.registeredOrObligatedArt316 || !f.buyerStatus.isEligibleForArt268_4 then
       let genApplies : Bool := f.buyerStatus != .privateConsumer
-      .value ⟨.ineligibleBuyerOrArt316, some false, some genApplies, some false, some false, none⟩
+      .value ⟨.ineligibleBuyerOrArt316, some false, some genApplies, some false, some false, none, []⟩
     else
       let evalPostLockCancel (firstCancel : Nat) : Verdict IcaOptionResult268 :=
         match f.cancellationRequestedAndEffectiveArt317_9 with
         | some true =>
-            .value ⟨.cancelledArt317GeneralRegimeEnded, some false, some false, some false, some false, some firstCancel⟩
+            .value ⟨.cancelledArt317GeneralRegimeEnded, some false, some false, some false, some false, some firstCancel, []⟩
         | some false =>
-            .value ⟨.eligibleToCancelArt317_5_6, some false, some true, some false, some true, some firstCancel⟩
+            .value ⟨.eligibleToCancelArt317_5_6, some false, some true, some false, some true, some firstCancel, []⟩
         | none =>
-            .value ⟨.eligibleToCancelArt317_5_6, some false, none, some false, some true, some firstCancel⟩
+            .value ⟨.eligibleToCancelArt317_5_6, some false, none, some false, some true, some firstCancel, []⟩
       match f.registrationBasis with
       | .notRegisteredForIca =>
           match f.establishedInRomaniaOrAppliesArt310_2 with
           | none =>
               .value ⟨.missingRegistrationOrTacitUseEvidence, none, if anyEx then some true else some false,
-                      none, some false, none⟩
+                      none, some false, none, art268IcaOptionMissingFacts f⟩
           | some false =>
               if anyEx then
-                .value ⟨.thresholdExceededNoRoArt317ApplicantNexus, some false, some true, some false, some false, none⟩
+                .value ⟨.thresholdExceededNoRoArt317ApplicantNexus, some false, some true, some false, some false, none, []⟩
               else
-                .value ⟨.ineligibleNoRoArt317ApplicantNexus, some false, some false, some false, some false, none⟩
+                .value ⟨.ineligibleNoRoArt317ApplicantNexus, some false, some false, some false, some false, none, []⟩
           | some true =>
               if anyEx then
                 -- HG pct. 90(2) & Art. 317(5): do not backdate an unmade registration; earliest cancellation depends on effective registration year.
-                .value ⟨.mandatoryRegistrationRequiredArt317_1a, some false, some true, some true, some false, none⟩
+                .value ⟨.mandatoryRegistrationRequiredArt317_1a, some false, some true, some true, some false, none, []⟩
               else
                 .value ⟨.eligibleToOptArt268_6, some true, some false, some false, some false,
-                        some (f.currentCalendarYear + 3)⟩
+                        some (f.currentCalendarYear + 3), []⟩
       | .registeredArt317ForServicesOrFarmerOnly =>
           -- Already holds an Art. 317(1)(b)-(d) ID: never owes a second Art. 317(1)(a) registration.
           -- Under Art. 317(8)-(9) & HG pct. 90(6), a (1)(b)-(d) code may be cancelled after its registration year (ry + 1)
@@ -408,19 +447,19 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                 | some false, _ => some breachCancel
                 | _, _ => none
               .value ⟨.thresholdExceededExistingArt317CoversIca, some false, some true, some false, some false,
-                      effectiveCancelOpt⟩
+                      effectiveCancelOpt, []⟩
           else match f.communicatedServicesArt317CodeForGoodsIca with
             | none =>
-                .value ⟨.missingRegistrationOrTacitUseEvidence, none, none, some false, none, none⟩
+                .value ⟨.missingRegistrationOrTacitUseEvidence, none, none, some false, none, none, art268IcaOptionMissingFacts f⟩
             | some false =>
                 -- HG pct. 90(3) & Reg. 282/2011 Art. 4: holding a services ID without communicating it for goods keeps Art. 268(4) intact;
                 -- keep the right to elect Art. 268(6) separate from cancellation of the current Art. 317(1)(b)-(d) code (ry + 1).
                 match f.registrationYear with
                 | none =>
                     if f.cancellationRequestedAndEffectiveArt317_9 == some true then
-                      .value ⟨.missingRegistrationOrTacitUseEvidence, some true, some false, some false, none, none⟩
+                      .value ⟨.missingRegistrationOrTacitUseEvidence, some true, some false, some false, none, none, art268IcaOptionMissingFacts f⟩
                     else
-                      .value ⟨.eligibleToOptArt268_6, some true, some false, some false, none, none⟩
+                      .value ⟨.eligibleToOptArt268_6, some true, some false, some false, none, none, []⟩
                 | some ry =>
                     let firstServiceCancel := ry + 1
                     if decide (f.currentCalendarYear < firstServiceCancel) then
@@ -428,19 +467,19 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                         .value (emptyOptionResult268 .conflictingOptionFacts)
                       else
                         .value ⟨.eligibleToOptArt268_6, some true, some false, some false, some false,
-                                some firstServiceCancel⟩
+                                some firstServiceCancel, []⟩
                     else
                       match f.cancellationRequestedAndEffectiveArt317_9 with
                       | some true =>
                           .value ⟨.cancelledArt317GeneralRegimeEnded, some true, some false, some false, some false,
-                                  some firstServiceCancel⟩
+                                  some firstServiceCancel, []⟩
                       | some false | none =>
                           .value ⟨.eligibleToOptArt268_6, some true, some false, some false, some true,
-                                  some firstServiceCancel⟩
+                                  some firstServiceCancel, []⟩
             | some true =>
                 match f.tacitReExerciseYear with
                 | none =>
-                    .value ⟨.missingRegistrationOrTacitUseEvidence, some false, some true, some false, none, none⟩
+                    .value ⟨.missingRegistrationOrTacitUseEvidence, some false, some true, some false, none, none, art268IcaOptionMissingFacts f⟩
                 | some ty =>
                     let tacitEnd := ty + 3
                     if decide (f.currentCalendarYear < tacitEnd) then
@@ -448,13 +487,13 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                         .value (emptyOptionResult268 .conflictingOptionFacts)
                       else
                         .value ⟨.tacitOptionOrReExerciseArt317_7, some false, some true, some false, some false,
-                                some tacitEnd⟩
+                                some tacitEnd, []⟩
                     else
                       evalPostLockCancel tacitEnd
       | .mandatoryThresholdBreachArt317_1a | .voluntaryOptionArt268_6And317_2 =>
           match f.registrationYear with
           | none =>
-              .value ⟨.missingRegistrationOrTacitUseEvidence, none, some true, some false, none, none⟩
+              .value ⟨.missingRegistrationOrTacitUseEvidence, none, some true, some false, none, none, art268IcaOptionMissingFacts f⟩
           | some ry =>
               let isVoluntary := f.registrationBasis == .voluntaryOptionArt268_6And317_2
               let firstCancel := if isVoluntary then ry + 3 else ry + 2
@@ -470,7 +509,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                   let lockedSt :=
                     if isVoluntary then .lockedInVoluntaryOptionArt268_6
                     else .lockedInThresholdBreachHg3_8_9
-                  .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel⟩
+                  .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel, []⟩
               else if f.currentCalendarYear == firstCancel && pEx then
                 -- Art. 317(5),(7) & HG pct. 3(9)-(12): in the first nominal post-lock year, prior-year excess
                 -- already compels retention before any purchase that year, so code use is compulsory rather than
@@ -480,7 +519,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                 else
                   let effectiveCancel := max firstCancel breachCancel
                   .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false,
-                          some effectiveCancel⟩
+                          some effectiveCancel, []⟩
               else match f.madeIcaUsingArt317CodeAfterLockIn with
                 | none =>
                     if anyEx && f.cancellationRequestedAndEffectiveArt317_9 == some true then
@@ -489,7 +528,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                       -- Never publish a potentially shortened cancellation year while post-lock use history is omitted.
                       .value ⟨.missingRegistrationOrTacitUseEvidence, some false,
                               if anyEx then some true else none, some false,
-                              if anyEx then some false else none, none⟩
+                              if anyEx then some false else none, none, art268IcaOptionMissingFacts f⟩
                 | some true =>
                     match f.tacitReExerciseYear with
                     | none =>
@@ -498,7 +537,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                         else
                           .value ⟨.missingRegistrationOrTacitUseEvidence, some false,
                                   if anyEx then some true else none, some false,
-                                  if anyEx then some false else none, none⟩
+                                  if anyEx then some false else none, none, art268IcaOptionMissingFacts f⟩
                     | some ty =>
                         if pEx && ty == f.currentCalendarYear then
                           -- Compulsory code use in `currentCalendarYear` after prior-year excess cannot start a fresh 2-year renewal.
@@ -507,7 +546,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                           else
                             let effectiveCancel := max firstCancel breachCancel
                             .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false,
-                                    some effectiveCancel⟩
+                                    some effectiveCancel, []⟩
                         else
                           -- An established tacit renewal in `ty` binds through `ty + 2` (earliest cancel `ty + 3`);
                           -- a later excess can never shorten an already effective election (apply latest minimum year).
@@ -521,7 +560,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                                 if decide (f.currentCalendarYear < tacitEnd) && (!anyEx || breachCancel ≤ tacitEnd) then
                                   .tacitOptionOrReExerciseArt317_7
                                 else .lockedInThresholdBreachHg3_8_9
-                              .value ⟨st, some false, some true, some false, some false, some combinedCancel⟩
+                              .value ⟨st, some false, some true, some false, some false, some combinedCancel, []⟩
                           else
                             evalPostLockCancel combinedCancel
                 | some false =>
@@ -533,7 +572,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                         let lockedSt :=
                           if isVoluntary then .lockedInVoluntaryOptionArt268_6
                           else .lockedInThresholdBreachHg3_8_9
-                        .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel⟩
+                        .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel, []⟩
                     else
                       evalPostLockCancel firstCancel
 
@@ -613,7 +652,42 @@ structure IcaScope268Result where
   inScope : Option Bool
   status : IcaScopeStatus268
   triangulationDeterminationArt268_8b : TriangulationDetermination
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art268IcaScopeMissingFacts (f : IcaScope268Facts)
+    (triDet : TriangulationDetermination) : List FactKey :=
+  (if f.forConsiderationOrDeemedArt273.isNone then [.inputFact "f_for_consideration_or_deemed_art273" []] else []) ++
+  (if f.placeInRomaniaArt276.isNone then [.inputFact "f_place_in_romania_art276" []] else []) ++
+  (if f.exemptDomesticEquivalentArt294_1hToN.isNone then [.inputFact "f_exempt_domestic_equivalent_art294_1h_to_n" []] else []) ++
+  (if f.art312MarginGoodsAndSeller != .none && f.taxedUnderMarginSchemeInDispatchMs.isNone then
+     [.inputFact "f_taxed_under_margin_scheme_in_dispatch_ms" []]
+   else []) ++
+  (if f.followsSupplyInCustomsSuspensionOrInternalTransit && f.regimeOrInternalTransitEndsInRomania.isNone then
+     [.inputFact "f_regime_or_internal_transit_ends_in_romania" []]
+   else []) ++
+  (if triDet == .undeterminedMissingEvidence then
+     match f.triangulation with
+     | some tri =>
+         (if tri.transportArranger.isNone then [.inputFact "f_triangulation_transport_arranger" []] else []) ++
+         (if tri.recipientDesignatedLiable.isNone then [.inputFact "f_triangulation_recipient_designated_liable" []] else []) ++
+         (if tri.invoiceContainsReverseChargeMention.isNone then [.inputFact "f_triangulation_invoice_contains_reverse_charge_mention" []] else [])
+     | none => []
+   else []) ++
+  (if f.category == .ordinaryGoodsArt268_3a then
+     (if f.supplierTaxableActingAsSuch.isNone then [.inputFact "f_supplier_taxable_acting_as_such" []] else []) ++
+     (if f.supplierSmallEnterpriseInDispatchMs.isNone then [.inputFact "f_supplier_small_enterprise_in_dispatch_ms" []] else [])
+   else []) ++
+  (if (f.category == .ordinaryGoodsArt268_3a || f.category == .postImportNonTaxableLegalArt273_4) &&
+      f.buyerStatus.isEligibleForArt268_4 && !f.buyerRegisteredOrObligatedArt316 then
+     let priorEx := f.priorYearCountedIcaBani.map (fun p => decide (art268IcaCeilingBani < p))
+     let currEx := f.currentYearCountedIcaInclThisBani.map (fun c => decide (art268IcaCeilingBani < c))
+     if f.optedOrLockedInGeneralRegimeArt268_6 != some true && priorEx != some true && currEx != some true then
+       (if f.optedOrLockedInGeneralRegimeArt268_6.isNone then [.inputFact "f_opted_or_locked_in_general_regime_art268_6" []] else []) ++
+       (if f.priorYearCountedIcaBani.isNone then [.inputFact "f_prior_year_counted_ica_lei" []] else []) ++
+       (if f.currentYearCountedIcaInclThisBani.isNone then [.inputFact "f_current_year_counted_ica_incl_this_lei" []] else [])
+     else []
+   else [])
 
 /-- Evaluates `Art. 268(3)(a)-(c)`, `Art. 268(4)`, `Art. 268(8)(a)-(d)`, and `HG 1/2016 Titlul VII pct. 3(3)-(4),(13)`:
     - Blocks a day before `2025-01-01` as before coverage;
@@ -668,25 +742,25 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
       (!f.followsSupplyInCustomsSuspensionOrInternalTransit && f.regimeOrInternalTransitEndsInRomania == some true) ||
       triOuterConflict
     if hasConflict then
-      .value ⟨none, .conflictingIcaFacts, .doesNotApply⟩
+      .value ⟨none, .conflictingIcaFacts, .doesNotApply, []⟩
     else if f.forConsiderationOrDeemedArt273 == some false || f.placeInRomaniaArt276 == some false then
-      .value ⟨some false, .outsideScopeNoConsiderationOrOutsideRo, .doesNotApply⟩
+      .value ⟨some false, .outsideScopeNoConsiderationOrOutsideRo, .doesNotApply, []⟩
     else if f.category == .installedOrAssembledArt275_1b ||
             f.category == .intraEuDistanceSaleArt275_2 ||
             f.category == .networkEnergyArt275_1ef then
-      .value ⟨some false, .excludedGovernedByArt275SupplyRule, .doesNotApply⟩
+      .value ⟨some false, .excludedGovernedByArt275SupplyRule, .doesNotApply, []⟩
     else if f.exemptDomesticEquivalentArt294_1hToN == some true then
-      .value ⟨some false, .excludedArt268_8aExempt294hToN, triDet⟩
+      .value ⟨some false, .excludedArt268_8aExempt294hToN, triDet, []⟩
     else if triDetRaw == .applies then
       if triDet == .applies then
-        .value ⟨some false, .excludedArt268_8bTriangulation, .applies⟩
+        .value ⟨some false, .excludedArt268_8bTriangulation, .applies, []⟩
       else
-        .value ⟨none, .missingIcaEvidence, .undeterminedMissingEvidence⟩
+        .value ⟨none, .missingIcaEvidence, .undeterminedMissingEvidence, art268IcaScopeMissingFacts f .undeterminedMissingEvidence⟩
     else if f.art312MarginGoodsAndSeller != .none && f.taxedUnderMarginSchemeInDispatchMs == some true then
-      .value ⟨some false, .excludedArt268_8cMarginScheme, triDet⟩
+      .value ⟨some false, .excludedArt268_8cMarginScheme, triDet, []⟩
     else if f.followsSupplyInCustomsSuspensionOrInternalTransit &&
             f.regimeOrInternalTransitEndsInRomania == some true then
-      .value ⟨some false, .excludedArt268_8dCustomsSuspensionEndsRo, triDet⟩
+      .value ⟨some false, .excludedArt268_8dCustomsSuspensionEndsRo, triDet, []⟩
     else
       -- Check category-specific definite exclusions BEFORE missing evidence
       let marginUndet : Bool :=
@@ -700,23 +774,23 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
       match f.category with
       | .newMeansOfTransportArt268_3b =>
           if coreMissing then
-            .value ⟨none, .missingIcaEvidence, triDet⟩
+            .value ⟨none, .missingIcaEvidence, triDet, art268IcaScopeMissingFacts f triDet⟩
           else
-            .value ⟨some true, .taxableNewMeansOfTransportArt268_3b, triDet⟩
+            .value ⟨some true, .taxableNewMeansOfTransportArt268_3b, triDet, []⟩
       | .excisableGoodsArt268_3c =>
           if f.buyerStatus == .privateConsumer then
-            .value ⟨some false, .outsideScopePrivateConsumerNotNewVehicle, triDet⟩
+            .value ⟨some false, .outsideScopePrivateConsumerNotNewVehicle, triDet, []⟩
           else if coreMissing then
-            .value ⟨none, .missingIcaEvidence, triDet⟩
+            .value ⟨none, .missingIcaEvidence, triDet, art268IcaScopeMissingFacts f triDet⟩
           else
-            .value ⟨some true, .taxableExcisableGoodsArt268_3c, triDet⟩
+            .value ⟨some true, .taxableExcisableGoodsArt268_3c, triDet, []⟩
       | .ordinaryGoodsArt268_3a | .postImportNonTaxableLegalArt273_4 =>
           if f.buyerStatus == .privateConsumer then
-            .value ⟨some false, .outsideScopePrivateConsumerNotNewVehicle, triDet⟩
+            .value ⟨some false, .outsideScopePrivateConsumerNotNewVehicle, triDet, []⟩
           else if f.category == .ordinaryGoodsArt268_3a &&
                   (f.supplierTaxableActingAsSuch == some false ||
                    f.supplierSmallEnterpriseInDispatchMs == some true) then
-            .value ⟨some false, .outsideScopeSupplierNotTaxableOrSmallEnterprise, triDet⟩
+            .value ⟨some false, .outsideScopeSupplierNotTaxableOrSmallEnterprise, triDet, []⟩
           else
             let supplierMissing : Bool :=
               f.category == .ordinaryGoodsArt268_3a &&
@@ -725,12 +799,12 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
               f.buyerStatus.isEligibleForArt268_4 && !f.buyerRegisteredOrObligatedArt316
             if !buyerEligible4 then
               if coreMissing || supplierMissing then
-                .value ⟨none, .missingIcaEvidence, triDet⟩
+                .value ⟨none, .missingIcaEvidence, triDet, art268IcaScopeMissingFacts f triDet⟩
               else
                 let st :=
                   if f.category == .ordinaryGoodsArt268_3a then .taxableOrdinaryIcaArt268_3a
                   else .taxablePostImportIcaArt273_4
-                .value ⟨some true, st, triDet⟩
+                .value ⟨some true, st, triDet, []⟩
             else
               let priorEx : Option Bool :=
                 f.priorYearCountedIcaBani.map (fun p => decide (art268IcaCeilingBani < p))
@@ -739,19 +813,19 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
               if f.optedOrLockedInGeneralRegimeArt268_6 == some true ||
                  priorEx == some true || currEx == some true then
                 if coreMissing || supplierMissing then
-                  .value ⟨none, .missingIcaEvidence, triDet⟩
+                  .value ⟨none, .missingIcaEvidence, triDet, art268IcaScopeMissingFacts f triDet⟩
                 else
                   let st :=
                     if f.category == .ordinaryGoodsArt268_3a then .taxableOrdinaryIcaArt268_3a
                     else .taxablePostImportIcaArt273_4
-                  .value ⟨some true, st, triDet⟩
+                  .value ⟨some true, st, triDet, []⟩
               else match f.optedOrLockedInGeneralRegimeArt268_6, priorEx, currEx with
                 | some false, some false, some false =>
-                    .value ⟨some false, .excludedBelowThresholdArt268_4, triDet⟩
+                    .value ⟨some false, .excludedBelowThresholdArt268_4, triDet, []⟩
                 | _, _, _ =>
-                    .value ⟨none, .missingIcaEvidence, triDet⟩
+                    .value ⟨none, .missingIcaEvidence, triDet, art268IcaScopeMissingFacts f triDet⟩
       | _ =>
-          .value ⟨some false, .excludedGovernedByArt275SupplyRule, .doesNotApply⟩
+          .value ⟨some false, .excludedGovernedByArt275SupplyRule, .doesNotApply, []⟩
 
 /-!
 ## 5. Taxable-Operation Treatment Classifier (`Art. 268(9)(a)-(f)` & `Art. 310^2` Effective Date)
@@ -926,7 +1000,7 @@ theorem art268_3b_new_vehicle_always_in_scope_for_any_buyer (f : IcaScope268Fact
     (hNoMarginFlag : f.taxedUnderMarginSchemeInDispatchMs ≠ some true)
     (hNoCustoms : f.followsSupplyInCustomsSuspensionOrInternalTransit = false)
     (hNoCustomsFlag : f.regimeOrInternalTransitEndsInRomania ≠ some true) :
-    evalArt268IcaScope f = .value ⟨some true, .taxableNewMeansOfTransportArt268_3b, .doesNotApply⟩ := by
+    evalArt268IcaScope f = .value ⟨some true, .taxableNewMeansOfTransportArt268_3b, .doesNotApply, []⟩ := by
   unfold evalArt268IcaScope
   have hMF : (f.taxedUnderMarginSchemeInDispatchMs == some true) = false := by
     cases h : f.taxedUnderMarginSchemeInDispatchMs with
@@ -960,7 +1034,7 @@ theorem art268_8b_consistent_with_art307_4 (f : IcaScope268Facts) (tri : Triangu
     (hNoCustomsFlag : f.regimeOrInternalTransitEndsInRomania ≠ some true)
     (hTri : f.triangulation = some tri)
     (hApplies : qualifiesArt307_4RecipientLiable tri = .applies) :
-    evalArt268IcaScope f = .value ⟨some false, .excludedArt268_8bTriangulation, .applies⟩ := by
+    evalArt268IcaScope f = .value ⟨some false, .excludedArt268_8bTriangulation, .applies, []⟩ := by
   have hCo := art307_4_independent_predicates_coextensive tri
   have hIca : (evalArt307Triangulation tri).icaNonTaxableArt268_8b = .applies := by
     unfold evalArt307Triangulation
@@ -1009,7 +1083,7 @@ theorem art268_statutory_boundaries_verified :
         placeInRomaniaArt275Or278 := some true,
         byTaxablePersonActingAsSuch := some true,
         fromEconomicActivity := some true
-      } = .value ⟨some false, .outsideScopeRdNoTransferArt268_10, some .potentiallyEligibleSubjectToArts297To300⟩) ∧
+      } = .value ⟨some false, .outsideScopeRdNoTransferArt268_10, some .potentiallyEligibleSubjectToArts297To300, []⟩) ∧
     -- 2. Art. 268(4)-(5): all 6 HG pct. 3(7)(a)-(f) exclusions, exact 34,000 lei boundary, single-year breach, unclassified withhold
     (evalArt268IcaThresholdTurnover {
         buyerIsNonTaxableLegalPerson := true,
@@ -1042,61 +1116,61 @@ theorem art268_statutory_boundaries_verified :
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2028, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026
-      } = .value ⟨.lockedInVoluntaryOptionArt268_6, some false, some true, some false, some false, some 2029⟩) ∧
+      } = .value ⟨.lockedInVoluntaryOptionArt268_6, some false, some true, some false, some false, some 2029, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3500000,
         currentCalendarYear := 2026, registrationBasis := .mandatoryThresholdBreachArt317_1a,
         registrationYear := some 2026
-      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2028⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2028, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3500000,
         currentCalendarYear := 2029, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2029, cancellationRequestedAndEffectiveArt317_9 := some false
-      } = .value ⟨.tacitOptionOrReExerciseArt317_7, some false, some true, some false, some false, some 2032⟩) ∧
+      } = .value ⟨.tacitOptionOrReExerciseArt317_7, some false, some true, some false, some false, some 2032, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 3500000, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2030, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2029, cancellationRequestedAndEffectiveArt317_9 := some false
-      } = .value ⟨.tacitOptionOrReExerciseArt317_7, some false, some true, some false, some false, some 2032⟩) ∧
+      } = .value ⟨.tacitOptionOrReExerciseArt317_7, some false, some true, some false, some false, some 2032, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .nonTaxableLegalPerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2029, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some false,
         cancellationRequestedAndEffectiveArt317_9 := some false
-      } = .value ⟨.eligibleToCancelArt317_5_6, some false, some true, some false, some true, some 2029⟩) ∧
+      } = .value ⟨.eligibleToCancelArt317_5_6, some false, some true, some false, some true, some 2029, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .nonTaxableLegalPerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2029, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some false,
         cancellationRequestedAndEffectiveArt317_9 := some true
-      } = .value ⟨.cancelledArt317GeneralRegimeEnded, some false, some false, some false, some false, some 2029⟩) ∧
+      } = .value ⟨.cancelledArt317GeneralRegimeEnded, some false, some false, some false, some false, some 2029, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 500000,
         currentCalendarYear := 2026, registrationBasis := .registeredArt317ForServicesOrFarmerOnly,
         registrationYear := some 2025, communicatedServicesArt317CodeForGoodsIca := some false,
         cancellationRequestedAndEffectiveArt317_9 := some false
-      } = .value ⟨.eligibleToOptArt268_6, some true, some false, some false, some true, some 2026⟩) ∧
+      } = .value ⟨.eligibleToOptArt268_6, some true, some false, some false, some true, some 2026, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .nonTaxableLegalPerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2026, registrationBasis := .registeredArt317ForServicesOrFarmerOnly,
         registrationYear := some 2025, communicatedServicesArt317CodeForGoodsIca := some false
-      } = .value ⟨.conflictingOptionFacts, none, none, none, none, none⟩) ∧
+      } = .value ⟨.conflictingOptionFacts, none, none, none, none, none, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
         currentCalendarYear := 2026, registrationBasis := .registeredArt317ForServicesOrFarmerOnly,
         registrationYear := some 2026, communicatedServicesArt317CodeForGoodsIca := some true,
         tacitReExerciseYear := some 2025
-      } = .value ⟨.conflictingOptionFacts, none, none, none, none, none⟩) ∧
+      } = .value ⟨.conflictingOptionFacts, none, none, none, none, none, []⟩) ∧
     -- Compulsory post-breach code use (Art. 317(5),(7) & HG pct. 3(9)-(12)): NOT a tacit renewal!
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
@@ -1104,19 +1178,19 @@ theorem art268_statutory_boundaries_verified :
         currentCalendarYear := 2029, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2029
-      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2030⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2030, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 3400001, currentYearCountedIcaBani := 500000,
         currentCalendarYear := 2028, registrationBasis := .mandatoryThresholdBreachArt317_1a,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2028
-      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2029⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2029, []⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3400100,
         currentCalendarYear := 2026, registrationBasis := .registeredArt317ForServicesOrFarmerOnly
-      } = .value ⟨.thresholdExceededExistingArt317CoversIca, some false, some true, some false, some false, none⟩) ∧
+      } = .value ⟨.thresholdExceededExistingArt317CoversIca, some false, some true, some false, some false, none, []⟩) ∧
     -- 4. Art. 268(8)(b) outer-buyer conflict, Art. 276(2) safety-net restricted to (3)(a), (8)(a) reconciled with omitted consideration, (8)(c)-(d), Art. 273(4)
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
@@ -1132,7 +1206,7 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := false,
           recipientDesignatedLiable := some false, invoiceContainsReverseChargeMention := some false
         }
-      } = .value ⟨some true, .taxableOrdinaryIcaArt268_3a, .doesNotApply⟩) ∧
+      } = .value ⟨some true, .taxableOrdinaryIcaArt268_3a, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .newMeansOfTransportArt268_3b,
@@ -1146,7 +1220,7 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := false,
           recipientDesignatedLiable := some false, invoiceContainsReverseChargeMention := some false
         }
-      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply⟩) ∧
+      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .excisableGoodsArt268_3c,
@@ -1160,7 +1234,7 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := false,
           recipientDesignatedLiable := some false, invoiceContainsReverseChargeMention := some false
         }
-      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply⟩) ∧
+      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := none,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1174,7 +1248,7 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := true,
           recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
         }
-      } = .value ⟨some false, .excludedArt268_8aExempt294hToN, .undeterminedMissingEvidence⟩) ∧
+      } = .value ⟨some false, .excludedArt268_8aExempt294hToN, .undeterminedMissingEvidence, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := none,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1188,7 +1262,10 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := true,
           recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
         }
-      } = .value ⟨none, .missingIcaEvidence, .undeterminedMissingEvidence⟩) ∧
+      } = .value ⟨none, .missingIcaEvidence, .undeterminedMissingEvidence,
+        [.inputFact "f_for_consideration_or_deemed_art273" [],
+         .inputFact "f_supplier_taxable_acting_as_such" [],
+         .inputFact "f_supplier_small_enterprise_in_dispatch_ms" []]⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1202,7 +1279,7 @@ theorem art268_statutory_boundaries_verified :
           recipientType := .taxablePerson, recipientRegisteredArt316Or317 := true,
           recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
         }
-      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply⟩) ∧
+      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1210,7 +1287,7 @@ theorem art268_statutory_boundaries_verified :
         exemptDomesticEquivalentArt294_1hToN := some false,
         art312MarginGoodsAndSeller := .taxableResellerDealerArt313_326,
         taxedUnderMarginSchemeInDispatchMs := some true
-      } = .value ⟨some false, .excludedArt268_8cMarginScheme, .doesNotApply⟩) ∧
+      } = .value ⟨some false, .excludedArt268_8cMarginScheme, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1218,7 +1295,7 @@ theorem art268_statutory_boundaries_verified :
         exemptDomesticEquivalentArt294_1hToN := some false,
         art312MarginGoodsAndSeller := .publicAuctionOrganizerArt333,
         taxedUnderMarginSchemeInDispatchMs := some true
-      } = .value ⟨some false, .excludedArt268_8cMarginScheme, .doesNotApply⟩) ∧
+      } = .value ⟨some false, .excludedArt268_8cMarginScheme, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .ordinaryGoodsArt268_3a,
@@ -1226,12 +1303,12 @@ theorem art268_statutory_boundaries_verified :
         exemptDomesticEquivalentArt294_1hToN := some false,
         followsSupplyInCustomsSuspensionOrInternalTransit := true,
         regimeOrInternalTransitEndsInRomania := some true
-      } = .value ⟨some false, .excludedArt268_8dCustomsSuspensionEndsRo, .doesNotApply⟩) ∧
+      } = .value ⟨some false, .excludedArt268_8dCustomsSuspensionEndsRo, .doesNotApply, []⟩) ∧
     (evalArt268IcaScope {
         acquisitionDay := d2026, forConsiderationOrDeemedArt273 := some true,
         placeInRomaniaArt276 := some true, category := .postImportNonTaxableLegalArt273_4,
         buyerStatus := .normalTaxablePerson, buyerRegisteredOrObligatedArt316 := true
-      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply⟩) ∧
+      } = .value ⟨none, .conflictingIcaFacts, .doesNotApply, []⟩) ∧
     -- 5. Art. 268(9): Art. 292 vs Art. 310^2, pre-2025-09-01 block, and valid Art. 295 import under (9)(b)
     (evalArt268OperationTreatment {
         operationDay := d2026, inScopeInRomania := true,
@@ -1251,6 +1328,27 @@ theorem art268_statutory_boundaries_verified :
         operationDay := d2026, inScopeInRomania := true,
         operationKind := .importOfGoods, exemptWithDeductionArt292_1Or294To296 := true
       } = .value ⟨.exemptWithDeductionArt268_9b, some false, none⟩) := by
+  decide +kernel
+
+example :
+    let d2026 := ymd 2026 6 15
+    (match evalArt268DomesticScope {
+        supplyDay := d2026, isRdInnovationProject := true,
+        rdResultsTransferredToOtherPerson := none,
+        supplyOrDeemedWithConsideration := some true,
+        placeInRomaniaArt275Or278 := some true,
+        byTaxablePersonActingAsSuch := some true,
+        fromEconomicActivity := some true
+      } with
+     | .value r => r.missingFacts == [.inputFact "f_rd_results_transferred_to_other_person" []]
+     | _ => false) = true ∧
+    (match evalArt268IcaOptionAndLockIn {
+        buyerStatus := .nonTaxableLegalPerson, registeredOrObligatedArt316 := false,
+        priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 0,
+        currentCalendarYear := 2026, registrationBasis := .notRegisteredForIca
+      } with
+     | .value r => r.missingFacts == [.inputFact "f_established_in_romania_or_applies_art310_2" []]
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art268
