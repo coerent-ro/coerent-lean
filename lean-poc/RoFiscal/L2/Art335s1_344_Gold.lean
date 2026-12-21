@@ -3,17 +3,59 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Excise
+import RoFiscal.L2.Art342_Gold
+
+namespace RoFiscal.L2.TitleVIII_Gold
+
+open RoFiscal.Core
+open RoFiscal.Parameters.Excise
+
+/-- `Art. 343(4)`: statutory ad valorem percentage on retail selling price of cigarettes. -/
+def cigaretteAdValoremRate (exigDay : Day) : Rat :=
+  if exigDay < ymd 2023 4 1 then (13 : Rat) / 100
+  else if exigDay < ymd 2024 4 1 then (12 : Rat) / 100
+  else if exigDay < ymd 2025 4 1 then (11 : Rat) / 100
+  else (10 : Rat) / 100
+
+/-- Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`): statutory **100%** total excise floor per 1,000 cigarettes
+    in force on `exigDay`. The level applies from 1 April and stays until an act changes it. -/
+def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Verdict Rat :=
+  exciseLevelOn cigaretteTotalExcise exigDay
+
+/-- Published specific excise per 1,000 cigarettes on `exigDay` (`Art. 343(5)`: set each year by an order of the
+    minister of finance), read from `cigaretteSpecificExcise` (`Legea 141/2025 Art. V(2)`: `576.360` for
+    `2025-08-01..2026-03-31`; `OMF 377/2026`: `584.025` from `2026-04-01`). `none` before the schedule and from
+    `2027-04-01`, where no order is published. -/
+def enactedSpecificExcisePer1000 (exigDay : Day) : Option Rat :=
+  match cigaretteSpecificExcise.on exigDay with
+  | .inForce milliLei _ => some ((milliLei : Rat) / 1000)
+  | _ => none
+
+/-- Exact `Art. 343(2),(4),(6)` & `HG 1/2016 pct. 5(1)(d)` core cigarette calculation (remediates **D2**):
+    - `A1 = equivThousands * specificPer1000` (uses length-multiplied equivalent cigarettes `Q1`!)
+    - `A2 = physicalPacks * retailPricePerPack * adValoremRate` (uses **physical packs** `Q2`, NEVER multiplied by roll length!)
+    - `minimum = equivThousands * floorPer1000` (100% Annex 1 total excise floor!)
+    - `due = max(A1 + A2, minimum)`. -/
+structure CigaretteBreakdown where
+  specificLei : Rat
+  adValoremLei : Rat
+  minimumLei : Rat
+  dueLei : Rat
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art335s1_344_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (cigaretteAdValoremRate cigaretteTotalExciseFloorPer1000
-  enactedSpecificExcisePer1000 CigaretteBreakdown)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
 /-!
@@ -569,7 +611,7 @@ private def art343Retail (f : Art343Facts) (compliant : Option Bool) : Art343Pri
 
 /-- HG pt. 5(1)(d) uses equivalent thousands for specific duty and physical packs for ad valorem. -/
 private def art343Lot (packs : Rat) (rolls multiplier : Nat) (specific rate price floor : Rat) :
-    CigaretteBreakdown :=
+    RoFiscal.L2.TitleVIII_Gold.CigaretteBreakdown :=
   let thousands := packs * ((rolls * multiplier : Nat) : Rat) / 1000
   let a1 := thousands * specific
   let a2 := packs * price * rate
@@ -591,10 +633,10 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
   let outsideYear := fun d => d < ymd y 1 1 || d ≥ ymd (y + 1) 1 1
   if outsideYear day || f.wapEstablishedDay.any outsideYear || art343InvalidAmounts f then
     return { status := .invalidInput }
-  let rate := cigaretteAdValoremRate day
+  let rate := RoFiscal.L2.TitleVIII_Gold.cigaretteAdValoremRate day
   let wap := f.priorYearTotalRetailValueInclTaxesLei.bind fun value =>
     f.priorYearTotalReleasedThousands.map (value / ·)
-  let statutory := enactedSpecificExcisePer1000 day
+  let statutory := RoFiscal.L2.TitleVIII_Gold.enactedSpecificExcisePer1000 day
   if statutory.any (fun s => f.specificExcisePer1000Lei.any (· != s)) ||
       f.annex1TotalExcisePer1000Lei.any (· != enactedFloor) then
     return { status := .invalidInput }
@@ -604,7 +646,7 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
   if calibrated.any (· < 0) then return { status := .invalidInput }
   let lotRequested := f.physicalPacks.isSome || f.rollsPerPack.isSome ||
     f.rollLengthMultiplier.isSome || f.markingStampsCostLei.isSome
-  let lot : Option CigaretteBreakdown := do
+  let lot : Option RoFiscal.L2.TitleVIII_Gold.CigaretteBreakdown := do
     return art343Lot (← f.physicalPacks) (← f.rollsPerPack) (← f.rollLengthMultiplier)
       (← effective) rate (← f.declaredRetailPricePerPackLei) (← floor)
   if lot.any (fun l => f.markingStampsCostLei.any (· > l.dueLei)) ||
@@ -650,7 +692,7 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
 /-- Art. 343 on the exigibility day. A day before the stored Annex 1 floor (`cigaretteTotalExciseFloorPer1000`) is
     before coverage, tested first: the floor in force earlier is not stored, so no floor the user attests stands in. -/
 def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Verdict Art343Result :=
-  Verdict.map (art343Evaluate f) (cigaretteTotalExciseFloorPer1000 f.exigibilityDay)
+  Verdict.map (art343Evaluate f) (RoFiscal.L2.TitleVIII_Gold.cigaretteTotalExciseFloorPer1000 f.exigibilityDay)
 
 /-!
 ## 7. Kernel-Verified Invariants and Boundary Theorems

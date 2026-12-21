@@ -4,18 +4,71 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Excise
+import RoFiscal.L2.Art342_Gold
+
+namespace RoFiscal.L2.TitleVIII_Gold
+
+open RoFiscal.Core
+open RoFiscal.Parameters.Excise
+
+/-- Alcohol product classification with statutory ABV validation (`Arts. 349–353` — remediates **D6** & **F11**). -/
+inductive AlcoholProduct where
+  /-- Beer by its degrees Plato as written on the sales label (`HG 1/2016 pct. 5(1)(a)`). From 1 January 2031
+      the degree counts every ingredient, including those added after fermentation (`Art. 343(12)`, added by
+      `OG nr. 4/2022 art. I pct. 24` with `art. III alin. (5)`); the excise formula stays the same. -/
+  | beer (platoDegrees : Rat)
+  | stillWine
+  | sparklingWine
+  | fermented (abvPercent : Rat) (isSparkling : Bool) (isCiderHidromelBerryRecipe : Bool)
+  | sparklingApplePearCider (abvPercent : Rat)   -- Art. 351(5): >= 3 bar apple/pear cider (Annex 1 row 3.2.1 if < 8.5%)
+  | intermediateProduct
+  | ethylAlcohol (abvPercent : Rat)
+deriving DecidableEq, Repr
+
+/-- Standard Annex 1 alcohol unit rate on `day` (validated for `Art. 351(1), (1^2)` `< 8.5% vol` cap — remediates **D6**).
+    `Art. 342(1^8), (1^9)`: the level is the one in Annex 1, without CPI indexation. -/
+def standardAlcoholUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
+  match prod with
+  | .beer plato =>
+      if plato < 0 then .blocked (.conflict 349 349)
+      else exciseLevelOn beerExcise day
+  | .stillWine => exciseLevelOn stillWineExcise day
+  | .sparklingWine => exciseLevelOn sparklingWineExcise day
+  | .fermented abv isSparkling isSpecialRecipe =>
+      if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
+      else if isSparkling then
+        -- Annex 1 row 3.2: sparkling fermented beverages (other than apple/pear cider row 3.2.1, Art. 351(5))
+        exciseLevelOn sparklingFermentedBeverageExcise day
+      else if isSpecialRecipe && decide (abv < (85 : Rat) / 10) then
+        -- Art. 351(1^2), (3), (4): still cider / hidromel / forest-fruit < 8.5% vol -> Annex 1 pct. 3.1.1-3.1.3
+        exciseLevelOn ciderAndMeadExcise day
+      else
+        exciseLevelOn stillFermentedBeverageExcise day
+  | .sparklingApplePearCider abv =>
+      -- Art. 351(1^2), (5): sparkling apple/pear cider (>= 3 bar) < 8.5% vol -> Annex 1 row 3.2.1; else row 3.2
+      if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
+      else if decide (abv < (85 : Rat) / 10) then
+        exciseLevelOn ciderAndMeadExcise day
+      else
+        exciseLevelOn sparklingFermentedBeverageExcise day
+  | .intermediateProduct => exciseLevelOn intermediateProductExcise day
+  | .ethylAlcohol abv =>
+      if abv ≤ 0 || abv > 100 then .blocked (.conflict 353 353)
+      else exciseLevelOn ethylAlcoholExcise day
+
+end RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art349_353_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
-open RoFiscal.L2.TitleVIII_Gold (exciseLevelOn annexCoveredFrom)
 open RoFiscal.Parameters.Excise
 
 /-!
@@ -761,7 +814,7 @@ private def statutoryAnnex1Rate
     (yr : Nat)
     (fermBucket : Option Section4FermentedExcessBucket) : Option Rat :=
   (statutoryAnnex1Level kind fermBucket).bind fun level =>
-    match exciseLevelOn level (ymd yr 12 31) with
+    match RoFiscal.L2.TitleVIII_Gold.exciseLevelOn level (ymd yr 12 31) with
     | .value rate => some rate
     | _ => none
 
@@ -960,7 +1013,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
           f.beerMixtureBaseVolumeAndPlatoSeparated == some false) ||
         (f.producerKind == .smallFermentedBeverageProducerArt351 &&
           f.fermentedExcessBucket == some .mixedUnallocatedFermentedProducts)
-      let unsupportedRateYear : Bool := ymd y 12 31 < annexCoveredFrom
+      let unsupportedRateYear : Bool := ymd y 12 31 < RoFiscal.L2.TitleVIII_Gold.annexCoveredFrom
       let statRateOut : Section4AmountOutcome :=
         match statRateOpt with
         | some sr => .determined sr
