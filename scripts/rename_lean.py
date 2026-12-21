@@ -69,7 +69,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.backend import corpus  # noqa: E402
 
-LEAN = corpus.LEAN
+LEAN = corpus.LEAN.resolve()
 BUILD = LEAN / ".lake/build"
 RULES = ROOT / "app/backend/rules"
 STATE = LEAN / ".lake/rename"
