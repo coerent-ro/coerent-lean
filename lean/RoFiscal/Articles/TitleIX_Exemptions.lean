@@ -363,7 +363,9 @@ def evalArt489s1BudgetCapOk (priorYearCollectedRev totalPlannedRelief : Rat)
     grant of a later year is out of scope. The second year of a grant needs the decision of the intermediate
     evaluation ("se dispune ... menținerea sau stoparea acordării"), which the grant does not record:
     `blockerMissingFact 48901 101`. A year before `firstCoveredTaxYear` is before coverage. -/
-def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
+private def evalLocalCouncilReductionWithKeys
+    (hclKey costBenefitKey criteriaKey adoptionDateKey docsKey paidKey : FactKey)
+    (scope : CouncilReliefScope) (maxRate : Rat)
     (g : LocalCouncilGrant) : Verdict Rat :=
   let firstYear := RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear
   let namedInArt489_1 : Bool := match scope with
@@ -378,23 +380,23 @@ def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
     .blocked (.conflict 4564 4891)
   else match g.hclAdopted with
     | some false => .value 0
-    | none => .blocked (blockerMissingFact 48901 100)
+    | none => .blocked (.missing [hclKey])
     | some true =>
         if g.grantDurationYears == 0 || g.grantDurationYears > 2 then
           .blocked (.conflict 4891 4891)
         else if !g.isApuseniOrDanubeDeltaUat && g.programmeSpendLei * 20 > g.priorYearCollectedRevenueLei then
           .blocked (.conflict 4891 48913)
         else
-          let govEv : Ev :=
-            (Ev.ofOption 48901 100 g.costBenefitAnalysisDone).and
-              (Ev.ofOption 48901 200 g.predefinedCriteriaSatisfied)
-          match govEv with
-          | .no => .value 0
-          | .unknown a p => .blocked (blockerMissingFact a p)
-          | .unresolvedRef id => .blocked (.unresolvedRef id)
-          | .yes =>
+          match g.costBenefitAnalysisDone, g.predefinedCriteriaSatisfied with
+          | some false, _ | _, some false => .value 0
+          | none, _ | _, none =>
+              let missing : List FactKey :=
+                (if g.costBenefitAnalysisDone.isNone then [costBenefitKey] else []) ++
+                (if g.predefinedCriteriaSatisfied.isNone then [criteriaKey] else [])
+              .blocked (.missing missing)
+          | some true, some true =>
               match g.adoptionDate with
-              | none => .blocked (blockerMissingFact 48901 100)
+              | none => .blocked (.missing [adoptionDateKey])
               | some ad =>
                   if g.taxYear < g.firstApplicableYear ||
                      g.taxYear ≥ g.firstApplicableYear + g.grantDurationYears then
@@ -408,16 +410,28 @@ def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
                     let isPropOrVeh : Bool := match scope with
                       | .building456_2 | .land464_2 | .vehicle469_2 => true
                       | .permit476_2 | .specialTax485_1 => false
-                    let propEv : Ev :=
-                      if isPropOrVeh then
-                        (Ev.ofOption 45600 400 g.docsFiledWithinDeadline).and
-                          (Ev.ofOption 45600 400 g.paidPriorYearTaxOnTime)
-                      else .yes
-                    match propEv with
-                    | .no => .value 0
-                    | .yes => .value g.reductionRate
-                    | .unknown a p => .blocked (blockerMissingFact a p)
-                    | .unresolvedRef id => .blocked (.unresolvedRef id)
+                    if !isPropOrVeh then
+                      .value g.reductionRate
+                    else
+                      match g.docsFiledWithinDeadline, g.paidPriorYearTaxOnTime with
+                      | some false, _ | _, some false => .value 0
+                      | none, _ | _, none =>
+                          let missing : List FactKey :=
+                            (if g.docsFiledWithinDeadline.isNone then [docsKey] else []) ++
+                            (if g.paidPriorYearTaxOnTime.isNone then [paidKey] else [])
+                          .blocked (.missing missing)
+                      | some true, some true => .value g.reductionRate
+
+def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
+    (g : LocalCouncilGrant) : Verdict Rat :=
+  evalLocalCouncilReductionWithKeys
+    (FactKey.inputFact "g_hcl_adopted" [])
+    (FactKey.inputFact "g_cost_benefit_analysis_done" [])
+    (FactKey.inputFact "g_predefined_criteria_satisfied" [])
+    (FactKey.inputFact "g_adoption_date" [])
+    (FactKey.inputFact "g_docs_filed_within_deadline" [])
+    (FactKey.inputFact "g_paid_prior_year_tax_on_time" [])
+    scope maxRate g
 
 /-- Apply a reduction/discount fraction `d ∈ [0, 1]` to a nonnegative tax base, returning exact payable tax. -/
 def evalDiscountToTax (taxBefore discountRate : Rat) : Verdict Rat :=
@@ -883,14 +897,33 @@ def evalVehicleDiscretionary469_2 (g : LocalCouncilGrant)
     else
       match ground with
       | .a_agriculturalVehicle eff pj aid =>
-          let aidEv := (Ev.ofOption 46900 200 pj).not.or (Ev.ofOption 46900 200 aid)
-          Core.Verdict.bind ((Ev.ofOption 46900 200 eff).and aidEv).toVerdict
-            fun b => .value (if b then 1 - red else 1)
+          if eff == some false || (pj == some true && aid == some false) then
+            .value 1
+          else if eff == some true && (pj == some false || aid == some true) then
+            .value (1 - red)
+          else
+            let missing : List FactKey :=
+              (if eff.isNone then [FactKey.inputFact "ground_a_agricultural_vehicle_effectively_used_in_agricultural" []] else []) ++
+              (if pj.isNone && aid != some true then [FactKey.inputFact "ground_a_agricultural_vehicle_is_legal_person" []] else []) ++
+              (if pj == some true && aid.isNone then [FactKey.inputFact "ground_a_agricultural_vehicle_state_aid_compliant" []] else [])
+            .blocked (.missing missing)
       | .b_danubeDeltaOrInsulaRiverVessel ves res =>
-          Core.Verdict.bind ((Ev.ofOption 46900 200 ves).and (Ev.ofOption 46900 200 res)).toVerdict
-            fun b => .value (if b then 1 - red else 1)
-      | .c_testamentaryFoundationVehicle ok | .d_soleActivitySocialServicesOrgVehicle ok =>
-          Core.Verdict.bind (Ev.ofOption 46900 200 ok).toVerdict fun b => .value (if b then 1 - red else 1)
+          match ves, res with
+          | some false, _ | _, some false => .value 1
+          | some true, some true => .value (1 - red)
+          | _, _ =>
+              let missing : List FactKey :=
+                (if ves.isNone then [FactKey.inputFact "ground_b_danube_delta_or_insula_river_vessel_is_river_passenger_vessel" []] else []) ++
+                (if res.isNone then [FactKey.inputFact "ground_b_danube_delta_or_insula_river_vessel_transports_eligible_residents" []] else [])
+              .blocked (.missing missing)
+      | .c_testamentaryFoundationVehicle ok =>
+          match ok with
+          | none => .blocked (.missing [FactKey.inputFact "ground_c_testamentary_foundation_vehicle_owned_by_qualifying_foundation" []])
+          | some b => .value (if b then 1 - red else 1)
+      | .d_soleActivitySocialServicesOrgVehicle ok =>
+          match ok with
+          | none => .blocked (.missing [FactKey.inputFact "ground_d_sole_activity_social_services_org_vehicle_sole_activity_free_social_services" []])
+          | some b => .value (if b then 1 - red else 1)
 
 /-- Document kind under `Art. 476(1)`. -/
 inductive PermitDocKind476 where
@@ -970,7 +1003,7 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
             | .unresolvedRef id => .blocked (.unresolvedRef id)
             | .yes =>
                 match aviz with
-                | none => .blocked (.disputed 47602)
+                | none => .blocked (.missing [FactKey.inputFact "ground_a_historical_monument_by_pf_culture_authority_opinion_complied" []])
                 | some false => .value 1
                 | some true => .value (1 - red)
       | .b_historicalMonumentProtectionZone fund pres urb aviz =>
@@ -984,7 +1017,7 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
             | .unresolvedRef id => .blocked (.unresolvedRef id)
             | .yes =>
                 match aviz with
-                | none => .blocked (.disputed 47602)
+                | none => .blocked (.missing [FactKey.inputFact "ground_b_historical_monument_protection_zone_culture_authority_opinion_complied" []])
                 | some false => .value 1
                 | some true => .value (1 - red)
       | .c_seismicRiskReductionOg20_1994 ok prot aviz =>
@@ -999,8 +1032,14 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
                 | some false, _ => .value (1 - red)
                 | _, some true => .value (1 - red)
                 | some true, some false => .value 1
-                | some true, none => .blocked (.disputed 47602)
-                | none, _ => .blocked (.disputed 47602)
+                | some true, none =>
+                    .blocked (.missing [FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_culture_authority_opinion_complied" []])
+                | none, none =>
+                    .blocked (.missing [
+                      FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_is_protected_historical_site" [],
+                      FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_culture_authority_opinion_complied" []])
+                | none, some false =>
+                    .blocked (.missing [FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_is_protected_historical_site" []])
       | .d_urbanRegenerationZoneL350_2001 zone dur prot aviz =>
           if prot == some true && aviz == some false then .value 1
           else
@@ -1013,8 +1052,14 @@ def evalPermitDiscretionary476_2 (g : LocalCouncilGrant)
                 | some false, _ => .value (1 - red)
                 | _, some true => .value (1 - red)
                 | some true, some false => .value 1
-                | some true, none => .blocked (.disputed 47602)
-                | none, _ => .blocked (.disputed 47602)
+                | some true, none =>
+                    .blocked (.missing [FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_culture_authority_opinion_complied" []])
+                | none, none =>
+                    .blocked (.missing [
+                      FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_is_protected_historical_site" [],
+                      FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_culture_authority_opinion_complied" []])
+                | none, some false =>
+                    .blocked (.missing [FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_is_protected_historical_site" []])
 
 /-- All 6 active discretionary `Art. 484` special-tax relief grounds in `Art. 485(1)(a)–(f)`. -/
 inductive SpecialTaxDiscretionary485_1 where
@@ -1027,19 +1072,23 @@ inductive SpecialTaxDiscretionary485_1 where
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 485(1)` discretionary special-tax taxable multiplier (`1` = no relief) under `Art. 489^1` governance. -/
+private def evalSpecialTaxDiscretionary485_1WithRed (red : Rat)
+    (ground : SpecialTaxDiscretionary485_1) : Verdict Rat :=
+  if red == 0 then .value 1
+  else
+    match ground with
+    | .c_educationOrYouthSportsInstitution qual area =>
+        Core.Verdict.bind (Ev.ofOption 48500 100 qual).toVerdict fun ok =>
+          if !ok then .value 1
+          else Core.Verdict.bind (evalCarveOutExemptFraction area) fun ex => .value (1 - ex * red)
+    | .a_warVeteransWidows q | .b_persecutedDL118_Og105 q | .d_testamentaryFoundation q
+    | .e_soleActivitySocialServicesOrg q | .f_disabilityOrGradeIInvalidity q =>
+        Core.Verdict.bind (Ev.ofOption 48500 100 q).toVerdict fun ok => .value (if ok then 1 - red else 1)
+
 def evalSpecialTaxDiscretionary485_1 (g : LocalCouncilGrant)
     (ground : SpecialTaxDiscretionary485_1) : Verdict Rat :=
   Core.Verdict.bind (evalLocalCouncilReduction .specialTax485_1 1 g) fun red =>
-    if red == 0 then .value 1
-    else
-      match ground with
-      | .c_educationOrYouthSportsInstitution qual area =>
-          Core.Verdict.bind (Ev.ofOption 48500 100 qual).toVerdict fun ok =>
-            if !ok then .value 1
-            else Core.Verdict.bind (evalCarveOutExemptFraction area) fun ex => .value (1 - ex * red)
-      | .a_warVeteransWidows q | .b_persecutedDL118_Og105 q | .d_testamentaryFoundation q
-      | .e_soleActivitySocialServicesOrg q | .f_disabilityOrGradeIInvalidity q =>
-          Core.Verdict.bind (Ev.ofOption 48500 100 q).toVerdict fun ok => .value (if ok then 1 - red else 1)
+    evalSpecialTaxDiscretionary485_1WithRed red ground
 
 /-! ## 4. 2026 Statutory Reductions (`OUG 9/2026`, `OUG 17/2026`, `Art. 457(6^1)–(6^2)`, `Art. 470(3)–(3^1)`)
         & Binding `ÎCCJ HP 67/2026` and `ÎCCJ HP 94/2026` (`DIV-06`–`DIV-11`) -/
@@ -1307,13 +1356,14 @@ def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Optio
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear ≤ taxYear then .blocked (.outOfScope taxYear)
   else
-    Core.Verdict.bind (Ev.ofOption 45600 100 isPrivateHealthUnit).toVerdict fun ok =>
-      if !ok then .value 1 else evalCarveOutTaxableFraction nonMedicalEconArea
+    match isPrivateHealthUnit with
+    | none => .blocked (.missing [FactKey.inputFact "is_private_health_unit" []])
+    | some ok => if !ok then .value 1 else evalCarveOutTaxableFraction nonMedicalEconArea
 
 /-- Unified temporal private-healthcare building evaluator (`DIV-09` resolution):
     - `2025`, the first year of the stored text: binding `ÎCCJ HP 67/2026` mandatory exemption for medical rooms.
     - From `firstCoveredTaxYear`: family medicine cabinets keep the mandatory `Art. 456(1)(f)`, from
-      `exemptionDocumentsFirstYear` with their `documents` (`withExemptionDocuments`); other private healthcare
+      `exemptionDocumentsFirstYear` with their `documents` (`withExemptionDocumentsFacts`); other private healthcare
       units move to discretionary `Art. 456(2)(n)` requiring HCL + state-aid compliance. Both letters keep their
       wording in the version of 11 December 2026. -/
 def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option Bool)
@@ -1325,22 +1375,41 @@ def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option 
   else if taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     evalHP67HistoricalPrivateHealth taxYear isPrivateHealthUnit nonMedicalEconArea
   else
-    match Ev.ofOption 45600 100 isFamilyMedicineCabinet with
-    | .yes => RoFiscal.Articles.TitleIX_X.withExemptionDocuments taxYear documents (evalCarveOutTaxableFraction nonMedicalEconArea)
-    | .unknown a p => .blocked (blockerMissingFact a p)
-    | .unresolvedRef id => .blocked (.unresolvedRef id)
-    | .no =>
-        Core.Verdict.bind (Ev.ofOption 45600 200 isPrivateHealthUnit).toVerdict fun ok =>
-          if !ok then .value 1
-          else match councilGrant2026 with
-            | none => .blocked (blockerMissingFact 48901 100)
+    match isFamilyMedicineCabinet with
+    | some true =>
+        RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+          (FactKey.inputFact "documents_issued_date" [])
+          (FactKey.inputFact "documents_lodged_date" [])
+          taxYear documents (evalCarveOutTaxableFraction nonMedicalEconArea)
+    | none => .blocked (.missing [FactKey.inputFact "is_family_medicine_cabinet" []])
+    | some false =>
+        match isPrivateHealthUnit with
+        | none => .blocked (.missing [FactKey.inputFact "is_private_health_unit" []])
+        | some false => .value 1
+        | some true =>
+            match councilGrant2026 with
+            | none => .blocked (.missing [FactKey.inputFact "council_grant2026" []])
             | some g =>
                 -- I4 (`Arts. 456(2)(n),(4), 489^1(1)`): enforce outer assessment year at the grant boundary!
                 if g.taxYear != taxYear then
                   .blocked (.conflict 4564 4891)
                 else
-                  evalBuildingDiscretionary456_2 g
-                    (.n_privateHealthcareUnit stateAidCompliant nonMedicalEconArea)
+                  Core.Verdict.bind
+                    (evalLocalCouncilReductionWithKeys
+                      (FactKey.inputFact "council_grant2026_hcl_adopted" [])
+                      (FactKey.inputFact "council_grant2026_cost_benefit_analysis_done" [])
+                      (FactKey.inputFact "council_grant2026_predefined_criteria_satisfied" [])
+                      (FactKey.inputFact "council_grant2026_adoption_date" [])
+                      (FactKey.inputFact "council_grant2026_docs_filed_within_deadline" [])
+                      (FactKey.inputFact "council_grant2026_paid_prior_year_tax_on_time" [])
+                      .building456_2 1 g) fun red =>
+                    if red == 0 then .value 1
+                    else match stateAidCompliant with
+                      | none => .blocked (.missing [FactKey.inputFact "state_aid_compliant" []])
+                      | some false => .value 1
+                      | some true =>
+                          Core.Verdict.bind (evalCarveOutExemptFraction nonMedicalEconArea) fun ex =>
+                            .value (1 - ex * red)
 
 /-- All 7 enumerated prior titleholder categories in binding `ÎCCJ HP 94/2026`, plus `.other` (`DIV-10`). -/
 inductive PriorLandDeclarantHP94 where
@@ -1378,15 +1447,15 @@ def evalIccjHp94DeFactoPossessor (filedInOwnName provesDeFactoPossession landAlr
     (earlier : List EarlierLandDeclarationHP94) : Verdict PossessorOutcomeHP94 :=
   match filedInOwnName with
   | some false => .value .acceptanceNotEstablished
-  | none => .blocked (blockerMissingFact 46600 100)
+  | none => .blocked (.missing [FactKey.inputFact "filed_in_own_name" []])
   | some true =>
       match provesDeFactoPossession with
       | some false => .value .acceptanceNotEstablished
-      | none => .blocked (blockerMissingFact 46600 100)
+      | none => .blocked (.missing [FactKey.inputFact "proves_de_facto_possession" []])
       | some true =>
           match landAlreadyInLandBook with
           | some true => .value .acceptanceNotEstablished
-          | none => .blocked (blockerMissingFact 46600 100)
+          | none => .blocked (.missing [FactKey.inputFact "land_already_in_land_book" []])
           | some false =>
               let blockedByEarlier := earlier.any fun d =>
                 d.anotherPerson && d.sameParcel && d.declarant != .other && d.claimCollected
@@ -2148,13 +2217,15 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
       docsFiledWithinDeadline := some true, paidPriorYearTaxOnTime := some true }
     -- I1 (`Art. 476(2)(a)-(d)`, `HG IX pct. 148(1)-(2)`): culture-authority opinion compliance required on all protected sites!
     evalPermitDiscretionary476_2 hcl2026
-      (.a_historicalMonumentByPF (some true) (some true) (some true) none) = .blocked (.disputed 47602) ∧
+      (.a_historicalMonumentByPF (some true) (some true) (some true) none) =
+      .blocked (.missing [FactKey.inputFact "ground_a_historical_monument_by_pf_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.a_historicalMonumentByPF (some true) (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
       (.a_historicalMonumentByPF (some true) (some true) (some true) (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.b_historicalMonumentProtectionZone (some true) (some true) (some true) none) = .blocked (.disputed 47602) ∧
+      (.b_historicalMonumentProtectionZone (some true) (some true) (some true) none) =
+      .blocked (.missing [FactKey.inputFact "ground_b_historical_monument_protection_zone_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.b_historicalMonumentProtectionZone (some true) (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
@@ -2163,29 +2234,39 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
     evalPermitDiscretionary476_2 hcl2026
       (.c_seismicRiskReductionOg20_1994 (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOg20_1994 (some true) (some true) none) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) (some true) none) =
+      .blocked (.missing [FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.c_seismicRiskReductionOg20_1994 (some true) (some true) (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
       (.c_seismicRiskReductionOg20_1994 (some true) (some false) none) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOg20_1994 (some true) none none) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) none none) =
+      .blocked (.missing [
+        FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_is_protected_historical_site" [],
+        FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.c_seismicRiskReductionOg20_1994 (some true) none (some false)) = .blocked (.disputed 47602) ∧
+      (.c_seismicRiskReductionOg20_1994 (some true) none (some false)) =
+      .blocked (.missing [FactKey.inputFact "ground_c_seismic_risk_reduction_og20_1994_is_protected_historical_site" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.c_seismicRiskReductionOg20_1994 (some true) none (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some true) (some false)) = .value 1 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some true) none) = .blocked (.disputed 47602) ∧
+      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some true) none) =
+      .blocked (.missing [FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some true) (some true)) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) (some false) none) = .value 0 ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none none) = .blocked (.disputed 47602) ∧
+      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none none) =
+      .blocked (.missing [
+        FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_is_protected_historical_site" [],
+        FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_culture_authority_opinion_complied" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
-      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none (some false)) = .blocked (.disputed 47602) ∧
+      (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none (some false)) =
+      .blocked (.missing [FactKey.inputFact "ground_d_urban_regeneration_zone_l350_2001_is_protected_historical_site" []]) ∧
     evalPermitDiscretionary476_2 hcl2026
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none (some true)) = .value 0 ∧
     -- I2: the prior-year decision binds 2026. A later programme needs a separate assessment.
@@ -2203,7 +2284,7 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2027 }) = .blocked (.conflict 4564 4891) ∧
     -- Art. 456(1)(f) continues in 2027, with the documents of Art. 456(1^1).
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
       ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩ = .value 0 ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
@@ -2251,7 +2332,10 @@ def evalBuildingMandatoryExemption (facts : BuildingMandatoryExemptionFacts) :
     Verdict LocalExemptionAmountResult :=
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
-      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_issued_date" [])
+        (FactKey.inputFact "facts_documents_lodged_date" [])
+        facts.taxYear facts.documents <|
         evalBuildingMandatory456_1 facts.ground
 
 /-- Single-record input for mandatory land exemptions (`Art. 464(1), (1^1)`). -/
@@ -2268,7 +2352,10 @@ def evalLandMandatoryExemption (facts : LandMandatoryExemptionFacts) :
     Verdict LocalExemptionAmountResult :=
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
-      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_issued_date" [])
+        (FactKey.inputFact "facts_documents_lodged_date" [])
+        facts.taxYear facts.documents <|
         evalLandMandatory464_1 facts.ground
 
 /-- Single-record input for mandatory vehicle exemptions (`Art. 469(1), (1^1)`). -/
@@ -2285,7 +2372,10 @@ def evalVehicleMandatoryExemption (facts : VehicleMandatoryExemptionFacts) :
     Verdict LocalExemptionAmountResult :=
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
-      RoFiscal.Articles.TitleIX_X.withExemptionDocuments facts.taxYear facts.documents <|
+      RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_issued_date" [])
+        (FactKey.inputFact "facts_documents_lodged_date" [])
+        facts.taxYear facts.documents <|
         evalVehicleMandatory469_1 facts.ground
 
 /-- Single-record input for mandatory permit and certificate fee exemptions (`Art. 476(1)`). -/
@@ -2320,7 +2410,16 @@ def evalSpecialTaxExemption (facts : SpecialTaxExemptionFacts) :
     .blocked (.conflict 48911 48911)
   else
     evalExemptionAmount facts.baseTaxLei <|
-      evalSpecialTaxDiscretionary485_1 facts.grant facts.ground
+      Core.Verdict.bind
+        (evalLocalCouncilReductionWithKeys
+          (FactKey.inputFact "facts_grant_hcl_adopted" [])
+          (FactKey.inputFact "facts_grant_cost_benefit_analysis_done" [])
+          (FactKey.inputFact "facts_grant_predefined_criteria_satisfied" [])
+          (FactKey.inputFact "facts_grant_adoption_date" [])
+          (FactKey.inputFact "facts_grant_docs_filed_within_deadline" [])
+          (FactKey.inputFact "facts_grant_paid_prior_year_tax_on_time" [])
+          .specialTax485_1 1 facts.grant) fun red =>
+        evalSpecialTaxDiscretionary485_1WithRed red facts.ground
 
 /-- Single-record input for annual disability local-tax reduction (`Arts. 456(2^5)-(2^8)`, `OUG 9/2026`). -/
 structure DisabilityReliefAmountFacts where
@@ -2377,7 +2476,7 @@ theorem titleIX_exemption_amounts_sanity :
         baseTaxLei := 2000
         ground := .c_religiousWorshipOrParish (some true) ⟨100, 0⟩
         documents := {} } =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "facts_documents_issued_date" [], FactKey.inputFact "facts_documents_lodged_date" []]) ∧
     evalDisabilityReliefAmount
       { taxYear := 2026
         baseTaxLei := 1200
@@ -2391,6 +2490,32 @@ theorem titleIX_exemption_amounts_sanity :
         zone := .apuseniHg323
         asset := .specialTax485_2 (some true) (some true) } =
       .value { taxableMultiplier := 1 / 2, exemptAmountLei := 250, netTaxLei := 250 } := by
+  decide +kernel
+
+theorem titleIX_exemptions_missing_facts_checks :
+    let hcl2026 : LocalCouncilGrant := {
+      hclAdopted := some true, adoptionDate := some ⟨2025, 12, 15⟩,
+      firstApplicableYear := 2026, grantDurationYears := 1, taxYear := 2026, reductionRate := 1,
+      costBenefitAnalysisDone := some true, predefinedCriteriaSatisfied := some true,
+      programmeSpendLei := 400, priorYearCollectedRevenueLei := 10000,
+      isApuseniOrDanubeDeltaUat := false,
+      docsFiledWithinDeadline := some true, paidPriorYearTaxOnTime := some true }
+    (evalLocalCouncilReduction .vehicle469_2 1 { hcl2026 with hclAdopted := none }
+      = .blocked (.missing [FactKey.inputFact "g_hcl_adopted" []])) ∧
+    (evalLocalCouncilReduction .vehicle469_2 1 { hcl2026 with predefinedCriteriaSatisfied := none }
+      = .blocked (.missing [FactKey.inputFact "g_predefined_criteria_satisfied" []])) ∧
+    (evalLocalCouncilReduction .vehicle469_2 1 { hcl2026 with docsFiledWithinDeadline := none }
+      = .blocked (.missing [FactKey.inputFact "g_docs_filed_within_deadline" []])) ∧
+    (evalVehicleDiscretionary469_2 hcl2026 (.a_agriculturalVehicle none (some false) none)
+      = .blocked (.missing [FactKey.inputFact "ground_a_agricultural_vehicle_effectively_used_in_agricultural" []])) ∧
+    (evalPrivateHealthcareBuilding 2026 (some true) none ⟨100, 0⟩ none none
+      = .blocked (.missing [FactKey.inputFact "is_family_medicine_cabinet" []])) ∧
+    (evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ none none
+      = .blocked (.missing [FactKey.inputFact "council_grant2026" []])) ∧
+    (evalIccjHp94DeFactoPossessor none (some true) (some false) []
+      = .blocked (.missing [FactKey.inputFact "filed_in_own_name" []])) ∧
+    (evalIccjHp94DeFactoPossessor (some true) (some true) none []
+      = .blocked (.missing [FactKey.inputFact "land_already_in_land_book" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIX_Exemptions
