@@ -698,6 +698,8 @@ RoFiscal.L2.Payroll_Gold.payroll_t05_cites	internal
 RoFiscal.L2.Payroll_Gold.payroll_t06_cites	internal
 RoFiscal.L2.Payroll_Gold.salaryFilingWithDeadline	adapter reference
 RoFiscal.L2.PfaOrMicro_Gold.evalMicroCapBani	internal
+RoFiscal.L2.PfaOrMicro_Gold.evalMicroSrlNetKeptExact	internal
+RoFiscal.L2.PfaOrMicro_Gold.evalPfaOrMicroSigned	internal
 RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	internal
 RoFiscal.L2.PfaOrMicro_Gold.pfaFloorExempt	internal
 RoFiscal.L2.PfaOrMicro_Gold.pfaNetKeptArt66	internal

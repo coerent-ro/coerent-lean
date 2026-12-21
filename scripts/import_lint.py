@@ -44,10 +44,9 @@ LAYERS: dict[str, int] = {
 
 AGGREGATION_ROOTS: frozenset[str] = frozenset({"RoFiscal", "RoFiscal.Checks"})
 
-IMPORT_RE = re.compile(
-    r"^[ \t]*(?:(?:public|meta|private)[ \t]+)*import[ \t]+(?:all[ \t]+)?(RoFiscal(?:\.[A-Za-z0-9_']+)*)(?=[ \t]*$|[ \t])",
-    re.M,
-)
+HEADER_PREAMBLE: frozenset[str] = frozenset({"module", "prelude"})
+IMPORT_MODIFIERS: frozenset[str] = frozenset({"public", "meta", "private"})
+ROFISCAL_MODULE_RE = re.compile(r"^RoFiscal(?:\.[A-Za-z0-9_']+)*$")
 
 
 def default_lean_root() -> Path:
@@ -112,6 +111,7 @@ def strip_comments(text: str) -> str:
 
         if ch == "/" and nxt == "-":
             block_depth = 1
+            out.append(" ")
             i += 2
             continue
 
@@ -128,9 +128,33 @@ def strip_comments(text: str) -> str:
 
 
 def parse_rofiscal_imports(text: str) -> list[str]:
-    """Return ordered unique `RoFiscal` / `RoFiscal.*` module imports from Lean source text."""
+    """Return ordered unique `RoFiscal` / `RoFiscal.*` module imports from a Lean file header."""
     cleaned = strip_comments(text)
-    return list(dict.fromkeys(IMPORT_RE.findall(cleaned)))
+    tokens = cleaned.split()
+    imports: list[str] = []
+    i = 0
+    n = len(tokens)
+
+    while i < n and tokens[i] in HEADER_PREAMBLE:
+        i += 1
+
+    while i < n:
+        j = i
+        while j < n and tokens[j] in IMPORT_MODIFIERS:
+            j += 1
+        if j >= n or tokens[j] != "import":
+            break
+        j += 1
+        if j < n and tokens[j] == "all":
+            j += 1
+        if j >= n:
+            break
+        target = tokens[j]
+        if ROFISCAL_MODULE_RE.fullmatch(target) and target not in imports:
+            imports.append(target)
+        i = j + 1
+
+    return imports
 
 
 def path_to_module(rel_path: Path) -> str:
@@ -288,6 +312,16 @@ def check_graph(graph: dict[str, list[str]], *, allow_legacy: bool = False) -> l
                     violations.append(
                         f"forbidden-root-import: {src} -> {dst} (only RoFiscal may import RoFiscal.Checks)"
                     )
+                elif dst not in graph:
+                    violations.append(
+                        f"missing-module: {src} -> {dst} (imported RoFiscal module file does not exist)"
+                    )
+                continue
+
+            if dst not in graph:
+                violations.append(
+                    f"missing-module: {src} -> {dst} (imported RoFiscal module file does not exist)"
+                )
                 continue
 
             dst_layer = module_layer(dst)

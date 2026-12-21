@@ -200,6 +200,7 @@ class Wave5OwnersTests(unittest.TestCase):
             "RoFiscal.Articles.Art76": "article",
             "RoFiscal.Articles.Art311_315s6_SpecialVat_Gold": "article",
             "RoFiscal.Articles.TitleII_III": "topic",
+            "RoFiscal.Articles.LocalProperty": "topic",
             "RoFiscal.Procedure.CPFBridge": "procedure",
             "RoFiscal.Procedure.ProcSanctions_Gold": "procedure",
             "RoFiscal.OtherActs.VATDirectiveBridge": "other_act",
@@ -216,6 +217,7 @@ class Wave5OwnersTests(unittest.TestCase):
             "RoFiscal.Examples.ANAF": "foundation",
             "RoFiscal.L2.Art76_Gold": "article",
             "RoFiscal.L2.Payroll_Gold": "topic",
+            "RoFiscal.L2.LocalProperty": "topic",
             "RoFiscal.L2.MunicipalRates": "early",
         }
         for mod, expected in expected_rounds.items():

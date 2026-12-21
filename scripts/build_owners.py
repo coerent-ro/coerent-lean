@@ -83,7 +83,7 @@ OTHER_ACT_MODULES = {
 }  # Legea nr. 207/2015, Codul de procedură fiscală
 # Signals whose sampled rows were right fewer than 9 times in 10: their rows are unreviewed leads.
 LEAD_SIGNALS = {"doc", "section"}
-EARLY = {"CAS", "CASS", "Dividend", "Micro", "Rounding", "LocalProperty", "MunicipalRates"}
+EARLY = {"MunicipalRates"}
 SPEC_SUFFIX_RE = re.compile(r"_(?:Spec(?:[A-Z0-9]|_|$)|Equiv(?:_|$)|CrossCheck(?:_|$))")
 FALLBACK_ROUNDS = ("topic", "procedure", "other_act", "calculation", "early", "foundation")
 FISCAL_CODE_ACTS = {"Legea nr. 227/2015", "Codul fiscal"}
@@ -265,14 +265,12 @@ def module_round(module: str) -> str:
     if area == "Articles":
         if module_range(module):
             return "article"
-        if stem in EARLY:
-            return "early"
         return "topic"
     if area == "L2" and stem in EARLY:
         return "early"
     if module_range(module):
         return "article"
-    if area == "L2" and stem.endswith("_Gold"):
+    if area == "L2" and (stem.endswith("_Gold") or stem == "LocalProperty"):
         return "topic"
     return "foundation"
 

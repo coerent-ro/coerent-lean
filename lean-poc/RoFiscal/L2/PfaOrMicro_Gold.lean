@@ -28,9 +28,11 @@ def pfaNetKeptExact (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool
   let breakdown := CompanyPayout_Gold.evalPfaExactRat year mw.toNat floorExempt false false (profit : Rat)
   (profit : Rat) - breakdown.totalTaxRat
 
-/-- Exact-Rat intermediate deductions with `Art. 66` whole-leu half-down rounding on CASS and income tax
+/-- Exact-Rat intermediate deductions with `Art. 66` whole-leu half-down rounding on both CASS and income tax
     for PFA net cash kept (in bani), preserving the `Art. 118(2)(b)` non-deductible `Art. 174(6)` 6-MW
-    floor top-up and signed fiscal losses (`profit ≤ 0`). -/
+    floor top-up and signed fiscal losses (`profit ≤ 0`).
+    Note: the `pfa_vs_micro` `Art. 66` comparison rounds CASS as well as income tax, whereas `D212_Gold`
+    keeps exact CASS and rounds income tax only. -/
 def pfaNetKeptArt66 (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
   if profit ≤ 0 then profit
   else
@@ -40,27 +42,96 @@ def pfaNetKeptArt66 (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool
     let ivRounded : Int := roundArt66HalfDownRat breakdown.pitRat
     profit - (casB + cassRounded + ivRounded)
 
-/-- Exact rational Micro-SRL + dividend extraction net cash kept (in bani) for a dated fiscal year with
-    an owner-administrator mandate (`Art. 51(4)(b)`), dated turnover tax (`Art. 51(1)`), dated dividend
-    withholding (`Art. 97(7)`), and Bucket B dividend CASS (`Art. 170(2)-(4)`).
-    Preserves signed operating and corporate losses explicitly (`(rev : Rat) - (exp : Rat)` without
-    clamping negative surplus to zero) and never credits a dividend tax refund when `grossDiv ≤ 0`. -/
-def microSrlNetKeptExact (year : Nat) (mw : Bani) (rev exp : Bani) : Rat :=
+private def microSrlNetFromTax (year : Nat) (mw rev exp : Bani) (microTax : Rat) : Rat :=
   let mandate := CompanyPayout_Gold.computeMicroMandatoryEmployment year mw.toNat false false
-  let eurRon4 : Nat :=
-    match CompanyPayout_Gold.evalPreviousYearEndEurRon4 year none with
-    | .value r => r
-    | _ => 0
-  let microTax : Rat :=
-    match CompanyPayout_Gold.resolveMicroTurnoverTax
-        (CompanyPayout_Gold.microHigherRateTier year eurRon4) rev.toNat none none none with
-    | .value t => t
-    | _ => (rev : Rat) / 100
   let grossDiv : Rat := (rev : Rat) - (exp : Rat) - mandate.employerCostRat - microTax
   let netDiv : Rat :=
     if grossDiv ≤ 0 then grossDiv else grossDiv * CompanyPayout_Gold.dividendKeepFactor year
   let divCass : Rat := CompanyPayout_Gold.bucketBCassExact mw.toNat netDiv
   mandate.ownerNetRat + netDiv - divCass
+
+/-- Dated signed PFA vs Micro-SRL comparison result (in bani). -/
+structure PfaOrMicroSignedResult where
+  microCapBani : Nat
+  pfaNetExactRat : Rat
+  pfaNetArt66Bani : Int
+  microSrlNetExactRat : Rat
+  pfaMinusMicroExactRat : Rat
+  microEligibleCap : Bool
+deriving DecidableEq, Repr
+
+/-- Dated Micro-SRL + dividend extraction net cash kept (in bani), propagating `Verdict` blockers
+    for pre-coverage years (`< 2025`), unpublished previous-year-end BNR EUR/RON rates (`pendingAct`
+    unless `givenRon4` is supplied), missing or conflicting FY 2025 `Art. 51(1)` turnover-tax facts,
+    and invalid statutory January 1 minimum wages. Preserves signed operating and corporate losses
+    explicitly (`(rev : Rat) - (exp : Rat)`) without crediting a dividend tax refund when `grossDiv ≤ 0`. -/
+def evalMicroSrlNetKeptExact (year : Nat) (mw rev exp : Bani)
+    (givenRon4 : Option Nat := none)
+    (micro2025HasListedCaen : Option Bool := none)
+    (micro2025QuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat) := none)
+    (micro2025QuarterlyListedCaen : Option (Bool × Bool × Bool × Bool) := none) : Verdict Rat :=
+  Core.Verdict.bind (CompanyPayout_Gold.evalPayoutYearCoverage year year) fun _ =>
+    Core.Verdict.bind (CompanyPayout_Gold.evalPreviousYearEndEurRon4 year givenRon4) fun eurRon4 =>
+      Core.Verdict.bind
+        (CompanyPayout_Gold.resolveMicroTurnoverTax
+          (CompanyPayout_Gold.microHigherRateTier year eurRon4)
+          rev.toNat
+          micro2025HasListedCaen
+          micro2025QuarterlyRevenuesBani
+          micro2025QuarterlyListedCaen) fun microTax =>
+        Core.Verdict.bind (CompanyPayout_Gold.evalDividendYearMinWageBani year) fun statutoryMw =>
+          if mw != (statutoryMw : Bani) then
+            .blocked (.outOfScope CompanyPayout_Gold.scopeIdInvalidMinWage)
+          else
+            .value (microSrlNetFromTax year mw rev exp microTax)
+
+/-- Dated signed PFA vs Micro-SRL comparison (`Verdict`-propagating), combining `pfaNetKeptExact`,
+    `pfaNetKeptArt66`, dated microenterprise turnover tax (`Art. 51(1)`), dividend withholding
+    (`Art. 97(7)`), Bucket B dividend CASS (`Art. 170(2)-(4)`), and `Art. 47(1)(c)` turnover cap.
+    Blocks before coverage (`< 2025`), blocks when a fiscal year lacks a published previous-year-end
+    BNR EUR/RON rate (`pendingAct` unless `givenRon4` is supplied), blocks when FY 2025 turnover-tax
+    facts are missing or conflicting, and validates the January 1 statutory minimum wage. -/
+def evalPfaOrMicroSigned (year : Nat) (mw rev exp : Bani) (floorExempt : Bool := false)
+    (givenRon4 : Option Nat := none)
+    (micro2025HasListedCaen : Option Bool := none)
+    (micro2025QuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat) := none)
+    (micro2025QuarterlyListedCaen : Option (Bool × Bool × Bool × Bool) := none) :
+    Verdict PfaOrMicroSignedResult :=
+  Core.Verdict.bind (CompanyPayout_Gold.evalPayoutYearCoverage year year) fun ceilingEur =>
+    Core.Verdict.bind (CompanyPayout_Gold.evalPreviousYearEndEurRon4 year givenRon4) fun eurRon4 =>
+      Core.Verdict.bind
+        (CompanyPayout_Gold.resolveMicroTurnoverTax
+          (CompanyPayout_Gold.microHigherRateTier year eurRon4)
+          rev.toNat
+          micro2025HasListedCaen
+          micro2025QuarterlyRevenuesBani
+          micro2025QuarterlyListedCaen) fun microTax =>
+        Core.Verdict.bind (CompanyPayout_Gold.evalDividendYearMinWageBani year) fun statutoryMw =>
+          if mw != (statutoryMw : Bani) then
+            .blocked (.outOfScope CompanyPayout_Gold.scopeIdInvalidMinWage)
+          else
+            let profit : Bani := rev - exp
+            let pfaExact : Rat := pfaNetKeptExact year mw profit floorExempt
+            let pfaArt66 : Int := pfaNetKeptArt66 year mw profit floorExempt
+            let microExact : Rat := microSrlNetFromTax year mw rev exp microTax
+            let capBani : Nat := CompanyPayout_Gold.eurToBani ceilingEur eurRon4
+            .value {
+              microCapBani := capBani
+              pfaNetExactRat := pfaExact
+              pfaNetArt66Bani := pfaArt66
+              microSrlNetExactRat := microExact
+              pfaMinusMicroExactRat := pfaExact - microExact
+              microEligibleCap := decide (rev.toNat ≤ capBani)
+            }
+
+/-- Unchecked exact rational Micro-SRL + dividend extraction net cash kept (in bani) for callers
+    that have already validated fiscal-year coverage, BNR FX, and micro turnover-tax eligibility
+    (such as the 2026 `pfa_vs_micro` engine and `Z3Witnesses`). Delegates to `evalMicroSrlNetKeptExact`;
+    for general dated evaluation with coverage, BNR, and FY 2025 CAEN guards, use `evalPfaOrMicroSigned`. -/
+def microSrlNetKeptExact (year : Nat) (mw : Bani) (rev exp : Bani) : Rat :=
+  match evalMicroSrlNetKeptExact year mw rev exp with
+  | .value net => net
+  | _ => 0
 
 /-- Dated microenterprise turnover ceiling in bani (`Art. 47(1)(c)`), read from the dated ceiling and
     previous-year-end BNR EUR/RON schedules via `CompanyPayout_Gold`. -/
@@ -142,6 +213,55 @@ theorem pfa_vs_micro_seven_crossover_points :
     pfaNetKeptExact 2026 mw 36009540 - microSrlNetKeptExact 2026 mw 36009540 0 = (9 : Rat) / 250 ∧
     pfaNetKeptExact 2026 mw (11034117 - 1314118) - microSrlNetKeptExact 2026 mw 11034117 1314118 =
       (408667641 : Rat) / 1250 := by
+  decide +kernel
+
+/-- Dated `Verdict` regressions: 2024 blocks before coverage, 2025 blocks without `Art. 51(1)` CAEN or
+    quarterly split evidence (and evaluates when supplied), 2027 blocks without a BNR year-end EUR/RON rate
+    (and validates the `HG 146/2026` statutory minimum wage when BNR is supplied), and 2026 agrees with
+    the unchecked 2026 helpers including on signed losses. -/
+theorem pfa_or_micro_dated_verdict_guards :
+    let mw25 : Bani := 405000
+    let mw27 : Bani := 432500
+    let isValueCap (v : Verdict PfaOrMicroSignedResult) (cap : Nat) : Bool :=
+      match v with
+      | .value r => r.microCapBani == cap
+      | _ => false
+    -- 2024: before coverage
+    evalPfaOrMicroSigned 2024 mw25 10000000 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroSrlNetKeptExact 2024 mw25 10000000 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 2025: missing CAEN activity status, missing quarterly split above 60,000 EUR, and valid below 60,000 EUR
+    evalPfaOrMicroSigned 2025 mw25 10000000 0 =
+      .blocked (.missing [CompanyPayout_Gold.factKeyMicro2025ActivityStatus]) ∧
+    evalMicroSrlNetKeptExact 2025 mw25 10000000 0 =
+      .blocked (.missing [CompanyPayout_Gold.factKeyMicro2025ActivityStatus]) ∧
+    evalPfaOrMicroSigned 2025 mw25 30000000 0 (micro2025HasListedCaen := some false) =
+      .blocked (.missing [CompanyPayout_Gold.factKeyMicro2025QuarterlySplit]) ∧
+    isValueCap (evalPfaOrMicroSigned 2025 mw25 20000000 0 (micro2025HasListedCaen := some false)) 124352500 = true ∧
+    -- 2027: pending BNR year-end rate, statutory wage check, and explicit given rate
+    evalPfaOrMicroSigned 2027 mw27 10000000 0 =
+      .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalMicroSrlNetKeptExact 2027 mw27 10000000 0 =
+      .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalPfaOrMicroSigned 2027 mw25 10000000 0 (givenRon4 := some 51000) =
+      .blocked (.outOfScope CompanyPayout_Gold.scopeIdInvalidMinWage) ∧
+    isValueCap (evalPfaOrMicroSigned 2027 mw27 10000000 0 (givenRon4 := some 51000)) 51000000 = true ∧
+    -- 2026: exact agreement on signed loss and upper crossover point
+    evalPfaOrMicroSigned 2026 mw25 1000000 2000000 = .value {
+      microCapBani := 50985000
+      pfaNetExactRat := -1000000
+      pfaNetArt66Bani := -1000000
+      microSrlNetExactRat := (-6416875 : Rat) / 2
+      pfaMinusMicroExactRat := (4416875 : Rat) / 2
+      microEligibleCap := true
+    } ∧
+    evalPfaOrMicroSigned 2026 mw25 36009540 0 = .value {
+      microCapBani := 50985000
+      pfaNetExactRat := pfaNetKeptExact 2026 mw25 36009540 false
+      pfaNetArt66Bani := pfaNetKeptArt66 2026 mw25 36009540 false
+      microSrlNetExactRat := microSrlNetKeptExact 2026 mw25 36009540 0
+      pfaMinusMicroExactRat := (9 : Rat) / 250
+      microEligibleCap := true
+    } := by
   decide +kernel
 
 end RoFiscal.L2.PfaOrMicro_Gold

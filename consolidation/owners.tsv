@@ -1568,11 +1568,12 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47		RoFiscal.L2.Art48_Gold.annualEntryFirstCoveredYear	RoFiscal.L2.Art48_Gold	article	dependency	1	no		doc	lead
 47	(1)(g)	RoFiscal.L2.Art48_Gold.art52s2StoredWordingLastDay	RoFiscal.L2.Art48_Gold	article	dependency	1	no		doc	lead
 47		RoFiscal.L2.CompanyPayout_Gold.evalMicroSrlBudget	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
-47	(1)(c)	RoFiscal.L2.CompanyPayout_Gold.evalPayoutYearCoverage	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	3	no		doc	lead
-47	(1)(c)	RoFiscal.L2.CompanyPayout_Gold.evalPreviousYearEndEurRon4	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	4	no		doc	lead
+47	(1)(c)	RoFiscal.L2.CompanyPayout_Gold.evalPayoutYearCoverage	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	5	no		doc	lead
+47	(1)(c)	RoFiscal.L2.CompanyPayout_Gold.evalPreviousYearEndEurRon4	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	5	no		doc	lead
 47	(1)(c)	RoFiscal.L2.CompanyPayout_Gold.turnoverCeilingTestFirstYear	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
 47	(1^1)	RoFiscal.L2.CompanyPayout_Gold.turnoverCeilingTestFirstYear	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
 47	(1)(c)	RoFiscal.L2.PfaOrMicro_Gold.evalMicroCapBani	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
+47	(1)(c)	RoFiscal.L2.PfaOrMicro_Gold.evalPfaOrMicroSigned	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
 47		RoFiscal.L2.TitleII_III_Gold.Art47ExitTurnover.forMidYearCap	RoFiscal.L2.TitleII_III_Gold	topic	catalog	0	no		card	checked
 47	(1^1)	RoFiscal.L2.TitleII_III_Gold.EntityId	RoFiscal.L2.TitleII_III_Gold	topic	dependency	20	no		section	lead
 47	(1^1)	RoFiscal.L2.TitleII_III_Gold.LinkedGraphGold.candidateHolders	RoFiscal.L2.TitleII_III_Gold	topic	dependency	0	no		section	lead
@@ -1660,9 +1661,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 51	(1) lit. a)	RoFiscal.L2.CompanyPayout_Gold.micro2025QuarterlyTaxRat	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
 51	(4^1)	RoFiscal.L2.CompanyPayout_Gold.micro2025QuarterlyTaxRat	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
 51	(4^1)-(4^3)	RoFiscal.L2.CompanyPayout_Gold.micro2025QuarterlyTaxRat	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
-51	(1) lit. b)	RoFiscal.L2.CompanyPayout_Gold.microHigherRateTier	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	3	no		doc	lead
-51	(1)	RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		doc	lead
-51	(4)(b)	RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		doc	lead
+51	(1) lit. b)	RoFiscal.L2.CompanyPayout_Gold.microHigherRateTier	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	4	no		doc	lead
+51	(1)	RoFiscal.L2.PfaOrMicro_Gold.evalMicroSrlNetKeptExact	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		doc	lead
+51	(1)	RoFiscal.L2.PfaOrMicro_Gold.evalPfaOrMicroSigned	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
 51	(4)	RoFiscal.L2.TitleII_III_Gold.EmployeeGrace.satisfiesWithContracts	RoFiscal.L2.TitleII_III_Gold	topic	dependency	0	no		doc	lead
 51	(4)	RoFiscal.L2.TitleII_III_Gold.countFullTimeCIM	RoFiscal.L2.TitleII_III_Gold	topic	dependency	2	no		doc	lead
 51	(4)	RoFiscal.L2.TitleII_III_Gold.evalEmployeeCondition	RoFiscal.L2.TitleII_III_Gold	topic	dependency	3	no		doc	lead
@@ -1883,7 +1884,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 66		RoFiscal.L2.Payroll_Gold.countEligibleDependants	RoFiscal.L2.Payroll_Gold	topic	dependency	1	no		section	lead
 66		RoFiscal.L2.Payroll_Gold.evalPersonalDeduction	RoFiscal.L2.Payroll_Gold	topic	dependency	1	no		doc	lead
 66		RoFiscal.L2.Payroll_Gold.paraRepealedInTree	RoFiscal.L2.Payroll_Gold	topic	internal	0	no		section	lead
-66		RoFiscal.L2.PfaOrMicro_Gold.pfaNetKeptArt66	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		name	checked
+66		RoFiscal.L2.PfaOrMicro_Gold.pfaNetKeptArt66	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	2	no		name	checked
 66		RoFiscal.L2.Z3Witnesses.pfaNetKeptArt66_2026	RoFiscal.L2.Z3Witnesses	foundation		0	no		name	checked
 66		RoFiscal.L3.NormeBridge.metaEx21ForeignInterestCredit	RoFiscal.L3.NormeBridge	foundation		1	no		doc	lead
 66		RoFiscal.Oracles.ANAF.evalD212Bonus	RoFiscal.Oracles.ANAF	foundation	catalog	0	no		doc	lead
@@ -2562,7 +2563,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 97	(7)	RoFiscal.L2.D212_SpecA.dividendTaxRate	RoFiscal.L2.D212_SpecA	spec		1	no		doc	lead
 97	(7)	RoFiscal.L2.D212_SpecA.evalBucketB	RoFiscal.L2.D212_SpecA	spec		1	no		doc	lead
 97	(7)	RoFiscal.BlindD212Opus.v4	RoFiscal.L2.D212_SpecB_Opus	spec		0	no		doc	lead
-97	(7)	RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		doc	lead
+97	(7)	RoFiscal.L2.PfaOrMicro_Gold.evalPfaOrMicroSigned	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
 97	(7)	RoFiscal.L3.NormeBridge.metaEx20DividendStale5Pct	RoFiscal.L3.NormeBridge	foundation		1	no		doc	lead
 97		RoFiscal.L3.VATDirectiveBridge.EUCompliantRateSchedule	RoFiscal.L3.VATDirectiveBridge	foundation	internal	0	no		doc	lead
 97		RoFiscal.L3.VATDirectiveBridge.NoDup	RoFiscal.L3.VATDirectiveBridge	foundation	internal	1	no		section	lead
@@ -3395,7 +3396,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 135^1	(3)	RoFiscal.L2.D212_Gold.januaryMinWageBani	RoFiscal.L2.Art153_183_Cass_Gold	article	dependency	12	no		doc	lead
 135^1	(3)	RoFiscal.L2.Art174_Gold.jan1MinWageBaniForYear	RoFiscal.L2.Art174_Gold	article	dependency	4	no		doc	lead
 135^1	(2)	RoFiscal.L2.Payroll_Gold.lowestActiveMinWageBani	RoFiscal.L2.Art76_Gold	article	dependency	4	no		doc	lead
-135^1	(3)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	2	no		doc	lead
+135^1	(3)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	4	no		doc	lead
 135^1	(3)	RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	RoFiscal.L2.D212_Gold	topic	internal	0	no		section	lead
 135^1	(3)	RoFiscal.L2.D212_Gold.d212MinWageBani	RoFiscal.L2.D212_Gold	topic	dependency	1	no		doc	lead
 135^1	(3)	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold	topic	adapter reference	0	no		doc	lead
@@ -3764,8 +3765,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170		RoFiscal.L2.Art94_97_Gold.netDividendBani	RoFiscal.L2.Art94_97_Gold	article	internal	2	no		doc	lead
 170	(4)(d)	RoFiscal.L2.CompanyPayout_Gold.analyzeDividendCassCliff	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	3	no		doc	lead
 170	(2)-(3)	RoFiscal.L2.CompanyPayout_Gold.bucketBCassBaseRat	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
-170	(2)-(4)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	2	no		doc	lead
-170	(4) lit. d)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	2	no		doc	lead
+170	(2)-(4)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	4	no		doc	lead
+170	(4) lit. d)	RoFiscal.L2.CompanyPayout_Gold.evalDividendYearMinWageBani	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	4	no		doc	lead
 170	(2)-(4)	RoFiscal.L2.CompanyPayout_Gold.evalMicroSrlBudget	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
 170	(2)	RoFiscal.L2.CompanyPayout_Gold.evalPaymentYearOtherIncomeBani	RoFiscal.L2.CompanyPayout_Gold	topic		2	no		doc	lead
 170	(2)-(4)	RoFiscal.L2.CompanyPayout_Gold.evalProfitSrlBudget	RoFiscal.L2.CompanyPayout_Gold	topic	dependency	1	no		doc	lead
@@ -3795,7 +3796,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170	(4) lit. d)	RoFiscal.BlindD212Opus.v4	RoFiscal.L2.D212_SpecB_Opus	spec		0	no		doc	lead
 170	(3)	RoFiscal.BlindD212Opus.v5	RoFiscal.L2.D212_SpecB_Opus	spec		0	no		doc	lead
 170	(5)	RoFiscal.BlindD212Opus.v5	RoFiscal.L2.D212_SpecB_Opus	spec		0	no		doc	lead
-170	(2)-(4)	RoFiscal.L2.PfaOrMicro_Gold.microSrlNetKeptExact	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	1	no		doc	lead
+170	(2)-(4)	RoFiscal.L2.PfaOrMicro_Gold.evalPfaOrMicroSigned	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
 170		RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur	RoFiscal.L2.PitSscResidual_Gold	topic	catalog	0	no		card	checked
 170		RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages	RoFiscal.Parameters.Income	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 173	(2)	RoFiscal.L2.ProcSanctions_Gold.evalCentralAccessories	RoFiscal.L2.ProcSanctions_Gold	topic	catalog	0	yes	no article module implements Art. 173; the owner's rows are leads only	doc	lead
@@ -3838,8 +3839,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 174	(2)	RoFiscal.BlindD212Opus.cassBBase	RoFiscal.L2.D212_SpecB_Opus	spec		2	no		doc	lead
 174	(6)	RoFiscal.BlindD212Opus.cassBTopUp	RoFiscal.L2.D212_SpecB_Opus	spec		3	no		doc	lead
 174	(6)	RoFiscal.BlindD212Opus.deductibleContributions	RoFiscal.L2.D212_SpecB_Opus	spec		1	no		doc	lead
-174	(6)	RoFiscal.BlindD212Opus.floorExempt	RoFiscal.L2.D212_SpecB_Opus	spec		17	no		doc	lead
-174	(7), (8)	RoFiscal.BlindD212Opus.floorExempt	RoFiscal.L2.D212_SpecB_Opus	spec		17	no		doc	lead
+174	(6)	RoFiscal.BlindD212Opus.floorExempt	RoFiscal.L2.D212_SpecB_Opus	spec		18	no		doc	lead
+174	(7), (8)	RoFiscal.BlindD212Opus.floorExempt	RoFiscal.L2.D212_SpecB_Opus	spec		18	no		doc	lead
 174	(6)	RoFiscal.BlindD212Opus.mutantTopUpDeductible	RoFiscal.L2.D212_SpecB_Opus	spec		0	no		doc	lead
 174	(6), (7), (8)	RoFiscal.BlindD212Opus.v2	RoFiscal.L2.D212_SpecB_Opus	spec		1	no		doc	lead
 174	(7)(a)	RoFiscal.L2.PfaOrMicro_Gold.pfaFloorExempt	RoFiscal.L2.PfaOrMicro_Gold	topic	internal	0	no		doc	lead
@@ -6544,7 +6545,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 457		RoFiscal.L2.TitleIX_X_Gold.firstCoveredTaxYear	RoFiscal.L2.Art455_465_Gold	article	dependency	26	no		doc	lead
 457	(1)	RoFiscal.L2.TitleIX_X_Gold.rateResMin	RoFiscal.L2.Art455_465_Gold	article	dependency	4	no		doc	lead
 457	(1^1)	RoFiscal.L2.TitleIX_X_Gold.validateBuildingRate	RoFiscal.L2.Art455_465_Gold	article	dependency	6	no		doc	lead
-457		RoFiscal.L2.LocalProperty.homeTerms	RoFiscal.L2.LocalProperty	early		1	no		doc	lead
+457		RoFiscal.L2.LocalProperty.homeTerms	RoFiscal.L2.LocalProperty	topic		1	no		doc	lead
 457		RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax	RoFiscal.L2.TitleIIs1_Xs1_Gold	topic	dependency	1	no		doc	lead
 457	(6^1)–(6^2)	RoFiscal.L2.TitleIX_Exemptions_Gold.disabilityReductionRate	RoFiscal.L2.TitleIX_Exemptions_Gold	topic	dependency	1	no		section	lead
 457	(6^1)	RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedBuildingMultiplier457	RoFiscal.L2.TitleIX_Exemptions_Gold	topic	dependency	1	no		doc	lead
@@ -6718,7 +6719,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 465		RoFiscal.L2.TitleIX_X_Gold.evalCouncilSupplement	RoFiscal.L2.Art455_465_Gold	article	dependency	5	yes		doc	lead
 465		RoFiscal.L2.TitleIX_X_Gold.firstCoveredTaxYear	RoFiscal.L2.Art455_465_Gold	article	dependency	26	yes		doc	lead
 465	(7)	RoFiscal.L2.TitleIX_X_Gold.zoneCoeff457	RoFiscal.L2.Art457_Gold	article	dependency	3	no		doc	lead
-465	(2)	RoFiscal.L2.LocalProperty.assessProperty	RoFiscal.L2.LocalProperty	early		0	no		doc	lead
+465	(2)	RoFiscal.L2.LocalProperty.assessProperty	RoFiscal.L2.LocalProperty	topic		0	no		doc	lead
 465		RoFiscal.L2.TitleIX_X_Gold.evalLandTax	RoFiscal.L2.TitleIX_X_Gold	topic	catalog	0	no		card	checked
 465		RoFiscal.L2.TitleIX_X_Gold.evalLandTaxExact	RoFiscal.L2.TitleIX_X_Gold	topic	dependency	1	no		doc	lead
 465	(7)	RoFiscal.L2.TitleIX_X_Gold.evalLandTaxExact	RoFiscal.L2.TitleIX_X_Gold	topic	dependency	1	no		doc	lead
@@ -6872,7 +6873,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474		RoFiscal.L2.Art453_476_Gold.inOrder	RoFiscal.L2.Art453_476_Gold	article		1	yes		section	lead
 474		RoFiscal.L2.Art453_476_Gold.permitAnswer	RoFiscal.L2.Art453_476_Gold	article		4	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
-474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1744	yes		section	lead
+474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1745	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.evalDrillingExcavationFee	RoFiscal.L2.Art453_476_Gold	article	dependency	2	yes		doc	lead
 474	(10)	RoFiscal.L2.TitleIX_Rem_Gold.evalDrillingExcavationFeeExact	RoFiscal.L2.Art453_476_Gold	article	dependency	1	yes		doc	lead
@@ -6918,7 +6919,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475		RoFiscal.L2.Art453_476_Gold.inOrder	RoFiscal.L2.Art453_476_Gold	article		1	yes		section	lead
 475		RoFiscal.L2.Art453_476_Gold.permitAnswer	RoFiscal.L2.Art453_476_Gold	article		4	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
-475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1744	yes		section	lead
+475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1745	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
 475	(3)–(5)	RoFiscal.L2.TitleIX_Rem_Gold.evalHorecaOperatingVisaFee	RoFiscal.L2.Art453_476_Gold	article	adapter reference	1	yes		doc	lead
 475	(3)	RoFiscal.L2.TitleIX_Rem_Gold.evalHorecaOperatingVisaFeeExact	RoFiscal.L2.Art453_476_Gold	article	adapter reference	0	yes		doc	lead
@@ -6937,7 +6938,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 476	(1)-(2)	RoFiscal.L2.Art453_476_Gold.permitReliefCheck	RoFiscal.L2.Art453_476_Gold	article		1	yes		doc	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
 476	(1)–(2)	RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.noRelief	RoFiscal.L2.Art453_476_Gold	article	internal	1	yes		doc	lead
-476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1744	yes		section	lead
+476		RoFiscal.L2.TitleIX_Rem_Gold.ChapterVRelief.none	RoFiscal.L2.Art453_476_Gold	article	internal	1745	yes		section	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.all	RoFiscal.L2.Art453_476_Gold	article	internal	0	yes		section	lead
 476	(1)	RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476.covers	RoFiscal.L2.Art453_476_Gold	article	dependency	0	yes		doc	lead
 476		RoFiscal.L2.TitleIX_Rem_Gold.blockerMissingArt476Relief	RoFiscal.L2.Art453_476_Gold	article	dependency	2	yes		name	checked
@@ -7176,7 +7177,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 491	(1)	RoFiscal.L2.TitleIX_Rem_Gold.evalHorecaOperatingVisaFeeExact	RoFiscal.L2.Art453_476_Gold	article	adapter reference	0	no		doc	lead
 491	(1)	RoFiscal.L2.TitleIX_X_Gold.evalCodeAmountsYear	RoFiscal.L2.Art455_465_Gold	article	dependency	3	no		doc	lead
 491	(1^1)	RoFiscal.L2.TitleIX_X_Gold.evalCodeAmountsYear	RoFiscal.L2.Art455_465_Gold	article	dependency	3	no		doc	lead
-491		RoFiscal.L2.LocalProperty.assessProperty	RoFiscal.L2.LocalProperty	early		0	no		doc	lead
+491		RoFiscal.L2.LocalProperty.assessProperty	RoFiscal.L2.LocalProperty	topic		0	no		doc	lead
 491	(1), (4)	RoFiscal.L2.TitleIX_Rem_Gold.distinctList	RoFiscal.L2.TitleIX_Rem_Gold	topic		0	no		section	lead
 491	(1)	RoFiscal.L2.TitleIX_Rem_Gold.evalDisplayFeeExact	RoFiscal.L2.TitleIX_Rem_Gold	topic	catalog	0	no		doc	lead
 491	(1)	RoFiscal.L2.TitleIX_Rem_Gold.evalUrbanismCertificateFeeExact	RoFiscal.L2.TitleIX_Rem_Gold	topic	adapter reference	0	no		doc	lead

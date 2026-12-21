@@ -232,6 +232,81 @@ class ImportLintTests(unittest.TestCase):
             code, out = _run_cli(root)
             self.assertEqual(code, 0, out)
 
+    def test_missing_destination_module_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_files(
+                root,
+                {
+                    "RoFiscal/Articles/Art76.lean": "import RoFiscal.Core.DoesNotExist\n",
+                    "RoFiscal/L2/Legacy.lean": "import RoFiscal.Foo.DoesNotExist\n",
+                    "RoFiscal.lean": "import RoFiscal.Checks\n",
+                },
+            )
+            code, out = _run_cli(root)
+            self.assertEqual(code, 1, out)
+            self.assertIn("missing-module: RoFiscal.Articles.Art76 -> RoFiscal.Core.DoesNotExist", out)
+            self.assertIn("missing-module: RoFiscal.L2.Legacy -> RoFiscal.Foo.DoesNotExist", out)
+            self.assertIn("missing-module: RoFiscal -> RoFiscal.Checks", out)
+
+            code_legacy, out_legacy = _run_cli(root, "--allow-legacy")
+            self.assertEqual(code_legacy, 1, out_legacy)
+            self.assertIn("missing-module: RoFiscal.L2.Legacy -> RoFiscal.Foo.DoesNotExist", out_legacy)
+
+    def test_multiline_and_inline_comment_imports_are_parsed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_files(
+                root,
+                {
+                    "RoFiscal/Core/Time.lean": "def t := 0\n",
+                    "RoFiscal/Core/Money.lean": "def m := 0\n",
+                    "RoFiscal/Parameters/Payroll.lean": "def p := 0\n",
+                    "RoFiscal/Calculations/Payslip.lean": (
+                        "import\n"
+                        "  RoFiscal.Core.Time\n"
+                        "import /- inline comment -/ RoFiscal.Core.Money\n"
+                        "import/- tight block comment -/RoFiscal.Parameters.Payroll\n"
+                    ),
+                },
+            )
+            code_ok, out_ok = _run_cli(root)
+            self.assertEqual(code_ok, 0, out_ok)
+
+            # Upward imports hidden behind multiline or inline-comment separators must still fail.
+            _write_files(
+                root,
+                {
+                    "RoFiscal/Core/Time.lean": (
+                        "import\n"
+                        "  RoFiscal.Calculations.Payslip\n"
+                    ),
+                    "RoFiscal/Core/Money.lean": (
+                        "import/- inline -/RoFiscal.Calculations.Payslip\n"
+                    ),
+                    "RoFiscal/Parameters/Payroll.lean": (
+                        "public\n"
+                        "import -- line comment\n"
+                        "  all\n"
+                        "  RoFiscal.Calculations.Payslip\n"
+                    ),
+                },
+            )
+            code_bad, out_bad = _run_cli(root)
+            self.assertEqual(code_bad, 1, out_bad)
+            self.assertIn(
+                "upward-import: RoFiscal.Core.Time -> RoFiscal.Calculations.Payslip (layer 0 -> layer 4)",
+                out_bad,
+            )
+            self.assertIn(
+                "upward-import: RoFiscal.Core.Money -> RoFiscal.Calculations.Payslip (layer 0 -> layer 4)",
+                out_bad,
+            )
+            self.assertIn(
+                "upward-import: RoFiscal.Parameters.Payroll -> RoFiscal.Calculations.Payslip (layer 1 -> layer 4)",
+                out_bad,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
