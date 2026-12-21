@@ -10,18 +10,8 @@ namespace RoFiscal.L2.ProcSanctions_Gold
 
 open RoFiscal.Core
 
-/-- Validated civil calendar date `(year, month, day)`. -/
-structure CivilDate where
-  year : Int
-  month : Nat
-  day : Nat
-  valid : Core.Date.isValid { year := year, month := month, day := day } = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (x : CivilDate) : Day :=
-  Core.Date.serial { year := x.year, month := x.month, day := x.day }
-def CivilDate.monthIdx (x : CivilDate) : Int := 12 * x.year + x.month - 1
-def CivilDate.monthLast (x : CivilDate) : Day := ymd x.year x.month (daysInMonth x.year x.month)
+def dateMonthIdx (x : Core.Date) : Int := 12 * x.year + x.month - 1
+def dateMonthLast (x : Core.Date) : Day := ymd x.year x.month (daysInMonth x.year x.month)
 
 def dayFromMonthIdx (idx : Int) (day : Nat) : Day :=
   let m := (idx % 12).toNat + 1
@@ -29,8 +19,8 @@ def dayFromMonthIdx (idx : Int) (day : Nat) : Day :=
   ymd y m (Nat.min day (daysInMonth y m))
 
 /-- Add `n` calendar months clamping day to end of target month (`CPC Art. 181(1) pct. 3`). -/
-def CivilDate.addMonths (x : CivilDate) (n : Nat) : Day :=
-  dayFromMonthIdx (x.monthIdx + n) x.day
+def dateAddMonths (x : Core.Date) (n : Nat) : Day :=
+  dayFromMonthIdx (dateMonthIdx x + n) x.day
 
 abbrev MemberStateId := Nat
 
@@ -79,15 +69,15 @@ inductive Art412ProofSubmission where
   | senderProofOfCompletionArt401_7 (submittedDay : Day) (acceptedByDispatchMs : Option Bool)
   | senderProofOfActualPlace (submittedDay : Day) (actualMs : MemberStateId) (acceptedByDispatchMs : Option Bool)
   | guarantorProofOfCompletionArt401_7
-      (noticeDay : CivilDate) (submittedDay : Day)
+      (noticeDay : Core.Date) (submittedDay : Day)
       (guarantorHadNoKnowledge : Option Bool) (acceptedByDispatchMs : Option Bool)
   | guarantorProofOfActualPlace
-      (noticeDay : CivilDate) (submittedDay : Day) (actualMs : MemberStateId)
+      (noticeDay : Core.Date) (submittedDay : Day) (actualMs : MemberStateId)
       (guarantorHadNoKnowledge : Option Bool) (acceptedByDispatchMs : Option Bool)
 deriving DecidableEq, Repr
 
 structure Art412SuspensiveFacts where
-  departure : CivilDate
+  departure : Core.Date
   dispatchMs : MemberStateId
   eventQualification : Art412EventQualification
   attributableToMeasuringInstrumentTolerance : Option Bool
@@ -156,8 +146,8 @@ structure Art412SuspensiveResult where
   refundRemissionStatus : Art412RefundRemissionStatus
 deriving DecidableEq, Repr
 
-private def withinExciseTerm (start : CivilDate) (months : Nat) (day : Day) : Option Bool :=
-  match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (start.addMonths months) with
+private def withinExciseTerm (start : Core.Date) (months : Nat) (day : Day) : Option Bool :=
+  match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (dateAddMonths start months) with
   | .value deadline => some (decide (day ≤ deadline))
   | _ => none
 
@@ -218,7 +208,7 @@ private inductive Art412ProofEffect where
 
 /-- Only the sender can invoke (5). The guarantor's distinct (6) term runs from notice. -/
 private def art412ProofEffect (f : Art412SuspensiveFacts) : Art412ProofEffect :=
-  let assess (start : CivilDate) (byGuarantor : Bool) (eligible : Option Bool)
+  let assess (start : Core.Date) (byGuarantor : Bool) (eligible : Option Bool)
       (day : Day) (accepted : Option Bool) (place : Option MemberStateId) :=
     if start.serial < f.departure.serial ∨ day < start.serial then Art412ProofEffect.invalid
     else if eligible = some false ∨ accepted = some false then .presumption
@@ -860,7 +850,7 @@ structure Art419IrregularityFacts where
   movementEndedImproperlyOrSegmentUnclosed : Option Bool
   missingRegistrationArt414_1Or417_4_a : Option Bool
   nonComplianceArt415_1Esad : Option Bool
-  acquiredDate : CivilDate
+  acquiredDate : Core.Date
   location : Art419IrregularityLocation
   hasGuarantorArt414_8Or417_4 : Option Bool
   otherParticipantsInIrregularity : Option Bool
@@ -1144,17 +1134,17 @@ theorem art419_4_refund_and_guarantee_require_collection (f : Art419Irregularity
   unfold evalArt419DutyPaidIrregularity
   repeat' first | exact located | split | simp [noArt419Charge, unresolved419]
 
-private def d2026_01_10 : CivilDate := ⟨2026, 1, 10, by decide⟩
-private def d2026_06_01 : CivilDate := ⟨2026, 6, 1, by decide⟩
+private def d2026_01_10 : Core.Date := ⟨2026, 1, 10⟩
+private def d2026_06_01 : Core.Date := ⟨2026, 6, 1⟩
 
 /-- A non-working end date extends each term through the next Romanian working day. -/
 theorem art412_419_calendar_examples :
     withinExciseTerm d2026_01_10 4 (ymd 2026 5 11) = some true ∧
     withinExciseTerm d2026_01_10 4 (ymd 2026 5 12) = some false ∧
-    withinExciseTerm ⟨2026, 6, 4, by decide⟩ 1 (ymd 2026 7 6) = some true ∧
-    withinExciseTerm ⟨2026, 1, 13, by decide⟩ 36 (ymd 2029 1 15) = some true ∧
-    withinExciseTerm ⟨2026, 1, 24, by decide⟩ 36 (ymd 2029 1 25) = some true ∧
-    withinExciseTerm ⟨2026, 1, 24, by decide⟩ 36 (ymd 2029 1 26) = some false := by
+    withinExciseTerm ⟨2026, 6, 4⟩ 1 (ymd 2026 7 6) = some true ∧
+    withinExciseTerm ⟨2026, 1, 13⟩ 36 (ymd 2029 1 15) = some true ∧
+    withinExciseTerm ⟨2026, 1, 24⟩ 36 (ymd 2029 1 25) = some true ∧
+    withinExciseTerm ⟨2026, 1, 24⟩ 36 (ymd 2029 1 26) = some false := by
   decide +kernel
 
 /-- Kernel-verified concrete examples covering all six public evaluators across Arts. 412, 413, 414, 414^1, 418, and 419. -/

@@ -186,27 +186,16 @@ def citRate16Rat : Rat := (16 : Rat) / 100
 /-- Statutory CIT (`Art. 17`) on taxable profit: `16% * max(0, profit)`. -/
 def cit16 (profit : Rat) : Rat := RatUtil.clampNonneg profit * citRate16Rat
 
-/-- Civil calendar date `(year, month, day)` with exact calendar validation and month arithmetic. -/
-structure CivilDate where
-  year : Nat
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
+/-- Whether a `Core.Date` is a valid Gregorian calendar date (`year > 0`). -/
+def validCivilDate (d : Core.Date) : Bool :=
+  decide (0 < d.year) && d.isValid
 
-/-- Whether a `CivilDate` is a valid Gregorian calendar date (`year > 0`). -/
-def CivilDate.valid (d : CivilDate) : Bool :=
-  decide (0 < d.year) && Core.Date.isValid { year := (d.year : Int), month := d.month, day := d.day }
-
-/-- Exact serial `Day` (`ymd` since 1970-01-01). -/
-def CivilDate.serial (d : CivilDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
-
-/-- Add `months` calendar months to a `CivilDate`, clamping day-of-month to target month length. -/
-def CivilDate.monthsLater (d : CivilDate) (months : Nat) : CivilDate :=
-  let n : Nat := 12 * d.year + (d.month - 1) + months
-  let ty : Nat := n / 12
-  let tm : Nat := n % 12 + 1
-  { year := ty, month := tm, day := Nat.min d.day (daysInMonth (ty : Int) tm) }
+/-- Add `months` calendar months to a `Core.Date`, clamping day-of-month to target month length. -/
+def monthsLater (d : Core.Date) (months : Nat) : Core.Date :=
+  let n : Int := 12 * d.year + ((d.month - 1 : Nat) : Int) + (months : Int)
+  let ty : Int := n / 12
+  let tm : Nat := (n % 12).toNat + 1
+  { year := ty, month := tm, day := Nat.min d.day (daysInMonth ty tm) }
 
 /-!
 ## 2. CIT Fiscal Group Consolidation (`Arts. 42^1–42^11` + `Art. 31(1),(7),(8)` + `Art. 17`)
@@ -263,15 +252,15 @@ structure HoldingEvidence where
   ownerId : Nat
   participationPct : Rat
   votesPct : Rat
-  continuousFrom : CivilDate
+  continuousFrom : Core.Date
 deriving DecidableEq, Repr
 
 /-- Build verified `HoldingEvidence` from separate capital and voting-rights parcels. -/
-def documentedHolding (ownerId : Nat) (since : CivilDate)
+def documentedHolding (ownerId : Nat) (since : Core.Date)
     (capitalParcels voteParcels : List OwnershipParcel) : Verdict HoldingEvidence :=
   Core.Verdict.bind (indirectHoldingPct capitalParcels) fun capPct =>
   Core.Verdict.bind (indirectHoldingPct voteParcels) fun votePct =>
-    if !since.valid then .blocked (.conflict 4202 1)
+    if !validCivilDate since then .blocked (.conflict 4202 1)
     else .value { ownerId := ownerId, participationPct := capPct, votesPct := votePct, continuousFrom := since }
 
 /-- Per-member eligibility record for CIT Fiscal Group formation (`Art. 42^2`, `Art. 42^3(2)`). -/
@@ -297,9 +286,9 @@ structure FiscalGroupElection where
   responsibleMemberId : Nat
   signedJointApplication : Bool
   fraudOrEvasionPurpose : Bool
-  filedDate : CivilDate
+  filedDate : Core.Date
   fiscalYearAtFiling : FiscalYear
-  nextFiscalYearStart : CivilDate
+  nextFiscalYearStart : Core.Date
   members : List FiscalGroupMember
 deriving DecidableEq, Repr
 
@@ -307,14 +296,14 @@ private def subsidiaryHoldingEligible (e : FiscalGroupElection) (m : FiscalGroup
   if m.role != .subsidiary then .value true
   else
     Core.Verdict.bind (requireHistoricalFact 4202 1 m.holding) fun h =>
-      if !h.continuousFrom.valid || h.participationPct < 0 || h.participationPct > 100 ||
+      if !validCivilDate h.continuousFrom || h.participationPct < 0 || h.participationPct > 100 ||
           h.votesPct < 0 || h.votesPct > 100 then
         .blocked (.conflict 4202 4203)
       else
         .value (h.ownerId == e.controllingOwnerId &&
           decide (max h.participationPct h.votesPct ≥ 75) &&
           decide (h.continuousFrom.serial ≤ e.filedDate.serial) &&
-          decide ((h.continuousFrom.monthsLater 12).serial ≤ e.nextFiscalYearStart.serial))
+          decide ((monthsLater h.continuousFrom 12).serial ≤ e.nextFiscalYearStart.serial))
 
 private def allVerdictsTrue (xs : List (Verdict Bool)) : Verdict Bool :=
   if xs.contains (.value false) then .value false
@@ -339,7 +328,7 @@ def fiscalYearWellFormedAt (fy : FiscalYear) (day : Day) : Bool :=
     - Subsidiaries satisfy `max(participationPct, votesPct) ≥ 75%` for 1 full calendar year (`monthsLater 12`),
       blocking honestly if a subsidiary's `holding` evidence is `none`. -/
 def evalFiscalGroupEligibility (e : FiscalGroupElection) : Verdict Bool :=
-  if !e.filedDate.valid || !e.nextFiscalYearStart.valid || !(e.members.map (·.memberId)).Nodup ||
+  if !validCivilDate e.filedDate || !validCivilDate e.nextFiscalYearStart || !(e.members.map (·.memberId)).Nodup ||
       !fiscalYearWellFormedAt e.fiscalYearAtFiling e.filedDate.serial ||
       e.fiscalYearAtFiling.endDayExcl != e.nextFiscalYearStart.serial ||
       e.members.any (fun m => !fiscalYearWellFormedAt m.fiscalYear e.filedDate.serial) then
@@ -492,7 +481,7 @@ def evalElectedFiscalGroup (e : FiscalGroupElection) (originalStartYear currentY
     (periods : List MemberPeriodInput) (groupOpeningLosses : List LossVintage) :
     Verdict ConsolidatedCitOutcome :=
   Core.Verdict.bind (evalFiscalGroupEligibility e) fun eligible =>
-    let cycleStart := e.nextFiscalYearStart.year
+    let cycleStart := e.nextFiscalYearStart.year.toNat
     if !eligible || !continuouslyEligible || currentYear < cycleStart || currentYear ≥ cycleStart + 5 then
       .blocked (.outOfScope 4203)
     else if originalStartYear > cycleStart || (cycleStart - originalStartYear) % 5 != 0 ||
@@ -1442,16 +1431,16 @@ deriving DecidableEq, Repr
       and on `2034-01-01+` (`500/500`).
     - Blocks `.disputed 5201` on every non-Dec-31 start where readings differ (`2024-01-01..2033-12-30`)
       when no explicit reading is supplied. -/
-def evalSbieRates (fyStart : CivilDate) (reading : Option Art52DateReading) : Verdict (Nat × Nat) :=
-  if !fyStart.valid || fyStart.serial < pillar2IirQdmttStartDay then
+def evalSbieRates (fyStart : Core.Date) (reading : Option Art52DateReading) : Verdict (Nat × Nat) :=
+  if !validCivilDate fyStart || fyStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
   else if (fyStart.month == 12 && fyStart.day == 31) || fyStart.year > 2033 then
-    sbieTransitionalRatesBps fyStart.year
+    sbieTransitionalRatesBps fyStart.year.toNat
   else match reading with
     | none => .blocked (.disputed 5201)
     | some .literalDecember31 => .value (500, 500)
-    | some .anchoredDec31OnOrAfter => sbieTransitionalRatesBps (fyStart.year - 1)
-    | some .annualRowByStartYear => sbieTransitionalRatesBps fyStart.year
+    | some .anchoredDec31OnOrAfter => sbieTransitionalRatesBps (fyStart.year.toNat - 1)
+    | some .annualRowByStartYear => sbieTransitionalRatesBps fyStart.year.toNat
 
 /-- Eligible payroll and opening/closing tangible assets carrying values (`Art. 32(4)-(6)`). -/
 structure SubstanceInputs where
@@ -1462,11 +1451,11 @@ deriving DecidableEq, Repr
 
 /-- Compute Substance-Based Income Exclusion (`Art. 32` + `Art. 52`, incl. `OG 21/2025` `Art. 32(2)` opt-out
     and `Art. 32(6)` opening/closing average carrying value). -/
-def evalSbieExclusion (fyStart : CivilDate) (reading : Option Art52DateReading)
+def evalSbieExclusion (fyStart : Core.Date) (reading : Option Art52DateReading)
     (electOutOfSbie : Bool) (s : SubstanceInputs) : Verdict Rat :=
   if s.eligiblePayroll < 0 || s.eligibleOpeningTangibleAssets < 0 || s.eligibleClosingTangibleAssets < 0 then
     .blocked (.conflict 32 5)
-  else if !fyStart.valid || fyStart.serial < pillar2IirQdmttStartDay then
+  else if !validCivilDate fyStart || fyStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
   else if electOutOfSbie then .value 0
   else
@@ -1595,8 +1584,8 @@ def cbcrSimplifiedEtrHurdle (fyStartYear : Nat) : Verdict Rat :=
 
 /-- Inputs for `Art. 36(1)-(13),(20)` Transitional CbCR Safe Harbour (zero struct defaults!). -/
 structure CbcrSafeHarbourInput where
-  fyStart : CivilDate
-  fyEndInclusive : CivilDate
+  fyStart : Core.Date
+  fyEndInclusive : Core.Date
   elected : Bool
   hasQualifiedCbcrOrDomesticFinancials : Bool
   excludedUnderArt36_13 : Bool
@@ -1618,7 +1607,7 @@ deriving DecidableEq, Repr
     - Short-circuits to `.value true` if de minimis (`< 10M & < 1M`) or simplified ETR (`15/16/17%`) passes;
       blocks `.missing [.historicalText 36 10]` ONLY when routine-profits test needs missing SBIE disclosures. -/
 def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourInput) : Verdict Bool :=
-  if !f.fyStart.valid || !f.fyEndInclusive.valid || f.fyEndInclusive.serial < f.fyStart.serial then
+  if !validCivilDate f.fyStart || !validCivilDate f.fyEndInclusive || f.fyEndInclusive.serial < f.fyStart.serial then
     .blocked (.conflict 36 11)
   else if !f.elected || !f.hasQualifiedCbcrOrDomesticFinancials ||
       f.excludedUnderArt36_13 || f.failedOnceOutAlwaysOut ||
@@ -1631,7 +1620,7 @@ def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourInput) : Verdict Bool :=
     Core.Verdict.bind (requireHistoricalFact 36 20 f.isTransparentUpeWithNonQualifyingOwnerArt36_20) fun barredArt36_20 =>
       if barredArt36_20 then .value false
       else
-        Core.Verdict.bind (cbcrSimplifiedEtrHurdle f.fyStart.year) fun hurdle =>
+        Core.Verdict.bind (cbcrSimplifiedEtrHurdle f.fyStart.year.toNat) fun hurdle =>
         if (f.totalRevenueEur < (pillar2DeMinimisRevEur : Rat) &&
             f.adjustedPbtEur < (pillar2DeMinimisProfitEur : Rat)) ||
             (f.adjustedPbtEur > 0 && f.simplifiedCoveredTaxesEur ≥ f.adjustedPbtEur * hurdle) then
@@ -1646,12 +1635,12 @@ def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourInput) : Verdict Bool :=
     `fyEnd < fyStart.monthsLater 12`, starting `2024-12-31 ≤ fyStart ≤ 2025-12-31` and
     ending strictly `< 2026-12-31`). No redundant manual month-count argument! -/
 def evalTransitionalUtprSafeHarbour (upeNominalCitRatePct : Rat)
-    (fyStart fyEnd : CivilDate) : Verdict Bool :=
-  if !fyStart.valid || !fyEnd.valid || fyEnd.serial < fyStart.serial || upeNominalCitRatePct < 0 then
+    (fyStart fyEnd : Core.Date) : Verdict Bool :=
+  if !validCivilDate fyStart || !validCivilDate fyEnd || fyEnd.serial < fyStart.serial || upeNominalCitRatePct < 0 then
     .blocked (.conflict 36 24)
   else
     .value (decide (20 ≤ upeNominalCitRatePct) &&
-      decide (fyEnd.serial < (fyStart.monthsLater 12).serial) &&
+      decide (fyEnd.serial < (monthsLater fyStart 12).serial) &&
       decide (fyStart.serial ≥ pillar2UtprStartDay) &&
       decide (fyStart.serial ≤ ymd 2025 12 31) &&
       decide (fyEnd.serial < ymd 2026 12 31))
@@ -1724,9 +1713,9 @@ def evalParentIir (tier : RomanianParentTier) (isParentOwnTax : Bool)
     else .value (grossShare - lowerTierOffset)
 
 /-- Whether Romanian UTPR applies to a constituent entity (`Arts. 14–15` + `Art. 57(2)` start gate `2024-12-31`). -/
-def evalUtprApplicable (fyStart : CivilDate) (isMne isInvestmentEntity thirdCountryUpe
+def evalUtprApplicable (fyStart : Core.Date) (isMne isInvestmentEntity thirdCountryUpe
     excludedUpe qualifiedUpeIir lowTaxUpe iirCoversUpeAndLocal : Bool) : Bool :=
-  fyStart.valid && decide (fyStart.serial ≥ pillar2UtprStartDay) && isMne && !isInvestmentEntity &&
+  validCivilDate fyStart && decide (fyStart.serial ≥ pillar2UtprStartDay) && isMne && !isInvestmentEntity &&
     (excludedUpe || (thirdCountryUpe && (!qualifiedUpeIir || (lowTaxUpe && !iirCoversUpeAndLocal))))
 
 /-- Exact Pillar 2 charging order outcome (`QDMTT -> IIR -> UTPR -> Unallocated`). -/
@@ -1748,11 +1737,11 @@ def settleChargeWaterfall (qdmtt residual netIirRatio : Rat) (applyUtpr : Bool) 
     - Under `qdmttSafeHarbour = true`, preserves `uncollectedAdditionalArt33` per `Art. 17(5)`!
     - Under `allUpeInterestUnderQualifiedIir = true`, zeroes UTPR per `Art. 16(3)`!
     - Gates UTPR on `fyStart ≥ 2024-12-31` per `Art. 57(2)`! -/
-def evalPillar2ChargeOrder (fyStart : CivilDate) (ordinaryPool : JurisdictionPool)
+def evalPillar2ChargeOrder (fyStart : Core.Date) (ordinaryPool : JurisdictionPool)
     (qualifiedDomesticTopUp : Rat) (qdmttSafeHarbour : Bool)
     (uncollectedAdditionalArt33 netIirRatio : Rat)
     (allUpeInterestUnderQualifiedIir utprAppliesToGroup : Bool) : Verdict ChargeWaterfall :=
-  if !fyStart.valid || fyStart.serial < pillar2IirQdmttStartDay then
+  if !validCivilDate fyStart || fyStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
   else if netIirRatio < 0 || netIirRatio > 1 || uncollectedAdditionalArt33 < 0 ||
       uncollectedAdditionalArt33 > ordinaryPool.additionalCurrentTopUpArt33 then
@@ -1823,7 +1812,7 @@ deriving DecidableEq, Repr
     - `utprSafeHarbourVerdict` (`Art. 36(24)` UPE jurisdiction UTPR safe harbour — G6)
     - `domesticQdmttPool : DomesticPoolPresence` (`Arts. 17(2),(4)-(5), 18(5)` — G8). -/
 structure Pillar2FullAssessmentInput where
-  fyStart : CivilDate
+  fyStart : Core.Date
   scopeVerdict : Verdict Bool
   deMinimisVerdict : Verdict Bool
   cbcrSafeHarbourVerdict : Verdict Bool
@@ -1850,7 +1839,7 @@ deriving DecidableEq, Repr
     - Applies `utprSafeHarbourVerdict` (`Art. 36(24)`) and `utprInitialExclusionVerdict` (`Art. 53(2)`)
       STRICTLY to `utprPool` when UTPR applies, leaving `iir` completely intact (G3, G6). -/
 def evalPillar2FullAssessment (f : Pillar2FullAssessmentInput) : Verdict ChargeWaterfall :=
-  if !f.fyStart.valid || f.fyStart.serial < pillar2IirQdmttStartDay then
+  if !validCivilDate f.fyStart || f.fyStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
   else
     Core.Verdict.bind f.scopeVerdict fun inScope =>
@@ -1916,21 +1905,21 @@ inductive Pillar2FilingKind where
 deriving DecidableEq, Repr
 
 /-- Compute nominal Pillar 2 filing & payment deadline from the last day of the reporting FY (`Arts. 48 & 55`). -/
-def evalPillar2FilingDeadline (fyEndInclusive : CivilDate) (kind : Pillar2FilingKind)
-    (isArt51TransitionYear isFirstApplicationYear : Bool) : Verdict CivilDate :=
-  if !fyEndInclusive.valid then .blocked (.conflict 48 55)
+def evalPillar2FilingDeadline (fyEndInclusive : Core.Date) (kind : Pillar2FilingKind)
+    (isArt51TransitionYear isFirstApplicationYear : Bool) : Verdict Core.Date :=
+  if !validCivilDate fyEndInclusive then .blocked (.conflict 48 55)
   else
     let addMonths : Nat := match kind with
       | .globeInfoReturnAndIirUtpr => if isArt51TransitionYear then 18 else 15
       | .qdmttReturnAndArt49Notif => if isFirstApplicationYear then 18 else 15
       | .singleDomesticFilerNotification => if isFirstApplicationYear then 12 else 6
-    .value (fyEndInclusive.monthsLater addMonths)
+    .value (monthsLater fyEndInclusive addMonths)
 
 /-- Compute `Art. 53(5)` initial-phase international activity notification deadline:
     `10 months` from the **start** of the reporting fiscal year! -/
-def evalInitialPhaseNotificationDeadline (fyStart : CivilDate) : Verdict CivilDate :=
-  if !fyStart.valid then .blocked (.conflict 53 5)
-  else .value (fyStart.monthsLater 10)
+def evalInitialPhaseNotificationDeadline (fyStart : Core.Date) : Verdict Core.Date :=
+  if !validCivilDate fyStart then .blocked (.conflict 53 5)
+  else .value (monthsLater fyStart 10)
 
 /-!
 ## 7. Universal Conservation, Monotonicity & Safety Theorems (Standard Axioms Only)
@@ -2421,7 +2410,7 @@ theorem evalAllocateUtpr_conserves_residual (utprResidual : Rat)
     `Art. 34` de minimis, `Art. 36` CbCR safe harbour, OR `Art. 36(14)-(18^1)` permanent simplified
     safe harbour zeroes the entire `ChargeWaterfall` even if the other verdicts are blocked! -/
 theorem evalPillar2FullAssessment_safeharbour_shortcircuits (f : Pillar2FullAssessmentInput)
-    (hvalid : f.fyStart.valid = true) (hstart : pillar2IirQdmttStartDay ≤ f.fyStart.serial)
+    (hvalid : validCivilDate f.fyStart = true) (hstart : pillar2IirQdmttStartDay ≤ f.fyStart.serial)
     (hscope : f.scopeVerdict = .value true)
     (hexempt : f.deMinimisVerdict = .value true ∨
                f.cbcrSafeHarbourVerdict = .value true ∨

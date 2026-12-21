@@ -649,12 +649,12 @@ deriving DecidableEq, Repr
     Full call-off stock state machine enforcing valid dates, `.pending` state prior to 12-month cutoff,
     both `recorded && stillQualified` on customer replacement (`(6)`), and `immediatelyBefore = true`
     on third-party sale / rerouting (`(8)-(9)`). -/
-def evalCallOffStock270_1 (arrival : Date) (inbound : Bool) (conditions : CallOffConditions)
+def evalCallOffStock270_1 (arrival : Core.Date) (inbound : Bool) (conditions : CallOffConditions)
     (asOf : Day) (event : Option (Day × CallOffEvent)) : Verdict CallOffOutcome :=
-  let cutoff := (arrival.shift 12).serial
+  let cutoff := (dateShift arrival 12).serial
   let waiting : CallOffOutcome :=
     if asOf > cutoff then .deemedTransfer (cutoff + 1) false inbound else .pending cutoff
-  if !arrival.valid || asOf < arrival.serial then .blocked invalidDateBlocker
+  if !arrival.isValid || asOf < arrival.serial then .blocked invalidDateBlocker
   else if !conditions.qualifies then .value .ordinaryMovement
   else match event with
     | none => .value waiting
@@ -861,9 +861,9 @@ inductive PerformanceKind where
   | completed (day : Day)
   | title (transfer handover : Day) (instalments lease : Bool)
   | successive (report : Day) (contractAcceptance : Option Day)
-  | continuous (start : Date) (paymentDue : Option Day) (invoice : Day)
+  | continuous (start : Core.Date) (paymentDue : Option Day) (invoice : Day)
   | longReverseService (year : Int) (endDay : Option Day)
-  | monthlyExemptIC (period : Date) (endDay : Option Day)
+  | monthlyExemptIC (period : Core.Date) (endDay : Option Day)
 deriving DecidableEq, Repr
 
 /-- **Div 9 Resolution (`Art. 281(2)-(12)`)**: continuous supplies cap settlement period at `start + 12 months`. -/
@@ -871,9 +871,9 @@ def taxableEvent281 : PerformanceKind → Day
   | .delivery d | .consigned d | .tested d | .withdrawn d | .completed d => d
   | .title t h inst lease => if inst && !lease then h else t
   | .successive r acc => acc.getD r
-  | .continuous start due invoice => min (start.shift 12).serial (due.getD invoice)
+  | .continuous start due invoice => min (dateShift start 12).serial (due.getD invoice)
   | .longReverseService y endD => earlierDay (ymd y 12 31) endD
-  | .monthlyExemptIC p endD => earlierDay (p.next 1 - 1) endD
+  | .monthlyExemptIC p endD => earlierDay (dateNext p 1 - 1) endD
 
 structure TaxClock where
   event : Day
@@ -957,11 +957,11 @@ def reduceCashVat282 (deferred reduction : Rat) (badDebt : Bool) : Rat × Rat :=
 
 /-- Exempt IC supply (`Art. 283(1)-(2)`) and ICA (`Art. 284(1)-(2)`) chargeability:
     capped at 15th of the following month (advance payments do not trigger chargeability). -/
-def icSupplyClock283 (event : Date) (invoiceOrSelfBill : Option Day) : Verdict TaxClock :=
-  if !event.valid then .blocked invalidDateBlocker
-  else .value { event := event.serial, charge := earlierDay (event.next 15) invoiceOrSelfBill }
+def icSupplyClock283 (event : Core.Date) (invoiceOrSelfBill : Option Day) : Verdict TaxClock :=
+  if !event.isValid then .blocked invalidDateBlocker
+  else .value { event := event.serial, charge := earlierDay (dateNext event 15) invoiceOrSelfBill }
 
-def icaClock284 (likeDomesticEvent : Date) (supplierInvoice : Option Day) : Verdict TaxClock :=
+def icaClock284 (likeDomesticEvent : Core.Date) (supplierInvoice : Option Day) : Verdict TaxClock :=
   icSupplyClock283 likeDomesticEvent supplierInvoice
 
 inductive CustomsClockKind where
@@ -1081,7 +1081,7 @@ inductive RateItem291 where
   | beeFeed (sugarMgPer100g : Nat)
 deriving DecidableEq, Repr
 
-def isReducedRate291 (d : Date) : RateItem291 → Bool
+def isReducedRate291 (d : Core.Date) : RateItem291 → Bool
   | .standard => false
   | .food listed alcohol nc sugar baby supplement total =>
       listed && !alcohol && !nc && !supplement && (!sugar || decide (total < 10000) || baby)
@@ -1104,7 +1104,7 @@ def isReducedRate291 (d : Date) : RateItem291 → Bool
     pct. 37 or 38, whose wording before `HG nr. 602/2025` (in force `2025-08-01`) is not stored, the day is
     blocked on the missing text, as in `Art280_291_Gold`: a listed food (the item does not say whether it
     is a dual-use good), a publication that is not excluded, and a social home. -/
-private def earlierRateClass291 (d : Date) : RateItem291 → Verdict (Option Bool)
+private def earlierRateClass291 (d : Core.Date) : RateItem291 → Verdict (Option Bool)
   | .standard => .value none
   | .food listed alcohol nc sugar baby _ total =>
       if !listed || alcohol || nc then .value none
@@ -1128,9 +1128,9 @@ private def earlierRateClass291 (d : Date) : RateItem291 → Verdict (Option Boo
     - A covered day before `2025-08-01` follows the item list in force until then (`earlierRateClass291`);
     - From `2025-08-01` the item list that `Legea nr. 141/2025` art. II pct. 42 put in force: the reduced
       rate for a listed item and the standard rate otherwise. -/
-def liveVatRate291 (d : Date) (item : RateItem291) : Verdict Nat :=
+def liveVatRate291 (d : Core.Date) (item : RateItem291) : Verdict Nat :=
   let pct := fun (rate : Rate) => rate.num * 100 / rate.den
-  if !d.valid then .blocked invalidDateBlocker
+  if !d.isValid then .blocked invalidDateBlocker
   else if d.serial < RoFiscal.Parameters.Vat.standardVatRate.earliest.first then
     .blocked (.beforeCoverage RoFiscal.Parameters.Vat.standardVatRate.earliest.first)
   else if d.serial < ymd 2025 8 1 then
@@ -1147,7 +1147,7 @@ def liveVatRate291 (d : Date) (item : RateItem291) : Verdict Nat :=
 
 /-- VAT of a basket: each item at its own rate when the items are separable, else every item at the
     standard rate. An empty basket is still blocked on a day `liveVatRate291` does not answer. -/
-def basketVat291 (d : Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
+def basketVat291 (d : Core.Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
   items.foldl (fun total (item, price) =>
       total.bind fun t =>
         (liveVatRate291 d (if separable then item else .standard)).map fun pct => t + vatFromNet price pct)
@@ -1256,10 +1256,10 @@ def isExempt292 (c : ExemptionCategory292) (validTaxOption : Bool) : Bool :=
 /-- Traveler personal-luggage export exemption (`Art. 294(1)(b)`):
     non-EU resident, exit before end of 3rd month following supply month, gross incl. VAT `> EUR 175`
     at first October working-day rate of preceding year, customs endorsed. -/
-def isTravelerExportExempt294 (supply : Date) (exitDay : Day) (outsideEU endorsed : Bool)
+def isTravelerExportExempt294 (supply : Core.Date) (exitDay : Day) (outsideEU endorsed : Bool)
     (grossBani : Nat) (octoberRate : BnrRate) : Bool :=
-  supply.valid && outsideEU && endorsed &&
-  decide (supply.serial ≤ exitDay ∧ exitDay < (supply.shift 3).next 1 ∧
+  supply.isValid && outsideEU && endorsed &&
+  decide (supply.serial ≤ exitDay ∧ exitDay < dateNext (dateShift supply 3) 1 ∧
           100 * grossBani > 175 * octoberRate.ron4)
 
 structure IcShipment294 where
@@ -1351,10 +1351,10 @@ deriving DecidableEq, Repr
 
 /-- Diplomatic/consular exempt vehicle 2-year recapture (`Art. 294^1(1)-(2)`):
     returns `(vatRepayment, inheritedDeadlineForQualifyingNewOwner)`. -/
-def evalDiplomaticVehicle294_1 (original : Date) (disposal : Day) (vatRelieved : Nat)
+def evalDiplomaticVehicle294_1 (original : Core.Date) (disposal : Day) (vatRelieved : Nat)
     (exitKind : DiplomaticVehicleExit) : Verdict (Nat × Option Day) :=
-  let limit := (original.shift 24).serial
-  if !original.valid || disposal < original.serial then .blocked invalidDateBlocker
+  let limit := (dateShift original 24).serial
+  if !original.isValid || disposal < original.serial then .blocked invalidDateBlocker
   else if disposal ≥ limit then .value (0, none)
   else match exitKind with
     | .qualifyingNewOwner => .value (0, some limit)
@@ -1679,12 +1679,12 @@ def normalRegimeFromTxn310 (firstExcessDay : Day) (crossingIdx : Nat) (coverEarl
 def lateSmeRegularization310 (outputSinceExcess deductibleSinceExcess : Nat) : Int :=
   netReturnBalance301 outputSinceExcess deductibleSinceExcess
 
-def canDeregisterToSme310_7 (priorBani currentBani : Nat) (periodEnd requestDate : Date) : Bool :=
-  requestDate.valid && decide (priorBani ≤ roSmeCeilingBani ∧ currentBani ≤ roSmeCeilingBani ∧
-    periodEnd.next 1 ≤ requestDate.serial ∧ requestDate.serial ≤ periodEnd.next 10)
+def canDeregisterToSme310_7 (priorBani currentBani : Nat) (periodEnd requestDate : Core.Date) : Bool :=
+  requestDate.isValid && decide (priorBani ≤ roSmeCeilingBani ∧ currentBani ≤ roSmeCeilingBani ∧
+    dateNext periodEnd 1 ≤ requestDate.serial ∧ requestDate.serial ≤ dateNext periodEnd 10)
 
-def smeDeregDecisionDue310 (requestDate : Date) : Day :=
-  requestDate.next 1 - 1
+def smeDeregDecisionDue310 (requestDate : Core.Date) : Day :=
+  dateNext requestDate 1 - 1
 
 structure EuTurnoverYears where
   priorEurCents : Nat
@@ -1742,18 +1742,18 @@ theorem sme_registration_requires_host_confirmation (hasEx validForHost : Bool)
       hasEx = true ∧ validForHost = true ∧ (∃ day, start = some day ∧ day ≤ supply) ∧ ceased = some false := by
   cases start <;> simp [smeRegistrationEffective, and_assoc]
 
-def quarterStartDate (d : Date) : Date :=
+def quarterStartDate (d : Core.Date) : Core.Date :=
   let m0 := if d.month ≥ 1 then d.month - 1 else 0
   { year := d.year, month := (m0 / 3) * 3 + 1, day := 1 }
 
 /-- Voluntary EX cessation effective day (`Art. 310^1(8)`): 1st day of next quarter, or 1st day of
     2nd month of next quarter when notice is received in the last month of a quarter (`m % 3 == 0`). -/
-def voluntaryCessationExDay310_1 (notice : Date) : Day :=
-  ((quarterStartDate notice).shift (if notice.month % 3 == 0 then 4 else 3)).serial
+def voluntaryCessationExDay310_1 (notice : Core.Date) : Day :=
+  (dateShift (quarterStartDate notice) (if notice.month % 3 == 0 then 4 else 3)).serial
 
 /-- Quarterly EX report due date (`Art. 310^1(13)`): last calendar day of month following the quarter. -/
-def quarterlyReportDue310_1 (duringQuarter : Date) : Day :=
-  ((quarterStartDate duringQuarter).shift 4).serial - 1
+def quarterlyReportDue310_1 (duringQuarter : Core.Date) : Day :=
+  (dateShift (quarterStartDate duringQuarter) 4).serial - 1
 
 def exCodeAssignDue310_1 (noticeDay : Day) (extraChecks : Bool) (workingDays : List Day) : Option Day :=
   if extraChecks then none else workingDeadline noticeDay 35 workingDays
@@ -1803,7 +1803,7 @@ deriving DecidableEq, Repr
 inductive CancellationGround316 where
   | inactive (declaration : Day)
   | fiscalRecord (relevantOffence : Bool) (decision : Day)
-  | reporting (period : VatPeriodFrequency) (missed consecutiveEmpty : Nat) (thresholdReturnDue : Date)
+  | reporting (period : VatPeriodFrequency) (missed consecutiveEmpty : Nat) (thresholdReturnDue : Core.Date)
   | notEntitled
   | highRiskCompany
   | requestedSMEorFarmer (decision : Day)
@@ -1827,8 +1827,8 @@ def evalCancellation316 (c : CancellationGround316) : Verdict (Option Day) :=
   | .inactive d | .fiscalRecord true d | .requestedSMEorFarmer d | .validEX d => .value (some d)
   | .fiscalRecord false _ => .value none
   | .reporting _ _ _ due =>
-      if !due.valid then .blocked invalidDateBlocker
-      else .value (if hasCancellationGround316 c then some (due.next 1) else none)
+      if !due.isValid then .blocked invalidDateBlocker
+      else .value (if hasCancellationGround316 c then some (dateNext due 1) else none)
   | .notEntitled | .highRiskCompany => .blocked (.outOfScope 31611)
 
 inductive RestorationGround316 where
@@ -1845,8 +1845,8 @@ def restoreRegistrationDay316 (decision : Day) (g : RestorationGround316) : Opti
     | .nonFiling a b => a && b
   if ok then some decision else none
 
-def finalReturnDue316 (communication : Date) : Day :=
-  communication.next 25
+def finalReturnDue316 (communication : Core.Date) : Day :=
+  dateNext communication 25
 
 inductive SpecialRegOperation317 where
   | acquisition (taxable : Bool) (includingThisBani : Nat) (canOpt : Bool)
@@ -1912,13 +1912,13 @@ def invoiceRequired319 : InvoiceObligation319 → Bool
   | .adjustment corrected => !corrected
   | .icSupply | .transfer => true
 
-def invoiceDeadline319 (eventOrAdvance : Date) (op : InvoiceObligation319) (alreadyIssued : Bool) :
+def invoiceDeadline319 (eventOrAdvance : Core.Date) (op : InvoiceObligation319) (alreadyIssued : Bool) :
     Verdict (Option Day) :=
-  if !eventOrAdvance.valid then .blocked invalidDateBlocker
-  else .value (if invoiceRequired319 op && !alreadyIssued then some (eventOrAdvance.next 15) else none)
+  if !eventOrAdvance.isValid then .blocked invalidDateBlocker
+  else .value (if invoiceRequired319 op && !alreadyIssued then some (dateNext eventOrAdvance 15) else none)
 
-def summaryInvoiceValid319_17 (sameClient allAnnexed : Bool) (first last : Date) : Bool :=
-  sameClient && allAnnexed && first.valid && last.valid &&
+def summaryInvoiceValid319_17 (sameClient allAnnexed : Bool) (first last : Core.Date) : Bool :=
+  sameClient && allAnnexed && first.isValid && last.isValid &&
     first.year == last.year && first.month == last.month &&
     decide (first.day ≤ last.day)
 
@@ -1959,7 +1959,7 @@ def invoiceRecognized319 (domesticB2B complies120 electronic accepted authenticI
     authenticIntactLegible && taxInLei
 
 def specialFiscalPeriod322 (ordinary : VatPeriodFrequency) (annual stateReserves approved : Bool)
-    (requestDate : Date) (activeMonths : Nat) : VatPeriodFrequency :=
+    (requestDate : Core.Date) (activeMonths : Nat) : VatPeriodFrequency :=
   if stateReserves then .annual
   else if !approved || requestDate.serial > ymd requestDate.year 2 25 then ordinary
   else if annual && activeMonths ≤ 6 then .annual
@@ -1973,14 +1973,14 @@ structure MonthlyIcaSwitch322 where
   lockedThrough : Day
 deriving DecidableEq, Repr
 
-def icaMonthlySwitch322 (charge : Date) (workingDays : List Day) : Verdict MonthlyIcaSwitch322 :=
-  if !charge.valid then .blocked invalidDateBlocker
+def icaMonthlySwitch322 (charge : Core.Date) (workingDays : List Day) : Verdict MonthlyIcaSwitch322 :=
+  if !charge.isValid then .blocked invalidDateBlocker
   else
     let pos := (charge.month - 1) % 3
-    let start := if pos == 0 then ymd charge.year charge.month 1 else charge.next 1
+    let start := if pos == 0 then ymd charge.year charge.month 1 else dateNext charge 1
     .value { effective := start
              twoMonthPeriod := pos == 1
-             noticeDue := workingDeadline (charge.next 1 - 1) 5 workingDays
+             noticeDue := workingDeadline (dateNext charge 1 - 1) 5 workingDays
              lockedThrough := ymd (charge.year + 1) 12 31 }
 
 /-- D390 VIES recapitulative statement (`Art. 325(1)-(4)` + `HG 1/2016 pct. 105`). -/
@@ -2000,7 +2000,7 @@ structure RecapLine325 where
   kind : RecapKind325
   uk : Bool
   northernIrelandGoods : Bool
-  chargeOrStockOrCommunication : Date
+  chargeOrStockOrCommunication : Core.Date
   partnerCode : Nat
   amount : Int
 deriving DecidableEq, Repr
@@ -2017,7 +2017,7 @@ def isReportable325 (x : RecapLine325) : Bool :=
   | .other => false
   | _ => true
 
-def recapLinesForMonth325 (period : Date) (rows : List RecapLine325) : List RecapLine325 :=
+def recapLinesForMonth325 (period : Core.Date) (rows : List RecapLine325) : List RecapLine325 :=
   rows.filter (fun x => isReportable325 x &&
     x.chargeOrStockOrCommunication.year == period.year &&
     x.chargeOrStockOrCommunication.month == period.month)
@@ -2025,19 +2025,19 @@ def recapLinesForMonth325 (period : Date) (rows : List RecapLine325) : List Reca
 /-- **Div 4 Resolution (`Art. 325(2)`)**: verbatim `Art. 325(2)` delegates the D390 filing day to OPANAF;
     blocks `.outOfScope 32502` when `orderDay = none`, validates `period` and every line's event date,
     and provides explicit `d390Assuming25`. -/
-def d390FilingDeadline325 (registered316or317 : Bool) (period : Date) (rows : List RecapLine325)
+def d390FilingDeadline325 (registered316or317 : Bool) (period : Core.Date) (rows : List RecapLine325)
     (orderDay : Option Nat) : Verdict (Option Day) :=
-  if !period.valid || !rows.all (fun r => r.chargeOrStockOrCommunication.valid) then
+  if !period.isValid || !rows.all (fun r => r.chargeOrStockOrCommunication.isValid) then
     .blocked invalidDateBlocker
   else if !registered316or317 || (recapLinesForMonth325 period rows).isEmpty then .value none
   else match orderDay with
     | none => .blocked (.outOfScope 32502)
     | some dayNum =>
-        let nxt := period.shift 1
-        if validDate nxt.year nxt.month dayNum then .value (some (period.next dayNum))
+        let nxt := dateShift period 1
+        if validDate nxt.year nxt.month dayNum then .value (some (dateNext period dayNum))
         else .blocked invalidDateBlocker
 
-def d390Assuming25 (registered316or317 : Bool) (period : Date) (rows : List RecapLine325) :
+def d390Assuming25 (registered316or317 : Bool) (period : Core.Date) (rows : List RecapLine325) :
     Verdict (Option Day) :=
   d390FilingDeadline325 registered316or317 period rows (some 25)
 
@@ -2051,16 +2051,16 @@ structure ImportEntry326 where
   valueBani : Nat
 deriving DecidableEq, Repr
 
-def qualifying6MonthImports326 (application : Date) (entries : List ImportEntry326) : Nat :=
-  let start := (Date.mk (application.year - 1) application.month 1).shift 6
+def qualifying6MonthImports326 (application : Core.Date) (entries : List ImportEntry326) : Nat :=
+  let start := dateShift (Core.Date.mk (application.year - 1) application.month 1) 6
   let stop := ymd application.year application.month 1
   entries.foldl (fun sum e =>
     if e.thirdTerritory && !e.harmonizedExcise && start.serial ≤ e.date && e.date < stop
     then sum + e.valueBani else sum) 0
 
 structure ImportDeferralFacts326 where
-  application : Date
-  registration316 : Date
+  application : Core.Date
+  registration316 : Core.Date
   imports : List ImportEntry326
   centralArrearsOrEnforceableClaims : Bool
   declaresNoOtherArrears : Bool
@@ -2069,9 +2069,9 @@ structure ImportDeferralFacts326 where
 deriving DecidableEq, Repr
 
 def qualifiesImportDeferral326 (c : ImportDeferralFacts326) : Bool :=
-  c.application.valid && c.registration316.valid && !c.centralArrearsOrEnforceableClaims &&
+  c.application.isValid && c.registration316.isValid && !c.centralArrearsOrEnforceableClaims &&
   c.declaresNoOtherArrears && !c.customsDebt && !c.insolventReorganizingOrLiquidating &&
-  decide ((c.registration316.shift 6).serial ≤ c.application.serial ∧
+  decide ((dateShift c.registration316 6).serial ≤ c.application.serial ∧
           importDeferralMinVolumeBani326 ≤ qualifying6MonthImports326 c.application c.imports)
 
 inductive CustomsDeferralRoute326 where
@@ -2203,7 +2203,7 @@ theorem art310_2_inbound_ceilings_by_supply_day :
 
 /-- **U11 (`Art. 325(2)` OPANAF delegation block)**: when reportable lines exist and no OPANAF day
     is supplied, `d390FilingDeadline325` blocks with `.outOfScope 32502`. -/
-theorem art325_2_blocks_without_opanaf_day (d : Date) (hd : d.valid = true) :
+theorem art325_2_blocks_without_opanaf_day (d : Core.Date) (hd : d.isValid = true) :
     d390FilingDeadline325 true d [⟨.taxableICA, false, false, d, 1, 1000⟩] none =
       .blocked (.outOfScope 32502) := by
   simp [d390FilingDeadline325, recapLinesForMonth325, isReportable325, hd]
@@ -2298,7 +2298,7 @@ theorem hg_1_2016_ex44_ica_advance_and_2026_drift :
     Cash-accounting receivable assignment (`20%` & `5%` historical `suta marita`) and IC supply / ICA
     chargeability (`Jan 25` delivery invoiced `Feb 12`, `Jan 29`, or uninvoiced -> `Feb 15`). -/
 theorem hg_1_2016_ex45_48_cash_and_ic_chargeability :
-    let d : Date := ⟨2016, 1, 25⟩
+    let d : Core.Date := ⟨2016, 1, 25⟩
     chargeDay282 ⟨ymd 2016 10 10, ymd 2016 10 10⟩ true (some (ymd 2016 11 15)) =
       some (ymd 2016 11 15) ∧
     insideVat 120000 20 = 20000 ∧
@@ -2333,7 +2333,7 @@ theorem hg_1_2016_ex60_63_discount_and_fx_regularization :
     late Hungarian ICA supplier invoice overriding Jan 15 self-invoice (`#75`), `suta marita` (`#78`),
     known-split & investment-in-progress pro-rata (`#79–#81`), and Feb 2016 monthly summary invoice (`#103`). -/
 theorem hg_1_2016_ex64_to_103_oracles :
-    let d26 : Date := ⟨2026, 1, 1⟩
+    let d26 : Core.Date := ⟨2026, 1, 1⟩
     let foodItem : RateItem291 := .food true false false false false false 0
     -- #64-#68: live 2026 11% food vs 21% inseparable basket
     liveVatRate291 d26 foodItem = .value 11 ∧
@@ -2411,7 +2411,7 @@ theorem gold_audit_opus_bug1_and_minors_closed :
     - `BUG 6`: `roundedDisplay` rounds absolute magnitude half-away-from-zero and restores sign,
       matching `Core.Money.roundHalfUpRat` on negative ties (including SGR year-end `-1050` bani -> `-11` lei). -/
 theorem gold_audit_merged_bug4_bug5_bug6_closed :
-    let febEnd (y : Int) : Date := ⟨y, 2, 29⟩
+    let febEnd (y : Int) : Core.Date := ⟨y, 2, 29⟩
     let recapEvent (y : Int) : RecapLine325 := ⟨.taxableICA, false, false, febEnd y, 1, 10000⟩
     let adjusted := evalSgrAdminYearEnd315_5 2026 (ymd 2027 5 31) 12100 18150 21
     -- BUG 4: domestic B2B party predicate

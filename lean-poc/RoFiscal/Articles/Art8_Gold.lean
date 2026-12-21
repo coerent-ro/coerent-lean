@@ -10,65 +10,55 @@ namespace RoFiscal.L2.CitResidual_Gold
 
 open RoFiscal.Core
 
-/-- A civil Gregorian date `(year, month, day)`. -/
-structure CDate where
-  y : Nat
-  m : Nat
-  d : Nat
-deriving DecidableEq, Repr
-
 namespace CDate
 
-/-- True iff `(y, m, d)` is a valid Gregorian calendar date. -/
-def valid (c : CDate) : Bool :=
-  Core.Date.isValid { year := (c.y : Int), month := c.m, day := c.d }
-
-/-- Canonical day number since `1970-01-01`. -/
-def day (c : CDate) : Day :=
-  Core.Date.serial { year := (c.y : Int), month := c.m, day := c.d }
+/-- True iff `c` is a non-negative-year valid Gregorian calendar date. -/
+def valid (c : Core.Date) : Bool :=
+  decide (0 ≤ c.year) && c.isValid
 
 /-- `(year, month)` shifted forward by `k` calendar months. -/
-def shiftMonth (y m k : Nat) : Nat × Nat :=
-  let idx := y * 12 + (m - 1) + k
-  (idx / 12, idx % 12 + 1)
+def shiftMonth (y : Int) (m k : Nat) : Int × Nat :=
+  let idx : Int := y * 12 + ((m - 1 : Nat) : Int) + (k : Int)
+  (idx / 12, (idx % 12).toNat + 1)
 
-/-- Same day-of-month `k` months later, or `none` if that month lacks day `c.d`. -/
-def addMonths (c : CDate) (k : Nat) : Option CDate :=
-  let ym := shiftMonth c.y c.m k
-  if c.d ≤ daysInMonth (ym.1 : Int) ym.2 then some ⟨ym.1, ym.2, c.d⟩ else none
+/-- Same day-of-month `k` months later, or `none` if that month lacks day `c.day`. -/
+def addMonths (c : Core.Date) (k : Nat) : Option Core.Date :=
+  let ym := shiftMonth c.year c.month k
+  if c.day ≤ daysInMonth ym.1 ym.2 then some ⟨ym.1, ym.2, c.day⟩ else none
 
 /-- Tight civil-law anniversary bracket `(lower, upper)` `k` months after a valid date `c`:
-    when the target month has day `c.d`, `lower = upper = exact`; otherwise (e.g. `31 Aug + 6m`)
+    when the target month has day `c.day`, `lower = upper = exact`; otherwise (e.g. `31 Aug + 6m`)
     `lower` is the last day of the target month (`28 Feb`) and `upper` is the 1st of the next
     month (`1 Mar`), bounding any month-end ambiguity strictly to the 1-day seam. -/
-def addMonthsBounds (c : CDate) (k : Nat) : CDate × CDate :=
-  let ym := shiftMonth c.y c.m k
-  let dim := daysInMonth (ym.1 : Int) ym.2
-  if c.d ≤ dim then
-    let exact : CDate := ⟨ym.1, ym.2, c.d⟩
+def addMonthsBounds (c : Core.Date) (k : Nat) : Core.Date × Core.Date :=
+  let ym := shiftMonth c.year c.month k
+  let dim := daysInMonth ym.1 ym.2
+  if c.day ≤ dim then
+    let exact : Core.Date := ⟨ym.1, ym.2, c.day⟩
     (exact, exact)
   else
     let nextYm := shiftMonth ym.1 ym.2 1
     (⟨ym.1, ym.2, dim⟩, ⟨nextYm.1, nextYm.2, 1⟩)
 
 /-- Same month & day `k` years later, or `none` for 29 Feb into a non-leap year. -/
-def addYearsExactOpt (c : CDate) (k : Nat) : Option CDate :=
-  if c.d ≤ daysInMonth ((c.y + k : Nat) : Int) c.m then some ⟨c.y + k, c.m, c.d⟩ else none
+def addYearsExactOpt (c : Core.Date) (k : Nat) : Option Core.Date :=
+  let ty : Int := c.year + (k : Int)
+  if c.day ≤ daysInMonth ty c.month then some ⟨ty, c.month, c.day⟩ else none
 
 /-- Tight civil-law anniversary bracket `(lower, upper)` `k` years after a valid date `c`:
     for `29 Feb` into a non-leap year, `lower = 28 Feb` and `upper = 1 Mar`. -/
-def addYearsBounds (c : CDate) (k : Nat) : CDate × CDate :=
-  let ty := c.y + k
-  let dim := daysInMonth (ty : Int) c.m
-  if c.d ≤ dim then
-    let exact : CDate := ⟨ty, c.m, c.d⟩
+def addYearsBounds (c : Core.Date) (k : Nat) : Core.Date × Core.Date :=
+  let ty : Int := c.year + (k : Int)
+  let dim := daysInMonth ty c.month
+  if c.day ≤ dim then
+    let exact : Core.Date := ⟨ty, c.month, c.day⟩
     (exact, exact)
   else
-    let nextYm := shiftMonth ty c.m 1
-    (⟨ty, c.m, dim⟩, ⟨nextYm.1, nextYm.2, 1⟩)
+    let nextYm := shiftMonth ty c.month 1
+    (⟨ty, c.month, dim⟩, ⟨nextYm.1, nextYm.2, 1⟩)
 
 /-- Day `dd` of the month `k` months after `(y, m)`. -/
-def dayOfMonthAfter (y m k dd : Nat) : CDate :=
+def dayOfMonthAfter (y : Int) (m k dd : Nat) : Core.Date :=
   let ym := shiftMonth y m k
   ⟨ym.1, ym.2, dd⟩
 
@@ -76,25 +66,25 @@ end CDate
 
 /-- Inclusive civil-date span `[first, last]` for `Art. 8(3),(8)` construction/assembly sites. -/
 structure DateSpan where
-  first : CDate
-  last : CDate
+  first : Core.Date
+  last : Core.Date
 deriving DecidableEq, Repr
 
 def DateSpan.ok (s : DateSpan) : Bool :=
-  s.first.valid && s.last.valid && decide (s.first.day ≤ s.last.day)
+  CDate.valid s.first && CDate.valid s.last && decide (s.first.serial ≤ s.last.serial)
 
 def DateSpan.days (s : DateSpan) : Int :=
-  s.last.day - s.first.day + 1
+  s.last.serial - s.first.serial + 1
 
 /-- Elapsed inclusive days of span `s` on or before `evalDate` (`0` if `s` starts after `evalDate`). -/
-def DateSpan.elapsedDaysAsOf (s : DateSpan) (evalDate : CDate) : Int :=
-  if evalDate.day < s.first.day then 0
-  else (if s.last.day ≤ evalDate.day then s.last.day else evalDate.day) - s.first.day + 1
+def DateSpan.elapsedDaysAsOf (s : DateSpan) (evalDate : Core.Date) : Int :=
+  if evalDate.serial < s.first.serial then 0
+  else (if s.last.serial ≤ evalDate.serial then s.last.serial else evalDate.serial) - s.first.serial + 1
 
 /-- Clip inclusive span `s` to its elapsed prefix on or before `evalDate`, returning `none` if wholly future. -/
-def DateSpan.clipAsOf (s : DateSpan) (evalDate : CDate) : Option (Day × Day) :=
-  if evalDate.day < s.first.day then none
-  else some (s.first.day, if s.last.day ≤ evalDate.day then s.last.day else evalDate.day)
+def DateSpan.clipAsOf (s : DateSpan) (evalDate : Core.Date) : Option (Day × Day) :=
+  if evalDate.serial < s.first.serial then none
+  else some (s.first.serial, if s.last.serial ≤ evalDate.serial then s.last.serial else evalDate.serial)
 
 end RoFiscal.L2.CitResidual_Gold
 
@@ -102,7 +92,7 @@ namespace RoFiscal.L2.Art8_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CitResidual_Gold (CDate DateSpan)
+open RoFiscal.L2.CitResidual_Gold (DateSpan)
 
 /-!
 ## 1. Legislative Freshness Pinning (Fiscal Code Art. 8(1)-(9), 10 Dec 2026 Snapshot)
@@ -177,20 +167,20 @@ inductive Art8FairSaleCheck where
 deriving DecidableEq, Repr
 
 /-- Effective date of `Legea 213/2026` Art. I (`Art. II`: 1 January of the year following entry into force). -/
-def legea213EffDate : CDate := ⟨2027, 1, 1⟩
+def legea213EffDate : Core.Date := ⟨2027, 1, 1⟩
 
 /-- Evaluate Art. 8(4) lit. d): goods belonging to the nonresident displayed at a non-permanent or
     occasional fair or exhibition sold no later than 1 month after the fair ended
     (`saleDate <= fairEnd + 1 month`), bounding month-end ambiguity when the target month lacks the
     corresponding day. -/
-def checkFairSaleOneMonth (fairEndOpt fairSaleOpt : Option CDate) : Art8FairSaleCheck :=
+def checkFairSaleOneMonth (fairEndOpt fairSaleOpt : Option Core.Date) : Art8FairSaleCheck :=
   match fairEndOpt, fairSaleOpt with
   | some fairEnd, some fairSale =>
-      if !fairEnd.valid || !fairSale.valid then .invalidDate
+      if !CitResidual_Gold.CDate.valid fairEnd || !CitResidual_Gold.CDate.valid fairSale then .invalidDate
       else
-        let bounds := fairEnd.addMonthsBounds 1
-        if fairSale.day ≤ bounds.1.day then .excludedWithinOneMonth
-        else if bounds.2.day < fairSale.day then .notExcludedExceededOneMonth
+        let bounds := CitResidual_Gold.CDate.addMonthsBounds fairEnd 1
+        if fairSale.serial ≤ bounds.1.serial then .excludedWithinOneMonth
+        else if bounds.2.serial < fairSale.serial then .notExcludedExceededOneMonth
         else .disputedMonthEndBoundary
   | _, _ => .needsDates
 
@@ -301,8 +291,8 @@ structure Art8PremisesFacts where
   activityExclusion : Art8ActivityExclusionKind
   goodsOwnedByNonresidentAndSolelyQualifying : Option Bool
   combinationMembers : List Art8AgentExclusionLitAF
-  fairEndDate : Option CDate
-  fairSaleDate : Option CDate
+  fairEndDate : Option Core.Date
+  fairSaleDate : Option Core.Date
   combinationOverallPreparatoryOrAuxiliary : Option Bool
 deriving DecidableEq, Repr
 
@@ -483,10 +473,10 @@ structure Art8ConstructionFacts where
   activityKind : Art8ConstructionActivityKind
   excludedByArt8s4 : Bool
   startDateEvidence : Art8StartDateEvidence
-  mainStartDate : Option CDate
-  mainEndDate : Option CDate
+  mainStartDate : Option Core.Date
+  mainEndDate : Option Core.Date
   linkedContracts : List DateSpan
-  asOfDate : Option CDate
+  asOfDate : Option Core.Date
 deriving DecidableEq, Repr
 
 /-- Structured result for `evalArt8ConstructionSitePe`. -/
@@ -496,7 +486,7 @@ structure Art8ConstructionResult where
   peForm : Art8PeForm
   totalDurationDays : Option Nat
   linkedContractsDays : Option Nat
-  sixMonthBoundaryDate : Option CDate
+  sixMonthBoundaryDate : Option Core.Date
   targetMonthLacksStartDay : Option Bool
 deriving DecidableEq, Repr
 
@@ -514,30 +504,30 @@ inductive Art8SixMonthBoundaryCmp where
 deriving DecidableEq, Repr
 
 /-- Compute `(clampedAnniversary, targetMonthLacksStartDay)` for `Art. 8(3)` 6-month construction threshold. -/
-def art8SixMonthBoundaryInfo (start : CDate) : CDate × Bool :=
-  let bounds := start.addMonthsBounds 6
+def art8SixMonthBoundaryInfo (start : Core.Date) : Core.Date × Bool :=
+  let bounds := CitResidual_Gold.CDate.addMonthsBounds start 6
   (bounds.1, decide (bounds.1 != bounds.2))
 
 /-- Shared construction-site 6-month comparison for `Art. 8(3)` construction/assembly sites. -/
-def compareArt8SixMonthBoundary (start : CDate) (effEnd : Day) : Art8SixMonthBoundaryCmp :=
+def compareArt8SixMonthBoundary (start : Core.Date) (effEnd : Day) : Art8SixMonthBoundaryCmp :=
   let (clamped, lacksDay) := art8SixMonthBoundaryInfo start
-  if clamped.day < effEnd then .exceedsSixMonths
-  else if effEnd < clamped.day then .belowSixMonths
+  if clamped.serial < effEnd then .exceedsSixMonths
+  else if effEnd < clamped.serial then .belowSixMonths
   else if lacksDay then .atMissingTargetDayMonthEnd
   else .atExactAnniversary
 
 /-- Compute the CPC Art. 181(1) pct. 3 six-month anniversary date (`anniv`) and whether the target month
     lacked the corresponding day of `start`. -/
-def sixMonthAnniversaryInfo (start : CDate) : CDate × Bool :=
+def sixMonthAnniversaryInfo (start : Core.Date) : Core.Date × Bool :=
   art8SixMonthBoundaryInfo start
 
 /-- True iff two date spans have identical start and end days. -/
 def art8SpanDuplicate (a b : DateSpan) : Bool :=
-  a.first.day == b.first.day && a.last.day == b.last.day
+  a.first.serial == b.first.serial && a.last.serial == b.last.serial
 
 /-- True iff two inclusive date spans share at least one calendar day. -/
 def art8SpanOverlaps (a b : DateSpan) : Bool :=
-  a.first.day ≤ b.last.day && b.first.day ≤ a.last.day
+  a.first.serial ≤ b.last.serial && b.first.serial ≤ a.last.serial
 
 /-- True iff any pair of spans in `xs` satisfies `p`. -/
 def art8AnySpanPair (p : DateSpan → DateSpan → Bool) : List DateSpan → Bool
@@ -549,7 +539,7 @@ private def art8DayIntervalOverlaps (a b : Day × Day) : Bool :=
   a.1 ≤ b.2 && b.1 ≤ a.2
 
 /-- True iff any pair of nonempty elapsed spans clipped to `evalDate` overlaps. -/
-def anyElapsedSpanOverlap (evalDate : CDate) (spans : List DateSpan) : Bool :=
+def anyElapsedSpanOverlap (evalDate : Core.Date) (spans : List DateSpan) : Bool :=
   let clipped : List (Day × Day) := spans.filterMap (fun s => s.clipAsOf evalDate)
   let rec go : List (Day × Day) → Bool
     | [] => false
@@ -557,7 +547,7 @@ def anyElapsedSpanOverlap (evalDate : CDate) (spans : List DateSpan) : Bool :=
   go clipped
 
 private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionStatus)
-    (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option CDate)
+    (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option Core.Date)
     (lacksOpt : Option Bool) : Art8ConstructionResult :=
   let form : Art8PeForm :=
     match ex with
@@ -592,11 +582,11 @@ def evalArt8ConstructionSitePe (f : Art8ConstructionFacts) : Art8ConstructionRes
         let mainSpan : DateSpan := ⟨sDate, eDate⟩
         let asOfInvalid : Bool :=
           match f.asOfDate with
-          | some d => !d.valid
+          | some d => !CitResidual_Gold.CDate.valid d
           | none => false
         if asOfInvalid || !mainSpan.ok || f.linkedContracts.any (fun s => !s.ok) then
           mk .invalidCalendarDateOrSpan none none none none none
-        else if f.linkedContracts.any (fun s => decide (s.first.day < sDate.day)) then
+        else if f.linkedContracts.any (fun s => decide (s.first.serial < sDate.serial)) then
           mk .invalidLinkedBeforeMainContractStart none none none none none
         else
           let allSpans : List DateSpan := mainSpan :: f.linkedContracts
@@ -620,7 +610,7 @@ def evalArt8ConstructionSitePe (f : Art8ConstructionFacts) : Art8ConstructionRes
                     (some boundaryDate) (some false)
             match f.asOfDate with
             | some evalD =>
-                if evalD.day < sDate.day then
+                if evalD.serial < sDate.serial then
                   mk .noPeNotYetStartedAsOfDate (some false) (some 0) (some 0)
                     (some boundaryDate) (some lacksDay)
                 else if anyElapsedSpanOverlap evalD allSpans then
@@ -630,7 +620,7 @@ def evalArt8ConstructionSitePe (f : Art8ConstructionFacts) : Art8ConstructionRes
                   let linkDays : Int :=
                     (f.linkedContracts.map (fun s => s.elapsedDaysAsOf evalD)).foldl (· + ·) 0
                   let totalDays : Int := mainDays + linkDays
-                  let effEnd : Int := sDate.day + totalDays - 1
+                  let effEnd : Int := sDate.serial + totalDays - 1
                   classifyEnd effEnd (Int.toNat totalDays) (Int.toNat linkDays)
             | none =>
                 if art8AnySpanPair art8SpanOverlaps allSpans then
@@ -639,7 +629,7 @@ def evalArt8ConstructionSitePe (f : Art8ConstructionFacts) : Art8ConstructionRes
                   let mainDays : Int := mainSpan.days
                   let linkDays : Int := (f.linkedContracts.map DateSpan.days).foldl (· + ·) 0
                   let totalDays : Int := mainDays + linkDays
-                  let effEnd : Int := eDate.day + linkDays
+                  let effEnd : Int := eDate.serial + linkDays
                   classifyEnd effEnd (Int.toNat totalDays) (Int.toNat linkDays)
 
 /-!
@@ -678,7 +668,7 @@ deriving DecidableEq, Repr
     Note: `concludedWithoutActiveNegotiation` means lack of negotiation does not disqualify a contract
     concluded by the person in Romania; it NEVER infers local Romanian exercise from foreign head-office action! -/
 structure Art8AgentFacts where
-  evalDate : CDate
+  evalDate : Core.Date
   taxpayerKind : Art8TaxpayerKind
   actsInRomaniaOnBehalfOfNonresident : Bool
   hasIndependentStatus : Option Bool
@@ -693,8 +683,8 @@ structure Art8AgentFacts where
   contractScope : Art8AgentContractScope
   contractActivityExclusion : Art8AgentExclusionLitAF
   goodsOwnedByNonresidentAndSolelyQualifying : Option Bool
-  fairEndDate : Option CDate
-  fairSaleDate : Option CDate
+  fairEndDate : Option Core.Date
+  fairSaleDate : Option Core.Date
   maintainsStockInRomania : Option Bool
   deliversFromStockInRomaniaOnBehalfOfNonresident : Option Bool
 deriving DecidableEq, Repr
@@ -818,10 +808,10 @@ private def mkAgentResult (tk : Art8TaxpayerKind) (st : Art8AgentStatus)
     on behalf of a nonresident. -/
 def evalArt8AgentPe (f : Art8AgentFacts) : Art8AgentResult :=
   let mk := mkAgentResult f.taxpayerKind
-  if !f.evalDate.valid then
+  if !CitResidual_Gold.CDate.valid f.evalDate then
     mk .invalidCalendarDate none none none none none
   else
-    let is2027 : Bool := decide (legea213EffDate.day ≤ f.evalDate.day)
+    let is2027 : Bool := decide (legea213EffDate.serial ≤ f.evalDate.serial)
     if !f.actsInRomaniaOnBehalfOfNonresident then
       mk .noPeDoesNotActInRomania (some false) (some is2027) none (some false) (some false)
     else
@@ -1080,7 +1070,7 @@ private theorem mkPremisesResult_individual (tk : Art8TaxpayerKind) (st : Art8Pr
   rfl
 
 private theorem mkConstructionResult_individual (tk : Art8TaxpayerKind) (st : Art8ConstructionStatus)
-    (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option CDate) (lacksOpt : Option Bool)
+    (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option Core.Date) (lacksOpt : Option Bool)
     (hind : tk = .individual)
     (hpe : (mkConstructionResult tk st ex totOpt linkOpt bndOpt lacksOpt).peExists = some true) :
     (mkConstructionResult tk st ex totOpt linkOpt bndOpt lacksOpt).peForm = .fixedBaseIndividual := by
@@ -1130,7 +1120,7 @@ theorem art8_2027_no_negotiation_never_infers_ro_exercise (f : Art8AgentFacts)
 
 /-- Kernel-verified regressions for EVERY finding (Changes 1-7) in `Art8_Gold`. -/
 theorem art8_review_regressions_and_examples :
-    let mkC (tk : Art8TaxpayerKind) (s e : CDate) (links : List DateSpan) (asOf : Option CDate := none) :=
+    let mkC (tk : Art8TaxpayerKind) (s e : Core.Date) (links : List DateSpan) (asOf : Option Core.Date := none) :=
       evalArt8ConstructionSitePe {
         taxpayerKind := tk, activityKind := .constructionSite, excludedByArt8s4 := false,
         startDateEvidence := .contractStartDate, mainStartDate := some s, mainEndDate := some e,

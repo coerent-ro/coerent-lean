@@ -15,21 +15,8 @@ namespace RoFiscal.L2.VatResidual_Gold
 
 open RoFiscal.Core
 
-/-- Structured calendar date `(year, month, day)`. -/
-structure Date where
-  year : Int
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
-
-def Date.valid (d : Date) : Bool :=
-  Core.Date.isValid { year := d.year, month := d.month, day := d.day }
-
-def Date.serial (d : Date) : Day :=
-  Core.Date.serial { year := d.year, month := d.month, day := d.day }
-
-/-- Advance a `Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
-def Date.shift (d : Date) (months : Nat) : Date :=
+/-- Advance a `Core.Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
+def dateShift (d : Core.Date) (months : Nat) : Core.Date :=
   let m0 : Nat := if d.month ≥ 1 then d.month - 1 else 0
   let total : Nat := m0 + months
   let y : Int := d.year + (total / 12 : Nat)
@@ -37,25 +24,25 @@ def Date.shift (d : Date) (months : Nat) : Date :=
   { year := y, month := m, day := min d.day (daysInMonth y m) }
 
 /-- Given a date in month `(y, m)`, return the civil `Day` of day `dayNum` in the following month. -/
-def Date.next (d : Date) (dayNum : Nat) : Day :=
-  let nxt := d.shift 1
+def dateNext (d : Core.Date) (dayNum : Nat) : Day :=
+  let nxt := dateShift d 1
   ymd nxt.year nxt.month dayNum
 
 /-- `Art. 301(2)` 1-year correction-invoice cutoff adjusted for weekends and Romanian public holidays
     per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CPFBridge.nextWorkingDayVerdict`. -/
-def art301CorrectionExpiryVerdict (correctionReceived : Date) : Verdict Day :=
-  if !correctionReceived.valid then .blocked (.outOfScope 30102)
-  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (correctionReceived.shift 12).serial
+def art301CorrectionExpiryVerdict (correctionReceived : Core.Date) : Verdict Day :=
+  if !correctionReceived.isValid then .blocked (.outOfScope 30102)
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (dateShift correctionReceived 12).serial
 
 /-- **Div 13 Resolution (`Art. 301(1)-(3)`)**: enforces `registered316`, `formalitiesMet ≤ filing`,
     `filing.year ≤ arose.year + 3 || lateConditionsMet`, CPF prescription, and 1-year correction-invoice clock
     adjusted to the first working day per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` via the shared guarded
     `art301CorrectionExpiryVerdict` (blocking with missing holiday data outside `2025..2032` rather than refusing). -/
-def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet : Option Day)
-    (filing : Date) (prescription : Day) (correctionReceived : Option Date)
+def canClaimDeduction301 (registered316 : Bool) (arose : Core.Date) (formalitiesMet : Option Day)
+    (filing : Core.Date) (prescription : Day) (correctionReceived : Option Core.Date)
     (lateConditionsMet : Bool) : Verdict Bool :=
   let baseOk : Bool :=
-    registered316 && arose.valid && filing.valid && decide (arose.serial ≤ filing.serial) &&
+    registered316 && arose.isValid && filing.isValid && decide (arose.serial ≤ filing.serial) &&
     formalitiesMet.any (fun d => decide (d ≤ filing.serial)) &&
     (decide (filing.year ≤ arose.year + 3) || lateConditionsMet)
   if !baseOk then
@@ -63,7 +50,7 @@ def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet :
   else match correctionReceived with
     | none => .value (decide (filing.serial ≤ prescription))
     | some d =>
-        if !d.valid || decide (filing.serial < d.serial) then
+        if !d.isValid || decide (filing.serial < d.serial) then
           .value false
         else match art301CorrectionExpiryVerdict d with
           | .blocked b => .blocked b
@@ -102,9 +89,8 @@ private def roEuAccessionDay : Day := ymd 2007 1 1
 private def art306CutoffDay : Day := ymd 2015 12 31
 
 /-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day`. -/
-private def dayToDate297 (d : Day) : VatResidual_Gold.Date :=
-  let c := Core.Date.ofDay d
-  { year := c.year, month := c.month, day := c.day }
+private def dayToDate297 (d : Day) : Core.Date :=
+  Core.Date.ofDay d
 
 /-- Exact T08 corpus pins for all 43 active leaves of `Arts. 297, 299, 301, 302, 303, 304, 305, 306`. -/
 def art297_306_gold_cites : List Cite := [
@@ -632,7 +618,7 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
                     -- withhold certification until `isCorrectiveInvoiceFromSupplierArt301_2` is established!
                     let correctiveCouldBeExpired : Bool :=
                       let entDate := dayToDate297 f.entitlementDay
-                      let nominalPlus1Yr : Day := (entDate.shift 12).serial
+                      let nominalPlus1Yr : Day := (VatResidual_Gold.dateShift entDate 12).serial
                       if f.returnFilingDay ≤ nominalPlus1Yr then false
                       else match VatResidual_Gold.art301CorrectionExpiryVerdict entDate with
                         | .value earliestCutoff => decide (earliestCutoff < f.returnFilingDay)

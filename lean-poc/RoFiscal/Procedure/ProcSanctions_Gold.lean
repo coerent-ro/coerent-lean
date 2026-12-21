@@ -381,7 +381,7 @@ deriving DecidableEq, Repr
 
 structure EvidenceWait77 where
   source : EvidenceSource77
-  requested : CivilDate
+  requested : Core.Date
   received : Day
 deriving DecidableEq, Repr
 
@@ -400,9 +400,9 @@ deriving DecidableEq, Repr
 
 def evidenceWaitInterval (e : EvidenceWait77) : Day × Day :=
   let cap := match e.source with
-    | .applicant extra => e.requested.addMonths 2 + extra
-    | .domesticAuthorityOrThirdParty => e.requested.addMonths 3
-    | .foreignTaxAuthority => e.requested.addMonths 6
+    | .applicant extra => dateAddMonths e.requested 2 + extra
+    | .domesticAuthorityOrThirdParty => dateAddMonths e.requested 3
+    | .foreignTaxAuthority => dateAddMonths e.requested 6
   (e.requested.serial, min cap e.received)
 
 /-- `CPF Art. 77(1)-(6)` + `Art. 75` (`CPC Art. 181(1) pct. 2` clear days) + `Art. 347(1)` (**D2**):
@@ -471,7 +471,7 @@ deriving DecidableEq, Repr
 
 /-- `CPF Art. 103(3)-(6)` (**D3**): portal month-end grace applies ONLY when non-validation was caused
     by completion errors (`completionErrors = true`), and wrong-office filings forward within 5 working days. -/
-def evalFilingArt103 (cal : WorkCalendar) (legalDue : CivilDate) :
+def evalFilingArt103 (cal : WorkCalendar) (legalDue : Core.Date) :
     FilingSubmission103 → Verdict FilingOutcome103
   | .registry d | .postWithConfirmation d =>
       .value { effectiveFilingDay := some d, forwardByDay := none }
@@ -482,7 +482,7 @@ def evalFilingArt103 (cal : WorkCalendar) (legalDue : CivilDate) :
   | .portal d ok compErrs fixed =>
       if (ok && compErrs) || fixed.any (· < d) then invalidArg 103
       else if ok then .value { effectiveFilingDay := some d, forwardByDay := none }
-      else if compErrs && d ≤ legalDue.serial && fixed.any (· ≤ legalDue.monthLast) then
+      else if compErrs && d ≤ legalDue.serial && fixed.any (· ≤ dateMonthLast legalDue) then
         .value { effectiveFilingDay := some d, forwardByDay := none }
       else
         .value { effectiveFilingDay := fixed, forwardByDay := none }
@@ -515,18 +515,18 @@ def evalCorrectionArt105 : CorrectionRequest105 → CorrectionRoute105
 
 inductive PrescriptionRight where
   | assess (taxYear : Int)                                      -- Art. 110(2): 1 July of year + 1 (5y)
-  | criminalAssessment (offenseDate : CivilDate) (finalConviction : Bool) -- Art. 110(3)-(4): 10y
+  | criminalAssessment (offenseDate : Core.Date) (finalConviction : Bool) -- Art. 110(3)-(4): 10y
   | collect (birthYear : Int)                                   -- Art. 215(1)-(2): 1 Jan of year + 1 (5y)
   | refund (birthYear : Int)                                    -- Art. 219(1): 1 Jan of year + 1 (5y)
   | restitutionInterest (settlementOrFinalityYear : Int)        -- Art. 182(5): 1 Jan of year + 1 (5y)
 deriving DecidableEq, Repr
 
-def PrescriptionRight.originDate : PrescriptionRight → Verdict CivilDate
-  | .assess y => .value ⟨y + 1, 7, 1, by simp [validDate, daysInMonth]⟩
+def PrescriptionRight.originDate : PrescriptionRight → Verdict Core.Date
+  | .assess y => .value ⟨y + 1, 7, 1⟩
   | .criminalAssessment d true => .value d
   | .criminalAssessment _ false => .blocked (.disputed 11004)
   | .collect y | .refund y | .restitutionInterest y =>
-      .value ⟨y + 1, 1, 1, by simp [validDate, daysInMonth]⟩
+      .value ⟨y + 1, 1, 1⟩
 
 def PrescriptionRight.durationMonths : PrescriptionRight → Nat
   | .criminalAssessment .. => 120
@@ -545,7 +545,7 @@ deriving DecidableEq, Repr
 
 inductive PrescriptionEvent where
   | suspend (startDay stopExclusive : Day) (cause : SuspensionCause)
-  | interrupt (eventDate : CivilDate) (cause : InterruptionCause)
+  | interrupt (eventDate : Core.Date) (cause : InterruptionCause)
 deriving DecidableEq, Repr
 
 def PrescriptionEvent.eventDay : PrescriptionEvent → Day
@@ -587,7 +587,7 @@ def evalPrescription (cal : WorkCalendar) (kind : PrescriptionRight)
   let mut anchor := start
   let mut pauses : List (Day × Day) := []
   let mut summoned := false
-  let mut expiry := start.addMonths kind.durationMonths
+  let mut expiry := dateAddMonths start kind.durationMonths
   for ev in sortByDay PrescriptionEvent.eventDay events do
     if ev.eventDay < cpfEntryIntoForceDay then
       return ← (.blocked (.missing [.historicalText 347 2]) : Verdict PrescriptionResult)
@@ -604,7 +604,7 @@ def evalPrescription (cal : WorkCalendar) (kind : PrescriptionRight)
             anchor := d
             pauses := (pauses.filter (fun p => p.2 > d.serial)).map (fun p => (max p.1 d.serial, p.2))
           if cause == .summons then summoned := true
-      let baseWithPauses := anchor.addMonths kind.durationMonths + coveredIntervalDays pauses
+      let baseWithPauses := dateAddMonths anchor kind.durationMonths + coveredIntervalDays pauses
       let art2534Floor : Day :=
         match pauses with
         | [] => baseWithPauses
@@ -935,48 +935,48 @@ def evalNonDeclPenaltyArt181 (undeclaredPrincipalBani : Nat) (delayDays : Nat)
   | .paidWithinDeadline => established / 4
   | _ => established
 
-private def localMonthFractionsAux (due paid : CivilDate) : Nat → Nat → Nat
+private def localMonthFractionsAux (due paid : Core.Date) : Nat → Nat → Nat
   | 0, k => k
   | fuel + 1, k =>
-      if paid.serial ≤ due.addMonths k then k
+      if paid.serial ≤ dateAddMonths due k then k
       else localMonthFractionsAux due paid fuel (k + 1)
 
 /-- `CPF Art. 183(2)` r/w `CPF Art. 75` & `CPC Art. 181(1) pct. 3` (**D9**):
     Exact number of months or fractions of a month starting the day after `due` through `paid` inclusive.
-    `0` if `paid ≤ due`; otherwise the smallest `k ≥ 1` such that `paid.serial ≤ due.addMonths k`.
+    `0` if `paid ≤ due`; otherwise the smallest `k ≥ 1` such that `paid.serial ≤ dateAddMonths due k`.
     Matches end-of-month due dates (`31 Mar` / `30 Sep` / `31 Dec`) AND correctly counts `1` (not `2`)
     for a 26-day mid-month delay (`2026-01-15` -> `2026-02-10`). -/
-def localMonthFractions183 (due paid : CivilDate) : Nat :=
+def localMonthFractions183 (due paid : Core.Date) : Nat :=
   if paid.serial ≤ due.serial then 0
   else
-    let approxFuel : Nat := (paid.monthIdx - due.monthIdx).toNat + 3
+    let approxFuel : Nat := (dateMonthIdx paid - dateMonthIdx due).toNat + 3
     localMonthFractionsAux due paid approxFuel 1
 
-private def localMonthFractionsInclusiveAux (start settled : CivilDate) : Nat → Nat → Nat
+private def localMonthFractionsInclusiveAux (start settled : Core.Date) : Nat → Nat → Nat
   | 0, k => k
   | fuel + 1, k =>
-      if settled.serial < start.addMonths k then k
+      if settled.serial < dateAddMonths start k then k
       else localMonthFractionsInclusiveAux start settled fuel (k + 1)
 
 /-- `CPF Art. 182(2)` r/w `Art. 183(4)` (local budget annulled act):
     Exact number of months or fractions of a month starting INCLUSIVELY on `start` through `settled` inclusive.
-    `0` if `settled < start`; otherwise the smallest `k ≥ 1` such that `settled.serial < start.addMonths k`
+    `0` if `settled < start`; otherwise the smallest `k ≥ 1` such that `settled.serial < dateAddMonths start k`
     (e.g. `2026-01-15` through `2026-02-14` = 1 month; `2026-01-15` through `2026-02-15` = 32 inclusive days = 2 fractions). -/
-def localMonthFractionsInclusive182 (start settled : CivilDate) : Nat :=
+def localMonthFractionsInclusive182 (start settled : Core.Date) : Nat :=
   if settled.serial < start.serial then 0
   else
-    let approxFuel : Nat := (settled.monthIdx - start.monthIdx).toNat + 3
+    let approxFuel : Nat := (dateMonthIdx settled - dateMonthIdx start).toNat + 3
     localMonthFractionsInclusiveAux start settled approxFuel 1
 
 /-- `CPF Art. 183(2)`: `1%` per month or fraction of month in exact `Rat` bani. -/
-def evalLocalSurchargeArt183ExactBani (principalBani : Nat) (due paid : CivilDate) : Rat :=
+def evalLocalSurchargeArt183ExactBani (principalBani : Nat) (due paid : Core.Date) : Rat :=
   cpfLocalMonthlySurchargeRate.exactBani (principalBani : Bani) * (localMonthFractions183 due paid : Rat)
 
 inductive RestitutionOrigin182 where
-  | ordinary (refundDeadline : CivilDate)
-  | annulledAct (extinguishedDate finalAnnulmentDate : CivilDate)
+  | ordinary (refundDeadline : Core.Date)
+  | annulledAct (extinguishedDate finalAnnulmentDate : Core.Date)
       (claimedLaw554Damages art107_5Excluded : Bool)
-  | refusalOverturned (originalDeadline finalDecisionDate : CivilDate)
+  | refusalOverturned (originalDeadline finalDecisionDate : Core.Date)
 deriving DecidableEq, Repr
 
 /-- `CPF Art. 182(1)-(5)` & `Art. 183(4)` (**D8 & D9**):
@@ -984,7 +984,7 @@ deriving DecidableEq, Repr
     - Local budget: `1%/month or fraction` (`Art. 183(4)` -> `Art. 183(2)`), using inclusive-first-day counting (`localMonthFractionsInclusive182`) for annulled acts (`Art. 182(2)`).
     - Subject to `Art. 182(5)` 5-year claim prescription and `Art. 182(1)` taxpayer request requirement. -/
 def evalRestitutionInterestArt182ExactBani (cal : WorkCalendar) (isLocalBudget : Bool)
-    (principalBani : Nat) (origin : RestitutionOrigin182) (settled : CivilDate)
+    (principalBani : Nat) (origin : RestitutionOrigin182) (settled : Core.Date)
     (claimRequestDay : Option Day) : Verdict Rat := do
   let some reqDay := claimRequestDay | return 0
   let (base, inclusiveFirst, prescYear) ← match origin with
@@ -1008,16 +1008,16 @@ def evalRestitutionInterestArt182ExactBani (cal : WorkCalendar) (isLocalBudget :
 /-! ### 3.6 DAC1–DAC9 Automatic Exchange Deadlines (`CPF Arts. 291–291^9`, **D10 & D11**) -/
 
 inductive DacDuty291 where
-  | dac1IncomeExchange (fyEnd : CivilDate)
-  | dac2CrsAccountsExchange (periodStart : Day) (periodEnd : CivilDate) (fieldsHtoK : Bool)
-  | dac3CrossBorderRuling (issued : CivilDate)
-  | dac4CbcrEntityFiling (fyStart : Day) (fyEnd : CivilDate)
-  | dac4CbcrAnafExchange (fyStart : Day) (fyEnd : CivilDate) (firstReport : Bool)
-  | dac6MarketableQuarterly (lastReport : CivilDate)
-  | dac6AnafQuarterlyExchange (reported : CivilDate)
+  | dac1IncomeExchange (fyEnd : Core.Date)
+  | dac2CrsAccountsExchange (periodStart : Day) (periodEnd : Core.Date) (fieldsHtoK : Bool)
+  | dac3CrossBorderRuling (issued : Core.Date)
+  | dac4CbcrEntityFiling (fyStart : Day) (fyEnd : Core.Date)
+  | dac4CbcrAnafExchange (fyStart : Day) (fyEnd : Core.Date) (firstReport : Bool)
+  | dac6MarketableQuarterly (lastReport : Core.Date)
+  | dac6AnafQuarterlyExchange (reported : Core.Date)
   | dac7PlatformFiling (reportingYear : Int)
-  | dac7AnafExchange (periodStart : Day) (periodEnd : CivilDate)
-  | dac8CryptoAnafExchange (periodStart : Day) (periodEnd : CivilDate)
+  | dac7AnafExchange (periodStart : Day) (periodEnd : Core.Date)
+  | dac8CryptoAnafExchange (periodStart : Day) (periodEnd : Core.Date)
   | dac9MissingParentNotice (domesticNoticeDay : Day)
 deriving DecidableEq, Repr
 
@@ -1027,14 +1027,14 @@ inductive DacDeadlineOutcome where
   | inapplicable
 deriving DecidableEq, Repr
 
-private def exchangeAfterMonths (starts : Day) (ends : CivilDate) (floorDay : Day) (m : Nat) :
+private def exchangeAfterMonths (starts : Day) (ends : Core.Date) (floorDay : Day) (m : Nat) :
     Verdict DacDeadlineOutcome :=
   if starts > ends.serial then invalidArg 291
   else if starts < floorDay then .value .inapplicable
-  else .value (.byDay (ends.addMonths m))
+  else .value (.byDay (dateAddMonths ends m))
 
 def evalDacDeadline291 : DacDuty291 → Verdict DacDeadlineOutcome
-  | .dac1IncomeExchange e => .value (.byDay (e.addMonths 6))
+  | .dac1IncomeExchange e => .value (.byDay (dateAddMonths e 6))
   | .dac2CrsAccountsExchange s e extra =>
       exchangeAfterMonths s e (ymd (if extra then 2026 else 2016) 1 1) 9
   | .dac3CrossBorderRuling d =>
@@ -1042,7 +1042,7 @@ def evalDacDeadline291 : DacDuty291 → Verdict DacDeadlineOutcome
       .value (.promptlyBy (dayFromMonthIdx (12 * d.year + half - 1 + 3) 31))
   | .dac4CbcrEntityFiling s e => exchangeAfterMonths s e (ymd 2016 1 1) 12
   | .dac4CbcrAnafExchange s e first => exchangeAfterMonths s e (ymd 2016 1 1) (if first then 18 else 15)
-  | .dac6MarketableQuarterly d => .value (.byDay (d.addMonths 3))
+  | .dac6MarketableQuarterly d => .value (.byDay (dateAddMonths d 3))
   | .dac6AnafQuarterlyExchange d =>
       let q := (d.month - 1) / 3
       .value (.byDay (dayFromMonthIdx (12 * d.year + 3 * ((q : Int) + 1)) 31))
@@ -1055,7 +1055,7 @@ def evalDacDeadline291 : DacDuty291 → Verdict DacDeadlineOutcome
 /-- `CPF Art. 291^1(6) & (6^2)` (**D10**): natural-person cross-border ruling exchangeability.
     Strictly AFTER `2026-01-01` (*"după 1 ianuarie 2026"*), and `determinesTaxResidence` (`lit. b`)
     overrides the `Art. 291^1(6^2)` WHT exclusion (*"Fără a aduce atingere alin. (6) lit. b)"*). -/
-def evalDac3IndividualRuling291_sup1 (issued : CivilDate) (underlyingEur : Option Rat)
+def evalDac3IndividualRuling291_sup1 (issued : Core.Date) (underlyingEur : Option Rat)
     (determinesTaxResidence isExcludedEmploymentDirectorPensionWht : Bool) : Verdict DacDeadlineOutcome :=
   if underlyingEur.any (· < 0) then invalidArg 29101
   else if issued.serial ≤ ymd 2026 1 1 ||
@@ -1086,8 +1086,8 @@ def evalDac6Window291_sup4 (filer : Dac6Filer) (available ready firstStep : Opti
 
 def dac7Dac8NonCoopWaitDays : Nat := 60
 def dac7Dac8IspBlockHours : Nat := 24
-def dac7Dac8RetentionBounds (periodEnd : CivilDate) : Day × Day :=
-  (periodEnd.addMonths 60, periodEnd.addMonths 120)
+def dac7Dac8RetentionBounds (periodEnd : Core.Date) : Day × Day :=
+  (dateAddMonths periodEnd 60, dateAddMonths periodEnd 120)
 
 inductive Dac9ExchangeState where
   | normal
@@ -1281,8 +1281,8 @@ def aggregateCpfFinesArt339 (items : List (CPFContravention336 × Nat))
   return exemptSum + Nat.min ordinarySum (2 * maxOrdinaryCap)
 
 /-- `CPF Art. 339(1)` (**D12**): 5-year CPF contravention imposition prescription (derogating from `OG 2/2001` 6 months). -/
-def cpfContraventionImpositionLimit339 (committed : CivilDate) : Day :=
-  committed.addMonths 60
+def cpfContraventionImpositionLimit339 (committed : Core.Date) : Day :=
+  dateAddMonths committed 60
 
 /-!
 ## 4. Fiscal Code Residual Title VIII & Title IX Articles + `Legea nr. 137/2026` (**D13 & D14**)
@@ -1338,13 +1338,13 @@ inductive SuspensiveEvent412 where
   | occurredIn (ms : MemberStateId)
   | detectedOnlyIn (ms : MemberStateId)
   | nonArrival (submitted : Option (Day × Proof412))
-  | unawareGuarantor (notified : CivilDate) (submitted : Option (Day × Proof412))
+  | unawareGuarantor (notified : Core.Date) (submitted : Option (Day × Proof412))
 deriving DecidableEq, Repr
 
 /-- `FC Art. 412(1)-(9)` (**D13**): suspensive movement irregularity attribution with `Art. 412(5)` 4-month proof,
     additional `Art. 412(6)` 1-month unaware-guarantor proof (which extends, never displaces, `Art. 412(5)`),
     `Art. 412(9)` metrology tolerance, and 3-year window anchored at `departure`. -/
-def evalSuspensiveIrregArt412 (departure : CivilDate) (dispatchMs : MemberStateId)
+def evalSuspensiveIrregArt412 (departure : Core.Date) (dispatchMs : MemberStateId)
     (ev : SuspensiveEvent412) (withinLossOrMetrologyTolerance : Bool)
     (laterActualPlace : Option (Day × MemberStateId)) : Verdict (Option MemberStateId) := do
   if withinLossOrMetrologyTolerance then return none
@@ -1362,10 +1362,10 @@ def evalSuspensiveIrregArt412 (departure : CivilDate) (dispatchMs : MemberStateI
         | none => pure dispatchMs
         | some (d, proof) =>
             if d < departure.serial then return ← invalidArg 412
-            let inArt412_5 := decide (d ≤ departure.addMonths 4)
+            let inArt412_5 := decide (d ≤ dateAddMonths departure 4)
             let inArt412_6 := match noticeOpt with
               | none => false
-              | some notice => decide (notice.serial ≤ d && d ≤ notice.addMonths 1)
+              | some notice => decide (notice.serial ≤ d && d ≤ dateAddMonths notice 1)
             if inArt412_5 || inArt412_6 then
               match proof with
               | .completion => return none
@@ -1375,7 +1375,7 @@ def evalSuspensiveIrregArt412 (departure : CivilDate) (dispatchMs : MemberStateI
   | none => return some presumed
   | some (d, ms) =>
       if d < departure.serial then return ← invalidArg 412
-      return some (if d ≤ departure.addMonths 36 then ms else presumed)
+      return some (if d ≤ dateAddMonths departure 36 then ms else presumed)
 
 inductive TransitLoss418 where
   | none
@@ -1395,7 +1395,7 @@ def evalTransitLossReliefArt418 (occurredInOtherMs : Bool) (proofAccepted : Opti
   requireKnown 41803 proofAccepted
 
 structure DutyPaidMovement414 where
-  acquiredDate : CivilDate              -- Art. 419(2): 3-year anchor (**D13**)
+  acquiredDate : Core.Date              -- Art. 419(2): 3-year anchor (**D13**)
   leftNotifiedLocationDay : Day
   destinationMs : MemberStateId
   receivedDay : Option Day
@@ -1436,7 +1436,7 @@ def evalDutyPaidMovementArt414 (m : DutyPaidMovement414) : Verdict DutyPaidOutco
     let place ← match m.actualPlace with
       | some (d, ms) =>
           if d < m.leftNotifiedLocationDay then invalidArg 419
-          else if m.detectedInMs.isNone || d ≤ m.acquiredDate.addMonths 36 then pure ms
+          else if m.detectedInMs.isNone || d ≤ dateAddMonths m.acquiredDate 36 then pure ms
           else requireKnown 41902 m.detectedInMs
       | none => requireKnown 41902 m.detectedInMs
     return .jointLiabilityIrregularity place missingCert
@@ -1611,11 +1611,11 @@ structure ETvaPrefillStatus where
   reportTechErrors : Bool
 deriving DecidableEq, Repr
 
-def evalETvaPrefillArt3 (vatRegistered : Bool) (operationDay : Day) (vatReturnDue : CivilDate)
+def evalETvaPrefillArt3 (vatRegistered : Bool) (operationDay : Day) (vatReturnDue : Core.Date)
     (outageDays : Option Nat) : Verdict (Option ETvaPrefillStatus) := do
   if !vatRegistered || operationDay < ymd 2024 7 1 then return none
   if vatReturnDue.serial < operationDay then return ← invalidArg 3
-  let cutoff := dayFromMonthIdx (vatReturnDue.monthIdx + 1) eTvaTransmitDayOfMonth
+  let cutoff := dayFromMonthIdx (dateMonthIdx vatReturnDue + 1) eTvaTransmitDayOfMonth
   if cutoff < eTvaImplementationDay then return ← invalidArg 3
   let extra ← requireKnown 303 outageDays
   return some { transmitDeadlineDay := cutoff + extra
@@ -1662,7 +1662,7 @@ inductive ETvaNoticeOutcome where
   | discretionaryRiskOnly
 deriving DecidableEq, Repr
 
-def evalETvaNoticeArt5 (onDay : Day) (cashVat : Bool) (vatReturnDue : CivilDate)
+def evalETvaNoticeArt5 (onDay : Day) (cashVat : Bool) (vatReturnDue : Core.Date)
     (row : ETvaComparisonRow) : Verdict ETvaNoticeOutcome := do
   match eTvaNoticePhaseOn onDay cashVat with
   | .beforeScheme | .suspendedCashVat | .arts5_7_8_16RepealedByOug13_2026 => return .unavailable
@@ -1677,7 +1677,7 @@ def evalETvaNoticeArt5 (onDay : Day) (cashVat : Bool) (vatReturnDue : CivilDate)
   let pct ← requireKnown 501 row.establishedPercentPoints
   if pct < 0 then return ← invalidArg 5
   return if pct ≥ (eTvaHistThresholdPct : Rat) then
-    .requiredBy (dayFromMonthIdx (vatReturnDue.monthIdx + 1) eTvaTransmitDayOfMonth)
+    .requiredBy (dayFromMonthIdx (dateMonthIdx vatReturnDue + 1) eTvaTransmitDayOfMonth)
   else .discretionaryRiskOnly
 
 /-- `OUG 70/2024 Art. 5(8)` r/w `CPF Art. 75` & `CPC Art. 181(1) pct. 2` & `(2)`:
@@ -1717,7 +1717,7 @@ inductive CashChannel70 where
   | paymentB2B (toCashCarry : Bool)
   | settlementAdvance
   | b2cTrade (instalmentSale : Bool)
-  | approvedEventReceipt (approvedLimit : Nat) (communicated : CivilDate)
+  | approvedEventReceipt (approvedLimit : Nat) (communicated : Core.Date)
   | associateOrPfFinancing                 -- Art. 4(4) + ICCJ HP 51/2026: 0 lei cap!
   | businessRefund (cashCarry : Bool)
   | consumerRefund (declaresNoAccount : Bool)
@@ -1751,8 +1751,8 @@ private def cashChannelCaps (d : Day) : CashChannel70 → Verdict (Option Nat ×
   | .b2cTrade _ => .value (some cashB2CPerPersonLei, none)
   | .approvedEventReceipt cap comm =>
       if cap == 0 || d < comm.serial then invalidArg 401
-      else if d == comm.addMonths 12 then .blocked (.disputed 40103)
-      else .value (some (if d < comm.addMonths 12 then cap else cashB2CPerPersonLei), none)
+      else if d == dateAddMonths comm 12 then .blocked (.disputed 40103)
+      else .value (some (if d < dateAddMonths comm 12 then cap else cashB2CPerPersonLei), none)
   | .associateOrPfFinancing => .value (some 0, none)
   | .businessRefund cc => .value (some (if cc then cashB2BTotalOrCashCarryLei else cashB2BPerPersonLei), none)
   | .consumerRefund noAcct => .value (if noAcct then none else some cashB2CPerPersonLei, none)
@@ -1915,14 +1915,14 @@ deriving DecidableEq, Repr
       later suspension of *"aplicarea dispozițiilor"* (`OUG 68/2025` / `OUG 43/2026`), blocks with
       `.disputed 682025` rather than silently imposing or waiving the sanction. -/
 def evalAmefOffenceArt11 (offenseDay sanctionDay asOfKnowledgeDay : Day) (off : AmefOffence11)
-    (priorSameClass : Option CivilDate) (isCrime qualifyingVendingContract : Bool) :
+    (priorSameClass : Option Core.Date) (isCrime qualifyingVendingContract : Bool) :
     Verdict AmefSanction11 := do
   if sanctionDay < offenseDay then return ← invalidArg 11
   if isCrime then
     return { fineRange := zeroFine, confiscation := .none,
              suspendUntilEquippedAndPaid := false, suspendedByMoratorium := false }
   if priorSameClass.any (fun x => x.serial > offenseDay) then return ← invalidArg 11
-  let repeat12m := priorSameClass.any (fun x => offenseDay ≤ x.addMonths 12)
+  let repeat12m := priorSameClass.any (fun x => offenseDay ≤ dateAddMonths x 12)
   if off == .qrOrReceiptIdOmission then
     if isAmefQrSanctionSuspended offenseDay asOfKnowledgeDay then
       return { fineRange := zeroFine, confiscation := .none,
@@ -1972,15 +1972,15 @@ deriving DecidableEq, Repr
 
 /-- `OUG 28/1999 Art. 11(5)-(8)` (**D16**): distinguishes 2nd-offense 12m window from last sanction (`11(5)`)
     vs 3rd-offense `≥ 2` prior acts within 12m (`11(6)`) + 15-day suspension & 24-hour early-lift formula (`11(8)`). -/
-def evalAmefMatrixSanction (today : Day) (priorActAndSanctionDates : List (CivilDate × CivilDate))
+def evalAmefMatrixSanction (today : Day) (priorActAndSanctionDates : List (Core.Date × Core.Date))
     (unjustifiedLei recordedTurnoverLei : Rat) (isCrime : Bool) : Verdict AmefMatrixSanction := do
   if isCrime || unjustifiedLei == 0 then
     return { fineLei := 0, confiscatedLei := 0, suspendActivityDays := 0, extraEarlyLiftPaymentLei := 0 }
   if priorActAndSanctionDates.any (fun (act, sanc) => act.serial > sanc.serial || sanc.serial > today) then
     return ← invalidArg 11
   let base ← evalAmefUnjustifiedBaseFineLei unjustifiedLei recordedTurnoverLei
-  let recentActs := priorActAndSanctionDates.filter (fun (act, _) => today ≤ act.addMonths 12)
-  let recentSanc := priorActAndSanctionDates.any (fun (_, sanc) => today ≤ sanc.addMonths 12)
+  let recentActs := priorActAndSanctionDates.filter (fun (act, _) => today ≤ dateAddMonths act 12)
+  let recentSanc := priorActAndSanctionDates.any (fun (_, sanc) => today ≤ dateAddMonths sanc 12)
   let aggravated := recentActs.length ≥ 2
   let fine := base * (if aggravated then 3 else if recentSanc then 2 else 1)
   return { fineLei := fine
@@ -2106,7 +2106,7 @@ inductive AccountingFilingKind where
   | annualReportArt37
 deriving DecidableEq, Repr
 
-def evalAccountingRawDeadline36 (fyClose : CivilDate) : AccountingFilingKind → Verdict Day
+def evalAccountingRawDeadline36 (fyClose : Core.Date) : AccountingFilingKind → Verdict Day
   | .annual isGroupA true =>
       .value (fyClose.serial + if isGroupA then accountingNonCalCompaniesDays else accountingNonCalOtherDays)
   | .annual isGroupA false =>
@@ -2117,11 +2117,11 @@ def evalAccountingRawDeadline36 (fyClose : CivilDate) : AccountingFilingKind →
       if fyClose.month != 12 || fyClose.day != 31 then invalidArg 36 else .value (fyClose.serial + 90)
   | .consolidated approved =>
       if approved < fyClose.serial then invalidArg 36
-      else .value (min (approved + 15) (fyClose.addMonths 8))
+      else .value (min (approved + 15) (dateAddMonths fyClose 8))
   | .annualReportArt37 => .value (ymd (fyClose.year + 1) 5 31)
 
 /-- `Legea 82/1991 Art. 36(1)-(1^4), (2), (3), (5)` & `Art. 37`: annual filing deadlines with working-day roll. -/
-def evalAccountingDeadline36 (cal : WorkCalendar) (fyClose : CivilDate)
+def evalAccountingDeadline36 (cal : WorkCalendar) (fyClose : Core.Date)
     (kind : AccountingFilingKind) : Verdict Day := do
   let raw ← evalAccountingRawDeadline36 fyClose kind
   match kind with
@@ -2200,7 +2200,7 @@ deriving DecidableEq, Repr
     When the positive shortfall `(4% * baseCount) - employedDisabledStaff` is fractional (not a whole integer
     number of positions), blocks with `.unresolvedRef 2682007` (`HG nr. 268/2007` methodological rounding rules
     are outside the archived statutory corpus) instead of silently billing fractional positions. -/
-def evalDisabilityQuotaArt78 (periodDate : CivilDate) (emp : DisabilityEmployer78)
+def evalDisabilityQuotaArt78 (periodDate : Core.Date) (emp : DisabilityEmployer78)
     (opt : DisabilityQuotaOption78) : Verdict DisabilityQuotaResult78 := do
   if periodDate.serial < ymd 2025 1 1 then
     return ← (.blocked (.missing [.historicalText 78 202]) : Verdict DisabilityQuotaResult78)
@@ -2264,14 +2264,14 @@ def evalOg2FineLimitsArt8 (onDay : Day) (rank : NormativeActRank8) : Verdict Fin
       else .value { minLei := og2FineMinLei, maxLei := 5000 }
 
 inductive OffenceDate13 where
-  | single (committed : CivilDate)
-  | continuing (began : CivilDate) (ceased : Option CivilDate)
+  | single (committed : Core.Date)
+  | continuing (began : Core.Date) (ceased : Option Core.Date)
 deriving DecidableEq, Repr
 
 structure CriminalReferral13 where
   referredDay : Day
   returnedDay : Day
-  actOrFindingAnchor : CivilDate
+  actOrFindingAnchor : Core.Date
 deriving DecidableEq, Repr
 
 /-- `OG 2/2001 Art. 13(1)-(4)` (**D18**): 6-month baseline; timely criminal referral pauses the clock
@@ -2286,7 +2286,7 @@ def evalOg2ImpositionLimit13 (act : OffenceDate13) (referral : Option CriminalRe
   if let some d := specialLimit then
     if d < anchor.serial then return ← invalidArg 13
     return some d
-  let normal := anchor.addMonths og2LimitationMonths
+  let normal := dateAddMonths anchor og2LimitationMonths
   match referral with
   | none => return some normal
   | some ref =>
@@ -2294,7 +2294,7 @@ def evalOg2ImpositionLimit13 (act : OffenceDate13) (referral : Option CriminalRe
           ref.actOrFindingAnchor.serial > ref.returnedDay then
         return ← invalidArg 13
       if ref.referredDay > normal then return some normal
-      return some (min (normal + (ref.returnedDay - ref.referredDay)) (ref.actOrFindingAnchor.addMonths 12))
+      return some (min (normal + (ref.returnedDay - ref.referredDay)) (dateAddMonths ref.actOrFindingAnchor 12))
 
 inductive ServiceNotice14 where
   | delivered (day : Day)
@@ -2316,9 +2316,9 @@ inductive ExecutionStatus14 where
 deriving DecidableEq, Repr
 
 /-- `OG 2/2001 Art. 14(1)`: 2-month communication limit from sanctioning date. -/
-def evalOg2Execution14 (sanctioned : CivilDate) (notice : ServiceNotice14) (asOf : Day) :
+def evalOg2Execution14 (sanctioned : Core.Date) (notice : ServiceNotice14) (asOf : Day) :
     Verdict ExecutionStatus14 :=
-  let lim := sanctioned.addMonths og2CommLimitationMonths
+  let lim := dateAddMonths sanctioned og2CommLimitationMonths
   if asOf < sanctioned.serial then invalidArg 14
   else match serviceDay14 notice with
     | none => .value (if asOf > lim then .barred else .awaitingService lim)
@@ -2421,7 +2421,7 @@ theorem gold_cpf_art218_2_never_refundable (y : Int) (res : PrescriptionResult)
 
 /-- **Universal 4 (`OUG 70/2024 Art. 3(5)` & `OUG 13/2026`)**: Post-`2026-03-09` RO e-TVA conformity notices
     are ALWAYS unavailable regardless of cash-VAT status or row differences. -/
-theorem gold_etva_post_repeal_unavailable (d : Day) (cashVat : Bool) (due : CivilDate)
+theorem gold_etva_post_repeal_unavailable (d : Day) (cashVat : Bool) (due : Core.Date)
     (row : ETvaComparisonRow) (hAfter : eTvaArts5_8_16RepealDay ≤ d) :
     evalETvaNoticeArt5 d cashVat due row = .value .unavailable := by
   unfold evalETvaNoticeArt5 eTvaNoticePhaseOn
@@ -2465,7 +2465,7 @@ theorem gold_cpf_art181_7_published_interp_zero (principalBani delayDays : Nat) 
   decide +kernel
 
 /-- **Universal 7 (`Legea 448/2006 Art. 78(4)`)**: Public defense/order/security institutions are ALWAYS exempt. -/
-theorem gold_disability_art78_4_defense_exempt (period : CivilDate) (emp : DisabilityEmployer78)
+theorem gold_disability_art78_4_defense_exempt (period : Core.Date) (emp : DisabilityEmployer78)
     (opt : DisabilityQuotaOption78)
     (hDate : ymd 2025 1 1 ≤ period.serial)
     (hPub : emp.isPublicEntity = true)
@@ -2489,13 +2489,13 @@ theorem gold_disability_art78_4_defense_exempt (period : CivilDate) (emp : Disab
 /-- **Kernel Regression Suite 1 (Divergences D2–D9 & Audit Closures B1, M1–M3, Minors 1–2)**:
     Verifies every single adjudicated CPF rule inside Lean 4's kernel. -/
 theorem gold_reg_cpf_d2_to_d9 :
-    let d1 : CivilDate := ⟨2026, 1, 1, by decide⟩
-    let d15 : CivilDate := ⟨2026, 1, 15, by decide⟩
-    let f10 : CivilDate := ⟨2026, 2, 10, by decide⟩
-    let f15 : CivilDate := ⟨2026, 2, 15, by decide⟩
-    let f16 : CivilDate := ⟨2026, 2, 16, by decide⟩
-    let dec25 : CivilDate := ⟨2025, 12, 31, by decide⟩
-    let feb1 : CivilDate := ⟨2026, 2, 1, by decide⟩
+    let d1 : Core.Date := ⟨2026, 1, 1⟩
+    let d15 : Core.Date := ⟨2026, 1, 15⟩
+    let f10 : Core.Date := ⟨2026, 2, 10⟩
+    let f15 : Core.Date := ⟨2026, 2, 15⟩
+    let f16 : Core.Date := ⟨2026, 2, 16⟩
+    let dec25 : Core.Date := ⟨2025, 12, 31⟩
+    let feb1 : Core.Date := ⟨2026, 2, 1⟩
     -- B1 + D2: Art. 77 + Art. 75 (CPC Art. 181(1) pct. 2 clear days + roll)
     -- 2026-01-01 + 45 clear days = 2026-02-16 (Mon); 2026-03-02 + 45 clear days = 2026-04-17 (Fri)
     (resolveRequestArt77 roWorkCal2025_2032
@@ -2507,10 +2507,10 @@ theorem gold_reg_cpf_d2_to_d9 :
         evidence := [], inspectionStops := [] }) =
       .value { deadlineDay := ymd 2026 4 17, inspectionNoticeBy := none, thirdPartyNoticeRequired := false } ∧
     -- D3: Art. 103(5) requires completionErrors = true for month-end retention
-    evalFilingArt103 roWorkCal2025_2032 ⟨2026, 3, 25, by decide⟩
+    evalFilingArt103 roWorkCal2025_2032 ⟨2026, 3, 25⟩
       (.portal (ymd 2026 3 25) false false (some (ymd 2026 3 30))) =
       .value { effectiveFilingDay := some (ymd 2026 3 30), forwardByDay := none } ∧
-    evalFilingArt103 roWorkCal2025_2032 ⟨2026, 3, 25, by decide⟩
+    evalFilingArt103 roWorkCal2025_2032 ⟨2026, 3, 25⟩
       (.portal (ymd 2026 3 25) false true (some (ymd 2026 3 30))) =
       .value { effectiveFilingDay := some (ymd 2026 3 25), forwardByDay := none } ∧
     -- D4: Art. 215/219 anniversary 2027-01-01 (New Year holiday) rolls to 2027-01-04 (first working day!)
@@ -2584,10 +2584,10 @@ theorem gold_reg_cpf_d2_to_d9 :
     evalNonDeclPenaltyArt181 100000 2500 .appliedPublishedInterpretation = 0 ∧
     -- Minor 1 + D8: Art. 182(2) inclusive first day for central (11d = 2,200 bani) AND local (2026-01-15..2026-02-15 = 32 inclusive days = 2 fractions = 20,000 bani)
     evalRestitutionInterestArt182ExactBani roWorkCal2025_2032 false 1000000
-      (.annulledAct d1 ⟨2026, 1, 5, by decide⟩ false false) ⟨2026, 1, 11, by decide⟩ (some (ymd 2026 1 31)) =
+      (.annulledAct d1 ⟨2026, 1, 5⟩ false false) ⟨2026, 1, 11⟩ (some (ymd 2026 1 31)) =
       .value 2200 ∧
     evalRestitutionInterestArt182ExactBani roWorkCal2025_2032 true 1000000
-      (.annulledAct d15 ⟨2026, 1, 20, by decide⟩ false false) f15 (some (ymd 2026 3 1)) =
+      (.annulledAct d15 ⟨2026, 1, 20⟩ false false) f15 (some (ymd 2026 3 1)) =
       .value 20000 ∧
     evalRestitutionInterestArt182ExactBani roWorkCal2025_2032 true 1000000
       (.ordinary dec25) feb1 (some (ymd 2026 2 15)) = .value 20000 ∧
@@ -2601,8 +2601,8 @@ theorem gold_reg_cpf_d2_to_d9 :
 /-- **Kernel Regression Suite 2 (Divergences D10–D14 & Minor 4: DAC3/DAC6, CPF 336/339, FC Title VIII/IX & Legea 137/2026)** -/
 theorem gold_reg_dac_fc_legea137_d10_to_d14 :
     -- D10: DAC3 strictly after 2026-01-01 & determinesTaxResidence overrides WHT exclusion
-    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 1, by decide⟩ (some 2000000) false false = .value .inapplicable ∧
-    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 31, by decide⟩ none true true =
+    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 1⟩ (some 2000000) false false = .value .inapplicable ∧
+    evalDac3IndividualRuling291_sup1 ⟨2026, 1, 31⟩ none true true =
       .value (.promptlyBy (ymd 2026 9 30)) ∧
     -- D11: DAC6 intermediary firstStep = [d, d+29] vs taxpayer = [d+1, d+30]
     evalDac6Window291_sup4 .intermediary none none (some (ymd 2026 6 1)) =
@@ -2611,16 +2611,16 @@ theorem gold_reg_dac_fc_legea137_d10_to_d14 :
       .value (ymd 2026 6 2, ymd 2026 7 1) ∧
     -- D12: CPF 336(3) PF-only, 336(2)(s) blockAccess, 339(1) 5-year bar, 339(4) double-max carve-out
     evalCpfFine336 .art336_3_pfIncomeOrD212Late .largePJ (ymd 2026 6 1) = .blocked (.conflict 336 336) ∧
-    cpfContraventionImpositionLimit339 ⟨2026, 1, 1, by decide⟩ = ymd 2031 1 1 ∧
+    cpfContraventionImpositionLimit339 ⟨2026, 1, 1⟩ = ymd 2031 1 1 ∧
     aggregateCpfFinesArt339
       [(.tComma_crsLateOrWrong 50, 250000), (.kk_ll_oo_dac8CryptoReport, 150000),
        (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000)]
       .largePJ (ymd 2026 1 1) = .value 410000 ∧
     -- Minor 4 + D13: FC Art. 412(5)-(6) timely 4m proof valid under unawareGuarantor; Art. 413 sparkling > totalWine rejected; Art. 450 localPolice only lit. k
-    evalSuspensiveIrregArt412 ⟨2026, 1, 10, by decide⟩ 1
-      (.unawareGuarantor ⟨2026, 3, 1, by decide⟩ (some (ymd 2026 2 1, .completion))) false none = .value none ∧
-    evalSuspensiveIrregArt412 ⟨2026, 1, 10, by decide⟩ 1
-      (.unawareGuarantor ⟨2026, 6, 1, by decide⟩ (some (ymd 2026 6 20, .completion))) false none = .value none ∧
+    evalSuspensiveIrregArt412 ⟨2026, 1, 10⟩ 1
+      (.unawareGuarantor ⟨2026, 3, 1⟩ (some (ymd 2026 2 1, .completion))) false none = .value none ∧
+    evalSuspensiveIrregArt412 ⟨2026, 1, 10⟩ 1
+      (.unawareGuarantor ⟨2026, 6, 1⟩ (some (ymd 2026 6 20, .completion))) false none = .value none ∧
     evalPersonalExciseArt413 ⟨0, 0, 0, 0, 0, 0, 50000, 60000, 0⟩
       true true false false (some true) (some true) = .blocked (.conflict 413 413) ∧
     canAssessExciseArt450 .localPolice (.inr .k) = true ∧
@@ -2666,25 +2666,25 @@ theorem gold_reg_batchD_d15_to_d18 :
     evalOmfp1802Classification ⟨10000000, 20000000, 20⟩ ⟨30000000, 60000000, 60⟩ .micro false false =
       .value { size := .small, auditTriggeredByThresholds := false, requiresStatutoryAudit := false } ∧
     evalOmfp1802Consolidation true none ⟨130000000, 260000000, 300⟩ = .value true ∧
-    evalAccountingDeadline36 roWorkCal2025_2032 ⟨2025, 12, 31, by decide⟩ (.annual true false) =
+    evalAccountingDeadline36 roWorkCal2025_2032 ⟨2025, 12, 31⟩ (.annual true false) =
       .value (ymd 2026 6 2) ∧
     -- Minor 3 + D18: Legea 448/2006 fractional shortfall blocked (HG 268/2007 outside corpus), whole integer positions exact!
-    evalDisabilityQuotaArt78 ⟨2026, 1, 1, by decide⟩ ⟨52, 5, 1, false, false, 4000⟩ .optionA_fullBudget =
+    evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩ ⟨52, 5, 1, false, false, 4000⟩ .optionA_fullBudget =
       .blocked (.unresolvedRef 2682007) ∧
-    evalDisabilityQuotaArt78 ⟨2026, 1, 1, by decide⟩ ⟨52, 5, 2, false, false, 4000⟩ .optionA_fullBudget =
+    evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩ ⟨52, 5, 2, false, false, 4000⟩ .optionA_fullBudget =
       .value { covered := true, quotaRequired := 47 / 25, unfilledPositions := 0,
                monthlyBudgetDueLei := 0, creditedProtectedPurchasesLei := 0,
                annualReportDueDay := some (ymd 2027 1 31), exclusivePublicRecruitment := false } ∧
-    evalDisabilityQuotaArt78 ⟨2026, 1, 1, by decide⟩ ⟨105, 5, 1, false, false, 4050⟩ .optionA_fullBudget =
+    evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩ ⟨105, 5, 1, false, false, 4050⟩ .optionA_fullBudget =
       .value { covered := true, quotaRequired := 4, unfilledPositions := 3,
                monthlyBudgetDueLei := 12150, creditedProtectedPurchasesLei := 0,
                annualReportDueDay := some (ymd 2027 1 31), exclusivePublicRecruitment := false } ∧
     -- B1 + D18: OUG 7/2026 2026-03-27 gate; OG 2 Art. 13(3); OG 2 Art. 28 & Art. 31 15 clear days + roll (Fri 2026-03-20 -> Sun 04-05 -> Mon 2026-04-06)
     evalOg2FineLimitsArt8 (ymd 2026 3 26) .localCouncilDecision = .blocked (.missing [.historicalText 8 2]) ∧
     evalOg2FineLimitsArt8 (ymd 2026 3 27) .localCouncilDecision = .value { minLei := 25, maxLei := 5000 } ∧
-    evalOg2ImpositionLimit13 (.single ⟨2026, 1, 31, by decide⟩)
+    evalOg2ImpositionLimit13 (.single ⟨2026, 1, 31⟩)
       (some { referredDay := ymd 2026 2 1, returnedDay := ymd 2026 2 11,
-              actOrFindingAnchor := ⟨2026, 1, 31, by decide⟩ }) none =
+              actOrFindingAnchor := ⟨2026, 1, 31⟩ }) none =
       .value (some (ymd 2026 8 10)) ∧
     evalOg2EarlyPayment28 roWorkCal2025_2032 .cpf { minLei := 1000, maxLei := 5000 } 5000 (ymd 2026 4 1) (ymd 2026 4 10) =
       .value none ∧

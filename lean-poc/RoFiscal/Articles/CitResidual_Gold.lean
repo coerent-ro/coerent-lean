@@ -334,12 +334,12 @@ def vAll : List (Verdict Bool) → Verdict Bool
 /-- Exact uninterrupted 1-year holding period test (`Arts. 23, 24, 43`): validates both dates first,
     then bounds leap-day `29 Feb` ambiguity strictly to the 1-day seam (`28 Feb` vs `1 Mar`), so
     dates unambiguously past `1 Mar` return `.value true` and dates before `28 Feb` return `.value false`. -/
-def heldOneYear (acquired ref : CDate) : Verdict Bool :=
-  if !acquired.valid || !ref.valid then .blocked (.conflict 2300 0)
+def heldOneYear (acquired ref : Core.Date) : Verdict Bool :=
+  if !(CDate.valid) acquired || !(CDate.valid) ref then .blocked (.conflict 2300 0)
   else
-    let bounds := acquired.addYearsBounds 1
-    if bounds.2.day ≤ ref.day then .value true
-    else if ref.day < bounds.1.day then .value false
+    let bounds := CDate.addYearsBounds acquired 1
+    if bounds.2.serial ≤ ref.serial then .value true
+    else if ref.serial < bounds.1.serial then .value false
     else .blocked (.disputed 2301)
 
 /-!
@@ -351,7 +351,7 @@ inductive ExcludedUseArt8 where
   | storageOrDisplayFacility                  -- lit. a)
   | stockForStorageOrDisplay                  -- lit. b)
   | stockForProcessingByOther                 -- lit. c)
-  | fairSale (fairEnd sale : CDate)           -- lit. d): sold <= 1 month after fair end
+  | fairSale (fairEnd sale : Core.Date)           -- lit. d): sold <= 1 month after fair end
   | purchasingOrInformation                   -- lit. e)
   | preparatoryOrAuxiliary                    -- lit. f)
 deriving DecidableEq, Repr
@@ -360,11 +360,11 @@ deriving DecidableEq, Repr
     dupa incheierea targului sau a expozitiei"`, validating dates and bounding month-end ambiguity. -/
 def ExcludedUseArt8.applies : ExcludedUseArt8 → Verdict Bool
   | .fairSale fairEnd sale =>
-      if !fairEnd.valid || !sale.valid then .blocked (.conflict 800 400)
+      if !(CDate.valid) fairEnd || !(CDate.valid) sale then .blocked (.conflict 800 400)
       else
-        let bounds := fairEnd.addMonthsBounds 1
-        if sale.day ≤ bounds.1.day then .value true
-        else if bounds.2.day < sale.day then .value false
+        let bounds := CDate.addMonthsBounds fairEnd 1
+        if sale.serial ≤ bounds.1.serial then .value true
+        else if bounds.2.serial < sale.serial then .value false
         else .blocked (.disputed 80401)
   | _ => .value true
 
@@ -394,14 +394,14 @@ def profitTaxCoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earlie
 def evalConstructionPE (c : ConstructionProject) : Verdict Bool :=
   if c.excludedByArt8_4 then .value false
   else if !c.main.ok || c.linked.any (fun s => !s.ok) then .blocked (.conflict 800 300)
-  else if c.linked.any (fun s => decide (s.first.day < c.main.first.day)) then .blocked (.conflict 800 300)
+  else if c.linked.any (fun s => decide (s.first.serial < c.main.first.serial)) then .blocked (.conflict 800 300)
   else
     let allSpans := c.main :: c.linked
     if art8AnySpanPair art8SpanDuplicate allSpans then .blocked (.conflict 800 300)
     else if art8AnySpanPair art8SpanOverlaps allSpans then .blocked (.disputed 80301)
     else
       let extra : Int := (c.linked.map DateSpan.days).foldl (· + ·) 0
-      let effEnd : Int := c.main.last.day + extra
+      let effEnd : Int := c.main.last.serial + extra
       match compareArt8SixMonthBoundary c.main.first effEnd with
       | .exceedsSixMonths => .value true
       | .belowSixMonths => .value false
@@ -410,19 +410,19 @@ def evalConstructionPE (c : ConstructionProject) : Verdict Bool :=
 /-- Evaluate `Art. 8(3),(4),(8)` construction-site PE as of `evalDate` using elapsed spans only (**U20**):
     checks invalid dates, pre-base links, and duplicate spans first, then not-yet-started (`evalDate < main.first`),
     then overlaps on nonempty elapsed spans only, and shares `compareArt8SixMonthBoundary` with `Art8_Gold`. -/
-def evalConstructionPEAsOf (evalDate : CDate) (c : ConstructionProject) : Verdict Bool :=
-  if evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
-  else if !evalDate.valid then .blocked (.conflict 800 300)
+def evalConstructionPEAsOf (evalDate : Core.Date) (c : ConstructionProject) : Verdict Bool :=
+  if evalDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !(CDate.valid) evalDate then .blocked (.conflict 800 300)
   else if c.excludedByArt8_4 then .value false
   else if !c.main.ok || c.linked.any (fun s => !s.ok) then .blocked (.conflict 800 300)
-  else if c.linked.any (fun s => decide (s.first.day < c.main.first.day)) then .blocked (.conflict 800 300)
+  else if c.linked.any (fun s => decide (s.first.serial < c.main.first.serial)) then .blocked (.conflict 800 300)
   else
     let allSpans := c.main :: c.linked
     if art8AnySpanPair art8SpanDuplicate allSpans then .blocked (.conflict 800 300)
-    else if evalDate.day < c.main.first.day then .value false
+    else if evalDate.serial < c.main.first.serial then .value false
     else if anyElapsedSpanOverlap evalDate allSpans then .blocked (.disputed 80301)
     else
-      let effMainLast : Int := minInt c.main.last.day evalDate.day
+      let effMainLast : Int := minInt c.main.last.serial evalDate.serial
       let extra : Int := (c.linked.map (fun s => s.elapsedDaysAsOf evalDate)).foldl (· + ·) 0
       let effEnd : Int := effMainLast + extra
       match compareArt8SixMonthBoundary c.main.first effEnd with
@@ -485,8 +485,8 @@ def evalAgentIndependent (a : PeAgentFacts) : Verdict Bool :=
     - Strictly before `2027-01-01`: requires `concludesContracts` AND `inNameOfNonResident` AND `!limitedToArt8_4`.
     - On/after `2027-01-01`: includes full Romanian negotiation signed abroad (`negotiatesAllElementsInRoSignedAbroad`)
       in `"incheie contracte"`, plus `principalRoleRoutineNoMod`, for scopes `(i)-(iii)`. -/
-def agentLitAMet (evalDate : CDate) (a : PeAgentFacts) : Bool :=
-  if legea213EffDate.day ≤ evalDate.day then
+def agentLitAMet (evalDate : Core.Date) (a : PeAgentFacts) : Bool :=
+  if legea213EffDate.serial ≤ evalDate.serial then
     (a.concludesContracts || a.negotiatesAllElementsInRoSignedAbroad || a.principalRoleRoutineNoMod) &&
       (a.contractScope != .none) && !a.limitedToArt8_4
   else
@@ -504,9 +504,9 @@ inductive PeOutcome where
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 8(5)-(6)` dependent-agent PE, validating `evalDate` before applying the 2027 gate (**U8**). -/
-def evalAgentPE (evalDate : CDate) (a : PeAgentFacts) : Verdict PeOutcome :=
-  if evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
-  else if !evalDate.valid then .blocked (.conflict 800 500)
+def evalAgentPE (evalDate : Core.Date) (a : PeAgentFacts) : Verdict PeOutcome :=
+  if evalDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !(CDate.valid) evalDate then .blocked (.conflict 800 500)
   else if !a.actsInRomaniaForNonresident then .value .noPe
   else
     let litA := agentLitAMet evalDate a
@@ -516,13 +516,13 @@ def evalAgentPE (evalDate : CDate) (a : PeAgentFacts) : Verdict PeOutcome :=
         if ind then .value .noPe
         else if a.stockDeliveriesInRomania then .value .dependentAgentStockDeliveryPe
         else if a.concludesContracts ||
-            (decide (legea213EffDate.day ≤ evalDate.day) && a.negotiatesAllElementsInRoSignedAbroad) then
+            (decide (legea213EffDate.serial ≤ evalDate.serial) && a.negotiatesAllElementsInRoSignedAbroad) then
           .value .dependentAgentAuthorityPe
         else .value .dependentAgentPrincipalRolePe2027
 
 /-- Full input for `Art. 8(1)-(9)` Permanent Establishment evaluation. -/
 structure PeInput where
-  evalDate : CDate
+  evalDate : Core.Date
   isIndividual : Bool                   -- Art. 8(9): fixed base equivalence
   fixedPlace : FixedPlaceMode
   construction : Option ConstructionProject
@@ -541,8 +541,8 @@ def isConflictVerdict {α : Type} : Verdict α → Bool
     - An independently conclusive construction-site or dependent-agent PE is never masked by an
       unresolved fixed-place combination! -/
 def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
-  if inp.evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
-  else if !inp.evalDate.valid then .blocked (.conflict 800 100)
+  if inp.evalDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !(CDate.valid) inp.evalDate then .blocked (.conflict 800 100)
   else
     let fpV : Verdict Bool := evalFixedPlacePE inp.fixedPlace
     let siteV : Verdict Bool :=
@@ -594,7 +594,7 @@ structure PoemResidenceInput where
   dualResidentUnderDtt : Option Bool
   dttTieBreakToRomania : Option Bool
   anafNotifiedResident : Option Bool
-  notificationDate : Option CDate
+  notificationDate : Option Core.Date
   artificialArrangementFlag : Bool     -- Art. 8^1(7)
   txnId : Nat
 deriving DecidableEq, Repr
@@ -614,7 +614,7 @@ deriving DecidableEq, Repr
     - Starts the 30-day registration clock ONLY upon affirmative Romanian ANAF notice (`some true`) and its date. -/
 def resolvePoemCore (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
   match inp.notificationDate with
-  | some d => if !d.valid then .blocked (.conflict 801 400) else
+  | some d => if !(CDate.valid) d then .blocked (.conflict 801 400) else
       Core.Verdict.bind (needCode 801 100 inp.dualResidentUnderDtt) fun dual =>
         if dual then
           Core.Verdict.bind (needCode 801 100 inp.dttTieBreakToRomania) fun dttRo =>
@@ -638,7 +638,7 @@ def resolvePoemCore (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
                   .value
                     { residentInRomania := true
                       subjectToTitleIICit := true
-                      registrationDeadline := some (d.day + 30)
+                      registrationDeadline := some (d.serial + 30)
                       shareholderChangeNoticeDays := 45
                       minResidencyFiscalYears := 1 }
         else
@@ -646,7 +646,7 @@ def resolvePoemCore (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
             .value
               { residentInRomania := isRo
                 subjectToTitleIICit := isRo
-                registrationDeadline := if isRo then some (d.day + 30) else none
+                registrationDeadline := if isRo then some (d.serial + 30) else none
                 shareholderChangeNoticeDays := 45
                 minResidencyFiscalYears := 1 }
   | none =>
@@ -850,39 +850,39 @@ def evalNonprofitArt15 (inp : NonprofitInput) : Verdict NonprofitResult :=
                 citDue := citOrd + citSpec }
 
 /-- `Art. 16(4)(b)` liquidation taxable-period end: earlier of liquidation close and FS filing. -/
-def liquidationTaxPeriodEnd (closed filed : CDate) : CDate :=
-  if closed.day ≤ filed.day then closed else filed
+def liquidationTaxPeriodEnd (closed filed : Core.Date) : Core.Date :=
+  if closed.serial ≤ filed.serial then closed else filed
 
 /-- `Art. 16(5)`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`, and `Codul muncii Art. 139(1)`:
-    15 clear days (`startOrReg.day + 16`) rolled forward to the next working day on weekends or
+    15 clear days (`startOrReg.serial + 16`) rolled forward to the next working day on weekends or
     Romanian public holidays (`roHolidays2025_2032`). Aligned with `Art16_Gold.evalArt16ModifiedFyOption`. -/
-def modifiedFYOptionDeadline (startOrReg : CDate) : Verdict Day :=
-  if !startOrReg.valid then .blocked (.conflict 1600 500)
-  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (startOrReg.day + 16) RoFiscal.L3.CPFBridge.roHolidays2025_2032
+def modifiedFYOptionDeadline (startOrReg : Core.Date) : Verdict Day :=
+  if !(CDate.valid) startOrReg then .blocked (.conflict 1600 500)
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (startOrReg.serial + 16) RoFiscal.L3.CPFBridge.roHolidays2025_2032
 
 /-- `Art. 16(5^1)(a)` reversion to calendar year: annual return due `25 March` of the following year. -/
-def revertToCalendarReturnDue (lastModEndYear : Nat) : CDate := ⟨lastModEndYear + 1, 3, 25⟩
+def revertToCalendarReturnDue (lastModEndYear : Nat) : Core.Date := ⟨(lastModEndYear + 1 : Nat), 3, 25⟩
 
 /-- `Art. 16(5^1)` second sentence `lit. a)`, `CPF Art. 75`, `CPC Art. 181(2)`, and `Codul muncii Art. 139(1)`:
     25th of the 3rd month from `wouldHaveClosed`, rolled forward to the next working day when landing
     on a weekend or Romanian public holiday (`roHolidays2025_2032`). Aligned with `Art16_Gold.evalArt16ModifiedFyChange`. -/
-def revertToCalendarNoticeDue (wouldHaveClosed : CDate) : Verdict Day :=
-  if !wouldHaveClosed.valid then .blocked (.conflict 1600 501)
+def revertToCalendarNoticeDue (wouldHaveClosed : Core.Date) : Verdict Day :=
+  if !(CDate.valid) wouldHaveClosed then .blocked (.conflict 1600 501)
   else
-    let raw := (CDate.dayOfMonthAfter wouldHaveClosed.y wouldHaveClosed.m 3 25).day
+    let raw := (CDate.dayOfMonthAfter wouldHaveClosed.year wouldHaveClosed.month 3 25).serial
     RoFiscal.L3.CPFBridge.nextWorkingDayVerdict raw RoFiscal.L3.CPFBridge.roHolidays2025_2032
 
 /-- `Art. 16(5^2)` modified-FY taxpayer entering micro: return due `25 March` of next year. -/
-def preMicroReturnDueDate (calYear : Nat) : CDate := ⟨calYear + 1, 3, 25⟩
+def preMicroReturnDueDate (calYear : Nat) : Core.Date := ⟨(calYear + 1 : Nat), 3, 25⟩
 
 /-- `Art. 16(7)` modified fiscal-year 5-year prescription window (**D6**, **U8**):
     validates `fyLastDay`, starts on the 1st of the month FOLLOWING the month in which 6 months
     from FY close complete (`month + 7, day 1`), and runs for 5 years `[start, start + 5 years)`. -/
-def modifiedFYPrescriptionWindow (fyLastDay : CDate) : Verdict (CDate × CDate) :=
-  if !fyLastDay.valid then .blocked (.conflict 1600 700)
+def modifiedFYPrescriptionWindow (fyLastDay : Core.Date) : Verdict (Core.Date × Core.Date) :=
+  if !(CDate.valid) fyLastDay then .blocked (.conflict 1600 700)
   else
-    let start := CDate.dayOfMonthAfter fyLastDay.y fyLastDay.m 7 1
-    match start.addYearsExactOpt 5 with
+    let start := CDate.dayOfMonthAfter fyLastDay.year fyLastDay.month 7 1
+    match CDate.addYearsExactOpt start 5 with
     | some stop => .value (start, stop)
     | none => .blocked (.disputed 160701)
 
@@ -1032,10 +1032,10 @@ def evalRdProject (fyStartYear : Nat) (choice : RdChoice) (p : RdProjectFacts)
   evalRdAnnualPortfolio fyStartYear choice [p] [] target
 
 /-- `Art. 20^1(5)-(7)` 4-year special limitation window `[nextFyFirstDay, +4 years)` (**U8**). -/
-def rdCreditPrescriptionWindow (nextFyFirstDay : CDate) : Verdict (CDate × CDate) :=
-  if !nextFyFirstDay.valid then .blocked (.conflict 2001 700)
+def rdCreditPrescriptionWindow (nextFyFirstDay : Core.Date) : Verdict (Core.Date × Core.Date) :=
+  if !(CDate.valid) nextFyFirstDay then .blocked (.conflict 2001 700)
   else
-    match nextFyFirstDay.addYearsExactOpt 4 with
+    match CDate.addYearsExactOpt nextFyFirstDay 4 with
     | some stop => .value (nextFyFirstDay, stop)
     | none => .blocked (.disputed 200107)
 
@@ -1079,32 +1079,32 @@ def evalArt21Ifrs : IfrsItem → Verdict Art21IfrsTreatment
 
 /-- `Art. 22^1` 10-year CIT exemption for exclusive innovation/R&D taxpayers (**U3**, **U8**):
     validates all dates and checks BOTH ends of `[activityStart, activityStart + 10 years)`. -/
-def evalArt22_sup1_Innovation (activityStart fyFirst fyLast : CDate) (exclusive stateAidOk : Option Bool) :
+def evalArt22_sup1_Innovation (activityStart fyFirst fyLast : Core.Date) (exclusive stateAidOk : Option Bool) :
     Verdict Bool :=
-  if !activityStart.valid || !fyFirst.valid || !fyLast.valid || fyLast.day < fyFirst.day then
+  if !(CDate.valid) activityStart || !(CDate.valid) fyFirst || !(CDate.valid) fyLast || fyLast.serial < fyFirst.serial then
     .blocked (.conflict 2201 0)
   else
     match exclusive, stateAidOk with
     | some false, _ | _, some false => .value false
     | none, _ | _, none => .blocked (.missing [.historicalText 2201 0])
     | some true, some true =>
-        if fyLast.day < activityStart.day then .value false
-        else if fyFirst.day < activityStart.day then .blocked (.disputed 2201)
+        if fyLast.serial < activityStart.serial then .value false
+        else if fyFirst.serial < activityStart.serial then .blocked (.disputed 2201)
         else
-          let tenth := activityStart.addYearsBounds 10
-          if fyLast.day < tenth.1.day then .value true
-          else if tenth.2.day ≤ fyFirst.day then .value false
+          let tenth := CDate.addYearsBounds activityStart 10
+          if fyLast.serial < tenth.1.serial then .value true
+          else if tenth.2.serial ≤ fyFirst.serial then .value false
           else .blocked (.disputed 2201)
 
 /-- Participation holding (`pct` in percent, e.g. `10` = 10%, held uninterrupted since `acquired`). -/
 structure ParticipationHolding where
   pct : Rat
-  acquired : CDate
+  acquired : Core.Date
 deriving DecidableEq, Repr
 
 /-- `Art. 23` / `24` / `43` `≥ 10%` for `≥ 1` uninterrupted year test at `ref` (validates dates first, **U8**). -/
-def evalHoldingTest (h : ParticipationHolding) (ref : CDate) : Verdict Bool :=
-  if !h.acquired.valid || !ref.valid then .blocked (.conflict 2300 0)
+def evalHoldingTest (h : ParticipationHolding) (ref : Core.Date) : Verdict Bool :=
+  if !(CDate.valid) h.acquired || !(CDate.valid) ref then .blocked (.conflict 2300 0)
   else if h.pct < 10 then .value false
   else heldOneYear h.acquired ref
 
@@ -1125,7 +1125,7 @@ deriving DecidableEq, Repr
     and `lit. i)` Romanian-issuer disposal scoping (**D8**, **U9**). -/
 inductive Art23IncomeCategory where
   | dividendFromRomanian                                            -- lit. a)
-  | dividendFromThirdState (payerPaysCit hasDtt : Bool) (h : ParticipationHolding) (registered : CDate) -- lit. b)
+  | dividendFromThirdState (payerPaysCit hasDtt : Bool) (h : ParticipationHolding) (registered : Core.Date) -- lit. b)
   | bonusShares (isDisposed : Bool) (art23ijMet : Bool)             -- lit. c) (D8!)
   | reversalOfNonDeducted                                           -- lit. d)
   | deferredTaxIncomeIfrs                                           -- lit. e)
@@ -1133,8 +1133,8 @@ inductive Art23IncomeCategory where
   | revaluationOffsettingDecrease                                   -- lit. g)
   | treatyExemptIncome                                              -- lit. h)
   | shareParticipationArt23i (eventKind : Art23iEventKind) (issuer : Art23iIssuer)
-      (h : ParticipationHolding) (eventDate : CDate) (sellerNonDttForeign : Bool) -- lit. i) (U9!)
-  | liquidationProceeds (issuerRoOrDtt : Bool) (h : ParticipationHolding) (liquidationStart : CDate) -- lit. j)
+      (h : ParticipationHolding) (eventDate : Core.Date) (sellerNonDttForeign : Bool) -- lit. i) (U9!)
+  | liquidationProceeds (issuerRoOrDtt : Bool) (h : ParticipationHolding) (liquidationStart : Core.Date) -- lit. j)
   | wasteManagementFunding                                          -- lit. k)
   | restitutionTitles                                               -- lit. l)
   | echrCompensation                                                -- lit. m)
@@ -1150,13 +1150,13 @@ deriving DecidableEq, Repr
       by a `sellerNonDttForeign` (NOT foreign DTT-state issuers and NOT valuation/revaluation!). -/
 def evalArt23NonTaxable : Art23IncomeCategory → Verdict Bool
   | .dividendFromThirdState paysCit hasDtt h reg =>
-      if !h.acquired.valid || !reg.valid then .blocked (.conflict 2300 0)
+      if !(CDate.valid) h.acquired || !(CDate.valid) reg then .blocked (.conflict 2300 0)
       else if !paysCit || !hasDtt then .value false
       else evalHoldingTest h reg
   | .bonusShares isDisposed ijMet => .value (!isDisposed || ijMet)
   | .fairValueInvestmentPropertyOrBio realized => .value (!realized)
   | .shareParticipationArt23i evKind issuer h ev sellerNonDtt =>
-      if !h.acquired.valid || !ev.valid then .blocked (.conflict 2300 0)
+      if !(CDate.valid) h.acquired || !(CDate.valid) ev then .blocked (.conflict 2300 0)
       else match issuer with
         | .foreignWithoutDtt => .value false
         | .romanianLegalPerson =>
@@ -1164,7 +1164,7 @@ def evalArt23NonTaxable : Art23IncomeCategory → Verdict Bool
             else evalHoldingTest h ev
         | .foreignWithDtt => evalHoldingTest h ev
   | .liquidationProceeds issuerOk h start =>
-      if !h.acquired.valid || !start.valid then .blocked (.conflict 2300 0)
+      if !(CDate.valid) h.acquired || !(CDate.valid) start then .blocked (.conflict 2300 0)
       else if !issuerOk then .value false
       else evalHoldingTest h start
   | .foreignPeIncome exMethod => .value exMethod
@@ -1172,17 +1172,17 @@ def evalArt23NonTaxable : Art23IncomeCategory → Verdict Bool
 
 /-- `Art. 24` EU Parent-Subsidiary Directive input (**U10**, **W02**, **X01**):
     carries explicit fiscal-period boundaries `[originalTaxedFyFirst, originalTaxedFyLast]` and optional
-    `oneYearCompletionFy : Option (CDate × CDate)` so calendar, modified, and multi-year collapsed
+    `oneYearCompletionFy : Option (Core.Date × Core.Date)` so calendar, modified, and multi-year collapsed
     liquidation periods (`Art. 16(6)`) validate the exact `Art. 24(2)` 1-year anniversary against full
     fiscal-period dates (preserving leap-day `.disputed 2301` uncertainty when bounds straddle a boundary). -/
 structure ParentSubsidiaryInput where
   recipientQualifies : Option Bool
   subsidiaryQualifies : Option Bool
   holding : ParticipationHolding
-  registered : CDate
-  originalTaxedFyFirst : CDate             -- Art. 24(2) + Art. 16(6): first day of FY in which dividend is recognized
-  originalTaxedFyLast : CDate              -- Art. 24(2) + Art. 16(6): last day of FY (supports multi-year liquidation)
-  oneYearCompletionFy : Option (CDate × CDate) -- Art. 24(2): explicit (first, last) of FY in which 1-year holding completes
+  registered : Core.Date
+  originalTaxedFyFirst : Core.Date             -- Art. 24(2) + Art. 16(6): first day of FY in which dividend is recognized
+  originalTaxedFyLast : Core.Date              -- Art. 24(2) + Art. 16(6): last day of FY (supports multi-year liquidation)
+  oneYearCompletionFy : Option (Core.Date × Core.Date) -- Art. 24(2): explicit (first, last) of FY in which 1-year holding completes
   liquidationDistribution : Option Bool    -- Art. 24(3)
   deductibleAtSubsidiary : Option Bool     -- Art. 24(4)
   nonGenuineArrangementFlag : Bool         -- Art. 24(6) GAAR
@@ -1207,12 +1207,12 @@ deriving DecidableEq, Repr
     - Distinguishes `Art. 24(3)` liquidation non-applicability (`noArt24Relief true`, routed to
       `Art. 23(j)`) from non-qualifying dividends (`noArt24Relief false`). -/
 def evalArt24ParentSub (inp : ParentSubsidiaryInput) : Verdict ParentSubOutcome :=
-  if !inp.holding.acquired.valid || !inp.registered.valid ||
-      !inp.originalTaxedFyFirst.valid || !inp.originalTaxedFyLast.valid ||
-      inp.originalTaxedFyLast.day < inp.originalTaxedFyFirst.day ||
-      inp.registered.day < inp.holding.acquired.day ||
-      inp.registered.day < inp.originalTaxedFyFirst.day ||
-      inp.originalTaxedFyLast.day < inp.registered.day then
+  if !(CDate.valid) inp.holding.acquired || !(CDate.valid) inp.registered ||
+      !(CDate.valid) inp.originalTaxedFyFirst || !(CDate.valid) inp.originalTaxedFyLast ||
+      inp.originalTaxedFyLast.serial < inp.originalTaxedFyFirst.serial ||
+      inp.registered.serial < inp.holding.acquired.serial ||
+      inp.registered.serial < inp.originalTaxedFyFirst.serial ||
+      inp.originalTaxedFyLast.serial < inp.registered.serial then
     .blocked (.conflict 2400 100)
   else if inp.liquidationDistribution == some true then .value (.noArt24Relief true)
   else if inp.deductibleAtSubsidiary == some true then .value (.noArt24Relief false)
@@ -1228,27 +1228,27 @@ def evalArt24ParentSub (inp : ParentSubsidiaryInput) : Verdict ParentSubOutcome 
     | _, _, _, none => .blocked (.missing [.historicalText 2400 500])
     | some false, some false, some true, some true =>
         Core.Verdict.bind (heldOneYear inp.holding.acquired inp.registered) fun held =>
-          let origStart := inp.originalTaxedFyFirst.y
+          let origStart := inp.originalTaxedFyFirst.year.toNat
           let baseV : Verdict ParentSubOutcome :=
             if held then .value .exemptImmediate
             else match inp.oneYearCompletionFy with
               | none => .value (.noArt24Relief false)
               | some (compFirst, compLast) =>
                   let validCompDates : Bool :=
-                    compFirst.valid && compLast.valid && decide (compFirst.day ≤ compLast.day)
+                    CDate.valid compFirst && CDate.valid compLast && decide (compFirst.serial ≤ compLast.serial)
                   let consistentWithOrig : Bool :=
                     (compFirst == inp.originalTaxedFyFirst && compLast == inp.originalTaxedFyLast) ||
-                    decide (inp.originalTaxedFyLast.day < compFirst.day)
+                    decide (inp.originalTaxedFyLast.serial < compFirst.serial)
                   if !validCompDates || !consistentWithOrig then
                     .blocked (.conflict 2400 100)
                   else
-                    let (loAnniv, hiAnniv) := inp.holding.acquired.addYearsBounds 1
-                    if hiAnniv.day < compFirst.day || compLast.day < loAnniv.day then
+                    let (loAnniv, hiAnniv) := CDate.addYearsBounds inp.holding.acquired 1
+                    if hiAnniv.serial < compFirst.serial || compLast.serial < loAnniv.serial then
                       .blocked (.conflict 2400 100)
-                    else if loAnniv.day < compFirst.day || compLast.day < hiAnniv.day then
+                    else if loAnniv.serial < compFirst.serial || compLast.serial < hiAnniv.serial then
                       .blocked (.disputed 2301)
                     else
-                      .value (.taxedThenRetroExempt origStart compFirst.y)
+                      .value (.taxedThenRetroExempt origStart compFirst.year.toNat)
           Core.Verdict.bind baseV fun base =>
             if inp.nonGenuineArrangementFlag then
               .ask (.artificialTransaction inp.txnId) (.value (.noArt24Relief false)) (.value base)
@@ -1310,12 +1310,12 @@ theorem art25_market_exception_iff (f : ShareholderFacts) :
 
 /-- `Art. 45(5)` earliest possible effective date of `Art. 29(4)-(5)` IFRS leasing rules
     (Law 296/2020 3-day publication rule / consolidation metadata: `2020-12-24`). -/
-def art45_5_LeasingEffDate : CDate := ⟨2020, 12, 24⟩
+def art45_5_LeasingEffDate : Core.Date := ⟨2020, 12, 24⟩
 
 /-- `Art. 45(5)` unanimous effective date of `Art. 29(4)-(5)` IFRS leasing rules (`2021-01-01`).
     Contracts concluded during `2020-12-24 .. 2020-12-31` fall inside the open statutory question
     on unpinned `Legea nr. 296/2020 Art. VII` and return `.blocked (.disputed 4505)`. -/
-def art45_5_LeasingUnanimousDate : CDate := ⟨2021, 1, 1⟩
+def art45_5_LeasingUnanimousDate : Core.Date := ⟨2021, 1, 1⟩
 
 /-- `Art. 29` lease kind (**U11**): gates `Art. 29(4)-(5)` on contract date (`Art. 45(5)`),
     qualifying `Art. 22(1)` underlying asset (`Art. 29(4)(d)`), and explicit IFRS 16 non-recognition
@@ -1323,9 +1323,9 @@ def art45_5_LeasingUnanimousDate : CDate := ⟨2021, 1, 1⟩
 inductive CitLeaseKind where
   | financialNonIfrs (underlyingQualifiesArt22_1 : Bool)
   | operatingNonIfrs
-  | ifrsTransferOrPurchaseOption (contractDate : CDate) (underlyingQualifiesArt22_1 : Bool)
-  | ifrsNonTransfer (contractDate : CDate) (amortOverLeaseTerm art28_4_NotC : Bool)
-  | ifrsShortTermOrLowValue (contractDate : CDate) (electedNonRecognition : Bool)
+  | ifrsTransferOrPurchaseOption (contractDate : Core.Date) (underlyingQualifiesArt22_1 : Bool)
+  | ifrsNonTransfer (contractDate : Core.Date) (amortOverLeaseTerm art28_4_NotC : Bool)
+  | ifrsShortTermOrLowValue (contractDate : Core.Date) (electedNonRecognition : Bool)
       (fallbackAmortOverLeaseTerm fallbackArt28_4_NotC : Bool)
 deriving DecidableEq, Repr
 
@@ -1345,20 +1345,20 @@ def evalLeasing : CitLeaseKind → Verdict LeaseTreatment
   | .financialNonIfrs q22 => .value (.lesseeOwnerArt28AndInterest q22)
   | .operatingNonIfrs => .value .lessorOwnerLesseeDeductsRent
   | .ifrsTransferOrPurchaseOption dt q22 =>
-      if !dt.valid then .blocked (.conflict 2900 400)
-      else if dt.day < art45_5_LeasingEffDate.day then .blocked (.outOfScope 4505)
-      else if dt.day < art45_5_LeasingUnanimousDate.day then .blocked (.disputed 4505)
+      if !(CDate.valid) dt then .blocked (.conflict 2900 400)
+      else if dt.serial < art45_5_LeasingEffDate.serial then .blocked (.outOfScope 4505)
+      else if dt.serial < art45_5_LeasingUnanimousDate.serial then .blocked (.disputed 4505)
       else .value (.ifrsRouOverUnderlyingArt28AndInterest q22)
   | .ifrsNonTransfer dt amort art28_4 =>
-      if !dt.valid then .blocked (.conflict 2900 400)
-      else if dt.day < art45_5_LeasingEffDate.day then .blocked (.outOfScope 4505)
-      else if dt.day < art45_5_LeasingUnanimousDate.day then .blocked (.disputed 4505)
+      if !(CDate.valid) dt then .blocked (.conflict 2900 400)
+      else if dt.serial < art45_5_LeasingEffDate.serial then .blocked (.outOfScope 4505)
+      else if dt.serial < art45_5_LeasingUnanimousDate.serial then .blocked (.disputed 4505)
       else if amort || art28_4 then .value .ifrsRouOverLeaseTermAndInterest
       else .value (.ifrsRouOverUnderlyingArt28AndInterest false)
   | .ifrsShortTermOrLowValue dt electedNonRec fbAmort fbArt28_4 =>
-      if !dt.valid then .blocked (.conflict 2900 500)
-      else if dt.day < art45_5_LeasingEffDate.day then .blocked (.outOfScope 4505)
-      else if dt.day < art45_5_LeasingUnanimousDate.day then .blocked (.disputed 4505)
+      if !(CDate.valid) dt then .blocked (.conflict 2900 500)
+      else if dt.serial < art45_5_LeasingEffDate.serial then .blocked (.outOfScope 4505)
+      else if dt.serial < art45_5_LeasingUnanimousDate.serial then .blocked (.disputed 4505)
       else if electedNonRec then .value .ifrsShortTermLowValueExpensed
       else if fbAmort || fbArt28_4 then .value .ifrsRouOverLeaseTermAndInterest
       else .value (.ifrsRouOverUnderlyingArt28AndInterest false)
@@ -1539,14 +1539,14 @@ deriving DecidableEq, Repr
     - Validates `paymentDate`;
     - Rejects `.payee _` with `isImportedMismatch = true` via `.conflict 4006 300` because
       `Art. 40^6(3)` denies a payer's financing payment, never a payee's receipt! -/
-def evalArt40_sup6_Dni (role : HybridDniRole) (amount : Rat) (paymentDate : CDate)
+def evalArt40_sup6_Dni (role : HybridDniRole) (amount : Rat) (paymentDate : Core.Date)
     (excluded4a bankLossAbsorbing isImportedMismatch otherStateAdjusted : Bool) :
     Verdict (Rat × Rat) :=
-  if paymentDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
-  else if !paymentDate.valid then .blocked (.conflict 4006 500)
+  if paymentDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !(CDate.valid) paymentDate then .blocked (.conflict 4006 500)
   else
     let amt := RatUtil.clampNonneg amount
-    let bankExcluded := bankLossAbsorbing && decide (paymentDate.day ≤ ymd 2022 12 31)
+    let bankExcluded := bankLossAbsorbing && decide (paymentDate.serial ≤ ymd 2022 12 31)
     if isImportedMismatch then
       match role with
       | .payee _ => .blocked (.conflict 4006 300)
@@ -1719,8 +1719,8 @@ def evalCitSystem (cls : Art41PayerClass) (optedAnnual secondMandatoryYear : Boo
           else .value .annualWithAnticipated
 
 /-- `Art. 41(3)` system-change notification deadline (`31 Jan` calendar / `+30 days` modified FY). -/
-def citSystemChangeNoticeDue (fyFirst : CDate) (modifiedFY : Bool) : Day :=
-  if modifiedFY then fyFirst.day + 30 else ymd (fyFirst.y : Int) 1 31
+def citSystemChangeNoticeDue (fyFirst : Core.Date) (modifiedFY : Bool) : Day :=
+  if modifiedFY then fyFirst.serial + 30 else ymd fyFirst.year 1 31
 
 /-- Input for `Art. 41(7),(8),(9),(10),(10^1),(11),(15)(b)` quarterly anticipated payment (**D11**, **B4**). -/
 structure PrepaymentInput where
@@ -1786,48 +1786,48 @@ def evalPrepayment (inp : PrepaymentInput) : Verdict Rat :=
     when a modified FY begins in the 2nd or 3rd month of a calendar quarter (e.g. `1 Feb` or `1 Mar`),
     the preceding 1- or 2-month stub is due on the **25th of the month following that calendar quarter**
     (e.g. `25 April` for a Jan stub, `25 January` next year for an Oct stub)! -/
-def firstModFyStubDue (modFyStart : CDate) : Verdict CDate :=
-  if !modFyStart.valid then .blocked (.conflict 4100 1500)
+def firstModFyStubDue (modFyStart : Core.Date) : Verdict Core.Date :=
+  if !(CDate.valid) modFyStart then .blocked (.conflict 4100 1500)
   else
-    let posInCalQ : Nat := (modFyStart.m - 1) % 3
+    let posInCalQ : Nat := (modFyStart.month - 1) % 3
     if posInCalQ == 0 then .blocked (.outOfScope 4115)
     else
-      let calQEndMonth : Nat := ((modFyStart.m - 1) / 3 + 1) * 3
-      .value (CDate.dayOfMonthAfter modFyStart.y calQEndMonth 1 25)
+      let calQEndMonth : Nat := ((modFyStart.month - 1) / 3 + 1) * 3
+      .value (CDate.dayOfMonthAfter modFyStart.year calQEndMonth 1 25)
 
 /-- `Art. 41(1),(7),(8),(10)` quarterly payment due date (**W03**):
     accepts the actual `Art41PaymentSystem` regime directly so `.annualWithAnticipated` schedules Q4 on the
     25th of the 12th month (`25 Dec` calendar / `25 Mar` for April start), while `.quarterlyActual` and
     `.annualWithAccountingProfitQ1ToQ3` return `none` for Q4 (Q1–Q3 only with annual finalization) and
     annual-only/final regimes return `none` for all quarters; validates `fyFirst`. -/
-def quarterPaymentDue (fyFirst : CDate) (q : Nat) (system : Art41PaymentSystem) : Option CDate :=
-  if !fyFirst.valid || q == 0 || 4 < q then none
+def quarterPaymentDue (fyFirst : Core.Date) (q : Nat) (system : Art41PaymentSystem) : Option Core.Date :=
+  if !(CDate.valid) fyFirst || q == 0 || 4 < q then none
   else match system with
     | .annualOnlyNoQuarterly | .liquidationSingleReturn | .dissolutionNoLiqFinal => none
     | .quarterlyActual | .annualWithAccountingProfitQ1ToQ3 =>
-        if q == 4 then none else some (CDate.dayOfMonthAfter fyFirst.y fyFirst.m (3 * q) 25)
+        if q == 4 then none else some (CDate.dayOfMonthAfter fyFirst.year fyFirst.month (3 * q) 25)
     | .annualWithAnticipated =>
-        if q == 4 then some (CDate.dayOfMonthAfter fyFirst.y fyFirst.m 11 25)
-        else some (CDate.dayOfMonthAfter fyFirst.y fyFirst.m (3 * q) 25)
+        if q == 4 then some (CDate.dayOfMonthAfter fyFirst.year fyFirst.month 11 25)
+        else some (CDate.dayOfMonthAfter fyFirst.year fyFirst.month (3 * q) 25)
 
 /-- `Art. 41(17^1)` separate quarterly exit-tax (`Art. 40^3`) declaration & payment deadline (**U19**):
     due on the **25th of the month following EVERY quarter (Q1–Q4)**, yielding **25 January** for calendar Q4! -/
-def exitTaxQuarterDue (fyFirst : CDate) (q : Nat) : Verdict CDate :=
-  if !fyFirst.valid || q == 0 || 4 < q then .blocked (.conflict 4100 1701)
-  else .value (CDate.dayOfMonthAfter fyFirst.y fyFirst.m (3 * q) 25)
+def exitTaxQuarterDue (fyFirst : Core.Date) (q : Nat) : Verdict Core.Date :=
+  if !(CDate.valid) fyFirst || q == 0 || 4 < q then .blocked (.conflict 4100 1701)
+  else .value (CDate.dayOfMonthAfter fyFirst.year fyFirst.month (3 * q) 25)
 
 /-- `Art. 16(5^1)(a),(5^2)` & `Art. 41(16),(17)` & `Art. 42` year-ending mode (**U5**). -/
 inductive CitYearEnding where
   | continuing
   | revertToCalendarArt16_5_sup1_a           -- Art. 16(5^1)(a): last modified FY ending 31 Dec -> 25 March next yr
   | preMicroFromModifiedFyArt16_5_sup2      -- Art. 16(5^2): modified FY start..31 Dec before micro -> 25 March next yr
-  | liquidation (fsFiled : CDate)        -- Art. 41(16)
-  | dissolutionNoLiquidation (periodEnd : CDate) -- Art. 41(17)
+  | liquidation (fsFiled : Core.Date)        -- Art. 41(16)
+  | dissolutionNoLiquidation (periodEnd : Core.Date) -- Art. 41(17)
 deriving DecidableEq, Repr
 
 /-- `Art. 42` annual D101 return outcome (**D12**). -/
 inductive D101Outcome where
-  | dueOnDate (d : CDate)
+  | dueOnDate (d : Core.Date)
   | excludedExitTaxArt40_sup3                     -- Art. 42(5) & Art. 41(17^1) (see exitTaxQuarterDue)
 deriving DecidableEq, Repr
 
@@ -1837,56 +1837,55 @@ deriving DecidableEq, Repr
     - `Art. 16(5^1)(a)` reversion & `Art. 16(5^2)` pre-micro modified-FY periods route explicitly to **25 March**;
     - Continuing `2026+` (or `2021..2025` OUG 153/2020): 25th of 6th month after FY close (`25 June` calendar);
     - Continuing pre-2026 non-OUG-153: 25th of 3rd month after FY close (`25 March` calendar). -/
-private def d101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
+private def d101Deadline (fyFirst fyLast : Core.Date) (appliesOug153 isExitTaxOnly : Bool)
     (ending : CitYearEnding) : Verdict D101Outcome :=
-  if !fyFirst.valid || !fyLast.valid || fyLast.day < fyFirst.day then
+  if !(CDate.valid) fyFirst || !(CDate.valid) fyLast || fyLast.serial < fyFirst.serial then
     .blocked (.conflict 4200 100)
   else if isExitTaxOnly then .value .excludedExitTaxArt40_sup3
   else match ending with
     | .revertToCalendarArt16_5_sup1_a =>
-        if fyLast.m != 12 || fyLast.d != 31 then .blocked (.conflict 1600 501)
-        else .value (.dueOnDate (revertToCalendarReturnDue fyLast.y))
+        if fyLast.month != 12 || fyLast.day != 31 then .blocked (.conflict 1600 501)
+        else .value (.dueOnDate (revertToCalendarReturnDue fyLast.year.toNat))
     | .preMicroFromModifiedFyArt16_5_sup2 =>
-        if fyLast.m != 12 || fyLast.d != 31 then .blocked (.conflict 1600 502)
-        else .value (.dueOnDate (preMicroReturnDueDate fyLast.y))
+        if fyLast.month != 12 || fyLast.day != 31 then .blocked (.conflict 1600 502)
+        else .value (.dueOnDate (preMicroReturnDueDate fyLast.year.toNat))
     | .liquidation filed =>
-        if !filed.valid || filed.day < fyFirst.day then .blocked (.conflict 4100 1600)
+        if !(CDate.valid) filed || filed.serial < fyFirst.serial then .blocked (.conflict 4100 1600)
         else .value (.dueOnDate filed)
     | .dissolutionNoLiquidation stop =>
-        if !stop.valid || stop.day < fyFirst.day || fyLast.day < stop.day then
+        if !(CDate.valid) stop || stop.serial < fyFirst.serial || fyLast.serial < stop.serial then
           .blocked (.conflict 4100 1600)
         else .value (.dueOnDate stop)
     | .continuing =>
         let sixMonthRule : Bool :=
-          decide (2026 ≤ fyFirst.y) ||
-          (appliesOug153 && decide (2021 ≤ fyFirst.y ∧ fyFirst.y ≤ 2025))
+          decide (2026 ≤ fyFirst.year) ||
+          (appliesOug153 && decide (2021 ≤ fyFirst.year ∧ fyFirst.year ≤ 2025))
         let offset : Nat := if sixMonthRule then 6 else 3
-        .value (.dueOnDate (CDate.dayOfMonthAfter fyLast.y fyLast.m offset 25))
+        .value (.dueOnDate (CDate.dayOfMonthAfter fyLast.year fyLast.month offset 25))
 
 /-- The annual D101 deadline of `d101Deadline`, from the first day the stored profit tax law covers. A year whose
     return falls due before that day at the latest is before coverage, whatever the other facts say: the filing in
     liquidation (`Art. 41(16)`), the end of a dissolution without liquidation (`Art. 41(17)`), or otherwise the 25th of
     the sixth month after the year ends (`Art. 42`, `Art. 45(21^4)`). Covered dates roll under `CPF Art. 75` /
     `CPC Art. 181(2)` (weekend/holiday forward roll) and `CPF Art. 155(2)` (25 December pullback to 21 December). -/
-def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
+def evalD101Deadline (fyFirst fyLast : Core.Date) (appliesOug153 isExitTaxOnly : Bool)
     (ending : CitYearEnding) : Verdict D101Outcome :=
   let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
-  let adjust := fun (nominal : CDate) =>
-    Core.Verdict.bind (L3.CPFBridge.centralBudgetEffectiveDeadline nominal.day) fun day =>
-      let (y, m, d) := Core.dayToYmd day
-      .value (⟨y.toNat, m, d⟩ : CDate)
-  let latestDue : CDate :=
+  let adjust := fun (nominal : Core.Date) =>
+    Core.Verdict.bind (L3.CPFBridge.centralBudgetEffectiveDeadline nominal.serial) fun day =>
+      .value (Core.Date.ofDay day)
+  let latestDue : Core.Date :=
     match ending with
     | .liquidation filed => filed
     | .dissolutionNoLiquidation stop => stop
-    | _ => CDate.dayOfMonthAfter fyLast.y fyLast.m 6 25
-  if fyLast.valid && latestDue.valid && latestDue.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
+    | _ => CDate.dayOfMonthAfter fyLast.year fyLast.month 6 25
+  if CDate.valid fyLast && CDate.valid latestDue && latestDue.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
   Core.Verdict.bind (d101Deadline fyFirst fyLast appliesOug153 isExitTaxOnly ending) fun outcome =>
     -- A return due before the first stored profit tax rate is before coverage. A 2024 year whose return is due
     -- in 2025 is covered.
     match outcome with
     | .dueOnDate d =>
-        if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+        if d.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom)
         else Core.Verdict.bind (adjust d) fun due => .value (.dueOnDate due)
     | _ => .value outcome
 
@@ -1916,11 +1915,11 @@ deriving DecidableEq, Repr
     - Preserves separate `atClose` vs `atPayment` party/holding snapshots for `Art. 43(3)-(4)`. -/
 structure DividendInput where
   gross : Rat
-  approved : CDate
-  approvalFyFirstDay : CDate
-  approvalFyLastDay : CDate
+  approved : Core.Date
+  approvalFyFirstDay : Core.Date
+  approvalFyLastDay : Core.Date
   interimReportingFyStartYear : Option Nat -- some 2024 -> 8%; some 2025 -> 10% (B2)
-  paid : Option CDate                      -- `none` = unpaid at end of approval FY
+  paid : Option Core.Date                      -- `none` = unpaid at end of approval FY
   atClose : Option DividendSnapshot    -- required when unpaid at close OR paid after close (B1)
   atPayment : Option DividendSnapshot  -- required when paid = some p (B1)
 deriving DecidableEq, Repr
@@ -1941,8 +1940,8 @@ deriving DecidableEq, Repr
 inductive DividendOutcome where
   | exemptAtPayment                    -- Art. 43(4) satisfied at payment (and at close if paid after close)
   | noJan25TaxDeferredToPayment        -- D13: Art. 43(3) sentence 2 -> 0 tax due on 25 Jan; test at payment!
-  | taxDue (ratePct : Nat) (tax : Rat) (deadline : CDate)
-  | taxDueAtCloseWithPaymentRelief (ratePct : Nat) (tax : Rat) (closeDeadline : CDate)
+  | taxDue (ratePct : Nat) (tax : Rat) (deadline : Core.Date)
+  | taxDueAtCloseWithPaymentRelief (ratePct : Nat) (tax : Rat) (closeDeadline : Core.Date)
       (paymentRelief : DividendPostCloseRelief)
 deriving DecidableEq, Repr
 
@@ -1965,8 +1964,8 @@ def dividendWhtRatePct (distributionFyStartYear : Nat)
       else scheduledPct iy
 
 /-- `Art. 43(4)` exemption predicate for snapshot `snap` at reference date `ref`. -/
-def dividendWhtExemptAt (snap : DividendSnapshot) (ref : CDate) : Verdict Bool :=
-  if !snap.recipientHolding.acquired.valid || !ref.valid then .blocked (.conflict 4300 400)
+def dividendWhtExemptAt (snap : DividendSnapshot) (ref : Core.Date) : Verdict Bool :=
+  if !(CDate.valid) snap.recipientHolding.acquired || !(CDate.valid) ref then .blocked (.conflict 4300 400)
   else if snap.recipientIsPensionFund then .value false
   else if !(snap.recipient.listedRoForm && snap.recipient.paysCitNoOption &&
       snap.payer.listedRoForm && snap.payer.paysCitNoOption) then .value false
@@ -1979,20 +1978,20 @@ def dividendWhtExemptAt (snap : DividendSnapshot) (ref : CDate) : Verdict Bool :
       to payment+1m and NOT erased by later compliance, surfacing `taxDueAtCloseWithPaymentRelief`
       when `atPayment` later satisfies `Art. 43(4)`!). -/
 private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
-  if inp.gross < 0 || !inp.approved.valid || !inp.approvalFyFirstDay.valid ||
-      !inp.approvalFyLastDay.valid || inp.approved.day < inp.approvalFyFirstDay.day ||
-      inp.approvalFyLastDay.day < inp.approved.day then
+  if inp.gross < 0 || !(CDate.valid) inp.approved || !(CDate.valid) inp.approvalFyFirstDay ||
+      !(CDate.valid) inp.approvalFyLastDay || inp.approved.serial < inp.approvalFyFirstDay.serial ||
+      inp.approvalFyLastDay.serial < inp.approved.serial then
     .blocked (.conflict 4300 200)
   else
     let badInterim : Bool :=
       match inp.interimReportingFyStartYear with
-      | some iy => decide (inp.approvalFyFirstDay.y < iy)
+      | some iy => decide (inp.approvalFyFirstDay.year < (iy : Int))
       | none => false
     if badInterim then .blocked (.conflict 4300 200)
     else
-      Core.Verdict.bind (dividendWhtRatePct inp.approvalFyFirstDay.y inp.interimReportingFyStartYear) fun pct =>
+      Core.Verdict.bind (dividendWhtRatePct inp.approvalFyFirstDay.year.toNat inp.interimReportingFyStartYear) fun pct =>
           let tax : Rat := inp.gross * (pct : Rat) / 100
-          let closeDl : CDate := CDate.dayOfMonthAfter inp.approvalFyLastDay.y inp.approvalFyLastDay.m 1 25
+          let closeDl : Core.Date := CDate.dayOfMonthAfter inp.approvalFyLastDay.year inp.approvalFyLastDay.month 1 25
           match inp.paid with
           | none =>
               Core.Verdict.bind (needCode 4300 300 inp.atClose) fun closeSnap =>
@@ -2000,12 +1999,12 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
                 if exAtClose then .value .noJan25TaxDeferredToPayment
                 else .value (.taxDue pct tax closeDl)
           | some p =>
-              if !p.valid || p.day < inp.approved.day then .blocked (.conflict 4300 200)
-              else if p.day ≤ inp.approvalFyLastDay.day then
+              if !(CDate.valid) p || p.serial < inp.approved.serial then .blocked (.conflict 4300 200)
+              else if p.serial ≤ inp.approvalFyLastDay.serial then
                 Core.Verdict.bind (needCode 4300 400 inp.atPayment) fun paySnap =>
                 Core.Verdict.bind (dividendWhtExemptAt paySnap p) fun exAtPay =>
                   if exAtPay then .value .exemptAtPayment
-                  else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.y p.m 1 25))
+                  else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.year p.month 1 25))
               else
                 -- Paid AFTER approval FY close: test unpaid year-end Art. 43(3) liability FIRST!
                 Core.Verdict.bind (needCode 4300 300 inp.atClose) fun closeSnap =>
@@ -2015,7 +2014,7 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
                     Core.Verdict.bind (needCode 4300 400 inp.atPayment) fun paySnap =>
                     Core.Verdict.bind (dividendWhtExemptAt paySnap p) fun exAtPay =>
                       if exAtPay then .value .exemptAtPayment
-                      else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.y p.m 1 25))
+                      else .value (.taxDue pct tax (CDate.dayOfMonthAfter p.year p.month 1 25))
                   else
                     -- Art. 43(3) close obligation (pct, tax, closeDl) is ALREADY locked in;
                     -- decouple the separate Art. 43(4) / CPF Arts. 168 & 170 payment-time status (V06)!
@@ -2044,11 +2043,10 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
     whatever the other facts say; a later payment from a fiscal year that began earlier is covered. -/
 def evalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
-  let adjust := fun (nominal : CDate) =>
-    Core.Verdict.bind (L3.CPFBridge.centralBudgetEffectiveDeadline nominal.day) fun day =>
-      let (y, m, d) := Core.dayToYmd day
-      .value (⟨y.toNat, m, d⟩ : CDate)
-  if (inp.paid.getD inp.approvalFyLastDay).day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
+  let adjust := fun (nominal : Core.Date) =>
+    Core.Verdict.bind (L3.CPFBridge.centralBudgetEffectiveDeadline nominal.serial) fun day =>
+      .value (Core.Date.ofDay day)
+  if (inp.paid.getD inp.approvalFyLastDay).serial < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
   Core.Verdict.bind (nominalDividendWht inp) fun outcome =>
     match outcome with
     | .taxDue rate amount date =>
@@ -2060,8 +2058,8 @@ def evalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
 theorem dividendDeadline_usesCentralBudgetCalendar :
     let snap : DividendSnapshot := ⟨⟨true, true⟩, ⟨true, true⟩, ⟨5, ⟨2023, 1, 1⟩⟩, false⟩
     let pay := fun (year month : Nat) => evalDividendWht
-      ⟨100000, ⟨year, month, 2⟩, ⟨year, 1, 1⟩, ⟨year, 12, 31⟩, none,
-        some ⟨year, month, 9⟩, none, some snap⟩
+      ⟨100000, ⟨(year : Int), month, 2⟩, ⟨(year : Int), 1, 1⟩, ⟨(year : Int), 12, 31⟩, none,
+        some ⟨(year : Int), month, 9⟩, none, some snap⟩
     pay 2026 11 = .value (.taxDue 16 16000 ⟨2026, 12, 21⟩) ∧
     pay 2025 11 = .value (.taxDue 10 10000 ⟨2025, 12, 19⟩) ∧
     pay 2026 3 = .value (.taxDue 16 16000 ⟨2026, 4, 27⟩) := by
@@ -2072,18 +2070,18 @@ def evalExemptPeriodNetLoss (losses profits : List Rat) : Rat :=
   RatUtil.clampNonneg (losses.foldl (· + ·) 0 - profits.foldl (· + ·) 0)
 
 /-- `Art. 45(1)` instalment-sale election cutoff (`30 April 2005` inclusive, **U15**). -/
-def art45_1_ElectionCutoff : CDate := ⟨2005, 4, 30⟩
+def art45_1_ElectionCutoff : Core.Date := ⟨2005, 4, 30⟩
 
 /-- `Art. 45(1)` pre-`2005-04-30` instalment-sale proportional deductible expense (**U8**, **U15**):
     requires an explicit valid `electionDate ≤ 2005-04-30`. -/
-def evalArt45_1_InstalmentExpense (electionDate : Option CDate)
+def evalArt45_1_InstalmentExpense (electionDate : Option Core.Date)
     (totalExpense instalment contractTotal : Rat) : Verdict Rat :=
   if contractTotal ≤ 0 then .blocked (.conflict 4500 100)
   else match electionDate with
     | none => .blocked (.outOfScope 4501)
     | some dt =>
-        if !dt.valid then .blocked (.conflict 4500 100)
-        else if art45_1_ElectionCutoff.day < dt.day then .blocked (.outOfScope 4501)
+        if !(CDate.valid) dt then .blocked (.conflict 4500 100)
+        else if art45_1_ElectionCutoff.serial < dt.serial then .blocked (.outOfScope 4501)
         else .value (totalExpense * instalment / contractTotal)
 
 /-- `Art. 45(8)` OUG 153/2020 Q1 accounting-profit window (`2022..2026`). -/
@@ -2151,14 +2149,14 @@ inductive MicroNoticeTrigger where
   | midYearArt47_1_dOrEBreach (breachYear : Nat)        -- Art. 55(3): 31 March of breachYear + 1
   | year2023Art47_1_Transition                          -- Art. 55(4): 31 March 2023!
   | art47FailureOrOptOutExit (lastMicroYear : Nat)     -- Art. 55(5): 31 March of lastMicroYear + 1
-  | early2026NoticeBeforeOug8 (filedDate : CDate)      -- OUG 8/2026 Art. 10(4): 2026-01-01..2026-02-25
+  | early2026NoticeBeforeOug8 (filedDate : Core.Date)      -- OUG 8/2026 Art. 10(4): 2026-01-01..2026-02-25
 deriving DecidableEq, Repr
 
 /-- `Art. 55(1)-(5)` & `OUG 8/2026 Art. 10(4)` notification outcome (**U16**). -/
 inductive MicroNoticeOutcome where
-  | fixedDate (d : CDate)
+  | fixedDate (d : Core.Date)
   | perFiscalProcedureCodeArt55_1
-  | renotificationRequiredOug8Art10_4 (refileBy : CDate)
+  | renotificationRequiredOug8Art10_4 (refileBy : Core.Date)
   | noRenotificationNeededOug8Art10_4
 deriving DecidableEq, Repr
 
@@ -2168,8 +2166,8 @@ deriving DecidableEq, Repr
 def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeOutcome :=
   let coveredFrom := Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
   -- A notice due before the first stored microenterprise text is before coverage.
-  let dueOn (d : CDate) : Verdict MicroNoticeOutcome :=
-    if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (.fixedDate d)
+  let dueOn (d : Core.Date) : Verdict MicroNoticeOutcome :=
+    if d.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (.fixedDate d)
   match a with
   | .newlyIncorporatedOrArt52MidYearExit => .value .perFiscalProcedureCodeArt55_1
   | .entryOption y => dueOn ⟨y, 3, 31⟩
@@ -2177,20 +2175,20 @@ def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeOutcome :=
   | .year2023Art47_1_Transition => dueOn ⟨2023, 3, 31⟩
   | .art47FailureOrOptOutExit y => dueOn ⟨y + 1, 3, 31⟩
   | .early2026NoticeBeforeOug8 dt =>
-      if !dt.valid then .blocked (.conflict 5500 200)
-      else if dt.day < coveredFrom then .blocked (.beforeCoverage coveredFrom)
-      else if ymd 2026 1 1 ≤ dt.day && dt.day ≤ ymd 2026 2 25 then
+      if !(CDate.valid) dt then .blocked (.conflict 5500 200)
+      else if dt.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+      else if ymd 2026 1 1 ≤ dt.serial && dt.serial ≤ ymd 2026 2 25 then
         .value (.renotificationRequiredOug8Art10_4 ⟨2026, 3, 31⟩)
       else .value .noRenotificationNeededOug8Art10_4
 
 /-- `Art. 55(2)` microenterprise entry communication deadline (`31 March` of application year). -/
-def microEntryNoticeDueDate (year : Nat) : CDate := ⟨year, 3, 31⟩
+def microEntryNoticeDueDate (year : Nat) : Core.Date := ⟨(year : Int), 3, 31⟩
 
 /-- `Art. 56(3)-(4)` microenterprise year-ending event carrying explicit opening/closing dates (**U17**). -/
 inductive MicroEnding where
   | continuing
-  | liquidation (openingYear : Nat) (closingDate fsFiled : CDate) -- Art. 56(3): same-year liquidation only!
-  | dissolutionNoLiquidation (periodEnd : CDate)                  -- Art. 56(4): same-year dissolution only!
+  | liquidation (openingYear : Nat) (closingDate fsFiled : Core.Date) -- Art. 56(3): same-year liquidation only!
+  | dissolutionNoLiquidation (periodEnd : Core.Date)                  -- Art. 56(4): same-year dissolution only!
 deriving DecidableEq, Repr
 
 /-- Calendar quarter (`1..4`) containing Gregorian month `m ∈ 1..12`. -/
@@ -2205,34 +2203,34 @@ def calendarQuarterOfMonth (m : Nat) : Nat := (m - 1) / 3 + 1
       takes the exceptional deadline (for same-year liquidation or same-year dissolution without
       liquidation), and quarters strictly AFTER cessation are rejected with `.conflict 5600 300`! -/
 def microTaxDueDate (year q : Nat) (appliesOug153Q4 : Bool) (ending : MicroEnding) :
-    Verdict CDate :=
+    Verdict Core.Date :=
   if q == 0 || 4 < q then .blocked (.conflict 5600 100)
   else
-    let regularDue : CDate :=
+    let regularDue : Core.Date :=
       if q == 4 && appliesOug153Q4 && decide (2021 ≤ year ∧ year ≤ 2025) then
         ⟨year + 1, 6, 25⟩
       else CDate.dayOfMonthAfter year 1 (3 * q) 25
     match ending with
     | .continuing => .value regularDue
     | .liquidation openYr closeDt filedDt =>
-        if !closeDt.valid || !filedDt.valid || closeDt.y < openYr ||
-            filedDt.y < openYr || filedDt.day < closeDt.day then
+        if !(CDate.valid) closeDt || !(CDate.valid) filedDt || closeDt.year < (openYr : Int) ||
+            filedDt.year < (openYr : Int) || filedDt.serial < closeDt.serial then
           .blocked (.conflict 5600 300)
-        else if closeDt.y < year then
+        else if closeDt.year < (year : Int) then
           .blocked (.conflict 5600 300)
-        else if closeDt.y == year then
-          let endQ := calendarQuarterOfMonth closeDt.m
+        else if closeDt.year == (year : Int) then
+          let endQ := calendarQuarterOfMonth closeDt.month
           if q < endQ then .value regularDue
           else if endQ < q then .blocked (.conflict 5600 300)
           else if openYr == year then .value filedDt
           else .value regularDue
         else .value regularDue
     | .dissolutionNoLiquidation stop =>
-        if !stop.valid then .blocked (.conflict 5600 400)
-        else if stop.y < year then
+        if !(CDate.valid) stop then .blocked (.conflict 5600 400)
+        else if stop.year < (year : Int) then
           .blocked (.conflict 5600 300)
-        else if stop.y == year then
-          let endQ := calendarQuarterOfMonth stop.m
+        else if stop.year == (year : Int) then
+          let endQ := calendarQuarterOfMonth stop.month
           if q < endQ then .value regularDue
           else if endQ < q then .blocked (.conflict 5600 300)
           else .value stop
@@ -2413,8 +2411,8 @@ theorem gold_D1_art8s4_construction_excluded (main : DateSpan) (linked : List Da
 /-- Universal `Legea 213/2026` temporal gate theorem (**D3**, **U7**, **U8**): for any valid covered date `d`,
     a dependent agent playing the principal role without formal signing authority creates NO PE
     before `2027-01-01` and ALWAYS creates `dependentAgentPrincipalRolePe2027` from `2027-01-01` onward. -/
-theorem gold_D3_legea213_temporal_gate (d : CDate) (hd : d.valid = true)
-    (hcov : profitTaxCoveredFrom ≤ d.day) (sc : AgentContractScope) (hsc : sc ≠ .none) :
+theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = true)
+    (hcov : profitTaxCoveredFrom ≤ d.serial) (sc : AgentContractScope) (hsc : sc ≠ .none) :
     let ag : PeAgentFacts :=
       { actsInRomaniaForNonresident := true
         hasIndependentStatus := some false
@@ -2427,12 +2425,12 @@ theorem gold_D3_legea213_temporal_gate (d : CDate) (hd : d.valid = true)
         contractScope := sc
         limitedToArt8_4 := false
         stockDeliveriesInRomania := false }
-    (d.day < legea213EffDate.day → evalAgentPE d ag = .value .noPe) ∧
-    (legea213EffDate.day ≤ d.day → evalAgentPE d ag = .value .dependentAgentPrincipalRolePe2027) := by
+    (d.serial < legea213EffDate.serial → evalAgentPE d ag = .value .noPe) ∧
+    (legea213EffDate.serial ≤ d.serial → evalAgentPE d ag = .value .dependentAgentPrincipalRolePe2027) := by
   dsimp only
   constructor
   · intro hlt
-    have hnotle : ¬ (legea213EffDate.day ≤ d.day) := Int.not_le.mpr hlt
+    have hnotle : ¬ (legea213EffDate.serial ≤ d.serial) := Int.not_le.mpr hlt
     simp [evalAgentPE, agentLitAMet, hd, hnotle, hcov]
   · intro hge
     cases sc with
@@ -3168,7 +3166,7 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
     evalDividendWht { latePay with atPayment := some block10 } =
       .value (.taxDueAtCloseWithPaymentRelief 16 160 ⟨2027, 1, 25⟩ .exemptAtPaymentRefundSubjectToPriorPaymentCpf168_170) ∧
     evalDividendWht { latePay with paid := none } = .value (.taxDue 16 160 ⟨2027, 1, 25⟩) ∧
-    -- V07 + W02 + X01: Art. 24(1)-(2) & Art. 16(6) validate exact completion-FY boundaries against acquired.addYearsBounds 1!
+    -- V07 + W02 + X01: Art. 24(1)-(2) & Art. 16(6) validate exact completion-FY boundaries against CDate.addYearsBounds acquired 1!
     evalArt24ParentSub euBadAcq = .blocked (.conflict 2400 100) ∧
     evalArt24ParentSub { euBadAcq with holding := ⟨10, ⟨2025, 9, 1⟩⟩, originalTaxedFyFirst := ⟨2030, 1, 1⟩, originalTaxedFyLast := ⟨2030, 12, 31⟩, oneYearCompletionFy := some (⟨2031, 1, 1⟩, ⟨2031, 12, 31⟩) } =
       .blocked (.conflict 2400 100) ∧
@@ -3283,11 +3281,11 @@ theorem profit_tax_dates_before_coverage :
     and `Art45_Gold.evalArt45IfrsLeasingCutoff` returns `.disputedLaw296EffectiveDateWindow2020Dec24To31`. -/
 theorem art45_5_cross_route_dispute_aligned (d : Nat) (hd1 : 24 ≤ d) (hd2 : d ≤ 31)
     (q22 b1 b2 b3 : Bool) :
-    let dt : CDate := ⟨2020, 12, d⟩
+    let dt : Core.Date := ⟨2020, 12, d⟩
     evalLeasing (.ifrsTransferOrPurchaseOption dt q22) = .blocked (.disputed 4505) ∧
     evalLeasing (.ifrsNonTransfer dt b1 b2) = .blocked (.disputed 4505) ∧
     evalLeasing (.ifrsShortTermOrLowValue dt b1 b2 b3) = .blocked (.disputed 4505) ∧
-    (Art45_Gold.evalArt45IfrsLeasingCutoff ⟨some true, dt.day, none⟩).status =
+    (Art45_Gold.evalArt45IfrsLeasingCutoff ⟨some true, dt.serial, none⟩).status =
       .disputedLaw296EffectiveDateWindow2020Dec24To31 := by
   have hcases : d = 24 ∨ d = 25 ∨ d = 26 ∨ d = 27 ∨ d = 28 ∨ d = 29 ∨ d = 30 ∨ d = 31 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -3297,7 +3295,7 @@ theorem art45_5_cross_route_dispute_aligned (d : Nat) (hd1 : 24 ≤ d) (hd2 : d 
     `CitResidual_Gold.evalConstructionPE` / `evalConstructionPEAsOf` on 6-month anniversary,
     missing-target-day month-end +1, and elapsed vs future overlap cases. -/
 theorem citResidual_art8_construction_parity :
-    let mkC (s e : CDate) (links : List DateSpan) (asOf : Option CDate := none) :=
+    let mkC (s e : Core.Date) (links : List DateSpan) (asOf : Option Core.Date := none) :=
       Art8_Gold.evalArt8ConstructionSitePe {
         taxpayerKind := .legalEntity, activityKind := .constructionSite, excludedByArt8s4 := false,
         startDateEvidence := .contractStartDate, mainStartDate := some s, mainEndDate := some e,

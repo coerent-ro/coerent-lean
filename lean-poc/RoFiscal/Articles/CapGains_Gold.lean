@@ -1500,8 +1500,8 @@ inductive RealEstateProcedure where
 deriving DecidableEq, Repr
 
 inductive RealEstateTransferMode where
-  | interVivos (acqDate transferDate : CalDate)
-  | inheritance (deathDate finalizationDate : CalDate)
+  | interVivos (acqDate transferDate : Core.Date)
+  | inheritance (deathDate finalizationDate : Core.Date)
 deriving DecidableEq, Repr
 
 /-- True iff both civil-calendar dates carried by the transfer mode are real Gregorian dates (`M1`). -/
@@ -3177,7 +3177,7 @@ theorem gold_reg_div10_prizes_promo_exclusion :
     - Inheritance 2-year closing deadline: `2024-02-29` -> nominal `2026-02-28` (Sat) rolls to Mon `2026-03-02` (`0%`),
       `2026-03-03` is `1%`; `2024-02-07` -> nominal `2026-02-07` (Sat) rolls to Mon `2026-02-09` (`0%`), `2026-02-10` is `1%`. -/
 theorem gold_reg_div11_art111_leap_year_anniversary :
-    let dLeap : CalDate := ⟨2024, 2, 29⟩
+    let dLeap : Core.Date := ⟨2024, 2, 29⟩
     transferTaxRateArt111 (.interVivos dLeap ⟨2027, 3, 1⟩) = .value rate1Pct ∧
     transferTaxRateArt111 (.interVivos dLeap ⟨2027, 2, 28⟩) = .value rate3Pct ∧
     transferTaxRateArt111 (.inheritance dLeap ⟨2026, 2, 28⟩) = .value rate0Pct ∧
@@ -3198,8 +3198,8 @@ theorem transferTaxRateArt111_before_coverage :
 /-- Regression Div 12: Missing notary grid blocks, `Art. 111(4^1)(b),(c)` `20%/80%` floors, inheritance
     grid floor, `Art. 111(2^2)` single-use `dare in plata`, and `Art. 111(7)/(7^1)` budget split. -/
 theorem gold_reg_div12_art111_grid_20_80_and_dare_in_plata :
-    let d0 : CalDate := ⟨2020, 1, 1⟩
-    let d1 : CalDate := ⟨2026, 5, 1⟩
+    let d0 : Core.Date := ⟨2020, 1, 1⟩
+    let d1 : Core.Date := ⟨2026, 5, 1⟩
     evalRealEstate {
       mode := .interVivos d0 d1, procedure := .notarial, rightKind := .fullOwnership
       declaredValueBani := 50000000, notaryGridMinBani := none, exemption := .none
@@ -3400,8 +3400,8 @@ theorem gold_audit_B4_agri_single_category_allowance_split_rows :
     - Assigns `.withholdingMonthly25` when `payerKeepsAccounts = some true`, `.quarterly25thSuspensive`
       when `some false`, and blocks on missing `payerKeepsAccounts` or `suspensiveRecipient`! -/
 theorem gold_audit_B5_art111_suspensive_cash_and_channel :
-    let d0 : CalDate := ⟨2020, 1, 1⟩
-    let d1 : CalDate := ⟨2026, 5, 1⟩
+    let d0 : Core.Date := ⟨2020, 1, 1⟩
+    let d1 : Core.Date := ⟨2026, 5, 1⟩
     let mkSusp (proc : RealEstateProcedure) (grid : Option Int) (acc : Option Bool) : RealEstateFacts := {
       mode := .interVivos d0 d1, procedure := proc, rightKind := .dismemberment
       declaredValueBani := 10000, notaryGridMinBani := grid, exemption := .none
@@ -3610,7 +3610,7 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
     let deGoldLoss2026 : DirectGainEntry := {
       country := .foreign "DE", nature := .investmentGold, annualNetGainBani := -100000 }
     -- B5: Art. 111(6^3) heir suspensive receipt (≤ 2y and > 2y succession)
-    let mkHeirSusp (death fin : CalDate) (keepsAcc : Option Bool) : RealEstateFacts := {
+    let mkHeirSusp (death fin : Core.Date) (keepsAcc : Option Bool) : RealEstateFacts := {
       mode := .inheritance death fin, procedure := .notarial, rightKind := .dismemberment
       declaredValueBani := 10000, notaryGridMinBani := none, exemption := .none
       isSuspensiveDismemberment := true, suspensiveRecipient := some .heirOrSuccessor
@@ -3849,7 +3849,7 @@ theorem gold_mutant_M30_successor_family_gift_300bani :
     - `M1` (`CalDate` validity): impossible calendar date `2026-02-31` blocks with
       `.blocked (.outOfScope scopeRealEstateInvalidDate)` instead of returning `0`. -/
 theorem gold_audit_astra63_B1_G05_M1_closed :
-    let mkEstate (death fin : CalDate) : Verdict RealEstateTaxResult :=
+    let mkEstate (death fin : Core.Date) : Verdict RealEstateTaxResult :=
       evalRealEstate
         ⟨.inheritance death fin, .notarial, .fullOwnership, 10000000, some 10000000,
          .none, false, none, none, none, none, false⟩

@@ -12,19 +12,6 @@ namespace RoFiscal.L2.TitleVII_Gold
 
 open RoFiscal.Core
 
-/-- Calendar date (`y-m-d`) for rules counting calendar years or anniversaries (`Arts. 282, 287, 305`). -/
-structure CivilDate where
-  y : Int
-  m : Nat
-  d : Nat
-deriving DecidableEq, Repr
-
-def CivilDate.day (c : CivilDate) : Day :=
-  Core.Date.serial { year := c.y, month := c.m, day := c.d }
-
-def CivilDate.valid (c : CivilDate) : Bool :=
-  Core.Date.isValid { year := c.y, month := c.m, day := c.d }
-
 namespace BlockId
 def invalidProRataPct           : Nat := 30008 -- Art. 300(8): pro-rata percentage outside 0..100
 end BlockId
@@ -215,7 +202,7 @@ structure MixedInvestment300Facts where
   art305AdjustmentYear : Option Nat := none
   /-- Exact date of the identifiable first-use event (`Art. 305(4)(a),(5)(a)`, `HG 70(2)`, `HG 79(15) Ex. 4`),
       determining pre- vs post-`2024-07-01` `OUG 78/2024` de minimis applicability in 2024. -/
-  art305FirstUseEventDate : Option TitleVII_Gold.CivilDate := none
+  art305FirstUseEventDate : Option Core.Date := none
 deriving DecidableEq, Repr
 
 structure MixedInvestment300Result where
@@ -240,7 +227,7 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
       -- The adjustment is tested on its event day, or its year, before any other fact.
       let eventBeforeCoverage : Bool :=
         match f.art305FirstUseEventDate, f.art305AdjustmentYear with
-        | some ed, _ => ed.valid && decide (ed.day < vatRateMinValidDay)
+        | some ed, _ => ed.isValid && decide (ed.serial < vatRateMinValidDay)
         | none, some ay => decide (ymd (ay : Int) 12 31 < vatRateMinValidDay)
         | none, none => false
       if eventBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay) else
@@ -254,20 +241,20 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
             let eventDateInvalid : Bool :=
               match f.art305FirstUseEventDate with
               | none => false
-              | some ed => !ed.valid
+              | some ed => !ed.isValid
             if eventDateInvalid then
               .value ⟨.invalidParameters, none, none, false⟩
             else
               let dateYearConflict : Bool :=
                 match f.art305FirstUseEventDate, f.art305AdjustmentYear with
-                | some ed, some ay => ed.y != (ay : Int)
+                | some ed, some ay => ed.year != (ay : Int)
                 | _, _ => false
               if dateYearConflict then
                 .value ⟨.invalidParameters, none, none, false⟩
               else
                   let effEventYearOpt : Option Nat :=
                     match f.art305FirstUseEventDate, f.art305AdjustmentYear with
-                    | some ed, _ => some ed.y.toNat
+                    | some ed, _ => some ed.year.toNat
                     | none, some ay => some ay
                     | none, none => none
                   match f.art305StartYear, effEventYearOpt with
@@ -298,7 +285,7 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
                               if !belowFormerDeMinimis then
                                 some rawAdj
                               else match f.art305FirstUseEventDate with
-                                | some ed => some (TitleVII_Gold.applyArt305DeMinimis ed.day rawAdj)
+                                | some ed => some (TitleVII_Gold.applyArt305DeMinimis ed.serial rawAdj)
                                 | none => none
                           match finalAdjOpt with
                           | none =>

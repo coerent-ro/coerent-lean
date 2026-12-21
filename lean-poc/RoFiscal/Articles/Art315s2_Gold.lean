@@ -16,13 +16,13 @@ def ossCorrectionWindowYears : Nat := 3           -- Arts. 314(9), 315(11), 315^
 def ossRecordRetentionYears : Nat := 10           -- Arts. 314(13), 315(15), 315^2(26), 315^3(7)
 
 /-- `Art. 315^2(18),(18^1),(23)` monthly IOSS deadline: last calendar day of following month (incl. leap Feb 29). -/
-def iossMonthlyDeadline (year : Int) (month : Nat) : Option CivilDate :=
+def iossMonthlyDeadline (year : Int) (month : Nat) : Option Core.Date :=
   if month = 0 || 12 < month then none
   else if month < 12 then
     let nm := month + 1
-    some { y := year, m := nm, d := daysInMonth year nm }
+    some { year := year, month := nm, day := daysInMonth year nm }
   else
-    some { y := year + 1, m := 1, d := 31 }
+    some { year := year + 1, month := 1, day := 31 }
 
 /-- `Arts. 314(13), 315(15), 315^2(26), 315^3(7)` 10-year record retention end year. -/
 def ossRecordsKeptThroughYear (operationYear : Nat) : Nat := operationYear + ossRecordRetentionYears
@@ -40,9 +40,9 @@ namespace RoFiscal.L2.Art315s2_Gold
 
 open RoFiscal.Core RoFiscal.L3.CPFBridge
 
-private def optDateValid315s2 : Option VATSpecial_Gold.CivilDate → Bool
+private def optDateValid315s2 : Option Core.Date → Bool
   | none => true
-  | some d => d.valid
+  | some d => d.isValid
 
 private def bindV315s2 {α β : Type} (v : Verdict α) (f : α → Verdict β) : Verdict β :=
   match v with
@@ -104,7 +104,7 @@ inductive IossSubsequentEvent315_2 where
 deriving DecidableEq, Repr
 
 structure IossScopeMsid315_2Facts where
-  operationDate : VATSpecial_Gold.CivilDate
+  operationDate : Core.Date
   consignmentIntrinsicValueEurCents : Option Nat := none
   isExcisableGood : Option Bool := none
   supplierRoute : IossEligibilityRoute315_2
@@ -197,9 +197,9 @@ private def evalTaxpayerIdParticular315_2 (reg316 vatCode fallbackTin : Option B
       else none
 
 def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossScopeMsid315_2Result :=
-  if !f.operationDate.valid then
+  if !f.operationDate.isValid then
     .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
-  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+  else if f.operationDate.serial < VATSpecial_Gold.vatRateMinValidDay then
     .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     let isIntermediaryRoute : Bool := f.supplierRoute == .representedBySingleEuIntermediaryArt315_2b
@@ -226,7 +226,7 @@ def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossSc
          f.msidBasis == .directEuEconomicSeatInRoPct3 ||
          f.msidBasis == .directNonEuWithRoFeChoosesRoPct2)) ||
       (match f.msidChoiceYear with
-        | some cy => decide (cy < 2021) || decide (f.operationDate.y < (cy : Int))
+        | some cy => decide (cy < 2021) || decide (f.operationDate.year < (cy : Int))
         | none => false)
     if routeMsidConflict then
       .value (emptyScopeMsid315_2 .conflictingScopeOrMsidFacts)
@@ -515,10 +515,10 @@ deriving DecidableEq, Repr
 structure IossCorrection315_2Facts where
   originalReportingYear : Int
   originalReportingMonth : Nat
-  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
+  originalReturnFiledOn : Option Core.Date := none
   subsequentReportingYear : Int
   subsequentReportingMonth : Nat
-  subsequentReturnSubmittedOn : VATSpecial_Gold.CivilDate
+  subsequentReturnSubmittedOn : Core.Date
   /-- Applied ONLY when `subsequentReturnSubmittedOn == originalReturnFiledOn`; ignored on distinct calendar dates. -/
   sameDaySubsequentAfterOriginal : Option Bool := none
   /-- `Reg. 282/2011 Art. 61a` & `OPANAF 1387/2021 pts. 71-72`: whether the correction occurs AFTER submission of the taxpayer's final IOSS return (must go directly to the consumption Member State). -/
@@ -547,9 +547,9 @@ structure IossCorrection315_2Result where
   status : IossCorrection315_2Status
   /-- Explicit typed admissibility verdict (never rendered as `"Not applicable"` on disputed or undetermined branches). -/
   correctionAllowed : IossCorrectionAdmissibility315_2
-  originalDueDate : Option VATSpecial_Gold.CivilDate
+  originalDueDate : Option Core.Date
   /-- Nominal three-year calendar anniversary date (when original deadline is not 29 February). -/
-  nominalThreeYearExpiryDate : Option VATSpecial_Gold.CivilDate
+  nominalThreeYearExpiryDate : Option Core.Date
   /-- Working-day-extended three-year expiry date under `CPF Art. 75` / `CPC Art. 181(2)` / `Reg. 1182/71 Art. 3` when nominal expiry is a non-working day. -/
   extendedWorkingDayExpiryDate : Option Day
   /-- Explicit Reading A (`28 February` of `origDue.y + 3` nominal expiry) on the 29-Feb seam. -/
@@ -562,15 +562,15 @@ deriving DecidableEq, Repr
 
 private def mkCorrRes
     (st : IossCorrection315_2Status) (adm : IossCorrectionAdmissibility315_2)
-    (origDue : Option VATSpecial_Gold.CivilDate)
-    (nomExp : Option VATSpecial_Gold.CivilDate := none) (extExp : Option Day := none)
+    (origDue : Option Core.Date)
+    (nomExp : Option Core.Date := none) (extExp : Option Day := none)
     (r28 r01 neg : Option Bool := none) : IossCorrection315_2Result :=
   ⟨st, adm, origDue, nomExp, extExp, r28, r01, neg⟩
 
 def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCorrection315_2Result :=
-  if !f.subsequentReturnSubmittedOn.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  if !f.subsequentReturnSubmittedOn.isValid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   -- Art. 315^2(21): the correction is tested on its own date, the day the later return is submitted.
-  else if f.subsequentReturnSubmittedOn.day < VATSpecial_Gold.vatRateMinValidDay then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
+  else if f.subsequentReturnSubmittedOn.serial < VATSpecial_Gold.vatRateMinValidDay then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !optDateValid315s2 f.originalReturnFiledOn then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else if f.originalReportingMonth < 1 || 12 < f.originalReportingMonth ||
           f.subsequentReportingMonth < 1 || 12 < f.subsequentReportingMonth then
@@ -588,9 +588,9 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
           ymd f.originalReportingYear f.originalReportingMonth
             (daysInMonth f.originalReportingYear f.originalReportingMonth)
         let dateConflict : Bool :=
-          decide (f.subsequentReturnSubmittedOn.day ≤ subPeriodEnd) ||
+          decide (f.subsequentReturnSubmittedOn.serial ≤ subPeriodEnd) ||
           (match f.originalReturnFiledOn with
-            | some ofd => decide (ofd.day ≤ origPeriodEnd)
+            | some ofd => decide (ofd.serial ≤ origPeriodEnd)
             | none => false)
         let negDelta : Option Bool :=
           f.correctionVatDeltaEurCents.map (fun delta => decide (delta < 0))
@@ -600,16 +600,16 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
           .value (mkCorrRes .directToConsumptionMsAfterFinalReturnArt61a .rejected (some origDue) none none none none negDelta)
         else if subPeriodKey ≤ origPeriodKey then
           .value (mkCorrRes .rejectedNotSubsequentPeriodOrBeforeOriginalFiling .rejected (some origDue) none none none none negDelta)
-        else if f.subsequentReturnSubmittedOn.day ≤ origDue.day then
+        else if f.subsequentReturnSubmittedOn.serial ≤ origDue.serial then
           .value (mkCorrRes .rejectedNotSubsequentPeriodOrBeforeOriginalFiling .rejected (some origDue) none none none none negDelta)
         else
-          let finishWindow (windowKind : Nat) (nomExp : Option VATSpecial_Gold.CivilDate) (extExp : Option Day) (r28 r01 : Option Bool) :
+          let finishWindow (windowKind : Nat) (nomExp : Option Core.Date) (extExp : Option Day) (r28 r01 : Option Bool) :
               IossCorrection315_2Result :=
             let definiteOrderFail : Bool :=
               match f.originalReturnFiledOn with
               | some filedDt =>
-                  decide (f.subsequentReturnSubmittedOn.day < filedDt.day) ||
-                  (f.subsequentReturnSubmittedOn.day == filedDt.day && f.sameDaySubsequentAfterOriginal == some false)
+                  decide (f.subsequentReturnSubmittedOn.serial < filedDt.serial) ||
+                  (f.subsequentReturnSubmittedOn.serial == filedDt.serial && f.sameDaySubsequentAfterOriginal == some false)
               | none => false
             if definiteOrderFail then
               mkCorrRes .rejectedNotSubsequentPeriodOrBeforeOriginalFiling .rejected (some origDue) nomExp extExp r28 r01 negDelta
@@ -620,7 +620,7 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
                 match f.originalReturnFiledOn with
                 | none => true
                 | some filedDt =>
-                    f.subsequentReturnSubmittedOn.day == filedDt.day && f.sameDaySubsequentAfterOriginal.isNone
+                    f.subsequentReturnSubmittedOn.serial == filedDt.serial && f.sameDaySubsequentAfterOriginal.isNone
               if orderMissing || f.afterFinalIossReturnSubmitted.isNone ||
                  f.identifiesConsumptionMs.isNone || f.identifiesOriginalTaxPeriod.isNone ||
                  f.correctionVatDeltaEurCents.isNone then
@@ -634,34 +634,34 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
               else
                 mkCorrRes .correctionValidInSubsequentReturn .allowedInSubsequentReturn
                   (some origDue) nomExp extExp r28 r01 negDelta
-          match origDue.plusYears VATSpecial_Gold.ossCorrectionWindowYears with
+          match VATSpecial_Gold.datePlusYears origDue VATSpecial_Gold.ossCorrectionWindowYears with
           | none =>
-              let feb28 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 2, d := 28 }
-              let mar01 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 }
-              if f.subsequentReturnSubmittedOn.day ≤ feb28.day then
+              let feb28 : Core.Date := { year := origDue.year + (VATSpecial_Gold.ossCorrectionWindowYears : Int), month := 2, day := 28 }
+              let mar01 : Core.Date := { year := origDue.year + (VATSpecial_Gold.ossCorrectionWindowYears : Int), month := 3, day := 1 }
+              if f.subsequentReturnSubmittedOn.serial ≤ feb28.serial then
                 .value (finishWindow 0 none none none none)
-              else if f.subsequentReturnSubmittedOn.day == mar01.day then
+              else if f.subsequentReturnSubmittedOn.serial == mar01.serial then
                 let extMar01 : Option Day :=
-                  if holidayTableMinDay ≤ mar01.day && mar01.day ≤ holidayTableMaxDay then
-                    some (nextWorkingDay mar01.day roHolidays2025_2032)
+                  if holidayTableMinDay ≤ mar01.serial && mar01.serial ≤ holidayTableMaxDay then
+                    some (nextWorkingDay mar01.serial roHolidays2025_2032)
                   else none
                 .value (finishWindow 1 none extMar01 (some false) (some true))
-              else if mar01.day + 7 < f.subsequentReturnSubmittedOn.day then
+              else if mar01.serial + 7 < f.subsequentReturnSubmittedOn.serial then
                 .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) none none (some false) (some false) negDelta)
               else
-                bindV315s2 (nextWorkingDayVerdict mar01.day) fun effMar01 =>
-                  if f.subsequentReturnSubmittedOn.day ≤ effMar01 then
+                bindV315s2 (nextWorkingDayVerdict mar01.serial) fun effMar01 =>
+                  if f.subsequentReturnSubmittedOn.serial ≤ effMar01 then
                     .value (finishWindow 2 none (some effMar01) (some false) (some false))
                   else
                     .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) none (some effMar01) (some false) (some false) negDelta)
           | some nomLimit =>
-              if f.subsequentReturnSubmittedOn.day ≤ nomLimit.day then
+              if f.subsequentReturnSubmittedOn.serial ≤ nomLimit.serial then
                 .value (finishWindow 0 (some nomLimit) none none none)
-              else if nomLimit.day + 7 < f.subsequentReturnSubmittedOn.day then
+              else if nomLimit.serial + 7 < f.subsequentReturnSubmittedOn.serial then
                 .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) (some nomLimit) none none none negDelta)
               else
-                bindV315s2 (nextWorkingDayVerdict nomLimit.day) fun effLimit =>
-                  if f.subsequentReturnSubmittedOn.day ≤ effLimit then
+                bindV315s2 (nextWorkingDayVerdict nomLimit.serial) fun effLimit =>
+                  if f.subsequentReturnSubmittedOn.serial ≤ effLimit then
                     .value (finishWindow 2 (some nomLimit) (some effLimit) none none)
                   else
                     .value (mkCorrRes .rejectedOutsideThreeYearWindow .rejected (some origDue) (some nomLimit) (some effLimit) none none negDelta)
@@ -705,7 +705,7 @@ structure IossCorrectionLine315_2 where
   /-- Signed VAT correction delta in EUR cents (negative, zero, or positive). -/
   vatCorrectionDeltaEurCents : Int
   /-- Date on which the original IOSS return for `(correctedReportingYear, correctedReportingMonth)` was filed (`Art. 315^2(21)`). -/
-  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
+  originalReturnFiledOn : Option Core.Date := none
   /-- Applied ONLY when `returnFilingDate == originalReturnFiledOn`: whether this subsequent return is submitted after the original. -/
   sameDaySubsequentAfterOriginal : Option Bool := none
 deriving DecidableEq, Repr
@@ -741,7 +741,7 @@ structure IossReturn315_2Facts where
   /-- `Art. 315^2(18)` & `Reg. (EU) 2020/194 Annex III`: return submitted electronically in the prescribed Annex III format. -/
   electronicAnnexIiiReturnFiled : Option Bool := none
   /-- Actual filing date of the monthly IOSS return (must be after month-end and `≤ filingAndPaymentDeadline` to verify timely filing). -/
-  returnFilingDate : Option VATSpecial_Gold.CivilDate := none
+  returnFilingDate : Option Core.Date := none
   /-- `Art. 293(1)(d^1)` (SEPARATE from `Art. 315^2(19)`): whether the valid `(11)`/`(13)` IOSS ID was presented to customs on time at import. -/
   validIossIdPresentedAtCustoms : Option Bool := none
   /-- `Art. 315^2(23)`: payment made in EUR to the designated special account referencing the IOSS return (required when sum of positive consumption-state balances `> 0`). -/
@@ -749,7 +749,7 @@ structure IossReturn315_2Facts where
   /-- Actual EUR payment amount made in EUR cents (checked `≥ totalNetVatPayableEurCents` when positive-state total `> 0`). -/
   paymentAmountEurCents : Option Nat := none
   /-- Actual EUR payment date (cannot predate period-end or return submission; checked `≤ filingAndPaymentDeadline`). -/
-  paymentDate : Option VATSpecial_Gold.CivilDate := none
+  paymentDate : Option Core.Date := none
   lines : Option (List IossReturnLine315_2) := none
   correctionLines : Option (List IossCorrectionLine315_2) := none
 deriving DecidableEq, Repr
@@ -774,7 +774,7 @@ structure IossReturn315_2Result where
   status : IossReturn315_2Status
   nilReturnMandatory : Option Bool
   /-- `Art. 315^2(18)` & `(18^1)` & `(23)`: last calendar day of following month (even if non-working; always preserved once period is valid). -/
-  filingAndPaymentDeadline : Option VATSpecial_Gold.CivilDate
+  filingAndPaymentDeadline : Option Core.Date
   /-- `Art. 315^2(19)` & `Directive Art. 369s`: attaches directly to the `(18)` return obligation, independent of `Art. 293(1)(d^1)` customs ID presentation. -/
   noAdditionalImportVatFormalitiesArt315_2_19 : Option Bool
   /-- `Art. 293(1)(d^1)`: separate import VAT exemption determination based on timely customs presentation of valid `(11)`/`(13)` IOSS ID. -/
@@ -859,7 +859,7 @@ private def upsertStateCorrection (acc : List IossStateSummary315_2)
 /-- Checks that any two correction lines targeting the same original monthly IOSS return `(year, month)`
     agree on `originalReturnFiledOn` and (whenever that original filing date equals `returnFilingDate`) on
     `sameDaySubsequentAfterOriginal`. Distinct original monthly periods remain independent. -/
-private def correctionPairConflicts (filingDt : Option VATSpecial_Gold.CivilDate)
+private def correctionPairConflicts (filingDt : Option Core.Date)
     (c1 c2 : IossCorrectionLine315_2) : Bool :=
   if c1.correctedReportingYear != c2.correctedReportingYear ||
      c1.correctedReportingMonth != c2.correctedReportingMonth then
@@ -867,21 +867,21 @@ private def correctionPairConflicts (filingDt : Option VATSpecial_Gold.CivilDate
   else
     let dateMismatch : Bool :=
       match c1.originalReturnFiledOn, c2.originalReturnFiledOn with
-      | some d1, some d2 => d1.day != d2.day
+      | some d1, some d2 => d1.serial != d2.serial
       | _, _ => false
     let relevantSameDayMismatch : Bool :=
       match filingDt, c1.originalReturnFiledOn, c2.originalReturnFiledOn,
             c1.sameDaySubsequentAfterOriginal, c2.sameDaySubsequentAfterOriginal with
       | some fd, some d1, some d2, some b1, some b2 =>
-          d1.day == fd.day && d2.day == fd.day && b1 != b2
+          d1.serial == fd.serial && d2.serial == fd.serial && b1 != b2
       | some fd, some d1, none, some b1, some b2 =>
-          d1.day == fd.day && b1 != b2
+          d1.serial == fd.serial && b1 != b2
       | some fd, none, some d2, some b1, some b2 =>
-          d2.day == fd.day && b1 != b2
+          d2.serial == fd.serial && b1 != b2
       | _, _, _, _, _ => false
     dateMismatch || relevantSameDayMismatch
 
-private def correctionBatchHasPeriodConflict (filingDt : Option VATSpecial_Gold.CivilDate) :
+private def correctionBatchHasPeriodConflict (filingDt : Option Core.Date) :
     List IossCorrectionLine315_2 → Bool
   | [] => false
   | c :: rest =>
@@ -908,7 +908,7 @@ private def mergeBatchCorr (a b : BatchCorrCheck315_2) : BatchCorrCheck315_2 :=
 
 private def checkCorrectionLinesBatch
     (repYear : Int) (repMonth : Nat) (periodEndDay : Day)
-    (filingDt : Option VATSpecial_Gold.CivilDate) (afterFinal : Option Bool) :
+    (filingDt : Option Core.Date) (afterFinal : Option Bool) :
     List IossCorrectionLine315_2 → Verdict BatchCorrCheck315_2
   | [] => .value .allAllowed
   | c :: rest =>
@@ -944,11 +944,11 @@ private def checkCorrectionLinesBatch
               | some origDue =>
                   let earliestSubDay : Day := periodEndDay + 1
                   let definitelyExpired : Bool :=
-                    match origDue.plusYears VATSpecial_Gold.ossCorrectionWindowYears with
-                    | some nomLimit => decide (nomLimit.day + 7 < earliestSubDay)
+                    match VATSpecial_Gold.datePlusYears origDue VATSpecial_Gold.ossCorrectionWindowYears with
+                    | some nomLimit => decide (nomLimit.serial + 7 < earliestSubDay)
                     | none =>
-                        let mar01 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 }
-                        decide (mar01.day + 7 < earliestSubDay)
+                        let mar01 : Core.Date := { year := origDue.year + (VATSpecial_Gold.ossCorrectionWindowYears : Int), month := 3, day := 1 }
+                        decide (mar01.serial + 7 < earliestSubDay)
                   if definitelyExpired then .value .rejectedInadmissible
                   else .value .missingEvidence
       bindV315s2 curVerdict fun r1 =>
@@ -992,16 +992,16 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
               decide (currPeriodKey ≤ c.correctedReportingYear * 12 + (c.correctedReportingMonth : Int)))
             let filingBeforePeriodEnd : Bool :=
               match f.returnFilingDate with
-              | some fd => decide (fd.day ≤ periodEndDay)
+              | some fd => decide (fd.serial ≤ periodEndDay)
               | none => false
             -- Payment referencing this return cannot predate period-end or return submission (Art. 315^2(23))!
             let paymentChronologyConflict : Bool :=
               match f.paymentDate with
               | none => false
               | some pd =>
-                  decide (pd.day ≤ periodEndDay) ||
+                  decide (pd.serial ≤ periodEndDay) ||
                   (match f.returnFilingDate with
-                    | some fd => decide (pd.day < fd.day)
+                    | some fd => decide (pd.serial < fd.serial)
                     | none => false)
             let corrPeriodDateConflict : Bool :=
               correctionBatchHasPeriodConflict f.returnFilingDate actualCorrectionLines
@@ -1097,13 +1097,13 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                           f.returnIncludesIossVatId == some false ||
                           f.electronicAnnexIiiReturnFiled == some false ||
                           (match f.returnFilingDate with
-                            | some fd => decide (dl.day < fd.day)
+                            | some fd => decide (dl.serial < fd.serial)
                             | none => false)
                         let paymentFailed : Bool :=
                           paymentRequired &&
                           (f.paidInEurToSpecialAccountWithRef == some false ||
                            (match f.paymentDate with
-                             | some pd => decide (dl.day < pd.day)
+                             | some pd => decide (dl.serial < pd.serial)
                              | none => false) ||
                            (match f.paymentAmountEurCents with
                              | some amt => decide (amt < payableRoundedCents)
@@ -1112,13 +1112,13 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
                           f.returnIncludesIossVatId == some true &&
                           f.electronicAnnexIiiReturnFiled == some true &&
                           (match f.returnFilingDate with
-                            | some fd => decide (fd.day ≤ dl.day)
+                            | some fd => decide (fd.serial ≤ dl.serial)
                             | none => false)
                         let paymentVerified : Bool :=
                           !paymentRequired ||
                           (f.paidInEurToSpecialAccountWithRef == some true &&
                            (match f.paymentDate with
-                             | some pd => decide (pd.day ≤ dl.day)
+                             | some pd => decide (pd.serial ≤ dl.serial)
                              | none => false) &&
                            (match f.paymentAmountEurCents with
                              | some amt => decide (payableRoundedCents ≤ amt)
@@ -1349,7 +1349,7 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
 theorem art315s2_1_over_eur150_always_excluded
     (valCents : Nat) (hOver : VATSpecial_Gold.iossConsignmentCapEurCents < valCents) :
     ∃ r, evalArt315s2ScopeMsidAndAllIn
-      { operationDate := { y := 2026, m := 5, d := 15 }
+      { operationDate := { year := 2026, month := 5, day := 15 }
         consignmentIntrinsicValueEurCents := some valCents
         isExcisableGood := some false
         supplierRoute := .euEstablishedDirectArt315_2a
@@ -1359,10 +1359,10 @@ theorem art315s2_1_over_eur150_always_excluded
         codeUsedExclusivelyForIossArt315_2_14 := some true } = .value r ∧
       r.status = .excludedOverEur150CeilingArt315_2_1 ∧
       r.iossEligible = some false := by
-  have hVal : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
+  have hVal : Core.Date.isValid { year := 2026, month := 5, day := 15 } = true := by decide
+  have hDate : ¬ ({ year := 2026, month := 5, day := 15 } : Core.Date).serial < VATSpecial_Gold.vatRateMinValidDay := by decide
   unfold evalArt315s2ScopeMsidAndAllIn
-  simp [hVal, hDate, hOver]
+  simp [-Core.Date.isValid_mk, -Core.Date.serial_mk, hVal, hDate, hOver]
 
 /-- **All-In Rule Breach vs Underlying Eligibility Separation (`Art. 315^2(3)`)**:
     For the fixed qualifying non-excisable direct EU seat scenario (`2026-05-15`) and any consignment value
@@ -1371,7 +1371,7 @@ theorem art315s2_1_over_eur150_always_excluded
 theorem art315s2_3_all_in_rule_mandatory
     (valCents : Nat) (hWithin : valCents ≤ VATSpecial_Gold.iossConsignmentCapEurCents) :
     ∃ r, evalArt315s2ScopeMsidAndAllIn
-      { operationDate := { y := 2026, m := 5, d := 15 }
+      { operationDate := { year := 2026, month := 5, day := 15 }
         consignmentIntrinsicValueEurCents := some valCents
         isExcisableGood := some false
         supplierRoute := .euEstablishedDirectArt315_2a
@@ -1382,11 +1382,11 @@ theorem art315s2_3_all_in_rule_mandatory
       r.status = .violatesAllInRuleArt315_2_3 ∧
       r.iossEligible = some true ∧
       r.allInRuleCompliantArt315_2_3 = some false := by
-  have hVal : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
+  have hVal : Core.Date.isValid { year := 2026, month := 5, day := 15 } = true := by decide
+  have hDate : ¬ ({ year := 2026, month := 5, day := 15 } : Core.Date).serial < VATSpecial_Gold.vatRateMinValidDay := by decide
   have hNotOver : ¬ (VATSpecial_Gold.iossConsignmentCapEurCents < valCents) := by omega
   unfold evalArt315s2ScopeMsidAndAllIn
-  simp [hVal, hDate, hNotOver]
+  simp [-Core.Date.isValid_mk, -Core.Date.serial_mk, hVal, hDate, hNotOver]
 
 /-- **`Art. 315^2(21)` Leap-Day Seam Dual-Reading Invariant (Fixed Jan 2024 → 2027-03-01 Seam, Any Signed Delta)**:
     For every signed VAT correction delta `delta : Int` on the fixed January 2024 original period
@@ -1397,9 +1397,9 @@ theorem art315s2_3_all_in_rule_mandatory
 theorem art315s2_21_leap_day_29feb_surfaces_both_readings (delta : Int) :
     ∃ r, evalArt315s2ReturnCorrection
       { originalReportingYear := 2024, originalReportingMonth := 1,
-        originalReturnFiledOn := some { y := 2024, m := 2, d := 20 },
+        originalReturnFiledOn := some { year := 2024, month := 2, day := 20 },
         subsequentReportingYear := 2027, subsequentReportingMonth := 2,
-        subsequentReturnSubmittedOn := { y := 2027, m := 3, d := 1 },
+        subsequentReturnSubmittedOn := { year := 2027, month := 3, day := 1 },
         afterFinalIossReturnSubmitted := some false,
         identifiesConsumptionMs := some true,
         identifiesOriginalTaxPeriod := some true,
@@ -1408,22 +1408,22 @@ theorem art315s2_21_leap_day_29feb_surfaces_both_readings (delta : Int) :
       r.correctionAllowed = .unresolvedLeapDay29FebDisputeArt315_2_21 ∧
       r.reading28FebExpiryInTime = some false ∧
       r.reading1MarExpiryInTime = some true := by
-  have hSubV : VATSpecial_Gold.CivilDate.valid { y := 2027, m := 3, d := 1 } = true := by decide
-  have hOrigV : VATSpecial_Gold.CivilDate.valid { y := 2024, m := 2, d := 20 } = true := by decide
-  have hDl : VATSpecial_Gold.iossMonthlyDeadline 2024 1 = some { y := 2024, m := 2, d := 29 } := by decide
-  have hPlus : ({ y := 2024, m := 2, d := 29 } : VATSpecial_Gold.CivilDate).plusYears VATSpecial_Gold.ossCorrectionWindowYears = none := by decide
-  have h1 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤ ymd 2027 2 (daysInMonth 2027 2) := by decide
-  have h2 : ¬ ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day ≤ ymd 2024 1 (daysInMonth 2024 1) := by decide
-  have h3 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤ ({ y := 2024, m := 2, d := 29 } : VATSpecial_Gold.CivilDate).day := by decide
-  have h4 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤
-      ({ y := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 2, d := 28 } : VATSpecial_Gold.CivilDate).day := by decide
-  have h5 : (({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ==
-      ({ y := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day) = true := by decide
-  have h6 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day < ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day := by decide
-  have h7 : (({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day == ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day) = false := by decide
-  have hCov : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide +kernel
+  have hSubV : Core.Date.isValid { year := 2027, month := 3, day := 1 } = true := by decide
+  have hOrigV : Core.Date.isValid { year := 2024, month := 2, day := 20 } = true := by decide
+  have hDl : VATSpecial_Gold.iossMonthlyDeadline 2024 1 = some { year := 2024, month := 2, day := 29 } := by decide
+  have hPlus : VATSpecial_Gold.datePlusYears ({ year := 2024, month := 2, day := 29 } : Core.Date) VATSpecial_Gold.ossCorrectionWindowYears = none := by decide
+  have h1 : ¬ ({ year := 2027, month := 3, day := 1 } : Core.Date).serial ≤ ymd 2027 2 (daysInMonth 2027 2) := by decide
+  have h2 : ¬ ({ year := 2024, month := 2, day := 20 } : Core.Date).serial ≤ ymd 2024 1 (daysInMonth 2024 1) := by decide
+  have h3 : ¬ ({ year := 2027, month := 3, day := 1 } : Core.Date).serial ≤ ({ year := 2024, month := 2, day := 29 } : Core.Date).serial := by decide
+  have h4 : ¬ ({ year := 2027, month := 3, day := 1 } : Core.Date).serial ≤
+      ({ year := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), month := 2, day := 28 } : Core.Date).serial := by decide
+  have h5 : (({ year := 2027, month := 3, day := 1 } : Core.Date).serial ==
+      ({ year := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), month := 3, day := 1 } : Core.Date).serial) = true := by decide
+  have h6 : ¬ ({ year := 2027, month := 3, day := 1 } : Core.Date).serial < ({ year := 2024, month := 2, day := 20 } : Core.Date).serial := by decide
+  have h7 : (({ year := 2027, month := 3, day := 1 } : Core.Date).serial == ({ year := 2024, month := 2, day := 20 } : Core.Date).serial) = false := by decide
+  have hCov : ¬ ({ year := 2027, month := 3, day := 1 } : Core.Date).serial < VATSpecial_Gold.vatRateMinValidDay := by decide +kernel
   unfold evalArt315s2ReturnCorrection optDateValid315s2
-  simp [hSubV, hOrigV, hDl, hPlus, h1, h2, h3, h4, h5, h6, h7, hCov, mkCorrRes]
+  simp [-Core.Date.isValid_mk, -Core.Date.serial_mk, hSubV, hOrigV, hDl, hPlus, h1, h2, h3, h4, h5, h6, h7, hCov, mkCorrRes]
 
 /-- **Universal `Art. 315^2(26)` 10-Year Retention Consistency Theorem**:
     For every covered IOSS operation year, `evalArt315s2VatRecoveryAndRecords` computes `retainThroughYearArt315_2_26`
@@ -1464,13 +1464,13 @@ theorem art315s2_statutory_boundaries_verified :
         afterFinalIossReturnSubmitted := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some false,
         correctionLines := some [
           { consumptionMemberState := "RO", correctedReportingYear := 2026, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { y := 2026, m := 2, d := 20 } },
+            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { year := 2026, month := 2, day := 20 } },
           { consumptionMemberState := "DE", correctedReportingYear := 2026, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := (-2100), originalReturnFiledOn := some { y := 2026, m := 2, d := 20 } }
+            vatCorrectionDeltaEurCents := (-2100), originalReturnFiledOn := some { year := 2026, month := 2, day := 20 } }
         ] } with
      | .value r => r.status == .nonCompliantReturnFilingIdOrPayment &&
                    r.eurPaymentRequiredArt315_2_23 == some true &&
@@ -1485,13 +1485,13 @@ theorem art315s2_statutory_boundaries_verified :
         afterFinalIossReturnSubmitted := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         correctionLines := some [
           { consumptionMemberState := "RO", correctedReportingYear := 2022, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { y := 2022, m := 2, d := 20 } }
+            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { year := 2022, month := 2, day := 20 } }
         ] } with
      | .value r => r.status == .correctionInadmissibleArt315_2_21 &&
-                   r.filingAndPaymentDeadline == some { y := 2026, m := 3, d := 31 } &&
+                   r.filingAndPaymentDeadline == some { year := 2026, month := 3, day := 31 } &&
                    r.totalNetVatPayableEurCents == none
      | _ => false) = true ∧
     -- 2B. Item 2: Jan 2024 correction on 2027-03-01 leap seam withheld in monthly path
@@ -1502,13 +1502,13 @@ theorem art315s2_statutory_boundaries_verified :
         afterFinalIossReturnSubmitted := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2027, m := 3, d := 1 },
+        returnFilingDate := some { year := 2027, month := 3, day := 1 },
         correctionLines := some [
           { consumptionMemberState := "RO", correctedReportingYear := 2024, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { y := 2024, m := 2, d := 20 } }
+            vatCorrectionDeltaEurCents := 2100, originalReturnFiledOn := some { year := 2024, month := 2, day := 20 } }
         ] } with
      | .value r => r.status == .correctionWindowDisputedArt315_2_21 &&
-                   r.filingAndPaymentDeadline == some { y := 2027, m := 3, d := 31 } &&
+                   r.filingAndPaymentDeadline == some { year := 2027, month := 3, day := 31 } &&
                    r.totalNetVatPayableEurCents == none
      | _ => false) = true ∧
     -- 3A. Item 3: Non-EU consumption state "US" rejected with specific invalid-state conflict
@@ -1519,7 +1519,7 @@ theorem art315s2_statutory_boundaries_verified :
         lines := some [{ consumptionMemberState := "US", vatRateHundredths := 2100, currencyIsEur := true,
                          taxableBaseMinorUnits := 10000 }] } with
      | .value r => r.status == .conflictingInvalidConsumptionMemberState &&
-                   r.filingAndPaymentDeadline == some { y := 2026, m := 4, d := 30 }
+                   r.filingAndPaymentDeadline == some { year := 2026, month := 4, day := 30 }
      | _ => false) = true ∧
     -- 3B. Item 3: Payment dated 2026-03-02 predating return filing 2026-03-03 rejected with chronology conflict
     (match evalArt315s2ReturnComputationFxAndImport
@@ -1528,14 +1528,14 @@ theorem art315s2_statutory_boundaries_verified :
         hasPriorPeriodCorrectionsInReturn := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true,
         paymentAmountEurCents := some 2100,
-        paymentDate := some { y := 2026, m := 3, d := 2 },
+        paymentDate := some { year := 2026, month := 3, day := 2 },
         lines := some [{ consumptionMemberState := "RO", vatRateHundredths := 2100, currencyIsEur := true,
                          taxableBaseMinorUnits := 10000 }] } with
      | .value r => r.status == .conflictingFilingOrPaymentChronology &&
-                   r.filingAndPaymentDeadline == some { y := 2026, m := 3, d := 31 }
+                   r.filingAndPaymentDeadline == some { year := 2026, month := 3, day := 31 }
      | _ => false) = true ∧
     -- 4. Item 4: HG pct. 74(5) waives fiscal representative for non-EU Art. 315^2(24) refund while keeping reciprocity waiver
     (evalArt315s2VatRecoveryAndRecords
@@ -1547,7 +1547,7 @@ theorem art315s2_statutory_boundaries_verified :
               some true, some false, none, none, none, none⟩) ∧
     -- 5. Item 5: Missing taxpayerEmailAndWebsitesSupplied + failed (10) notice returns unverified-pre status
     (match evalArt315s2ScopeMsidAndAllIn
-      { operationDate := { y := 2026, m := 5, d := 15 },
+      { operationDate := { year := 2026, month := 5, day := 15 },
         consignmentIntrinsicValueEurCents := some 10000, isExcisableGood := some false,
         supplierRoute := .euEstablishedDirectArt315_2a, supplierEstablishedInEu := some true,
         msidBasis := .directEuEconomicSeatInRoPct3,
@@ -1579,13 +1579,13 @@ theorem art315s2_statutory_boundaries_verified :
         afterFinalIossReturnSubmitted := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some false,
         lines := some [{ consumptionMemberState := "EL", vatRateHundredths := 2400, currencyIsEur := true,
                          taxableBaseMinorUnits := 10000 }],
         correctionLines := some [
           { consumptionMemberState := "GR", correctedReportingYear := 2026, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := (-2400), originalReturnFiledOn := some { y := 2026, m := 2, d := 20 } }
+            vatCorrectionDeltaEurCents := (-2400), originalReturnFiledOn := some { year := 2026, month := 2, day := 20 } }
         ] } with
      | .value r => r.status == .returnComputedAndFilingPaymentVerified &&
                    r.eurPaymentRequiredArt315_2_23 == some false &&
@@ -1601,18 +1601,18 @@ theorem art315s2_statutory_boundaries_verified :
         afterFinalIossReturnSubmitted := some false,
         returnIncludesIossVatId := some true,
         electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true,
         paymentAmountEurCents := some 2100,
-        paymentDate := some { y := 2026, m := 3, d := 3 },
+        paymentDate := some { year := 2026, month := 3, day := 3 },
         correctionLines := some [
           { consumptionMemberState := "RO", correctedReportingYear := 2026, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := 1200, originalReturnFiledOn := some { y := 2026, m := 2, d := 10 } },
+            vatCorrectionDeltaEurCents := 1200, originalReturnFiledOn := some { year := 2026, month := 2, day := 10 } },
           { consumptionMemberState := "RO", correctedReportingYear := 2026, correctedReportingMonth := 1,
-            vatCorrectionDeltaEurCents := 900, originalReturnFiledOn := some { y := 2026, m := 2, d := 25 } }
+            vatCorrectionDeltaEurCents := 900, originalReturnFiledOn := some { year := 2026, month := 2, day := 25 } }
         ] } with
      | .value r => r.status == .conflictingOriginalFilingAcrossCorrectionLines &&
-                   r.filingAndPaymentDeadline == some { y := 2026, m := 3, d := 31 } &&
+                   r.filingAndPaymentDeadline == some { year := 2026, month := 3, day := 31 } &&
                    r.totalNetVatPayableEurCents == none &&
                    r.totalNetVatPayableRoundedEurCents == none
      | _ => false) = true ∧
@@ -1633,9 +1633,9 @@ theorem art315s2_statutory_boundaries_verified :
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
         hasTaxableIossSuppliesInPeriod := some true, hasPriorPeriodCorrectionsInReturn := some false,
         returnIncludesIossVatId := some true, electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true, paymentAmountEurCents := some 196,
-        paymentDate := some { y := 2026, m := 3, d := 3 },
+        paymentDate := some { year := 2026, month := 3, day := 3 },
         lines := some [{ consumptionMemberState := "DE", vatRateHundredths := 1900, currencyIsEur := true,
                          taxableBaseMinorUnits := 1033 }] } with
      | .value r => r.status == .returnComputedAndFilingPaymentVerified &&
@@ -1645,9 +1645,9 @@ theorem art315s2_statutory_boundaries_verified :
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
         hasTaxableIossSuppliesInPeriod := some true, hasPriorPeriodCorrectionsInReturn := some false,
         returnIncludesIossVatId := some true, electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true, paymentAmountEurCents := some 413,
-        paymentDate := some { y := 2026, m := 3, d := 3 },
+        paymentDate := some { year := 2026, month := 3, day := 3 },
         lines := some [
           { consumptionMemberState := "DE", vatRateHundredths := 1900, currencyIsEur := true, taxableBaseMinorUnits := 1033 },
           { consumptionMemberState := "RO", vatRateHundredths := 2100, currencyIsEur := true, taxableBaseMinorUnits := 1033 }
@@ -1659,9 +1659,9 @@ theorem art315s2_statutory_boundaries_verified :
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
         hasTaxableIossSuppliesInPeriod := some true, hasPriorPeriodCorrectionsInReturn := some false,
         returnIncludesIossVatId := some true, electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true, paymentAmountEurCents := some 417,
-        paymentDate := some { y := 2026, m := 3, d := 3 },
+        paymentDate := some { year := 2026, month := 3, day := 3 },
         lines := some [
           { consumptionMemberState := "RO", vatRateHundredths := 2100, currencyIsEur := false,
             taxableBaseMinorUnits := 10000, ecbFxRateMicroPerEur := some 5032100,
@@ -1674,9 +1674,9 @@ theorem art315s2_statutory_boundaries_verified :
       { reportingYear := 2026, reportingMonth := 2, romaniaIsMsid := some true,
         hasTaxableIossSuppliesInPeriod := some true, hasPriorPeriodCorrectionsInReturn := some false,
         returnIncludesIossVatId := some true, electronicAnnexIiiReturnFiled := some true,
-        returnFilingDate := some { y := 2026, m := 3, d := 3 },
+        returnFilingDate := some { year := 2026, month := 3, day := 3 },
         paidInEurToSpecialAccountWithRef := some true, paymentAmountEurCents := some 416,
-        paymentDate := some { y := 2026, m := 3, d := 3 },
+        paymentDate := some { year := 2026, month := 3, day := 3 },
         lines := some [
           { consumptionMemberState := "RO", vatRateHundredths := 2100, currencyIsEur := false,
             taxableBaseMinorUnits := 10000, ecbFxRateMicroPerEur := some 5032100,
