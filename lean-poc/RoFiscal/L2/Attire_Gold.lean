@@ -1,7 +1,7 @@
 -- ABOUTME: Separates statutory robe duties from the Art. 68 test for a self-employed person's clothing expense.
 -- ABOUTME: Quantifies only established current-year deductions, using exact documented business shares.
 
-import RoFiscal.L2.PitSscResidual_Gold
+import RoFiscal.L2.Art68_Gold
 
 namespace RoFiscal.L2.Attire_Gold
 

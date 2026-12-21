@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T06
@@ -125,10 +126,6 @@ inductive Art135CasTriOutcome where
   | notApplicable
   | unresolved
 deriving DecidableEq, Repr
-
-/-- Exact non-negative rational difference `max(0, a - b)`. -/
-private def ratSubNonneg (a b : Rat) : Rat :=
-  if a ≤ b then 0 else a - b
 
 /-- Minimum of a non-empty list of natural numbers. -/
 def listMinNat : List Nat → Option Nat
@@ -704,7 +701,7 @@ private def delegationAmounts (f : Art139_140Facts) : Except Art139_140Status (R
       throw .outsideStandardWorkCalendar
     let salaryCap : Rat := ((3 * salary * days : Nat) : Rat) / (workDays : Rat)
     pure (min (5 * daily / 2) salaryCap)
-  return (ceiling, ratSubNonneg f.delegationAllowancePaidBani ceiling)
+  return (ceiling, RatUtil.subNonneg f.delegationAllowancePaidBani ceiling)
 
 /-- Arts. 139(1), 139(4) & 140(1):
     - Computes the individual monthly CAS base including `Art. 139(1)(d)/(f)` administrator/censor/committee
@@ -934,7 +931,7 @@ def evalArt141_142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict Art
                     let cap : Rat := (baseSal : Rat)
                     let amt : Rat := (f.itemAmountBani : Rat)
                     let excl : Rat := if amt ≤ cap then amt else cap
-                    let excess : Rat := ratSubNonneg amt cap
+                    let excess : Rat := RatUtil.subNonneg amt cap
                     let st := if excess == 0 then .excludedInFullUnderArt142 else .partiallyExcludedExcessTaxableArt142
                     mk st .no .yes (some cap) (some excl) (some excess)
         | .monthly33PctCappedBenefitLitAA1 =>
@@ -946,12 +943,12 @@ def evalArt141_142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict Art
                 match f.monthlyBaseSalaryFor33PctBani, f.itemSpecificSubCapBani with
                 | some baseSal, some subCap =>
                     let cap33 : Rat := ((33 : Rat) / (100 : Rat)) * (baseSal : Rat)
-                    let rem33 : Rat := ratSubNonneg cap33 (f.priorUsed33PctCapInMonthBani : Rat)
+                    let rem33 : Rat := RatUtil.subNonneg cap33 (f.priorUsed33PctCapInMonthBani : Rat)
                     let subR : Rat := (subCap : Rat)
                     let effCap : Rat := if rem33 ≤ subR then rem33 else subR
                     let amt : Rat := (f.itemAmountBani : Rat)
                     let excl : Rat := if amt ≤ effCap then amt else effCap
-                    let excess : Rat := ratSubNonneg amt effCap
+                    let excess : Rat := RatUtil.subNonneg amt effCap
                     let st :=
                       if excl == 0 && amt > 0 then .fullyIncludedInCasBase
                       else if excess == 0 then .excludedInFullUnderArt142
@@ -971,7 +968,7 @@ def evalArt141_142CasExemptionsAndExclusions (f : Art141_142Facts) : Verdict Art
                     let cap : Rat := (capN : Rat)
                     let amt : Rat := (f.itemAmountBani : Rat)
                     let excl : Rat := if amt ≤ cap then amt else cap
-                    let excess : Rat := ratSubNonneg amt cap
+                    let excess : Rat := RatUtil.subNonneg amt cap
                     let st := if excess == 0 then .excludedInFullUnderArt142 else .partiallyExcludedExcessTaxableArt142
                     mk st .no .yes (some cap) (some excl) (some excess)
         | _ =>

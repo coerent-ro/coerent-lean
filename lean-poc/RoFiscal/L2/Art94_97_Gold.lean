@@ -313,28 +313,12 @@ private def scopeIdArt97BrokerInvalidQty : Nat := 9708103
 private def scopeIdArt97BrokerFutureLot : Nat := 9708104
 private def scopeIdArt97BrokerBadDerivativeChrono : Nat := 9708105
 
-private def dayToYmd (z : Day) : Int × Nat × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  (yFinal, m, d)
-
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
 /-- Monthly state-budget remittance deadline (`Art. 97(1)-(3),(5),(7),(8),(8^4)` + `CPF Art. 75` & `Art. 155(2)`):
     - Month 11 (November): December 21 or preceding working day (`CPF Art. 155(2)`).
     - Month 12 (December): January 25 next year, rolled to next working day (`CPF Art. 75`).
     - Months 1-10: 25th of following month, rolled to next working day (`CPF Art. 75`). -/
 private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
-  let (y, m, _) := dayToYmd eventDay
+  let (y, m, _) := Core.dayToYmd eventDay
   if m == 11 then
     prevWorkingDayVerdict (ymd y 12 21)
   else if m == 12 then
@@ -934,7 +918,7 @@ def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97I
             if priorTax != (alreadyWithheld : Int) then
               .blocked (.conflict scopeIdArt97RegPriorTaxMismatch 97)
             else
-              let (discY, discM, _) := dayToYmd discDay
+              let (discY, discM, _) := Core.dayToYmd discDay
               let revTaxExact := CapGains_Gold.rate10Pct.exactBani (revBase : Int)
               let revTaxRounded := roundArt66HalfDownRat revTaxExact
               -- Art. 97(4) specifies the start month, without a separate due date.
@@ -1072,7 +1056,7 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97Dis
   match f.event with
   | .dividendOrOpcDistribution distDay gross prot24 prot25 paidOpt payDayOpt =>
       Core.Verdict.bind (dividendRateVerdict distDay prot24 prot25) fun r =>
-        let (distY, _, _) := dayToYmd distDay
+        let (distY, _, _) := Core.dayToYmd distDay
         let yearEnd := ymd distY 12 31
         let badBeforeApproval : Bool :=
           match payDayOpt with
@@ -1337,7 +1321,7 @@ def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResul
               else if symLots.any (fun l => decide (dispDay < l.acquiredDay)) then
                 .blocked (.conflict scopeIdArt97BrokerFutureLot 97081)
               else
-                let (dispY, _, _) := dayToYmd dispDay
+                let (dispY, _, _) := Core.dayToYmd dispDay
                 Core.Verdict.bind (art132s2AnnualDueDateVerdict dispY.toNat) fun form205Due =>
                   let poolCost : Rat := symLots.foldl (fun acc l => acc + (l.totalLotCostWithFeesBani : Rat)) 0
                   let soldCost : Rat := poolCost * (qtySold : Rat) / (poolQty : Rat)
@@ -1433,7 +1417,7 @@ def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResul
             else
               Core.Verdict.bind (holdingRateForDay closeDay 365) fun rLong =>
               Core.Verdict.bind (holdingRateForDay closeDay 0) fun rShort =>
-              let (closeY, _, _) := dayToYmd closeDay
+              let (closeY, _, _) := Core.dayToYmd closeDay
               Core.Verdict.bind (art132s2AnnualDueDateVerdict closeY.toNat) fun form205Due =>
                 let heldDays : Nat := (closeDay - openDay).toNat
                 let isLong := decide (365 ≤ heldDays)
