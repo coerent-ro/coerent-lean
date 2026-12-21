@@ -2938,7 +2938,7 @@ def evalArt500s1BuildingTax (f : Art500s1BuildingTaxFacts) : Verdict Art500s1Bui
               if f.taxableValueArt457Bani > 0 && f.taxableValueArt457Bani != commVal then
                 some (.conflict 50001 50002)
               else if inScopeCandidate && aboveThresholdHint then
-                some (.missing [.transitionalAct 50002])
+                some (.missing [.transitionalAct 50001])
               else none
           | none, none =>
               if inScopeCandidate && aboveThresholdHint then
@@ -3029,7 +3029,7 @@ theorem banks_icas_luxury_wrappers_sanity :
       noticeValid := none } = .blocked (.conflict 50001 50002) ∧
     evalArt500s1BuildingTax { bldgBase with
       taxableValueArt457Bani := 0, communicatedTaxableValueBani := some 350000000,
-      noticeValid := none } = .blocked (.missing [.transitionalAct 50002]) ∧
+      noticeValid := none } = .blocked (.missing [.transitionalAct 50001]) ∧
     (evalArt500s1BuildingTax bldgBase).map (fun r => (r.thresholdBani, r.taxDueExactBani)) =
       .value (250000000, 450000) ∧
     (evalArt500s1CarTax {

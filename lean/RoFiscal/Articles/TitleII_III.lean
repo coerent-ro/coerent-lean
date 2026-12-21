@@ -4072,9 +4072,11 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
         match f.linkedGraph.nodes.find? (·.id == f.entityId) with
         | none => true
         | some subj => (subj.kind == .romanianLegalPerson) != f.isRomanianLegalPerson
-      let badControls : Bool :=
+      let badControlEndpoints : Bool :=
         !f.linkedGraph.controls.all (fun e =>
-          f.linkedGraph.hasNode e.holder && f.linkedGraph.hasNode e.target && decide (e.shareNum ≤ e.shareDen))
+          f.linkedGraph.hasNode e.holder && f.linkedGraph.hasNode e.target)
+      let badControlShares : Bool :=
+        !f.linkedGraph.controls.all (fun e => decide (e.shareNum ≤ e.shareDen))
       let badPfaLinks : Bool :=
         !f.linkedGraph.pfaLinks.all (fun pair =>
           f.linkedGraph.hasNode pair.1 &&
@@ -4100,7 +4102,9 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
       | none =>
         if badGraphSubject then
           .blocked (.conflict 4701 4711)
-        else if badControls then
+        else if badControlEndpoints then
+          .blocked (.conflict 4701 4705)
+        else if badControlShares then
           .blocked (.conflict 4701 4703)
         else if badPfaLinks then
           .blocked (.conflict 4701 4704)
@@ -4151,26 +4155,35 @@ def evalProfitImca (f : ProfitFacts) : Verdict ProfitTaxResult :=
             decide (ytdAdv < qAdv) ||
             (decide (f.assessmentDay ≤ q1EndDay f.fiscalYear) && decide (qAdv != ytdAdv))
         | _ => false) then
-      .blocked (.conflict 1801 1806)
+      .blocked (.conflict 1801 1805)
     else
       let isFiscalGroup : Bool := decide (1 < f.imcaMembers.length)
       let memberIds := f.imcaMembers.map (·.memberId)
       if isFiscalGroup && memberIds.eraseDups.length != memberIds.length then
         .blocked (.conflict 1808 1808)
       else
-        let rdExtra : Nat :=
-          if hasMemberRdElections f.imcaMembers then groupRdExtraDeductionBani f.imcaMembers
-          else match f.rdRelief with | .supplementary50Pct extra => extra | _ => 0
-        let grossRes : Bani := fiscalResultBeforeRd f.resultInputs - (rdExtra : Int)
-        let derivedGroupLoss : Bool := isFiscalGroup && decide (grossRes < 0)
-        let groupLossInconsistent : Bool :=
-          (f.groupConsolidatedLoss && !derivedGroupLoss) ||
-          (isFiscalGroup && f.artificialTxnId.isSome &&
-            decide (grossRes + f.artificialAdjustmentBani < 0) != derivedGroupLoss)
-        if groupLossInconsistent then
-          .blocked (.conflict 1808 1809)
+        let memberTotalVt : Bani :=
+          f.imcaMembers.foldl (fun acc m => acc + m.currentIndicators.vtBani) 0
+        if isFiscalGroup && f.resultInputs.accountingRevenues != 0 &&
+            f.resultInputs.accountingRevenues != memberTotalVt then
+          .blocked (.conflict 1808 1801)
         else
-          evalProfitTaxDue { f with groupConsolidatedLoss := derivedGroupLoss }
+          let effectiveInputs : ProfitTaxResultFacts :=
+            if isFiscalGroup then { f.resultInputs with accountingRevenues := memberTotalVt }
+            else f.resultInputs
+          let rdExtra : Nat :=
+            if hasMemberRdElections f.imcaMembers then groupRdExtraDeductionBani f.imcaMembers
+            else match f.rdRelief with | .supplementary50Pct extra => extra | _ => 0
+          let grossRes : Bani := fiscalResultBeforeRd effectiveInputs - (rdExtra : Int)
+          let derivedGroupLoss : Bool := isFiscalGroup && decide (grossRes < 0)
+          let groupLossInconsistent : Bool :=
+            (f.groupConsolidatedLoss && !derivedGroupLoss) ||
+            (isFiscalGroup && f.artificialTxnId.isSome &&
+              decide (grossRes + f.artificialAdjustmentBani < 0) != derivedGroupLoss)
+          if groupLossInconsistent then
+            .blocked (.conflict 1808 1809)
+          else
+            evalProfitTaxDue { f with resultInputs := effectiveInputs, groupConsolidatedLoss := derivedGroupLoss }
 
 theorem microEligibilitySummary_certifies_turnover_and_ceiling :
     let okFacts : MicroFacts := {
@@ -4211,7 +4224,14 @@ theorem microEligibilitySummary_certifies_turnover_and_ceiling :
     evalMicroEligibilitySummary
       { facts := { okFacts with linkedGraph := { nodes := [{ id := 2, kind := .romanianLegalPerson, turnoverBani := 10000000 }], controls := [], pfaLinks := [] } },
         statementsFiledDay := none } =
-      .blocked (.conflict 4701 4711) := by
+      .blocked (.conflict 4701 4711) ∧
+    evalMicroEligibilitySummary
+      { facts := { okFacts with linkedGraph := {
+          nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 20000000 }],
+          controls := [{ holder := 1, target := 99, shareNum := 50, shareDen := 100, shareDen_pos := by decide }],
+          pfaLinks := [] } },
+        statementsFiledDay := none } =
+      .blocked (.conflict 4701 4705) := by
   decide +kernel
 
 theorem profitImca_guards_settlement_and_q1_advances :
@@ -4226,13 +4246,15 @@ theorem profitImca_guards_settlement_and_q1_advances :
       resultInputs := { accountingRevenues := 100000, accountingExpenses := 0 } }
     evalProfitImca { base with settlementPeriod := .annualFinal } = .blocked (.conflict 1601 1806) ∧
     evalProfitImca { base with imcaComparator := .cumulativeAdvancesQuarterly 10000 8000 } =
-      .blocked (.conflict 1801 1806) ∧
+      .blocked (.conflict 1801 1805) ∧
     evalProfitImca { base with artificialAdjustmentBani := 5000, artificialTxnId := none } =
       .blocked (.conflict 1101 1103) := by
   decide +kernel
 
 /-- Regression: a standalone profitable company (`3,200 lei` CIT vs `100 lei` IMCA) cannot bypass CIT by setting
-    `groupConsolidatedLoss = true`, and a loss-making 2-member fiscal group automatically derives consolidated loss. -/
+    `groupConsolidatedLoss = true`, a two-member fiscal group derives its consolidated revenue from `imcaMembers`
+    totals (paying `3,184 lei` CIT at annual settlement instead of `100 lei` IMCA, and blocking explicit conflicting
+    `accountingRevenues`), and a genuinely loss-making 2-member group automatically derives consolidated loss. -/
 theorem profitImca_standalone_cannot_bypass_cit_via_group_loss :
     let standaloneProfitable : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
@@ -4243,23 +4265,35 @@ theorem profitImca_standalone_cannot_bypass_cit_via_group_loss :
       imcaComparator := .ordinary
       bnrClosePrevFiscalYear := some ⟨50000, by decide⟩
       resultInputs := { accountingRevenues := 2000000, accountingExpenses := 0 } }
-    let lossGroup : ProfitFacts := {
+    let twoMemberGroup : ProfitFacts := {
       fiscalYear := mkCalendarFiscalYear 2026
-      assessmentDay := ymd 2026 6 30
+      assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
-      settlementPeriod := .interimQuarter
+      settlementPeriod := .annualFinal
       imcaMembers := [
         { memberId := 1, prevYearVT := 15000000000, currentIndicators := { vtBani := 2000000 } },
         { memberId := 2, prevYearVT := 15000000000, currentIndicators := { vtBani := 0 } }
       ]
-      imcaComparator := .cumulativeAdvances 12000
+      imcaComparator := .ordinary
       groupConsolidatedLoss := false
       bnrClosePrevFiscalYear := some ⟨50000, by decide⟩
       resultInputs := { accountingRevenues := 0, accountingExpenses := 10000 } }
+    let lossGroup : ProfitFacts := {
+      twoMemberGroup with
+      assessmentDay := ymd 2026 6 30
+      settlementPeriod := .interimQuarter
+      imcaComparator := .cumulativeAdvances 12000
+      resultInputs := { accountingRevenues := 0, accountingExpenses := 2500000 } }
     evalProfitImca { standaloneProfitable with groupConsolidatedLoss := true } =
       .blocked (.conflict 1808 1809) ∧
     (evalProfitImca standaloneProfitable).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
       .value (false, 320000) ∧
+    (evalProfitImca twoMemberGroup).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
+      .value (false, 318400) ∧
+    evalProfitImca { twoMemberGroup with resultInputs := { accountingRevenues := 100, accountingExpenses := 10000 } } =
+      .blocked (.conflict 1808 1801) ∧
+    evalProfitImca { twoMemberGroup with groupConsolidatedLoss := true } =
+      .blocked (.conflict 1808 1809) ∧
     (evalProfitImca lossGroup).map (fun r => (r.imcaApplied, r.finalTaxDueRat)) =
       .value (true, 10000) := by
   decide +kernel

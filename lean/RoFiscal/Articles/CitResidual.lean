@@ -3353,15 +3353,17 @@ deriving DecidableEq, Repr
     Rejects the unsupported `OUG 153/2020` route and evaluates prepayment and D101 independently so an
     independently certified D101 deadline is preserved when prepayment is blocked. -/
 def evalCitPrepaymentAndD101 (f : CitPrepaymentAndD101Facts) : Verdict CitPrepaymentAndD101Result :=
-  let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
-  if ymd f.prepayment.fiscalYearStartYear 1 1 < coveredFrom then
-    .blocked (.beforeCoverage coveredFrom)
-  else if f.prepayment.appliesOug153_2020 then
+  if f.prepayment.appliesOug153_2020 then
     .blocked (.outOfScope 1532020)
   else if f.fiscalYearFirst.year != (f.prepayment.fiscalYearStartYear : Int) then
     .blocked (.conflict 4100 4200)
   else
-    let prepV := evalPrepayment f.prepayment
+    let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+    let prepV : Verdict Rat :=
+      if ymd f.prepayment.fiscalYearStartYear 1 1 < coveredFrom then
+        .blocked (.beforeCoverage coveredFrom)
+      else
+        evalPrepayment f.prepayment
     let d101V := evalD101Deadline f.fiscalYearFirst f.fiscalYearLast false f.isExitTaxOnly f.yearEnding
     match prepV, d101V with
     | .value p, .value d =>
@@ -3434,9 +3436,11 @@ theorem citResidual_combined_wrappers_sanity :
     } = .blocked (.missing [.transitionalAct 1072024]) := by
   decide +kernel
 
-/-- Regression (`Art. 41(8),(10^1)`, `Art. 42(1)`): FY 2025 Q1 anticipated prepayment without prior-year CIT/CPI
-    preserves the independently known D101 deadline `2026-03-25` (`engine:cit_residual_and_bonus_3pct:19@2025`),
-    and the unsupported `OUG 153/2020` route is rejected. -/
+/-- Regression (`Art. 41(8),(10^1)`, `Art. 42(1)`):
+    - FY 2025 Q1 anticipated prepayment without prior-year CIT/CPI preserves D101 deadline `2026-03-25`;
+    - FY 2024 preserves the independently known D101 deadline `2025-03-25` alongside `prepaymentBlocker = beforeCoverage`;
+    - FY 2023 blocks both limbs with `beforeCoverage`;
+    - the unsupported `OUG 153/2020` route is rejected. -/
 theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
     let fy2025Q1 : CitPrepaymentAndD101Facts := {
       prepayment := {
@@ -3450,11 +3454,29 @@ theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
       isExitTaxOnly := false
       yearEnding := .continuing
     }
+    let fy2024 : CitPrepaymentAndD101Facts := {
+      fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with fiscalYearStartYear := 2024 }
+      fiscalYearFirst := ⟨2024, 1, 1⟩
+      fiscalYearLast := ⟨2024, 12, 31⟩
+    }
+    let fy2023 : CitPrepaymentAndD101Facts := {
+      fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with fiscalYearStartYear := 2023 }
+      fiscalYearFirst := ⟨2023, 1, 1⟩
+      fiscalYearLast := ⟨2023, 12, 31⟩
+    }
     evalCitPrepaymentAndD101 fy2025Q1 = .value {
       prepaymentDue := none
       prepaymentBlocker := some (.missing [.historicalText 4100 800])
       d101Status := some (.dueOnDate ⟨2026, 3, 25⟩)
       d101Blocker := none } ∧
+    evalCitPrepaymentAndD101 fy2024 = .value {
+      prepaymentDue := none
+      prepaymentBlocker := some (.beforeCoverage (ymd 2025 1 1))
+      d101Status := some (.dueOnDate ⟨2025, 3, 25⟩)
+      d101Blocker := none } ∧
+    evalCitPrepaymentAndD101 fy2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalCitPrepaymentAndD101 { fy2025Q1 with
       prepayment := { fy2025Q1.prepayment with appliesOug153_2020 := true } } =
       .blocked (.outOfScope 1532020) := by

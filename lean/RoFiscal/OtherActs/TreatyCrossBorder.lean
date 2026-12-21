@@ -8073,6 +8073,9 @@ deriving DecidableEq, Repr
 private def treatyHoldingLegBounded (leg : RoFiscal.Articles.TitleVI.HoldingLeg) : Bool :=
   decide (leg.shareNum ≤ leg.shareDen)
 
+private def treatyHoldingLegMatches (a b : RoFiscal.Articles.TitleVI.HoldingLeg) : Bool :=
+  a.heldSince == b.heldSince && a.shareNum * b.shareDen == b.shareNum * a.shareDen
+
 private def treatyAssocLegsBounded : RoFiscal.Articles.TitleVI.AssociationLegs → Bool
   | .payerHoldsBeneficiary l | .beneficiaryHoldsPayer l => treatyHoldingLegBounded l
   | .thirdEUCompanyHoldsBoth a b => treatyHoldingLegBounded a && treatyHoldingLegBounded b
@@ -8135,6 +8138,10 @@ def evalTreatyWithholdingQuote (req : TreatyWithholdingRequest) : Verdict Treaty
               some (.conflict 229 2241)
             else if ps.stake.any (fun leg => !treatyHoldingLegBounded leg) then
               some (.conflict 229 2291)
+            else if (match req.holdingLeg, ps.stake with
+              | some tLeg, some dLeg => !treatyHoldingLegMatches tLeg dLeg
+              | _, _ => false) then
+              some (.conflict 229 2302)
             else none
         | .parentSubEEA eea =>
             if req.beneficiaryKind != .legalPerson || req.incomeCategory != .dividends || zone != .eeaNonEU then
@@ -8145,6 +8152,10 @@ def evalTreatyWithholdingQuote (req : TreatyWithholdingRequest) : Verdict Treaty
               some (.conflict 229 2241)
             else if eea.stake.any (fun leg => !treatyHoldingLegBounded leg) then
               some (.conflict 229 2291)
+            else if (match req.holdingLeg, eea.stake with
+              | some tLeg, some dLeg => !treatyHoldingLegMatches tLeg dLeg
+              | _, _ => false) then
+              some (.conflict 229 2302)
             else none
         | .interestRoyaltiesEU ir =>
             if req.beneficiaryKind != .legalPerson ||
@@ -8159,6 +8170,10 @@ def evalTreatyWithholdingQuote (req : TreatyWithholdingRequest) : Verdict Treaty
               some (.conflict 255 2554)
             else if ir.association.any (fun legs => !treatyAssocLegsBounded legs) then
               some (.conflict 229 2291)
+            else if (match req.holdingLeg, ir.association with
+              | some tLeg, some (.beneficiaryHoldsPayer dLeg) => !treatyHoldingLegMatches tLeg dLeg
+              | _, _ => false) then
+              some (.conflict 229 2302)
             else match ir.armsLength with
               | .cappedAt lim =>
                   if req.grossAmountMinor < lim then some (.conflict 259 255) else none
@@ -8166,8 +8181,7 @@ def evalTreatyWithholdingQuote (req : TreatyWithholdingRequest) : Verdict Treaty
       match badDirective with
       | some b => .blocked b
       | none =>
-          let normAsOf : Day := if event.serial < req.paymentDate.serial then event.serial else req.asOfDay
-          let normReq : TreatyWithholdingRequest := { req with paymentDate := event, asOfDay := normAsOf }
+          let normReq : TreatyWithholdingRequest := { req with paymentDate := event, asOfDay := event.serial }
           let resolved : Verdict TreatyWithholdingResult :=
             match evalEffectiveWithholding normReq with
             | .blocked (.missing [.historicalText 11 2]) =>
@@ -8279,18 +8293,37 @@ private def germanYearEndDividendReq : TreatyWithholdingRequest :=
     holdingLeg := some leg
     directiveClaim := .parentSubEU ps }
 
-/-- Regression (`Art. 224(5)`): a German dividend distributed in December 2025 and paid in June 2026
-    normalizes to initial withholding date `2025-12-31`, where a `2025-03-01` 10% holding is under 1 year
-    (so EU Parent-Subsidiary 0% does not apply and RO-DE treaty 5% applies). Also proves denied beneficial
-    ownership cannot obtain 0% directive withholding. -/
+/-- Regression (`Art. 224(5)`, `Art. 229(1)(c)`):
+    - a German dividend distributed in December 2025 and paid in June 2026 normalizes to `2025-12-31` -> 5%;
+    - a German dividend paid directly on `2025-12-31` and reviewed in June 2026 (`asOfDay = 2026-06-15`) still
+      anchors initial withholding to `2025-12-31` -> 5% (never 0%);
+    - contradictory treaty vs directive acquisition dates block with `conflict 229 2302` (never 0%);
+    - denied beneficial ownership cannot obtain 0% directive withholding. -/
 theorem treatyQuote_german_dec2025_dividend_paid_june2026_is_5pct :
+    let paidDec31ReviewedJune : TreatyWithholdingRequest := {
+      germanYearEndDividendReq with
+      paymentDate := ⟨2025, 12, 31⟩
+      asOfDay := ymd 2026 6 15 }
+    let earlierLeg : RoFiscal.Articles.TitleVI.HoldingLeg := {
+      shareNum := 10, shareDen := 100, shareDen_pos := Nat.zero_lt_succ 99, heldSince := ⟨2024, 1, 1⟩ }
+    let conflictingDirective : TreatyWithholdingRequest :=
+      match paidDec31ReviewedJune.directiveClaim with
+      | .parentSubEU ps => { paidDec31ReviewedJune with directiveClaim := .parentSubEU { ps with stake := some earlierLeg } }
+      | _ => paidDec31ReviewedJune
     evalTreatyWithholdingQuote germanYearEndDividendReq =
       .value {
         withholding := mkWithholdingResult 500 bps1000 (some 500) (.treatyCapApplied "DE") 1000000
         withholdingDueExactBani := 50000 } ∧
+    evalTreatyWithholdingQuote paidDec31ReviewedJune =
+      .value {
+        withholding := mkWithholdingResult 500 bps1000 (some 500) (.treatyCapApplied "DE") 1000000
+        withholdingDueExactBani := 50000 } ∧
+    evalTreatyWithholdingQuote conflictingDirective =
+      .blocked (.conflict 229 2302) ∧
     evalTreatyWithholdingQuote { germanYearEndDividendReq with beneficialOwner := some false } =
       .blocked (.conflict 229 2241) := by
-  decide +kernel
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-- Regression (`Reg. 883/2004 Art. 12`, `Reg. 987/2009 Art. 5`): future posting start dates and
     open-ended issued A1 certificates are rejected so Romanian CAS exclusion never fires before posting begins. -/
