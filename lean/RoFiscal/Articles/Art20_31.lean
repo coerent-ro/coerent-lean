@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
 import RoFiscal.Resolve.Resolve
@@ -188,9 +189,10 @@ structure Art20_20s1Result where
   offsetTargetPermittedArt20s1_5 : Art20_31BoolStatus
   prescriptionStartDayArt20s1_7 : Art20_31DateStatus
   prescriptionEndDayArt20s1_6_7 : Art20_31DateStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt20Err (st : Art20RdStatus) : Art20_20s1Result :=
+private def mkArt20Err (st : Art20RdStatus) (missing : List FactKey := []) : Art20_20s1Result :=
   let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   let d : Art20_31DateStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
@@ -202,7 +204,8 @@ private def mkArt20Err (st : Art20RdStatus) : Art20_20s1Result :=
   , noRecalculationOnUnmetObjectives := .notApplicable
   , offsetTargetPermittedArt20s1_5 := .notApplicable
   , prescriptionStartDayArt20s1_7 := d
-  , prescriptionEndDayArt20s1_6_7 := d }
+  , prescriptionEndDayArt20s1_6_7 := d
+  , missingFacts := missing }
 
 /-- Evaluates `Arts. 20(1),(3)` and `20^1(3)-(5),(7)-(10)`:
     - Shared project eligibility (applied research / experimental development, activity relevance, RO/EU/EEA, state aid)
@@ -273,7 +276,11 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                 , offsetTargetPermittedArt20s1_5 := .notApplicable
                 , prescriptionStartDayArt20s1_7 := .notApplicable
                 , prescriptionEndDayArt20s1_6_7 := .notApplicable }
-            | _, _ => mkArt20Err .needsEvidence
+            | _, _ =>
+                let mDed : List FactKey :=
+                  (if f.eligibleRdExpensesLei.isNone then [.inputFact "f_eligible_rd_expenses_lei" []] else []) ++
+                  (if f.equipmentDedicatedToRdActivityArt20_1_b.isNone then [.inputFact "f_equipment_dedicated_to_rd_activity_art20_1_b" []] else [])
+                mkArt20Err .needsEvidence mDed
         | .taxCredit10PctArt20s1 =>
             -- OUG 8/2026 Art. 6 pt. 2 & Art. 10(2): Art. 20^1 applies starting with FY 2026
             -- or a modified fiscal year BEGINNING in 2026 (`fiscalYearStart >= 2026-01-01`).
@@ -298,7 +305,7 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                 -- Art. 20^1(10): the responsible entity deducts the sum of the credits its members reported; a member that
                 -- reported nothing adds nothing. A standalone taxpayer computes 10% of eligible R&D expenses.
                 if isGrp && f.allOptingMembersCommunicatedCreditArt20s1_10 == none then
-                  mkArt20Err .needsEvidence
+                  mkArt20Err .needsEvidence [.inputFact "f_all_opting_members_communicated_credit_art20s1_10" []]
                 else
                   let grossCreditOpt : Option Rat :=
                     if isGrp then
@@ -306,7 +313,11 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                     else
                       f.eligibleRdExpensesLei.map (fun exp => exp * (10 : Rat) / 100)
                   match grossCreditOpt with
-                  | none => mkArt20Err .needsEvidence
+                  | none =>
+                      let mGross : List FactKey :=
+                        if isGrp then [.inputFact "f_group_communicated_member_credits_total_lei_art20s1_10_lei" []]
+                        else [.inputFact "f_eligible_rd_expenses_lei" []]
+                      mkArt20Err .needsEvidence mGross
                   | some grossCredit =>
                       match f.isYearEndDeterminationArt20s1_4, f.recordedInFiscalEvidenceRegisterArt20s1_3,
                             f.taxBasisArt20s1_4, f.grossAnnualTaxBeforeOrderedReductionsLei,
@@ -342,7 +353,21 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                                       some (RatUtil.clampNonneg (grossTax - fCredit - spon))
                                 | _, _ => none
                           match remainingTaxOpt with
-                          | none => mkArt20Err .needsEvidence
+                          | none =>
+                              let mRed : List FactKey :=
+                                match basis with
+                                | .annualProfitTaxArt20s1_4_a =>
+                                    (if f.foreignTaxCreditLei.isNone then [.inputFact "f_foreign_tax_credit_lei" []] else []) ++
+                                    (if f.art22ExemptCitLei.isNone then [.inputFact "f_art22_exempt_cit_lei" []] else []) ++
+                                    (if f.law566ExemptCitLei.isNone then [.inputFact "f_law566_exempt_cit_lei" []] else []) ++
+                                    (if f.sponsorshipAndPatronageLei.isNone then [.inputFact "f_sponsorship_and_patronage_lei" []] else []) ++
+                                    (if f.otherSpecialLawDeductionsLei.isNone then [.inputFact "f_other_special_law_deductions_lei" []] else [])
+                                | .annualImcaArt20s1_4_b =>
+                                    (if f.foreignTaxCreditLei.isNone then [.inputFact "f_foreign_tax_credit_lei" []] else []) ++
+                                    (if f.sponsorshipAndPatronageLei.isNone then [.inputFact "f_sponsorship_and_patronage_lei" []] else []) ++
+                                    (if isGrp && f.groupMemberArt18s1_11_1RdCreditOnImcaLei.isNone then
+                                      [.inputFact "f_group_member_art18s1_11_1_rd_credit_on_imca_lei" []] else [])
+                              mkArt20Err .needsEvidence mRed
                           | some remainingTax =>
                               let utilized := RatUtil.minRat grossCredit remainingTax
                               let excess := RatUtil.clampNonneg (grossCredit - utilized)
@@ -371,7 +396,8 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                                     , noRecalculationOnUnmetObjectives := noRecalcOut
                                     , offsetTargetPermittedArt20s1_5 := .pendingEvidence
                                     , prescriptionStartDayArt20s1_7 := .determined startDay
-                                    , prescriptionEndDayArt20s1_6_7 := .determined endDay }
+                                    , prescriptionEndDayArt20s1_6_7 := .determined endDay
+                                    , missingFacts := [.inputFact "f_offset_target_art20s1_5" []] }
                                 | some .pillar2TopUpOrQdmttLaw431_2023Excluded | some .withholdingTaxExcluded =>
                                     { status := .offsetTargetExcludedArt20s1_5
                                     , rdDeductionOrGrossCreditLei := .determined grossCredit
@@ -392,9 +418,27 @@ def evalArt20And20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1R
                                     , offsetTargetPermittedArt20s1_5 := .yes
                                     , prescriptionStartDayArt20s1_7 := .determined startDay
                                     , prescriptionEndDayArt20s1_6_7 := .determined endDay }
-                      | _, _, _, _, _, _ => mkArt20Err .needsEvidence
-            | _, _ => mkArt20Err .needsEvidence
-    | _, _, _, _ => mkArt20Err .needsEvidence
+                      | _, _, _, _, _, _ =>
+                          let mCore : List FactKey :=
+                            (if f.isYearEndDeterminationArt20s1_4.isNone then [.inputFact "f_is_year_end_determination_art20s1_4" []] else []) ++
+                            (if f.recordedInFiscalEvidenceRegisterArt20s1_3.isNone then [.inputFact "f_recorded_in_fiscal_evidence_register_art20s1_3" []] else []) ++
+                            (if f.taxBasisArt20s1_4.isNone then [.inputFact "f_tax_basis_art20s1_4" []] else []) ++
+                            (if f.grossAnnualTaxBeforeOrderedReductionsLei.isNone then [.inputFact "f_gross_annual_tax_before_ordered_reductions_lei" []] else []) ++
+                            (if f.creditFiscalYearStartDayArt20s1.isNone then [.inputFact "f_credit_fiscal_year_start_day_art20s1_date" []] else []) ++
+                            (if f.creditFiscalYearEndDayArt20s1_7.isNone then [.inputFact "f_credit_fiscal_year_end_day_art20s1_7_date" []] else [])
+                          mkArt20Err .needsEvidence mCore
+            | _, _ =>
+                let mEqGrp : List FactKey :=
+                  (if f.equipmentDedicatedToRdActivityArt20_1_b.isNone then [.inputFact "f_equipment_dedicated_to_rd_activity_art20_1_b" []] else []) ++
+                  (if f.isFiscalGroupArt20s1_10.isNone then [.inputFact "f_is_fiscal_group_art20s1_10" []] else [])
+                mkArt20Err .needsEvidence mEqGrp
+    | _, _, _, _ =>
+        let mBase : List FactKey :=
+          (if f.researchCategoryArt20_3.isNone then [.inputFact "f_research_category_art20_3" []] else []) ++
+          (if f.relevantToTaxpayerActivityArt20_3.isNone then [.inputFact "f_relevant_to_taxpayer_activity_art20_3" []] else []) ++
+          (if f.conductedInRoEuOrEeaAndUsableArt20_2.isNone then [.inputFact "f_conducted_in_ro_eu_or_eea_and_usable_art20_2" []] else []) ++
+          (if f.stateAidCompliantArt20_2.isNone then [.inputFact "f_state_aid_compliant_art20_2" []] else [])
+        mkArt20Err .needsEvidence mBase
 
 /-!
 ## 4. IFRS Retained-Earnings & Provision Rules (`Art. 21`) & Fiducie Contracts (`Art. 30(1)-(2)`)
@@ -452,6 +496,7 @@ structure Art21_30Result where
   trusteeCarryoverTaxValueLeiArt30_1_c : Art20_31AmountStatus
   art28DepreciationContinuityAppliesArt30_1_d : Art20_31BoolStatus
   separateAccountingAndQuarterlyStatementCompliantArt30_1_b : Art20_31BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 21` (IFRS inflation reserve in distinct analytic sub-account, inflation-adjusted
@@ -461,33 +506,35 @@ deriving DecidableEq, Repr
     statement, carryover tax value, Art. 28 depreciation continuity). -/
 def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
   let mkRes (t : Art21_30Treatment) (v : Art20_31AmountStatus := .notApplicable)
-      (dep : Art20_31BoolStatus := .notApplicable) (acc : Art20_31BoolStatus := .notApplicable) : Art21_30Result :=
+      (dep : Art20_31BoolStatus := .notApplicable) (acc : Art20_31BoolStatus := .notApplicable)
+      (missing : List FactKey := []) : Art21_30Result :=
     { treatment := t, trusteeCarryoverTaxValueLeiArt30_1_c := v
     , art28DepreciationContinuityAppliesArt30_1_d := dep
-    , separateAccountingAndQuarterlyStatementCompliantArt30_1_b := acc }
+    , separateAccountingAndQuarterlyStatementCompliantArt30_1_b := acc
+    , missingFacts := missing }
   match f.domainKind with
   | .ifrsAdjustmentArt21 =>
       match f.ifrsItemKindArt21 with
-      | none => mkRes .needsEvidence
+      | none => mkRes .needsEvidence (missing := [.inputFact "f_ifrs_item_kind_art21" []])
       | some .inflationCreditFixedAssetsOrLandArt21_a_1_2 =>
           -- F5: Check distinct-analytic maintenance first; if maintained, require explicit inflation-dep reduction flag;
           -- and require `amountPreviouslyDeductedArt21_a_2` before certifying Art. 21(a)(2)(i) vs (a)(2)(ii)!
           match f.maintainedInDistinctCreditAnalyticArt21_a_1 with
-          | none => mkRes .needsEvidence
+          | none => mkRes .needsEvidence (missing := [.inputFact "f_maintained_in_distinct_credit_analytic_art21_a_1" []])
           | some true =>
               match f.reducedByInflationAdjustedDepreciationArt21_a_2_i with
-              | none => mkRes .needsEvidence
+              | none => mkRes .needsEvidence (missing := [.inputFact "f_reduced_by_inflation_adjusted_depreciation_art21_a_2_i" []])
               | some false => mkRes .treatedAsArt26_5ReserveInDistinctAnalytic
               | some true =>
                   match f.amountPreviouslyDeductedArt21_a_2 with
                   | some true => mkRes .taxedOnReserveUseInclInflationDepReductionArt21_a_2_i
                   | some false => mkRes .taxedConcomitantlyWithDepreciationOrDerecognitionArt21_a_2_ii
-                  | none => mkRes .needsEvidence
+                  | none => mkRes .needsEvidence (missing := [.inputFact "f_amount_previously_deducted_art21_a_2" []])
           | some false =>
               match f.amountPreviouslyDeductedArt21_a_2 with
               | some true => mkRes .taxedOnReserveUseInclInflationDepReductionArt21_a_2_i
               | some false => mkRes .taxedConcomitantlyWithDepreciationOrDerecognitionArt21_a_2_ii
-              | none => mkRes .needsEvidence
+              | none => mkRes .needsEvidence (missing := [.inputFact "f_amount_previously_deducted_art21_a_2" []])
       | some .inflationCreditOtherAssetsArt21_a_3
       | some .inflationDebitOtherLiabilitiesArt21_a_4
       | some .otherCancelNonDeductedExpenseArt21_b_4
@@ -503,12 +550,12 @@ def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
           match f.exemptUnderArt23Or24ForRevenueItemArt21_b_2 with
           | some true => mkRes .neutralNotRevenueOrExpenseLike
           | some false => mkRes .revenueLikeItemTaxable
-          | none => mkRes .needsEvidence
+          | none => mkRes .needsEvidence (missing := [.inputFact "f_exempt_under_art23_or24_for_revenue_item_art21_b_2" []])
       | some .otherIfrsExpenseItemArt21_b_3 =>
           match f.deductibleUnderArt25Or26ForExpenseItemArt21_b_3 with
           | some true => mkRes .expenseLikeItemDeductible
           | some false => mkRes .neutralNotRevenueOrExpenseLike
-          | none => mkRes .needsEvidence
+          | none => mkRes .needsEvidence (missing := [.inputFact "f_deductible_under_art25_or26_for_expense_item_art21_b_3" []])
   | .fiducieContractArt30 =>
       -- Validate carryover tax value strictly inside the fiducie domain
       let badVal : Bool :=
@@ -518,7 +565,7 @@ def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
       if badVal then
         mkRes .invalidInput
       else match f.settlorIsAlsoBeneficiaryArt30 with
-      | none => mkRes .needsEvidence
+      | none => mkRes .needsEvidence (missing := [.inputFact "f_settlor_is_also_beneficiary_art30" []])
       | some false => mkRes .fiducieTransferExpenseNonDeductibleArt30_2
       | some true =>
           match f.settlorCarryoverTaxValueLeiArt30_1_c, f.trusteeMaintainsSeparateAccountingAndQuarterlyStatementArt30_1_b with
@@ -528,7 +575,10 @@ def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
           | vOpt, accOpt =>
               let vOut : Art20_31AmountStatus := match vOpt with | some v => .determined v | none => .pendingEvidence
               let accOut : Art20_31BoolStatus := match accOpt with | some true => .yes | some false => .no | none => .pendingEvidence
-              mkRes .needsEvidence vOut .yes accOut
+              let mFid : List FactKey :=
+                (if vOpt.isNone then [.inputFact "f_settlor_carryover_tax_value_lei_art30_1_c_lei" []] else []) ++
+                (if accOpt.isNone then [.inputFact "f_trustee_maintains_separate_accounting_and_quarterly_statement_art30_1_b" []] else [])
+              mkRes .needsEvidence vOut .yes accOut mFid
 
 /-!
 ## 5. Reinvested Profit Exemption (`Arts. 22(1)-(10)`) & 10-Year Innovation Exemption (`Art. 22^1`)
@@ -634,15 +684,17 @@ structure Art22_22s1Result where
   requiredMinimumRetentionMonthsArt22_8 : Option Rat
   accessoriesFromOriginalReliefDateAndRectifyingRequired : Art20_31BoolStatus
   acceleratedDep2026ExceptionAppliesArt22_9 : Art20_31BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt22Err (st : Art22Status) : Art22_22s1Result :=
+private def mkArt22Err (st : Art22Status) (missing : List FactKey := []) : Art22_22s1Result :=
   let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, exemptProfitOrReserveLei := a, exemptOrRecapturedCitLei := a
   , requiredMinimumRetentionMonthsArt22_8 := none
   , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
-  , acceleratedDep2026ExceptionAppliesArt22_9 := b }
+  , acceleratedDep2026ExceptionAppliesArt22_9 := b
+  , missingFacts := missing }
 
 /-- Checks whether `commissioningDay` falls inside the exact `Art. 22(9)` 2026 accelerated-depreciation
     exception window:
@@ -726,7 +778,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
             | none => none
             | some cd => some (decide (ymd 2017 1 1 ≤ cd))
           match rightOfUse2017Ok with
-          | none => mkArt22Err .needsEvidence
+          | none => mkArt22Err .needsEvidence [.inputFact "f_commissioning_date" []]
           | some false =>
               { status := .ineligibleAssetUsedNonNewOrDepreciationBarred
               , exemptProfitOrReserveLei := .determined 0
@@ -745,7 +797,13 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                   | some wk, some cd => inArt22_9AcceleratedWindow wk cd f.modifiedFiscalYearStartDay
                   | _, _ => none
               match accelOkOpt with
-              | none => mkArt22Err .needsEvidence
+              | none =>
+                  let mAcc : List FactKey :=
+                    (if f.fiscalWindowKindArt22_9_10.isNone then [.inputFact "f_fiscal_window_kind_art22_9_10" []] else []) ++
+                    (if f.commissioningDay.isNone then [.inputFact "f_commissioning_date" []] else []) ++
+                    (if f.fiscalWindowKindArt22_9_10 == some .modifiedFiscalYearStartingInYearArt22_9_a &&
+                        f.modifiedFiscalYearStartDay.isNone then [.inputFact "f_modified_fiscal_year_start_date" []] else [])
+                  mkArt22Err .needsEvidence mAcc
               | some false =>
                   { status := .ineligibleAssetUsedNonNewOrDepreciationBarred
                   , exemptProfitOrReserveLei := .determined 0
@@ -764,7 +822,13 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                     | some false => some true
                     | some true => f.hasPartialCommissioningWorkStatementsArt22_6
                   match multiYearOk with
-                  | none => mkArt22Err .needsEvidence
+                  | none =>
+                      let mMulti : List FactKey :=
+                        if f.isMultiYearPartialCommissioningWithWorkStatementsArt22_6.isNone then
+                          [.inputFact "f_is_multi_year_partial_commissioning_with_work_statements_art22_6" []]
+                        else
+                          [.inputFact "f_has_partial_commissioning_work_statements_art22_6" []]
+                      mkArt22Err .needsEvidence mMulti
                   | some false =>
                       { status := .ineligibleAssetUsedNonNewOrDepreciationBarred
                       , exemptProfitOrReserveLei := .determined 0
@@ -776,7 +840,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                       -- Art. 22(4): explicit micro-to-CIT switch check; derive calendar quarter from `commissioningDay`
                       -- when available (microenterprises use calendar quarters), reject disagreement with supplied quarter!
                       match f.switchedFromMicroArt52InYearArt22_4 with
-                      | none => mkArt22Err .needsEvidence
+                      | none => mkArt22Err .needsEvidence [.inputFact "f_switched_from_micro_art52_in_year_art22_4" []]
                       | some switched =>
                           let effCqRes : Except Art22Status (Option Nat) :=
                             if f.fiscalWindowKindArt22_9_10 == some .modifiedFiscalYearStartingInYearArt22_9_a then
@@ -801,7 +865,15 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                                 | some sq, some cq => .ok (sq ≤ cq)
                                 | _, _ => .error .needsEvidence
                           match microCheck with
-                          | .error errSt => mkArt22Err errSt
+                          | .error .invalidInput => mkArt22Err .invalidInput
+                          | .error errSt =>
+                              let canDeriveCq : Bool :=
+                                f.commissioningDay.isSome &&
+                                f.fiscalWindowKindArt22_9_10 != some .modifiedFiscalYearStartingInYearArt22_9_a
+                              let mMic : List FactKey :=
+                                (if f.microToCitSwitchQuarter.isNone then [.inputFact "f_micro_to_cit_switch_quarter" []] else []) ++
+                                (if !canDeriveCq && f.commissioningQuarter.isNone then [.inputFact "f_commissioning_quarter" []] else [])
+                              mkArt22Err errSt mMic
                           | .ok false =>
                               { status := .commissioningBeforeMicroSwitchQuarterExcludedArt22_4
                               , exemptProfitOrReserveLei := .determined 0
@@ -832,8 +904,22 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                                   , requiredMinimumRetentionMonthsArt22_8 := none
                                   , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
                                   , acceleratedDep2026ExceptionAppliesArt22_9 := accelUsed }
-                              | _, _, _, _ => mkArt22Err .needsEvidence
-      | _, _, _, _ => mkArt22Err .needsEvidence
+                              | _, _, _, _ =>
+                                  let mAmts : List FactKey :=
+                                    (if f.assetValueOrPartialStatementLei.isNone then [.inputFact "f_asset_value_or_partial_statement_lei" []] else []) ++
+                                    (if f.cumulativeGrossBookProfitLei.isNone then [.inputFact "f_cumulative_gross_book_profit_lei" []] else []) ++
+                                    (if f.priorRelievedProfitSameYearLeiArt22_3.isNone then [.inputFact "f_prior_relieved_profit_same_year_lei_art22_3_lei" []] else []) ++
+                                    (if f.availableCumulativeCitLeiArt22_2.isNone then [.inputFact "f_available_cumulative_cit_lei_art22_2_lei" []] else [])
+                                  mkArt22Err .needsEvidence mAmts
+      | _, _, _, _ =>
+          let mGate : List FactKey :=
+            (if f.assetCategoryArt22_1.isNone then [.inputFact "f_asset_category_art22_1" []] else []) ++
+            (if f.producedOrAcquiredInclFinLeasingAndCommissionedInEconUse.isNone then
+              [.inputFact "f_produced_or_acquired_incl_fin_leasing_and_commissioned_in_econ_use" []] else []) ++
+            (if f.assetIsNewPerMethodologicalNormsArt22_7.isNone then
+              [.inputFact "f_asset_is_new_per_methodological_norms_art22_7" []] else []) ++
+            (if f.depreciationChoiceArt22_9.isNone then [.inputFact "f_depreciation_choice_art22_9" []] else [])
+          mkArt22Err .needsEvidence mGate
   | .dualEducationReliefArt22_1_1 =>
       if (match f.cumulativeGrossBookProfitLei with | some gp => decide (gp < 0) | none => false) then
         { status := .lossInQuarterOrYearNoRecalculationNoReserveArt22_3_5
@@ -853,11 +939,17 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
           , requiredMinimumRetentionMonthsArt22_8 := none
           , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
           , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
-      | _, _, _, _ => mkArt22Err .needsEvidence
+      | _, _, _, _ =>
+          let mDual : List FactKey :=
+            (if f.dualEducationQualifyingSpendLeiArt22_1_1.isNone then [.inputFact "f_dual_education_qualifying_spend_lei_art22_1_1_lei" []] else []) ++
+            (if f.cumulativeGrossBookProfitLei.isNone then [.inputFact "f_cumulative_gross_book_profit_lei" []] else []) ++
+            (if f.priorRelievedProfitSameYearLeiArt22_3.isNone then [.inputFact "f_prior_relieved_profit_same_year_lei_art22_3_lei" []] else []) ++
+            (if f.availableCumulativeCitLeiArt22_2.isNone then [.inputFact "f_available_cumulative_cit_lei_art22_2_lei" []] else [])
+          mkArt22Err .needsEvidence mDual
   | .yearEndReserveAllocationArt22_5 =>
       -- Short-circuit an established year-end accounting loss (< 0) BEFORE requesting reserve amounts; keep 0 distinct!
       match f.yearEndAccountingProfitLeiArt22_5 with
-      | none => mkArt22Err .needsEvidence
+      | none => mkArt22Err .needsEvidence [.inputFact "f_year_end_accounting_profit_lei_art22_5_lei" []]
       | some yeProf =>
           if decide (yeProf < 0) then
             { status := .lossInQuarterOrYearNoRecalculationNoReserveArt22_3_5
@@ -887,7 +979,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
               if exceedsAttributable5Pct || exceedsArt26GrossBase || exceedsArt26CapitalHeadroom then
                 mkArt22Err .invalidInput
               else if openingReserveMissing then
-                mkArt22Err .needsEvidence
+                mkArt22Err .needsEvidence [.inputFact "f_opening_legal_reserve_lei_art26_1_a_lei" []]
               else
                 let netTarget := RatUtil.clampNonneg (relProf - legRes)
                 let reqRes := RatUtil.minRat netTarget yeProf
@@ -897,7 +989,13 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                 , requiredMinimumRetentionMonthsArt22_8 := none
                 , accessoriesFromOriginalReliefDateAndRectifyingRequired := .no
                 , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
-          | _, _ => mkArt22Err .needsEvidence
+          | _, _ =>
+              let mRes : List FactKey :=
+                (if f.totalRelievedProfitYearLeiArt22_5.isNone then [.inputFact "f_total_relieved_profit_year_lei_art22_5_lei" []] else []) ++
+                (if f.legalReservePortionLeiArt22_5.isNone then [.inputFact "f_legal_reserve_portion_lei_art22_5_lei" []] else []) ++
+                (if f.subscribedPaidShareCapitalLeiArt26_1_a.isSome && f.openingLegalReserveLeiArt26_1_a.isNone then
+                  [.inputFact "f_opening_legal_reserve_lei_art26_1_a_lei" []] else [])
+              mkArt22Err .needsEvidence mRes
   | .assetRetentionRecaptureArt22_8 =>
       match f.economicUsefulLifeMonths, f.monthsRetainedInPatrimony with
       | some lifeM, some heldM =>
@@ -929,9 +1027,10 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                     , exemptOrRecapturedCitLei := .pendingEvidence
                     , requiredMinimumRetentionMonthsArt22_8 := some reqM
                     , accessoriesFromOriginalReliefDateAndRectifyingRequired := .yes
-                    , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
+                    , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable
+                    , missingFacts := [.inputFact "f_original_exempt_cit_on_asset_lei" []] }
               match f.disposalExceptionArt22_8 with
-              | none => mkArt22Err .needsEvidence
+              | none => mkArt22Err .needsEvidence [.inputFact "f_disposal_exception_art22_8" []]
               | some .reorganizationTransfer_a | some .liquidationOrBankruptcyDisposal_b | some .statutoryObligationRemoval_d =>
                   { status := .reliefOrComplianceApproved
                   , exemptProfitOrReserveLei := .notApplicable
@@ -950,7 +1049,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                       , accessoriesFromOriginalReliefDateAndRectifyingRequired := .no
                       , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
                   | some false => mkRecapture
-                  | none => mkArt22Err .needsEvidence
+                  | none => mkArt22Err .needsEvidence [.inputFact "f_disposal_event_documented_by_taxpayer_art22_8_c" []]
               | some .stolenAsset_c =>
                   -- Art. 22(8)(c) sentence 2: stolen assets specifically require judicial authority proof
                   match f.theftJudicialProofHeldIfStolen with
@@ -962,9 +1061,13 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                       , accessoriesFromOriginalReliefDateAndRectifyingRequired := .no
                       , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
                   | some false => mkRecapture
-                  | none => mkArt22Err .needsEvidence
+                  | none => mkArt22Err .needsEvidence [.inputFact "f_theft_judicial_proof_held_if_stolen" []]
               | some .noneEarlyVoluntaryDisposal => mkRecapture
-      | _, _ => mkArt22Err .needsEvidence
+      | _, _ =>
+          let mRet : List FactKey :=
+            (if f.economicUsefulLifeMonths.isNone then [.inputFact "f_economic_useful_life_months" []] else []) ++
+            (if f.monthsRetainedInPatrimony.isNone then [.inputFact "f_months_retained_in_patrimony" []] else [])
+          mkArt22Err .needsEvidence mRet
   | .innovationTenYearExemptionArt22s1 =>
       match f.exclusiveOg57InnovationRdActivityArt22s1, f.stateAidCompliantArt22s1 with
       | some false, _ | _, some false =>
@@ -991,8 +1094,16 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                   , requiredMinimumRetentionMonthsArt22_8 := none
                   , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
                   , acceleratedDep2026ExceptionAppliesArt22_9 := .notApplicable }
-          | _, _ => mkArt22Err .needsEvidence
-      | _, _ => mkArt22Err .needsEvidence
+          | _, _ =>
+              let mInnD : List FactKey :=
+                (if f.activityCommencementDayArt22s1.isNone then [.inputFact "f_activity_commencement_day_art22s1_date" []] else []) ++
+                (if f.evaluationDayArt22s1.isNone then [.inputFact "f_evaluation_day_art22s1_date" []] else [])
+              mkArt22Err .needsEvidence mInnD
+      | _, _ =>
+          let mInn : List FactKey :=
+            (if f.exclusiveOg57InnovationRdActivityArt22s1.isNone then [.inputFact "f_exclusive_og57_innovation_rd_activity_art22s1" []] else []) ++
+            (if f.stateAidCompliantArt22s1.isNone then [.inputFact "f_state_aid_compliant_art22s1" []] else [])
+          mkArt22Err .needsEvidence mInn
 
 /-!
 ## 6. Non-Taxable Income (`Art. 23`) & EU Parent-Subsidiary Dividends (`Arts. 24(1),(2),(5)`)
@@ -1079,15 +1190,17 @@ structure Art23_24Result where
   retroactiveRectifyingReturnAndRefundLeiArt24_2 : Art20_31AmountStatus
   subsidiaryQualifiesArt24_5 : Art20_31BoolStatus
   exemptAmountLeiArt23_o : Art20_31AmountStatus := .notApplicable
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt23Err (st : Art23_24Status) : Art23_24Result :=
+private def mkArt23Err (st : Art23_24Status) (missing : List FactKey := []) : Art23_24Result :=
   let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, isNonTaxable := b
   , oneYearHoldingCompletionDay := .notApplicable
   , retroactiveRectifyingReturnAndRefundLeiArt24_2 := .notApplicable
   , subsidiaryQualifiesArt24_5 := .notApplicable
-  , exemptAmountLeiArt23_o := .notApplicable }
+  , exemptAmountLeiArt23_o := .notApplicable
+  , missingFacts := missing }
 
 /-- Evaluates `Art. 23(a)-(s)` (including `(b)` third-state DTT dividends & contradiction check,
     `(c)` bonus-share realization, `(f)` IFRS fair-value deferral, `(i)` non-DTT seller exclusion,
@@ -1120,12 +1233,17 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
     , exemptAmountLeiArt23_o := .notApplicable }
   let holdingBelow10 : Bool :=
     match f.holdingPct with | some hp => decide (hp < 10) | none => false
+  let missingHold : List FactKey :=
+    (if f.holdingPct.isNone then [.inputFact "f_holding_pct" []] else []) ++
+    (if f.holdingAcquisitionDay.isNone then [.inputFact "f_holding_acquisition_date" []] else []) ++
+    (if f.holdingUninterruptedAtLeast10PctSinceStartDay.isNone then [.inputFact "f_holding_uninterrupted_at_least10_pct_since_start_day" []] else []) ++
+    (if f.incomeRecognitionOrEventDay.isNone then [.inputFact "f_income_recognition_or_event_date" []] else [])
   if badNeg || badCitExceeds16Pct || badDates then
     mkArt23Err .invalidInput
   else match f.checkKind with
   | .art23NonTaxableIncome =>
       match f.art23Category with
-      | none => mkArt23Err .needsEvidence
+      | none => mkArt23Err .needsEvidence [.inputFact "f_art23_category" []]
       | some .litA_roDividends
       | some .litD_cancelNonDeductibleOrCapitalReserve
       | some .litE_ifrsDeferredTaxIncome
@@ -1156,7 +1274,14 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
               , retroactiveRectifyingReturnAndRefundLeiArt24_2 := .notApplicable
               , subsidiaryQualifiesArt24_5 := .notApplicable
               , exemptAmountLeiArt23_o := .determined (RatUtil.minRat returned limit) }
-          | _, _, _ => mkArt23Err .needsEvidence
+          | _, _, _ =>
+              let mO : List FactKey :=
+                if f.litOShareholderAcquiredSharesSubsequentlyHg12_6.isNone then
+                  [.inputFact "f_lit_o_shareholder_acquired_shares_subsequently_hg12_6" []]
+                else
+                  (if f.litOReturnedAmountLeiHg12_6.isNone then [.inputFact "f_lit_o_returned_amount_lei_hg12_6_lei" []] else []) ++
+                  (if f.litOContributedCapitalOrAcquisitionCostLeiHg12_6.isNone then [.inputFact "f_lit_o_contributed_capital_or_acquisition_cost_lei_hg12_6_lei" []] else [])
+              mkArt23Err .needsEvidence mO
       | some .litF_ifrsFairValuePropertyOrBiological =>
           { status := .taxableDeferredToDepreciationOrDerecognitionArt23_f
           , isNonTaxable := .yes
@@ -1184,10 +1309,15 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
                 , exemptAmountLeiArt23_o := .notApplicable }
               else
                 mkTaxable (.determined oneYrDay)
-          | _, _, _, _, _, _ => mkArt23Err .needsEvidence
+          | _, _, _, _, _, _ =>
+              let mB : List FactKey :=
+                (if f.issuerIsThirdStateWithTreatyArt23_b.isNone then [.inputFact "f_issuer_is_third_state_with_treaty_art23_b" []] else []) ++
+                (if f.issuerPaysCitOrSimilarArt23_b.isNone then [.inputFact "f_issuer_pays_cit_or_similar_art23_b" []] else []) ++
+                missingHold
+              mkArt23Err .needsEvidence mB
       | some .litC_bonusSharesOrCapitalIncrease =>
           match f.litCRealizationEventOccurred with
-          | none => mkArt23Err .needsEvidence
+          | none => mkArt23Err .needsEvidence [.inputFact "f_lit_c_realization_event_occurred" []]
           | some false =>
               { status := .nonTaxableImmediately, isNonTaxable := .yes
               , oneYearHoldingCompletionDay := .notApplicable
@@ -1213,7 +1343,13 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
                     , exemptAmountLeiArt23_o := .notApplicable }
                   else
                     mkTaxable (.determined oneYrDay)
-              | _, _, _, _, _, _ => mkArt23Err .needsEvidence
+              | _, _, _, _, _, _ =>
+                  let mC : List FactKey :=
+                    (if f.sellerResidentInNonTreatyStateSellingRoSharesArt23_i.isNone then
+                      [.inputFact "f_seller_resident_in_non_treaty_state_selling_ro_shares_art23_i" []] else []) ++
+                    (if f.issuerIsRoOrTreatyState.isNone then [.inputFact "f_issuer_is_ro_or_treaty_state" []] else []) ++
+                    missingHold
+                  mkArt23Err .needsEvidence mC
       | some .litI_participationEvalRevalOrSale =>
           if f.sellerResidentInNonTreatyStateSellingRoSharesArt23_i == some true ||
              f.issuerIsRoOrTreatyState == some false || holdingBelow10 ||
@@ -1232,7 +1368,13 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
                 , exemptAmountLeiArt23_o := .notApplicable }
               else
                 mkTaxable (.determined oneYrDay)
-          | _, _, _, _, _, _ => mkArt23Err .needsEvidence
+          | _, _, _, _, _, _ =>
+              let mI : List FactKey :=
+                (if f.sellerResidentInNonTreatyStateSellingRoSharesArt23_i.isNone then
+                  [.inputFact "f_seller_resident_in_non_treaty_state_selling_ro_shares_art23_i" []] else []) ++
+                (if f.issuerIsRoOrTreatyState.isNone then [.inputFact "f_issuer_is_ro_or_treaty_state" []] else []) ++
+                missingHold
+              mkArt23Err .needsEvidence mI
       | some .litJ_liquidationProceeds =>
           if f.issuerIsRoOrTreatyState == some false || holdingBelow10 ||
              f.holdingUninterruptedAtLeast10PctSinceStartDay == some false then
@@ -1249,7 +1391,11 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
                 , exemptAmountLeiArt23_o := .notApplicable }
               else
                 mkTaxable (.determined oneYrDay)
-          | _, _, _, _, _ => mkArt23Err .needsEvidence
+          | _, _, _, _, _ =>
+              let mJ : List FactKey :=
+                (if f.issuerIsRoOrTreatyState.isNone then [.inputFact "f_issuer_is_ro_or_treaty_state" []] else []) ++
+                missingHold
+              mkArt23Err .needsEvidence mJ
   | .art24EuParentSubsidiaryDividend =>
       -- Art. 24(1),(5)(b): subsidiary qualification REQUIRES EU Member State, different Member State from parent,
       -- Annex 1/2 form/residence/tax, AND minimum 10% qualifying participation!
@@ -1319,10 +1465,10 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
               match f.oneYearHoldingLaterCompletedArt24_2 with
               | some false =>
                   mkTaxable oneYrDisp (.determined 0) .yes
-              | none => mkArt23Err .needsEvidence
+              | none => mkArt23Err .needsEvidence [.inputFact "f_one_year_holding_later_completed_art24_2" []]
               | some true =>
                   match f.actualCitPaidOnDividendInRecognitionYearLeiArt24_2 with
-                  | none => mkArt23Err .needsEvidence
+                  | none => mkArt23Err .needsEvidence [.inputFact "f_actual_cit_paid_on_dividend_in_recognition_year_lei_art24_2_lei" []]
                   | some paidCit =>
                       { status := .initiallyTaxableRetroactiveExemptOn1YrCompletionArt24_2
                       , isNonTaxable := .yes
@@ -1330,7 +1476,22 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
                       , retroactiveRectifyingReturnAndRefundLeiArt24_2 := .determined paidCit
                       , subsidiaryQualifiesArt24_5 := .yes
                       , exemptAmountLeiArt23_o := .notApplicable }
-        | _, _, _, _, _, _, _, _, _ => mkArt23Err .needsEvidence
+        | _, _, _, _, _, _, _, _, _ =>
+            let m24 : List FactKey :=
+              (if f.isLiquidationDistributionArt24_3.isNone then [.inputFact "f_is_liquidation_distribution_art24_3" []] else []) ++
+              (if f.dividendDeductibleAtSubsidiaryArt24_4.isNone then [.inputFact "f_dividend_deductible_at_subsidiary_art24_4" []] else []) ++
+              (if f.art24RecipientRoute.isNone then [.inputFact "f_art24_recipient_route" []] else []) ++
+              (if f.art24RecipientRoute == some .romanianPermanentEstablishmentOfEuParentArt24_1_b &&
+                  f.dividendAttributableToRomanianPermanentEstablishmentArt24_1_b.isNone then
+                [.inputFact "f_dividend_attributable_to_romanian_permanent_establishment_art24_1_b" []] else []) ++
+              (if f.subsidiaryInEuMemberStateArt24_5_a.isNone then [.inputFact "f_subsidiary_in_eu_member_state_art24_5_a" []] else []) ++
+              (if f.subsidiaryInDifferentEuMemberStateFromParentArt24_1.isNone then [.inputFact "f_subsidiary_in_different_eu_member_state_from_parent_art24_1" []] else []) ++
+              (if f.subsidiaryAnnex1FormEuResidentNoThirdStateExitAnnex2TaxArt24_5_b.isNone then
+                [.inputFact "f_subsidiary_annex1_form_eu_resident_no_third_state_exit_annex2_tax_art24_5_b" []] else []) ++
+              (if f.recipientMeetsArt24_1LegalFormResidenceAndCitWithoutOption.isNone then
+                [.inputFact "f_recipient_meets_art24_1_legal_form_residence_and_cit_without_option" []] else []) ++
+              missingHold
+            mkArt23Err .needsEvidence m24
 
 /-!
 ## 7. Fiscal Loss Recovery, Reorganizations, Micro History, Foreign PE & Liquidation (`Arts. 31(1)-(8)`)
@@ -1395,13 +1556,15 @@ structure Art31LossResult where
   maxRecoverableAt70PctCapLei : Art20_31AmountStatus
   recoveredOrBeneficiaryLossLei : Art20_31AmountStatus
   survivingTransferorRetainedLossLeiArt31_2 : Art20_31AmountStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt31Err (st : Art31Status) : Art31LossResult :=
+private def mkArt31Err (st : Art31Status) (missing : List FactKey := []) : Art31LossResult :=
   let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
   , maxRecoverableAt70PctCapLei := a, recoveredOrBeneficiaryLossLei := a
-  , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
+  , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable
+  , missingFacts := missing }
 
 /-- Shared recovery engine for `Arts. 31(1),(4),(5),(6),(7),(8)`:
     - Always verifies `establishedByCitReturnD101Art31_1_7` (`some false` -> excluded, `none` -> needsEvidence).
@@ -1421,7 +1584,7 @@ private def evalArt31RecoveryCommon
       , maxRecoverableAt70PctCapLei := .determined 0
       , recoveredOrBeneficiaryLossLei := .determined 0
       , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
-  | none => mkArt31Err .needsEvidence
+  | none => mkArt31Err .needsEvidence [.inputFact "f_established_by_cit_return_d101_art31_1_7" []]
   | some true =>
       -- Validate any supplied bucket origin years up front (strictly requiring a subsequent recovery period, >=1 elapsed year!)
       let badPreYr : Bool :=
@@ -1447,7 +1610,10 @@ private def evalArt31RecoveryCommon
           let needPreYr := decide (0 < preL) && f.pre2024LossOriginYearArt31_7.isNone
           let needPostYr := decide (0 < postL) && f.post2024LossOriginYearArt31_1.isNone
           if needPreYr || needPostYr then
-            mkArt31Err .needsEvidence
+            let mYrs : List FactKey :=
+              (if needPreYr then [.inputFact "f_pre2024_loss_origin_year_art31_7_year" []] else []) ++
+              (if needPostYr then [.inputFact "f_post2024_loss_origin_year_art31_1_year" []] else [])
+            mkArt31Err .needsEvidence mYrs
           else
             let cap : Rat := prof * (70 : Rat) / 100
             let elapsedFor (origY : Nat) : Nat :=
@@ -1494,7 +1660,12 @@ private def evalArt31RecoveryCommon
               , maxRecoverableAt70PctCapLei := .determined cap
               , recoveredOrBeneficiaryLossLei := .determined recTotal
               , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
-      | _, _, _ => mkArt31Err .needsEvidence
+      | _, _, _ =>
+          let mAmts : List FactKey :=
+            (if f.positiveTaxableProfitLei.isNone then [.inputFact "f_positive_taxable_profit_lei" []] else []) ++
+            (if f.pre2024RemainingLossLeiArt31_7.isNone then [.inputFact "f_pre2024_remaining_loss_lei_art31_7_lei" []] else []) ++
+            (if f.post2024RemainingLossLeiArt31_1.isNone then [.inputFact "f_post2024_remaining_loss_lei_art31_1_lei" []] else [])
+          mkArt31Err .needsEvidence mAmts
 
 /-- Evaluates `Arts. 31(1)-(7)` (consistent with protected `Art. 31(8)`) for a covered recovery year:
     - `(1),(7),(8)`: D101-established pre-2024 losses (`7-yr` horizon) & `>= 2024` losses (`5-yr` horizon)
@@ -1524,7 +1695,12 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
         , recoveredOrBeneficiaryLossLei := .determined 0
         , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
       else match f.recoveryYear with
-      | none => mkArt31Err .needsEvidence
+      | none =>
+          let mRec : List FactKey :=
+            if f.establishedByCitReturnD101Art31_1_7.isNone then
+              [.inputFact "f_established_by_cit_return_d101_art31_1_7" []]
+            else [.inputFact "f_recovery_year" []]
+          mkArt31Err .needsEvidence mRec
       | some recY => evalArt31RecoveryCommon f recY none
   | .reorganizationAndMicroHistoryTransferArt31_2_3 =>
       match f.reorganizationKindArt31_2_3, f.transferorUnrecoveredLossLei, f.transferredAssetsLei, f.totalTransferorAssetsLei with
@@ -1547,7 +1723,8 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
               | .microInheritedFromCitArt31_3_c, some b => .ok b
               | _, none => .error .needsEvidence
             match spinOffCheck with
-            | .error errSt => mkArt31Err errSt
+            | .error .invalidInput => mkArt31Err .invalidInput
+            | .error errSt => mkArt31Err errSt [.inputFact "f_is_partial_spin_off" []]
             | .ok false =>
                 let share : Rat := trA / totA
                 let benefLoss : Rat := loss * share
@@ -1560,7 +1737,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
                 -- HG II pct. 33(4): partial spin-off transfers loss ONLY if the spun-off patrimony forms an independent branch;
                 -- otherwise 100% of the loss remains with the transferor!
                 match f.spinOffTransfersIndependentBranchHg33_4 with
-                | none => mkArt31Err .needsEvidence
+                | none => mkArt31Err .needsEvidence [.inputFact "f_spin_off_transfers_independent_branch_hg33_4" []]
                 | some false =>
                     { status := .lossEligibleAndRecoveredOrAllocated
                     , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
@@ -1578,7 +1755,21 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
                     , maxRecoverableAt70PctCapLei := .notApplicable
                     , recoveredOrBeneficiaryLossLei := .determined benefLoss
                     , survivingTransferorRetainedLossLeiArt31_2 := retLoss }
-      | _, _, _, _ => mkArt31Err .needsEvidence
+      | _, _, _, _ =>
+          let isMicroRk : Bool :=
+            f.reorganizationKindArt31_2_3 == some .microHistoryBeneficiaryArt31_3_a ||
+            f.reorganizationKindArt31_2_3 == some .microToMicroFormerCitArt31_3_b ||
+            f.reorganizationKindArt31_2_3 == some .microInheritedFromCitArt31_3_c
+          let mReorg : List FactKey :=
+            (if f.reorganizationKindArt31_2_3.isNone then [.inputFact "f_reorganization_kind_art31_2_3" []] else []) ++
+            (if f.transferorUnrecoveredLossLei.isNone then [.inputFact "f_transferor_unrecovered_loss_lei" []] else []) ++
+            (if f.transferredAssetsLei.isNone then [.inputFact "f_transferred_assets_lei" []] else []) ++
+            (if f.totalTransferorAssetsLei.isNone then [.inputFact "f_total_transferor_assets_lei" []] else []) ++
+            (if isMicroRk && f.isPartialSpinOff.isNone then [.inputFact "f_is_partial_spin_off" []] else []) ++
+            (if (f.reorganizationKindArt31_2_3 == some .partialSpinOffArt31_2 || f.isPartialSpinOff == some true) &&
+                f.spinOffTransfersIndependentBranchHg33_4.isNone then
+              [.inputFact "f_spin_off_transfers_independent_branch_hg33_4" []] else [])
+          mkArt31Err .needsEvidence mReorg
   | .foreignPermanentEstablishmentLossScopeArt31_4 =>
       match f.incomeAndExpensesAttributableToRoPermanentEstablishmentOrDesignatedPermanentEstablishmentArt31_4 with
       | some false =>
@@ -1588,6 +1779,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
           , recoveredOrBeneficiaryLossLei := .determined 0
           , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
       | none => mkArt31Err .needsEvidence
+          [.inputFact "f_income_and_expenses_attributable_to_ro_permanent_establishment_or_designated_permanent_establishment_art31_4" []]
       | some true =>
           if f.establishedByCitReturnD101Art31_1_7 == some false then
             { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
@@ -1596,7 +1788,12 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
             , recoveredOrBeneficiaryLossLei := .determined 0
             , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
           else match f.recoveryYear with
-          | none => mkArt31Err .needsEvidence
+          | none =>
+              let mRec : List FactKey :=
+                if f.establishedByCitReturnD101Art31_1_7.isNone then
+                  [.inputFact "f_established_by_cit_return_d101_art31_1_7" []]
+                else [.inputFact "f_recovery_year" []]
+              mkArt31Err .needsEvidence mRec
           | some recY => evalArt31RecoveryCommon f recY none
   | .returningMicroLossRecoveryArt31_5 =>
       match f.returnedToCitFromMicroArt31_5 with
@@ -1606,7 +1803,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
           , maxRecoverableAt70PctCapLei := .determined 0
           , recoveredOrBeneficiaryLossLei := .determined 0
           , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
-      | none => mkArt31Err .needsEvidence
+      | none => mkArt31Err .needsEvidence [.inputFact "f_returned_to_cit_from_micro_art31_5" []]
       | some true =>
           if f.establishedByCitReturnD101Art31_1_7 == some false then
             { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
@@ -1618,7 +1815,14 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
           | some retY, some recY =>
               if recY < retY then mkArt31Err .invalidInput
               else evalArt31RecoveryCommon f recY none
-          | _, _ => mkArt31Err .needsEvidence
+          | _, _ =>
+              let mRet : List FactKey :=
+                if f.establishedByCitReturnD101Art31_1_7.isNone then
+                  [.inputFact "f_established_by_cit_return_d101_art31_1_7" []]
+                else
+                  (if f.returnToCitYearArt31_5.isNone then [.inputFact "f_return_to_cit_year_art31_5_year" []] else []) ++
+                  (if f.recoveryYear.isNone then [.inputFact "f_recovery_year" []] else [])
+              mkArt31Err .needsEvidence mRet
   | .liquidationCollapsedRecoveryYearArt31_6 =>
       if f.establishedByCitReturnD101Art31_1_7 == some false then
         { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
@@ -1630,7 +1834,14 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
       | some liqStartY, some liqCloseY =>
           if liqCloseY < liqStartY then mkArt31Err .invalidInput
           else evalArt31RecoveryCommon f liqCloseY (some (liqStartY, liqCloseY))
-      | _, _ => mkArt31Err .needsEvidence
+      | _, _ =>
+          let mLiq : List FactKey :=
+            if f.establishedByCitReturnD101Art31_1_7.isNone then
+              [.inputFact "f_established_by_cit_return_d101_art31_1_7" []]
+            else
+              (if f.liquidationCommencementYearArt31_6.isNone then [.inputFact "f_liquidation_commencement_year_art31_6_year" []] else []) ++
+              (if f.liquidationClosureYearArt31_6.isNone then [.inputFact "f_liquidation_closure_year_art31_6_year" []] else [])
+          mkArt31Err .needsEvidence mLiq
 
 /-- First recovery year whose `Art. 31` wording the corpus holds. An earlier recovery year is answered with
     `beforeCoverage`. -/
@@ -2215,6 +2426,44 @@ theorem art22_4_stated_quarter_must_match_date :
      modifiedYearMicroSwitch 2 2, modifiedYearMicroSwitch 1 1] =
     [.invalidInput, .invalidInput, .commissioningBeforeMicroSwitchQuarterExcludedArt22_4,
      .reliefOrComplianceApproved, .reliefOrComplianceApproved] := by
+  decide +kernel
+
+theorem art20_31_missing_facts_examples :
+    (evalArt21IfrsAndArt30Fiducie {
+      domainKind := .ifrsAdjustmentArt21, ifrsItemKindArt21 := none
+      maintainedInDistinctCreditAnalyticArt21_a_1 := none
+      reducedByInflationAdjustedDepreciationArt21_a_2_i := none
+      amountPreviouslyDeductedArt21_a_2 := none
+      exemptUnderArt23Or24ForRevenueItemArt21_b_2 := none
+      deductibleUnderArt25Or26ForExpenseItemArt21_b_3 := none
+      settlorIsAlsoBeneficiaryArt30 := none
+      trusteeMaintainsSeparateAccountingAndQuarterlyStatementArt30_1_b := none
+      settlorCarryoverTaxValueLeiArt30_1_c := none
+    }).missingFacts = [.inputFact "f_ifrs_item_kind_art21" []] ∧
+    (evalArt23NonTaxableAndArt24EuDividends {
+      checkKind := .art23NonTaxableIncome, art23Category := none
+      issuerIsRoOrTreatyState := none, issuerPaysCitOrSimilarArt23_b := none
+      sellerResidentInNonTreatyStateSellingRoSharesArt23_i := none
+      litCRealizationEventOccurred := none, holdingPct := none
+      holdingAcquisitionDay := none, incomeRecognitionOrEventDay := none
+      oneYearHoldingLaterCompletedArt24_2 := none, art24RecipientRoute := none
+      subsidiaryInEuMemberStateArt24_5_a := none
+      subsidiaryAnnex1FormEuResidentNoThirdStateExitAnnex2TaxArt24_5_b := none
+      recipientMeetsArt24_1LegalFormResidenceAndCitWithoutOption := none
+      isLiquidationDistributionArt24_3 := none, dividendDeductibleAtSubsidiaryArt24_4 := none
+      dividendGrossAmountLei := none
+    }).missingFacts = [.inputFact "f_art23_category" []] ∧
+    (evalArt31FiscalLossRecoveryAndSpecialRegimes {
+      checkKind := .combinedLossRecoveryAndCapArt31_1_7_8
+      establishedByCitReturnD101Art31_1_7 := none, recoveryYear := some 2026
+      positiveTaxableProfitLei := none, pre2024RemainingLossLeiArt31_7 := none
+      post2024RemainingLossLeiArt31_1 := none, reorganizationKindArt31_2_3 := none
+      transferorUnrecoveredLossLei := none, transferredAssetsLei := none
+      totalTransferorAssetsLei := none
+      incomeAndExpensesAttributableToRoPermanentEstablishmentOrDesignatedPermanentEstablishmentArt31_4 := none
+      returnedToCitFromMicroArt31_5 := none, returnToCitYearArt31_5 := none
+      liquidationCommencementYearArt31_6 := none, liquidationClosureYearArt31_6 := none
+    }).map (·.missingFacts) = .value [.inputFact "f_established_by_cit_return_d101_art31_1_7" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art20_31
