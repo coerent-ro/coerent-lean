@@ -460,7 +460,8 @@ class World:
                     break
                 self.namespaces.add(name)
         self.module_files = {
-            ".".join(path.relative_to(LEAN).with_suffix("").parts): path for path in corpus.lean_files()
+            ".".join(path.resolve().relative_to(LEAN).with_suffix("").parts): path.resolve()
+            for path in corpus.lean_files()
         }
         self.module_tails = defaultdict(set)  # `Old/Subject`, the end of a module path -> the modules that end so
         for module in self.module_files:
