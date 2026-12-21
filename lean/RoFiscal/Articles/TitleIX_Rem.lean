@@ -147,6 +147,14 @@ export RoFiscal.Procedure.CpfBridge (freeDaysDeadline)
 /-- Typed statutory blocker for missing `Art. 457` taxable value floor under `Art. 474(7)`. -/
 def blockerMissingArt457Floor      : Blocker := .disputed 47407
 
+private def mapLocalRateMissing {α : Type}
+    (factorKey adoptedKey quotaKey rateKey : FactKey) (code : Nat) : Verdict α → Verdict α
+  | .blocked (.missing [.transitionalAct 49101]) => .blocked (.missing [factorKey])
+  | .blocked (.disputed 49101) => .blocked (.missing [adoptedKey])
+  | .blocked (.disputed 48902) => .blocked (.missing [quotaKey])
+  | .blocked (.disputed c) => if c == code then .blocked (.missing [rateKey]) else .blocked (.disputed c)
+  | v => v
+
 /-- CPF-integrated monthly 10th-of-next-month deadline (`Art. 477(7)`, `Art. 483(1)`, `CPF Art. 75`, `DIV-16`). -/
 def following10WorkingDay (year month : Nat) : Verdict Day :=
   if month < 1 || 12 < month then .blocked (.conflict 483 483)
@@ -274,6 +282,12 @@ def evalPermitOrCertExtensionFee (doc : ChapterVDocument) (initialFeeLei : Rat)
 /-- Exact `Art. 474(4)`: Urbanism certificate endorsement (`≤ 15 lei`, indexed under `Art. 491(1)`). -/
 def evalUrbanismEndorsementFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47404 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
@@ -283,6 +297,12 @@ def evalUrbanismEndorsementFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option
 /-- Canonical whole-leu `Art. 474(4)` urbanism certificate endorsement fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalUrbanismEndorsementFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47404 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
@@ -423,12 +443,17 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
   else if initialPaidFeeLei < 0 then .blocked (.conflict 47407 47407)
   else
     let anchorDay : Day := if completionDay ≤ permitExpiryDay then completionDay else permitExpiryDay
-    Core.Verdict.bind (freeDaysDeadline anchorDay 15) fun declDue =>
-      Core.Verdict.bind (evalBuildingPermitFeeExact kind owner .regularization actualDeclaredValueExclVat art457TaxableValueOpt relOpt) fun finalExact =>
-        Core.Verdict.bind (evalBuildingPermitFee kind owner .regularization actualDeclaredValueExclVat art457TaxableValueOpt relOpt) fun finalLei =>
-          let adjExact := finalExact - initialPaidFeeLei
-          let adjLei := finalLei - roundHalfUpLei initialPaidFeeLei
-          .value ⟨finalExact, finalLei, adjExact, adjLei, declDue⟩
+    let mapPermitMissing {α : Type} : Verdict α → Verdict α
+      | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []])
+      | .blocked (.disputed 47407) => .blocked (.missing [FactKey.inputFact "art457_taxable_value_opt_lei" []])
+      | v => v
+    mapPermitMissing <|
+      Core.Verdict.bind (freeDaysDeadline anchorDay 15) fun declDue =>
+        Core.Verdict.bind (evalBuildingPermitFeeExact kind owner .regularization actualDeclaredValueExclVat art457TaxableValueOpt relOpt) fun finalExact =>
+          Core.Verdict.bind (evalBuildingPermitFee kind owner .regularization actualDeclaredValueExclVat art457TaxableValueOpt relOpt) fun finalLei =>
+            let adjExact := finalExact - initialPaidFeeLei
+            let adjLei := finalLei - roundHalfUpLei initialPaidFeeLei
+            .value ⟨finalExact, finalLei, adjExact, adjLei, declDue⟩
 
 /-- `Art. 474(7)(d)` & `(e)`: Express ordinal-day deadline ("până în cea de-a 15-a zi, inclusiv", CPF-rolled;
     distinct from day-counted `CPC Art. 181(1)(2)` free-day periods!). -/
@@ -479,6 +504,12 @@ def evalDemolitionPermitFee (demolishedPartValueLei : Rat)
 def evalDrillingExcavationRegularization (initialPaidFeeLei actualAffectedAreaSqm : Rat)
     (completionDay : Day) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict RegularizationResult :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47410 <|
   if completionDay < ymd localFeeFirstCoveredYear 1 1 then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
   else if initialPaidFeeLei < 0 then .blocked (.conflict 47411 47411)
   else Core.Verdict.bind (freeDaysDeadline completionDay 30) fun declDue =>
@@ -497,7 +528,7 @@ def evalSiteOrganizationFeeExact (siteWorksValueLei : Rat) (includedInBuildingPe
   else Core.Verdict.bind (evalChapterVPayableMultiplier .siteOrganizationPermit rel) fun mult =>
     if mult == 0 then .value 0
     else match includedInBuildingPermit with
-    | none => .blocked (.disputed 47412)
+    | none => .blocked (.missing [FactKey.inputFact "included_in_building_permit" []])
     | some true => .value 0
     | some false => .value (siteWorksValueLei * ((3 : Rat) / 100) * mult)
 
@@ -509,7 +540,7 @@ def evalSiteOrganizationFee (siteWorksValueLei : Rat) (includedInBuildingPermit 
   else Core.Verdict.bind (evalChapterVPayableMultiplier .siteOrganizationPermit rel) fun mult =>
     if mult == 0 then .value 0
     else match includedInBuildingPermit with
-    | none => .blocked (.disputed 47412)
+    | none => .blocked (.missing [FactKey.inputFact "included_in_building_permit" []])
     | some true => .value 0
     | some false => .value (roundClaimWithRelief (siteWorksValueLei * ((3 : Rat) / 100)) mult)
 
@@ -528,6 +559,12 @@ def evalCampingPermitFee (worksValueLei : Rat) (rel : ChapterVRelief := .none) :
 /-- Exact `Art. 474(14)`: Public space placement authorization (`≤ 8 lei/mp`, indexed under `Art. 491(1)`). -/
 def evalPublicSpaceKioskPanelAuthFeeExact (occupiedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47414 <|
   inLocalFeeYear ctx.fiscalYear <|
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
@@ -538,6 +575,12 @@ def evalPublicSpaceKioskPanelAuthFeeExact (occupiedAreaSqm : Rat) (ctx : LocalTa
 /-- Canonical whole-leu `Art. 474(14)` public space placement authorization fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalPublicSpaceKioskPanelAuthFee (occupiedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47414 <|
   inLocalFeeYear ctx.fiscalYear <|
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
@@ -548,6 +591,12 @@ def evalPublicSpaceKioskPanelAuthFee (occupiedAreaSqm : Rat) (ctx : LocalTaxCont
 /-- Exact `Art. 474(15)` & `Norme pct. 145(1)`: Utility connections permit (`≤ 13 lei/connection`, indexed). -/
 def evalUtilityConnectionsAuthFeeExact (numConnections : Nat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47415 <|
   inLocalFeeYear ctx.fiscalYear <|
   if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
@@ -558,6 +607,12 @@ def evalUtilityConnectionsAuthFeeExact (numConnections : Nat) (ctx : LocalTaxCon
 /-- Canonical whole-leu `Art. 474(15)` utility connections permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalUtilityConnectionsAuthFee (numConnections : Nat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47415 <|
   inLocalFeeYear ctx.fiscalYear <|
   if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
@@ -568,6 +623,12 @@ def evalUtilityConnectionsAuthFee (numConnections : Nat) (ctx : LocalTaxContext)
 /-- Exact `Art. 474(16)` & `Norme pct. 145(2)`: Street nomenclature & address certificate (`≤ 9 lei`, indexed). -/
 def evalStreetNomenclatureCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47416 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -577,6 +638,12 @@ def evalStreetNomenclatureCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Opt
 /-- Canonical whole-leu `Art. 474(16)` street nomenclature & address certificate fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalStreetNomenclatureCertFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47416 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -590,6 +657,12 @@ def evalStreetNomenclatureCertFee (ctx : LocalTaxContext) (hclRateOpt : Option R
 /-- Exact `Art. 475(1)` & `Norme pct. 146`: Annual sanitary operating permit (`≤ 20 lei`, indexed, paid in full). -/
 def evalSanitaryPermitFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47501 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
@@ -599,6 +672,12 @@ def evalSanitaryPermitFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat 
 /-- Canonical whole-leu `Art. 475(1)` sanitary operating permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalSanitaryPermitFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47501 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
@@ -608,6 +687,12 @@ def evalSanitaryPermitFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := no
 /-- Exact `Art. 475(2)` & `Norme pct. 147`: Agricultural producer certificate & booklet (`≤ 80 lei`, indexed). -/
 def evalAgriculturalProducerCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47502 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -617,6 +702,12 @@ def evalAgriculturalProducerCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : O
 /-- Canonical whole-leu `Art. 475(2)` agricultural producer certificate & booklet fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalAgriculturalProducerCertFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47502 <|
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -767,6 +858,12 @@ deriving DecidableEq, Repr
 def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (ex : DisplayExemptionArt479 := .none) : Verdict Rat :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47802 <|
   inLocalFeeYear ctx.fiscalYear <|
   if lengthM ≤ 0 || widthM ≤ 0 || billedMonths < 1 || 12 < billedMonths then
     .blocked (.conflict 47802 47803)
@@ -787,6 +884,12 @@ def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (bi
 def evalDisplayFee (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (ex : DisplayExemptionArt479 := .none) : Verdict DisplayBoardFeeResult :=
+  mapLocalRateMissing
+    (FactKey.inputFact "ctx_cumulative_index_factor" [])
+    (FactKey.inputFact "ctx_hcl_adopted_indexation" [])
+    (FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "hcl_rate_opt_lei" [])
+    47802 <|
   inLocalFeeYear ctx.fiscalYear <|
   if lengthM ≤ 0 || widthM ≤ 0 || billedMonths < 1 || 12 < billedMonths then
     .blocked (.conflict 47802 47803)
@@ -1187,8 +1290,10 @@ theorem divergences_01_to_08 :
     roundHalfUpLei ((505 : Rat) / 10) = 51 ∧
     -- DIV-04: Zero index factor f = 0 & unknown hclAdoptedIndexation block
     evalSanitaryPermitFee ⟨2026, some 0, some false, none⟩ none = .blocked (.conflict 491 491) ∧
-    evalSanitaryPermitFee ⟨2026, some ((125 : Rat) / 100), none, none⟩ none = .blocked (.disputed 49101) ∧
-    evalSanitaryPermitFee ctxLocalMissing (some 20) = .blocked blockerMissingArt491Indexation ∧
+    evalSanitaryPermitFee ⟨2026, some ((125 : Rat) / 100), none, none⟩ none =
+      .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []]) ∧
+    evalSanitaryPermitFee ctxLocalMissing (some 20) =
+      .blocked (.missing [FactKey.inputFact "ctx_cumulative_index_factor" []]) ∧
     -- DIV-05: Fiscal year guard (a year before the stored wording of Art. 489 and 491 is before coverage)
     evalSanitaryPermitFee ⟨2024, some 1, some true, none⟩ (some 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalSanitaryPermitFee ⟨2025, some 1, some true, none⟩ (some 20) = .value 20 ∧
@@ -1200,7 +1305,8 @@ theorem divergences_01_to_08 :
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 150000) (some .noRelief) = .value 750 ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance (-1000) none (some .noRelief) = .blocked (.conflict 47405 47406) ∧
     -- DIV-08: Art. 474(12) site organization permit exclusion (none -> block, true -> 0, false -> 3%)
-    evalSiteOrganizationFee 50000 none = .blocked (.disputed 47412) ∧
+    evalSiteOrganizationFee 50000 none =
+      .blocked (.missing [FactKey.inputFact "included_in_building_permit" []]) ∧
     evalSiteOrganizationFee 50000 (some true) = .value 0 ∧
     evalSiteOrganizationFee 50000 (some false) = .value 1500 := by
   decide +kernel
@@ -1518,7 +1624,7 @@ theorem check_G16_permit_owner_contradiction_and_explicit_relief :
     evalBuildingPermitFeeExact .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) =
       .blocked blockerMissingArt476Relief ∧
     evalBuildingPermitRegularization .nonResidentialOrOther 2000 250000 (ymd 2026 5 1) (ymd 2026 6 1) =
-      .blocked blockerMissingArt476Relief ∧
+      .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []]) ∧
     -- Explicit noRelief / veteran relief work cleanly (including Coe ChapterVRelief -> Option ChapterVRelief!)
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) noRel = .value 1000 ∧
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) veteranRel = .value 0 ∧
@@ -1572,6 +1678,12 @@ deriving DecidableEq, Repr
 
 /-- Evaluates urbanism certificate fee (`Art. 474(1)-(2)`) returning exact and whole-leu amounts together. -/
 def evalUrbanismCertificate (facts : UrbanismCertificateFacts) : Verdict UrbanismCertificateResult :=
+  mapLocalRateMissing
+    (FactKey.inputFact "facts_tax_context_cumulative_index_factor" [])
+    (FactKey.inputFact "facts_tax_context_hcl_adopted_indexation" [])
+    (FactKey.inputFact "facts_tax_context_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "facts_hcl_urban_rate_lei" [])
+    47401 <|
   inLocalFeeYear facts.taxContext.fiscalYear <|
     Core.Verdict.bind
       (evalUrbanismCertificateFeeExact facts.zone facts.areaSqm facts.taxContext facts.hclUrbanRateLei facts.relief)
@@ -1617,23 +1729,28 @@ def evalBuildingPermit (facts : BuildingPermitFacts) : Verdict BuildingPermitRes
         | .issuance => .value 0
         | .regularization =>
             match facts.initialPaidFeeLei with
-            | none => .blocked (.disputed 474071)
+            | none => .blocked (.missing [FactKey.inputFact "facts_initial_paid_fee_lei" []])
             | some paid =>
                 if paid < 0 then .blocked (.conflict 47407 47407)
                 else .value (roundHalfUpLei paid)
-      Core.Verdict.bind creditV fun creditWhole =>
-        Core.Verdict.bind
-          (evalBuildingPermitFeeExact facts.permitKind facts.ownerKind facts.stage
-            facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
-          fun exact =>
-            Core.Verdict.bind
-              (evalBuildingPermitFee facts.permitKind facts.ownerKind facts.stage
-                facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
-              fun grossWhole =>
-                .value
-                  { exactFeeLei := exact
-                    grossWholeLei := grossWhole
-                    payableWholeLei := grossWhole - creditWhole }
+      let mapPermitFacts {α : Type} : Verdict α → Verdict α
+        | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "facts_relief_mandatory" []])
+        | .blocked (.disputed 47407) => .blocked (.missing [FactKey.inputFact "facts_art457_taxable_value_lei" []])
+        | v => v
+      mapPermitFacts <|
+        Core.Verdict.bind creditV fun creditWhole =>
+          Core.Verdict.bind
+            (evalBuildingPermitFeeExact facts.permitKind facts.ownerKind facts.stage
+              facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
+            fun exact =>
+              Core.Verdict.bind
+                (evalBuildingPermitFee facts.permitKind facts.ownerKind facts.stage
+                  facts.worksValueExclVatLei facts.art457TaxableValueLei facts.relief)
+                fun grossWhole =>
+                  .value
+                    { exactFeeLei := exact
+                      grossWholeLei := grossWhole
+                      payableWholeLei := grossWhole - creditWhole }
 
 /-- Single-record input for HoReCa operating authorization and visa fee (`Art. 475(3)-(5)`). -/
 structure HorecaOperatingVisaFacts where
@@ -1653,6 +1770,12 @@ deriving DecidableEq, Repr
 
 /-- Evaluates HoReCa operating visa fee (`Art. 475(3)-(5)`) certifying CAEN scope, exact fee, and whole-leu fee. -/
 def evalHorecaOperatingVisa (facts : HorecaOperatingVisaFacts) : Verdict HorecaOperatingVisaResult :=
+  mapLocalRateMissing
+    (FactKey.inputFact "facts_tax_context_cumulative_index_factor" [])
+    (FactKey.inputFact "facts_tax_context_hcl_adopted_indexation" [])
+    (FactKey.inputFact "facts_tax_context_hcl_additional_quota_rate_pct" [])
+    (FactKey.inputFact "facts_hcl_rate_lei" [])
+    47503 <|
   inLocalFeeYear facts.taxContext.fiscalYear <|
     Core.Verdict.bind
       (evalHorecaOperatingVisaFeeExact facts.caenGroup3Digit facts.areaSqm facts.taxContext facts.hclRateLei facts.relief)
@@ -1681,6 +1804,12 @@ deriving DecidableEq, Repr
 
 /-- Evaluates advertising services tax (`Art. 477`) together with its monthly 10th working-day deadline. -/
 def evalAdvertisingContract (facts : AdvertisingContractFacts) : Verdict AdvertisingContractResult :=
+  let mapAdMissing {α : Type} : Verdict α → Verdict α
+    | .blocked (.disputed 47901) => .blocked (.missing [FactKey.inputFact "facts_service_facts_advertises_economic_activity" []])
+    | .blocked (.disputed 47705) => .blocked (.missing [FactKey.inputFact "facts_service_facts_hcl_rate_opt_pct" []])
+    | .blocked (.disputed 48902) => .blocked (.missing [FactKey.inputFact "facts_service_facts_hcl_additional_quota_rate_pct" []])
+    | v => v
+  mapAdMissing <|
   inLocalFeeYear facts.serviceFacts.fiscalYear <|
     Core.Verdict.bind (evalAdvertisingServicesTaxExact facts.serviceFacts) fun exact =>
       Core.Verdict.bind (evalAdvertisingServicesTax facts.serviceFacts) fun whole =>
@@ -1793,7 +1922,7 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
             | _ => none
         if facts.isPublicInstitution && effAdv.isNone &&
            !hg151NonLiable && !decisiveExcl then
-          .blocked (.disputed 47901)
+          .blocked (.missing [FactKey.inputFact "facts_advertises_economic_activity" []])
         else
           let resolvedExemptionV : Verdict (Option DisplayExemptionArt479) :=
             if hg151NonLiable then .value none
@@ -1801,7 +1930,7 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
               .value (some (.publicInstitution (some false)))
             else
               match facts.exemption with
-              | none => .blocked (.disputed 47901)
+              | none => .blocked (.missing [FactKey.inputFact "facts_exemption" []])
               | some e =>
                   let eff :=
                     if facts.isPublicInstitution &&
@@ -1819,7 +1948,11 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
                     else
                       match facts.isFinalDisplayUser, facts.placedInPublicPlace with
                       | some true, some true => .value true
-                      | _, _ => .blocked (.disputed 47801)
+                      | _, _ =>
+                          let missing : List FactKey :=
+                            (if facts.isFinalDisplayUser.isNone then [FactKey.inputFact "facts_is_final_display_user" []] else []) ++
+                            (if facts.placedInPublicPlace.isNone then [FactKey.inputFact "facts_placed_in_public_place" []] else [])
+                          .blocked (.missing missing)
             Core.Verdict.bind liableV fun isLiable =>
               if !isLiable then
                 .value
@@ -1834,7 +1967,7 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
                     declarationStatus := .notRequiredExempt }
               else
                 match facts.placementKind with
-                | none => .blocked (.missing [.historicalText 478 2])
+                | none => .blocked (.missing [FactKey.inputFact "facts_placement_kind" []])
                 | some pk =>
                     let effEx : DisplayExemptionArt479 := effExOpt.getD .none
                     let board : DisplayBoardFacts :=
@@ -1844,7 +1977,17 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
                         billedMonths := facts.billedMonths
                         hclRateOpt := facts.hclRateLei
                         exemption := effEx }
-                    Core.Verdict.bind (evalTaxpayerDisplaySchedule facts.taxContext [board]) fun schedRes =>
+                    let mapBoardMissing {α : Type} : Verdict α → Verdict α
+                      | .blocked (.missing [.transitionalAct 49101]) => .blocked (.missing [FactKey.inputFact "facts_tax_context_cumulative_index_factor" []])
+                      | .blocked (.disputed 49101) => .blocked (.missing [FactKey.inputFact "facts_tax_context_hcl_adopted_indexation" []])
+                      | .blocked (.disputed 48902) => .blocked (.missing [FactKey.inputFact "facts_tax_context_hcl_additional_quota_rate_pct" []])
+                      | .blocked (.disputed 47802) => .blocked (.missing [FactKey.inputFact "facts_hcl_rate_lei" []])
+                      | .blocked (.missing [FactKey.inputFact "ctx_cumulative_index_factor" []]) => .blocked (.missing [FactKey.inputFact "facts_tax_context_cumulative_index_factor" []])
+                      | .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []]) => .blocked (.missing [FactKey.inputFact "facts_tax_context_hcl_adopted_indexation" []])
+                      | .blocked (.missing [FactKey.inputFact "ctx_hcl_additional_quota_rate_pct" []]) => .blocked (.missing [FactKey.inputFact "facts_tax_context_hcl_additional_quota_rate_pct" []])
+                      | .blocked (.missing [FactKey.inputFact "hcl_rate_opt_lei" []]) => .blocked (.missing [FactKey.inputFact "facts_hcl_rate_lei" []])
+                      | v => v
+                    Core.Verdict.bind (mapBoardMissing (evalTaxpayerDisplaySchedule facts.taxContext [board])) fun schedRes =>
                       let billedSqm : Nat :=
                         match schedRes.boardResults with
                         | b :: _ => b.billedSqm
@@ -1907,10 +2050,17 @@ def evalShowTaxAndDeadline (facts : ShowTaxAndDeadlineFacts) : Verdict ShowTaxAn
           hclRateOpt := facts.hclRateOpt
           hclAdditionalQuotaRate := facts.hclAdditionalQuotaRate
           fiscalYear := facts.fiscalYear }
-      Core.Verdict.bind (evalShowTaxExact showFacts) fun exact =>
-        Core.Verdict.bind (evalShowTax showFacts) fun whole =>
-          Core.Verdict.bind (evalShowTaxDeadline facts.fiscalYear facts.showMonth) fun dl =>
-            .value { exactTaxLei := exact, payableWholeLei := whole, monthlyDeadline := dl }
+      let mapShowMissing {α : Type} : Verdict α → Verdict α
+        | .blocked (.disputed 48200) => .blocked (.missing [FactKey.inputFact "facts_humanitarian_sponsorship_registered_prior" []])
+        | .blocked (.disputed 48103) => .blocked (.missing [FactKey.inputFact "facts_written_charity_contract_before_ticket_sales" []])
+        | .blocked (.disputed 48102) => .blocked (.missing [FactKey.inputFact "facts_hcl_rate_opt_pct" []])
+        | .blocked (.disputed 48902) => .blocked (.missing [FactKey.inputFact "facts_hcl_additional_quota_rate_pct" []])
+        | v => v
+      mapShowMissing <|
+        Core.Verdict.bind (evalShowTaxExact showFacts) fun exact =>
+          Core.Verdict.bind (evalShowTax showFacts) fun whole =>
+            Core.Verdict.bind (evalShowTaxDeadline facts.fiscalYear facts.showMonth) fun dl =>
+              .value { exactTaxLei := exact, payableWholeLei := whole, monthlyDeadline := dl }
 
 /-- Single-record input for unstarted building permit fee refund and 30-free-day deadline (`HG 1/2016 pct. 141(d)`). -/
 structure UnstartedPermitRefundFacts where
@@ -1939,20 +2089,29 @@ def evalUnstartedPermitRefundAndDeadline (facts : UnstartedPermitRefundFacts) :
     if yearOfDay facts.permitExpiryDay != (facts.fiscalYear : Int) then
       .blocked (.conflict 47407 141)
     else
-      Core.Verdict.bind (freeDaysDeadline facts.permitExpiryDay 30) fun cutoff =>
-        Core.Verdict.bind
-          (evalUnstartedPermitRefundExact facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
-            facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
-          fun exact =>
-            Core.Verdict.bind
-              (evalUnstartedPermitRefund facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
-                facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
-              fun whole =>
-                .value
-                  { cpc30FreeDayCutoff := cutoff
-                    refundExactLei := exact
-                    refundWholeLei := whole
-                    refundGranted := decide (0 < whole) }
+      let mapRefundMissing {α : Type} : Verdict α → Verdict α
+        | .blocked (.disputed 14104) =>
+            let missing : List FactKey :=
+              (if facts.worksStarted.isNone then [FactKey.inputFact "facts_works_started" []] else []) ++
+              (if facts.extensionRequested.isNone then [FactKey.inputFact "facts_extension_requested" []] else []) ++
+              (if facts.nonCommencementCertified.isNone then [FactKey.inputFact "facts_non_commencement_certified" []] else [])
+            .blocked (.missing missing)
+        | v => v
+      mapRefundMissing <|
+        Core.Verdict.bind (freeDaysDeadline facts.permitExpiryDay 30) fun cutoff =>
+          Core.Verdict.bind
+            (evalUnstartedPermitRefundExact facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
+              facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
+            fun exact =>
+              Core.Verdict.bind
+                (evalUnstartedPermitRefund facts.initialPaidFeeLei facts.permitExpiryDay facts.requestDay
+                  facts.worksStarted facts.extensionRequested facts.nonCommencementCertified)
+                fun whole =>
+                  .value
+                    { cpc30FreeDayCutoff := cutoff
+                      refundExactLei := exact
+                      refundWholeLei := whole
+                      refundGranted := decide (0 < whole) }
 
 theorem titleIX_rem_combined_calculations_sanity :
     evalBuildingPermit
@@ -1981,7 +2140,7 @@ theorem titleIX_rem_combined_calculations_sanity :
         placementDay := some (ymd 2026 1 15)
         soleBoardInBudget := true } =
       .blocked (.conflict 47901 47901) ∧
-    -- Missing placementKind uses fresh non-colliding missing blocker (not disputed 47802)
+    -- Missing placementKind emits typed inputFact
     evalDisplayBoardTax
       { taxContext := { fiscalYear := 2026, hclAdoptedIndexation := some true, hclAdditionalQuotaRate := some 0 }
         placementKind := none
@@ -1996,7 +2155,7 @@ theorem titleIX_rem_combined_calculations_sanity :
         placedInPublicPlace := some true
         placementDay := some (ymd 2026 1 15)
         soleBoardInBudget := true } =
-      .blocked (.missing [.historicalText 478 2]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_placement_kind" []]) ∧
     -- Placement conflict uses fresh non-colliding conflict 47806 47806
     evalDisplayBoardTax
       { taxContext := { fiscalYear := 2026, hclAdoptedIndexation := some true, hclAdditionalQuotaRate := some 0 }
@@ -2034,6 +2193,29 @@ theorem titleIX_rem_combined_calculations_sanity :
         extensionRequested := some false
         nonCommencementCertified := some true }).map (fun r => (r.refundWholeLei, r.refundGranted)) =
       .value (1250, true) := by
+  decide +kernel
+
+theorem titleIX_rem_missing_facts_checks :
+    (evalUrbanismEndorsementFee { fiscalYear := 2026, cumulativeIndexFactor := none, hclAdoptedIndexation := some true } none
+      = .blocked (.missing [FactKey.inputFact "ctx_cumulative_index_factor" []])) ∧
+    (evalSanitaryPermitFee { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := some true } none
+      = .blocked (.missing [FactKey.inputFact "hcl_rate_opt_lei" []])) ∧
+    (evalBuildingPermitRegularization .residentialOrAnnex 500 200000 (ymd 2026 6 1) (ymd 2026 9 1) none none
+      = .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []])) ∧
+    (evalBuildingPermitRegularization .residentialOrAnnex 500 200000 (ymd 2026 6 1) (ymd 2026 9 1) none (some .noRelief)
+      = .blocked (.missing [FactKey.inputFact "art457_taxable_value_opt_lei" []])) ∧
+    (evalDisplayFee .otherDisplayOrPanel 2 1 12 { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := none } none
+      = .blocked (.missing [FactKey.inputFact "ctx_hcl_adopted_indexation" []])) ∧
+    (evalBuildingPermit
+      { fiscalYear := 2026, permitKind := .residentialOrAnnex, ownerKind := .naturalPerson,
+        stage := .regularization, worksValueExclVatLei := 100000, art457TaxableValueLei := some 100000,
+        initialPaidFeeLei := none, relief := some .noRelief }
+      = .blocked (.missing [FactKey.inputFact "facts_initial_paid_fee_lei" []])) ∧
+    (evalUnstartedPermitRefundAndDeadline
+      { fiscalYear := 2026, initialPaidFeeLei := 1250, permitExpiryDay := ymd 2026 5 1,
+        requestDay := ymd 2026 5 20, worksStarted := none, extensionRequested := some false,
+        nonCommencementCertified := some true }
+      = .blocked (.missing [FactKey.inputFact "facts_works_started" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIX_Rem

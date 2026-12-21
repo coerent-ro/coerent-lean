@@ -545,7 +545,11 @@ def evalArt345MayDispatch (d : Core.Date) (prod : AdvancePayProductClass) (site 
   | .value false => .value true
   | .value true =>
       match proofOpt with
-      | none => .blocked (.disputed 3453)
+      | none =>
+          .blocked (.missing [
+            FactKey.inputFact "proof_opt_transferred_lei" [],
+            FactKey.inputFact "proof_opt_credited_to_treasury" [],
+            FactKey.inputFact "proof_opt_available_before_dispatch" []])
       | some p =>
           .value (p.creditedToTreasury && p.availableBeforeDispatch &&
                   decide (dutyOnPlannedQty ≤ p.transferredLei))
@@ -964,7 +968,7 @@ def evalCigaretteExcise (d : Core.Date) (op : HarmonizedOperation) (lot : Cigare
     else if lot.rollsPerPack == 0 then
       .blocked (.conflict 343 354)
     else match lot.rollLengthMmExclFilter with
-    | none => .blocked (.disputed 3547)
+    | none => .blocked (.missing [FactKey.inputFact "lot_roll_length_mm_excl_filter" []])
     | some 0 => .blocked (.conflict 343 354)
     | some rollLen =>
       Core.Verdict.bind (cigaretteTotalExciseFloorPer1000 d.serial) fun floorPer1000 =>
@@ -976,7 +980,7 @@ def evalCigaretteExcise (d : Core.Date) (op : HarmonizedOperation) (lot : Cigare
         else
           Core.Verdict.bind (specificExcisePer1000 d.serial lot.specificPer1000Override) fun k1 =>
             match lot.declaredRetailPricePerPack with
-            | none => .blocked blockerMissingRetailPriceDeclared
+            | none => .blocked (.missing [FactKey.inputFact "lot_declared_retail_price_per_pack_lei" []])
             | some pa =>
                 if pa ≤ 0 then .blocked (.conflict 3438 3439)
                 else
@@ -1322,8 +1326,24 @@ def evalEnergyExciseLei (d : Core.Date) (op : HarmonizedOperation)
             else if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
             else if requires15CVolumeMeasurement prod && !measuredAt15C then
               .blocked blockerMissing15CDensityConversion
-            else Core.Verdict.bind (energyEffectiveUnitRate d prod cpiOpt market) fun rate =>
-              .value (relQty * rate)
+            else
+              let rateV := match energyEffectiveUnitRate d prod cpiOpt market with
+                | .blocked b =>
+                    if b == blockerMissingCpiSeries then
+                      .blocked (.missing [
+                        FactKey.inputFact "cpi_opt_comparison_september_year" [],
+                        FactKey.inputFact "cpi_opt_factor" []])
+                    else if b == blockerMissingDieselMarket then .blocked (.missing [FactKey.inputFact "market" []])
+                    else if b == blockerMissingPlattsPublication then
+                      .blocked (.missing [
+                        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []])
+                    else .blocked b
+                | v => v
+              Core.Verdict.bind rateV fun rate =>
+                .value (relQty * rate)
 
 /-- `Art. 342(9)–(10)` commercial road-transport diesel refund eligibility (`≥ 7.5 t` / non-local M2-M3). -/
 inductive CommercialDieselVehicleKind where
@@ -1366,7 +1386,7 @@ def evalSugarDrinkBracket (hasAddedOpt : Option Bool) (totalSugarGPer100ml : Rat
   else if isRestaurantOrConsumerAdded || decide (totalSugarGPer100ml < 5) || hasAddedOpt == some false then
     .value .exempt
   else match hasAddedOpt with
-  | none => .blocked (.disputed 4394)
+  | none => .blocked (.missing [FactKey.inputFact "prod_sugar_beverage_has_added_sugar" []])
   | some false => .value .exempt
   | some true =>
       if totalSugarGPer100ml ≤ 8 then .value .bracket5to8g
@@ -1551,8 +1571,9 @@ def evalReliefCeilingLei (c : ReliefClaim) (reliefMode : ReliefMode) : Verdict R
   else if c.eligible == some false || c.withinPrescription == some false then
     .value 0
   else match c.eligible, c.withinPrescription with
-  | none, _ => .blocked (.disputed 4001)
-  | some _, none => .blocked (.disputed 4006)
+  | none, none => .blocked (.missing [FactKey.inputFact "c_eligible" [], FactKey.inputFact "c_within_prescription" []])
+  | none, some _ => .blocked (.missing [FactKey.inputFact "c_eligible" []])
+  | some _, none => .blocked (.missing [FactKey.inputFact "c_within_prescription" []])
   | some true, some true =>
       .value (RatUtil.minRat c.requestedLei
         (match reliefMode with
@@ -1728,30 +1749,38 @@ def evalOperatorGuaranteeLei (d : Core.Date) (role : ExciseOperatorRole)
   if role == .fiscalWarehouse && isReserveOnlyWarehouse then
     if !riskActive then .value 0
     else match isHighRiskOpt with
-    | none => .blocked (.disputed 34814)
+    | none => .blocked (.missing [FactKey.inputFact "is_high_risk_opt" []])
     | some false => .value 0
     | some true =>
         match intendedShipmentExciseOpt, evaluatedPrejudiceOpt with
-        | none, _ | _, none => .blocked (.disputed 34814)
+        | none, _ | _, none =>
+            let missing : List FactKey :=
+              (if intendedShipmentExciseOpt.isNone then [FactKey.inputFact "intended_shipment_excise_opt_lei" []] else []) ++
+              (if evaluatedPrejudiceOpt.isNone then [FactKey.inputFact "evaluated_prejudice_opt_lei" []] else [])
+            .blocked (.missing missing)
         | some plan, some dmg =>
             if plan < 0 || dmg < 0 then .blocked (.conflict 34814 34814)
             else .value (RatUtil.maxRat (plan * ((120 : Rat) / 100)) dmg)
   else if riskActive then
     match isHighRiskOpt with
-    | none => .blocked (.disputed 3481)
+    | none => .blocked (.missing [FactKey.inputFact "is_high_risk_opt" []])
     | some true =>
         match intendedShipmentExciseOpt, evaluatedPrejudiceOpt with
-        | none, _ | _, none => .blocked (.disputed 34814)
+        | none, _ | _, none =>
+            let missing : List FactKey :=
+              (if intendedShipmentExciseOpt.isNone then [FactKey.inputFact "intended_shipment_excise_opt_lei" []] else []) ++
+              (if evaluatedPrejudiceOpt.isNone then [FactKey.inputFact "evaluated_prejudice_opt_lei" []] else [])
+            .blocked (.missing missing)
         | some plan, some dmg =>
             if plan < 0 || dmg < 0 then .blocked (.conflict 34814 34814)
             else .value (RatUtil.maxRat (plan * ((120 : Rat) / 100)) dmg)
     | some false =>
         match standardNormAmountOpt with
-        | none => .blocked (.disputed 3481)
+        | none => .blocked (.missing [FactKey.inputFact "standard_norm_amount_opt_lei" []])
         | some norm => if norm < 0 then .blocked (.conflict 3481 3481) else .value norm
   else
     match standardNormAmountOpt with
-    | none => .blocked (.disputed 3481)
+    | none => .blocked (.missing [FactKey.inputFact "standard_norm_amount_opt_lei" []])
     | some norm => if norm < 0 then .blocked (.conflict 3481 3481) else .value norm
 
 /-- Automatic extension (`de drept`) of guarantee over overdue ANAF obligations (`Art. 348(1^3),(1^6),(2)` —
@@ -2048,7 +2077,11 @@ theorem check_D4_diesel_crisis_window_no_heavy_oil_leak_and_law162 :
     evalEnergyExciseLei gSep01 .exitFromSuspension .dieselPerTonne 1 true .none .none none (.domesticStandard (some quote)) =
       .value ((248905 : Rat) / 100) ∧
     evalEnergyExciseLei gDec16 .exitFromSuspension .dieselPerTonne 1 true .none .none none (.domesticStandard none) =
-      .blocked blockerMissingPlattsPublication := by
+      .blocked (.missing [
+        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []]) := by
   decide +kernel
 
 /-- **REG-D5 & REG-D6**: Small producer startup `<` boundary (`200,000` denied vs `199,999` allowed),
@@ -2194,7 +2227,7 @@ theorem check_F1_date_gated_cpi_and_2026_only_freeze :
     resolve cleanly! -/
 theorem check_F3_diesel_crisis_market_omitted_blocks :
     evalEnergyExciseLei testDateSecondYearMay04 .exitFromSuspension .dieselPer1000L 1 true =
-      .blocked blockerMissingDieselMarket ∧
+      .blocked (.missing [FactKey.inputFact "market" []]) ∧
     energyEffectiveUnitRate testDateSecondYearMay04 .dieselPer1000L =
       .blocked blockerMissingDieselMarket ∧
     evalEnergyExciseLei testDateSecondYearMay04 .exitFromSuspension .dieselPer1000L 1 true .none .none none (.domesticStandard none) =
@@ -2411,8 +2444,10 @@ theorem check_F10_no_fact_asserting_defaults :
         soleAlcoholCategory := true, priorYearOverLimit := false,
         fromAnotherEUMemberState := some false,
         history := .measured 10000 0 0 }
-    evalCigaretteExcise gApr01 .exitFromSuspension lotDefault = .blocked (.disputed 3547) ∧
-    evalCigaretteExcise gApr01 .exitFromSuspension lotStrict = .blocked (.disputed 3547) ∧
+    evalCigaretteExcise gApr01 .exitFromSuspension lotDefault =
+      .blocked (.missing [FactKey.inputFact "lot_roll_length_mm_excl_filter" []]) ∧
+    evalCigaretteExcise gApr01 .exitFromSuspension lotStrict =
+      .blocked (.missing [FactKey.inputFact "lot_roll_length_mm_excl_filter" []]) ∧
     (match evalCigaretteExcise gApr01 .exitFromSuspension lotOrdinaryApr with
      | .value b => b.dueLei == (834025 : Rat) / 1000
      | _ => false) = true ∧
@@ -2422,7 +2457,7 @@ theorem check_F10_no_fact_asserting_defaults :
     qualifiesSmallProducer gMay01 (.beer 10) spUnknownOrigin = .blocked (.disputed 34217) ∧
     qualifiesSmallProducer gMay01 (.beer 10) spRoDomestic = .value true ∧
     evalOperatorGuaranteeLei gApr01 .fiscalWarehouse (some true) false (some 80) (some 100) =
-      .blocked (.disputed 34814) ∧
+      .blocked (.missing [FactKey.inputFact "evaluated_prejudice_opt_lei" []]) ∧
     evalOperatorGuaranteeLei gApr01 .fiscalWarehouse (some false) false (some 80) =
       .value 80 := by
   decide +kernel
@@ -2480,7 +2515,11 @@ theorem pinned_periods_and_mf_diesel :
     evalEnergyExciseLei g2026Dec15 .exitFromSuspension .dieselPer1000L 1 true .none .none none (.domesticStandard (some goodDieselDec15)) =
       .value ((210322 : Rat) / 100) ∧
     evalEnergyExciseLei g2026Dec16 .exitFromSuspension .dieselPer1000L 1 true .none .none none (.domesticStandard none) =
-      .blocked blockerMissingPlattsPublication := by
+      .blocked (.missing [
+        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []]) := by
   decide +kernel
 
 /-- **AUDIT-LANE-E-BLOCKER-2**: `Art. 340(11^1)-(11^2)` cigarette partial natural loss prices specific,
@@ -2707,9 +2746,22 @@ def evalEnergyExciseUnitRate (facts : EnergyExciseUnitRateFacts) :
     .blocked (.beforeCoverage annexCoveredFrom)
   else
     Core.Verdict.bind (annex1BaseEnergyRate facts.evalDate.serial facts.product) fun baseRate =>
-      Core.Verdict.bind
-        (energyEffectiveUnitRate facts.evalDate facts.product facts.cpiEvidence facts.dieselMarket)
-        fun effRate =>
+      let effRateV := match energyEffectiveUnitRate facts.evalDate facts.product facts.cpiEvidence facts.dieselMarket with
+        | .blocked b =>
+            if b == blockerMissingCpiSeries then
+              .blocked (.missing [
+                FactKey.inputFact "facts_cpi_evidence_comparison_september_year" [],
+                FactKey.inputFact "facts_cpi_evidence_factor" []])
+            else if b == blockerMissingDieselMarket then .blocked (.missing [FactKey.inputFact "facts_diesel_market" []])
+            else if b == blockerMissingPlattsPublication then
+              .blocked (.missing [
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_window_first_date" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_unit" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_reduction_pct" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_published_reduction_lei" []])
+            else .blocked b
+        | v => v
+      Core.Verdict.bind effRateV fun effRate =>
           let frozen := isExemptFromCpiIndexation facts.evalDate facts.product
           let zeroExempt := match facts.product with
             | .keroseneNaturalPersonFuel => true
@@ -2770,25 +2822,39 @@ deriving DecidableEq, Repr
 
 /-- Single-call `Art. 365` warehouse permit evaluator enforcing application and renewal filing chronology. -/
 def evalWarehousePermitStatus (facts : WarehousePermitStatusFacts) : Verdict Bool :=
-  match facts.permit with
-  | .initialPending appDay =>
-      if facts.evalDay < appDay then
-        .blocked (.conflict 36501 36501)
-      else
+  let mapPermitMissing (v : Verdict Bool) : Verdict Bool :=
+    match v with
+    | .blocked (.disputed 3658) => .blocked (.missing [FactKey.inputFact "facts_permit_issued_renewal_still_pending" []])
+    | .blocked b =>
+        if b == blockerMissingOug89ArtVReauth then
+          let missing : List FactKey :=
+            (if facts.isEnergyFuelOrAlcoholSubjectToOug89.isNone then [FactKey.inputFact "facts_is_energy_fuel_or_alcohol_subject_to_oug89" []] else []) ++
+            (if facts.reapplicationFiledInWindow.isNone then [FactKey.inputFact "facts_reapplication_filed_in_window" []] else []) ++
+            (if facts.coveredByArtVPara4Exception.isNone then [FactKey.inputFact "facts_covered_by_art_v_para4_exception" []] else []) ++
+            (if facts.reapplicationStillPending.isNone then [FactKey.inputFact "facts_reapplication_still_pending" []] else [])
+          .blocked (.missing (if missing.isEmpty then [FactKey.inputFact "facts_is_energy_fuel_or_alcohol_subject_to_oug89" []] else missing))
+        else .blocked b
+    | other => other
+  mapPermitMissing <|
+    match facts.permit with
+    | .initialPending appDay =>
+        if facts.evalDay < appDay then
+          .blocked (.conflict 36501 36501)
+        else
+          evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
+            facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
+            facts.coveredByArtVPara4Exception facts.reapplicationStillPending
+    | .issued _ _ (some renDay) _ =>
+        if facts.evalDay < renDay then
+          .blocked (.conflict 36502 36502)
+        else
+          evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
+            facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
+            facts.coveredByArtVPara4Exception facts.reapplicationStillPending
+    | _ =>
         evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
           facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
           facts.coveredByArtVPara4Exception facts.reapplicationStillPending
-  | .issued _ _ (some renDay) _ =>
-      if facts.evalDay < renDay then
-        .blocked (.conflict 36502 36502)
-      else
-        evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
-          facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
-          facts.coveredByArtVPara4Exception facts.reapplicationStillPending
-  | _ =>
-      evalWarehousePermitUsableVerdict facts.evalDay facts.permit facts.matchesSiteAndProduct
-        facts.isEnergyFuelOrAlcoholSubjectToOug89 facts.reapplicationFiledInWindow
-        facts.coveredByArtVPara4Exception facts.reapplicationStillPending
 
 /-- Effective date of `HG nr. 39/2026` amending `HG 1/2016` Title VIII pct. 165(6) for mixed vaping refills. -/
 def hg39_2026MixedRefillStartDay : Day := ymd 2026 2 2
@@ -2915,6 +2981,23 @@ theorem title8_combined_operations_verified :
       isCpiFrozen := false
       isCpiIndexed := true
     } := by
+  decide +kernel
+
+theorem titleVIII_missing_facts_checks :
+    (evalArt345MayDispatch ⟨2026, 4, 1⟩ .ethylAlcohol .registeredConsignee 1000 none
+      = .blocked (.missing [
+          FactKey.inputFact "proof_opt_transferred_lei" [],
+          FactKey.inputFact "proof_opt_credited_to_treasury" [],
+          FactKey.inputFact "proof_opt_available_before_dispatch" []])) ∧
+    (evalEnergyExciseUnitRate {
+      evalDate := ⟨2026, 5, 1⟩, product := .dieselPer1000L, cpiEvidence := none, dieselMarket := .unknown
+    } = .blocked (.missing [FactKey.inputFact "facts_diesel_market" []])) ∧
+    (evalReliefCeilingLei ⟨.returnedToWarehouseArt400_4, none, some true, 100, 0, 100, 0⟩ .refund
+      = .blocked (.missing [FactKey.inputFact "c_eligible" []])) ∧
+    (evalOperatorGuaranteeLei ⟨2026, 4, 1⟩ .fiscalWarehouse none false none none none
+      = .blocked (.missing [FactKey.inputFact "is_high_risk_opt" []])) ∧
+    (evalNonHarmonizedExciseLei ⟨2026, 4, 1⟩ .icaInRO (.sugarBeverage none 10 false) 10
+      = .blocked (.missing [FactKey.inputFact "prod_sugar_beverage_has_added_sugar" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleVIII

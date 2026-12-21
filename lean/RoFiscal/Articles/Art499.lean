@@ -374,7 +374,7 @@ def evalArt499AdministrationAndBudget
     (proposedFormIssuer : Option Art499FormCompetence) :
     Verdict Art499AdministrationResult :=
   match inScopeArt496? taxpayerKind with
-  | none => .blocked (.disputed 49601)
+  | none => .blocked (.missing [FactKey.inputFact "taxpayer_kind" []])
   | some false =>
       .value {
         subjectToTitleX := false
@@ -470,17 +470,27 @@ def evalArt499ModifiedFiscalYearEligibility
                   noticeDeadlineStatutory := none
                   noticeDeadlineEffective := none
                 }
-          | none, _ | _, none => .blocked (.disputed 49921)
+          | none, _ | _, none =>
+              let missing : List FactKey :=
+                (if optedAccOpt.isNone then
+                  [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_opted_accounting_diff_year" []]
+                else []) ++
+                (if optedFiscOpt.isNone then
+                  [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_opted_fiscal_matches_accounting" []]
+                else [])
+              .blocked (.missing missing)
           | some true, some true =>
               let modStart := ymd (startYear : Int) startMonth 1
               let modEnd := fiscalYearEndDay startYear startMonth
               Core.Verdict.bind (validateLifecycleInWindow modStart modEnd lifecycle) fun _ =>
                 match isExtendedOpt with
-                  | none => .blocked (.disputed 49921)
+                  | none =>
+                      .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_is_first_extended_transition_year" []])
                   | some true => .blocked (.outOfScope 165)
                   | some false =>
                       match notice with
-                      | .unknown => .blocked (.disputed 49921)
+                      | .unknown =>
+                          .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_notice" []])
                       | .notCommunicated =>
                           let expectedBasis :=
                             match lifecycle with
@@ -525,7 +535,8 @@ def evalArt499ModifiedFiscalYearEligibility
                             .blocked (.conflict 49921 165)
                           else
                             match commDayOpt with
-                            | none => .blocked (.disputed 49921)
+                            | none =>
+                                .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_notice_elected_this_year_communication_date" []])
                             | some commDay =>
                                 let afterCessation :=
                                   match lifecycle with
@@ -681,7 +692,7 @@ def evalArt499EarlyPaymentBonus
                         outcome := .determinate .deniedPreObservationUnderStrictReading 0 assessedTax
                       }
                     else
-                      .blocked (.disputed 49941)
+                      .blocked (.missing [FactKey.inputFact "early_settlement" []])
                 | .noEarlySettlement =>
                     .value {
                       assessedTaxLei := assessedTax
@@ -749,7 +760,17 @@ def evalArt499EarlyPaymentBonus
                               outcome := .determinate .deniedPreObservationUnderStrictReading 0 assessedTax
                             }
                           else
-                            .blocked (.disputed 49941)
+                            let missing : List FactKey :=
+                              (if declOpt.isNone then
+                                [FactKey.inputFact "early_settlement_early_settlement_attempted_declaration_date" []]
+                              else []) ++
+                              (if payOpt.isNone then
+                                [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []]
+                              else []) ++
+                              (if paidFullOpt.isNone then
+                                [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_full_amount" []]
+                              else [])
+                            .blocked (.missing missing)
                       | some declDay, some payDay, some _ =>
                           let disc := assessedTax * rateArt499Bonus
                           let net := assessedTax - disc
@@ -1293,7 +1314,7 @@ theorem art499_final_approval_checks :
      | _, _, _ => false) = true ∧
     (evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650
         (.earlySettlementAttempted (some (ymd 2026 5 21)) none (some true)) .surfaceStatutoryAmbiguity
-      = .blocked (.disputed 49941)) := by
+      = .blocked (.missing [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []])) := by
   decide +kernel
 
 /-- **R7 (Strict-Policy Definite Denial, Sharp April 26 Boundary & Preserved Alternative Readings)**:
@@ -1320,7 +1341,7 @@ theorem art499_strict_policy_definite_denial_checks :
      | _, _ => false) = true ∧
     (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 26)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .requireObservationDateFirst
-      = .blocked (.disputed 49941)) ∧
+      = .blocked (.missing [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []])) ∧
     (match evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial 2026 .calendarYear
         (.newEntity (ymd 2026 4 1)) 3650
         (.earlySettlementAttempted (some (ymd 2026 4 29)) none (some true)) .requireObservationDateFirst,
@@ -1333,10 +1354,31 @@ theorem art499_strict_policy_definite_denial_checks :
      | _, _ => false) = true ∧
     (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .allowPreObservationPayment
-      = .blocked (.disputed 49941)) ∧
+      = .blocked (.missing [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []])) ∧
     (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .surfaceStatutoryAmbiguity
-      = .blocked (.disputed 49941)) := by
+      = .blocked (.missing [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []])) := by
+  decide +kernel
+
+theorem art499_missing_facts_checks :
+    (evalArt499AdministrationAndBudget .unknown none none none
+      = .blocked (.missing [FactKey.inputFact "taxpayer_kind" []])) ∧
+    (evalArt499ModifiedFiscalYearEligibility 2026
+        (.modifiedFiscalYear 4 none none none .unknown) .ongoing
+      = .blocked (.missing [
+          FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_opted_accounting_diff_year" [],
+          FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_opted_fiscal_matches_accounting" []])) ∧
+    (evalArt499ModifiedFiscalYearEligibility 2026
+        (.modifiedFiscalYear 4 (some true) (some true) none .unknown) .ongoing
+      = .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_is_first_extended_transition_year" []])) ∧
+    (evalArt499ModifiedFiscalYearEligibility 2026
+        (.modifiedFiscalYear 4 (some true) (some true) (some false) .unknown) .ongoing
+      = .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_notice" []])) ∧
+    (evalArt499ModifiedFiscalYearEligibility 2026
+        (.modifiedFiscalYear 4 (some true) (some true) (some false) (.electedThisYear (ymd 2026 4 1) none)) .ongoing
+      = .blocked (.missing [FactKey.inputFact "fiscal_year_mode_modified_fiscal_year_notice_elected_this_year_communication_date" []])) ∧
+    (evalArt499EarlyPaymentBonus 2026 1 .ongoing 3650 .unknown .surfaceStatutoryAmbiguity
+      = .blocked (.missing [FactKey.inputFact "early_settlement" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art499

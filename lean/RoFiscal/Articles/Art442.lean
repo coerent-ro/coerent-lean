@@ -205,6 +205,7 @@ structure SingleProductArt442Result where
   deductibleStampLei : Option Rat
   excessStampOverGrossLei : Option Rat
   netPayableExciseLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 442(1), (4), (5), Art. 444^1(11), Art. 448^1, and HG 1/2016
@@ -214,77 +215,87 @@ deriving DecidableEq, Repr
     Art. 442(5) excess-stamp open question verbatim. -/
 def evalArt442SingleProductExcise (f : SingleProductArt442Facts) : SingleProductArt442Result :=
   if f.category = .oralNicotinePouchesArt439_2_f then
-    ⟨.useDedicatedOralNicotineRuleArt442_6, none, none, none, none, none⟩
+    ⟨.useDedicatedOralNicotineRuleArt442_6, none, none, none, none, none, []⟩
   else if f.quantity < 0 ∨ f.usedStampValueLei < 0 then
-    ⟨.invalidNegativeQuantityOrStampValue, none, none, none, none, none⟩
+    ⟨.invalidNegativeQuantityOrStampValue, none, none, none, none, none, []⟩
   else if isWarehouseOperation f.operation ∧ !isStampEligibleCategory f.category then
-    ⟨.ineligibleWarehouseRegimeArt448_1, none, none, none, none, none⟩
+    ⟨.ineligibleWarehouseRegimeArt448_1, none, none, none, none, none, []⟩
   else if isArt443SubsequentOperation f.operation then
-    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none⟩
+    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none, []⟩
   else if !isChargeableArt442Operation f.operation then
-    ⟨.noNewChargeUnsoldOrSuspensionStock, none, some 0, some 0, some 0, some 0⟩
+    ⟨.noNewChargeUnsoldOrSuspensionStock, none, some 0, some 0, some 0, some 0, []⟩
   else match f.nonHarmonizedExciseAlreadyCharged with
   | some true =>
-      ⟨.zeroAlreadyTaxedOnceArt442_4, none, some 0, some 0, some 0, some 0⟩
+      ⟨.zeroAlreadyTaxedOnceArt442_4, none, some 0, some 0, some 0, some 0, []⟩
   | none =>
-      ⟨.needsEvidence, none, none, none, none, none⟩
+      ⟨.needsEvidence, none, none, none, none, none,
+       [.inputFact "f_non_harmonized_excise_already_charged" []]⟩
   | some false =>
       if f.category = .chewingOrNasalTobaccoArt439_2_g ∧ f.chargeabilityDay < ymd 2025 12 15 then
-        ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none⟩
+        ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
       else match annex2ScheduleBand f.chargeabilityDay with
       | .preAug2025NotPinned =>
-          ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none⟩
+          ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
       | .postMar2027NotPinned =>
-          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none⟩
+          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none, []⟩
       | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
           match annex2UnitRateOpt f.chargeabilityDay f.category with
-          | none => ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none⟩
+          | none => ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
           | some rate =>
               let gross := f.quantity * rate
               if f.usedStampValueLei = 0 then
-                ⟨.computed, some rate, some gross, some 0, some 0, some gross⟩
+                ⟨.computed, some rate, some gross, some 0, some 0, some gross, []⟩
               else if !isStampEligibleCategory f.category then
-                ⟨.stampDeductionNotAllowedForProduct, some rate, some gross, none, none, none⟩
+                ⟨.stampDeductionNotAllowedForProduct, some rate, some gross, none, none, none, []⟩
               else if f.quantity = 0 then
-                ⟨.inconsistentPositiveStampsOnZeroQuantity, some rate, some 0, none, none, none⟩
+                ⟨.inconsistentPositiveStampsOnZeroQuantity, some rate, some 0, none, none, none, []⟩
               else if f.stampValueExcludesVat = some false then
-                ⟨.stampValueMustExcludeVatPt170_3_28, some rate, some gross, none, none, none⟩
+                ⟨.stampValueMustExcludeVatPt170_3_28, some rate, some gross, none, none, none, []⟩
               else if f.stampsUsedOnChargeableQty = some false then
-                ⟨.stampsNotUsedOnChargeableQtyPt170_3_28, some rate, some gross, none, none, none⟩
+                ⟨.stampsNotUsedOnChargeableQtyPt170_3_28, some rate, some gross, none, none, none, []⟩
               else match f.stampSettlementUnit with
-              | none | some .unknown =>
-                  ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none⟩
+              | none =>
+                  let mf : List FactKey :=
+                    (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                    (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
+                    [.inputFact "f_stamp_settlement_unit" []]
+                  ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, mf⟩
+              | some .unknown =>
+                  ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, []⟩
               | some .warehouseReleaseNotYetSoldInMonth =>
                   if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
                     ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
-                     some rate, some gross, none, none, none⟩
+                     some rate, some gross, none, none, none, []⟩
                   else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none⟩
+                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
               | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
                   if f.operation = .importReleaseFreeCirculation then
                     ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
-                     some rate, some gross, none, none, none⟩
+                     some rate, some gross, none, none, none, []⟩
                   else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none⟩
+                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
               | some unit =>
                   if !settlementUnitMatchesOperation f.operation unit then
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none⟩
+                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
                   else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
-                    ⟨.needsEvidence, some rate, some gross, none, none, none⟩
+                    let mf : List FactKey :=
+                      (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                      (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
+                    ⟨.needsEvidence, some rate, some gross, none, none, none, mf⟩
                   else if f.usedStampValueLei > gross then
                     ⟨.unresolvedExcessStampExceedsGrossArt442_5,
                      some rate,
                      some gross,
                      none,
                      some (f.usedStampValueLei - gross),
-                     none⟩
+                     none, []⟩
                   else
                     ⟨.computed,
                      some rate,
                      some gross,
                      some f.usedStampValueLei,
                      some 0,
-                     some (gross - f.usedStampValueLei)⟩
+                     some (gross - f.usedStampValueLei), []⟩
 
 /-! ## 2. Art. 442(1), (4), (5) & HG 1/2016 pt. 165(6), pt. 170^3(28) — Mixed Refills & Stamp Allocation -/
 
@@ -331,6 +342,7 @@ structure MixedRefillArt442Result where
   deductibleStampLei : Option Rat
   excessStampOverHeatedTobaccoLei : Option Rat
   netPayableExciseLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for mixed vaping/inhalation refills containing at least two positive Art. 439(2)(a)-(c)
@@ -340,27 +352,28 @@ deriving DecidableEq, Repr
     the heated-tobacco component gross duty. -/
 def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442Result :=
   if f.liquidMl < 0 ∨ f.heatedTobaccoKg < 0 ∨ f.tobaccoSubstituteKg < 0 ∨ f.usedStampValueLei < 0 then
-    ⟨.invalidNegativeQuantityOrStampValue, none, none, none, none, none, none, none⟩
+    ⟨.invalidNegativeQuantityOrStampValue, none, none, none, none, none, none, none, []⟩
   else if positiveComponentCount f.liquidMl f.heatedTobaccoKg f.tobaccoSubstituteKg < 2 then
-    ⟨.notAMixedRefillRequiresAtLeastTwoPositiveComponents, none, none, none, none, none, none, none⟩
+    ⟨.notAMixedRefillRequiresAtLeastTwoPositiveComponents, none, none, none, none, none, none, none, []⟩
   else if isWarehouseOperation f.operation ∧ f.heatedTobaccoKg = 0 then
     -- HG 1/2016 pt. 165(8): Romanian fiscal warehouse regime applies to mixed refills containing lit. a)
-    ⟨.ineligibleWarehouseRegimeNoHeatedTobacco, none, none, none, none, none, none, none⟩
+    ⟨.ineligibleWarehouseRegimeNoHeatedTobacco, none, none, none, none, none, none, none, []⟩
   else if isArt443SubsequentOperation f.operation then
-    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none, none, none⟩
+    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none, none, none, []⟩
   else if !isChargeableArt442Operation f.operation then
-    ⟨.noNewChargeUnsoldOrSuspensionStock, some 0, some 0, some 0, some 0, some 0, some 0, some 0⟩
+    ⟨.noNewChargeUnsoldOrSuspensionStock, some 0, some 0, some 0, some 0, some 0, some 0, some 0, []⟩
   else match f.nonHarmonizedExciseAlreadyCharged with
   | some true =>
-      ⟨.zeroAlreadyTaxedOnceArt442_4, some 0, some 0, some 0, some 0, some 0, some 0, some 0⟩
+      ⟨.zeroAlreadyTaxedOnceArt442_4, some 0, some 0, some 0, some 0, some 0, some 0, some 0, []⟩
   | none =>
-      ⟨.needsEvidence, none, none, none, none, none, none, none⟩
+      ⟨.needsEvidence, none, none, none, none, none, none, none,
+       [.inputFact "f_non_harmonized_excise_already_charged" []]⟩
   | some false =>
       match annex2ScheduleBand f.chargeabilityDay with
       | .preAug2025NotPinned =>
-          ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none⟩
+          ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none, []⟩
       | .postMar2027NotPinned =>
-          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none, none, none⟩
+          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none, none, none, []⟩
       | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
           match annex2UnitRateOpt f.chargeabilityDay .liquidArt439_2_b,
                 annex2UnitRateOpt f.chargeabilityDay .heatedTobaccoArt439_2_a,
@@ -372,41 +385,51 @@ def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442
               let totalGross := liqGross + tobGross + subGross
               if f.usedStampValueLei = 0 then
                 ⟨.computed, some liqGross, some tobGross, some subGross, some totalGross,
-                 some 0, some 0, some totalGross⟩
+                 some 0, some 0, some totalGross, []⟩
               else if f.heatedTobaccoKg = 0 then
                 ⟨.stampDeductionRequiresHeatedTobaccoComponent,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               else if f.stampValueExcludesVat = some false then
                 ⟨.stampValueMustExcludeVatPt170_3_28,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               else if f.stampsUsedOnChargeableQty = some false then
                 ⟨.stampsNotUsedOnChargeableQtyPt170_3_28,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               else match f.stampSettlementUnit with
-              | none | some .unknown =>
+              | none =>
+                  let mf : List FactKey :=
+                    (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                    (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
+                    [.inputFact "f_stamp_settlement_unit" []]
                   ⟨.needsStampSettlementUnitEvidencePt170_3_28,
-                   some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                   some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
+              | some .unknown =>
+                  ⟨.needsStampSettlementUnitEvidencePt170_3_28,
+                   some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               | some .warehouseReleaseNotYetSoldInMonth =>
                   if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
                     ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
                   else
                     ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
                   if f.operation = .importReleaseFreeCirculation then
                     ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
                   else
                     ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
               | some unit =>
                   if !settlementUnitMatchesOperation f.operation unit then
                     ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
                   else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
+                    let mf : List FactKey :=
+                      (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                      (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
                     ⟨.needsEvidence,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none⟩
+                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
                   else if f.usedStampValueLei > tobGross then
                     ⟨.unresolvedMixedRefillExcessStampExceedsTobaccoComponent,
                      some liqGross,
@@ -415,7 +438,7 @@ def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442
                      some totalGross,
                      none,
                      some (f.usedStampValueLei - tobGross),
-                     none⟩
+                     none, []⟩
                   else
                     ⟨.computed,
                      some liqGross,
@@ -424,9 +447,9 @@ def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442
                      some totalGross,
                      some f.usedStampValueLei,
                      some 0,
-                     some (totalGross - f.usedStampValueLei)⟩
+                     some (totalGross - f.usedStampValueLei), []⟩
           | _, _, _ =>
-              ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none⟩
+              ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none, []⟩
 
 /-! ## 3. Art. 442(6) & Art. 439(2)(f) — Oral Nicotine Pouches (Solid Substrate Tax Base) -/
 
@@ -470,6 +493,7 @@ structure OralNicotineArt442Result where
   solidSubstrateKg : Option Rat
   unitRateLeiPerKg : Option Rat
   exciseDueLei : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Derives the exact solid substrate mass in kilograms under Art. 442(6), or reports invalid/missing breakdown. -/
@@ -497,42 +521,47 @@ def preservedSubstrateKgOpt (s : OralNicotineSubstrateFacts) : Option Rat :=
 def evalArt442OralNicotineExcise (f : OralNicotineArt442Facts) : OralNicotineArt442Result :=
   let measuredKg := preservedSubstrateKgOpt f.substrate
   if f.classifiedUnderCn2404_91_90 = some false then
-    ⟨.outsideArt439_2_fNotCn2404_91_90, measuredKg, none, none⟩
+    ⟨.outsideArt439_2_fNotCn2404_91_90, measuredKg, none, none, []⟩
   else if f.containsTobacco = some true then
-    ⟨.outsideArt439_2_fContainsTobacco, measuredKg, none, none⟩
+    ⟨.outsideArt439_2_fContainsTobacco, measuredKg, none, none, []⟩
   else if f.packagedInOralPouches = some false then
-    ⟨.outsideArt439_2_fNotPackagedInOralPouches, measuredKg, none, none⟩
+    ⟨.outsideArt439_2_fNotPackagedInOralPouches, measuredKg, none, none, []⟩
   else if isWarehouseOperation f.operation then
-    ⟨.ineligibleWarehouseRegimeArt448_1, measuredKg, none, none⟩
+    ⟨.ineligibleWarehouseRegimeArt448_1, measuredKg, none, none, []⟩
   else if isArt443SubsequentOperation f.operation then
-    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, measuredKg, none, none⟩
+    ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, measuredKg, none, none, []⟩
   else if !isChargeableArt442Operation f.operation then
-    ⟨.noNewChargeUnsoldOrSuspensionStock, measuredKg, none, some 0⟩
+    ⟨.noNewChargeUnsoldOrSuspensionStock, measuredKg, none, some 0, []⟩
   else match f.nonHarmonizedExciseAlreadyCharged with
   | some true =>
-      ⟨.zeroAlreadyTaxedOnceArt442_4, measuredKg, none, some 0⟩
+      ⟨.zeroAlreadyTaxedOnceArt442_4, measuredKg, none, some 0, []⟩
   | none =>
-      ⟨.needsEvidence, measuredKg, none, none⟩
+      ⟨.needsEvidence, measuredKg, none, none,
+       [.inputFact "f_non_harmonized_excise_already_charged" []]⟩
   | some false =>
       if f.classifiedUnderCn2404_91_90 = none ∨
          f.containsTobacco = none ∨
          f.packagedInOralPouches = none then
-        ⟨.needsEvidence, measuredKg, none, none⟩
+        let mf : List FactKey :=
+          (if f.classifiedUnderCn2404_91_90.isNone then [.inputFact "f_classified_under_cn2404_91_90" []] else []) ++
+          (if f.containsTobacco.isNone then [.inputFact "f_contains_tobacco" []] else []) ++
+          (if f.packagedInOralPouches.isNone then [.inputFact "f_packaged_in_oral_pouches" []] else [])
+        ⟨.needsEvidence, measuredKg, none, none, mf⟩
       else match deriveSolidSubstrateKg f.substrate with
       | none =>
-          ⟨.needsSolidSubstrateBreakdownArt442_6, none, none, none⟩
+          ⟨.needsSolidSubstrateBreakdownArt442_6, none, none, none, []⟩
       | some none =>
-          ⟨.invalidNegativeOrExceedingTareWeight, none, none, none⟩
+          ⟨.invalidNegativeOrExceedingTareWeight, none, none, none, []⟩
       | some (some kg) =>
           match annex2ScheduleBand f.chargeabilityDay with
           | .preAug2025NotPinned =>
-              ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none⟩
+              ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none, []⟩
           | .postMar2027NotPinned =>
-              ⟨.rateNotPinnedPostMarch2027, some kg, none, none⟩
+              ⟨.rateNotPinnedPostMarch2027, some kg, none, none, []⟩
           | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
               match annex2UnitRateOpt f.chargeabilityDay .oralNicotinePouchesArt439_2_f with
-              | none => ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none⟩
-              | some rate => ⟨.computed, some kg, some rate, some (kg * rate)⟩
+              | none => ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none, []⟩
+              | some rate => ⟨.computed, some kg, some rate, some (kg * rate), []⟩
 
 /-! ## Kernel-Verified Invariants & Counterexample Regressions -/
 
@@ -545,28 +574,28 @@ theorem finding1_warehouse_no_sale_and_pooled_imports_blocked :
       ⟨ymd 2026 4 1, .romanianWarehouseArt448_1ReleaseForConsumption, .heatedTobaccoArt439_2_a,
        some false, 1, 1, some true, some true, some .warehouseReleaseNotYetSoldInMonth⟩ =
       ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
-       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
+       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none, []⟩ ∧
     evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .importReleaseFreeCirculation, .heatedTobaccoArt439_2_a,
        some false, 1, 121, some true, some true, some .pooledMultipleImportsNotAllowedPt170_3_28_c⟩ =
       ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
-       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
+       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none, []⟩ ∧
     evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .icaInRo, .heatedTobaccoArt439_2_a,
        some false, 1, 1, some true, some true, some .warehouseReleaseNotYetSoldInMonth⟩ =
       ⟨.stampSettlementUnitMismatchPt170_3_28,
-       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
+       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none, []⟩ ∧
     evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, .heatedTobaccoArt439_2_a,
        some false, 1, 1, some true, some true, some .pooledMultipleImportsNotAllowedPt170_3_28_c⟩ =
       ⟨.stampSettlementUnitMismatchPt170_3_28,
-       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none⟩ ∧
+       some ((119828 : Rat) / 100), some ((119828 : Rat) / 100), none, none, none, []⟩ ∧
     evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .importReleaseFreeCirculation, some false, 10, (1 : Rat) / 10, 0,
        1, some true, some true, some .warehouseReleaseNotYetSoldInMonth⟩ =
       ⟨.stampSettlementUnitMismatchPt170_3_28,
        some ((131 : Rat) / 10), some ((119828 : Rat) / 1000), some 0, some ((132928 : Rat) / 1000),
-       none, none, none⟩ ∧
+       none, none, none, []⟩ ∧
     (evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .importReleaseFreeCirculation, .heatedTobaccoArt439_2_a,
        some false, 1, 1, some true, some true, some .unknown⟩).status =
@@ -583,7 +612,7 @@ theorem finding2_art443_subsequent_ops_never_certify_unconditional_relief :
     (evalArt442SingleProductExcise
       ⟨ymd 2026 4 1, .subsequentExportOutsideEuArt443, .heatedTobaccoArt439_2_a,
        some true, 1, 0, none, none, none⟩) =
-      ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none⟩ ∧
+      ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, none, none, none, none, none, []⟩ ∧
     (evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .subsequentIntraEuDeliveryArt443, some true, 10, (1 : Rat) / 10, (2 : Rat) / 100,
        0, none, none, none⟩).status =
@@ -596,15 +625,15 @@ theorem finding3_oral_nicotine_preserves_physical_mass_and_never_invents_zero :
     evalArt442OralNicotineExcise
       ⟨ymd 2026 4 1, .icaInRo, some true, some true, some false, some true,
        .perPouchSolidSubstrate 20 ((1 : Rat) / 2)⟩ =
-      ⟨.zeroAlreadyTaxedOnceArt442_4, some ((1 : Rat) / 100), none, some 0⟩ ∧
+      ⟨.zeroAlreadyTaxedOnceArt442_4, some ((1 : Rat) / 100), none, some 0, []⟩ ∧
     evalArt442OralNicotineExcise
       ⟨ymd 2026 4 1, .returnOrMarketWithdrawalArt443, some true, some true, some false, some true,
        .perPouchSolidSubstrate 20 ((1 : Rat) / 2)⟩ =
-      ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, some ((1 : Rat) / 100), none, none⟩ ∧
+      ⟨.noNewChargeReferToArt443Or448_2RefundProcedure, some ((1 : Rat) / 100), none, none, []⟩ ∧
     evalArt442OralNicotineExcise
       ⟨ymd 2026 4 1, .icaInRo, some true, some true, some false, some true,
        .grossPackMinusNonSubstrate 14 15⟩ =
-      ⟨.zeroAlreadyTaxedOnceArt442_4, none, none, some 0⟩ := by
+      ⟨.zeroAlreadyTaxedOnceArt442_4, none, none, some 0, []⟩ := by
   decide +kernel
 
 /-- Finding 4 regression: single-ingredient and empty mixes are rejected as not a mixed refill;
@@ -723,26 +752,41 @@ theorem art442_examples :
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, .heatedTobaccoArt439_2_a, some false,
        10, 500, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.computed, some ((119828 : Rat) / 100), some ((119828 : Rat) / 10),
-       some 500, some 0, some ((114828 : Rat) / 10)⟩ ∧
+       some 500, some 0, some ((114828 : Rat) / 10), []⟩ ∧
     -- 2. Art. 442(5) OPEN QUESTION on mixed refill within valid monthly domestic sale unit
     evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, some false, 100, (1 : Rat) / 10, 0,
        150, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.unresolvedMixedRefillExcessStampExceedsTobaccoComponent,
        some 131, some ((119828 : Rat) / 1000), some 0, some ((250828 : Rat) / 1000),
-       none, some ((30172 : Rat) / 1000), none⟩ ∧
+       none, some ((30172 : Rat) / 1000), none, []⟩ ∧
     -- 3. Art. 442(5) compliant mixed refill: 100 ml liquid (131) + 0.1 kg heated tobacco (119.828) - 100 = 150.828
     evalArt442MixedRefillExcise
       ⟨ymd 2026 4 1, .domesticProductionSaleInRo, some false, 100, (1 : Rat) / 10, 0,
        100, some true, some true, some .domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a⟩ =
       ⟨.computed,
        some 131, some ((119828 : Rat) / 1000), some 0, some ((250828 : Rat) / 1000),
-       some 100, some 0, some ((150828 : Rat) / 1000)⟩ ∧
+       some 100, some 0, some ((150828 : Rat) / 1000), []⟩ ∧
     -- 4. Art. 442(6) oral nicotine pouches: 20,000 * 0.5 g = 10 kg * 126 = 1260 lei on 2026-04-01
     evalArt442OralNicotineExcise
       ⟨ymd 2026 4 1, .icaInRo, some false, some true, some false, some true,
        .perPouchSolidSubstrate 20000 ((1 : Rat) / 2)⟩ =
-      ⟨.computed, some 10, some 126, some 1260⟩ := by
+      ⟨.computed, some 10, some 126, some 1260, []⟩ := by
+  decide +kernel
+
+theorem art442_missing_facts_checks :
+    (evalArt442SingleProductExcise
+      ⟨ymd 2026 4 1, .domesticProductionSaleInRo, .heatedTobaccoArt439_2_a, none,
+       10, 0, none, none, none⟩).missingFacts =
+      [.inputFact "f_non_harmonized_excise_already_charged" []] ∧
+    (evalArt442SingleProductExcise
+      ⟨ymd 2026 4 1, .domesticProductionSaleInRo, .heatedTobaccoArt439_2_a, some false,
+       10, 500, none, some true, none⟩).missingFacts =
+      [.inputFact "f_stamp_value_excludes_vat" [], .inputFact "f_stamp_settlement_unit" []] ∧
+    (evalArt442OralNicotineExcise
+      ⟨ymd 2026 4 1, .icaInRo, some false, none, some false, none,
+       .perPouchSolidSubstrate 20000 ((1 : Rat) / 2)⟩).missingFacts =
+      [.inputFact "f_classified_under_cn2404_91_90" [], .inputFact "f_packaged_in_oral_pouches" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art442

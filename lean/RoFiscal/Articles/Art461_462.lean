@@ -451,19 +451,21 @@ def officialFindingFirstCoveredYear : Nat := 2026
     `Art. 461(1)–(3)` and, for buildings without a permit, `HG 1/2016 Titlul IX pct. 55(2)` (tax from
     1 January after erection) remain to be checked. -/
 private def officialFindingLiability (fiscalYear : Nat) (budget : BuildingBudgetDestination)
-    (conditions : List (Option Bool)) (findingDay : Day) : Verdict Art461OwnershipLiabilityResult :=
+    (conditions : List (Option Bool × FactKey)) (findingDay : Day) : Verdict Art461OwnershipLiabilityResult :=
   if fiscalYear < officialFindingFirstCoveredYear then
     .blocked (.beforeCoverage (ymd officialFindingFirstCoveredYear 1 1))
-  else if conditions.contains (some false) then
+  else if conditions.any (fun p => p.1 == some false) then
     .blocked (.disputed 461102)
-  else if conditions.contains none then
-    .blocked (.disputed 461101)
-  else if findingDay ≤ ymd ((fiscalYear : Int) - 1) 12 31 then
-    let (fY, _, _) := civilFromDays findingDay
-    .value ⟨fiscalYear, budget, true, .ownerUnderOfficialFindingArt461_1_1, some (ymd (fY + 1) 1 1),
-      true, false, none, false⟩
   else
-    .blocked (.disputed 461102)
+    let missing : List FactKey := conditions.filterMap (fun p => if p.1.isNone then some p.2 else none)
+    if !missing.isEmpty then
+      .blocked (.missing missing)
+    else if findingDay ≤ ymd ((fiscalYear : Int) - 1) 12 31 then
+      let (fY, _, _) := civilFromDays findingDay
+      .value ⟨fiscalYear, budget, true, .ownerUnderOfficialFindingArt461_1_1, some (ymd (fY + 1) 1 1),
+        true, false, none, false⟩
+    else
+      .blocked (.disputed 461102)
 
 /-- Determine annual building tax liability, liable party, effective 1 January date, and cadastral area precedence
     for `fiscalYear` (`2025–2032`) under `Art. 461(1), (1^1), (5), (8), (9), (10)(a)–(b)`. -/
@@ -485,7 +487,7 @@ def evalArt461OwnershipAndEventLiability
     match scenario with
     | .ordinaryOwnership ownedOpt transferOpt =>
         match ownedOpt with
-        | none => .blocked (.disputed 46101)
+        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])
         | some w =>
             if !w.wellFormed then
               .blocked (.conflict 461011 461011)
@@ -513,9 +515,16 @@ def evalArt461OwnershipAndEventLiability
                     .value ⟨fiscalYear, budget, false, .noneNotLiableForFiscalYear,
                       (if ownedCurrDec31 then some jan1Next else none), false, false, none, false⟩
     | .officialFindingWithUnexpiredPermitArt461_1_1_a permitUnexp empowered foundComp findingDay _ =>
-        officialFindingLiability fiscalYear budget [permitUnexp, empowered, foundComp] findingDay
+        officialFindingLiability fiscalYear budget
+          [(permitUnexp, FactKey.inputFact "scenario_official_finding_with_unexpired_permit_art461_1_1_a_permit_unexpired_at_finding" []),
+           (empowered, FactKey.inputFact "scenario_official_finding_with_unexpired_permit_art461_1_1_a_found_by_empowered_executive_authority" []),
+           (foundComp, FactKey.inputFact "scenario_official_finding_with_unexpired_permit_art461_1_1_a_completion_or_use_found" [])]
+          findingDay
     | .officialFindingWithoutPermitArt461_1_1_b authFound erectionFound findingDay =>
-        officialFindingLiability fiscalYear budget [authFound, erectionFound] findingDay
+        officialFindingLiability fiscalYear budget
+          [(authFound, FactKey.inputFact "scenario_official_finding_without_permit_art461_1_1_b_found_by_urbanism_or_mayor_designee" []),
+           (erectionFound, FactKey.inputFact "scenario_official_finding_without_permit_art461_1_1_b_full_or_partial_erection_or_use_found" [])]
+          findingDay
     | .financialLeasingArt461_10 contractDay handoverOpt =>
         let (cY, _, _) := civilFromDays contractDay
         let lesseeStartY : Int := cY + 1
@@ -549,12 +558,12 @@ def evalArt461OwnershipAndEventLiability
           .blocked (.conflict 46109 46109)
         else
           match law7Opt with
-          | none => .blocked (.disputed 46109)
+          | none => .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art461_9_law7_1996_compliant" []])
           | some false =>
               .value ⟨fiscalYear, budget, true, .ownerOnDec31PriorYear, none, false, false, some deedArea, false⟩
           | some true =>
               match ocpiDayOpt with
-              | none => .blocked (.disputed 46109)
+              | none => .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art461_9_ocpi_registration_date" []])
               | some regDay =>
                   let (rY, _, _) := civilFromDays regDay
                   let effDay := ymd (rY + 1) 1 1
@@ -728,14 +737,20 @@ def evalArt461NewBuildAndDeclaration
             .value ⟨.notTriggeredPermitExtendedOrNotifiedArt461_3_c, office, false, false,
               none, false, none, none, none, none, some 0, false, false, false, false, false, true, none⟩
         | none, _ | _, none =>
-            .blocked (.disputed 46103)
+            let missing : List FactKey :=
+              (if extOpt.isNone then [FactKey.inputFact "event_new_build_unfinished_permit_expired_art461_3_c_extension_requested" []] else []) ++
+              (if notifOpt.isNone then [FactKey.inputFact "event_new_build_unfinished_permit_expired_art461_3_c_impossibility_notified" []] else [])
+            .blocked (.missing missing)
         | some false, some false =>
             match wallsOpt, roofOpt with
             | some false, _ | _, some false =>
                 .value ⟨.notTriggeredMissingWallsOrRoofArt461_3_c, office, false, false,
                   none, false, none, none, none, none, some 0, false, false, false, false, false, true, none⟩
             | none, _ | _, none =>
-                .blocked (.disputed 46103)
+                let missing : List FactKey :=
+                  (if wallsOpt.isNone then [FactKey.inputFact "event_new_build_unfinished_permit_expired_art461_3_c_has_basic_walls" []] else []) ++
+                  (if roofOpt.isNone then [FactKey.inputFact "event_new_build_unfinished_permit_expired_art461_3_c_has_basic_roof" []] else [])
+                .blocked (.missing missing)
             | some true, some true =>
                 if areaSqm == 0 then
                   .blocked (.conflict 46103 46103)
@@ -835,8 +850,13 @@ def evalArt461BuildingFeeDeclaration
         | _, _, some true =>
             .value ⟨false, .firstPrivateCounterpartyNotSubholder, office, some durClass, none, none, none,
               false, .notRequired, false, false, false⟩
-        | none, _, _ | _, none, _ => .blocked (.disputed 45502)
-        | some true, some false, none => .blocked (.disputed 45503)
+        | none, _, _ | _, none, _ =>
+            let missing : List FactKey :=
+              (if domainOpt.isNone then [FactKey.inputFact "event_new_building_fee_contract_is_public_or_private_domain_of_state_or_uat" []] else []) ++
+              (if pubHolderOpt.isNone then [FactKey.inputFact "event_new_building_fee_contract_holder_is_public_law_entity" []] else [])
+            .blocked (.missing missing)
+        | some true, some false, none =>
+            .blocked (.missing [FactKey.inputFact "event_new_building_fee_contract_is_subsequent_private_subtransfer" []])
         | some true, some false, some false =>
             let (sY, sM, _) := civilFromDays startDay
             let valueDoc : Art461ValueDocumentDuty :=
@@ -863,7 +883,7 @@ def evalArt461BuildingFeeDeclaration
                       some raw30, some effDue, some (ymd (sY + 1) 1 1), true, valueDoc, false, false, false⟩
   | .buildingFeeModificationEventArt461_13 modDay subjOpt =>
       match subjOpt with
-      | none => .blocked (.disputed 46113)
+      | none => .blocked (.missing [FactKey.inputFact "event_building_fee_modification_event_art461_13_contract_subject_to_building_fee" []])
       | some false =>
           .value ⟨false, .noneNotBuildingFee, office, none, none, none, none, false, .notRequired, false, false, false⟩
       | some true =>
@@ -971,10 +991,10 @@ private def evalFullYearAdvanceBonus
           Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
             if paidDay ≤ firstEff then
               match bonus.competentCouncilAdopted with
-              | none => .blocked (.disputed 46202)
+              | none => .blocked (.missing [FactKey.inputFact "bonus_competent_council_adopted" []])
               | some false => .value (some (false, 0, roundedLei, firstStat, firstEff))
               | some true =>
-                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.requireInBand 4622 0 RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX bonus.councilRate) fun r =>
+                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.requireInBandFact 4622 (FactKey.inputFact "bonus_council_rate_pct" []) 0 RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX bonus.councilRate) fun r =>
                     let bonifAmt : Int := RoFiscal.Articles.TitleIX_X.bonusLei roundedLei r
                     let netLei : Int := roundedLei - bonifAmt
                     .value (some (decide (bonifAmt > 0), bonifAmt, netLei, firstStat, firstEff))
@@ -1002,7 +1022,8 @@ def evalArt462BuildingTaxSchedule
     let auth := routeBuildingBonusAuthority targetTerritory
     Core.Verdict.bind (validateBonusContext auth bonus) fun () =>
       match allOwnedBuildingsInTargetBudgetIncluded with
-      | none | some false => .blocked (.disputed 46204)
+      | none => .blocked (.missing [FactKey.inputFact "all_owned_buildings_in_target_budget_included" []])
+      | some false => .blocked (.disputed 46204)
       | some true =>
           Core.Verdict.bind (aggregateTargetBuildings targetTerritory buildings) fun (incCount, excCount, exactSum) =>
             let fy : Int := (fiscalYear : Int)
@@ -1142,7 +1163,7 @@ private def validateMonthlyHourAllocations
     (cStart cEnd : Day) (contractHoursOpt : Option Rat)
     (allocs : List BuildingFeeMonthlyHours) : Verdict (List BuildingFeeMonthlyHours) :=
   if allocs.isEmpty then
-    .blocked (.disputed 46209)
+    .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
   else if hasDuplicateYearMonth allocs then
     .blocked (.conflict 46206 46209)
   else
@@ -1279,9 +1300,12 @@ def evalArt462BuildingFeeContractSchedule
           .value ⟨.notBuildingFeeSubsequentPrivateSubtransfer, contractKind, durClass, .noneNotBuildingFee, false,
             budget, auth, coversFullFY, false, 0, 0, 0, none, false, .noneDue⟩
       | none, _, _ | _, none, _ =>
-          .blocked (.disputed 45502)
+          let missing : List FactKey :=
+            (if isPublicOrPrivateDomainOfStateOrUat.isNone then [FactKey.inputFact "is_public_or_private_domain_of_state_or_uat" []] else []) ++
+            (if holderIsPublicLawEntity.isNone then [FactKey.inputFact "holder_is_public_law_entity" []] else [])
+          .blocked (.missing missing)
       | some true, some false, none =>
-          .blocked (.disputed 45503)
+          .blocked (.missing [FactKey.inputFact "is_subsequent_private_subtransfer" []])
       | some true, some false, some false =>
           -- Step 2: Check whether contract overlaps fiscalYear
           if contractEndDay < fyStart || fyEnd < contractStartDay then
@@ -1297,8 +1321,8 @@ def evalArt462BuildingFeeContractSchedule
                   match repeatedShortIntervalsUnderOneMonth with
                   | some true =>
                       -- Never infer continuous daily usage when repeated short hourly intervals lack hours!
-                      if spansSingleMonth then .blocked (.disputed 46208)
-                      else .blocked (.disputed 46206)
+                      if spansSingleMonth then .blocked (.missing [FactKey.inputFact "contract_hours_opt" []])
+                      else .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
                   | _ => .value (durClass == .shorterThanOneMonth, none, none)
                 else
                   let checkWholeHours : Verdict (Option Nat × Option (List BuildingFeeMonthlyHours)) :=
@@ -1313,7 +1337,7 @@ def evalArt462BuildingFeeContractSchedule
                             if h ≤ 0 || ceilPosRat h > totalContractDays * 24 then
                               .blocked (.conflict 46206 46206)
                             else if !spansSingleMonth then
-                              .blocked (.disputed 46206)
+                              .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
                             else
                               .value (some (ceilPosRat h), none)
                   if durClass == .shorterThanOneMonth then
@@ -1329,7 +1353,7 @@ def evalArt462BuildingFeeContractSchedule
                       | none => .value ()
                     Core.Verdict.bind capPrecheck fun () =>
                       match repeatedShortIntervalsUnderOneMonth with
-                      | none => .blocked (.disputed 46207)
+                      | none => .blocked (.missing [FactKey.inputFact "repeated_short_intervals_under_one_month" []])
                       | some false => .blocked (.conflict 46205 46206)
                       | some true =>
                           Core.Verdict.bind checkWholeHours fun (sh, allocs) => .value (true, sh, allocs)
@@ -1735,7 +1759,7 @@ theorem art461_fee_declarant_verified :
      | _ => false) = true ∧
     evalArt461BuildingFeeDeclaration (.municipality 1)
       (.newBuildingFeeContract .lease (some true) (some false) (ymd 2026 5 1) (ymd 2026 8 31) none none none)
-      none false = .blocked (.disputed 45503) ∧
+      none false = .blocked (.missing [FactKey.inputFact "event_new_building_fee_contract_is_subsequent_private_subtransfer" []]) ∧
     (match evalArt461BuildingFeeDeclaration (.municipality 1)
         (.newBuildingFeeContract .lease none (some true) (ymd 2026 5 1) (ymd 2026 8 31) none none none) none false with
      | .value r => r.declarant == .noneNotBuildingFee
@@ -1766,15 +1790,44 @@ theorem art462_fee_contract_regimes_verified :
     -- HG pct. 19 B: 23 March days give 3650 × 23 / 365 = 230 after two months of 304.17
     paid (fee 2026 (ymd 2024 3 24) (ymd 2026 3 23) 3650 none (some .para5MonthlyBy25th) {} none none) = some (838, 0) ∧
     -- Four hours over New Year are never billed twice
-    fee 2026 (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} none none = .blocked (.disputed 46206) ∧
+    fee 2026 (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} none none =
+      .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []]) ∧
     paid (fee 2026 (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} none (some [⟨2026, 12, 1⟩, ⟨2027, 1, 3⟩])) = some (1, 0) ∧
     paid (fee 2027 (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} none (some [⟨2026, 12, 1⟩, ⟨2027, 1, 3⟩])) = some (3, 0) ∧
     -- HG pct. 19 D: 2 hours, 3 days a week, 5 weeks
-    fee 2026 (ymd 2026 10 1) (ymd 2026 11 4) 8760 (some 30) none {} none none = .blocked (.disputed 46207) ∧
+    fee 2026 (ymd 2026 10 1) (ymd 2026 11 4) 8760 (some 30) none {} none none =
+      .blocked (.missing [FactKey.inputFact "repeated_short_intervals_under_one_month" []]) ∧
     paid (fee 2026 (ymd 2026 10 1) (ymd 2026 11 4) 8760 (some 30) none {} (some true) (some [⟨2026, 10, 26⟩, ⟨2026, 11, 4⟩])) = some (30, 0) ∧
-    fee 2026 (ymd 2026 8 1) (ymd 2026 8 21) 8760 none none {} (some true) none = .blocked (.disputed 46208) ∧
+    fee 2026 (ymd 2026 8 1) (ymd 2026 8 21) 8760 none none {} (some true) none =
+      .blocked (.missing [FactKey.inputFact "contract_hours_opt" []]) ∧
     -- Annual 2032 instalments never consult the January 2033 holiday table
     paid (fee 2032 (ymd 2031 1 1) (ymd 2033 12 31) 48 none (some .para4s1AnnualTwoInstalments) {} none none) = some (48, 0) := by
+  decide +kernel
+
+theorem art461_462_missing_facts_checks :
+    (evalArt461OwnershipAndEventLiability 2026 (.municipality 1) (.ordinaryOwnership none none)
+      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])) ∧
+    (evalArt461OwnershipAndEventLiability 2026 (.municipality 1)
+        (.officialFindingWithoutPermitArt461_1_1_b none (some true) (ymd 2025 10 1))
+      = .blocked (.missing [FactKey.inputFact "scenario_official_finding_without_permit_art461_1_1_b_found_by_urbanism_or_mayor_designee" []])) ∧
+    (evalArt461OwnershipAndEventLiability 2026 (.municipality 1)
+        (.cadastralAreaDiscrepancyArt461_9 100 120 (some true) none)
+      = .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art461_9_ocpi_registration_date" []])) ∧
+    (evalArt461NewBuildAndDeclaration (.municipality 1)
+        (.newBuildUnfinishedPermitExpiredArt461_3_c (ymd 2026 5 1) none (some false) none none 100 false)
+        false none false none
+      = .blocked (.missing [FactKey.inputFact "event_new_build_unfinished_permit_expired_art461_3_c_extension_requested" []])) ∧
+    (evalArt461BuildingFeeDeclaration (.municipality 1)
+        (.buildingFeeModificationEventArt461_13 (ymd 2026 5 1) none) none false
+      = .blocked (.missing [FactKey.inputFact "event_building_fee_modification_event_art461_13_contract_subject_to_building_fee" []])) ∧
+    (evalArt462BuildingTaxSchedule 2026 .naturalPerson (.municipality 1) none [] {}
+      = .blocked (.missing [FactKey.inputFact "all_owned_buildings_in_target_budget_included" []])) ∧
+    (evalArt462BuildingTaxSchedule 2026 .naturalPerson (.municipality 1) (some true)
+        [⟨.municipality 1, 1000⟩] ⟨none, none, none, some (ymd 2026 3 10)⟩
+      = .blocked (.missing [FactKey.inputFact "bonus_competent_council_adopted" []])) ∧
+    (evalArt462BuildingTaxSchedule 2026 .naturalPerson (.municipality 1) (some true)
+        [⟨.municipality 1, 1000⟩] ⟨some true, some .localCouncil, none, some (ymd 2026 3 10)⟩
+      = .blocked (.missing [FactKey.inputFact "bonus_council_rate_pct" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art461_462

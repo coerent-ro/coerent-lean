@@ -135,10 +135,13 @@ private def evalFullYearAdvanceBonus
           Core.Verdict.bind (evalNextWorkingDayVerdict firstStat) fun firstEff =>
             if paidDay ≤ firstEff then
               match bonus.competentCouncilAdopted with
-              | none => .blocked (.disputed 46702)
+              | none => .blocked (.missing [FactKey.inputFact "bonus_competent_council_adopted" []])
               | some false => .value (some (false, 0, roundedLei, firstStat, firstEff))
               | some true =>
-                  Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.requireInBand 4622 0 RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX bonus.councilRate) fun r =>
+                  Core.Verdict.bind
+                    (RoFiscal.Articles.TitleIX_X.requireInBandFact 4622
+                      (FactKey.inputFact "bonus_council_rate_pct" [])
+                      0 RoFiscal.Articles.TitleIX_X.rateMaxBonusTitleIX bonus.councilRate) fun r =>
                     let bonifAmt : Int := RoFiscal.Articles.TitleIX_X.bonusLei roundedLei r
                     let netLei : Int := roundedLei - bonifAmt
                     .value (some (decide (bonifAmt > 0), bonifAmt, netLei, firstStat, firstEff))
@@ -219,7 +222,8 @@ def evalArt467LandTaxSchedule
   else
     Core.Verdict.bind (validateBonusContext bonus) fun () =>
       match allOwnedPlotsInTargetBudgetIncluded with
-      | none | some false => .blocked (.disputed 46704)
+      | none => .blocked (.missing [FactKey.inputFact "all_owned_plots_in_target_budget_included" []])
+      | some false => .blocked (.disputed 46704)
       | some true =>
           Core.Verdict.bind (aggregateTargetPlots targetTerritory plots) fun (incCount, excCount, exactSum) =>
             let fy : Int := (fiscalYear : Int)
@@ -416,7 +420,7 @@ private def validateMonthlyHourAllocations
     (cStart cEnd : Day) (contractHoursOpt : Option Rat)
     (allocs : List LandFeeMonthlyHours) : Verdict (List LandFeeMonthlyHours) :=
   if allocs.isEmpty then
-    .blocked (.disputed 46709)
+    .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
   else if hasDuplicateYearMonth allocs then
     .blocked (.conflict 46706 46709)
   else
@@ -553,9 +557,12 @@ def evalArt467LandFeeContractSchedule
           .value ⟨.notLandFeeSubsequentPrivateSubtransfer, contractKind, durClass, .noneNotLandFee, false,
             budget, auth, coversFullFY, false, 0, 0, 0, none, false, .noneDue⟩
       | none, _, _ | _, none, _ =>
-          .blocked (.disputed 46302)
+          let mf :=
+            (if isPublicOrPrivateDomainOfStateOrUat.isNone then [FactKey.inputFact "is_public_or_private_domain_of_state_or_uat" []] else []) ++
+            (if holderIsPublicLawEntity.isNone then [FactKey.inputFact "holder_is_public_law_entity" []] else [])
+          .blocked (.missing mf)
       | some true, some false, none =>
-          .blocked (.disputed 46303)
+          .blocked (.missing [FactKey.inputFact "is_subsequent_private_subtransfer" []])
       | some true, some false, some false =>
           -- Step 2: Check whether contract overlaps fiscalYear
           if contractEndDay < fyStart || fyEnd < contractStartDay then
@@ -571,8 +578,8 @@ def evalArt467LandFeeContractSchedule
                   match repeatedShortIntervalsUnderOneMonth with
                   | some true =>
                       -- Never infer continuous daily usage when repeated short hourly intervals lack hours!
-                      if spansSingleMonth then .blocked (.disputed 46708)
-                      else .blocked (.disputed 46706)
+                      if spansSingleMonth then .blocked (.missing [FactKey.inputFact "contract_hours_opt" []])
+                      else .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
                   | _ => .value (durClass == .shorterThanOneMonth, none, none)
                 else
                   let checkWholeHours : Verdict (Option Nat × Option (List LandFeeMonthlyHours)) :=
@@ -587,7 +594,7 @@ def evalArt467LandFeeContractSchedule
                             if h ≤ 0 || ceilPosRat h > totalContractDays * 24 then
                               .blocked (.conflict 46706 46706)
                             else if !spansSingleMonth then
-                              .blocked (.disputed 46706)
+                              .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []])
                             else
                               .value (some (ceilPosRat h), none)
                   if durClass == .shorterThanOneMonth then
@@ -603,7 +610,7 @@ def evalArt467LandFeeContractSchedule
                       | none => .value ()
                     Core.Verdict.bind capPrecheck fun () =>
                       match repeatedShortIntervalsUnderOneMonth with
-                      | none => .blocked (.disputed 46707)
+                      | none => .blocked (.missing [FactKey.inputFact "repeated_short_intervals_under_one_month" []])
                       | some false => .blocked (.conflict 46705 46706)
                       | some true =>
                           Core.Verdict.bind checkWholeHours fun (sh, allocs) => .value (true, sh, allocs)
@@ -776,9 +783,11 @@ theorem art467_hg11n_odd_leu_and_bonus_cap :
 theorem art467_land_tax_missing_and_cap_blockers :
     evalArt467LandTaxSchedule 2026 .naturalPerson (.commune 5) (some false) [⟨.commune 5, 30⟩] {} =
       .blocked (.disputed 46704) ∧
+    evalArt467LandTaxSchedule 2026 .naturalPerson (.commune 5) none [⟨.commune 5, 30⟩] {} =
+      .blocked (.missing [FactKey.inputFact "all_owned_plots_in_target_budget_included" []]) ∧
     evalArt467LandTaxSchedule 2026 .naturalPerson (.commune 5) (some true) [⟨.commune 5, 100⟩]
       ⟨none, some (10 / 100), some (ymd 2026 3 15)⟩ =
-      .blocked (.disputed 46702) ∧
+      .blocked (.missing [FactKey.inputFact "bonus_competent_council_adopted" []]) ∧
     evalArt467LandTaxSchedule 2026 .naturalPerson (.commune 5) (some true) [⟨.commune 5, 100⟩]
       ⟨some true, some (11 / 100), some (ymd 2026 3 15)⟩ =
       .blocked (.conflict 4622 4622) ∧
@@ -864,13 +873,13 @@ theorem art467_5_hg85_example_b_and_exact_one_month_gap :
 theorem art467_6_whole_contract_hours_and_repeated_intervals :
     evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} (some false) =
-      .blocked (.disputed 46706) ∧
+      .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []]) ∧
     evalArt467LandFeeContractSchedule 2027 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} (some false) =
-      .blocked (.disputed 46706) ∧
+      .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []]) ∧
     evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 26) none {} (some false) =
-      .blocked (.disputed 46706) ∧
+      .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []]) ∧
     (match evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
         (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {}
         (some false) none (some [⟨2026, 12, 2⟩, ⟨2027, 1, 2⟩]) with
@@ -878,7 +887,7 @@ theorem art467_6_whole_contract_hours_and_repeated_intervals :
      | _ => false) = true ∧
     evalArt467LandFeeContractSchedule 2026 .lease (.town 7)
       (some true) (some false) (ymd 2026 10 1) (ymd 2026 11 4) 8760 (some 30) none {} (some false) =
-      .blocked (.disputed 46707) ∧
+      .blocked (.missing [FactKey.inputFact "repeated_short_intervals_under_one_month" []]) ∧
     (match evalArt467LandFeeContractSchedule 2026 .lease (.town 7)
         (some true) (some false) (ymd 2026 10 1) (ymd 2026 11 4) 8760 (some 30) none {}
         (some false) (some true) (some [⟨2026, 10, 26⟩, ⟨2026, 11, 4⟩]) with
@@ -971,14 +980,14 @@ theorem art467_final_three_items_and_1200_sweep_verified :
          reg.totalPayableLei == 72 && zadv.totalPayableLei == 72 &&
          badv.bonusAmountLei == 7 && badv.totalPayableLei == 65
      | _, _, _ => false) = true ∧
-    -- hg85e-True (1-21 Aug, repeated=true, no hours) blocks 46708 instead of inferring 504 lei daily!
+    -- hg85e-True (1-21 Aug, repeated=true, no hours) asks contract_hours_opt instead of inferring 504 lei daily!
     evalArt467LandFeeContractSchedule 2026 .lease (.municipality 1)
       (some true) (some false) (ymd 2026 8 1) (ymd 2026 8 21) 8760 none none {} (some false) (some true) none =
-      .blocked (.disputed 46708) ∧
-    -- empty2026 (explicit empty allocation list) blocks 46709
+      .blocked (.missing [FactKey.inputFact "contract_hours_opt" []]) ∧
+    -- empty2026 (explicit empty allocation list) asks monthly_hour_allocations
     evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} (some false) none (some []) =
-      .blocked (.disputed 46709) ∧
+      .blocked (.missing [FactKey.inputFact "monthly_hour_allocations" []]) ∧
     -- duplicate allocation month blocks conflict 46706/46709; total mismatch blocks conflict 46706/46710
     evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 4) none {} (some false) none
@@ -986,10 +995,10 @@ theorem art467_final_three_items_and_1200_sweep_verified :
     evalArt467LandFeeContractSchedule 2026 .useRight (.town 7)
       (some true) (some false) (ymd 2026 12 31) (ymd 2027 1 1) 8760 (some 5) none {} (some false) none
       (some [⟨2026, 12, 2⟩, ⟨2027, 1, 2⟩]) = .blocked (.conflict 46706 46710) ∧
-    -- mid-subNone (omitted isSubsequentPrivateSubtransfer on state/UAT + private holder) blocks 46303!
+    -- mid-subNone (omitted isSubsequentPrivateSubtransfer on state/UAT + private holder) asks is_subsequent_private_subtransfer!
     evalArt467LandFeeContractSchedule 2026 .lease (.commune 1)
       (some true) (some false) (ymd 2026 4 1) (ymd 2026 9 30) 600 none none {} none =
-      .blocked (.disputed 46303) := by
+      .blocked (.missing [FactKey.inputFact "is_subsequent_private_subtransfer" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.Art467

@@ -212,7 +212,7 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
     | .foreignLegalPersonWithoutRoPermanentEstablishment | .euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment | .naturalPersonNotInScope => some false
     | .unknown => none
   match inScopeOpt with
-  | none => .blocked (.disputed 49610)
+  | none => .blocked (.missing [FactKey.inputFact "taxpayer_kind" []])
   | some false =>
       .value ⟨false, .notApplicableOutOfScope, none, none, none, none, false, .exemptOrExcludedZeroTax⟩
   | some true =>
@@ -254,10 +254,10 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
         }
       else
         match art497Known with
-        | none => .blocked (.disputed 49701)
+        | none => .blocked (.missing [FactKey.inputFact "in_catalogue_group1_art497" []])
         | some _ =>
             match invUnmatKnown with
-            | none => .blocked (.disputed 49813)
+            | none => .blocked (.missing [FactKey.inputFact "investment_materialized_into_art497_by_prior_fiscal_year_end" []])
             | some _ =>
                 let bucketV : Verdict Art498RateBucket :=
                   match holdingBasis with
@@ -268,7 +268,8 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
                       -- to belong to the state/UAT public or private domain and be covered by the qualifying right;
                       -- separately owned additions or private contracts fall under 0.5% (1)(a).
                       match resultingInDomainCoveredOpt with
-                      | none => .blocked (.disputed 498131)
+                      | none =>
+                          .blocked (.missing [FactKey.inputFact "holding_basis_investment_in_contractually_used_construction_art498_1_3_resulting_construction_in_state_or_uat_domain_covered_by_right" []])
                       | some true => .value .rate0_25PctPublicDomainContractArt498_1_b
                       | some false => .value .rate0_5PctOwnNetValueArt498_1_a
                   | _ => .value .rate0_5PctOwnNetValueArt498_1_a
@@ -374,7 +375,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
       if inp.startMonth == 1 then .value ()
       else
         match inp.art16_5EligibilityConfirmedIfModifiedFiscalYear with
-        | none => .blocked (.disputed 49840)
+        | none => .blocked (.missing [FactKey.inputFact "inp_art16_5_eligibility_confirmed_if_modified_fiscal_year" []])
         | some true => .value ()
         | some false => .blocked (.conflict 49840 49840)
     Core.Verdict.bind fy16_5V fun _ =>
@@ -385,7 +386,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
         if inp.offBalanceSheetExcludedHg2_1Lei == 0 then .value 0
         else
           match inp.offBalanceSheetIncludedInStartingPool with
-          | none => .blocked (.disputed 498121)
+          | none => .blocked (.missing [FactKey.inputFact "inp_off_balance_sheet_included_in_starting_pool" []])
           | some true => .value inp.offBalanceSheetExcludedHg2_1Lei
           | some false => .value 0
       Core.Verdict.bind effOffBalV fun effOffBal =>
@@ -393,7 +394,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
           if inp.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei == 0 then .value 0
           else
             match inp.unmaterializedInvestmentsIncludedInStartingPool with
-            | none => .blocked (.disputed 498122)
+            | none => .blocked (.missing [FactKey.inputFact "inp_unmaterialized_investments_included_in_starting_pool" []])
             | some true => .value inp.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei
             | some false => .value 0
         Core.Verdict.bind effUnmatV fun effUnmat =>
@@ -553,7 +554,8 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
         .value ⟨false, 0, 0, 0, none, none, false, none, none, false, none, none, .notApplicableZeroTax, true, true⟩
       else
         match valOpt with
-        | none => .blocked (.missing [.transitionalAct 50002])
+        | none =>
+            .blocked (.missing [FactKey.inputFact "scenario_residential_building_art500_1_a_communicated_art457_taxable_value_lei" []])
         | some valLei =>
             if valLei < 0 then
               .blocked (.conflict 50001 50001)
@@ -564,7 +566,11 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
                 -- Check known notice failures (some false) BEFORE missing-evidence prompts (none).
                 match elem5Opt, cpf47Opt with
                 | some false, _ | _, some false => .blocked (.conflict 50001 47)
-                | none, _ | _, none => .blocked (.disputed 50001)
+                | none, _ | _, none =>
+                    let mf :=
+                      (if elem5Opt.isNone then [FactKey.inputFact "scenario_residential_building_art500_1_a_notice_has_all_five_statutory_elements_art500_1_1_a" []] else []) ++
+                      (if cpf47Opt.isNone then [FactKey.inputFact "scenario_residential_building_art500_1_a_communicated_under_cpf_art47" []] else [])
+                    .blocked (.missing mf)
                 | some true, some true =>
                     let basesV : Verdict (Rat × Option Rat) :=
                       match coOwn with
@@ -791,7 +797,8 @@ theorem art496_498_title_x_verified :
         (some true) false false .ownPatrimonyOnBalanceSheetArt498_1_a none
         .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee with
      | .value rNotMatNoCat, .value rInvWIP, .value rInvDomain, .value rConcessionOwn,
-       .blocked (.disputed 498131), .value rExclOwner, .value rCasatedMin, .value rDecommOnly =>
+       .blocked (.missing [FactKey.inputFact "holding_basis_investment_in_contractually_used_construction_art498_1_3_resulting_construction_in_state_or_uat_domain_covered_by_right" []]),
+       .value rExclOwner, .value rCasatedMin, .value rDecommOnly =>
          rNotMatNoCat.excludedAsUnmaterializedInvestmentArt498_1_3 == some true && rNotMatNoCat.subjectToTitleXConstructionTax == false &&
          rInvWIP.qualifiesAsArt497Construction == some false && rInvWIP.excludedAsUnmaterializedInvestmentArt498_1_3 == none &&
          rInvWIP.subjectToTitleXConstructionTax == false &&
@@ -882,7 +889,8 @@ theorem art496_498_title_x_verified :
         accumulatedDepreciationOfTitleIXExcludedBuildingsLei := 200000
       } with
      | .value rG100, .value rOff, .value rInv, .value rRight, .value rB1, .blocked (.conflict 49812 49812),
-       .blocked (.disputed 498121), .blocked (.disputed 498122), .value rLateDec31,
+       .blocked (.missing [FactKey.inputFact "inp_off_balance_sheet_included_in_starting_pool" []]),
+       .blocked (.missing [FactKey.inputFact "inp_unmaterialized_investments_included_in_starting_pool" []]), .value rLateDec31,
        .value rD2Buy, .value rD2Sold, .value rJ1Add, .value rJ1Sold, .value rB4 =>
          rG100.assessedConstructionTaxLei == 400 &&
          rOff.assessedConstructionTaxLei == 400 &&
@@ -955,7 +963,13 @@ theorem art500_502_title_x1_and_xi_verified :
      | .value rBefore, .value rOn =>
          rBefore.provisionRepealedOnQueryDayArt502 == some false &&
          rOn.provisionRepealedOnQueryDayArt502 == some true
-     | _, _ => false) = true := by
+     | _, _ => false) = true ∧
+    evalArt500SpecialHighValueAssetTax
+      (.residentialBuildingArt500_1_a 2026 true true none none none .soleOwner) =
+      .blocked (.missing [FactKey.inputFact "scenario_residential_building_art500_1_a_communicated_art457_taxable_value_lei" []]) ∧
+    evalArt500SpecialHighValueAssetTax
+      (.residentialBuildingArt500_1_a 2026 true true (some 3000000) none (some true) .soleOwner) =
+      .blocked (.missing [FactKey.inputFact "scenario_residential_building_art500_1_a_notice_has_all_five_statutory_elements_art500_1_1_a" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.Art496_503

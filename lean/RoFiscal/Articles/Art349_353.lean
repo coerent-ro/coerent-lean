@@ -264,12 +264,16 @@ structure Section4AlcoholFacts where
   incorporated2207_2208ComponentAbvPct : Option Rat
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Section4AlcoholResult where
   status : Section4ClassifyStatus
   alcoholClass : Section4AlcoholClass
   fermentedAnnex1Position : Section4FermentedAnnex1Pos
   inArt335Para2LitA : Section4BoolStatus
   pressure20CVerified : Section4BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def isCn2204Or2205 : Section4CnCode → Bool
@@ -301,7 +305,8 @@ private def mkCls
   , alcoholClass := cls
   , fermentedAnnex1Position := pos
   , inArt335Para2LitA := if cls == .outsideSection4 then .no else .yes
-  , pressure20CVerified := p20 }
+  , pressure20CVerified := p20
+  , missingFacts := [] }
 
 private def mkClsStatus
     (st : Section4ClassifyStatus)
@@ -310,7 +315,8 @@ private def mkClsStatus
   , alcoholClass := if st == .invalidInput then .notApplicable else .pendingEvidence
   , fermentedAnnex1Position := if st == .invalidInput then .notApplicable else .pendingEvidence
   , inArt335Para2LitA := if st == .invalidInput then .notApplicable else .pendingEvidence
-  , pressure20CVerified := if st == .invalidInput then .notApplicable else p20 }
+  , pressure20CVerified := if st == .invalidInput then .notApplicable else p20
+  , missingFacts := [] }
 
 /-- Deterministic Art. 351(1^1) eligibility gate for fermented beverages other than beer and wine:
     - Permitted substrate (fruits, berries, vegetables, honey-water solution, or juices thereof).
@@ -552,8 +558,121 @@ private def evalArt351And352Cascade
             | some false => mkCls .intermediateProductArt352_1 .notApplicable p20
             | none => mkClsStatus .needsEvidence p20
 
+private def art351MissingFacts (f : Section4AlcoholFacts) (isSparkling : Bool) : List FactKey :=
+  let abvLt8_5 : Bool := decide (f.abvPct < (85 : Rat) / 10)
+  let abvGt5_5 : Bool := decide ((55 : Rat) / 10 < f.abvPct)
+  let abvGt8_5 : Bool := decide ((85 : Rat) / 10 < f.abvPct)
+  let abvLe13 : Bool := decide (f.abvPct ≤ 13)
+  let sub :=
+    if f.fermentedSpecialty == .noneOrGeneric then
+      missingIfNone (.inputFact "f_from_permitted_art351_1_1_substrate" []) f.fromPermittedArt351_1_1Substrate
+    else []
+  let proh :=
+    missingIfNone (.inputFact "f_added_prohibited_alcohol_art351_1_1" []) f.addedProhibitedAlcoholArt351_1_1
+  let flav :=
+    match f.flavorCarrierAbvIncreasePct with
+    | none =>
+        if f.addedFlavoringsPresent == some true then
+          [.inputFact "f_flavor_carrier_abv_increase_pct" []]
+        else if f.addedFlavoringsPresent.isNone then
+          [.inputFact "f_added_flavorings_present" []]
+        else []
+    | some inc =>
+        if decide (inc == 0) && f.addedFlavoringsPresent.isNone && f.flavorChangedOriginalCharacterArt351_1_1.isNone then
+          [.inputFact "f_added_flavorings_present" []]
+        else []
+  let spiritFlav :=
+    if f.entirelyFromFermentation == some true && hasIncorporatedSpiritOver1_2OrUnknown f &&
+        f.addedFlavoringsPresent.isNone then
+      [.inputFact "f_added_flavorings_present" []]
+    else []
+  let pressureNeeded :=
+    f.mushroomStopperTied != some true ||
+    (f.fermentedSpecialty == .appleOrPearCider && abvLt8_5 && isCn2206 f.cnCode)
+  let p20 :=
+    if isSparkling && abvLe13 && pressureNeeded then
+      missingIfNone (.inputFact "f_co2_pressure_measured_at20_c" []) f.co2PressureMeasuredAt20C
+    else []
+  let ciderP :=
+    if f.fermentedSpecialty == .appleOrPearCider && abvLt8_5 then
+      missingIfNone (.inputFact "f_co2_pressure_bar" []) f.co2PressureBar
+    else []
+  let forest :=
+    if !isSparkling && f.fermentedSpecialty == .forestFruitBeverage && abvLt8_5 then
+      missingIfNone (.inputFact "f_entirely_from_fermentation" []) f.entirelyFromFermentation ++
+      (if f.addedFlavoringsPresent.isNone &&
+          (f.flavorCarrierAbvIncreasePct.isNone || f.flavorCarrierAbvIncreasePct == some 0) then
+        [.inputFact "f_added_flavorings_present" []]
+      else [])
+    else []
+  let ent :=
+    if f.entirelyFromFermentation.isNone && ((isSparkling && abvGt8_5) || (!isSparkling && abvGt5_5)) then
+      [.inputFact "f_entirely_from_fermentation" []]
+    else []
+  (sub ++ proh ++ flav ++ spiritFlav ++ p20 ++ ciderP ++ forest ++ ent).eraseDups
+
+private def section4AlcoholMissingFacts (f : Section4AlcoholFacts) : List FactKey :=
+  let abvGt0 : Bool := decide (0 < f.abvPct)
+  let abvLe13 : Bool := decide (f.abvPct ≤ 13)
+  let abvLe15 : Bool := decide (f.abvPct ≤ 15)
+  if f.cnCode == .cn2207Or2208 then
+    if abvGt0 then missingIfNone (.inputFact "f_is_potable_spirituous_beverage" []) f.isPotableSpirituousBeverage else []
+  else if f.cnCode == .otherCnCode then
+    if f.containsIncorporatedCn2207Or2208 == some true && f.incorporated2207_2208ComponentAbvPct.isNone then
+      [.inputFact "f_incorporated2207_2208_component_abv_pct" []]
+    else
+      ((if f.containsIncorporatedCn2207Or2208.isNone && (abvGt0 || f.incorporated2207_2208ComponentAbvPct.isSome) then
+        [FactKey.inputFact "f_contains_incorporated_cn2207_or2208" []]
+      else []) ++
+      (if f.isPotableSpirituousBeverage.isNone && abvGt0 then
+        [FactKey.inputFact "f_is_potable_spirituous_beverage" []]
+      else [])).eraseDups
+  else if isCn2206 f.cnCode then
+    if f.isBeerNonAlcoholicMix.isNone then
+      [.inputFact "f_is_beer_non_alcoholic_mix" []]
+    else if f.cnCode == .cn2206_00_31 || f.cnCode == .cn2206_00_39 then
+      if f.mushroomStopperTied == some true then art351MissingFacts f true
+      else match f.co2PressureBar with
+      | none =>
+          (missingIfNone (.inputFact "f_mushroom_stopper_tied" []) f.mushroomStopperTied ++
+           [FactKey.inputFact "f_co2_pressure_bar" []]).eraseDups
+      | some p =>
+          if decide (3 ≤ p) then art351MissingFacts f true
+          else if f.mushroomStopperTied.isNone then [.inputFact "f_mushroom_stopper_tied" []]
+          else if abvLe13 && f.co2PressureMeasuredAt20C.isNone then [.inputFact "f_co2_pressure_measured_at20_c" []]
+          else art351MissingFacts f false
+    else art351MissingFacts f false
+  else if isCn2204Or2205 f.cnCode then
+    let isSpCn := isCn2204SparklingOr2205 f.cnCode
+    if abvLe15 then
+      match f.entirelyFromFermentation with
+      | none => [.inputFact "f_entirely_from_fermentation" []]
+      | some false => art351MissingFacts f isSpCn
+      | some true =>
+          if isSpCn && f.mushroomStopperTied != some true then
+            match f.co2PressureBar with
+            | none =>
+                (missingIfNone (.inputFact "f_mushroom_stopper_tied" []) f.mushroomStopperTied ++
+                 [FactKey.inputFact "f_co2_pressure_bar" []]).eraseDups
+            | some p =>
+                if decide (3 ≤ p) then
+                  missingIfNone (.inputFact "f_co2_pressure_measured_at20_c" []) f.co2PressureMeasuredAt20C
+                else if f.mushroomStopperTied.isNone then [.inputFact "f_mushroom_stopper_tied" []]
+                else missingIfNone (.inputFact "f_co2_pressure_measured_at20_c" []) f.co2PressureMeasuredAt20C
+          else []
+    else
+      (missingIfNone (.inputFact "f_entirely_from_fermentation" []) f.entirelyFromFermentation ++
+       missingIfNone (.inputFact "f_obtained_without_enrichment" []) f.obtainedWithoutEnrichment).eraseDups
+  else
+    missingIfNone (.inputFact "f_is_potable_spirituous_beverage" []) f.isPotableSpirituousBeverage ++
+    missingIfNone (.inputFact "f_contains_incorporated_cn2207_or2208" []) f.containsIncorporatedCn2207Or2208
+
+private def attachSection4Missing (f : Section4AlcoholFacts) (res : Section4AlcoholResult) : Section4AlcoholResult :=
+  { res with missingFacts := if res.status == .needsEvidence then section4AlcoholMissingFacts f else [] }
+
 def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4AlcoholResult :=
-  let badPressure : Bool := match f.co2PressureBar with | some p => decide (p < 0) | none => false
+  attachSection4Missing f (
+    let badPressure : Bool := match f.co2PressureBar with | some p => decide (p < 0) | none => false
   let badFlavorInc : Bool := match f.flavorCarrierAbvIncreasePct with | some v => decide (v < 0) || decide (100 < v) | none => false
   let badNoFlavWithPosCarrier : Bool :=
     f.addedFlavoringsPresent == some false &&
@@ -706,6 +825,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
                 evalArt351And352Cascade f false true (toBoolOutcome f.co2PressureMeasuredAt20C)
             else
               mkClsStatus .needsEvidence (toBoolOutcome f.co2PressureMeasuredAt20C)
+  )
 
 /-!
 ## 4. Section 4 Small Producer Annual Obligations, Dated Annex 1 Clawback & CPF Art. 75 Dates
@@ -786,6 +906,7 @@ structure Section4AnnualProducerResult where
   clawbackAssessmentDay : Section4DateStatus
   clawbackPaymentDeadline : Section4DateStatus
   clawbackAmountLei : Section4AmountStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def producerKindCeiling : Section4SmallProducerKind → Rat
@@ -833,7 +954,8 @@ private def mkAnnualErr (st : Section4AnnualProducerStatus) (cap : Rat) : Sectio
   , excessOverCeilingQty := .notApplicable
   , clawbackAssessmentDay := .notApplicable
   , clawbackPaymentDeadline := .notApplicable
-  , clawbackAmountLei := .notApplicable }
+  , clawbackAmountLei := .notApplicable
+  , missingFacts := [] }
 
 def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts) : Section4AnnualProducerResult :=
   let cap := producerKindCeiling f.producerKind
@@ -1080,6 +1202,83 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
           .needsEvidence
         else
           .annualConditionsMetSubjectToArt342Gates
+      let missingFacts : List FactKey :=
+        if st != .needsEvidence then []
+        else
+          let otherUnresolved :=
+            f.otherProductProduced.isNone ||
+            f.otherProductProduced == some .unclassifiedOtherProductNeedsArt335Check
+          let step1 :=
+            missingIfNone (.inputFact "f_other_product_produced" []) f.otherProductProduced ++
+            (if f.isNewlyEstablished then
+              missingIfNone (.inputFact "f_declared_current_year_qty" []) f.declaredCurrentYearQty
+            else
+              missingIfNone (.inputFact "f_prior_year_actual_qty" []) f.priorYearActualQty) ++
+            (if breachOutcome == .pendingEvidence && f.actualCurrentYearQty.isSome then
+              if f.isNewlyEstablished then
+                missingIfNone (.inputFact "f_declared_current_year_qty" []) f.declaredCurrentYearQty
+              else if f.declaredCurrentYearQty.isNone then
+                if f.annex2CeilingUndertakingFiled.isNone then
+                  [.inputFact "f_annex2_ceiling_undertaking_filed" []]
+                else if f.annex2CeilingUndertakingFiled == some false then
+                  [.inputFact "f_declared_current_year_qty" []]
+                else []
+              else []
+            else [])
+          let step2 :=
+            if breachOutcome == .yes then
+              match f.producerKind with
+              | .smallBreweryArt349 =>
+                  match f.isBeerMixtureHg5_1 with
+                  | none => [.inputFact "f_is_beer_mixture_hg5_1" []]
+                  | some false => missingIfNone (.inputFact "f_plato_degrees" []) f.platoDegrees
+                  | some true =>
+                      match f.beerMixtureBaseVolumeAndPlatoSeparated with
+                      | none => [.inputFact "f_beer_mixture_base_volume_and_plato_separated" []]
+                      | some true =>
+                          missingIfNone (.inputFact "f_ordinary_non_mixture_excess_hl_hg5_1" [])
+                            f.ordinaryNonMixtureExcessHlHg5_1 ++
+                          missingIfNone (.inputFact "f_allocated_excess_beer_base_hl_hg5_1" [])
+                            f.allocatedExcessBeerBaseHlHg5_1 ++
+                          missingIfNone (.inputFact "f_allocated_beer_base_plato_degrees_hg5_1" [])
+                            f.allocatedBeerBasePlatoDegreesHg5_1 ++
+                          (match f.ordinaryNonMixtureExcessHlHg5_1 with
+                           | some ordHl =>
+                               if decide (0 < ordHl) then
+                                 missingIfNone (.inputFact "f_plato_degrees" []) f.platoDegrees
+                               else []
+                           | none => [])
+                      | some false => []
+              | .smallFermentedBeverageProducerArt351 =>
+                  missingIfNone (.inputFact "f_fermented_excess_bucket" []) f.fermentedExcessBucket
+              | _ => []
+            else if !otherUnresolved && step1.isEmpty then
+              (if declTimely == .pendingEvidence then
+                missingIfNone (.inputFact "f_declaration_filed_date" []) f.declarationFiledDay
+              else []) ++
+              (if declAuthValid == .pendingEvidence then
+                missingIfNone (.inputFact "f_declaration_filed_at_competent_authority_hg_annex2" [])
+                  f.declarationFiledAtCompetentAuthorityHgAnnex2
+              else []) ++
+              (if declComplete == .pendingEvidence then
+                (if f.isNewlyEstablished then
+                  missingIfNone (.inputFact "f_declared_current_year_qty" []) f.declaredCurrentYearQty
+                else
+                  (if f.declaredCurrentYearQty.isNone && f.annex2CeilingUndertakingFiled.isNone then
+                    [.inputFact "f_annex2_ceiling_undertaking_filed" []]
+                  else []) ++
+                  (if f.producerKind != .smallSparklingWineProducerArt350 then
+                    missingIfNone (.inputFact "f_prior_year_actual_qty" []) f.priorYearActualQty
+                  else
+                    missingIfNone (.inputFact "f_wine_year_declaration_content_confirmed_hg10_3" [])
+                      f.wineYearDeclarationContentConfirmedHg10_3)) ++
+                (if f.producerKind == .smallDistilleryArt353 then
+                  missingIfNone (.inputFact "f_distillery_declaration_lists_service_qty_separately" [])
+                    f.distilleryDeclarationListsServiceQtySeparately
+                else [])
+              else [])
+            else []
+          (step1 ++ step2).eraseDups
       { status := st
       , statutoryCeilingQty := cap
       , statutoryAnnex1UnitRateLei := statRateOut
@@ -1094,7 +1293,8 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
       , excessOverCeilingQty := excessQty
       , clawbackAssessmentDay := assessDay
       , clawbackPaymentDeadline := payDay
-      , clawbackAmountLei := clawbackLei }
+      , clawbackAmountLei := clawbackLei
+      , missingFacts := missingFacts }
 
 /-!
 ## 5. Small Distillery Per-Person 50 L Service Exclusion & Rolling Cutoff (`Art. 353(2), (5)`)
@@ -1144,6 +1344,7 @@ structure Art353SmallDistilleryResult where
   netWithin10HlCeiling : Section4BoolStatus
   withdrawnFromNextMonthArt353_5 : Section4BoolStatus
   reducedRateWithdrawalStartDay : Section4DateStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 private def serviceLotsValid : List Art353IndividualServiceLot → Bool
@@ -1242,7 +1443,8 @@ private def mkDistErr (st : Art353DistilleryStatus) : Art353SmallDistilleryResul
   , countedNetPureAlcoholHl := .notApplicable
   , netWithin10HlCeiling := .notApplicable
   , withdrawnFromNextMonthArt353_5 := .notApplicable
-  , reducedRateWithdrawalStartDay := .notApplicable }
+  , reducedRateWithdrawalStartDay := .notApplicable
+  , missingFacts := [] }
 
 def evalArt353SmallDistilleryNetAndCutoff (f : Art353SmallDistilleryFacts) : Art353SmallDistilleryResult :=
   let (asOfY, _, _) := Core.dayToYmd f.asOfDay
@@ -1281,7 +1483,8 @@ def evalArt353SmallDistilleryNetAndCutoff (f : Art353SmallDistilleryFacts) : Art
         , countedNetPureAlcoholHl := .pendingEvidence
         , netWithin10HlCeiling := .pendingEvidence
         , withdrawnFromNextMonthArt353_5 := .pendingEvidence
-        , reducedRateWithdrawalStartDay := .pendingEvidence }
+        , reducedRateWithdrawalStartDay := .pendingEvidence
+        , missingFacts := [] }
     | .ok exclHl =>
         let netHl := f.grossAnnualPureAlcoholHl - exclHl
         let within10 : Section4BoolStatus := if decide (netHl ≤ 10) then .yes else .no
@@ -1314,7 +1517,15 @@ def evalArt353SmallDistilleryNetAndCutoff (f : Art353SmallDistilleryFacts) : Art
         , countedNetPureAlcoholHl := .determined netHl
         , netWithin10HlCeiling := within10
         , withdrawnFromNextMonthArt353_5 := withdrawnOut
-        , reducedRateWithdrawalStartDay := withdrawalStart }
+        , reducedRateWithdrawalStartDay := withdrawalStart
+        , missingFacts :=
+            if st != .needsEvidence then []
+            else
+              missingIfNone (.inputFact "f_independent_of_other_distillery" []) f.independentOfOtherDistillery ++
+              missingIfNone (.inputFact "f_no_other_distillery_product_licence" []) f.noOtherDistilleryProductLicence ++
+              (if within10 == .no then
+                missingIfNone (.inputFact "f_first_excess_date" []) f.firstExcessDay
+              else []) }
 
 /-!
 ## 6. Universal Kernel-Checked Proofs & F1–F8 Counterexample Regressions
@@ -1705,7 +1916,7 @@ theorem art349_353_p1_chapter22_le22_never_ethyl_alcohol
   have hBeqPot : (f.isPotableSpirituousBeverage == some true) = false := beq_false_of_ne hNotPotable
   have hBeq2207 : (f.cnCode == .cn2207Or2208) = false := beq_false_of_ne hNot2207
   have hBeqOther : (f.cnCode == .otherCnCode) = false := beq_false_of_ne hNotOther
-  unfold evalSection4AlcoholClassification
+  unfold evalSection4AlcoholClassification attachSection4Missing
   extract_lets _ _ _ _ _ _ _ _ _ _ _ abvGt22
   have hGt22False : abvGt22 = false := by simp [abvGt22, hNotGt22]
   simp only [hBeqPot, hBeq2207, hBeqOther, hGt22False, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
@@ -1749,7 +1960,7 @@ theorem art349_353_p1_fortified_wine_never_ethyl_alcohol
       containsIncorporatedCn2207Or2208 := some true
       incorporated2207_2208ComponentAbvPct := some compAbv
     }).alcoholClass = .intermediateProductArt352_1 := by
-  simp [evalSection4AlcoholClassification, isCn2204Or2205, isCn2206, mkCls,
+  simp [evalSection4AlcoholClassification, attachSection4Missing, isCn2204Or2205, isCn2206, mkCls,
     hNonneg, hLe100, hCompNonneg, hCompLe100, hNotGt22, hGt1_2, hNotLe18]
 
 /-- P2-2 universal proof: across ALL 4 small-producer kinds, calendar years 2016..2021 predate
@@ -2003,6 +2214,21 @@ theorem art349_353_p1_p2_checks :
     p2Nc2206ZeroInc40.status = .referInconsistentCiderOrCnFacts ∧
     p2Nc2206OmitInc40.status = .needsEvidence ∧
     p2Nc2206OmitFlav40.status = .needsEvidence := by
+  decide +kernel
+
+theorem art349_353_missing_facts_branches :
+    (evalArt353SmallDistilleryNetAndCutoff {
+      asOfDay := ymd 2026 5 10
+      independentOfOtherDistillery := none
+      noOtherDistilleryProductLicence := some true
+      grossAnnualPureAlcoholHl := 12
+      individualServiceLots := []
+      firstExcessDay := none
+      movementKind := .releaseForConsumption
+    }).missingFacts = [
+      .inputFact "f_independent_of_other_distillery" [],
+      .inputFact "f_first_excess_date" []
+    ] := by
   decide +kernel
 
 end RoFiscal.Articles.Art349_353

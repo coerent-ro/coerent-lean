@@ -826,7 +826,9 @@ def evalRefundPayoutArt168 (inp : RefundPayoutInput168) : Verdict RefundPayoutRe
 
 /-- `CPF Art. 168(7)`: confiscated foreign currency refunded in RON at BNR EUR rate on final judgment date. -/
 def evalArt168ConfiscatedCurrencyRefund (euros : Rat) (bnrEurRateAtFinalJudgment : Option Rat) : Verdict Rat := do
-  let rate ← requireKnown 16807 bnrEurRateAtFinalJudgment
+  let rate ← match bnrEurRateAtFinalJudgment with
+    | some v => .value v
+    | none => .blocked (.missing [FactKey.inputFact "bnr_eur_rate_at_final_judgment" []])
   if euros < 0 || rate ≤ 0 then return ← invalidArg 168
   return euros * rate
 
@@ -851,7 +853,15 @@ def evalWithholdingRefundArt170 (withinArt219 payerDissolvedOrInsolvent reserveL
 def evalArt170s1DividendRefund (filedDay limitDay : Day) (dividendsPaidOut : Bool)
     (associatesReturnedDay annualFsApprovedDay : Option Day) : Verdict RecoveryRoute170 := do
   if filedDay > limitDay then return .prescribed
-  let trigger ← requireKnown 17001 (if dividendsPaidOut then associatesReturnedDay else annualFsApprovedDay)
+  let trigger ←
+    if dividendsPaidOut then
+      match associatesReturnedDay with
+      | some d => .value d
+      | none => .blocked (.missing [FactKey.inputFact "associates_returned_date" []])
+    else
+      match annualFsApprovedDay with
+      | some d => .value d
+      | none => .blocked (.missing [FactKey.inputFact "annual_fs_approved_date" []])
   return if filedDay < trigger then .premature else .dividendRegularization
 
 /-! ### 3.5 Accessories, Restitution Interest & Local Surcharge (`CPF Arts. 173–183`, **D7, D8, D9**) -/
@@ -1081,7 +1091,7 @@ def evalArt291s4Dac6Window (filer : Dac6Filer) (available ready firstStep : Opti
     | _ => [available.map (· + 1), ready.map (· + 1),
             firstStep.map (fun d => if filer == .intermediary then d else d + 1)].filterMap id
   match starts.min? with
-  | none => .blocked (.disputed 29104)
+  | none => .blocked (.missing [FactKey.inputFact "available_date" [], FactKey.inputFact "ready_date" [], FactKey.inputFact "first_step_date" []])
   | some s => .value (s, s + 29)
 
 def evalDac7Dac8NonCoopWaitDays : Nat := 60
@@ -2094,7 +2104,14 @@ def evalOmfp1802Consolidation (neverPreviouslyExceeded : Bool)
     (priorGroup : Option (Bool × EntityFigures)) (currentGroup : EntityFigures) : Verdict Bool := do
   if !currentGroup.valid then return ← invalidArg 10
   if neverPreviouslyExceeded then return exceedsAtLeastTwo currentGroup omfpGroupLimits
-  let (wasLarge, priorF) ← requireKnown 1203 priorGroup
+  let (wasLarge, priorF) ← match priorGroup with
+    | some p => .value p
+    | none =>
+        .blocked (.missing [
+          FactKey.inputFact "prior_group_first" [],
+          FactKey.inputFact "prior_group_second_total_assets_lei" [],
+          FactKey.inputFact "prior_group_second_net_turnover_lei" [],
+          FactKey.inputFact "prior_group_second_avg_employees" []])
   if !priorF.valid then return ← invalidArg 10
   return twoConsecutiveYearsTest wasLarge priorF currentGroup omfpGroupLimits
 
@@ -2926,7 +2943,9 @@ def evalOg2EarlyPaymentAndAppeal (facts : Og2EarlyPaymentAndAppealFacts) :
     Verdict Og2EarlyPaymentAndAppealResult := do
   if facts.servedDay < ymd 2025 1 1 || facts.payOrAppealDay < ymd 2025 1 1 then
     return ← (.blocked (.beforeCoverage (ymd 2025 1 1)) : Verdict Og2EarlyPaymentAndAppealResult)
-  if facts.sector == .generalOther && facts.generalOg2Applicable != some true then
+  if facts.sector == .generalOther && facts.generalOg2Applicable.isNone then
+    .blocked (.missing [FactKey.inputFact "facts_general_og2_applicable" []])
+  else if facts.sector == .generalOther && facts.generalOg2Applicable != some true then
     .blocked (.disputed 2801)
   else
     let early ← evalOg2EarlyPayment28 roWorkCal2025_2032 facts.sector facts.fineRange
@@ -3085,7 +3104,24 @@ theorem proc_sanctions_combined_calculations_sanity :
         appealObject := .entireReport
         servedDay := ymd 2026 3 20
         payOrAppealDay := ymd 2026 4 6 } =
-      .blocked (.disputed 2801) := by
+      .blocked (.missing [FactKey.inputFact "facts_general_og2_applicable" []]) := by
+  decide +kernel
+
+theorem proc_sanctions_missing_facts_checks :
+    (evalArt168ConfiscatedCurrencyRefund 1000 none
+      = .blocked (.missing [FactKey.inputFact "bnr_eur_rate_at_final_judgment" []])) ∧
+    (evalArt170s1DividendRefund (ymd 2026 6 1) (ymd 2031 12 31) true none (some (ymd 2026 5 1))
+      = .blocked (.missing [FactKey.inputFact "associates_returned_date" []])) ∧
+    (evalArt170s1DividendRefund (ymd 2026 6 1) (ymd 2031 12 31) false (some (ymd 2026 5 1)) none
+      = .blocked (.missing [FactKey.inputFact "annual_fs_approved_date" []])) ∧
+    (evalArt291s4Dac6Window .intermediary none none none
+      = .blocked (.missing [FactKey.inputFact "available_date" [], FactKey.inputFact "ready_date" [], FactKey.inputFact "first_step_date" []])) ∧
+    (evalOmfp1802Consolidation false none ⟨130000000, 260000000, 300⟩
+      = .blocked (.missing [
+          FactKey.inputFact "prior_group_first" [],
+          FactKey.inputFact "prior_group_second_total_assets_lei" [],
+          FactKey.inputFact "prior_group_second_net_turnover_lei" [],
+          FactKey.inputFact "prior_group_second_avg_employees" []])) := by
   decide +kernel
 
 end RoFiscal.Procedure.ProcSanctions

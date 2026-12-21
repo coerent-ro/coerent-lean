@@ -11,6 +11,9 @@ open RoFiscal.Core
 open RoFiscal.Procedure.CpfBridge
 open RoFiscal.Corpus
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-- Active Fiscal Code leaves in the 2026-12-10 snapshot. -/
 def consignorCites : List Cite := [
   { art := 41411, para :=   0, textSha := 0x2a08f8939b7a00928d8bd318e9e5aa4e6b3a3ead4cfe4d13e95a28701570179f },
@@ -118,6 +121,7 @@ inductive Art414_12OperationStatus where
 structure Art414_11To13RegistrationResult where
   registrationStatus : Art414_11To13RegistrationStatus
   operationAuthorizationStatus : Art414_12OperationStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def resolveArt414_12Operation (validAtt : Option Bool) : Art414_12OperationStatus :=
@@ -133,46 +137,70 @@ private def resolveArt414_12Operation (validAtt : Option Bool) : Art414_12Operat
     Art. 414^13(3)(a)-(c) conditions with mandatory Art. 414^13(4) rejection. -/
 def evalArt414s11To414s13RegistrationAndConditions (f : Art414_11To13RegistrationFacts) :
     Verdict Art414_11To13RegistrationResult :=
-  match f.movementScope with
-  | .domesticRoOnlyOrNonCommercialMovement
-  | .dutySuspensionMovementOutsideArt414_11 =>
-      .value ⟨.notRequiredOutsideArt414_11Scope, .notApplicableOutsideArt414_11Scope⟩
-  | .unknown => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | .roDutyPaidToOtherEuMsCommercialOrUseArt414_11 =>
-      match f.applicantCategory with
-      | .unknown => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | .authorizedWarehousekeeperOrRegisteredConsignorNotifyArt415_6 =>
-          match f.notificationAnnex37_3FiledAtCustomsPct137_17 with
-          | some true => .value ⟨.notificationTrackAnnex37_3Art415_6Pct137_17, .notificationRequirementMetArt415_6⟩
-          | some false => .value ⟨.blockedMissingNotificationAnnex37_3Art415_6, .cannotOperateBeforeNotificationArt415_6⟩
-          | none => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | cat =>
-          let op := resolveArt414_12Operation f.holdsValidConsignorAttestationArt414_12_1
-          let occasional := cat != .regularCommercialConsignorArt414_12_1
-          let natural := cat == .occasionalNaturalPersonCommercialDeliveryArt414_12_3
-          let missingSite := f.dispatchSitesEvidence == .missingSiteDeclarationOrTradeRegisterProof
-          let system := f.hasComputerizedStockAndDispatchSystemArt414_13_3_c
-          let declared := f.occasionalConsigneeLimitQtyAndPeriodDeclaredPct136_6_3
-          let status : Art414_11To13RegistrationStatus :=
-            if f.applicationAnnex37_2FiledAtCustomsArt414_12_2 == some false then
-              .blockedMissingApplicationAnnex37_2Art414_12_2
-            else if f.noOverdueExciseArrearsArt414_13_3_b == some false ||
-                    (!natural && (missingSite || system == some false)) then
-              .mustRejectApplicationMissingArt414_13ConditionsArt414_13_4
-            else if occasional && declared == some false then
-              .blockedOccasionalMissingConsigneeQtyOrPeriodPct136_6_3
-            else if f.applicationAnnex37_2FiledAtCustomsArt414_12_2 == none ||
-                    f.noOverdueExciseArrearsArt414_13_3_b == none ||
-                    (occasional && declared == none) || f.holdsValidConsignorAttestationArt414_12_1 == none then
-              .needsEvidence
-            -- Art. 414^12(3) derogates from Art. 336 point 8^1. Customs must resolve how the
-            -- business evidence applies to an individual before we can certify eligibility.
-            else if natural && (missingSite || f.dispatchSitesEvidence == .unknown || system != some true) then
-              .occasionalNaturalPersonCustomsReviewArt414_12_3
-            else if f.dispatchSitesEvidence == .unknown || system == none then .needsEvidence
-            else if occasional then .eligibleOccasionalConsignorLimitedScopeArt414_12_3
-            else .eligibleForConsignorRegistrationArt414_13_3
-          .value ⟨status, op⟩
+  let res : Art414_11To13RegistrationResult :=
+    match f.movementScope with
+    | .domesticRoOnlyOrNonCommercialMovement
+    | .dutySuspensionMovementOutsideArt414_11 =>
+        ⟨.notRequiredOutsideArt414_11Scope, .notApplicableOutsideArt414_11Scope, []⟩
+    | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .roDutyPaidToOtherEuMsCommercialOrUseArt414_11 =>
+        match f.applicantCategory with
+        | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+        | .authorizedWarehousekeeperOrRegisteredConsignorNotifyArt415_6 =>
+            match f.notificationAnnex37_3FiledAtCustomsPct137_17 with
+            | some true => ⟨.notificationTrackAnnex37_3Art415_6Pct137_17, .notificationRequirementMetArt415_6, []⟩
+            | some false => ⟨.blockedMissingNotificationAnnex37_3Art415_6, .cannotOperateBeforeNotificationArt415_6, []⟩
+            | none => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+        | cat =>
+            let op := resolveArt414_12Operation f.holdsValidConsignorAttestationArt414_12_1
+            let occasional := cat != .regularCommercialConsignorArt414_12_1
+            let natural := cat == .occasionalNaturalPersonCommercialDeliveryArt414_12_3
+            let missingSite := f.dispatchSitesEvidence == .missingSiteDeclarationOrTradeRegisterProof
+            let system := f.hasComputerizedStockAndDispatchSystemArt414_13_3_c
+            let declared := f.occasionalConsigneeLimitQtyAndPeriodDeclaredPct136_6_3
+            let status : Art414_11To13RegistrationStatus :=
+              if f.applicationAnnex37_2FiledAtCustomsArt414_12_2 == some false then
+                .blockedMissingApplicationAnnex37_2Art414_12_2
+              else if f.noOverdueExciseArrearsArt414_13_3_b == some false ||
+                      (!natural && (missingSite || system == some false)) then
+                .mustRejectApplicationMissingArt414_13ConditionsArt414_13_4
+              else if occasional && declared == some false then
+                .blockedOccasionalMissingConsigneeQtyOrPeriodPct136_6_3
+              else if f.applicationAnnex37_2FiledAtCustomsArt414_12_2 == none ||
+                      f.noOverdueExciseArrearsArt414_13_3_b == none ||
+                      (occasional && declared == none) || f.holdsValidConsignorAttestationArt414_12_1 == none then
+                .needsEvidence
+              -- Art. 414^12(3) derogates from Art. 336 point 8^1. Customs must resolve how the
+              -- business evidence applies to an individual before we can certify eligibility.
+              else if natural && (missingSite || f.dispatchSitesEvidence == .unknown || system != some true) then
+                .occasionalNaturalPersonCustomsReviewArt414_12_3
+              else if f.dispatchSitesEvidence == .unknown || system == none then .needsEvidence
+              else if occasional then .eligibleOccasionalConsignorLimitedScopeArt414_12_3
+              else .eligibleForConsignorRegistrationArt414_13_3
+            ⟨status, op, []⟩
+  let mf : List FactKey :=
+    if f.movementScope != .roDutyPaidToOtherEuMsCommercialOrUseArt414_11 then
+      if f.movementScope == .unknown then [.inputFact "f_movement_scope" []] else []
+    else if f.applicantCategory == .unknown then
+      [.inputFact "f_applicant_category" []]
+    else if f.applicantCategory == .authorizedWarehousekeeperOrRegisteredConsignorNotifyArt415_6 then
+      missingIfNone (.inputFact "f_notification_annex37_3_filed_at_customs_pct137_17" []) f.notificationAnnex37_3FiledAtCustomsPct137_17
+    else
+      (if res.registrationStatus == .needsEvidence then
+        missingIfNone (.inputFact "f_application_annex37_2_filed_at_customs_art414_12_2" []) f.applicationAnnex37_2FiledAtCustomsArt414_12_2 ++
+        missingIfNone (.inputFact "f_no_overdue_excise_arrears_art414_13_3_b" []) f.noOverdueExciseArrearsArt414_13_3_b ++
+        (if f.applicantCategory != .occasionalNaturalPersonCommercialDeliveryArt414_12_3 then
+          (if f.dispatchSitesEvidence == .unknown then [.inputFact "f_dispatch_sites_evidence" []] else []) ++
+          missingIfNone (.inputFact "f_has_computerized_stock_and_dispatch_system_art414_13_3_c" []) f.hasComputerizedStockAndDispatchSystemArt414_13_3_c
+        else []) ++
+        (if f.applicantCategory != .regularCommercialConsignorArt414_12_1 then
+          missingIfNone (.inputFact "f_occasional_consignee_limit_qty_and_period_declared_pct136_6_3" []) f.occasionalConsigneeLimitQtyAndPeriodDeclaredPct136_6_3
+        else [])
+      else []) ++
+      (if res.operationAuthorizationStatus == .undeterminedNeedsEvidence then
+        missingIfNone (.inputFact "f_holds_valid_consignor_attestation_art414_12_1" []) f.holdsValidConsignorAttestationArt414_12_1
+      else [])
+  .value { res with missingFacts := mf }
 
 /-!
 ## 2. Articles 414^14 & 414^15 — Consignor Attestation Issuance, Amendments & Rejection Appeal
@@ -239,6 +267,7 @@ structure Art414_14To15ProcedureResult where
   deadlineDay : Option Day
   validFrom : Option Day
   issuedWithinDeadline : Option Bool
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Count 30 intervening days (CPF 75, CPC 181), guarding both the start and the rolled end. -/
@@ -250,23 +279,23 @@ private def consignorDeadline (start : Day) : Verdict Day :=
 private def issueAttestation (holder : Art414_14HolderKind) (dossier issued : Option Day)
     (approved tacit elements : Option Bool) : Verdict Art414_14To15ProcedureResult :=
   let check (due : Option Day) : Verdict Art414_14To15ProcedureResult :=
-    if tacit == some true then .value ⟨.rejectedNoTacitApprovalArt414_14_2, due, none, none⟩
-    else if approved == some false then .value ⟨.noRegistrationApprovalArt414_14_4, due, none, none⟩
-    else if elements == some false then .value ⟨.deficientMissingArt414_14_3MandatoryElements, due, none, none⟩
+    if tacit == some true then .value ⟨.rejectedNoTacitApprovalArt414_14_2, due, none, none, []⟩
+    else if approved == some false then .value ⟨.noRegistrationApprovalArt414_14_4, due, none, none, []⟩
+    else if elements == some false then .value ⟨.deficientMissingArt414_14_3MandatoryElements, due, none, none, []⟩
     else
       match dossier, issued, due with
       | some start, some day, some limit =>
-          if day < start then .value ⟨.invalidIssuanceChronology, due, none, none⟩
+          if day < start then .value ⟨.invalidIssuanceChronology, due, none, none, []⟩
           else if tacit != some false || approved != some true || elements != some true || holder == .unknown then
-            .value ⟨.needsEvidence, due, none, none⟩
+            .value ⟨.needsEvidence, due, none, none, []⟩
           else
             -- Late issuance does not independently invalidate an approved attestation.
             let status : Art414_14To15OutcomeStatus :=
               if holder == .regularCertifiedConsignorUnlimitedPct136_8_2 then
                 .issuedValidUnlimitedFromIssuanceDateArt414_14_4
               else .issuedValidDelimitedPeriodFromIssuanceDateArt414_12_3
-            .value ⟨status, due, issued, some (decide (day ≤ limit))⟩
-      | _, _, _ => .value ⟨.needsEvidence, due, none, none⟩
+            .value ⟨status, due, issued, some (decide (day ≤ limit)), []⟩
+      | _, _, _ => .value ⟨.needsEvidence, due, none, none, []⟩
   match dossier with
   | none => check none
   | some start => Core.Verdict.bind (consignorDeadline start) fun due => check (some due)
@@ -312,33 +341,67 @@ private def evalAmendment (request : Art414_14AmendmentRequestKind) :
     establish that customs has actually issued the amended attestation. -/
 def evalArt414s14To414s15IssuanceAmendmentAndRejection (f : Art414_14To15ProcedureFacts) :
     Verdict Art414_14To15ProcedureResult :=
-  match f.action with
-  | .initialIssuanceArt414_14_1_to_4 holder dossier issued approved tacit elements =>
-      issueAttestation holder dossier issued approved tacit elements
-  | .exOfficioAmendmentArt414_14_5_6 material notice =>
-      let status : Art414_14To15OutcomeStatus :=
-        match material, notice with
-        | _, some false => .blockedExOfficioRequiresPriorNoticeAndReasonsArt414_14_6
-        | some false, _ => .blockedExOfficioRequiresMaterialErrorPct136_8_3
-        | some true, some true => .exOfficioAmendmentPermittedPreservesInitialValidityDatePct136_8_3
-        | _, _ => .needsEvidence
-      .value ⟨status, none, none, none⟩
-  | .amendmentOnRequestArt414_14_5_7 request =>
-      Core.Verdict.bind (evalAmendment request) fun (assessment, due) =>
+  let vRes : Verdict Art414_14To15ProcedureResult :=
+    match f.action with
+    | .initialIssuanceArt414_14_1_to_4 holder dossier issued approved tacit elements =>
+        issueAttestation holder dossier issued approved tacit elements
+    | .exOfficioAmendmentArt414_14_5_6 material notice =>
         let status : Art414_14To15OutcomeStatus :=
-          match assessment with
-          | .compliant => .amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5
-          | .deficient => .amendmentRequestNonCompliantLateOrMissingDocsPct136_8_4
-          | .invalidChronology => .invalidAmendmentChronology
-          | .needsEvidence => .needsEvidence
-        .value ⟨status, due, none, none⟩
-  | .rejectionDecisionArt414_15 written =>
-      let status : Art414_14To15OutcomeStatus :=
-        match written with
-        | some true => .rejectionCommunicatedAppealableUnderTitleViiiCpfArt414_15_2
-        | some false => .rejectionDefectiveMustCommunicateInWritingWithReasonsArt414_15_1
-        | none => .needsEvidence
-      .value ⟨status, none, none, none⟩
+          match material, notice with
+          | _, some false => .blockedExOfficioRequiresPriorNoticeAndReasonsArt414_14_6
+          | some false, _ => .blockedExOfficioRequiresMaterialErrorPct136_8_3
+          | some true, some true => .exOfficioAmendmentPermittedPreservesInitialValidityDatePct136_8_3
+          | _, _ => .needsEvidence
+        .value ⟨status, none, none, none, []⟩
+    | .amendmentOnRequestArt414_14_5_7 request =>
+        Core.Verdict.bind (evalAmendment request) fun (assessment, due) =>
+          let status : Art414_14To15OutcomeStatus :=
+            match assessment with
+            | .compliant => .amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5
+            | .deficient => .amendmentRequestNonCompliantLateOrMissingDocsPct136_8_4
+            | .invalidChronology => .invalidAmendmentChronology
+            | .needsEvidence => .needsEvidence
+          .value ⟨status, due, none, none, []⟩
+    | .rejectionDecisionArt414_15 written =>
+        let status : Art414_14To15OutcomeStatus :=
+          match written with
+          | some true => .rejectionCommunicatedAppealableUnderTitleViiiCpfArt414_15_2
+          | some false => .rejectionDefectiveMustCommunicateInWritingWithReasonsArt414_15_1
+          | none => .needsEvidence
+        .value ⟨status, none, none, none, []⟩
+  Core.Verdict.bind vRes fun res =>
+    .value { res with
+      missingFacts :=
+        if res.outcomeStatus == .needsEvidence then
+          match f.action with
+          | .initialIssuanceArt414_14_1_to_4 holder dossier issued approved tacit elements =>
+              (if holder == .unknown then [.inputFact "f_action_initial_issuance_art414_14_1_to_4_holder_kind" []] else []) ++
+              missingIfNone (.inputFact "f_action_initial_issuance_art414_14_1_to_4_complete_dossier_date" []) dossier ++
+              missingIfNone (.inputFact "f_action_initial_issuance_art414_14_1_to_4_issuance_date" []) issued ++
+              missingIfNone (.inputFact "f_action_initial_issuance_art414_14_1_to_4_registration_approved_art414_14_4" []) approved ++
+              missingIfNone (.inputFact "f_action_initial_issuance_art414_14_1_to_4_relying_on_tacit_approval_art414_14_2" []) tacit ++
+              missingIfNone (.inputFact "f_action_initial_issuance_art414_14_1_to_4_all_five_mandatory_elements_present_art414_14_3" []) elements
+          | .exOfficioAmendmentArt414_14_5_6 material notice =>
+              missingIfNone (.inputFact "f_action_ex_officio_amendment_art414_14_5_6_material_error_found_pct136_8_3" []) material ++
+              missingIfNone (.inputFact "f_action_ex_officio_amendment_art414_14_5_6_prior_notice_with_reasons_given_art414_14_6" []) notice
+          | .amendmentOnRequestArt414_14_5_7 req =>
+              match req with
+              | .unknown => [.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind" []]
+              | .draftingErrorCorrectionPct136_8_4 => []
+              | .newDispatchLocationPct136_8_4_a proof =>
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_new_dispatch_location_pct136_8_4_a_has_title_and_trade_register_proof" []) proof
+              | .consignorIdentificationChangePct136_8_4_b reg filed resA certA =>
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_consignor_identification_change_pct136_8_4_b_change_registration_date" []) reg ++
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_consignor_identification_change_pct136_8_4_b_request_filing_date" []) filed ++
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_consignor_identification_change_pct136_8_4_b_addendum_or_resolution_attached" []) resA ++
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_consignor_identification_change_pct136_8_4_b_required_onrc_certificates_attached" []) certA
+              | .productTypeChangePct136_8_4_c disp filed prodA =>
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_product_type_change_pct136_8_4_c_planned_dispatch_date" []) disp ++
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_product_type_change_pct136_8_4_c_request_filing_date" []) filed ++
+                  missingIfNone (.inputFact "f_action_amendment_on_request_art414_14_5_7_request_kind_product_type_change_pct136_8_4_c_product_list_with_cn_and_excise_codes_attached" []) prodA
+          | .rejectionDecisionArt414_15 written =>
+              missingIfNone (.inputFact "f_action_rejection_decision_art414_15_written_reasoned_decision_communicated_art414_15_1" []) written
+        else [] }
 
 /-!
 ## 3. Article 414^16 — Certified Consignor Obligation to File Amendment Application on Data Changes
@@ -373,6 +436,7 @@ inductive Art414_16ComplianceStatus where
 structure Art414_16ObligationResult where
   complianceStatus : Art414_16ComplianceStatus
   filingDeadline : Option Day
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- A drafting error alone permits correction under HG 136^8(4), without a change
@@ -381,7 +445,7 @@ def evalArt414s16ConsignorChangeObligation (f : Art414_16ObligationFacts) :
     Verdict Art414_16ObligationResult :=
   let check (request : Art414_14AmendmentRequestKind) : Verdict Art414_16ObligationResult :=
     match f.applicationFiledAtTerritorialCustomsArt414_16 with
-    | some false => .value ⟨.breachMissingAmendmentApplicationArt414_16, none⟩
+    | some false => .value ⟨.breachMissingAmendmentApplicationArt414_16, none, []⟩
     | filed =>
         Core.Verdict.bind (evalAmendment request) fun (assessment, due) =>
           let status : Art414_16ComplianceStatus :=
@@ -390,14 +454,37 @@ def evalArt414s16ConsignorChangeObligation (f : Art414_16ObligationFacts) :
             | .compliant, some true => .compliantArt414_16AndPct136_8_4
             | .deficient, some true => .breachNonCompliantDocsOrLateFilingPct136_8_4
             | _, _ => .needsEvidence
-          .value ⟨status, due⟩
-  match f.changeCategory with
-  | .noChangesToAttestationData | .draftingErrorCorrection => .value ⟨.noAmendmentObligationTriggered, none⟩
-  | .unknown => .value ⟨.needsEvidence, none⟩
-  | .newDispatchLocationAdded proof => check (.newDispatchLocationPct136_8_4_a proof)
-  | .consignorIdentificationChanged start filed resolution certificates =>
-      check (.consignorIdentificationChangePct136_8_4_b start filed resolution certificates)
-  | .productTypesChanged dispatch filed products => check (.productTypeChangePct136_8_4_c dispatch filed products)
+          .value ⟨status, due, []⟩
+  let vRes : Verdict Art414_16ObligationResult :=
+    match f.changeCategory with
+    | .noChangesToAttestationData | .draftingErrorCorrection => .value ⟨.noAmendmentObligationTriggered, none, []⟩
+    | .unknown => .value ⟨.needsEvidence, none, []⟩
+    | .newDispatchLocationAdded proof => check (.newDispatchLocationPct136_8_4_a proof)
+    | .consignorIdentificationChanged start filed resolution certificates =>
+        check (.consignorIdentificationChangePct136_8_4_b start filed resolution certificates)
+    | .productTypesChanged dispatch filed products => check (.productTypeChangePct136_8_4_c dispatch filed products)
+  Core.Verdict.bind vRes fun res =>
+    .value { res with
+      missingFacts :=
+        if res.complianceStatus == .needsEvidence then
+          match f.changeCategory with
+          | .unknown => [.inputFact "f_change_category" []]
+          | .noChangesToAttestationData | .draftingErrorCorrection => []
+          | .newDispatchLocationAdded proof =>
+              missingIfNone (.inputFact "f_change_category_new_dispatch_location_added_has_title_and_trade_register_proof" []) proof ++
+              missingIfNone (.inputFact "f_application_filed_at_territorial_customs_art414_16" []) f.applicationFiledAtTerritorialCustomsArt414_16
+          | .consignorIdentificationChanged start filed resolution certificates =>
+              missingIfNone (.inputFact "f_change_category_consignor_identification_changed_change_registration_date" []) start ++
+              missingIfNone (.inputFact "f_change_category_consignor_identification_changed_application_filing_date" []) filed ++
+              missingIfNone (.inputFact "f_change_category_consignor_identification_changed_addendum_or_resolution_attached" []) resolution ++
+              missingIfNone (.inputFact "f_change_category_consignor_identification_changed_required_onrc_certificates_attached" []) certificates ++
+              missingIfNone (.inputFact "f_application_filed_at_territorial_customs_art414_16" []) f.applicationFiledAtTerritorialCustomsArt414_16
+          | .productTypesChanged dispatch filed products =>
+              missingIfNone (.inputFact "f_change_category_product_types_changed_planned_dispatch_date" []) dispatch ++
+              missingIfNone (.inputFact "f_change_category_product_types_changed_application_filing_date" []) filed ++
+              missingIfNone (.inputFact "f_change_category_product_types_changed_product_list_with_cn_and_excise_codes_attached" []) products ++
+              missingIfNone (.inputFact "f_application_filed_at_territorial_customs_art414_16" []) f.applicationFiledAtTerritorialCustomsArt414_16
+        else [] }
 
 /-!
 ## 4. Article 414^17 — Non-Transferability of Certified Consignor Attestations (`supported`)
@@ -493,25 +580,26 @@ structure Art414_18RevocationResult where
   serviceStatus : Art414_18ServiceAndEffectStatus
   effectiveDate : Option Day
   appealRight : Art414_18AppealRightStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def invalidSurrender : Art414_18RevocationResult :=
-  ⟨.invalidSurrenderChronology, .invalidChronology, none, .undeterminedNeedsEvidence⟩
+  ⟨.invalidSurrenderChronology, .invalidChronology, none, .undeterminedNeedsEvidence, []⟩
 
 private def resolveArt414_18Service (status : Art414_18RevocationStatus)
     (method : Art414_18ServiceMethod) (notice : Option Day) : Art414_18RevocationResult :=
   let communicated (service : Art414_18ServiceAndEffectStatus) (day : Day) :=
     if notice.any (day < ·) then invalidSurrender
-    else Art414_18RevocationResult.mk status service (some day) .appealableUnderTitleViiiCpfArt414_18_4
+    else Art414_18RevocationResult.mk status service (some day) .appealableUnderTitleViiiCpfArt414_18_4 []
   match method with
   | .anafSpvElectronicService (some d)
   | .fiscalDomicileDeliveryCpf47 (some d) => communicated .effectiveOnCommunicationDay d
   | .refusedOrAbsentDoorPostingCpf47_9 (some d) => communicated .effectiveOnDoorPostingDayCpf47_9 d
   | .notYetCommunicated =>
-      ⟨status, .notEffectiveUntilCommunicatedArt414_18_4_1, none, .undeterminedNeedsEvidence⟩
+      ⟨status, .notEffectiveUntilCommunicatedArt414_18_4_1, none, .undeterminedNeedsEvidence, []⟩
   | .unlistedServiceChannel =>
-      ⟨status, .unlistedChannelDoesNotEstablishService, none, .undeterminedNeedsEvidence⟩
-  | _ => ⟨status, .undeterminedNeedsServiceDate, none, .undeterminedNeedsEvidence⟩
+      ⟨status, .unlistedChannelDoesNotEstablishService, none, .undeterminedNeedsEvidence, []⟩
+  | _ => ⟨status, .undeterminedNeedsServiceDate, none, .undeterminedNeedsEvidence, []⟩
 
 /-- Revocation is discretionary. A ground alone cannot establish communication,
     effectiveness or the existence of an appealable decision. The special posting
@@ -519,27 +607,50 @@ private def resolveArt414_18Service (status : Art414_18RevocationStatus)
 def evalArt414s18RevocationNoticeAndService (f : Art414_18RevocationFacts) :
     Verdict Art414_18RevocationResult :=
   let missing : Art414_18RevocationResult :=
-    ⟨.needsEvidence, .undeterminedNeedsServiceDate, none, .undeterminedNeedsEvidence⟩
-  match f.ground with
-  | .noRevocationGroundPresent =>
-      .value ⟨.noRevocationGround, .notApplicableNoRevocation, none, .notApplicableNoRevocationDecision⟩
-  | .unknown | .exciseArrearsOverdueArt414_18_1_b none => .value missing
-  | .breachOfArt414_16RequirementArt414_18_1_a =>
-      .value (resolveArt414_18Service .revocableBreachArt414_16Art414_18_1_a f.serviceMethod none)
-  | .exciseArrearsOverdueArt414_18_1_b (some days) =>
-      if days > 30 then
-        .value (resolveArt414_18Service .revocableExciseArrearsOver30DaysArt414_18_1_b f.serviceMethod none)
-      else
-        .value ⟨.notRevocableArrearsNotOver30DaysArt414_18_1_b, .notApplicableNoRevocation,
-                none, .notApplicableNoRevocationDecision⟩
-  | .voluntarySurrenderArt414_18_1_c (some notice) (some target) =>
-      if target < notice then .value invalidSurrender
-      else
-        let status : Art414_18RevocationStatus :=
-          if notice + 60 ≤ target then .voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_18_2
-          else .voluntarySurrenderNoticeShortOf60DaysArt414_18_2
-        .value (resolveArt414_18Service status f.serviceMethod (some notice))
-  | .voluntarySurrenderArt414_18_1_c _ _ => .value missing
+    ⟨.needsEvidence, .undeterminedNeedsServiceDate, none, .undeterminedNeedsEvidence, []⟩
+  let res : Art414_18RevocationResult :=
+    match f.ground with
+    | .noRevocationGroundPresent =>
+        ⟨.noRevocationGround, .notApplicableNoRevocation, none, .notApplicableNoRevocationDecision, []⟩
+    | .unknown | .exciseArrearsOverdueArt414_18_1_b none => missing
+    | .breachOfArt414_16RequirementArt414_18_1_a =>
+        resolveArt414_18Service .revocableBreachArt414_16Art414_18_1_a f.serviceMethod none
+    | .exciseArrearsOverdueArt414_18_1_b (some days) =>
+        if days > 30 then
+          resolveArt414_18Service .revocableExciseArrearsOver30DaysArt414_18_1_b f.serviceMethod none
+        else
+          ⟨.notRevocableArrearsNotOver30DaysArt414_18_1_b, .notApplicableNoRevocation,
+           none, .notApplicableNoRevocationDecision, []⟩
+    | .voluntarySurrenderArt414_18_1_c (some notice) (some target) =>
+        if target < notice then invalidSurrender
+        else
+          let status : Art414_18RevocationStatus :=
+            if notice + 60 ≤ target then .voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_18_2
+            else .voluntarySurrenderNoticeShortOf60DaysArt414_18_2
+          resolveArt414_18Service status f.serviceMethod (some notice)
+    | .voluntarySurrenderArt414_18_1_c _ _ => missing
+  let mf : List FactKey :=
+    if res.revocationStatus == .needsEvidence then
+      match f.ground with
+      | .unknown => [.inputFact "f_ground" []]
+      | .exciseArrearsOverdueArt414_18_1_b days =>
+          missingIfNone (.inputFact "f_ground_excise_arrears_overdue_art414_18_1_b_days_overdue" []) days
+      | .voluntarySurrenderArt414_18_1_c notice target =>
+          missingIfNone (.inputFact "f_ground_voluntary_surrender_art414_18_1_c_notice_date" []) notice ++
+          missingIfNone (.inputFact "f_ground_voluntary_surrender_art414_18_1_c_intended_surrender_date" []) target
+      | _ => []
+    else if res.serviceStatus == .undeterminedNeedsServiceDate then
+      match f.serviceMethod with
+      | .unknown => [.inputFact "f_service_method" []]
+      | .anafSpvElectronicService d =>
+          missingIfNone (.inputFact "f_service_method_anaf_spv_electronic_service_communication_date" []) d
+      | .fiscalDomicileDeliveryCpf47 d =>
+          missingIfNone (.inputFact "f_service_method_fiscal_domicile_delivery_cpf47_communication_date" []) d
+      | .refusedOrAbsentDoorPostingCpf47_9 d =>
+          missingIfNone (.inputFact "f_service_method_refused_or_absent_door_posting_cpf47_9_posting_date" []) d
+      | _ => []
+    else []
+  .value { res with missingFacts := mf }
 
 /-!
 ## 6. Universal Lean Kernel Proofs (`∀`) & Concrete Regressions
@@ -549,13 +660,13 @@ def evalArt414s18RevocationNoticeAndService (f : Art414_18RevocationFacts) :
     a regular certified consignor application once Annex 37^2 is filed. -/
 theorem art414_13_4_overdue_arrears_mandates_rejection
     (occDecl validAtt notification sys : Option Bool) (sites : Art414_13DispatchSitesEvidence) :
-    evalArt414s11To414s13RegistrationAndConditions
+    ∃ mf, evalArt414s11To414s13RegistrationAndConditions
       ⟨.roDutyPaidToOtherEuMsCommercialOrUseArt414_11,
        .regularCommercialConsignorArt414_12_1,
        some true, occDecl, validAtt, notification, sites, some false, sys⟩ =
       .value ⟨.mustRejectApplicationMissingArt414_13ConditionsArt414_13_4,
-              resolveArt414_12Operation validAtt⟩ := by
-  cases sites <;> rfl
+              resolveArt414_12Operation validAtt, mf⟩ := by
+  cases sites <;> exact ⟨_, rfl⟩
 
 /-- **U2 (`Art. 414^11`)**: Movements remaining domestic in Romania or non-commercial universally
     do not require certified consignor registration under Art. 414^11. -/
@@ -564,7 +675,7 @@ theorem art414_11_domestic_or_non_commercial_not_required
     (sites : Art414_13DispatchSitesEvidence) :
     evalArt414s11To414s13RegistrationAndConditions
       ⟨.domesticRoOnlyOrNonCommercialMovement, cat, app, occ, val, notification, sites, arr, sys⟩ =
-      .value ⟨.notRequiredOutsideArt414_11Scope, .notApplicableOutsideArt414_11Scope⟩ := by
+      .value ⟨.notRequiredOutsideArt414_11Scope, .notApplicableOutsideArt414_11Scope, []⟩ := by
   rfl
 
 /-- **U3 (`Art. 414^14(2)`)**: Relying on tacit approval for certified consignor registration is
@@ -573,7 +684,7 @@ theorem art414_14_2_tacit_approval_universally_excluded
     (hk : Art414_14HolderKind) (elems : Option Bool) :
     evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.initialIssuanceArt414_14_1_to_4 hk none none none (some true) elems⟩ =
-      .value ⟨.rejectedNoTacitApprovalArt414_14_2, none, none, none⟩ := by
+      .value ⟨.rejectedNoTacitApprovalArt414_14_2, none, none, none, []⟩ := by
   rfl
 
 /-- **U4 (`Art. 414^16`)**: Failing to file an amendment application when adding a new dispatch
@@ -581,7 +692,7 @@ theorem art414_14_2_tacit_approval_universally_excluded
 theorem art414_16_unfiled_new_location_breach (proofOpt : Option Bool) :
     evalArt414s16ConsignorChangeObligation
       ⟨.newDispatchLocationAdded proofOpt, some false⟩ =
-      .value ⟨.breachMissingAmendmentApplicationArt414_16, none⟩ := by
+      .value ⟨.breachMissingAmendmentApplicationArt414_16, none, []⟩ := by
   rfl
 
 /-- **U5 (`Art. 414^17(1)-(2)`)**: Certified consignor attestations are universally non-transferable,
@@ -600,12 +711,12 @@ theorem art414_18_arrears_threshold_and_door_posting (d : Nat) (postDay : Day) :
       evalArt414s18RevocationNoticeAndService
         ⟨.exciseArrearsOverdueArt414_18_1_b (some d), .refusedOrAbsentDoorPostingCpf47_9 (some postDay)⟩ =
         .value ⟨.notRevocableArrearsNotOver30DaysArt414_18_1_b, .notApplicableNoRevocation,
-                none, .notApplicableNoRevocationDecision⟩) ∧
+                none, .notApplicableNoRevocationDecision, []⟩) ∧
     (d > 30 →
       evalArt414s18RevocationNoticeAndService
         ⟨.exciseArrearsOverdueArt414_18_1_b (some d), .refusedOrAbsentDoorPostingCpf47_9 (some postDay)⟩ =
         .value ⟨.revocableExciseArrearsOver30DaysArt414_18_1_b, .effectiveOnDoorPostingDayCpf47_9, some postDay,
-                .appealableUnderTitleViiiCpfArt414_18_4⟩) := by
+                .appealableUnderTitleViiiCpfArt414_18_4, []⟩) := by
   constructor
   · intro hle
     have hgt : ¬(d > 30) := Nat.not_lt.mpr hle
@@ -621,29 +732,43 @@ theorem art414s11_414s18_checks :
       ⟨.initialIssuanceArt414_14_1_to_4 .regularCertifiedConsignorUnlimitedPct136_8_2 (some (ymd 2026 5 1))
          (some (ymd 2026 6 2)) (some true) (some false) (some true)⟩ =
       .value ⟨.issuedValidUnlimitedFromIssuanceDateArt414_14_4, some (ymd 2026 6 2),
-              some (ymd 2026 6 2), some true⟩) ∧
+              some (ymd 2026 6 2), some true, []⟩) ∧
     -- 2. Art. 414^14(7) / HG pct. 136^8(4)(c): product-type change for dispatch 2026-07-31 -> filed 2026-07-01 (30 days prior) compliant
     (evalArt414s14To414s15IssuanceAmendmentAndRejection
       ⟨.amendmentOnRequestArt414_14_5_7 (.productTypeChangePct136_8_4_c (some (ymd 2026 7 31)) (some (ymd 2026 7 1)) (some true))⟩ =
-      .value ⟨.amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5, some (ymd 2026 7 1), none, none⟩) ∧
+      .value ⟨.amendmentRequestCompliantValidFromNewIssuanceDatePct136_8_5, some (ymd 2026 7 1), none, none, []⟩) ∧
     -- 3. Art. 414^16 / HG pct. 136^8(4)(b): 30 free days from 2026-06-01 end on 2026-07-02.
     (evalArt414s16ConsignorChangeObligation
       ⟨.consignorIdentificationChanged (some (ymd 2026 6 1)) (some (ymd 2026 7 2))
          (some true) (some true), some true⟩ =
-      .value ⟨.compliantArt414_16AndPct136_8_4, some (ymd 2026 7 2)⟩) ∧
+      .value ⟨.compliantArt414_16AndPct136_8_4, some (ymd 2026 7 2), []⟩) ∧
     -- 4. Art. 414^18(2): voluntary surrender notice 2026-04-01 for surrender 2026-05-31 (60 days exact) -> timely
     (evalArt414s18RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_18_1_c (some (ymd 2026 4 1)) (some (ymd 2026 5 31)),
        .anafSpvElectronicService (some (ymd 2026 5 31))⟩ =
       .value ⟨.voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_18_2,
               .effectiveOnCommunicationDay, some (ymd 2026 5 31),
-              .appealableUnderTitleViiiCpfArt414_18_4⟩) ∧
+              .appealableUnderTitleViiiCpfArt414_18_4, []⟩) ∧
     -- 5. Art. 414^18(2): 59 days notice -> short of 60 days
     (evalArt414s18RevocationNoticeAndService
       ⟨.voluntarySurrenderArt414_18_1_c (some (ymd 2026 4 2)) (some (ymd 2026 5 31)),
        .notYetCommunicated⟩ =
       .value ⟨.voluntarySurrenderNoticeShortOf60DaysArt414_18_2,
-              .notEffectiveUntilCommunicatedArt414_18_4_1, none, .undeterminedNeedsEvidence⟩) := by
+              .notEffectiveUntilCommunicatedArt414_18_4_1, none, .undeterminedNeedsEvidence, []⟩) := by
+  decide +kernel
+
+theorem art414s11_414s18_missing_facts_checks :
+    (evalArt414s11To414s13RegistrationAndConditions
+      ⟨.roDutyPaidToOtherEuMsCommercialOrUseArt414_11,
+       .authorizedWarehousekeeperOrRegisteredConsignorNotifyArt415_6,
+       none, none, none, none, .unknown, none, none⟩ =
+      .value ⟨.needsEvidence, .undeterminedNeedsEvidence,
+              [.inputFact "f_notification_annex37_3_filed_at_customs_pct137_17" []]⟩) ∧
+    (evalArt414s18RevocationNoticeAndService
+      ⟨.breachOfArt414_16RequirementArt414_18_1_a, .anafSpvElectronicService none⟩ =
+      .value ⟨.revocableBreachArt414_16Art414_18_1_a, .undeterminedNeedsServiceDate, none,
+              .undeterminedNeedsEvidence,
+              [.inputFact "f_service_method_anaf_spv_electronic_service_communication_date" []]⟩) := by
   decide +kernel
 
 end RoFiscal.Articles.Art414s11_414s18

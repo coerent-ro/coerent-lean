@@ -113,6 +113,7 @@ structure Art428To430DieselMarkingResult where
   complianceStatus : Art428To430DieselComplianceStatus
   traderRegistrationDeadline2WorkingDays : Option Day
   registrationClock : Art429RegistrationClock
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- HG points 156 and 154(2),(4) condition the trader's clock on the dossier.
@@ -179,6 +180,54 @@ private def hasMarkingEvidence (f : Art428To430DieselMarkingFacts) : Bool :=
   | .unauthorizedDyeSubstance => true
   | .unknown => marker
 
+private def art428To430MissingFacts (f : Art428To430DieselMarkingFacts)
+    (status : Art428To430DieselComplianceStatus) (clock : Art429RegistrationClock) : List FactKey :=
+  (if status == .needsEvidence then
+    match f.usePurpose with
+    | .unknown => [.inputFact "f_use_purpose" []]
+    | .nonExemptOtherPurposeProhibitedArt428_3 =>
+        if f.markedAndColoredAtEventArt428_3.isNone then
+          [.inputFact "f_marked_and_colored_at_event_art428_3" []]
+        else []
+    | .directExemptNavigationArt399_1_b =>
+        (if f.markedAndColoredBeforeDeliveryArt428_2.isNone then
+          [.inputFact "f_marked_and_colored_before_delivery_art428_2" []] else []) ++
+        (if f.markedInRoWarehouseUnderFiscalSupervisionAndHomogenizedArt430_1_2.isNone then
+          [.inputFact "f_marked_in_ro_warehouse_under_fiscal_supervision_and_homogenized_art430_1_2" []] else []) ++
+        (if f.priorCustomsNoticeAndMarkingMinutesPct157_3_4.isNone then
+          [.inputFact "f_prior_customs_notice_and_marking_minutes_pct157_3_4" []] else []) ++
+        (if f.substancesBoughtFromRegisteredTraderArt429_5Art430_4.isNone then
+          [.inputFact "f_substances_bought_from_registered_trader_art429_5_art430_4" []] else []) ++
+        (if f.markedBeforeReleaseForConsumptionPct157_1.isNone then
+          [.inputFact "f_marked_before_release_for_consumption_pct157_1" []] else []) ++
+        (if f.supervisedDedicatedStoragePct157_2.isNone then
+          [.inputFact "f_supervised_dedicated_storage_pct157_2" []] else []) ++
+        (if f.neutralizingSubstanceOrProcessUsedArt430_5.isNone then
+          [.inputFact "f_neutralizing_substance_or_process_used_art430_5" []] else []) ++
+        (if f.strictMarkerDyeUsageRecordsKeptArt430_3.isNone then
+          [.inputFact "f_strict_marker_dye_usage_records_kept_art430_3" []] else []) ++
+        (match f.marker with
+        | .accutracePlusMarkerMgPerLitre none =>
+            [.inputFact "f_marker_accutrace_plus_marker_mg_per_litre_mg_per_litre" []]
+        | .accutracePlusButoxybenzeneMgPerLitre none =>
+            [.inputFact "f_marker_accutrace_plus_butoxybenzene_mg_per_litre_mg_per_litre" []]
+        | .solventYellow124TransitionalArt427_5_1 mgOpt dtOpt =>
+            (if dtOpt.isNone then
+              [.inputFact "f_marker_solvent_yellow124_transitional_art427_5_1_marking_date" []] else []) ++
+            (if mgOpt.isNone then
+              [.inputFact "f_marker_solvent_yellow124_transitional_art427_5_1_mg_per_litre" []] else [])
+        | .unknown => [.inputFact "f_marker" []]
+        | _ => []) ++
+        (match f.dieselDye with
+        | .solventBlue35OrEquivalentMgPerLitre none =>
+            [.inputFact "f_diesel_dye_solvent_blue35_or_equivalent_mg_per_litre_mg_per_litre" []]
+        | .unknown => [.inputFact "f_diesel_dye" []]
+        | _ => [])
+  else []) ++
+  (if clock == .needsCertificateEvidence && f.hasIso17025OrProducerCoaPct154_4.isNone then
+    [.inputFact "f_has_iso17025_or_producer_coa_pct154_4" []]
+  else [])
+
 /-- `Art. 428(1)-(3), 429(1)-(5), 430(1)-(5)` & `HG 1/2016 pct. 154, 156, 157`: Evaluates marking and
     coloring of Art. 355(3)(c) diesel for Art. 399(1)(b) direct exemption (ACCUTRACE PLUS 14 mg ±10%
     or 10.64 mg ±10% butoxybenzene; transitional Solvent Yellow 124 7 mg ±10% strictly before
@@ -191,7 +240,8 @@ private def hasMarkingEvidence (f : Art428To430DieselMarkingFacts) : Bool :=
 def evalArt428To430MarineDieselMarking (f : Art428To430DieselMarkingFacts) :
     Verdict Art428To430DieselMarkingResult :=
   let (clock, due) := registrationClock f
-  let answer := fun status => Verdict.value (Art428To430DieselMarkingResult.mk status due clock)
+  let answer := fun status =>
+    Verdict.value (Art428To430DieselMarkingResult.mk status due clock (art428To430MissingFacts f status clock))
   if f.neutralizingSubstanceOrProcessUsedArt430_5 == some true then
     answer .prohibitedNeutralizationUsedArt430_5
   else
@@ -289,12 +339,52 @@ inductive Art431ProcedureComplianceStatus where
   | needsEvidence
   deriving Repr, DecidableEq
 
+inductive Art431DeadlineClock where
+  | deadlineDetermined
+  | receiptDateNotSupplied
+  deriving Repr, DecidableEq
+
 structure Art431ConfiscatedTobaccoResult where
   allocationRule : Art431AllocationRule
   complianceStatus : Art431ProcedureComplianceStatus
   pickupDeadline30WorkingDays : Option Day
   destructionDeadline30WorkingDays : Option Day
+  pickupDeadlineStatus : Art431DeadlineClock
+  destructionDeadlineStatus : Art431DeadlineClock
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art431MissingFacts (f : Art431ConfiscatedTobaccoFacts) (alloc : Art431AllocationRule)
+    (status : Art431ProcedureComplianceStatus) : List FactKey :=
+  let init : List FactKey :=
+    if alloc == .undeterminedNeedsCatalogStatus && f.catalogStatus == .unknown then
+      [.inputFact "f_catalog_status" []]
+    else []
+  if status != .needsEvidence then init
+  else
+    let step1 := init ++
+      (if f.confiscationNoticeDate.isNone then [.inputFact "f_confiscation_notice_date" []] else [])
+    if f.notCollectedThroughDate.isSome then step1
+    else
+      let step2 := step1 ++
+        (if f.operatorPickupDate.isNone then [.inputFact "f_operator_pickup_date" []] else []) ++
+        (if f.operatorCoversCustodyTransportStorageCostArt431_3.isNone then
+          [.inputFact "f_operator_covers_custody_transport_storage_cost_art431_3" []] else [])
+      if f.catalogStatus == .unknown || f.operatorPickupDate.isNone then step2
+      else
+        let step3 := step2 ++
+          (if f.signedHandoverSealsAndInventoryPct158_4_5.isNone then
+            [.inputFact "f_signed_handover_seals_and_inventory_pct158_4_5" []] else [])
+        let step4 :=
+          if f.centralCustomsDestructionApprovalDate.isNone then
+            [.inputFact "f_central_customs_destruction_approval_date" []]
+          else
+            (if f.destructionApplicationWithSitePct158_7.isNone then
+              [.inputFact "f_destruction_application_with_site_pct158_7" []] else []) ++
+            (if f.actualDestructionDate.isNone then [.inputFact "f_actual_destruction_date" []] else []) ++
+            (if f.actualDestructionDate.isSome && f.destructionCommissionPresentAndIrreversiblePct158_6_8.isNone then
+              [.inputFact "f_destruction_commission_present_and_irreversible_pct158_6_8" []] else [])
+        step3 ++ step4
 
 private def eventBefore (event reference : Option Day) : Bool :=
   match event, reference with
@@ -339,8 +429,13 @@ def evalArt431ConfiscatedTobaccoDestruction (f : Art431ConfiscatedTobaccoFacts) 
       | some d => Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict d 30) fun due => .value (some due)
     Core.Verdict.bind pickVerdict fun pickDueOpt =>
       Core.Verdict.bind destVerdict fun destDueOpt =>
+        let pickClock : Art431DeadlineClock :=
+          if pickDueOpt.isSome then .deadlineDetermined else .receiptDateNotSupplied
+        let destClock : Art431DeadlineClock :=
+          if destDueOpt.isSome then .deadlineDetermined else .receiptDateNotSupplied
         let answer := fun status =>
-          Verdict.value (Art431ConfiscatedTobaccoResult.mk alloc status pickDueOpt destDueOpt)
+          Verdict.value (Art431ConfiscatedTobaccoResult.mk alloc status pickDueOpt destDueOpt
+            pickClock destClock (art431MissingFacts f alloc status))
         if eventBefore pickDueOpt f.operatorPickupDate || eventBefore pickDueOpt f.notCollectedThroughDate then
           answer .suspendedAuthorizationMissed30WorkingDayPickupPct158_10
         else if eventBefore f.actualDestructionDate f.centralCustomsDestructionApprovalDate then
@@ -404,7 +499,32 @@ inductive Art432To434OutcomeStatus where
 
 structure Art432To434Result where
   outcomeStatus : Art432To434OutcomeStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art432To434MissingFacts (f : Art432To434Facts) (status : Art432To434OutcomeStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else
+    match f.track with
+    | .unknown => [.inputFact "f_track" []]
+    | .exciseControlAcceptanceArt432 accOpt supvOpt =>
+        (if accOpt.isNone then
+          [.inputFact "f_track_excise_control_acceptance_art432_operator_accepts_joint_order_authority_controls" []]
+        else []) ++
+        (if supvOpt.isNone then
+          [.inputFact "f_track_excise_control_acceptance_art432_hg_fiscal_supervision_measures_observed" []]
+        else [])
+    | .excisePaymentDelaySuspensionArt433 daysOpt liftOpt =>
+        if daysOpt.isNone then
+          [.inputFact "f_track_excise_payment_delay_suspension_art433_days_past_legal_due_date" []]
+        else if liftOpt.isNone then
+          [.inputFact "f_track_excise_payment_delay_suspension_art433_clean_cpf158_certificate_or_guarantee_replenished_pct159_3" []]
+        else []
+    | .petrolDieselBorderImportArt434 borderOpt =>
+        if borderOpt.isNone then
+          [.inputFact "f_track_petrol_diesel_border_import_art434_import_at_avr_designated_border_customs_office" []]
+        else []
 
 /-- `Art. 432(1)-(2), 433, 434` & `HG 1/2016 pct. 159`: Evaluates mandatory acceptance of excise
     controls and fiscal supervision (Art. 432), authorization suspension for excise payment delays
@@ -413,31 +533,32 @@ structure Art432To434Result where
     for petrol and diesel imports (Art. 434). -/
 def evalArt432To434ControlsSuspensionAndFuelImport (f : Art432To434Facts) :
     Verdict Art432To434Result :=
-  match f.track with
-  | .unknown => .value ⟨.needsEvidence⟩
-  | .exciseControlAcceptanceArt432 accOpt supvOpt =>
-      if accOpt == some false || supvOpt == some false then
-        .value ⟨.breachRefusedControlsOrSupervisionArt432⟩
-      else if accOpt == some true && supvOpt == some true then
-        .value ⟨.compliantControlsAndSupervisionArt432⟩
-      else
-        .value ⟨.needsEvidence⟩
-  | .excisePaymentDelaySuspensionArt433 daysOpt liftOpt =>
-      match daysOpt with
-      | none => .value ⟨.needsEvidence⟩
-      | some d =>
-          if d ≤ 15 then
-            .value ⟨.noSuspensionArrearsNotOver15DaysArt433⟩
-          else
-            match liftOpt with
-            | some true => .value ⟨.suspensionLiftedCertificateOrGuaranteeReplenishedPct159_3⟩
-            | some false => .value ⟨.authorizationSuspendedUntilArrearsPaidArt433⟩
-            | none => .value ⟨.needsEvidence⟩
-  | .petrolDieselBorderImportArt434 borderOpt =>
-      match borderOpt with
-      | some true => .value ⟨.compliantBorderCustomsImportArt434⟩
-      | some false => .value ⟨.blockedMustImportPetrolDieselViaAvrBorderOfficeArt434⟩
-      | none => .value ⟨.needsEvidence⟩
+  let status : Art432To434OutcomeStatus :=
+    match f.track with
+    | .unknown => .needsEvidence
+    | .exciseControlAcceptanceArt432 accOpt supvOpt =>
+        if accOpt == some false || supvOpt == some false then
+          .breachRefusedControlsOrSupervisionArt432
+        else if accOpt == some true && supvOpt == some true then
+          .compliantControlsAndSupervisionArt432
+        else
+          .needsEvidence
+    | .excisePaymentDelaySuspensionArt433 daysOpt liftOpt =>
+        match daysOpt with
+        | none => .needsEvidence
+        | some d =>
+            if d ≤ 15 then .noSuspensionArrearsNotOver15DaysArt433
+            else
+              match liftOpt with
+              | some true => .suspensionLiftedCertificateOrGuaranteeReplenishedPct159_3
+              | some false => .authorizationSuspendedUntilArrearsPaidArt433
+              | none => .needsEvidence
+    | .petrolDieselBorderImportArt434 borderOpt =>
+        match borderOpt with
+        | some true => .compliantBorderCustomsImportArt434
+        | some false => .blockedMustImportPetrolDieselViaAvrBorderOfficeArt434
+        | none => .needsEvidence
+  .value ⟨status, art432To434MissingFacts f status⟩
 
 /-!
 ## 4. Article 436 — Mandatory Bank Settlements & Retail/Compensation Exceptions
@@ -474,43 +595,76 @@ inductive Art436SettlementStatus where
 
 structure Art436SettlementResult where
   settlementStatus : Art436SettlementStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art436MissingFacts (f : Art436SettlementFacts) (status : Art436SettlementStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else
+    match f.transactionKind with
+    | .unknown => [.inputFact "f_transaction_kind" []]
+    | .standardWholesaleBetweenExciseOperatorsArt436_1 bankOpt =>
+        if bankOpt.isNone then
+          [.inputFact "f_transaction_kind_standard_wholesale_between_excise_operators_art436_1_settled_entirely_via_banks" []]
+        else []
+    | .specialActBudgetCompensationArt436_2_c excOpt actOpt paidOpt =>
+        (if excOpt.isNone then
+          [.inputFact "f_transaction_kind_special_act_budget_compensation_art436_2_c_includes_excise_amounts" []]
+        else []) ++
+        (if excOpt == some true then
+          (if actOpt.isNone then
+            [.inputFact "f_transaction_kind_special_act_budget_compensation_art436_2_c_special_act_allows_excise_offset" []]
+          else []) ++
+          (if paidOpt.isNone then
+            [.inputFact "f_transaction_kind_special_act_budget_compensation_art436_2_c_excise_payment_to_state_budget_proved" []]
+          else [])
+        else [])
+    | .imiInterOperatorCompensationArt436_2_d excOpt paidOpt =>
+        (if excOpt.isNone then
+          [.inputFact "f_transaction_kind_imi_inter_operator_compensation_art436_2_d_includes_excise_amounts" []]
+        else []) ++
+        (if excOpt == some true && paidOpt.isNone then
+          [.inputFact "f_transaction_kind_imi_inter_operator_compensation_art436_2_d_excise_payment_to_state_budget_proved" []]
+        else [])
+    | _ => []
 
 /-- `Art. 436(1)-(2)`: Enforces full settlement via banking institutions between excise-paying
     operators and business buyers, applies the retail and sales-to-retail exceptions, and enforces
     the restriction against offsetting excise amounts in special-act or IMI compensations without
     both express permission and payment proof for (c), or payment proof alone for (d). -/
 def evalArt436ExciseBankSettlement (f : Art436SettlementFacts) : Verdict Art436SettlementResult :=
-  match f.transactionKind with
-  | .unknown => .value ⟨.needsEvidence⟩
-  | .retailSaleArt436_2_a | .deliveryToRetailOperatorArt436_2_b =>
-      .value ⟨.exemptFromBankRuleRetailArt436_2_a_b⟩
-  | .standardWholesaleBetweenExciseOperatorsArt436_1 bankOpt =>
-      match bankOpt with
-      | some true => .value ⟨.compliantBankSettlementArt436_1⟩
-      | some false => .value ⟨.breachMustSettleEntirelyThroughBanksArt436_1⟩
-      | none => .value ⟨.needsEvidence⟩
-  | .specialActBudgetCompensationArt436_2_c excOpt actOpt paidOpt =>
-      match excOpt with
-      | some false => .value ⟨.compliantCompensationExceptionArt436_2_c_d⟩
-      | none => .value ⟨.needsEvidence⟩
-      | some true =>
-          -- The statutory ban is triggered by either negative condition (Art. 436(2)(c)).
-          if actOpt == some false || paidOpt == some false then
-            .value ⟨.prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d⟩
-          else if actOpt == some true && paidOpt == some true then
-            .value ⟨.compliantCompensationExceptionArt436_2_c_d⟩
-          else
-            .value ⟨.needsEvidence⟩
-  | .imiInterOperatorCompensationArt436_2_d excOpt paidOpt =>
-      match excOpt with
-      | some false => .value ⟨.compliantCompensationExceptionArt436_2_c_d⟩
-      | none => .value ⟨.needsEvidence⟩
-      | some true =>
-          match paidOpt with
-          | some true => .value ⟨.compliantCompensationExceptionArt436_2_c_d⟩
-          | some false => .value ⟨.prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d⟩
-          | none => .value ⟨.needsEvidence⟩
+  let status : Art436SettlementStatus :=
+    match f.transactionKind with
+    | .unknown => .needsEvidence
+    | .retailSaleArt436_2_a | .deliveryToRetailOperatorArt436_2_b => .exemptFromBankRuleRetailArt436_2_a_b
+    | .standardWholesaleBetweenExciseOperatorsArt436_1 bankOpt =>
+        match bankOpt with
+        | some true => .compliantBankSettlementArt436_1
+        | some false => .breachMustSettleEntirelyThroughBanksArt436_1
+        | none => .needsEvidence
+    | .specialActBudgetCompensationArt436_2_c excOpt actOpt paidOpt =>
+        match excOpt with
+        | some false => .compliantCompensationExceptionArt436_2_c_d
+        | none => .needsEvidence
+        | some true =>
+            -- The statutory ban is triggered by either negative condition (Art. 436(2)(c)).
+            if actOpt == some false || paidOpt == some false then
+              .prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d
+            else if actOpt == some true && paidOpt == some true then
+              .compliantCompensationExceptionArt436_2_c_d
+            else
+              .needsEvidence
+    | .imiInterOperatorCompensationArt436_2_d excOpt paidOpt =>
+        match excOpt with
+        | some false => .compliantCompensationExceptionArt436_2_c_d
+        | none => .needsEvidence
+        | some true =>
+            match paidOpt with
+            | some true => .compliantCompensationExceptionArt436_2_c_d
+            | some false => .prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d
+            | none => .needsEvidence
+  .value ⟨status, art436MissingFacts f status⟩
 
 /-!
 ## 5. Article 437 — Disposal of State-Owned or Forced-Execution Excisable Goods
@@ -581,7 +735,22 @@ inductive Art437Section16Scope where
 structure Art437DisposalResult where
   disposalStatus : Art437DisposalStatus
   section16MovementScope : Art437Section16Scope
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art437MissingFacts (f : Art437DisposalFacts) (status : Art437DisposalStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else if f.productCategory == .unknown then [.inputFact "f_product_category" []]
+  else if f.ownershipRegime == .unknown then [.inputFact "f_ownership_regime" []]
+  else
+    match f.marketability with
+    | .failsLegalMarketingConditionsArt437_1 | .meetsLegalMarketingConditionsArt437_2 =>
+        (if f.buyerCategory == .unknown then [.inputFact "f_buyer_category" []] else []) ++
+        (if f.invoicePricing == .unknown then [.inputFact "f_invoice_pricing" []] else []) ++
+        (if f.buyerMeetsStatutoryAndNormConditionsArt437_5.isNone then
+          [.inputFact "f_buyer_meets_statutory_and_norm_conditions_art437_5" []] else [])
+    | _ => [.inputFact "f_marketability" []]
 
 /-- `Art. 437(1)-(5)`: Evaluates disposal of state-owned or forced-execution ethyl alcohol, alcoholic
     beverages, and energy products (excluding manufactured tobacco, which is governed strictly by
@@ -591,57 +760,54 @@ structure Art437DisposalResult where
     eligibility under Art. 437(5); Section 16 exclusion (Art. 437(3)) certified ONLY on lawful disposals. -/
 def evalArt437StatePropertyAndEnforcementDisposal (f : Art437DisposalFacts) :
     Verdict Art437DisposalResult :=
-  match f.productCategory with
-  | .manufacturedTobaccoGovernedByArt431 =>
-      match f.ownershipRegime with
-      | .statePrivatePropertyArt437 =>
-          .value ⟨.excludedManufacturedTobaccoGovernedByArt431, .notApplicableExcludedOrUnlawful⟩
-      | .forcedExecutionDebtorPropertyArt437 =>
-          .value ⟨.debtorTobaccoOutsideArt437NoConfiscationEstablished, .notApplicableExcludedOrUnlawful⟩
-      | .unknown => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | .unknown =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | .ethylAlcoholBeveragesOrEnergyProductsArt437 =>
-      if f.ownershipRegime == .unknown then .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      else match f.marketability with
-      | .cannotBeDisposedMustDestroyArt437_4 =>
-          match f.ownershipRegime with
-          | .statePrivatePropertyArt437 =>
-              .value ⟨.mustDestroyUnderStatePropertyRegulationsArt437_4, .notApplicableDestructionOnly⟩
-          | .forcedExecutionDebtorPropertyArt437 =>
-              .value ⟨.outsideArt437_4MandatoryDestructionDebtorOwnedGoods, .notApplicableExcludedOrUnlawful⟩
-          | .unknown =>
-              .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | .unknown =>
-          .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | .failsLegalMarketingConditionsArt437_1 =>
-          if f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some false then
-            .value ⟨.blockedBuyerFailsStatutoryConditionsArt437_5, .notApplicableExcludedOrUnlawful⟩
-          else if f.buyerCategory == .commercialTraderOperator ||
-                  f.buyerCategory == .otherIneligibleBuyer ||
-                  f.invoicePricing == .invoiceIncludesExciseArt437_2 ||
-                  f.invoicePricing == .noInvoiceOrWrongTaxTreatment then
-            .value ⟨.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2, .notApplicableExcludedOrUnlawful⟩
-          else if f.buyerCategory == .productionFiscalWarehouseForProcessingOnly &&
-                  f.invoicePricing == .invoiceExcludesExciseArt437_1 &&
-                  f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some true then
-            .value ⟨.compliantProcessingDisposalToProdWarehouseExclExciseArt437_1, .excludedFromSection16Art437_3⟩
-          else
-            .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | .meetsLegalMarketingConditionsArt437_2 =>
-          if f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some false then
-            .value ⟨.blockedBuyerFailsStatutoryConditionsArt437_5, .notApplicableExcludedOrUnlawful⟩
-          else if f.buyerCategory == .productionFiscalWarehouseForProcessingOnly ||
-                  f.buyerCategory == .otherIneligibleBuyer ||
-                  f.invoicePricing == .invoiceExcludesExciseArt437_1 ||
-                  f.invoicePricing == .noInvoiceOrWrongTaxTreatment then
-            .value ⟨.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2, .notApplicableExcludedOrUnlawful⟩
-          else if f.buyerCategory == .commercialTraderOperator &&
-                  f.invoicePricing == .invoiceIncludesExciseArt437_2 &&
-                  f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some true then
-            .value ⟨.compliantCommercialDisposalToTraderInclExciseArt437_2, .excludedFromSection16Art437_3⟩
-          else
-            .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
+  let (status, scope) : Art437DisposalStatus × Art437Section16Scope :=
+    match f.productCategory with
+    | .manufacturedTobaccoGovernedByArt431 =>
+        match f.ownershipRegime with
+        | .statePrivatePropertyArt437 =>
+            (.excludedManufacturedTobaccoGovernedByArt431, .notApplicableExcludedOrUnlawful)
+        | .forcedExecutionDebtorPropertyArt437 =>
+            (.debtorTobaccoOutsideArt437NoConfiscationEstablished, .notApplicableExcludedOrUnlawful)
+        | .unknown => (.needsEvidence, .undeterminedNeedsEvidence)
+    | .unknown => (.needsEvidence, .undeterminedNeedsEvidence)
+    | .ethylAlcoholBeveragesOrEnergyProductsArt437 =>
+        if f.ownershipRegime == .unknown then (.needsEvidence, .undeterminedNeedsEvidence)
+        else match f.marketability with
+        | .cannotBeDisposedMustDestroyArt437_4 =>
+            match f.ownershipRegime with
+            | .statePrivatePropertyArt437 =>
+                (.mustDestroyUnderStatePropertyRegulationsArt437_4, .notApplicableDestructionOnly)
+            | .forcedExecutionDebtorPropertyArt437 =>
+                (.outsideArt437_4MandatoryDestructionDebtorOwnedGoods, .notApplicableExcludedOrUnlawful)
+            | .unknown => (.needsEvidence, .undeterminedNeedsEvidence)
+        | .unknown => (.needsEvidence, .undeterminedNeedsEvidence)
+        | .failsLegalMarketingConditionsArt437_1 =>
+            if f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some false then
+              (.blockedBuyerFailsStatutoryConditionsArt437_5, .notApplicableExcludedOrUnlawful)
+            else if f.buyerCategory == .commercialTraderOperator ||
+                    f.buyerCategory == .otherIneligibleBuyer ||
+                    f.invoicePricing == .invoiceIncludesExciseArt437_2 ||
+                    f.invoicePricing == .noInvoiceOrWrongTaxTreatment then
+              (.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2, .notApplicableExcludedOrUnlawful)
+            else if f.buyerCategory == .productionFiscalWarehouseForProcessingOnly &&
+                    f.invoicePricing == .invoiceExcludesExciseArt437_1 &&
+                    f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some true then
+              (.compliantProcessingDisposalToProdWarehouseExclExciseArt437_1, .excludedFromSection16Art437_3)
+            else (.needsEvidence, .undeterminedNeedsEvidence)
+        | .meetsLegalMarketingConditionsArt437_2 =>
+            if f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some false then
+              (.blockedBuyerFailsStatutoryConditionsArt437_5, .notApplicableExcludedOrUnlawful)
+            else if f.buyerCategory == .productionFiscalWarehouseForProcessingOnly ||
+                    f.buyerCategory == .otherIneligibleBuyer ||
+                    f.invoicePricing == .invoiceExcludesExciseArt437_1 ||
+                    f.invoicePricing == .noInvoiceOrWrongTaxTreatment then
+              (.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2, .notApplicableExcludedOrUnlawful)
+            else if f.buyerCategory == .commercialTraderOperator &&
+                    f.invoicePricing == .invoiceIncludesExciseArt437_2 &&
+                    f.buyerMeetsStatutoryAndNormConditionsArt437_5 == some true then
+              (.compliantCommercialDisposalToTraderInclExciseArt437_2, .excludedFromSection16Art437_3)
+            else (.needsEvidence, .undeterminedNeedsEvidence)
+  .value ⟨status, scope, art437MissingFacts f status⟩
 
 /-!
 ## 6. Article 438 — Disposal of Excisable Goods Owned by Operators in Bankruptcy (Law 85/2014)
@@ -675,7 +841,25 @@ inductive Art438Section16Scope where
 structure Art438BankruptcyDisposalResult where
   disposalStatus : Art438DisposalStatus
   section16MovementScope : Art438Section16Scope
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art438MissingFacts (f : Art438BankruptcyDisposalFacts) (status : Art438DisposalStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else if f.ownerInBankruptcyUnderLaw85_2014 != some true then
+    if f.ownerInBankruptcyUnderLaw85_2014.isNone then
+      [.inputFact "f_owner_in_bankruptcy_under_law85_2014" []]
+    else []
+  else if f.meetsLegalMarketingConditions != some false then
+    if f.meetsLegalMarketingConditions.isNone then
+      [.inputFact "f_meets_legal_marketing_conditions" []]
+    else []
+  else
+    (if f.disposedToAuthorizedWarehousekeeperForProcessingOnlyArt438_2.isNone then
+      [.inputFact "f_disposed_to_authorized_warehousekeeper_for_processing_only_art438_2" []] else []) ++
+    (if f.deliveredUnderFiscalSupervisionWithArt319InvoiceArt438_3.isNone then
+      [.inputFact "f_delivered_under_fiscal_supervision_with_art319_invoice_art438_3" []] else [])
 
 /-- `Art. 438(1)-(3)`: Separates movement of goods owned by operators in bankruptcy
     proceedings under Law 85/2014 (outside Section 16 per Art. 438(1)) from sale conditions, restricts disposal of non-marketable
@@ -683,30 +867,27 @@ structure Art438BankruptcyDisposalResult where
     delivery under fiscal supervision with an Art. 319 compliant invoice (Art. 438(3)). -/
 def evalArt438BankruptcyExciseDisposal (f : Art438BankruptcyDisposalFacts) :
     Verdict Art438BankruptcyDisposalResult :=
-  match f.ownerInBankruptcyUnderLaw85_2014 with
-  | some false =>
-      .value ⟨.notApplicableOutsideLaw85_2014Bankruptcy, .checkOtherMovementRulesOutsideArt438⟩
-  | none =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | some true =>
-      match f.meetsLegalMarketingConditions with
-      | some true =>
-          .value ⟨.marketableBankruptcyGoodsOutsideArt438_2Restriction, .excludedFromSection16Art438_1⟩
-      | none =>
-          .value ⟨.needsEvidence, .bankruptcyMovementExcludedSalePending⟩
-      | some false =>
-          if f.disposedToAuthorizedWarehousekeeperForProcessingOnlyArt438_2 == some false then
-            .value ⟨.blockedNonMarketableMustGoToAuthorizedWarehouseForProcessingArt438_2,
-                    .notApplicableBlockedOrBreachDisposal⟩
-          else if f.deliveredUnderFiscalSupervisionWithArt319InvoiceArt438_3 == some false then
-            .value ⟨.breachMissingFiscalSupervisionOrArt319InvoiceArt438_3,
-                    .notApplicableBlockedOrBreachDisposal⟩
-          else if f.disposedToAuthorizedWarehousekeeperForProcessingOnlyArt438_2 == some true &&
-                  f.deliveredUnderFiscalSupervisionWithArt319InvoiceArt438_3 == some true then
-            .value ⟨.compliantNonMarketableProcessingToWarehouseArt438_2_3,
-                    .excludedFromSection16Art438_1⟩
-          else
-            .value ⟨.needsEvidence, .bankruptcyMovementExcludedSalePending⟩
+  let (status, scope) : Art438DisposalStatus × Art438Section16Scope :=
+    match f.ownerInBankruptcyUnderLaw85_2014 with
+    | some false => (.notApplicableOutsideLaw85_2014Bankruptcy, .checkOtherMovementRulesOutsideArt438)
+    | none => (.needsEvidence, .undeterminedNeedsEvidence)
+    | some true =>
+        match f.meetsLegalMarketingConditions with
+        | some true => (.marketableBankruptcyGoodsOutsideArt438_2Restriction, .excludedFromSection16Art438_1)
+        | none => (.needsEvidence, .bankruptcyMovementExcludedSalePending)
+        | some false =>
+            if f.disposedToAuthorizedWarehousekeeperForProcessingOnlyArt438_2 == some false then
+              (.blockedNonMarketableMustGoToAuthorizedWarehouseForProcessingArt438_2,
+               .notApplicableBlockedOrBreachDisposal)
+            else if f.deliveredUnderFiscalSupervisionWithArt319InvoiceArt438_3 == some false then
+              (.breachMissingFiscalSupervisionOrArt319InvoiceArt438_3,
+               .notApplicableBlockedOrBreachDisposal)
+            else if f.disposedToAuthorizedWarehousekeeperForProcessingOnlyArt438_2 == some true &&
+                    f.deliveredUnderFiscalSupervisionWithArt319InvoiceArt438_3 == some true then
+              (.compliantNonMarketableProcessingToWarehouseArt438_2_3, .excludedFromSection16Art438_1)
+            else
+              (.needsEvidence, .bankruptcyMovementExcludedSalePending)
+  .value ⟨status, scope, art438MissingFacts f status⟩
 
 /-!
 ## 7. Universal Lean Kernel Proofs (`∀`) & Concrete Regressions
@@ -719,7 +900,7 @@ theorem art430_5_diesel_neutralization_prohibited
     (mk : Art426MarkerMeasurement) (dy : Art426DyeMeasurement) (event release storage : Option Bool) :
     evalArt428To430MarineDieselMarking
         ⟨u, del, mk, dy, supv, notice, reg, coa, some true, rec, none, event, release, storage⟩ =
-      .value ⟨.prohibitedNeutralizationUsedArt430_5, none, .noApplicationDate⟩ := by
+      .value ⟨.prohibitedNeutralizationUsedArt430_5, none, .noApplicationDate, []⟩ := by
   rfl
 
 /-- **U2 (`Art. 429(4)`)**: Exact diesel Solvent Blue 35 boundaries `[4.5, 5.5]` mg/L (`5 mg ± 10%`)
@@ -738,29 +919,30 @@ theorem art433_15_day_suspension_threshold (d : Nat) :
     (d ≤ 15 →
       evalArt432To434ControlsSuspensionAndFuelImport
         ⟨.excisePaymentDelaySuspensionArt433 (some d) (some false)⟩ =
-        .value ⟨.noSuspensionArrearsNotOver15DaysArt433⟩) ∧
+        .value ⟨.noSuspensionArrearsNotOver15DaysArt433, []⟩) ∧
     (d > 15 →
       evalArt432To434ControlsSuspensionAndFuelImport
         ⟨.excisePaymentDelaySuspensionArt433 (some d) (some false)⟩ =
-        .value ⟨.authorizationSuspendedUntilArrearsPaidArt433⟩) ∧
+        .value ⟨.authorizationSuspendedUntilArrearsPaidArt433, []⟩) ∧
     (d > 15 →
       evalArt432To434ControlsSuspensionAndFuelImport
         ⟨.excisePaymentDelaySuspensionArt433 (some d) none⟩ =
-        .value ⟨.needsEvidence⟩) := by
+        .value ⟨.needsEvidence,
+          [.inputFact "f_track_excise_payment_delay_suspension_art433_clean_cpf158_certificate_or_guarantee_replenished_pct159_3" []]⟩) := by
   refine ⟨?_, ?_, ?_⟩
   · intro hle
-    simp [evalArt432To434ControlsSuspensionAndFuelImport, hle]
+    simp [evalArt432To434ControlsSuspensionAndFuelImport, art432To434MissingFacts, hle]
   · intro hgt
     have hnot : ¬(d ≤ 15) := Nat.not_le.mpr hgt
-    simp [evalArt432To434ControlsSuspensionAndFuelImport, hnot]
+    simp [evalArt432To434ControlsSuspensionAndFuelImport, art432To434MissingFacts, hnot]
   · intro hgt
     have hnot : ¬(d ≤ 15) := Nat.not_le.mpr hgt
-    simp [evalArt432To434ControlsSuspensionAndFuelImport, hnot]
+    simp [evalArt432To434ControlsSuspensionAndFuelImport, art432To434MissingFacts, hnot]
 
 /-- For an excise-inclusive special-act offset neither positive fact alone is sufficient. -/
 theorem art436_budget_offset_requires_both (act paid : Option Bool) :
     evalArt436ExciseBankSettlement ⟨.specialActBudgetCompensationArt436_2_c (some true) act paid⟩ =
-      .value ⟨.compliantCompensationExceptionArt436_2_c_d⟩ ↔ act = some true ∧ paid = some true := by
+      .value ⟨.compliantCompensationExceptionArt436_2_c_d, []⟩ ↔ act = some true ∧ paid = some true := by
   cases act with
   | none => cases paid with
     | none => decide +kernel
@@ -775,7 +957,7 @@ theorem art436_budget_offset_requires_both (act paid : Option Bool) :
 theorem art436_2_d_imi_excise_offset_requires_payment_proof :
     evalArt436ExciseBankSettlement
       ⟨.imiInterOperatorCompensationArt436_2_d (some true) (some false)⟩ =
-      .value ⟨.prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d⟩ := by
+      .value ⟨.prohibitedExciseOffsetWithoutSpecialActOrPaymentProofArt436_2_c_d, []⟩ := by
   rfl
 
 /-- **U5 (`Art. 437(3)-(4)`)**: Undisposable state-owned alcohol/energy goods must be destroyed under
@@ -785,7 +967,7 @@ theorem art437_4_undisposable_must_destroy
     evalArt437StatePropertyAndEnforcementDisposal
       ⟨.ethylAlcoholBeveragesOrEnergyProductsArt437, .statePrivatePropertyArt437,
        .cannotBeDisposedMustDestroyArt437_4, b, inv, cond⟩ =
-      .value ⟨.mustDestroyUnderStatePropertyRegulationsArt437_4, .notApplicableDestructionOnly⟩ := by
+      .value ⟨.mustDestroyUnderStatePropertyRegulationsArt437_4, .notApplicableDestructionOnly, []⟩ := by
   rfl
 
 theorem art437_excludes_manufactured_tobacco_to_art431
@@ -793,7 +975,7 @@ theorem art437_excludes_manufactured_tobacco_to_art431
     (b : Art437BuyerCategory) (inv : Art437InvoicePricing) (cond : Option Bool) :
     evalArt437StatePropertyAndEnforcementDisposal
       ⟨.manufacturedTobaccoGovernedByArt431, .statePrivatePropertyArt437, m, b, inv, cond⟩ =
-      .value ⟨.excludedManufacturedTobaccoGovernedByArt431, .notApplicableExcludedOrUnlawful⟩ := by
+      .value ⟨.excludedManufacturedTobaccoGovernedByArt431, .notApplicableExcludedOrUnlawful, []⟩ := by
   rfl
 
 /-- **U6 (`Art. 438(1)-(2)`)**: Non-marketable excisable goods owned by a bankrupt operator under
@@ -802,7 +984,7 @@ theorem art437_excludes_manufactured_tobacco_to_art431
 theorem art438_2_bankrupt_non_marketable_processing_only (supvOpt : Option Bool) :
     evalArt438BankruptcyExciseDisposal ⟨some true, some false, some false, supvOpt⟩ =
       .value ⟨.blockedNonMarketableMustGoToAuthorizedWarehouseForProcessingArt438_2,
-              .notApplicableBlockedOrBreachDisposal⟩ := by
+              .notApplicableBlockedOrBreachDisposal, []⟩ := by
   rfl
 
 /-- Kernel-checked concrete regressions covering all core rules and audit #11 counterexamples. -/
@@ -813,24 +995,24 @@ theorem art428_438_checks :
        .accutracePlusMarkerMgPerLitre (some (14 : Rat)),
        .solventBlue35OrEquivalentMgPerLitre (some (5 : Rat)),
        some true, some true, some true, some true, some false, some true, some (ymd 2026 5 29), none, some true, some true⟩ =
-      .value ⟨.compliantDirectExemptMarkedDieselArt428_430, some (ymd 2026 6 3), .deadlineDetermined⟩) ∧
+      .value ⟨.compliantDirectExemptMarkedDieselArt428_430, some (ymd 2026 6 3), .deadlineDetermined, []⟩) ∧
     (evalArt428To430MarineDieselMarking
       ⟨.nonExemptOtherPurposeProhibitedArt428_3, some false, .unknown, .unknown,
        none, none, none, none, none, none, none, some false, none, none⟩ =
-      .value ⟨.notSubjectUnmarkedNonExemptDiesel, none, .noApplicationDate⟩) ∧
+      .value ⟨.notSubjectUnmarkedNonExemptDiesel, none, .noApplicationDate, []⟩) ∧
     (evalArt428To430MarineDieselMarking
       ⟨.directExemptNavigationArt399_1_b, some true,
        .solventYellow124TransitionalArt427_5_1 (some (7 : Rat)) (some (ymd 2024 5 20)),
        .solventBlue35OrEquivalentMgPerLitre (some (5 : Rat)),
        some true, some true, some true, some true, some false, some true, some (ymd 2024 5 15), none, some true, some true⟩ =
-      .value ⟨.compliantDirectExemptMarkedDieselArt428_430, none, .outsideWorkingDayCalendar⟩) ∧
+      .value ⟨.compliantDirectExemptMarkedDieselArt428_430, none, .outsideWorkingDayCalendar, []⟩) ∧
     -- 2. Art. 431 / HG pct. 158: missed pickup suspended; pickup before notice blocked; destruction before approval breached; staged pickup compliant
     (evalArt431ConfiscatedTobaccoDestruction
       ⟨.notInAnyOperatorCatalogArt431_1_b, some (ymd 2026 6 2), some (ymd 2026 7 15),
        some true, none, none, none, some true, none, none⟩ =
       .value ⟨.allocateInCustodyByMarketShareToTobaccoWarehousesArt431_1_bPct158_2,
               .suspendedAuthorizationMissed30WorkingDayPickupPct158_10,
-              some (ymd 2026 7 14), none⟩) ∧
+              some (ymd 2026 7 14), none, .deadlineDetermined, .receiptDateNotSupplied, []⟩) ∧
     (evalArt431ConfiscatedTobaccoDestruction
       ⟨.inOperatorProductCatalogArt431_1_a, some (ymd 2026 6 2), some (ymd 2026 5 1),
        some true, some (ymd 2026 6 15), some (ymd 2026 6 20), some true, some true, none, none⟩ =
@@ -840,37 +1022,72 @@ theorem art428_438_checks :
        some true, some (ymd 2026 6 15), some (ymd 2026 6 12), some true, some true, none, none⟩ =
       .value ⟨.handOverInFullToCatalogOperatorArt431_1_a,
               .breachPrematureDestructionBeforeCustomsApprovalPct158_8,
-              some (ymd 2026 7 14), some (ymd 2026 7 27)⟩) ∧
+              some (ymd 2026 7 14), some (ymd 2026 7 27), .deadlineDetermined, .deadlineDetermined, []⟩) ∧
     (evalArt431ConfiscatedTobaccoDestruction
       ⟨.inOperatorProductCatalogArt431_1_a, some (ymd 2026 6 2), some (ymd 2026 6 10),
        some true, none, none, none, some true, none, none⟩ =
       .value ⟨.handOverInFullToCatalogOperatorArt431_1_a,
               .compliantPickupAwaitingDestructionApprovalPct158,
-              some (ymd 2026 7 14), none⟩) ∧
+              some (ymd 2026 7 14), none, .deadlineDetermined, .receiptDateNotSupplied, []⟩) ∧
     -- 3. Art. 433 & 434: >15 days with lift=none -> needsEvidence; petrol/diesel import outside AVR border office -> blocked
     (evalArt432To434ControlsSuspensionAndFuelImport
       ⟨.excisePaymentDelaySuspensionArt433 (some 20) none⟩ =
-      .value ⟨.needsEvidence⟩) ∧
+      .value ⟨.needsEvidence,
+        [.inputFact "f_track_excise_payment_delay_suspension_art433_clean_cpf158_certificate_or_guarantee_replenished_pct159_3" []]⟩) ∧
     (evalArt432To434ControlsSuspensionAndFuelImport
       ⟨.petrolDieselBorderImportArt434 (some false)⟩ =
-      .value ⟨.blockedMustImportPetrolDieselViaAvrBorderOfficeArt434⟩) ∧
+      .value ⟨.blockedMustImportPetrolDieselViaAvrBorderOfficeArt434, []⟩) ∧
     -- 4. Art. 437: non-marketable alcohol to prod warehouse compliant; Art. 437(2) rejects processing warehouse; debtor-owned not Art. 437(4)
     (evalArt437StatePropertyAndEnforcementDisposal
       ⟨.ethylAlcoholBeveragesOrEnergyProductsArt437, .statePrivatePropertyArt437,
        .failsLegalMarketingConditionsArt437_1, .productionFiscalWarehouseForProcessingOnly,
        .invoiceExcludesExciseArt437_1, some true⟩ =
       .value ⟨.compliantProcessingDisposalToProdWarehouseExclExciseArt437_1,
-              .excludedFromSection16Art437_3⟩) ∧
+              .excludedFromSection16Art437_3, []⟩) ∧
     (evalArt437StatePropertyAndEnforcementDisposal
       ⟨.ethylAlcoholBeveragesOrEnergyProductsArt437, .statePrivatePropertyArt437,
        .meetsLegalMarketingConditionsArt437_2, .productionFiscalWarehouseForProcessingOnly,
        .invoiceIncludesExciseArt437_2, some true⟩ =
       .value ⟨.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2,
-              .notApplicableExcludedOrUnlawful⟩) ∧
+              .notApplicableExcludedOrUnlawful, []⟩) ∧
     -- 5. Art. 438(1)-(3): bankrupt non-marketable goods to warehouse for processing under supervision + Art. 319 invoice -> compliant
     (evalArt438BankruptcyExciseDisposal ⟨some true, some false, some true, some true⟩ =
       .value ⟨.compliantNonMarketableProcessingToWarehouseArt438_2_3,
-              .excludedFromSection16Art438_1⟩) := by
+              .excludedFromSection16Art438_1, []⟩) := by
+  decide +kernel
+
+theorem art428_438_missing_facts_checks :
+    (match evalArt428To430MarineDieselMarking
+      ⟨.nonExemptOtherPurposeProhibitedArt428_3, none, .unknown, .unknown,
+       none, none, none, none, none, none, some (ymd 2026 5 29), none, none, none⟩ with
+    | .value r => r.registrationClock == .needsCertificateEvidence &&
+        r.missingFacts ==
+          [.inputFact "f_marked_and_colored_at_event_art428_3" [],
+           .inputFact "f_has_iso17025_or_producer_coa_pct154_4" []]
+    | _ => false) = true ∧
+    (match evalArt431ConfiscatedTobaccoDestruction
+      ⟨.inOperatorProductCatalogArt431_1_a, some (ymd 2026 6 2), some (ymd 2026 6 10),
+       some true, some (ymd 2026 6 15), none, none, some true, none, none⟩ with
+    | .value r => r.pickupDeadlineStatus == .deadlineDetermined &&
+        r.destructionDeadlineStatus == .deadlineDetermined &&
+        r.missingFacts ==
+          [.inputFact "f_destruction_application_with_site_pct158_7" [],
+           .inputFact "f_actual_destruction_date" []]
+    | _ => false) = true ∧
+    (match evalArt431ConfiscatedTobaccoDestruction
+      ⟨.inOperatorProductCatalogArt431_1_a, some (ymd 2026 6 2), some (ymd 2026 6 10),
+       none, none, none, none, some true, none, none⟩ with
+    | .value r => r.complianceStatus == .needsEvidence &&
+        r.missingFacts ==
+          [.inputFact "f_operator_covers_custody_transport_storage_cost_art431_3" [],
+           .inputFact "f_central_customs_destruction_approval_date" []]
+    | _ => false) = true ∧
+    (match evalArt438BankruptcyExciseDisposal ⟨some true, some false, none, none⟩ with
+    | .value r => r.section16MovementScope == .bankruptcyMovementExcludedSalePending &&
+        r.missingFacts ==
+          [.inputFact "f_disposed_to_authorized_warehousekeeper_for_processing_only_art438_2" [],
+           .inputFact "f_delivered_under_fiscal_supervision_with_art319_invoice_art438_3" []]
+    | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art428_438

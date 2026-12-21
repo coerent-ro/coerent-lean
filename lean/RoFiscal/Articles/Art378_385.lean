@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
@@ -148,12 +149,16 @@ structure Art378_379Facts where
   applicationFiledInPrescribedFormArt379_2 : Option Bool
 deriving DecidableEq, Repr
 
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 structure Art378_379Result where
   status : Art378ScopeStatus
   registeredConsignorAuthorizationRequiredArt378 : Art378BoolStatus
   requiredEnclosuresHg48 : Art379ApplicationEnclosures
   holdingStorageOrProductionUnderSuspensionPermitted : Art378BoolStatus
   dispatchFromPlaceOfImportOnly : Art378BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 378`, `Art. 379(1)-(2)`, `Art. 336 pct. 9`, and `HG pct. 47(2), 48`:
@@ -173,7 +178,8 @@ def evalArt378And379ConsignorScopeAndActivity (f : Art378_379Facts) : Art378_379
         registeredConsignorAuthorizationRequiredArt378 := .notApplicable
         requiredEnclosuresHg48 := .notApplicable
         holdingStorageOrProductionUnderSuspensionPermitted := .no
-        dispatchFromPlaceOfImportOnly := .yes }
+        dispatchFromPlaceOfImportOnly := .yes
+        missingFacts := [] }
   | .dispatchFromImportPlaceAfterFreeCirculationArt378
   | .warehousekeeperDispatchOwnImportToOwnWarehouseHg47_2 =>
       let allOk :=
@@ -194,7 +200,16 @@ def evalArt378And379ConsignorScopeAndActivity (f : Art378_379Facts) : Art378_379
             .entryOfficesDeclarationAndProductListHg48_3
           else .annex20DocumentsHg48_2
         holdingStorageOrProductionUnderSuspensionPermitted := .no
-        dispatchFromPlaceOfImportOnly := .yes }
+        dispatchFromPlaceOfImportOnly := .yes
+        missingFacts :=
+          if st != .needsEvidence then []
+          else
+            missingIfNone (.inputFact "f_goods_released_for_free_circulation_at_import" [])
+              f.goodsReleasedForFreeCirculationAtImport ++
+            missingIfNone (.inputFact "f_holds_valid_commission_authorization_art379_1" [])
+              f.holdsValidCommissionAuthorizationArt379_1 ++
+            missingIfNone (.inputFact "f_application_filed_in_prescribed_form_art379_2" [])
+              f.applicationFiledInPrescribedFormArt379_2 }
 
 /-!
 ## 4. Substantive Authorization Conditions (`Art. 380(a)-(d)` + `HG pct. 49`)
@@ -226,6 +241,7 @@ structure Art380ConditionsResult where
   criminalAndCapacityGatePassedArt380_bc : Art378BoolStatus
   zeroAnafArrearsGatePassedArt380_d : Art378BoolStatus
   authorizationEligibleArt380 : Art378BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 380(a)-(d)` and `HG pct. 49`:
@@ -240,7 +256,8 @@ def evalArt380ConsignorAuthorizationConditions (f : Art380ConditionsFacts) : Art
     { status := .invalidInput
       criminalAndCapacityGatePassedArt380_bc := .notApplicable
       zeroAnafArrearsGatePassedArt380_d := .notApplicable
-      authorizationEligibleArt380 := .notApplicable }
+      authorizationEligibleArt380 := .notApplicable
+      missingFacts := [] }
   else
     let capOk := f.applicantOrAdminsIncapacitatedArt380_bc.map (fun b => !b)
     let crimOk := f.applicantOrAdminsArt364_1_dConvictionOrDeferredSentence.map (fun b => !b)
@@ -259,7 +276,20 @@ def evalArt380ConsignorAuthorizationConditions (f : Art380ConditionsFacts) : Art
     { status := st
       criminalAndCapacityGatePassedArt380_bc := toBoolOut crimCapOk
       zeroAnafArrearsGatePassedArt380_d := toBoolOut arrearsOk
-      authorizationEligibleArt380 := toBoolOut allOk }
+      authorizationEligibleArt380 := toBoolOut allOk
+      missingFacts :=
+        if st != .needsEvidence then []
+        else
+          missingIfNone (.inputFact "f_hg_required_documents_submitted_art380_a" [])
+            f.hgRequiredDocumentsSubmittedArt380_a ++
+          missingIfNone (.inputFact "f_applicant_or_admins_incapacitated_art380_bc" [])
+            f.applicantOrAdminsIncapacitatedArt380_bc ++
+          missingIfNone (.inputFact "f_applicant_or_admins_art364_1_d_conviction_or_deferred_sentence" [])
+            f.applicantOrAdminsArt364_1_dConvictionOrDeferredSentence ++
+          missingIfNone (.inputFact "f_anaf_tax_arrears_lei_art380_d_lei" []) f.anafTaxArrearsLeiArt380_d ++
+          (if f.applicantLegalForm == .legalPersonArt380_c then
+            missingIfNone (.inputFact "f_all_administrators_meet_art380_c" []) f.allAdministratorsMeetArt380_c
+          else []) }
 
 /-!
 ## 5. Authorization Issuance, Validity Start, Amendments & Refusal (`Art. 381(1)-(7), 382(1)-(2)` + `HG pct. 50-51`)
@@ -309,6 +339,7 @@ structure Art381_382LifecycleResult where
   unlimitedValidityPeriodHg50_2 : Art378BoolStatus
   tacitApprovalAppliesArt381_2 : Art378BoolStatus
   refusalAppealForumArt382_2 : Art382AppealForum
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 381(1)-(7)`, `Art. 382(1)-(2)`, and `HG pct. 50-51`:
@@ -322,91 +353,122 @@ deriving DecidableEq, Repr
       `HG pct. 50(4)`.
     - `Art. 382(1)-(2)`: written motivated refusal; appealable to MF central appeals structure. -/
 def evalArt381And382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleFacts) : Art381_382LifecycleResult :=
-  match f.operationKind with
-  | .initialIssuanceArt381_1_4 =>
-      let deadline : Art378DateStatus :=
-        match f.completeDossierSubmittedDay with
-        | none => .pendingEvidence
-        | some subDay =>
-            match unwrapVerdictDay (cpcFreeDaysDeadlineVerdict subDay 60) with
-            | none => .notApplicable
-            | some due => .determined due
-      let pending : Art381_382LifecycleResult :=
-        { status := .needsEvidence
-          issuanceDeadline60DaysArt381_1 := deadline
-          validityStartDayArt381_4 := .pendingEvidence
-          unlimitedValidityPeriodHg50_2 := .yes
-          tacitApprovalAppliesArt381_2 := .no
-          refusalAppealForumArt382_2 := .notApplicable }
-      -- Check each known pair even if the remaining date is unavailable.
-      let beforeDossier := fun day => f.completeDossierSubmittedDay.any (day < ·)
-      let prematureProof := f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 == some false &&
-        f.guaranteeProofSubmittedDayArt381_4.any fun day =>
-          beforeDossier day || f.authorizationIssuedDay.any (day < ·)
-      if f.authorizationIssuedDay.any beforeDossier || prematureProof then
-        { pending with
-          status := .invalidInput
+  let mf381 : List FactKey :=
+    match f.operationKind with
+    | .initialIssuanceArt381_1_4 =>
+        missingIfNone (.inputFact "f_complete_dossier_submitted_date" []) f.completeDossierSubmittedDay ++
+        missingIfNone (.inputFact "f_authorization_issued_date" []) f.authorizationIssuedDay ++
+        missingIfNone (.inputFact "f_all_mandatory_art381_3_elements_included" [])
+          f.allMandatoryArt381_3ElementsIncluded ++
+        missingIfNone (.inputFact "f_applicant_is_also_authorized_warehousekeeper_art381_4" [])
+          f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 ++
+        (if f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 == some false then
+          missingIfNone (.inputFact "f_guarantee_proof_submitted_day_art381_4_date" [])
+            f.guaranteeProofSubmittedDayArt381_4 ++
+          missingIfNone (.inputFact "f_guarantee_in_approved_amount_and_form_art381_4" [])
+            f.guaranteeInApprovedAmountAndFormArt381_4
+        else [])
+    | .exOfficioAmendmentArt381_5_6 =>
+        missingIfNone (.inputFact "f_prior_notice_and_reasons_given_before_ex_officio_amendment" [])
+          f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment ++
+        missingIfNone (.inputFact "f_material_error_corrected_with_original_start_hg50_3" [])
+          f.materialErrorCorrectedWithOriginalStartHg50_3
+    | .amendmentOnRequestArt381_5_7 =>
+        missingIfNone (.inputFact "f_amendment_request_compliant_with_hg50_4" []) f.amendmentRequestCompliantWithHg50_4
+    | .authorizationRefusalAndAppealArt382_1_2 =>
+        missingIfNone (.inputFact "f_refusal_communicated_in_writing_with_reasons" [])
+          f.refusalCommunicatedInWritingWithReasons
+  let res : Art381_382LifecycleResult :=
+    match f.operationKind with
+    | .initialIssuanceArt381_1_4 =>
+        let deadline : Art378DateStatus :=
+          match f.completeDossierSubmittedDay with
+          | none => .pendingEvidence
+          | some subDay =>
+              match unwrapVerdictDay (cpcFreeDaysDeadlineVerdict subDay 60) with
+              | none => .notApplicable
+              | some due => .determined due
+        let pending : Art381_382LifecycleResult :=
+          { status := .needsEvidence
+            issuanceDeadline60DaysArt381_1 := deadline
+            validityStartDayArt381_4 := .pendingEvidence
+            unlimitedValidityPeriodHg50_2 := .yes
+            tacitApprovalAppliesArt381_2 := .no
+            refusalAppealForumArt382_2 := .notApplicable
+            missingFacts := [] }
+        -- Check each known pair even if the remaining date is unavailable.
+        let beforeDossier := fun day => f.completeDossierSubmittedDay.any (day < ·)
+        let prematureProof := f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 == some false &&
+          f.guaranteeProofSubmittedDayArt381_4.any fun day =>
+            beforeDossier day || f.authorizationIssuedDay.any (day < ·)
+        if f.authorizationIssuedDay.any beforeDossier || prematureProof then
+          { pending with
+            status := .invalidInput
+            validityStartDayArt381_4 := .notApplicable
+            unlimitedValidityPeriodHg50_2 := .notApplicable }
+        else
+          match deadline, f.authorizationIssuedDay with
+          | .notApplicable, _ =>
+              { pending with status := .outsideHolidayCalendar2025_2032, validityStartDayArt381_4 := .notApplicable }
+          | .determined due, some issued =>
+              let (startOut, startOk) : Art378DateStatus × Option Bool :=
+                match f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 with
+                | some true => (.determined issued, some true)
+                | some false =>
+                    match f.guaranteeProofSubmittedDayArt381_4, f.guaranteeInApprovedAmountAndFormArt381_4 with
+                    | some proofDay, some true => (.determined (firstOfNextMonth proofDay), some true)
+                    | _, some false => (.notApplicable, some false)
+                    | _, _ => (.pendingEvidence, none)
+                | none => (.pendingEvidence, none)
+              let overall := optAnd (some (decide (issued ≤ due))) (optAnd f.allMandatoryArt381_3ElementsIncluded startOk)
+              let st : Art381_382Status :=
+                match overall with
+                | some true => .compliantOrValid
+                | some false => .proceduralOrDeadlineBreach
+                | none => .needsEvidence
+              { pending with status := st, validityStartDayArt381_4 := startOut }
+          | _, _ => pending
+    | .exOfficioAmendmentArt381_5_6 =>
+        let st : Art381_382Status :=
+          match optAnd f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment
+              f.materialErrorCorrectedWithOriginalStartHg50_3 with
+          | some true => .compliantOrValid
+          | some false => .proceduralOrDeadlineBreach
+          | none => .needsEvidence
+        { status := st
+          issuanceDeadline60DaysArt381_1 := .notApplicable
           validityStartDayArt381_4 := .notApplicable
-          unlimitedValidityPeriodHg50_2 := .notApplicable }
-      else
-        match deadline, f.authorizationIssuedDay with
-        | .notApplicable, _ =>
-            { pending with status := .outsideHolidayCalendar2025_2032, validityStartDayArt381_4 := .notApplicable }
-        | .determined due, some issued =>
-            let (startOut, startOk) : Art378DateStatus × Option Bool :=
-              match f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 with
-              | some true => (.determined issued, some true)
-              | some false =>
-                  match f.guaranteeProofSubmittedDayArt381_4, f.guaranteeInApprovedAmountAndFormArt381_4 with
-                  | some proofDay, some true => (.determined (firstOfNextMonth proofDay), some true)
-                  | _, some false => (.notApplicable, some false)
-                  | _, _ => (.pendingEvidence, none)
-              | none => (.pendingEvidence, none)
-            let overall := optAnd (some (decide (issued ≤ due))) (optAnd f.allMandatoryArt381_3ElementsIncluded startOk)
-            let st : Art381_382Status :=
-              match overall with
-              | some true => .compliantOrValid
-              | some false => .proceduralOrDeadlineBreach
-              | none => .needsEvidence
-            { pending with status := st, validityStartDayArt381_4 := startOut }
-        | _, _ => pending
-  | .exOfficioAmendmentArt381_5_6 =>
-      let st : Art381_382Status :=
-        match optAnd f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment
-            f.materialErrorCorrectedWithOriginalStartHg50_3 with
-        | some true => .compliantOrValid
-        | some false => .proceduralOrDeadlineBreach
-        | none => .needsEvidence
-      { status := st
-        issuanceDeadline60DaysArt381_1 := .notApplicable
-        validityStartDayArt381_4 := .notApplicable
-        unlimitedValidityPeriodHg50_2 := .notApplicable
-        tacitApprovalAppliesArt381_2 := .no
-        refusalAppealForumArt382_2 := .notApplicable }
-  | .amendmentOnRequestArt381_5_7 =>
-      let st : Art381_382Status :=
-        match f.amendmentRequestCompliantWithHg50_4 with
-        | some true => .compliantOrValid
-        | some false => .proceduralOrDeadlineBreach
-        | none => .needsEvidence
-      { status := st
-        issuanceDeadline60DaysArt381_1 := .notApplicable
-        validityStartDayArt381_4 := .notApplicable
-        unlimitedValidityPeriodHg50_2 := .notApplicable
-        tacitApprovalAppliesArt381_2 := .no
-        refusalAppealForumArt382_2 := .notApplicable }
-  | .authorizationRefusalAndAppealArt382_1_2 =>
-      let st : Art381_382Status :=
-        match f.refusalCommunicatedInWritingWithReasons with
-        | some true => .compliantOrValid
-        | some false => .proceduralOrDeadlineBreach
-        | none => .needsEvidence
-      { status := st
-        issuanceDeadline60DaysArt381_1 := .notApplicable
-        validityStartDayArt381_4 := .notApplicable
-        unlimitedValidityPeriodHg50_2 := .notApplicable
-        tacitApprovalAppliesArt381_2 := .no
-        refusalAppealForumArt382_2 := .mfCentralAppealsStructureArt382_2 }
+          unlimitedValidityPeriodHg50_2 := .notApplicable
+          tacitApprovalAppliesArt381_2 := .no
+          refusalAppealForumArt382_2 := .notApplicable
+          missingFacts := [] }
+    | .amendmentOnRequestArt381_5_7 =>
+        let st : Art381_382Status :=
+          match f.amendmentRequestCompliantWithHg50_4 with
+          | some true => .compliantOrValid
+          | some false => .proceduralOrDeadlineBreach
+          | none => .needsEvidence
+        { status := st
+          issuanceDeadline60DaysArt381_1 := .notApplicable
+          validityStartDayArt381_4 := .notApplicable
+          unlimitedValidityPeriodHg50_2 := .notApplicable
+          tacitApprovalAppliesArt381_2 := .no
+          refusalAppealForumArt382_2 := .notApplicable
+          missingFacts := [] }
+    | .authorizationRefusalAndAppealArt382_1_2 =>
+        let st : Art381_382Status :=
+          match f.refusalCommunicatedInWritingWithReasons with
+          | some true => .compliantOrValid
+          | some false => .proceduralOrDeadlineBreach
+          | none => .needsEvidence
+        { status := st
+          issuanceDeadline60DaysArt381_1 := .notApplicable
+          validityStartDayArt381_4 := .notApplicable
+          unlimitedValidityPeriodHg50_2 := .notApplicable
+          tacitApprovalAppliesArt381_2 := .no
+          refusalAppealForumArt382_2 := .mfCentralAppealsStructureArt382_2
+          missingFacts := [] }
+  { res with missingFacts := if res.status == .needsEvidence then mf381 else [] }
 
 /-!
 ## 6. Registered Consignor Obligations, Change Notices & Monthly Reporting (`Art. 383(1)-(3)` + `HG pct. 8(17),(19), 50(4), 52`)
@@ -450,6 +512,7 @@ structure Art383ObligationResult where
   statutoryDeadline : Art378DateStatus
   submissionTimely : Art378BoolStatus
   breachExcludedFromArt385_1_aRevocation : Art378BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 383(1)-(3)` and `HG pct. 8(17),(19), 50(4), 52`:
@@ -462,7 +525,30 @@ deriving DecidableEq, Repr
       of the following month (CPF Art. 75 adjusted within 2025–2032); expressly NOT listed in `Art. 385(1)(a)`
       revocation grounds (`Art. 385(1)(a)` covers only `Art. 383(1)` and `(2)`). -/
 def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art383ObligationResult :=
-  match f.checkKind with
+  let mf383 : List FactKey :=
+    match f.checkKind with
+    | .preDispatchExciseGuaranteeArt383_1 =>
+        missingIfNone (.inputFact "f_warehousekeeper_own_import_to_own_warehouse_hg8_19" [])
+          f.warehousekeeperOwnImportToOwnWarehouseHg8_19 ++
+        missingIfNone (.inputFact "f_guarantee_posted_before_dispatch_art383_1" [])
+          f.guaranteePostedBeforeDispatchArt383_1
+    | .newImportLocationAdvanceNoticeHg50_4_a | .newProductTypeAdvanceNoticeHg50_4_c =>
+        missingIfNone (.inputFact "f_planned_release_for_free_circulation_date" [])
+          f.plannedReleaseForFreeCirculationDay ++
+        missingIfNone (.inputFact "f_amendment_request_submitted_date" []) f.amendmentRequestSubmittedDay
+    | .identificationChangeNoticeHg50_4_b =>
+        missingIfNone (.inputFact "f_trade_register_change_registered_date" []) f.tradeRegisterChangeRegisteredDay ++
+        missingIfNone (.inputFact "f_amendment_request_submitted_date" []) f.amendmentRequestSubmittedDay ++
+        missingIfNone (.inputFact "f_trade_register_certificate_attached_hg50_4_b" [])
+          f.tradeRegisterCertificateAttachedHg50_4_b ++
+        missingIfNone (.inputFact "f_holder_and_administrator_criminal_records_attached_hg50_4_b" [])
+          f.holderAndAdministratorCriminalRecordsAttachedHg50_4_b
+    | .monthlyDeliveryReportArt383_3 =>
+        missingIfNone (.inputFact "f_reporting_year" []) f.reportingYear ++
+        missingIfNone (.inputFact "f_reporting_month" []) f.reportingMonth ++
+        missingIfNone (.inputFact "f_report_submitted_date" []) f.reportSubmittedDay
+  let res : Art383ObligationResult :=
+    match f.checkKind with
   | .preDispatchExciseGuaranteeArt383_1 =>
       let st : Art383ObligationStatus :=
         match optOr f.warehousekeeperOwnImportToOwnWarehouseHg8_19 f.guaranteePostedBeforeDispatchArt383_1 with
@@ -472,14 +558,14 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
       { status := st
         statutoryDeadline := .notApplicable
         submissionTimely := .notApplicable
-        breachExcludedFromArt385_1_aRevocation := .no }
+        breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
   | .newImportLocationAdvanceNoticeHg50_4_a =>
       match f.plannedReleaseForFreeCirculationDay with
       | none =>
           { status := .needsEvidence
             statutoryDeadline := .pendingEvidence
             submissionTimely := .pendingEvidence
-            breachExcludedFromArt385_1_aRevocation := .no }
+            breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
       | some relDay =>
           let latest := relDay - 15
           match f.amendmentRequestSubmittedDay with
@@ -487,40 +573,40 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
               { status := .needsEvidence
                 statutoryDeadline := .determined latest
                 submissionTimely := .pendingEvidence
-                breachExcludedFromArt385_1_aRevocation := .no }
+                breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
           | some sub =>
               let ok := decide (sub + 15 ≤ relDay)
               { status := if ok then .compliant else .nonCompliant
                 statutoryDeadline := .determined latest
                 submissionTimely := if ok then .yes else .no
-                breachExcludedFromArt385_1_aRevocation := .no }
+                breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
   | .identificationChangeNoticeHg50_4_b =>
       match f.tradeRegisterChangeRegisteredDay with
       | none =>
           { status := .needsEvidence
             statutoryDeadline := .pendingEvidence
             submissionTimely := .pendingEvidence
-            breachExcludedFromArt385_1_aRevocation := .no }
+            breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
       | some regDay =>
           match unwrapVerdictDay (cpcFreeDaysDeadlineVerdict regDay 15) with
           | none =>
               { status := .outsideHolidayCalendar2025_2032
                 statutoryDeadline := .notApplicable
                 submissionTimely := .notApplicable
-                breachExcludedFromArt385_1_aRevocation := .no }
+                breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
           | some due =>
               match f.amendmentRequestSubmittedDay with
               | none =>
                   { status := .needsEvidence
                     statutoryDeadline := .determined due
                     submissionTimely := .pendingEvidence
-                    breachExcludedFromArt385_1_aRevocation := .no }
+                    breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
               | some sub =>
                   if sub < regDay then
                     { status := .invalidInput
                       statutoryDeadline := .determined due
                       submissionTimely := .notApplicable
-                      breachExcludedFromArt385_1_aRevocation := .no }
+                      breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
                   else
                     let timely := decide (sub ≤ due)
                     let enclosed := optAnd f.tradeRegisterCertificateAttachedHg50_4_b
@@ -533,14 +619,14 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
                     { status := st
                       statutoryDeadline := .determined due
                       submissionTimely := if timely then .yes else .no
-                      breachExcludedFromArt385_1_aRevocation := .no }
+                      breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
   | .newProductTypeAdvanceNoticeHg50_4_c =>
       match f.plannedReleaseForFreeCirculationDay with
       | none =>
           { status := .needsEvidence
             statutoryDeadline := .pendingEvidence
             submissionTimely := .pendingEvidence
-            breachExcludedFromArt385_1_aRevocation := .no }
+            breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
       | some relDay =>
           let latest := relDay - 30
           match f.amendmentRequestSubmittedDay with
@@ -548,13 +634,13 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
               { status := .needsEvidence
                 statutoryDeadline := .determined latest
                 submissionTimely := .pendingEvidence
-                breachExcludedFromArt385_1_aRevocation := .no }
+                breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
           | some sub =>
               let ok := decide (sub + 30 ≤ relDay)
               { status := if ok then .compliant else .nonCompliant
                 statutoryDeadline := .determined latest
                 submissionTimely := if ok then .yes else .no
-                breachExcludedFromArt385_1_aRevocation := .no }
+                breachExcludedFromArt385_1_aRevocation := .no, missingFacts := [] }
   | .monthlyDeliveryReportArt383_3 =>
       match f.reportingYear, f.reportingMonth with
       | some yr, some mo =>
@@ -562,7 +648,7 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
             { status := .invalidInput
               statutoryDeadline := .notApplicable
               submissionTimely := .notApplicable
-              breachExcludedFromArt385_1_aRevocation := .yes }
+              breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
           else
             let rawDue := dayOfFollowingMonth (yr : Int) mo 15
             match unwrapVerdictDay (evalNextWorkingDayVerdict rawDue) with
@@ -570,31 +656,33 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
                 { status := .outsideHolidayCalendar2025_2032
                   statutoryDeadline := .notApplicable
                   submissionTimely := .notApplicable
-                  breachExcludedFromArt385_1_aRevocation := .yes }
+                  breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
             | some due =>
                 match f.reportSubmittedDay with
                 | none =>
                     { status := .needsEvidence
                       statutoryDeadline := .determined due
                       submissionTimely := .pendingEvidence
-                      breachExcludedFromArt385_1_aRevocation := .yes }
+                      breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
                 | some sub =>
                     if sub < dayOfFollowingMonth (yr : Int) mo 1 then
                       { status := .invalidInput
                         statutoryDeadline := .determined due
                         submissionTimely := .notApplicable
-                        breachExcludedFromArt385_1_aRevocation := .yes }
+                        breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
                     else
                       let ok := decide (sub ≤ due)
                       { status := if ok then .compliant else .nonCompliant
                         statutoryDeadline := .determined due
                         submissionTimely := if ok then .yes else .no
-                        breachExcludedFromArt385_1_aRevocation := .yes }
+                        breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
       | _, _ =>
           { status := .needsEvidence
             statutoryDeadline := .pendingEvidence
             submissionTimely := .pendingEvidence
-            breachExcludedFromArt385_1_aRevocation := .yes }
+            breachExcludedFromArt385_1_aRevocation := .yes, missingFacts := [] }
+
+  { res with missingFacts := if res.status == .needsEvidence then mf383 else [] }
 
 /-!
 ## 7. Non-Transferability of Registered Consignor Authorization (`Art. 384`)
@@ -683,6 +771,7 @@ structure Art385RevocationResult where
   effectiveFromDayArt385_3 : Art378DateStatus
   appealForumArt385_4 : Art382AppealForum
   appealSuspendsEffectsArt385_5 : Art378BoolStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Without an established decision there are no effects for an appeal to suspend. -/
@@ -694,7 +783,8 @@ private def beforeDecision (status : Art385RevocationStatus) (measure : Art385Re
     communicationChannelValidArt385_3 := .notApplicable
     effectiveFromDayArt385_3 := .notApplicable
     appealForumArt385_4 := .notApplicable
-    appealSuspendsEffectsArt385_5 := .notApplicable }
+    appealSuspendsEffectsArt385_5 := .notApplicable
+    missingFacts := [] }
 
 /-- Art. 385(3)-(5). A permitted channel and its service date establish the effects of a decision.
     Door posting under CPF 47(9) denotes refusal or absence and counts on the posting date. -/
@@ -728,31 +818,48 @@ private def servedDecision (f : Art385RevocationFacts) (measure : Art385Revocati
               effectiveFromDayArt385_3 := .determined day
               appealForumArt385_4 := if f.administrativeAppealFiled == some true then
                 .mfCentralAppealsStructureArt382_2 else .notApplicable
-              appealSuspendsEffectsArt385_5 := .no }
+              appealSuspendsEffectsArt385_5 := .no
+              missingFacts := [] }
 
 /-- Art. 385(1) allows revocation. A ground alone does not establish a communicated decision.
     Evaluate (a)-(d) first so a request under (e) cannot mask unresolved independent grounds.
     The minimum lead time under (2) is measured backwards from the proposed surrender date. -/
 def evalArt385ConsignorRevocationAndAppeals (f : Art385RevocationFacts) : Art385RevocationResult :=
-  let arrears30Trig := f.anafArrearsOverdueDaysArt385_1_b.map (fun d => decide (d > 30))
-  let stdGround := optOr f.breachedArt383_1Or383_2Art385_1_a
-    (optOr arrears30Trig f.naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt385_1_cd)
-  match stdGround, f.voluntarySurrenderRequestedArt385_1_e with
-  | some true, _ => servedDecision f .revocationArt385_1_a_d .notApplicable none
-  | some false, some false => beforeDecision .noRevocationGround .noneEstablished .notApplicable
-  | some false, some true =>
-      let measure := Art385RevocationMeasure.voluntarySurrenderRevocationArt385_1_e_2
-      match f.intendedSurrenderEffectiveDay with
-      | none => beforeDecision .needsEvidence measure .pendingEvidence
-      | some target =>
-          let latest := target - 60
-          match f.surrenderNoticeSubmittedDay with
-          | none => beforeDecision .needsEvidence measure (.determined latest)
-          | some submitted =>
-              if submitted > latest then
-                beforeDecision .surrenderNoticeNonCompliantArt385_2 measure (.determined latest)
-              else servedDecision f measure (.determined latest) (some submitted)
-  | _, _ => beforeDecision .needsEvidence .noneEstablished .notApplicable
+  let res : Art385RevocationResult :=
+    let arrears30Trig := f.anafArrearsOverdueDaysArt385_1_b.map (fun d => decide (d > 30))
+    let stdGround := optOr f.breachedArt383_1Or383_2Art385_1_a
+      (optOr arrears30Trig f.naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt385_1_cd)
+    match stdGround, f.voluntarySurrenderRequestedArt385_1_e with
+    | some true, _ => servedDecision f .revocationArt385_1_a_d .notApplicable none
+    | some false, some false => beforeDecision .noRevocationGround .noneEstablished .notApplicable
+    | some false, some true =>
+        let measure := Art385RevocationMeasure.voluntarySurrenderRevocationArt385_1_e_2
+        match f.intendedSurrenderEffectiveDay with
+        | none => beforeDecision .needsEvidence measure .pendingEvidence
+        | some target =>
+            let latest := target - 60
+            match f.surrenderNoticeSubmittedDay with
+            | none => beforeDecision .needsEvidence measure (.determined latest)
+            | some submitted =>
+                if submitted > latest then
+                  beforeDecision .surrenderNoticeNonCompliantArt385_2 measure (.determined latest)
+                else servedDecision f measure (.determined latest) (some submitted)
+    | _, _ => beforeDecision .needsEvidence .noneEstablished .notApplicable
+  let mf385 : List FactKey :=
+    if res.status != .needsEvidence then []
+    else if res.applicableMeasure == .noneEstablished then
+      missingIfNone (.inputFact "f_breached_art383_1_or383_2_art385_1_a" []) f.breachedArt383_1Or383_2Art385_1_a ++
+      missingIfNone (.inputFact "f_anaf_arrears_overdue_days_art385_1_b" []) f.anafArrearsOverdueDaysArt385_1_b ++
+      missingIfNone (.inputFact "f_natural_or_legal_or_admin_art364_1_d_conviction_or_deferred_art385_1_cd" [])
+        f.naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt385_1_cd ++
+      missingIfNone (.inputFact "f_voluntary_surrender_requested_art385_1_e" []) f.voluntarySurrenderRequestedArt385_1_e
+    else if res.effectiveFromDayArt385_3 == .pendingEvidence then
+      missingIfNone (.inputFact "f_communication_channel" []) f.communicationChannel ++
+      missingIfNone (.inputFact "f_communication_or_door_posting_date" []) f.communicationOrDoorPostingDay
+    else
+      missingIfNone (.inputFact "f_intended_surrender_effective_date" []) f.intendedSurrenderEffectiveDay ++
+      missingIfNone (.inputFact "f_surrender_notice_submitted_date" []) f.surrenderNoticeSubmittedDay
+  { res with missingFacts := mf385 }
 
 /-!
 ## 9. Universal Kernel-Checked Statutory Invariants & Boundary Proofs
@@ -875,6 +982,35 @@ theorem art378_385_statutory_boundaries :
     rev31.status = .revocationEstablished ∧
     rev31.communicationChannelValidArt385_3 = .yes ∧
     rev31.effectiveFromDayArt385_3 = .determined (ymd 2026 7 1) := by
+  decide +kernel
+
+theorem art378_385_missing_facts_checks :
+    let repMissing := evalArt383ConsignorObligationsAndReporting {
+      checkKind := .monthlyDeliveryReportArt383_3
+      guaranteePostedBeforeDispatchArt383_1 := none
+      warehousekeeperOwnImportToOwnWarehouseHg8_19 := none
+      plannedReleaseForFreeCirculationDay := none
+      tradeRegisterChangeRegisteredDay := none
+      amendmentRequestSubmittedDay := none
+      tradeRegisterCertificateAttachedHg50_4_b := none
+      holderAndAdministratorCriminalRecordsAttachedHg50_4_b := none
+      reportingYear := some 2026
+      reportingMonth := some 2
+      reportSubmittedDay := none
+    }
+    let revMissing := evalArt385ConsignorRevocationAndAppeals {
+      breachedArt383_1Or383_2Art385_1_a := some true
+      anafArrearsOverdueDaysArt385_1_b := none
+      naturalOrLegalOrAdminArt364_1_dConvictionOrDeferredArt385_1_cd := none
+      voluntarySurrenderRequestedArt385_1_e := none
+      surrenderNoticeSubmittedDay := none
+      intendedSurrenderEffectiveDay := none
+      communicationChannel := some .anafSpvElectronicPlatformArt385_3
+      communicationOrDoorPostingDay := none
+      administrativeAppealFiled := none
+    }
+    repMissing.missingFacts = [.inputFact "f_report_submitted_date" []] ∧
+    revMissing.missingFacts = [.inputFact "f_communication_or_door_posting_date" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art378_385

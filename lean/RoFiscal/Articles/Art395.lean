@@ -5,6 +5,11 @@ import RoFiscal.Core.Verdict
 
 namespace RoFiscal.Articles.Art395
 
+open RoFiscal.Core (FactKey)
+
+private def missingIfNone {α : Type} (key : FactKey) (v : Option α) : List FactKey :=
+  if v.isNone then [key] else []
+
 /-!
 # Fiscal Code Article 395 — General Excise Exemptions (`Scutiri generale`)
 
@@ -133,6 +138,7 @@ structure ExemptionResult where
   decision : ExemptionStatus
   reason : ExemptionReason
   quotaAuthority : QuotaAuthority
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Helper classifying whether an armed-forces end-use qualifies under Art. 395(1)(c) or (c^1). -/
@@ -161,80 +167,101 @@ def checkArt395NatoEligibility
     (buyerRole : NatoBuyerRole)
     (endUse : ArmedForcesEndUse) : ExemptionResult :=
   if beneficiaryStateIsRomania = some true then
-    ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable⟩
+    ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable, []⟩
   else if isNatoPartyState = some false then
-    ⟨.notExempt, .notNatoPartyState, .notApplicable⟩
+    ⟨.notExempt, .notNatoPartyState, .notApplicable, []⟩
   else if buyerRole = .mapnSubordinatedEntityWithoutLegalPersonality then
-    ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable⟩
+    ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable, []⟩
   else if buyerRole = .otherBuyer then
-    ⟨.notExempt, .nonQualifyingNatoBuyer, .notApplicable⟩
+    ⟨.notExempt, .nonQualifyingNatoBuyer, .notApplicable, []⟩
   else if isQualifyingArmedForcesEndUse endUse = some false then
-    ⟨.notExempt, .nonQualifyingArmedForcesEndUse, .notApplicable⟩
+    ⟨.notExempt, .nonQualifyingArmedForcesEndUse, .notApplicable, []⟩
   else if beneficiaryStateIsRomania = some false ∧
           isNatoPartyState = some true ∧
           isQualifyingNatoBuyerRole buyerRole = some true ∧
           isQualifyingArmedForcesEndUse endUse = some true then
-    ⟨.exempt, .natoForcesQualifyingUse, .ministryOfNationalDefence⟩
+    ⟨.exempt, .natoForcesQualifyingUse, .ministryOfNationalDefence, []⟩
   else
-    ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfNationalDefence⟩
+    ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfNationalDefence, []⟩
 
 /-- Evaluates the claimed Art. 395(1) ground independently of product excisability. -/
 def checkExemptionClaim : ExemptionClaim → ExemptionResult
   | .diplomaticOrConsular =>
-      ⟨.exempt, .diplomaticOrConsularUse, .ministryOfForeignAffairs⟩
+      ⟨.exempt, .diplomaticOrConsularUse, .ministryOfForeignAffairs, []⟩
   | .internationalOrg recognized withinLimits =>
       if recognized = some false then
-        ⟨.notExempt, .orgNotRecognizedByRomania, .notApplicable⟩
+        ⟨.notExempt, .orgNotRecognizedByRomania, .notApplicable, []⟩
       else if withinLimits = some false then
-        ⟨.notExempt, .outsideConventionOrSeatLimits, .notApplicable⟩
+        ⟨.notExempt, .outsideConventionOrSeatLimits, .notApplicable, []⟩
       else if recognized = some true ∧ withinLimits = some true then
-        ⟨.exempt, .recognizedInternationalOrgUse, .ministryOfForeignAffairs⟩
+        ⟨.exempt, .recognizedInternationalOrgUse, .ministryOfForeignAffairs, []⟩
       else
-        ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfForeignAffairs⟩
+        ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfForeignAffairs, []⟩
   | .natoArmedForces isRo isNato role endUse =>
       checkArt395NatoEligibility isRo isNato role endUse
   | .euCsdpArmedForces isRo isEu inCsdp endUse =>
       if isRo = some true then
-        ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable⟩
+        ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable, []⟩
       else if isEu = some false then
-        ⟨.notExempt, .notEuMemberState, .notApplicable⟩
+        ⟨.notExempt, .notEuMemberState, .notApplicable, []⟩
       else if inCsdp = some false then
-        ⟨.notExempt, .notEuCsdpAction, .notApplicable⟩
+        ⟨.notExempt, .notEuCsdpAction, .notApplicable, []⟩
       else if isQualifyingArmedForcesEndUse endUse = some false then
-        ⟨.notExempt, .nonQualifyingArmedForcesEndUse, .notApplicable⟩
+        ⟨.notExempt, .nonQualifyingArmedForcesEndUse, .notApplicable, []⟩
       else if isRo = some false ∧ isEu = some true ∧ inCsdp = some true ∧
               isQualifyingArmedForcesEndUse endUse = some true then
-        ⟨.exempt, .euCsdpForcesQualifyingUse, .ministryOfNationalDefence⟩
+        ⟨.exempt, .euCsdpForcesQualifyingUse, .ministryOfNationalDefence, []⟩
       else
-        ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfNationalDefence⟩
+        ⟨.needsEvidence, .missingRequiredEvidence, .ministryOfNationalDefence, []⟩
   | .internationalAgreement forConsumption vatAuthorised =>
       if forConsumption = some false then
-        ⟨.notExempt, .notForAgreementConsumption, .notApplicable⟩
+        ⟨.notExempt, .notForAgreementConsumption, .notApplicable, []⟩
       else if vatAuthorised = some false then
-        ⟨.notExempt, .agreementNotVatAuthorised, .notApplicable⟩
+        ⟨.notExempt, .agreementNotVatAuthorised, .notApplicable, []⟩
       else if forConsumption = some true ∧ vatAuthorised = some true then
-        ⟨.exempt, .vatAuthorisedAgreementUse, .maeOrMapnByAgreementNature⟩
+        ⟨.exempt, .vatAuthorisedAgreementUse, .maeOrMapnByAgreementNature, []⟩
       else
-        ⟨.needsEvidence, .missingRequiredEvidence, .maeOrMapnByAgreementNature⟩
+        ⟨.needsEvidence, .missingRequiredEvidence, .maeOrMapnByAgreementNature, []⟩
   | .otherNonQualifying =>
-      ⟨.notExempt, .nonQualifyingGround, .notApplicable⟩
+      ⟨.notExempt, .nonQualifyingGround, .notApplicable, []⟩
   | .unknown =>
-      ⟨.needsEvidence, .missingRequiredEvidence, .notApplicable⟩
+      ⟨.needsEvidence, .missingRequiredEvidence, .notApplicable, []⟩
 
 /-- Public evaluator for Fiscal Code Art. 395(1)(a)-(d) and HG 1/2016 Title VIII pt. 74(2),(5)-(6).
     Assesses one claimed ground at a time; a negative result on one ground does not exclude a separate ground. -/
 def evalArt395Exemption (f : ExemptionFacts) : ExemptionResult :=
-  if f.isExcisableProduct = some false then
-    ⟨.notExempt, .notExcisableProduct, .notApplicable⟩
-  else
-    let claimRes := checkExemptionClaim f.claim
-    match claimRes.decision with
-    | .notExempt => claimRes
-    | .exempt =>
-        match f.isExcisableProduct with
-        | some true => claimRes
-        | _ => ⟨.needsEvidence, .missingRequiredEvidence, claimRes.quotaAuthority⟩
-    | .needsEvidence => claimRes
+  let res : ExemptionResult :=
+    if f.isExcisableProduct = some false then
+      ⟨.notExempt, .notExcisableProduct, .notApplicable, []⟩
+    else
+      let claimRes := checkExemptionClaim f.claim
+      match claimRes.decision with
+      | .notExempt => claimRes
+      | .exempt =>
+          match f.isExcisableProduct with
+          | some true => claimRes
+          | _ => ⟨.needsEvidence, .missingRequiredEvidence, claimRes.quotaAuthority, []⟩
+      | .needsEvidence => claimRes
+  { res with
+    missingFacts :=
+      if res.decision == .needsEvidence then
+        missingIfNone (.inputFact "f_is_excisable_product" []) f.isExcisableProduct ++
+        match f.claim with
+        | .internationalOrg recognized withinLimits =>
+            missingIfNone (.inputFact "f_claim_international_org_recognized_by_romania" []) recognized ++
+            missingIfNone (.inputFact "f_claim_international_org_within_convention_or_seat_limits" []) withinLimits
+        | .natoArmedForces isRo isNato _ _ =>
+            missingIfNone (.inputFact "f_claim_nato_armed_forces_beneficiary_state_is_romania" []) isRo ++
+            missingIfNone (.inputFact "f_claim_nato_armed_forces_is_nato_party_state" []) isNato
+        | .euCsdpArmedForces isRo isEu inCsdp _ =>
+            missingIfNone (.inputFact "f_claim_eu_csdp_armed_forces_beneficiary_state_is_romania" []) isRo ++
+            missingIfNone (.inputFact "f_claim_eu_csdp_armed_forces_is_eu_member_state" []) isEu ++
+            missingIfNone (.inputFact "f_claim_eu_csdp_armed_forces_participating_in_eu_csdp_action" []) inCsdp
+        | .internationalAgreement forCons vatAuth =>
+            missingIfNone (.inputFact "f_claim_international_agreement_for_consumption_under_agreement" []) forCons ++
+            missingIfNone (.inputFact "f_claim_international_agreement_agreement_authorised_for_vat_exemption" []) vatAuth
+        | _ => []
+      else [] }
 
 /-! ## 2. Art. 395(3)-(4) — Exemption Certificate for Intra-EU Duty-Suspension Movements -/
 
@@ -268,6 +295,7 @@ structure CertificateResult where
   requiredModel : CertificateModel
   missingMandatoryItemCount : Nat
   unverifiedMandatoryItemCount : Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Selects the required exemption certificate form under Art. 395(4) and HG 1/2016 pt. 74(1),(1^1),(9)-(10^1).
@@ -307,31 +335,53 @@ def countUnverifiedItems (f : CertificateFacts) : Nat :=
     Keeps Art. 395(3) content and prior host-authority endorsement distinct from Art. 395(4) required form
     selection (actual physical/graphic form verification remains external). -/
 def evalArt395ExemptionCertificate (f : CertificateFacts) : CertificateResult :=
-  if f.art395_1Exempt = some false ∨
-     f.isCrossBorderIntraEu = some false ∨
-     f.underExciseSuspension = some false then
-    ⟨.notRequiredUnderArt395_3, .notApplicable, 0, 0⟩
-  else if f.art395_1Exempt = none ∨
-          f.isCrossBorderIntraEu = none ∨
-          f.underExciseSuspension = none then
-    ⟨.needsEvidence, .modelNeedsEvidence, 0, 0⟩
-  else
-    let model := selectCertificateModel
-      f.isUsArmedForcesInRomania f.operationIsVatExempt f.usesVatExemptionCertificate
-    let confirmedMissing := countConfirmedMissingItems f
-    let unverified := countUnverifiedItems f
-    if f.certificateAccompaniesMovement = some false then
-      ⟨.missingCertificate, model, confirmedMissing, unverified⟩
-    else if confirmedMissing > 0 then
-      ⟨.incompleteMandatoryContent, model, confirmedMissing, unverified⟩
-    else if f.certifiedByHostAuthorityBeforeDispatch = some false then
-      ⟨.missingPriorHostCertification, model, confirmedMissing, unverified⟩
-    else if f.certificateAccompaniesMovement = some true ∧
-            unverified = 0 ∧
-            f.certifiedByHostAuthorityBeforeDispatch = some true then
-      ⟨.compliantArt395_3Content, model, 0, 0⟩
+  let res : CertificateResult :=
+    if f.art395_1Exempt = some false ∨
+       f.isCrossBorderIntraEu = some false ∨
+       f.underExciseSuspension = some false then
+      ⟨.notRequiredUnderArt395_3, .notApplicable, 0, 0, []⟩
+    else if f.art395_1Exempt = none ∨
+            f.isCrossBorderIntraEu = none ∨
+            f.underExciseSuspension = none then
+      ⟨.needsEvidence, .modelNeedsEvidence, 0, 0, []⟩
     else
-      ⟨.needsEvidence, model, confirmedMissing, unverified⟩
+      let model := selectCertificateModel
+        f.isUsArmedForcesInRomania f.operationIsVatExempt f.usesVatExemptionCertificate
+      let confirmedMissing := countConfirmedMissingItems f
+      let unverified := countUnverifiedItems f
+      if f.certificateAccompaniesMovement = some false then
+        ⟨.missingCertificate, model, confirmedMissing, unverified, []⟩
+      else if confirmedMissing > 0 then
+        ⟨.incompleteMandatoryContent, model, confirmedMissing, unverified, []⟩
+      else if f.certifiedByHostAuthorityBeforeDispatch = some false then
+        ⟨.missingPriorHostCertification, model, confirmedMissing, unverified, []⟩
+      else if f.certificateAccompaniesMovement = some true ∧
+              unverified = 0 ∧
+              f.certifiedByHostAuthorityBeforeDispatch = some true then
+        ⟨.compliantArt395_3Content, model, 0, 0, []⟩
+      else
+        ⟨.needsEvidence, model, confirmedMissing, unverified, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        let triggers :=
+          missingIfNone (.inputFact "f_art395_1_exempt" []) f.art395_1Exempt ++
+          missingIfNone (.inputFact "f_is_cross_border_intra_eu" []) f.isCrossBorderIntraEu ++
+          missingIfNone (.inputFact "f_under_excise_suspension" []) f.underExciseSuspension
+        if !triggers.isEmpty then triggers
+        else
+          missingIfNone (.inputFact "f_certificate_accompanies_movement" []) f.certificateAccompaniesMovement ++
+          missingIfNone (.inputFact "f_indicates_product_nature" []) f.indicatesProductNature ++
+          missingIfNone (.inputFact "f_indicates_product_quantity" []) f.indicatesProductQuantity ++
+          missingIfNone (.inputFact "f_indicates_product_value" []) f.indicatesProductValue ++
+          missingIfNone (.inputFact "f_indicates_exempt_consignee_identity" []) f.indicatesExemptConsigneeIdentity ++
+          missingIfNone (.inputFact "f_indicates_host_member_state_certifying" []) f.indicatesHostMemberStateCertifying ++
+          missingIfNone (.inputFact "f_certified_by_host_authority_before_dispatch" []) f.certifiedByHostAuthorityBeforeDispatch
+      else if res.status == .compliantArt395_3Content && res.requiredModel == .modelNeedsEvidence then
+        missingIfNone (.inputFact "f_is_us_armed_forces_in_romania" []) f.isUsArmedForcesInRomania ++
+        missingIfNone (.inputFact "f_operation_is_vat_exempt" []) f.operationIsVatExempt ++
+        missingIfNone (.inputFact "f_uses_vat_exemption_certificate" []) f.usesVatExemptionCertificate
+      else [] }
 
 /-! ## 3. Art. 395(2), (4) — Granting Procedure under HG 1/2016 Title VIII pts. 74-77 -/
 
@@ -448,6 +498,7 @@ structure GrantingProcedureResult where
   postResolutionOriginalDocDuty : PostResolutionDocDuty
   transportAndRecordRequirement : TransportDocRequirement
   externalDependency : ExternalNormDependency
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 def quotaAuthorityForGround : ProcedureGround → QuotaAuthority
@@ -467,88 +518,104 @@ def evalArt395GrantingProcedure (f : GrantingProcedureFacts) : GrantingProcedure
   let quota := quotaAuthorityForGround f.ground
   let model := selectCertificateModel
     f.isUsArmedForcesInRomania f.operationIsVatExempt f.usesVatExemptionCertificate
-  match f.channel with
-  | .fiscalWarehouseOrRegisteredConsignor =>
-      let (endorsing, copies, custody) :=
-        match f.beneficiaryLocatedInRomania with
-        | some true =>
-            (.romanianTerritorialCustomsAuthority, .twoCopiesRoCustomsPt74_77,
-             .roBeneficiaryTwoCopiesConsignorAndTransportBeneficiary)
-        | some false =>
-            (.hostMemberStateCompetentAuthority, .determinedByHostMemberState,
-             .otherHostMsRulesOneCopyAccompaniesIntraEuMovement)
-        | none =>
-            (.needsBeneficiaryLocationEvidence, .undeterminedNeedsBeneficiaryLocation,
-             .needsBeneficiaryLocationEvidence)
-      ⟨.directExemption,
-       quota,
-       endorsing,
-       model,
-       copies,
-       custody,
-       .perOperation,
-       .noneDirectExemption,
-       none,
-       .notApplicable,
-       .retainCertificateAndTransportRecords,
-       .certificateAndPrintedEadArt402AndReceiptReportArt404,
-       .maeMapnQuotaCustomsEndorsementAndExternalFormTemplates⟩
-  | .retailFuelStation =>
-      ⟨.refundToBeneficiary,
-       quota,
-       .noneRefundAtFiscalAuthority,
-       .notApplicable,
-       .zeroCopiesPumpRefund,
-       .noCertificatePumpRefundUsesCertifiedFiscalReceipts,
-       .notApplicable,
-       .beneficiaryByFollowingMonthEndCpf219,
-       some 45,
-       .fortyFiveDaysFromCompleteDocumentationSubmission,
-       .returnOriginalDocumentsToBeneficiaryPt75_8,
-       .certifiedFiscalReceiptsWithPlateAndNameMonthlyBreakdownAndAnnex27,
-       .maeMapnPerVehiclePersonMonthlyQuotaReconciliationAndAnnex27⟩
-  | .directImportFromThirdCountry =>
-      ⟨.directExemption,
-       quota,
-       .romanianTerritorialCustomsAuthority,
-       model,
-       .twoCopiesRoCustomsPt74_77,
-       .importTwoCopiesBeneficiaryAndRomanianEntryCustoms,
-       .perOperation,
-       .noneDirectExemption,
-       none,
-       .notApplicable,
-       .retainCertificateAndTransportRecords,
-       .certificateAndCustomsDocument,
-       .customsEndorsementAndExternalFormTemplates⟩
-  | .purchaseFromDutyPaidImporter =>
-      ⟨.directToBeneficiaryRefundToImporter,
-       quota,
-       .romanianTerritorialCustomsAuthority,
-       model,
-       .twoCopiesRoCustomsPt74_77,
-       .dutyPaidImporterTwoCopiesAccompanyingBeneficiaryAndImporter,
-       .perOperation,
-       .importerBy25thFollowingMonthCpf219,
-       none,
-       .cpfArt168AfterFiscalAuthorityAdmissionDecision,
-       .fiscalAuthorityDecisionAndProcessVerbalPt76_10,
-       .certificateAndExciseFreeInvoiceCustomsProofAndAnnex27ForImporter,
-       .customsEndorsementAnafRefundDecisionAndExternalTemplates⟩
-  | .electricityOrNaturalGasSupply =>
-      ⟨.directExemption,
-       quota,
-       .romanianTerritorialCustomsAuthority,
-       model,
-       .twoCopiesRoCustomsPt74_77,
-       .utilityTwoCopiesBeneficiaryAndSupplier,
-       .oneCalendarYearFromEndorsement,
-       .noneDirectExemption,
-       none,
-       .notApplicable,
-       .retainCertificateCopiesAndExciseFreeInvoicesPt77,
-       .certificateRetainedByUtilityAndExciseFreeInvoices,
-       .customsEndorsementAndExternalFormTemplates⟩
+  let res : GrantingProcedureResult :=
+    match f.channel with
+    | .fiscalWarehouseOrRegisteredConsignor =>
+        let (endorsing, copies, custody) :=
+          match f.beneficiaryLocatedInRomania with
+          | some true =>
+              (.romanianTerritorialCustomsAuthority, .twoCopiesRoCustomsPt74_77,
+               .roBeneficiaryTwoCopiesConsignorAndTransportBeneficiary)
+          | some false =>
+              (.hostMemberStateCompetentAuthority, .determinedByHostMemberState,
+               .otherHostMsRulesOneCopyAccompaniesIntraEuMovement)
+          | none =>
+              (.needsBeneficiaryLocationEvidence, .undeterminedNeedsBeneficiaryLocation,
+               .needsBeneficiaryLocationEvidence)
+        ⟨.directExemption,
+         quota,
+         endorsing,
+         model,
+         copies,
+         custody,
+         .perOperation,
+         .noneDirectExemption,
+         none,
+         .notApplicable,
+         .retainCertificateAndTransportRecords,
+         .certificateAndPrintedEadArt402AndReceiptReportArt404,
+         .maeMapnQuotaCustomsEndorsementAndExternalFormTemplates,
+         []⟩
+    | .retailFuelStation =>
+        ⟨.refundToBeneficiary,
+         quota,
+         .noneRefundAtFiscalAuthority,
+         .notApplicable,
+         .zeroCopiesPumpRefund,
+         .noCertificatePumpRefundUsesCertifiedFiscalReceipts,
+         .notApplicable,
+         .beneficiaryByFollowingMonthEndCpf219,
+         some 45,
+         .fortyFiveDaysFromCompleteDocumentationSubmission,
+         .returnOriginalDocumentsToBeneficiaryPt75_8,
+         .certifiedFiscalReceiptsWithPlateAndNameMonthlyBreakdownAndAnnex27,
+         .maeMapnPerVehiclePersonMonthlyQuotaReconciliationAndAnnex27,
+         []⟩
+    | .directImportFromThirdCountry =>
+        ⟨.directExemption,
+         quota,
+         .romanianTerritorialCustomsAuthority,
+         model,
+         .twoCopiesRoCustomsPt74_77,
+         .importTwoCopiesBeneficiaryAndRomanianEntryCustoms,
+         .perOperation,
+         .noneDirectExemption,
+         none,
+         .notApplicable,
+         .retainCertificateAndTransportRecords,
+         .certificateAndCustomsDocument,
+         .customsEndorsementAndExternalFormTemplates,
+         []⟩
+    | .purchaseFromDutyPaidImporter =>
+        ⟨.directToBeneficiaryRefundToImporter,
+         quota,
+         .romanianTerritorialCustomsAuthority,
+         model,
+         .twoCopiesRoCustomsPt74_77,
+         .dutyPaidImporterTwoCopiesAccompanyingBeneficiaryAndImporter,
+         .perOperation,
+         .importerBy25thFollowingMonthCpf219,
+         none,
+         .cpfArt168AfterFiscalAuthorityAdmissionDecision,
+         .fiscalAuthorityDecisionAndProcessVerbalPt76_10,
+         .certificateAndExciseFreeInvoiceCustomsProofAndAnnex27ForImporter,
+         .customsEndorsementAnafRefundDecisionAndExternalTemplates,
+         []⟩
+    | .electricityOrNaturalGasSupply =>
+        ⟨.directExemption,
+         quota,
+         .romanianTerritorialCustomsAuthority,
+         model,
+         .twoCopiesRoCustomsPt74_77,
+         .utilityTwoCopiesBeneficiaryAndSupplier,
+         .oneCalendarYearFromEndorsement,
+         .noneDirectExemption,
+         none,
+         .notApplicable,
+         .retainCertificateCopiesAndExciseFreeInvoicesPt77,
+         .certificateRetainedByUtilityAndExciseFreeInvoices,
+         .customsEndorsementAndExternalFormTemplates,
+         []⟩
+  { res with
+    missingFacts :=
+      (if res.endorsingAuthority == .needsBeneficiaryLocationEvidence then
+        missingIfNone (.inputFact "f_beneficiary_located_in_romania" []) f.beneficiaryLocatedInRomania
+      else []) ++
+      (if res.certificateModel == .modelNeedsEvidence then
+        missingIfNone (.inputFact "f_is_us_armed_forces_in_romania" []) f.isUsArmedForcesInRomania ++
+        missingIfNone (.inputFact "f_operation_is_vat_exempt" []) f.operationIsVatExempt ++
+        missingIfNone (.inputFact "f_uses_vat_exemption_certificate" []) f.usesVatExemptionCertificate
+      else []) }
 
 /-! ## 4. Art. 395(5)-(6) — NATO Armed Forces Movements & Art. 402-407 Procedures -/
 
@@ -607,6 +674,7 @@ deriving DecidableEq, Repr
 structure NatoMovementProcedureResult where
   art402To407Status : Art402To407Status
   art402To407Apply : Art402To407Applicability
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 395(5)-(6).
@@ -616,55 +684,77 @@ deriving DecidableEq, Repr
     out-of-scope movements from undetermined/review-needed cases. -/
 def evalArt395NatoMovementProcedures (f : NatoMovementFacts) : NatoMovementProcedureResult :=
   let natoCheck := checkArt395NatoEligibility f.beneficiaryStateIsRomania f.isNatoPartyState f.buyerRole f.endUse
-  if f.isExcisableProduct = some false ∨
-     f.underExciseSuspension = some false ∨
-     natoCheck.decision = .notExempt ∨
-     f.geography = .nonIntraEuThirdCountryEndpoint then
-    ⟨.outsideArt395_5_6Scope, .notApplicableOutsideScope⟩
-  else if f.isExcisableProduct = none ∨
-          f.underExciseSuspension = none ∨
-          natoCheck.decision = .needsEvidence ∨
-          f.geography = .unknown then
-    ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-  else
-    match f.geography with
-    | .exclusivelyOnRomanianTerritoryNoForeignTransit =>
-        ⟨.applicableByArt395_6DomesticException, .applicable⟩
-    | .romanianEndpointsWithForeignTransit =>
-        ⟨.domesticEndpointsWithTransitNeedsOrdinaryReview, .undeterminedNeedsEvidenceOrReview⟩
-    | .betweenRomaniaAndOtherEuMsEndpoints =>
-        match f.agreementWithOtherMsStatus with
-        | .disputedCoverage =>
-            ⟨.disputedAgreementCoverageNeedsReview, .undeterminedNeedsEvidenceOrReview⟩
-        | .coveredByAgreement =>
-            match f.agreementPartnerMatchesOtherEndpointMs with
-            | some true =>
-                ⟨.applicableByArt395_6BilateralAgreement, .applicable⟩
-            | some false =>
-                -- Agreement is with a different Member State than the endpoint (e.g. FR agreement on DE->RO):
-                -- Art. 395(6) does not trigger; evaluate Art. 395(5) directly.
-                match f.governedDirectlyByNatoTreaty with
-                | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded⟩
-                | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview⟩
-                | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-            | none =>
-                ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-        | .noAgreementCoversMovement =>
-            match f.governedDirectlyByNatoTreaty with
-            | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded⟩
-            | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview⟩
-            | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-        | .unknown =>
-            -- Do not short-circuit to ordinary review while Art. 395(6) agreement coverage is unknown,
-            -- because confirming a matching bilateral agreement changes the statutory ground to Art. 395(6).
-            ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-    | .betweenTwoOtherEuMsEndpoints =>
-        match f.governedDirectlyByNatoTreaty with
-        | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded⟩
-        | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview⟩
-        | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
-    | .nonIntraEuThirdCountryEndpoint => ⟨.outsideArt395_5_6Scope, .notApplicableOutsideScope⟩
-    | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩
+  let res : NatoMovementProcedureResult :=
+    if f.isExcisableProduct = some false ∨
+       f.underExciseSuspension = some false ∨
+       natoCheck.decision = .notExempt ∨
+       f.geography = .nonIntraEuThirdCountryEndpoint then
+      ⟨.outsideArt395_5_6Scope, .notApplicableOutsideScope, []⟩
+    else if f.isExcisableProduct = none ∨
+            f.underExciseSuspension = none ∨
+            natoCheck.decision = .needsEvidence ∨
+            f.geography = .unknown then
+      ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+    else
+      match f.geography with
+      | .exclusivelyOnRomanianTerritoryNoForeignTransit =>
+          ⟨.applicableByArt395_6DomesticException, .applicable, []⟩
+      | .romanianEndpointsWithForeignTransit =>
+          ⟨.domesticEndpointsWithTransitNeedsOrdinaryReview, .undeterminedNeedsEvidenceOrReview, []⟩
+      | .betweenRomaniaAndOtherEuMsEndpoints =>
+          match f.agreementWithOtherMsStatus with
+          | .disputedCoverage =>
+              ⟨.disputedAgreementCoverageNeedsReview, .undeterminedNeedsEvidenceOrReview, []⟩
+          | .coveredByAgreement =>
+              match f.agreementPartnerMatchesOtherEndpointMs with
+              | some true =>
+                  ⟨.applicableByArt395_6BilateralAgreement, .applicable, []⟩
+              | some false =>
+                  -- Agreement is with a different Member State than the endpoint (e.g. FR agreement on DE->RO):
+                  -- Art. 395(6) does not trigger; evaluate Art. 395(5) directly.
+                  match f.governedDirectlyByNatoTreaty with
+                  | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded, []⟩
+                  | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview, []⟩
+                  | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+              | none =>
+                  ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+          | .noAgreementCoversMovement =>
+              match f.governedDirectlyByNatoTreaty with
+              | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded, []⟩
+              | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview, []⟩
+              | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+          | .unknown =>
+              -- Do not short-circuit to ordinary review while Art. 395(6) agreement coverage is unknown,
+              -- because confirming a matching bilateral agreement changes the statutory ground to Art. 395(6).
+              ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+      | .betweenTwoOtherEuMsEndpoints =>
+          match f.governedDirectlyByNatoTreaty with
+          | some true => ⟨.excludedByArt395_5NatoTreaty, .excluded, []⟩
+          | some false => ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview, []⟩
+          | none => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+      | .nonIntraEuThirdCountryEndpoint => ⟨.outsideArt395_5_6Scope, .notApplicableOutsideScope, []⟩
+      | .unknown => ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩
+  { res with
+    missingFacts :=
+      if res.art402To407Status == .needsEvidence then
+        let prereqs :=
+          missingIfNone (.inputFact "f_is_excisable_product" []) f.isExcisableProduct ++
+          missingIfNone (.inputFact "f_under_excise_suspension" []) f.underExciseSuspension ++
+          missingIfNone (.inputFact "f_beneficiary_state_is_romania" []) f.beneficiaryStateIsRomania ++
+          missingIfNone (.inputFact "f_is_nato_party_state" []) f.isNatoPartyState
+        if !prereqs.isEmpty then prereqs
+        else
+          match f.geography with
+          | .betweenTwoOtherEuMsEndpoints =>
+              missingIfNone (.inputFact "f_governed_directly_by_nato_treaty" []) f.governedDirectlyByNatoTreaty
+          | .betweenRomaniaAndOtherEuMsEndpoints =>
+              if f.agreementWithOtherMsStatus == .coveredByAgreement &&
+                  f.agreementPartnerMatchesOtherEndpointMs.isNone then
+                [.inputFact "f_agreement_partner_matches_other_endpoint_ms" []]
+              else
+                missingIfNone (.inputFact "f_governed_directly_by_nato_treaty" []) f.governedDirectlyByNatoTreaty
+          | _ => []
+      else [] }
 
 /-! ## 5. Art. 395(7)-(8) — Definitive Imports from Third Countries & Art. 337 Third Territories -/
 
@@ -738,6 +828,7 @@ structure ThirdCountryImportResult where
   status : ThirdCountryImportStatus
   applicableDirective : ExternalImportDirective
   ministerialOrderArt395_8Required : MinisterialOrderRequirement
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Public evaluator for Fiscal Code Art. 395(7)-(8) read with Arts. 336-337, Directive 2007/74/EC Art. 2,
@@ -747,74 +838,87 @@ deriving DecidableEq, Repr
     transit (e.g. EU goods via Serbia by road where normal MS taxation without refund is not proved) to
     external Directive 2007/74/EC Art. 2 and Art. 395(8) order review, and preserves uncertainty explicitly. -/
 def evalArt395ThirdCountryImport (f : ThirdCountryImportFacts) : ThirdCountryImportResult :=
-  if f.isDefinitiveImport = some false then
-    ⟨.notExemptNotDefinitiveImport, .notApplicable, .notRequired⟩
-  else if f.isNonCommercial = some false then
-    ⟨.notExemptCommercialCharacter, .notApplicable, .notRequired⟩
-  else if f.pathway = .otherImportCategory then
-    ⟨.notExemptOutsidePathways, .notApplicable, .notRequired⟩
-  else
-    match f.originTerritory with
-    | .ordinaryEuMemberStateTerritory | .deemedEuMemberStateRouteArt337_3 =>
-        match f.pathway with
-        | .smallNonCommercialConsignment =>
-            -- Parcels remain strictly separate from Directive 2007/74/EC Art. 2 traveller transit.
-            ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired⟩
-        | .travellerPersonalLuggage =>
-            match f.travellerTransitRoute with
-            | some .noThirdCountryTransitOrOverflightOnly
-            | some .transitWithEuTaxNoRefundProved =>
-                ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired⟩
-            | some .thirdCountryTransitTaxNotProvedOrUnverified =>
-                if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
-                  ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required⟩
-                else
-                  ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-            | some .thirdTerritoryArt337TransitUnverified =>
-                if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
-                  -- Directive 2007/74/EC Arts. 2-3 & OMFP 105/2016 Art. 3(6)-(7) distinguish transit through
-                  -- a third country from starting in an Art. 337 territory; refer without declaring primary gates met.
-                  ⟨.requiresExternalTerritorialAndOrderReview,
-                   .councilDirective2007_74_EC_Art2To3TerritoryTransitReview,
-                   .undeterminedNeedsEvidence⟩
-                else
-                  ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-            | none | some .unknown =>
-                ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-        | .otherImportCategory =>
-            ⟨.notExemptOutsidePathways, .notApplicable, .notRequired⟩
-        | .unknown =>
-            ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-    | .thirdCountryOutsideEu =>
-        if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
+  let res : ThirdCountryImportResult :=
+    if f.isDefinitiveImport = some false then
+      ⟨.notExemptNotDefinitiveImport, .notApplicable, .notRequired, []⟩
+    else if f.isNonCommercial = some false then
+      ⟨.notExemptCommercialCharacter, .notApplicable, .notRequired, []⟩
+    else if f.pathway = .otherImportCategory then
+      ⟨.notExemptOutsidePathways, .notApplicable, .notRequired, []⟩
+    else
+      match f.originTerritory with
+      | .ordinaryEuMemberStateTerritory | .deemedEuMemberStateRouteArt337_3 =>
           match f.pathway with
-          | .travellerPersonalLuggage =>
-              ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC, .required⟩
           | .smallNonCommercialConsignment =>
-              ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2006_79_EC, .required⟩
-          | _ =>
-              ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-        else
-          ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-    | .thirdTerritoryArt337_1_or_2 =>
-        if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
-          match f.pathway with
+              -- Parcels remain strictly separate from Directive 2007/74/EC Art. 2 traveller transit.
+              ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired, []⟩
           | .travellerPersonalLuggage =>
-              ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required⟩
-          | .smallNonCommercialConsignment =>
-              ⟨.requiresExternalDirectiveAndOrderCheck, .thirdTerritorySmallConsignmentExternalReview, .required⟩
-          | _ =>
-              ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
+              match f.travellerTransitRoute with
+              | some .noThirdCountryTransitOrOverflightOnly
+              | some .transitWithEuTaxNoRefundProved =>
+                  ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired, []⟩
+              | some .thirdCountryTransitTaxNotProvedOrUnverified =>
+                  if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
+                    ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required, []⟩
+                  else
+                    ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+              | some .thirdTerritoryArt337TransitUnverified =>
+                  if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
+                    -- Directive 2007/74/EC Arts. 2-3 & OMFP 105/2016 Art. 3(6)-(7) distinguish transit through
+                    -- a third country from starting in an Art. 337 territory; refer without declaring primary gates met.
+                    ⟨.requiresExternalTerritorialAndOrderReview,
+                     .councilDirective2007_74_EC_Art2To3TerritoryTransitReview,
+                     .undeterminedNeedsEvidence, []⟩
+                  else
+                    ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+              | none | some .unknown =>
+                  ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+          | .otherImportCategory =>
+              ⟨.notExemptOutsidePathways, .notApplicable, .notRequired, []⟩
+          | .unknown =>
+              ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+      | .thirdCountryOutsideEu =>
+          if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
+            match f.pathway with
+            | .travellerPersonalLuggage =>
+                ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC, .required, []⟩
+            | .smallNonCommercialConsignment =>
+                ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2006_79_EC, .required, []⟩
+            | _ =>
+                ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+          else
+            ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+      | .thirdTerritoryArt337_1_or_2 =>
+          if f.isDefinitiveImport = some true ∧ f.isNonCommercial = some true then
+            match f.pathway with
+            | .travellerPersonalLuggage =>
+                ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required, []⟩
+            | .smallNonCommercialConsignment =>
+                ⟨.requiresExternalDirectiveAndOrderCheck, .thirdTerritorySmallConsignmentExternalReview, .required, []⟩
+            | _ =>
+                ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+          else
+            ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+      | .unknown =>
+          ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+  { res with
+    missingFacts :=
+      if res.status == .needsEvidence then
+        if f.pathway == .travellerPersonalLuggage &&
+           (f.originTerritory == .ordinaryEuMemberStateTerritory ||
+            f.originTerritory == .deemedEuMemberStateRouteArt337_3) &&
+           f.travellerTransitRoute.isNone then
+          [.inputFact "f_traveller_transit_route" []]
         else
-          ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
-    | .unknown =>
-        ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩
+          missingIfNone (.inputFact "f_is_definitive_import" []) f.isDefinitiveImport ++
+          missingIfNone (.inputFact "f_is_non_commercial" []) f.isNonCommercial
+      else [] }
 
 /-! ## Kernel-Verified Invariants & Statutory Theorems -/
 
 /-- Non-excisable products are never exempt under Art. 395(1). -/
 theorem non_excisable_never_exempt (c : ExemptionClaim) :
-    evalArt395Exemption ⟨some false, c⟩ = ⟨.notExempt, .notExcisableProduct, .notApplicable⟩ := by
+    evalArt395Exemption ⟨some false, c⟩ = ⟨.notExempt, .notExcisableProduct, .notApplicable, []⟩ := by
   rfl
 
 /-- Romanian armed forces are excluded from Art. 395(1)(c) ("altul decât România"). -/
@@ -822,7 +926,7 @@ theorem romanian_forces_excluded_art395_1_c
     (exc : Option Bool) (isNato : Option Bool) (role : NatoBuyerRole) (endUse : ArmedForcesEndUse)
     (hexc : exc ≠ some false) :
     evalArt395Exemption ⟨exc, .natoArmedForces (some true) isNato role endUse⟩ =
-      ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable⟩ := by
+      ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable, []⟩ := by
   cases exc with
   | none => rfl
   | some b => cases b with | false => exact absurd rfl hexc | true => rfl
@@ -832,7 +936,7 @@ theorem mapn_subordinate_without_legal_personality_excluded
     (endUse : ArmedForcesEndUse) :
     evalArt395Exemption
       ⟨some true, .natoArmedForces (some false) (some true) .mapnSubordinatedEntityWithoutLegalPersonality endUse⟩ =
-      ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable⟩ := by
+      ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable, []⟩ := by
   rfl
 
 /-- Romanian armed forces are excluded from Art. 395(1)(c^1) ("altul decât România"). -/
@@ -840,7 +944,7 @@ theorem romanian_forces_excluded_art395_1_c1
     (exc : Option Bool) (isEu : Option Bool) (inCsdp : Option Bool) (endUse : ArmedForcesEndUse)
     (hexc : exc ≠ some false) :
     evalArt395Exemption ⟨exc, .euCsdpArmedForces (some true) isEu inCsdp endUse⟩ =
-      ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable⟩ := by
+      ⟨.notExempt, .romanianArmedForcesExcluded, .notApplicable, []⟩ := by
   cases exc with
   | none => rfl
   | some b => cases b with | false => exact absurd rfl hexc | true => rfl
@@ -962,7 +1066,7 @@ theorem nato_domestic_no_transit_applies_art402_407
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, role, endUse,
        .exclusivelyOnRomanianTerritoryNoForeignTransit, natoTreaty, agr, matchEnd⟩ =
-      ⟨.applicableByArt395_6DomesticException, .applicable⟩ := by
+      ⟨.applicableByArt395_6DomesticException, .applicable, []⟩ := by
   cases role <;> cases endUse <;>
   simp_all [evalArt395NatoMovementProcedures, checkArt395NatoEligibility,
             isQualifyingNatoBuyerRole, isQualifyingArmedForcesEndUse]
@@ -977,7 +1081,7 @@ theorem nato_domestic_endpoints_with_foreign_transit_not_exclusively_national
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, role, endUse,
        .romanianEndpointsWithForeignTransit, natoTreaty, agr, matchEnd⟩ =
-      ⟨.domesticEndpointsWithTransitNeedsOrdinaryReview, .undeterminedNeedsEvidenceOrReview⟩ := by
+      ⟨.domesticEndpointsWithTransitNeedsOrdinaryReview, .undeterminedNeedsEvidenceOrReview, []⟩ := by
   cases role <;> cases endUse <;>
   simp_all [evalArt395NatoMovementProcedures, checkArt395NatoEligibility,
             isQualifyingNatoBuyerRole, isQualifyingArmedForcesEndUse]
@@ -991,11 +1095,11 @@ theorem nato_endpoint_agreement_matching
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, role, endUse,
        .betweenRomaniaAndOtherEuMsEndpoints, some true, .coveredByAgreement, some false⟩ =
-      ⟨.excludedByArt395_5NatoTreaty, .excluded⟩ ∧
+      ⟨.excludedByArt395_5NatoTreaty, .excluded, []⟩ ∧
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, role, endUse,
        .betweenRomaniaAndOtherEuMsEndpoints, some true, .coveredByAgreement, some true⟩ =
-      ⟨.applicableByArt395_6BilateralAgreement, .applicable⟩ := by
+      ⟨.applicableByArt395_6BilateralAgreement, .applicable, []⟩ := by
   cases role <;> cases endUse <;>
   simp_all [evalArt395NatoMovementProcedures, checkArt395NatoEligibility,
             isQualifyingNatoBuyerRole, isQualifyingArmedForcesEndUse]
@@ -1005,7 +1109,7 @@ theorem nato_endpoint_agreement_matching
 theorem heligoland_third_territory_traveller_routes_to_external_review :
     evalArt395ThirdCountryImport
       ⟨some true, .thirdTerritoryArt337_1_or_2, some true, .travellerPersonalLuggage, none⟩ =
-      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required⟩ := by
+      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required, []⟩ := by
   rfl
 
 /-- Counterexample regression (Directive 2007/74/EC Art. 2 & OMFP 105/2016 Art. 3(6)-(7)):
@@ -1016,24 +1120,24 @@ theorem eu_goods_via_third_country_transit_referred_not_denied :
     evalArt395ThirdCountryImport
       ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage,
        some .thirdCountryTransitTaxNotProvedOrUnverified⟩ =
-      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required⟩ ∧
+      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required, []⟩ ∧
     evalArt395ThirdCountryImport
       ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage,
        some .thirdTerritoryArt337TransitUnverified⟩ =
       ⟨.requiresExternalTerritorialAndOrderReview,
        .councilDirective2007_74_EC_Art2To3TerritoryTransitReview,
-       .undeterminedNeedsEvidence⟩ ∧
+       .undeterminedNeedsEvidence, []⟩ ∧
     evalArt395ThirdCountryImport
       ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage,
        some .noThirdCountryTransitOrOverflightOnly⟩ =
-      ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired⟩ := by
+      ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired, []⟩ := by
   decide +kernel
 
 /-- Uncertainty preservation: when Art. 395(7) origin is unknown, neither directive inapplicability nor
     "Not applicable" is asserted — explicit undetermined status is returned. -/
 theorem unknown_origin_preserves_uncertainty :
     evalArt395ThirdCountryImport ⟨some true, .unknown, some true, .travellerPersonalLuggage, none⟩ =
-      ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence⟩ := by
+      ⟨.needsEvidence, .unresolvedNeedsEvidence, .undeterminedNeedsEvidence, []⟩ := by
   rfl
 
 /-- Art. 395(7)-(8) honesty invariant: ministerialOrderArt395_8Required = .required iff
@@ -1071,20 +1175,20 @@ theorem third_country_import_external_order_iff (f : ThirdCountryImportFacts) :
 theorem art395_examples :
     -- 1. Art. 395(1)(a) diplomatic use -> exempt
     evalArt395Exemption ⟨some true, .diplomaticOrConsular⟩ =
-      ⟨.exempt, .diplomaticOrConsularUse, .ministryOfForeignAffairs⟩ ∧
+      ⟨.exempt, .diplomaticOrConsularUse, .ministryOfForeignAffairs, []⟩ ∧
     -- 2. HG 1/2016 pt. 74(2) MApN subordinate WITHOUT legal personality -> excluded
     evalArt395Exemption
       ⟨some true, .natoArmedForces (some false) (some true) .mapnSubordinatedEntityWithoutLegalPersonality .messOrCanteenSupply⟩ =
-      ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable⟩ ∧
+      ⟨.notExempt, .mapnSubordinateLacksLegalPersonality, .notApplicable, []⟩ ∧
     -- 3. HG 1/2016 pt. 74(2) MApN subordinate WITH legal personality for allied NATO -> exempt
     evalArt395Exemption
       ⟨some true, .natoArmedForces (some false) (some true) .mapnOrSubordinatedEntityWithLegalPersonalityForNato .messOrCanteenSupply⟩ =
-      ⟨.exempt, .natoForcesQualifyingUse, .ministryOfNationalDefence⟩ ∧
+      ⟨.exempt, .natoForcesQualifyingUse, .ministryOfNationalDefence, []⟩ ∧
     -- 4. HG 1/2016 pt. 74(10) non-VAT-exempt operation cannot select Annex II -> EU Reg. 2022/1637
     evalArt395ExemptionCertificate
       ⟨some true, some true, some true, some false, some false, some true, some true,
        some true, some true, some true, some true, some true, some true⟩ =
-      ⟨.compliantArt395_3Content, .euReg2022_1637Annex, 0, 0⟩ ∧
+      ⟨.compliantArt395_3Content, .euReg2022_1637Annex, 0, 0, []⟩ ∧
     -- 5. HG 1/2016 pt. 75(7)-(8) retail fuel station -> 45 days from complete docs + return originals
     (evalArt395GrantingProcedure ⟨.diplomaticOrConsular, .retailFuelStation, some true, some false, some true, some true⟩).postResolutionOriginalDocDuty =
       .returnOriginalDocumentsToBeneficiaryPt75_8 ∧
@@ -1095,41 +1199,58 @@ theorem art395_examples :
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, .armedForcesItself, .messOrCanteenSupply,
        .betweenRomaniaAndOtherEuMsEndpoints, some false, .unknown, none⟩ =
-      ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview⟩ ∧
+      ⟨.needsEvidence, .undeterminedNeedsEvidenceOrReview, []⟩ ∧
     -- 8. Art. 395(5)-(6) disputed agreement coverage -> referred + undetermined (not "Not applicable")
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, .armedForcesItself, .messOrCanteenSupply,
        .betweenRomaniaAndOtherEuMsEndpoints, some true, .disputedCoverage, some true⟩ =
-      ⟨.disputedAgreementCoverageNeedsReview, .undeterminedNeedsEvidenceOrReview⟩ ∧
+      ⟨.disputedAgreementCoverageNeedsReview, .undeterminedNeedsEvidenceOrReview, []⟩ ∧
     -- 9. Art. 395(5)-(6) DE->RO (incl. via Switzerland) with no agreement & no direct treaty -> ordinary-scope review
     evalArt395NatoMovementProcedures
       ⟨some true, some true, some false, some true, .armedForcesItself, .messOrCanteenSupply,
        .betweenRomaniaAndOtherEuMsEndpoints, some false, .noAgreementCoversMovement, none⟩ =
-      ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview⟩ ∧
+      ⟨.noArt395_5ExclusionCheckOrdinaryScope, .undeterminedNeedsEvidenceOrReview, []⟩ ∧
     -- 10. Art. 395(7) Heligoland (Art. 337(2)(a) third territory) traveller -> external review
     evalArt395ThirdCountryImport ⟨some true, .thirdTerritoryArt337_1_or_2, some true, .travellerPersonalLuggage, none⟩ =
-      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required⟩ ∧
+      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_ThirdTerritory, .required, []⟩ ∧
     -- 11. Art. 395(7) French goods via Serbia by road (Directive 2007/74 Art. 2 / OMFP 105 Art. 3(6)-(7)) -> referred
     evalArt395ThirdCountryImport
       ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage,
        some .thirdCountryTransitTaxNotProvedOrUnverified⟩ =
-      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required⟩ ∧
+      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2007_74_EC_Art2TransitReview, .required, []⟩ ∧
     -- 12. Art. 395(7) Mere transit through Art. 337 territory -> external territorial review without declaring primary gates met
     evalArt395ThirdCountryImport
       ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage,
        some .thirdTerritoryArt337TransitUnverified⟩ =
       ⟨.requiresExternalTerritorialAndOrderReview,
        .councilDirective2007_74_EC_Art2To3TerritoryTransitReview,
-       .undeterminedNeedsEvidence⟩ ∧
+       .undeterminedNeedsEvidence, []⟩ ∧
     -- 13. Art. 395(7) Private parcel dispatched from Serbia (Directive 2006/79/EC) -> external review
     evalArt395ThirdCountryImport
       ⟨some true, .thirdCountryOutsideEu, some true, .smallNonCommercialConsignment, none⟩ =
-      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2006_79_EC, .required⟩ ∧
+      ⟨.requiresExternalDirectiveAndOrderCheck, .councilDirective2006_79_EC, .required, []⟩ ∧
     -- 14. Art. 395(7) Monaco direct (Art. 337(3) deemed EU route, no third-country transit) -> rejected as intra-EU
     evalArt395ThirdCountryImport
       ⟨some true, .deemedEuMemberStateRouteArt337_3, some true, .travellerPersonalLuggage,
        some .noThirdCountryTransitOrOverflightOnly⟩ =
-      ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired⟩ := by
+      ⟨.notExemptIntraEuOrDeemedEuOrigin, .notApplicable, .notRequired, []⟩ := by
+  decide +kernel
+
+theorem art395_missing_facts_checks :
+    (evalArt395GrantingProcedure
+      ⟨.diplomaticOrConsular, .fiscalWarehouseOrRegisteredConsignor, none, some true, none, none⟩).missingFacts =
+      [.inputFact "f_beneficiary_located_in_romania" []] ∧
+    (evalArt395ExemptionCertificate
+      ⟨some true, some true, some true, none, some true, some true, some true,
+       some true, some true, some true, some true, some true, some true⟩).missingFacts =
+      [.inputFact "f_is_us_armed_forces_in_romania" []] ∧
+    (evalArt395NatoMovementProcedures
+      ⟨some true, some true, some false, some true, .armedForcesItself, .messOrCanteenSupply,
+       .betweenRomaniaAndOtherEuMsEndpoints, none, .coveredByAgreement, none⟩).missingFacts =
+      [.inputFact "f_agreement_partner_matches_other_endpoint_ms" []] ∧
+    (evalArt395ThirdCountryImport
+      ⟨some true, .ordinaryEuMemberStateTerritory, some true, .travellerPersonalLuggage, none⟩).missingFacts =
+      [.inputFact "f_traveller_transit_route" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art395

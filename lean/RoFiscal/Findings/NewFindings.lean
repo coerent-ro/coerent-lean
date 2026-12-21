@@ -206,7 +206,7 @@ theorem hg122_excise_refund :
       ⟨some true, some true, some (ymd 2026 5 28), some (ymd 2026 6 5), none,
        .verifiedCorrectRegisteredAndForwardedArt416_1_2_b, some true⟩ =
       .value ⟨.compliantRegisteredAndForwardedToConsignorArt416_1_2_3,
-              .eligibleForOriginMsReimbursementArt416_1_4, some (ymd 2026 6 5)⟩ := by
+              .eligibleForOriginMsReimbursementArt416_1_4, some (ymd 2026 6 5), []⟩ := by
   decide +kernel
 
 /-! Local taxes. The contractual fee and the building tax are in lei. -/

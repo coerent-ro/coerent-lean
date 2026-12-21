@@ -224,17 +224,10 @@ def rateTitleXBonus         : Rat := 10 / 100      -- 10% early declaration & pa
 /-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fiscalYear` depends strictly on
     ownership on Dec 31 of `fy - 1`. `Window.stop` is the first day no longer owned. -/
 def ownerLiableForYear (fiscalYear : Int) (owned : Option Window) : Verdict Bool :=
-  Core.Verdict.bind (requireDisputedFact 4611 owned) fun w =>
+  Core.Verdict.bind (requireInputFact (FactKey.inputFact "owned_first_date" []) owned) fun w =>
     if !w.wellFormed then .blocked (.conflict 4611 4612)
     else .value (w.contains (ymd (fiscalYear - 1) 12 31))
 
-/-- Ordinary owner's annual liability for a fiscal year from `TitleIX_Rem.storedTextFirstYear` after ownership check
-    (`Arts. 461(1), 466(1), 471(1)`), vehicle registration/deregistration gates (`Art. 471(1), (4)`, `VX-F2` fix!),
-    co-ownership/liable share `f ∈ [0, 1]`, and whole-leu rounding (`HG 1/2016 pct. 11 lit. n)`).
-    Non-owners, unregistered/deregistered vehicles, and `f == 0` short-circuit to `0`.
-    NOTE (`HG 1/2016 pct. 11 lit. n) (ii)`, Opus `N2`): callers composing intermediate calculations MUST pass
-    unrounded `*Exact` outputs into `baseTax` (e.g., `evalSidecarStandaloneTaxExact`, `evalMotorVehicleTaxExact`)
-    so whole-leu rounding is applied ONCE at the end (no double rounding). -/
 def evalOwnerAnnualTax (fiscalYear : Int) (owned : Option Window) (liableShare : Option Rat)
     (baseTax : Verdict Rat)
     (registeredInRoOnDec31 : Bool := true)
@@ -246,7 +239,7 @@ def evalOwnerAnnualTax (fiscalYear : Int) (owned : Option Window) (liableShare :
     Core.Verdict.bind (ownerLiableForYear fiscalYear owned) fun liable =>
       if !liable then .value 0
       else
-        Core.Verdict.bind (requireInBand 4556 0 1 liableShare) fun f =>
+        Core.Verdict.bind (requireInBandFact 4556 (FactKey.inputFact "liable_share_pct" []) 0 1 liableShare) fun f =>
           if f == 0 then .value 0
           else Core.Verdict.bind baseTax fun t =>
             if t < 0 then .blocked (.conflict 461 471)
@@ -268,17 +261,22 @@ deriving DecidableEq, Repr
 /-- Resolve `Art. 458(1)(a)–(c)` qualifying basis for reference year `refYear` (default 2026):
     checks 5-year window, March 31 filing deadline for appraisals, and deed-or-roll fallback for acquisitions (`D03`). -/
 def evalIndividualBasis458 (refYear : Nat) : IndividualBasis458 → Verdict (Option Rat)
-  | .unknown => .blocked (.disputed 4581)
+  | .unknown => .blocked (.missing [FactKey.inputFact "basis" []])
   | .noQualifyingBasis => .value none
   | .appraisal y filing amount =>
       if !inPriorFiveYears refYear y then .value none
-      else Core.Verdict.bind (evalTimely 4581 (ymd (refYear : Int) 3 31) filing) fun ok =>
-        .value (if ok then some amount else none)
+      else match filing with
+        | .unknown => .blocked (.missing [FactKey.inputFact "basis_appraisal_filed" []])
+        | _ =>
+            Core.Verdict.bind (evalTimely 4581 (ymd (refYear : Int) 3 31) filing) fun ok =>
+              .value (if ok then some amount else none)
   | .newBuild y v =>
       .value (if inPriorFiveYears refYear y then some v else none)
   | .acquisition y deed roll =>
       if !inPriorFiveYears refYear y then .value none
-      else Core.Verdict.bind (requireDisputedFact 4581 (deed.orElse (fun _ => roll))) fun v => .value (some v)
+      else match deed.orElse (fun _ => roll) with
+        | none => .blocked (.missing [FactKey.inputFact "basis_acquisition_deed_lei" [], FactKey.inputFact "basis_acquisition_roll_lei" []])
+        | some v => .value (some v)
 
 /-- Exact (pre-rounding) `Art. 458(1)–(4)` PF non-residential building tax (`D01`, `D03`, `B2`, `BL-03` fixes):
     - Blocks a `refYear` before `firstCoveredTaxYear` as before coverage.
@@ -295,7 +293,11 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
   else
     let multV : Verdict Rat := match relief with
       | .none => .value 1
-      | .exemptArt456_1 => withExemptionDocuments refYear documents (.value 0)
+      | .exemptArt456_1 =>
+          withExemptionDocumentsFacts
+            (FactKey.inputFact "documents_issued_date" [])
+            (FactKey.inputFact "documents_lodged_date" [])
+            refYear documents (.value 0)
       | .greenhouseSilo fy => evalBuildingReliefMult456 refYear (.greenhouseSilo fy)
       | .apuseniOrDanubeDeltaDomicile | .domicileSevereDisability | .domicileAccentuatedDisability =>
           .blocked (.conflict 456 458)
@@ -306,13 +308,22 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
           match optVal with
           | some v =>
               if v < 0 then .blocked (.conflict 4581 4581)
-              else Core.Verdict.bind (validateBuildingRate false true c refYear) fun r => .value (v * r * mult)
+              else Core.Verdict.bind
+                (validateBuildingRateFacts false true c
+                  (FactKey.inputFact "c_current_rate_pct" [])
+                  (FactKey.inputFact "c_prior2025_rate_pct" []) refYear) fun r => .value (v * r * mult)
           | none =>
               if residentialFallback < 0 then .blocked (.conflict 457 4584)
               else
-                Core.Verdict.bind (evalTimely 4584 (ymd ((refYear : Int) - 1) 10 31) notice) fun notified =>
+                let noticeV : Verdict Bool := match notice with
+                  | .unknown => .blocked (.missing [FactKey.inputFact "notice" []])
+                  | _ => evalTimely 4584 (ymd ((refYear : Int) - 1) 10 31) notice
+                Core.Verdict.bind noticeV fun notified =>
                   if notified then .value (residentialFallback * rateNonResFallbackPF * mult)
-                  else Core.Verdict.bind (validateBuildingRate false true c refYear) fun r => .value (residentialFallback * r * mult)
+                  else Core.Verdict.bind
+                    (validateBuildingRateFacts false true c
+                      (FactKey.inputFact "c_current_rate_pct" [])
+                      (FactKey.inputFact "c_prior2025_rate_pct" []) refYear) fun r => .value (residentialFallback * r * mult)
 
 /-- Whole-leu rounded (`B1` fix!) `Art. 458(1)–(4)` PF non-residential building tax. -/
 def evalBuildingTaxNonResPF (refYear : Nat) (basis : IndividualBasis458)
@@ -562,44 +573,65 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
   else if cat == .roadsRailways || cat == .nonProductive then .value 0
   else
     let multV : Verdict Rat :=
-      if landRelief == .exemptArt464_1 then withExemptionDocuments taxYear documents (.value 0)
-      else evalLandReliefMult464 landRelief disabilityTiming
+      if landRelief == .exemptArt464_1 then
+        withExemptionDocumentsFacts
+          (FactKey.inputFact "documents_issued_date" [])
+          (FactKey.inputFact "documents_lodged_date" [])
+          taxYear documents (.value 0)
+      else match evalLandReliefMult464 landRelief disabilityTiming with
+        | .blocked (.missing [.transitionalAct 45628]) =>
+            .blocked (.missing [FactKey.inputFact "disability_timing" []])
+        | v => v
     Core.Verdict.bind multV fun mult =>
       if mult == 0 then .value 0
       else
-        Core.Verdict.bind (requireDisputedFact 46571 religiousNonEconomic) fun isRelig =>
+        Core.Verdict.bind (requireInputFact (FactKey.inputFact "religious_non_economic" []) religiousNonEconomic) fun isRelig =>
           if isRelig then .value 0
           else
             let baseV : Verdict Rat := match regime with
               | .builtUpAreaConstruction cellOpt =>
                   if cat != .construction then .blocked (.conflict 4652 4653)
                   else
-                    Core.Verdict.bind (requireDisputedFact 4911 cellOpt) fun c =>
+                    match cellOpt with
+                    | none =>
+                        .blocked (.missing [
+                          FactKey.inputFact "regime_built_up_area_construction_cell_zone" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_rank" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_statutory_band_first_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_statutory_band_second_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_low_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_high_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_in2025" []])
+                    | some c =>
                       if c.zone != z || c.rank != r || c.statutoryBand != builtUpAreaConstrBand465_2 z r ||
                          c.indexedHigh < c.indexedLow || c.indexedLow == 0 ||
                          c.indexedLow < c.statutoryBand.1 || c.indexedHigh < c.statutoryBand.2 then
                         .blocked (.conflict 4652 4911)
                       else
                         let rateV :=
-                          if c.indexedIn2025 then requireInBand 4652 (c.indexedLow : Rat) (c.indexedHigh : Rat) c.chosenRate
+                          if c.indexedIn2025 then
+                            requireInBandFact 4652 (FactKey.inputFact "regime_built_up_area_construction_cell_chosen_rate_lei" [])
+                              (c.indexedLow : Rat) (c.indexedHigh : Rat) c.chosenRate
                           else .value (c.indexedHigh : Rat)
                         Core.Verdict.bind rateV fun rate => .value (hectares * rate)
               | .builtUpAreaOther agriCharter agriBooks =>
                   if cat == .construction then .blocked (.conflict 4653 4652)
                   else
                     let useExtraV :=
-                      if agriCharter then requireDisputedFact 4656 agriBooks else .value false
+                      if agriCharter then
+                        requireInputFact (FactKey.inputFact "regime_built_up_area_other_pj_has_agricultural_rev_exp" []) agriBooks
+                      else .value false
                     Core.Verdict.bind useExtraV fun useExtra =>
                       if !useExtra then
                         Core.Verdict.bind (requireDisputedFact 4654 (builtUpAreaOtherUnitTax465_4 cat z)) fun unit =>
                           .value (hectares * (unit : Rat) * rankCoeff465_5 r)
                       else
                         let (lo, hi) := outsideBuiltUpAreaBand465_7 cat
-                        Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
+                        Core.Verdict.bind (requireInBandFact 4657 (FactKey.inputFact "extra_council_lei_ha_lei" []) (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                           .value (hectares * rate * zoneCoeff457 z r)
               | .outsideBuiltUpArea =>
                   let (lo, hi) := outsideBuiltUpAreaBand465_7 cat
-                  Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
+                  Core.Verdict.bind (requireInBandFact 4657 (FactKey.inputFact "extra_council_lei_ha_lei" []) (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                     .value (hectares * rate * zoneCoeff457 z r)
             Core.Verdict.bind baseV fun base =>
               Core.Verdict.bind (evalCouncilSupplement taxYear councilSupplement) fun supplement =>
@@ -798,9 +830,21 @@ def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
-  evalMotorcycleWithSidecarTax
-    (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming
-      councilSupplement)
+  let mapMotoMissing {α : Type} : Verdict α → Verdict α
+    | .blocked (.disputed 469) => .blocked (.missing [FactKey.inputFact "exempt469" []])
+    | .blocked (.disputed 4709) => .blocked (.missing [FactKey.inputFact "cc_opt" []])
+    | .blocked (.disputed 4702) => .blocked (.missing [FactKey.inputFact "prop_combustion_norm" []])
+    | .blocked (.disputed 4703) =>
+        match prop with
+        | .hybrid none _ => .blocked (.missing [FactKey.inputFact "prop_hybrid_grams_co2_km" []])
+        | _ => .blocked (.missing [FactKey.inputFact "prop_hybrid_local_discount_rate_pct" []])
+    | .blocked (.missing [.transitionalAct 45628]) =>
+        .blocked (.missing [FactKey.inputFact "disability_timing" []])
+    | v => v
+  mapMotoMissing <|
+    evalMotorcycleWithSidecarTax
+      (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming
+        councilSupplement)
 
 /-- Unindexed 2016 statutory base amounts for `Art. 470(7)` trailers/semitrailers/caravans by MTMA (kg):
     `≤ 1t -> 9`, `(1t, 3t] -> 34`, `(3t, 5t] -> 52`, `> 5t -> 64` lei.
@@ -830,7 +874,7 @@ def evalTrailerTax470_7 (mtmaKg : Nat) (taxYear : Nat := 2026)
   else
     Core.Verdict.bind (trailerBase2016_470_7 mtmaKg) fun base2016 =>
       match indexed2026Amount with
-      | none => .blocked (.missing [.historicalText 491 1])
+      | none => .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []])
       | some amt =>
           if amt < base2016 then .blocked (.conflict 4707 4911)
           else .value (roundHalfUpLei amt : Rat)
@@ -942,7 +986,7 @@ deriving DecidableEq, Repr
 
 /-- Exact `Art. 498(1)–(1^4)` annual construction tax for one asset (`D17` fix!):
     - Excludes territorial sea, outside Romania, non-Group-1, non-liable lease party -> `0`
-    - Requires `localStatus : Option LocalBuildingStatusX` (blocking `.disputed 49814` if `none`!)
+    - Requires `localStatus : Option LocalBuildingStatusX` (blocking `.missing [.inputFact "a_local_status" []]` if `none`)
     - Excludes `buildingTaxDue` and `buildingExempt` -> `0`
     - Own construction (`Art. 498(1)(a),(1^2)`): rejects `dep < 0 || gross < dep` as `.conflict 4981 49812`,
       computes exact `0.5% * (gross - dep)`
@@ -953,18 +997,26 @@ def evalConstructionAssetTax (a : ConstructionAssetX) : Verdict Rat :=
   | .romanianLandOrInland =>
       if !a.isGroup1 || !liableParty496 a.role then .value 0
       else
-        Core.Verdict.bind (requireDisputedFact 49814 a.localStatus) fun st =>
+        Core.Verdict.bind (requireInputFact (FactKey.inputFact "a_local_status" []) a.localStatus) fun st =>
           match st with
           | .buildingTaxDue | .buildingExempt => .value 0
           | .outsideBuildingTax =>
               match a.basis with
               | .own grossOpt depOpt =>
-                  Core.Verdict.bind (requireDisputedFact 49812 grossOpt) fun gross =>
-                    Core.Verdict.bind (requireDisputedFact 49812 depOpt) fun dep =>
+                  match grossOpt, depOpt with
+                  | none, none =>
+                      .blocked (.missing [
+                        FactKey.inputFact "a_basis_own_gross_book_val_lei" [],
+                        FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])
+                  | none, some _ =>
+                      .blocked (.missing [FactKey.inputFact "a_basis_own_gross_book_val_lei" []])
+                  | some _, none =>
+                      .blocked (.missing [FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])
+                  | some gross, some dep =>
                       if dep < 0 || gross < dep then .blocked (.conflict 4981 49812)
                       else .value ((gross - dep) * rateTitleXOwn)
               | .publicRight contractOpt =>
-                  Core.Verdict.bind (requireDisputedFact 4981 contractOpt) fun v =>
+                  Core.Verdict.bind (requireInputFact (FactKey.inputFact "a_basis_public_right_contract_val_lei" []) contractOpt) fun v =>
                     if v < 0 then .blocked (.conflict 4981 4981)
                     else .value (v * rateTitleXPublic)
 
@@ -1126,9 +1178,9 @@ theorem art498_titleX_exact_rates (gross dep contractVal : Rat)
   have hngd : ¬(gross < dep) := Rat.not_lt.mpr hgd
   have hnc : ¬(contractVal < 0) := Rat.not_lt.mpr hc
   constructor
-  · unfold evalConstructionAssetTax liableParty496 requireDisputedFact rateTitleXOwn
+  · unfold evalConstructionAssetTax liableParty496 requireInputFact rateTitleXOwn
     simp [Core.Verdict.bind, hnd, hngd]
-  · unfold evalConstructionAssetTax liableParty496 requireDisputedFact rateTitleXPublic
+  · unfold evalConstructionAssetTax liableParty496 requireInputFact rateTitleXPublic
     simp [Core.Verdict.bind, hnc]
 
 /-!
@@ -1154,10 +1206,11 @@ private def apr01 : Delivery := .onDay (ymd 2026 4 1)
       (exact `696.02` / `3480.1` -> whole-leu rounded `696` / `3480`). -/
 theorem check_D01_to_D04_pf_building_fixes :
     -- D01
-    evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ = .blocked (.disputed 4571) ∧
+    evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ =
+      .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
     evalBuildingTaxResPF sampleApt ⟨some (8 / 10000), some (9 / 10000)⟩ = .blocked (.conflict 4571 2025) ∧
     evalBuildingTaxNonResPF 2026 (.newBuild 2025 100000) 696020 .unknown ⟨some (50 / 10000), none⟩ =
-      .blocked (.disputed 4581) ∧
+      .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
     -- D02
     evalResidentialBase457 { sampleApt with effectiveYear := 2027 } = .blocked (.conflict 457 457) ∧
     evalResidentialBase457 { sampleApt with effectiveYear := 0 } = .blocked (.conflict 457 457) ∧
@@ -1214,11 +1267,12 @@ theorem check_D07_to_D09_land_tax_fixes :
       .value 400 ∧
     -- D08
     evalLandTax 1 .zoneA .rank0 .arable (.builtUpAreaOther true none) (some 120) (some false) =
-      .blocked (.disputed 4656) ∧
+      .blocked (.missing [FactKey.inputFact "regime_built_up_area_other_pj_has_agricultural_rev_exp" []]) ∧
     evalLandTax (1 / 2) .zoneB .rankI .orchard (.builtUpAreaOther true (some true)) (some 150) (some false) =
       .value 180 ∧
     -- D09
-    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) none = .blocked (.disputed 46571) ∧
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) none =
+      .blocked (.missing [FactKey.inputFact "religious_non_economic" []]) ∧
     evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea none (some true) = .value 0 := by
   decide +kernel
 
@@ -1288,7 +1342,8 @@ theorem check_D17_to_D18_titleX_fixes :
     -- D17
     evalConstructionAssetTax { aOwn with basis := .own (some 100000) (some 150000) } =
       .blocked (.conflict 4981 49812) ∧
-    evalConstructionAssetTax { aOwn with localStatus := none } = .blocked (.disputed 49814) ∧
+    evalConstructionAssetTax { aOwn with localStatus := none } =
+      .blocked (.missing [FactKey.inputFact "a_local_status" []]) ∧
     -- VX-F5: Title X is repealed from fiscal year 2027, and the stored text starts with fiscal year 2025
     evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
     evalConstructionBill ⟨2024, 0⟩ .romanianCompany .ongoing none none =
@@ -1454,13 +1509,13 @@ theorem exemptions_ask_for_their_documents :
       ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩ = .blocked (.outOfScope 45611) ∧
     evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
     evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "b_exemption_documents_issued_date" [], FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
     evalBuildingTaxNonResPF 2027 .unknown 0 .unknown noCouncilRate .exemptArt456_1 =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
       .blocked (.disputed 45611) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 none none docs =
       .value 0 ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
@@ -1475,9 +1530,9 @@ theorem exemptions_ask_for_their_documents :
     - Indexed amount below 2016 base blocks `.conflict 4707 4911`.
     - Valid indexed 2026 amount returns whole-leu `roundHalfUpLei amt`. -/
 theorem check_B3_trailer_indexation_and_combination_guard :
-    evalTrailerTax470_7 750 = .blocked (.missing [.historicalText 491 1]) ∧
+    evalTrailerTax470_7 750 = .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []]) ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1) (evalTrailerTax470_7 750) =
-      .blocked (.missing [.historicalText 491 1]) ∧
+      .blocked (.missing [FactKey.inputFact "indexed2026_amount_lei" []]) ∧
     evalTrailerTax470_7 750 2026 (some 14) = .value 14 ∧
     evalTrailerTax470_7 3500 2026 (some (796 / 10)) = .value 80 ∧
     evalTrailerTax470_7 3500 2026 (some 40) = .blocked (.conflict 4707 4911) ∧
@@ -1576,7 +1631,7 @@ theorem check_B6_I3_midyear_disability_timing_proration :
     evalBuildingTaxResPFFromBaseExact 1200000 .domicileSevereDisability (fixedCouncilRate (1 / 1000)) =
       .blocked (.missing [.transitionalAct 45628]) ∧
     evalLandTaxExact 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell1200)) none (some false)
-      .domicileSevereDisability = .blocked (.missing [.transitionalAct 45628]) ∧
+      .domicileSevereDisability = .blocked (.missing [FactKey.inputFact "disability_timing" []]) ∧
     evalMotorVehicleTaxExact .car (some 1600) (.combustion (some .euro6)) (some false) .severe =
       .blocked (.missing [.transitionalAct 45628]) ∧
     evalMotorVehicleTaxExact .car (some 1800) (.combustion (some .euro6)) (some false) .severe =
@@ -1614,8 +1669,10 @@ def evalCompanyRevaluation (facts : CompanyRevaluationFacts) : Verdict CompanyRe
     .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
   else
     match facts.valuationReferenceYear, facts.valuationFiledDay with
-    | some _, none | none, some _ =>
-        .blocked (.missing [.historicalText 460 6])
+    | some _, none =>
+        .blocked (.missing [FactKey.inputFact "facts_valuation_filed_date" []])
+    | none, some _ =>
+        .blocked (.missing [FactKey.inputFact "facts_valuation_reference_year" []])
     | some refYear, some filedDay =>
         if yearOfDay filedDay != (facts.taxYear : Int) then
           .blocked (.conflict 46061 46061)
@@ -1624,7 +1681,7 @@ def evalCompanyRevaluation (facts : CompanyRevaluationFacts) : Verdict CompanyRe
             { status := s, valuationCurrent := s == .current }
     | none, none =>
         match facts.priorEffectiveYear with
-        | none => .blocked (.disputed 4606)
+        | none => .blocked (.missing [FactKey.inputFact "facts_prior_effective_year" []])
         | some priorYear =>
             (evalRevaluationStatusPJ facts.taxYear (some priorYear) priorYear .never).map fun s =>
               { status := s, valuationCurrent := s == .current }
@@ -1730,13 +1787,55 @@ def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBu
           match facts.buildingUse with
           | .greenhouseSilo | .mixedGreenhouseSilo => .greenhouseSilo (facts.taxYear : Int)
           | _ => .none
-        Core.Verdict.bind
-          (evalBuildingTaxPJExact facts.taxYear base status notice facts.homeRate facts.businessRate
-            relief facts.exemptionDocuments) fun exact =>
-          .value
-            { revaluationStatus := status
-              taxExactLei := exact
-              taxLei := (roundHalfUpLei exact : Rat) }
+        let mapCompanyMissing {α : Type} : Verdict α → Verdict α
+          | .blocked (.disputed 4606) => .blocked (.missing [FactKey.inputFact "facts_explicit_status" []])
+          | .blocked (.disputed 4608) =>
+              if facts.valuationNoticeReceived == some true then
+                .blocked (.missing [FactKey.inputFact "facts_valuation_notice_date" []])
+              else
+                .blocked (.missing [FactKey.inputFact "facts_valuation_notice_received" []])
+          | .blocked (.disputed 45611) =>
+              let m : List FactKey :=
+                (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
+                (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
+              .blocked (.missing m)
+          | .blocked (.disputed 4601) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
+              let m : List FactKey :=
+                if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []]
+                else if needsFloor && facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []]
+                else []
+              .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_home_rate_current_rate_pct" []] else m))
+          | .blocked (.disputed 4602) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
+              let m : List FactKey :=
+                if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []]
+                else if needsFloor && facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []]
+                else []
+              .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else m))
+          | .blocked (.disputed 46010) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
+              let m : List FactKey :=
+                (if 0 < base.home then
+                  if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []]
+                  else if needsFloor && facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []]
+                  else []
+                else []) ++
+                (if 0 < base.nonres then
+                  if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []]
+                  else if needsFloor && facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []]
+                  else []
+                else [])
+              .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else m))
+          | v => v
+        mapCompanyMissing <|
+          Core.Verdict.bind
+            (evalBuildingTaxPJExact facts.taxYear base status notice facts.homeRate facts.businessRate
+              relief facts.exemptionDocuments) fun exact =>
+            .value
+              { revaluationStatus := status
+                taxExactLei := exact
+                taxLei := (roundHalfUpLei exact : Rat) }
 
 /-- Individual mixed-use building occupancy declaration status (`Art. 459(1)-(3)`). -/
 inductive MixedUseStatus where
@@ -1783,10 +1882,23 @@ def evalMixedBuildingTax (facts : MixedBuildingTaxFacts) : Verdict MixedBuilding
                 .value (.declaredNonResBase (facts.totalBaseLei * bizSqm / totalSqm))
           | _, _ => .blocked (.conflict 459 457)
     Core.Verdict.bind useV fun useCase =>
-      Core.Verdict.bind
-        (evalBuildingTaxMixedPFExact facts.totalBaseLei useCase facts.homeRate facts.businessRate
-          .none facts.taxYear none facts.councilSupplement {}) fun exact =>
-        .value { taxExactLei := exact, taxLei := (roundHalfUpLei exact : Rat) }
+      let mapMixedMissing {α : Type} : Verdict α → Verdict α
+        | .blocked (.disputed 4571) =>
+            let m : List FactKey :=
+              (if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []] else []) ++
+              (if facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []] else [])
+            .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_home_rate_current_rate_pct" []] else m))
+        | .blocked (.disputed 4581) =>
+            let m : List FactKey :=
+              (if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else []) ++
+              (if facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []] else [])
+            .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else m))
+        | v => v
+      mapMixedMissing <|
+        Core.Verdict.bind
+          (evalBuildingTaxMixedPFExact facts.totalBaseLei useCase facts.homeRate facts.businessRate
+            .none facts.taxYear none facts.councilSupplement {}) fun exact =>
+          .value { taxExactLei := exact, taxLei := (roundHalfUpLei exact : Rat) }
 
 /-- Single-record input combining motor vehicle tax (`Arts. 469-470`) with the Title IX local budget
     payment schedule and early-payment bonus (`Art. 472`). -/
@@ -1831,7 +1943,7 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
           | none => false then
     .blocked (.conflict 472 472)
   else if facts.fullAdvancePaidDay.isNone && facts.bonusRate.isSome then
-    .blocked (.missing [.historicalText 462 2])
+    .blocked (.missing [FactKey.inputFact "facts_full_advance_paid_date" []])
   else if match facts.otherVehicleTaxLei with
           | some o => decide (o < 0)
           | none => false then
@@ -1849,12 +1961,33 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
             else if facts.disabilityVehicleOwned == some true && facts.disabilityVehicleChosen == some true then
               .value facts.disability
             else
-              .blocked (.missing [.historicalText 46900 201])
+              let m : List FactKey :=
+                (if facts.disabilityVehicleOwned.isNone then [FactKey.inputFact "facts_disability_vehicle_owned" []] else []) ++
+                (if facts.disabilityVehicleChosen.isNone then [FactKey.inputFact "facts_disability_vehicle_chosen" []] else [])
+              .blocked (.missing m)
         | none =>
             if facts.disabilityVehicleOwned == some false || facts.disabilityVehicleChosen == some false then
               .value .none
             else
               .value facts.disability
+    let mapVehMissing {α : Type} : Verdict α → Verdict α
+      | .blocked (.disputed 469) => .blocked (.missing [FactKey.inputFact "facts_exempt_vehicle" []])
+      | .blocked (.disputed 4709) => .blocked (.missing [FactKey.inputFact "facts_engine_cmc" []])
+      | .blocked (.disputed 4702) => .blocked (.missing [FactKey.inputFact "facts_propulsion_combustion_norm" []])
+      | .blocked (.disputed 4703) =>
+          match facts.propulsion with
+          | .hybrid none _ => .blocked (.missing [FactKey.inputFact "facts_propulsion_hybrid_grams_co2_km" []])
+          | _ => .blocked (.missing [FactKey.inputFact "facts_propulsion_hybrid_local_discount_rate_pct" []])
+      | .blocked (.missing [.transitionalAct 45628]) =>
+          .blocked (.missing [FactKey.inputFact "facts_disability_timing" []])
+      | .blocked (.disputed 45611) =>
+          let m : List FactKey :=
+            (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
+            (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
+          .blocked (.missing m)
+      | .blocked (.disputed 4622) => .blocked (.missing [FactKey.inputFact "facts_bonus_rate_pct" []])
+      | v => v
+    mapVehMissing <|
     Core.Verdict.bind disabilityV fun effDisability =>
       Core.Verdict.bind
         (evalMotorVehicleTaxExact facts.vehicleClass facts.engineCmc facts.propulsion facts.exemptVehicle
@@ -1864,7 +1997,7 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
           match facts.otherVehicleTaxLei with
           | none =>
               if facts.fullAdvancePaidDay.isSome || facts.bonusRate.isSome then
-                .blocked (.disputed 47202)
+                .blocked (.missing [FactKey.inputFact "facts_other_vehicle_tax_lei" []])
               else
                 .value
                   { annualTaxExactLei := exact
@@ -1921,8 +2054,12 @@ def evalLocalTaxInstalments (facts : LocalTaxInstalmentsFacts) : Verdict LocalTa
           | none => false then
     .blocked (.conflict 472 472)
   else if facts.fullAdvancePaidDay.isNone && facts.bonusRate.isSome then
-    .blocked (.missing [.historicalText 462 2])
+    .blocked (.missing [FactKey.inputFact "facts_full_advance_paid_date" []])
   else
+    let mapInstMissing {α : Type} : Verdict α → Verdict α
+      | .blocked (.disputed 4622) => .blocked (.missing [FactKey.inputFact "facts_bonus_rate_pct" []])
+      | v => v
+    mapInstMissing <|
     Core.Verdict.bind
       (evalTitleIXInstalments facts.taxYear facts.annualTaxLei facts.fullAdvancePaidDay facts.bonusRate)
       fun dues =>
@@ -1996,12 +2133,14 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
               declareBy := none
               payments := []
               rectifies := false }
+        else if facts.ordinaryGroup1Inventory.isNone then
+          .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []])
         else if facts.ordinaryGroup1Inventory != some true then
           .blocked (.disputed 49701)
         else if facts.paidByMay25.isNone then
-          .blocked (.disputed 49941)
+          .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []])
         else if facts.paidByMay25 == some true && facts.filedByMay25.isNone then
-          .blocked (.disputed 49941)
+          .blocked (.missing [FactKey.inputFact "facts_filed_by_may25" []])
         else if facts.entityLife != .ongoing && facts.paidByMay25 == some true then
           .blocked (.conflict 49941 4981)
         else
@@ -2099,7 +2238,7 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         otherVehicleTaxLei := some 0
         fullAdvancePaidDay := none
         bonusRate := some (10 / 100) } =
-      .blocked (.missing [.historicalText 462 2]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_full_advance_paid_date" []]) ∧
     -- Disability vehicle reduction requires ownership and single-vehicle choice (Art. 469(2^1)-(2^2))
     evalVehicleTaxAndInstalments
       { taxYear := 2026
@@ -2116,7 +2255,7 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         otherVehicleTaxLei := none
         fullAdvancePaidDay := none
         bonusRate := none } =
-      .blocked (.missing [.historicalText 46900 201]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_disability_vehicle_owned" [], FactKey.inputFact "facts_disability_vehicle_chosen" []]) ∧
     (evalVehicleTaxAndInstalments
       { taxYear := 2026
         vehicleClass := .car
@@ -2155,13 +2294,13 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         priorEffectiveYear := some 2020
         valuationReferenceYear := some 2025
         valuationFiledDay := none } =
-      .blocked (.missing [.historicalText 460 6]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_valuation_filed_date" []]) ∧
     evalCompanyRevaluation
       { taxYear := 2026
         priorEffectiveYear := some 2020
         valuationReferenceYear := none
         valuationFiledDay := some (ymd 2026 3 15) } =
-      .blocked (.missing [.historicalText 460 6]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_valuation_reference_year" []]) ∧
     evalCompanyBuildingTax
       { taxYear := 2026
         buildingUse := .nonResidential
@@ -2177,7 +2316,7 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         homeRate := ⟨none, none⟩
         businessRate := ⟨some (5 / 1000), some (5 / 1000)⟩
         exemptionDocuments := {} } =
-      .blocked (.missing [.historicalText 460 6]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_valuation_filed_date" []]) ∧
     (evalCompanyBuildingTax
       { taxYear := 2026
         buildingUse := .nonResidential
@@ -2205,7 +2344,7 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         annualTaxLei := 67
         fullAdvancePaidDay := none
         bonusRate := some (10 / 100) } =
-      .blocked (.missing [.historicalText 462 2]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_full_advance_paid_date" []]) ∧
     (evalConstructionTaxBill
       { taxYear := 2026
         taxpayerKind := .romanianCompany
@@ -2274,6 +2413,66 @@ theorem title_ix_x_bonus_and_conflict_checks :
         valuationReferenceYear := some 2025
         valuationFiledDay := some (ymd 2025 3 15) } =
       .blocked (.conflict 46061 46061) := by
+  decide +kernel
+
+theorem titleIX_x_missing_facts_checks :
+    (evalOwnerAnnualTax 2026 none (some 1) (.value 100)
+      = .blocked (.missing [FactKey.inputFact "owned_first_date" []])) ∧
+    (evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) none (.value 100)
+      = .blocked (.missing [FactKey.inputFact "liable_share_pct" []])) ∧
+    (evalBuildingTaxNonResPF 2026 .unknown 100000 .unknown noCouncilRate
+      = .blocked (.missing [FactKey.inputFact "basis" []])) ∧
+    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none none
+      = .blocked (.missing [FactKey.inputFact "religious_non_economic" []])) ∧
+    (evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false)
+      = .blocked (.missing [FactKey.inputFact "extra_council_lei_ha_lei" []])) ∧
+    (evalMotorcycleWithSidecarTaxFromSpec none (.combustion none) none
+      = .blocked (.missing [FactKey.inputFact "exempt469" []])) ∧
+    (evalConstructionAssetTax
+      ⟨1, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .own none none⟩
+      = .blocked (.missing [
+        FactKey.inputFact "a_basis_own_gross_book_val_lei" [],
+        FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])) ∧
+    (evalConstructionAssetTax
+      ⟨2, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .publicRight none⟩
+      = .blocked (.missing [FactKey.inputFact "a_basis_public_right_contract_val_lei" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2026, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .current, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := none, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := noCouncilRate,
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_business_rate_current_rate_pct" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2027, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .current, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := none, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := ⟨some (100 / 10000), none⟩,
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2026, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .stale, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := some true, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := fixedCouncilRate (100 / 10000),
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_valuation_notice_date" []])) ∧
+    (evalBuildingTaxResPF { sampleApt with relief := .domicileSevereDisability, disabilityTiming := none }
+      (fixedCouncilRate (10 / 10000))
+      = .blocked (.missing [FactKey.inputFact "b_disability_timing" []])) ∧
+    (evalBuildingTaxResPFFromBase 1200000 .domicileSevereDisability (fixedCouncilRate (10 / 10000)) 2026 none
+      = .blocked (.missing [FactKey.inputFact "disability_timing" []])) ∧
+    (evalConstructionTaxBill
+      { taxYear := 2026, taxpayerKind := .romanianCompany, entityLife := .ongoing,
+        ordinaryGroup1Inventory := none, netConstructionValueLei := 1000000,
+        publicDomainValueLei := 0, paidByMay25 := none, filedByMay25 := none }
+      = .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.TitleIX_X

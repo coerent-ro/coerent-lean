@@ -141,6 +141,7 @@ structure Art402_1ExportEadResult where
   exportProcessingStatus : Art402_1ExportProcessingStatus
   authorityForwardingStatus : Art402_1ForwardingStatus
   abandonmentNotificationDuty : Art402_1AbandonmentNoticeDuty
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def resolveArt402_1Forwarding (otherMs : Option Bool) : Art402_1ForwardingStatus :=
@@ -149,49 +150,75 @@ private def resolveArt402_1Forwarding (otherMs : Option Bool) : Art402_1Forwardi
   | some false => .domesticExportInRomaniaNoCrossBorderRelay
   | none => .undeterminedNeedsEvidence
 
+private def art402_1MissingFacts (f : Art402_1ExportEadFacts) (res : Art402_1ExportEadResult) :
+    List FactKey :=
+  if f.exportRoute == .unknown then
+    [.inputFact "f_export_route" []]
+  else
+    (if res.abandonmentNotificationDuty == .undeterminedNeedsEvidence &&
+        f.abandonmentState == .unknown then
+      [.inputFact "f_abandonment_state" []]
+    else []) ++
+    (if res.exportProcessingStatus == .needsEvidence then
+      match f.abandonmentState with
+      | .goodsNoLongerLeavingEu .unknown =>
+          [.inputFact "f_abandonment_state_goods_no_longer_leaving_eu_movement_stage" []]
+      | .goodsNoLongerLeavingEu _ => []
+      | _ =>
+          (if f.declarantProvidedArc.isNone then [.inputFact "f_declarant_provided_arc" []] else []) ++
+          (if f.dataVerificationOutcome == .unknown then
+            [.inputFact "f_data_verification_outcome" []] else [])
+    else []) ++
+    (if res.authorityForwardingStatus == .undeterminedNeedsEvidence &&
+        f.exportMsOtherThanRomania.isNone then
+      [.inputFact "f_export_ms_other_than_romania" []]
+    else [])
+
 /-- `Art. 402^1(1)-(5)` & `HG 1/2016 pct. 126^1`: Evaluates export e-AD forwarding to another
     export Member State, declarant ARC submission, pre-release data consistency checking and
     discrepancy notification, and abandoned-export non-exit notifications triggering Art. 402(9)
     cancellation or Art. 402(10) destination change. A movement under `Art. 401(2)(a)(3)` completes only
     when the goods leave the EU (`Art. 401(8)(2)`), so "completed" contradicts "no longer leaving". -/
 def evalArt402s1ExportEadProcessing (f : Art402_1ExportEadFacts) : Verdict Art402_1ExportEadResult :=
-  match f.exportRoute with
-  | .nonExportRoute =>
-      .value ⟨.notApplicableNonExportRoute, .notApplicableNonExportRoute, .notTriggered⟩
-  | .unknown =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-  | .euExitArt401_2_a_3 | .exitOfficeExternalTransitArt401_2_a_5 =>
-      let fwd := resolveArt402_1Forwarding f.exportMsOtherThanRomania
-      match f.abandonmentState with
-      | .goodsNoLongerLeavingEu stage =>
-          if f.exportRoute == .euExitArt401_2_a_3 && stage == .completedArt401_8 then
-            .blocked (.conflict 402105 402105)
-          else
-            let proc := match stage with
-              | .notYetBegunArt401_7 => .abandonedExportMustCancelEadArt402_9
-              | .inProgress => .abandonedExportMustRedirectArt402_10
-              | .completedArt401_8 => .abandonedExportAfterMovementCompletedArt401_8
-              | .unknown => .needsEvidence
-            .value ⟨proc, fwd, .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5⟩
-      | .unknown =>
-          if f.declarantProvidedArc == some false then
-            .value ⟨.blockedMissingDeclarantArcArt402_1_2, fwd, .undeterminedNeedsEvidence⟩
-          else if f.dataVerificationOutcome == .discrepancyDetected then
-            .value ⟨.blockedDiscrepancyNotifyDispatchMsArt402_1_4, fwd, .undeterminedNeedsEvidence⟩
-          else
-            .value ⟨.needsEvidence, fwd, .undeterminedNeedsEvidence⟩
-      | .goodsStillLeavingEu =>
-          if f.declarantProvidedArc == some false then
-            .value ⟨.blockedMissingDeclarantArcArt402_1_2, fwd, .notTriggered⟩
-          else if f.dataVerificationOutcome == .discrepancyDetected then
-            .value ⟨.blockedDiscrepancyNotifyDispatchMsArt402_1_4, fwd, .notTriggered⟩
-          else if f.dataVerificationOutcome == .notYetVerified then
-            .value ⟨.pendingPreReleaseVerificationArt402_1_3, fwd, .notTriggered⟩
-          else if f.declarantProvidedArc == none || f.dataVerificationOutcome == .unknown ||
-                  f.exportMsOtherThanRomania == none then
-            .value ⟨.needsEvidence, fwd, .notTriggered⟩
-          else
-            .value ⟨.clearedForCustomsExportReleaseArt402_1_3, fwd, .notTriggered⟩
+  let vRes : Verdict Art402_1ExportEadResult :=
+    match f.exportRoute with
+    | .nonExportRoute =>
+        .value ⟨.notApplicableNonExportRoute, .notApplicableNonExportRoute, .notTriggered, []⟩
+    | .unknown =>
+        .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .euExitArt401_2_a_3 | .exitOfficeExternalTransitArt401_2_a_5 =>
+        let fwd := resolveArt402_1Forwarding f.exportMsOtherThanRomania
+        match f.abandonmentState with
+        | .goodsNoLongerLeavingEu stage =>
+            if f.exportRoute == .euExitArt401_2_a_3 && stage == .completedArt401_8 then
+              .blocked (.conflict 402105 402105)
+            else
+              let proc := match stage with
+                | .notYetBegunArt401_7 => .abandonedExportMustCancelEadArt402_9
+                | .inProgress => .abandonedExportMustRedirectArt402_10
+                | .completedArt401_8 => .abandonedExportAfterMovementCompletedArt401_8
+                | .unknown => .needsEvidence
+              .value ⟨proc, fwd, .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5, []⟩
+        | .unknown =>
+            if f.declarantProvidedArc == some false then
+              .value ⟨.blockedMissingDeclarantArcArt402_1_2, fwd, .undeterminedNeedsEvidence, []⟩
+            else if f.dataVerificationOutcome == .discrepancyDetected then
+              .value ⟨.blockedDiscrepancyNotifyDispatchMsArt402_1_4, fwd, .undeterminedNeedsEvidence, []⟩
+            else
+              .value ⟨.needsEvidence, fwd, .undeterminedNeedsEvidence, []⟩
+        | .goodsStillLeavingEu =>
+            if f.declarantProvidedArc == some false then
+              .value ⟨.blockedMissingDeclarantArcArt402_1_2, fwd, .notTriggered, []⟩
+            else if f.dataVerificationOutcome == .discrepancyDetected then
+              .value ⟨.blockedDiscrepancyNotifyDispatchMsArt402_1_4, fwd, .notTriggered, []⟩
+            else if f.dataVerificationOutcome == .notYetVerified then
+              .value ⟨.pendingPreReleaseVerificationArt402_1_3, fwd, .notTriggered, []⟩
+            else if f.declarantProvidedArc == none || f.dataVerificationOutcome == .unknown ||
+                    f.exportMsOtherThanRomania == none then
+              .value ⟨.needsEvidence, fwd, .notTriggered, []⟩
+            else
+              .value ⟨.clearedForCustomsExportReleaseArt402_1_3, fwd, .notTriggered, []⟩
+  Core.Verdict.bind vRes fun res => .value { res with missingFacts := art402_1MissingFacts f res }
 
 /-!
 ## 2. Article 403 — Splitting an Energy-Product Duty-Suspension Movement
@@ -234,7 +261,36 @@ inductive Art403SplittingStatus where
 
 structure Art403SplittingResult where
   splittingStatus : Art403SplittingStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art403SplittingMissingFacts (f : Art403SplittingFacts) (status : Art403SplittingStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else
+    (if f.isEnergyProduct.isNone then [.inputFact "f_is_energy_product" []] else []) ++
+    (if f.splitMovementCount.isNone then [.inputFact "f_split_movement_count" []] else []) ++
+    (if f.originalTotalQuantity.isNone then [.inputFact "f_original_total_quantity" []] else []) ++
+    (if f.resultingSplitTotalQuantity.isNone then [.inputFact "f_resulting_split_total_quantity" []] else []) ++
+    (match f.splittingTerritory with
+    | .unknown => [.inputFact "f_splitting_territory" []]
+    | .romaniaDomesticDispatch none =>
+        [.inputFact "f_splitting_territory_romania_domestic_dispatch_customs_permission_and_avr_order_met" []]
+    | .romaniaInboundFromOtherMsPct127_2 dispPerm avrOk =>
+        (if dispPerm.isNone then
+          [.inputFact "f_splitting_territory_romania_inbound_from_other_ms_pct127_2_dispatch_ms_permits_splitting" []]
+        else []) ++
+        (if avrOk.isNone then
+          [.inputFact "f_splitting_territory_romania_inbound_from_other_ms_pct127_2_ro_consignees_meet_avr_order" []]
+        else [])
+    | .otherMemberStateArt403_3 hostPerm hostNotif =>
+        (if hostPerm.isNone then
+          [.inputFact "f_splitting_territory_other_member_state_art403_3_host_ms_permits_splitting" []]
+        else []) ++
+        (if hostNotif.isNone then
+          [.inputFact "f_splitting_territory_other_member_state_art403_3_host_ms_authority_notified_of_location" []]
+        else [])
+    | _ => [])
 
 /-- `Art. 403(1)-(3)` & `HG 1/2016 pct. 127(1)-(2)`: Evaluates splitting of a duty-suspension
     energy-product movement into two or more movements in Romania (domestic or inbound from another
@@ -245,37 +301,40 @@ def evalArt403EnergyMovementSplitting (f : Art403SplittingFacts) : Verdict Art40
   let emptyRes : Bool := match f.resultingSplitTotalQuantity with | some x => decide (x ≤ 0) | none => false
   if emptyOrig || emptyRes then
     .blocked (.conflict 40300 40300)
-  else if f.isEnergyProduct == some false then
-    .value ⟨.rejectedNotEnergyProduct⟩
-  else if (match f.splitMovementCount with | some c => decide (c < 2) | none => false) then
-    .value ⟨.rejectedFewerThanTwoMovements⟩
-  else if (match f.originalTotalQuantity, f.resultingSplitTotalQuantity with
-           | some o, some r => decide (o ≠ r)
-           | _, _ => false) then
-    .value ⟨.rejectedTotalQuantityChangedArt403_2_3⟩
   else
-    let qtyAndBasicsReady : Bool :=
-      f.isEnergyProduct == some true &&
-      f.splitMovementCount != none &&
-      f.originalTotalQuantity != none &&
-      f.resultingSplitTotalQuantity != none
-    match f.splittingTerritory with
-    | .outsideEu => .value ⟨.rejectedOutsideEu⟩
-    | .unknown => .value ⟨.needsEvidence⟩
-    | .romaniaDomesticDispatch permOk =>
-        if permOk == some false then .value ⟨.rejectedMissingCustomsPermissionOrAvrOrder⟩
-        else if permOk == none || !qtyAndBasicsReady then .value ⟨.needsEvidence⟩
-        else .value ⟨.permittedInRomaniaArt403_1_2⟩
-    | .romaniaInboundFromOtherMsPct127_2 dispPerm avrOk =>
-        if dispPerm == some false then .value ⟨.rejectedDispatchOrHostMsForbidsSplitting⟩
-        else if avrOk == some false then .value ⟨.rejectedMissingCustomsPermissionOrAvrOrder⟩
-        else if dispPerm == none || avrOk == none || !qtyAndBasicsReady then .value ⟨.needsEvidence⟩
-        else .value ⟨.permittedInboundInRomaniaPct127_2⟩
-    | .otherMemberStateArt403_3 hostPerm hostNotif =>
-        if hostPerm == some false then .value ⟨.rejectedDispatchOrHostMsForbidsSplitting⟩
-        else if hostNotif == some false then .value ⟨.rejectedHostAuthorityNotNotifiedArt403_3_3⟩
-        else if hostPerm == none || hostNotif == none || !qtyAndBasicsReady then .value ⟨.needsEvidence⟩
-        else .value ⟨.permittedInOtherMsArt403_3⟩
+    let status : Art403SplittingStatus :=
+      if f.isEnergyProduct == some false then
+        .rejectedNotEnergyProduct
+      else if (match f.splitMovementCount with | some c => decide (c < 2) | none => false) then
+        .rejectedFewerThanTwoMovements
+      else if (match f.originalTotalQuantity, f.resultingSplitTotalQuantity with
+               | some o, some r => decide (o ≠ r)
+               | _, _ => false) then
+        .rejectedTotalQuantityChangedArt403_2_3
+      else
+        let qtyAndBasicsReady : Bool :=
+          f.isEnergyProduct == some true &&
+          f.splitMovementCount != none &&
+          f.originalTotalQuantity != none &&
+          f.resultingSplitTotalQuantity != none
+        match f.splittingTerritory with
+        | .outsideEu => .rejectedOutsideEu
+        | .unknown => .needsEvidence
+        | .romaniaDomesticDispatch permOk =>
+            if permOk == some false then .rejectedMissingCustomsPermissionOrAvrOrder
+            else if permOk == none || !qtyAndBasicsReady then .needsEvidence
+            else .permittedInRomaniaArt403_1_2
+        | .romaniaInboundFromOtherMsPct127_2 dispPerm avrOk =>
+            if dispPerm == some false then .rejectedDispatchOrHostMsForbidsSplitting
+            else if avrOk == some false then .rejectedMissingCustomsPermissionOrAvrOrder
+            else if dispPerm == none || avrOk == none || !qtyAndBasicsReady then .needsEvidence
+            else .permittedInboundInRomaniaPct127_2
+        | .otherMemberStateArt403_3 hostPerm hostNotif =>
+            if hostPerm == some false then .rejectedDispatchOrHostMsForbidsSplitting
+            else if hostNotif == some false then .rejectedHostAuthorityNotNotifiedArt403_3_3
+            else if hostPerm == none || hostNotif == none || !qtyAndBasicsReady then .needsEvidence
+            else .permittedInOtherMsArt403_3
+    .value ⟨status, art403SplittingMissingFacts f status⟩
 
 /-!
 ## 3. Article 404(1), (3), (4), (5) — Receipt Report & Confirmation
@@ -345,6 +404,7 @@ structure Art404ReceiptResult where
   receiptComplianceStatus : Art404ReceiptComplianceStatus
   confirmationForwardingPath : Art404ConfirmationForwardingPath
   receiptReportDeadline : Option Day
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def resolveArt404Forwarding (loc : Art404ConsignorLocation) : Art404ConfirmationForwardingPath :=
@@ -365,15 +425,44 @@ private def art404FactsContradict (f : Art404ReceiptFacts) : Bool :=
   precedes f.evaluationDate f.receiptReportSubmissionDate ||
   (f.emcsValidationOutcome == .notYetSubmitted && f.receiptReportSubmissionDate != none)
 
+private def art404ReceiptMissingFacts (f : Art404ReceiptFacts)
+    (status : Art404ReceiptComplianceStatus) (due : Option Day) : List FactKey :=
+  if status != .needsEvidence then []
+  else if f.destinationKind == .unknown then [.inputFact "f_destination_kind" []]
+  else if f.consignorLocation == .unknown &&
+      (f.destinationKind == .registeredConsigneeArt401_2_a_2 ||
+       f.destinationKind == .art395ExemptRecipientArt401_2_a_4) then
+    [.inputFact "f_consignor_location" []]
+  else
+    let reference :=
+      if f.emcsValidationOutcome == .notYetSubmitted then f.evaluationDate
+      else f.receiptReportSubmissionDate
+    (if f.consignorLocation == .unknown then [.inputFact "f_consignor_location" []] else []) ++
+    (if f.movementEndDate.isNone then [.inputFact "f_movement_end_date" []] else []) ++
+    (if f.emcsValidationOutcome == .unknown then [.inputFact "f_emcs_validation_outcome" []] else []) ++
+    (if f.emcsValidationOutcome == .notYetSubmitted then
+      if f.evaluationDate.isNone then [.inputFact "f_evaluation_date" []] else []
+    else
+      (if f.arrivalConfirmedArt404_1_a.isNone then [.inputFact "f_arrival_confirmed_art404_1_a" []] else []) ++
+      (if f.goodsRetainedForCheckArt404_1_b.isNone then
+        [.inputFact "f_goods_retained_for_check_art404_1_b" []] else []) ++
+      (if f.emcsValidationOutcome != .unknown && f.receiptReportSubmissionDate.isNone then
+        [.inputFact "f_receipt_report_submission_date" []] else [])) ++
+    (if f.movementEndDate.isSome && precedes due reference &&
+        f.lateSubmissionJustifiedToAuthority.isNone then
+      [.inputFact "f_late_submission_justified_to_authority" []]
+    else [])
+
 /-- Status once the route is settled; `due` is the fifth working day after the movement ended. -/
 private def resolveArt404Receipt (f : Art404ReceiptFacts) (due : Option Day) : Art404ReceiptResult :=
   let notForwarded (st : Art404ReceiptComplianceStatus) : Art404ReceiptResult :=
-    ⟨st, .notForwardedUnregisteredOrInapplicable, due⟩
-  let needsEvidence : Art404ReceiptResult := ⟨.needsEvidence, .undeterminedNeedsEvidence, due⟩
+    ⟨st, .notForwardedUnregisteredOrInapplicable, due, []⟩
+  let needsEvidence : Art404ReceiptResult :=
+    ⟨.needsEvidence, .undeterminedNeedsEvidence, due, art404ReceiptMissingFacts f .needsEvidence due⟩
   if precedes f.receiptReportSubmissionDate f.movementEndDate then
     notForwarded .nonCompliantSubmissionBeforeMovementEnd
   else if f.destinationKind == .art395ExemptRecipientArt401_2_a_4 then
-    ⟨.recipientModalitiesPerAvrOrderArt404_2, .art395RecipientProcedurePerAvrOrderArt404_2, due⟩
+    ⟨.recipientModalitiesPerAvrOrderArt404_2, .art395RecipientProcedurePerAvrOrderArt404_2, due, []⟩
   else if f.arrivalConfirmedArt404_1_a == some false || f.goodsRetainedForCheckArt404_1_b == some false then
     notForwarded .nonCompliantMissingArrivalOrRetentionArt404_1_a_b
   else
@@ -398,7 +487,7 @@ private def resolveArt404Receipt (f : Art404ReceiptFacts) (due : Option Day) : A
           needsEvidence
         else
           ⟨if late then .compliantLateDulyJustifiedArt404_1_c else .compliantTimelyArt404_1,
-            resolveArt404Forwarding f.consignorLocation, due⟩
+            resolveArt404Forwarding f.consignorLocation, due, []⟩
 
 /-- `Art. 404(1), (3), (4), (5)` & `HG 1/2016 pct. 128(2)-(3)`: Evaluates consignee arrival
     confirmation, retention for verification, the 5-working-day EMCS receipt-report deadline and
@@ -408,9 +497,10 @@ private def resolveArt404Receipt (f : Art404ReceiptFacts) (due : Option Day) : A
 def evalArt404ReceiptReportAndConfirmation (f : Art404ReceiptFacts) : Verdict Art404ReceiptResult :=
   match f.destinationKind with
   | .exportOrExternalTransitRoute =>
-      .value ⟨.notApplicableExportUseArt405, .notForwardedUnregisteredOrInapplicable, none⟩
+      .value ⟨.notApplicableExportUseArt405, .notForwardedUnregisteredOrInapplicable, none, []⟩
   | .unknown =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence, none⟩
+      .value ⟨.needsEvidence, .undeterminedNeedsEvidence, none,
+        art404ReceiptMissingFacts f .needsEvidence none⟩
   | .fiscalWarehouseArt401_2_a_1 | .registeredConsigneeArt401_2_a_2
   | .art395ExemptRecipientArt401_2_a_4 | .directDeliveryInRomaniaArt401_3 =>
       let requiresOtherMsDispatch :=
@@ -418,9 +508,10 @@ def evalArt404ReceiptReportAndConfirmation (f : Art404ReceiptFacts) : Verdict Ar
         f.destinationKind == .art395ExemptRecipientArt401_2_a_4
       if requiresOtherMsDispatch && f.consignorLocation == .romania then
         .value ⟨.inconsistentDomesticDispatchArt336_8_or_401_2_a_4,
-          .notForwardedUnregisteredOrInapplicable, none⟩
+          .notForwardedUnregisteredOrInapplicable, none, []⟩
       else if requiresOtherMsDispatch && f.consignorLocation == .unknown then
-        .value ⟨.needsEvidence, .undeterminedNeedsEvidence, none⟩
+        .value ⟨.needsEvidence, .undeterminedNeedsEvidence, none,
+          art404ReceiptMissingFacts f .needsEvidence none⟩
       else if art404FactsContradict f then
         .blocked (.conflict 40401 40401)
       else
@@ -478,6 +569,7 @@ inductive Art405TransmissionPath where
 structure Art405ExportReportResult where
   exportReportStatus : Art405ExportReportStatus
   transmissionPath : Art405TransmissionPath
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def resolveArt405Transmission (diffMs : Option Bool) : Art405TransmissionPath :=
@@ -486,47 +578,61 @@ private def resolveArt405Transmission (diffMs : Option Bool) : Art405Transmissio
   | some false => .sameMsAuthorityDirectlyToConsignorArt405_3
   | none => .undeterminedNeedsEvidence
 
+private def art405ExportReportMissingFacts (f : Art405ExportReportFacts)
+    (status : Art405ExportReportStatus) : List FactKey :=
+  if f.exportRoute == .unknown then [.inputFact "f_export_route" []]
+  else if status == .needsEvidence then
+    (if f.coveredByEadWithArcPct129_2.isNone then [.inputFact "f_covered_by_ead_with_arc_pct129_2" []] else []) ++
+    (if f.exitInfoSource == .unknown then [.inputFact "f_exit_info_source" []] else []) ++
+    (if f.electronicDataCompletenessVerifiedArt405_3.isNone then
+      [.inputFact "f_electronic_data_completeness_verified_art405_3" []] else []) ++
+    (if f.dispatchMsDiffersFromExportMs.isNone then
+      [.inputFact "f_dispatch_ms_differs_from_export_ms" []] else [])
+  else []
+
 /-- `Art. 405(1)-(3)` & `HG 1/2016 pct. 129`: Evaluates computerized export-report issuance for
     EU exit (`405(1)`) vs exit-office external transit (`405(2)`), enforces route-to-exit-source
     matching and Art. 405(3) electronic data-completeness verification, and determines report
     transmission between export/dispatch Member State authorities and the consignor. -/
 def evalArt405ExportReportFormalities (f : Art405ExportReportFacts) : Verdict Art405ExportReportResult :=
-  match f.exportRoute with
-  | .nonExportRoute =>
-      .value ⟨.notApplicableNonExportRoute, .notTransmittedReportNotIssued⟩
-  | .unknown =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | .euExitArt401_2_a_3_or_2_b =>
-      if f.coveredByEadWithArcPct129_2 == some false then
-        .value ⟨.blockedMissingEadOrArcPct129_2, .notTransmittedReportNotIssued⟩
-      else if f.exitInfoSource == .noneReceived then
-        .value ⟨.blockedNoExitCustomsInfoReceived, .notTransmittedReportNotIssued⟩
-      else if f.exitInfoSource == .exitCustomsOfficeExternalTransitArt329_5 then
-        .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued⟩
-      else if f.electronicDataCompletenessVerifiedArt405_3 == some false then
-        .value ⟨.blockedDataCompletenessFailedArt405_3, .notTransmittedReportNotIssued⟩
-      else if f.coveredByEadWithArcPct129_2 == none || f.exitInfoSource == .unknown ||
-              f.electronicDataCompletenessVerifiedArt405_3 == none || f.dispatchMsDiffersFromExportMs == none then
-        .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      else
-        .value ⟨.exportReportIssuedProofOfClosureArt405_1,
-          resolveArt405Transmission f.dispatchMsDiffersFromExportMs⟩
-  | .exitOfficeExternalTransitArt401_2_a_5 =>
-      if f.coveredByEadWithArcPct129_2 == some false then
-        .value ⟨.blockedMissingEadOrArcPct129_2, .notTransmittedReportNotIssued⟩
-      else if f.exitInfoSource == .noneReceived then
-        .value ⟨.blockedNoExitCustomsInfoReceived, .notTransmittedReportNotIssued⟩
-      else if f.exitInfoSource == .exitCustomsOfficeArt329Reg2015_2447 ||
-              f.exitInfoSource == .exitFormalitiesOfficeArt335_1_2 then
-        .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued⟩
-      else if f.electronicDataCompletenessVerifiedArt405_3 == some false then
-        .value ⟨.blockedDataCompletenessFailedArt405_3, .notTransmittedReportNotIssued⟩
-      else if f.coveredByEadWithArcPct129_2 == none || f.exitInfoSource == .unknown ||
-              f.electronicDataCompletenessVerifiedArt405_3 == none || f.dispatchMsDiffersFromExportMs == none then
-        .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      else
-        .value ⟨.exportReportIssuedExternalTransitArt405_2,
-          resolveArt405Transmission f.dispatchMsDiffersFromExportMs⟩
+  let res : Art405ExportReportResult :=
+    match f.exportRoute with
+    | .nonExportRoute =>
+        ⟨.notApplicableNonExportRoute, .notTransmittedReportNotIssued, []⟩
+    | .unknown =>
+        ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .euExitArt401_2_a_3_or_2_b =>
+        if f.coveredByEadWithArcPct129_2 == some false then
+          ⟨.blockedMissingEadOrArcPct129_2, .notTransmittedReportNotIssued, []⟩
+        else if f.exitInfoSource == .noneReceived then
+          ⟨.blockedNoExitCustomsInfoReceived, .notTransmittedReportNotIssued, []⟩
+        else if f.exitInfoSource == .exitCustomsOfficeExternalTransitArt329_5 then
+          ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued, []⟩
+        else if f.electronicDataCompletenessVerifiedArt405_3 == some false then
+          ⟨.blockedDataCompletenessFailedArt405_3, .notTransmittedReportNotIssued, []⟩
+        else if f.coveredByEadWithArcPct129_2 == none || f.exitInfoSource == .unknown ||
+                f.electronicDataCompletenessVerifiedArt405_3 == none || f.dispatchMsDiffersFromExportMs == none then
+          ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+        else
+          ⟨.exportReportIssuedProofOfClosureArt405_1,
+            resolveArt405Transmission f.dispatchMsDiffersFromExportMs, []⟩
+    | .exitOfficeExternalTransitArt401_2_a_5 =>
+        if f.coveredByEadWithArcPct129_2 == some false then
+          ⟨.blockedMissingEadOrArcPct129_2, .notTransmittedReportNotIssued, []⟩
+        else if f.exitInfoSource == .noneReceived then
+          ⟨.blockedNoExitCustomsInfoReceived, .notTransmittedReportNotIssued, []⟩
+        else if f.exitInfoSource == .exitCustomsOfficeArt329Reg2015_2447 ||
+                f.exitInfoSource == .exitFormalitiesOfficeArt335_1_2 then
+          ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued, []⟩
+        else if f.electronicDataCompletenessVerifiedArt405_3 == some false then
+          ⟨.blockedDataCompletenessFailedArt405_3, .notTransmittedReportNotIssued, []⟩
+        else if f.coveredByEadWithArcPct129_2 == none || f.exitInfoSource == .unknown ||
+                f.electronicDataCompletenessVerifiedArt405_3 == none || f.dispatchMsDiffersFromExportMs == none then
+          ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+        else
+          ⟨.exportReportIssuedExternalTransitArt405_2,
+            resolveArt405Transmission f.dispatchMsDiffersFromExportMs, []⟩
+  .value { res with missingFacts := art405ExportReportMissingFacts f res.exportReportStatus }
 
 /-!
 ## 5. Article 406(1)-(3), (5)-(8) — EMCS Unavailability at Dispatch Fallback Procedures
@@ -587,6 +693,7 @@ structure Art406DispatchOutageResult where
   dispatchAuthorizationStatus : Art406DispatchAuthorizationStatus
   recoveryAndReplacementStatus : Art406RecoveryAndReplacementStatus
   recordKeepingStatus : Art406RecordKeepingStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Recovery facts that cannot hold together: a validated e-AD that was never submitted, or a post-recovery
@@ -614,6 +721,58 @@ private def resolveArt406RecordKeeping (kept : Option Bool) : Art406RecordKeepin
   | some false => .nonCompliantMustKeepFallbackCopyArt406_5
   | none => .undeterminedNeedsEvidence
 
+private def art406DispatchMissingFacts (f : Art406DispatchOutageFacts)
+    (res : Art406DispatchOutageResult) : List FactKey :=
+  let coreReady : Bool :=
+    f.emcsUnavailableAtDispatch == some true &&
+    match f.scenario with
+    | .initialDispatchNonExportArt406_1 sameData priorNot =>
+        sameData == some true && priorNot == some true
+    | .initialDispatchExportArt406_7_8 sameData priorNot _ _ =>
+        sameData == some true && priorNot == some true
+    | .changeDestinationOrSplitDuringOutageArt406_6 altMeans priorNot =>
+        altMeans == some true && priorNot == some true
+  let dispatchMissing : List FactKey :=
+    if res.dispatchAuthorizationStatus == .needsEvidence then
+      (if f.emcsUnavailableAtDispatch.isNone then [.inputFact "f_emcs_unavailable_at_dispatch" []] else []) ++
+      (match f.scenario with
+      | .initialDispatchNonExportArt406_1 sameData priorNot =>
+          (if sameData.isNone then
+            [.inputFact "f_scenario_initial_dispatch_non_export_art406_1_fallback_annex34_same_data" []] else []) ++
+          (if priorNot.isNone then
+            [.inputFact "f_scenario_initial_dispatch_non_export_art406_1_prior_notice_central_customs_with_territorial_ref_pct130" []] else [])
+      | .initialDispatchExportArt406_7_8 sameData priorNot givenDecl subDecl =>
+          (if sameData.isNone then
+            [.inputFact "f_scenario_initial_dispatch_export_art406_7_8_fallback_annex34_same_data" []] else []) ++
+          (if priorNot.isNone then
+            [.inputFact "f_scenario_initial_dispatch_export_art406_7_8_prior_notice_central_customs_with_territorial_ref_pct130" []] else []) ++
+          (if givenDecl.isNone then
+            [.inputFact "f_scenario_initial_dispatch_export_art406_7_8_fallback_copy_given_to_declarant_art406_7" []] else []) ++
+          (if subDecl.isNone then
+            [.inputFact "f_scenario_initial_dispatch_export_art406_7_8_declarant_submitted_matching_fallback_or_id_art406_8" []] else [])
+      | .changeDestinationOrSplitDuringOutageArt406_6 altMeans priorNot =>
+          (if altMeans.isNone then
+            [.inputFact "f_scenario_change_destination_or_split_during_outage_art406_6_alternative_means_used" []] else []) ++
+          (if priorNot.isNone then
+            [.inputFact "f_scenario_change_destination_or_split_during_outage_art406_6_prior_notice_to_dispatch_authority" []] else []))
+    else []
+  if res.dispatchAuthorizationStatus == .needsEvidence && !coreReady then
+    dispatchMissing
+  else
+    dispatchMissing ++
+    (if res.recoveryAndReplacementStatus == .undeterminedNeedsEvidence then
+      (if f.emcsRestored.isNone then [.inputFact "f_emcs_restored" []] else []) ++
+      (if f.emcsRestored == some true then
+        (if f.postRecoveryDraftSubmittedArt406_2.isNone then
+          [.inputFact "f_post_recovery_draft_submitted_art406_2" []] else []) ++
+        (if f.postRecoveryDraftSubmittedArt406_2 == some true && f.postRecoveryEadValidatedArt406_3.isNone then
+          [.inputFact "f_post_recovery_ead_validated_art406_3" []] else [])
+      else [])
+    else []) ++
+    (if res.recordKeepingStatus == .undeterminedNeedsEvidence && f.fallbackCopyKeptInRecordsArt406_5.isNone then
+      [.inputFact "f_fallback_copy_kept_in_records_art406_5" []]
+    else [])
+
 /-- `Art. 406(1)-(3), (5)-(8)` & `HG 1/2016 pct. 130(1)-(2)`: Evaluates fallback dispatch under
     Annex 34 when EMCS is unavailable at dispatch, alternative-means destination change/splitting under
     Art. 406(6), post-recovery draft e-AD submission and replacement upon validation, and Art. 406(5)
@@ -621,41 +780,43 @@ private def resolveArt406RecordKeeping (kept : Option Bool) : Art406RecordKeepin
     submission duties of `Art. 406(7)-(8)` are reported without withdrawing the permission to start.
     Follow-up duties exist only for a dispatch, change or split that could proceed. -/
 def evalArt406DispatchOutageFallback (f : Art406DispatchOutageFacts) : Verdict Art406DispatchOutageResult :=
-  if f.emcsUnavailableAtDispatch == some false then
-    .value ⟨.notApplicableEmcsAvailableUseArt402, .notApplicable, .notApplicable⟩
-  else if f.emcsUnavailableAtDispatch == none then
-    .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-  else if art406RecoveryContradicts f.emcsRestored f.postRecoveryDraftSubmittedArt406_2
-            f.postRecoveryEadValidatedArt406_3 then
-    .blocked (.conflict 40602 40602)
-  else
-    let blocked (st : Art406DispatchAuthorizationStatus) : Verdict Art406DispatchOutageResult :=
-      .value ⟨st, .notApplicable, .notApplicable⟩
-    let needsEvidence : Verdict Art406DispatchOutageResult :=
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence⟩
-    let proceeds (st : Art406DispatchAuthorizationStatus) : Verdict Art406DispatchOutageResult :=
-      .value ⟨st,
-        resolveArt406Recovery f.emcsRestored f.postRecoveryDraftSubmittedArt406_2 f.postRecoveryEadValidatedArt406_3,
-        resolveArt406RecordKeeping f.fallbackCopyKeptInRecordsArt406_5⟩
-    match f.scenario with
-    | .initialDispatchNonExportArt406_1 sameData priorNot =>
-        if sameData == some false || priorNot == some false then
-          blocked .blockedMissingFallbackAnnex34OrPriorNoticeArt406_1
-        else if sameData == none || priorNot == none then needsEvidence
-        else proceeds .fallbackDispatchPermittedAnnex34Art406_1
-    | .initialDispatchExportArt406_7_8 sameData priorNot givenDecl subDecl =>
-        if sameData == some false || priorNot == some false then
-          blocked .blockedMissingFallbackAnnex34OrPriorNoticeArt406_1
-        else if sameData == none || priorNot == none then needsEvidence
-        else if givenDecl == some false || subDecl == some false then
-          proceeds .fallbackDispatchMayStartExportDeclarantDutiesUnmetArt406_7_8
-        else if givenDecl == none || subDecl == none then proceeds .needsEvidence
-        else proceeds .fallbackExportDispatchPermittedArt406_1_7_8
-    | .changeDestinationOrSplitDuringOutageArt406_6 altMeans priorNot =>
-        if altMeans == some false || priorNot == some false then
-          blocked .blockedMissingAlternativeMeansOrPriorNoticeArt406_6
-        else if altMeans == none || priorNot == none then needsEvidence
-        else proceeds .fallbackChangeOrSplitPermittedArt406_6
+  let vRes : Verdict Art406DispatchOutageResult :=
+    if f.emcsUnavailableAtDispatch == some false then
+      .value ⟨.notApplicableEmcsAvailableUseArt402, .notApplicable, .notApplicable, []⟩
+    else if f.emcsUnavailableAtDispatch == none then
+      .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+    else if art406RecoveryContradicts f.emcsRestored f.postRecoveryDraftSubmittedArt406_2
+              f.postRecoveryEadValidatedArt406_3 then
+      .blocked (.conflict 40602 40602)
+    else
+      let blocked (st : Art406DispatchAuthorizationStatus) : Verdict Art406DispatchOutageResult :=
+        .value ⟨st, .notApplicable, .notApplicable, []⟩
+      let needsEvidence : Verdict Art406DispatchOutageResult :=
+        .value ⟨.needsEvidence, .undeterminedNeedsEvidence, .undeterminedNeedsEvidence, []⟩
+      let proceeds (st : Art406DispatchAuthorizationStatus) : Verdict Art406DispatchOutageResult :=
+        .value ⟨st,
+          resolveArt406Recovery f.emcsRestored f.postRecoveryDraftSubmittedArt406_2 f.postRecoveryEadValidatedArt406_3,
+          resolveArt406RecordKeeping f.fallbackCopyKeptInRecordsArt406_5, []⟩
+      match f.scenario with
+      | .initialDispatchNonExportArt406_1 sameData priorNot =>
+          if sameData == some false || priorNot == some false then
+            blocked .blockedMissingFallbackAnnex34OrPriorNoticeArt406_1
+          else if sameData == none || priorNot == none then needsEvidence
+          else proceeds .fallbackDispatchPermittedAnnex34Art406_1
+      | .initialDispatchExportArt406_7_8 sameData priorNot givenDecl subDecl =>
+          if sameData == some false || priorNot == some false then
+            blocked .blockedMissingFallbackAnnex34OrPriorNoticeArt406_1
+          else if sameData == none || priorNot == none then needsEvidence
+          else if givenDecl == some false || subDecl == some false then
+            proceeds .fallbackDispatchMayStartExportDeclarantDutiesUnmetArt406_7_8
+          else if givenDecl == none || subDecl == none then proceeds .needsEvidence
+          else proceeds .fallbackExportDispatchPermittedArt406_1_7_8
+      | .changeDestinationOrSplitDuringOutageArt406_6 altMeans priorNot =>
+          if altMeans == some false || priorNot == some false then
+            blocked .blockedMissingAlternativeMeansOrPriorNoticeArt406_6
+          else if altMeans == none || priorNot == none then needsEvidence
+          else proceeds .fallbackChangeOrSplitPermittedArt406_6
+  Core.Verdict.bind vRes fun res => .value { res with missingFacts := art406DispatchMissingFacts f res }
 
 /-!
 ## 6. Article 408 — Alternative Proofs of Receipt and Exit
@@ -709,7 +870,44 @@ inductive Art408EmcsClosureAction where
 structure Art408AlternativeProofResult where
   proofStatus : Art408ProofStatus
   emcsClosureAction : Art408EmcsClosureAction
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art408AlternativeProofMissingFacts (f : Art408AlternativeProofFacts)
+    (status : Art408ProofStatus) : List FactKey :=
+  if status != .needsEvidence then []
+  else if f.absenceReason == .unknown then [.inputFact "f_absence_reason" []]
+  else
+    match f.routeEvidence with
+    | .consigneeRouteArt408_3 destEndorse doc406 otherEv =>
+        (if destEndorse.isNone then
+          [.inputFact "f_route_evidence_consignee_route_art408_3_dest_ms_authority_endorsement" []]
+        else []) ++
+        (if destEndorse == some true then
+          (if !(doc406 == some true || otherEv == some true) then
+            (if doc406.isNone then
+              [.inputFact "f_route_evidence_consignee_route_art408_3_art406_fallback_document_presented_art408_4" []]
+            else []) ++
+            (if otherEv.isNone then
+              [.inputFact "f_route_evidence_consignee_route_art408_3_other_appropriate_arrival_evidence" []]
+            else [])
+          else []) ++
+          (if f.dispatchMsAcceptedEvidenceArt408_6.isNone then
+            [.inputFact "f_dispatch_ms_accepted_evidence_art408_6" []]
+          else [])
+        else [])
+    | .exportOrExternalTransitRouteArt408_5 exitEndorse secCombo =>
+        (if exitEndorse.isNone then
+          [.inputFact "f_route_evidence_export_or_external_transit_route_art408_5_exit_office_ms_authority_endorsement_art408_5_a" []]
+        else []) ++
+        (if exitEndorse == some false then
+          (if secCombo.isNone then
+            [.inputFact "f_route_evidence_export_or_external_transit_route_art408_5_art408_5_b_secondary_evidence_combo_presented" []]
+          else []) ++
+          (if f.dispatchMsAcceptedEvidenceArt408_6.isNone then
+            [.inputFact "f_dispatch_ms_accepted_evidence_art408_6" []]
+          else [])
+        else [])
 
 /-- `Art. 408(1)-(6)` & `HG 1/2016 pct. 132(1), (5)`: Recognizes standard Art. 404/405 closure
     proof (`408(1)`), separates Art. 407 outage causes from Art. 408 alternative proof (`408(2)`),
@@ -719,68 +917,70 @@ structure Art408AlternativeProofResult where
     once the dispatch Member State authorities have admitted the evidence. -/
 def evalArt408AlternativeClosureProof (f : Art408AlternativeProofFacts) :
     Verdict Art408AlternativeProofResult :=
-  match f.absenceReason with
-  | .standardReportPresentArt408_1 =>
-      .value ⟨.closedByStandardReceiptOrExportReportArt408_1, .movementClosedStandardReportArt408_1⟩
-  | .missingDueToArt407OutageOrUnreplacedFallback =>
-      .value ⟨.routeToArt407FallbackNotArt408, .useArt407FallbackProcedure⟩
-  | .unknown =>
-      .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-  | .missingForOtherReasonOutsideArt407 =>
-      match f.routeEvidence with
-      | .consigneeRouteArt408_3 destEndorse doc406 otherEv =>
-          if destEndorse == some true then
-            if doc406 == some true || otherEv == some true then
-              match f.dispatchMsAcceptedEvidenceArt408_6 with
-              | some true =>
-                  .value ⟨.alternativeProofAcceptedCloseInEmcsArt408_6,
-                    .dispatchMsMustCloseMovementInEmcsArt408_6⟩
-              | some false =>
-                  .value ⟨.insufficientNoEndorsementOrAcceptedProof,
-                    .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-              | none =>
-                  .value ⟨.needsEvidence, .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-            else if doc406 == some false && otherEv == some false then
-              .value ⟨.insufficientNoEndorsementOrAcceptedProof,
-                .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-            else
-              .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-          else if destEndorse == some false then
-            if doc406 == some true then
-              .value ⟨.art406FallbackDocumentRecognizedNeedsDestEndorsementArt408_3_4,
-                .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-            else
-              .value ⟨.insufficientNoEndorsementOrAcceptedProof,
-                .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-          else
-            .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-      | .exportOrExternalTransitRouteArt408_5 exitEndorse secCombo =>
-          if f.dispatchMsAcceptedEvidenceArt408_6 == some true &&
-             (exitEndorse == some true || secCombo == some true) then
-            .value ⟨.alternativeProofAcceptedCloseInEmcsArt408_6, .dispatchMsMustCloseMovementInEmcsArt408_6⟩
-          else
-            match exitEndorse with
-            | some true =>
-                if f.dispatchMsAcceptedEvidenceArt408_6 == some false then
-                  .value ⟨.exitAuthorityEndorsementRefusedDespiteArt408_5_a,
-                    .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-                else
-                  .value ⟨.exitAuthorityEndorsementMandatoryAcceptanceArt408_5_a,
-                    .dispatchMsMustAcceptEndorsementThenCloseArt408_5_a_6⟩
-            | none => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-            | some false =>
-                match secCombo with
-                | none => .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
-                | some false =>
-                    .value ⟨.insufficientNoEndorsementOrAcceptedProof,
-                      .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
+  let res : Art408AlternativeProofResult :=
+    match f.absenceReason with
+    | .standardReportPresentArt408_1 =>
+        ⟨.closedByStandardReceiptOrExportReportArt408_1, .movementClosedStandardReportArt408_1, []⟩
+    | .missingDueToArt407OutageOrUnreplacedFallback =>
+        ⟨.routeToArt407FallbackNotArt408, .useArt407FallbackProcedure, []⟩
+    | .unknown =>
+        ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+    | .missingForOtherReasonOutsideArt407 =>
+        match f.routeEvidence with
+        | .consigneeRouteArt408_3 destEndorse doc406 otherEv =>
+            if destEndorse == some true then
+              if doc406 == some true || otherEv == some true then
+                match f.dispatchMsAcceptedEvidenceArt408_6 with
                 | some true =>
-                    if f.dispatchMsAcceptedEvidenceArt408_6 == some false then
-                      .value ⟨.insufficientNoEndorsementOrAcceptedProof,
-                        .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
-                    else
-                      .value ⟨.secondaryEvidencePendingDispatchMsDiscretionArt408_5_b,
-                        .pendingAuthorityAcceptanceNoEmcsClosureYet⟩
+                    ⟨.alternativeProofAcceptedCloseInEmcsArt408_6,
+                      .dispatchMsMustCloseMovementInEmcsArt408_6, []⟩
+                | some false =>
+                    ⟨.insufficientNoEndorsementOrAcceptedProof,
+                      .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+                | none =>
+                    ⟨.needsEvidence, .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+              else if doc406 == some false && otherEv == some false then
+                ⟨.insufficientNoEndorsementOrAcceptedProof,
+                  .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+              else
+                ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+            else if destEndorse == some false then
+              if doc406 == some true then
+                ⟨.art406FallbackDocumentRecognizedNeedsDestEndorsementArt408_3_4,
+                  .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+              else
+                ⟨.insufficientNoEndorsementOrAcceptedProof,
+                  .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+            else
+              ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+        | .exportOrExternalTransitRouteArt408_5 exitEndorse secCombo =>
+            if f.dispatchMsAcceptedEvidenceArt408_6 == some true &&
+               (exitEndorse == some true || secCombo == some true) then
+              ⟨.alternativeProofAcceptedCloseInEmcsArt408_6, .dispatchMsMustCloseMovementInEmcsArt408_6, []⟩
+            else
+              match exitEndorse with
+              | some true =>
+                  if f.dispatchMsAcceptedEvidenceArt408_6 == some false then
+                    ⟨.exitAuthorityEndorsementRefusedDespiteArt408_5_a,
+                      .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+                  else
+                    ⟨.exitAuthorityEndorsementMandatoryAcceptanceArt408_5_a,
+                      .dispatchMsMustAcceptEndorsementThenCloseArt408_5_a_6, []⟩
+              | none => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+              | some false =>
+                  match secCombo with
+                  | none => ⟨.needsEvidence, .undeterminedNeedsEvidence, []⟩
+                  | some false =>
+                      ⟨.insufficientNoEndorsementOrAcceptedProof,
+                        .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+                  | some true =>
+                      if f.dispatchMsAcceptedEvidenceArt408_6 == some false then
+                        ⟨.insufficientNoEndorsementOrAcceptedProof,
+                          .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+                      else
+                        ⟨.secondaryEvidencePendingDispatchMsDiscretionArt408_5_b,
+                          .pendingAuthorityAcceptanceNoEmcsClosureYet, []⟩
+  .value { res with missingFacts := art408AlternativeProofMissingFacts f res.proofStatus }
 
 /-!
 ## 7. Article 410 — Simplified Procedures Scope (Domestic AVR Order vs Cross-Border Agreements)
@@ -811,29 +1011,45 @@ inductive Art410SimplifiedStatus where
 
 structure Art410SimplifiedResult where
   simplifiedProcedureStatus : Art410SimplifiedStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art410SimplifiedMissingFacts (f : Art410SimplifiedFacts)
+    (status : Art410SimplifiedStatus) : List FactKey :=
+  if status != .needsEvidence then []
+  else
+    match f.movementScope with
+    | .unknown => [.inputFact "f_movement_scope" []]
+    | .crossBorderIntraEuFrequentAndRegular viaPipe agInForce =>
+        (if agInForce.isNone then
+          [.inputFact "f_movement_scope_cross_border_intra_eu_frequent_and_regular_bilateral_agreement_in_force" []]
+        else []) ++
+        (if agInForce == some true && viaPipe.isNone then
+          [.inputFact "f_movement_scope_cross_border_intra_eu_frequent_and_regular_via_fixed_pipeline" []]
+        else [])
+    | _ => []
 
 /-- `Art. 410(1)-(3)`: Routes wholly-domestic duty-suspension monitoring to AVR order procedures
     based on Arts. 402-408 (`410(1)`), excludes occasional and third-country movements from
     Art. 410(2) bilateral simplification, includes fixed-pipeline frequent/regular intra-EU
     movements (`410(3)`), and honestly flags external bilateral agreements for verification. -/
 def evalArt410SimplifiedProceduresScope (f : Art410SimplifiedFacts) : Verdict Art410SimplifiedResult :=
-  match f.movementScope with
-  | .whollyWithinRomaniaArt410_1 =>
-      .value ⟨.domesticMonitoringPerAvrOrderBasedOnArts402To408Art410_1⟩
-  | .crossBorderIntraEuOccasional | .thirdCountryMovement =>
-      .value ⟨.ineligibleOccasionalOrNonEuUseOrdinaryArts402To408⟩
-  | .unknown =>
-      .value ⟨.needsEvidence⟩
-  | .crossBorderIntraEuFrequentAndRegular viaPipe agInForce =>
-      match agInForce with
-      | some false => .value ⟨.ordinaryArts402To408ApplyNoBilateralAgreement⟩
-      | none => .value ⟨.needsEvidence⟩
-      | some true =>
-          match viaPipe with
-          | some true => .value ⟨.conditionalVerifyExternalBilateralPipelineAgreementArt410_2_3⟩
-          | some false => .value ⟨.conditionalVerifyExternalBilateralAgreementArt410_2⟩
-          | none => .value ⟨.needsEvidence⟩
+  let status : Art410SimplifiedStatus :=
+    match f.movementScope with
+    | .whollyWithinRomaniaArt410_1 => .domesticMonitoringPerAvrOrderBasedOnArts402To408Art410_1
+    | .crossBorderIntraEuOccasional | .thirdCountryMovement =>
+        .ineligibleOccasionalOrNonEuUseOrdinaryArts402To408
+    | .unknown => .needsEvidence
+    | .crossBorderIntraEuFrequentAndRegular viaPipe agInForce =>
+        match agInForce with
+        | some false => .ordinaryArts402To408ApplyNoBilateralAgreement
+        | none => .needsEvidence
+        | some true =>
+            match viaPipe with
+            | some true => .conditionalVerifyExternalBilateralPipelineAgreementArt410_2_3
+            | some false => .conditionalVerifyExternalBilateralAgreementArt410_2
+            | none => .needsEvidence
+  .value ⟨status, art410SimplifiedMissingFacts f status⟩
 
 /-!
 ## 8. Article 411 — Duty-Suspension Movement After Simplified Customs Release for Free Circulation
@@ -879,7 +1095,35 @@ inductive Art411EligibilityStatus where
 
 structure Art411SimplifiedCustomsResult where
   eligibilityStatus : Art411EligibilityStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art411SimplifiedMissingFacts (f : Art411SimplifiedCustomsFacts)
+    (status : Art411EligibilityStatus) : List FactKey :=
+  if status != .needsEvidence then []
+  else
+    (if f.direction == .unknown then [.inputFact "f_direction" []] else []) ++
+    (if f.releasedForFreeCirculationArt411_1.isNone then
+      [.inputFact "f_released_for_free_circulation_art411_1" []] else []) ++
+    (if f.holdsSingleAuthForSimplifiedCustoms.isNone then
+      [.inputFact "f_holds_single_auth_for_simplified_customs" []] else []) ++
+    (if f.authorizedForSuspensiveOpsInAuthMsArt411_1_a.isNone then
+      [.inputFact "f_authorized_for_suspensive_ops_in_auth_ms_art411_1_a" []] else []) ++
+    (if f.holdsExciseCodeInAuthMsArt411_1_b.isNone then
+      [.inputFact "f_holds_excise_code_in_auth_ms_art411_1_b" []] else []) ++
+    (if f.entryRoute == .unknown then [.inputFact "f_entry_route" []] else []) ++
+    (if f.accompaniedByPrintedEadArt411_1_d.isNone then
+      [.inputFact "f_accompanied_by_printed_ead_art411_1_d" []] else []) ++
+    (match f.direction with
+    | .outboundRoSingleAuthReleasedInOtherMsArt411_2 none =>
+        [.inputFact "f_direction_outbound_ro_single_auth_released_in_other_ms_art411_2_consumption_ms_participates_in_simplified_procedure" []]
+    | _ => []) ++
+    (match f.entryRoute with
+    | .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 none =>
+        [.inputFact "f_entry_route_entry_office_in_other_participating_ms_to_warehouse_or_consignee_art411_1_c_2_covered_by_border_transit_procedure" []]
+    | .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 none =>
+        [.inputFact "f_entry_route_entry_office_in_non_participating_ms_to_warehouse_or_consignee_art411_1_c_3_covered_by_border_transit_procedure" []]
+    | _ => [])
 
 /-- `Art. 411(1)-(2)`: Evaluates duty-suspension movement eligibility after release for free
     circulation under a single authorization for simplified customs procedures (both inbound into
@@ -890,45 +1134,47 @@ structure Art411SimplifiedCustomsResult where
     `411(2)`; the destination warehouse or registered consignee is always in the consumption one. -/
 def evalArt411SimplifiedCustomsSuspension (f : Art411SimplifiedCustomsFacts) :
     Verdict Art411SimplifiedCustomsResult :=
-  if f.releasedForFreeCirculationArt411_1 == some false then
-    .value ⟨.rejectedNotReleasedForFreeCirculationArt411_1⟩
-  else if f.holdsSingleAuthForSimplifiedCustoms == some false then
-    .value ⟨.rejectedMissingSingleCustomsAuthorization⟩
-  else if (match f.direction with
-           | .outboundRoSingleAuthReleasedInOtherMsArt411_2 (some false) => true
-           | _ => false) then
-    .value ⟨.rejectedNonParticipatingConsumptionMsArt411_2⟩
-  else if f.authorizedForSuspensiveOpsInAuthMsArt411_1_a == some false ||
-          f.holdsExciseCodeInAuthMsArt411_1_b == some false then
-    .value ⟨.rejectedMissingSuspensiveAuthOrExciseCodeArt411_1_a_b⟩
-  else if f.entryRoute == .otherUnpermittedRouteOrUnregisteredDestination then
-    .value ⟨.rejectedUnpermittedRouteOrDestinationArt411_1_c⟩
-  else if (match f.entryRoute with
-           | .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 (some false) => true
-           | .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 (some false) => true
-           | _ => false) then
-    .value ⟨.rejectedMissingBorderTransitProcedureArt411_1_c_2_3⟩
-  else if f.accompaniedByPrintedEadArt411_1_d == some false then
-    .value ⟨.rejectedMissingPrintedEadArt411_1_d⟩
-  else
-    let routeReady : Bool :=
-      match f.entryRoute with
-      | .entryOfficeInConsumptionMsToWarehouseOrRegisteredConsigneeArt411_1_c_1 => true
-      | .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 (some true) => true
-      | .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 (some true) => true
-      | _ => false
-    if f.releasedForFreeCirculationArt411_1 != some true ||
-       f.holdsSingleAuthForSimplifiedCustoms != some true ||
-       f.authorizedForSuspensiveOpsInAuthMsArt411_1_a != some true ||
-       f.holdsExciseCodeInAuthMsArt411_1_b != some true ||
-       !routeReady ||
-       f.accompaniedByPrintedEadArt411_1_d != some true then
-      .value ⟨.needsEvidence⟩
+  let status : Art411EligibilityStatus :=
+    if f.releasedForFreeCirculationArt411_1 == some false then
+      .rejectedNotReleasedForFreeCirculationArt411_1
+    else if f.holdsSingleAuthForSimplifiedCustoms == some false then
+      .rejectedMissingSingleCustomsAuthorization
+    else if (match f.direction with
+             | .outboundRoSingleAuthReleasedInOtherMsArt411_2 (some false) => true
+             | _ => false) then
+      .rejectedNonParticipatingConsumptionMsArt411_2
+    else if f.authorizedForSuspensiveOpsInAuthMsArt411_1_a == some false ||
+            f.holdsExciseCodeInAuthMsArt411_1_b == some false then
+      .rejectedMissingSuspensiveAuthOrExciseCodeArt411_1_a_b
+    else if f.entryRoute == .otherUnpermittedRouteOrUnregisteredDestination then
+      .rejectedUnpermittedRouteOrDestinationArt411_1_c
+    else if (match f.entryRoute with
+             | .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 (some false) => true
+             | .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 (some false) => true
+             | _ => false) then
+      .rejectedMissingBorderTransitProcedureArt411_1_c_2_3
+    else if f.accompaniedByPrintedEadArt411_1_d == some false then
+      .rejectedMissingPrintedEadArt411_1_d
     else
-      match f.direction with
-      | .inboundOtherMsSingleAuthReleasedInRoArt411_1 => .value ⟨.permittedInboundArt411_1⟩
-      | .outboundRoSingleAuthReleasedInOtherMsArt411_2 (some true) => .value ⟨.permittedOutboundArt411_2⟩
-      | _ => .value ⟨.needsEvidence⟩
+      let routeReady : Bool :=
+        match f.entryRoute with
+        | .entryOfficeInConsumptionMsToWarehouseOrRegisteredConsigneeArt411_1_c_1 => true
+        | .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 (some true) => true
+        | .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 (some true) => true
+        | _ => false
+      if f.releasedForFreeCirculationArt411_1 != some true ||
+         f.holdsSingleAuthForSimplifiedCustoms != some true ||
+         f.authorizedForSuspensiveOpsInAuthMsArt411_1_a != some true ||
+         f.holdsExciseCodeInAuthMsArt411_1_b != some true ||
+         !routeReady ||
+         f.accompaniedByPrintedEadArt411_1_d != some true then
+        .needsEvidence
+      else
+        match f.direction with
+        | .inboundOtherMsSingleAuthReleasedInRoArt411_1 => .permittedInboundArt411_1
+        | .outboundRoSingleAuthReleasedInOtherMsArt411_2 (some true) => .permittedOutboundArt411_2
+        | _ => .needsEvidence
+  .value ⟨status, art411SimplifiedMissingFacts f status⟩
 
 /-!
 ## 9. Universal Lean Kernel Proofs (`∀`) & Concrete Regressions
@@ -938,15 +1184,15 @@ def evalArt411SimplifiedCustomsSuspension (f : Art411SimplifiedCustomsFacts) :
     pre-start movements to Art. 402(9) cancellation and in-progress movements to Art. 402(10) redirection. -/
 theorem art402_1_abandoned_export_actions
     (otherMs arc : Option Bool) (ver : Art402_1DataMatchStatus) :
-    evalArt402s1ExportEadProcessing
+    (∃ mf, evalArt402s1ExportEadProcessing
       ⟨.euExitArt401_2_a_3, otherMs, arc, ver, .goodsNoLongerLeavingEu .notYetBegunArt401_7⟩ =
       .value ⟨.abandonedExportMustCancelEadArt402_9, resolveArt402_1Forwarding otherMs,
-              .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5⟩ ∧
-    evalArt402s1ExportEadProcessing
+              .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5, mf⟩) ∧
+    (∃ mf, evalArt402s1ExportEadProcessing
       ⟨.exitOfficeExternalTransitArt401_2_a_5, otherMs, arc, ver, .goodsNoLongerLeavingEu .inProgress⟩ =
       .value ⟨.abandonedExportMustRedirectArt402_10, resolveArt402_1Forwarding otherMs,
-              .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5⟩ := by
-  exact ⟨rfl, rfl⟩
+              .immediateEmcsNoticeExportMsToDispatchMsToConsignorArt402_1_5, mf⟩) := by
+  exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩
 
 /-- **U2 (`Art. 403(1)-(3)`)**: Non-energy products and total-quantity changes are universally rejected
     from Art. 403 movement splitting. -/
@@ -954,15 +1200,15 @@ theorem art403_non_energy_and_quantity_change_rejected
     (terr : Art403SplittingTerritory) (cnt : Option Nat) (o r : Rat) (ho : ¬(o ≤ 0)) (hr : ¬(r ≤ 0))
     (hne : o ≠ r) :
     evalArt403EnergyMovementSplitting ⟨some false, terr, cnt, some o, some o⟩ =
-      .value ⟨.rejectedNotEnergyProduct⟩ ∧
+      .value ⟨.rejectedNotEnergyProduct, []⟩ ∧
     evalArt403EnergyMovementSplitting ⟨some true, terr, some 2, some o, some r⟩ =
-      .value ⟨.rejectedTotalQuantityChangedArt403_2_3⟩ := by
+      .value ⟨.rejectedTotalQuantityChangedArt403_2_3, []⟩ := by
   have h1 : decide (o ≤ 0) = false := decide_eq_false ho
   have h2 : decide (r ≤ 0) = false := decide_eq_false hr
   have h3 : decide (o ≠ r) = true := decide_eq_true hne
   constructor
-  · simp [evalArt403EnergyMovementSplitting, h1]
-  · simp [evalArt403EnergyMovementSplitting, h1, h2, h3]
+  · simp [evalArt403EnergyMovementSplitting, art403SplittingMissingFacts, h1]
+  · simp [evalArt403EnergyMovementSplitting, art403SplittingMissingFacts, h1, h2, h3]
 
 /-- **U2b (`Art. 403`)**: A zero total quantity is never certified as a split, on any territory. -/
 theorem art403_zero_quantity_blocked (terr : Art403SplittingTerritory) (cnt : Option Nat) (en : Option Bool) :
@@ -976,11 +1222,11 @@ theorem art404_domestic_registered_consignee_inconsistent
     evalArt404ReceiptReportAndConfirmation
       ⟨.registeredConsigneeArt401_2_a_2, .romania, arr, ret, d1, d2, just, val, ev⟩ =
       .value ⟨.inconsistentDomesticDispatchArt336_8_or_401_2_a_4,
-              .notForwardedUnregisteredOrInapplicable, none⟩ ∧
+              .notForwardedUnregisteredOrInapplicable, none, []⟩ ∧
     evalArt404ReceiptReportAndConfirmation
       ⟨.art395ExemptRecipientArt401_2_a_4, .romania, arr, ret, d1, d2, just, val, ev⟩ =
       .value ⟨.inconsistentDomesticDispatchArt336_8_or_401_2_a_4,
-              .notForwardedUnregisteredOrInapplicable, none⟩ := by
+              .notForwardedUnregisteredOrInapplicable, none, []⟩ := by
   exact ⟨rfl, rfl⟩
 
 /-- **U4 (`Art. 405(1)-(2)`)**: Route-to-exit-source mismatch is universally blocked (e.g., Art. 329(5)
@@ -988,10 +1234,10 @@ theorem art404_domestic_registered_consignee_inconsistent
 theorem art405_route_exit_source_mismatch_blocked (comp diffMs : Option Bool) :
     evalArt405ExportReportFormalities
       ⟨.euExitArt401_2_a_3_or_2_b, some true, .exitCustomsOfficeExternalTransitArt329_5, comp, diffMs⟩ =
-      .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued⟩ ∧
+      .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued, []⟩ ∧
     evalArt405ExportReportFormalities
       ⟨.exitOfficeExternalTransitArt401_2_a_5, some true, .exitCustomsOfficeArt329Reg2015_2447, comp, diffMs⟩ =
-      .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued⟩ := by
+      .value ⟨.blockedExitInfoSourceMismatchedForRoute, .notTransmittedReportNotIssued, []⟩ := by
   exact ⟨rfl, rfl⟩
 
 /-- **U5 (`Art. 406(1)`)**: When EMCS is available at dispatch, Art. 406 fallback dispatch is universally
@@ -999,7 +1245,7 @@ theorem art405_route_exit_source_mismatch_blocked (comp diffMs : Option Bool) :
 theorem art406_not_applicable_when_emcs_available
     (sc : Art406OutageScenario) (rest sub val kept : Option Bool) :
     evalArt406DispatchOutageFallback ⟨some false, sc, rest, sub, val, kept⟩ =
-      .value ⟨.notApplicableEmcsAvailableUseArt402, .notApplicable, .notApplicable⟩ := by
+      .value ⟨.notApplicableEmcsAvailableUseArt402, .notApplicable, .notApplicable, []⟩ := by
   rfl
 
 /-- **U5b (`Art. 406(1)-(5)`)**: A non-export dispatch blocked under Art. 406(1) never carries recovery or
@@ -1008,7 +1254,7 @@ theorem art406_blocked_dispatch_and_contradictions
     (prior kept rest : Option Bool) (sc : Art406OutageScenario) :
     evalArt406DispatchOutageFallback
       ⟨some true, .initialDispatchNonExportArt406_1 (some false) prior, none, none, none, kept⟩ =
-      .value ⟨.blockedMissingFallbackAnnex34OrPriorNoticeArt406_1, .notApplicable, .notApplicable⟩ ∧
+      .value ⟨.blockedMissingFallbackAnnex34OrPriorNoticeArt406_1, .notApplicable, .notApplicable, []⟩ ∧
     evalArt406DispatchOutageFallback ⟨some true, sc, rest, some false, some true, kept⟩ =
       .blocked (.conflict 40602 40602) ∧
     evalArt406DispatchOutageFallback ⟨some true, sc, some false, some true, none, kept⟩ =
@@ -1020,12 +1266,12 @@ theorem art406_blocked_dispatch_and_contradictions
 theorem art408_art407_routing_and_closure_requires_admission
     (re : Art408RouteEvidence) (acc : Option Bool) :
     evalArt408AlternativeClosureProof ⟨.missingDueToArt407OutageOrUnreplacedFallback, re, acc⟩ =
-      .value ⟨.routeToArt407FallbackNotArt408, .useArt407FallbackProcedure⟩ ∧
-    (∀ (why : Art408AbsenceReason) (st : Art408ProofStatus),
+      .value ⟨.routeToArt407FallbackNotArt408, .useArt407FallbackProcedure, []⟩ ∧
+    (∀ (why : Art408AbsenceReason) (st : Art408ProofStatus) (mf : List FactKey),
       evalArt408AlternativeClosureProof ⟨why, re, acc⟩ =
-        .value ⟨st, .dispatchMsMustCloseMovementInEmcsArt408_6⟩ → acc = some true) := by
+        .value ⟨st, .dispatchMsMustCloseMovementInEmcsArt408_6, mf⟩ → acc = some true) := by
   refine ⟨rfl, ?_⟩
-  intro why st h
+  intro why st mf h
   cases why <;> rcases re with ⟨_ | _ | _, _ | _ | _, _ | _ | _⟩ | ⟨_ | _ | _, _ | _ | _⟩ <;>
     rcases acc with _ | _ | _ <;> first | rfl | (simp [evalArt408AlternativeClosureProof] at h)
 
@@ -1033,11 +1279,11 @@ theorem art408_art407_routing_and_closure_requires_admission
     ineligible for Art. 410(2) simplified procedures, and fixed-pipeline bilateral agreements stay conditional. -/
 theorem art410_scope_boundaries :
     evalArt410SimplifiedProceduresScope ⟨.crossBorderIntraEuOccasional⟩ =
-      .value ⟨.ineligibleOccasionalOrNonEuUseOrdinaryArts402To408⟩ ∧
+      .value ⟨.ineligibleOccasionalOrNonEuUseOrdinaryArts402To408, []⟩ ∧
     evalArt410SimplifiedProceduresScope ⟨.thirdCountryMovement⟩ =
-      .value ⟨.ineligibleOccasionalOrNonEuUseOrdinaryArts402To408⟩ ∧
+      .value ⟨.ineligibleOccasionalOrNonEuUseOrdinaryArts402To408, []⟩ ∧
     evalArt410SimplifiedProceduresScope ⟨.crossBorderIntraEuFrequentAndRegular (some true) (some true)⟩ =
-      .value ⟨.conditionalVerifyExternalBilateralPipelineAgreementArt410_2_3⟩ := by
+      .value ⟨.conditionalVerifyExternalBilateralPipelineAgreementArt410_2_3, []⟩ := by
   exact ⟨rfl, rfl, rfl⟩
 
 /-- **U8 (`Art. 411(1)-(2)`)**: Outbound release for consumption in a non-participating Member State
@@ -1047,13 +1293,13 @@ theorem art411_participating_ms_and_border_transit_invariants
     (auth code ead : Option Bool) (rt : Art411EntryRoute) (dir : Art411Direction) (single : Option Bool) :
     evalArt411SimplifiedCustomsSuspension
       ⟨.outboundRoSingleAuthReleasedInOtherMsArt411_2 (some false), some true, some true, auth, code, rt, ead⟩ =
-      .value ⟨.rejectedNonParticipatingConsumptionMsArt411_2⟩ ∧
+      .value ⟨.rejectedNonParticipatingConsumptionMsArt411_2, []⟩ ∧
     evalArt411SimplifiedCustomsSuspension
       ⟨.inboundOtherMsSingleAuthReleasedInRoArt411_1, some true, some true, some true, some true,
        .entryOfficeInOtherParticipatingMsToWarehouseOrConsigneeArt411_1_c_2 (some false), some true⟩ =
-      .value ⟨.rejectedMissingBorderTransitProcedureArt411_1_c_2_3⟩ ∧
+      .value ⟨.rejectedMissingBorderTransitProcedureArt411_1_c_2_3, []⟩ ∧
     evalArt411SimplifiedCustomsSuspension ⟨dir, some false, single, auth, code, rt, ead⟩ =
-      .value ⟨.rejectedNotReleasedForFreeCirculationArt411_1⟩ := by
+      .value ⟨.rejectedNotReleasedForFreeCirculationArt411_1, []⟩ := by
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Concrete kernel-verified regressions across Art. 404 5-working-day deadline and Section 16 branches. -/
@@ -1063,33 +1309,59 @@ theorem art402s1_411_checks :
       ⟨.fiscalWarehouseArt401_2_a_1, .otherMemberState, some true, some true,
        some (ymd 2026 6 5), some (ymd 2026 6 12), none, .dataCorrectRegisteredArt404_3_1, none⟩ =
       .value ⟨.compliantTimelyArt404_1, .forwardedViaOtherMsFiscalAuthorityArt404_4,
-              some (ymd 2026 6 12)⟩) ∧
+              some (ymd 2026 6 12), []⟩) ∧
     -- Art. 404(1)(c): filed 2026-06-15 (late) without justification -> non-compliant
     (evalArt404ReceiptReportAndConfirmation
       ⟨.fiscalWarehouseArt401_2_a_1, .romania, some true, some true,
        some (ymd 2026 6 5), some (ymd 2026 6 15), some false, .dataCorrectRegisteredArt404_3_1, none⟩ =
       .value ⟨.nonCompliantLateWithoutJustificationArt404_1_c,
-              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12)⟩) ∧
+              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12), []⟩) ∧
     -- Art. 404(1)(c): nothing filed yet is pending on the due day and non-compliant the day after
     (evalArt404ReceiptReportAndConfirmation
       ⟨.fiscalWarehouseArt401_2_a_1, .romania, some true, some true,
        some (ymd 2026 6 5), none, some false, .notYetSubmitted, some (ymd 2026 6 12)⟩ =
       .value ⟨.pendingReportWithinDeadlineArt404_1_c,
-              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12)⟩) ∧
+              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12), []⟩) ∧
     (evalArt404ReceiptReportAndConfirmation
       ⟨.fiscalWarehouseArt401_2_a_1, .romania, some true, some true,
        some (ymd 2026 6 5), none, some false, .notYetSubmitted, some (ymd 2026 6 13)⟩ =
       .value ⟨.nonCompliantReportNotSubmittedArt404_1_c,
-              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12)⟩) ∧
+              .notForwardedUnregisteredOrInapplicable, some (ymd 2026 6 12), []⟩) ∧
     -- Art. 403(3): 10000L split into 2 movements preserving 10000L in permitting MS with notice -> permitted
     (evalArt403EnergyMovementSplitting
       ⟨some true, .otherMemberStateArt403_3 (some true) (some true), some 2, some 10000, some 10000⟩ =
-      .value ⟨.permittedInOtherMsArt403_3⟩) ∧
+      .value ⟨.permittedInOtherMsArt403_3, []⟩) ∧
     -- Art. 411(1): inbound entry via non-participating MS with border transit and printed e-AD -> permitted
     (evalArt411SimplifiedCustomsSuspension
       ⟨.inboundOtherMsSingleAuthReleasedInRoArt411_1, some true, some true, some true, some true,
        .entryOfficeInNonParticipatingMsToWarehouseOrConsigneeArt411_1_c_3 (some true), some true⟩ =
-      .value ⟨.permittedInboundArt411_1⟩) := by
+      .value ⟨.permittedInboundArt411_1, []⟩) := by
+  decide +kernel
+
+theorem art402s1_411_missing_facts_checks :
+    (match evalArt402s1ExportEadProcessing
+      ⟨.euExitArt401_2_a_3, none, some true, .matchesExportDeclarationPreRelease, .goodsStillLeavingEu⟩ with
+    | .value r => r.missingFacts == [.inputFact "f_export_ms_other_than_romania" []]
+    | _ => false) = true ∧
+    (match evalArt404ReceiptReportAndConfirmation
+      ⟨.fiscalWarehouseArt401_2_a_1, .romania, some true, some true,
+       some (ymd 2026 6 5), some (ymd 2026 6 15), none, .dataCorrectRegisteredArt404_3_1, none⟩ with
+    | .value r => r.receiptReportDeadline == some (ymd 2026 6 12) &&
+        r.missingFacts == [.inputFact "f_late_submission_justified_to_authority" []]
+    | _ => false) = true ∧
+    (match evalArt406DispatchOutageFallback
+      ⟨some true, .initialDispatchExportArt406_7_8 (some true) (some true) none (some true),
+       some true, some true, none, none⟩ with
+    | .value r => r.missingFacts ==
+        [.inputFact "f_scenario_initial_dispatch_export_art406_7_8_fallback_copy_given_to_declarant_art406_7" [],
+         .inputFact "f_post_recovery_ead_validated_art406_3" [],
+         .inputFact "f_fallback_copy_kept_in_records_art406_5" []]
+    | _ => false) = true ∧
+    (match evalArt410SimplifiedProceduresScope
+      ⟨.crossBorderIntraEuFrequentAndRegular none (some true)⟩ with
+    | .value r => r.missingFacts ==
+        [.inputFact "f_movement_scope_cross_border_intra_eu_frequent_and_regular_via_fixed_pipeline" []]
+    | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art402s1_411

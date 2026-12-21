@@ -213,7 +213,7 @@ def evalArt466LandOwnershipAndEventLiability
     match scenario with
     | .ordinaryOwnership ownedOpt transferOpt =>
         match ownedOpt with
-        | none => .blocked (.disputed 46601)
+        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])
         | some w =>
             if !w.wellFormed then
               .blocked (.conflict 46601 46601)
@@ -249,12 +249,12 @@ def evalArt466LandOwnershipAndEventLiability
           .blocked (.conflict 46606 46606)
         else
           match law7Opt with
-          | none => .blocked (.disputed 46606)
+          | none => .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art466_6_law7_1996_compliant" []])
           | some false =>
               .value ⟨fiscalYear, budget, true, .ownerOnDec31PriorYear, none, false, false, some deedArea, false⟩
           | some true =>
               match ocpiDayOpt with
-              | none => .blocked (.disputed 46606)
+              | none => .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art466_6_ocpi_registration_date" []])
               | some regDay =>
                   let (rY, _, _) := civilFromDays regDay
                   let effDay := ymd (rY + 1) 1 1
@@ -391,8 +391,13 @@ def evalArt466LandFeeDeclaration
         match domainOpt, pubHolderOpt, subtransferOpt with
         | some false, _, _ | _, some true, _ =>
             .value ⟨false, .noneNotLandFee, office, some durClass, none, none, none, false, false, false, false⟩
-        | none, _, _ | _, none, _ => .blocked (.disputed 46302)
-        | some true, some false, none => .blocked (.disputed 46303)
+        | none, _, _ | _, none, _ =>
+            let missing : List FactKey :=
+              (if domainOpt.isNone then [FactKey.inputFact "event_new_land_fee_contract_is_public_or_private_domain_of_state_or_uat" []] else []) ++
+              (if pubHolderOpt.isNone then [FactKey.inputFact "event_new_land_fee_contract_holder_is_public_law_entity" []] else [])
+            .blocked (.missing missing)
+        | some true, some false, none =>
+            .blocked (.missing [FactKey.inputFact "event_new_land_fee_contract_is_subsequent_private_subtransfer" []])
         | some true, some false, some true =>
             -- `Art. 463(2)`, `HG pct. 66(3), 92(2)`: the first private counterparty keeps the duty after an onward transfer.
             .value ⟨false, .firstPrivateHolderNotSubtransferee, office, some durClass, none, none, none, false, false, false, false⟩
@@ -418,7 +423,7 @@ def evalArt466LandFeeDeclaration
                         some raw30, some effDue, some (ymd (sY + 1) 1 1), true, false, false, false⟩
   | .landFeeModificationEventArt466_10 modDay subjOpt =>
       match subjOpt with
-      | none => .blocked (.disputed 46610)
+      | none => .blocked (.missing [FactKey.inputFact "event_land_fee_modification_event_art466_10_contract_subject_to_land_fee" []])
       | some false =>
           .value ⟨false, .noneNotLandFee, office, none, none, none, none, false, false, false, false⟩
       | some true =>
@@ -507,7 +512,11 @@ def evalArt471VehicleAnnualLiability
           -- Either missing condition alone excludes liability, whatever the other one is.
           match ownedOpt.map (·.contains dec31Prior), regOpt with
           | some false, _ | _, some false => notLiable
-          | none, _ | _, none => .blocked (.disputed 47101)
+          | none, _ | _, none =>
+              let missing : List FactKey :=
+                (if ownedOpt.isNone then [FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval_first_date" []] else []) ++
+                (if regOpt.isNone then [FactKey.inputFact "scenario_ordinary_ownership_and_registration_registered_or_recorded_in_ro_on_dec31_prior" []] else [])
+              .blocked (.missing missing)
           | some true, some true =>
               .value ⟨fiscalYear, budget, true, .ownerRegisteredInRoOnDec31PriorYear, none, none, some jan1Curr, true⟩
     | .sameYearAcquireRegisterAndSellArt471_1_1 acqDay regDay soldDay annualTax =>
@@ -538,7 +547,7 @@ def evalArt471VehicleAnnualLiability
             .blocked (.outOfScope 471401)
           else if rrY == dY + 1 && decide (oug7_2026EffectiveDay ≤ reregDay) then
             match volOpt with
-            | none => .blocked (.disputed 47141)
+            | none => .blocked (.missing [FactKey.inputFact "scenario_voluntary_deregistration_then_reregistration_art471_4_1_voluntary_deregistration_on_request" []])
             | some true =>
                 .value ⟨fiscalYear, budget, true, .reregisteringTaxpayerArt471_4_1, none, none, some jan1Curr, true⟩
             | some false => notLiable
@@ -661,7 +670,7 @@ def evalArt471VehicleDeclaration
   | .deregistrationArt471_4 deregDay reason debtsClearedOpt =>
       if reason != .exOfficioAbandoned && decide (oug7_2026EffectiveDay ≤ deregDay) then
         match debtsClearedOpt with
-        | none => .blocked (.disputed 47104)
+        | none => .blocked (.missing [FactKey.inputFact "event_deregistration_art471_4_all_local_budget_debts_cleared_by_deregistration" []])
         | some cleared =>
             let raw30 := deregDay + 31
             Core.Verdict.bind (freeDaysDeadline deregDay 30) fun effDue =>
@@ -985,7 +994,7 @@ theorem art466_lease_period_and_fee_holder_boundaries_verified :
      | _ => false) = true ∧
     evalArt466LandFeeDeclaration (.municipality 1)
         (.newLandFeeContract .lease (some true) (some false) none (ymd 2026 5 1) (ymd 2026 9 1)) none false =
-      .blocked (.disputed 46303) ∧
+      .blocked (.missing [FactKey.inputFact "event_new_land_fee_contract_is_subsequent_private_subtransfer" []]) ∧
     (match evalArt466LandFeeDeclaration (.municipality 1)
         (.newLandFeeContract .lease (some true) (some false) (some true) (ymd 2026 5 1) (ymd 2026 9 1)) none false with
      | .value r => !r.declarationRequired && r.declarant == .firstPrivateHolderNotSubtransferee
@@ -1011,7 +1020,8 @@ theorem art471_effective_dates_and_leasing_boundaries_verified :
      | .value r => !r.localDebtsClearanceRequiredForDeregistration && r.taxCessationDay == some (ymd 2027 1 1)
      | _ => false) = true ∧
     evalArt471VehicleDeclaration (.municipality 1)
-        (.deregistrationArt471_4 (ymd 2026 2 25) .theft none) false = .blocked (.disputed 47104) ∧
+        (.deregistrationArt471_4 (ymd 2026 2 25) .theft none) false =
+      .blocked (.missing [FactKey.inputFact "event_deregistration_art471_4_all_local_budget_debts_cleared_by_deregistration" []]) ∧
     (match evalArt471VehicleDeclaration (.municipality 1)
         (.taxModifyingChangeArt471_5 (ymd 2026 3 2) true false) false with
      | .value r => r.effectiveDeclarationDeadlineDay == some (ymd 2026 4 1)
@@ -1028,6 +1038,30 @@ theorem art471_effective_dates_and_leasing_boundaries_verified :
         (.domesticAcquisitionArt471_2 (ymd 2026 5 10) (some (ymd 2019 3 1))) false with
      | .value r => r.taxStartOrChangeDay == some (ymd 2027 1 1)
      | _ => false) = true := by
+  decide +kernel
+
+theorem art466_471_missing_facts_checks :
+    (evalArt466LandOwnershipAndEventLiability 2026 (.municipality 1) (.ordinaryOwnership none none)
+      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])) ∧
+    (evalArt466LandOwnershipAndEventLiability 2026 (.municipality 1)
+        (.cadastralAreaDiscrepancyArt466_6 100 120 (some true) none)
+      = .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art466_6_ocpi_registration_date" []])) ∧
+    (evalArt466LandFeeDeclaration (.municipality 1)
+        (.newLandFeeContract .lease none none none (ymd 2026 5 1) (ymd 2026 9 1)) none false
+      = .blocked (.missing [
+          FactKey.inputFact "event_new_land_fee_contract_is_public_or_private_domain_of_state_or_uat" [],
+          FactKey.inputFact "event_new_land_fee_contract_holder_is_public_law_entity" []])) ∧
+    (evalArt466LandFeeDeclaration (.municipality 1)
+        (.landFeeModificationEventArt466_10 (ymd 2026 5 1) none) none false
+      = .blocked (.missing [FactKey.inputFact "event_land_fee_modification_event_art466_10_contract_subject_to_land_fee" []])) ∧
+    (evalArt471VehicleAnnualLiability 2026 (.municipality 1)
+        (.ordinaryOwnershipAndRegistration none none false)
+      = .blocked (.missing [
+          FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval_first_date" [],
+          FactKey.inputFact "scenario_ordinary_ownership_and_registration_registered_or_recorded_in_ro_on_dec31_prior" []])) ∧
+    (evalArt471VehicleAnnualLiability 2026 (.municipality 1)
+        (.voluntaryDeregistrationThenReregistrationArt471_4_1 none (ymd 2025 11 10) (ymd 2026 2 25))
+      = .blocked (.missing [FactKey.inputFact "scenario_voluntary_deregistration_then_reregistration_art471_4_1_voluntary_deregistration_on_request" []])) := by
   decide +kernel
 
 end RoFiscal.Articles.Art466_471
