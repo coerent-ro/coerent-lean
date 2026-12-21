@@ -2920,10 +2920,6 @@ def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
         else if holidayTableMaxDay < acc.payDay then
           .blocked (holidayTableBlocker false)
         else if match acc.dueDayOverride with
-                | some d => decide (d < ymd 2024 1 1)
-                | none => false then
-          .blocked (holidayTableBlocker true)
-        else if match acc.dueDayOverride with
                 | some d => decide (holidayTableMaxDay < d)
                 | none => false then
           .blocked (holidayTableBlocker false)
@@ -2963,33 +2959,34 @@ def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
                       hasStatutoryDueDay := dueDayOpt.isSome
                       accessories := none }
               | some startDay =>
-                  let days : Nat := delayDays startDay acc.payDay
-                  let interestExact : Rat := interestDueRat acc.principalBani startDay acc.payDay
-                  let (basicExact, estExact, dueExact) : Rat × Rat × Rat :=
-                    match acc.art181Kind with
-                    | .none => (0, 0, 0)
-                    | .active reg =>
-                        ( nonDeclarationBasicBeforeThresholdRat acc.principalBani startDay acc.payDay reg,
-                          nonDeclarationEstablishedRat acc.principalBani startDay acc.payDay reg,
-                          nonDeclarationPenaltyDueRat acc.principalBani startDay acc.payDay reg )
-                  let assessedBani : Bani := roundHalfUpRat estExact
-                  let payableBani : Bani := roundHalfUpRat dueExact
-                  let owed181 : Bool := decide (0 < estExact)
-                  let latePenExact : Rat := latePenaltyDueRat acc.principalBani startDay acc.payDay owed181
-                  .value
-                    { statutoryDueDay := dueDayOpt
-                      hasStatutoryDueDay := dueDayOpt.isSome
-                      accessories := some
-                        { accrualReferenceDay := startDay
-                          delayDays := days
-                          interestExactBani := interestExact
-                          latePenaltyExactBani := latePenExact
-                          art181Owed := owed181
-                          nonDeclarationBasicExactBani := basicExact
-                          nonDeclarationEstablishedExactBani := estExact
-                          nonDeclarationDueExactBani := dueExact
-                          nonDeclarationAssessedDecisionBani := assessedBani
-                          nonDeclarationPayableDecisionBani := payableBani } }
+                  Core.Verdict.bind (guardAccrualVerdict startDay acc.payDay) fun guardedPayDay =>
+                    let days : Nat := delayDays startDay guardedPayDay
+                    let interestExact : Rat := interestDueRat acc.principalBani startDay guardedPayDay
+                    let (basicExact, estExact, dueExact) : Rat × Rat × Rat :=
+                      match acc.art181Kind with
+                      | .none => (0, 0, 0)
+                      | .active reg =>
+                          ( nonDeclarationBasicBeforeThresholdRat acc.principalBani startDay guardedPayDay reg,
+                            nonDeclarationEstablishedRat acc.principalBani startDay guardedPayDay reg,
+                            nonDeclarationPenaltyDueRat acc.principalBani startDay guardedPayDay reg )
+                    let assessedBani : Bani := roundHalfUpRat estExact
+                    let payableBani : Bani := roundHalfUpRat dueExact
+                    let owed181 : Bool := decide (0 < estExact)
+                    let latePenExact : Rat := latePenaltyDueRat acc.principalBani startDay guardedPayDay owed181
+                    .value
+                      { statutoryDueDay := dueDayOpt
+                        hasStatutoryDueDay := dueDayOpt.isSome
+                        accessories := some
+                          { accrualReferenceDay := startDay
+                            delayDays := days
+                            interestExactBani := interestExact
+                            latePenaltyExactBani := latePenExact
+                            art181Owed := owed181
+                            nonDeclarationBasicExactBani := basicExact
+                            nonDeclarationEstablishedExactBani := estExact
+                            nonDeclarationDueExactBani := dueExact
+                            nonDeclarationAssessedDecisionBani := assessedBani
+                            nonDeclarationPayableDecisionBani := payableBani } }
 
 /-- Standard 5-year vs criminal 10-year tax-assessment prescription mode (`CPF Arts. 110-111`). -/
 inductive CpfPrescriptionModeKind where
@@ -3071,6 +3068,26 @@ theorem cpf_bridge_combined_calculations_sanity :
       { declaration := .d101Modified 2026 6 false
         accessories := none } =
       .blocked (.disputed 45214) ∧
+    -- Uncovered 2024 accrual (due 2024-01-10, paid 2025-02-05) routes through guardAccrualVerdict -> beforeCoverage
+    evalCpfDeadlineAndAccessories
+      { declaration := .assessmentDecision ⟨2025, 1, 15⟩
+        accessories := some
+          { principalBani := 1000000
+            payDay := ymd 2025 2 5
+            dueDayOverride := some (ymd 2024 1 10)
+            d212FiledByMay25 := none
+            art181Kind := .none } } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- Due 2024-12-31 starts accruing 2025-01-01 (covered)
+    (evalCpfDeadlineAndAccessories
+      { declaration := .assessmentDecision ⟨2025, 1, 5⟩
+        accessories := some
+          { principalBani := 1000000
+            payDay := ymd 2025 1 10
+            dueDayOverride := some (ymd 2024 12 31)
+            d212FiledByMay25 := none
+            art181Kind := .none } }).map (fun r => r.accessories.map (fun a => (a.delayDays, a.interestExactBani, a.latePenaltyExactBani))) =
+      .value (some (10, 2000, 1000)) ∧
     evalCpfPrescription
       { mode := .standardFiveYear 2020
         assessmentDay := ymd 2026 7 2

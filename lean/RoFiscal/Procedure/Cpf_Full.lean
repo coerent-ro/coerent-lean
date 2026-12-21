@@ -4152,7 +4152,7 @@ structure TaxInspectionDurationFacts where
   profile : TaxpayerInspectionProfile
   startDay : Day
   evalDay : Day
-  suspensionDays : Nat
+  suspensionIntervals : List (Day × Day)
   art9HearingIntervals : List (Day × Day)
 deriving DecidableEq, Repr
 
@@ -4164,18 +4164,21 @@ structure TaxInspectionDurationResult where
   mayIssueDecision : Bool
 deriving DecidableEq, Repr
 
-/-- Evaluates tax inspection duration (`CPF Arts. 126, 130`), enforcing chronological bounds and
-    `suspensionDays ≤ evalDay - startDay`, and certifying primary/double limits, status, and decision authority. -/
+/-- Evaluates tax inspection duration (`CPF Arts. 126, 130`), enforcing coverage bounds, chronological
+    ordering of the inspection and all dated suspension/hearing intervals, and certifying primary/double
+    limits, status, and decision authority without fabricating overlapping dates. -/
 def evalTaxInspectionDuration (facts : TaxInspectionDurationFacts) : Verdict TaxInspectionDurationResult :=
-  if facts.evalDay < facts.startDay then
+  if facts.startDay < holidayTableMinDay || facts.evalDay < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay)
+  else if facts.evalDay < facts.startDay then
     .blocked blockerInvertedInterval
-  else if (facts.evalDay - facts.startDay).toNat < facts.suspensionDays then
+  else if facts.suspensionIntervals.any (fun iv => iv.2 < iv.1) ||
+          facts.art9HearingIntervals.any (fun iv => iv.2 < iv.1) then
     .blocked blockerInvertedInterval
   else
-    let suspensions : List (Day × Day) :=
-      if 0 < facts.suspensionDays then [(facts.startDay, facts.startDay + (facts.suspensionDays : Int))] else []
     Core.Verdict.bind
-      (evalInspectionDurationVerdict facts.profile facts.startDay facts.evalDay suspensions facts.art9HearingIntervals)
+      (evalInspectionDurationVerdict facts.profile facts.startDay facts.evalDay
+        facts.suspensionIntervals facts.art9HearingIntervals)
       fun st =>
         .value
           { primaryLimitDays := inspectionMaxDurationDays facts.profile
@@ -4260,15 +4263,25 @@ structure SimplifiedReschedulingResult where
   excludedDebtBani : Nat
 deriving DecidableEq, Repr
 
-/-- Evaluates simplified payment rescheduling (`CPF Arts. 209^1-209^14`) enforcing consistency of
-    excluded-obligations prepayment and insolvency/dissolution flags while certifying pool totals and grant terms. -/
+/-- Evaluates simplified payment rescheduling (`CPF Arts. 209^1-209^14`) enforcing coverage bounds,
+    consistency of excluded-obligations prepayment and insolvency/dissolution flags, and requiring
+    incorporation evidence for legal persons and associations when `Art. 209^1(2)` seniority applies. -/
 def evalSimplifiedRescheduling (facts : SimplifiedReschedulingFacts) : Verdict SimplifiedReschedulingResult :=
   let app := facts.application
-  if app.excludedObligationsPaidArt209_1_6_1 &&
+  if !app.filedOn.isValid then
+    .blocked blockerInvalidCivilDate
+  else if app.filedOn.serial < holidayTableMinDay || app.resolutionDay < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay)
+  else if app.resolutionDay < app.filedOn.serial then
+    .blocked blockerInvertedInterval
+  else if app.excludedObligationsPaidArt209_1_6_1 &&
      app.debtLines.any (fun l => 0 < l.amountBani && (l.isPriorRevoked_a || l.isStateAid_f)) then
     .blocked (.conflict 20901 20901)
   else if (app.inBankruptcy || app.inDissolution) && facts.inInsolvencyOrDissolution == some false then
     .blocked (.conflict 20901 20901)
+  else if law239_2025_simplifiedEffDay ≤ app.filedOn.serial &&
+          app.debtorKind != .naturalPerson && app.incorporatedOn.isNone then
+    .blocked (.missing [.historicalText 20901 2])
   else
     let totalDebt : Nat := totalDebtLinesBani app.debtLines
     let ordinaryDebt : Nat := eligibleDebtLinesBani app.filedOn.serial app.debtLines
@@ -4366,23 +4379,80 @@ structure FiscalInactivityResult where
   ground : InactivityGround
 deriving DecidableEq, Repr
 
-/-- Evaluates whether ANAF may declare a taxpayer fiscally inactive (`CPF Art. 92`), rejecting a notice
-    communication date when the notice is explicitly marked as not communicated. -/
+/-- Evaluates whether ANAF may declare a taxpayer fiscally inactive (`CPF Art. 92`), enforcing coverage,
+    rejecting a notice communication date when marked not communicated, and blocking as missing fact
+    when a mandatory pre-declaration notice is communicated without its date (or unconfirmed). -/
 def evalFiscalInactivity (facts : FiscalInactivityFacts) : Verdict FiscalInactivityResult :=
-  if facts.noticeCommunicated == some false && facts.inactivity.noticeCommDay.isSome then
+  if facts.inactivity.declarationDay < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay)
+  else if facts.noticeCommunicated == some false && facts.inactivity.noticeCommDay.isSome then
     .blocked (.conflict 9203 9203)
+  else if 0 < inactivityNoticeCureDays facts.inactivity.ground && facts.inactivity.noticeCommDay.isNone &&
+          (facts.noticeCommunicated == some true ||
+           (facts.noticeCommunicated.isNone && facts.inactivity.groundPresent &&
+            facts.inactivity.entityForm != .naturalPerson)) then
+    .blocked (.missing [.historicalText 92 3])
   else
     Core.Verdict.bind (canDeclareInactiveVerdict facts.inactivity) fun canDeclare =>
       .value { canDeclareInactive := canDeclare, ground := facts.inactivity.ground }
 
 theorem cpf_full_combined_calculations_sanity :
+    -- 105 elapsed days, 10 suspension days, 10 disjoint hearing days -> 85 effective <= 90 (may issue decision)
+    evalTaxInspectionDuration
+      { profile := { size := .other, hasSecondaryEstablishments := false, isNonResident := false }
+        startDay := ymd 2026 3 1
+        evalDay := ymd 2026 3 1 + 105
+        suspensionIntervals := [(ymd 2026 3 20, ymd 2026 3 30)]
+        art9HearingIntervals := [(ymd 2026 3 1, ymd 2026 3 11)] } =
+      .value
+        { primaryLimitDays := 45
+          doubleTerminationDays := 90
+          status := .exceededPrimaryBeforeDouble
+          mayIssueDecision := true } ∧
+    -- Inverted suspension interval blocks cleanly
     evalTaxInspectionDuration
       { profile := { size := .other, hasSecondaryEstablishments := false, isNonResident := false }
         startDay := ymd 2026 3 1
         evalDay := ymd 2026 4 1
-        suspensionDays := 40
+        suspensionIntervals := [(ymd 2026 3 20, ymd 2026 3 10)]
         art9HearingIntervals := [] } =
       .blocked blockerInvertedInterval ∧
+    -- Pre-2025 inspection blocks as beforeCoverage
+    evalTaxInspectionDuration
+      { profile := { size := .other, hasSecondaryEstablishments := false, isNonResident := false }
+        startDay := ymd 2024 6 1
+        evalDay := ymd 2024 9 1
+        suspensionIntervals := []
+        art9HearingIntervals := [] } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- Missing incorporation evidence for simplified rescheduling blocks as missing fact (not denial)
+    evalSimplifiedRescheduling
+      { application :=
+          { debtorKind := .legalPerson
+            filedOn := ⟨2026, 3, 1⟩
+            resolutionDay := ymd 2026 3 10
+            oldestOverdueDueDay := ymd 2026 1 25
+            debtLines :=
+              [ { amountBani := 1000000
+                  isPriorRevoked_a := false
+                  isOtherBtoE := false
+                  isStateAid_f := false
+                  isExcise_h := false
+                  isWithholding_i := false
+                  isGambling_j := false } ]
+            certifiedUndisputedPublicReceivablesBani := 0
+            requestedMonths := 12
+            inBankruptcy := false
+            inDissolution := false
+            inInsolvencyPrevention := false
+            hasOpenSolidarityOrInsolvencyLiability := false
+            incorporatedOn := none
+            allReturnsFiledOrAssessed := true
+            excludedObligationsPaidArt209_1_6_1 := true
+            mustPayInTermToKeepAuthorizationArt209_1_6_g := false
+            priorRejectionUnchangedConditionsArt209_3_4_c := false }
+        inInsolvencyOrDissolution := some false } =
+      .blocked (.missing [.historicalText 20901 2]) ∧
     evalForcedExecutionAndSeizure
       { hasCommunicatedTitlePastDue := true
         summonsCommDay := ymd 2026 3 2
@@ -4426,7 +4496,31 @@ theorem cpf_full_combined_calculations_sanity :
             noticeCommDay := some (ymd 2026 3 1)
             curedWithinNoticeWindow := false }
         noticeCommunicated := some false } =
-      .blocked (.conflict 9203 9203) := by
+      .blocked (.conflict 9203 9203) ∧
+    -- Communicated inactivity notice lacking its date blocks as missing fact (not denial)
+    evalFiscalInactivity
+      { inactivity :=
+          { entityForm := .legalPerson
+            insolvencyStatus := .activeOrdinary
+            ground := .noFilingInSemester
+            groundPresent := true
+            declarationDay := ymd 2026 4 1
+            noticeCommDay := none
+            curedWithinNoticeWindow := false }
+        noticeCommunicated := some true } =
+      .blocked (.missing [.historicalText 92 3]) ∧
+    -- Confirmed not communicated notice yields genuine negative decision
+    evalFiscalInactivity
+      { inactivity :=
+          { entityForm := .legalPerson
+            insolvencyStatus := .activeOrdinary
+            ground := .noFilingInSemester
+            groundPresent := true
+            declarationDay := ymd 2026 4 1
+            noticeCommDay := none
+            curedWithinNoticeWindow := false }
+        noticeCommunicated := some false } =
+      .value { canDeclareInactive := false, ground := .noFilingInSemester } := by
   decide +kernel
 
 end RoFiscal.Procedure.Cpf_Full

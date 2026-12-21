@@ -137,10 +137,17 @@ structure LocalPropertyTaxFacts where
   plotWithBuildings : Option Bool
 
 /-- Single-record local property tax calculation delegating to `evalProperty` while enforcing
-    that any requested plot is registered as built-up land with buildings (`Art. 465(2)`). -/
+    that any requested plot is confirmed as built-up land with buildings (`Art. 465(2)`). -/
 def evalLocalPropertyTax (facts : LocalPropertyTaxFacts) : Verdict PropertyTaxResult :=
-  let eligible := facts.soleIndividualEligible && (facts.plotSqm.isNone || facts.plotWithBuildings != some false)
-  evalProperty facts.taxYear facts.uatSiruta facts.zone eligible facts.home facts.plotSqm
+  Core.Verdict.bind (councilSupplementaryRate.eval (ymd facts.taxYear 1 1)) fun _ =>
+  if !facts.soleIndividualEligible then
+    .blocked (.outOfScope 455)
+  else
+    match facts.plotSqm, facts.plotWithBuildings with
+    | some _, none => .blocked (.missing [.historicalText 465 2])
+    | some _, some false => .blocked (.outOfScope 455)
+    | _, _ =>
+        evalProperty facts.taxYear facts.uatSiruta facts.zone true facts.home facts.plotSqm
 
 theorem local_property_tax_matches_eval_property :
     evalLocalPropertyTax
@@ -160,7 +167,16 @@ theorem local_property_tax_matches_eval_property :
         home := none
         plotSqm := some 500
         plotWithBuildings := some false } =
-    .blocked (.outOfScope 455) := by
+    .blocked (.outOfScope 455) ∧
+    evalLocalPropertyTax
+      { taxYear := 2026
+        uatSiruta := 155243
+        zone := .zoneA
+        soleIndividualEligible := true
+        home := none
+        plotSqm := some 500
+        plotWithBuildings := none } =
+    .blocked (.missing [.historicalText 465 2]) := by
   decide +kernel
 
 end RoFiscal.Articles.LocalProperty

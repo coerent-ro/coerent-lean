@@ -2803,11 +2803,15 @@ def evalETvaComplianceNotice (facts : ETvaComplianceNoticeFacts) : Verdict ETvaN
       thresholdModifiedByAnafOrder := facts.thresholdModifiedByAnafOrder }
   evalETvaNoticeArt5 facts.onDay facts.usesCashVat facts.vatReturnDueDate row
 
-/-- Single-record input for `Law 70/2015` daily cash limits combined with `ICCJ HP 51/2026` financing fines. -/
+/-- Single-record input for `Law 70/2015` daily cash limits combined with `ICCJ HP 51/2026` financing fines.
+    When `channel == .associateOrPfFinancing`, `financingByResolutionLei` groups cash tranches that belong
+    to the same resolution (`HP 51/2026`); when omitted, each positive counterparty entry is evaluated as
+    an independent resolution rather than merged. -/
 structure DailyCashDisciplineFacts where
   onDay : Day
   channel : CashChannel70
   byCounterpartyLei : List (Nat × Rat)
+  financingByResolutionLei : Option (List (List Rat))
   advancesAgainstPaymentCapLei : Rat
   splitAboveCeiling : Bool
   isCrime : Bool
@@ -2821,8 +2825,13 @@ structure DailyCashDisciplineResult where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Law 70/2015 Arts. 3, 4, 10, 12` daily cash limits combined with `ICCJ HP 51/2026`
-    associate/individual financing fine aggregation, flattening nested fine verdicts cleanly. -/
+    associate/individual financing fine aggregation, enforcing `2025-01-01` coverage and never merging
+    independent financing resolutions into one. -/
 def evalDailyCashDiscipline (facts : DailyCashDisciplineFacts) : Verdict DailyCashDisciplineResult := do
+  if facts.onDay < ymd 2025 1 1 then
+    return ← (.blocked (.beforeCoverage (ymd 2025 1 1)) : Verdict DailyCashDisciplineResult)
+  if facts.channel != .associateOrPfFinancing && facts.financingByResolutionLei.isSome then
+    return ← invalidArg 1203
   let base ← evalDailyCashArt3_4_10
     { onDay := facts.onDay
       channel := facts.channel
@@ -2835,8 +2844,18 @@ def evalDailyCashDiscipline (facts : DailyCashDisciplineFacts) : Verdict DailyCa
       if facts.isCrime || base.excessLei == 0 then
         pure 0
       else
-        let fines ← evalFinancingFinesIccjHp51 facts.onDay [facts.byCounterpartyLei.map Prod.snd] false
-        pure (fines.headD 0)
+        let resolutions : List (List Rat) ←
+          match facts.financingByResolutionLei with
+          | some rs =>
+              if (rs.map List.sum).sum != base.excessLei then
+                return ← invalidArg 1203
+              else
+                pure rs
+          | none =>
+              let posAmounts := (facts.byCounterpartyLei.map Prod.snd).filter (fun x => 0 < x)
+              pure (posAmounts.map (fun x => [x]))
+        let fines ← evalFinancingFinesIccjHp51 facts.onDay resolutions false
+        pure fines.sum
     else
       base.fineLei
   return {
@@ -2855,9 +2874,12 @@ structure AmefOffenceFacts where
   qualifyingVendingContract : Bool
 deriving DecidableEq, Repr
 
-/-- Evaluates `OUG 28/1999 Art. 11` AMEF cash-register offences while enforcing `sanctionDay ≤ asOfKnowledgeDay`. -/
+/-- Evaluates `OUG 28/1999 Art. 11` AMEF cash-register offences while enforcing `2025-01-01` coverage
+    and `sanctionDay ≤ asOfKnowledgeDay`. -/
 def evalAmefOffence (facts : AmefOffenceFacts) : Verdict AmefSanction11 :=
-  if facts.asOfKnowledgeDay < facts.sanctionDay then
+  if facts.offenceDay < ymd 2025 1 1 || facts.sanctionDay < ymd 2025 1 1 || facts.asOfKnowledgeDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if facts.asOfKnowledgeDay < facts.sanctionDay then
     invalidArg 11
   else
     evalAmefOffenceArt11 facts.offenceDay facts.sanctionDay facts.asOfKnowledgeDay facts.offence
@@ -2886,17 +2908,21 @@ structure Og2EarlyPaymentAndAppealFacts where
   payOrAppealDay : Day
 deriving DecidableEq, Repr
 
-/-- Certified `OG 2/2001 Arts. 28 & 31` early-payment eligibility, discounted amount, and court-appeal timeliness. -/
+/-- Certified `OG 2/2001 Arts. 28 & 31` early-payment eligibility, discounted amount, and court-appeal timeliness.
+    Separates `Art. 28(1)` half-minimum eligibility from `Art. 28(1^1)` (`OUG 7/2026`) half-applied-fine eligibility. -/
 structure Og2EarlyPaymentAndAppealResult where
   halfMinimumEligible : Bool
+  halfAppliedFineEligible : Bool
   earlyPaymentAmountLei : Option Rat
   courtAppealTimely : Bool
 deriving DecidableEq, Repr
 
 /-- Evaluates `OG 2/2001 Arts. 28 & 31` early half-fine payment and 15-clear-day court complaint timeliness together,
-    requiring explicit confirmation of general OG 2 applicability for `.generalOther`. -/
+    enforcing `2025-01-01` coverage and requiring explicit confirmation of general OG 2 applicability for `.generalOther`. -/
 def evalOg2EarlyPaymentAndAppeal (facts : Og2EarlyPaymentAndAppealFacts) :
     Verdict Og2EarlyPaymentAndAppealResult := do
+  if facts.servedDay < ymd 2025 1 1 || facts.payOrAppealDay < ymd 2025 1 1 then
+    return ← (.blocked (.beforeCoverage (ymd 2025 1 1)) : Verdict Og2EarlyPaymentAndAppealResult)
   if facts.sector == .generalOther && facts.generalOg2Applicable != some true then
     .blocked (.disputed 2801)
   else
@@ -2904,8 +2930,11 @@ def evalOg2EarlyPaymentAndAppeal (facts : Og2EarlyPaymentAndAppealFacts) :
       facts.appliedFineLei facts.servedDay facts.payOrAppealDay
     let timely ← evalOg2CourtAppeal31 roWorkCal2025_2032 facts.appealParty facts.appealObject
       facts.servedDay facts.payOrAppealDay
+    let isHalfAppliedArt28s1s1 : Bool :=
+      facts.sector == .urbanismPermittedArt28_1_1 && decide (oug7_2026ArtIXEffDay ≤ facts.servedDay)
     return {
-      halfMinimumEligible := early.isSome
+      halfMinimumEligible := early.isSome && !isHalfAppliedArt28s1s1
+      halfAppliedFineEligible := early.isSome && isHalfAppliedArt28s1s1
       earlyPaymentAmountLei := early
       courtAppealTimely := timely }
 
@@ -2925,10 +2954,59 @@ theorem proc_sanctions_combined_calculations_sanity :
       { onDay := ymd 2026 6 1
         channel := .associateOrPfFinancing
         byCounterpartyLei := [(1, 20000)]
+        financingByResolutionLei := none
         advancesAgainstPaymentCapLei := 0
         splitAboveCeiling := false
         isCrime := false } =
       .value { excessLei := 20000, unlawfulSplit := false, fineLei := 5000 } ∧
+    -- Two independent 1,000 lei financing resolutions yield 1,000 lei total (not merged to 500)
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := [(1, 1000), (2, 1000)]
+        financingByResolutionLei := none
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .value { excessLei := 2000, unlawfulSplit := false, fineLei := 1000 } ∧
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := [(1, 1000), (2, 1000)]
+        financingByResolutionLei := some [[1000], [1000]]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .value { excessLei := 2000, unlawfulSplit := false, fineLei := 1000 } ∧
+    -- Two tranches within the SAME resolution aggregate under HP 51/2026 to 500 lei
+    evalDailyCashDiscipline
+      { onDay := ymd 2026 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := [(1, 2000)]
+        financingByResolutionLei := some [[1000, 1000]]
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .value { excessLei := 2000, unlawfulSplit := false, fineLei := 500 } ∧
+    -- Pre-2025 cash discipline and AMEF offences block as beforeCoverage
+    evalDailyCashDiscipline
+      { onDay := ymd 2024 6 1
+        channel := .associateOrPfFinancing
+        byCounterpartyLei := [(1, 20000)]
+        financingByResolutionLei := none
+        advancesAgainstPaymentCapLei := 0
+        splitAboveCeiling := false
+        isCrime := false } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalAmefOffence
+      { offenceDay := ymd 2024 6 1
+        sanctionDay := ymd 2024 6 10
+        asOfKnowledgeDay := ymd 2024 6 15
+        offence := .noRegister
+        priorSameClass := none
+        isCrime := false
+        qualifyingVendingContract := false } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalAmefOffence
       { offenceDay := ymd 2026 3 1
         sanctionDay := ymd 2026 3 10
@@ -2947,7 +3025,26 @@ theorem proc_sanctions_combined_calculations_sanity :
         appealObject := .entireReport
         servedDay := ymd 2026 3 20
         payOrAppealDay := ymd 2026 4 6 } =
-      .value { halfMinimumEligible := true, earlyPaymentAmountLei := some 500, courtAppealTimely := true } ∧
+      .value
+        { halfMinimumEligible := true
+          halfAppliedFineEligible := false
+          earlyPaymentAmountLei := some 500
+          courtAppealTimely := true } ∧
+    -- Permitted urbanism works under Art. 28(1^1) (>= 2026-03-27) is half applied fine, NOT halfMinimumEligible
+    evalOg2EarlyPaymentAndAppeal
+      { sector := .urbanismPermittedArt28_1_1
+        generalOg2Applicable := none
+        fineRange := { minLei := 1000, maxLei := 5000 }
+        appliedFineLei := 2000
+        appealParty := .offender
+        appealObject := .entireReport
+        servedDay := ymd 2026 4 1
+        payOrAppealDay := ymd 2026 4 10 } =
+      .value
+        { halfMinimumEligible := false
+          halfAppliedFineEligible := true
+          earlyPaymentAmountLei := some 1000
+          courtAppealTimely := true } ∧
     evalOg2EarlyPaymentAndAppeal
       { sector := .generalOther
         generalOg2Applicable := none

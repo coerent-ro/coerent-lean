@@ -1607,24 +1607,27 @@ structure CompanyRevaluationResult where
   valuationCurrent : Bool
 deriving DecidableEq, Repr
 
-/-- Evaluates corporate building revaluation status while enforcing filing-year consistency (`Art. 460(6)`). -/
+/-- Evaluates corporate building revaluation status while enforcing filing-year consistency
+    and requiring both reference year and filing date whenever an appraisal is stated (`Art. 460(6)`). -/
 def evalCompanyRevaluation (facts : CompanyRevaluationFacts) : Verdict CompanyRevaluationResult :=
-  match facts.valuationFiledDay with
-  | some filedDay =>
-      if yearOfDay filedDay != (facts.taxYear : Int) then
-        .blocked (.conflict 4606 4606)
-      else
-        match facts.valuationReferenceYear.orElse (fun _ => facts.priorEffectiveYear) with
-        | none => .blocked (.disputed 4606)
-        | some refYear =>
-            (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear (.onDay filedDay)).map fun s =>
-              { status := s, valuationCurrent := s == .current }
-  | none =>
-      match facts.valuationReferenceYear.orElse (fun _ => facts.priorEffectiveYear) with
-      | none => .blocked (.disputed 4606)
-      | some refYear =>
-          (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear .never).map fun s =>
+  if (facts.taxYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else
+    match facts.valuationReferenceYear, facts.valuationFiledDay with
+    | some _, none | none, some _ =>
+        .blocked (.missing [.historicalText 460 6])
+    | some refYear, some filedDay =>
+        if yearOfDay filedDay != (facts.taxYear : Int) then
+          .blocked (.conflict 4606 4606)
+        else
+          (evalRevaluationStatusPJ facts.taxYear facts.priorEffectiveYear refYear (.onDay filedDay)).map fun s =>
             { status := s, valuationCurrent := s == .current }
+    | none, none =>
+        match facts.priorEffectiveYear with
+        | none => .blocked (.disputed 4606)
+        | some priorYear =>
+            (evalRevaluationStatusPJ facts.taxYear (some priorYear) priorYear .never).map fun s =>
+              { status := s, valuationCurrent := s == .current }
 
 /-- Corporate building use split category (`Art. 460(1)-(5)`, `Art. 456(3)`). -/
 inductive CompanyBuildingUseKind where
@@ -1795,6 +1798,8 @@ structure VehicleTaxAndInstalmentsFacts where
   exemptVehicle : Option Bool
   disability : VehicleDisabilityRelief
   disabilityTiming : Option DisabilityTiming
+  disabilityVehicleOwned : Option Bool
+  disabilityVehicleChosen : Option Bool
   councilSupplement : Option Rate
   exemptionDocuments : ExemptionDocuments
   otherVehicleTaxLei : Option Rat
@@ -1814,51 +1819,75 @@ structure VehicleTaxAndInstalmentsResult where
 deriving DecidableEq, Repr
 
 /-- Evaluates annual motor vehicle tax and, when the rest of the local-budget vehicle tax is stated,
-    the combined `Art. 472` payment schedule, early-payment bonus savings, and total payable in lei. -/
+    the combined `Art. 472` payment schedule, early-payment bonus savings, and total payable in lei.
+    Requires ownership and single-vehicle choice evidence before granting `Art. 469(2^1)-(2^2)`
+    disability relief, and requires a payment date whenever an early-payment bonus rate is given. -/
 def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
     Verdict VehicleTaxAndInstalmentsResult :=
-  if match facts.fullAdvancePaidDay with
-     | some d => yearOfDay d != (facts.taxYear : Int)
-     | none => false then
+  if facts.taxYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if match facts.fullAdvancePaidDay with
+          | some d => yearOfDay d != (facts.taxYear : Int)
+          | none => false then
     .blocked (.conflict 472 472)
+  else if facts.fullAdvancePaidDay.isNone && facts.bonusRate.isSome then
+    .blocked (.missing [.historicalText 462 2])
   else if match facts.otherVehicleTaxLei with
           | some o => decide (o < 0)
           | none => false then
     .blocked (.conflict 462 467)
   else
-    Core.Verdict.bind
-      (evalMotorVehicleTaxExact facts.vehicleClass facts.engineCmc facts.propulsion facts.exemptVehicle
-        facts.disability facts.taxYear facts.disabilityTiming facts.councilSupplement facts.exemptionDocuments)
-      fun exact =>
-        let rounded : Rat := (roundHalfUpLei exact : Rat)
-        match facts.otherVehicleTaxLei with
-        | none =>
-            if facts.fullAdvancePaidDay.isSome || facts.bonusRate.isSome then
-              .blocked (.disputed 47202)
+    let disabilityV : Verdict VehicleDisabilityRelief :=
+      if facts.disability == .none || facts.exemptVehicle == some true || facts.propulsion == .electric then
+        .value facts.disability
+      else
+        match facts.engineCmc with
+        | some cc =>
+            if 2000 ≤ cc then .value .none
+            else if facts.disabilityVehicleOwned == some false || facts.disabilityVehicleChosen == some false then
+              .value .none
+            else if facts.disabilityVehicleOwned == some true && facts.disabilityVehicleChosen == some true then
+              .value facts.disability
             else
-              .value
-                { annualTaxExactLei := exact
-                  annualTaxLei := rounded
-                  aggregateBaseLei := none
-                  bonusSavedLei := none
-                  totalPayableLei := none
-                  instalmentCount := 0
-                  instalments := [] }
-        | some otherTax =>
-            let aggregateInput : Rat := rounded + otherTax
-            Core.Verdict.bind
-              (evalTitleIXInstalments (facts.taxYear : Int) aggregateInput facts.fullAdvancePaidDay facts.bonusRate)
-              fun dues =>
-                let aggRounded : Rat := (roundHalfUpLei aggregateInput : Rat)
-                let totalPayable : Rat := sumDuesLei dues
+              .blocked (.missing [.historicalText 46900 201])
+        | none =>
+            if facts.disabilityVehicleOwned == some false || facts.disabilityVehicleChosen == some false then
+              .value .none
+            else
+              .value facts.disability
+    Core.Verdict.bind disabilityV fun effDisability =>
+      Core.Verdict.bind
+        (evalMotorVehicleTaxExact facts.vehicleClass facts.engineCmc facts.propulsion facts.exemptVehicle
+          effDisability facts.taxYear facts.disabilityTiming facts.councilSupplement facts.exemptionDocuments)
+        fun exact =>
+          let rounded : Rat := (roundHalfUpLei exact : Rat)
+          match facts.otherVehicleTaxLei with
+          | none =>
+              if facts.fullAdvancePaidDay.isSome || facts.bonusRate.isSome then
+                .blocked (.disputed 47202)
+              else
                 .value
                   { annualTaxExactLei := exact
                     annualTaxLei := rounded
-                    aggregateBaseLei := some aggRounded
-                    bonusSavedLei := some (aggRounded - totalPayable)
-                    totalPayableLei := some totalPayable
-                    instalmentCount := dues.length
-                    instalments := dues }
+                    aggregateBaseLei := none
+                    bonusSavedLei := none
+                    totalPayableLei := none
+                    instalmentCount := 0
+                    instalments := [] }
+          | some otherTax =>
+              let aggregateInput : Rat := rounded + otherTax
+              Core.Verdict.bind
+                (evalTitleIXInstalments (facts.taxYear : Int) aggregateInput facts.fullAdvancePaidDay facts.bonusRate)
+                fun dues =>
+                  let totalPayable : Rat := sumDuesLei dues
+                  .value
+                    { annualTaxExactLei := exact
+                      annualTaxLei := rounded
+                      aggregateBaseLei := some aggregateInput
+                      bonusSavedLei := some (aggregateInput - totalPayable)
+                      totalPayableLei := some totalPayable
+                      instalmentCount := dues.length
+                      instalments := dues }
 
 /-- Single-record input for Title IX local-tax payment instalments and early-payment bonus (`Arts. 462, 467, 472`). -/
 structure LocalTaxInstalmentsFacts where
@@ -1881,10 +1910,14 @@ deriving DecidableEq, Repr
 /-- Evaluates Title IX payment instalments (`Arts. 462, 467, 472`) certifying rounded tax, bonus saved,
     total payable, single-payment indicator, and instalment schedule inside Lean. -/
 def evalLocalTaxInstalments (facts : LocalTaxInstalmentsFacts) : Verdict LocalTaxInstalmentsResult :=
-  if match facts.fullAdvancePaidDay with
-     | some d => yearOfDay d != facts.taxYear
-     | none => false then
+  if facts.taxYear < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if match facts.fullAdvancePaidDay with
+          | some d => yearOfDay d != facts.taxYear
+          | none => false then
     .blocked (.conflict 472 472)
+  else if facts.fullAdvancePaidDay.isNone && facts.bonusRate.isSome then
+    .blocked (.missing [.historicalText 462 2])
   else
     Core.Verdict.bind
       (evalTitleIXInstalments facts.taxYear facts.annualTaxLei facts.fullAdvancePaidDay facts.bonusRate)
@@ -2021,18 +2054,154 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         exemptVehicle := some false
         disability := .none
         disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
         councilSupplement := none
         exemptionDocuments := {}
         otherVehicleTaxLei := some 0
         fullAdvancePaidDay := some (ymd 2026 3 15)
         bonusRate := some (10 / 100) }).map (fun r => (r.annualTaxLei, r.bonusSavedLei, r.totalPayableLei)) =
       .value (132, some 13, some 119) ∧
+    -- Fractional other vehicle tax bonus savings matches exact aggregateInput - totalPayable (13.49)
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some (49 / 100)
+        fullAdvancePaidDay := some (ymd 2026 3 15)
+        bonusRate := some (10 / 100) }).map (fun r => (r.annualTaxLei, r.bonusSavedLei, r.totalPayableLei)) =
+      .value (132, some (1349 / 100), some 119) ∧
+    -- Bonus rate without payment date blocks cleanly as missing fact
+    evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .none
+        disabilityTiming := none
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := some 0
+        fullAdvancePaidDay := none
+        bonusRate := some (10 / 100) } =
+      .blocked (.missing [.historicalText 462 2]) ∧
+    -- Disability vehicle reduction requires ownership and single-vehicle choice (Art. 469(2^1)-(2^2))
+    evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .severe
+        disabilityTiming := some .fullYearPriorDec31
+        disabilityVehicleOwned := none
+        disabilityVehicleChosen := none
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := none
+        fullAdvancePaidDay := none
+        bonusRate := none } =
+      .blocked (.missing [.historicalText 46900 201]) ∧
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .severe
+        disabilityTiming := some .fullYearPriorDec31
+        disabilityVehicleOwned := some true
+        disabilityVehicleChosen := some false
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := none
+        fullAdvancePaidDay := none
+        bonusRate := none }).map (·.annualTaxLei) =
+      .value 132 ∧
+    (evalVehicleTaxAndInstalments
+      { taxYear := 2026
+        vehicleClass := .car
+        engineCmc := some 1600
+        propulsion := .combustion (some .euro6)
+        exemptVehicle := some false
+        disability := .severe
+        disabilityTiming := some .fullYearPriorDec31
+        disabilityVehicleOwned := some true
+        disabilityVehicleChosen := some true
+        councilSupplement := none
+        exemptionDocuments := {}
+        otherVehicleTaxLei := none
+        fullAdvancePaidDay := none
+        bonusRate := none }).map (·.annualTaxLei) =
+      .value 66 ∧
+    -- Appraisal reference year without filing date (and vice versa) blocks cleanly instead of 5% penalty
+    evalCompanyRevaluation
+      { taxYear := 2026
+        priorEffectiveYear := some 2020
+        valuationReferenceYear := some 2025
+        valuationFiledDay := none } =
+      .blocked (.missing [.historicalText 460 6]) ∧
+    evalCompanyRevaluation
+      { taxYear := 2026
+        priorEffectiveYear := some 2020
+        valuationReferenceYear := none
+        valuationFiledDay := some (ymd 2026 3 15) } =
+      .blocked (.missing [.historicalText 460 6]) ∧
+    evalCompanyBuildingTax
+      { taxYear := 2026
+        buildingUse := .nonResidential
+        totalBaseLei := 100000
+        residentialShareLei := none
+        agriculturalShareLei := none
+        explicitStatus := none
+        priorEffectiveYear := some 2020
+        valuationReferenceYear := some 2025
+        valuationFiledDay := none
+        valuationNoticeReceived := some true
+        valuationNoticeDay := some (ymd 2025 10 15)
+        homeRate := ⟨none, none⟩
+        businessRate := ⟨some (5 / 1000), some (5 / 1000)⟩
+        exemptionDocuments := {} } =
+      .blocked (.missing [.historicalText 460 6]) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2026
+        buildingUse := .nonResidential
+        totalBaseLei := 100000
+        residentialShareLei := none
+        agriculturalShareLei := none
+        explicitStatus := none
+        priorEffectiveYear := some 2020
+        valuationReferenceYear := some 2025
+        valuationFiledDay := some (ymd 2026 3 15)
+        valuationNoticeReceived := some true
+        valuationNoticeDay := some (ymd 2025 10 15)
+        homeRate := ⟨none, none⟩
+        businessRate := ⟨some (5 / 1000), some (5 / 1000)⟩
+        exemptionDocuments := {} }).map (·.taxLei) =
+      .value 500 ∧
     (evalLocalTaxInstalments
       { taxYear := 2026
         annualTaxLei := 67
         fullAdvancePaidDay := some (ymd 2026 3 10)
         bonusRate := some (10 / 100) }).map (fun r => (r.annualTaxRoundedLei, r.bonusSavedLei, r.totalPayableLei, r.singleMarch31Payment)) =
       .value (67, 6, 61, true) ∧
+    evalLocalTaxInstalments
+      { taxYear := 2026
+        annualTaxLei := 67
+        fullAdvancePaidDay := none
+        bonusRate := some (10 / 100) } =
+      .blocked (.missing [.historicalText 462 2]) ∧
     (evalConstructionTaxBill
       { taxYear := 2026
         taxpayerKind := .romanianCompany

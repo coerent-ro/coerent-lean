@@ -1741,7 +1741,7 @@ private def displayProportionalPayableLei (ctx : LocalTaxContext) (measuredArea 
         let propPrescribed : Rat :=
           match ctx.hclAdditionalQuotaRate with
           | some q =>
-              if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+              if 0 < q && ctx.hclAdoptedIndexation == some true then
                 trunc2Decimals (propExact / (1 + q)) * (1 + q)
               else
                 trunc2Decimals propExact
@@ -1775,82 +1775,98 @@ def evalDisplayBoardTax (facts : DisplayBoardTaxFacts) : Verdict DisplayBoardTax
         | some .utilityWarningTrafficOrEducationalArt479_4
         | some .nonDedicatedTransportVehicleArt479_5 => true
         | _ => false
-      if facts.isPublicInstitution && facts.advertisesEconomicActivity.isNone &&
-         !hg151NonLiable && !decisiveExcl then
-        .blocked (.disputed 47901)
+      let publicInstConflict : Bool :=
+        match facts.exemption with
+        | some (.publicInstitution innerOpt) =>
+            !facts.isPublicInstitution ||
+            match innerOpt, facts.advertisesEconomicActivity with
+            | some a, some b => a != b
+            | _, _ => false
+        | _ => false
+      if publicInstConflict then
+        .blocked (.conflict 47901 47901)
       else
-        let resolvedExemptionV : Verdict (Option DisplayExemptionArt479) :=
-          if hg151NonLiable then .value none
-          else if facts.isPublicInstitution && facts.advertisesEconomicActivity == some false then
-            .value (some (.publicInstitution (some false)))
-          else
+        let effAdv : Option Bool :=
+          facts.advertisesEconomicActivity.orElse fun _ =>
             match facts.exemption with
-            | none => .blocked (.disputed 47901)
-            | some e =>
-                let eff :=
-                  if facts.isPublicInstitution &&
-                     (e == .none || (e == .subjectToArt477Contract && facts.advertisesEconomicActivity != some true)) then
-                    .publicInstitution facts.advertisesEconomicActivity
-                  else e
-                .value (some eff)
-        Core.Verdict.bind resolvedExemptionV fun effExOpt =>
-          let liableV : Verdict Bool :=
-            match effExOpt with
-            | none => .value false
-            | some effEx =>
-                Core.Verdict.bind (evalDisplayExemptArt479 effEx) fun isEx =>
-                  if isEx then .value false
-                  else
-                    match facts.isFinalDisplayUser, facts.placedInPublicPlace with
-                    | some true, some true => .value true
-                    | _, _ => .blocked (.disputed 47801)
-          Core.Verdict.bind liableV fun isLiable =>
-            if !isLiable then
-              .value
-                { measuredAreaExactSqm := measuredArea
-                  billedWholeSqm := 0
-                  billedMonths := facts.billedMonths
-                  totalProratedExactLei := 0
-                  totalPayableLei := 0
-                  proportionalAreaPayableLei := 0
-                  areaCeilingAffectsOutcome := false
-                  schedule := if facts.soleBoardInBudget then some .noneDue else none
-                  declarationStatus := .notRequiredExempt }
+            | some (.publicInstitution innerOpt) => innerOpt
+            | _ => none
+        if facts.isPublicInstitution && effAdv.isNone &&
+           !hg151NonLiable && !decisiveExcl then
+          .blocked (.disputed 47901)
+        else
+          let resolvedExemptionV : Verdict (Option DisplayExemptionArt479) :=
+            if hg151NonLiable then .value none
+            else if facts.isPublicInstitution && effAdv == some false then
+              .value (some (.publicInstitution (some false)))
             else
-              match facts.placementKind with
-              | none => .blocked (.disputed 47802)
-              | some pk =>
-                  let effEx : DisplayExemptionArt479 := effExOpt.getD .none
-                  let board : DisplayBoardFacts :=
-                    { kind := pk
-                      lengthM := facts.lengthM
-                      widthM := facts.widthM
-                      billedMonths := facts.billedMonths
-                      hclRateOpt := facts.hclRateLei
-                      exemption := effEx }
-                  Core.Verdict.bind (evalTaxpayerDisplaySchedule facts.taxContext [board]) fun schedRes =>
-                    let billedSqm : Nat :=
-                      match schedRes.boardResults with
-                      | b :: _ => b.billedSqm
-                      | [] => 0
-                    let propPayable : Int := displayProportionalPayableLei facts.taxContext measuredArea schedRes
-                    let declStatus : DisplayDeclarationStatus :=
-                      match facts.placementDay with
-                      | none => .missingPlacementDay
-                      | some pd =>
-                          match evalDisplayDeclarationDeadline pd with
-                          | .value dl => .requiredDeadlineCertified dl
-                          | .blocked _ | .ask _ _ _ => .unsupportedHolidayCalendar
-                    .value
-                      { measuredAreaExactSqm := measuredArea
-                        billedWholeSqm := billedSqm
+              match facts.exemption with
+              | none => .blocked (.disputed 47901)
+              | some e =>
+                  let eff :=
+                    if facts.isPublicInstitution &&
+                       (e == .none || (e == .subjectToArt477Contract && effAdv != some true)) then
+                      .publicInstitution effAdv
+                    else e
+                  .value (some eff)
+          Core.Verdict.bind resolvedExemptionV fun effExOpt =>
+            let liableV : Verdict Bool :=
+              match effExOpt with
+              | none => .value false
+              | some effEx =>
+                  Core.Verdict.bind (evalDisplayExemptArt479 effEx) fun isEx =>
+                    if isEx then .value false
+                    else
+                      match facts.isFinalDisplayUser, facts.placedInPublicPlace with
+                      | some true, some true => .value true
+                      | _, _ => .blocked (.disputed 47801)
+            Core.Verdict.bind liableV fun isLiable =>
+              if !isLiable then
+                .value
+                  { measuredAreaExactSqm := measuredArea
+                    billedWholeSqm := 0
+                    billedMonths := facts.billedMonths
+                    totalProratedExactLei := 0
+                    totalPayableLei := 0
+                    proportionalAreaPayableLei := 0
+                    areaCeilingAffectsOutcome := false
+                    schedule := if facts.soleBoardInBudget then some .noneDue else none
+                    declarationStatus := .notRequiredExempt }
+              else
+                match facts.placementKind with
+                | none => .blocked (.missing [.historicalText 478 2])
+                | some pk =>
+                    let effEx : DisplayExemptionArt479 := effExOpt.getD .none
+                    let board : DisplayBoardFacts :=
+                      { kind := pk
+                        lengthM := facts.lengthM
+                        widthM := facts.widthM
                         billedMonths := facts.billedMonths
-                        totalProratedExactLei := schedRes.totalProratedExactLei
-                        totalPayableLei := schedRes.totalPayableLei
-                        proportionalAreaPayableLei := propPayable
-                        areaCeilingAffectsOutcome := schedRes.totalPayableLei != propPayable
-                        schedule := if facts.soleBoardInBudget then some schedRes.schedule else none
-                        declarationStatus := declStatus }
+                        hclRateOpt := facts.hclRateLei
+                        exemption := effEx }
+                    Core.Verdict.bind (evalTaxpayerDisplaySchedule facts.taxContext [board]) fun schedRes =>
+                      let billedSqm : Nat :=
+                        match schedRes.boardResults with
+                        | b :: _ => b.billedSqm
+                        | [] => 0
+                      let propPayable : Int := displayProportionalPayableLei facts.taxContext measuredArea schedRes
+                      let declStatus : DisplayDeclarationStatus :=
+                        match facts.placementDay with
+                        | none => .missingPlacementDay
+                        | some pd =>
+                            match evalDisplayDeclarationDeadline pd with
+                            | .value dl => .requiredDeadlineCertified dl
+                            | .blocked _ | .ask _ _ _ => .unsupportedHolidayCalendar
+                      .value
+                        { measuredAreaExactSqm := measuredArea
+                          billedWholeSqm := billedSqm
+                          billedMonths := facts.billedMonths
+                          totalProratedExactLei := schedRes.totalProratedExactLei
+                          totalPayableLei := schedRes.totalPayableLei
+                          proportionalAreaPayableLei := propPayable
+                          areaCeilingAffectsOutcome := schedRes.totalPayableLei != propPayable
+                          schedule := if facts.soleBoardInBudget then some schedRes.schedule else none
+                          declarationStatus := declStatus }
 
 /-- Single-record input for shows tax and monthly filing deadline (`Arts. 480-483`). -/
 structure ShowTaxAndDeadlineFacts where
@@ -1949,6 +1965,38 @@ theorem titleIX_rem_combined_calculations_sanity :
         initialPaidFeeLei := none
         relief := some { mandatory := [.warVeteranOrWidowArt476_1_a] } } =
       .blocked (.conflict 47601 47601) ∧
+    -- Contradictory public-institution facts block cleanly instead of granting 0 tax exemption
+    evalDisplayBoardTax
+      { taxContext := { fiscalYear := 2026, hclAdoptedIndexation := some true, hclAdditionalQuotaRate := some 0 }
+        placementKind := some .otherDisplayOrPanel
+        lengthM := 1
+        widthM := 1
+        billedMonths := 12
+        hclRateLei := some 10
+        isPublicInstitution := false
+        advertisesEconomicActivity := none
+        exemption := some (.publicInstitution (some false))
+        isFinalDisplayUser := some true
+        placedInPublicPlace := some true
+        placementDay := some (ymd 2026 1 15)
+        soleBoardInBudget := true } =
+      .blocked (.conflict 47901 47901) ∧
+    -- Missing placementKind uses fresh non-colliding missing blocker (not disputed 47802)
+    evalDisplayBoardTax
+      { taxContext := { fiscalYear := 2026, hclAdoptedIndexation := some true, hclAdditionalQuotaRate := some 0 }
+        placementKind := none
+        lengthM := 1
+        widthM := 1
+        billedMonths := 12
+        hclRateLei := some 10
+        isPublicInstitution := false
+        advertisesEconomicActivity := none
+        exemption := some .none
+        isFinalDisplayUser := some true
+        placedInPublicPlace := some true
+        placementDay := some (ymd 2026 1 15)
+        soleBoardInBudget := true } =
+      .blocked (.missing [.historicalText 478 2]) ∧
     evalShowTaxAndDeadline
       { fiscalYear := 2026
         category := .theatreBalletOperaConcertCinemaCircusSports
