@@ -1,0 +1,52 @@
+# Reviewed placements for Wave 3.3c (types and constructors)
+law/app/backend/engine_inputs.py	2520	44	deosebite	deosebite is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.deosebite carries it	keep
+law/app/backend/engine_inputs.py	2520	57	speciale	speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	keep
+law/app/backend/field_text.json	9312	7	microenterprise	microenterprise: microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+law/app/backend/field_text.json	12060	7	deosebite	deosebite: deosebite is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.deosebite carries it	keep
+law/app/backend/field_text.json	12068	7	speciale	speciale: speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	keep
+law/app/backend/schemas_tier2_3.py	2251	58	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+law/app/backend/schemas_tier2_3.py	2359	45	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+law/app/backend/schemas_tier2_3.py	3205	25	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+law/lean/RoFiscal/Articles/TitleIX_X.lean	553	8	extravilan	extravilan is a plain word, RoFiscal.Articles.TitleIX_X.LandRegime.extravilan carries it	rename
+law/lean/RoFiscal/OtherActs/Compliance.lean	1412	11	stocuri	stocuri is a plain word, RoFiscal.OtherActs.Compliance.SaftFilingKind.stocuri carries it	rename
+law/lean/RoFiscal/OtherActs/Compliance.lean	1429	13	stocuri	stocuri is a plain word, RoFiscal.OtherActs.Compliance.SaftFilingKind.stocuri carries it	rename
+law/lean/RoFiscal/OtherActs/Compliance.lean	1913	31	stocuri	stocuri is a plain word, RoFiscal.OtherActs.Compliance.SaftFilingKind.stocuri carries it	rename
+law/lean/RoFiscal/OtherActs/TreatyCrossBorder.lean	4163	39	dttArmsLengthSplitCap	inside a Lean string literal, which the compiled value holds	keep
+law/lean/RoFiscal/OtherActs/TreatyCrossBorder.lean	4164	28	dttCapApplied	inside a Lean string literal, which the compiled value holds	keep
+law/lean/RoFiscal/OtherActs/TreatyCrossBorder.lean	4165	41	dttBusinessProfitsZeroArt7	inside a Lean string literal, which the compiled value holds	keep
+law/lean/RoFiscal/OtherActs/TreatyCrossBorder.lean	4166	41	dttSovereignInterestExempt	inside a Lean string literal, which the compiled value holds	keep
+law/lean/RoFiscal/OtherActs/TreatyCrossBorder.lean	4167	43	domesticMoreFavorableThanDtt	inside a Lean string literal, which the compiled value holds	keep
+law/lean/RoFiscal/Procedure/CpfBridge.lean	72	27	speciale	inside a Lean string literal, which the compiled value holds	keep
+law/scripts/verify_tier1_cross_lane.py	58	6	Assessment	Assessment is a plain word, RoFiscal.Articles.LocalProperty.Assessment carries it	keep
+app/backend/lean_prover.py	8592	6	deosebite	deosebite is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.deosebite carries it	keep
+app/backend/lean_prover.py	8592	20	deosebite	deosebite is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.deosebite carries it	rename
+app/backend/lean_prover.py	8593	6	speciale	speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	keep
+app/backend/lean_prover.py	8593	19	speciale	speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	rename
+app/backend/provers_tier3.py	1615	40	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/backend/provers_tier3.py	1629	28	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	rename
+app/tests/chat_live_cases.json	427	39	microenterprise	microenterprise: microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/tests/test_art321s2_331.py	275	52	combinedNomenclatureCode	combinedNomenclatureCode names RoFiscal.Articles.Art321s2_331.MissingFact.combinedNomenclatureCode and 1 declarations that keep it	keep
+app/tests/test_art321s2_331.py	351	29	combinedNomenclatureCode	combinedNomenclatureCode names RoFiscal.Articles.Art321s2_331.MissingFact.combinedNomenclatureCode and 1 declarations that keep it	keep
+app/tests/test_art435.py	606	9	serviceMode_operatorAbsentPostedOnDoorCPF47_9_postingDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	125	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_lossOriginYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	126	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_recoveryYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	127	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_remainingUnrecoveredLossLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	128	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_periodTaxableProfitLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	129	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_earlierVintagesAppliedThisPeriodLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	137	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_lossOriginYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	138	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_recoveryYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	139	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_remainingUnrecoveredLossLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	140	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_periodTaxableProfitLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	141	9	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_earlierVintagesAppliedThisPeriodLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1059	13	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_lossOriginYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1060	13	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_recoveryYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1061	13	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_remainingUnrecoveredLossLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1062	13	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_periodTaxableProfitLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1063	13	evalArt45LegacyPre2020Transitions_c_para3_pre2013PeLossRecovery_earlierVintagesAppliedThisPeriodLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_chat_coverage.py	327	84	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/tests/test_chat_coverage.py	810	37	speciale	speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	keep
+app/tests/test_chat_coverage.py	814	62	speciale	speciale is a plain word, RoFiscal.Calculations.Payslip.WorkingConditions.speciale carries it	keep
+app/tests/test_personal_regressions.py	421	7	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/tests/test_personal_regressions.py	422	7	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/tests/test_personal_regressions.py	444	7	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep
+app/tests/test_personal_regressions.py	494	65	microenterprise	microenterprise is a plain word, RoFiscal.Calculations.Payslip.EmployerEntityKind.microenterprise carries it	keep

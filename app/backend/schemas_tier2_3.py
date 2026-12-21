@@ -29,7 +29,7 @@ from app.backend.schema_common import (
 ISO2_PATTERN = re.compile(r"^[A-Z]{2}$")
 ISO_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# Exact 90 bilateral DTT partner ISO2 codes pinned in RoFiscal.L2.DttCrossBorder_Gold.
+# Exact 90 bilateral DTT partner ISO2 codes pinned in RoFiscal.OtherActs.TreatyCrossBorder.
 OFFICIAL_DTT_ISO2_CODES: frozenset[str] = frozenset(
     {
         "AD", "AE", "AL", "AM", "AT", "AU", "AZ", "BA", "BD", "BE",
@@ -128,7 +128,7 @@ def _validate_required_mode_fields(engine: str, obj: Any) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Engine 19: vat_special_regimes (RoFiscal.L2.VATSpecial_Gold)
+# Engine 19: vat_special_regimes (RoFiscal.Articles.VatSpecial)
 # ---------------------------------------------------------------------------
 VAT_SPECIAL_REQUIRED: dict[str, tuple[str, ...]] = {
     "toms_art311": ("supply_date", "standalone_passenger_transport"),
@@ -239,7 +239,7 @@ class VatSpecialRegimesInput(FactInput):
     is_margin_scheme_good: bool | None = None
     supplier_has_eu_seat: bool | None = None
     registered_in_ro_msid: bool | None = None
-    uses_art310_1_sme_in_consumption_ms: bool | None = None
+    uses_art310_1_small_enterprise_in_consumption_ms: bool | None = None
     reporting_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     reporting_quarter: int | None = Field(default=None, ge=1, le=4)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
@@ -370,7 +370,7 @@ class VatSpecialRegimesInput(FactInput):
         "is_margin_scheme_good",
         "supplier_has_eu_seat",
         "registered_in_ro_msid",
-        "uses_art310_1_sme_in_consumption_ms",
+        "uses_art310_1_small_enterprise_in_consumption_ms",
         "is_excisable_good",
         "all_members_in_ro",
         "all_taxable_persons",
@@ -434,12 +434,12 @@ class VatSpecialRegimesInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 20: cit_intl_and_pillar2 (RoFiscal.L2.CitIntlPillar2_Gold)
+# Engine 20: cit_intl_and_pillar2 (RoFiscal.Articles.CitIntlPillar2)
 # ---------------------------------------------------------------------------
 CIT_INTL_REQUIRED: dict[str, tuple[str, ...]] = {
     "cit_fiscal_group_art42": (
         "filed_date",
-        "next_fy_start_date",
+        "next_fiscal_year_start_date",
         "group_route",
         "subsidiary_holding_pct",
         "two_member_group_confirmed", "any_other_group", "any_art18_tax", "fraud_or_evasion",
@@ -449,7 +449,7 @@ CIT_INTL_REQUIRED: dict[str, tuple[str, ...]] = {
         "controlling_owner_jurisdiction_qualifies",
         "signed_joint_application",
     ),
-    "foreign_pe_credit_art36_39": ("tax_year", "treaty_method", "pe_profit_lei", "foreign_tax_paid_lei"),
+    "foreign_pe_credit_art36_39": ("tax_year", "treaty_method", "permanent_establishment_profit_lei", "foreign_tax_paid_lei"),
     "reinvested_profit_art22": (
         "reinvested_asset_category",
         "is_new_asset",
@@ -459,7 +459,7 @@ CIT_INTL_REQUIRED: dict[str, tuple[str, ...]] = {
         "cumulative_gross_book_profit_lei",
         "ytd_cit_before_exemption_lei",
         "art22_depreciation_method",
-        "fy2026_window",
+        "fiscal_year_2026_window",
     ),
     "transfer_pricing_art11_4": (
         "direct_ownership_pct",
@@ -474,7 +474,7 @@ CIT_INTL_REQUIRED: dict[str, tuple[str, ...]] = {
         "corresponding_adjustment_applies",
     ),
     "pillar2_qdmtt_iir_utpr_l431": (
-        "fy_start_date",
+        "fiscal_year_start_date",
         "adjusted_covered_taxes_eur",
         "net_qualified_income_eur",
         "sbie_amount_eur",
@@ -496,7 +496,7 @@ class CitIntlPillar2Input(FactInput):
     ]
     # Art. 42^2-42^11 CIT Fiscal Group
     filed_date: date | None = None
-    next_fy_start_date: date | None = None
+    next_fiscal_year_start_date: date | None = None
     group_route: Literal["domestic_parent", "romanian_individual", "foreign_common_owner"] | None = None
     two_member_group_confirmed: bool | None = Field(default=None, description="Two calendar-year Art. 13(a,b,e) CIT payers with qualifying legal forms/residence. Votes equal capital. For a common owner both holdings and start dates coincide.")
     any_other_group: bool | None = None
@@ -511,7 +511,7 @@ class CitIntlPillar2Input(FactInput):
     # Art. 36-39 Foreign PE & tax credit
     tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     treaty_method: Literal["treaty_credit", "exempt_treaty_pe", "no_applicable_treaty"] | None = None
-    pe_profit_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    permanent_establishment_profit_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     foreign_tax_paid_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     has_payment_document: bool | None = None
     # Art. 22 Reinvested profit
@@ -532,7 +532,7 @@ class CitIntlPillar2Input(FactInput):
     ytd_cit_before_exemption_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     prior_exemption_used_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     art22_depreciation_method: Literal["straight_line_or_declining", "accelerated", "super_accelerated_2026"] | None = None
-    fy2026_window: Literal["calendar_fy_2026", "modified_fy_2026", "not_eligible_year"] | None = None
+    fiscal_year_2026_window: Literal["calendar_fy_2026", "modified_fy_2026", "not_eligible_year"] | None = None
     # Art. 11(4) Transfer pricing
     aggregate_capital_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2, description="Total direct and indirect participation including affiliates.")
     aggregate_votes_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2)
@@ -549,7 +549,7 @@ class CitIntlPillar2Input(FactInput):
     tp_adjustment_mode: Literal["adjust_outside_iqr", "estimate_missing_documentation", "no_adjustment"] | None = None
     corresponding_adjustment_applies: bool | None = None
     # Pillar 2 (Legea 431/2023)
-    fy_start_date: date | None = None
+    fiscal_year_start_date: date | None = None
     adjusted_covered_taxes_eur: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     net_qualified_income_eur: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     sbie_amount_eur: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -574,7 +574,7 @@ class CitIntlPillar2Input(FactInput):
 
     @field_validator(
         "subsidiary_holding_pct",
-        "pe_profit_lei",
+        "permanent_establishment_profit_lei",
         "foreign_tax_paid_lei",
         "eligible_cost_lei",
         "cumulative_gross_book_profit_lei",
@@ -593,7 +593,7 @@ class CitIntlPillar2Input(FactInput):
     def _v_opt_dec(cls, v: Any) -> Decimal | None:
         return _opt_money(v)
 
-    @field_validator("filed_date", "next_fy_start_date", "holding_continuous_from", "fy_start_date", mode="before")
+    @field_validator("filed_date", "next_fiscal_year_start_date", "holding_continuous_from", "fiscal_year_start_date", mode="before")
     @classmethod
     def _v_date(cls, v: Any) -> Any:
         return _opt_date(v)
@@ -608,7 +608,7 @@ class CitIntlPillar2Input(FactInput):
         "treaty_method",
         "reinvested_asset_category",
         "art22_depreciation_method",
-        "fy2026_window",
+        "fiscal_year_2026_window",
         "tp_method",
         "tp_side",
         "tp_adjustment_mode",
@@ -655,7 +655,7 @@ class CitIntlPillar2Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 21: dtt_and_eu_a1 (RoFiscal.L2.DttCrossBorder_Gold)
+# Engine 21: dtt_and_eu_a1 (RoFiscal.OtherActs.TreatyCrossBorder)
 # ---------------------------------------------------------------------------
 DTT_A1_REQUIRED: dict[str, tuple[str, ...]] = {
     "dtt_wht_country_lookup": (
@@ -685,10 +685,10 @@ class WithholdingEvidence(FactInput):
     """Evidence for a Romanian-source payment or the initial unpaid-dividend assessment."""
 
     amount_basis: Literal["gross", "guaranteed_net"] | None = None
-    payer_fy_start: date | None = None
-    payer_fy_end_exclusive: date | None = None
+    payer_fiscal_year_start: date | None = None
+    payer_fiscal_year_end_exclusive: date | None = None
     is_interim_dividend: bool | None = None
-    interim_dividend_fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
+    interim_dividend_fiscal_year_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     is_artificial_txn: bool | None = Field(default=None, description="Art. 11 determination of artificiality.")
     payment_account_has_eoi: bool | None = None
     chapter_v_interest: bool | None = None
@@ -704,7 +704,7 @@ class WithholdingEvidence(FactInput):
     contract_attestation_valid: bool | None = Field(
         default=None, description="Art. 255(11)-(12) attestation for this contract, in force on the tax date."
     )
-    no_third_state_pe: bool | None = None
+    no_third_state_permanent_establishment: bool | None = None
     excluded_instrument: bool | None = None
     association: Literal["recipient_holds_payer", "payer_holds_recipient", "common_eu_parent"] | None = None
     parent_holding_in_recipient_pct: Decimal | None = Field(default=None, ge=0, le=100)
@@ -736,17 +736,17 @@ class WithholdingEvidence(FactInput):
         if income in ("dividends", "dividend"):
             if distributed is None or not date(2024, 1, 1) <= distributed <= paid:
                 raise ValueError("dividend_distribution_date must be between 2024-01-01 and payment_date.")
-            start, end = self.payer_fy_start, self.payer_fy_end_exclusive
+            start, end = self.payer_fiscal_year_start, self.payer_fiscal_year_end_exclusive
             if (start is None) != (end is None):
-                raise ValueError("A modified fiscal year requires payer_fy_start and payer_fy_end_exclusive.")
+                raise ValueError("A modified fiscal year requires payer_fiscal_year_start and payer_fiscal_year_end_exclusive.")
             if start and end:
                 if start.day != 1 or end.day != 1 or not start <= distributed < end or (end - start).days > 731:
                     raise ValueError("The fiscal year must start and end on month boundaries and contain the distribution.")
-            if self.is_interim_dividend != (self.interim_dividend_fy_start_year is not None):
+            if self.is_interim_dividend != (self.interim_dividend_fiscal_year_start_year is not None):
                 raise ValueError("An interim distribution requires both its interim flag and statement fiscal year.")
-            if self.interim_dividend_fy_start_year and self.interim_dividend_fy_start_year > (start or distributed).year:
+            if self.interim_dividend_fiscal_year_start_year and self.interim_dividend_fiscal_year_start_year > (start or distributed).year:
                 raise ValueError("Interim statements cannot come from a later fiscal year.")
-        elif distributed or self.is_interim_dividend or self.payer_fy_start or self.payer_fy_end_exclusive:
+        elif distributed or self.is_interim_dividend or self.payer_fiscal_year_start or self.payer_fiscal_year_end_exclusive:
             raise ValueError("Distribution dates and fiscal years apply only to dividends.")
         if (self.holding_since is None) != (self.holding_pct is None):
             raise fact_missing("holding_since" if self.holding_since is None else "holding_pct")
@@ -754,7 +754,7 @@ class WithholdingEvidence(FactInput):
             self.reject_fields("parent_holding_in_recipient_pct", "parent_holding_in_recipient_since")
         if not (parent or interest_royalty):
             self.reject_fields("association", "payer_qualifies", "recipient_qualifies", "beneficiary_declaration",
-                               "contract_attestation_valid", "no_third_state_pe", "excluded_instrument", "anti_abuse_passed")
+                               "contract_attestation_valid", "no_third_state_permanent_establishment", "excluded_instrument", "anti_abuse_passed")
             return
         if parent and interest_royalty or beneficiary != "legal_person":
             raise ValueError("One qualifying legal-person directive claim is permitted per payment.")
@@ -768,7 +768,7 @@ class WithholdingEvidence(FactInput):
         if parent:
             required.append("beneficiary_declaration")
         else:
-            required.extend(["association", "beneficial_owner", "no_third_state_pe", "contract_attestation_valid", "excluded_instrument"])
+            required.extend(["association", "beneficial_owner", "no_third_state_permanent_establishment", "contract_attestation_valid", "excluded_instrument"])
             if self.association == "common_eu_parent":
                 required.extend(["parent_holding_in_recipient_pct", "parent_holding_in_recipient_since"])
         missing = [key for key in required if getattr(self, key) is None]
@@ -776,7 +776,7 @@ class WithholdingEvidence(FactInput):
             raise fact_missing(*missing)
 
 
-class DttAndEuA1Input(WithholdingEvidence):
+class TreatyAndEuA1Input(WithholdingEvidence):
     mode: Literal["dtt_wht_country_lookup", "eu_a1_posting_reg883"]
     # DTT 90-treaty lookup + MLI PPT
     partner_iso2: str | None = Field(default=None, min_length=2, max_length=2)
@@ -824,8 +824,8 @@ class DttAndEuA1Input(WithholdingEvidence):
     qualifies_reduced_royalty: bool | None = None
     qualifies_mid_tier_royalty: bool | None = None
     commissions_art7_business_profits: bool | None = None
-    has_romanian_pe: bool | None = None
-    effectively_connected_to_ro_pe: bool | None = None
+    has_romanian_permanent_establishment: bool | None = None
+    effectively_connected_to_ro_permanent_establishment: bool | None = None
     # EU Reg. 883/2004 A1 posting
     home_state: COORD_MEMBER_STATES | None = None
     host_state: COORD_MEMBER_STATES | None = None
@@ -908,7 +908,7 @@ class DttAndEuA1Input(WithholdingEvidence):
         "qualifies_reduced_royalty",
         "qualifies_mid_tier_royalty",
         "commissions_art7_business_profits",
-        "effectively_connected_to_ro_pe",
+        "effectively_connected_to_ro_permanent_establishment",
         "recruited_with_view_to_posting",
         "employer_substantial_in_home",
         "direct_link_maintained",
@@ -920,7 +920,7 @@ class DttAndEuA1Input(WithholdingEvidence):
         return _coerce_tribool(v)
 
     @model_validator(mode="after")
-    def _check_required(self) -> "DttAndEuA1Input":
+    def _check_required(self) -> "TreatyAndEuA1Input":
         _validate_required_mode_fields("dtt_and_eu_a1", self)
         if self.dividend_rate_only:
             if self.mode != "dtt_wht_country_lookup" or self.income_category != "dividends":
@@ -942,7 +942,7 @@ class DttAndEuA1Input(WithholdingEvidence):
                 raise ValueError("A first-year payer cannot have an earlier taxable year.")
             if self.qualifying_company is False and self.eu_parent_sub_claimed:
                 raise ValueError("Conflicting company qualifications for dividend relief.")
-            if self.effectively_connected_to_ro_pe and not self.has_romanian_pe:
+            if self.effectively_connected_to_ro_permanent_establishment and not self.has_romanian_permanent_establishment:
                 raise ValueError("A connected payment requires an established Romanian PE.")
             if self.deductible_profit_participation and self.german_reciprocity_declaration:
                 raise ValueError("German Protocol 2 prevents reciprocal interest relief.")
@@ -970,7 +970,7 @@ class DttAndEuA1Input(WithholdingEvidence):
 
 
 # ---------------------------------------------------------------------------
-# Engine 22: title9_full_exemptions (RoFiscal.L2.TitleIX_Exemptions_Gold)
+# Engine 22: title9_full_exemptions (RoFiscal.Articles.TitleIX_Exemptions)
 # ---------------------------------------------------------------------------
 TITLE9_EXEMPT_REQUIRED: dict[str, tuple[str, ...]] = {
     "building_exemption_art456": ("building_ground", "base_tax_lei"),
@@ -1171,7 +1171,7 @@ class Title9FullExemptionsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 23: cpf_full_procedure (RoFiscal.L2.CPF_Full_Gold)
+# Engine 23: cpf_full_procedure (RoFiscal.Procedure.Cpf_Full)
 # ---------------------------------------------------------------------------
 CPF_FULL_REQUIRED: dict[str, tuple[str, ...]] = {
     "tax_inspection_art113_133": ("taxpayer_size", "inspection_start_date", "eval_date"),
@@ -1413,7 +1413,7 @@ class CpfFullProcedureInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 24: compliance_efactura_saft_etransport (RoFiscal.L2.Compliance2026_Gold)
+# Engine 24: compliance_efactura_saft_etransport (RoFiscal.OtherActs.Compliance)
 # ---------------------------------------------------------------------------
 COMPLIANCE_REQUIRED: dict[str, tuple[str, ...]] = {
     "ro_efactura_oug120": (
@@ -1665,7 +1665,7 @@ class Compliance2026Input(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 25: vat_residual_and_eu_sme (RoFiscal.L2.VatResidual_Gold)
+# Engine 25: vat_residual_and_eu_sme (RoFiscal.Articles.VatResidual)
 # ---------------------------------------------------------------------------
 VAT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
     "eu_sme_cross_border_art310_2": (
@@ -1685,7 +1685,7 @@ VAT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
 }
 
 
-class VatResidualEuSmeInput(FactInput):
+class VatResidualEuSmallEnterpriseInput(FactInput):
     mode: Literal[
         "eu_sme_cross_border_art310_2",
         "vat_rate_291_live",
@@ -1731,9 +1731,9 @@ class VatResidualEuSmeInput(FactInput):
         "district_heat_listed",
     ] | None = None
     net_amount_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    food_listed_nc: bool | None = None
+    food_listed_cn: bool | None = None
     alcoholic_beverage: bool | None = None
-    nc2202: bool | None = None
+    cn2202: bool | None = None
     added_sugar: bool | None = None
     infant_milk_powder: bool | None = None
     food_supplement: bool | None = None
@@ -1791,7 +1791,7 @@ class VatResidualEuSmeInput(FactInput):
     @field_validator(
         "established_in_origin_ms", "has_ex_number", "refund_requested", "is_bad_debt", "adjustment_established",
         "host_other_conditions_met", "ex_valid_for_host", "exemption_ceased",
-        "food_listed_nc", "alcoholic_beverage", "nc2202", "added_sugar", "infant_milk_powder",
+        "food_listed_cn", "alcoholic_beverage", "cn2202", "added_sugar", "infant_milk_powder",
         "food_supplement", "publication_excluded", "heat_listed_consumer", "inspection_credit_stayed",
         "prior_refund_requested", "opening_insolvency", "registered_and_in_time", mode="before",
     )
@@ -1800,7 +1800,7 @@ class VatResidualEuSmeInput(FactInput):
         return _coerce_tribool(v)
 
     @model_validator(mode="after")
-    def _check_required(self) -> "VatResidualEuSmeInput":
+    def _check_required(self) -> "VatResidualEuSmallEnterpriseInput":
         _validate_required_mode_fields("vat_residual_and_eu_sme", self)
         if _vat_supply_before_coverage(self):
             return self
@@ -1841,7 +1841,7 @@ class VatResidualEuSmeInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 26: proc_sanctions (RoFiscal.L2.ProcSanctions_Gold)
+# Engine 26: proc_sanctions (RoFiscal.Procedure.ProcSanctions)
 # ---------------------------------------------------------------------------
 PROC_SANCTIONS_REQUIRED: dict[str, tuple[str, ...]] = {
     "cpf_nondecl_penalty_art181": ("undeclared_principal_lei", "delay_days", "nondecl_modifier"),
@@ -2056,12 +2056,12 @@ class ProcSanctionsInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 27: cit_residual_and_bonus_3pct (RoFiscal.L2.CitResidual_Gold)
+# Engine 27: cit_residual_and_bonus_3pct (RoFiscal.Articles.CitResidual)
 # ---------------------------------------------------------------------------
 CIT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
-    "bonification_3pct_oug8_2026": ("fy_start_year", "bonus_payer_kind", "annual_tax_or_micro_lei"),
+    "bonification_3pct_oug8_2026": ("fiscal_year_start_year", "bonus_payer_kind", "annual_tax_or_micro_lei"),
     "rd_portfolio_art20_20s1": (
-        "fy_start_year",
+        "fiscal_year_start_year",
         "rd_choice",
         "rd_category",
         "objectives_achieved",
@@ -2078,7 +2078,7 @@ CIT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
         "payer_is_ro_cit_payer",
     ),
     "art24_parent_sub": ("holding_pct", "holding_acquired_date", "dividend_registered_date"),
-    "cit_prepayment_and_d101": ("fy_start_year", "quarter", "cit_system", "applies_oug153"),
+    "cit_prepayment_and_d101": ("fiscal_year_start_year", "quarter", "cit_system", "applies_oug153"),
 }
 
 
@@ -2092,7 +2092,7 @@ class CitResidualBonus3PctInput(FactInput):
         "cit_prepayment_and_d101",
     ]
     # 3% Bonification OUG 8/2026 + OMF 987/2026 (all Option Bool default None -> Lean blocks if omitted!)
-    fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
+    fiscal_year_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     bonus_payer_kind: Literal["profit_tax_or_imca", "micro"] | None = None
     annual_tax_or_micro_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     redirected_sponsorship_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -2180,7 +2180,7 @@ class CitResidualBonus3PctInput(FactInput):
     def _v_date(cls, v: Any) -> Any:
         return _opt_date(v)
 
-    @field_validator("fy_start_year", "quarter", mode="before")
+    @field_validator("fiscal_year_start_year", "quarter", mode="before")
     @classmethod
     def _v_int(cls, v: Any) -> Any:
         return _opt_int(v)
@@ -2246,7 +2246,7 @@ class CitResidualBonus3PctInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 28: pit_ssc_residual_and_cei (RoFiscal.L2.PitSscResidual_Gold)
+# Engine 28: pit_ssc_residual_and_cei (RoFiscal.Articles.PitSscResidual)
 # ---------------------------------------------------------------------------
 PAYROLL_EMPLOYERS = ("public_institution", "nonprofit", "microenterprise", "profit_tax_company", "personal_employer")
 PAYROLL_FILING_FIELDS = (
@@ -2421,7 +2421,7 @@ class PitSscResidualCeiInput(FactInput):
     holder_age_years: int | None = Field(default=None, ge=18, le=120)
     has_opened_pension_rights: bool | None = None
     is_heir_withdrawal_after_death: bool | None = None
-    admin_is_ro_or_pe: bool | None = None
+    admin_is_ro_or_permanent_establishment: bool | None = None
     has_justifying_document: bool | None = None
     has_employer_contract_rule: bool | None = None
     changed_employer_mid_month: bool | None = None
@@ -2504,7 +2504,7 @@ class PitSscResidualCeiInput(FactInput):
         "withheld_at_source",
         "has_opened_pension_rights",
         "is_heir_withdrawal_after_death",
-        "admin_is_ro_or_pe",
+        "admin_is_ro_or_permanent_establishment",
         "has_justifying_document",
         "has_employer_contract_rule",
         "changed_employer_mid_month",
@@ -2581,7 +2581,7 @@ class PitSscResidualCeiInput(FactInput):
 
 
 # ---------------------------------------------------------------------------
-# Engine 29: company_payout_comparison (RoFiscal.L2.CompanyPayout_Gold)
+# Engine 29: company_payout_comparison (RoFiscal.Calculations.CompanyPayout)
 # ---------------------------------------------------------------------------
 BUDGET_DEFAULTS = {
     "working_days_per_month": 20, "monthly_fringe_benefits_lei": Decimal(0),
@@ -2629,7 +2629,7 @@ class CompanyPayoutInput(FactInput):
             "wage of 1 January of this year (Art. 135^1(3), Art. 170(4) lit. d)). Leave null when the two are the same."
         ),
     )
-    bnr_close_prev_fy: Decimal | None = Field(
+    bnr_close_prev_fiscal_year: Decimal | None = Field(
         default=None,
         description=(
             "BNR EUR reference rate of 31 December of the year before tax_year, in lei with at most 4 decimals. "
@@ -2670,7 +2670,7 @@ class CompanyPayoutInput(FactInput):
             "is not stated: a dividend paid in another year then asks for it."
         ),
     )
-    has_qualifying_salary_at_least_6_mw: bool = Field(
+    has_qualifying_salary_at_least_6_minimum_wages: bool = Field(
         ...,
         description=(
             "Whether the individual founder PERSONALLY earns qualifying salary income (CIM/mandate) of at least "
@@ -2704,7 +2704,7 @@ class CompanyPayoutInput(FactInput):
     micro_2025_q2_listed_caen: bool | None = None
     micro_2025_q3_listed_caen: bool | None = None
     micro_2025_q4_listed_caen: bool | None = None
-    micro_use_cim_instead_of_mandate: bool = Field(
+    micro_use_employment_contract_instead_of_mandate: bool = Field(
         ...,
         description="Whether the mandatory Art. 51(4) full-time contract in Micro-SRL uses a CIM employment contract instead of an administrator mandate.",
     )
@@ -2725,7 +2725,7 @@ class CompanyPayoutInput(FactInput):
         default=None,
         description="Whether the sponsorship beneficiary NGO is registered in ANAF's Registrul entităților/unităților de cult (required when sponsorship_lei > 0).",
     )
-    min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
+    minimum_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
 
     @field_validator("tax_year", "dividend_distribution_year", "dividend_payment_year", "working_days_per_month", mode="before")
     @classmethod
@@ -2735,7 +2735,7 @@ class CompanyPayoutInput(FactInput):
             return int(v.strip())
         return v
 
-    @field_validator("bnr_close_prev_fy", mode="before")
+    @field_validator("bnr_close_prev_fiscal_year", mode="before")
     @classmethod
     def _v_fx(cls, v: Any) -> Decimal | None:
         return None if v is None else _check_fx_4dp(v)
@@ -2765,7 +2765,7 @@ class CompanyPayoutInput(FactInput):
         "reinvested_profit_lei",
         "legal_reserve_attributable_lei",
         "sponsorship_lei",
-        "min_wage_jan1_lei",
+        "minimum_wage_jan1_lei",
         mode="before",
     )
     @classmethod
@@ -2773,7 +2773,7 @@ class CompanyPayoutInput(FactInput):
         return _check_decimal_2dp(v)
 
     @field_validator(
-        "has_qualifying_salary_at_least_6_mw",
+        "has_qualifying_salary_at_least_6_minimum_wages",
         "micro_2025_has_listed_caen",
         "micro_2025_q1_listed_caen",
         "micro_2025_q2_listed_caen",
@@ -2840,11 +2840,11 @@ class CompanyPayoutInput(FactInput):
 TIER2_3_ENGINE_INPUT_MODELS: dict[str, type[StrictModel]] = {
     "vat_special_regimes": VatSpecialRegimesInput,
     "cit_intl_and_pillar2": CitIntlPillar2Input,
-    "dtt_and_eu_a1": DttAndEuA1Input,
+    "dtt_and_eu_a1": TreatyAndEuA1Input,
     "title9_full_exemptions": Title9FullExemptionsInput,
     "cpf_full_procedure": CpfFullProcedureInput,
     "compliance_efactura_saft_etransport": Compliance2026Input,
-    "vat_residual_and_eu_sme": VatResidualEuSmeInput,
+    "vat_residual_and_eu_sme": VatResidualEuSmallEnterpriseInput,
     "proc_sanctions": ProcSanctionsInput,
     "cit_residual_and_bonus_3pct": CitResidualBonus3PctInput,
     "pit_ssc_residual_and_cei": PitSscResidualCeiInput,
@@ -2960,12 +2960,12 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
             if _get_field(obj, "a1_status") in ("valid", "withdrawn", "invalidated"):
                 req.extend(["a1_issued_by", "a1_valid_from", "a1_valid_to"])
         if mode == "dtt_wht_country_lookup":
-            req.append("has_romanian_pe")
+            req.append("has_romanian_permanent_establishment")
             if _get_field(obj, "dividend_rate_only") is not True:
                 req.extend(["amount_basis", "gross_amount_lei"])
             category = _get_field(obj, "income_category")
             if category == "dividends":
-                req.extend(["dividend_distribution_date", "payer_fy_start", "payer_fy_end_exclusive", "is_interim_dividend"])
+                req.extend(["dividend_distribution_date", "payer_fiscal_year_start", "payer_fiscal_year_end_exclusive", "is_interim_dividend"])
             if _get_field(obj, "beneficiary_kind") == "legal_person":
                 if category == "dividends":
                     req.append("eu_parent_sub_claimed")
@@ -3140,11 +3140,11 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
         elif mode == "vat_rate_291_live":
             item = _get_field(obj, "rate_item_kind")
             if item in ("food_basic", "food_high_sugar_10g"):
-                req.extend(["food_listed_nc", "alcoholic_beverage", "nc2202", "added_sugar", "infant_milk_powder", "food_supplement", "total_sugar_mg_per_100g"])
+                req.extend(["food_listed_cn", "alcoholic_beverage", "cn2202", "added_sugar", "infant_milk_powder", "food_supplement", "total_sugar_mg_per_100g"])
             elif item == "publication_books":
                 req.append("publication_excluded")
             elif item == "catering_restaurant":
-                req.extend(["alcoholic_beverage", "nc2202"])
+                req.extend(["alcoholic_beverage", "cn2202"])
             elif item == "cultural_admission":
                 req.append("admission_kind")
             elif item == "district_heat_listed":
@@ -3230,7 +3230,7 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
                 req.extend(["cei_contributor_role", "has_justifying_document", "monthly_base_salary_lei",
                             "changed_employer_mid_month", "other_33pct_benefits_lei"])
             elif act == "withdrawal":
-                req.extend(["is_heir_withdrawal_after_death", "admin_is_ro_or_pe"])
+                req.extend(["is_heir_withdrawal_after_death", "admin_is_ro_or_permanent_establishment"])
 
     elif engine == "company_payout_comparison":
         if mode == "from_company_budget":

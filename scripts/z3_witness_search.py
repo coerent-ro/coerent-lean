@@ -739,7 +739,7 @@ def solve_query2_multi_regime_2026() -> dict[str, Any]:
 def solve_query3_cass_and_dividend_boundary() -> dict[str, Any]:
     """Query 3: CASS Multi-Bucket Isolation & Exact Dividend Net-vs-Gross 6/12/24 MW Boundaries."""
 
-    # Lean's exact integer model (`RoFiscal.L2.Art94_97_Gold` + `RoFiscal.L2.Art153_183_Cass_Gold`):
+    # Lean's exact integer model (`RoFiscal.Articles.Art94_97` + `RoFiscal.Articles.Art153_183_Cass`):
     # taxWithheldBani g = g * 16 / 100 (integer floor division for g >= 0)
     # netDividendBani g = g - g * 16 / 100
     # cassOnNetBani mw g = bandBase mw (netDividendBani g) * 10 / 100
@@ -857,7 +857,7 @@ def solve_query3_cass_and_dividend_boundary() -> dict[str, Any]:
         "cash_kept_delta_exact_bani": frac_to_dict(drop_r),
         "cash_kept_delta_exact_lei": frac_to_dict(drop_r / 100),
         "note_vs_floor_withholding": (
-            f"Integer floor withholding (g*16/100 in RoFiscal.L2.Art94_97_Gold) crosses at g={lean_6mw['minimal_g_bani']} bani "
+            f"Integer floor withholding (g*16/100 in RoFiscal.Articles.Art94_97) crosses at g={lean_6mw['minimal_g_bani']} bani "
             f"because floor drops 0.96 bani at g+1=2,892,856; exact rational 84/100 crosses 2 bani higher at g={gr_val} bani."
         ),
     }
@@ -908,7 +908,7 @@ def solve_query3_cass_and_dividend_boundary() -> dict[str, Any]:
             "Legea 227/2015 Art. 97 alin. (7) (16% dividend withholding in 2026)",
             "Legea 227/2015 Art. 155 alin. (1) lit. b) vs lit. c)-h) (multi-bucket CASS isolation)",
             "Legea 227/2015 Art. 170 alin. (2)-(4) lit. d) (paid NET dividends enter 6/12/24 MW bands)",
-            "Lean kernel theorem: RoFiscal.L2.Art153_183_Cass_Gold.kept_drops_at_threshold",
+            "Lean kernel theorem: RoFiscal.Articles.Art153_183_Cass.kept_drops_at_threshold",
         ],
         "lean_integer_withholding_boundaries": {
             "mw_6_crossing": lean_6mw,

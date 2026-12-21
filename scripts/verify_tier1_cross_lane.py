@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-LEAN_DIR = ROOT / "lean-poc"
+LEAN_DIR = ROOT / "lean"
 OUT_REPORT = ROOT / "reports" / "tier1_cross_lane_report.json"
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -36,21 +36,21 @@ FORBIDDEN_TOKEN_RE = re.compile(
 
 GOLD_STRUCT_AUDIT_MODULES = (
     "RoFiscal/Calculations/Payslip.lean",
-    "RoFiscal/Articles/CapGains_Gold.lean",
-    "RoFiscal/Articles/ProfitDeep_Gold.lean",
-    "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
-    "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
-    "RoFiscal/Articles/TitleVIII_Gold.lean",
-    "RoFiscal/Articles/VATSpecial_Gold.lean",
-    "RoFiscal/Articles/CitIntlPillar2_Gold.lean",
-    "RoFiscal/OtherActs/DttCrossBorder_Gold.lean",
-    "RoFiscal/Articles/TitleIX_Exemptions_Gold.lean",
-    "RoFiscal/Procedure/CPF_Full_Gold.lean",
-    "RoFiscal/OtherActs/Compliance2026_Gold.lean",
-    "RoFiscal/Articles/VatResidual_Gold.lean",
-    "RoFiscal/Procedure/ProcSanctions_Gold.lean",
-    "RoFiscal/Articles/CitResidual_Gold.lean",
-    "RoFiscal/Articles/PitSscResidual_Gold.lean",
+    "RoFiscal/Articles/CapitalGains.lean",
+    "RoFiscal/Articles/ProfitDeep.lean",
+    "RoFiscal/Articles/TitleIIs1_Xs1.lean",
+    "RoFiscal/Articles/TitleIX_Rem.lean",
+    "RoFiscal/Articles/TitleVIII.lean",
+    "RoFiscal/Articles/VatSpecial.lean",
+    "RoFiscal/Articles/CitIntlPillar2.lean",
+    "RoFiscal/OtherActs/TreatyCrossBorder.lean",
+    "RoFiscal/Articles/TitleIX_Exemptions.lean",
+    "RoFiscal/Procedure/Cpf_Full.lean",
+    "RoFiscal/OtherActs/Compliance.lean",
+    "RoFiscal/Articles/VatResidual.lean",
+    "RoFiscal/Procedure/ProcSanctions.lean",
+    "RoFiscal/Articles/CitResidual.lean",
+    "RoFiscal/Articles/PitSscResidual.lean",
 )
 
 OUTPUT_STRUCT_SUFFIXES = (
@@ -156,7 +156,7 @@ def strip_lean_comments(src: str) -> str:
 
 
 def check_lean_hygiene(lean_files: list[Path]) -> dict[str, Any]:
-    """Check 1: All .lean files under lean-poc/ have two -- ABOUTME: header lines and zero forbidden tokens."""
+    """Check 1: All .lean files under lean/ have two -- ABOUTME: header lines and zero forbidden tokens."""
     aboutme_failures: list[dict[str, Any]] = []
     forbidden_hits: list[dict[str, Any]] = []
 
@@ -415,7 +415,7 @@ def parse_public_input_struct_defaults(path: Path) -> dict[str, Any]:
 
 
 def check_struct_defaults() -> dict[str, Any]:
-    """Check 2: Parse public input structs across all 5 Tier 1 Gold modules + TitleVIII_Gold."""
+    """Check 2: Parse public input structs across all 5 Tier 1 Gold modules + TitleVIII."""
     per_module: list[dict[str, Any]] = []
     for rel in GOLD_STRUCT_AUDIT_MODULES:
         per_module.append(parse_public_input_struct_defaults(LEAN_DIR / rel))
@@ -441,88 +441,88 @@ def check_struct_defaults() -> dict[str, Any]:
 INVARIANT_SPECS: list[dict[str, Any]] = [
     {
         "id": "inv01_payroll_mw_matches_d212_and_batchA",
-        "lanes": ["Payroll_Gold", "D212_Gold", "BatchA.Provenance"],
-        "description": "Payroll_Gold 4,050/4,325 lei MW & Jan-1 selector match BatchA.Provenance & D212_Gold Art. 135^1(3).",
+        "lanes": ["Payslip", "AnnualReturn", "Corpus.BatchAProvenance"],
+        "description": "Payslip 4,050/4,325 lei MW & Jan-1 selector match Corpus.BatchAProvenance & AnnualReturn Art. 135^1(3).",
         "code": """
 theorem inv01_payroll_mw_matches_d212_and_batchA :
-    RoFiscal.L2.Payroll_Gold.generalMinWageBani (ymd 2025 1 1) =
-      some (RoFiscal.BatchA.Provenance.mw2025GrossLei * 100) ∧
-    RoFiscal.L2.Payroll_Gold.generalMinWageBani (ymd 2026 6 30) =
-      some (RoFiscal.BatchA.Provenance.mw2025GrossLei * 100) ∧
-    RoFiscal.L2.Payroll_Gold.generalMinWageBani (ymd 2026 7 1) =
-      some (RoFiscal.BatchA.Provenance.mw2026Jul1GrossLei * 100) ∧
-    RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2025 =
-      some (RoFiscal.L2.D212_Gold.d212MinWageBani RoFiscal.L2.D212_Gold.goldMw4050) ∧
-    RoFiscal.L2.Payroll_Gold.jan1MinWageBani 2026 =
-      some (RoFiscal.L2.D212_Gold.d212MinWageBani { jan1Bani := 405000, midYearBani := some 432500 }) := by
+    RoFiscal.Calculations.Payslip.generalMinimumWageBani (ymd 2025 1 1) =
+      some (RoFiscal.Corpus.BatchAProvenance.minimumWageHg1506_2024GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.generalMinimumWageBani (ymd 2026 6 30) =
+      some (RoFiscal.Corpus.BatchAProvenance.minimumWageHg1506_2024GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.generalMinimumWageBani (ymd 2026 7 1) =
+      some (RoFiscal.Corpus.BatchAProvenance.minimumWageH2GrossLei * 100) ∧
+    RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2025 =
+      some (RoFiscal.Calculations.AnnualReturn.d212MinimumWageBani RoFiscal.Calculations.AnnualReturn.d212MinimumWage4050) ∧
+    RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2026 =
+      some (RoFiscal.Calculations.AnnualReturn.d212MinimumWageBani { jan1Bani := 405000, midYearBani := some 432500 }) := by
   decide +kernel
 """,
     },
     {
         "id": "inv02_payroll_sector_mw_and_slices_match_batchB",
-        "lanes": ["Payroll_Gold", "BatchA.Provenance", "BatchB.Provenance"],
-        "description": "Payroll_Gold construction/agri-food MW and 300/200 lei non-taxable slices match BatchB.Provenance.",
+        "lanes": ["Payslip", "Corpus.BatchAProvenance", "Corpus.BatchBProvenance"],
+        "description": "Payslip construction/agri-food MW and 300/200 lei non-taxable slices match Corpus.BatchBProvenance.",
         "code": """
 theorem inv02_payroll_sector_mw_and_slices_match_batchB :
-    RoFiscal.L2.Payroll_Gold.sectorMinWageBani .construction (ymd 2025 1 1) =
-      some RoFiscal.BatchB.Provenance.constructionMinWage2025Bani ∧
-    RoFiscal.L2.Payroll_Gold.sectorMinWageBani .agriFood (ymd 2025 1 1) =
-      some RoFiscal.BatchB.Provenance.agriFoodMinWage2025Bani ∧
-    RoFiscal.L2.Payroll_Gold.sectorMinWageBani .agriFood (ymd 2026 7 1) =
-      some (RoFiscal.BatchA.Provenance.mw2026Jul1GrossLei * 100) ∧
-    (RoFiscal.L2.Payroll_Gold.sliceWindowParams (ymd 2025 6 1)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
-      some (RoFiscal.BatchB.Provenance.oug156NonTaxableSlice2025Bani, RoFiscal.BatchB.Provenance.oug156GrossCap2025Bani) ∧
-    (RoFiscal.L2.Payroll_Gold.sliceWindowParams (ymd 2026 6 30)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
-      some (RoFiscal.BatchB.Provenance.oug89NonTaxableSliceH1_2026Bani, RoFiscal.BatchB.Provenance.oug89GrossCapH1_2026Bani) ∧
-    (RoFiscal.L2.Payroll_Gold.sliceWindowParams (ymd 2026 7 1)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
-      some (RoFiscal.BatchB.Provenance.oug89NonTaxableSliceH2_2026Bani, RoFiscal.BatchB.Provenance.oug89GrossCapH2_2026Bani) := by
+    RoFiscal.Calculations.Payslip.sectorMinimumWageBani .construction (ymd 2025 1 1) =
+      some RoFiscal.Corpus.BatchBProvenance.constructionMinimumWageBani ∧
+    RoFiscal.Calculations.Payslip.sectorMinimumWageBani .agriFood (ymd 2025 1 1) =
+      some RoFiscal.Corpus.BatchBProvenance.agriFoodMinimumWageBani ∧
+    RoFiscal.Calculations.Payslip.sectorMinimumWageBani .agriFood (ymd 2026 7 1) =
+      some (RoFiscal.Corpus.BatchAProvenance.minimumWageH2GrossLei * 100) ∧
+    (RoFiscal.Calculations.Payslip.sliceWindowParams (ymd 2025 6 1)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
+      some (RoFiscal.Corpus.BatchBProvenance.oug156_2024NonTaxableSliceBani, RoFiscal.Corpus.BatchBProvenance.oug156_2024GrossCapBani) ∧
+    (RoFiscal.Calculations.Payslip.sliceWindowParams (ymd 2026 6 30)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
+      some (RoFiscal.Corpus.BatchBProvenance.oug89_2025NonTaxableSliceH1Bani, RoFiscal.Corpus.BatchBProvenance.oug89_2025GrossCapH1Bani) ∧
+    (RoFiscal.Calculations.Payslip.sliceWindowParams (ymd 2026 7 1)).map (fun p => (p.maxSliceBani, p.grossCapBani)) =
+      some (RoFiscal.Corpus.BatchBProvenance.oug89_2025NonTaxableSliceH2Bani, RoFiscal.Corpus.BatchBProvenance.oug89_2025GrossCapH2Bani) := by
   decide +kernel
 """,
     },
     {
         "id": "inv03_payroll_meal_voucher_caps_match_batchB",
-        "lanes": ["Payroll_Gold", "BatchB.Provenance"],
-        "description": "Payroll_Gold meal voucher statutory caps (40.04 -> 40.18 -> 45.00 -> 45.00 RON) match BatchB.Provenance dates and values.",
+        "lanes": ["Payslip", "Corpus.BatchBProvenance"],
+        "description": "Payslip meal voucher statutory caps (40.04 -> 40.18 -> 45.00 -> 45.00 RON) match Corpus.BatchBProvenance dates and values.",
         "code": """
 theorem inv03_payroll_meal_voucher_caps_match_batchB :
-    RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani RoFiscal.BatchB.Provenance.mealVoucherCapOmf4679StartDay =
-      some RoFiscal.BatchB.Provenance.mealVoucherCapOmf4679Bani ∧
-    RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani RoFiscal.BatchB.Provenance.mealVoucherCapOmf484StartDay =
-      some RoFiscal.BatchB.Provenance.mealVoucherCapOmf484Bani ∧
-    RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani RoFiscal.BatchB.Provenance.mealVoucherCapLegea201StartDay =
-      some RoFiscal.BatchB.Provenance.mealVoucherCapLegea201Bani ∧
-    RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani RoFiscal.BatchB.Provenance.mealVoucherCapOmf1254StartDay =
-      some RoFiscal.BatchB.Provenance.mealVoucherCapOmf1254Bani := by
+    RoFiscal.Calculations.Payslip.mealVoucherMaxNominalBani RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf4679StartDay =
+      some RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf4679Bani ∧
+    RoFiscal.Calculations.Payslip.mealVoucherMaxNominalBani RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf484StartDay =
+      some RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf484Bani ∧
+    RoFiscal.Calculations.Payslip.mealVoucherMaxNominalBani RoFiscal.Corpus.BatchBProvenance.mealVoucherCapLaw201StartDay =
+      some RoFiscal.Corpus.BatchBProvenance.mealVoucherCapLaw201Bani ∧
+    RoFiscal.Calculations.Payslip.mealVoucherMaxNominalBani RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf1254StartDay =
+      some RoFiscal.Corpus.BatchBProvenance.mealVoucherCapOmf1254Bani := by
   decide +kernel
 """,
     },
     {
         "id": "inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding",
-        "lanes": ["Payroll_Gold", "D212_Gold", "Art135_150_Cas_Gold", "Art153_183_Cass_Gold", "Art58_72s1_Gold"],
-        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, Art135_150_Cas_Gold, Art153_183_Cass_Gold, and Art58_72s1_Gold.",
+        "lanes": ["Payslip", "AnnualReturn", "Art135_150_Cas", "Art153_183_Cass", "Art58_72s1"],
+        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payslip, AnnualReturn, Art135_150_Cas, Art153_183_Cass, and Art58_72s1.",
         "code": """
 theorem inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding :
-    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCasRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.Art135_150_Cas_Gold.art135StandardCasRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCassRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.Art153_183_Cass_Gold.cassRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.toRat := by
+    RoFiscal.Calculations.Payslip.casEmployeeRate.toRat = RoFiscal.Calculations.AnnualReturn.d212CasRate.toRat ∧
+    RoFiscal.Calculations.Payslip.casEmployeeRate.toRat = RoFiscal.Articles.Art135_150_Cas.art135StandardCasRate.toRat ∧
+    RoFiscal.Calculations.Payslip.cassEmployeeRate.toRat = RoFiscal.Calculations.AnnualReturn.d212CassRate.toRat ∧
+    RoFiscal.Calculations.Payslip.cassEmployeeRate.toRat = RoFiscal.Articles.Art153_183_Cass.cassRate.toRat ∧
+    RoFiscal.Calculations.Payslip.pitSalaryRate.toRat = RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate.toRat ∧
+    RoFiscal.Calculations.Payslip.pitSalaryRate.toRat = RoFiscal.Articles.Art58_72s1.incomeTaxRate.toRat := by
   decide +kernel
 """,
     },
     {
         "id": "inv05_payroll_early_education_cap_matches_profitdeep",
-        "lanes": ["Payroll_Gold", "ProfitDeep_Gold"],
-        "description": "1,500 lei/child/month early-education ceiling matches between Payroll_Gold Art. 76(4^1)(i) and ProfitDeep_Gold Art. 25(3)(b)(3^1).",
+        "lanes": ["Payslip", "ProfitDeep"],
+        "description": "1,500 lei/child/month early-education ceiling matches between Payslip Art. 76(4^1)(i) and ProfitDeep Art. 25(3)(b)(3^1).",
         "code": """
 theorem inv05_payroll_early_education_cap_matches_profitdeep :
-    RoFiscal.L2.ProfitDeep_Gold.earlyEducationChildMonthCapLei * 100 = 150000 ∧
-    (match RoFiscal.L2.Payroll_Gold.evalFringeBenefits33Cap (ymd 2026 7 15) 1500000 false false none
+    RoFiscal.Articles.ProfitDeep.earlyEducationChildMonthCapLei * 100 = 150000 ∧
+    (match RoFiscal.Calculations.Payslip.evalFringeBenefits33Cap (ymd 2026 7 15) 1500000 false false none
         [.earlyEducation [⟨1, 200000, 200000, some true⟩]] with
-      | .value r => r.totalExemptExactBani == RoFiscal.L2.ProfitDeep_Gold.earlyEducationChildMonthCapLei * 100
+      | .value r => r.totalExemptExactBani == RoFiscal.Articles.ProfitDeep.earlyEducationChildMonthCapLei * 100
       | _ => false) = true ∧
-    (RoFiscal.L2.ProfitDeep_Gold.evalSocialExpenseDeduction
+    (RoFiscal.Articles.ProfitDeep.evalSocialExpenseDeduction
       { salaryExpenseFund := 100000, otherSocialExpenses := 0,
         earlyEducationPerChildMonths := [2000], privateScholarships := [] }).deductible = 1500 := by
   decide +kernel
@@ -530,88 +530,88 @@ theorem inv05_payroll_early_education_cap_matches_profitdeep :
     },
     {
         "id": "inv06_payroll_filing_cadence_matches_cpfbridge_d100",
-        "lanes": ["Payroll_Gold", "CPFBridge"],
-        "description": "Payroll_Gold Art. 80 nominal 25th monthly/quarterly dates align with CPFBridge D100 deadlines and working-day rolls.",
+        "lanes": ["Payslip", "CpfBridge"],
+        "description": "Payslip Art. 80 nominal 25th monthly/quarterly dates align with CpfBridge D100 deadlines and working-day rolls.",
         "code": """
 theorem inv06_payroll_filing_cadence_matches_cpfbridge_d100 :
-    RoFiscal.L2.Payroll_Gold.nominalPitDueDate 2026 3 false = .value (2026, 4, 25) ∧
-    RoFiscal.L2.Payroll_Gold.nominalPitDueDate 2026 1 true = .value (2026, 4, 25) ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 4 25) = .value (ymd 2026 4 27) ∧
-    RoFiscal.L3.CPFBridge.d100MonthlyDueDate 2026 3 RoFiscal.L3.CPFBridge.roHolidays2025_2032 = some (ymd 2026 4 27) ∧
-    RoFiscal.L2.Payroll_Gold.nominalPitDueDate 2026 12 false = .value (2027, 1, 25) ∧
-    RoFiscal.L3.CPFBridge.d100MonthlyDueDate 2026 12 RoFiscal.L3.CPFBridge.roHolidays2025_2032 = some (ymd 2027 1 25) := by
+    RoFiscal.Calculations.Payslip.nominalPitDueDate 2026 3 false = .value (2026, 4, 25) ∧
+    RoFiscal.Calculations.Payslip.nominalPitDueDate 2026 1 true = .value (2026, 4, 25) ∧
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 4 25) = .value (ymd 2026 4 27) ∧
+    RoFiscal.Procedure.CpfBridge.d100MonthlyDueDate 2026 3 RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan = some (ymd 2026 4 27) ∧
+    RoFiscal.Calculations.Payslip.nominalPitDueDate 2026 12 false = .value (2027, 1, 25) ∧
+    RoFiscal.Procedure.CpfBridge.d100MonthlyDueDate 2026 12 RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan = some (ymd 2027 1 25) := by
   decide +kernel
 """,
     },
     {
         "id": "inv07_capgains_pension_cass_3000_matches_payroll_and_d212",
-        "lanes": ["CapGains_Gold", "Payroll_Gold", "D212_Gold"],
-        "description": "CapGains_Gold Art. 157^6 3,000 lei pension CASS window [2025-08-01, 2028-01-01) and 10% CASS/PIT rates match Payroll_Gold & D212_Gold.",
+        "lanes": ["CapitalGains", "Payslip", "AnnualReturn"],
+        "description": "CapitalGains Art. 157^6 3,000 lei pension CASS window [2025-08-01, 2028-01-01) and 10% CASS/PIT rates match Payslip & AnnualReturn.",
         "code": """
 theorem inv07_capgains_pension_cass_3000_matches_payroll_and_d212 :
-    RoFiscal.L2.CapGains_Gold.pensionThresholdBani = 300000 ∧
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2025 7 31) = false ∧
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2025 8 1) = true ∧
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2027 12 31) = true ∧
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2028 1 1) = false ∧
-    RoFiscal.L2.CapGains_Gold.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
-      ((450000 - 300000 : Int) : Rat) * RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat ∧
-    RoFiscal.L2.CapGains_Gold.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
-      ((450000 - 300000 : Int) : Rat) * RoFiscal.L2.D212_Gold.goldCassRate.toRat ∧
-    RoFiscal.L2.CapGains_Gold.pensionMonthlyPitExactBani (ymd 2026 1 15) 300000
-        RoFiscal.L2.D212_Gold.goldIncomeTaxRate 450000 =
-      ((450000 - 300000 - 15000 : Int) : Rat) * RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat := by
+    RoFiscal.Articles.CapitalGains.pensionThresholdBani = 300000 ∧
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2025 7 31) = false ∧
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2025 8 1) = true ∧
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2027 12 31) = true ∧
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2028 1 1) = false ∧
+    RoFiscal.Articles.CapitalGains.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
+      ((450000 - 300000 : Int) : Rat) * RoFiscal.Calculations.Payslip.cassEmployeeRate.toRat ∧
+    RoFiscal.Articles.CapitalGains.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
+      ((450000 - 300000 : Int) : Rat) * RoFiscal.Calculations.AnnualReturn.d212CassRate.toRat ∧
+    RoFiscal.Articles.CapitalGains.pensionMonthlyPitExactBani (ymd 2026 1 15) 300000
+        RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate 450000 =
+      ((450000 - 300000 - 15000 : Int) : Rat) * RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate.toRat := by
   decide +kernel
 """,
     },
     {
         "id": "inv08_capgains_dividend_rates_match_d212_and_titleVI",
-        "lanes": ["CapGains_Gold", "D212_Gold", "TitleVI_Gold"],
-        "description": "Dividend WHT schedule (8% 2024 / 10% 2025 & 2025-interim / 16% 2026+) matches across CapGains_Gold, D212_Gold, and TitleVI_Gold.",
+        "lanes": ["CapitalGains", "AnnualReturn", "TitleVI"],
+        "description": "Dividend WHT schedule (8% 2024 / 10% 2025 & 2025-interim / 16% 2026+) matches across CapitalGains, AnnualReturn, and TitleVI.",
         "code": """
 theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
-    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
+    (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2025 6 15, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := false,
         paidByYearEnd := some true }).map Rate.toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).map Rate.toRat ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
-      { distributionDay := ymd 2025 6 15, payerFY := calendarFY 2025 } =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).map Rate.toRat ∧
-    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
+      (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2025).map Rate.toRat ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate
+      { distributionDay := ymd 2025 6 15, payerFiscalYear := mkCalendarFiscalYear 2025 } =
+      (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2025).map Rate.toRat ∧
+    (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 3 15, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := false,
         paidByYearEnd := some true }).map Rate.toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).map Rate.toRat ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
-      { distributionDay := ymd 2026 3 15, payerFY := calendarFY 2026 } =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).map Rate.toRat ∧
-    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
+      (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2026).map Rate.toRat ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate
+      { distributionDay := ymd 2026 3 15, payerFiscalYear := mkCalendarFiscalYear 2026 } =
+      (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2026).map Rate.toRat ∧
+    (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 2 10, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := true,
         paidByYearEnd := some true }).map Rate.toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistribution
+      (RoFiscal.Calculations.AnnualReturn.dividendRateForDistribution
         { grossBani := 1000000, distributedYear := 2026,
-          distributingEntityFyStartYear := some 2025, isInterimDistribution := true }).map Rate.toRat ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
+          distributingEntityFiscalYearStartYear := some 2025, isInterimDistribution := true }).map Rate.toRat ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate
       { distributionDay := ymd 2026 2 10, isInterimDistribution := true,
-        interimFYStartYear := some 2025 } = .value ((10 : Rat) / 100) := by
+        interimFiscalYearStartYear := some 2025 } = .value ((10 : Rat) / 100) := by
   decide +kernel
 """,
     },
     {
         "id": "inv09_capgains_dividend_net_matches_l2_dividend_and_d212",
-        "lanes": ["CapGains_Gold", "Art94_97_Gold", "D212_Gold"],
-        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, Art94_97_Gold, and D212_Gold Bucket B.",
+        "lanes": ["CapitalGains", "Art94_97", "AnnualReturn"],
+        "description": "Exact net 2026 dividend after 16% WHT agrees across CapitalGains, Art94_97, and AnnualReturn Bucket B.",
         "code": """
 theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
-    (match RoFiscal.L2.CapGains_Gold.evalDividend
+    (match RoFiscal.Articles.CapitalGains.evalDividend
         { distDay := ymd 2026 4 1, grossDividendBani := 10000000,
           is2024InterimProtected := false, is2025InterimProtected := false,
           paidByYearEnd := some true } with
       | .value r =>
-          (Verdict.value r.netExactBani == RoFiscal.L2.Art94_97_Gold.dividendNetExactRat 2026 10000000) &&
-          (RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani
+          (Verdict.value r.netExactBani == RoFiscal.Articles.Art94_97.dividendNetExactRat 2026 10000000) &&
+          (RoFiscal.Calculations.AnnualReturn.DividendDistribution.netForCassExactBani
             { grossBani := 10000000, distributedYear := 2026, paidInIncomeYear := some true } == .value r.netExactBani)
       | _ => false) = true := by
   decide +kernel
@@ -619,74 +619,74 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
     },
     {
         "id": "inv10_capgains_art66_rounding_matches_core_and_l2_rounding",
-        "lanes": ["CapGains_Gold", "Art58_72s1_Gold", "Core.Money"],
-        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1_Gold & Core.roundArt66HalfDownRat.",
+        "lanes": ["CapitalGains", "Art58_72s1", "Core.Money"],
+        "description": "CapitalGains Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1 & Core.roundArt66HalfDownRat.",
         "code": """
 theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
-    let f : RoFiscal.L2.CapGains_Gold.InterestFacts :=
+    let f : RoFiscal.Articles.CapitalGains.InterestFacts :=
       { issuerPaymentDay := ymd 2026 3 1, accountCreditDay := ymd 2026 3 1,
         kind := .sightOrTermDeposit, grossInterestBani := 1234500, exemption := .none }
-    (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) =
-      .value (roundArt66HalfDownRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500)) ∧
-    (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) = .value 123400 ∧
-    roundHalfUpRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500) = 123500 := by
+    (RoFiscal.Articles.CapitalGains.evalInterest f).map (·.taxArt66RoundedBani) =
+      .value (roundArt66HalfDownRat (RoFiscal.Articles.Art58_72s1.incomeTaxRate.exactBani 1234500)) ∧
+    (RoFiscal.Articles.CapitalGains.evalInterest f).map (·.taxArt66RoundedBani) = .value 123400 ∧
+    roundHalfUpRat (RoFiscal.Articles.Art58_72s1.incomeTaxRate.exactBani 1234500) = 123500 := by
   decide +kernel
 """,
     },
     {
         "id": "inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency",
-        "lanes": ["CapGains_Gold", "D212_Gold", "Payroll_Gold"],
+        "lanes": ["CapitalGains", "AnnualReturn", "Payslip"],
         "description": "Art. 97(8^1) broker WHT transitions cleanly 1%/3% -> 3%/6% at 2026-01-01 and Title IV 10% rate matches Payroll & D212.",
         "code": """
 theorem inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency :
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 none = .value 1000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 none = .value 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 none = .value 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 none = .value 6000 ∧
-    RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
-    RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat := by
+    RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 none = .value 1000 ∧
+    RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 none = .value 3000 ∧
+    RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 none = .value 3000 ∧
+    RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 none = .value 6000 ∧
+    RoFiscal.Articles.CapitalGains.rate10Pct.toRat = RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate.toRat ∧
+    RoFiscal.Articles.CapitalGains.rate10Pct.toRat = RoFiscal.Calculations.Payslip.pitSalaryRate.toRat := by
   decide +kernel
 """,
     },
     {
         "id": "inv12_profitdeep_cit_rate_matches_titleII_III",
-        "lanes": ["ProfitDeep_Gold", "TitleII_III_Gold"],
-        "description": "ProfitDeep_Gold 16% CIT rate matches TitleII_III_Gold.profitTaxRate across exit tax & general profit tax.",
+        "lanes": ["ProfitDeep", "TitleII_III"],
+        "description": "ProfitDeep 16% CIT rate matches TitleII_III.evalArt17StandardProfitTaxRate across exit tax & general profit tax.",
         "code": """
 theorem inv12_profitdeep_cit_rate_matches_titleII_III :
-    RoFiscal.L2.ProfitDeep_Gold.citRate = RoFiscal.L2.TitleII_III_Gold.profitTaxRate.toRat ∧
-    (RoFiscal.L2.ProfitDeep_Gold.evalExitTaxAndInstalments
-      { route := .headOfficeToForeignPE true .ordinary, destination := .thirdCountry,
+    RoFiscal.Articles.ProfitDeep.citRate = RoFiscal.Articles.TitleII_III.evalArt17StandardProfitTaxRate.toRat ∧
+    (RoFiscal.Articles.ProfitDeep.evalExitTaxAndInstalments
+      { route := .headOfficeToForeignPermanentEstablishment true .ordinary, destination := .thirdCountry,
         marketValue := 1000000, taxValue := 0, offsettableCpfArt167 := 0,
         electInstalments := false, inBankruptcyOrLiquidation := false,
         oldestArrearsInDays := 0, otherArrearsExclExitTax := 0,
         jointLiabilityArt42_sup10 := false, guaranteeProvidedWithin10Days := false }).exitTaxDue =
-      1000000 * RoFiscal.L2.TitleII_III_Gold.profitTaxRate.toRat := by
+      1000000 * RoFiscal.Articles.TitleII_III.evalArt17StandardProfitTaxRate.toRat := by
   decide +kernel
 """,
     },
     {
         "id": "inv13_profitdeep_eur_conversion_matches_batchA_and_titleII_III",
-        "lanes": ["ProfitDeep_Gold", "TitleII_III_Gold", "BatchA.Provenance"],
-        "description": "ProfitDeep_Gold.eurToLei on pinned BNR 2025 close (5.0985) matches the TitleII_III_Gold IMCA scope of EUR 50m for FY 2026, read from the exchange and companies parameters, and BatchA 100k EUR micro cap.",
+        "lanes": ["ProfitDeep", "TitleII_III", "Corpus.BatchAProvenance"],
+        "description": "ProfitDeep.eurToLei on pinned BNR 2025 close (5.0985) matches the TitleII_III IMCA scope of EUR 50m for FY 2026, read from the exchange and companies parameters, and BatchA 100k EUR micro cap.",
         "code": """
 theorem inv13_profitdeep_eur_conversion_matches_batchA_and_titleII_III :
-    let bnr : BnrRate := ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩
-    (RoFiscal.L2.TitleII_III_Gold.evalImcaScopeTurnoverBani (calendarFY 2026) none).map (·.map (fun b => (b : Rat))) =
-      .value (some (RoFiscal.L2.ProfitDeep_Gold.eurToLei 50000000 bnr * 100)) ∧
-    RoFiscal.L2.ProfitDeep_Gold.eurToLei 100000 bnr = 509850 := by
+    let bnr : BnrRate := ⟨RoFiscal.Corpus.BatchAProvenance.bnrPriorYearEndEurRon4, by decide⟩
+    (RoFiscal.Articles.TitleII_III.evalImcaScopeTurnoverBani (mkCalendarFiscalYear 2026) none).map (·.map (fun b => (b : Rat))) =
+      .value (some (RoFiscal.Articles.ProfitDeep.eurToLei 50000000 bnr * 100)) ∧
+    RoFiscal.Articles.ProfitDeep.eurToLei 100000 bnr = 509850 := by
   decide +kernel
 """,
     },
     {
         "id": "inv14_profitdeep_atad_1m_eur_cap_matches_titleIIs1_art45_21_2",
-        "lanes": ["ProfitDeep_Gold", "TitleIIs1_Xs1_Gold", "BatchA.Provenance"],
-        "description": "ProfitDeep_Gold Art. 40^2(4) EUR 1,000,000 safe harbor matches TitleIIs1_Xs1_Gold.art45_21_sup2_AtadCapEur at pinned BNR 5.0985.",
+        "lanes": ["ProfitDeep", "TitleIIs1_Xs1", "Corpus.BatchAProvenance"],
+        "description": "ProfitDeep Art. 40^2(4) EUR 1,000,000 safe harbor matches TitleIIs1_Xs1.evalArt45Para21s2AtadCapEur at pinned BNR 5.0985.",
         "code": """
 theorem inv14_profitdeep_atad_1m_eur_cap_matches_titleIIs1_art45_21_2 :
-    let bnr : BnrRate := ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.art45_21_sup2_AtadCapEur = 1000000 ∧
-    (match RoFiscal.L2.ProfitDeep_Gold.evalAtadBorrowingCosts
+    let bnr : BnrRate := ⟨RoFiscal.Corpus.BatchAProvenance.bnrPriorYearEndEurRon4, by decide⟩
+    RoFiscal.Articles.TitleIIs1_Xs1.evalArt45Para21s2AtadCapEur = 1000000 ∧
+    (match RoFiscal.Articles.ProfitDeep.evalAtadBorrowingCosts
         { borrower := { inConsolidatedGroup := true, enterpriseLinks := [],
                         hasPermanentEstablishment := false, isFinancialInstExemptAffilSubCap := false },
           bnrRateOpt := some bnr,
@@ -695,212 +695,212 @@ theorem inv14_profitdeep_atad_1m_eur_cap_matches_titleIIs1_art45_21_2 :
           nonTaxableRev := 0, citExpense := 0, taxDepreciation := 0 } with
       | .value r =>
           r.safeHarborDeductible ==
-            RoFiscal.L2.ProfitDeep_Gold.eurToLei (RoFiscal.L2.TitleIIs1_Xs1_Gold.art45_21_sup2_AtadCapEur : Rat) bnr
+            RoFiscal.Articles.ProfitDeep.eurToLei (RoFiscal.Articles.TitleIIs1_Xs1.evalArt45Para21s2AtadCapEur : Rat) bnr
       | _ => false) = true ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.art40_sup2_CeilingRemaining 5098500 1000000 = 4098500 := by
+    RoFiscal.Articles.TitleIIs1_Xs1.evalArt40s2CeilingRemaining 5098500 1000000 = 4098500 := by
   decide +kernel
 """,
     },
     {
         "id": "inv15_profitdeep_fixed_asset_threshold_fy2026_boundary",
-        "lanes": ["ProfitDeep_Gold"],
+        "lanes": ["ProfitDeep"],
         "description": "OUG 8/2026 Art. 28(2)(b) fixed-asset threshold switches by fiscal year (FY 2025 -> 2,500 lei; FY 2026 -> 5,000 lei even on Jan 15).",
         "code": """
 theorem inv15_profitdeep_fixed_asset_threshold_fy2026_boundary :
-    RoFiscal.L2.ProfitDeep_Gold.fixedAssetEntryThreshold 2025 = 2500 ∧
-    RoFiscal.L2.ProfitDeep_Gold.fixedAssetEntryThreshold 2026 = 5000 ∧
-    RoFiscal.L2.ProfitDeep_Gold.meetsFixedAssetCriteria true 3000 36 2025 = true ∧
-    RoFiscal.L2.ProfitDeep_Gold.meetsFixedAssetCriteria true 3000 36 2026 = false ∧
-    RoFiscal.L2.ProfitDeep_Gold.meetsFixedAssetCriteria true 5000 36 2026 = true := by
+    RoFiscal.Articles.ProfitDeep.fixedAssetEntryThreshold 2025 = 2500 ∧
+    RoFiscal.Articles.ProfitDeep.fixedAssetEntryThreshold 2026 = 5000 ∧
+    RoFiscal.Articles.ProfitDeep.meetsFixedAssetCriteria true 3000 36 2025 = true ∧
+    RoFiscal.Articles.ProfitDeep.meetsFixedAssetCriteria true 3000 36 2026 = false ∧
+    RoFiscal.Articles.ProfitDeep.meetsFixedAssetCriteria true 5000 36 2026 = true := by
   decide +kernel
 """,
     },
     {
         "id": "inv16_titleIIs1_art45_21_imca_exemption_matches_titleII_III",
-        "lanes": ["TitleIIs1_Xs1_Gold", "TitleII_III_Gold"],
+        "lanes": ["TitleIIs1_Xs1", "TitleII_III"],
         "description": "Art. 45(21) IMCA exclusions for banks and ICAS payers in calendar FY 2026 and for a non-bank ICAS payer in modified FY Jul 2026–Jun 2027.",
         "code": """
 theorem inv16_titleIIs1_art45_21_imca_exemption_matches_titleII_III :
-    let mfy := modifiedFY 2026 7 1 2027 7 1
-    RoFiscal.L2.TitleII_III_Gold.imcaRateForFiscalYear (calendarFY 2026) (ymd 2026 6 30) = some ((1 : Rat) / 200) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.isExemptFromImcaArt45_21 .roCreditInstitution false (calendarFY 2026) (some (ymd 2026 6 30)) = true ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.isExemptFromImcaArt45_21 .nonCreditInstitution true (calendarFY 2026) (some (ymd 2026 6 30)) = true ∧
-    RoFiscal.L2.TitleII_III_Gold.imcaRateForFiscalYear mfy (ymd 2027 3 31) = some ((1 : Rat) / 200) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.isExemptFromImcaArt45_21 .nonCreditInstitution true mfy (some (ymd 2026 9 30)) = true ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.isExemptFromImcaArt45_21 .nonCreditInstitution false mfy (some (ymd 2027 3 31)) = false ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.isExemptFromImcaArt45_21 .nonCreditInstitution true mfy (some (ymd 2027 3 31)) = true ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.imcaApplicableWithTitleIIs1 false true true = false := by
+    let mfy := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    RoFiscal.Articles.TitleII_III.imcaRateForFiscalYear (mkCalendarFiscalYear 2026) (ymd 2026 6 30) = some ((1 : Rat) / 200) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isExemptFromImcaArt45_21 .roCreditInstitution false (mkCalendarFiscalYear 2026) (some (ymd 2026 6 30)) = true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isExemptFromImcaArt45_21 .nonCreditInstitution true (mkCalendarFiscalYear 2026) (some (ymd 2026 6 30)) = true ∧
+    RoFiscal.Articles.TitleII_III.imcaRateForFiscalYear mfy (ymd 2027 3 31) = some ((1 : Rat) / 200) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isExemptFromImcaArt45_21 .nonCreditInstitution true mfy (some (ymd 2026 9 30)) = true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isExemptFromImcaArt45_21 .nonCreditInstitution false mfy (some (ymd 2027 3 31)) = false ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isExemptFromImcaArt45_21 .nonCreditInstitution true mfy (some (ymd 2027 3 31)) = true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.isImcaApplicableWithTitleIIs1 false true true = false := by
   decide +kernel
 """,
     },
     {
         "id": "inv17_titleIIs1_art45_23_redirection_matches_checks_corpus13",
-        "lanes": ["TitleIIs1_Xs1_Gold", "Checks", "Generated.CF.All"],
-        "description": "TitleIIs1_Xs1_Gold Art. 45(23) redirection (18^3(2)->46^2(2), 18^3(9)->46^2(7)) matches live Art. 45(23) cite pinned in Checks.",
+        "lanes": ["TitleIIs1_Xs1", "Checks", "Generated.CF.All"],
+        "description": "TitleIIs1_Xs1 Art. 45(23) redirection (18^3(2)->46^2(2), 18^3(9)->46^2(7)) matches live Art. 45(23) cite pinned in Checks.",
         "code": """
 theorem inv17_titleIIs1_art45_23_redirection_matches_checks_corpus13 :
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.redirectArt18_sup3_InArt40_sup2 (calendarFY 2024) 200 = none ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.redirectArt18_sup3_InArt40_sup2 (calendarFY 2025) 200 = some { art := 4602, para := 200 } ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.redirectArt18_sup3_InArt40_sup2 (calendarFY 2025) 900 = some { art := 4602, para := 700 } ∧
-    RoFiscal.Checks.allRuleCitations.any (fun c => c.art == 4500 && c.para == 2300 && RoFiscal.L1.citeFresh RoFiscal.Generated.CF.All.corpus13 c) = true := by
+    RoFiscal.Articles.TitleIIs1_Xs1.redirectArt18s3InArt40s2 (mkCalendarFiscalYear 2024) 200 = none ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.redirectArt18s3InArt40s2 (mkCalendarFiscalYear 2025) 200 = some { art := 4602, para := 200 } ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.redirectArt18s3InArt40s2 (mkCalendarFiscalYear 2025) 900 = some { art := 4602, para := 700 } ∧
+    RoFiscal.Checks.allRuleCitations.any (fun c => c.art == 4500 && c.para == 2300 && RoFiscal.Resolve.citeFresh RoFiscal.Generated.CF.All.corpus13 c) = true := by
   decide +kernel
 """,
     },
     {
         "id": "inv18_titleIIs1_icas_guarantee_and_deadlines_match_batchA_and_cpfbridge",
-        "lanes": ["TitleIIs1_Xs1_Gold", "BatchA.Provenance", "CPFBridge"],
-        "description": "ICAS EUR 1M guarantee uses BatchA BNR rate; ICAS Q4 & Title X^1 May 30 deadlines match CPFBridge working-day & holiday rolls.",
+        "lanes": ["TitleIIs1_Xs1", "Corpus.BatchAProvenance", "CpfBridge"],
+        "description": "ICAS EUR 1M guarantee uses BatchA BNR rate; ICAS Q4 & Title X^1 May 30 deadlines match CpfBridge working-day & holiday rolls.",
         "code": """
 theorem inv18_titleIIs1_icas_guarantee_and_deadlines_match_batchA_and_cpfbridge :
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.icasGuaranteeBaniVerdict
-      (some ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩) = .value 509850000 ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.icasEffectiveDeadline .general (calendarFY 2026) .q4 =
-      RoFiscal.L3.CPFBridge.d101DueDateVerdict 2026 true ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.icasEffectiveDeadline .general (calendarFY 2026) .q4 =
+    RoFiscal.Articles.TitleIIs1_Xs1.evalIcasGuaranteeBaniVerdict
+      (some ⟨RoFiscal.Corpus.BatchAProvenance.bnrPriorYearEndEurRon4, by decide⟩) = .value 509850000 ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.icasEffectiveDeadline .general (mkCalendarFiscalYear 2026) .q4 =
+      RoFiscal.Procedure.CpfBridge.d101DueDateVerdict 2026 true ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.icasEffectiveDeadline .general (mkCalendarFiscalYear 2026) .q4 =
       .value (ymd 2027 6 25) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.localAuthorityNoticeEffectiveDeadline 2026 =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 5 30) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.localAuthorityNoticeEffectiveDeadline 2026 =
+    RoFiscal.Articles.TitleIIs1_Xs1.evalLocalAuthorityNoticeEffectiveDeadline 2026 =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 5 30) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.evalLocalAuthorityNoticeEffectiveDeadline 2026 =
       .value (ymd 2026 6 2) := by
   decide +kernel
 """,
     },
     {
         "id": "inv19_titleXs1_luxury_building_rate_and_art457_notice_gate",
-        "lanes": ["TitleIIs1_Xs1_Gold", "TitleIX_X_Gold"],
+        "lanes": ["TitleIIs1_Xs1", "TitleIX_X"],
         "description": "Title X^1 building tax bridges Art. 457 taxable value > 2.5M lei, blocks without local-authority notice, and applies 0.3% (2025) -> 0.9% (2026).",
         "code": """
 theorem inv19_titleXs1_luxury_building_rate_and_art457_notice_gate :
-    let bNoNotice := RoFiscal.L2.TitleIIs1_Xs1_Gold.soleOwnedBuilding .individual true true true 300000000 none
-    let bWithNotice := RoFiscal.L2.TitleIIs1_Xs1_Gold.soleOwnedBuilding .individual true true true 300000000 (some 300000000)
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2026 bNoNotice =
+    let bNoNotice := RoFiscal.Articles.TitleIIs1_Xs1.evalSoleOwnedBuilding .individual true true true 300000000 none
+    let bWithNotice := RoFiscal.Articles.TitleIIs1_Xs1.evalSoleOwnedBuilding .individual true true true 300000000 (some 300000000)
+    RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingSpecialTax 2026 bNoNotice =
       .blocked (.missing [.transitionalAct 50002]) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2025 bWithNotice = .value (150000 : Rat) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2026 bWithNotice = .value (450000 : Rat) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2023 bWithNotice = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingSpecialTax 2025 bWithNotice = .value (150000 : Rat) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingSpecialTax 2026 bWithNotice = .value (450000 : Rat) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingSpecialTax 2023 bWithNotice = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 """,
     },
     {
         "id": "inv20_titleIX_rem_cpc181_deadlines_match_cpfbridge_holidays",
-        "lanes": ["TitleIX_Rem_Gold", "CPFBridge"],
-        "description": "TitleIX_Rem_Gold CPC Art. 181(1)(2) free-day & monthly deadlines match CPFBridge working-day & 2026 holiday rolls (e.g. Rusalii/Jun 1).",
+        "lanes": ["TitleIX_Rem", "CpfBridge"],
+        "description": "TitleIX_Rem CPC Art. 181(1)(2) free-day & monthly deadlines match CpfBridge working-day & 2026 holiday rolls (e.g. Rusalii/Jun 1).",
         "code": """
 theorem inv20_titleIX_rem_cpc181_deadlines_match_cpfbridge_holidays :
-    RoFiscal.L2.TitleIX_Rem_Gold.evalDisplayDeclarationDeadline (ymd 2026 3 2) =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 3 2 + 31) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalDisplayDeclarationDeadline (ymd 2026 3 2) = .value (ymd 2026 4 2) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.freeDaysDeadline (ymd 2026 3 2) 15 = .value (ymd 2026 3 18) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalArt474_15DayInclusiveDeadline (ymd 2026 3 2) = .value (ymd 2026 3 17) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalDisplayDeclarationDeadline (ymd 2026 4 30) =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 5 31) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalDisplayDeclarationDeadline (ymd 2026 4 30) = .value (ymd 2026 6 2) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalAdvertisingServicesDeadline 2026 4 =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 5 10) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.evalAdvertisingServicesDeadline 2026 4 = .value (ymd 2026 5 11) := by
+    RoFiscal.Articles.TitleIX_Rem.evalDisplayDeclarationDeadline (ymd 2026 3 2) =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 3 2 + 31) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalDisplayDeclarationDeadline (ymd 2026 3 2) = .value (ymd 2026 4 2) ∧
+    RoFiscal.Articles.TitleIX_Rem.freeDaysDeadline (ymd 2026 3 2) 15 = .value (ymd 2026 3 18) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalArt474_15DayInclusiveDeadline (ymd 2026 3 2) = .value (ymd 2026 3 17) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalDisplayDeclarationDeadline (ymd 2026 4 30) =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 5 31) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalDisplayDeclarationDeadline (ymd 2026 4 30) = .value (ymd 2026 6 2) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesDeadline 2026 4 =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 5 10) ∧
+    RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesDeadline 2026 4 = .value (ymd 2026 5 11) := by
   decide +kernel
 """,
     },
     {
         "id": "inv21_titleIX_rem_rounding_and_schedule_match_titleIX_X",
-        "lanes": ["TitleIX_Rem_Gold", "TitleIX_X_Gold", "CPFBridge"],
-        "description": "TitleIX_Rem_Gold HG 1/2016 half-up rounding, 50-lei schedule split, and Art. 489 (+50% -> +100%) align with TitleIX_X_Gold.",
+        "lanes": ["TitleIX_Rem", "TitleIX_X", "CpfBridge"],
+        "description": "TitleIX_Rem HG 1/2016 half-up rounding, 50-lei schedule split, and Art. 489 (+50% -> +100%) align with TitleIX_X.",
         "code": """
 theorem inv21_titleIX_rem_rounding_and_schedule_match_titleIX_X :
-    RoFiscal.L2.TitleIX_Rem_Gold.roundHalfUpLei (504 / 10) = RoFiscal.L2.TitleIX_X_Gold.roundHalfUpLei (504 / 10) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.roundHalfUpLei (505 / 10) = RoFiscal.L2.TitleIX_X_Gold.roundHalfUpLei (505 / 10) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.roundHalfUpLei (-505 / 10) = RoFiscal.L2.TitleIX_X_Gold.roundHalfUpLei (-505 / 10) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.buildDisplayPaymentSchedule 2026 (504 / 10) =
+    RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (504 / 10) = RoFiscal.Articles.TitleIX_X.roundHalfUpLei (504 / 10) ∧
+    RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (505 / 10) = RoFiscal.Articles.TitleIX_X.roundHalfUpLei (505 / 10) ∧
+    RoFiscal.Articles.TitleIX_Rem.roundHalfUpLei (-505 / 10) = RoFiscal.Articles.TitleIX_X.roundHalfUpLei (-505 / 10) ∧
+    RoFiscal.Articles.TitleIX_Rem.buildDisplayPaymentSchedule 2026 (504 / 10) =
       .value (.singlePayment 50 (ymd 2026 3 31)) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.buildDisplayPaymentSchedule 2026 (505 / 10) =
+    RoFiscal.Articles.TitleIX_Rem.buildDisplayPaymentSchedule 2026 (505 / 10) =
       .value (.twoWholeLeiInstalments 26 25 (ymd 2026 3 31) (ymd 2026 9 30)) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear 2025 = .value ((1 : Rat) / 2) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear 2026 = .value 1 := by
+    RoFiscal.Articles.TitleIX_Rem.art489MaxQuotaForYear 2025 = .value ((1 : Rat) / 2) ∧
+    RoFiscal.Articles.TitleIX_Rem.art489MaxQuotaForYear 2026 = .value 1 := by
   decide +kernel
 """,
     },
     {
         "id": "inv22_titleVIII_ins2026_matches_batchB_provenance",
-        "lanes": ["TitleVIII_Gold", "BatchB.Provenance"],
-        "description": "TitleVIII_Gold.ins2026 (1.6202) matches BatchB.Provenance.insCpi2026FactorBps (16202 bps) and rejects contradictory CPI evidence.",
+        "lanes": ["TitleVIII", "Corpus.BatchBProvenance"],
+        "description": "TitleVIII.insCpiEvidence (1.6202) matches Corpus.BatchBProvenance.insCpiFactorBps (16202 bps) and rejects contradictory CPI evidence.",
         "code": """
 theorem inv22_titleVIII_ins2026_matches_batchB_provenance :
-    RoFiscal.L2.TitleVIII_Gold.ins2026.comparisonSeptemberYear = 2025 ∧
-    RoFiscal.L2.TitleVIII_Gold.ins2026.factor =
-      (RoFiscal.BatchB.Provenance.insCpi2026FactorBps : Rat) / 10000 ∧
-    RoFiscal.L2.TitleVIII_Gold.ins2026.factor = (16202 : Rat) / 10000 ∧
-    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 none ⟨2026, 3, 1, by decide⟩ = .value ((16202 : Rat) / 100) ∧
-    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 (some ⟨2025, 1⟩) ⟨2026, 3, 1, by decide⟩ =
+    RoFiscal.Articles.TitleVIII.insCpiEvidence.comparisonSeptemberYear = 2025 ∧
+    RoFiscal.Articles.TitleVIII.insCpiEvidence.factor =
+      (RoFiscal.Corpus.BatchBProvenance.insCpiFactorBps : Rat) / 10000 ∧
+    RoFiscal.Articles.TitleVIII.insCpiEvidence.factor = (16202 : Rat) / 10000 ∧
+    RoFiscal.Articles.TitleVIII.evalCpiIndexation 100 none ⟨2026, 3, 1⟩ = .value ((16202 : Rat) / 100) ∧
+    RoFiscal.Articles.TitleVIII.evalCpiIndexation 100 (some ⟨2025, 1⟩) ⟨2026, 3, 1⟩ =
       .blocked (.conflict 3421 3423) := by
   decide +kernel
 """,
     },
     {
         "id": "inv23_titleVIII_excise_rates_and_crisis_dates_match_batchB",
-        "lanes": ["TitleVIII_Gold", "BatchB.Provenance"],
-        "description": "TitleVIII_Gold OMF 377/2026 cigarette specific rate (584.025), Annex 2 Row 7 chewing tobacco, and Legea 162/HG 937 crisis windows match BatchB.Provenance.",
+        "lanes": ["TitleVIII", "Corpus.BatchBProvenance"],
+        "description": "TitleVIII OMF 377/2026 cigarette specific rate (584.025), Annex 2 Row 7 chewing tobacco, and Legea 162/HG 937 crisis windows match Corpus.BatchBProvenance.",
         "code": """
 theorem inv23_titleVIII_excise_rates_and_crisis_dates_match_batchB :
-    (match RoFiscal.L2.TitleVIII_Gold.evalCigaretteExcise ⟨2026, 4, 1, by decide⟩ .exitFromSuspension
+    (match RoFiscal.Articles.TitleVIII.evalCigaretteExcise ⟨2026, 4, 1⟩ .exitFromSuspension
         { physicalPacks := 50, rollsPerPack := 20, rollLengthMmExclFilter := some 80,
           declaredRetailPricePerPack := some 50,
           isConfiscatedUnknownRsp := false, isNonTobaccoMedical := false,
           isScientificQualityTest := false } with
-      | .value br => br.specificLei == (RoFiscal.BatchB.Provenance.omf377SpecificCigaretteMilliLei : Rat) / 1000
+      | .value br => br.specificLei == (RoFiscal.Corpus.BatchBProvenance.omf377SpecificCigaretteMilliLei : Rat) / 1000
       | _ => false) = true ∧
-    RoFiscal.L2.TitleVIII_Gold.nonHarmonizedUnitRate (ymd 2025 12 15) .chewingOrNasalTobaccoNC2403_99_10_00 none =
-      .value ((RoFiscal.BatchB.Provenance.annex2Row7Chewing2025Bani : Rat) / 100) ∧
-    RoFiscal.L2.TitleVIII_Gold.nonHarmonizedUnitRate (ymd 2026 4 1) .chewingOrNasalTobaccoNC2403_99_10_00 none =
-      .value ((RoFiscal.BatchB.Provenance.annex2Row7Chewing2026Bani : Rat) / 100) ∧
-    (RoFiscal.L2.TitleVIII_Gold.publishedMfDieselSegmentOpt RoFiscal.BatchB.Provenance.legea162FirstSegmentDay).isSome = true ∧
-    (RoFiscal.L2.TitleVIII_Gold.publishedMfDieselSegmentOpt RoFiscal.BatchB.Provenance.hg937ExtendedEndDay).isNone = true := by
+    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2025 12 15) .chewingOrNasalTobaccoCn2403_99_10_00 none =
+      .value ((RoFiscal.Corpus.BatchBProvenance.annex2Row7ChewingPriorBani : Rat) / 100) ∧
+    RoFiscal.Articles.TitleVIII.nonHarmonizedUnitRate (ymd 2026 4 1) .chewingOrNasalTobaccoCn2403_99_10_00 none =
+      .value ((RoFiscal.Corpus.BatchBProvenance.annex2Row7ChewingCurrentBani : Rat) / 100) ∧
+    (RoFiscal.Articles.TitleVIII.publishedMfDieselSegmentOpt RoFiscal.Corpus.BatchBProvenance.law162FirstSegmentDay).isSome = true ∧
+    (RoFiscal.Articles.TitleVIII.publishedMfDieselSegmentOpt RoFiscal.Corpus.BatchBProvenance.hg937ExtendedEndDay).isNone = true := by
   decide +kernel
 """,
     },
     {
         "id": "inv24_titleVIII_deadlines_match_cpfbridge_and_titleIX_rem_cpc181",
-        "lanes": ["TitleVIII_Gold", "TitleIX_Rem_Gold", "CPFBridge"],
-        "description": "TitleVIII_Gold Art. 345 25th/Dec-21 pullback & 5-clear-day deadlines match CPFBridge and TitleIX_Rem_Gold.freeDaysDeadline.",
+        "lanes": ["TitleVIII", "TitleIX_Rem", "CpfBridge"],
+        "description": "TitleVIII Art. 345 25th/Dec-21 pullback & 5-clear-day deadlines match CpfBridge and TitleIX_Rem.freeDaysDeadline.",
         "code": """
 theorem inv24_titleVIII_deadlines_match_cpfbridge_and_titleIX_rem_cpc181 :
-    RoFiscal.L2.TitleVIII_Gold.following25WorkingDay 2026 11 =
-      RoFiscal.L3.CPFBridge.prevWorkingDayVerdict (ymd 2026 12 21) ∧
-    RoFiscal.L2.TitleVIII_Gold.following25WorkingDay 2026 12 =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2027 1 25) ∧
-    RoFiscal.L2.TitleVIII_Gold.fiveClearDaysDeadline (ymd 2026 3 2) =
-      RoFiscal.L2.TitleIX_Rem_Gold.freeDaysDeadline (ymd 2026 3 2) 5 ∧
-    RoFiscal.L2.TitleVIII_Gold.fiveClearDaysDeadline (ymd 2026 3 2) = .value (ymd 2026 3 9) ∧
-    RoFiscal.L2.TitleVIII_Gold.fiveClearDaysDeadline (ymd 2026 12 19) =
-      RoFiscal.L3.CPFBridge.prevWorkingDayVerdict (ymd 2026 12 21) := by
+    RoFiscal.Articles.TitleVIII.following25WorkingDay 2026 11 =
+      RoFiscal.Procedure.CpfBridge.evalPrevWorkingDayVerdict (ymd 2026 12 21) ∧
+    RoFiscal.Articles.TitleVIII.following25WorkingDay 2026 12 =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2027 1 25) ∧
+    RoFiscal.Articles.TitleVIII.fiveClearDaysDeadline (ymd 2026 3 2) =
+      RoFiscal.Articles.TitleIX_Rem.freeDaysDeadline (ymd 2026 3 2) 5 ∧
+    RoFiscal.Articles.TitleVIII.fiveClearDaysDeadline (ymd 2026 3 2) = .value (ymd 2026 3 9) ∧
+    RoFiscal.Articles.TitleVIII.fiveClearDaysDeadline (ymd 2026 12 19) =
+      RoFiscal.Procedure.CpfBridge.evalPrevWorkingDayVerdict (ymd 2026 12 21) := by
   decide +kernel
 """,
     },
     {
         "id": "inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts",
-        "lanes": ["Checks", "BatchA.Provenance", "BatchB.Provenance", "CPFBridge"],
+        "lanes": ["Checks", "Corpus.BatchAProvenance", "Corpus.BatchBProvenance", "CpfBridge"],
         "description": "Checks.distinctActiveCiteKeysTier1Full.length = 1223 (all 13/13 titles incl. Title XI Arts. 501–503), All13 = 670, BatchA/B pin counts match, and 2025/2027 holidays = 17 (2026 = 16 distinct dates due to Jun 1 Rusalii/Children's Day overlap).",
         "code": """
 theorem inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts :
     RoFiscal.Checks.distinctActiveCiteKeysTier1Full.length = 1223 ∧
     RoFiscal.Checks.distinctActiveCiteKeysAll13.length = 670 ∧
     RoFiscal.Checks.distinctActiveCiteKeys.length = 139 ∧
-    RoFiscal.BatchA.Provenance.batchAActPins.length = 14 ∧
-    RoFiscal.BatchA.Provenance.fxOfficialFeedPins.length = 4 ∧
-    RoFiscal.BatchB.Provenance.batchBActPins.length = 19 ∧
-    RoFiscal.BatchB.Provenance.title8AnnexPins.length = 2 ∧
-    RoFiscal.BatchB.Provenance.batchBAllPinHexDigests.length = 43 ∧
-    RoFiscal.L3.CPFBridge.roHolidays2025.length = RoFiscal.BatchA.Provenance.art139StatutoryHolidayCount ∧
-    RoFiscal.L3.CPFBridge.roHolidays2027.length = RoFiscal.BatchA.Provenance.art139StatutoryHolidayCount ∧
-    RoFiscal.L3.CPFBridge.roHolidays2026.length = 16 := by
+    RoFiscal.Corpus.BatchAProvenance.batchAActPins.length = 14 ∧
+    RoFiscal.Corpus.BatchAProvenance.fxOfficialFeedPins.length = 4 ∧
+    RoFiscal.Corpus.BatchBProvenance.batchBActPins.length = 19 ∧
+    RoFiscal.Corpus.BatchBProvenance.title8AnnexPins.length = 2 ∧
+    RoFiscal.Corpus.BatchBProvenance.batchBAllPinHexDigests.length = 43 ∧
+    RoFiscal.Procedure.CpfBridge.roHolidaysYear1.length = RoFiscal.Corpus.BatchAProvenance.art139StatutoryHolidayCount ∧
+    RoFiscal.Procedure.CpfBridge.roHolidaysYear3.length = RoFiscal.Corpus.BatchAProvenance.art139StatutoryHolidayCount ∧
+    RoFiscal.Procedure.CpfBridge.roHolidaysYear2.length = 16 := by
   refine ⟨
-    RoFiscal.Checks.citations_fresh_tier1_full_estate.2.2.2.2.2.2.2.2.1,
+    RoFiscal.Checks.citations_fresh_extended_estate.2.2.2.2.2.2.2.2.1,
     RoFiscal.Checks.citations_fresh_all_13_titles.2.2.2.2.1,
     RoFiscal.Checks.citations_fresh_full_estate.2.2.2.2.1,
-    RoFiscal.BatchA.Provenance.batchAActPins_count,
-    RoFiscal.BatchA.Provenance.fxOfficialFeedPins_count,
-    RoFiscal.BatchB.Provenance.batchBActPins_count,
-    RoFiscal.BatchB.Provenance.title8AnnexPins_count,
-    RoFiscal.BatchB.Provenance.batchB_all_pin_digests_distinct.1,
+    RoFiscal.Corpus.BatchAProvenance.batchAActPins_count,
+    RoFiscal.Corpus.BatchAProvenance.fxOfficialFeedPins_count,
+    RoFiscal.Corpus.BatchBProvenance.batchBActPins_count,
+    RoFiscal.Corpus.BatchBProvenance.title8AnnexPins_count,
+    RoFiscal.Corpus.BatchBProvenance.batchB_all_pin_digests_distinct.1,
     by decide +kernel,
     by decide +kernel,
     by decide +kernel⟩
@@ -908,164 +908,164 @@ theorem inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts :
     },
     {
         "id": "inv26_vat_special_art305_deminimis_matches_titleVII",
-        "lanes": ["VATSpecial_Gold", "TitleVII_Gold"],
-        "description": "VATSpecial_Gold Art. 305(9) pre-Jul-2024 1,000 lei de minimis repeal date & threshold match TitleVII_Gold.",
+        "lanes": ["VatSpecial", "TitleVII"],
+        "description": "VatSpecial Art. 305(9) pre-Jul-2024 1,000 lei de minimis repeal date & threshold match TitleVII.",
         "code": """
 theorem inv26_vat_special_art305_deminimis_matches_titleVII :
-    RoFiscal.L2.VATSpecial_Gold.art305DeMinimisRepealDay =
-      RoFiscal.L2.TitleVII_Gold.art305DeMinimisRepealDay ∧
-    RoFiscal.L2.VATSpecial_Gold.art305DeMinimisRepealDay = ymd 2024 7 1 ∧
-    RoFiscal.L2.VATSpecial_Gold.art305FormerDeMinimisBani =
-      RoFiscal.L2.TitleVII_Gold.art305FormerDeMinimisBani ∧
-    RoFiscal.L2.VATSpecial_Gold.art305FormerDeMinimisBani = 100000 := by
+    RoFiscal.Articles.VatSpecial.art305DeMinimisRepealDay =
+      RoFiscal.Articles.TitleVII.art305DeMinimisRepealDay ∧
+    RoFiscal.Articles.VatSpecial.art305DeMinimisRepealDay = ymd 2024 7 1 ∧
+    RoFiscal.Articles.VatSpecial.art305FormerDeMinimisExactBani =
+      RoFiscal.Articles.TitleVII.art305FormerDeMinimisExactBani ∧
+    RoFiscal.Articles.VatSpecial.art305FormerDeMinimisExactBani = 100000 := by
   decide +kernel
 """,
     },
     {
         "id": "inv27_vat_special_rates_match_vat_directive_bridge",
-        "lanes": ["VATSpecial_Gold", "VATDirectiveBridge"],
-        "description": "VATSpecial_Gold standard VAT rate transition (19% -> 21% at 2025-08-01) and pre-2025 lower bound match VATDirectiveBridge.",
+        "lanes": ["VatSpecial", "VatDirectiveBridge"],
+        "description": "VatSpecial standard VAT rate transition (19% -> 21% at 2025-08-01) and pre-2025 lower bound match VatDirectiveBridge.",
         "code": """
 theorem inv27_vat_special_rates_match_vat_directive_bridge :
-    RoFiscal.L2.VATSpecial_Gold.evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
-    RoFiscal.L3.VATDirectiveBridge.vatRateOn .standard (ymd 2025 7 31) = some { num := 19, den := 100, den_pos := by omega } ∧
-    RoFiscal.L2.VATSpecial_Gold.evalStandardVatRatePct (ymd 2025 8 1) = .value 21 ∧
-    RoFiscal.L3.VATDirectiveBridge.vatRateOn .standard (ymd 2025 8 1) = some { num := 21, den := 100, den_pos := by omega } ∧
-    RoFiscal.L3.VATDirectiveBridge.vatRateOn .standard (ymd 2024 12 31) = none ∧
-    RoFiscal.L2.VATSpecial_Gold.vatRateMinValidDay = ymd 2025 1 1 := by
+    RoFiscal.Articles.VatSpecial.evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
+    RoFiscal.OtherActs.VatDirectiveBridge.vatRateOn .standard (ymd 2025 7 31) = some { num := 19, den := 100, den_pos := by omega } ∧
+    RoFiscal.Articles.VatSpecial.evalStandardVatRatePct (ymd 2025 8 1) = .value 21 ∧
+    RoFiscal.OtherActs.VatDirectiveBridge.vatRateOn .standard (ymd 2025 8 1) = some { num := 21, den := 100, den_pos := by omega } ∧
+    RoFiscal.OtherActs.VatDirectiveBridge.vatRateOn .standard (ymd 2024 12 31) = none ∧
+    RoFiscal.Articles.VatSpecial.vatRateMinValidDay = ymd 2025 1 1 := by
   decide +kernel
 """,
     },
     {
         "id": "inv28_vat_special_ica_threshold_matches_vat_residual",
-        "lanes": ["VATSpecial_Gold", "VatResidual_Gold"],
-        "description": "Art. 268(4) / Art. 315^1 34,000 lei (EUR 10,000) ICA threshold matches across VATSpecial_Gold and VatResidual_Gold.",
+        "lanes": ["VatSpecial", "VatResidual"],
+        "description": "Art. 268(4) / Art. 315^1 34,000 lei (EUR 10,000) ICA threshold matches across VatSpecial and VatResidual.",
         "code": """
 theorem inv28_vat_special_ica_threshold_matches_vat_residual :
-    RoFiscal.L2.VATSpecial_Gold.farmerIcaThresholdRoBani = RoFiscal.L2.VatResidual_Gold.icaCeilingBani ∧
-    RoFiscal.L2.VATSpecial_Gold.farmerIcaThresholdRoBani = 3400000 ∧
-    RoFiscal.L2.VATSpecial_Gold.farmerIcaThresholdEurCents = RoFiscal.L2.VatResidual_Gold.icaCeilingEUR * 100 := by
+    RoFiscal.Articles.VatSpecial.farmerIcaThresholdRoBani = RoFiscal.Articles.VatResidual.icaCeilingBani ∧
+    RoFiscal.Articles.VatSpecial.farmerIcaThresholdRoBani = 3400000 ∧
+    RoFiscal.Articles.VatSpecial.evalFarmerIcaThresholdEurCents = RoFiscal.Articles.VatResidual.evalIcaCeilingEUR * 100 := by
   decide +kernel
 """,
     },
     {
         "id": "inv29_vat_residual_ro_sme_395k_matches_vat_directive_bridge",
-        "lanes": ["VatResidual_Gold", "VATDirectiveBridge", "TitleVII_Gold"],
-        "description": "Art. 310(1) 395,000 lei Romanian VAT SME ceiling matches across VatResidual_Gold and VATDirectiveBridge (strictly above legacy 300k in TitleVII_Gold).",
+        "lanes": ["VatResidual", "VatDirectiveBridge", "TitleVII"],
+        "description": "Art. 310(1) 395,000 lei Romanian VAT SME ceiling matches across VatResidual and VatDirectiveBridge (strictly above legacy 300k in TitleVII).",
         "code": """
 theorem inv29_vat_residual_ro_sme_395k_matches_vat_directive_bridge :
-    RoFiscal.L2.VatResidual_Gold.roSmeCeilingBani = RoFiscal.L3.VATDirectiveBridge.roSmeThresholdRon * 100 ∧
-    RoFiscal.L2.VatResidual_Gold.roSmeCeilingBani = 39500000 ∧
-    RoFiscal.L2.TitleVII_Gold.roSmeFormer300kThresholdBani < RoFiscal.L2.VatResidual_Gold.roSmeCeilingBani := by
+    RoFiscal.Articles.VatResidual.roSmallEnterpriseCeilingBani = RoFiscal.OtherActs.VatDirectiveBridge.roSmallEnterpriseThresholdRon * 100 ∧
+    RoFiscal.Articles.VatResidual.roSmallEnterpriseCeilingBani = 39500000 ∧
+    RoFiscal.Articles.TitleVII.roSmallEnterpriseFormer300kThresholdBani < RoFiscal.Articles.VatResidual.roSmallEnterpriseCeilingBani := by
   decide +kernel
 """,
     },
     {
         "id": "inv30_vat_residual_snapshot_shas_match_cf_all_and_hg111",
-        "lanes": ["VatResidual_Gold", "Generated.CF.All", "Oracles.HG111Examples"],
-        "description": "VatResidual_Gold pinned raw HTML SHA-256 digests match Generated.CF.All.rawHtmlSha256 and HG111Examples.hg1NormeRawSha256 bit-for-bit.",
+        "lanes": ["VatResidual", "Generated.CF.All", "Examples.Hg111Examples"],
+        "description": "VatResidual pinned raw HTML SHA-256 digests match Generated.CF.All.rawHtmlSha256 and Hg111Examples.hg1MethodologicalNormsRawSha256 bit-for-bit.",
         "code": """
 theorem inv30_vat_residual_snapshot_shas_match_cf_all_and_hg111 :
-    RoFiscal.L2.VatResidual_Gold.fiscalSnapshotSha = RoFiscal.Generated.CF.All.rawHtmlSha256 ∧
-    RoFiscal.L2.VatResidual_Gold.normeSnapshotSha = RoFiscal.Oracles.HG111Examples.hg1NormeRawSha256 := by
+    RoFiscal.Articles.VatResidual.fiscalSnapshotSha = RoFiscal.Generated.CF.All.rawHtmlSha256 ∧
+    RoFiscal.Articles.VatResidual.methodologicalNormsSnapshotSha = RoFiscal.Examples.Hg111Examples.hg1MethodologicalNormsRawSha256 := by
   decide +kernel
 """,
     },
     {
         "id": "inv31_cit_16pct_four_way_agreement",
-        "lanes": ["CitIntlPillar2_Gold", "TitleII_III_Gold", "ProfitDeep_Gold", "CitResidual_Gold"],
-        "description": "Art. 17 16% CIT statutory rate agrees across CitIntlPillar2_Gold, TitleII_III_Gold, ProfitDeep_Gold, and CitResidual_Gold.",
+        "lanes": ["CitIntlPillar2", "TitleII_III", "ProfitDeep", "CitResidual"],
+        "description": "Art. 17 16% CIT statutory rate agrees across CitIntlPillar2, TitleII_III, ProfitDeep, and CitResidual.",
         "code": """
 theorem inv31_cit_16pct_four_way_agreement :
-    RoFiscal.L2.CitIntlPillar2_Gold.citRate16Rat = RoFiscal.L2.TitleII_III_Gold.profitTaxRate.toRat ∧
-    RoFiscal.L2.CitIntlPillar2_Gold.citRate16Rat = RoFiscal.L2.ProfitDeep_Gold.citRate ∧
-    RoFiscal.L2.CitIntlPillar2_Gold.citRate16Rat = RoFiscal.L2.CitResidual_Gold.citRate16 ∧
-    RoFiscal.L2.CitResidual_Gold.citRate16 = (16 : Rat) / 100 := by
+    RoFiscal.Articles.CitIntlPillar2.citRate16Rat = RoFiscal.Articles.TitleII_III.evalArt17StandardProfitTaxRate.toRat ∧
+    RoFiscal.Articles.CitIntlPillar2.citRate16Rat = RoFiscal.Articles.ProfitDeep.citRate ∧
+    RoFiscal.Articles.CitIntlPillar2.citRate16Rat = RoFiscal.Articles.CitResidual.citRate16 ∧
+    RoFiscal.Articles.CitResidual.citRate16 = (16 : Rat) / 100 := by
   decide +kernel
 """,
     },
     {
         "id": "inv32_cit_intl_pillar2_matches_batchC_provenance",
-        "lanes": ["CitIntlPillar2_Gold", "BatchC.Provenance"],
-        "description": "CitIntlPillar2_Gold Pillar 2 15% minimum ETR and Legea 431/2023 raw/key-extract SHA-256 digests match BatchC.Provenance.",
+        "lanes": ["CitIntlPillar2", "Corpus.BatchCProvenance"],
+        "description": "CitIntlPillar2 Pillar 2 15% minimum ETR and Legea 431/2023 raw/key-extract SHA-256 digests match Corpus.BatchCProvenance.",
         "code": """
 theorem inv32_cit_intl_pillar2_matches_batchC_provenance :
-    RoFiscal.L2.CitIntlPillar2_Gold.pillar2MinEtrRat = (RoFiscal.BatchC.Provenance.pillar2MinEtrPct : Rat) / 100 ∧
-    RoFiscal.BatchC.Provenance.pillar2ThresholdEur = 750000000 ∧
-    (RoFiscal.BatchC.Provenance.batchCLawPins.find? (fun p => p.actId == "legea_431_2023_pillar2")).map (fun p => (p.rawSha256, p.keyExtractSha256)) =
-      some (RoFiscal.L2.CitIntlPillar2_Gold.pillar2LawRawSha256, RoFiscal.L2.CitIntlPillar2_Gold.pillar2LawKeyExtractSha256) := by
+    RoFiscal.Articles.CitIntlPillar2.pillar2MinEtrRat = (RoFiscal.Corpus.BatchCProvenance.pillar2MinEtrPct : Rat) / 100 ∧
+    RoFiscal.Corpus.BatchCProvenance.pillar2ThresholdEur = 750000000 ∧
+    (RoFiscal.Corpus.BatchCProvenance.batchCLawPins.find? (fun p => p.actId == "legea_431_2023_pillar2")).map (fun p => (p.rawSha256, p.keyExtractSha256)) =
+      some (RoFiscal.Articles.CitIntlPillar2.pillar2LawRawSha256, RoFiscal.Articles.CitIntlPillar2.pillar2LawKeyExtractSha256) := by
   decide +kernel
 """,
     },
     {
         "id": "inv33_cit_intl_loss_recovery_70pct_matches_cit_residual",
-        "lanes": ["CitIntlPillar2_Gold", "CitResidual_Gold"],
+        "lanes": ["CitIntlPillar2", "CitResidual"],
         "description": "Art. 31 FIFO on 2026 profit 105 absorbs 40 from 2021 and 33.5 from 2024 in both lanes, leaving 16.5 from 2024.",
         "code": """
 theorem inv33_cit_intl_loss_recovery_70pct_matches_cit_residual :
     let balances : List (Nat × Rat) := [(2021, 40), (2024, 50)]
-    RoFiscal.L2.CitIntlPillar2_Gold.recoverLosses 2026 105 (balances.map fun v => ⟨v.1, v.2⟩) =
+    RoFiscal.Articles.CitIntlPillar2.recoverLosses 2026 105 (balances.map fun v => ⟨v.1, v.2⟩) =
       .value ⟨(147 : Rat) / 2, [⟨2024, (33 : Rat) / 2⟩]⟩ ∧
-    RoFiscal.L2.CitIntlPillar2_Gold.recoverLosses 2026 105 (balances.reverse.map fun v => ⟨v.1, v.2⟩) =
+    RoFiscal.Articles.CitIntlPillar2.recoverLosses 2026 105 (balances.reverse.map fun v => ⟨v.1, v.2⟩) =
       .value ⟨(147 : Rat) / 2, [⟨2024, (33 : Rat) / 2⟩]⟩ ∧
     (147 : Rat) / 2 = 105 * (7 / 10) ∧
-    RoFiscal.L2.CitResidual_Gold.evalArt31LossRecovery 2026 105 (balances.map fun v => ⟨v.1, v.2⟩) =
+    RoFiscal.Articles.CitResidual.evalArt31LossRecovery 2026 105 (balances.map fun v => ⟨v.1, v.2⟩) =
       .value ((147 : Rat) / 2, [⟨2021, 0⟩, ⟨2024, (33 : Rat) / 2⟩]) := by
   decide +kernel
 """,
     },
     {
         "id": "inv34_dtt_domestic_dividend_wht_matches_titleVI",
-        "lanes": ["DttCrossBorder_Gold", "TitleVI_Gold"],
-        "description": "DttCrossBorder_Gold domestic dividend WHT bps matches TitleVI_Gold across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
+        "lanes": ["TreatyCrossBorder", "TitleVI"],
+        "description": "TreatyCrossBorder domestic dividend WHT bps matches TitleVI across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
         "code": """
 theorem inv34_dtt_domestic_dividend_wht_matches_titleVI :
-    let dt24 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2024 6 1, payerFY := calendarFY 2024 }
-    let dt25 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2025 6 1, payerFY := calendarFY 2025 }
-    let dt26 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2026 6 1, payerFY := calendarFY 2026 }
-    let dtInt : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2026 2 10, isInterimDistribution := true, interimFYStartYear := some 2025 }
-    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt25 = .value 1000 ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt25 = .value ((10 : Rat) / 100) ∧
-    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt26 = .value 1600 ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt26 = .value ((16 : Rat) / 100) ∧
-    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dtInt = .value 1000 ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dtInt = .value ((10 : Rat) / 100) := by
+    let dt24 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2024 6 1, payerFiscalYear := mkCalendarFiscalYear 2024 }
+    let dt25 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2025 6 1, payerFiscalYear := mkCalendarFiscalYear 2025 }
+    let dt26 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 6 1, payerFiscalYear := mkCalendarFiscalYear 2026 }
+    let dtInt : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 2 10, isInterimDistribution := true, interimFiscalYearStartYear := some 2025 }
+    RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dt25 = .value 1000 ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate dt25 = .value ((10 : Rat) / 100) ∧
+    RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dt26 = .value 1600 ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate dt26 = .value ((16 : Rat) / 100) ∧
+    RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dtInt = .value 1000 ∧
+    RoFiscal.Articles.TitleVI.dividendDomesticRate dtInt = .value ((10 : Rat) / 100) := by
   decide +kernel
 """,
     },
     {
         "id": "inv35_dtt_90_treaty_registry_matches_batchC_provenance",
-        "lanes": ["DttCrossBorder_Gold", "BatchC.Provenance"],
-        "description": "DttCrossBorder_Gold 90-treaty ANAF registry partition (88 active + 2 suspended RU/BY) matches BatchC.Provenance scalars.",
+        "lanes": ["TreatyCrossBorder", "Corpus.BatchCProvenance"],
+        "description": "TreatyCrossBorder 90-treaty ANAF registry partition (88 active + 2 suspended RU/BY) matches Corpus.BatchCProvenance scalars.",
         "code": """
 theorem inv35_dtt_90_treaty_registry_matches_batchC_provenance :
-    RoFiscal.L2.DttCrossBorder_Gold.dttRegistry.length = RoFiscal.BatchC.Provenance.dttTotalCount ∧
-    (RoFiscal.L2.DttCrossBorder_Gold.dttRegistry.filter RoFiscal.L2.DttCrossBorder_Gold.DttEntry.isActive).length =
-      RoFiscal.BatchC.Provenance.dttActiveCount ∧
-    (RoFiscal.L2.DttCrossBorder_Gold.dttRegistry.filter RoFiscal.L2.DttCrossBorder_Gold.DttEntry.isSuspended).length =
-      RoFiscal.BatchC.Provenance.dttSuspendedCount ∧
-    RoFiscal.L2.DttCrossBorder_Gold.ruSuspensionDay = ymd 2024 10 14 ∧
-    RoFiscal.L2.DttCrossBorder_Gold.bySuspensionDay = ymd 2024 11 12 := by
+    RoFiscal.OtherActs.TreatyCrossBorder.treatyRegistry.length = RoFiscal.Corpus.BatchCProvenance.treatyTotalCount ∧
+    (RoFiscal.OtherActs.TreatyCrossBorder.treatyRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive).length =
+      RoFiscal.Corpus.BatchCProvenance.treatyActiveCount ∧
+    (RoFiscal.OtherActs.TreatyCrossBorder.treatyRegistry.filter RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended).length =
+      RoFiscal.Corpus.BatchCProvenance.treatySuspendedCount ∧
+    RoFiscal.OtherActs.TreatyCrossBorder.evalRuSuspensionDay = ymd 2024 10 14 ∧
+    RoFiscal.OtherActs.TreatyCrossBorder.evalBySuspensionDay = ymd 2024 11 12 := by
   decide +kernel
 """,
     },
     {
         "id": "inv36_dtt_dividend_rate_matches_cit_residual_and_capgains",
-        "lanes": ["DttCrossBorder_Gold", "CitResidual_Gold", "CapGains_Gold"],
-        "description": "2026 16% dividend WHT & 2025-interim 10% protection agree across DttCrossBorder_Gold, CitResidual_Gold, and CapGains_Gold.",
+        "lanes": ["TreatyCrossBorder", "CitResidual", "CapitalGains"],
+        "description": "2026 16% dividend WHT & 2025-interim 10% protection agree across TreatyCrossBorder, CitResidual, and CapitalGains.",
         "code": """
 theorem inv36_dtt_dividend_rate_matches_cit_residual_and_capgains :
-    RoFiscal.L2.DttCrossBorder_Gold.bps1600 = 1600 ∧
-    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 none = .value 16 ∧
-    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 (some 2025) = .value 10 ∧
-    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
+    RoFiscal.OtherActs.TreatyCrossBorder.bps1600 = 1600 ∧
+    RoFiscal.Articles.CitResidual.evalDividendWithholdingRatePct 2026 none = .value 16 ∧
+    RoFiscal.Articles.CitResidual.evalDividendWithholdingRatePct 2026 (some 2025) = .value 10 ∧
+    (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 3 1, grossDividendBani := 100000,
         is2024InterimProtected := false, is2025InterimProtected := false,
         paidByYearEnd := some true }).map Rate.toRat =
       .value ((16 : Rat) / 100) ∧
-    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
+    (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 3 1, grossDividendBani := 100000,
         is2024InterimProtected := false, is2025InterimProtected := true,
         paidByYearEnd := some true }).map Rate.toRat =
@@ -1075,13 +1075,13 @@ theorem inv36_dtt_dividend_rate_matches_cit_residual_and_capgains :
     },
     {
         "id": "inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement",
-        "lanes": ["TitleIX_Exemptions_Gold", "TitleIX_Rem_Gold"],
-        "description": "TitleIX_Exemptions_Gold and TitleIX_Rem_Gold agree 33/33 across all 11 Art. 476(1)(a)-(k) mandatory permit grounds × 3 document classes (urbanismCert, buildingPermit, other).",
+        "lanes": ["TitleIX_Exemptions", "TitleIX_Rem"],
+        "description": "TitleIX_Exemptions and TitleIX_Rem agree 33/33 across all 11 Art. 476(1)(a)-(k) mandatory permit grounds × 3 document classes (urbanismCert, buildingPermit, other).",
         "code": """
 theorem inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement :
-    let groundPairs : List (RoFiscal.L2.TitleIX_Exemptions_Gold.PermitMandatory476_1 × RoFiscal.L2.TitleIX_Rem_Gold.MandatoryExemptionArt476) := [
+    let groundPairs : List (RoFiscal.Articles.TitleIX_Exemptions.PermitMandatory476_1 × RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476) := [
       (.a_warVeteransWidows, .warVeteranOrWidowArt476_1_a),
-      (.b_persecutedDL118_OG105, .persecutedDL118OrOG105Art476_1_b),
+      (.b_persecutedDL118_Og105, .persecutedDL118OrOg105Art476_1_b),
       (.c_religiousWorshipOrAnnex, .placeOfWorshipOrAnnexArt476_1_c),
       (.d_statePublicDomainTransportInfra, .statePublicTransportInfraArt476_1_d),
       (.e_publicInterestWorks, .publicInterestWorksArt476_1_e),
@@ -1092,7 +1092,7 @@ theorem inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement :
       (.j_soleActivitySocialServicesOrg, .freeSocialServicesNgoArt476_1_j),
       (.k_naturalCalamity, .naturalDisasterArt476_1_k)
     ]
-    let docPairs : List (RoFiscal.L2.TitleIX_Exemptions_Gold.PermitDocKind476 × RoFiscal.L2.TitleIX_Rem_Gold.ChapterVDocument) := [
+    let docPairs : List (RoFiscal.Articles.TitleIX_Exemptions.PermitDocKind476 × RoFiscal.Articles.TitleIX_Rem.ChapterVDocument) := [
       (.urbanismCertificate, .urbanismCert),
       (.buildingPermit, .buildingPermit),
       (.otherCertificateOpinionOrAuth, .sanitaryPermit)
@@ -1100,7 +1100,7 @@ theorem inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement :
     groundPairs.length * docPairs.length = 33 ∧
     groundPairs.all (fun (gEx, gRem) =>
       docPairs.all (fun (dEx, dRem) =>
-        let exRes := RoFiscal.L2.TitleIX_Exemptions_Gold.evalPermitMandatory476_1 (some dEx) gEx (some true)
+        let exRes := RoFiscal.Articles.TitleIX_Exemptions.evalPermitMandatory476_1 (some dEx) gEx (some true)
         let remCovers := gRem.covers dRem
         exRes == .value (if remCovers then 0 else 1))) = true := by
   decide +kernel
@@ -1108,129 +1108,129 @@ theorem inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement :
     },
     {
         "id": "inv38_titleIX_exemptions_art489_caps_match_titleIX_rem",
-        "lanes": ["TitleIX_Exemptions_Gold", "TitleIX_Rem_Gold"],
-        "description": "Art. 489 local-tax surcharge cap transition (+50% in 2025 -> +100% in 2026) agrees between TitleIX_Exemptions_Gold and TitleIX_Rem_Gold.",
+        "lanes": ["TitleIX_Exemptions", "TitleIX_Rem"],
+        "description": "Art. 489 local-tax surcharge cap transition (+50% in 2025 -> +100% in 2026) agrees between TitleIX_Exemptions and TitleIX_Rem.",
         "code": """
 theorem inv38_titleIX_exemptions_art489_caps_match_titleIX_rem :
-    RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear 2025 = .value (1 / 2) ∧
-    RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear 2026 = .value 1 ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalArt489SurchargedTax 2025 1000 false true true (1 / 2) .none 0 = .value 1500 ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalArt489SurchargedTax 2025 1000 false true true (60 / 100) .none 0 = .blocked (.conflict 4891 4892) ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalArt489SurchargedTax 2026 1000 false true true 1 .none 0 = .value 2000 := by
+    RoFiscal.Articles.TitleIX_Rem.art489MaxQuotaForYear 2025 = .value (1 / 2) ∧
+    RoFiscal.Articles.TitleIX_Rem.art489MaxQuotaForYear 2026 = .value 1 ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalArt489SurchargedTax 2025 1000 false true true (1 / 2) .none 0 = .value 1500 ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalArt489SurchargedTax 2025 1000 false true true (60 / 100) .none 0 = .blocked (.conflict 4891 4892) ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalArt489SurchargedTax 2026 1000 false true true 1 .none 0 = .value 2000 := by
   decide +kernel
 """,
     },
     {
         "id": "inv39_titleIX_exemptions_2026_anchors_and_96_letters",
-        "lanes": ["TitleIX_Exemptions_Gold", "TitleIX_X_Gold"],
-        "description": "TitleIX_Exemptions_Gold covers all 96 active statutory letters, Art. 457 aged building bounds (0.75 / 0.85 / 1), and Art. 470 electric 40 lei.",
+        "lanes": ["TitleIX_Exemptions", "TitleIX_X"],
+        "description": "TitleIX_Exemptions covers all 96 active statutory letters, Art. 457 aged building bounds (0.75 / 0.85 / 1), and Art. 470 electric 40 lei.",
         "code": """
 theorem inv39_titleIX_exemptions_2026_anchors_and_96_letters :
-    RoFiscal.L2.TitleIX_Exemptions_Gold.allActiveLetters96.length = 96 ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedBuildingMultiplier457 2026 1920 [] = .value (3 / 4) ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedBuildingMultiplier457 2026 1970 [] = .value (85 / 100) ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedBuildingMultiplier457 2026 2000 [] = .value 1 ∧
-    RoFiscal.L2.TitleIX_Exemptions_Gold.evalVehicleTaxBeforeRelief470 .electric 0 none = .value 40 := by
+    RoFiscal.Articles.TitleIX_Exemptions.allActiveLetters96.length = 96 ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalAgedBuildingMultiplier457 2026 1920 [] = .value (3 / 4) ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalAgedBuildingMultiplier457 2026 1970 [] = .value (85 / 100) ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalAgedBuildingMultiplier457 2026 2000 [] = .value 1 ∧
+    RoFiscal.Articles.TitleIX_Exemptions.evalArt470VehicleTaxBeforeRelief .electric 0 none = .value 40 := by
   decide +kernel
 """,
     },
     {
         "id": "inv40_cpf_full_interest_rates_match_cpfbridge_and_proc_sanctions",
-        "lanes": ["CPF_Full_Gold", "CPFBridge", "ProcSanctions_Gold"],
-        "description": "CPF Art. 174 0.02%/day central interest agrees 3-way across CPF_Full_Gold, CPFBridge, and ProcSanctions_Gold; Art. 197 preferential 0.015%/day = 3/4.",
+        "lanes": ["Cpf_Full", "CpfBridge", "ProcSanctions"],
+        "description": "CPF Art. 174 0.02%/day central interest agrees 3-way across Cpf_Full, CpfBridge, and ProcSanctions; Art. 197 preferential 0.015%/day = 3/4.",
         "code": """
 theorem inv40_cpf_full_interest_rates_match_cpfbridge_and_proc_sanctions :
-    RoFiscal.L2.CPF_Full_Gold.classicStandardDailyRate.toRat = RoFiscal.L3.CPFBridge.art174DailyRate.toRat ∧
-    RoFiscal.L2.CPF_Full_Gold.classicStandardDailyRate.toRat = RoFiscal.L2.ProcSanctions_Gold.cpfCentralInterestRate.toRat ∧
-    RoFiscal.L2.CPF_Full_Gold.classicPreferentialDailyRate.toRat * 4 =
-      RoFiscal.L2.CPF_Full_Gold.classicStandardDailyRate.toRat * 3 := by
+    RoFiscal.Procedure.Cpf_Full.classicStandardDailyRate.toRat = RoFiscal.Procedure.CpfBridge.evalArt174DailyRate.toRat ∧
+    RoFiscal.Procedure.Cpf_Full.classicStandardDailyRate.toRat = RoFiscal.Procedure.ProcSanctions.cpfCentralInterestRate.toRat ∧
+    RoFiscal.Procedure.Cpf_Full.classicPreferentialDailyRate.toRat * 4 =
+      RoFiscal.Procedure.Cpf_Full.classicStandardDailyRate.toRat * 3 := by
   decide +kernel
 """,
     },
     {
         "id": "inv41_cpf_full_provenance_and_inspection_limits_match_batchC",
-        "lanes": ["CPF_Full_Gold", "BatchC.Provenance"],
-        "description": "CPF_Full_Gold raw SHA-256 and Art. 126 inspection caps (180 / 90 / 45 days) match BatchC.Provenance.",
+        "lanes": ["Cpf_Full", "Corpus.BatchCProvenance"],
+        "description": "Cpf_Full raw SHA-256 and Art. 126 inspection caps (180 / 90 / 45 days) match Corpus.BatchCProvenance.",
         "code": """
 theorem inv41_cpf_full_provenance_and_inspection_limits_match_batchC :
-    (RoFiscal.BatchC.Provenance.batchCLawPins.find? (fun p => p.actId == "legea_207_2015_cpf")).map (·.rawSha256) =
-      some RoFiscal.L2.CPF_Full_Gold.cpfBatchCRawSha256 ∧
-    RoFiscal.BatchC.Provenance.cpfInspectionMaxDaysLarge = 180 ∧
-    RoFiscal.BatchC.Provenance.cpfInspectionMaxDaysMedium = 90 ∧
-    RoFiscal.L2.CPF_Full_Gold.appealStandardDays = 45 ∧
-    RoFiscal.L2.CPF_Full_Gold.simplifiedMaxMonths = 12 := by
+    (RoFiscal.Corpus.BatchCProvenance.batchCLawPins.find? (fun p => p.actId == "legea_207_2015_cpf")).map (·.rawSha256) =
+      some RoFiscal.Procedure.Cpf_Full.cpfBatchCRawSha256 ∧
+    RoFiscal.Corpus.BatchCProvenance.cpfInspectionMaxDaysLarge = 180 ∧
+    RoFiscal.Corpus.BatchCProvenance.cpfInspectionMaxDaysMedium = 90 ∧
+    RoFiscal.Procedure.Cpf_Full.appealStandardDays = 45 ∧
+    RoFiscal.Procedure.Cpf_Full.evalSimplifiedMaxMonths = 12 := by
   decide +kernel
 """,
     },
     {
         "id": "inv42_cpf_full_working_day_rolls_match_cpfbridge",
-        "lanes": ["CPF_Full_Gold", "CPFBridge"],
-        "description": "CPF_Full_Gold CPC Art. 181 free-day & working-day holiday rolls on 2026 Rusalii (Jun 1) match CPFBridge.",
+        "lanes": ["Cpf_Full", "CpfBridge"],
+        "description": "Cpf_Full CPC Art. 181 free-day & working-day holiday rolls on 2026 Rusalii (Jun 1) match CpfBridge.",
         "code": """
 theorem inv42_cpf_full_working_day_rolls_match_cpfbridge :
-    RoFiscal.L2.CPF_Full_Gold.addWorkingDays (ymd 2026 5 29) 1 RoFiscal.L3.CPFBridge.roHolidays2025_2032 =
+    RoFiscal.Procedure.Cpf_Full.addWorkingDays (ymd 2026 5 29) 1 RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan =
       ymd 2026 6 2 ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 5 30) = .value (ymd 2026 6 2) ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 6 1) = .value (ymd 2026 6 2) := by
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 5 30) = .value (ymd 2026 6 2) ∧
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 6 1) = .value (ymd 2026 6 2) := by
   decide +kernel
 """,
     },
     {
         "id": "inv43_compliance2026_etransport_thresholds_match_batchC",
-        "lanes": ["Compliance2026_Gold", "BatchC.Provenance"],
-        "description": "Compliance2026_Gold RO e-Transport thresholds (>500 kg, >10,000 lei, MMTA >= 2,500 kg) match BatchC.Provenance and enforce strict > boundary.",
+        "lanes": ["Compliance", "Corpus.BatchCProvenance"],
+        "description": "Compliance RO e-Transport thresholds (>500 kg, >10,000 lei, MMTA >= 2,500 kg) match Corpus.BatchCProvenance and enforce strict > boundary.",
         "code": """
 theorem inv43_compliance2026_etransport_thresholds_match_batchC :
-    RoFiscal.L2.Compliance2026_Gold.eTransportGrossWeightGtGrams = RoFiscal.BatchC.Provenance.eTransportWeightGtKg * 1000 ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportValueExclVatGtBani = RoFiscal.BatchC.Provenance.eTransportValueGtLei * 100 ∧
-    RoFiscal.BatchC.Provenance.eTransportMmtaMinKg = 2500 ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportMeetsThreshold 2500 500000 1000000 = false ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportMeetsThreshold 2500 500001 1000000 = true ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportMeetsThreshold 2500 500000 1000001 = true ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportMeetsThreshold 2499 999999 9999999 = false := by
+    RoFiscal.OtherActs.Compliance.eTransportGrossWeightGtGrams = RoFiscal.Corpus.BatchCProvenance.eTransportWeightGtKg * 1000 ∧
+    RoFiscal.OtherActs.Compliance.eTransportValueExclVatGtBani = RoFiscal.Corpus.BatchCProvenance.eTransportValueGtLei * 100 ∧
+    RoFiscal.Corpus.BatchCProvenance.eTransportMmtaMinKg = 2500 ∧
+    RoFiscal.OtherActs.Compliance.eTransportMeetsThreshold 2500 500000 1000000 = false ∧
+    RoFiscal.OtherActs.Compliance.eTransportMeetsThreshold 2500 500001 1000000 = true ∧
+    RoFiscal.OtherActs.Compliance.eTransportMeetsThreshold 2500 500000 1000001 = true ∧
+    RoFiscal.OtherActs.Compliance.eTransportMeetsThreshold 2499 999999 9999999 = false := by
   decide +kernel
 """,
     },
     {
         "id": "inv44_compliance2026_working_days_match_cpfbridge",
-        "lanes": ["Compliance2026_Gold", "CPFBridge"],
-        "description": "Compliance2026_Gold working-day arithmetic on 2026 holidays agrees with CPFBridge.",
+        "lanes": ["Compliance", "CpfBridge"],
+        "description": "Compliance working-day arithmetic on 2026 holidays agrees with CpfBridge.",
         "code": """
 theorem inv44_compliance2026_working_days_match_cpfbridge :
-    RoFiscal.L2.Compliance2026_Gold.addWorkingDaysVerdict (ymd 2026 5 29) 1 =
-      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd 2026 5 30) ∧
-    RoFiscal.L2.Compliance2026_Gold.addWorkingDaysVerdict (ymd 2026 5 29) 1 = .value (ymd 2026 6 2) ∧
-    RoFiscal.L2.Compliance2026_Gold.eTransportUitStandardDays = 5 ∧
-    RoFiscal.L2.Compliance2026_Gold.saftStocuriMinNoticeDays = 30 := by
+    RoFiscal.OtherActs.Compliance.addWorkingDaysVerdict (ymd 2026 5 29) 1 =
+      RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (ymd 2026 5 30) ∧
+    RoFiscal.OtherActs.Compliance.addWorkingDaysVerdict (ymd 2026 5 29) 1 = .value (ymd 2026 6 2) ∧
+    RoFiscal.OtherActs.Compliance.eTransportUitStandardDays = 5 ∧
+    RoFiscal.OtherActs.Compliance.saftInventoryMinNoticeDays = 30 := by
   decide +kernel
 """,
     },
     {
         "id": "inv45_proc_sanctions_cpf_accessory_rates_match_cpfbridge",
-        "lanes": ["ProcSanctions_Gold", "CPFBridge"],
-        "description": "ProcSanctions_Gold CPF Arts. 174/176/181 daily rates (0.02% / 0.01% / 0.08%) match CPFBridge exact Rate definitions.",
+        "lanes": ["ProcSanctions", "CpfBridge"],
+        "description": "ProcSanctions CPF Arts. 174/176/181 daily rates (0.02% / 0.01% / 0.08%) match CpfBridge exact Rate definitions.",
         "code": """
 theorem inv45_proc_sanctions_cpf_accessory_rates_match_cpfbridge :
-    RoFiscal.L2.ProcSanctions_Gold.cpfCentralInterestRate.toRat = RoFiscal.L3.CPFBridge.art174DailyRate.toRat ∧
-    RoFiscal.L2.ProcSanctions_Gold.cpfCentralLatePenaltyRate.toRat = RoFiscal.L3.CPFBridge.art176DailyRate.toRat ∧
-    RoFiscal.L2.ProcSanctions_Gold.cpfNonDeclPenaltyRate.toRat = RoFiscal.L3.CPFBridge.art181DailyRate.toRat ∧
-    RoFiscal.L2.ProcSanctions_Gold.cpfLocalMonthlySurchargeRate.toRat = (1 : Rat) / 100 := by
+    RoFiscal.Procedure.ProcSanctions.cpfCentralInterestRate.toRat = RoFiscal.Procedure.CpfBridge.evalArt174DailyRate.toRat ∧
+    RoFiscal.Procedure.ProcSanctions.cpfCentralLatePenaltyRate.toRat = RoFiscal.Procedure.CpfBridge.evalArt176DailyRate.toRat ∧
+    RoFiscal.Procedure.ProcSanctions.cpfNonDeclarationPenaltyRate.toRat = RoFiscal.Procedure.CpfBridge.evalArt181DailyRate.toRat ∧
+    RoFiscal.Procedure.ProcSanctions.cpfLocalMonthlySurchargeRate.toRat = (1 : Rat) / 100 := by
   decide +kernel
 """,
     },
     {
         "id": "inv46_proc_sanctions_etva_and_disability_match_batchD",
-        "lanes": ["ProcSanctions_Gold", "BatchD.Provenance"],
-        "description": "ProcSanctions_Gold OUG 70/2024 RO e-TVA repeal dates and Legea 448/2006 Art. 78 50-employee / 4% disability quota match BatchD.Provenance.",
+        "lanes": ["ProcSanctions", "Corpus.BatchDProvenance"],
+        "description": "ProcSanctions OUG 70/2024 RO e-TVA repeal dates and Legea 448/2006 Art. 78 50-employee / 4% disability quota match Corpus.BatchDProvenance.",
         "code": """
 theorem inv46_proc_sanctions_etva_and_disability_match_batchD :
-    RoFiscal.L2.ProcSanctions_Gold.eTvaNoticePhaseOn RoFiscal.BatchD.Provenance.eTvaArt7RepealDay false =
+    RoFiscal.Procedure.ProcSanctions.eTvaNoticePhaseOn RoFiscal.Corpus.BatchDProvenance.eTvaArt7RepealDay false =
       .art7RepealedByOug89_2025 ∧
-    RoFiscal.L2.ProcSanctions_Gold.eTvaNoticePhaseOn RoFiscal.BatchD.Provenance.eTvaArts5_8_16RepealDay false =
+    RoFiscal.Procedure.ProcSanctions.eTvaNoticePhaseOn RoFiscal.Corpus.BatchDProvenance.eTvaArts5_8_16RepealDay false =
       .arts5_7_8_16RepealedByOug13_2026 ∧
-    RoFiscal.BatchD.Provenance.disabilityMinEmployees = 50 ∧
-    RoFiscal.BatchD.Provenance.disabilityQuotaPct = 4 ∧
-    (match RoFiscal.L2.ProcSanctions_Gold.evalDisabilityQuotaArt78 ⟨2026, 1, 1, by decide⟩
+    RoFiscal.Corpus.BatchDProvenance.disabilityMinEmployees = 50 ∧
+    RoFiscal.Corpus.BatchDProvenance.disabilityQuotaPct = 4 ∧
+    (match RoFiscal.Procedure.ProcSanctions.evalDisabilityQuotaArt78 ⟨2026, 1, 1⟩
         ⟨105, 5, 1, false, false, 4050⟩ .optionA_fullBudget with
       | .value r => r.quotaRequired == 4 && r.unfilledPositions == 3 && r.monthlyBudgetDueLei == 12150
       | _ => false) = true := by
@@ -1239,102 +1239,102 @@ theorem inv46_proc_sanctions_etva_and_disability_match_batchD :
     },
     {
         "id": "inv47_proc_sanctions_cash_and_og2_match_batchD",
-        "lanes": ["ProcSanctions_Gold", "BatchD.Provenance"],
-        "description": "ProcSanctions_Gold Legea 70/2015 retail till 500,000 lei ceiling and OG 2/2001 bounds match BatchD.Provenance.",
+        "lanes": ["ProcSanctions", "Corpus.BatchDProvenance"],
+        "description": "ProcSanctions Legea 70/2015 retail till 500,000 lei ceiling and OG 2/2001 bounds match Corpus.BatchDProvenance.",
         "code": """
 theorem inv47_proc_sanctions_cash_and_og2_match_batchD :
-    RoFiscal.BatchD.Provenance.cashTillCeilingRetailLei = 500000 ∧
-    RoFiscal.BatchD.Provenance.cashTillCeilingGeneralLei = 50000 ∧
-    RoFiscal.BatchD.Provenance.og2HalfMinPayDays = 15 ∧
-    RoFiscal.BatchD.Provenance.og2AppealDays = 15 ∧
-    RoFiscal.L2.ProcSanctions_Gold.evalTillArt4_sup2 RoFiscal.L2.ProcSanctions_Gold.roWorkCal2025_2032
-        (ymd 2026 1 5) true RoFiscal.BatchD.Provenance.cashTillCeilingRetailLei none =
-      .value { ceilingLei := RoFiscal.BatchD.Provenance.cashTillCeilingRetailLei,
+    RoFiscal.Corpus.BatchDProvenance.cashTillCeilingRetailLei = 500000 ∧
+    RoFiscal.Corpus.BatchDProvenance.cashTillCeilingGeneralLei = 50000 ∧
+    RoFiscal.Corpus.BatchDProvenance.og2HalfMinPayDays = 15 ∧
+    RoFiscal.Corpus.BatchDProvenance.og2AppealDays = 15 ∧
+    RoFiscal.Procedure.ProcSanctions.evalArt4s2Till RoFiscal.Procedure.ProcSanctions.roWorkCal2025_2032
+        (ymd 2026 1 5) true RoFiscal.Corpus.BatchDProvenance.cashTillCeilingRetailLei none =
+      .value { ceilingLei := RoFiscal.Corpus.BatchDProvenance.cashTillCeilingRetailLei,
                excessToDepositLei := 0, depositDueDay := none, salaryHoldWindowEnd := none } := by
   decide +kernel
 """,
     },
     {
         "id": "inv48_cit_residual_d101_deadlines_match_cpfbridge_and_titleIIs1",
-        "lanes": ["CitResidual_Gold", "CPFBridge", "TitleIIs1_Xs1_Gold"],
+        "lanes": ["CitResidual", "CpfBridge", "TitleIIs1_Xs1"],
         "description": "Continuing calendar FY 2025 D101 is due 2026-03-25 outside OUG 153 and 2026-06-25 when covered. FY 2026 is due 2027-06-25, also the general ICAS Q4 outer deadline.",
         "code": """
 theorem inv48_cit_residual_d101_deadlines_match_cpfbridge_and_titleIIs1 :
-    RoFiscal.L2.CitResidual_Gold.evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ false false .continuing =
+    RoFiscal.Articles.CitResidual.evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ false false .continuing =
       .value (.dueOnDate ⟨2026, 3, 25⟩) ∧
-    RoFiscal.L3.CPFBridge.d101DueDateVerdict 2025 false = .value (ymd 2026 3 25) ∧
-    RoFiscal.L2.CitResidual_Gold.evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ true false .continuing =
+    RoFiscal.Procedure.CpfBridge.d101DueDateVerdict 2025 false = .value (ymd 2026 3 25) ∧
+    RoFiscal.Articles.CitResidual.evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ true false .continuing =
       .value (.dueOnDate ⟨2026, 6, 25⟩) ∧
-    RoFiscal.L3.CPFBridge.d101DueDateVerdict 2025 true = .value (ymd 2026 6 25) ∧
-    RoFiscal.L2.CitResidual_Gold.evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing =
+    RoFiscal.Procedure.CpfBridge.d101DueDateVerdict 2025 true = .value (ymd 2026 6 25) ∧
+    RoFiscal.Articles.CitResidual.evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing =
       .value (.dueOnDate ⟨2027, 6, 25⟩) ∧
-    RoFiscal.L3.CPFBridge.d101DueDateVerdict 2026 true = .value (ymd 2027 6 25) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.icasEffectiveDeadline .general (calendarFY 2026) .q4 =
+    RoFiscal.Procedure.CpfBridge.d101DueDateVerdict 2026 true = .value (ymd 2027 6 25) ∧
+    RoFiscal.Articles.TitleIIs1_Xs1.icasEffectiveDeadline .general (mkCalendarFiscalYear 2026) .q4 =
       .value (ymd 2027 6 25) := by
   decide +kernel
 """,
     },
     {
         "id": "inv49_cit_residual_art45_21_3_threshold_matches_profitdeep_oug8",
-        "lanes": ["CitResidual_Gold", "ProfitDeep_Gold"],
-        "description": "CitResidual_Gold Art. 45(21^3) 5,000 lei low-value fixed-asset threshold aligns with ProfitDeep_Gold OUG 8/2026 FY 2026 fixed-asset threshold (5,000 lei).",
+        "lanes": ["CitResidual", "ProfitDeep"],
+        "description": "CitResidual Art. 45(21^3) 5,000 lei low-value fixed-asset threshold aligns with ProfitDeep OUG 8/2026 FY 2026 fixed-asset threshold (5,000 lei).",
         "code": """
 theorem inv49_cit_residual_art45_21_3_threshold_matches_profitdeep_oug8 :
-    RoFiscal.L2.ProfitDeep_Gold.fixedAssetEntryThreshold 2026 = 5000 ∧
-    RoFiscal.L2.CitResidual_Gold.evalArt45_21_sup3_LowValueMonthly (some true)
-      (RoFiscal.L2.ProfitDeep_Gold.fixedAssetEntryThreshold 2026 : Rat) 1200 24 = .value 50 ∧
-    RoFiscal.L2.CitResidual_Gold.imcaAssetRetentionMonths 180 = 60 := by
+    RoFiscal.Articles.ProfitDeep.fixedAssetEntryThreshold 2026 = 5000 ∧
+    RoFiscal.Articles.CitResidual.evalArt45Para21s3LowValueMonthly (some true)
+      (RoFiscal.Articles.ProfitDeep.fixedAssetEntryThreshold 2026 : Rat) 1200 24 = .value 50 ∧
+    RoFiscal.Articles.CitResidual.imcaAssetRetentionMonths 180 = 60 := by
   decide +kernel
 """,
     },
     {
         "id": "inv50_hg111_examples_census_and_raw_sha_verified",
-        "lanes": ["Oracles.HG111Examples", "VatResidual_Gold"],
-        "description": "HG111Examples raw HTML SHA-256 matches VatResidual_Gold, and kernel census verifies 111 = 53 live-valid + 34 stale-rate + 24 stale-law, 23 oracle-ready, and 5 official government own-law defects.",
+        "lanes": ["Examples.Hg111Examples", "VatResidual"],
+        "description": "Hg111Examples raw HTML SHA-256 matches VatResidual, and kernel census verifies 111 = 53 live-valid + 34 stale-rate + 24 stale-law, 23 oracle-ready, and 5 official government own-law defects.",
         "code": """
 theorem inv50_hg111_examples_census_and_raw_sha_verified :
-    RoFiscal.Oracles.HG111Examples.hg1NormeRawSha256 = RoFiscal.L2.VatResidual_Gold.normeSnapshotSha ∧
-    RoFiscal.Oracles.HG111Examples.hg111Examples.length = 111 ∧
-    RoFiscal.Oracles.HG111Examples.countByClass .liveValid = 53 ∧
-    RoFiscal.Oracles.HG111Examples.countByClass .staleRate = 34 ∧
-    RoFiscal.Oracles.HG111Examples.countByClass .staleLaw = 24 ∧
-    (RoFiscal.Oracles.HG111Examples.hg111Examples.filter (·.leanOracleReady)).length = 23 ∧
-    (RoFiscal.Oracles.HG111Examples.hg111Examples.filter (·.ownLawSubstantiveDefect)).map (·.id) =
+    RoFiscal.Examples.Hg111Examples.hg1MethodologicalNormsRawSha256 = RoFiscal.Articles.VatResidual.methodologicalNormsSnapshotSha ∧
+    RoFiscal.Examples.Hg111Examples.hg111Examples.length = 111 ∧
+    RoFiscal.Examples.Hg111Examples.countByClass .liveValid = 53 ∧
+    RoFiscal.Examples.Hg111Examples.countByClass .staleRate = 34 ∧
+    RoFiscal.Examples.Hg111Examples.countByClass .staleLaw = 24 ∧
+    (RoFiscal.Examples.Hg111Examples.hg111Examples.filter (·.leanOracleReady)).length = 23 ∧
+    (RoFiscal.Examples.Hg111Examples.hg111Examples.filter (·.ownLawSubstantiveDefect)).map (·.id) =
       [25, 26, 60, 89, 100] := by
   refine ⟨by decide +kernel,
-    RoFiscal.Oracles.HG111Examples.hg111_census_counts.2.2.2,
-    RoFiscal.Oracles.HG111Examples.hg111_census_counts.1,
-    RoFiscal.Oracles.HG111Examples.hg111_census_counts.2.1,
-    RoFiscal.Oracles.HG111Examples.hg111_census_counts.2.2.1,
-    RoFiscal.Oracles.HG111Examples.hg111_oracle_ready_and_defect_counts.1,
-    RoFiscal.Oracles.HG111Examples.hg111_oracle_ready_and_defect_counts.2.2.2.2.2⟩
+    RoFiscal.Examples.Hg111Examples.hg111_census_counts.2.2.2,
+    RoFiscal.Examples.Hg111Examples.hg111_census_counts.1,
+    RoFiscal.Examples.Hg111Examples.hg111_census_counts.2.1,
+    RoFiscal.Examples.Hg111Examples.hg111_census_counts.2.2.1,
+    RoFiscal.Examples.Hg111Examples.hg111_oracle_ready_and_defect_counts.1,
+    RoFiscal.Examples.Hg111Examples.hg111_oracle_ready_and_defect_counts.2.2.2.2.2⟩
 """,
     },
     {
         "id": "inv51_batchC_and_batchD_provenance_pin_counts_verified",
-        "lanes": ["BatchC.Provenance", "BatchD.Provenance"],
+        "lanes": ["Corpus.BatchCProvenance", "Corpus.BatchDProvenance"],
         "description": "BatchC (12 laws, 24 supp acts, 5 FX, 3 EU/DTT) and BatchD (9 laws, 39 articles incl. 4 repealed = canonical Abrogat. digest) pin inventories match.",
         "code": """
 theorem inv51_batchC_and_batchD_provenance_pin_counts_verified :
-    RoFiscal.BatchC.Provenance.batchCLawPins.length = 12 ∧
-    RoFiscal.BatchC.Provenance.batchCSuppActPins.length = 24 ∧
-    RoFiscal.BatchC.Provenance.batchCFxPins.length = 5 ∧
-    RoFiscal.BatchC.Provenance.batchCEuDttPins.length = 3 ∧
-    RoFiscal.BatchD.Provenance.batchDLawPins.length = 9 ∧
-    RoFiscal.BatchD.Provenance.batchDArticlePins.length = 39 ∧
-    (RoFiscal.BatchD.Provenance.batchDArticlePins.filter (·.repealed)).length = 4 := by
+    RoFiscal.Corpus.BatchCProvenance.batchCLawPins.length = 12 ∧
+    RoFiscal.Corpus.BatchCProvenance.batchCSuppActPins.length = 24 ∧
+    RoFiscal.Corpus.BatchCProvenance.batchCFxPins.length = 5 ∧
+    RoFiscal.Corpus.BatchCProvenance.batchCEuTreatyPins.length = 3 ∧
+    RoFiscal.Corpus.BatchDProvenance.batchDLawPins.length = 9 ∧
+    RoFiscal.Corpus.BatchDProvenance.batchDArticlePins.length = 39 ∧
+    (RoFiscal.Corpus.BatchDProvenance.batchDArticlePins.filter (·.repealed)).length = 4 := by
   decide +kernel
 """,
     },
     {
         "id": "inv52_checks_merged_estate_3009_and_fc_residual_775_verified",
-        "lanes": ["Checks", "PitSscResidual_Gold", "Registry.FcResidualPins"],
+        "lanes": ["Checks", "PitSscResidual", "Registry.FcResidualPins"],
         "description": "Checks.distinctActiveCiteKeysMergedEstate has 3,009 strictly sorted active Fiscal Code keys (all fresh against corpus13), including PitSscResidual_Gold's 270 pins and FcResidualPins's 775 disjoint residual nodes (623 full-article + 152 remaining-paragraph).",
         "code": """
 theorem inv52_checks_merged_estate_3009_and_fc_residual_775_verified :
     RoFiscal.Checks.distinctActiveCiteKeysMergedEstate.length = 3009 ∧
     RoFiscal.Registry.FcResidualPins.strictlySortedKeys RoFiscal.Checks.distinctActiveCiteKeysMergedEstate = true ∧
-    RoFiscal.L2.PitSscResidual_Gold.pitSscResidual_gold_cites.length = 270 ∧
+    RoFiscal.Articles.PitSscResidual.pitSscResidual_cites.length = 270 ∧
     RoFiscal.Registry.FcResidualPins.fcResidualAdminDefPins.length = 623 ∧
     RoFiscal.Registry.FcResidualPins.fcPartialArticleResidualPins.length = 152 ∧
     RoFiscal.Registry.FcResidualPins.fcAllResidualPins.length = 775 := by
@@ -1349,33 +1349,33 @@ theorem inv52_checks_merged_estate_3009_and_fc_residual_775_verified :
     },
     {
         "id": "inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge",
-        "lanes": ["PitSscResidual_Gold", "CPFBridge"],
+        "lanes": ["PitSscResidual", "CpfBridge"],
         "description": "Form 230 deadline rolls for 2024, 2025, 2029 and 2030 income. For 2025 income, filing on 25 May 2026 succeeds and on 26 May forfeits the option. The missing 2033 holiday calendar blocks the 2032 income case.",
         "code": """
 theorem inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge :
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2024) =
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (RoFiscal.Articles.PitSscResidual.d212DeadlineDay 2024) =
       .value (ymd 2025 5 26) ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2025) =
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (RoFiscal.Articles.PitSscResidual.d212DeadlineDay 2025) =
       .value (ymd 2026 5 25) ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2029) =
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (RoFiscal.Articles.PitSscResidual.d212DeadlineDay 2029) =
       .value (ymd 2030 5 27) ∧
-    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2030) =
+    RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (RoFiscal.Articles.PitSscResidual.d212DeadlineDay 2030) =
       .value (ymd 2031 5 26) ∧
     RoFiscal.Core.Verdict.map (·.redirectedAmountExactBani)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt123_sup1_Redirection {
+      (RoFiscal.Articles.PitSscResidual.evalArt123s1Redirection {
         isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
         annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
         durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
         filingDay := ymd 2026 5 25, incomeYear := 2025, form230FirstIncomeYear := some 2025
         viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
     RoFiscal.Core.Verdict.map (·.forfeitedLateFiling)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt123_sup1_Redirection {
+      (RoFiscal.Articles.PitSscResidual.evalArt123s1Redirection {
         isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
         annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
         durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
         filingDay := ymd 2026 5 26, incomeYear := 2025, form230FirstIncomeYear := some 2025
         viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value true ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt123_sup1_Redirection {
+    RoFiscal.Articles.PitSscResidual.evalArt123s1Redirection {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -1387,26 +1387,26 @@ theorem inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge :
     },
     {
         "id": "inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll",
-        "lanes": ["PitSscResidual_Gold", "D212_Gold", "Payroll_Gold"],
-        "description": "PitSscResidual_Gold PIT 10%, CAS 25%, CASS 10%, Art. 148 12/24 MW floors, Art. 174 72 MW Bucket A cap, and Art. 174^1 6/12/24 MW Bucket B bands align with D212_Gold & Payroll_Gold on pinned 4,050 lei Jan-1 MW.",
+        "lanes": ["PitSscResidual", "AnnualReturn", "Payslip"],
+        "description": "PitSscResidual PIT 10%, CAS 25%, CASS 10%, Art. 148 12/24 MW floors, Art. 174 72 MW Bucket A cap, and Art. 174^1 6/12/24 MW Bucket B bands align with AnnualReturn & Payslip on pinned 4,050 lei Jan-1 MW.",
         "code": """
 theorem inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll :
-    RoFiscal.L2.PitSscResidual_Gold.pitStandardRate.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
-    RoFiscal.L2.PitSscResidual_Gold.casRate.toRat = RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat ∧
-    RoFiscal.L2.PitSscResidual_Gold.cassRate.toRat = RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass 2026 none = .value 243000 ∧
+    RoFiscal.Articles.PitSscResidual.pitStandardRate.toRat = RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate.toRat ∧
+    RoFiscal.Articles.PitSscResidual.casRate.toRat = RoFiscal.Calculations.Payslip.casEmployeeRate.toRat ∧
+    RoFiscal.Articles.PitSscResidual.cassRate.toRat = RoFiscal.Calculations.Payslip.cassEmployeeRate.toRat ∧
+    RoFiscal.Articles.PitSscResidual.evalArt180OptionalCass 2026 none = .value 243000 ∧
     RoFiscal.Core.Verdict.map (·.annualCasDueExactBani)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt151Cas {
+      (RoFiscal.Articles.PitSscResidual.evalArt151Cas {
         incomeYear := 2026
         casObligated := true
-        jan1MinWageBani := none
+        jan1MinimumWageBani := none
         cumulatedRealizedIncomeBani := 10000000, chosenBaseBani := 9720000
-        optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+        optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
         casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 }) = .value 2430000 ∧
     RoFiscal.Core.Verdict.map (·.bucketBCassDueExactBani)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt174_sup1_BucketBCass {
+      (RoFiscal.Articles.PitSscResidual.evalArt174s1BucketBCass {
         incomeYear := 2026
-        jan1MinWageBani := none
+        jan1MinimumWageBani := none
         ipNetIncomeBani := 0, otherBucketBNetBani := 5000000
         hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0
         cassDirectPrepaymentsBani := 0, optedArt180SameYear := false
@@ -1416,19 +1416,19 @@ theorem inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll :
     },
     {
         "id": "inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains",
-        "lanes": ["PitSscResidual_Gold", "CapGains_Gold"],
-        "description": "PitSscResidual_Gold Art. 220^8(4) pension CASS exemption starting 2028-01-01 is the exact complement of CapGains_Gold.pensionCassAppliesOn, and Art. 130 foreign pension PIT aligns with CapGains_Gold 3,000 lei threshold.",
+        "lanes": ["PitSscResidual", "CapitalGains"],
+        "description": "PitSscResidual Art. 220^8(4) pension CASS exemption starting 2028-01-01 is the exact complement of CapitalGains.pensionCassAppliesOn, and Art. 130 foreign pension PIT aligns with CapitalGains 3,000 lei threshold.",
         "code": """
 theorem inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains :
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2027 12 31) = true ∧
-    RoFiscal.L2.PitSscResidual_Gold.isArt220_sup8_PensionCassExempt (ymd 2027 12 31) = false ∧
-    RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn (ymd 2028 1 1) = false ∧
-    RoFiscal.L2.PitSscResidual_Gold.isArt220_sup8_PensionCassExempt (ymd 2028 1 1) = true ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt130ForeignPensionPit
-      RoFiscal.L2.CapGains_Gold.pensionThresholdBani.toNat
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2027 12 31) = true ∧
+    RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt (ymd 2027 12 31) = false ∧
+    RoFiscal.Articles.CapitalGains.pensionCassAppliesOn (ymd 2028 1 1) = false ∧
+    RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt (ymd 2028 1 1) = true ∧
+    RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit
+      RoFiscal.Articles.CapitalGains.pensionThresholdBani.toNat
       (.standardOrUndocumented 3000000 6 0) = .value 120000 ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt130ForeignPensionPit
-      RoFiscal.L2.CapGains_Gold.pensionThresholdBani.toNat
+    RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit
+      RoFiscal.Articles.CapitalGains.pensionThresholdBani.toNat
       (.comparablePrivateLumpSum [
         { grossBani := 1100000, documentedNetContributionsBani := 1000000, deductibleCassBani := 0 },
         { grossBani := 1900000, documentedNetContributionsBani := 1000000, deductibleCassBani := 0 }]) =
@@ -1438,20 +1438,20 @@ theorem inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains :
     },
     {
         "id": "inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch",
-        "lanes": ["PitSscResidual_Gold", "D212_Gold"],
-        "description": "PitSscResidual_Gold Art. 68^2/114(2)(k^1)/115/116 ANRP mixed batches separate final withholding from creditable CEC advances, satisfy accounting identities, and match D212 10% PIT.",
+        "lanes": ["PitSscResidual", "AnnualReturn"],
+        "description": "PitSscResidual Art. 68^2/114(2)(k^1)/115/116 ANRP mixed batches separate final withholding from creditable CEC advances, satisfy accounting identities, and match D212 10% PIT.",
         "code": """
 theorem inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch :
-    let mixedFacts : RoFiscal.L2.PitSscResidual_Gold.Art68_sup2_AnrpFacts := {
+    let mixedFacts : RoFiscal.Articles.PitSscResidual.Art68s2AnrpFacts := {
       operations := [
         { grossPaymentBani := 10000, totalClaimRightValueBani := 10000,
           documentedTotalCostBani := 2000, hasExpenseSubstantiation := true },
         { grossPaymentBani := 10000, totalClaimRightValueBani := 10000,
           documentedTotalCostBani := 0, hasExpenseSubstantiation := false }]
       isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 3, annualRealSystemPitDueBani := 0 }
-    (match RoFiscal.L2.PitSscResidual_Gold.evalArt68_sup2_Anrp mixedFacts with
+    (match RoFiscal.Articles.PitSscResidual.evalArt68s2Anrp mixedFacts with
       | .value r =>
-          r.finalWithholdingTaxExactBani == (10000 : Rat) * RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat &&
+          r.finalWithholdingTaxExactBani == (10000 : Rat) * RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate.toRat &&
           r.advanceWithheldByCecBankExactBani == 1000 &&
           r.annualAssessmentPitDueExactBani == 800 &&
           r.totalAnnualPitExactBani == r.finalWithholdingTaxExactBani + r.annualAssessmentPitDueExactBani &&
@@ -1462,55 +1462,55 @@ theorem inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch :
     },
     {
         "id": "inv57_pit_ssc_special_gambling_exemption_and_ordinary_scale",
-        "lanes": ["PitSscResidual_Gold"],
+        "lanes": ["PitSscResidual"],
         "description": "Art. 110(2^2),(4)(b) casino/poker/slot/scratch payouts <= 66,750 lei (6,675,000 bani) owe 0 PIT & no self-declaration even if unwithheld, vs 40% excess above 66,750 lei and full ordinary progressive scale.",
         "code": """
 theorem inv57_pit_ssc_special_gambling_exemption_and_ordinary_scale :
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
+    RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
       .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false } ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
+    RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
       .value { finalPitExactBani := 40, mustSelfDeclareAndPay := true } ∧
     RoFiscal.Core.Verdict.map (·.finalPitExactBani)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 6675000 true) =
+      (RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 6675000 true) =
       .value 1175000 ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 none) 100000 true =
-      .blocked (.conflict RoFiscal.L2.PitSscResidual_Gold.BlockId.conflictArt110UnknownGamblingKind 11004) := by
+    RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 none) 100000 true =
+      .blocked (.conflict RoFiscal.Articles.PitSscResidual.BlockId.conflictArt110UnknownGamblingKind 11004) := by
   decide +kernel
 """,
     },
     {
         "id": "inv58_pit_ssc_art68_single_car_cap_and_eur_bnr_match_batchA",
-        "lanes": ["PitSscResidual_Gold", "BatchA.Provenance", "ProfitDeep_Gold"],
-        "description": "PitSscResidual_Gold Art. 68(5)(j) enforces the 1-ordinary-car-per-person cap (leaving special-purpose vehicles outside the cap) and EUR 400 cap conversion matches BatchA BNR 2025 close (5.0985) and ProfitDeep_Gold.",
+        "lanes": ["PitSscResidual", "Corpus.BatchAProvenance", "ProfitDeep"],
+        "description": "PitSscResidual Art. 68(5)(j) enforces the 1-ordinary-car-per-person cap (leaving special-purpose vehicles outside the cap) and EUR 400 cap conversion matches BatchA BNR 2025 close (5.0985) and ProfitDeep.",
         "code": """
 theorem inv58_pit_ssc_art68_single_car_cap_and_eur_bnr_match_batchA :
-    let bnr : BnrRate := ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩
-    RoFiscal.L2.PitSscResidual_Gold.evalArt68VehicleDeduction [
+    let bnr : BnrRate := ⟨RoFiscal.Corpus.BatchAProvenance.bnrPriorYearEndEurRon4, by decide⟩
+    RoFiscal.Articles.PitSscResidual.evalArt68VehicleDeduction [
       { runningCostsBani := 20000, useKind := .ordinaryCarMixedUse },
       { runningCostsBani := 20000, useKind := .ordinaryCarMixedUse }] = 10000 ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt68VehicleDeduction [
+    RoFiscal.Articles.PitSscResidual.evalArt68VehicleDeduction [
       { runningCostsBani := 20000, useKind := .specialPurposeOrNonCarExempt },
       { runningCostsBani := 20000, useKind := .ordinaryCarExclusiveBusiness },
       { runningCostsBani := 20000, useKind := .ordinaryCarMixedUse }] = 40000 ∧
-    RoFiscal.L2.PitSscResidual_Gold.eurWholeToBaniRat 400 bnr =
-      RoFiscal.L2.ProfitDeep_Gold.eurToLei 400 bnr * 100 ∧
-    RoFiscal.L2.PitSscResidual_Gold.eurWholeToBaniRat 400 bnr = 203940 := by
+    RoFiscal.Articles.PitSscResidual.eurWholeToBaniRat 400 bnr =
+      RoFiscal.Articles.ProfitDeep.eurToLei 400 bnr * 100 ∧
+    RoFiscal.Articles.PitSscResidual.eurWholeToBaniRat 400 bnr = 203940 := by
   decide +kernel
 """,
     },
     {
         "id": "inv59_pit_ssc_cei_2027_gate_and_provenance_match_batchC_and_payroll",
-        "lanes": ["PitSscResidual_Gold", "BatchC.Provenance", "Payroll_Gold"],
-        "description": "Legea 202/2026 CEI provenance SHA-256 matches BatchC.Provenance, strictly blocks pre-2027, enforces 33% employer fringe cap matching Payroll_Gold, and excludes CEI withdrawals from CASS.",
+        "lanes": ["PitSscResidual", "Corpus.BatchCProvenance", "Payslip"],
+        "description": "Legea 202/2026 CEI provenance SHA-256 matches Corpus.BatchCProvenance, strictly blocks pre-2027, enforces 33% employer fringe cap matching Payslip, and excludes CEI withdrawals from CASS.",
         "code": """
 theorem inv59_pit_ssc_cei_2027_gate_and_provenance_match_batchC_and_payroll :
-    (RoFiscal.BatchC.Provenance.findBatchCSuppActPin "legea_202_2026").map (·.rawSha256) =
-      some RoFiscal.L2.PitSscResidual_Gold.legea202_2026_sha256 ∧
-    RoFiscal.L2.PitSscResidual_Gold.ceiDEmployerCeilingRate.toRat = ((33 : Rat) / 100) ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalCeiWithdrawalInCassBase (ymd 2026 12 31) =
+    (RoFiscal.Corpus.BatchCProvenance.findBatchCSuppActPin "legea_202_2026").map (·.rawSha256) =
+      some RoFiscal.Articles.PitSscResidual.law202_2026_sha256 ∧
+    RoFiscal.Articles.PitSscResidual.ceiDEmployerCeilingRate.toRat = ((33 : Rat) / 100) ∧
+    RoFiscal.Articles.PitSscResidual.evalCeiWithdrawalInCassBase (ymd 2026 12 31) =
       .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalCeiWithdrawalInCassBase (ymd 2027 1 1) = .value false ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalCeiContribution {
+    RoFiscal.Articles.PitSscResidual.evalCeiWithdrawalInCassBase (ymd 2027 1 1) = .value false ∧
+    RoFiscal.Articles.PitSscResidual.evalCeiContribution {
       evalDay := ymd 2027 1 1, accountType := .ceiD, contributor := .employerPrimaryJob
       contributionBani := 20000, holderAgeYears := 38, hasOpenedPensionRights := false
       hasJustifyingDocument := true, hasEmployerContractOrInternalRule := some true
@@ -1522,7 +1522,7 @@ theorem inv59_pit_ssc_cei_2027_gate_and_provenance_match_batchC_and_payroll :
     },
     {
         "id": "inv60_checks_100pct_2958_active_leaf_nodes_all_548_articles_13_titles",
-        "lanes": ["Checks", "PitSscResidual_Gold", "Generated.CF.All"],
+        "lanes": ["Checks", "PitSscResidual", "Generated.CF.All"],
         "description": "100.00% (2,958 / 2,958) of EVERY active pinnable Fiscal Code leaf node across ALL 548 / 548 active articles and ALL 13 / 13 titles in corpus13 is cryptographically fresh in Checks.distinctActiveCiteKeysMergedEstate (3,009 distinct keys).",
         "code": """
 theorem inv60_checks_100pct_2958_active_leaf_nodes_all_548_articles_13_titles :
@@ -1544,7 +1544,7 @@ theorem inv60_checks_100pct_2958_active_leaf_nodes_all_548_articles_13_titles :
 def build_probe_source() -> tuple[str, dict[str, tuple[int, int]]]:
     """Assemble the temporary Lean 4 scratch probe and record line spans for each cross-lane invariant."""
     header = """-- ABOUTME: Ephemeral compiled Lean 4 scratch probe verifying 60 full-estate cross-lane boundary & interaction invariants.
--- ABOUTME: Generated by scripts/verify_tier1_cross_lane.py outside lean-poc/ and executed via `lake env lean`.
+-- ABOUTME: Generated by scripts/verify_tier1_cross_lane.py outside lean/ and executed via `lake env lean`.
 
 import RoFiscal
 

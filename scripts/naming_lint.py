@@ -36,14 +36,21 @@ rules of NAMING.md:
                                        A trailing form number (D112) or act number (Oug153) is allowed.
     public-id-year                     a catalog name has no year outside an act number
     public-id-verb                     a catalog name starts with eval, is, has or can
+    glossary-term                      a Lean name (module path part, namespace, declaration, structure field,
+                                       constructor) or a backend input-model class or field holds no form
+                                       that data/glossary.tsv rejects. The finding names the form to use.
+                                       Catalog names derive from the Lean names and are not read twice.
 
 Limits: declarations are read with patterns, not a Lean parser. function-verb sees only defs that
 state their result type. bani-name-typed-rat sees only the type written as exactly `Rat`.
+glossary-term compares word segments, split at capitals, underscores and digits; it cannot tell apart
+two terms that share a segment, so the glossary does not list such a segment as a rejected form.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import json
 import re
@@ -53,9 +60,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
-LEAN = next(p for p in (ROOT / "lean", ROOT / "lean-poc") if p.is_dir())
+LEAN = ROOT / "lean"
 RULES = ROOT / "app/backend/rules"
 EXCEPTIONS = Path(__file__).with_name("naming_exceptions.tsv")
+GLOSSARY = ROOT / "data/glossary.tsv"
+PYTHON_MODELS = ROOT / "app/backend"
 
 DECLARATION = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+)?(?:noncomputable\s+)?"
@@ -77,7 +86,12 @@ FORM_OR_ACT_NUMBER = re.compile(r"(D|Oug|Og|Hg|Legea|Law|Opanaf|Omfp)\d+$")
 GOLD = re.compile(r"(?i)gold")
 DATE_STRUCTURE = re.compile(r"^structure\s+(\w+)[^\n]*\n((?:[ \t]+[^\n]*\n)+)", re.M)
 DATE_FIELDS = [re.compile(rf"^\s*\(?\s*({names})\s*:", re.M) for names in ("year|y", "month|m", "day|d")]
-GOLD_AS_SUBJECT = re.compile(r"313|SpecialVat|VATSpecial|Art83_98|Art96")
+GOLD_SUBJECT_STEM = re.compile(r"(?:^|_)Art0?313(?:_|$)")
+GOLD_PROCESS = re.compile(r"(?i)(?:_gold(?:_|$)|gold_(?:cites|citations|regressions|audit|div\d|reg_|mutant_))")
+DOMAIN_GOLD = re.compile(
+    r"(?i)(?:investmentGold|goldBar|goldCoin|gold_coin|goldRaw|goldSupplier|goldPrincipal"
+    r"|goldIntermediary|optToTaxGold|goldObligations|brokerGold|isGold\b)"
+)
 COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.S)
 
 MODEL_WORDS = r"Opus|Astra\d*|Neon|Carbon"
@@ -85,11 +99,14 @@ PROCESS_WORDS = re.compile(
     rf"(?i)({MODEL_WORDS}|audit|lane_[a-z]\b|blocker\d|regression|\breg_|wave|tier\d|phase\d|round\d|_v\d\b)"
 )
 ACT_NUMBER = re.compile(r"(?i)(oug|og|hg|legea|law|l|opanaf|omfp|reg|dir)_?\d+_(19|20)\d\d")
-YEAR = re.compile(r"20(2[4-9]|3\d)")
+YEAR = re.compile(r"(?<!\d)20(2[4-9]|3\d)(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))?(?!\d)")
 OTHER_VERB = re.compile(r"^(resolve|check|compute|apply|classify|assess|determine|ask)(?=[A-Z_])")
 RETIRED_TYPE_SUFFIX = re.compile(r"(Inputs?|Outcome|Decision|Assessment|Output|Report|Type|State)$")
 DATE_HELPER = re.compile(r"^(isLeapYear|isLeap|dayToYmd|civilFromDay|daysInMonth)$")
 SUPERSCRIPT = re.compile(r"_sup\d")
+NAMESPACE = re.compile(r"^namespace\s+([\w.']+)", re.M)
+CONSTRUCTOR = re.compile(r"^\s*\|\s*([\w'.]+)", re.M)
+SEGMENT = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
 
 
 class Declaration(NamedTuple):
@@ -209,7 +226,10 @@ def findings():
                 found["private-date-helper"].append(where)
             if kind in ("theorem", "lemma") and PROCESS_WORDS.search(name):
                 found["theorem-process-word"].append(where)
-            if GOLD.search(name) and not GOLD_AS_SUBJECT.search(stem):
+            if GOLD.search(name) and (
+                GOLD_PROCESS.search(name)
+                or (not GOLD_SUBJECT_STEM.search(stem) and not DOMAIN_GOLD.search(name))
+            ):
                 found["declaration-gold"].append(where)
             if kind not in ("theorem", "lemma") and time_scoped(name):
                 found["declaration-year"].append(where)
@@ -223,7 +243,7 @@ def findings():
                 if all(fields.search(body) for fields in DATE_FIELDS):
                     found["private-date-type"].append(f"{relative}: {name}")
     for name in catalog_ids():
-        if SUPERSCRIPT.search(name) or re.search(r"Art\d+_\d", name):
+        if SUPERSCRIPT.search(name) or re.search(r"Art\d+_(?!\d+Days?(?=[A-Z_]|$))\d", name):
             found["public-id-article-notation"].append(name)
         elif (
             re.search(r"(?<![A-Za-z]t)(?<!\d)\d{2,3}$", name)
@@ -235,7 +255,104 @@ def findings():
             found["public-id-year"].append(name)
         if not re.match(r"(eval|is|has|can)[A-Z]", name):
             found["public-id-verb"].append(name)
+    found["glossary-term"] = glossary_findings()
     return {rule: list(dict.fromkeys(names)) for rule, names in found.items()}
+
+
+def lean_names():
+    """Yields (location, name) for each module path part, namespace, declaration, structure field and constructor."""
+    for path in sorted((LEAN / "RoFiscal").rglob("*.lean")):
+        relative = path.relative_to(LEAN).as_posix()
+        parts = relative.removesuffix(".lean").split("/")
+        for depth, part in enumerate(parts, 1):
+            yield "/".join(parts[:depth]), part
+        source = COMMENT.sub("", path.read_text(encoding="utf-8"))
+        for namespace in NAMESPACE.findall(source):
+            yield relative, namespace
+        for declaration in declarations(source):
+            yield relative, declaration.name
+            if declaration.kind == "structure":
+                for names, _ in STRUCTURE_FIELD.findall(declaration.body):
+                    for name in names.split():
+                        yield relative, f"{declaration.name}.{name}"
+            if declaration.kind == "inductive":
+                for name in CONSTRUCTOR.findall(declaration.body):
+                    yield relative, f"{declaration.name}.{name}"
+
+
+def python_names():
+    """Yields (location, name) for each class and annotated class field of the backend input models."""
+    for path in sorted(PYTHON_MODELS.glob("*.py")):
+        relative = path.relative_to(ROOT).as_posix()
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.ClassDef):
+                yield relative, node.name
+                for item in node.body:
+                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                        yield relative, f"{node.name}.{item.target.id}"
+
+
+def segments(name):
+    return SEGMENT.findall(name)
+
+
+class GlossaryForm(NamedTuple):
+    key: tuple  # the form's segments, lower case unless exact
+    exact: bool  # the form differs from the identifier only in capitals, so it matches in exact case
+    form: str
+    use: str  # the identifier form of the glossary row
+
+
+def glossary():
+    """Returns the identifier forms and the rejected forms of the glossary, each indexed by first segment."""
+    chosen, rejected = defaultdict(list), defaultdict(list)
+    with GLOSSARY.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE):
+            use = row["identifier"]
+            key = tuple(s.lower() for s in segments(use))
+            chosen[key[0]].append(GlossaryForm(key, False, use, use))
+            for form in filter(None, (entry.split(":")[0].strip() for entry in row["rival_forms"].split(";"))):
+                exact = form.lower() == use.lower()
+                key = tuple(s if exact else s.lower() for s in segments(form))
+                rejected[key[0].lower()].append(GlossaryForm(key, exact, form, use))
+    return chosen, rejected
+
+
+def rejected_forms(name, chosen, rejected):
+    """Returns the rejected forms a name holds. A form inside a span that spells an identifier form is not
+    rejected, so Tva in eTva (ETva) and Agri in AgriFood stay; a capitals variant is rejected anywhere."""
+    parts = segments(name)
+    lowered = [part.lower() for part in parts]
+    # A lower-case segment (camelCase head, snake_case) is read as a capitalised word, so Microenterprise
+    # and CarryForward are found in microenterpriseTaxpayer and carry_forward, while cass never reads as CASS.
+    cased = [part[:1].upper() + part[1:] if part.islower() else part for part in parts]
+
+    def at(entry, i):
+        window = cased[i : i + len(entry.key)] if entry.exact else lowered[i : i + len(entry.key)]
+        return tuple(window) == entry.key
+
+    covered = set()
+    for i, part in enumerate(lowered):
+        for entry in chosen.get(part, ()):
+            if at(entry, i):
+                covered.update(range(i, i + len(entry.key)))
+    held = []
+    for i, part in enumerate(lowered):
+        for entry in rejected.get(part, ()):
+            span = set(range(i, i + len(entry.key)))
+            if at(entry, i) and (entry.exact or not span & covered):
+                held.append(entry)
+    return list(dict.fromkeys(held))
+
+
+def glossary_findings():
+    chosen, rejected = glossary()
+    found = []
+    for location, name in [*lean_names(), *python_names()]:
+        held = rejected_forms(name, chosen, rejected)
+        if held:
+            found.append(f"{location}: {name} ({', '.join(f'{e.form} -> {e.use}' for e in held)})")
+    return found
 
 
 def exceptions():

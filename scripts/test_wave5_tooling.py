@@ -25,13 +25,13 @@ class Wave5CorpusTests(unittest.TestCase):
             base = Path(tmp)
 
             legacy = _write_files(
-                base / "legacy" / "lean-poc",
+                base / "legacy" / "lean",
                 {
                     "RoFiscal/Generated/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Generated/CF.lean": "import RoFiscal.Generated.CF.T01\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\nstructure ArtRec where\n  id : Nat\nend RoFiscal.Corpus\n",
-                    "RoFiscal/L1/Findings.lean": "namespace RoFiscal.L1.Findings\ntheorem f1 : True := by\n  trivial\nend RoFiscal.L1.Findings\n",
-                    "RoFiscal/L2/Art76_Gold.lean": "namespace RoFiscal.L2.Art76_Gold\ndef evalSalary : Nat := 1\nend RoFiscal.L2.Art76_Gold\n",
+                    "RoFiscal/L1/Findings.lean": "namespace RoFiscal.Findings.StructuralFindings\ntheorem f1 : True := by\n  trivial\nend RoFiscal.Findings.StructuralFindings\n",
+                    "RoFiscal/L2/Art76_Gold.lean": "namespace RoFiscal.Articles.Art76\ndef evalSalary : Nat := 1\nend RoFiscal.Articles.Art76\n",
                 },
             )
             self.assertEqual(corpus.generated_cf_dir(legacy), legacy / "RoFiscal/Generated/CF")
@@ -50,20 +50,20 @@ class Wave5CorpusTests(unittest.TestCase):
             )
 
             wave5_gen = _write_files(
-                base / "wave5_gen" / "lean-poc",
+                base / "wave5_gen" / "lean",
                 {
                     "RoFiscal/Corpus/Generated/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Corpus/Generated/CF.lean": "import RoFiscal.Corpus.Generated.CF.T01\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\nstructure ArtRec where\n  id : Nat\nend RoFiscal.Corpus\n",
                     "RoFiscal/Articles/Art76.lean": "namespace RoFiscal.Articles.Art76\ndef evalSalary : Nat := 1\nend RoFiscal.Articles.Art76\n",
-                    "RoFiscal/Findings/L1Findings.lean": "namespace RoFiscal.Findings.L1Findings\ntheorem f1 : True := by\n  trivial\nend RoFiscal.Findings.L1Findings\n",
+                    "RoFiscal/Findings/StructuralFindings.lean": "namespace RoFiscal.Findings.StructuralFindings\ntheorem f1 : True := by\n  trivial\nend RoFiscal.Findings.StructuralFindings\n",
                 },
             )
             self.assertEqual(corpus.generated_cf_dir(wave5_gen), wave5_gen / "RoFiscal/Corpus/Generated/CF")
             gen_proof = corpus.proof_layer(wave5_gen)
             self.assertEqual(
                 gen_proof["modules"],
-                ["RoFiscal.Articles.Art76", "RoFiscal.Corpus.Model", "RoFiscal.Findings.L1Findings"],
+                ["RoFiscal.Articles.Art76", "RoFiscal.Corpus.Model", "RoFiscal.Findings.StructuralFindings"],
             )
             self.assertEqual(
                 corpus.module_source_path("RoFiscal.Generated.CF.T01", wave5_gen),
@@ -73,20 +73,20 @@ class Wave5CorpusTests(unittest.TestCase):
                 corpus.module_source_path("RoFiscal.L2.Art76", wave5_gen),
                 wave5_gen / "RoFiscal/Articles/Art76.lean",
             )
-            src = corpus.theorem_source("RoFiscal.Findings.L1Findings.f1", "RoFiscal.Findings.L1Findings", wave5_gen)
-            self.assertEqual(src["lean_file"], "lean-poc/RoFiscal/Findings/L1Findings.lean")
+            src = corpus.theorem_source("RoFiscal.Findings.L1Findings.f1", "RoFiscal.Findings.StructuralFindings", wave5_gen)
+            self.assertEqual(src["lean_file"], "lean/RoFiscal/Findings/StructuralFindings.lean")
             self.assertEqual(src["lean_line"], 2)
             self.assertIn("theorem f1", src["lean_src"])
 
             wave5_cf = _write_files(
-                base / "wave5_cf" / "lean-poc",
+                base / "wave5_cf" / "lean",
                 {
                     "RoFiscal/Corpus/CF/T01.lean": "def titleIdx : Nat := 1\n",
                     "RoFiscal/Corpus/CF.lean": "import RoFiscal.Corpus.CF.T01\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\nstructure ArtRec where\n  id : Nat\nend RoFiscal.Corpus\n",
                     "RoFiscal/Corpus/BatchAProvenance.lean": "namespace RoFiscal.Corpus.BatchAProvenance\ndef sha : Nat := 1\nend RoFiscal.Corpus.BatchAProvenance\n",
-                    "RoFiscal/Calculations/CompanyPayout.lean": "namespace RoFiscal.L2.CompanyPayout_Gold\ndef route : Nat := 1\nend RoFiscal.L2.CompanyPayout_Gold\n",
-                    "RoFiscal/Resolve/Census13.lean": "namespace RoFiscal.L1.Census13\ndef total : Nat := 1\nend RoFiscal.L1.Census13\n",
+                    "RoFiscal/Calculations/CompanyPayout.lean": "namespace RoFiscal.Calculations.CompanyPayout\ndef route : Nat := 1\nend RoFiscal.Calculations.CompanyPayout\n",
+                    "RoFiscal/Resolve/Census13.lean": "namespace RoFiscal.Resolve.Census13\ndef total : Nat := 1\nend RoFiscal.Resolve.Census13\n",
                 },
             )
             self.assertEqual(corpus.generated_cf_dir(wave5_cf), wave5_cf / "RoFiscal/Corpus/CF")
@@ -105,15 +105,15 @@ class Wave5CorpusTests(unittest.TestCase):
                 wave5_cf / "RoFiscal/Corpus/CF/T01.lean",
             )
             self.assertEqual(
-                corpus.module_source_path("RoFiscal.BatchA.Provenance", wave5_cf),
+                corpus.module_source_path("RoFiscal.Corpus.BatchAProvenance", wave5_cf),
                 wave5_cf / "RoFiscal/Corpus/BatchAProvenance.lean",
             )
             self.assertEqual(
-                corpus.module_source_path("RoFiscal.L2.CompanyPayout_Gold", wave5_cf),
+                corpus.module_source_path("RoFiscal.Calculations.CompanyPayout", wave5_cf),
                 wave5_cf / "RoFiscal/Calculations/CompanyPayout.lean",
             )
             self.assertEqual(
-                corpus.module_source_path("RoFiscal.L1.Census13", wave5_cf),
+                corpus.module_source_path("RoFiscal.Resolve.Census13", wave5_cf),
                 wave5_cf / "RoFiscal/Resolve/Census13.lean",
             )
 
@@ -122,7 +122,7 @@ class Wave5RuleCatalogTests(unittest.TestCase):
     def test_select_declarations_on_wave5_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             lean_root = _write_files(
-                Path(tmp) / "lean-poc",
+                Path(tmp) / "lean",
                 {
                     "RoFiscal/Core/Money.lean": "namespace RoFiscal.Core\ndef Bani := Int\nend RoFiscal.Core\n",
                     "RoFiscal/Corpus/Model.lean": "namespace RoFiscal.Corpus\ndef artCount : Nat := 1\nend RoFiscal.Corpus\n",
@@ -130,15 +130,15 @@ class Wave5RuleCatalogTests(unittest.TestCase):
                     "RoFiscal/Parameters/Payroll.lean": "namespace RoFiscal.Parameters.Payroll\ndef rate : Nat := 25\nend RoFiscal.Parameters.Payroll\n",
                     "RoFiscal/Resolve/Resolve.lean": "namespace RoFiscal.Resolve\ndef lookup : Nat := 1\nend RoFiscal.Resolve\n",
                     "RoFiscal/Articles/Art76.lean": "namespace RoFiscal.Articles.Art76\ndef evalArt76 : Nat := 1\nend RoFiscal.Articles.Art76\n",
-                    "RoFiscal/Articles/Art311_315s6_SpecialVat_Gold.lean": "namespace RoFiscal.Articles.Art311_315s6_SpecialVat_Gold\ndef evalSpecialVat : Nat := 1\nend RoFiscal.Articles.Art311_315s6_SpecialVat_Gold\n",
+                    "RoFiscal/Articles/Art311_315s6_SpecialVat.lean": "namespace RoFiscal.Articles.Art311_315s6_SpecialVat\ndef evalSpecialVat : Nat := 1\nend RoFiscal.Articles.Art311_315s6_SpecialVat\n",
                     "RoFiscal/Articles/Art76_SpecB_Opus.lean": "namespace RoFiscal.Articles.Art76_SpecB_Opus\ndef specHelper : Nat := 1\nend RoFiscal.Articles.Art76_SpecB_Opus\n",
-                    "RoFiscal/Procedure/CPFBridge.lean": "namespace RoFiscal.Procedure.CPFBridge\ndef evalCpf : Nat := 1\nend RoFiscal.Procedure.CPFBridge\n",
-                    "RoFiscal/OtherActs/VATDirectiveBridge.lean": "namespace RoFiscal.OtherActs.VATDirectiveBridge\ndef evalDir : Nat := 1\nend RoFiscal.OtherActs.VATDirectiveBridge\n",
+                    "RoFiscal/Procedure/CpfBridge.lean": "namespace RoFiscal.Procedure.CpfBridge\ndef evalCpf : Nat := 1\nend RoFiscal.Procedure.CpfBridge\n",
+                    "RoFiscal/OtherActs/VatDirectiveBridge.lean": "namespace RoFiscal.OtherActs.VatDirectiveBridge\ndef evalDir : Nat := 1\nend RoFiscal.OtherActs.VatDirectiveBridge\n",
                     "RoFiscal/Calculations/Payslip.lean": "namespace RoFiscal.Calculations.Payslip\ndef evalPayslip : Nat := 1\nend RoFiscal.Calculations.Payslip\n",
-                    "RoFiscal/Findings/NewFindings2026_Gold.lean": "namespace RoFiscal.Findings.NewFindings2026_Gold\ndef witness : Nat := 1\nend RoFiscal.Findings.NewFindings2026_Gold\n",
+                    "RoFiscal/Findings/NewFindings.lean": "namespace RoFiscal.Findings.NewFindings\ndef witness : Nat := 1\nend RoFiscal.Findings.NewFindings\n",
                     "RoFiscal/CrossCheck/D212_Equiv.lean": "namespace RoFiscal.CrossCheck.D212_Equiv\ndef check : Nat := 1\nend RoFiscal.CrossCheck.D212_Equiv\n",
-                    "RoFiscal/Examples/NormeBridge.lean": "namespace RoFiscal.Examples.NormeBridge\ndef normeHelper : Nat := 1\nend RoFiscal.Examples.NormeBridge\n",
-                    "RoFiscal/Examples/ANAF.lean": "namespace RoFiscal.Examples.ANAF\ndef evalD212Bonus : Nat := 1\nend RoFiscal.Examples.ANAF\n",
+                    "RoFiscal/Examples/MethodologicalNormsBridge.lean": "namespace RoFiscal.Examples.MethodologicalNormsBridge\ndef normeHelper : Nat := 1\nend RoFiscal.Examples.MethodologicalNormsBridge\n",
+                    "RoFiscal/Examples/Anaf.lean": "namespace RoFiscal.Examples.Anaf\ndef evalD212Bonus : Nat := 1\nend RoFiscal.Examples.Anaf\n",
                 },
             )
             selected = set(build_rule_catalog.select_declarations(corpus.proof_layer(lean_root)))
@@ -148,11 +148,11 @@ class Wave5RuleCatalogTests(unittest.TestCase):
                     "RoFiscal.Core.Bani",
                     "RoFiscal.Parameters.LocalTypes.LocalityRank",
                     "RoFiscal.Articles.Art76.evalArt76",
-                    "RoFiscal.Articles.Art311_315s6_SpecialVat_Gold.evalSpecialVat",
-                    "RoFiscal.Procedure.CPFBridge.evalCpf",
-                    "RoFiscal.OtherActs.VATDirectiveBridge.evalDir",
+                    "RoFiscal.Articles.Art311_315s6_SpecialVat.evalSpecialVat",
+                    "RoFiscal.Procedure.CpfBridge.evalCpf",
+                    "RoFiscal.OtherActs.VatDirectiveBridge.evalDir",
                     "RoFiscal.Calculations.Payslip.evalPayslip",
-                    "RoFiscal.Examples.ANAF.evalD212Bonus",
+                    "RoFiscal.Examples.Anaf.evalD212Bonus",
                 },
             )
 
@@ -190,7 +190,7 @@ class Wave5OwnersTests(unittest.TestCase):
             (Art(157), Art(220, 5)),
         )
         self.assertEqual(
-            build_owners.module_range("RoFiscal.Articles.Art311_315s6_SpecialVat_Gold"),
+            build_owners.module_range("RoFiscal.Articles.Art311_315s6_SpecialVat"),
             (Art(311), Art(315, 6)),
         )
         self.assertIsNone(build_owners.module_range("RoFiscal.Articles.TitleII_III"))
@@ -198,13 +198,13 @@ class Wave5OwnersTests(unittest.TestCase):
 
         expected_rounds = {
             "RoFiscal.Articles.Art76": "article",
-            "RoFiscal.Articles.Art311_315s6_SpecialVat_Gold": "article",
+            "RoFiscal.Articles.Art311_315s6_SpecialVat": "article",
             "RoFiscal.Articles.TitleII_III": "topic",
             "RoFiscal.Articles.LocalProperty": "topic",
-            "RoFiscal.Procedure.CPFBridge": "procedure",
-            "RoFiscal.Procedure.ProcSanctions_Gold": "procedure",
-            "RoFiscal.OtherActs.VATDirectiveBridge": "other_act",
-            "RoFiscal.OtherActs.Compliance2026_Gold": "other_act",
+            "RoFiscal.Procedure.CpfBridge": "procedure",
+            "RoFiscal.Procedure.ProcSanctions": "procedure",
+            "RoFiscal.OtherActs.VatDirectiveBridge": "other_act",
+            "RoFiscal.OtherActs.Compliance": "other_act",
             "RoFiscal.Calculations.Payslip": "calculation",
             "RoFiscal.Calculations.AnnualReturn": "calculation",
             "RoFiscal.CrossCheck.D212_CrossCheck": "spec",
@@ -213,8 +213,8 @@ class Wave5OwnersTests(unittest.TestCase):
             "RoFiscal.Parameters.Payroll": "parameter",
             "RoFiscal.Resolve.Resolve": "foundation",
             "RoFiscal.Corpus.Model": "foundation",
-            "RoFiscal.Findings.NewFindings2026_Gold": "foundation",
-            "RoFiscal.Examples.ANAF": "foundation",
+            "RoFiscal.Findings.NewFindings": "foundation",
+            "RoFiscal.Examples.Anaf": "foundation",
             "RoFiscal.L2.Art76_Gold": "article",
             "RoFiscal.L2.Payroll_Gold": "topic",
             "RoFiscal.L2.LocalProperty": "topic",
@@ -223,7 +223,7 @@ class Wave5OwnersTests(unittest.TestCase):
         for mod, expected in expected_rounds.items():
             self.assertEqual(build_owners.module_round(mod), expected, mod)
 
-        self.assertIn("RoFiscal.Procedure.CPF_Full_Gold", build_owners.OTHER_ACT_MODULES)
+        self.assertIn("RoFiscal.Procedure.Cpf_Full", build_owners.OTHER_ACT_MODULES)
         self.assertIn("RoFiscal.Procedure.CPF_Full", build_owners.OTHER_ACT_MODULES)
 
     def test_wave5_fallback_ownership_and_generated_source_exclusions(self) -> None:
@@ -239,26 +239,26 @@ class Wave5OwnersTests(unittest.TestCase):
                 (Declaration("RoFiscal.Calculations.Payslip.f", "RoFiscal.Calculations.Payslip", "calculation", "catalog", 1, (p,)), p),
             ],
             Art(268): [
-                (Declaration("RoFiscal.OtherActs.VATDirectiveBridge.g", "RoFiscal.OtherActs.VATDirectiveBridge", "other_act", "catalog", 1, (Placement(Art(268), "", "name"),)), Placement(Art(268), "", "name")),
+                (Declaration("RoFiscal.OtherActs.VATDirectiveBridge.g", "RoFiscal.OtherActs.VatDirectiveBridge", "other_act", "catalog", 1, (Placement(Art(268), "", "name"),)), Placement(Art(268), "", "name")),
             ],
             Art(499): [
                 (Declaration("RoFiscal.Procedure.ProcSanctions.h", "RoFiscal.Procedure.ProcSanctions", "procedure", "catalog", 1, (Placement(Art(499), "", "name"),)), Placement(Art(499), "", "name")),
             ],
             Art(283): [
-                (Declaration("RoFiscal.Examples.HG111Examples.a", "RoFiscal.Examples.HG111Examples", "foundation", "catalog", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
-                (Declaration("RoFiscal.Examples.HG111Examples.b", "RoFiscal.Examples.HG111Examples", "foundation", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
-                (Declaration("RoFiscal.Articles.VatResidual_Gold.c", "RoFiscal.Articles.VatResidual_Gold", "topic", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+                (Declaration("RoFiscal.Examples.HG111Examples.a", "RoFiscal.Examples.Hg111Examples", "foundation", "catalog", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+                (Declaration("RoFiscal.Examples.HG111Examples.b", "RoFiscal.Examples.Hg111Examples", "foundation", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
+                (Declaration("RoFiscal.Articles.VatResidual_Gold.c", "RoFiscal.Articles.VatResidual", "topic", "dependency", 1, (Placement(Art(283), "", "doc"),)), Placement(Art(283), "", "doc")),
             ],
         }
         owned = build_owners.owners(rows)
         self.assertEqual(owned[art76][0], "RoFiscal.Calculations.Payslip")
-        self.assertEqual(owned[Art(268)][0], "RoFiscal.OtherActs.VATDirectiveBridge")
+        self.assertEqual(owned[Art(268)][0], "RoFiscal.OtherActs.VatDirectiveBridge")
         self.assertEqual(owned[Art(499)][0], "RoFiscal.Procedure.ProcSanctions")
-        self.assertEqual(owned[Art(283)][0], "RoFiscal.Articles.VatResidual_Gold")
+        self.assertEqual(owned[Art(283)][0], "RoFiscal.Articles.VatResidual")
 
         with tempfile.TemporaryDirectory() as tmp:
             lean_root = _write_files(
-                Path(tmp) / "lean-poc",
+                Path(tmp) / "lean",
                 {
                     "RoFiscal/Corpus/Generated/CF/T01.lean": "def ignored1 : Nat := 1\n",
                     "RoFiscal/Corpus/CF/T02.lean": "def ignored2 : Nat := 2\n",

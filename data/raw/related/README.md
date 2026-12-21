@@ -42,7 +42,7 @@ Formele oficiale consolidate la [15 martie 2025](https://legislatie.just.ro/Publ
 ```sh
 python -m scripts.build_fc_archives
 python -m scripts.build_fc_archives --check
-(cd lean-poc && lake build RoFiscal.L1.Archives)
+(cd lean && lake build RoFiscal.L1.Archives)
 ```
 
 The consolidations of [1 January 2025](https://legislatie.just.ro/Public/DetaliiDocument/292576), 15 March 2025 and [31 December 2025](https://legislatie.just.ro/Public/DetaliiDocument/305349) give the text of articles 17, 18^1, 19, 20, 25, 31, 47, 48, 51, 52, 67, 83, 84, 84^1, 85, 97, 99, 100, 101, 107, 108, 109, 110, 111, 115, 116, 117, 123, 174, 183, 310, 316, 457, 458, 489, 491 and 500^2 during 2025. Article 68^3 entered the Code on 1 January 2026, so none of them holds it. [The source list](fiscal_code_consolidations.json) records each address, the SHA-256 of the uncompressed response and the time of the fetch. The capture of 15 March 2025 predates the list, so its fetch time is unknown. The texts are in `data/processed/fiscal_code_dated_articles.json`.

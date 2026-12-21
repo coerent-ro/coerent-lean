@@ -15,7 +15,7 @@ MANIFEST_JSONL = ROOT / "provenance/manifest.jsonl"
 
 
 def resolve_output_path(lean_root: Path | None = None) -> Path:
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Corpus/CF.lean").is_file() or (ro / "Corpus/CF").is_dir():
         return ro / "Corpus/CF.lean"
     if (ro / "Generated/CF.lean").is_file() or (ro / "Generated/CF").is_dir():
@@ -293,7 +293,7 @@ def render_lean(
         "  { id := 2",
         "    authorityArt := 0, authorityRef := 1000505340",
         "    scopeSrcArt := mkDesig 40 2, fromTargetArt := mkDesig 18 3",
-        "    app := .modifiedFYStartedIn 2024",
+        "    app := .modifiedFiscalYearStartedIn 2024",
         "    knownFrom := ymd 2025 1 31",
         "    requiresPriorScope := true",
         "    action := .preserveHistorical (ymd 2024 12 31) }",

@@ -20,7 +20,7 @@ OUT = ROOT / "data/processed/fiscal_code_archives.json"
 
 
 def resolve_lean_output(lean_root: Path | None = None) -> Path:
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Corpus/CF/Archives.lean").is_file() or (ro / "Corpus/CF").is_dir():
         return ro / "Corpus/CF/Archives.lean"
     if (ro / "Generated/CF/Archives.lean").is_file() or (ro / "Generated/CF").is_dir():

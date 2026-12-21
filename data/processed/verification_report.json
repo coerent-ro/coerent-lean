@@ -48,31 +48,31 @@
       "Classical.choice",
       "Quot.sound"
     ],
-    "RoFiscal.L1.Findings.art68_5_n_repealed_ancestor": [
+    "RoFiscal.Findings.StructuralFindings.art68_5_n_repealed_ancestor": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.art40_2_redirects_both": [
+    "RoFiscal.Findings.StructuralFindings.art40_2_redirects_both": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.art40_2_unmapped_para_not_redirected": [
+    "RoFiscal.Findings.StructuralFindings.art40_2_unmapped_para_not_redirected": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.og3_saved_modified_fy_and_regressions": [
+    "RoFiscal.Findings.StructuralFindings.og3_saved_modified_fiscal_year_and_checks": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.para_repeal_date_and_enactment_bound": [
+    "RoFiscal.Findings.StructuralFindings.para_repeal_date_and_enactment_bound": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.art40_2_9_anchored_ok_and_control": [
+    "RoFiscal.Findings.StructuralFindings.art40_2_9_anchored_ok_and_control": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.art133_28_cohort": [
+    "RoFiscal.Findings.StructuralFindings.art133_28_cohort": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.breaks_on_2027_01_01_calendar_and_modFY": [
+    "RoFiscal.Findings.StructuralFindings.breaks_on_2027_01_01_calendar_and_modFiscalYear": [
       "propext"
     ],
-    "RoFiscal.L1.Findings.findings_in_scope_2026_12_10": [
+    "RoFiscal.Findings.StructuralFindings.findings_in_scope_2026_12_10": [
       "propext"
     ],
     "RoFiscal.L2.CAS.minBase_spec": [
@@ -171,10 +171,10 @@
     "RoFiscal.Core.ymd_y2k_mar1": [],
     "RoFiscal.Core.ymd_deadline_30": [],
     "RoFiscal.Core.disqualifier_short_circuits": [],
-    "RoFiscal.L1.Findings.corpus_tree_wellFormed": [],
-    "RoFiscal.L1.Findings.corpus_article_count": [],
-    "RoFiscal.L1.Findings.art46_2_para2_owner": [],
-    "RoFiscal.L1.Findings.portal_duplicate_observations": [],
+    "RoFiscal.Findings.StructuralFindings.corpus_tree_wellFormed": [],
+    "RoFiscal.Findings.StructuralFindings.corpus_article_count": [],
+    "RoFiscal.Findings.StructuralFindings.art46_2_para2_owner": [],
+    "RoFiscal.Findings.StructuralFindings.portal_duplicate_observations": [],
     "RoFiscal.L2.Dividend.dividend_net_not_gross": [],
     "RoFiscal.L2.Micro.micro_boundary_witnesses": [],
     "RoFiscal.L2.Micro.linked_pfa_arithmetic_witness": [],
@@ -184,7 +184,7 @@
   "mutants": [
     {
       "mutant": "M1_redirect_9_to_9",
-      "target_module": "RoFiscal.L1.Findings",
+      "target_module": "RoFiscal.Findings.StructuralFindings",
       "killed": true,
       "exit_code": 1,
       "first_error": "error: RoFiscal/L1/Findings.lean:77:2: Tactic `decide` proved that the proposition"

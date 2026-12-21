@@ -17,12 +17,12 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: actions/cache@v4
         with:
-          path: lean-poc/.lake
-          key: lake-${{ runner.os }}-${{ hashFiles('lean-poc/lean-toolchain', 'lean-poc/lake-manifest.json') }}-${{ github.sha }}
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
-            lake-${{ runner.os }}-${{ hashFiles('lean-poc/lean-toolchain', 'lean-poc/lake-manifest.json') }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}-
       - name: Build the Lean rules
-        working-directory: lean-poc
+        working-directory: lean
         run: lake build RoFiscal
       - uses: actions/setup-python@v5
         with:
@@ -39,5 +39,5 @@ jobs:
         run: python -m scripts.build_owners --check
       - name: Check tooling, generators, import lint, and model inputs
         run: python -m unittest scripts.test_import_lint scripts.test_wave5_tooling scripts.test_wave5_generators scripts.test_model_inputs
-      - name: Report names that break NAMING.md
-        run: python -m scripts.naming_lint
+      - name: Enforce NAMING.md rules
+        run: python -m scripts.naming_lint --strict

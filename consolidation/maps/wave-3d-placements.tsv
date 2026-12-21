@@ -1,0 +1,265 @@
+# Reviewed placements for Wave 3.3d (functions)
+law/app/backend/rules/cards.json	444	3	art268IcaThresholdEurCents	art268IcaThresholdEurCents: art268IcaThresholdEurCents names RoFiscal.Articles.TitleVII.art268IcaThresholdEurCents and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	631	3	art77FormulaBps	art77FormulaBps: art77FormulaBps names RoFiscal.Calculations.Payslip.art77FormulaBps and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	784	3	assignedReceivableDeductibleLoss	assignedReceivableDeductibleLoss: assignedReceivableDeductibleLoss names RoFiscal.Articles.ProfitDeep.assignedReceivableDeductibleLoss and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	1244	16	remainingAdjustmentYears	remainingAdjustmentYears: remainingAdjustmentYears names RoFiscal.Articles.VatSpecial.remainingAdjustmentYears and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	1926	3	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	3751	16	ngoDuesDeductible	ngoDuesDeductible: ngoDuesDeductible names RoFiscal.Articles.ProfitDeep.ngoDuesDeductible and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	8717	16	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+law/app/backend/rules/cards.json	10439	3	exceedingBorrowingCosts	exceedingBorrowingCosts: exceedingBorrowingCosts names RoFiscal.Articles.ProfitDeep.exceedingBorrowingCosts and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	10488	16	protocolExcessBase270	protocolExcessBase270: protocolExcessBase270 names RoFiscal.Articles.VatResidual.protocolExcessBase270 and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	11877	3	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+law/app/backend/rules/cards.json	12305	3	mustFileD212	mustFileD212: mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	12339	3	ngoDuesDeductible	ngoDuesDeductible: ngoDuesDeductible names RoFiscal.Articles.ProfitDeep.ngoDuesDeductible and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	12934	3	protocolExcessBase270	protocolExcessBase270: protocolExcessBase270 names RoFiscal.Articles.VatResidual.protocolExcessBase270 and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	12949	16	sponsorshipExcessBase270	sponsorshipExcessBase270: sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	13206	3	remainingAdjustmentYears	remainingAdjustmentYears: remainingAdjustmentYears names RoFiscal.Articles.VatSpecial.remainingAdjustmentYears and 1 declarations that keep it	rename
+law/app/backend/rules/cards.json	13702	3	sponsorshipExcessBase270	sponsorshipExcessBase270: sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+law/lean/RoFiscal/Articles/Art151.lean	302	24	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+law/lean/RoFiscal/Articles/Art151.lean	1564	92	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+law/lean/RoFiscal/Articles/Art151.lean	1918	15	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+law/lean/RoFiscal/Articles/Art151.lean	2154	54	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+law/lean/RoFiscal/Articles/Art269_270s1.lean	1277	60	sponsorshipExcessBase270	sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+law/lean/RoFiscal/Articles/PitSscResidual.lean	3505	81	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	rename
+law/lean/RoFiscal/CrossCheck/D212_Equiv.lean	786	51	statutoryMinWageBani	statutoryMinWageBani names RoFiscal.CrossCheck.D212_SpecA.statutoryMinWageBani and 2 declarations that keep it	rename
+law/scripts/verify_tier1_cross_lane.py	1402	9	jan1MinWageBani	jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	keep
+law/scripts/verify_tier1_cross_lane.py	1409	9	jan1MinWageBani	jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	keep
+app/backend/provers_tier3.py	1796	9	jan1MinWageBani	jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	keep
+app/backend/rules/prover.py	2031	10	fyEndDay	fyEndDay names RoFiscal.Articles.Art496_503.fyEndDay and 3 declarations that keep it	keep
+app/tests/chat_live_cases.json	822	17	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+app/tests/rule_cases.json	105	3	art268IcaThresholdEurCents	art268IcaThresholdEurCents: art268IcaThresholdEurCents names RoFiscal.Articles.TitleVII.art268IcaThresholdEurCents and 1 declarations that keep it	rename
+app/tests/rule_cases.json	134	3	art77FormulaBps	art77FormulaBps: art77FormulaBps names RoFiscal.Calculations.Payslip.art77FormulaBps and 1 declarations that keep it	rename
+app/tests/rule_cases.json	179	3	assignedReceivableDeductibleLoss	assignedReceivableDeductibleLoss: assignedReceivableDeductibleLoss names RoFiscal.Articles.ProfitDeep.assignedReceivableDeductibleLoss and 1 declarations that keep it	rename
+app/tests/rule_cases.json	562	3	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+app/tests/rule_cases.json	4744	3	exceedingBorrowingCosts	exceedingBorrowingCosts: exceedingBorrowingCosts names RoFiscal.Articles.ProfitDeep.exceedingBorrowingCosts and 1 declarations that keep it	rename
+app/tests/rule_cases.json	5196	3	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+app/tests/rule_cases.json	5307	3	mustFileD212	mustFileD212: mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	rename
+app/tests/rule_cases.json	5318	3	ngoDuesDeductible	ngoDuesDeductible: ngoDuesDeductible names RoFiscal.Articles.ProfitDeep.ngoDuesDeductible and 1 declarations that keep it	rename
+app/tests/rule_cases.json	5470	3	protocolExcessBase270	protocolExcessBase270: protocolExcessBase270 names RoFiscal.Articles.VatResidual.protocolExcessBase270 and 1 declarations that keep it	rename
+app/tests/rule_cases.json	5568	3	remainingAdjustmentYears	remainingAdjustmentYears: remainingAdjustmentYears names RoFiscal.Articles.VatSpecial.remainingAdjustmentYears and 1 declarations that keep it	rename
+app/tests/rule_cases.json	5682	3	sponsorshipExcessBase270	sponsorshipExcessBase270: sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+app/tests/test_art151.py	700	40	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1668	27	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1677	27	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1690	31	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1765	32	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1774	32	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1783	30	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1788	32	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1814	33	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1883	32	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1917	32	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	1923	31	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	2167	34	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	2330	53	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	2347	30	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art151.py	2534	31	mustFileD212	mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	keep
+app/tests/test_art219_220s8.py	97	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	98	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	99	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	104	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	105	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	106	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	114	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	115	9	evalArt219_220CrossBorderForeignIncomeDuties_f_roLegislationEstablishedByAuthority	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	116	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	117	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	125	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	126	9	evalArt219_220CrossBorderForeignIncomeDuties_f_roLegislationEstablishedByAuthority	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	127	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	128	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	145	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	146	9	evalArt219_220CrossBorderForeignIncomeDuties_f_roLegislationEstablishedByAuthority	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	147	9	evalArt219_220CrossBorderForeignIncomeDuties_f_agreementWithForeignEmployer	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	148	9	evalArt219_220CrossBorderForeignIncomeDuties_f_employerFilingCadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	149	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	150	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	160	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	161	9	evalArt219_220CrossBorderForeignIncomeDuties_f_roLegislationEstablishedByAuthority	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	162	9	evalArt219_220CrossBorderForeignIncomeDuties_f_agreementWithForeignEmployer	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	163	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	164	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	173	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	174	9	evalArt219_220CrossBorderForeignIncomeDuties_f_roLegislationEstablishedByAuthority	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	175	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	176	9	evalArt219_220CrossBorderForeignIncomeDuties_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	212	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	213	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	214	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	215	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	216	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	217	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	218	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	219	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	220	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	221	9	evalArt220_6CamDutyBaseAndDistribution_f_camCollectedOn	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	238	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	239	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	240	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	241	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	242	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	243	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	244	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	245	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	246	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	254	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	255	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	256	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	257	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	258	9	evalArt220_6CamDutyBaseAndDistribution_f_employerElectsThirdPartyCam	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	259	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	260	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	261	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	262	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	263	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	271	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	272	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	273	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	274	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	275	9	evalArt220_6CamDutyBaseAndDistribution_f_agreementWithForeignEmployer	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	276	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	277	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	278	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	279	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	280	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	287	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	288	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	289	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	290	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	291	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	292	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	293	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	294	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	295	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	296	9	evalArt220_6CamDutyBaseAndDistribution_f_customAnnualBudgetSharesPct_wageGuaranteeFundPct_pct	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	297	9	evalArt220_6CamDutyBaseAndDistribution_f_customAnnualBudgetSharesPct_unemploymentBudgetPct_pct	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	298	9	evalArt220_6CamDutyBaseAndDistribution_f_customAnnualBudgetSharesPct_workAccidentsSystemPct_pct	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	299	9	evalArt220_6CamDutyBaseAndDistribution_f_customAnnualBudgetSharesPct_fnuassMedicalLeavePct_pct	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	300	9	evalArt220_6CamDutyBaseAndDistribution_f_customAnnualBudgetSharesPct_stateBudgetDistinctPct_pct	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	307	9	evalArt220_6CamDutyBaseAndDistribution_f_arrangement	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	308	9	evalArt220_6CamDutyBaseAndDistribution_f_thirdPartyItem	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	309	9	evalArt220_6CamDutyBaseAndDistribution_f_employerResidency	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	310	9	evalArt220_6CamDutyBaseAndDistribution_f_cadence	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	311	9	evalArt220_6CamDutyBaseAndDistribution_f_employerElectsThirdPartyCam	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	312	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	313	9	evalArt220_6CamDutyBaseAndDistribution_f_incomeMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	314	9	evalArt220_6CamDutyBaseAndDistribution_f_grossSalaryBaseBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	315	9	evalArt220_6CamDutyBaseAndDistribution_f_art142ExcludedAmountsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	316	9	evalArt220_6CamDutyBaseAndDistribution_f_art220_5FundedBenefitsBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	367	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	368	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	369	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_qualifyingLegalBasisConfirmed	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	370	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_tranches	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	380	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	381	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	382	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_qualifyingLegalBasisConfirmed	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	383	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_tranches	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	408	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	409	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	410	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_qualifyingLegalBasisConfirmed	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	411	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_tranches	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	418	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	419	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_paymentMonth	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	420	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_qualifyingLegalBasisConfirmed	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	421	9	evalArt220_6_7RetroactiveCamAndRectifyingD112_f_tranches	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	440	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	441	9	evalArt220_8TransitionalRegimeAndDeadlines_f_eventDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	442	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	449	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	450	9	evalArt220_8TransitionalRegimeAndDeadlines_f_eventDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	451	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	457	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	458	9	evalArt220_8TransitionalRegimeAndDeadlines_f_eventDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	459	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	466	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	467	9	evalArt220_8TransitionalRegimeAndDeadlines_f_eventDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	468	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	469	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isPensioner	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	470	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isPensionIncome	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	478	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	479	9	evalArt220_8TransitionalRegimeAndDeadlines_f_eventDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	480	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	481	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isPensioner	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	482	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isPensionIncome	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	508	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	509	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	510	9	evalArt220_8TransitionalRegimeAndDeadlines_f_netDeterminationMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	511	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isOwnerOfPersonalHomeRooms	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	512	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isTouristAccommodationStructure	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	518	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	519	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	520	9	evalArt220_8TransitionalRegimeAndDeadlines_f_netDeterminationMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	521	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isOwnerOfPersonalHomeRooms	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	522	9	evalArt220_8TransitionalRegimeAndDeadlines_f_isTouristAccommodationStructure	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	529	9	evalArt220_8TransitionalRegimeAndDeadlines_f_scenario	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art219_220s8.py	530	9	evalArt220_8TransitionalRegimeAndDeadlines_f_incomeYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	593	9	evalArt26ProvisionReversalAndReorg_f_reducedOrCancelledAmountLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	594	9	evalArt26ProvisionReversalAndReorg_f_previouslyDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	595	9	evalArt26ProvisionReversalAndReorg_f_reason	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	596	9	evalArt26ProvisionReversalAndReorg_f_transfereeAssumesUnderArt26	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	597	9	evalArt26ProvisionReversalAndReorg_f_assumedDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	607	9	evalArt26ProvisionReversalAndReorg_f_reducedOrCancelledAmountLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	608	9	evalArt26ProvisionReversalAndReorg_f_previouslyDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	609	9	evalArt26ProvisionReversalAndReorg_f_reason	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	610	9	evalArt26ProvisionReversalAndReorg_f_transfereeAssumesUnderArt26	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	611	9	evalArt26ProvisionReversalAndReorg_f_assumedDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	617	9	evalArt26ProvisionReversalAndReorg_f_reducedOrCancelledAmountLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	618	9	evalArt26ProvisionReversalAndReorg_f_previouslyDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	619	9	evalArt26ProvisionReversalAndReorg_f_reason	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	620	9	evalArt26ProvisionReversalAndReorg_f_transfereeAssumesUnderArt26	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	621	9	evalArt26ProvisionReversalAndReorg_f_assumedDeductedPortionLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art315s1.py	559	9	farmerIcaTaxable_optedGeneral	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art315s1.py	560	9	farmerIcaTaxable_priorYearIcaBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art315s1.py	561	9	farmerIcaTaxable_currentYearIcaBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	54	9	evalArt45_1_InstalmentExpense_electionDate	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	55	9	evalArt45_1_InstalmentExpense_contractTotal_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	56	9	evalArt45_1_InstalmentExpense_instalment_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	57	9	evalArt45_1_InstalmentExpense_totalExpense_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1263	9	advanceIcasActivityState_prior	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1264	9	advanceIcasActivityState_conductedNonExemptQualifyingInQuarter	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1265	9	advanceIcasActivityState_ceasedDuringQuarter	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	170	9	evalArt496_497ConstructionScopeAndAssetEligibility_holdingBasis_investmentInContractuallyUsedConstructionArt498_1_3_resultingConstructionInStateOrUatDomainCoveredByRight	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	175	9	evalArt496_497ConstructionScopeAndAssetEligibility_holdingBasis_investmentInContractuallyUsedConstructionArt498_1_3_resultingConstructionInStateOrUatDomainCoveredByRight	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	195	28	evalArt496_497ConstructionScopeAndAssetEligibility_taxpayerKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	201	9	evalArt496_497ConstructionScopeAndAssetEligibility_taxpayerKind	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	202	9	evalArt496_497ConstructionScopeAndAssetEligibility_holdingBasis	a keyword argument, which the program can turn into a field key	rename
+golden/baseline.jsonl.gz	1946	33	rule:art268IcaThresholdEurCents	art268IcaThresholdEurCents: art268IcaThresholdEurCents names RoFiscal.Articles.TitleVII.art268IcaThresholdEurCents and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	1946	277	art268IcaThresholdEurCents	art268IcaThresholdEurCents: art268IcaThresholdEurCents names RoFiscal.Articles.TitleVII.art268IcaThresholdEurCents and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	1963	33	rule:art77FormulaBps	art77FormulaBps: art77FormulaBps names RoFiscal.Calculations.Payslip.art77FormulaBps and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	1963	311	art77FormulaBps	art77FormulaBps: art77FormulaBps names RoFiscal.Calculations.Payslip.art77FormulaBps and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	1982	33	rule:assignedReceivableDeductibleLoss	assignedReceivableDeductibleLoss: assignedReceivableDeductibleLoss names RoFiscal.Articles.ProfitDeep.assignedReceivableDeductibleLoss and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	1982	474	assignedReceivableDeductibleLoss	assignedReceivableDeductibleLoss: assignedReceivableDeductibleLoss names RoFiscal.Articles.ProfitDeep.assignedReceivableDeductibleLoss and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2122	33	rule:depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2122	409	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2123	33	rule:depreciationStartYearMonth@2024	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2123	414	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2124	33	rule:depreciationStartYearMonth@2025	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2124	414	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2125	33	rule:depreciationStartYearMonth@2027	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	2125	413	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4696	33	rule:exceedingBorrowingCosts	exceedingBorrowingCosts: exceedingBorrowingCosts names RoFiscal.Articles.ProfitDeep.exceedingBorrowingCosts and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4696	365	exceedingBorrowingCosts	exceedingBorrowingCosts: exceedingBorrowingCosts names RoFiscal.Articles.ProfitDeep.exceedingBorrowingCosts and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4839	33	rule:jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4839	284	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4840	33	rule:jan1MinWageBani@2024	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4840	345	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4841	33	rule:jan1MinWageBani@2025	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4841	289	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4842	33	rule:jan1MinWageBani@2027	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4842	288	jan1MinWageBani	jan1MinWageBani: jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/baseline.jsonl.gz	4903	33	rule:mustFileD212	mustFileD212: mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4903	502	mustFileD212	mustFileD212: mustFileD212 names RoFiscal.Articles.PitSscResidual.mustFileD212 and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4908	33	rule:ngoDuesDeductible	ngoDuesDeductible: ngoDuesDeductible names RoFiscal.Articles.ProfitDeep.ngoDuesDeductible and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4908	321	ngoDuesDeductible	ngoDuesDeductible: ngoDuesDeductible names RoFiscal.Articles.ProfitDeep.ngoDuesDeductible and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4975	33	rule:protocolExcessBase270	protocolExcessBase270: protocolExcessBase270 names RoFiscal.Articles.VatResidual.protocolExcessBase270 and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	4975	302	protocolExcessBase270	protocolExcessBase270: protocolExcessBase270 names RoFiscal.Articles.VatResidual.protocolExcessBase270 and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	5012	33	rule:remainingAdjustmentYears	remainingAdjustmentYears: remainingAdjustmentYears names RoFiscal.Articles.VatSpecial.remainingAdjustmentYears and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	5012	385	remainingAdjustmentYears	remainingAdjustmentYears: remainingAdjustmentYears names RoFiscal.Articles.VatSpecial.remainingAdjustmentYears and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	5078	33	rule:sponsorshipExcessBase270	sponsorshipExcessBase270: sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+golden/baseline.jsonl.gz	5078	269	sponsorshipExcessBase270	sponsorshipExcessBase270: sponsorshipExcessBase270 names RoFiscal.Articles.VatResidual.sponsorshipExcessBase270 and 1 declarations that keep it	rename
+golden/intended.tsv	18	6	jan1MinWageBani	jan1MinWageBani names RoFiscal.Articles.Art135_150_Cas.jan1MinWageBani and 11 declarations that keep it	rename
+golden/routing-baseline.json	1504	13	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/routing-baseline.json	1508	13	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/routing-baseline.json	1512	13	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/routing-baseline.json	8857	17	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename
+golden/routing-baseline.json	8861	17	depreciationStartYearMonth	depreciationStartYearMonth: depreciationStartYearMonth names RoFiscal.Articles.ProfitDeep.depreciationStartYearMonth and 1 declarations that keep it	rename

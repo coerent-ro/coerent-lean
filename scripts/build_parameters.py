@@ -2,7 +2,7 @@
 # ABOUTME: With --check it writes nothing and fails when a generated file differs from the data.
 """Run from the repository root.
 
-    python -m scripts.build_parameters           # write lean-poc/RoFiscal/Parameters and reports/parameters.md
+    python -m scripts.build_parameters           # write lean/RoFiscal/Parameters and reports/parameters.md
     python -m scripts.build_parameters --check   # fail on drift
 
 Each file in data/parameters holds one family:
@@ -49,7 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/parameters"
 LAW = ROOT / "data/processed"
-LEAN = ROOT / "lean-poc/RoFiscal"
+LEAN = ROOT / "lean/RoFiscal"
 SHEET = ROOT / "reports/parameters.md"
 
 LEAN_TYPE = {"lei": "Nat", "lei3": "Nat", "eur": "Nat", "percent": "Rate", "count": "Nat", "rate4": "Nat", "date": "Day"}

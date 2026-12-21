@@ -1,5 +1,5 @@
 .venv/
-lean-poc/.lake/
+lean/.lake/
 data/raw/romania-law-sparse/
 **/__pycache__/
 *.pyc

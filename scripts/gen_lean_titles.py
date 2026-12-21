@@ -25,7 +25,7 @@ TRIAGED_REFS_JSON = ROOT / "data/processed/l1_triaged_refs.json"
 
 def resolve_cf_layout(lean_root: Path | None = None) -> tuple[Path, str]:
     """Return (out_dir, module_prefix) for the active legacy or Wave 5 CF layout."""
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Corpus/CF").is_dir() or (ro / "Corpus/CF.lean").is_file():
         return ro / "Corpus/CF", "RoFiscal.Corpus.CF"
     if (ro / "Generated/CF").is_dir() or (ro / "Generated/CF.lean").is_file():
@@ -772,7 +772,7 @@ def emit_all_module(
         "  { id := 2",
         "    authorityArt := 0, authorityRef := 1000505340",
         "    scopeSrcArt := mkDesig 40 2, fromTargetArt := mkDesig 18 3",
-        "    app := .modifiedFYStartedIn 2024",
+        "    app := .modifiedFiscalYearStartedIn 2024",
         "    knownFrom := ymd 2025 1 31",
         "    requiresPriorScope := true",
         "    action := .preserveHistorical (ymd 2024 12 31) },",

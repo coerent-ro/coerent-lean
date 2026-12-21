@@ -1,0 +1,9 @@
+kind	old	new
+parameter	RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit.mode	foreignPensionMode
+parameter	RoFiscal.Articles.PitSscResidual.isD212FilingRequired._exemptions	exemptions
+parameter	RoFiscal.Articles.TitleVI.evalAnnualD207Disclosure._payerBearsTax	payerBearsTax
+parameter	RoFiscal.Articles.TitleVIII.isPermittedSuspensiveMovement._orig	orig
+parameter	RoFiscal.Examples.Anaf.evalIncomeNormD212Verdict.rule	taxYear
+parameter	RoFiscal.Procedure.Cpf_Full.evalAllocatePaymentArt165Verdict.mode	paymentAccountMode
+parameter	RoFiscal.Procedure.ProcSanctions.evalAmefReceiptDutiesArt1.mode	amefPaymentMode
+parameter	RoFiscal.Procedure.ProcSanctions.evalCentralAccessories.mode	settlementMode

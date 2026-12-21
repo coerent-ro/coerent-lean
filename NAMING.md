@@ -31,7 +31,7 @@ A name says what the thing is in the law. It does not say how it was built, who 
 | No year in a name, unless it is part of an act number. Dated values come from the parameter tables. | `minimumWageBani`, not `mw2025GrossLei` |
 | No model, review or process word, and no `Gold` as a quality marker. | not `reg_audit_astra_lane_e_blocker1_…` |
 | A theorem is `<subject>_<property>`. | `payslip_net_le_gross` |
-| Identifiers are English. A Romanian legal term has one English identifier, used the same way in every name. | |
+| Identifiers are English. A Romanian legal term has one English identifier, used the same way in every name. `data/glossary.tsv` gives that form for each term, with the provision it comes from. The lint check `glossary-term` lists every name that uses a rejected form. | `minimumWageJan1Bani`, not `mwJan1Bani` |
 
 ### Public identifiers
 
@@ -74,7 +74,7 @@ Un nume spune ce reprezintă elementul în lege. Nu spune cum a fost construit, 
 | Fără an în nume, cu excepția anului din numărul unui act. Valorile datate vin din tabelele de parametri. | `minimumWageBani`, nu `mw2025GrossLei` |
 | Fără nume de model, de revizie sau de proces și fără `Gold` ca marcaj de calitate. | nu `reg_audit_astra_lane_e_blocker1_…` |
 | O teoremă se numește `<subiect>_<proprietate>`. | `payslip_net_le_gross` |
-| Identificatorii sunt în engleză. Un termen juridic românesc are un singur identificator englezesc, folosit la fel în fiecare nume. | |
+| Identificatorii sunt în engleză. Un termen juridic românesc are un singur identificator englezesc, folosit la fel în fiecare nume. `data/glossary.tsv` dă această formă pentru fiecare termen, cu prevederea din care provine. Verificarea `glossary-term` a scriptului listează fiecare nume care folosește o formă respinsă. | `minimumWageJan1Bani`, nu `mwJan1Bani` |
 
 ### Identificatori publici
 

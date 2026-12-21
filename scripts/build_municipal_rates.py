@@ -12,7 +12,7 @@ from app.backend.municipal import CITIES, YEAR  # noqa: E402
 
 
 def resolve_output_path(lean_root: Path | None = None) -> Path:
-    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    ro = (lean_root if lean_root is not None else ROOT / "lean") / "RoFiscal"
     if (ro / "Parameters/MunicipalRates.lean").is_file():
         return ro / "Parameters/MunicipalRates.lean"
     if (ro / "L2/MunicipalRates.lean").is_file():
@@ -38,8 +38,8 @@ def generate() -> str:
         "",
         "import RoFiscal.Parameters.LocalTypes",
         "",
-        "namespace RoFiscal.L2.LocalProperty",
-        "open RoFiscal.L2.TitleIX_X_Gold",
+        "namespace RoFiscal.Articles.LocalProperty",
+        "open RoFiscal.Articles.TitleIX_X",
         "",
         "inductive HomeRule where",
         "  | standard | permit | domicile | ordinal",
@@ -55,7 +55,7 @@ def generate() -> str:
         "  landD : Rat",
         "",
         "/-- Current and prior residential ratios, then final lei/ha in zones A through D. -/",
-        "def schedule2026 : Nat → Option Schedule",
+        "def municipalSchedule : Nat → Option Schedule",
     ]
     for city, row in CITIES.items():
         current = Fraction(row["home_pct"]) / 100
@@ -68,7 +68,7 @@ def generate() -> str:
             f"⟨some ({rational(current)}), some ({rational(prior)})⟩, "
             f".{row['home_rule']}, {land}⟩ -- {city}, {row['decision']}"
         )
-    return "\n".join([*lines, "  | _ => none", "", "end RoFiscal.L2.LocalProperty", ""])
+    return "\n".join([*lines, "  | _ => none", "", "end RoFiscal.Articles.LocalProperty", ""])
 
 
 def main(argv: list[str] | None = None) -> None:

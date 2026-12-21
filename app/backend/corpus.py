@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).absolute().parent.parent.parent
-LEAN = ROOT / "lean-poc"
+LEAN = ROOT / "lean"
 FC_OFFICIAL_PATH = ROOT / "data/processed/fiscal_code_official.json"
 # The day the last amendment applied to dated lookups took effect; amendment_act names it from the version data.
 FC_LOOKUP_KNOWLEDGE_CUT = date(2026, 12, 11)
@@ -125,14 +125,14 @@ GENERATED_CF_PREFIXES = (
     "RoFiscal.Generated.CF",
 )
 MODULE_RENAMES = {
-    "RoFiscal.BatchA.Provenance": "RoFiscal.Corpus.BatchAProvenance",
-    "RoFiscal.BatchB.Provenance": "RoFiscal.Corpus.BatchBProvenance",
-    "RoFiscal.BatchC.Provenance": "RoFiscal.Corpus.BatchCProvenance",
-    "RoFiscal.BatchD.Provenance": "RoFiscal.Corpus.BatchDProvenance",
-    "RoFiscal.L1.Findings": "RoFiscal.Findings.L1Findings",
-    "RoFiscal.L2.CompanyPayout_Gold": "RoFiscal.Calculations.CompanyPayout",
-    "RoFiscal.L2.D212_Gold": "RoFiscal.Calculations.AnnualReturn",
-    "RoFiscal.L2.Payroll_Gold": "RoFiscal.Calculations.Payslip",
+    "RoFiscal.Corpus.BatchAProvenance": "RoFiscal.Corpus.BatchAProvenance",
+    "RoFiscal.Corpus.BatchBProvenance": "RoFiscal.Corpus.BatchBProvenance",
+    "RoFiscal.Corpus.BatchCProvenance": "RoFiscal.Corpus.BatchCProvenance",
+    "RoFiscal.Corpus.BatchDProvenance": "RoFiscal.Corpus.BatchDProvenance",
+    "RoFiscal.Findings.StructuralFindings": "RoFiscal.Findings.StructuralFindings",
+    "RoFiscal.Calculations.CompanyPayout": "RoFiscal.Calculations.CompanyPayout",
+    "RoFiscal.Calculations.AnnualReturn": "RoFiscal.Calculations.AnnualReturn",
+    "RoFiscal.Calculations.Payslip": "RoFiscal.Calculations.Payslip",
 }
 MODULE_ALIASES = {
     **MODULE_RENAMES,
@@ -378,7 +378,10 @@ def proof_layer(lean_root: Path | None = None) -> dict:
             if not cands:
                 continue
             if len(cands) > 1:
-                cands = [c for c in cands if decls[c]["name"].startswith(ns)] or [c for c in cands if decls[c]["module"] == d["module"]]
+                ns_prefix = ns + "."
+                cands = [c for c in cands if decls[c]["name"].startswith(ns_prefix)] or [
+                    c for c in cands if decls[c]["module"] == d["module"]
+                ]
             if len(cands) == 1 and cands[0] != i:
                 edges.add((i, cands[0]))
 
@@ -421,7 +424,12 @@ def coverage(proof: dict) -> list[dict]:
     listed = [e for a in areas for e in a["engines"]]
     if sorted(listed) != sorted(ENGINE_INPUT_MODELS):
         raise ValueError(f"coverage.json engines {sorted(listed)} differ from the API's {sorted(ENGINE_INPUT_MODELS)}")
-    owners = {m: [a["id"] for a in areas if m.startswith(tuple(a["modules"]))] for m in proof["modules"]}
+    def _matches(module: str, spec: str) -> bool:
+        if spec.endswith((".", "_")):
+            return module.startswith(spec)
+        return module == spec or module.startswith(spec + ".")
+
+    owners = {m: [a["id"] for a in areas if any(_matches(m, s) for s in a["modules"])] for m in proof["modules"]}
     wrong = {m: ids for m, ids in owners.items() if len(ids) != 1}
     if wrong:
         raise ValueError(f"coverage.json: each Lean module needs exactly one area, these have {wrong}")

@@ -1,6 +1,6 @@
 # 2026 municipal property tax / Impozit local pe proprietate in 2026
 
-[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote in Lean](../../lean-poc/RoFiscal/L2/MunicipalRates.lean) · [Assessment / Calcul](../../lean-poc/RoFiscal/L2/LocalProperty.lean)
+[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote in Lean](../../lean/RoFiscal/L2/MunicipalRates.lean) · [Assessment / Calcul](../../lean/RoFiscal/L2/LocalProperty.lean)
 
 ## Scope / Acoperire
 
@@ -18,7 +18,7 @@ Rezultatul estimeaza impozitul anual inainte de bonificatii pentru persoana fizi
 | --- | --- | --- |
 | `uat_siruta`, `rank` | [INS SIRUTA, S1 2026](https://data.gov.ro/dataset/siruta_s1-2026) identifier and locality rank under [Law 351/2001, Annex II, 3.8](https://legislatie.juridice.ro/act/d677a2aceec9). | Identificator INS si rangul localitatii conform Legii 351/2001, anexa II, pct. 3.8. |
 | `decision`, `citation` | Join by SIRUTA. The decision identifies the schedule. A citation marks a source to show in chat. Other records document prior years and incomplete cases. The digest identifies a PDF when available. | Leaga fisierele prin SIRUTA. Hotararea identifica grila. Citatia marcheaza sursa afisata in chat. Celelalte randuri documenteaza anii anteriori si cazurile incomplete. Amprenta identifica documentul PDF cand este disponibila. |
-| `home_pct`, `prior_pct` | Residential rates in percent for 2026 and 2025, before separate increases. The [national rules](../../lean-poc/RoFiscal/L2/TitleIX_X_Gold.lean) check the rate floor and apply the building inputs and age adjustment. | Cotele rezidentiale in procente pentru 2026 si 2025, inainte de majorarile separate. Regulile nationale verifica pragul cotei si aplica datele cladirii si reducerea pentru vechime. |
+| `home_pct`, `prior_pct` | Residential rates in percent for 2026 and 2025, before separate increases. The [national rules](../../lean/RoFiscal/L2/TitleIX_X_Gold.lean) check the rate floor and apply the building inputs and age adjustment. | Cotele rezidentiale in procente pentru 2026 si 2025, inainte de majorarile separate. Regulile nationale verifica pragul cotei si aplica datele cladirii si reducerea pentru vechime. |
 | `land_a` … `land_d` | Final lei/ha for urban land registered with buildings. Multiply by taxable m² and divide by 10,000. No further indexation. Round the two taxes separately. | Tarife finale in lei/ha pentru teren intravilan la categoria curti-constructii. Inmulteste cu suprafata impozabila in m² si imparte la 10.000. Fara alta indexare. Rotunjeste separat cele doua impozite. |
 
 ## Local increases / Majorari locale
@@ -59,7 +59,7 @@ Verifica hotararile adoptate, modificarile, cotele anterioare si unitatile inain
 
 ```sh
 python3 scripts/build_municipal_rates.py
-(cd lean-poc && lake build RoFiscal)
+(cd lean && lake build RoFiscal)
 python3 -m pytest -q app/tests/test_municipal_property.py
 python3 site/build.py
 ```

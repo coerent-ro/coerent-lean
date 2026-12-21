@@ -8,7 +8,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 ### Revenue up to which a company can pay the microenterprise tax, by fiscal year / Plafonul de venituri pentru impozitul pe veniturile microîntreprinderilor, după anul fiscal
 
-`microenterpriseRevenueCeiling`
+`microEnterpriseRevenueCeiling`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 ### Revenue in a fiscal year above which a microenterprise owes profit tax from that quarter, by fiscal year / Plafonul de venituri dintr-un an fiscal peste care microîntreprinderea datorează impozit pe profit din acel trimestru, după anul fiscal
 
-`microenterpriseExitRevenueCeiling`
+`microEnterpriseExitRevenueCeiling`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 ### Higher microenterprise tax rate of art. 51 alin. (1) lit. b), by fiscal year / Cota majorată a impozitului pe veniturile microîntreprinderilor de la art. 51 alin. (1) lit. b), după anul fiscal
 
-`microenterpriseHigherTaxRate`
+`microEnterpriseHigherTaxRate`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 ### Revenue up to which a microenterprise paid the 1% rate instead of the higher rate, by fiscal year / Plafonul de venituri până la care microîntreprinderea plătea cota de 1% în locul cotei majorate, după anul fiscal
 
-`microenterpriseLowerRateRevenueLimit`
+`microEnterpriseLowerRateRevenueLimit`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
@@ -411,7 +411,7 @@ From 2026-01-01: No stored act sets a separate rate for interim statements of a 
 
 ### Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year / Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului
 
-`healthContributionCeilingInMinimumWages`
+`cassCeilingInMinimumWages`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |

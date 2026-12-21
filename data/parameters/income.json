@@ -48,7 +48,7 @@
       ]
     },
     {
-      "name": "healthContributionCeilingInMinimumWages",
+      "name": "cassCeilingInMinimumWages",
       "title": {"en": "Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year", "ro": "Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului"},
       "unit": "count",
       "steps": [
