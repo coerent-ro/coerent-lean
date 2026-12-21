@@ -1306,6 +1306,82 @@ def LinkedGraph.linkedLitC (g : LinkedGraph) (x y : EntityId) : Bool :=
   g.isRoLegal x && g.isRoLegal y &&
     g.candidateHolders.any (fun p => p != x && p != y && g.hasControl p x && g.hasControl p y)
 
+/-- Art. 47(1) lit. h): a qualifying holder with another eligible company must designate
+    the subject as the sole microenterprise. The applicable date depends on the entry route. -/
+def hasSoleMicroSelection (otherEligible : Nat) (designated : Bool) : Bool :=
+  otherEligible == 0 || designated
+
+/-- One and the same person's direct capital shares in two distinct Romanian SRLs. -/
+structure CommonSrlOwnershipFacts where
+  firstShare : Rate
+  secondShare : Rate
+deriving DecidableEq
+
+/-- Neither negative result rules out another holder, indirect control or voting rights. -/
+structure CommonSrlOwnershipResult where
+  linkedByTheseShares : Bool
+  theseSharesPreventTwoMicros : Bool
+deriving DecidableEq, Repr
+
+/-- Art. 47(1^1) lit. c): nodes 1 and 2 are the SRLs, holder 3 owns the stated shares.
+    No other form of control is tested. Turnover is immaterial to these two tests. -/
+def commonSrlGraph (facts : CommonSrlOwnershipFacts) (firstTurnoverBani secondTurnoverBani : Nat) :
+    LinkedGraph :=
+  LinkedGraph.mk
+    [⟨1, .romanianLegalPerson, firstTurnoverBani⟩, ⟨2, .romanianLegalPerson, secondTurnoverBani⟩]
+    [ { holder := 3, target := 1, shareNum := facts.firstShare.num,
+        shareDen := facts.firstShare.den, shareDen_pos := facts.firstShare.den_pos },
+      { holder := 3, target := 2, shareNum := facts.secondShare.num,
+        shareDen := facts.secondShare.den, shareDen_pos := facts.secondShare.den_pos }]
+    []
+
+/-- Art. 47(1^1) lit. c) linkage and Art. 47(1) lit. h) exclusive selection are separate tests.
+    No designation, turnover limit or overall eligibility is inferred. -/
+def evalCommonSrlOwnership (facts : CommonSrlOwnershipFacts) : Verdict CommonSrlOwnershipResult :=
+  let graph := commonSrlGraph facts 0 0
+  if graph.hasOver100PctIncomingShares then .blocked (.conflict 4701 4703)
+  else .value {
+    linkedByTheseShares := graph.linkedLitC 1 2
+    theseSharesPreventTwoMicros := graph.hasOver25Share 3 1 && graph.hasOver25Share 3 2 }
+
+/-- Setting the unused turnover slots to zero cannot alter the check or its validity. -/
+theorem commonSrlOwnership_turnoverIndependent (facts : CommonSrlOwnershipFacts) (a b : Nat) :
+    let graph := commonSrlGraph facts a b
+    evalCommonSrlOwnership facts =
+      (if graph.hasOver100PctIncomingShares then .blocked (.conflict 4701 4703)
+       else .value {
+         linkedByTheseShares := graph.linkedLitC 1 2
+         theseSharesPreventTwoMicros := graph.hasOver25Share 3 1 && graph.hasOver25Share 3 2 }) := by
+  rfl
+
+/-- Suppose both firms otherwise qualify. In this two-firm test each has one other eligible
+    firm for this shareholder exactly when both stakes qualify. The restriction is equivalent
+    to there being no exclusive designation that satisfies both entry conditions. -/
+theorem commonSrlOwnership_simultaneousSelection (facts : CommonSrlOwnershipFacts)
+    (result : CommonSrlOwnershipResult) (h : evalCommonSrlOwnership facts = .value result) :
+    let graph := commonSrlGraph facts 0 0
+    let others := if graph.hasOver25Share 3 1 && graph.hasOver25Share 3 2 then 1 else 0
+    result.theseSharesPreventTwoMicros = true ↔
+      ¬ ∃ first second : Bool, ¬ (first ∧ second) ∧
+        hasSoleMicroSelection others first ∧ hasSoleMicroSelection others second := by
+  unfold evalCommonSrlOwnership at h
+  dsimp only at h ⊢
+  split at h
+  · contradiction
+  · cases h
+    dsimp only
+    generalize ((commonSrlGraph facts 0 0).hasOver25Share 3 1 &&
+      (commonSrlGraph facts 0 0).hasOver25Share 3 2) = qualifies
+    cases qualifies <;> decide
+
+theorem commonSrlOwnership_boundaries :
+    evalCommonSrlOwnership ⟨⟨1, 1, by decide⟩, ⟨1, 1, by decide⟩⟩ = .value ⟨true, true⟩ ∧
+    evalCommonSrlOwnership ⟨⟨1, 4, by decide⟩, ⟨1, 1, by decide⟩⟩ = .value ⟨false, false⟩ ∧
+    evalCommonSrlOwnership ⟨⟨1, 1, by decide⟩, ⟨2501, 10000, by decide⟩⟩ = .value ⟨true, true⟩ ∧
+    evalCommonSrlOwnership ⟨⟨1, 1, by decide⟩, ⟨101, 100, by decide⟩⟩ =
+      .blocked (.conflict 4701 4703) := by
+  decide +kernel
+
 /-- Art. 47(1^1) lit. d): Shareholder `p` holding STRICTLY `> 25%` in Romanian LP `x` operates PFA `pfaId`
     (board appointment right alone NEVER links a PFA!). -/
 def LinkedGraph.linkedLitD (g : LinkedGraph) (x pfaId : EntityId) : Bool :=
@@ -1891,7 +1967,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
               -- + employee within 90 days (post-2026-02-25 OUG 8/2026) or 30 days (pre-2026-02-25 OG 16/2022);
               -- when `registrationDay = none` and the 30-day vs 90-day windows diverge, blocks on Art. 48(3) (`G01`).
               let soleMicroRegOk :=
-                f.otherEligibleMicrosOfOver25Shareholder == 0 || f.designatedAsSoleMicroAtRegistration
+                hasSoleMicroSelection f.otherEligibleMicrosOfOver25Shareholder f.designatedAsSoleMicroAtRegistration
               let commonDs :=
                 if !soleMicroRegOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let window (limit : Nat) : Verdict Bool :=
@@ -1931,7 +2007,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
               -- Art. 48(3^2): ONLY for an existing microenterprise resuming from temporary inactivity (`G-24`)!
               -- Checks Art. 47(1)(h) AT RESUMPTION (`designatedAsSoleMicroAtRegistration`, NOT March 31!).
               let soleMicroOk :=
-                f.otherEligibleMicrosOfOver25Shareholder == 0 || f.designatedAsSoleMicroAtRegistration
+                hasSoleMicroSelection f.otherEligibleMicrosOfOver25Shareholder f.designatedAsSoleMicroAtRegistration
               let commonDs :=
                 if !soleMicroOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let filingDs := if !filingOk then commonDs ++ [.lateAnnualFinancialStatements] else commonDs
@@ -1951,7 +2027,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
                   if ds.isEmpty then .value .eligible else .value (.ineligible ds)
           | .annual taxYear dissolving hasOblig filedOnTime filedDay =>
               let soleMicroOk :=
-                f.otherEligibleMicrosOfOver25Shareholder == 0 || f.designatedAsSoleMicroByMar31
+                hasSoleMicroSelection f.otherEligibleMicrosOfOver25Shareholder f.designatedAsSoleMicroByMar31
               let commonDs :=
                 if !soleMicroOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let ds := if dissolving then commonDs ++ [.dissolutionWithLiquidation] else commonDs

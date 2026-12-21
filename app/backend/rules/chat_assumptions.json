@@ -163,6 +163,14 @@
   ],
   "company_payout_budget_summary": [
     {
+      "requested_output": "planning",
+      "values": {
+        "facts_has_qualifying_salary_at_least6_minimum_wage": false,
+        "facts_is_pensioner": false,
+        "facts_salary_slice_eligible": false
+      }
+    },
+    {
       "values": {
         "facts_other_bucket_b_income_lei": "0",
         "facts_has_art174_7_other_exemption": false,
@@ -211,6 +219,80 @@
       },
       "values": {
         "facts_minimum_wage_jan1_lei": "4325"
+      }
+    }
+  ],
+  "daily_cash_discipline": [
+    {
+      "when": {
+        "facts_channel": "receipt_b2_b"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "settlement_advance"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "b2c_trade"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "approved_event_receipt"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "associate_or_pf_financing"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "business_refund"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "consumer_refund"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "p2p_transaction"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "facts_channel": "excluded"
+      },
+      "values": {
+        "facts_advances_against_payment_cap_lei": "0"
       }
     }
   ],
@@ -324,6 +406,23 @@
       }
     }
   ],
+  "energy_excise_unit_rate": [
+    {
+      "when_present": [
+        "facts_product"
+      ],
+      "unless_any": [
+        "facts_diesel_market_domestic_standard_platts_pub_window_first_date",
+        "facts_diesel_market_domestic_standard_platts_pub_window_stop_date",
+        "facts_diesel_market_domestic_standard_platts_pub_unit",
+        "facts_diesel_market_domestic_standard_platts_pub_reduction_pct",
+        "facts_diesel_market_domestic_standard_platts_pub_published_reduction_lei"
+      ],
+      "values": {
+        "facts_diesel_market": "unknown"
+      }
+    }
+  ],
   "eu_small_enterprise_cross_border": [
     {
       "when": {
@@ -412,6 +511,40 @@
       "replace_null": true,
       "values": {
         "facts_has_severe_or_pronounced_disability": false
+      }
+    }
+  ],
+  "non_harmonized_excise_lei": [
+    {
+      "when": {
+        "prod": "nicotine_or_non_nicotine_liquid"
+      },
+      "values": {
+        "used_stamp_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "prod": "tobacco_substitute_inhalation"
+      },
+      "values": {
+        "used_stamp_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "prod": "sugar_beverage"
+      },
+      "values": {
+        "used_stamp_lei": "0"
+      }
+    },
+    {
+      "when": {
+        "prod": "oral_nicotine_pouches_cn2404_91_90"
+      },
+      "values": {
+        "used_stamp_lei": "0"
       }
     }
   ],
@@ -549,23 +682,21 @@
       }
     },
     {
-      "when": {
-        "f_settlement_period": null
-      },
-      "unless_any": [
-        "f_settlement_period"
-      ],
-      "values": {
-        "f_settlement_period": "annual_final",
-        "f_current_period_ordinal": 4
+      "copy_from": {
+        "f_current_period_ordinal": "f_fiscal_year_start_year"
       }
     },
     {
       "when": {
         "f_settlement_period": "annual_final"
       },
+      "unless_any": [
+        "f_imca_comparator_cumulative_advances_ytd_advances_rat_lei",
+        "f_imca_comparator_cumulative_advances_quarterly_ytd_advances_rat_lei",
+        "f_imca_comparator_cumulative_advances_quarterly_current_quarter_advance_rat_lei"
+      ],
       "values": {
-        "f_current_period_ordinal": 4
+        "f_imca_comparator": "ordinary"
       }
     }
   ],
@@ -580,6 +711,14 @@
     }
   ],
   "relief_ceiling_lei": [
+    {
+      "when": {
+        "relief_mode": "refund"
+      },
+      "values": {
+        "c_outstanding_unpaid_lei": "0"
+      }
+    },
     {
       "when": {
         "relief_mode": "remission"
@@ -646,6 +785,25 @@
     }
   ],
   "target_net_payout_summary": [
+    {
+      "requested_output": "planning",
+      "when_present": ["facts_target_net_lei"],
+      "values": {"facts_prior_micro_revenue_lei": "0"}
+    },
+    {
+      "requested_output": "planning",
+      "when_present": ["facts_target_net_lei"],
+      "unless_any": ["facts_dividend_distribution_year", "facts_minimum_wage_jan1_lei"],
+      "values": {"facts_tax_year": 2026}
+    },
+    {
+      "requested_output": "planning",
+      "values": {
+        "facts_has_qualifying_salary_at_least6_minimum_wage": false,
+        "facts_is_pensioner": false,
+        "facts_salary_slice_eligible": false
+      }
+    },
     {
       "values": {
         "facts_annual_deductible_expenses_lei": "0",

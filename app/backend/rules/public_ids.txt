@@ -900,6 +900,7 @@ classic_interest_due_rat
 classic_late_penalty_outcome
 classic_required_guarantee_bani_verdict
 classic_rescheduling
+common_srl_ownership
 company_building_tax
 company_payout_budget_summary
 company_revaluation
@@ -932,6 +933,7 @@ delayed_romanian_permanent_establishment
 delivery_settlement_vat
 demolition_permit_fee
 demolition_permit_fee_exact
+deposit_vs_state_securities
 depreciation_start_year_month
 diplomatic_vehicle294_1
 direct_capital_gain_bucket
@@ -1284,6 +1286,7 @@ saft_section_deadline
 saft_summary
 salary_filing_deadline
 salary_filing_employer_cadence
+salary_ip_contributions
 same_year_vehicle_sale
 sanitary_permit_fee
 sanitary_permit_fee_exact

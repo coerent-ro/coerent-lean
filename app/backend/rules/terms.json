@@ -169121,7 +169121,7 @@
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyAnnualFacts.expectedTransactionCount": [
     "Expected transaction count",
-    "Estimat tranzacție număr",
+    "Numărul total de tranzacții",
     "plain"
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyAnnualFacts.incomeYear": [
@@ -169201,7 +169201,7 @@
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyTrade.netGain": [
     "Net gain",
-    "Net câștig",
+    "Câștig net",
     ""
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyTrade.netGain.netGainBani": [
@@ -169268,6 +169268,81 @@
     "Art. 110 progressive gambling withholding tax",
     "Art. 110 impozit progresiv pe venituri din jocuri de noroc",
     ""
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.incomeYear": [
+    "Year the bank credits the interest",
+    "Anul în care banca virează dobânda",
+    "year"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.principalBani": [
+    "Amount deposited",
+    "Suma depusă",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.creditedRate": [
+    "Gross return actually credited in that year in one payment",
+    "Dobânda brută virată efectiv în acel an într-o singură plată",
+    "rate"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesFacts.otherQualifyingIncomeBani": [
+    "Other income counted toward that year’s CASS thresholds, blank for an isolated example",
+    "Alte venituri care intră în plafonul CASS al anului, lasă liber pentru un exemplu separat",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.illustrationOnly": [
+    "Illustration excluding other income",
+    "Exemplu fără alte venituri",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.grossInterestBani": [
+    "Gross deposit interest",
+    "Dobânda brută a depozitului",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.depositTaxExactBani": [
+    "Exact deposit interest tax",
+    "Impozitul exact pe dobânda depozitului",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.depositNetInterestExactBani": [
+    "Deposit interest after income tax",
+    "Dobânda depozitului după impozit",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.stateInterestTaxBani": [
+    "Tax on government bond interest",
+    "Impozitul pe dobânda titlurilor de stat",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.firstThresholdBani": [
+    "First annual CASS threshold",
+    "Primul plafon anual de CASS",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.annualCassWithDepositExactBani": [
+    "Annual CASS with the deposit, before payments",
+    "CASS anuală cu depozitul, înainte de plăți",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.DepositVsStateSecuritiesResult.annualCassWithStateSecuritiesExactBani": [
+    "Annual CASS with the bonds, before payments",
+    "CASS anuală cu titlurile de stat, înainte de plăți",
+    "bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.title": [
+    "Tax and CASS on a bank deposit vs Romanian government bonds",
+    "Impozit și CASS la depozit bancar sau titluri de stat românești",
+    ""
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.answer": [
+    "Comparison result",
+    "Rezultatul comparației",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.DepositComparison.evalDepositVsStateSecurities.facts": [
+    "Romanian resident without a CASS exemption, one deposit credit",
+    "Rezident în România fără scutire de CASS, o singură plată a dobânzii",
+    "plain"
   ],
   "RoFiscal.Articles.CapitalGains.evalInterest.answer": [
     "Calculation result",
@@ -173297,6 +173372,41 @@
   "RoFiscal.Articles.TitleII_III.SettlementPeriod.interimQuarter": [
     "Interim quarter",
     "Interimar trimestru",
+    ""
+  ],
+  "RoFiscal.Articles.TitleII_III.CommonSrlOwnershipFacts.firstShare": [
+    "Direct stake in the first SRL",
+    "Procent deținut direct în primul SRL",
+    "rate"
+  ],
+  "RoFiscal.Articles.TitleII_III.CommonSrlOwnershipFacts.secondShare": [
+    "Same person's direct stake in the second SRL",
+    "Procent deținut direct de aceeași persoană în al doilea SRL",
+    "rate"
+  ],
+  "RoFiscal.Articles.TitleII_III.CommonSrlOwnershipResult.linkedByTheseShares": [
+    "These stakes link the two SRLs",
+    "Cele două SRL-uri sunt legate prin aceste participații",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleII_III.CommonSrlOwnershipResult.theseSharesPreventTwoMicros": [
+    "These stakes prevent both SRLs using the micro regime at once",
+    "Aceste participații împiedică aplicarea regimului micro la ambele SRL-uri simultan",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership.answer": [
+    "Calculation result",
+    "Rezultatul calculului",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership.facts": [
+    "Input facts: Two SRLs with the same shareholder (Art. 47)",
+    "Date de intrare: Două SRL-uri cu același asociat (art. 47)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleII_III.evalCommonSrlOwnership.title": [
+    "Two SRLs with the same shareholder (Art. 47)",
+    "Două SRL-uri cu același asociat (art. 47)",
     ""
   ],
   "RoFiscal.Articles.TitleII_III.evalMicroEligibilitySummary.answer": [
@@ -179810,8 +179920,8 @@
     "year"
   ],
   "RoFiscal.Calculations.AnnualReturn.DividendAnnualFacts.exemptArt154Para1AOrB": [
-    "Exempt Art. 154 para1 a or b",
-    "Scutit art. 154 alin. (1) o sau b",
+    "Health contribution exemption under Art. 154(1)(a) or (b)",
+    "Scutire de CASS conform art. 154 alin. (1) lit. a) sau b)",
     "plain"
   ],
   "RoFiscal.Calculations.AnnualReturn.DividendAnnualFacts.explicitWithheldBani": [
@@ -179840,13 +179950,13 @@
     "plain"
   ],
   "RoFiscal.Calculations.AnnualReturn.DividendAnnualFacts.otherBucketBAgricultureIncomeBani": [
-    "Other bucket b agriculture income",
-    "Alt grupă b agricultură venit",
+    "Other agricultural income counted towards the health contribution threshold",
+    "Alte venituri agricole incluse în plafonul CASS",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.DividendAnnualFacts.otherBucketBInvestmentIncomeBani": [
-    "Other bucket b investment income",
-    "Alt grupă b investiții venit",
+    "Other investment income counted towards the health contribution threshold",
+    "Alte venituri din investiții incluse în plafonul CASS",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.DividendAnnualFacts.paidInIncomeYear": [
@@ -179944,6 +180054,36 @@
     "Art. 68, 118, 148, 170, 174 declarația unică D212",
     ""
   ],
+  "RoFiscal.Calculations.AnnualReturn.SalaryIpContributionsFacts.hasSalaryIncome": [
+    "Salary or equivalent income in the same year",
+    "Venituri salariale sau asimilate în același an",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.SalaryIpContributionsResult.salaryExemptsIpFromCas": [
+    "Salary exempts the royalties from pension contributions (CAS)",
+    "Salariul te scutește de CAS pentru drepturile de autor",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.SalaryIpContributionsResult.salaryExemptsIpFromCass": [
+    "Salary exempts the royalties from health contributions (CASS)",
+    "Salariul te scutește de CASS pentru drepturile de autor",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions.answer": [
+    "Calculation result",
+    "Rezultatul calculului",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions.facts": [
+    "Input facts: CAS and CASS on copyright income alongside a salary (Arts. 150, 154)",
+    "Date de intrare: CAS și CASS pentru drepturi de autor când ai și salariu (art. 150, 154)",
+    "plain"
+  ],
+  "RoFiscal.Calculations.AnnualReturn.evalSalaryIpContributions.title": [
+    "CAS and CASS on copyright income alongside a salary (Arts. 150, 154)",
+    "CAS și CASS pentru drepturi de autor când ai și salariu (art. 150, 154)",
+    ""
+  ],
   "RoFiscal.Calculations.AnnualReturn.evalDividendAnnual.answer": [
     "Calculation result",
     "Rezultatul calculului",
@@ -180005,8 +180145,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.CompanyPayoutBudgetSummaryFacts.hasQualifyingSalaryAtLeast6MinimumWage": [
-    "Has qualifying salary at least6 minimum wage",
-    "Are eligibil salariu la cel puțin 6 minim salariu",
+    "Annual salary of at least six monthly minimum wages",
+    "Salariu anual de cel puțin șase salarii minime lunare",
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.CompanyPayoutBudgetSummaryFacts.investmentCassExempt": [
@@ -180391,12 +180531,12 @@
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.pocketGainBelowCliffRat": [
     "Pocket gain below cliff",
-    "Încasat net câștig sub prag",
+    "Câștig net sub prag",
     "signed_bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.retainedCompanyCashIfCappedRat": [
     "Retained company cash if capped",
-    "Reținut societate numerar dacă plafonat",
+    "Suma rămasă în firmă dacă limitezi distribuirea",
     "bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.roundedWithholdingIncCassRat": [
@@ -180695,8 +180835,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.TargetNetPayoutSummaryFacts.hasQualifyingSalaryAtLeast6MinimumWage": [
-    "Has qualifying salary at least6 minimum wage",
-    "Are eligibil salariu la cel puțin 6 minim salariu",
+    "Annual salary of at least six monthly minimum wages",
+    "Salariu anual de cel puțin șase salarii minime lunare",
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.TargetNetPayoutSummaryFacts.investmentCassExempt": [
@@ -180855,13 +180995,13 @@
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.evalCompanyPayoutBudgetSummary.facts": [
-    "Input facts: Arts. 16, 47, 68, 76, 97 company payout comparison from fixed budget",
-    "Date de intrare: Art. 16, 47, 68, 76, 97 comparația rutelor de extragere din buget fix",
+    "Input facts: Take-home income for a PFA, SRL or employee (Arts. 16, 47, 68, 76, 97)",
+    "Date de intrare: Venit net ca PFA, prin SRL sau din salariu (art. 16, 47, 68, 76, 97)",
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.evalCompanyPayoutBudgetSummary.title": [
-    "Arts. 16, 47, 68, 76, 97 company payout comparison from fixed budget",
-    "Art. 16, 47, 68, 76, 97 comparația rutelor de extragere din buget fix",
+    "Take-home income for a PFA, SRL or employee (Arts. 16, 47, 68, 76, 97)",
+    "Venit net ca PFA, prin SRL sau din salariu (art. 16, 47, 68, 76, 97)",
     ""
   ],
   "RoFiscal.Calculations.CompanyPayout.evalTargetNetPayoutSummary.answer": [
@@ -180870,13 +181010,13 @@
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.evalTargetNetPayoutSummary.facts": [
-    "Input facts: Arts. 16, 47, 68, 76, 97 company payout comparison for target net",
-    "Date de intrare: Art. 16, 47, 68, 76, 97 comparația rutelor pentru un venit net țintă",
+    "Input facts: Budget needed for a target take-home income (Arts. 16, 47, 68, 76, 97)",
+    "Date de intrare: Bugetul necesar pentru venitul net dorit (art. 16, 47, 68, 76, 97)",
     "plain"
   ],
   "RoFiscal.Calculations.CompanyPayout.evalTargetNetPayoutSummary.title": [
-    "Arts. 16, 47, 68, 76, 97 company payout comparison for target net",
-    "Art. 16, 47, 68, 76, 97 comparația rutelor pentru un venit net țintă",
+    "Budget needed for a target take-home income (Arts. 16, 47, 68, 76, 97)",
+    "Bugetul necesar pentru venitul net dorit (art. 16, 47, 68, 76, 97)",
     ""
   ],
   "RoFiscal.Calculations.Payslip.DependantSpec.allocatedHere": [
