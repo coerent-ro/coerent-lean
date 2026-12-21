@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-21T02:30:52.277351+00:00",
-  "git_head": "b35b470d2b7b5b4b63c8cb8acd15c7f469800bb2",
-  "total_duration_seconds": 2.097,
+  "generated_at_utc": "2026-12-21T09:10:25.786974+00:00",
+  "git_head": "533f12a581b6376977ad850a116c2068d6b8d017",
+  "total_duration_seconds": 3.868,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
@@ -64,7 +64,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "WorkingTime",
-            "field": "fractionAtMinWage",
+            "field": "fractionAtMinimumWage",
             "line": 553,
             "type": "Option Rat",
             "default": "none",
@@ -118,7 +118,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "cimContractCount",
+            "field": "employmentContractCount",
             "line": 778,
             "type": "Option Nat",
             "default": "none",
@@ -127,7 +127,7 @@
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
-            "field": "cumulativeCimBaseBani",
+            "field": "cumulativeEmploymentContractBaseBani",
             "line": 779,
             "type": "Option Nat",
             "default": "none",
@@ -171,7 +171,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "earnedBaseSalaryExactBani",
             "line": 1032,
             "type": "Option Rat",
@@ -180,7 +180,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "femaleEmployee",
             "line": 1047,
             "type": "Option Bool",
@@ -189,7 +189,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "bnrEurRon4",
             "line": 1052,
             "type": "Option Nat",
@@ -198,7 +198,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "partTimeFloorStatus",
             "line": 1054,
             "type": "Option PartTimeFloorFacts",
@@ -207,7 +207,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "postedEmployeeSocialLei",
             "line": 1060,
             "type": "Option (Nat \u00d7 Nat)",
@@ -218,7 +218,7 @@
         "zero_amount_or_empty_collection_defaults": [
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PersonalDeductionInput",
+            "struct": "PersonalDeductionFacts",
             "field": "dependants",
             "line": 931,
             "type": "List DependantSpec",
@@ -227,7 +227,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PersonalDeductionInput",
+            "struct": "PersonalDeductionFacts",
             "field": "verifiedExtraDependantsCount",
             "line": 932,
             "type": "Nat",
@@ -236,7 +236,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PersonalDeductionInput",
+            "struct": "PersonalDeductionFacts",
             "field": "schoolChildren",
             "line": 933,
             "type": "List SchoolChildSpec",
@@ -245,8 +245,8 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
-            "field": "cashBonusesAndSporuriBani",
+            "struct": "PayrollFacts",
+            "field": "cashBonusesAndWageSupplementsBani",
             "line": 1033,
             "type": "Nat",
             "default": "0",
@@ -254,7 +254,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "publicFoodAllowanceBani",
             "line": 1034,
             "type": "Nat",
@@ -263,7 +263,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "mealVouchersBani",
             "line": 1039,
             "type": "List Nat",
@@ -272,7 +272,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "holidayVouchersWithinCapBani",
             "line": 1040,
             "type": "Nat",
@@ -281,7 +281,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "culturalAndNurseryVouchersBani",
             "line": 1041,
             "type": "Nat",
@@ -290,7 +290,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "occasionalGifts",
             "line": 1048,
             "type": "List OccasionalGift",
@@ -299,7 +299,7 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "fringeBenefits33",
             "line": 1050,
             "type": "List FringeBenefitItem",
@@ -308,17 +308,17 @@
           },
           {
             "module": "RoFiscal/Calculations/Payslip.lean",
-            "struct": "PayrollInput",
+            "struct": "PayrollFacts",
             "field": "empArt78Deductions",
             "line": 1056,
-            "type": "EmployeeArt78Input",
+            "type": "EmployeeArt78Facts",
             "default": "{}",
             "classification": "zero_amount_or_empty_collection"
           }
         ]
       },
       {
-        "module": "RoFiscal/Articles/CapGains_Gold.lean",
+        "module": "RoFiscal/Articles/CapitalGains.lean",
         "passed": true,
         "total_structs": 28,
         "public_input_structs": 14,
@@ -329,7 +329,7 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "InterestFacts",
             "field": "ceiIncomeDuringHolding",
             "line": 407,
@@ -338,7 +338,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "InterestFacts",
             "field": "ceiAdministratorInRomania",
             "line": 408,
@@ -347,7 +347,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "LiquidationFacts",
             "field": "ceiIncomeDuringHolding",
             "line": 508,
@@ -356,7 +356,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "LiquidationFacts",
             "field": "ceiAdministratorInRomania",
             "line": 509,
@@ -365,7 +365,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "DividendFacts",
             "field": "ceiIncomeDuringHolding",
             "line": 564,
@@ -374,7 +374,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "DividendFacts",
             "field": "ceiAdministratorInRomania",
             "line": 565,
@@ -383,7 +383,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "BrokerSaleFacts",
             "field": "ceiIncomeDuringHolding",
             "line": 661,
@@ -392,7 +392,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "OtherSourceFacts",
             "field": "priorTimberVolumeTenthsMc",
             "line": 1784,
@@ -401,7 +401,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "OtherSourceFacts",
             "field": "timberExcessValueBani",
             "line": 1785,
@@ -413,7 +413,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+        "module": "RoFiscal/Articles/ProfitDeep.lean",
         "passed": true,
         "total_structs": 16,
         "public_input_structs": 11,
@@ -424,8 +424,8 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "AtadBorrowingInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "AtadBorrowingFacts",
             "field": "affiliatedShelteredOpt",
             "line": 866,
             "type": "Option Rat",
@@ -435,8 +435,8 @@
         ],
         "zero_amount_or_empty_collection_defaults": [
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "VehicleExpenseInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "VehicleExpenseFacts",
             "field": "leasingFxExpense",
             "line": 280,
             "type": "Rat",
@@ -444,8 +444,8 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "VehicleExpenseInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "VehicleExpenseFacts",
             "field": "leasingFxIncome",
             "line": 281,
             "type": "Rat",
@@ -453,8 +453,8 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "AtadBorrowingInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "AtadBorrowingFacts",
             "field": "euPublicInfraProjectEbc",
             "line": 862,
             "type": "Rat",
@@ -462,8 +462,8 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "AtadBorrowingInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "AtadBorrowingFacts",
             "field": "openingCarryforward",
             "line": 864,
             "type": "EbcBuckets",
@@ -471,7 +471,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "financialAssetIncome",
             "line": 1309,
@@ -480,7 +480,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "intellectualPropertyIncome",
             "line": 1310,
@@ -489,7 +489,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "dividendsAndShareDisposals",
             "line": 1311,
@@ -498,7 +498,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "financeLeasing",
             "line": 1312,
@@ -507,7 +507,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "insuranceBankingOtherFinancial",
             "line": 1313,
@@ -516,7 +516,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "lowValueAssociatedInvoicing",
             "line": 1314,
@@ -525,8 +525,8 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "CfcInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "CfcFacts",
             "field": "previouslyIncludedDistributedProfit",
             "line": 1336,
             "type": "Rat",
@@ -534,8 +534,8 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
-            "struct": "CfcInput",
+            "module": "RoFiscal/Articles/ProfitDeep.lean",
+            "struct": "CfcFacts",
             "field": "previouslyIncludedDisposalProceeds",
             "line": 1337,
             "type": "Rat",
@@ -545,7 +545,7 @@
         ]
       },
       {
-        "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
         "passed": true,
         "total_structs": 22,
         "public_input_structs": 15,
@@ -556,16 +556,16 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "priorQuarterActivity",
             "line": 750,
-            "type": "Option PriorQuarterActivityState",
+            "type": "Option PriorQuarterActivityStatus",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "ceasedDuringPriorQuarter",
             "line": 751,
@@ -574,7 +574,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "HighValueBuilding",
             "field": "communicatedTaxableValueBani",
             "line": 1415,
@@ -586,7 +586,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIX_Rem.lean",
         "passed": true,
         "total_structs": 6,
         "public_input_structs": 3,
@@ -597,7 +597,7 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "advertisesEconomicActivity",
             "line": 660,
@@ -606,7 +606,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclRateOpt",
             "line": 661,
@@ -615,7 +615,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclAdditionalQuotaRate",
             "line": 662,
@@ -624,8 +624,8 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
-            "struct": "DisplayBoardInput",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
+            "struct": "DisplayBoardFacts",
             "field": "hclRateOpt",
             "line": 749,
             "type": "Option Rat",
@@ -633,7 +633,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "writtenCharityContractBeforeTicketSales",
             "line": 869,
@@ -642,7 +642,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "hclRateOpt",
             "line": 871,
@@ -651,7 +651,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "hclAdditionalQuotaRate",
             "line": 872,
@@ -662,7 +662,7 @@
         ],
         "zero_amount_or_empty_collection_defaults": [
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "decorationAndMaintenanceExclVat",
             "line": 658,
@@ -671,7 +671,7 @@
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "charityContributionLei",
             "line": 868,
@@ -682,7 +682,7 @@
         ]
       },
       {
-        "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+        "module": "RoFiscal/Articles/TitleVIII.lean",
         "passed": true,
         "total_structs": 8,
         "public_input_structs": 8,
@@ -693,7 +693,7 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "fromAnotherEUMemberState",
             "line": 644,
@@ -702,7 +702,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "euCertOrDocsSatisfied",
             "line": 645,
@@ -711,7 +711,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "rollLengthMmExclFilter",
             "line": 929,
@@ -720,7 +720,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "specificPer1000Override",
             "line": 931,
@@ -729,7 +729,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "isEnergyFuelOrAlcoholSubjectToOug89ArtV",
             "line": 1574,
@@ -738,7 +738,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationFiledMar31ToMay31_2026",
             "line": 1576,
@@ -747,7 +747,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationStillPending",
             "line": 1578,
@@ -756,7 +756,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "coveredByArtVPara4Exception",
             "line": 1581,
@@ -768,7 +768,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/VATSpecial_Gold.lean",
+        "module": "RoFiscal/Articles/VatSpecial.lean",
         "passed": true,
         "total_structs": 14,
         "public_input_structs": 13,
@@ -781,10 +781,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/CitIntlPillar2_Gold.lean",
+        "module": "RoFiscal/Articles/CitIntlPillar2.lean",
         "passed": true,
-        "total_structs": 36,
-        "public_input_structs": 35,
+        "total_structs": 35,
+        "public_input_structs": 26,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -794,7 +794,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/OtherActs/DttCrossBorder_Gold.lean",
+        "module": "RoFiscal/OtherActs/TreatyCrossBorder.lean",
         "passed": true,
         "total_structs": 19,
         "public_input_structs": 17,
@@ -807,10 +807,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/TitleIX_Exemptions_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIX_Exemptions.lean",
         "passed": true,
-        "total_structs": 11,
-        "public_input_structs": 10,
+        "total_structs": 10,
+        "public_input_structs": 9,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -820,10 +820,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Procedure/CPF_Full_Gold.lean",
+        "module": "RoFiscal/Procedure/Cpf_Full.lean",
         "passed": true,
-        "total_structs": 15,
-        "public_input_structs": 14,
+        "total_structs": 14,
+        "public_input_structs": 13,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -833,7 +833,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/OtherActs/Compliance2026_Gold.lean",
+        "module": "RoFiscal/OtherActs/Compliance.lean",
         "passed": true,
         "total_structs": 18,
         "public_input_structs": 17,
@@ -846,10 +846,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/VatResidual_Gold.lean",
+        "module": "RoFiscal/Articles/VatResidual.lean",
         "passed": true,
         "total_structs": 19,
-        "public_input_structs": 18,
+        "public_input_structs": 16,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -859,7 +859,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Procedure/ProcSanctions_Gold.lean",
+        "module": "RoFiscal/Procedure/ProcSanctions.lean",
         "passed": true,
         "total_structs": 32,
         "public_input_structs": 25,
@@ -872,10 +872,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/CitResidual_Gold.lean",
+        "module": "RoFiscal/Articles/CitResidual.lean",
         "passed": true,
         "total_structs": 23,
-        "public_input_structs": 21,
+        "public_input_structs": 20,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -885,7 +885,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+        "module": "RoFiscal/Articles/PitSscResidual.lean",
         "passed": true,
         "total_structs": 53,
         "public_input_structs": 29,
@@ -896,7 +896,7 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomsCount",
             "line": 1455,
@@ -905,7 +905,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "maxContinuousDaysSingleGuest",
             "line": 1457,
@@ -914,7 +914,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "isArt68_sup3_TourismOperator",
             "line": 1458,
@@ -923,7 +923,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "grossReceiptsBani",
             "line": 1460,
@@ -932,7 +932,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "platformCommissionRetainedBani",
             "line": 1462,
@@ -941,7 +941,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "annualNormIncomeBani",
             "line": 1466,
@@ -950,7 +950,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "longestYearlyStayDays",
             "line": 1470,
@@ -959,7 +959,7 @@
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomLimitPassedEarlier",
             "line": 1475,
@@ -975,7 +975,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.003,
+    "duration_seconds": 1.868,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
@@ -985,11 +985,11 @@
       {
         "id": "inv01_payroll_mw_matches_d212_and_batchA",
         "lanes": [
-          "Payroll_Gold",
-          "D212_Gold",
-          "BatchA.Provenance"
+          "Payslip",
+          "AnnualReturn",
+          "Corpus.BatchAProvenance"
         ],
-        "description": "Payroll_Gold 4,050/4,325 lei MW & Jan-1 selector match BatchA.Provenance & D212_Gold Art. 135^1(3).",
+        "description": "Payslip 4,050/4,325 lei MW & Jan-1 selector match Corpus.BatchAProvenance & AnnualReturn Art. 135^1(3).",
         "passed": true,
         "axioms": [
           "propext"
@@ -1000,11 +1000,11 @@
       {
         "id": "inv02_payroll_sector_mw_and_slices_match_batchB",
         "lanes": [
-          "Payroll_Gold",
-          "BatchA.Provenance",
-          "BatchB.Provenance"
+          "Payslip",
+          "Corpus.BatchAProvenance",
+          "Corpus.BatchBProvenance"
         ],
-        "description": "Payroll_Gold construction/agri-food MW and 300/200 lei non-taxable slices match BatchB.Provenance.",
+        "description": "Payslip construction/agri-food MW and 300/200 lei non-taxable slices match Corpus.BatchBProvenance.",
         "passed": true,
         "axioms": [
           "propext"
@@ -1015,10 +1015,10 @@
       {
         "id": "inv03_payroll_meal_voucher_caps_match_batchB",
         "lanes": [
-          "Payroll_Gold",
-          "BatchB.Provenance"
+          "Payslip",
+          "Corpus.BatchBProvenance"
         ],
-        "description": "Payroll_Gold meal voucher statutory caps (40.04 -> 40.18 -> 45.00 -> 45.00 RON) match BatchB.Provenance dates and values.",
+        "description": "Payslip meal voucher statutory caps (40.04 -> 40.18 -> 45.00 -> 45.00 RON) match Corpus.BatchBProvenance dates and values.",
         "passed": true,
         "axioms": [
           "propext"
@@ -1029,13 +1029,13 @@
       {
         "id": "inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding",
         "lanes": [
-          "Payroll_Gold",
-          "D212_Gold",
-          "Art135_150_Cas_Gold",
-          "Art153_183_Cass_Gold",
-          "Art58_72s1_Gold"
+          "Payslip",
+          "AnnualReturn",
+          "Art135_150_Cas",
+          "Art153_183_Cass",
+          "Art58_72s1"
         ],
-        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, Art135_150_Cas_Gold, Art153_183_Cass_Gold, and Art58_72s1_Gold.",
+        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payslip, AnnualReturn, Art135_150_Cas, Art153_183_Cass, and Art58_72s1.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1048,10 +1048,10 @@
       {
         "id": "inv05_payroll_early_education_cap_matches_profitdeep",
         "lanes": [
-          "Payroll_Gold",
-          "ProfitDeep_Gold"
+          "Payslip",
+          "ProfitDeep"
         ],
-        "description": "1,500 lei/child/month early-education ceiling matches between Payroll_Gold Art. 76(4^1)(i) and ProfitDeep_Gold Art. 25(3)(b)(3^1).",
+        "description": "1,500 lei/child/month early-education ceiling matches between Payslip Art. 76(4^1)(i) and ProfitDeep Art. 25(3)(b)(3^1).",
         "passed": true,
         "axioms": [
           "propext",
@@ -1064,10 +1064,10 @@
       {
         "id": "inv06_payroll_filing_cadence_matches_cpfbridge_d100",
         "lanes": [
-          "Payroll_Gold",
-          "CPFBridge"
+          "Payslip",
+          "CpfBridge"
         ],
-        "description": "Payroll_Gold Art. 80 nominal 25th monthly/quarterly dates align with CPFBridge D100 deadlines and working-day rolls.",
+        "description": "Payslip Art. 80 nominal 25th monthly/quarterly dates align with CpfBridge D100 deadlines and working-day rolls.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1080,11 +1080,11 @@
       {
         "id": "inv07_capgains_pension_cass_3000_matches_payroll_and_d212",
         "lanes": [
-          "CapGains_Gold",
-          "Payroll_Gold",
-          "D212_Gold"
+          "CapitalGains",
+          "Payslip",
+          "AnnualReturn"
         ],
-        "description": "CapGains_Gold Art. 157^6 3,000 lei pension CASS window [2025-08-01, 2028-01-01) and 10% CASS/PIT rates match Payroll_Gold & D212_Gold.",
+        "description": "CapitalGains Art. 157^6 3,000 lei pension CASS window [2025-08-01, 2028-01-01) and 10% CASS/PIT rates match Payslip & AnnualReturn.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1097,11 +1097,11 @@
       {
         "id": "inv08_capgains_dividend_rates_match_d212_and_titleVI",
         "lanes": [
-          "CapGains_Gold",
-          "D212_Gold",
-          "TitleVI_Gold"
+          "CapitalGains",
+          "AnnualReturn",
+          "TitleVI"
         ],
-        "description": "Dividend WHT schedule (8% 2024 / 10% 2025 & 2025-interim / 16% 2026+) matches across CapGains_Gold, D212_Gold, and TitleVI_Gold.",
+        "description": "Dividend WHT schedule (8% 2024 / 10% 2025 & 2025-interim / 16% 2026+) matches across CapitalGains, AnnualReturn, and TitleVI.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1114,11 +1114,11 @@
       {
         "id": "inv09_capgains_dividend_net_matches_l2_dividend_and_d212",
         "lanes": [
-          "CapGains_Gold",
-          "Art94_97_Gold",
-          "D212_Gold"
+          "CapitalGains",
+          "Art94_97",
+          "AnnualReturn"
         ],
-        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, Art94_97_Gold, and D212_Gold Bucket B.",
+        "description": "Exact net 2026 dividend after 16% WHT agrees across CapitalGains, Art94_97, and AnnualReturn Bucket B.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1131,11 +1131,11 @@
       {
         "id": "inv10_capgains_art66_rounding_matches_core_and_l2_rounding",
         "lanes": [
-          "CapGains_Gold",
-          "Art58_72s1_Gold",
+          "CapitalGains",
+          "Art58_72s1",
           "Core.Money"
         ],
-        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1_Gold & Core.roundArt66HalfDownRat.",
+        "description": "CapitalGains Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1 & Core.roundArt66HalfDownRat.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1148,9 +1148,9 @@
       {
         "id": "inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency",
         "lanes": [
-          "CapGains_Gold",
-          "D212_Gold",
-          "Payroll_Gold"
+          "CapitalGains",
+          "AnnualReturn",
+          "Payslip"
         ],
         "description": "Art. 97(8^1) broker WHT transitions cleanly 1%/3% -> 3%/6% at 2026-01-01 and Title IV 10% rate matches Payroll & D212.",
         "passed": true,
@@ -1165,10 +1165,10 @@
       {
         "id": "inv12_profitdeep_cit_rate_matches_titleII_III",
         "lanes": [
-          "ProfitDeep_Gold",
-          "TitleII_III_Gold"
+          "ProfitDeep",
+          "TitleII_III"
         ],
-        "description": "ProfitDeep_Gold 16% CIT rate matches TitleII_III_Gold.profitTaxRate across exit tax & general profit tax.",
+        "description": "ProfitDeep 16% CIT rate matches TitleII_III.evalArt17StandardProfitTaxRate across exit tax & general profit tax.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1181,11 +1181,11 @@
       {
         "id": "inv13_profitdeep_eur_conversion_matches_batchA_and_titleII_III",
         "lanes": [
-          "ProfitDeep_Gold",
-          "TitleII_III_Gold",
-          "BatchA.Provenance"
+          "ProfitDeep",
+          "TitleII_III",
+          "Corpus.BatchAProvenance"
         ],
-        "description": "ProfitDeep_Gold.eurToLei on pinned BNR 2025 close (5.0985) matches the TitleII_III_Gold IMCA scope of EUR 50m for FY 2026, read from the exchange and companies parameters, and BatchA 100k EUR micro cap.",
+        "description": "ProfitDeep.eurToLei on pinned BNR 2025 close (5.0985) matches the TitleII_III IMCA scope of EUR 50m for FY 2026, read from the exchange and companies parameters, and BatchA 100k EUR micro cap.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1198,11 +1198,11 @@
       {
         "id": "inv14_profitdeep_atad_1m_eur_cap_matches_titleIIs1_art45_21_2",
         "lanes": [
-          "ProfitDeep_Gold",
-          "TitleIIs1_Xs1_Gold",
-          "BatchA.Provenance"
+          "ProfitDeep",
+          "TitleIIs1_Xs1",
+          "Corpus.BatchAProvenance"
         ],
-        "description": "ProfitDeep_Gold Art. 40^2(4) EUR 1,000,000 safe harbor matches TitleIIs1_Xs1_Gold.art45_21_sup2_AtadCapEur at pinned BNR 5.0985.",
+        "description": "ProfitDeep Art. 40^2(4) EUR 1,000,000 safe harbor matches TitleIIs1_Xs1.evalArt45Para21s2AtadCapEur at pinned BNR 5.0985.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1215,7 +1215,7 @@
       {
         "id": "inv15_profitdeep_fixed_asset_threshold_fy2026_boundary",
         "lanes": [
-          "ProfitDeep_Gold"
+          "ProfitDeep"
         ],
         "description": "OUG 8/2026 Art. 28(2)(b) fixed-asset threshold switches by fiscal year (FY 2025 -> 2,500 lei; FY 2026 -> 5,000 lei even on Jan 15).",
         "passed": true,
@@ -1229,8 +1229,8 @@
       {
         "id": "inv16_titleIIs1_art45_21_imca_exemption_matches_titleII_III",
         "lanes": [
-          "TitleIIs1_Xs1_Gold",
-          "TitleII_III_Gold"
+          "TitleIIs1_Xs1",
+          "TitleII_III"
         ],
         "description": "Art. 45(21) IMCA exclusions for banks and ICAS payers in calendar FY 2026 and for a non-bank ICAS payer in modified FY Jul 2026\u2013Jun 2027.",
         "passed": true,
@@ -1245,11 +1245,11 @@
       {
         "id": "inv17_titleIIs1_art45_23_redirection_matches_checks_corpus13",
         "lanes": [
-          "TitleIIs1_Xs1_Gold",
+          "TitleIIs1_Xs1",
           "Checks",
           "Generated.CF.All"
         ],
-        "description": "TitleIIs1_Xs1_Gold Art. 45(23) redirection (18^3(2)->46^2(2), 18^3(9)->46^2(7)) matches live Art. 45(23) cite pinned in Checks.",
+        "description": "TitleIIs1_Xs1 Art. 45(23) redirection (18^3(2)->46^2(2), 18^3(9)->46^2(7)) matches live Art. 45(23) cite pinned in Checks.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1258,11 +1258,11 @@
       {
         "id": "inv18_titleIIs1_icas_guarantee_and_deadlines_match_batchA_and_cpfbridge",
         "lanes": [
-          "TitleIIs1_Xs1_Gold",
-          "BatchA.Provenance",
-          "CPFBridge"
+          "TitleIIs1_Xs1",
+          "Corpus.BatchAProvenance",
+          "CpfBridge"
         ],
-        "description": "ICAS EUR 1M guarantee uses BatchA BNR rate; ICAS Q4 & Title X^1 May 30 deadlines match CPFBridge working-day & holiday rolls.",
+        "description": "ICAS EUR 1M guarantee uses BatchA BNR rate; ICAS Q4 & Title X^1 May 30 deadlines match CpfBridge working-day & holiday rolls.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1275,8 +1275,8 @@
       {
         "id": "inv19_titleXs1_luxury_building_rate_and_art457_notice_gate",
         "lanes": [
-          "TitleIIs1_Xs1_Gold",
-          "TitleIX_X_Gold"
+          "TitleIIs1_Xs1",
+          "TitleIX_X"
         ],
         "description": "Title X^1 building tax bridges Art. 457 taxable value > 2.5M lei, blocks without local-authority notice, and applies 0.3% (2025) -> 0.9% (2026).",
         "passed": true,
@@ -1291,10 +1291,10 @@
       {
         "id": "inv20_titleIX_rem_cpc181_deadlines_match_cpfbridge_holidays",
         "lanes": [
-          "TitleIX_Rem_Gold",
-          "CPFBridge"
+          "TitleIX_Rem",
+          "CpfBridge"
         ],
-        "description": "TitleIX_Rem_Gold CPC Art. 181(1)(2) free-day & monthly deadlines match CPFBridge working-day & 2026 holiday rolls (e.g. Rusalii/Jun 1).",
+        "description": "TitleIX_Rem CPC Art. 181(1)(2) free-day & monthly deadlines match CpfBridge working-day & 2026 holiday rolls (e.g. Rusalii/Jun 1).",
         "passed": true,
         "axioms": [
           "propext",
@@ -1307,11 +1307,11 @@
       {
         "id": "inv21_titleIX_rem_rounding_and_schedule_match_titleIX_X",
         "lanes": [
-          "TitleIX_Rem_Gold",
-          "TitleIX_X_Gold",
-          "CPFBridge"
+          "TitleIX_Rem",
+          "TitleIX_X",
+          "CpfBridge"
         ],
-        "description": "TitleIX_Rem_Gold HG 1/2016 half-up rounding, 50-lei schedule split, and Art. 489 (+50% -> +100%) align with TitleIX_X_Gold.",
+        "description": "TitleIX_Rem HG 1/2016 half-up rounding, 50-lei schedule split, and Art. 489 (+50% -> +100%) align with TitleIX_X.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1324,10 +1324,10 @@
       {
         "id": "inv22_titleVIII_ins2026_matches_batchB_provenance",
         "lanes": [
-          "TitleVIII_Gold",
-          "BatchB.Provenance"
+          "TitleVIII",
+          "Corpus.BatchBProvenance"
         ],
-        "description": "TitleVIII_Gold.ins2026 (1.6202) matches BatchB.Provenance.insCpi2026FactorBps (16202 bps) and rejects contradictory CPI evidence.",
+        "description": "TitleVIII.insCpiEvidence (1.6202) matches Corpus.BatchBProvenance.insCpiFactorBps (16202 bps) and rejects contradictory CPI evidence.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1340,10 +1340,10 @@
       {
         "id": "inv23_titleVIII_excise_rates_and_crisis_dates_match_batchB",
         "lanes": [
-          "TitleVIII_Gold",
-          "BatchB.Provenance"
+          "TitleVIII",
+          "Corpus.BatchBProvenance"
         ],
-        "description": "TitleVIII_Gold OMF 377/2026 cigarette specific rate (584.025), Annex 2 Row 7 chewing tobacco, and Legea 162/HG 937 crisis windows match BatchB.Provenance.",
+        "description": "TitleVIII OMF 377/2026 cigarette specific rate (584.025), Annex 2 Row 7 chewing tobacco, and Legea 162/HG 937 crisis windows match Corpus.BatchBProvenance.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1356,11 +1356,11 @@
       {
         "id": "inv24_titleVIII_deadlines_match_cpfbridge_and_titleIX_rem_cpc181",
         "lanes": [
-          "TitleVIII_Gold",
-          "TitleIX_Rem_Gold",
-          "CPFBridge"
+          "TitleVIII",
+          "TitleIX_Rem",
+          "CpfBridge"
         ],
-        "description": "TitleVIII_Gold Art. 345 25th/Dec-21 pullback & 5-clear-day deadlines match CPFBridge and TitleIX_Rem_Gold.freeDaysDeadline.",
+        "description": "TitleVIII Art. 345 25th/Dec-21 pullback & 5-clear-day deadlines match CpfBridge and TitleIX_Rem.freeDaysDeadline.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1374,9 +1374,9 @@
         "id": "inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts",
         "lanes": [
           "Checks",
-          "BatchA.Provenance",
-          "BatchB.Provenance",
-          "CPFBridge"
+          "Corpus.BatchAProvenance",
+          "Corpus.BatchBProvenance",
+          "CpfBridge"
         ],
         "description": "Checks.distinctActiveCiteKeysTier1Full.length = 1223 (all 13/13 titles incl. Title XI Arts. 501\u2013503), All13 = 670, BatchA/B pin counts match, and 2025/2027 holidays = 17 (2026 = 16 distinct dates due to Jun 1 Rusalii/Children's Day overlap).",
         "passed": true,
@@ -1391,10 +1391,10 @@
       {
         "id": "inv26_vat_special_art305_deminimis_matches_titleVII",
         "lanes": [
-          "VATSpecial_Gold",
-          "TitleVII_Gold"
+          "VatSpecial",
+          "TitleVII"
         ],
-        "description": "VATSpecial_Gold Art. 305(9) pre-Jul-2024 1,000 lei de minimis repeal date & threshold match TitleVII_Gold.",
+        "description": "VatSpecial Art. 305(9) pre-Jul-2024 1,000 lei de minimis repeal date & threshold match TitleVII.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1406,10 +1406,10 @@
       {
         "id": "inv27_vat_special_rates_match_vat_directive_bridge",
         "lanes": [
-          "VATSpecial_Gold",
-          "VATDirectiveBridge"
+          "VatSpecial",
+          "VatDirectiveBridge"
         ],
-        "description": "VATSpecial_Gold standard VAT rate transition (19% -> 21% at 2025-08-01) and pre-2025 lower bound match VATDirectiveBridge.",
+        "description": "VatSpecial standard VAT rate transition (19% -> 21% at 2025-08-01) and pre-2025 lower bound match VatDirectiveBridge.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1421,10 +1421,10 @@
       {
         "id": "inv28_vat_special_ica_threshold_matches_vat_residual",
         "lanes": [
-          "VATSpecial_Gold",
-          "VatResidual_Gold"
+          "VatSpecial",
+          "VatResidual"
         ],
-        "description": "Art. 268(4) / Art. 315^1 34,000 lei (EUR 10,000) ICA threshold matches across VATSpecial_Gold and VatResidual_Gold.",
+        "description": "Art. 268(4) / Art. 315^1 34,000 lei (EUR 10,000) ICA threshold matches across VatSpecial and VatResidual.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1433,11 +1433,11 @@
       {
         "id": "inv29_vat_residual_ro_sme_395k_matches_vat_directive_bridge",
         "lanes": [
-          "VatResidual_Gold",
-          "VATDirectiveBridge",
-          "TitleVII_Gold"
+          "VatResidual",
+          "VatDirectiveBridge",
+          "TitleVII"
         ],
-        "description": "Art. 310(1) 395,000 lei Romanian VAT SME ceiling matches across VatResidual_Gold and VATDirectiveBridge (strictly above legacy 300k in TitleVII_Gold).",
+        "description": "Art. 310(1) 395,000 lei Romanian VAT SME ceiling matches across VatResidual and VatDirectiveBridge (strictly above legacy 300k in TitleVII).",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1446,11 +1446,11 @@
       {
         "id": "inv30_vat_residual_snapshot_shas_match_cf_all_and_hg111",
         "lanes": [
-          "VatResidual_Gold",
+          "VatResidual",
           "Generated.CF.All",
-          "Oracles.HG111Examples"
+          "Examples.Hg111Examples"
         ],
-        "description": "VatResidual_Gold pinned raw HTML SHA-256 digests match Generated.CF.All.rawHtmlSha256 and HG111Examples.hg1NormeRawSha256 bit-for-bit.",
+        "description": "VatResidual pinned raw HTML SHA-256 digests match Generated.CF.All.rawHtmlSha256 and Hg111Examples.hg1MethodologicalNormsRawSha256 bit-for-bit.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1459,12 +1459,12 @@
       {
         "id": "inv31_cit_16pct_four_way_agreement",
         "lanes": [
-          "CitIntlPillar2_Gold",
-          "TitleII_III_Gold",
-          "ProfitDeep_Gold",
-          "CitResidual_Gold"
+          "CitIntlPillar2",
+          "TitleII_III",
+          "ProfitDeep",
+          "CitResidual"
         ],
-        "description": "Art. 17 16% CIT statutory rate agrees across CitIntlPillar2_Gold, TitleII_III_Gold, ProfitDeep_Gold, and CitResidual_Gold.",
+        "description": "Art. 17 16% CIT statutory rate agrees across CitIntlPillar2, TitleII_III, ProfitDeep, and CitResidual.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1477,10 +1477,10 @@
       {
         "id": "inv32_cit_intl_pillar2_matches_batchC_provenance",
         "lanes": [
-          "CitIntlPillar2_Gold",
-          "BatchC.Provenance"
+          "CitIntlPillar2",
+          "Corpus.BatchCProvenance"
         ],
-        "description": "CitIntlPillar2_Gold Pillar 2 15% minimum ETR and Legea 431/2023 raw/key-extract SHA-256 digests match BatchC.Provenance.",
+        "description": "CitIntlPillar2 Pillar 2 15% minimum ETR and Legea 431/2023 raw/key-extract SHA-256 digests match Corpus.BatchCProvenance.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1493,8 +1493,8 @@
       {
         "id": "inv33_cit_intl_loss_recovery_70pct_matches_cit_residual",
         "lanes": [
-          "CitIntlPillar2_Gold",
-          "CitResidual_Gold"
+          "CitIntlPillar2",
+          "CitResidual"
         ],
         "description": "Art. 31 FIFO on 2026 profit 105 absorbs 40 from 2021 and 33.5 from 2024 in both lanes, leaving 16.5 from 2024.",
         "passed": true,
@@ -1509,10 +1509,10 @@
       {
         "id": "inv34_dtt_domestic_dividend_wht_matches_titleVI",
         "lanes": [
-          "DttCrossBorder_Gold",
-          "TitleVI_Gold"
+          "TreatyCrossBorder",
+          "TitleVI"
         ],
-        "description": "DttCrossBorder_Gold domestic dividend WHT bps matches TitleVI_Gold across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
+        "description": "TreatyCrossBorder domestic dividend WHT bps matches TitleVI across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
         "passed": true,
         "axioms": [
           "propext",
@@ -1525,10 +1525,10 @@
       {
         "id": "inv35_dtt_90_treaty_registry_matches_batchC_provenance",
         "lanes": [
-          "DttCrossBorder_Gold",
-          "BatchC.Provenance"
+          "TreatyCrossBorder",
+          "Corpus.BatchCProvenance"
         ],
-        "description": "DttCrossBorder_Gold 90-treaty ANAF registry partition (88 active + 2 suspended RU/BY) matches BatchC.Provenance scalars.",
+        "description": "TreatyCrossBorder 90-treaty ANAF registry partition (88 active + 2 suspended RU/BY) matches Corpus.BatchCProvenance scalars.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1537,11 +1537,11 @@
       {
         "id": "inv36_dtt_dividend_rate_matches_cit_residual_and_capgains",
         "lanes": [
-          "DttCrossBorder_Gold",
-          "CitResidual_Gold",
-          "CapGains_Gold"
+          "TreatyCrossBorder",
+          "CitResidual",
+          "CapitalGains"
         ],
-        "description": "2026 16% dividend WHT & 2025-interim 10% protection agree across DttCrossBorder_Gold, CitResidual_Gold, and CapGains_Gold.",
+        "description": "2026 16% dividend WHT & 2025-interim 10% protection agree across TreatyCrossBorder, CitResidual, and CapitalGains.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1554,10 +1554,10 @@
       {
         "id": "inv37_titleIX_exemptions_vs_rem_33_of_33_permit_agreement",
         "lanes": [
-          "TitleIX_Exemptions_Gold",
-          "TitleIX_Rem_Gold"
+          "TitleIX_Exemptions",
+          "TitleIX_Rem"
         ],
-        "description": "TitleIX_Exemptions_Gold and TitleIX_Rem_Gold agree 33/33 across all 11 Art. 476(1)(a)-(k) mandatory permit grounds \u00d7 3 document classes (urbanismCert, buildingPermit, other).",
+        "description": "TitleIX_Exemptions and TitleIX_Rem agree 33/33 across all 11 Art. 476(1)(a)-(k) mandatory permit grounds \u00d7 3 document classes (urbanismCert, buildingPermit, other).",
         "passed": true,
         "axioms": [
           "propext",
@@ -1569,10 +1569,10 @@
       {
         "id": "inv38_titleIX_exemptions_art489_caps_match_titleIX_rem",
         "lanes": [
-          "TitleIX_Exemptions_Gold",
-          "TitleIX_Rem_Gold"
+          "TitleIX_Exemptions",
+          "TitleIX_Rem"
         ],
-        "description": "Art. 489 local-tax surcharge cap transition (+50% in 2025 -> +100% in 2026) agrees between TitleIX_Exemptions_Gold and TitleIX_Rem_Gold.",
+        "description": "Art. 489 local-tax surcharge cap transition (+50% in 2025 -> +100% in 2026) agrees between TitleIX_Exemptions and TitleIX_Rem.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1585,10 +1585,10 @@
       {
         "id": "inv39_titleIX_exemptions_2026_anchors_and_96_letters",
         "lanes": [
-          "TitleIX_Exemptions_Gold",
-          "TitleIX_X_Gold"
+          "TitleIX_Exemptions",
+          "TitleIX_X"
         ],
-        "description": "TitleIX_Exemptions_Gold covers all 96 active statutory letters, Art. 457 aged building bounds (0.75 / 0.85 / 1), and Art. 470 electric 40 lei.",
+        "description": "TitleIX_Exemptions covers all 96 active statutory letters, Art. 457 aged building bounds (0.75 / 0.85 / 1), and Art. 470 electric 40 lei.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1601,11 +1601,11 @@
       {
         "id": "inv40_cpf_full_interest_rates_match_cpfbridge_and_proc_sanctions",
         "lanes": [
-          "CPF_Full_Gold",
-          "CPFBridge",
-          "ProcSanctions_Gold"
+          "Cpf_Full",
+          "CpfBridge",
+          "ProcSanctions"
         ],
-        "description": "CPF Art. 174 0.02%/day central interest agrees 3-way across CPF_Full_Gold, CPFBridge, and ProcSanctions_Gold; Art. 197 preferential 0.015%/day = 3/4.",
+        "description": "CPF Art. 174 0.02%/day central interest agrees 3-way across Cpf_Full, CpfBridge, and ProcSanctions; Art. 197 preferential 0.015%/day = 3/4.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1618,10 +1618,10 @@
       {
         "id": "inv41_cpf_full_provenance_and_inspection_limits_match_batchC",
         "lanes": [
-          "CPF_Full_Gold",
-          "BatchC.Provenance"
+          "Cpf_Full",
+          "Corpus.BatchCProvenance"
         ],
-        "description": "CPF_Full_Gold raw SHA-256 and Art. 126 inspection caps (180 / 90 / 45 days) match BatchC.Provenance.",
+        "description": "Cpf_Full raw SHA-256 and Art. 126 inspection caps (180 / 90 / 45 days) match Corpus.BatchCProvenance.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1634,10 +1634,10 @@
       {
         "id": "inv42_cpf_full_working_day_rolls_match_cpfbridge",
         "lanes": [
-          "CPF_Full_Gold",
-          "CPFBridge"
+          "Cpf_Full",
+          "CpfBridge"
         ],
-        "description": "CPF_Full_Gold CPC Art. 181 free-day & working-day holiday rolls on 2026 Rusalii (Jun 1) match CPFBridge.",
+        "description": "Cpf_Full CPC Art. 181 free-day & working-day holiday rolls on 2026 Rusalii (Jun 1) match CpfBridge.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1650,10 +1650,10 @@
       {
         "id": "inv43_compliance2026_etransport_thresholds_match_batchC",
         "lanes": [
-          "Compliance2026_Gold",
-          "BatchC.Provenance"
+          "Compliance",
+          "Corpus.BatchCProvenance"
         ],
-        "description": "Compliance2026_Gold RO e-Transport thresholds (>500 kg, >10,000 lei, MMTA >= 2,500 kg) match BatchC.Provenance and enforce strict > boundary.",
+        "description": "Compliance RO e-Transport thresholds (>500 kg, >10,000 lei, MMTA >= 2,500 kg) match Corpus.BatchCProvenance and enforce strict > boundary.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1662,10 +1662,10 @@
       {
         "id": "inv44_compliance2026_working_days_match_cpfbridge",
         "lanes": [
-          "Compliance2026_Gold",
-          "CPFBridge"
+          "Compliance",
+          "CpfBridge"
         ],
-        "description": "Compliance2026_Gold working-day arithmetic on 2026 holidays agrees with CPFBridge.",
+        "description": "Compliance working-day arithmetic on 2026 holidays agrees with CpfBridge.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1678,10 +1678,10 @@
       {
         "id": "inv45_proc_sanctions_cpf_accessory_rates_match_cpfbridge",
         "lanes": [
-          "ProcSanctions_Gold",
-          "CPFBridge"
+          "ProcSanctions",
+          "CpfBridge"
         ],
-        "description": "ProcSanctions_Gold CPF Arts. 174/176/181 daily rates (0.02% / 0.01% / 0.08%) match CPFBridge exact Rate definitions.",
+        "description": "ProcSanctions CPF Arts. 174/176/181 daily rates (0.02% / 0.01% / 0.08%) match CpfBridge exact Rate definitions.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1694,10 +1694,10 @@
       {
         "id": "inv46_proc_sanctions_etva_and_disability_match_batchD",
         "lanes": [
-          "ProcSanctions_Gold",
-          "BatchD.Provenance"
+          "ProcSanctions",
+          "Corpus.BatchDProvenance"
         ],
-        "description": "ProcSanctions_Gold OUG 70/2024 RO e-TVA repeal dates and Legea 448/2006 Art. 78 50-employee / 4% disability quota match BatchD.Provenance.",
+        "description": "ProcSanctions OUG 70/2024 RO e-TVA repeal dates and Legea 448/2006 Art. 78 50-employee / 4% disability quota match Corpus.BatchDProvenance.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1710,10 +1710,10 @@
       {
         "id": "inv47_proc_sanctions_cash_and_og2_match_batchD",
         "lanes": [
-          "ProcSanctions_Gold",
-          "BatchD.Provenance"
+          "ProcSanctions",
+          "Corpus.BatchDProvenance"
         ],
-        "description": "ProcSanctions_Gold Legea 70/2015 retail till 500,000 lei ceiling and OG 2/2001 bounds match BatchD.Provenance.",
+        "description": "ProcSanctions Legea 70/2015 retail till 500,000 lei ceiling and OG 2/2001 bounds match Corpus.BatchDProvenance.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1726,9 +1726,9 @@
       {
         "id": "inv48_cit_residual_d101_deadlines_match_cpfbridge_and_titleIIs1",
         "lanes": [
-          "CitResidual_Gold",
-          "CPFBridge",
-          "TitleIIs1_Xs1_Gold"
+          "CitResidual",
+          "CpfBridge",
+          "TitleIIs1_Xs1"
         ],
         "description": "Continuing calendar FY 2025 D101 is due 2026-03-25 outside OUG 153 and 2026-06-25 when covered. FY 2026 is due 2027-06-25, also the general ICAS Q4 outer deadline.",
         "passed": true,
@@ -1743,10 +1743,10 @@
       {
         "id": "inv49_cit_residual_art45_21_3_threshold_matches_profitdeep_oug8",
         "lanes": [
-          "CitResidual_Gold",
-          "ProfitDeep_Gold"
+          "CitResidual",
+          "ProfitDeep"
         ],
-        "description": "CitResidual_Gold Art. 45(21^3) 5,000 lei low-value fixed-asset threshold aligns with ProfitDeep_Gold OUG 8/2026 FY 2026 fixed-asset threshold (5,000 lei).",
+        "description": "CitResidual Art. 45(21^3) 5,000 lei low-value fixed-asset threshold aligns with ProfitDeep OUG 8/2026 FY 2026 fixed-asset threshold (5,000 lei).",
         "passed": true,
         "axioms": [
           "propext",
@@ -1759,10 +1759,10 @@
       {
         "id": "inv50_hg111_examples_census_and_raw_sha_verified",
         "lanes": [
-          "Oracles.HG111Examples",
-          "VatResidual_Gold"
+          "Examples.Hg111Examples",
+          "VatResidual"
         ],
-        "description": "HG111Examples raw HTML SHA-256 matches VatResidual_Gold, and kernel census verifies 111 = 53 live-valid + 34 stale-rate + 24 stale-law, 23 oracle-ready, and 5 official government own-law defects.",
+        "description": "Hg111Examples raw HTML SHA-256 matches VatResidual, and kernel census verifies 111 = 53 live-valid + 34 stale-rate + 24 stale-law, 23 oracle-ready, and 5 official government own-law defects.",
         "passed": true,
         "axioms": [],
         "non_standard_axioms": [],
@@ -1771,8 +1771,8 @@
       {
         "id": "inv51_batchC_and_batchD_provenance_pin_counts_verified",
         "lanes": [
-          "BatchC.Provenance",
-          "BatchD.Provenance"
+          "Corpus.BatchCProvenance",
+          "Corpus.BatchDProvenance"
         ],
         "description": "BatchC (12 laws, 24 supp acts, 5 FX, 3 EU/DTT) and BatchD (9 laws, 39 articles incl. 4 repealed = canonical Abrogat. digest) pin inventories match.",
         "passed": true,
@@ -1784,7 +1784,7 @@
         "id": "inv52_checks_merged_estate_3009_and_fc_residual_775_verified",
         "lanes": [
           "Checks",
-          "PitSscResidual_Gold",
+          "PitSscResidual",
           "Registry.FcResidualPins"
         ],
         "description": "Checks.distinctActiveCiteKeysMergedEstate has 3,009 strictly sorted active Fiscal Code keys (all fresh against corpus13), including PitSscResidual_Gold's 270 pins and FcResidualPins's 775 disjoint residual nodes (623 full-article + 152 remaining-paragraph).",
@@ -1800,8 +1800,8 @@
       {
         "id": "inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge",
         "lanes": [
-          "PitSscResidual_Gold",
-          "CPFBridge"
+          "PitSscResidual",
+          "CpfBridge"
         ],
         "description": "Form 230 deadline rolls for 2024, 2025, 2029 and 2030 income. For 2025 income, filing on 25 May 2026 succeeds and on 26 May forfeits the option. The missing 2033 holiday calendar blocks the 2032 income case.",
         "passed": true,
@@ -1816,11 +1816,11 @@
       {
         "id": "inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll",
         "lanes": [
-          "PitSscResidual_Gold",
-          "D212_Gold",
-          "Payroll_Gold"
+          "PitSscResidual",
+          "AnnualReturn",
+          "Payslip"
         ],
-        "description": "PitSscResidual_Gold PIT 10%, CAS 25%, CASS 10%, Art. 148 12/24 MW floors, Art. 174 72 MW Bucket A cap, and Art. 174^1 6/12/24 MW Bucket B bands align with D212_Gold & Payroll_Gold on pinned 4,050 lei Jan-1 MW.",
+        "description": "PitSscResidual PIT 10%, CAS 25%, CASS 10%, Art. 148 12/24 MW floors, Art. 174 72 MW Bucket A cap, and Art. 174^1 6/12/24 MW Bucket B bands align with AnnualReturn & Payslip on pinned 4,050 lei Jan-1 MW.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1833,10 +1833,10 @@
       {
         "id": "inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains",
         "lanes": [
-          "PitSscResidual_Gold",
-          "CapGains_Gold"
+          "PitSscResidual",
+          "CapitalGains"
         ],
-        "description": "PitSscResidual_Gold Art. 220^8(4) pension CASS exemption starting 2028-01-01 is the exact complement of CapGains_Gold.pensionCassAppliesOn, and Art. 130 foreign pension PIT aligns with CapGains_Gold 3,000 lei threshold.",
+        "description": "PitSscResidual Art. 220^8(4) pension CASS exemption starting 2028-01-01 is the exact complement of CapitalGains.pensionCassAppliesOn, and Art. 130 foreign pension PIT aligns with CapitalGains 3,000 lei threshold.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1849,10 +1849,10 @@
       {
         "id": "inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch",
         "lanes": [
-          "PitSscResidual_Gold",
-          "D212_Gold"
+          "PitSscResidual",
+          "AnnualReturn"
         ],
-        "description": "PitSscResidual_Gold Art. 68^2/114(2)(k^1)/115/116 ANRP mixed batches separate final withholding from creditable CEC advances, satisfy accounting identities, and match D212 10% PIT.",
+        "description": "PitSscResidual Art. 68^2/114(2)(k^1)/115/116 ANRP mixed batches separate final withholding from creditable CEC advances, satisfy accounting identities, and match D212 10% PIT.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1865,7 +1865,7 @@
       {
         "id": "inv57_pit_ssc_special_gambling_exemption_and_ordinary_scale",
         "lanes": [
-          "PitSscResidual_Gold"
+          "PitSscResidual"
         ],
         "description": "Art. 110(2^2),(4)(b) casino/poker/slot/scratch payouts <= 66,750 lei (6,675,000 bani) owe 0 PIT & no self-declaration even if unwithheld, vs 40% excess above 66,750 lei and full ordinary progressive scale.",
         "passed": true,
@@ -1880,11 +1880,11 @@
       {
         "id": "inv58_pit_ssc_art68_single_car_cap_and_eur_bnr_match_batchA",
         "lanes": [
-          "PitSscResidual_Gold",
-          "BatchA.Provenance",
-          "ProfitDeep_Gold"
+          "PitSscResidual",
+          "Corpus.BatchAProvenance",
+          "ProfitDeep"
         ],
-        "description": "PitSscResidual_Gold Art. 68(5)(j) enforces the 1-ordinary-car-per-person cap (leaving special-purpose vehicles outside the cap) and EUR 400 cap conversion matches BatchA BNR 2025 close (5.0985) and ProfitDeep_Gold.",
+        "description": "PitSscResidual Art. 68(5)(j) enforces the 1-ordinary-car-per-person cap (leaving special-purpose vehicles outside the cap) and EUR 400 cap conversion matches BatchA BNR 2025 close (5.0985) and ProfitDeep.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1897,11 +1897,11 @@
       {
         "id": "inv59_pit_ssc_cei_2027_gate_and_provenance_match_batchC_and_payroll",
         "lanes": [
-          "PitSscResidual_Gold",
-          "BatchC.Provenance",
-          "Payroll_Gold"
+          "PitSscResidual",
+          "Corpus.BatchCProvenance",
+          "Payslip"
         ],
-        "description": "Legea 202/2026 CEI provenance SHA-256 matches BatchC.Provenance, strictly blocks pre-2027, enforces 33% employer fringe cap matching Payroll_Gold, and excludes CEI withdrawals from CASS.",
+        "description": "Legea 202/2026 CEI provenance SHA-256 matches Corpus.BatchCProvenance, strictly blocks pre-2027, enforces 33% employer fringe cap matching Payslip, and excludes CEI withdrawals from CASS.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1915,7 +1915,7 @@
         "id": "inv60_checks_100pct_2958_active_leaf_nodes_all_548_articles_13_titles",
         "lanes": [
           "Checks",
-          "PitSscResidual_Gold",
+          "PitSscResidual",
           "Generated.CF.All"
         ],
         "description": "100.00% (2,958 / 2,958) of EVERY active pinnable Fiscal Code leaf node across ALL 548 / 548 active articles and ALL 13 / 13 titles in corpus13 is cryptographically fresh in Checks.distinctActiveCiteKeysMergedEstate (3,009 distinct keys).",
