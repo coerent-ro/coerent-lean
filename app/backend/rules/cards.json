@@ -3247,14 +3247,14 @@
   "evalArt168FloorAndExemptions": {
     "en": {
       "name": "Art. 168(6^1) CIM minimum-base 10% CASS floor, exemptions, and OMF 1855/2022 non-filing fallback",
-      "purpose": "Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts from 2025 under Art. 168(6^1), including Art. 154 CASS-exemption gating, OUG 156/2024 and OUG 89/2025 reduced floors (3,750 / 4,125 lei), D112 employer top-up rounding aligned with Payroll_Gold, OMF 1855/2022 Art. 2(5) and (7) fallback applying the floor upon established non-filing of the multiple-CIM declaration versus pending declaration, consistent pending status for unsubmitted a/c/d proof, and explicit open birthday-month statuses for ages 18 and 26 preserving known employee CASS",
+      "purpose": "Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts from 2025 under Art. 168(6^1), including Art. 154 CASS-exemption gating, OUG 156/2024 and OUG 89/2025 reduced floors (3,750 / 4,125 lei), D112 employer top-up rounding aligned with Payslip, OMF 1855/2022 Art. 2(5) and (7) fallback applying the floor upon established non-filing of the multiple-CIM declaration versus pending declaration, consistent pending status for unsubmitted a/c/d proof, and explicit open birthday-month statuses for ages 18 and 26 preserving known employee CASS",
       "evidence": "CIM contract flag, Art. 154 CASS exemption flag, income year and month (from 2025), total and active working days, actual monthly CASS base, floor exemption ground, age-limit timing, special/non-integrated pension status, cumulative CIM base, and supporting proof / OMF 1855/2022 declaration status",
       "result": "Floor status (including OMF 1855/2022 non-filing fallback and open birthday-month status), employer document request and ministerial-order flags, statutory minimum wage and reduction, prorated floor base, minimum CASS floor, actual employee CASS, and exact plus D112-rounded employer CASS top-up",
       "excludes": "Pre-2025 and post-2026 floor periods, legal resolution of the open age-18/26 birthday-month statutory question, and administration of OMF 1855/2022 declaration forms"
     },
     "ro": {
       "name": "Art. 168 alin. (6^1) prag minim CASS 10% CIM, excepții și regula OMF 1855/2022 la nedepunere",
-      "purpose": "Aplică art. 146 alin. (5^6)-(5^9) în mod corespunzător pentru CASS 10% pe CIM din 2025 conform art. 168 alin. (6^1), incluzând scutirea art. 154, plafoanele reduse OUG 156/2024 și OUG 89/2025 (3.750 / 4.125 lei), rotunjirea D112 aliniata la Payroll_Gold, aplicarea pragului potrivit OMF 1855/2022 art. 2 alin. (5) și (7) în caz de nedepunere constatată a declarației pentru contracte multiple față de declarație în asteptare, stare consecventa de asteptare pentru dovezi a/c/d nedepuse și păstrarea ambelor cazuri deschise de luna împlinirii varstei de 18 și 26 ani cu CASS cunoscută a salariatului",
+      "purpose": "Aplică art. 146 alin. (5^6)-(5^9) în mod corespunzător pentru CASS 10% pe CIM din 2025 conform art. 168 alin. (6^1), incluzând scutirea art. 154, plafoanele reduse OUG 156/2024 și OUG 89/2025 (3.750 / 4.125 lei), rotunjirea D112 aliniata la Payslip, aplicarea pragului potrivit OMF 1855/2022 art. 2 alin. (5) și (7) în caz de nedepunere constatată a declarației pentru contracte multiple față de declarație în asteptare, stare consecventa de asteptare pentru dovezi a/c/d nedepuse și păstrarea ambelor cazuri deschise de luna împlinirii varstei de 18 și 26 ani cu CASS cunoscută a salariatului",
       "evidence": "Indicator CIM, scutire CASS art. 154, anul și luna (din 2025), zile lucrătoare totale și lucrate, baza lunară efectivă CASS, motiv de exceptare, încadrare varsta, pensie specială/neintegrata, baza cumulată CIM și starea dovezilor/declarației OMF 1855/2022",
       "result": "Status prag (inclusiv regula OMF 1855/2022 de nedepunere și luna varstei deschisă), obligație solicitare documente și ordin de ministru, salariu minim și reducere, baza proratata, CASS minim, CASS efectiv al salariatului și diferenta suportată de angajator (exact și rotunjit D112)",
       "excludes": "Perioadele anterioare 2025 și ulterioare 2026, rezolvarea legislativa a intrebarii deschise privind luna împlinirii varstei de 18/26 ani și administrarea formularelor OMF 1855/2022"
@@ -3317,14 +3317,14 @@
       "name": "Art. 168(5) and Arts. 157^4-157^9 monthly 10% CASS on institutional and pension bases",
       "purpose": "Compute monthly 10% CASS across all Art. 168(5) enumerated monthly bases (Art. 157^4-157^9) with statutory commencement gates (Jan-Apr 2024 OUG 115/2023 & OUG 34/2024 Apr 12 medical-leave transition referred; May 2024+ codes 01/07/10 taxable vs excluded codes such as 08; Apr 2024+ permanent missions; Aug 2025+ Law 141/2025 unemployment, ANPIS k/l, six-act f^9 m, and pensions through Dec 2027), per-right merging before Art. 157^6's 3,000 lei pension deduction, no invented 0% rate on exemption, and omitted tie-rounding on pensions",
       "evidence": "Special base kind, OUG 158/2005 medical leave code where applicable, reference income year and month, CASS liability confirmation, and monthly right items (right identifier and gross amount)",
-      "result": "Status, 10% CASS rate (omitted on exemptions/pre-effective periods), distinct right count, total gross, total taxable base, exact monthly CASS due, and rounded CASS due for non-pension D112 paths (omitted on pensions to preserve exact parity with CapGains_Gold)",
+      "result": "Status, 10% CASS rate (omitted on exemptions/pre-effective periods), distinct right count, total gross, total taxable base, exact monthly CASS due, and rounded CASS due for non-pension D112 paths (omitted on pensions to preserve exact parity with CapitalGains)",
       "excludes": "Pre-commencement periods, 2022 OUG 130/2021 / OUG 4/2023 pension rules, whole-leu pension .50 tie-rounding, and independent factual eligibility classification of allowances or Art. 154 personal exemptions"
     },
     "ro": {
       "name": "Art. 168 alin. (5) și art. 157^4-157^9 CASS lunară 10% pe baze institutionale și pensii",
       "purpose": "Calculează CASS lunară de 10% pentru toate bazele enumerate din art. 168 alin. (5) (art. 157^4-157^9) cu porti de intrare în vigoare (tranzitia ian-apr 2024 OUG 115/2023 și OUG 34/2024 din 12 aprilie trimisa la analiza separată; din mai 2024 codurile 01/07/10 taxabile față de codurile excluse precum 08; din apr 2024 misiuni permanente; din aug 2025 Legea 141/2025 șomaj, ANPIS lit. k)-l), cele sase acte lit. f^9) și pensii până în dec 2027), cumulare pe drept înaintea deducerii de 3.000 lei, fără cota 0% inventata și fără rotunjire la egalitate pe pensii",
       "evidence": "Tipul bazei speciale, codul de concediu medical OUG 158/2005 unde este cazul, anul și luna de referință, confirmarea datorarii CASS și lista drepturilor lunare (identificator drept și suma brută)",
-      "result": "Status, cota CASS 10% (omisa la scutiri/perioade anterioare), numărul de drepturi distincte, brut total, baza impozabilă totală, CASS lunară exactă și CASS rotunjita pentru nepensii D112 (omisa la pensii pentru consecventa cu CapGains_Gold)",
+      "result": "Status, cota CASS 10% (omisa la scutiri/perioade anterioare), numărul de drepturi distincte, brut total, baza impozabilă totală, CASS lunară exactă și CASS rotunjita pentru nepensii D112 (omisa la pensii pentru consecventa cu CapitalGains)",
       "excludes": "Perioadele anterioare intrării în vigoare, regulile pensiilor din 2022 (OUG 130/2021 / OUG 4/2023), regula de rotunjire la 0,50 lei pentru pensii și calificarea faptica a indemnizațiilor sau scutirilor art. 154"
     },
     "related": "evalArt168CassDutyAndDeadline",
@@ -15361,14 +15361,14 @@
       "purpose": "Determine the liable CASS D112 filer, declaration mode, and CPF Art. 75 / Art. 155(2) 25th filing deadlines across monthly employers/payers (Art. 169(1)(a), prompting for institutional payer category when institutional residency is set and enforcing shared Art. 153(1) commencement windows), institutional payers (a^1), distinguishing ANOFM OUG 158/2005 medical leave from Jan 2024 vs Law 76/2002 unemployment from Aug 2025), non-EU foreign-employer employees (b)), third-party benefits/income (Art. 169(1^1) enforcing Jan 2021, Mar 2021 OUG 13/2021, Oct 2021 OG 8/2021, and Jan 2024 OUG 115/2023 transitions), separate per-month rectifying D112 returns for Art. 168(7) salary arrears (Art. 169(3)) vs payment-month Art. 169(1) D112 strictly for Art. 168(7^2)/(10) pension/ANOFM/ANPIS arrears with per-period statutory window validation (Art. 169(3^2)), and Art. 169(4) cross-application of Art. 147(4)-(22), rejecting contradictory scenario/payer/residency/third-party inputs before accepting liability flags",
       "evidence": "Art. 169 filing scenario, reference or payment year (>= 2016) and month, confirmed CASS liability and qualifying basis, Art. 153(1) institutional/employer payer category (required on Art. 169(3^2) and when institutional residency is indicated on Art. 169(1)(a)), ANOFM benefit kind (from Jan 2024 onward, including Aug 2025+), third-party item/relationship/employer residency and presence/agreement/election flags where relevant, Art. 80(2) quarterly qualification flag for Art. 169(4), and affected prior periods list for Art. 169(3)/(3^2)",
       "result": "Liable D112 filer, required declaration mode (regular monthly, quarterly separate monthly returns, per-month rectifying returns under (3), or payment-month regular D112 under (3^2)), deduplicated affected-month count, Art. 147(4)-(22) cross-application flag, and nominal and 2025-2032 adjusted due dates",
-      "excludes": "Detailed quarterly headcount/revenue eligibility arithmetic and mid-quarter events (handled by Art147_Gold), numerical CASS withholding calculation (handled by Art168_Gold), and electronic e-Romania XML transmission"
+      "excludes": "Detailed quarterly headcount/revenue eligibility arithmetic and mid-quarter events (handled by Art147), numerical CASS withholding calculation (handled by Art168), and electronic e-Romania XML transmission"
     },
     "ro": {
       "name": "Art. 169 alin. (1), (1^1), (3), (3^2), (4) obligația D112 pentru CASS, mod de declarare și termene",
       "purpose": "Stabilește persoana obligată sa depună D112 pentru CASS, modul de declarare și termenele de 25 (cu CPF art. 75 și devansarea de 21 decembrie CPF art. 155(2)) pentru angajatori/plătitori lunari (art. 169 alin. (1) lit. a), solicitand categoria instituției când este indicat plătitor institutional și aplicand ferestrele comune art. 153 alin. (1)), instituții (lit. a^1), distingand concediul medical OUG 158/2005 ANOFM din ian 2024 față de somajul Legea 76/2002 din aug 2025), salariați ai angajatorilor din afara UE (lit. b)), terți (art. 169 alin. (1^1) cu tranzitiile ian 2021, mar 2021 OUG 13/2021, oct 2021 OG 8/2021 și ian 2024 OUG 115/2023), declarații rectificative pe fiecare luna afectată pentru art. 168 alin. (7) (art. 169 alin. (3)) față de D112 curentă art. 169 alin. (1) strict pentru restante de pensii/ANOFM/ANPIS art. 168 alin. (7^2)/(10) cu validarea fiecărei luni afectate (art. 169 alin. (3^2)) și aplicarea corespunzătoare a art. 147 alin. (4)-(22), respingand datele contradictorii privind scenariul, plătitorul, rezidenta sau tertii",
       "evidence": "Scenariul de depunere art. 169, anul (>= 2016) și luna de referință sau de plată, confirmarea datorarii CASS și temeiului legal, categoria plătitorului art. 153 alin. (1) (necesară pentru alin. (3^2) și pentru plătitor institutional la alin. (1) lit. a)), tipul prestatiei ANOFM (începând cu ian 2024, inclusiv din aug 2025), datele privind tertii/rezidenta/prezenta/acordul/opțiunea unde este cazul, confirmarea regimului trimestrial art. 80 alin. (2) pentru alin. (4) și lista lunilor afectate pentru alin. (3)/(3^2)",
       "result": "Declarantul D112 obligat, modul de declarare (lunar curent, trimestrial pe luni separate, rectificativ pe luni conform alin. (3) sau D112 curent în luna plății conform alin. (3^2)), numărul deduplicat de luni afectate, aplicarea art. 147 alin. (4)-(22) și termenele nominal și ajustat 2025-2032",
-      "excludes": "Calculul detaliat al eligibilitatii trimestriale și al evenimentelor din cursul trimestrului (acoperit de Art147_Gold), calculul sumelor CASS (acoperit de Art168_Gold) și transmiterea electronică XML pe e-România"
+      "excludes": "Calculul detaliat al eligibilitatii trimestriale și al evenimentelor din cursul trimestrului (acoperit de Art147), calculul sumelor CASS (acoperit de Art168) și transmiterea electronică XML pe e-România"
     },
     "articles": [
       "169",
@@ -15383,14 +15383,14 @@
       "purpose": "Compose both Bucket A (Art. 170(1), ceiling of the year: 60 minimum wages for 2025, 72 from 2026) by summing strictly positive independent activity sources while excluding Art. 118 annual fiscal losses, and Bucket B (Art. 170(4)-(5)) by aggregating itemized letters a)-f) (excluding Art. 154(1)(h^1) salaried/pensioner IP, pre-2018 distributed dividends, and Art. 93/105 non-taxable investment and agriculture income) into the 0/6/12/24 minimum-wage CASS band and exact 10% annual CASS",
       "evidence": "Tax year (2025 or later), 1 January statutory minimum gross wage, itemized independent activity source results (positive or Art. 118 losses), itemized Art. 170(4)(a)-(f) non-salary net/paid amounts, salary/pension status for IP exemption, pre-2018 dividends, and Art. 93/105 non-taxable income totals",
       "result": "Bucket A positive sum, excluded Art. 118 losses, capped base and cap indicator; Bucket B qualifying cumulated total, excluded Art. 93/105, pre-2018 dividends, and IP amounts, resulting 0/6/12/24 MW band, annual base, and exact 10% CASS",
-      "excludes": "Tax years before 2025, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174_Gold), and classification of underlying receipts under Arts. 68-125"
+      "excludes": "Tax years before 2025, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174), and classification of underlying receipts under Arts. 68-125"
     },
     "ro": {
       "name": "Art. 170 alin. (1), (4), (5) compunerea bazei anuale CASS, excluderea pierderilor art. 118 și a veniturilor art. 93/105",
       "purpose": "Compune atât baza pentru activități independente (art. 170 alin. (1), plafonul anului: 60 de salarii minime pentru 2025, 72 din 2026) prin însumarea surselor strict pozitive cu excluderea pierderilor fiscale anuale art. 118, cât și baza cumulată din categoriile c)-h) (art. 170 alin. (4)-(5)) din elementele defalcate lit. a)-f) (excluzând DPI pentru salariați/pensionari art. 154 alin. (1) lit. h^1), dividendele distribuite înainte de 2018 și veniturile neimpozabile art. 93 și art. 105) în plafoanele de 0/6/12/24 salarii minime și CASS anuală exactă de 10%",
       "evidence": "Anul fiscal (2025 sau ulterior), salariul minim brut la 1 ianuarie, rezultatele pe surse de activități independente (pozitive sau pierderi art. 118), sumele defalcate pe lit. a)-f) din art. 170 alin. (4), statutul salariu/pensie pentru DPI, dividendele pre-2018 și veniturile neimpozabile art. 93/105",
       "result": "Suma surselor pozitive independente, pierderile art. 118 excluse, baza plafonată și indicatorul de plafon; totalul eligibil c)-h), sumele excluse art. 93/105, dividende pre-2018 și DPI, plafonul 0/6/12/24 salarii minime, baza anuală și CASS exactă de 10%",
-      "excludes": "Anii fiscali anteriori anului 2025, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174_Gold) și încadrarea contabilă pe art. 68-125"
+      "excludes": "Anii fiscali anteriori anului 2025, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174) și încadrarea contabilă pe art. 68-125"
     },
     "articles": [
       "170",
@@ -18056,7 +18056,7 @@
       "purpose": "Classify whether a cross-border payment meets the Chapter V definition of interest (Art. 256: debt claims, securities, bonds, premiums/prizes, excluding late-payment penalties) or royalties (Art. 257: literary/artistic/scientific copyright incl. films and software, patents, trademarks, secret formulas, know-how, and industrial/commercial/scientific equipment) and flag profit-participating debt claims for Art. 259(1)(b) exclusion",
       "evidence": "Contractual payment nature under Arts. 256-257",
       "result": "Chapter V classification, interest/royalty flags, Art. 259(1)(b) warning, and Chapter V scope eligibility",
-      "excludes": "Contractual recharacterization under Romanian law, arm's-length pricing (Art. 259(2)), and withholding tax calculation (TitleVI_Gold)"
+      "excludes": "Contractual recharacterization under Romanian law, arm's-length pricing (Art. 259(2)), and withholding tax calculation (TitleVI)"
     },
     "ro": {
       "name": "Art. 256-257 definitiile dobânzii și redeventei în Capitolul V UE",
@@ -18099,14 +18099,14 @@
       "purpose": "Apply Art. 259 exclusions and the arm's-length limit, deny relief for legally established fraud, evasion or abuse, and preserve domestic and treaty rules under Arts. 260-261.",
       "evidence": "Gross payment, debt-claim flag, Art. 259(1)(a)-(d) instrument features and repayment term, special relationship and arm's-length amount, and legally established fraud/abuse finding",
       "result": "Amount remaining within Chapter V and excluded portion. Final tax and any other relief require separate checks.",
-      "excludes": "Transfer-pricing benchmarking, legal/factual appraisal of fraud or abuse (Art. 260(2)), and concrete DTT withholding rate lookup (DttCrossBorder_Gold)"
+      "excludes": "Transfer-pricing benchmarking, legal/factual appraisal of fraud or abuse (Art. 260(2)), and concrete DTT withholding rate lookup (TreatyCrossBorder)"
     },
     "ro": {
       "name": "Art. 259-261 exceptări, exces peste valoarea de piata, anti-abuz și clauza de delimitare",
       "purpose": "Aplică excluderile și limita valorii de piata din art. 259, refuza facilitatea în caz de frauda, evaziune sau abuz constatate legal și păstrează regulile naționale și conventionale conform art. 260-261.",
       "evidence": "Suma brută, indicatorul de creanta, caracteristicile art. 259 alin. (1) lit. a)-d) și termenul de restituire, relațiile speciale și valoarea de piata, precum și constatarea legală a fraudei/abuzului",
       "result": "Suma rămasă în sfera Capitolului V și partea exclusă. Impozitul final și alte facilități necesită verificări separate.",
-      "excludes": "Analiza prețurilor de transfer, calificarea de fond a fraudei sau abuzului (art. 260 alin. (2)) și calculul concret al cotelor din convenții (DttCrossBorder_Gold)"
+      "excludes": "Analiza prețurilor de transfer, calificarea de fond a fraudei sau abuzului (art. 260 alin. (2)) și calculul concret al cotelor din convenții (TreatyCrossBorder)"
     },
     "related": "evalArt256_257InterestAndRoyaltyClassification",
     "articles": [
@@ -18715,14 +18715,14 @@
       "purpose": "Evaluate all 11 Art. 367(1^3) high fiscal risk criteria for registered consignees (Art. 375(1^3)), identify the Art. 359(1) Commission as notifying authority (Art. 375(1^4)), verify sworn quantity declaration, Art. 348 guarantee and 3-calendar-day exhaustion notice (Art. 375(1^1)-(1^2)), and determine 36-month clean-record cessation (Art. 375(1^5))",
       "evidence": "Evaluation date, Art. 367(1^3) indicators including arrears or insolvency of a former company, first sworn declaration date and authority findings over 36 months. For active risk, confirm the guarantee and whether exhaustion is expected, with exhaustion and notice dates if applicable.",
       "result": "High fiscal risk status, criterion trigger, Commission notification authority, 3-day notice deadline/timeliness and 36-month cessation date/status",
-      "excludes": "RON guarantee calculation (use TitleVIII_Gold.evalOperatorGuaranteeLei) and joint ANAF/AVR monitoring order (Art. 375(1^6))"
+      "excludes": "RON guarantee calculation (use TitleVIII.evalOperatorGuaranteeLei) and joint ANAF/AVR monitoring order (Art. 375(1^6))"
     },
     "ro": {
       "name": "Art. 375 alin. (1^1)-(1^5) risc fiscal ridicat, înștiințare 3 zile și încetare 36 luni",
       "purpose": "Evaluează toate cele 11 criterii de risc fiscal ridicat art. 367 alin. (1^3) aplicabile destinatarilor înregistrați (art. 375 alin. (1^3)), indica Comisia art. 359 alin. (1) ca autoritate de notificare (art. 375 alin. (1^4)), verifică declarația, garanția art. 348 și înștiințarea cu 3 zile calendaristice (art. 375 alin. (1^1)-(1^2)) și stabilește încetarea după 36 luni consecutive fără executari (art. 375 alin. (1^5))",
       "evidence": "Data evaluării, indicatorii art. 367 alin. (1^3) inclusiv restantele ori insolvență societății anterioare, data primei declarații și constatările autorității pe 36 de luni. Pentru risc activ confirma garanția și dacă se prevede epuizarea cantității, cu datele epuizarii și înștiințării, după caz.",
       "result": "Starea riscului fiscal ridicat, îndeplinirea criteriilor, autoritatea de notificare, termenul înștiințării cu 3 zile și data/starea încetării după 36 luni",
-      "excludes": "Calculul garanției în lei (TitleVIII_Gold.evalOperatorGuaranteeLei) și ordinul comun ANAF/AVR de monitorizare (art. 375 alin. (1^6))"
+      "excludes": "Calculul garanției în lei (TitleVIII.evalOperatorGuaranteeLei) și ordinul comun ANAF/AVR de monitorizare (art. 375 alin. (1^6))"
     },
     "related": "evalArt377ConsigneeRevocationAndAppeals",
     "articles": [
@@ -19034,14 +19034,14 @@
       "purpose": "Establish Title VI non-resident taxpayer status and general tax payment duty when a non-resident obtains taxable Romanian-source income (Art. 221) and confirm that Title VI withholding tax applies to the gross taxable Romanian-source income (Art. 222)",
       "evidence": "Non-resident status under Art. 7, taxable Romanian-source income classification under Art. 223, Art. 229/treaty exemption flag, and gross taxable income amount",
       "result": "Title VI taxpayer status, gross-base rule confirmation, and taxable gross base amount",
-      "excludes": "The later optional regularisation on net profit or income for eligible EU/EEA or treaty-state residents (Arts. 225-227), specific Title VI tax rate and gross-up calculations (covered by TitleVI_Gold) and residency certificate validation"
+      "excludes": "The later optional regularisation on net profit or income for eligible EU/EEA or treaty-state residents (Arts. 225-227), specific Title VI tax rate and gross-up calculations (covered by TitleVI) and residency certificate validation"
     },
     "ro": {
       "name": "Art. 221-222 Titlul VI contribuabili nerezidenți și sfera veniturilor brute impozabile",
       "purpose": "Stabilește calitatea de contribuabil nerezident și obligația de plată a impozitului pentru veniturile impozabile din România (art. 221) și confirma aplicarea impozitului Titlul VI asupra veniturilor brute impozabile obținute din România (art. 222)",
       "evidence": "Statutul de nerezident art. 7, încadrarea ca venit impozabil din România art. 223, scutirea art. 229/tratat și venitul brut impozabil",
       "result": "Statutul de contribuabil Titlul VI, confirmarea bazei brute și cuantumul bazei brute impozabile",
-      "excludes": "Regularizarea opțională ulterioară la profitul sau venitul net pentru rezidentii eligibili din UE/SEE sau din state cu convenție (art. 225-227), calculul cotelor specifice și al sumei brute din net (acoperite de TitleVI_Gold) și validarea certificatului de rezidenta fiscală"
+      "excludes": "Regularizarea opțională ulterioară la profitul sau venitul net pentru rezidentii eligibili din UE/SEE sau din state cu convenție (art. 225-227), calculul cotelor specifice și al sumei brute din net (acoperite de TitleVI) și validarea certificatului de rezidenta fiscală"
     },
     "related": "evalTitleVIRouted",
     "articles": [
@@ -19103,14 +19103,14 @@
       "purpose": "Compute the 60-day CPF Art. 75 issuance deadline (Art. 381(1)), enforce absolute exclusion of tacit approval (Art. 381(2)), determine unlimited validity starting on issuance for warehousekeepers or 1st of month following approved guarantee proof otherwise (Art. 381(4), HG pct. 50(2)), verify ex officio and on-request amendments (Art. 381(5)-(7)), and check written motivated refusal and MF central appeal forum (Art. 382(1)-(2))",
       "evidence": "Dossier and issue dates, required contents, warehousekeeper status and approved guarantee proof. For an ex officio change, prior notice with reasons and correction of a material error retaining the original start date. For a request, HG point 50(4) compliance. For refusal, written reasons.",
       "result": "Compliance, the deadline after 60 clear days (CPF Art. 75 and CPC Art. 181), validity start and duration, exclusion of tacit approval and Ministry of Finance appeal forum",
-      "excludes": "Commission merits discretion, guarantee calculation (use TitleVIII_Gold.evalOperatorGuaranteeLei) and court litigation"
+      "excludes": "Commission merits discretion, guarantee calculation (use TitleVIII.evalOperatorGuaranteeLei) and court litigation"
     },
     "ro": {
       "name": "Art. 381-382 emiterea, valabilitatea, modificarea și respingerea autorizației",
       "purpose": "Calculează termenul de 60 zile ajustat art. 75 CPF pentru emitere (art. 381 alin. (1)), exclude absolut aprobarea tacita (art. 381 alin. (2)), stabilește valabilitatea nelimitata de la emitere pentru antrepozitari ori de la 1 a lunii următoare dovezii garanției aprobate (art. 381 alin. (4), HG pct. 50 alin. (2)), verifică modificările (art. 381 alin. (5)-(7)) și respingerea motivata cu contestatia la MF (art. 382)",
       "evidence": "Data dosarului complet și a emiterii, conținutul obligatoriu, calitatea de antrepozitar și dovada garanției aprobate. Pentru modificarea din oficiu, informarea motivata prealabilă și corectarea erorii materiale cu păstrarea datei inițiale de valabilitate. Pentru modificarea la cerere, respectarea HG pct. 50 alin. (4). Pentru respingere, motivarea scrisă.",
       "result": "Conformitate, termenul de 60 de zile libere (art. 75 CPF și art. 181 CPC), începutul și durata valabilității, excluderea aprobării tacite și structura de contestatii din Ministerul Finanțelor",
-      "excludes": "Aprecierea de fond a Comisiei, calculul garanției (TitleVIII_Gold.evalOperatorGuaranteeLei) și litigiile în instanță"
+      "excludes": "Aprecierea de fond a Comisiei, calculul garanției (TitleVIII.evalOperatorGuaranteeLei) și litigiile în instanță"
     },
     "related": "evalArt383ConsignorObligationsAndReporting",
     "articles": [
@@ -19124,14 +19124,14 @@
       "purpose": "Verify pre-dispatch excise guarantee obligation including HG pct. 8(19) own-warehouse carve-out (Art. 383(1)), compute HG pct. 50(4) 15-day new-import-location, 15-day post-ONRC ID-change (CPF Art. 75), and 30-day new-product-type amendment deadlines (Art. 383(2)), and compute the CPF Art. 75 monthly delivery summary deadline on the 15th noting exclusion from Art. 385(1)(a) revocation (Art. 383(3))",
       "evidence": "Pre-dispatch guarantee and own-warehouse exception, release and filing dates, or reporting month and online filing date. For identification changes, registration and request dates, trade register certificate and criminal records of the holder and all administrators.",
       "result": "Compliance with the selected obligation, statutory deadline, timeliness independent of enclosures, and exclusion of monthly reporting breaches from Art. 385(1)(a)",
-      "excludes": "RON guarantee computation (TitleVIII_Gold.evalOperatorGuaranteeLei) and Annex 21 online filing"
+      "excludes": "RON guarantee computation (TitleVIII.evalOperatorGuaranteeLei) and Annex 21 online filing"
     },
     "ro": {
       "name": "Art. 383 garanția prealabilă, termenele de modificare și raportarea lunară",
       "purpose": "Verifică obligația garantarii prealabile inclusiv excepția HG pct. 8 alin. (19) pentru antrepozite proprii (art. 383 alin. (1)), calculează termenele HG pct. 50 alin. (4) de 15 zile (nou loc import / date identificare ajustat art. 75 CPF) și 30 zile (produse noi) (art. 383 alin. (2)), și calculează termenul raportarii lunare la 15 ajustat art. 75 CPF cu excluderea din revocarea art. 385 alin. (1) lit. a) (art. 383 alin. (3))",
       "evidence": "Garanția înaintea expedierii și excepția pentru antrepozitul propriu, datele punerii în liberă circulație și depunerii cererii sau luna raportarii și data transmiterii online. Pentru modificări de identificare, datele înregistrării și cererii, certificatul ONRC și cazierele titularului și ale tuturor administratorilor.",
       "result": "Respectarea obligației selectate, termenul legal, încadrarea în termen separat de actele anexate și excluderea abaterilor de raportare lunară de la art. 385 alin. (1) lit. a)",
-      "excludes": "Calculul garanției în lei (TitleVIII_Gold.evalOperatorGuaranteeLei) și transmiterea online a anexei nr. 21"
+      "excludes": "Calculul garanției în lei (TitleVIII.evalOperatorGuaranteeLei) și transmiterea online a anexei nr. 21"
     },
     "related": "evalArt385ConsignorRevocationAndAppeals",
     "articles": [

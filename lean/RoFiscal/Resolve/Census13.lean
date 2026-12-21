@@ -6,11 +6,11 @@ import RoFiscal.Resolve.Resolve
 import RoFiscal.Corpus.CF
 import RoFiscal.Corpus.CF.All
 
-namespace RoFiscal.L1.Census13
+namespace RoFiscal.Resolve.Census13
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L1
+open RoFiscal.Resolve
 open RoFiscal.Generated.CF
 open RoFiscal.Generated.CF.All
 
@@ -798,4 +798,4 @@ theorem art460_scheduled_2028_repeal_forward_break :
       RoFiscal.Generated.CF.T10.internalRefs ctx2027Cal ctx2028Cal = [3342, 3347, 3349] := by
   decide +kernel
 
-end RoFiscal.L1.Census13
+end RoFiscal.Resolve.Census13

@@ -3,20 +3,20 @@
 
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Core.Money
-import RoFiscal.Articles.Art153_183_Cass_Gold
-import RoFiscal.Articles.Art46s1_57_Micro_Gold
-import RoFiscal.Articles.Art94_97_Gold
+import RoFiscal.Articles.Art153_183_Cass
+import RoFiscal.Articles.Art46s1_57_Micro
+import RoFiscal.Articles.Art94_97
 import RoFiscal.Calculations.PfaOrMicro
-import RoFiscal.Articles.TitleII_III_Gold
+import RoFiscal.Articles.TitleII_III
 
-namespace RoFiscal.L2.Z3Witnesses
+namespace RoFiscal.Findings.Z3Witnesses
 
-open RoFiscal.BatchA.Provenance
+open RoFiscal.Corpus.BatchAProvenance
 open RoFiscal.Core
-open RoFiscal.L2.Art153_183_Cass_Gold (pfaBase bandBase keptBani)
-open RoFiscal.L2.Art46s1_57_Micro_Gold (eligible47c exits52 cumulatedRevenueBani)
-open RoFiscal.L2.Art94_97_Gold (netDividendBani)
-open RoFiscal.L2.TitleII_III_Gold
+open RoFiscal.Articles.Art153_183_Cass (pfaBase bandBase keptBani)
+open RoFiscal.Articles.Art46s1_57_Micro (eligible47c exits52 cumulatedRevenueBani)
+open RoFiscal.Articles.Art94_97 (netDividendBani)
+open RoFiscal.Articles.TitleII_III
 
 /-!
 ## Trust Boundary
@@ -29,7 +29,7 @@ global-peak claims are untrusted Z3 search results, **not** Lean-proven universa
 /-! ### Query 1 — Art. 47(1^1) Linked-Enterprise Microenterprise Revenue-Cap Test (2025-12-31 BNR 5.0985 RON/EUR) -/
 
 /-- Z3-discovered 1-ban PFA tipping point witness (`bnr2025CloseEurRon4 = 50985` on 2025-12-31,
-    SHA-256 pinned in `RoFiscal.BatchA.Provenance` from official `bnr_nbrfxrates2025.xml`;
+    SHA-256 pinned in `RoFiscal.Corpus.BatchAProvenance` from official `bnr_nbrfxrates2025.xml`;
     EUR 100k `Art. 47(1)(c)` revenue cap = `50,985,000` bani):
     two SRLs at `254,925.00` RON each plus a linked PFA at `0.01` RON (1 ban) satisfy the
     `Art. 47(1)(c)` revenue cap individually and in every pair, yet cumulate to `509,850.01` RON
@@ -112,21 +112,21 @@ theorem z3_query1_control_graph_holding_flip :
 
 /-! ### Query 2 — 2026 Multi-Regime Extraction Discontinuities (PFA vs Micro-SRL + HG 146/2026) -/
 
-/-- Exact rational 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro_Gold.pfaNetKeptExact 2026`.
+/-- Exact rational 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptExact 2026`.
     Profit remains signed. A loss reduces cash even when no compulsory contribution is due. -/
 def pfaNetKeptExact2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
-  PfaOrMicro_Gold.pfaNetKeptExact 2026 mw profit floorExempt
+  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptExact 2026 mw profit floorExempt
 
 /-- Exact-Rat intermediate deductions with Art. 66 whole-leu rounding on CASS and income tax
-    for 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro_Gold.pfaNetKeptArt66 2026`. -/
+    for 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptArt66 2026`. -/
 def pfaNetKeptArt66_2026 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
-  PfaOrMicro_Gold.pfaNetKeptArt66 2026 mw profit floorExempt
+  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptArt66 2026 mw profit floorExempt
 
 /-- Exact rational 2026 Micro-SRL + 16% Dividend extraction net cash kept (in bani) with an assumed
     owner-administrator mandate under `Art. 51(4)(b)` + `HG 146/2026`, delegating to
-    `PfaOrMicro_Gold.microSrlNetKeptExact 2026`. -/
+    `PfaOrMicro.microSrlNetKeptExact 2026`. -/
 def microSrlNetKeptExact2026 (mw : Bani) (rev exp : Bani) : Rat :=
-  PfaOrMicro_Gold.microSrlNetKeptExact 2026 mw rev exp
+  RoFiscal.Calculations.PfaOrMicro.microSrlNetKeptExact 2026 mw rev exp
 
 /-- Regression: on a corporate loss (`rev = 10,000` lei, `exp = 0`), `microSrlNetKeptExact2026` must NEVER
     credit a 16% dividend-tax refund (`2,939,625 + (1,000,000 - 5,138,062.5 - 10,000) = -1,208,437.5` bani). -/
@@ -167,7 +167,7 @@ theorem z3_query2a_pfa_12mw_and_24mw_cliffs :
 
 /-- Query 2(b) point-witness replay for 2026 HG 146/2026 PFA vs Micro-SRL regime comparisons (`E = 0`,
     `mw = 405,000` bani from `HG nr. 1506/2024` `mw2025GrossLei = 4050`, July 1 hike `mw2026Jul1GrossLei = 4325`
-    from `HG nr. 146/2026`, both SHA-256 pinned in `RoFiscal.BatchA.Provenance`; mandate gross `50,250.00` lei,
+    from `HG nr. 146/2026`, both SHA-256 pinned in `RoFiscal.Corpus.BatchAProvenance`; mandate gross `50,250.00` lei,
     employer payroll cost `51,380.625` lei exact; assumes 2026 dividend distribution at 16%):
     Lean certifies the exact signed differences at each of the 5 Z3-discovered points below;
     minimality ("minimal solvent") and global-peak optimality are untrusted Z3 search claims, not Lean theorems:
@@ -178,7 +178,7 @@ theorem z3_query2a_pfa_12mw_and_24mw_cliffs :
        Micro-SRL leads by `+8,059.894272` lei.
     4. Upper 1-ban sign flip ABOVE 72 MW CASS cap (`360,095.39 -> 360,095.40` lei):
        in the **exact unrounded rational model**, Micro-SRL leads by `0.000324` lei, then +1 ban flips BACK
-       to PFA leading by `+0.000360` lei (note: whole-leu `D212_Gold` PIT rounding shifts this upper
+       to PFA leading by `+0.000360` lei (note: whole-leu `AnnualReturn` PIT rounding shifts this upper
        crossover by ~3 lei because the slope difference is only `0.0684` lei per leu of revenue).
     5. Expense-ratio sign flip at `110,341.17` lei rev, `13,141.18` lei expenses:
        PFA overtakes Micro-SRL by `+3,269.341128` lei. -/
@@ -202,12 +202,12 @@ theorem z3_query2b_pfa_vs_micro_crossovers_2026 :
 /-! ### Query 3 — Dividend 16% Withholding & CASS Multi-Bucket Isolation Witnesses -/
 
 /-- Query 3(a) point-witness replay: 1-ban dividend cliff crossings for 6 MW, 12 MW, and 24 MW under
-    `RoFiscal.L2.Art94_97_Gold`'s integer-floor withholding model (`taxWithheldBani = gross * 16 / 100`,
+    `RoFiscal.Articles.Art94_97`'s integer-floor withholding model (`taxWithheldBani = gross * 16 / 100`,
     `mw = 405,000` bani):
     - 6 MW:  `28,928.55 -> 28,928.56` lei causes `-2,429.99` lei cash-kept drop
     - 12 MW: `57,857.13 -> 57,857.14` lei causes `-2,429.99` lei cash-kept drop
     - 24 MW: `115,714.27 -> 115,714.28` lei causes `-4,859.99` lei cash-kept drop
-    Model caveat: integer-floor withholding (`gross * 16 / 100`) is a `RoFiscal.L2.Art94_97_Gold` model choice
+    Model caveat: integer-floor withholding (`gross * 16 / 100`) is a `RoFiscal.Articles.Art94_97` model choice
     without an explicit statutory rounding clause; contrast exact-rational withholding in Query 3(b)
     (which crosses 6 MW at `28,928.57 -> 28,928.58` lei) and whole-leu tax withholding (which hits
     6 MW at `28,928.00` lei where rounded 16% tax is `4,628` lei -> net `24,300.00` lei, dips back below
@@ -244,7 +244,7 @@ theorem z3_query3b_dividend_exact_rat_vs_floor_divergence :
     - Evaluating `bandBase` on gross dividend (`24,300.00` lei) yields `2,430.00` lei c-h CASS.
     - Evaluating `bandBase` on a cross-bucket sum (`76,788 + 20,412 = 97,200 = 24 MW`) yields `9,720.00` lei c-h CASS.
     Note: this replays the arithmetic on `bandBase` directly (illustrating Art. 170(1) vs Art. 170(2)-(4));
-    full two-bucket engine isolation is modeled in `D212_Gold`. -/
+    full two-bucket engine isolation is modeled in `AnnualReturn`. -/
 theorem z3_query3c_multibucket_isolation_double_trap :
     let mw : Bani := 405000
     let divGross : Bani := 2430000
@@ -257,7 +257,7 @@ theorem z3_query3c_multibucket_isolation_double_trap :
   decide +kernel
 
 /-- Provenance grounding check: Z3 witness parameters match SHA-256 pinned constants in
-    `RoFiscal.BatchA.Provenance` (`bnr_nbrfxrates2025.xml`, `HG nr. 1506/2024`, `HG nr. 146/2026`). -/
+    `RoFiscal.Corpus.BatchAProvenance` (`bnr_nbrfxrates2025.xml`, `HG nr. 1506/2024`, `HG nr. 146/2026`). -/
 theorem z3_provenance_constants_grounded :
     bnr2025CloseEurRon4 = 50985 ∧
     mw2025GrossLei = 4050 ∧
@@ -265,4 +265,4 @@ theorem z3_provenance_constants_grounded :
     6 * mw2025GrossLei + 6 * mw2026Jul1GrossLei = 50250 := by
   decide +kernel
 
-end RoFiscal.L2.Z3Witnesses
+end RoFiscal.Findings.Z3Witnesses

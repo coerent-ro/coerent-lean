@@ -31,41 +31,41 @@ THEOREMS = [
     "RoFiscal.Core.verdict_collapse_same",
     "RoFiscal.Core.disqualifier_short_circuits",
     "RoFiscal.Corpus.ATree.find_eq_listSpec",
-    "RoFiscal.L1.Findings.corpus_tree_wellFormed",
-    "RoFiscal.L1.Findings.corpus_article_count",
-    "RoFiscal.L1.Findings.art46_2_para2_owner",
-    "RoFiscal.L1.Findings.portal_duplicate_observations",
-    "RoFiscal.L1.Findings.art68_5_n_repealed_ancestor",
-    "RoFiscal.L1.Findings.art40_2_redirects_both",
-    "RoFiscal.L1.Findings.art40_2_unmapped_para_not_redirected",
-    "RoFiscal.L1.Findings.og3_saved_modified_fy_and_regressions",
-    "RoFiscal.L1.Findings.para_repeal_date_and_enactment_bound",
-    "RoFiscal.L1.Findings.art40_2_9_anchored_ok_and_control",
-    "RoFiscal.L1.Findings.art133_28_cohort",
-    "RoFiscal.L1.Findings.breaks_on_2027_01_01_calendar_and_modFY",
-    "RoFiscal.L1.Findings.findings_in_scope_2026_12_10",
-    "RoFiscal.L2.Art135_150_Cas_Gold.minBase_spec",
-    "RoFiscal.L2.Art135_150_Cas_Gold.minDueBani_exact",
-    "RoFiscal.L2.Art135_150_Cas_Gold.cliff12",
-    "RoFiscal.L2.Art135_150_Cas_Gold.cliff24",
-    "RoFiscal.L2.Art135_150_Cas_Gold.net_of_cas_drops_at_12",
-    "RoFiscal.L2.Art135_150_Cas_Gold.net_of_cas_drops_at_24",
-    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_exempt_lipschitz",
-    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_cliff_at_zero",
-    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_capped_at_72_mw",
-    "RoFiscal.L2.Art153_183_Cass_Gold.band_spec",
-    "RoFiscal.L2.Art153_183_Cass_Gold.band_monotone",
-    "RoFiscal.L2.Art153_183_Cass_Gold.inv_cliffs_6_12_24",
-    "RoFiscal.L2.Art153_183_Cass_Gold.net_drops_at_six_exact",
-    "RoFiscal.L2.Art153_183_Cass_Gold.anaf_ex3_group_b",
-    "RoFiscal.L2.Art153_183_Cass_Gold.dividend_net_not_gross",
-    "RoFiscal.L2.Art153_183_Cass_Gold.kept_drops_at_threshold",
-    "RoFiscal.L2.Art46s1_57_Micro_Gold.boundary_consistent",
-    "RoFiscal.L2.Art46s1_57_Micro_Gold.micro_boundary_witnesses",
-    "RoFiscal.L2.Art46s1_57_Micro_Gold.linked_pfa_arithmetic_witness",
-    "RoFiscal.L2.Art68_Gold.art68_5_n_propagates_from_live_L1",
-    "RoFiscal.L2.Art58_72s1_Gold.art66_half_down_spec",
-    "RoFiscal.L2.Art58_72s1_Gold.d212_trap_vector_and_exact_rat_regressions",
+    "RoFiscal.Findings.StructuralFindings.corpus_tree_wellFormed",
+    "RoFiscal.Findings.StructuralFindings.corpus_article_count",
+    "RoFiscal.Findings.StructuralFindings.art46_2_para2_owner",
+    "RoFiscal.Findings.StructuralFindings.portal_duplicate_observations",
+    "RoFiscal.Findings.StructuralFindings.art68_5_n_repealed_ancestor",
+    "RoFiscal.Findings.StructuralFindings.art40_2_redirects_both",
+    "RoFiscal.Findings.StructuralFindings.art40_2_unmapped_para_not_redirected",
+    "RoFiscal.Findings.StructuralFindings.og3_saved_modified_fy_and_regressions",
+    "RoFiscal.Findings.StructuralFindings.para_repeal_date_and_enactment_bound",
+    "RoFiscal.Findings.StructuralFindings.art40_2_9_anchored_ok_and_control",
+    "RoFiscal.Findings.StructuralFindings.art133_28_cohort",
+    "RoFiscal.Findings.StructuralFindings.breaks_on_2027_01_01_calendar_and_modFY",
+    "RoFiscal.Findings.StructuralFindings.findings_in_scope_2026_12_10",
+    "RoFiscal.Articles.Art135_150_Cas.minBase_spec",
+    "RoFiscal.Articles.Art135_150_Cas.minDueBani_exact",
+    "RoFiscal.Articles.Art135_150_Cas.cliff12",
+    "RoFiscal.Articles.Art135_150_Cas.cliff24",
+    "RoFiscal.Articles.Art135_150_Cas.net_of_cas_drops_at_12",
+    "RoFiscal.Articles.Art135_150_Cas.net_of_cas_drops_at_24",
+    "RoFiscal.Articles.Art153_183_Cass.pfa_exempt_lipschitz",
+    "RoFiscal.Articles.Art153_183_Cass.pfa_cliff_at_zero",
+    "RoFiscal.Articles.Art153_183_Cass.pfa_capped_at_72_mw",
+    "RoFiscal.Articles.Art153_183_Cass.band_spec",
+    "RoFiscal.Articles.Art153_183_Cass.band_monotone",
+    "RoFiscal.Articles.Art153_183_Cass.inv_cliffs_6_12_24",
+    "RoFiscal.Articles.Art153_183_Cass.net_drops_at_six_exact",
+    "RoFiscal.Articles.Art153_183_Cass.anaf_ex3_group_b",
+    "RoFiscal.Articles.Art153_183_Cass.dividend_net_not_gross",
+    "RoFiscal.Articles.Art153_183_Cass.kept_drops_at_threshold",
+    "RoFiscal.Articles.Art46s1_57_Micro.boundary_consistent",
+    "RoFiscal.Articles.Art46s1_57_Micro.micro_boundary_witnesses",
+    "RoFiscal.Articles.Art46s1_57_Micro.linked_pfa_arithmetic_witness",
+    "RoFiscal.Articles.Art68.art68_5_n_propagates_from_live_L1",
+    "RoFiscal.Articles.Art58_72s1.art66_half_down_spec",
+    "RoFiscal.Articles.Art58_72s1.d212_trap_vector_and_exact_rat_regressions",
     "RoFiscal.Checks.citations_fresh",
     "RoFiscal.Checks.citations_fresh_catches_mutation",
 ]
@@ -182,7 +182,7 @@ def audit_axioms() -> dict[str, list[str]]:
 
 
 def build_combined_cf_findings_source(cf_src: str, findings_src: str) -> str:
-    """Combine Corpus/CF.lean and Findings/L1Findings.lean into one isolated scratch Lean file."""
+    """Combine Corpus/CF.lean and Findings/StructuralFindings.lean into one isolated scratch Lean file."""
     cf_body = re.sub(r"^import\s+RoFiscal\.Corpus\.Model\s*$", "", cf_src, flags=re.MULTILINE)
     findings_body = re.sub(
         r"^import\s+RoFiscal\.(Corpus\.CF|Resolve\.Resolve)\s*$",
@@ -201,18 +201,18 @@ def build_combined_cf_findings_source(cf_src: str, findings_src: str) -> str:
 
 
 def build_combined_money_rounding_source(money_src: str, art58_src: str) -> str:
-    """Combine Core/Money.lean and the Art. 64/66 rounding section of Art58_72s1_Gold.lean into one scratch file."""
+    """Combine Core/Money.lean and the Art. 64/66 rounding section of Art58_72s1.lean into one scratch file."""
     money_body = re.sub(r"^import\s+Init\.Data\.Rat\s*$", "", money_src, flags=re.MULTILINE)
     marker = "/-!\n## 10. Art. 64 & Art. 66 Exact-Rat Title IV Tax Rounding Evaluator and Proofs\n-/"
     if art58_src.count(marker) != 1:
-        raise ValueError(f"Expected 1 occurrence of Art. 64/66 marker in Art58_72s1_Gold.lean, found {art58_src.count(marker)}")
+        raise ValueError(f"Expected 1 occurrence of Art. 64/66 marker in Art58_72s1.lean, found {art58_src.count(marker)}")
     rounding_tail = marker + art58_src.split(marker, 1)[1]
     return (
         "import Init.Data.Rat\n"
         "import RoFiscal.Core.Verdict\n\n"
         + money_body.strip()
         + "\n\n"
-        + "namespace RoFiscal.L2.Art58_72s1_Gold\n\n"
+        + "namespace RoFiscal.Articles.Art58_72s1\n\n"
         + "open RoFiscal.Core\n\n"
         + rounding_tail.strip()
         + "\n"
@@ -243,10 +243,10 @@ def run_mutant_in_tmpdir(
 
     mutated = orig.replace(old, new, 1)
     if mode == "combined_cf_findings":
-        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/StructuralFindings.lean").read_text(encoding="utf-8")
         run_src = build_combined_cf_findings_source(mutated, findings_orig)
     elif mode == "combined_money_rounding":
-        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1.lean").read_text(encoding="utf-8")
         run_src = build_combined_money_rounding_source(mutated, rounding_orig)
     else:
         run_src = mutated
@@ -329,7 +329,7 @@ def main() -> None:
 
         # Positive controls for combined scratch files (unmutated MUST compile cleanly)
         cf_orig = (LEAN_DIR / "RoFiscal/Corpus/CF.lean").read_text(encoding="utf-8")
-        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/StructuralFindings.lean").read_text(encoding="utf-8")
         m1_ctrl_file = tmp_path / "M1_control_unmutated.lean"
         m1_ctrl_file.write_text(build_combined_cf_findings_source(cf_orig, findings_orig), encoding="utf-8")
         m1_ctrl_ok = (
@@ -344,7 +344,7 @@ def main() -> None:
         )
 
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
-        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1.lean").read_text(encoding="utf-8")
         m3_ctrl_file = tmp_path / "M3_control_unmutated.lean"
         m3_ctrl_file.write_text(build_combined_money_rounding_source(money_orig, rounding_orig), encoding="utf-8")
         m3_ctrl_ok = (
@@ -366,16 +366,16 @@ def main() -> None:
                 "RoFiscal/Corpus/CF.lean",
                 "(mkDesig 9, mkDesig 7)",
                 "(mkDesig 9, mkDesig 9)",
-                "RoFiscal.Findings.L1Findings",
+                "RoFiscal.Findings.StructuralFindings",
                 mode="combined_cf_findings",
             ),
             run_mutant_in_tmpdir(
                 tmp_path,
                 "M2_cass_strict_at_six",
-                "RoFiscal/Articles/Art153_183_Cass_Gold.lean",
+                "RoFiscal/Articles/Art153_183_Cass.lean",
                 "if x < 6 * mw then 0",
                 "if x ≤ 6 * mw then 0",
-                "RoFiscal.Articles.Art153_183_Cass_Gold",
+                "RoFiscal.Articles.Art153_183_Cass",
                 mode="single_file",
             ),
             run_mutant_in_tmpdir(
@@ -384,7 +384,7 @@ def main() -> None:
                 "RoFiscal/Core/Money.lean",
                 "if 2 * rem ≤ scale then leu * 100 else (leu + 1) * 100",
                 "if 2 * rem < scale then leu * 100 else (leu + 1) * 100",
-                "RoFiscal.Articles.Art58_72s1_Gold",
+                "RoFiscal.Articles.Art58_72s1",
                 mode="combined_money_rounding",
             ),
             run_mutant_in_tmpdir(

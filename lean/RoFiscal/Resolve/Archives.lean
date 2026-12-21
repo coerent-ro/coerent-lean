@@ -4,7 +4,7 @@
 import RoFiscal.Corpus.CF.Archives
 import RoFiscal.Resolve.Resolve
 
-namespace RoFiscal.L1
+namespace RoFiscal.Resolve
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.Generated.CF.Archives
 
 def archiveAt (ctx : EvalCtx) (art : Desig) : Option Archive :=
@@ -37,4 +37,4 @@ theorem archiveBoundaries :
     lookupArchive { feb with evalDay := ymd 2026 3 1 } 28200 301 = .unverifiableHistorical 28200 301 := by
   decide +kernel
 
-end RoFiscal.L1
+end RoFiscal.Resolve

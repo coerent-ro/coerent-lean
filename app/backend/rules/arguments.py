@@ -60,8 +60,8 @@ SINGLE_CREDIT_GROUPS = {
     "evalArt131ForeignRelief_f_incomeKindId": 1,
 }
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
-MONTH = "RoFiscal.L2.Compliance2026_Gold.CivilMonth"
-CALENDAR = "RoFiscal.L2.ProcSanctions_Gold.roWorkCal2025_2032"
+MONTH = "RoFiscal.OtherActs.Compliance.CivilMonth"
+CALENDAR = "RoFiscal.Procedure.ProcSanctions.roWorkCal2025_2032"
 _RAT_FRACTION_RE = re.compile(r"^[+-]?\d+/[1-9]\d*$")
 
 
@@ -99,7 +99,7 @@ def _rat_scalar(lower: int, places: int):
     ]
 
 
-HOLIDAYS = "RoFiscal.L3.CPFBridge.roHolidays2025_2032"
+HOLIDAYS = "RoFiscal.Procedure.CpfBridge.roHolidays2025_2032"
 FIXED_ARGUMENTS = {}
 for name, signature in RULES.items():
     for param, term in signature.get("defaults", {}).items():
@@ -155,14 +155,14 @@ def _value_type(f: Position):
         return Annotated[StrictInt, Field(ge=0, le=100)]
     if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
         return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if f.ref.startswith("RoFiscal.L2.Art46s1_57_Micro_Gold.") and f.ref.rsplit(".", 1)[-1] in {
+    if f.ref.startswith("RoFiscal.Articles.Art46s1_57_Micro.") and f.ref.rsplit(".", 1)[-1] in {
         "calendarYear",
         "fiscalYear",
         "assessedFiscalYear",
         "distributionYear",
     }:
         return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.ref.startswith("RoFiscal.L2.Art311_315s6_SpecialVat_Gold.") and f.ref.rsplit(".", 1)[-1] in {
+    if f.ref.startswith("RoFiscal.Articles.Art311_315s6_SpecialVat.") and f.ref.rsplit(".", 1)[-1] in {
         "applicableYear",
         "settlementYear",
     }:
@@ -190,9 +190,9 @@ def _value_type(f: Position):
         return date
     if ty == MONTH:
         return Annotated[str, Field(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")]
-    if f.ref == "RoFiscal.L2.Art420_427_Gold.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.abvPercent":
+    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.abvPercent":
         return Annotated[Decimal, Field(gt=0, le=100, decimal_places=8, allow_inf_nan=False)]
-    if f.ref == "RoFiscal.L2.Art420_427_Gold.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.containerLitres":
+    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.containerLitres":
         return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=8, allow_inf_nan=False)]
     if ty in ("Nat", "Int", "Rat", ENTITY, MEMBER, BANI, BNR, RATIO):
         if f.unit == "hundredths":
@@ -400,7 +400,7 @@ def _literal(field, value):
         y, m, d = value.year, value.month, value.day
         if ty == DAY:
             return f"(RoFiscal.Core.ymd {y} {m} {d})"
-        if ty == "RoFiscal.L2.Compliance2026_Gold.CivilDate":
+        if ty == "RoFiscal.OtherActs.Compliance.CivilDate":
             return f"⟨⟨{y}, {m}, by decide⟩, {d}, by decide⟩"
         proof = ", by decide" if len(choices(ty)[ty + ".mk"]) == 4 else ""
         return f"⟨{y}, {m}, {d}{proof}⟩"
@@ -471,7 +471,7 @@ class Arguments:
     def _value(self, f):
         value = self.values.get(f.key)
         default = _default(f)
-        if (f.ref == "RoFiscal.L2.Art174_Gold.Art174IndependentFacts.sportsCassWithheldByPayersBani"
+        if (f.ref == "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani"
                 and _safe_pos_decimal(self.values.get("evalArt174IndependentCassAndReconciliation_f_sportsContractGrossBani_lei"))):
             default = None
         if value is None:
@@ -496,10 +496,10 @@ class Arguments:
         if head == "Function":
             if (
                 f.ref
-                != "RoFiscal.L2.TitleIX_Exemptions_Gold.evalInformationOffence494_12.isWorkingDay"
+                != "RoFiscal.Articles.TitleIX_Exemptions.evalInformationOffence494_12.isWorkingDay"
             ):
                 raise ValueError("Unsupported function argument")
-            return "(fun d => !(RoFiscal.L3.CPFBridge.isNonWorkingDay d RoFiscal.L3.CPFBridge.roHolidays2025_2032))"
+            return "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidays2025_2032))"
         if head == VERDICT:
             return f"(.value {self.literal(f.inner())})"
         if head == "Option":
@@ -557,9 +557,9 @@ class Arguments:
         if (
             f.ty
             in {
-                "RoFiscal.L2.TitleIIs1_Xs1_Gold.HighValueBuilding",
-                "RoFiscal.L2.TitleVI_Gold.HoldingLeg",
-                "RoFiscal.L2.TitleII_III_Gold.EntityControlEdge",
+                "RoFiscal.Articles.TitleIIs1_Xs1.HighValueBuilding",
+                "RoFiscal.Articles.TitleVI.HoldingLeg",
+                "RoFiscal.Articles.TitleII_III.EntityControlEdge",
             }
             and not self.missing
         ):

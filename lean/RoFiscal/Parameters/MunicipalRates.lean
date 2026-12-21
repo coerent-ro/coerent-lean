@@ -3,8 +3,8 @@
 
 import RoFiscal.Parameters.LocalTypes
 
-namespace RoFiscal.L2.LocalProperty
-open RoFiscal.L2.TitleIX_X_Gold
+namespace RoFiscal.Articles.LocalProperty
+open RoFiscal.Articles.TitleIX_X
 
 inductive HomeRule where
   | standard | permit | domicile | ordinal
@@ -56,4 +56,4 @@ def schedule2026 : Nat → Option Schedule
   | 139704 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 12400, 8600, 5500, 2900⟩ -- Zalau, 415/2025
   | _ => none
 
-end RoFiscal.L2.LocalProperty
+end RoFiscal.Articles.LocalProperty

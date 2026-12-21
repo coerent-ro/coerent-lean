@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.BatchD.Provenance
+namespace RoFiscal.Corpus.BatchDProvenance
 
 open RoFiscal.Core
 
@@ -688,4 +688,4 @@ theorem batchD_statutory_constants_verified :
     og2AppealDays = 15 := by
   decide +kernel
 
-end RoFiscal.BatchD.Provenance
+end RoFiscal.Corpus.BatchDProvenance

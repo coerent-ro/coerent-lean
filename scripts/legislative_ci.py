@@ -54,11 +54,11 @@ BATCH_A_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchAProvenance.lean"
 BATCH_B_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchBProvenance.lean"
 BATCH_C_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchCProvenance.lean"
 BATCH_D_PROVENANCE_LEAN = LEAN_DIR / "RoFiscal/Corpus/BatchDProvenance.lean"
-CPF_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/Procedure/CPFBridge.lean"
-NORME_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/Examples/NormeBridge.lean"
-VAT_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/OtherActs/VATDirectiveBridge.lean"
-ANAF_ORACLE_LEAN = LEAN_DIR / "RoFiscal/Examples/ANAF.lean"
-HG111_ORACLE_LEAN = LEAN_DIR / "RoFiscal/Examples/HG111Examples.lean"
+CPF_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/Procedure/CpfBridge.lean"
+NORME_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/Examples/MethodologicalNormsBridge.lean"
+VAT_BRIDGE_LEAN = LEAN_DIR / "RoFiscal/OtherActs/VatDirectiveBridge.lean"
+ANAF_ORACLE_LEAN = LEAN_DIR / "RoFiscal/Examples/Anaf.lean"
+HG111_ORACLE_LEAN = LEAN_DIR / "RoFiscal/Examples/Hg111Examples.lean"
 CHECKS_LEAN = LEAN_DIR / "RoFiscal/Checks.lean"
 L3_ORACLE_PIN_FILES = [
     ANAF_ORACLE_LEAN,
@@ -4718,7 +4718,7 @@ EXPECTED_NORME_SCALAR_DEFS: tuple[str, ...] = (
     "metaEx52VatStale20And9",
 )
 
-# Explicit synthetic negative-control theorem fixtures in NormeBridge.lean that intentionally use
+# Explicit synthetic negative-control theorem fixtures in MethodologicalNormsBridge.lean that intentionally use
 # `normTextSha := 0` on fabricated targets (`Art. 999`, `Art. 17(99)`, `Art. 45(24)`).
 # ALL pinned `def` records and all other blocks MUST carry a non-zero SHA-256 digest (Opus R8).
 _NORME_SYNTHETIC_NEG_CONTROLS: dict[tuple[str, str], set[tuple[int, int]]] = {
@@ -5113,7 +5113,7 @@ def check_l3_and_anaf_pins() -> dict[str, Any]:
                 else:
                     counts["norme_pins_ok"] += 1
 
-        # Opus F4: reject positional `NormRef.mk` / `WorkedExampleMeta.mk` constructors anywhere in NormeBridge.lean
+        # Opus F4: reject positional `NormRef.mk` / `WorkedExampleMeta.mk` constructors anywhere in MethodologicalNormsBridge.lean
         # and reject positional `⟨...⟩` / `.mk` or malformed entries inside every pinned NormRef / WorkedExampleMeta def.
         for mk_name in ("NormRef.mk", "WorkedExampleMeta.mk"):
             if re.search(rf"\b{re.escape(mk_name)}\b", norme_clean):
@@ -5833,7 +5833,7 @@ def run_subprocess_step(cmd: list[str], cwd: Path) -> dict[str, Any]:
 def check_oug52_provenance() -> dict[str, Any]:
     """Bind the enacted changes to the archived portal document and Art. 331 proof."""
     source = ROOT / "data/raw/legislatie_just_ro_317178.html"
-    gold = LEAN_DIR / "RoFiscal/Articles/TitleVII_Gold.lean"
+    gold = LEAN_DIR / "RoFiscal/Articles/TitleVII.lean"
     expected = "89183bb4fb30fe030f1304c5743093c28de276025fd80e22540631a488014eb9"
     actual = hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else None
     pin = f"def art331Oug52PortalSha256 : Nat := 0x{expected}"
@@ -6198,7 +6198,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                         }
                     )
 
-        if path.name == "ANAF.lean":
+        if path.name == "Anaf.lean":
             for m in ANAF_HIST_PIN_RE.finditer(text):
                 art_num = int(m.group(1))
                 sha_int = int(m.group(2), 0)
@@ -6216,7 +6216,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                     }
                 )
 
-        if path.name == "VATDirectiveBridge.lean":
+        if path.name == "VatDirectiveBridge.lean":
             clean = _strip_lean_comments(text)
             ps_body, ps_err = _extract_lean_def_list_body(clean, "pinnedSources")
             if ps_err is None and ps_body is not None:
@@ -6241,7 +6241,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                         {
                             "file": rel,
                             "line": lineno,
-                            "pin_kind": "VATDirectiveBridge.SourceDigestPin",
+                            "pin_kind": "VatDirectiveBridge.SourceDigestPin",
                             "art_num": art_num,
                             "para_num": 0,
                             "art_str": art_str,
@@ -6250,7 +6250,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                         }
                     )
 
-        if path.name == "NormeBridge.lean":
+        if path.name == "MethodologicalNormsBridge.lean":
             clean = _strip_lean_comments(text)
             # Active-target NormRef lists (targetExistsActiveNormRefs, substantivelyConflictingNormRefs)
             for list_name in ("targetExistsActiveNormRefs", "substantivelyConflictingNormRefs"):
@@ -6273,7 +6273,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                         {
                             "file": rel,
                             "line": lineno,
-                            "pin_kind": f"NormeBridge.{list_name}",
+                            "pin_kind": f"MethodologicalNormsBridge.{list_name}",
                             "art_num": art_num,
                             "para_num": para_num,
                             "art_str": desig_num_to_str(art_num),
@@ -6298,7 +6298,7 @@ def parse_lean_pinned_cites(cite_files: list[Path] | None = None) -> list[dict[s
                     {
                         "file": rel,
                         "line": lineno,
-                        "pin_kind": "NormeBridge.WorkedExampleMeta",
+                        "pin_kind": "MethodologicalNormsBridge.WorkedExampleMeta",
                         "art_num": art_num,
                         "para_num": 0,
                         "art_str": desig_num_to_str(art_num),

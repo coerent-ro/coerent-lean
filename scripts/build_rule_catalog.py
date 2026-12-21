@@ -21,13 +21,13 @@ EXTRA_CATALOG_MODULES = frozenset(
     {
         "RoFiscal.Parameters.LocalTypes",
         # Legacy paths retained while L3/Oracles modules are still in place.
-        "RoFiscal.L3.CPFBridge",
-        "RoFiscal.L3.VATDirectiveBridge",
-        "RoFiscal.Oracles.ANAF",
-        "RoFiscal.Oracles.HG111Examples",
+        "RoFiscal.Procedure.CpfBridge",
+        "RoFiscal.OtherActs.VatDirectiveBridge",
+        "RoFiscal.Examples.Anaf",
+        "RoFiscal.Examples.Hg111Examples",
         # Wave 5 destinations for oracle modules that still host catalog rules.
-        "RoFiscal.Examples.ANAF",
-        "RoFiscal.Examples.HG111Examples",
+        "RoFiscal.Examples.Anaf",
+        "RoFiscal.Examples.Hg111Examples",
     }
 )
 

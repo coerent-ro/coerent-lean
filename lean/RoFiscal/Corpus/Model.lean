@@ -90,7 +90,7 @@ def ATree.find : ATree → Desig → Option ArtRec
       else some a
 
 /-- Check a citation's digest against the live article or paragraph. Qualified to keep
-    unqualified calls to `L1.citeFresh` unambiguous when both namespaces are open. -/
+    unqualified calls to `Resolve.citeFresh` unambiguous when both namespaces are open. -/
 protected def citeFresh (t : ATree) (c : Cite) : Bool :=
   match t.find c.art with
   | none => false

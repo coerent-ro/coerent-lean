@@ -658,6 +658,9 @@ def respell(token, old, names):
         return None
     parts, old_parts = body.split("."), old.split(".")
     if len(parts) > len(old_parts) or parts != old_parts[-len(parts) :]:
+        # Handle `export`-aliased qualified references (e.g. `TitleVII_Gold.decl` resolving to `VATSpecial_Gold.decl`).
+        if len(parts) >= 2 and parts[-1] == old_parts[-1]:
+            return lead + root + names.name(old)
         return None
     new = names.name(old)
     outer = ".".join(old_parts[: -len(parts)])
@@ -1515,7 +1518,9 @@ def compare(before, after, names):
         strings, found = declaration.get("value_strings", []), actual.get("value_strings", [])
         printed = [(a, b) for a, b in zip(strings, found, strict=False) if a != b]
         is_repr = is_generated_repr_helper(old) and is_generated_repr_helper(name)
-        if len(strings) != len(found) or any(rename_qualified(a, names) != b and (a, b) not in short for a, b in printed):
+        if len(strings) != len(found) or any(
+            names.name(a) != b and rename_qualified(a, names) != b and (a, b) not in short for a, b in printed
+        ):
             yield f"{declaration['kind']} {name}: a string in the compiled body changed, and not from an old name to its new name"
         elif printed:
             if not is_repr:

@@ -8,18 +8,18 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Payroll
-import RoFiscal.Articles.Art58_72s1_Gold
-import RoFiscal.Articles.Art118_123_Gold
-import RoFiscal.Articles.Art153_183_Cass_Gold
+import RoFiscal.Articles.Art58_72s1
+import RoFiscal.Articles.Art118_123
+import RoFiscal.Articles.Art153_183_Cass
 
-namespace RoFiscal.L2.D212_Gold
+namespace RoFiscal.Calculations.AnnualReturn
 
 open RoFiscal.Core
 
 /-!
-# Gold D212 Annual Engine (`D212_Gold`)
+# Gold D212 Annual Engine (`AnnualReturn`)
 
-Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SpecB_Opus` while
+Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SpecB` while
 resolving all five statutory bugs uncovered by equivalence arbitration (`D212_Equiv`) and live audit:
 
 1. **Bug 1 fixed (SpecA)**: `Art. 148(3)` & `Art. 118(2^2)` — non-salaried taxpayers cumulate
@@ -99,11 +99,11 @@ theorem ruleSetForIncomeYear_afterLastStep : ruleSetForIncomeYear 2027 = .value 
 /-- Art. 138 lit. a): 25% CAS rate, read from `Parameters.Payroll.casEmployeeRate`. -/
 def goldCasRate : Rate := RoFiscal.Parameters.Payroll.casEmployeeRate.earliest.value
 
-/-- Art. 64(1) & Art. 123(1): 10% personal income tax rate, read from `Art58_72s1_Gold.incomeTaxRate`. -/
-def goldIncomeTaxRate : Rate := RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate
+/-- Art. 64(1) & Art. 123(1): 10% personal income tax rate, read from `Art58_72s1.incomeTaxRate`. -/
+def goldIncomeTaxRate : Rate := RoFiscal.Articles.Art58_72s1.incomeTaxRate
 
-/-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses, read from `Art118_123_Gold`. -/
-def goldLossCapRate : Rate := RoFiscal.L2.PitSscResidual_Gold.lossCarryforwardCapRate
+/-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses, read from `Art118_123`. -/
+def goldLossCapRate : Rate := RoFiscal.Articles.PitSscResidual.lossCarryforwardCapRate
 
 /-- Dividend tax rate of `Art. 97(7)` for dividends distributed in a year, read from the dated
     schedule: `10%` from 1 January 2025 (`OUG 156/2024 Art. LXIV pct. 9`) and `16%` from 1 January 2026
@@ -1924,4 +1924,4 @@ theorem rent_of_2027_reads_the_wage_of_2027 :
      | none => false) = true := by
   decide +kernel
 
-end RoFiscal.L2.D212_Gold
+end RoFiscal.Calculations.AnnualReturn

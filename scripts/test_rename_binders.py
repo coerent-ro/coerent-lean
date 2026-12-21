@@ -844,21 +844,21 @@ end RoFiscal.BinderTest
         )
 
     def test_case_only_module_move_handling(self):
-        # 1. problems() accepts a case-only move on the same file (ANAF.lean -> Anaf.lean)
+        # 1. problems() accepts a case-only move on the same file (Anaf.lean -> ANAF.lean)
         #    while still rejecting a collision with a distinct existing file.
-        anaf_path = rename_lean.LEAN / "RoFiscal/Examples/ANAF.lean"
+        anaf_path = rename_lean.LEAN / "RoFiscal/Examples/Anaf.lean"
         self.assertTrue(anaf_path.is_file(), f"expected {anaf_path} to exist")
         case_names = rename_lean.Names([
-            rename_lean.Row("module", "RoFiscal.Examples.ANAF", "RoFiscal.Examples.Anaf"),
+            rename_lean.Row("module", "RoFiscal.Examples.Anaf", "RoFiscal.Examples.ANAF"),
         ])
         world = rename_lean.World(case_names, {})
         faults = list(rename_lean.problems(case_names, world))
         self.assertFalse(any("already exists" in f for f in faults), faults)
 
         # Distinct existing file collision must still be refused.
-        other_mod = next(m for m in world.module_files if m != "RoFiscal.Examples.ANAF")
+        other_mod = next(m for m in world.module_files if m != "RoFiscal.Examples.Anaf")
         collide_names = rename_lean.Names([
-            rename_lean.Row("module", other_mod, "RoFiscal.Examples.ANAF"),
+            rename_lean.Row("module", other_mod, "RoFiscal.Examples.Anaf"),
         ])
         collide_world = rename_lean.World(collide_names, {})
         collide_faults = list(rename_lean.problems(collide_names, collide_world))

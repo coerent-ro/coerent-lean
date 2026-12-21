@@ -24,7 +24,7 @@ Each declaration is placed by the strongest signal that names at least one artic
    `_<M>` is a range end or a paragraph and is not read.
 4. doc: the declaration's doc comment cites an article ("`Art. 76(4^1) lit. c)`", "Arts. 223, 228").
 5. section: the nearest `/-! ... -/` section header above the declaration cites an article.
-6. module: the declaration sits in an article module named after one article (`Art76_Gold`).
+6. module: the declaration sits in an article module named after one article (`Art76`).
 
 A citation counts for the Fiscal Code only when no other act is written right before it ("CPF Art. 75",
 "OUG 8/2026 Art. 10(11)", "Law 82 Art. 36") or right after it ("Art. 14 of OG 2/1996"), and only when the
@@ -50,7 +50,7 @@ Review: "checked" for the signals whose sampled rows were right at least 9 times
 section, whose samples were not. A lead row is an unreviewed lead: read the source before acting on it.
 Phase 2 deletes only rows with owner "no" and review "checked", after reading both copies.
 
-Not counted: `RoFiscal.L2.CPF_Full_Gold` / `RoFiscal.Procedure.CPF_Full_Gold` (and `CPF_Full`), which implement the
+Not counted: `RoFiscal.Procedure.Cpf_Full` / `RoFiscal.Procedure.Cpf_Full` (and `CPF_Full`), which implement the
 Fiscal Procedure Code (Legea nr. 207/2015), so their article numbers are not the Fiscal Code's.
 
 Callers counts the counted declarations whose body names this one, from the text graph of
@@ -77,8 +77,8 @@ OUT = ROOT / "consolidation"
 SIGNALS = ("parameter", "card", "name", "doc", "section", "module")
 # Modules that implement another act than the Fiscal Code. Their article numbers are that act's.
 OTHER_ACT_MODULES = {
-    "RoFiscal.L2.CPF_Full_Gold",
-    "RoFiscal.Procedure.CPF_Full_Gold",
+    "RoFiscal.Procedure.Cpf_Full",
+    "RoFiscal.Procedure.Cpf_Full",
     "RoFiscal.Procedure.CPF_Full",
 }  # Legea nr. 207/2015, Codul de procedură fiscală
 # Signals whose sampled rows were right fewer than 9 times in 10: their rows are unreviewed leads.
@@ -234,7 +234,7 @@ def name_articles(short: str, cited: set[Article]) -> list[Article]:
 
 
 def module_range(module: str) -> tuple[Article, Article] | None:
-    """First and last article in an article module's name: `Art157_220s5_CassCam_Gold` spans 157 to 220^5."""
+    """First and last article in an article module's name: `Art157_220s5_CassCam` spans 157 to 220^5."""
     parts = module.split(".")
     area = parts[1] if len(parts) > 1 else ""
     stem = parts[-1]

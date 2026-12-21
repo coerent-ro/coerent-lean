@@ -7,10 +7,10 @@ import RoFiscal.Corpus.CF.All
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.Generated.CF
-open RoFiscal.L1
-open RoFiscal.L1.Findings
-open RoFiscal.L2.Art153_183_Cass_Gold (D212Input bandBase groupCHAggregate annualChargeLei groupCHSettlementLei)
-open RoFiscal.L2.Art58_72s1_Gold (evalTitleIVTaxRounded)
+open RoFiscal.Resolve
+open RoFiscal.Findings.StructuralFindings
+open RoFiscal.Articles.Art153_183_Cass (D212Input bandBase groupCHAggregate annualChargeLei groupCHSettlementLei)
+open RoFiscal.Articles.Art58_72s1 (evalTitleIVTaxRounded)
 
 private def hexDigit (n : Nat) : Char :=
   match n with
@@ -54,12 +54,12 @@ private def emitRoundtrip : IO Unit := do
   for (artDesig, p) in RoFiscal.Generated.CF.All.allParagraphs do
     let shaHex := natToHex64 p.textSha
     let status := paraLegalStatus p
-    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.L1.Census13.ctx2026Cal artDesig p.desig)
+    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctx2026Cal artDesig p.desig)
     IO.println s!"\{\"kind\":\"paragraph\",\"art_desig\":{artDesig},\"para_desig\":{p.desig},\"repealed\":{p.repealed},\"eliminated\":{p.eliminated},\"legal_status\":\"{status}\",\"lookup_2026\":\"{lookup2026}\",\"dom_id\":{p.domId},\"text_sha256\":\"{shaHex}\"}"
   for (artDesig, p) in RoFiscal.Generated.CF.All.portalDefectDomParas do
     let shaHex := natToHex64 p.textSha
     let status := paraLegalStatus p
-    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.L1.Census13.ctx2026Cal artDesig p.desig)
+    let lookup2026 := outcomeTag (lookupLiteral RoFiscal.Generated.CF.All.corpus13 RoFiscal.Resolve.Census13.ctx2026Cal artDesig p.desig)
     IO.println s!"\{\"kind\":\"paragraph\",\"art_desig\":{artDesig},\"para_desig\":{p.desig},\"repealed\":{p.repealed},\"eliminated\":{p.eliminated},\"legal_status\":\"{status}\",\"lookup_2026\":\"{lookup2026}\",\"dom_id\":{p.domId},\"text_sha256\":\"{shaHex}\"}"
 
 def main (args : List String) : IO Unit := do

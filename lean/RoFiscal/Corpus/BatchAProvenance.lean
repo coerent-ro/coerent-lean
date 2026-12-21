@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 
-namespace RoFiscal.BatchA.Provenance
+namespace RoFiscal.Corpus.BatchAProvenance
 
 open RoFiscal.Core
 
@@ -318,4 +318,4 @@ theorem legea161_timeline_ordered :
 theorem art45_24_commencement_coincides_with_repeal :
     art45_24ScheduledStartDay = art45_24EffectiveEliminationDay := rfl
 
-end RoFiscal.BatchA.Provenance
+end RoFiscal.Corpus.BatchAProvenance

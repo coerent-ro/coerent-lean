@@ -2,12 +2,12 @@
 -- ABOUTME: Keep substitute rates separate from Article 489 increases and round the final tax once.
 
 import RoFiscal.Parameters.MunicipalRates
-import RoFiscal.Articles.Art457_Gold
-import RoFiscal.Articles.Art489_495s2_Gold
+import RoFiscal.Articles.Art457
+import RoFiscal.Articles.Art489_495s2
 
-namespace RoFiscal.L2.LocalProperty
+namespace RoFiscal.Articles.LocalProperty
 
-open RoFiscal.Core RoFiscal.L2.TitleIX_X_Gold RoFiscal.Parameters.LocalTaxes
+open RoFiscal.Core RoFiscal.Articles.TitleIX_X RoFiscal.Parameters.LocalTaxes
 
 /-- Each case is exclusive. Ordinary means a lawful domicile with no special treatment.
     Unknown or overlapping grounds must be resolved before supplying a case. -/
@@ -126,4 +126,4 @@ theorem separate_rounding_example :
       (some ⟨.typeA, true, .builtSqm 100, 2010, .ordinary⟩) (some 500) =
     .value ⟨1/1000, 0, 669, 16856, 843, 1512⟩ := by decide +kernel
 
-end RoFiscal.L2.LocalProperty
+end RoFiscal.Articles.LocalProperty
