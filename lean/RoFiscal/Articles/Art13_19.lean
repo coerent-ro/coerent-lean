@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
 import RoFiscal.Resolve.Resolve
@@ -151,6 +152,7 @@ structure Art13_14ScopeResult where
   isCitTaxpayerArt13 : Art13_19BoolStatus
   territorialScopeArt14 : Art14TerritorialScope
   taxableBaseInScopeLei : Art13_19AmountStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 13(1)-(2)` taxpayer status & exclusions (including public-institution/Academy
@@ -172,11 +174,12 @@ def evalArt13And14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art1
     , isCitTaxpayerArt13 := .no
     , territorialScopeArt14 := .excludedFromTitleII
     , taxableBaseInScopeLei := .notApplicable }
-  let mkNeed : Art13_14ScopeResult :=
+  let mkNeed (k : String) : Art13_14ScopeResult :=
     { status := .needsEvidence
     , isCitTaxpayerArt13 := .pendingEvidence
     , territorialScopeArt14 := .pendingEvidence
-    , taxableBaseInScopeLei := .pendingEvidence }
+    , taxableBaseInScopeLei := .pendingEvidence
+    , missingFacts := [.inputFact k []] }
   match f.entityKind with
   | .romanianLegalPersonOrdinary_13_1_a
   | .foreignEntityEffectiveManagementRo_13_1_c
@@ -199,17 +202,17 @@ def evalArt13And14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art1
       match f.performsEconomicActivityArt13_2_bc with
       | some true => mkSubj .economicActivityOnlyArt13_2_bc f.economicActivityTaxableProfitLei
       | some false => mkExcl
-      | none => mkNeed
+      | none => mkNeed "f_performs_economic_activity_art13_2_bc"
   | .ownersAssociation_13_2_k =>
       match f.earnsCommonPropertyExploitationIncomeArt13_2_k with
       | some true => mkSubj .commonPropertyOnlyArt13_2_k f.commonPropertyTaxableProfitLei
       | some false => mkExcl
-      | none => mkNeed
+      | none => mkNeed "f_earns_common_property_exploitation_income_art13_2_k"
   | .localCultUnitArt7Pct48_13_2_l =>
       match f.cultIncomeUsedForStatutoryReligiousOrSocialPurposesArt13_2_l with
       | some true => mkExcl
       | some false => mkSubj .nonStatutoryCultUseOnlyArt13_2_l f.nonStatutoryCultUseTaxableProfitLei
-      | none => mkNeed
+      | none => mkNeed "f_cult_income_used_for_statutory_religious_or_social_purposes_art13_2_l"
 
 /-!
 ## 4. Art. 15 Special Nonprofit Rules & Standalone Art. 18 Night-Venue / Casino 5% Floor (`Arts. 15(1)-(5), 18`)
@@ -293,16 +296,17 @@ structure Art15_18Result where
   art18TaxDueLei : Art13_19AmountStatus := .notApplicable
   art18FivePctFloorBinding : Art13_19BoolStatus := .notApplicable
   jointVentureIncludedArt18 : Art13_19BoolStatus := .notApplicable
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def art15Decision (status : Art15_18Status) (eligible : Art13_19BoolStatus) :
-    Art15_18Result :=
-  { status, revenueExemptUnderArt15 := eligible }
+private def art15Decision (status : Art15_18Status) (eligible : Art13_19BoolStatus)
+    (missing : List FactKey := []) : Art15_18Result :=
+  { status, revenueExemptUnderArt15 := eligible, missingFacts := missing }
 
 private def art15Exempt (aid : Option Bool) : Art15_18Result :=
   match aid with
   | some false => art15Decision .blockedStateAidNonComplianceArt15_5 .no
-  | none => art15Decision .needsEvidence .pendingEvidence
+  | none => art15Decision .needsEvidence .pendingEvidence [.inputFact "f_state_aid_compliant_art15_5" []]
   | some true => art15Decision .exemptNonTaxable .yes
 
 private def art15Cap (f : Art15_18Facts) : Art15_18Result :=
@@ -311,13 +315,18 @@ private def art15Cap (f : Art15_18Facts) : Art15_18Result :=
       let cap := RatUtil.minRat (15000 * fx) (listed / 10)
       let applied := RatUtil.minRat cap other
       let excess := other - applied
-      let profit : Art13_19AmountStatus :=
-        if excess == 0 then .notApplicable
+      let (profit, missingProfit) : Art13_19AmountStatus × List FactKey :=
+        if excess == 0 then (.notApplicable, [])
         else match f.otherTitleIIExclusionsOnExcessLei, f.allocatedDeductibleExpensesOnExcessLei,
                    f.netFiscalAdjustmentsOnExcessLei with
         | some exclusions, some costs, some adj =>
-            .determined (RatUtil.clampNonneg (excess - exclusions - costs + adj))
-        | _, _, _ => .pendingEvidence
+            (.determined (RatUtil.clampNonneg (excess - exclusions - costs + adj)), [])
+        | _, _, _ =>
+            let m : List FactKey :=
+              (if f.otherTitleIIExclusionsOnExcessLei.isNone then [.inputFact "f_other_title_ii_exclusions_on_excess_lei" []] else []) ++
+              (if f.allocatedDeductibleExpensesOnExcessLei.isNone then [.inputFact "f_allocated_deductible_expenses_on_excess_lei" []] else []) ++
+              (if f.netFiscalAdjustmentsOnExcessLei.isNone then [.inputFact "f_net_fiscal_adjustments_on_excess_lei" []] else [])
+            (.pendingEvidence, m)
       if listed < 0 || other < 0 || fx ≤ 0 ||
           (excess > 0 && (f.otherTitleIIExclusionsOnExcessLei.any (fun x => x < 0 || x > excess) ||
           f.allocatedDeductibleExpensesOnExcessLei.any (· < 0))) then
@@ -329,21 +338,27 @@ private def art15Cap (f : Art15_18Facts) : Art15_18Result :=
           exemptOtherIncomeCapArt15_3Lei := .determined cap
           exemptOtherIncomeAppliedArt15_3Lei := .determined applied
           taxableOtherIncomeExcessArt15_3Lei := .determined excess
-          taxableProfitArt15_3Lei := profit }
-  | _, _, _ => art15Decision .needsEvidence .pendingEvidence
+          taxableProfitArt15_3Lei := profit
+          missingFacts := missingProfit }
+  | _, _, _ =>
+      let mCap : List FactKey :=
+        (if f.totalListedExemptRevenuesArt15_2Lei.isNone then [.inputFact "f_total_listed_exempt_revenues_art15_2_lei" []] else []) ++
+        (if f.otherEconomicRevenuesLei.isNone then [.inputFact "f_other_economic_revenues_lei" []] else []) ++
+        (if f.eurToRonExchangeRate.isNone then [.inputFact "f_eur_to_ron_exchange_rate" []] else [])
+      art15Decision .needsEvidence .pendingEvidence mCap
 
 /-- Art. 15 conditions apply to the selected source and use. Art. 18 is a separate
     activity-level comparison, including the taxpayer's share under an association contract. -/
 def evalArt15SpecialNonprofitRulesAndArt18NightVenues (f : Art15_18Facts) : Art15_18Result :=
-  let need := art15Decision .needsEvidence .pendingEvidence
+  let need (m : List FactKey) := art15Decision .needsEvidence .pendingEvidence m
   let aid := art15Exempt f.stateAidCompliantArt15_5
   match f.checkKind with
   | .nightVenueOrCasinoFloorArt18 =>
-      let missing : Art15_18Result :=
-        { status := .needsEvidence, art18TaxDueLei := .pendingEvidence
-          art18FivePctFloorBinding := .pendingEvidence }
       match f.isNightBarClubDiscoOrCasinoActivityArt18 with
-      | none => missing
+      | none =>
+          { status := .needsEvidence, art18TaxDueLei := .pendingEvidence
+            art18FivePctFloorBinding := .pendingEvidence
+            missingFacts := [.inputFact "f_is_night_bar_club_disco_or_casino_activity_art18" []] }
       | some false => { status := .outsideArt18ReferGeneralRegime }
       | some true =>
           match f.art18ActivityRevenuesLei, f.art18ActivityTaxableProfitLei with
@@ -359,13 +374,24 @@ def evalArt15SpecialNonprofitRulesAndArt18NightVenues (f : Art15_18Facts) : Art1
                     | some true => .yes
                     | some false => .no
                     | none => .pendingEvidence }
-          | _, _ => missing
+          | _, _ =>
+              let mArt18 : List FactKey :=
+                (if f.art18ActivityRevenuesLei.isNone then [.inputFact "f_art18_activity_revenues_lei" []] else []) ++
+                (if f.art18ActivityTaxableProfitLei.isNone then [.inputFact "f_art18_activity_taxable_profit_lei" []] else [])
+              { status := .needsEvidence, art18TaxDueLei := .pendingEvidence
+                art18FivePctFloorBinding := .pendingEvidence, missingFacts := mArt18 }
   | .specificEntityExemptionArt15_1 =>
       if f.stateAidCompliantArt15_5 == some false then aid
       else match f.art15_1Entity, f.revenueUsedForStatutoryArt15_1Purpose with
       | some _, some true => aid
       | some _, some false => art15Decision .taxableOrFloorApplied .no
-      | _, _ => need
+      | _, _ =>
+          let mSpec : List FactKey :=
+            (if f.art15_1Entity.isNone then [.inputFact "f_art15_1_entity" []] else []) ++
+            (if f.revenueUsedForStatutoryArt15_1Purpose.isNone then [.inputFact "f_revenue_used_for_statutory_art15_1_purpose" []] else []) ++
+            (if f.revenueUsedForStatutoryArt15_1Purpose == some true && f.stateAidCompliantArt15_5.isNone then
+              [.inputFact "f_state_aid_compliant_art15_5" []] else [])
+          need mSpec
   | .nonprofitListedRevenueArt15_2 | .nonprofitOtherIncomeCapAndForestAssocArt15_3_4 =>
       let listed := f.checkKind == .nonprofitListedRevenueArt15_2
       -- Failure under (2) leaves (3) open. Paragraph (4) extends both tests.
@@ -376,12 +402,19 @@ def evalArt15SpecialNonprofitRulesAndArt18NightVenues (f : Art15_18Facts) : Art1
           f.associationHasLegalPersonalityArt15_4 == some false then
         art15Decision .forestAssocWithoutLegalPersonalityExcludedArt15_4 .no
       else if f.stateAidCompliantArt15_5 == some false then aid
-      else if f.isForestPastureOrHayfieldAssociationArt15_4.isNone ||
-          (f.isForestPastureOrHayfieldAssociationArt15_4 == some true &&
-           f.associationHasLegalPersonalityArt15_4.isNone) then need
+      else if f.isForestPastureOrHayfieldAssociationArt15_4.isNone then
+        need [.inputFact "f_is_forest_pasture_or_hayfield_association_art15_4" []]
+      else if f.isForestPastureOrHayfieldAssociationArt15_4 == some true &&
+          f.associationHasLegalPersonalityArt15_4.isNone then
+        need [.inputFact "f_association_has_legal_personality_art15_4" []]
       else if listed then
-        if f.art15_2Category.isNone || f.art15_2ConditionSatisfied.isNone then need else aid
-      else if f.stateAidCompliantArt15_5.isNone then need
+        if f.art15_2Category.isNone then
+          need [.inputFact "f_art15_2_category" []]
+        else if f.art15_2ConditionSatisfied.isNone then
+          need [.inputFact "f_art15_2_condition_satisfied" []]
+        else aid
+      else if f.stateAidCompliantArt15_5.isNone then
+        need [.inputFact "f_state_aid_compliant_art15_5" []]
       else art15Cap f
 
 /-!
@@ -468,6 +501,7 @@ structure Art18s1ImcaResult where
   netTaxDueAfterImcaCreditsLei : Art13_19AmountStatus := .notApplicable
   advanceQuarterTaxDueLei : Art13_19AmountStatus := .notApplicable
   oug153AndArt22BarredAgainstImcaArt18s1_9 : Art13_19BoolStatus := .notApplicable
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def outsideImca (st : Art18s1Status) : Art18s1ImcaResult :=
@@ -493,7 +527,8 @@ private def invalidMember (m : Art18s1Member) : Bool :=
     instalment. A winning cumulative minimum is reduced by prior tax due, not scheduled advances. -/
 private def compareAdvances (f : Art18s1ImcaFacts) (gross : Rat)
     (base : Art18s1ImcaResult) : Art18s1ImcaResult := Id.run do
-  let some payments := f.cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 | return base
+  let some payments := f.cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6
+    | return { base with missingFacts := [.inputFact "f_cumulative_advances_paid_q1_to_q3_lei_art18s1_6_lei" []] }
   let binding := decide (payments < gross)
   let period := if binding then f.priorQuartersTaxDueLei else f.currentQuarterAdvanceLei
   if payments < 0 || period.any (fun x => x < 0 || (!binding && x > payments)) then
@@ -504,7 +539,10 @@ private def compareAdvances (f : Art18s1ImcaFacts) (gross : Rat)
     netTaxDueAfterImcaCreditsLei := .notApplicable
     advanceQuarterTaxDueLei := match period with
       | none => .pendingEvidence
-      | some amount => .determined (if binding then gross - amount else amount) }
+      | some amount => .determined (if binding then gross - amount else amount)
+    missingFacts := match period with
+      | none => [if binding then .inputFact "f_prior_quarters_tax_due_lei" [] else .inputFact "f_current_quarter_advance_lei" []]
+      | some _ => [] }
 
 private def imcaSponsorship (f : Art18s1ImcaFacts) (cit : Rat) : Option Rat := do
   let claimed ← f.imcaSponsorshipOrPatronageAmountLei
@@ -525,24 +563,55 @@ private def oug153ReductionWindow : Window :=
 private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
     (gross : Rat) (base : Art18s1ImcaResult) : Art18s1ImcaResult := Id.run do
   let invalid : Art18s1ImcaResult := { status := .invalidInput }
-  let some cit := f.grossOrdinaryCitBeforeCreditsLei | return base
-  let some special := f.comparisonSpecialLawDeductionsLeiArt18s1_5 | return base
+  let missingComp : List FactKey :=
+    (if f.grossOrdinaryCitBeforeCreditsLei.isNone then [.inputFact "f_gross_ordinary_cit_before_credits_lei" []] else []) ++
+    (if f.comparisonSpecialLawDeductionsLeiArt18s1_5.isNone then [.inputFact "f_comparison_special_law_deductions_lei_art18s1_5_lei" []] else []) ++
+    (if !f.isFiscalGroup && f.comparisonSponsorshipAndPatronageLeiArt18s1_5.isNone then
+      [.inputFact "f_comparison_sponsorship_and_patronage_lei_art18s1_5_lei" []] else [])
+  let some cit := f.grossOrdinaryCitBeforeCreditsLei | return { base with missingFacts := missingComp }
+  let some special := f.comparisonSpecialLawDeductionsLeiArt18s1_5 | return { base with missingFacts := missingComp }
   let groupSponsor := (members.map (·.eligibleSponsorshipLei)).sum
   let some sponsor := if f.isFiscalGroup then some groupSponsor
-      else f.comparisonSponsorshipAndPatronageLeiArt18s1_5 | return base
+      else f.comparisonSponsorshipAndPatronageLeiArt18s1_5 | return { base with missingFacts := missingComp }
   if cit < 0 || special < 0 || sponsor < 0 then return invalid
   let comparison := RatUtil.clampNonneg (cit - sponsor - special)
   let binding := decide (comparison < gross)
+  let annual := f.paymentMode != .quarterlySystemArt18s1_1_8_a
+  let fyFirstDay := ymd (f.fiscalYearStartYear : Int) 1 1
+  let rdAvailable := annual && annualRdCreditArt20s1Window.contains fyFirstDay
+  let ougAvailable := annual && oug153ReductionWindow.contains fyFirstDay
+  let missingSettle : List FactKey :=
+    (if f.foreignTaxCreditArt39Lei.isNone then [.inputFact "f_foreign_tax_credit_art39_lei" []] else []) ++
+    (if rdAvailable && !f.isFiscalGroup && f.annualRdCreditArt20s1Lei.isNone then
+      [.inputFact "f_annual_rd_credit_art20s1_lei" []] else []) ++
+    (if !binding then
+      (if f.reinvestedProfitExemptionArt22Lei.isNone then [.inputFact "f_reinvested_profit_exemption_art22_lei" []] else []) ++
+      (if f.agriculturalExemptionLaw566Lei.isNone then [.inputFact "f_agricultural_exemption_law566_lei" []] else []) ++
+      (if ougAvailable && f.oug153ReductionLeiArt18s1_9.isNone then [.inputFact "f_oug153_reduction_lei_art18s1_9_lei" []] else [])
+     else if !f.isFiscalGroup then
+      (if f.imcaSponsorshipOrPatronageAmountLei.isNone then [.inputFact "f_imca_sponsorship_or_patronage_amount_lei" []] else []) ++
+      (if f.eligibleRdProjectExpensesArt20Lei.isNone then [.inputFact "f_eligible_rd_project_expenses_art20_lei" []] else []) ++
+      (if f.imcaSponsorshipOrPatronageAmountLei.any (· > 0) then
+        if f.sponsorshipBeneficiaryIsNonProfitOrCult.isNone then
+          [.inputFact "f_sponsorship_beneficiary_is_non_profit_or_cult" []]
+        else if f.sponsorshipBeneficiaryIsNonProfitOrCult == some true &&
+                f.beneficiaryInAnafRegistryAtContractDateArt18s1_11.isNone then
+          [.inputFact "f_beneficiary_in_anaf_registry_at_contract_date_art18s1_11" []]
+        else if (f.sponsorshipBeneficiaryIsNonProfitOrCult == some false ||
+                 f.beneficiaryInAnafRegistryAtContractDateArt18s1_11 == some true) &&
+                f.accountingTurnoverForImcaSponsorshipLei.isNone then
+          [.inputFact "f_accounting_turnover_for_imca_sponsorship_lei" []]
+        else []
+       else [])
+     else [])
   let pending := { base with
     comparisonTaxOrAdvancesLei := .determined comparison
     oug153AndArt22BarredAgainstImcaArt18s1_9 := if binding then .yes else .no
     imcaSponsorshipCreditLeiArt18s1_10 := if binding then .pendingEvidence else .notApplicable
-    imcaRdCreditLeiArt18s1_11_1 := if binding then .pendingEvidence else .notApplicable }
+    imcaRdCreditLeiArt18s1_11_1 := if binding then .pendingEvidence else .notApplicable
+    missingFacts := missingSettle }
   let some foreign := f.foreignTaxCreditArt39Lei | return pending
   -- OUG 8/2026 Art. 6 pct. 2, Art. 10(2) and Art. 20^1(1),(3): annual election starting with FY 2026.
-  let annual := f.paymentMode != .quarterlySystemArt18s1_1_8_a
-  let fyFirstDay := ymd (f.fiscalYearStartYear : Int) 1 1
-  let rdAvailable := annual && annualRdCreditArt20s1Window.contains fyFirstDay
   let rdClaim := if f.isFiscalGroup then some (members.map (·.annualRdCreditLei)).sum
                  else f.annualRdCreditArt20s1Lei
   if !rdAvailable && rdClaim.any (· != 0) then return invalid
@@ -553,14 +622,14 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
     let some reinvested := f.reinvestedProfitExemptionArt22Lei | return pending
     let some coop := f.agriculturalExemptionLaw566Lei | return pending
     -- OUG 153/2020 Art. I(11)-(12), Art. VI: applies through FY 2025 (or modified FY ending in 2026).
-    let ougAvailable := annual && oug153ReductionWindow.contains fyFirstDay
     if !ougAvailable && f.oug153ReductionLeiArt18s1_9.any (· != 0) then return invalid
     let some reduction := if ougAvailable then f.oug153ReductionLeiArt18s1_9 else some 0 | return pending
     if reinvested < 0 || coop < 0 || reduction < 0 then return invalid
     return { pending with
       status := .ordinaryCitOrAdvanceExceedsImca
       netTaxDueAfterImcaCreditsLei :=
-        .determined (RatUtil.clampNonneg (comparison - foreign - reinvested - coop - annualRd - reduction)) }
+        .determined (RatUtil.clampNonneg (comparison - foreign - reinvested - coop - annualRd - reduction))
+      missingFacts := [] }
   let some eligible := if f.isFiscalGroup then some groupSponsor else imcaSponsorship f cit
       | return pending
   let some expenses := if f.isFiscalGroup then some (members.map (·.rdDeductionExpensesLei)).sum
@@ -574,36 +643,45 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
     status := .imcaBindingDue
     imcaSponsorshipCreditLeiArt18s1_10 := .determined allowed
     imcaRdCreditLeiArt18s1_11_1 := .determined rd
-    netTaxDueAfterImcaCreditsLei := .determined (RatUtil.clampNonneg (afterSponsor - rd - annualRd)) }
+    netTaxDueAfterImcaCreditsLei := .determined (RatUtil.clampNonneg (afterSponsor - rd - annualRd))
+    missingFacts := [] }
 
 private def inScopeImca (f : Art18s1ImcaFacts) (prior rate : Rat) : Art18s1ImcaResult := Id.run do
   let invalid : Art18s1ImcaResult := { status := .invalidInput }
-  let need : Art18s1ImcaResult :=
+  let need (m : List FactKey := []) : Art18s1ImcaResult :=
     { status := .needsEvidence, appliedImcaRatePct := some rate
       grossImcaBeforeCreditsLei := .pendingEvidence, comparisonTaxOrAdvancesLei := .pendingEvidence
-      netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+      netTaxDueAfterImcaCreditsLei := .pendingEvidence, missingFacts := m }
   let settle := fun (gross : Rat) (members : List Art18s1Member) =>
-    let base := { need with grossImcaBeforeCreditsLei := .determined gross }
+    let base := { need [] with grossImcaBeforeCreditsLei := .determined gross }
     if f.paymentMode == .annualWithAdvancesQ1ToQ3Art18s1_6_8_b then compareAdvances f gross base
     else compareCit f members gross base
   if f.isFiscalGroup then
-    let some communicated := f.allGroupMembersCommunicatedIndividualImcaArt18s1_8 | return need
+    let some communicated := f.allGroupMembersCommunicatedIndividualImcaArt18s1_8
+      | return need [.inputFact "f_all_group_members_communicated_individual_imca_art18s1_8" []]
     if !communicated then return { status := .missingGroupCommunicationArt18s1_8 }
-    let some members := f.members | return need
+    let some members := f.members | return need [.inputFact "f_members" []]
     if members.length < 2 || members.any invalidMember ||
         (members.map (·.priorTurnoverLei)).sum != prior then return invalid
     if members.all (fun m => anreExcluded m.regulatedAnreReceiptsLei m.priorTurnoverLei) then
       return outsideImca .excludedFromImcaUnderAnreArt18s1_14
     return settle (members.map (memberFloor rate)).sum members
-  let some regulated := f.regulatedOrLicensedByAnreArt18s1_14 | return need
+  let some regulated := f.regulatedOrLicensedByAnreArt18s1_14
+    | return need [.inputFact "f_regulated_or_licensed_by_anre_art18s1_14" []]
   if regulated then
-    let some energy := f.priorYearAnreEnergyReceiptsLei | return need
+    let some energy := f.priorYearAnreEnergyReceiptsLei
+      | return need [.inputFact "f_prior_year_anre_energy_receipts_lei" []]
     if energy < 0 || energy > prior then return invalid
     if anreExcluded energy prior then return outsideImca .excludedFromImcaUnderAnreArt18s1_14
-  let some vt := f.ytdVtLei | return need
-  let some vs := f.ytdVsTotalLei | return need
-  let some i := f.ytdILei | return need
-  let some a := f.ytdALei | return need
+  let missingInd : List FactKey :=
+    (if f.ytdVtLei.isNone then [.inputFact "f_ytd_vt_lei" []] else []) ++
+    (if f.ytdVsTotalLei.isNone then [.inputFact "f_ytd_vs_total_lei" []] else []) ++
+    (if f.ytdILei.isNone then [.inputFact "f_ytd_i_lei" []] else []) ++
+    (if f.ytdALei.isNone then [.inputFact "f_ytd_a_lei" []] else [])
+  let some vt := f.ytdVtLei | return need missingInd
+  let some vs := f.ytdVsTotalLei | return need missingInd
+  let some i := f.ytdILei | return need missingInd
+  let some a := f.ytdALei | return need missingInd
   if vt < 0 || vs < 0 || i < 0 || a < 0 then return invalid
   return settle (imcaFloor rate vt vs i a) []
 
@@ -642,8 +720,12 @@ def evalArt18s1ImcaRateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art
               else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
               else .value (inScopeImca f prior (rate.toRat * 100))
           | _, _ =>
+              let missingThresh : List FactKey :=
+                (if f.priorYearTurnoverVtMinusVsLei.isNone then [.inputFact "f_prior_year_turnover_vt_minus_vs_lei" []] else []) ++
+                (if fx?.isNone then [.inputFact "f_prior_fiscal_year_closing_eur_rate" []] else [])
               .value { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
-                       comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+                       comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence
+                       missingFacts := missingThresh }
     | _, _ => .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
 
 /-!
@@ -695,9 +777,11 @@ structure Art18s1SpecialResult where
   anreEnergySharePct : Option Rat := none
   requiredMinimumRetentionMonthsArt18s1_15 : Option Nat := none
   imcaRecalculationAndRectifyingReturnRequired : Art13_19BoolStatus := .notApplicable
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def retentionDecision (months : Nat) (exempt : Option Bool) : Art18s1SpecialResult :=
+private def retentionDecision (months : Nat) (exempt : Option Bool)
+    (missing : List FactKey := []) : Art18s1SpecialResult :=
   { status := match exempt with
       | none => .needsEvidence
       | some true => .eligibleOrCompliantNoRecalc
@@ -706,7 +790,8 @@ private def retentionDecision (months : Nat) (exempt : Option Bool) : Art18s1Spe
     imcaRecalculationAndRectifyingReturnRequired := match exempt with
       | none => .pendingEvidence
       | some true => .no
-      | some false => .yes }
+      | some false => .yes
+    missingFacts := match exempt with | none => missing | some _ => [] }
 
 /-- Only theft requires documents from the judicial authorities. Other events under
     (15)(c) require appropriate taxpayer evidence. The retention result is local to (15). -/
@@ -716,11 +801,11 @@ def evalArt18s1AnreExclusionAndAssetRetention (f : Art18s1SpecialFacts) : Art18s
       match f.assetInOmfpEligibleCategoryLinkedToActivityArt18s1_12 with
       | some true => { status := .eligibleOrCompliantNoRecalc }
       | some false => { status := .ineligibleAssetOrSubjectToImca }
-      | none => { status := .needsEvidence }
+      | none => { status := .needsEvidence, missingFacts := [.inputFact "f_asset_in_omfp_eligible_category_linked_to_activity_art18s1_12" []] }
   | .anreEnergyExclusionArt18s1_14 =>
       match f.regulatedOrLicensedByAnreArt18s1_14 with
       | some false => { status := .ineligibleAssetOrSubjectToImca }
-      | none => { status := .needsEvidence }
+      | none => { status := .needsEvidence, missingFacts := [.inputFact "f_regulated_or_licensed_by_anre_art18s1_14" []] }
       | some true =>
           match f.priorYearAnreEnergyReceiptsLei, f.priorYearTotalVtMinusVsLei with
           | some energy, some total =>
@@ -730,21 +815,33 @@ def evalArt18s1AnreExclusionAndAssetRetention (f : Art18s1SpecialFacts) : Art18s
                 { status := if anreExcluded energy total then .excludedFromImcaUnderAnreArt18s1_14
                             else .ineligibleAssetOrSubjectToImca
                   anreEnergySharePct := some (energy * 100 / total) }
-          | _, _ => { status := .needsEvidence }
+          | _, _ =>
+              let mAnre : List FactKey :=
+                (if f.priorYearAnreEnergyReceiptsLei.isNone then [.inputFact "f_prior_year_anre_energy_receipts_lei" []] else []) ++
+                (if f.priorYearTotalVtMinusVsLei.isNone then [.inputFact "f_prior_year_total_vt_minus_vs_lei" []] else [])
+              { status := .needsEvidence, missingFacts := mAnre }
   | .assetRetentionRecalculationArt18s1_15 =>
       match f.economicUsefulLifeMonths, f.monthsRetainedInPatrimony with
       | some 0, _ => { status := .invalidInput }
       | some life, some held =>
           let required := min ((life + 1) / 2) 60
           if held ≥ required then retentionDecision required (some true)
-          else retentionDecision required (match f.disposalException with
-            | none => none
-            | some .noneEarlyVoluntaryDisposal => some false
-            | some .reorganizationTransfer_a | some .liquidationOrBankruptcyDisposal_b
-            | some .statutoryObligationRemoval_d => some true
-            | some .stolen_c => f.theftJudicialProofHeldIfStolen
-            | some .destroyedLostOrDefectiveAndReplaced_c => f.nonTheftEventConfirmedArt18s1_15_c)
-      | _, _ => { status := .needsEvidence, imcaRecalculationAndRectifyingReturnRequired := .pendingEvidence }
+          else
+            let (exempt, mRet) : Option Bool × List FactKey :=
+              match f.disposalException with
+              | none => (none, [.inputFact "f_disposal_exception" []])
+              | some .noneEarlyVoluntaryDisposal => (some false, [])
+              | some .reorganizationTransfer_a | some .liquidationOrBankruptcyDisposal_b
+              | some .statutoryObligationRemoval_d => (some true, [])
+              | some .stolen_c => (f.theftJudicialProofHeldIfStolen, [.inputFact "f_theft_judicial_proof_held_if_stolen" []])
+              | some .destroyedLostOrDefectiveAndReplaced_c => (f.nonTheftEventConfirmedArt18s1_15_c, [.inputFact "f_non_theft_event_confirmed_art18s1_15_c" []])
+            retentionDecision required exempt mRet
+      | _, _ =>
+          let mLife : List FactKey :=
+            (if f.economicUsefulLifeMonths.isNone then [.inputFact "f_economic_useful_life_months" []] else []) ++
+            (if f.monthsRetainedInPatrimony.isNone then [.inputFact "f_months_retained_in_patrimony" []] else [])
+          { status := .needsEvidence, imcaRecalculationAndRectifyingReturnRequired := .pendingEvidence
+            missingFacts := mLife }
 
 /-!
 ## 7. General Fiscal Result, Cumulative YTD, Error Corrections, Inventory, Conventions, Register & IFRS FVOCI (`Arts. 19(1)-(8)`)
@@ -824,14 +921,16 @@ structure Art19FiscalResult where
   applicableAdjustmentYearArt19_3 : Option Nat
   cpfRectifyingReturnRequiredArt19_3_a : Art13_19BoolStatus
   methodOrRegisterCompliant : Art13_19BoolStatus
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def art19Result (st : Art19Status) : Art19FiscalResult :=
+private def art19Result (st : Art19Status) (missing : List FactKey := []) : Art19FiscalResult :=
   { status := st
   , fiscalResultOrRecycledAdjustmentLei := if st == .needsEvidence then .pendingEvidence else .notApplicable
   , applicableAdjustmentYearArt19_3 := none
   , cpfRectifyingReturnRequiredArt19_3_a := .notApplicable
-  , methodOrRegisterCompliant := .notApplicable }
+  , methodOrRegisterCompliant := .notApplicable
+  , missingFacts := missing }
 
 /-- Evaluates `Art. 19(1)-(8)`:
     - `(1)+(2)+(7)`: Cumulative YTD fiscal result (`rev - exp - nonTax - ded + nonDed + revLike - expLike - recLoss`)
@@ -845,19 +944,29 @@ private def art19Result (st : Art19Status) : Art19FiscalResult :=
       disposal ONLY when Art. 23(i) participation exemption is NOT met at the sale/assignment date. -/
 private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
   let invalid := art19Result .invalidInput
-  let need := art19Result .needsEvidence
+  let need (m : List FactKey) := art19Result .needsEvidence m
   let done := art19Result .computedOrRecognized
   match f.checkKind with
   | .cumulativeYtdFiscalResultAndRegisterArt19_1_2_7 => Id.run do
-      let some rev := f.ytdAccountingRevenuesLei | return need
-      let some exp := f.ytdAccountingExpensesLei | return need
-      let some nonTax := f.ytdNonTaxableRevenuesLei | return need
-      let some ded := f.ytdFiscalDeductionsLei | return need
-      let some nonDed := f.ytdNonDeductibleExpensesLei | return need
-      let some revLike := f.ytdRevenueLikeItemsLei | return need
-      let some expLike := f.ytdExpenseLikeItemsLei | return need
-      let some recLoss := f.ytdRecoveredPriorLossLei | return need
-      let some regOk := f.recordedInFiscalEvidenceRegisterArt19_7 | return need
+      let missingYtd : List FactKey :=
+        (if f.ytdAccountingRevenuesLei.isNone then [.inputFact "f_ytd_accounting_revenues_lei" []] else []) ++
+        (if f.ytdAccountingExpensesLei.isNone then [.inputFact "f_ytd_accounting_expenses_lei" []] else []) ++
+        (if f.ytdNonTaxableRevenuesLei.isNone then [.inputFact "f_ytd_non_taxable_revenues_lei" []] else []) ++
+        (if f.ytdFiscalDeductionsLei.isNone then [.inputFact "f_ytd_fiscal_deductions_lei" []] else []) ++
+        (if f.ytdNonDeductibleExpensesLei.isNone then [.inputFact "f_ytd_non_deductible_expenses_lei" []] else []) ++
+        (if f.ytdRevenueLikeItemsLei.isNone then [.inputFact "f_ytd_revenue_like_items_lei" []] else []) ++
+        (if f.ytdExpenseLikeItemsLei.isNone then [.inputFact "f_ytd_expense_like_items_lei" []] else []) ++
+        (if f.ytdRecoveredPriorLossLei.isNone then [.inputFact "f_ytd_recovered_prior_loss_lei" []] else []) ++
+        (if f.recordedInFiscalEvidenceRegisterArt19_7.isNone then [.inputFact "f_recorded_in_fiscal_evidence_register_art19_7" []] else [])
+      let some rev := f.ytdAccountingRevenuesLei | return need missingYtd
+      let some exp := f.ytdAccountingExpensesLei | return need missingYtd
+      let some nonTax := f.ytdNonTaxableRevenuesLei | return need missingYtd
+      let some ded := f.ytdFiscalDeductionsLei | return need missingYtd
+      let some nonDed := f.ytdNonDeductibleExpensesLei | return need missingYtd
+      let some revLike := f.ytdRevenueLikeItemsLei | return need missingYtd
+      let some expLike := f.ytdExpenseLikeItemsLei | return need missingYtd
+      let some recLoss := f.ytdRecoveredPriorLossLei | return need missingYtd
+      let some regOk := f.recordedInFiscalEvidenceRegisterArt19_7 | return need missingYtd
       if [rev, exp, nonTax, ded, nonDed, revLike, expLike, recLoss].any (· < 0) then return invalid
       let beforeLoss := rev - exp - nonTax - ded + nonDed + revLike - expLike
       -- Art. 31(1),(7)-(8) caps the combined eligible losses for fiscal years starting in 2024+.
@@ -872,7 +981,7 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
       | some channel, some year =>
           if year < 2016 || f.errorYear.any (fun y => y < 2016 || y > year) then invalid
           else match channel, f.errorYear with
-          | .retainedEarningsArt19_3_a, none => need
+          | .retainedEarningsArt19_3_a, none => need [.inputFact "f_error_year" []]
           | .retainedEarningsArt19_3_a, some err =>
               if err == year then invalid
               else { done with
@@ -883,11 +992,17 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
               { done with
                 applicableAdjustmentYearArt19_3 := some year
                 cpfRectifyingReturnRequiredArt19_3_a := .no }
-      | _, _ => need
+      | _, _ =>
+          let missingErr : List FactKey :=
+            (if f.errorChannelArt19_3.isNone then [.inputFact "f_error_channel_art19_3" []] else []) ++
+            (if f.correctionYear.isNone then [.inputFact "f_correction_year" []] else []) ++
+            (if f.errorChannelArt19_3 == some .retainedEarningsArt19_3_a && f.errorYear.isNone then
+              [.inputFact "f_error_year" []] else [])
+          need missingErr
   | .inventoryDisposalMethodArt19_4 =>
       match f.inventoryMethodArt19_4 with
       | none =>
-          { need with
+          { need [.inputFact "f_inventory_method_art19_4" []] with
             fiscalResultOrRecycledAdjustmentLei := .notApplicable
             methodOrRegisterCompliant := .pendingEvidence }
       | some .otherNonStatutoryMethod =>
@@ -897,10 +1012,12 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
       match f.performsIntlServicesUnderRatifiedConventionArt19_5 with
       | some true => art19Result .referInternationalConventionSpecialNormsArt19_5
       | some false => done
-      | none => { need with fiscalResultOrRecycledAdjustmentLei := .notApplicable }
+      | none =>
+          { need [.inputFact "f_performs_intl_services_under_ratified_convention_art19_5" []] with
+            fiscalResultOrRecycledAdjustmentLei := .notApplicable }
   | .affiliateCorrespondingAdjustmentArt19_6 =>
       match f.hasRomanianAffiliateAdjustmentDecision with
-      | none => need
+      | none => need [.inputFact "f_has_romanian_affiliate_adjustment_decision" []]
       | some false => art19Result .referAffiliateTransferPricingArt19_6
       | some true =>
           match f.transactionFiscalYear, f.otherAffiliateRevenueIncreased,
@@ -912,7 +1029,13 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
                 { done with
                   adjustmentYearArt19_6 := some year
                   fiscalResultOrRecycledAdjustmentLei := .determined (if revenue then -taxable else taxable) }
-          | _, _, _, _ => need
+          | _, _, _, _ =>
+              let missingAff : List FactKey :=
+                (if f.transactionFiscalYear.isNone then [.inputFact "f_transaction_fiscal_year" []] else []) ++
+                (if f.otherAffiliateRevenueIncreased.isNone then [.inputFact "f_other_affiliate_revenue_increased" []] else []) ++
+                (if f.additionalAmountInDecisionLei.isNone then [.inputFact "f_additional_amount_in_decision_lei" []] else []) ++
+                (if f.originalTaxableOrDeductiblePct.isNone then [.inputFact "f_original_taxable_or_deductible_pct" []] else [])
+              need missingAff
   | .ifrsFvociDisposalRecyclingArt19_8 =>
       let zero := { done with fiscalResultOrRecycledAdjustmentLei := .determined 0 }
       match f.appliesIfrsWithIrrevocableFvociOptionArt19_8, f.participationSaleOrAssignmentOccurredArt19_8 with
@@ -920,7 +1043,7 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
       | some true, some true =>
           match f.art23LitIExemptionMetAtSaleDateArt19_8 with
           | some true => zero
-          | none => need
+          | none => need [.inputFact "f_art23_lit_i_exemption_met_at_sale_date_art19_8" []]
           | some false =>
               -- One disposal has one reserve side. An explicit opposite zero is harmless.
               let credit := f.fvociCreditReserveBalanceLei
@@ -928,11 +1051,17 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
               if credit.any (· < 0) || debit.any (· < 0) ||
                   (credit.any (· > 0) && debit.any (· > 0)) then invalid
               else match credit, debit with
-              | none, none => need
+              | none, none => need [.inputFact "f_fvoci_credit_reserve_balance_lei" [], .inputFact "f_fvoci_debit_reserve_balance_lei" []]
               | some cr, some dr => { done with fiscalResultOrRecycledAdjustmentLei := .determined (cr - dr) }
               | none, some dr => { done with fiscalResultOrRecycledAdjustmentLei := .determined (-dr) }
               | some cr, none => { done with fiscalResultOrRecycledAdjustmentLei := .determined cr }
-      | _, _ => need
+      | _, _ =>
+          let missingFvoci : List FactKey :=
+            (if f.appliesIfrsWithIrrevocableFvociOptionArt19_8.isNone then
+              [.inputFact "f_applies_ifrs_with_irrevocable_fvoci_option_art19_8" []] else []) ++
+            (if f.participationSaleOrAssignmentOccurredArt19_8.isNone then
+              [.inputFact "f_participation_sale_or_assignment_occurred_art19_8" []] else [])
+          need missingFvoci
 
 /-- `Art. 19(3)` and `(6)`: a correction made "în anul în care se efectuează corectarea" before the first stored
     profit tax rate, or a transfer pricing adjustment of a transaction year before it, is before coverage, whatever
@@ -1143,6 +1272,50 @@ theorem art19_correction_follows_coverage :
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f 2026)).map (·.applicableAdjustmentYearArt19_3) =
       .value (some 2023) := by
+  decide +kernel
+
+theorem art13_19_missing_facts_examples :
+    (evalArt13And14CitTaxpayerAndTerritorialScope {
+      entityKind := .ownersAssociation_13_2_k
+      performsEconomicActivityArt13_2_bc := none, earnsCommonPropertyExploitationIncomeArt13_2_k := none
+      cultIncomeUsedForStatutoryReligiousOrSocialPurposesArt13_2_l := none
+      worldwideTaxableProfitLei := none
+      permanentEstablishmentOrDesignatedPermanentEstablishmentTaxableProfitLei := none
+      art12LitHTaxableProfitLei := none
+    }).missingFacts = [.inputFact "f_earns_common_property_exploitation_income_art13_2_k" []] ∧
+    (evalArt15SpecialNonprofitRulesAndArt18NightVenues {
+      checkKind := .nightVenueOrCasinoFloorArt18
+      stateAidCompliantArt15_5 := none, art15_1Entity := none
+      revenueUsedForStatutoryArt15_1Purpose := none, art15_2Category := none
+      art15_2ConditionSatisfied := none, isForestPastureOrHayfieldAssociationArt15_4 := none
+      associationHasLegalPersonalityArt15_4 := none, totalListedExemptRevenuesArt15_2Lei := none
+      otherEconomicRevenuesLei := none, eurToRonExchangeRate := none
+      isNightBarClubDiscoOrCasinoActivityArt18 := none
+      realizedViaJointVentureContractArt18 := none
+      art18ActivityRevenuesLei := none, art18ActivityTaxableProfitLei := none
+    }).missingFacts = [.inputFact "f_is_night_bar_club_disco_or_casino_activity_art18" []] ∧
+    (evalArt18s1AnreExclusionAndAssetRetention {
+      checkKind := .assetRetentionRecalculationArt18s1_15
+      assetInOmfpEligibleCategoryLinkedToActivityArt18s1_12 := none
+      regulatedOrLicensedByAnreArt18s1_14 := none
+      priorYearAnreEnergyReceiptsLei := none, priorYearTotalVtMinusVsLei := none
+      economicUsefulLifeMonths := some 120, monthsRetainedInPatrimony := some 10
+      disposalException := some .stolen_c, theftJudicialProofHeldIfStolen := none
+    }).missingFacts = [.inputFact "f_theft_judicial_proof_held_if_stolen" []] ∧
+    (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci {
+      checkKind := .inventoryDisposalMethodArt19_4
+      ytdAccountingRevenuesLei := none, ytdAccountingExpensesLei := none
+      ytdNonTaxableRevenuesLei := none, ytdFiscalDeductionsLei := none
+      ytdNonDeductibleExpensesLei := none, ytdRevenueLikeItemsLei := none
+      ytdExpenseLikeItemsLei := none, ytdRecoveredPriorLossLei := none
+      recordedInFiscalEvidenceRegisterArt19_7 := none
+      errorChannelArt19_3 := none, errorYear := none, correctionYear := none
+      inventoryMethodArt19_4 := none, performsIntlServicesUnderRatifiedConventionArt19_5 := none
+      appliesIfrsWithIrrevocableFvociOptionArt19_8 := none
+      participationSaleOrAssignmentOccurredArt19_8 := none
+      art23LitIExemptionMetAtSaleDateArt19_8 := none
+      fvociCreditReserveBalanceLei := none, fvociDebitReserveBalanceLei := none
+    }).map (·.missingFacts) = .value [.inputFact "f_inventory_method_art19_4" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art13_19

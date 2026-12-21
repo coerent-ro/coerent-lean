@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T01
 import RoFiscal.Resolve.Resolve
@@ -150,6 +151,7 @@ structure Art9CurrencyResult where
   appliedRateSourceArt9_4 : Art9RateSourceStatus
   rateSourceCompliantArt9_4 : Art9BoolStatus
   convertedAmountRon : Art9AmountStatus
+  missingFacts : List FactKey := []
   deriving DecidableEq, Repr
 
 private def currencyComplianceForRegime
@@ -272,12 +274,45 @@ Evaluates Fiscal Code Art. 9(1)-(4) alongside express EUR special VAT schemes (A
 -/
 def evalArt9CurrencyAndFxConversion (f : Art9CurrencyFacts) : Art9CurrencyResult :=
   let (basis, rateSourceOut, srcOk, convOut) := evalArt9FxBody f
-  { paymentCurrencyCompliantArt9_1 := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.paymentCurrencyArt9_1
-  , declarationCurrencyCompliantArt9_2 := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.declarationCurrencyArt9_2
+  let payOk := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.paymentCurrencyArt9_1
+  let declOk := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.declarationCurrencyArt9_2
+  let missing : List FactKey :=
+    if basis == .invalidInput || convOut == .invalidInput then []
+    else if payOk == .pendingEvidence || declOk == .pendingEvidence then
+      [.inputFact "f_tax_regime_art9_1_2" []]
+    else
+      let mBasis : List FactKey :=
+        if basis != .pendingEvidence then []
+        else match f.conversionScenarioArt9_3 with
+          | none => [.inputFact "f_conversion_scenario_art9_3" []]
+          | some .foreignActivityWithForeignCurrencyAccountingArt9_3_a =>
+              (if f.accountingInActivityStateCurrencyArt9_3_a.isNone then
+                [.inputFact "f_accounting_in_activity_state_currency_art9_3_a" []] else []) ++
+              (if f.itemEligibleForPeriodAverageArt9_3_a.isNone then
+                [.inputFact "f_item_eligible_for_period_average_art9_3_a" []] else [])
+          | _ => []
+      let mRate : List FactKey :=
+        if srcOk == .pendingEvidence && f.exchangeRateSourceArt9_4.isNone then
+          [.inputFact "f_exchange_rate_source_art9_4" []]
+        else []
+      let mConv : List FactKey :=
+        if convOut != .pendingEvidence then []
+        else
+          (if f.foreignAmount.isNone then [.inputFact "f_foreign_amount" []] else []) ++
+          (if basis == .fallbackToReceiptOrPaymentDateArt9_3_b then
+            if f.receiptOrPaymentDateFallbackRateRonPerUnit.isNone then
+              [.inputFact "f_receipt_or_payment_date_fallback_rate_ron_per_unit" []] else []
+           else
+            if f.applicableExchangeRateRonPerUnit.isNone then
+              [.inputFact "f_applicable_exchange_rate_ron_per_unit" []] else [])
+      mBasis ++ mRate ++ mConv
+  { paymentCurrencyCompliantArt9_1 := payOk
+  , declarationCurrencyCompliantArt9_2 := declOk
   , fxConversionBasisArt9_3_4 := basis
   , appliedRateSourceArt9_4 := rateSourceOut
   , rateSourceCompliantArt9_4 := srcOk
-  , convertedAmountRon := convOut }
+  , convertedAmountRon := convOut
+  , missingFacts := missing }
 
 /-!
 ## 4. Rule 2: Cash & In-Kind Taxable Income Valuation (Art. 10(1), alongside protected Art. 10(2))
@@ -310,6 +345,7 @@ structure Art10TaxableIncomeResult where
   cashComponentLei : Art9AmountStatus
   inKindMarketValueLei : Art9AmountStatus
   totalTaxableIncomeLei : Art9AmountStatus
+  missingFacts : List FactKey := []
   deriving DecidableEq, Repr
 
 private def isNegativeOpt (x : Option Rat) : Bool :=
@@ -340,6 +376,17 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableInc
     | .cashOnly => isPositiveOpt f.inKindQuantity || isPositiveOpt f.inKindMarketUnitPriceLei
     | .inKindOnly => isPositiveOpt f.cashAmountLei
     | .cashAndInKind => false
+  let formMissing : List FactKey :=
+    match f.incomeForm with
+    | .cashOnly =>
+        if f.cashAmountLei.isNone then [.inputFact "f_cash_amount_lei" []] else []
+    | .inKindOnly =>
+        (if f.inKindQuantity.isNone then [.inputFact "f_in_kind_quantity" []] else []) ++
+        (if f.inKindMarketUnitPriceLei.isNone then [.inputFact "f_in_kind_market_unit_price_lei" []] else [])
+    | .cashAndInKind =>
+        (if f.cashAmountLei.isNone then [.inputFact "f_cash_amount_lei" []] else []) ++
+        (if f.inKindQuantity.isNone then [.inputFact "f_in_kind_quantity" []] else []) ++
+        (if f.inKindMarketUnitPriceLei.isNone then [.inputFact "f_in_kind_market_unit_price_lei" []] else [])
   if hasNeg || inconsistentForm then
     { status := .invalidInput
     , includedInTaxableIncomeArt10_1 := .invalidInput
@@ -359,7 +406,8 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableInc
         , includedInTaxableIncomeArt10_1 := .pendingEvidence
         , cashComponentLei := .pendingEvidence
         , inKindMarketValueLei := .pendingEvidence
-        , totalTaxableIncomeLei := .pendingEvidence }
+        , totalTaxableIncomeLei := .pendingEvidence
+        , missingFacts := [.inputFact "f_taxability_established_under_applicable_title" []] ++ formMissing }
     | some true =>
         match f.incomeForm with
         | .cashOnly =>
@@ -375,7 +423,8 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableInc
                 , includedInTaxableIncomeArt10_1 := .yes
                 , cashComponentLei := .pendingEvidence
                 , inKindMarketValueLei := .notApplicable
-                , totalTaxableIncomeLei := .pendingEvidence }
+                , totalTaxableIncomeLei := .pendingEvidence
+                , missingFacts := [.inputFact "f_cash_amount_lei" []] }
         | .inKindOnly =>
             match f.inKindQuantity, f.inKindMarketUnitPriceLei with
             | some q, some p =>
@@ -390,7 +439,8 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableInc
                 , includedInTaxableIncomeArt10_1 := .yes
                 , cashComponentLei := .notApplicable
                 , inKindMarketValueLei := .pendingEvidence
-                , totalTaxableIncomeLei := .pendingEvidence }
+                , totalTaxableIncomeLei := .pendingEvidence
+                , missingFacts := formMissing }
         | .cashAndInKind =>
             match f.cashAmountLei, f.inKindQuantity, f.inKindMarketUnitPriceLei with
             | some c, some q, some p =>
@@ -407,7 +457,8 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableInc
                 , includedInTaxableIncomeArt10_1 := .yes
                 , cashComponentLei := cashOut
                 , inKindMarketValueLei := ikOut
-                , totalTaxableIncomeLei := .pendingEvidence }
+                , totalTaxableIncomeLei := .pendingEvidence
+                , missingFacts := formMissing }
 
 /-!
 ## 5. Rule 3: Direct-Tax Scope of Art. 11(1)-(4) & CJEU Case-Law Duty (Art. 11(5) & (11))
@@ -555,6 +606,7 @@ structure Art11InactiveVatResult where
   postReregistrationSupplierInvoiceExcludedFromArt323Collected : Art9BoolStatus
   art323CollectedVatDifferenceLeiHg5s1_3 : Art9AmountStatus
   expenseRestorationTimingOnReactivation : Art11ExpenseRecoveryTiming
+  missingFacts : List FactKey := []
   deriving DecidableEq, Repr
 
 private def invalidArt11Result : Art11InactiveVatResult :=
@@ -714,17 +766,66 @@ private def art11Transaction (f : Art11InactiveVatFacts) (tx : Day) (supplier in
               timing == .priorYearsRectifyingReturnPerYearPlusReactivationQuarter then
         .fiscalReactivationExpenseRestorationOnly
       else .deductionsDeniedDuringPeriod
+    let expOut := if needPurchase && expense == .no then .pendingEvidence else expense
+    let anyPending : Bool :=
+      status == .pendingEvidence || vatRecovery == .pendingEvidence ||
+      invoice == .pendingEvidence || excluded == .pendingEvidence ||
+      difference == .pendingEvidence || timing == .pendingEvidence
+    let missing : List FactKey :=
+      if !anyPending then []
+      else if f.supplierReregisteredForVatArt316_12 == some true && f.vatReregistrationDayArt316_12.isNone then
+        [.inputFact "f_vat_reregistration_day_art316_12_date" []]
+      else if needPurchase then
+        [.inputFact "f_purchase_exception_kind" []]
+      else
+        let mExp : List FactKey :=
+          if !inactive || timing != .pendingEvidence then []
+          else if f.supplierReactivatedFiscallyCpf92.isNone && f.fiscalReactivationDayCpf92.isNone && f.reactivationFiscalYear.isNone then
+            [.inputFact "f_supplier_reactivated_fiscally_cpf92" []]
+          else if expOut == .pendingEvidence && f.fiscalReactivationDayCpf92.isNone then
+            [.inputFact "f_fiscal_reactivation_day_cpf92_date" []]
+          else if expOut == .no then
+            (if f.inactivityStartFiscalYear.isNone then [.inputFact "f_inactivity_start_fiscal_year" []] else []) ++
+            (if f.reactivationFiscalYear.isNone then [.inputFact "f_reactivation_fiscal_year" []] else [])
+          else []
+        let mRereg : List FactKey :=
+          if reregistered.isNone && vatRecovery == .pendingEvidence then
+            [.inputFact "f_supplier_reregistered_for_vat_art316_12" []]
+          else if reregistered == some true then
+            if !supplier then
+              if vatRecovery == .pendingEvidence && f.supplierIssuedDistinctVatInvoicePostReregistration.isNone then
+                [.inputFact "f_supplier_issued_distinct_vat_invoice_post_reregistration" []]
+              else []
+            else if invoice == .pendingEvidence || excluded == .pendingEvidence || difference == .pendingEvidence then
+              if f.vatReregistrationDayArt316_12.isNone then
+                [.inputFact "f_vat_reregistration_day_art316_12_date" []]
+              else if f.supplierHasArt319InvoicingObligation.isNone then
+                [.inputFact "f_supplier_has_art319_invoicing_obligation" []]
+              else if f.supplierHasArt319InvoicingObligation == some true then
+                (if f.supplierPeriodVatHandlingHg5s1_2.isNone then
+                  [.inputFact "f_supplier_period_vat_handling_hg5s1_2" []] else []) ++
+                (if f.supplierIssuedDistinctVatInvoicePostReregistration.isNone then
+                  [.inputFact "f_supplier_issued_distinct_vat_invoice_post_reregistration" []]
+                 else if f.supplierIssuedDistinctVatInvoicePostReregistration == some true && difference == .pendingEvidence then
+                  (if f.vatCollectedOrDueDuringPeriodLei.isNone then [.inputFact "f_vat_collected_or_due_during_period_lei" []] else []) ++
+                  (if f.vatOnPostReregistrationInvoiceLei.isNone then [.inputFact "f_vat_on_post_reregistration_invoice_lei" []] else [])
+                 else [])
+              else []
+            else []
+          else []
+        mExp ++ mRereg
     { consequenceStatus := status
     , supplierOwesTaxesOrCollectedVatDuringPeriod :=
         if !supplier then .notApplicable
         else if expense == .no || vat == .no then .yes else .pendingEvidence
-    , expenseDeductionAllowedDuringPeriod := if needPurchase && expense == .no then .pendingEvidence else expense
+    , expenseDeductionAllowedDuringPeriod := expOut
     , vatDeductionAllowedDuringPeriod := if needPurchase && vat == .no then .pendingEvidence else vat
     , postReregistrationVatDeductionAllowedInArt323Return := vatRecovery
     , postReregistrationOutputInvoiceModeHg5s1 := invoice
     , postReregistrationSupplierInvoiceExcludedFromArt323Collected := excluded
     , art323CollectedVatDifferenceLeiHg5s1_3 := difference
-    , expenseRestorationTimingOnReactivation := timing }
+    , expenseRestorationTimingOnReactivation := timing
+    , missingFacts := missing }
 
 /--
 Evaluates Fiscal Code Art. 11(6)-(9), Art. 316(11), (12), (15), CPF Art. 92(13), and HG 1/2016
@@ -808,11 +909,13 @@ def evalArt11InactiveAndCancelledVatConsequences
       , art323CollectedVatDifferenceLeiHg5s1_3 := .notApplicable
       , expenseRestorationTimingOnReactivation := .notApplicable }
     else
-      let nexusMissing : Bool :=
-        f.supplierEstablishedInRomania.isNone ||
-        (isSupplier && f.supplierCarriedOutTaxableOrEconomicActivityDuringPeriod.isNone) ||
-        (!isInactiveTrack && f.vatCancellationGroundArt316_11.isNone)
-      if nexusMissing then
+      let missingNexus : List FactKey :=
+        (if f.supplierEstablishedInRomania.isNone then [.inputFact "f_supplier_established_in_romania" []] else []) ++
+        (if isSupplier && f.supplierCarriedOutTaxableOrEconomicActivityDuringPeriod.isNone then
+          [.inputFact "f_supplier_carried_out_taxable_or_economic_activity_during_period" []] else []) ++
+        (if !isInactiveTrack && f.vatCancellationGroundArt316_11.isNone then
+          [.inputFact "f_vat_cancellation_ground_art316_11" []] else [])
+      if !missingNexus.isEmpty then
         { consequenceStatus := .pendingEvidence
         , supplierOwesTaxesOrCollectedVatDuringPeriod := .pendingEvidence
         , expenseDeductionAllowedDuringPeriod := if isInactiveTrack then .pendingEvidence else .notApplicable
@@ -821,11 +924,15 @@ def evalArt11InactiveAndCancelledVatConsequences
         , postReregistrationOutputInvoiceModeHg5s1 := if isSupplier then .pendingEvidence else .notApplicable
         , postReregistrationSupplierInvoiceExcludedFromArt323Collected := if isSupplier then .pendingEvidence else .notApplicable
         , art323CollectedVatDifferenceLeiHg5s1_3 := if isSupplier then .pendingEvidence else .notApplicable
-        , expenseRestorationTimingOnReactivation := if isInactiveTrack then .pendingEvidence else .notApplicable }
+        , expenseRestorationTimingOnReactivation := if isInactiveTrack then .pendingEvidence else .notApplicable
+        , missingFacts := missingNexus }
       else
         -- 2. Effective-date / public ANAF registry timing check (CPF Art. 92(13) & Art. 316(15))
         match f.transactionDay, f.effectiveOrRegistryEntryDay with
         | none, _ | _, none =>
+            let missingDates : List FactKey :=
+              (if f.transactionDay.isNone then [.inputFact "f_transaction_date" []] else []) ++
+              (if f.effectiveOrRegistryEntryDay.isNone then [.inputFact "f_effective_or_registry_entry_date" []] else [])
             { consequenceStatus := .pendingEvidence
             , supplierOwesTaxesOrCollectedVatDuringPeriod := .pendingEvidence
             , expenseDeductionAllowedDuringPeriod := if isInactiveTrack then .pendingEvidence else .notApplicable
@@ -834,7 +941,8 @@ def evalArt11InactiveAndCancelledVatConsequences
             , postReregistrationOutputInvoiceModeHg5s1 := if isSupplier then .pendingEvidence else .notApplicable
             , postReregistrationSupplierInvoiceExcludedFromArt323Collected := if isSupplier then .pendingEvidence else .notApplicable
             , art323CollectedVatDifferenceLeiHg5s1_3 := if isSupplier then .pendingEvidence else .notApplicable
-            , expenseRestorationTimingOnReactivation := if isInactiveTrack then .pendingEvidence else .notApplicable }
+            , expenseRestorationTimingOnReactivation := if isInactiveTrack then .pendingEvidence else .notApplicable
+            , missingFacts := missingDates }
         | some txDay, some effDay =>
             -- Start of restriction:
             -- Suppliers: effective on and after effective date (effDay <= txDay).
@@ -901,6 +1009,7 @@ structure Art12RomanianSourceResult where
   isRomanianSourceIncomeArt12 : Art12SourceStatus
   matchedArt12Basis : Art12MatchedBasis
   receiptLocationIrrelevant : Bool
+  missingFacts : List FactKey := []
   deriving DecidableEq, Repr
 
 /--
@@ -917,7 +1026,7 @@ Evaluates all 20 statutory letters `Art. 12(a)-(s-comma)`:
 -/
 def evalArt12NonResidentRomanianSource
     (f : Art12RomanianSourceFacts) : Art12RomanianSourceResult :=
-  let (src, basis) : Art12SourceStatus × Art12MatchedBasis :=
+  let (src, basis, missing) : Art12SourceStatus × Art12MatchedBasis × List FactKey :=
     match f.incomeCategory with
     | .litC_dividendsFromResident
     | .litD_interestFromResident
@@ -926,9 +1035,9 @@ def evalArt12NonResidentRomanianSource
     | .litN_commissionsFromResident
     | .litS_liquidationOfResident =>
         if f.payerIsRomanianResident == some false then
-          (.invalidInput, .invalidInput)
+          (.invalidInput, .invalidInput, [])
         else
-          (.romanianSourceArt12, .selectedArt12Letter)
+          (.romanianSourceArt12, .selectedArt12Letter, [])
     | .litA_attributableToRomanianPermanentEstablishment
     | .litB_dependentWorkPerformedInRomania
     | .litH_foreignCompanyRomanianRealEstateResourcesOrParticipations
@@ -938,45 +1047,49 @@ def evalArt12NonResidentRomanianSource
     | .litQ_prizesFromContestsOrganizedInRomania
     | .litR_gamblingPracticedInRomania
     | .litSComma_fiduciaryTransferToNonResidentBeneficiary =>
-        (.romanianSourceArt12, .selectedArt12Letter)
+        (.romanianSourceArt12, .selectedArt12Letter, [])
     | .litE_interestFromNonResidentWithRomanianPermanentEstablishment
     | .litG_royaltiesFromNonResidentWithRomanianPermanentEstablishment
     | .litO_commissionsFromNonResidentWithRomanianPermanentEstablishment =>
         if f.payerIsRomanianResident == some true then
-          (.invalidInput, .invalidInput)
+          (.invalidInput, .invalidInput, [])
         else
           match f.isExpenseOfRomanianPermanentEstablishment with
-          | some true => (.romanianSourceArt12, .selectedArt12Letter)
-          | some false => (.notCapturedBySelectedLetterReferResidualArt12, .noneCheckResidualArt12)
-          | none => (.pendingEvidence, .pendingEvidence)
+          | some true => (.romanianSourceArt12, .selectedArt12Letter, [])
+          | some false => (.notCapturedBySelectedLetterReferResidualArt12, .noneCheckResidualArt12, [])
+          | none => (.pendingEvidence, .pendingEvidence, [.inputFact "f_is_expense_of_romanian_permanent_establishment" []])
     | .litK_servicesPerformedInRomania =>
         if f.servicesPerformedInRomania == some false then
-          (.invalidInput, .invalidInput)
+          (.invalidInput, .invalidInput, [])
         else
           match f.isInternationalTransportOrAncillaryArt12_k with
-          | some true => (.excludedFromArt12_kIntlTransportCheckResidual, .noneCheckResidualArt12)
-          | some false => (.romanianSourceArt12, .selectedArt12Letter)
-          | none => (.pendingEvidence, .pendingEvidence)
+          | some true => (.excludedFromArt12_kIntlTransportCheckResidual, .noneCheckResidualArt12, [])
+          | some false => (.romanianSourceArt12, .selectedArt12Letter, [])
+          | none => (.pendingEvidence, .pendingEvidence, [.inputFact "f_is_international_transport_or_ancillary_art12_k" []])
     | .litL_managementOrConsultancyServices =>
         if f.payerIsRomanianResident == some true || f.isExpenseOfRomanianPermanentEstablishment == some true then
-          (.romanianSourceArt12, .selectedArt12Letter)
+          (.romanianSourceArt12, .selectedArt12Letter, [])
         else if f.servicesPerformedInRomania == some true &&
                 f.isInternationalTransportOrAncillaryArt12_k == some false then
-          (.romanianSourceArt12, .overlappingLitK_servicesPerformedInRomania)
+          (.romanianSourceArt12, .overlappingLitK_servicesPerformedInRomania, [])
         else if f.payerIsRomanianResident == some false && f.isExpenseOfRomanianPermanentEstablishment == some false then
           match f.servicesPerformedInRomania with
-          | none => (.pendingEvidence, .pendingEvidence)
+          | none => (.pendingEvidence, .pendingEvidence, [.inputFact "f_services_performed_in_romania" []])
           | some true =>
               match f.isInternationalTransportOrAncillaryArt12_k with
-              | some false => (.romanianSourceArt12, .overlappingLitK_servicesPerformedInRomania)
-              | some true => (.excludedFromArt12_kIntlTransportCheckResidual, .noneCheckResidualArt12)
-              | none => (.pendingEvidence, .pendingEvidence)
-          | some false => (.notCapturedBySelectedLetterReferResidualArt12, .noneCheckResidualArt12)
+              | some false => (.romanianSourceArt12, .overlappingLitK_servicesPerformedInRomania, [])
+              | some true => (.excludedFromArt12_kIntlTransportCheckResidual, .noneCheckResidualArt12, [])
+              | none => (.pendingEvidence, .pendingEvidence, [.inputFact "f_is_international_transport_or_ancillary_art12_k" []])
+          | some false => (.notCapturedBySelectedLetterReferResidualArt12, .noneCheckResidualArt12, [])
         else
-          (.pendingEvidence, .pendingEvidence)
+          let mL : List FactKey :=
+            (if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []) ++
+            (if f.isExpenseOfRomanianPermanentEstablishment.isNone then [.inputFact "f_is_expense_of_romanian_permanent_establishment" []] else [])
+          (.pendingEvidence, .pendingEvidence, mL)
   { isRomanianSourceIncomeArt12 := src
   , matchedArt12Basis := basis
-  , receiptLocationIrrelevant := true }
+  , receiptLocationIrrelevant := true
+  , missingFacts := missing }
 
 /-!
 ## 8. Universal Kernel-Checked Lean Proofs
@@ -1448,6 +1561,46 @@ example :
     asL.isRomanianSourceIncomeArt12 = .romanianSourceArt12 ∧
     asL.matchedArt12Basis = .overlappingLitK_servicesPerformedInRomania ∧
     badD.isRomanianSourceIncomeArt12 = .invalidInput := by
+  decide +kernel
+
+theorem art9_12_missing_facts_examples :
+    (evalArt9CurrencyAndFxConversion {
+      taxRegimeArt9_1_2 := some .generalDomesticTaxRegimeArt9_1_2
+      paymentCurrencyArt9_1 := .ronNationalCurrency
+      declarationCurrencyArt9_2 := .ronNationalCurrency
+      conversionScenarioArt9_3 := some .foreignActivityWithForeignCurrencyAccountingArt9_3_a
+      accountingInActivityStateCurrencyArt9_3_a := some false
+      itemEligibleForPeriodAverageArt9_3_a := some true
+      exchangeRateSourceArt9_4 := some .bnrCommunicatedRateArt9_4
+      foreignAmount := some 100
+      applicableExchangeRateRonPerUnit := some 5
+      receiptOrPaymentDateFallbackRateRonPerUnit := none
+    }).missingFacts = [.inputFact "f_receipt_or_payment_date_fallback_rate_ron_per_unit" []] ∧
+    (evalArt10CashAndInKindIncome ⟨some true, .cashOnly, none, none, none⟩).missingFacts =
+      [.inputFact "f_cash_amount_lei" []] ∧
+    (evalArt11InactiveAndCancelledVatConsequences {
+      partyRole := .buyerFromInactiveSupplierArt11_7
+      supplierEstablishedInRomania := some true
+      supplierCarriedOutTaxableOrEconomicActivityDuringPeriod := none
+      vatCancellationGroundArt316_11 := none
+      transactionDay := none
+      effectiveOrRegistryEntryDay := some (ymd 2026 6 10)
+      purchaseExceptionKind := none
+      supplierReactivatedFiscallyCpf92 := none
+      fiscalReactivationDayCpf92 := none
+      inactivityStartFiscalYear := none
+      reactivationFiscalYear := none
+      supplierReregisteredForVatArt316_12 := none
+      vatReregistrationDayArt316_12 := none
+      supplierHasArt319InvoicingObligation := none
+      supplierPeriodVatHandlingHg5s1_2 := none
+      supplierIssuedDistinctVatInvoicePostReregistration := none
+      vatCollectedOrDueDuringPeriodLei := none
+      vatOnPostReregistrationInvoiceLei := none
+    }).missingFacts = [.inputFact "f_transaction_date" []] ∧
+    (evalArt12NonResidentRomanianSource
+      ⟨.litK_servicesPerformedInRomania, false, none, none, some true, none⟩).missingFacts =
+      [.inputFact "f_is_international_transport_or_ancillary_art12_k" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art9_12
