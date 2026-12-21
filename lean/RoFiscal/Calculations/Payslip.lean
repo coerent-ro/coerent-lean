@@ -577,8 +577,7 @@ structure SliceFacts where
   workingTime : WorkingTime
 deriving DecidableEq, Repr
 
-/-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
-def evalNonTaxableSlice (inp : SliceFacts) : Verdict Rat :=
+def evalNonTaxableSliceWith (baseNotReducedKey : FactKey) (inp : SliceFacts) : Verdict Rat :=
   Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
     match generalMinimumWageBani inp.incomeMonthDay with
     | none => .blocked beforeWageCoverage
@@ -594,10 +593,14 @@ def evalNonTaxableSlice (inp : SliceFacts) : Verdict Rat :=
             else
               match inp.baseSalaryNotReduced with
               | some false => .value 0
-              | none => .blocked (.missing [factKeyBaseSalaryNotReduced])
+              | none => .blocked (.missing [baseNotReducedKey])
               | some true =>
                   let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
                   .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
+
+/-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
+def evalNonTaxableSlice (inp : SliceFacts) : Verdict Rat :=
+  evalNonTaxableSliceWith factKeyBaseSalaryNotReduced inp
 
 /-!
 ## 5. Meal Vouchers (`Legea 165/2018 Art. 14`), Occasional Gifts (`Art. 76(4) lit. a)`), and `33%` Fringe Benefits (`Art. 76(4^1)-(4^2)`)
@@ -709,11 +712,12 @@ deriving DecidableEq, Repr
 def OccasionalGift.key (g : OccasionalGift) : GiftOccasion × Option Nat :=
   (g.occasion, match g.recipient with | .employee => none | .child id _ => some id)
 
-def OccasionalGift.qualifiesForPerson (g : OccasionalGift) (femaleEmployee : Option Bool) : Verdict Bool :=
+def OccasionalGift.qualifiesForPersonWith (femaleKey : FactKey) (g : OccasionalGift)
+    (femaleEmployee : Option Bool) : Verdict Bool :=
   match g.occasion, g.recipient with
   | .march8, .employee =>
       match femaleEmployee with
-      | none => .blocked (.missing [factKeyFemaleEmployee])
+      | none => .blocked (.missing [femaleKey])
       | some b => .value b
   | .june1, .child _ age => .value (decide (age < 18))
   | .easter, .employee | .christmas, .employee | .equivalentReligiousHoliday _, .employee => .value true
@@ -721,37 +725,49 @@ def OccasionalGift.qualifiesForPerson (g : OccasionalGift) (femaleEmployee : Opt
       .value (decide (age < 18))
   | _, _ => .value false
 
-/-- Evaluate `(exemptBani, taxableExactBani)` for one occasional gift; blocks if `femaleEmployee = none` on an 8 March
-    employee gift, or if `eligibleEmployerTerms = none` on a positive qualifying gift! -/
-def evalSingleGift (femaleEmployee : Option Bool) (g : OccasionalGift) : Verdict (Nat × Nat) :=
+def OccasionalGift.qualifiesForPerson (g : OccasionalGift) (femaleEmployee : Option Bool) : Verdict Bool :=
+  g.qualifiesForPersonWith factKeyFemaleEmployee femaleEmployee
+
+def evalSingleGiftWith (femaleKey termsKey : FactKey) (femaleEmployee : Option Bool)
+    (g : OccasionalGift) : Verdict (Nat × Nat) :=
   if g.previouslyExemptBani > occasionalGiftCapBani then
     .blocked (.outOfScope scopeIdInvalidGiftPriorUsage)
   else if g.amountBani == 0 then
     .value (0, 0)
   else
-    Core.Verdict.bind (g.qualifiesForPerson femaleEmployee) fun qual =>
+    Core.Verdict.bind (g.qualifiesForPersonWith femaleKey femaleEmployee) fun qual =>
       if !qual then
         .value (0, g.amountBani)
       else
         match g.eligibleEmployerTerms with
-        | none => .blocked (.missing [factKeyGiftEmployerTerms])
+        | none => .blocked (.missing [termsKey])
         | some false => .value (0, g.amountBani)
         | some true =>
             let rem := occasionalGiftCapBani - g.previouslyExemptBani
             let ex := min g.amountBani rem
             .value (ex, g.amountBani - ex)
 
-/-- Aggregate `(totalExemptExactBani, totalTaxableExactBani)` across a list of occasional gifts (rejecting duplicate keys). -/
-def evalOccasionalGifts (femaleEmployee : Option Bool) (gifts : List OccasionalGift) : Verdict (Nat × Nat) :=
+/-- Evaluate `(exemptBani, taxableExactBani)` for one occasional gift; blocks if `femaleEmployee = none` on an 8 March
+    employee gift, or if `eligibleEmployerTerms = none` on a positive qualifying gift! -/
+def evalSingleGift (femaleEmployee : Option Bool) (g : OccasionalGift) : Verdict (Nat × Nat) :=
+  evalSingleGiftWith (.inputFact "female_employee" []) (.inputFact "g_eligible_employer_terms" [])
+    femaleEmployee g
+
+def evalOccasionalGiftsWith (femaleKey : FactKey) (termsKeyAt : Nat → FactKey)
+    (femaleEmployee : Option Bool) (gifts : List OccasionalGift) : Verdict (Nat × Nat) :=
   if !listUnique (gifts.map OccasionalGift.key) then
     .blocked (.outOfScope scopeIdDuplicateGiftKey)
   else
-    let rec go : List OccasionalGift → Nat → Nat → Verdict (Nat × Nat)
+    let rec go (idx : Nat) : List OccasionalGift → Nat → Nat → Verdict (Nat × Nat)
       | [], accEx, accTax => .value (accEx, accTax)
       | g :: gs, accEx, accTax =>
-          Core.Verdict.bind (evalSingleGift femaleEmployee g) fun (ex, tax) =>
-            go gs (accEx + ex) (accTax + tax)
-    go gifts 0 0
+          Core.Verdict.bind (evalSingleGiftWith femaleKey (termsKeyAt idx) femaleEmployee g) fun (ex, tax) =>
+            go (idx + 1) gs (accEx + ex) (accTax + tax)
+    go 0 gifts 0 0
+
+/-- Aggregate `(totalExemptExactBani, totalTaxableExactBani)` across a list of occasional gifts (rejecting duplicate keys). -/
+def evalOccasionalGifts (femaleEmployee : Option Bool) (gifts : List OccasionalGift) : Verdict (Nat × Nat) :=
+  evalOccasionalGiftsWith factKeyFemaleEmployee (fun _ => factKeyGiftEmployerTerms) femaleEmployee gifts
 
 /-!
 ## 6. Part-Time / Low-Wage CAS & CASS Floor (`Art. 146(5^6)-(5^9)`, `Art. 168(6^1)`)
@@ -815,7 +831,30 @@ deriving DecidableEq, Repr
     - blocks on `factKeyPartTimeFloorEvidence` if a claimed substantive ground lacks documentary evidence;
     - blocks on `factKeyPartTimeFloorStatus` if any still-possible ground has unknown (`none`) status;
     - returns `.value false` ONLY when every statutory ground is explicitly ruled out! -/
-def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
+private def partTimeFloorEvidenceKeys (gStudent gShortDay gPension gMultiple : FloorGroundStatus) :
+    List FactKey :=
+  (if gStudent == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_student" []] else []) ++
+  (if gShortDay == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_short_day" []] else []) ++
+  (if gPension == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_pension" []] else []) ++
+  (if gMultiple == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []] else [])
+
+private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) : List FactKey :=
+  (if f.employeeAgeYears < 26 && f.enrolledStudent.isNone then
+     [.inputFact "facts_part_time_floor_status_enrolled_student" []] else []) ++
+  (if f.employeeAgeYears < 18 && f.apprentice.isNone then
+     [.inputFact "facts_part_time_floor_status_apprentice" []] else []) ++
+  (if f.disabilityOrReducedHoursRight.isNone then
+     [.inputFact "facts_part_time_floor_status_disability_or_reduced_hours_right" []] else []) ++
+  (if f.publicOldAgePension.isNone then
+     [.inputFact "facts_part_time_floor_status_public_old_age_pension" []] else []) ++
+  (if f.publicOldAgePension == some true && f.specialOrNonIntegratedPension.isNone then
+     [.inputFact "facts_part_time_floor_status_special_or_non_integrated_pension" []] else []) ++
+  (if f.employmentContractCount.isNone then
+     [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
+  (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
+     [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else [])
+
+def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
   match partTimeFloorRefBaseBani d with
   | none => .blocked beforeWageCoverage
   | some refBase =>
@@ -864,11 +903,16 @@ def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
       if outcomes.any (· == .exempt) then
         .value true
       else if outcomes.any (· == .missingEvidence) then
-        .blocked (.missing [factKeyPartTimeFloorEvidence])
+        .blocked (.missing (if useCatalogKeys then partTimeFloorEvidenceKeys gStudent gShortDay gPension gMultiple
+          else [factKeyPartTimeFloorEvidence]))
       else if outcomes.any (· == .missingStatus) then
-        .blocked (.missing [factKeyPartTimeFloorStatus])
+        .blocked (.missing (if useCatalogKeys then partTimeFloorStatusKeys f
+          else [factKeyPartTimeFloorStatus]))
       else
         .value false
+
+def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
+  evalPartTimeFloorExemptWith false d f
 
 /-!
 ## 7. Personal Deductions (`Art. 77(1)-(14)`), Dependants, & Employee Deductions (`Art. 78(2) lit. a)`)
@@ -945,7 +989,8 @@ deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint: compute `Art. 77` basic & supplementary personal deductions
     (both exact `Rat` and `Art. 66` rounded whole-leu, capped to `Art. 77(2)` monthly taxable net!). -/
-def evalPersonalDeduction
+def evalPersonalDeductionWith
+    (residentKey : FactKey)
     (minimumWageBani : Nat)
     (isBaseFunction : Bool)
     (grossExactBani : Rat)
@@ -963,7 +1008,7 @@ def evalPersonalDeduction
     }
   else
     match inp.residentEligibleArt59 with
-    | none => .blocked (.missing [factKeyResidentArt59])
+    | none => .blocked (.missing [residentKey])
     | some false =>
         .value {
           eligibleDependantsCount := 0
@@ -1008,6 +1053,15 @@ def evalPersonalDeduction
                 supplementaryArt66Bani := suppRounded
                 totalAppliedBani := applied
               }
+
+def evalPersonalDeduction
+    (minimumWageBani : Nat)
+    (isBaseFunction : Bool)
+    (grossExactBani : Rat)
+    (netBeforePersonalExactBani : Rat)
+    (inp : PersonalDeductionFacts) : Verdict PersonalDeductionResult :=
+  evalPersonalDeductionWith factKeyResidentArt59 minimumWageBani isBaseFunction grossExactBani
+    netBeforePersonalExactBani inp
 
 /-!
 ## 8. Unified Gold Monthly Payroll Engine (`evalMonthlyPayroll`) & Filing Regime (`Arts. 80–82, 147(4)`)
@@ -1098,10 +1152,77 @@ structure PayrollResult where
   totalVouchersFaceValueBani : Nat
   employeeTotalNetValueBani : Bani
   totalEmployerCostBani : Bani
+  assumptions : List Core.Assumption := []
 deriving DecidableEq, Repr
 
-/-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
-def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
+private def payslipAssumptions (inp : PayrollFacts) : List Core.Assumption :=
+  let hasEmployerCeiD : Bool :=
+    inp.fringeBenefits33.any fun item =>
+      match item with
+      | .ceiDeductibleAccount paid _ _ _ => paid > 0
+      | _ => false
+  let empCeiPaid : Nat := inp.empArt78Deductions.ceiDeductibleAccount.paidBani
+  [ { key := "payslip_art77_enrolled_minors_and_designation_evidence" },
+    { key := "payslip_gifts_single_beneficiary_includes_prior_exemptions" },
+    { key := "payslip_floor_exception_ground_is_only_claimed_exception" },
+    if empCeiPaid > 0 then
+      { key := "payslip_art78_deductions_union_health_and_cei_d"
+        field := some "facts_emp_art78_deductions_cei_deductible_account_paid_lei"
+        value := some (toString (empCeiPaid / 100)) }
+    else
+      { key := "payslip_art78_deductions_union_and_health" }
+  ] ++
+  (if hasEmployerCeiD then
+     [{ key := "payslip_employer_cei_d_counted_last_in_33_pct_cap" }]
+   else [])
+
+private def fringeKeysForPayslip : FringeFactKeys := {
+  bnrKey := .inputFact "facts_bnr_eur_ron4" []
+  mobilityPerDiem := .inputFact "facts_fringe_benefits33_mobility_public_per_diem_lei"
+  lodgingConditions := .inputFact "facts_fringe_benefits33_lodging_conditions_met"
+  tourismAvgSalary := .inputFact "facts_fringe_benefits33_tourism_annual_avg_gross_salary_lei"
+  voluntaryPensionDocs := .inputFact "facts_fringe_benefits33_voluntary_pension_claim_qualifying_documentation"
+  voluntaryPensionPrior := .inputFact "facts_fringe_benefits33_voluntary_pension_claim_prior_used_eur"
+  occupationalPensionPayDay := .inputFact "facts_fringe_benefits33_occupational_pension_claim_payment_date"
+  occupationalPensionDocs := .inputFact "facts_fringe_benefits33_occupational_pension_claim_qualifying_documentation"
+  occupationalPensionPrior := .inputFact "facts_fringe_benefits33_occupational_pension_claim_prior_used_eur"
+  medicalDocs := .inputFact "facts_fringe_benefits33_medical_claim_qualifying_documentation"
+  medicalPrior := .inputFact "facts_fringe_benefits33_medical_claim_prior_used_eur"
+  sportDocs := .inputFact "facts_fringe_benefits33_sport_claim_qualifying_documentation"
+  sportPrior := .inputFact "facts_fringe_benefits33_sport_claim_prior_used_eur"
+  earlyEduDeclaration := .inputFact "facts_fringe_benefits33_early_education_children_documented_single_parent_and_employer"
+  ceiPayDay := .inputFact "facts_fringe_benefits33_cei_deductible_account_payment_date"
+  ceiHolderMay := .inputFact "facts_fringe_benefits33_cei_deductible_account_holder_may_contribute"
+  ceiTerms := .inputFact "facts_fringe_benefits33_cei_deductible_account_conditions_met"
+}
+
+private def employeeArt78PayslipKeys : EmployeeArt78FactKeys := {
+  unionDuesDoc := .inputFact "facts_emp_art78_deductions_union_dues_paid_lei" []
+  priorEmployerCert := .inputFact "facts_emp_art78_deductions" []
+  bnrEurRon4 := .inputFact "facts_bnr_eur_ron4" []
+  voluntaryPensionDocs := .inputFact "facts_emp_art78_deductions_voluntary_pension_qualifying_documentation" []
+  voluntaryPensionPrior := .inputFact "facts_emp_art78_deductions_voluntary_pension_prior_used_eur" []
+  privateHealthDocs := .inputFact "facts_emp_art78_deductions_private_health_qualifying_documentation" []
+  privateHealthPrior := .inputFact "facts_emp_art78_deductions_private_health_prior_used_eur" []
+  sportsDocs := .inputFact "facts_emp_art78_deductions_sports_qualifying_documentation" []
+  sportsPrior := .inputFact "facts_emp_art78_deductions_sports_prior_used_eur" []
+  occupationalPensionPayDay := .inputFact "facts_emp_art78_deductions_occupational_pension_payment_date" []
+  occupationalPensionDocs := .inputFact "facts_emp_art78_deductions_occupational_pension_qualifying_documentation" []
+  occupationalPensionPrior := .inputFact "facts_emp_art78_deductions_occupational_pension_prior_used_eur" []
+  peppPayDay := .inputFact "facts_emp_art78_deductions_pepp_payment_date" []
+  peppDocs := .inputFact "facts_emp_art78_deductions_pepp_qualifying_documentation" []
+  peppPrior := .inputFact "facts_emp_art78_deductions_pepp_prior_used_eur" []
+  securitiesIntermediary := .inputFact "facts_emp_art78_deductions_securities_intermediary_art96_1" []
+  securitiesStatement := .inputFact "facts_emp_art78_deductions_securities_statement_complete" []
+  securitiesDocs := .inputFact "facts_emp_art78_deductions_securities_debit_claim_qualifying_documentation" []
+  securitiesPrior := .inputFact "facts_emp_art78_deductions_securities_debit_claim_prior_used_eur" []
+  ceiPayDay := .inputFact "facts_emp_art78_deductions_cei_deductible_account_payment_date" []
+  ceiHolderMay := .inputFact "facts_emp_art78_deductions_cei_deductible_account_holder_may_contribute" []
+  ceiDocs := .inputFact "facts_emp_art78_deductions_cei_deductible_account_qualifying_documentation" []
+  ceiFormerEmployer := .inputFact "facts_emp_art78_deductions_cei_deductible_account_deducted_by_former_employer_lei" []
+}
+
+private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) : Verdict PayrollResult :=
   match lowestActiveMinimumWageBani inp.incomeMonthDay, sectorMinimumWageBani inp.sector inp.incomeMonthDay with
   | none, _ | _, none => .blocked beforeWageCoverage
   | some lowestMW, some secMW =>
@@ -1124,13 +1245,28 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
         Core.Verdict.bind (evalLawfulMealVouchersForDays inp.incomeMonthDay inp.workingTime.activeWorkingDays
           inp.mealVouchersBani) fun mvTotal =>
         -- 3. Occasional gifts (Art. 76(4) lit. a) & Art. 142 lit. b), DIV-15)
-        Core.Verdict.bind (evalOccasionalGifts inp.femaleEmployee inp.occasionalGifts) fun (giftsEx, giftsTax) =>
+        let giftsVerdict :=
+          if useCatalogKeys then
+            evalOccasionalGiftsWith (.inputFact "facts_female_employee" [])
+              (fun idx => .inputFact "facts_occasional_gifts_eligible_employer_terms" [idx])
+              inp.femaleEmployee inp.occasionalGifts
+          else
+            evalOccasionalGifts inp.femaleEmployee inp.occasionalGifts
+        Core.Verdict.bind giftsVerdict fun (giftsEx, giftsTax) =>
         -- 4. 33% monthly cumulated fringe benefits (Art. 76(4^1)-(4^2), DIV-12/13/14)
         let hasMealVouchers := inp.receivesMealVouchers || mvTotal > 0
         let hasHolidayVouchers := inp.receivesHolidayVouchers || inp.holidayVouchersWithinCapBani > 0
-        Core.Verdict.bind (evalFringeBenefits33Cap inp.incomeMonthDay inp.contractBaseSalaryBani
-          hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
-          (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))) fun fr33 =>
+        let fringeVerdict :=
+          if useCatalogKeys then
+            evalFringeBenefits33CapWith fringeKeysForPayslip
+              inp.incomeMonthDay inp.contractBaseSalaryBani
+              hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
+              (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))
+          else
+            evalFringeBenefits33Cap inp.incomeMonthDay inp.contractBaseSalaryBani
+              hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
+              (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))
+        Core.Verdict.bind fringeVerdict fun fr33 =>
         -- 5. Non-taxable 300/200 slice (OUG 156/2024 Art. LXVI & OUG 89/2025 Art. III, DIV-05, B4)
         let grossCashRat : Rat :=
           earnedBaseRat + ((inp.cashBonusesAndWageSupplementsBani + inp.publicFoodAllowanceBani : Nat) : Rat)
@@ -1150,7 +1286,10 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
           sliceTestGrossRat := sliceTestGrossRat
           workingTime := inp.workingTime
         }
-        Core.Verdict.bind (evalNonTaxableSlice sliceInp) fun sliceRat =>
+        Core.Verdict.bind
+          (evalNonTaxableSliceWith
+            (if useCatalogKeys then .inputFact "facts_base_salary_not_reduced" [] else factKeyBaseSalaryNotReduced)
+            sliceInp) fun sliceRat =>
         -- 6. Contribution bases & exact Rat Title V liabilities
         let cashAndTaxableBenefitsRat : Rat :=
           grossCashRat + (giftsTax : Rat) + fr33.totalTaxableExactBani
@@ -1190,9 +1329,11 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
           if !belowFloor then .value (0, 0, 0, 0)
           else
             match inp.partTimeFloorStatus with
-            | none => .blocked (.missing [factKeyPartTimeFloorStatus])
+            | none =>
+                .blocked (.missing [if useCatalogKeys then .inputFact "facts_part_time_floor_status" []
+                  else factKeyPartTimeFloorStatus])
             | some facts =>
-                Core.Verdict.bind (evalPartTimeFloorExempt inp.incomeMonthDay facts) fun isEx =>
+                Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay facts) fun isEx =>
                   if isEx then .value (0, 0, 0, 0)
                   else .value (casFloorDiffExactRaw, cassFloorDiffExactRaw, casFloorDiffBaniRaw, cassFloorDiffBaniRaw)
         Core.Verdict.bind floorVerdict fun (casTopExact, cassTopExact, casTopBani, cassTopBani) =>
@@ -1209,6 +1350,7 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
         let netForPitRat : Rat :=
           RatUtil.clampNonneg (pitGrossRat - (casEmpBani : Rat) - (cassEmpBani : Rat))
         let grossCashRoundedBani : Bani := roundHalfUpToBan grossCashRat
+        let assumptions := payslipAssumptions inp
         match inp.pitExemption with
         | .severeOrAccentuatedDisability | .rdInnovationProject =>
             let empNetCash : Bani := grossCashRoundedBani - casEmpBani - cassEmpBani
@@ -1250,12 +1392,22 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
               totalVouchersFaceValueBani := totalVouchersFace
               employeeTotalNetValueBani := empTotalNetVal
               totalEmployerCostBani := totalEmpCost
+              assumptions := assumptions
             }
         | .none =>
-            Core.Verdict.bind (evalPersonalDeduction lowestMW inp.isBaseFunction grossForArt77Rat netForPitRat inp.personal)
+            Core.Verdict.bind
+              (evalPersonalDeductionWith
+                (if useCatalogKeys then .inputFact "facts_personal_resident_eligible_art59" [] else factKeyResidentArt59)
+                lowestMW inp.isBaseFunction grossForArt77Rat netForPitRat inp.personal)
               fun pers =>
-            Core.Verdict.bind (evalEmployeeArt78 inp.incomeMonthDay inp.isBaseFunction grossForArt77Rat
-              inp.bnrEurRon4 inp.empArt78Deductions) fun empArt78 =>
+            let emp78Verdict :=
+              if useCatalogKeys then
+                evalEmployeeArt78With employeeArt78PayslipKeys
+                  inp.incomeMonthDay inp.isBaseFunction grossForArt77Rat inp.bnrEurRon4 inp.empArt78Deductions
+              else
+                evalEmployeeArt78 inp.incomeMonthDay inp.isBaseFunction grossForArt77Rat
+                  inp.bnrEurRon4 inp.empArt78Deductions
+            Core.Verdict.bind emp78Verdict fun empArt78 =>
               let pitBaseRat : Rat :=
                 if inp.isBaseFunction then
                   RatUtil.clampNonneg (netForPitRat - (pers.totalAppliedBani : Rat) - empArt78)
@@ -1300,7 +1452,12 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
                 totalVouchersFaceValueBani := totalVouchersFace
                 employeeTotalNetValueBani := empTotalNetVal
                 totalEmployerCostBani := totalEmpCost
+                assumptions := assumptions
               }
+
+/-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
+def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
+  evalMonthlyPayrollWith false inp
 
 /-! ### Filing Cadence (`Art. 80(2)`, `Art. 147(4)`) & Cross-Border / Third-Party Filing (`Arts. 80–82`) -/
 
@@ -1390,14 +1547,14 @@ theorem art77_antitone_in_bracket (k1 k2 deps : Nat) (h : k1 ≤ k2) :
 theorem single_gift_conservation (female : Option Bool) (g : OccasionalGift) (ex tax : Nat)
     (h : evalSingleGift female g = .value (ex, tax)) :
     ex + tax = g.amountBani ∧ ex ≤ occasionalGiftCapBani := by
-  unfold evalSingleGift at h
+  unfold evalSingleGift evalSingleGiftWith at h
   split at h
   · cases h
   · split at h
     · rename_i hzero
       have h0 : g.amountBani = 0 := by simpa using hzero
       cases h; omega
-    · cases hq : g.qualifiesForPerson female with
+    · cases hq : g.qualifiesForPersonWith (.inputFact "female_employee" []) female with
       | blocked b => simp [hq, Core.Verdict.bind] at h
       | ask _ _ _ => simp [hq, Core.Verdict.bind] at h
       | value qual =>
@@ -1492,7 +1649,7 @@ theorem slice_disqualifier_short_circuits
   rcases hparams with ⟨p, hp, _⟩
   rcases hreq with ⟨r, hr⟩
   rcases hgen with ⟨g, hg⟩
-  unfold evalNonTaxableSlice Core.Verdict.bind
+  unfold evalNonTaxableSlice evalNonTaxableSliceWith Core.Verdict.bind
   simp [hwf, hg, hp, hr, EmploymentKind.isFullTime]
 
 /-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)` + `OUG 89/2025 Art. III(5)`):
@@ -1542,8 +1699,8 @@ theorem personal_deduction_zero_invariants
       { residentEligibleArt59 := some false, permanentMissionAbroad := false, employeeAgeYears := age }) =
       .value ⟨0, 0, 0, 0, 0, 0, 0⟩ := by
   refine ⟨rfl, ?_, ?_⟩
-  · unfold evalPersonalDeduction; simp
-  · unfold evalPersonalDeduction; split <;> rfl
+  · unfold evalPersonalDeduction evalPersonalDeductionWith; simp
+  · unfold evalPersonalDeduction evalPersonalDeductionWith; split <;> rfl
 
 /-- Universal secondary-job (`Art. 78(2) lit. b)`) zero employee deduction theorem. -/
 theorem art78_zero_outside_base_function
@@ -1575,7 +1732,7 @@ theorem payroll_month_before_coverage (s : PayrollSector) (inp : PayrollFacts)
     unfold lowestActiveMinimumWageBani; exact hgen
   refine ⟨?_, ?_⟩
   · unfold evalMinimumWage; simp [hsec]; rfl
-  · unfold evalMonthlyPayroll; simp [hlow]; rfl
+  · unfold evalMonthlyPayroll evalMonthlyPayrollWith; simp [hlow]; rfl
 
 /-- For the general sector `evalMinimumWage` is the lookup of the wage schedule itself: the wage in force, or
     the before-coverage blocker with the first covered day. -/
@@ -1903,7 +2060,7 @@ theorem div12_to_div15_fringe33_and_gifts :
     evalSingleGift (some true) ⟨.march8, .employee, 30000, some true, 0⟩ = .value (30000, 0) ∧
     evalSingleGift (some true) ⟨.june1, .child 1 18, 30000, some true, 0⟩ = .value (0, 30000) ∧
     evalSingleGift (some true) ⟨.christmas, .employee, 30000, none, 0⟩ =
-      .blocked (.missing [factKeyGiftEmployerTerms]) := by
+      .blocked (.missing [.inputFact "g_eligible_employer_terms" []]) := by
   decide +kernel
 
 /-- **Regression DIV-16 & DIV-17 (`Title V` Dual Exact+D112 Output, `7,008 lei` Boundary, `Art. 59` Residency,
@@ -2339,7 +2496,7 @@ def evalPayslip (facts : PayrollFacts) : Verdict PayrollResult :=
           if eligibleDependantsCount < enrolledMinorChildrenCount then
             .blocked (.conflict 770701 771002)
           else
-            evalMonthlyPayroll facts
+            evalMonthlyPayrollWith true facts
 
 /-- Employer classification for D112 filing cadence (`Art. 80(2)`, `Art. 147(4)-(7)`) supporting
     exact fractional EUR revenue, fractional average employee counts, and optional omitted inputs
@@ -2352,14 +2509,12 @@ inductive SalaryFilingEmployerKind where
   | pfaOrNaturalPersonEmployer
 deriving DecidableEq, Repr
 
-/-- Resolve D112 filing cadence under `Art. 80(2)` and `Art. 147(4)-(7)` with exact rational comparisons
-    (`revenue ≤ 100,000 EUR` and `average employees < 3`), allowing an omitted input only when the
-    supplied input already determines `.monthly` for every non-negative value of the omitted input. -/
-def evalSalaryFilingEmployerCadence : SalaryFilingEmployerKind → Verdict PayrollFilingCadence
+private def evalSalaryFilingEmployerCadenceWith (microAvgKey profitRevKey profitAvgKey : FactKey) :
+    SalaryFilingEmployerKind → Verdict PayrollFilingCadence
   | .publicInstitution => .value .monthly
   | .ngoNonProfit => .value .quarterly
   | .pfaOrNaturalPersonEmployer => .value .quarterly
-  | .microEnterprise none => .blocked (.missing [.transitionalAct 80020002])
+  | .microEnterprise none => .blocked (.missing [microAvgKey])
   | .microEnterprise (some avgEmp) =>
       if avgEmp < 0 then .blocked (.conflict 800201 147061)
       else if avgEmp < 3 then .value .quarterly
@@ -2371,9 +2526,18 @@ def evalSalaryFilingEmployerCadence : SalaryFilingEmployerKind → Verdict Payro
         .value .monthly
       else match revEurOpt, avgEmpOpt with
         | some _, some _ => .value .quarterly
-        | none, none => .blocked (.missing [.transitionalAct 80020001, .transitionalAct 80020002])
-        | none, some _ => .blocked (.missing [.transitionalAct 80020001])
-        | some _, none => .blocked (.missing [.transitionalAct 80020002])
+        | none, none => .blocked (.missing [profitRevKey, profitAvgKey])
+        | none, some _ => .blocked (.missing [profitRevKey])
+        | some _, none => .blocked (.missing [profitAvgKey])
+
+/-- Resolve D112 filing cadence under `Art. 80(2)` and `Art. 147(4)-(7)` with exact rational comparisons
+    (`revenue ≤ 100,000 EUR` and `average employees < 3`), allowing an omitted input only when the
+    supplied input already determines `.monthly` for every non-negative value of the omitted input. -/
+def evalSalaryFilingEmployerCadence (a : SalaryFilingEmployerKind) : Verdict PayrollFilingCadence :=
+  evalSalaryFilingEmployerCadenceWith
+    (.inputFact "a_micro_enterprise_prior_year_avg_employees" [])
+    (.inputFact "a_profit_tax_company_prior_year_total_rev_eur" [])
+    (.inputFact "a_profit_tax_company_prior_year_avg_employees" []) a
 
 /-- Unified salary filing scenario covering domestic cadence or employer classification,
     quarterly insurance events, foreign salaries, third-party benefits, missions, and treaty stays. -/
@@ -2418,7 +2582,11 @@ def evalSalaryFilingDeadline (facts : SalaryFilingDeadlineFacts) : Verdict Salar
       match facts.filingCase with
       | .domesticCadence c => .value (some c, .domestic c)
       | .domesticEmployer e =>
-          (evalSalaryFilingEmployerCadence e).map fun c => (some c, .domestic c)
+          (evalSalaryFilingEmployerCadenceWith
+            (.inputFact "facts_filing_case_domestic_employer_employer_micro_enterprise_prior_year_avg_employees" [])
+            (.inputFact "facts_filing_case_domestic_employer_employer_profit_tax_company_prior_year_total_rev_eur" [])
+            (.inputFact "facts_filing_case_domestic_employer_employer_profit_tax_company_prior_year_avg_employees" []) e).map
+            fun c => (some c, .domestic c)
       | .quarterlyInsuranceEvent => .value (none, .quarterlyInsuranceEvent)
       | .foreignSalaryForWorkInRomania => .value (none, .foreignSalaryForWorkInRomania)
       | .foreignThirdPartyBenefit elects => .value (none, .foreignThirdPartyBenefit elects)
@@ -2513,12 +2681,32 @@ theorem payslip_and_salary_filing_deadline_sanity :
       incomeYear := 2026
       incomeMonth := 1
       filingCase := .domesticEmployer (.profitTaxCompany none (some ((5 : Rat) / 2)))
-    } = .blocked (.missing [.transitionalAct 80020001]) ∧
+    } = .blocked (.missing [.inputFact "facts_filing_case_domestic_employer_employer_profit_tax_company_prior_year_total_rev_eur" []]) ∧
     evalSalaryFilingDeadline {
       incomeYear := 2026
       incomeMonth := 13
       filingCase := .treatyStayExtended 2026 6
-    } = .blocked (.outOfScope scopeIdInvalidMonth) := by
+    } = .blocked (.outOfScope scopeIdInvalidMonth) ∧
+    -- Phase 5.1 & 5.4: Payslip assumptions and nested row-indexed missing facts
+    (match evalPayslip (fullTimePayslip (ymd 2026 3 1) 500000) with
+     | .value r =>
+         r.assumptions.length == 4 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_and_health")
+     | _ => false) = true ∧
+    (match evalPayslip { fullTimePayslip (ymd 2027 1 1) 800000 with
+        fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
+        empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } } with
+     | .value r =>
+         r.assumptions.length == 5 &&
+         r.assumptions.any (fun a => a.key == "payslip_art78_deductions_union_health_and_cei_d") &&
+         r.assumptions.any (fun a => a.key == "payslip_employer_cei_d_counted_last_in_33_pct_cap")
+     | _ => false) = true ∧
+    evalPayslip { fullTimePayslip (ymd 2026 3 1) 500000 with
+      fringeBenefits33 := [.earlyEducation [
+        ⟨1, 50000, 150000, some true⟩,
+        ⟨2, 50000, 150000, none⟩
+      ]] } =
+      .blocked (.missing [.inputFact "facts_fringe_benefits33_early_education_children_documented_single_parent_and_employer" [0, 1]]) := by
   decide +kernel
 
 end RoFiscal.Calculations.Payslip
