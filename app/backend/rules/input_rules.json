@@ -1,0 +1,166 @@
+{
+  "repeated": {
+    "evalPersonLiable_f_domesticRC_placeInRomania": [
+      "evalPersonLiable_f_placeInRomania",
+      "f_place_in_romania"
+    ],
+    "evalPersonLiable_f_domesticRC_isTaxableOp": [
+      "evalPersonLiable_f_isTaxableOp",
+      "f_is_taxable_op"
+    ],
+    "evalPersonLiable_f_domesticRC_supplierRegisteredArt316": [
+      "evalPersonLiable_f_supplierRegisteredArt316",
+      "f_supplier_registered_art316"
+    ],
+    "evalPersonLiable_f_domesticRC_buyerRegisteredArt316": [
+      "evalPersonLiable_f_buyerRegisteredArt316",
+      "f_buyer_registered_art316"
+    ],
+    "evalTitleVIRouted_s_beneficiary": [
+      "evalTitleVIRouted_f_beneficiaryKind",
+      "f_beneficiary_kind"
+    ]
+  },
+  "disable_default_when_positive": {
+    "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani": "f_sports_contract_gross_lei"
+  },
+  "missing_priority": {
+    "art317_special_registration_and_scope": [
+      {
+        "when": {
+          "field": "op",
+          "eq": "supply_eu_b2b_service_art278_2"
+        },
+        "fields": [
+          "a_actually_registered_under_art316",
+          "a_obliged_to_register_under_art316",
+          "a_already_registered_under_art317",
+          "a_has_business_seat_in_ro"
+        ]
+      }
+    ]
+  },
+  "conflicts": {
+    "art424_marking_issuance_and_return": [
+      {
+        "kind": "ordered_dates",
+        "fields": [
+          "f_complete_order_note_date",
+          "f_printer_order_receipt_date",
+          "f_printer_release_date",
+          "f_markings_acquisition_date",
+          "f_unused_markings_check_date"
+        ],
+        "en": "Enter filing, printer receipt, release, acquisition and stock check dates in chronological order for one lot.",
+        "ro": "Introdu în ordine cronologică datele depunerii, primirii la tipografie, eliberării, achiziției și verificării aceluiași lot."
+      }
+    ],
+    "d212_bonus": [
+      {
+        "kind": "exact_value",
+        "field": "income_year",
+        "value": 2025,
+        "en": "The D212 discount under Art. 8 of OUG 8/2026 covers income earned in 2025.",
+        "ro": "Bonificația D212 din art. 8 al OUG 8/2026 privește veniturile din 2025."
+      }
+    ],
+    "is_anaf_bonus3_pct_eligible_on": [
+      {
+        "kind": "exact_value",
+        "field": "income_year",
+        "value": 2025,
+        "en": "The D212 discount under Art. 8 of OUG 8/2026 covers income earned in 2025.",
+        "ro": "Bonificația D212 din art. 8 al OUG 8/2026 privește veniturile din 2025."
+      }
+    ],
+    "delivery_settlement_vat": [
+      {
+        "kind": "max_field",
+        "field": "adv_date",
+        "limit_field": "delivery_date",
+        "en": "The advance cannot follow delivery.",
+        "ro": "Data avansului nu poate fi după data livrării."
+      },
+      {
+        "kind": "max_field",
+        "field": "adv_base_lei",
+        "limit_field": "total_base_lei",
+        "en": "The advance exceeds the total price before VAT.",
+        "ro": "Avansul depășește prețul total fără TVA."
+      }
+    ],
+    "regularization_delta": [
+      {
+        "kind": "max_field",
+        "field": "adv_date",
+        "limit_field": "delivery_date",
+        "en": "The advance cannot follow delivery.",
+        "ro": "Data avansului nu poate fi după data livrării."
+      }
+    ],
+    "dividend_cass_base": [
+      {
+        "kind": "max_field",
+        "field": "withheld_lei",
+        "limit_field": "gross_lei",
+        "en": "Withheld tax exceeds the gross dividend.",
+        "ro": "Impozitul reținut depășește dividendul brut."
+      }
+    ],
+    "anaf_micro_rate": [
+      {
+        "kind": "max_scaled",
+        "field": "ytd_rev_lei",
+        "scale": 250000,
+        "factor_field": "rate",
+        "en": "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
+        "ro": "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit."
+      }
+    ],
+    "anaf_micro_tax_rat": [
+      {
+        "kind": "max_scaled",
+        "field": "ytd_rev_lei",
+        "scale": 250000,
+        "factor_field": "rate",
+        "en": "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
+        "ro": "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit."
+      }
+    ],
+    "anaf_micro_tax_quarterly_schedule_rat": [
+      {
+        "kind": "max_scaled",
+        "field": "quarterly_bases_lei",
+        "sum_list": true,
+        "scale": 250000,
+        "factor_field": "rate",
+        "en": "Revenue exceeds the 2025 microenterprise ceiling. Check the transition to profit tax.",
+        "ro": "Veniturile depășesc plafonul micro din 2025. Verifică trecerea la impozit pe profit."
+      }
+    ],
+    "art111_transfer_tax_rate": [
+      {
+        "kind": "max_field",
+        "when": {
+          "field": "a",
+          "eq": "inter_vivos"
+        },
+        "field": "a_inter_vivos_acq_date",
+        "limit_field": "a_inter_vivos_transfer_date",
+        "en": "The transfer cannot precede acquisition or death.",
+        "ro": "Transferul nu poate preceda dobândirea sau decesul."
+      },
+      {
+        "kind": "max_field",
+        "when": {
+          "field": "a",
+          "eq": "inheritance"
+        },
+        "field": "a_inheritance_death_date",
+        "limit_field": "a_inheritance_finalization_date",
+        "en": "The transfer cannot precede acquisition or death.",
+        "ro": "Transferul nu poate preceda dobândirea sau decesul."
+      }
+    ]
+  }
+}

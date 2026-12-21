@@ -32,10 +32,7 @@ def card(rule: str, language: str = "en") -> dict:
     entry = _GUIDANCE[rule]
     given, returned = _positions(rule, language)
     sources = RULE_SOURCES.get(rule, ())
-    if rule == "art68_attire":
-        # The proof display further narrows these references using the confirmed context.
-        sources = (*sources, ("legea_51_1995", "46"), ("legea_36_1995", "72"))
-    elif not sources:
+    if not sources:
         sources = [("fiscal_code", article) for article in entry.get("articles", ())]
     return {
         "rule": rule,

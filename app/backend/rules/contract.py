@@ -44,54 +44,7 @@ RULE_SOURCES: dict[str, tuple[tuple[str, str], ...]] = {
     for rule, refs in json.loads((HERE / "sources.json").read_text(encoding="utf-8")).items()
 }
 DEADLINE_SOURCES = (("cpf", "75"), ("cpc_134_2010", "181"), ("codul_muncii", "139"))
-EXCISE_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "arts335s1_and337_territories_and_ucc",
-        "arts336_338_339_chargeable_event_and_chargeability",
-        "arts341_and344_excise_payers_and_obligations",
-        "art342s1_special_fuel_indexation",
-        "art343_cigarette_wap_and_retail_pricing",
-    )
-}
-CONSIGNEE_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art370_and371_consignee_scope_and_activity",
-        "art372_consignee_authorization_conditions",
-        "art373_and374_issuance_amendment_and_refusal",
-        "art375_core_obligations_and_locations",
-        "art375_high_risk_consignee_and_cessation",
-        "art376_consignee_non_transferability",
-        "art377_consignee_revocation_and_appeals",
-    )
-}
-CONSIGNOR_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art378_and379_consignor_scope_and_activity",
-        "art380_consignor_authorization_conditions",
-        "art381_and382_consignor_issuance_amendment_and_refusal",
-        "art383_consignor_obligations_and_reporting",
-        "art384_consignor_non_transferability",
-        "art385_consignor_revocation_and_appeals",
-    )
-}
-EXPORTER_SOURCES = {
-    rule: RULE_SOURCES[rule]
-    for rule in (
-        "art385s1_385s2_exporter_scope_and_activity",
-        "art385s3_exporter_registration_conditions",
-        "art385s4_385s5_exporter_issuance_amendment_and_refusal",
-        "art385s6_exporter_obligations_and_reporting",
-        "art385s7_exporter_non_transferability",
-        "art385s8_exporter_revocation_and_appeals",
-    )
-}
 VERDICT = "RoFiscal.Core.Verdict"
-CERTIFIED_CONSIGNEE_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art414s2_414s10.")
-)
 DAY = "RoFiscal.Core.Day"
 BANI = "RoFiscal.Core.Bani"
 BNR = "RoFiscal.Core.BnrRate"
@@ -146,11 +99,6 @@ def _unwrapped_type(ty: str) -> str:
     while parts(ty)[0] in ("List", "Option", VERDICT):
         ty = parts(ty)[1]
     return ty
-
-
-EVIDENCE_LISTING_RULES = frozenset(
-    rule for rule, name in NAMES.items() if name.startswith("RoFiscal.Articles.Art321s2_331.")
-)
 
 
 @cache

@@ -181,6 +181,76 @@ class ModelInputTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             treaty_model.model_validate({**base_treaty, "f_iso2": valid_sha})
 
+    def test_input_rules_json_valid_and_enforced(self):
+        import json
+        from pathlib import Path
+
+        rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
+        cfg = json.loads((rules_dir / "input_rules.json").read_text(encoding="utf-8"))
+        for rule, specs in cfg["missing_priority"].items():
+            self.assertIn(rule, NAMES, rule)
+            mfields = set(model_for(rule).model_fields)
+            for spec in specs:
+                self.assertIn(spec["when"]["field"], mfields, (rule, spec))
+                for fld in spec["fields"]:
+                    self.assertIn(fld, mfields, (rule, fld))
+        for rule, specs in cfg["conflicts"].items():
+            self.assertIn(rule, NAMES, rule)
+            mfields = set(model_for(rule).model_fields)
+            for spec in specs:
+                self.assertTrue(spec["en"].strip() and spec["ro"].strip(), (rule, spec))
+                self.assertNotIn("\u2014", spec["en"] + spec["ro"], (rule, spec))
+                if "when" in spec:
+                    self.assertIn(spec["when"]["field"], mfields, (rule, spec))
+                for key in ("field", "limit_field", "factor_field"):
+                    if key in spec:
+                        self.assertIn(spec[key], mfields, (rule, key, spec))
+                for fld in spec.get("fields", ()):
+                    self.assertIn(fld, mfields, (rule, fld))
+        # Spot-check real constraint enforcement through model_for:
+        with self.assertRaises(ValidationError):
+            model_for("dividend_cass_base").model_validate({
+                "rule": "dividend_cass_base",
+                "gross_lei": "10000",
+                "withheld_lei": "15000",
+                "is_paid": True,
+            })
+        with self.assertRaises(ValidationError):
+            model_for("d212_bonus").model_validate({
+                "rule": "d212_bonus",
+                "income_year": 2026,
+                "annual_income_tax_rounded_lei": "1000",
+                "filing_date": "2026-04-01",
+                "payment_date": "2026-04-01",
+                "all_obligations_incl_art180_paid": True,
+            })
+
+    def test_rules_python_modules_contain_zero_fiscal_literals(self):
+        import ast
+        from pathlib import Path
+
+        rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
+        generic_protocol = frozenset({
+            "answer", "date", "facts", "field", "fields", "items", "kind",
+            "rate", "ref", "required", "source", "status", "value", "year",
+        })
+        calc_ids = set(NAMES)
+        field_keys = {pos.key for rule in NAMES for pos in words(rule)} - generic_protocol
+        for fname in ("contract.py", "cards.py", "arguments.py", "blockers.py"):
+            tree = ast.parse((rules_dir / fname).read_text(encoding="utf-8"))
+            calc_hits = []
+            field_hits = []
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    if node.value in calc_ids:
+                        calc_hits.append((node.lineno, node.value))
+                    if node.value in field_keys:
+                        field_hits.append((node.lineno, node.value))
+                elif isinstance(node, ast.Attribute) and node.attr in field_keys:
+                    field_hits.append((node.lineno, f".{node.attr}"))
+            self.assertEqual(calc_hits, [], f"{fname} contains calculation ID literals: {calc_hits}")
+            self.assertEqual(field_hits, [], f"{fname} contains fiscal field key literals: {field_hits}")
+
 
 if __name__ == "__main__":
     unittest.main()
