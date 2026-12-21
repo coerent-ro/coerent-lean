@@ -618,13 +618,7 @@ RoFiscal.L2.Compliance2026_Gold.evalSaftSanction	adapter reference
 RoFiscal.L2.Compliance2026_Gold.nonprofitRegistrationDuty	catalog
 RoFiscal.L2.Compliance2026_Gold.saftCadenceForVat	catalog
 RoFiscal.L2.Compliance2026_Gold.separateArt319DeliveryRequired	catalog
-RoFiscal.L2.D212_Gold.SharedCleanInput.toD212Input	internal
-RoFiscal.L2.D212_Gold.SharedCleanInput.toSpecBInput	internal
-RoFiscal.L2.D212_Gold.SharedCleanInput.toSpecAGroupCH	internal
-RoFiscal.L2.D212_Gold.SharedCleanInput.toSpecAPfa	internal
 RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	internal
-RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecB	internal
-RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecA	internal
 RoFiscal.L2.D212_Gold.evalFiling	internal
 RoFiscal.L2.D212_Gold.factKeyPfaDisabilityExemptDays	internal
 RoFiscal.L2.D212_Gold.computePfaNetAfterLoss	catalog
@@ -636,7 +630,6 @@ RoFiscal.L2.D212_Gold.extractArt66Branch	internal
 RoFiscal.L2.D212_Gold.goldIncomeTaxRate	catalog
 RoFiscal.L2.D212_Gold.goldMw4050	internal
 RoFiscal.L2.D212_Gold.isCasExemptArt150_1	catalog
-RoFiscal.L2.D212_Gold.sharedDivWithheldBani	internal
 RoFiscal.L2.Dividend.cassInvestmentDueExactRat	internal
 RoFiscal.L2.Dividend.cassOnNetBani	internal
 RoFiscal.L2.Dividend.dividendNetExactRat	internal
