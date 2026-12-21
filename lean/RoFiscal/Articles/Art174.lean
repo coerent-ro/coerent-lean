@@ -122,7 +122,7 @@ def jan1MinimumWageBaniForYear (year : Nat) : Option Nat :=
     minimum wages, read from its dated schedule: 60 for income of 2025 and 72 from 2026
     (`Legea 239/2025 Art. XII pct. 19`). Returns `none` for a year before the schedule starts. -/
 def cassCeilingForYear (year : Nat) : Option Nat :=
-  match RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.on (ymd year 1 1) with
+  match RoFiscal.Parameters.Income.cassCeilingInMinimumWages.on (ymd year 1 1) with
   | .inForce ceiling _ => some ceiling
   | _ => none
 

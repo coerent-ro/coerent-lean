@@ -409,7 +409,7 @@ def micro_dated_before_coverage(day: date | None) -> bool:
     """The microenterprise entry is dated before the first stored microenterprise ceiling. Lean blocks it before
     it reads any fact, so no fact is asked for it."""
     return day is not None and day < date.fromisoformat(
-        _dated_parameters()["microenterpriseRevenueCeiling"]["steps"][0]["from"]
+        _dated_parameters()["microEnterpriseRevenueCeiling"]["steps"][0]["from"]
     )
 
 

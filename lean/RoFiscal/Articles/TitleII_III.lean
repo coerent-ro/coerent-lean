@@ -1727,7 +1727,7 @@ def annualEntryDay (taxYear : Nat) : Day := ymd taxYear 1 1
     has not published the rate, the rate the caller gives stands in, or the result is `pendingAct`. A given
     rate never replaces a published one. -/
 def evalAnnualEntryCeilingBani (taxYear : Nat) (givenRate : Option BnrRate) : Verdict Nat :=
-  (RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.eval (annualEntryDay taxYear)).bind fun ceilingEur =>
+  (RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling.eval (annualEntryDay taxYear)).bind fun ceilingEur =>
     (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4))
       (ymd ((taxYear : Int) - 1) 12 31)).bind fun ron4 =>
         .value (ceilingEur * ron4 / 100)
@@ -1735,7 +1735,7 @@ def evalAnnualEntryCeilingBani (taxYear : Nat) (givenRate : Option BnrRate) : Ve
 /-- The blocker of an entry dated before the first day the stored law text covers: the fiscal year of an annual
     entry, or the registration day when one is given on the other two routes. -/
 def entryBeforeCoverage (route : MicroEntryRoute) (registrationDay : Option Day) : Option Blocker :=
-  let firstDay := RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
+  let firstDay := RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling.earliest.first
   match route with
   | .annual taxYear _ _ _ _ =>
       if annualEntryDay taxYear < firstDay then some (.beforeCoverage firstDay) else none

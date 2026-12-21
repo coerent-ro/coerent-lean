@@ -187,7 +187,7 @@ def halfYearStartDay (year : Nat) (isH2 : Bool) : Day :=
     first stored law text. -/
 def evalPayoutYearCoverage (taxYear dividendYear : Nat) : Verdict Nat :=
   Core.Verdict.bind (RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd dividendYear 1 1)) fun _ =>
-    RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.eval (ymd taxYear 1 1)
+    RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling.eval (ymd taxYear 1 1)
 
 /-- BNR reference rate of the euro on the last day of the year before the fiscal year, with four decimals.
     `Art. 47(1)(c)` converts the ceiling at the rate valid at the close of the financial year in which the
@@ -210,8 +210,8 @@ def eurToBani (eur ron4 : Nat) : Nat :=
     lit. a) applied, for a fiscal year that has the two rates (2025: `3%` above `60,000 EUR`). `none` from the
     fiscal year `OUG 89/2025 Art. I pct. 4` leaves the single `1%` rate. -/
 def microHigherRateTier (year previousYearEndEurRon4 : Nat) : Option (Rat × Nat) :=
-  match RoFiscal.Parameters.Companies.microenterpriseHigherTaxRate.on (ymd year 1 1),
-        RoFiscal.Parameters.Companies.microenterpriseLowerRateRevenueLimit.on (ymd year 1 1) with
+  match RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate.on (ymd year 1 1),
+        RoFiscal.Parameters.Companies.microEnterpriseLowerRateRevenueLimit.on (ymd year 1 1) with
   | .inForce (some higherRate) _, .inForce (some limitEur) _ =>
       some (higherRate.toRat, eurToBani limitEur previousYearEndEurRon4)
   | _, _ => none
@@ -240,7 +240,7 @@ def evalDividendYearMinimumWageBani (paymentYear : Nat) : Verdict Nat :=
 
 /-- PFA Bucket A CASS annual ceiling in minimum wages (`Art. 170(1)`), read from its dated schedule. -/
 def pfaCassCapMul (year : Nat) : Nat :=
-  match RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.on (ymd year 1 1) with
+  match RoFiscal.Parameters.Income.cassCeilingInMinimumWages.on (ymd year 1 1) with
   | .inForce minimumWages _ => minimumWages
   | _ => 0
 

@@ -933,7 +933,7 @@ def evalArt68s1SportsAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : 
     schedule starts is blocked with `beforeCoverage`. -/
 def evalArt68s1Sports (f : Art68s1SportsFacts) : Verdict Art68s1SportsResult :=
   (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind fun wage =>
-    (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
+    (RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
       (evalArt68s1SportsAtJanuaryWage wage · f)
 
 /-- Statutory tax route for ANRP claim payments (`Arts. 62, 68^2, 114(2)(k^1), 115(1^2),(2^1), 116`). -/
@@ -2517,12 +2517,12 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWage
 /-- `Art. 174` annual CASS on independent income
     with the minimum wage in force on 1 January of the income year (`Art. 135^1(3)`), read from the wage
     schedule, and the cap of `Art. 170(1)` for that year, read from
-    `healthContributionCeilingInMinimumWages`.
+    `cassCeilingInMinimumWages`.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedules start is blocked with `beforeCoverage`. -/
 def evalArt174BucketACass (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
   (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind fun wage =>
-    (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
+    (RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
       (evalArt174BucketACassAtJanuaryWage wage · f)
 
 /-- `Art. 174^1(3)` & `Art. 154(1)(h^1)`: Single-payer Bucket B CASS withholding trigger (`≥ 6 * Jan 1 MW`),
@@ -3180,7 +3180,7 @@ theorem art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174BucketAFact
         cases hv
         exact RatUtil.minRat_le_right _ _
 
-/-- The public rule gives the core the cap of `healthContributionCeilingInMinimumWages` for the income
+/-- The public rule gives the core the cap of `cassCeilingInMinimumWages` for the income
     year: 60 minimum wages for income of 2025 (`Art. 170(1)` as worded in 2025, "60 de salarii minime
     brute pe țară") and 72 from 2026 (`Legea 239/2025 Art. XII pct. 19`), so the bound of
     `art174_cap_and_historical_gate` is the cap of the year. -/

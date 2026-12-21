@@ -59,11 +59,11 @@ def TaxYear.pfaCassCapMultiplier : TaxYear → Nat
   | .y2026 => 72
 
 /-- The rule set of an income year: the one whose `Art. 170(1)` cap the dated schedule
-    `healthContributionCeilingInMinimumWages` holds on 1 January of that year. A year before the
+    `cassCeilingInMinimumWages` holds on 1 January of that year. A year before the
     schedule starts is blocked with `beforeCoverage`. `Legea 239/2025 Art. XIII alin. (2) lit. b)`
     applies the 72 MW cap from income of 2026 and sets no end, so a later year keeps it. -/
 def ruleSetForIncomeYear (incomeYear : Nat) : Verdict TaxYear :=
-  (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1)).bind
+  (RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval (ymd incomeYear 1 1)).bind
     fun capMultiplier =>
       if capMultiplier = TaxYear.y2025.pfaCassCapMultiplier then .value .y2025 else .value .y2026
 
@@ -71,7 +71,7 @@ def ruleSetForIncomeYear (incomeYear : Nat) : Verdict TaxYear :=
     a third cap makes this false, so the build stops until that cap has a rule set. -/
 theorem ruleSetForIncomeYear_ceiling (incomeYear : Nat) (y : TaxYear)
     (h : ruleSetForIncomeYear incomeYear = .value y) :
-    RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1) =
+    RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval (ymd incomeYear 1 1) =
       .value y.pfaCassCapMultiplier := by
   unfold ruleSetForIncomeYear at h
   rw [cassCeiling_eval] at h ⊢

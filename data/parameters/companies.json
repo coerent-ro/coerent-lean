@@ -2,7 +2,7 @@
   "module": "Companies",
   "parameters": [
     {
-      "name": "microenterpriseRevenueCeiling",
+      "name": "microEnterpriseRevenueCeiling",
       "title": {"en": "Revenue up to which a company can pay the microenterprise tax, by fiscal year", "ro": "Plafonul de venituri pentru impozitul pe veniturile microîntreprinderilor, după anul fiscal"},
       "unit": "eur",
       "steps": [
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "name": "microenterpriseExitRevenueCeiling",
+      "name": "microEnterpriseExitRevenueCeiling",
       "title": {"en": "Revenue in a fiscal year above which a microenterprise owes profit tax from that quarter, by fiscal year", "ro": "Plafonul de venituri dintr-un an fiscal peste care microîntreprinderea datorează impozit pe profit din acel trimestru, după anul fiscal"},
       "unit": "eur",
       "steps": [
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "name": "microenterpriseHigherTaxRate",
+      "name": "microEnterpriseHigherTaxRate",
       "title": {"en": "Higher microenterprise tax rate of art. 51 alin. (1) lit. b), by fiscal year", "ro": "Cota majorată a impozitului pe veniturile microîntreprinderilor de la art. 51 alin. (1) lit. b), după anul fiscal"},
       "unit": "percent",
       "steps": [
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "name": "microenterpriseLowerRateRevenueLimit",
+      "name": "microEnterpriseLowerRateRevenueLimit",
       "title": {"en": "Revenue up to which a microenterprise paid the 1% rate instead of the higher rate, by fiscal year", "ro": "Plafonul de venituri până la care microîntreprinderea plătea cota de 1% în locul cotei majorate, după anul fiscal"},
       "unit": "eur",
       "steps": [

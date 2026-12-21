@@ -313,13 +313,13 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinimumWageBani ceilingInMinimum
 
 /-- `Art. 68^1` sports contract withholding for a payment day, with the minimum wage in force on
     1 January of the payment year (`Art. 135^1(3)`), read from the wage schedule, and the cap of
-    `Art. 174(5)` for that year, read from `healthContributionCeilingInMinimumWages`. A wage the user
+    `Art. 174(5)` for that year, read from `cassCeilingInMinimumWages`. A wage the user
     gives counts only for a year whose wage is not published. A payment in a year before the schedules
     start is blocked with `beforeCoverage`. -/
 def evalArt68s1SportsContract (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   let january := ymd (Core.dayToYmd inp.paymentDay).1 1 1
   Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinimumWageBani january) fun wage =>
-    Core.Verdict.bind (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval january)
+    Core.Verdict.bind (RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval january)
       (evalArt68s1SportsContractAtJanuaryWage wage · inp)
 
 /-!

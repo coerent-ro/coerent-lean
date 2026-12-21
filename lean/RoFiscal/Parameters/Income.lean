@@ -40,14 +40,14 @@ def touristRoomsRentalMaximum : Schedule Nat :=
 theorem touristRoomsRentalMaximum_wellFormed : touristRoomsRentalMaximum.wellFormed = true := by decide +kernel
 
 /-- Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year -/
-def healthContributionCeilingInMinimumWages : Schedule Nat :=
-  { name := "healthContributionCeilingInMinimumWages"
+def cassCeilingInMinimumWages : Schedule Nat :=
+  { name := "cassCeilingInMinimumWages"
     earliest := { first := ymd 2025 1 1, value := 60, source := ⟨"Legea nr. 227/2015", "art. 170 alin. (1)"⟩ }
     later := [
       { first := ymd 2026 1 1, value := 72, source := ⟨"Legea nr. 239/2025", "art. XII pct. 19, art. XIII alin. (2) lit. b)"⟩ }
     ] }
 
-theorem healthContributionCeilingInMinimumWages_wellFormed : healthContributionCeilingInMinimumWages.wellFormed = true := by decide +kernel
+theorem cassCeilingInMinimumWages_wellFormed : cassCeilingInMinimumWages.wellFormed = true := by decide +kernel
 
 /-- Tax withheld by an intermediary on a gain from securities or derivatives held 365 days or more, by the transfer date -/
 def intermediaryLongHoldingGainTaxRate : Schedule Rate :=

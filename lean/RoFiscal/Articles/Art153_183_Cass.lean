@@ -1170,13 +1170,13 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinimumWageBani ceilin
     }
 
 /-- Art. 170(1), (4), (5) for an income year, with the ceiling of that year from the schedule
-    `healthContributionCeilingInMinimumWages` (60 minimum wages for income of 2025, 72 from income of 2026,
+    `cassCeilingInMinimumWages` (60 minimum wages for income of 2025, 72 from income of 2026,
     `Legea 239/2025 Art. XII pct. 19`, `Art. XIII alin. (2) lit. b)`) and the minimum wage in force on
     1 January of that year (`Art. 135^1(3)`). A wage the user gives counts only for a year whose wage is
     not published. An income year before the schedules start is blocked with `beforeCoverage`. -/
 def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Verdict Art170BaseCompositionResult :=
   let jan1 : Day := ymd (f.incomeYear : Int) 1 1
-  (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval jan1).bind fun ceiling =>
+  (RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval jan1).bind fun ceiling =>
     (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinimumWageBani jan1).map fun wage =>
       evalArt170AnnualCassBaseCompositionAtJanuaryWage wage ceiling f
 
@@ -2268,12 +2268,12 @@ open RoFiscal.Core
 /-- The schedule gives the cap of `Art. 170(1)` in force for income of 2025 and the cap of
     `Legea 239/2025 Art. XII pct. 19` from income of 2026, and nothing before 2025. -/
 theorem cassCeiling_eval (d : Day) :
-    RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval d =
+    RoFiscal.Parameters.Income.cassCeilingInMinimumWages.eval d =
       if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
       else if d < ymd 2026 1 1 then .value 60
       else .value 72 := by
   unfold Schedule.eval Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages, List.foldl,
+  simp only [RoFiscal.Parameters.Income.cassCeilingInMinimumWages, List.foldl,
     Option.any_none, Bool.false_eq_true, ite_false]
   by_cases h1 : d < ymd 2025 1 1
   · simp [h1]

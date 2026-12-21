@@ -2164,7 +2164,7 @@ deriving DecidableEq, Repr
     distinguishes `Art. 55(4)` (`2023-03-31`) from `(3)/(5)` (`y+1-03-31`), `(1)` CPF, and `OUG 8/2026 Art. 10(4)`
     re-notification for notices filed between `2026-01-01` and `2026-02-25`! -/
 def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeStatus :=
-  let coveredFrom := Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
+  let coveredFrom := Parameters.Companies.microEnterpriseRevenueCeiling.earliest.first
   -- A notice due before the first stored microenterprise text is before coverage.
   let dueOn (d : Core.Date) : Verdict MicroNoticeStatus :=
     if d.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (.fixedDate d)

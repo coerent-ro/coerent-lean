@@ -9,44 +9,44 @@ namespace RoFiscal.Parameters.Companies
 open RoFiscal.Core
 
 /-- Revenue up to which a company can pay the microenterprise tax, by fiscal year -/
-def microenterpriseRevenueCeiling : Schedule Nat :=
-  { name := "microenterpriseRevenueCeiling"
+def microEnterpriseRevenueCeiling : Schedule Nat :=
+  { name := "microEnterpriseRevenueCeiling"
     earliest := { first := ymd 2025 1 1, value := 250000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"⟩ }
     later := [
       { first := ymd 2026 1 1, value := 100000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"⟩ }
     ] }
 
-theorem microenterpriseRevenueCeiling_wellFormed : microenterpriseRevenueCeiling.wellFormed = true := by decide +kernel
+theorem microEnterpriseRevenueCeiling_wellFormed : microEnterpriseRevenueCeiling.wellFormed = true := by decide +kernel
 
 /-- Revenue in a fiscal year above which a microenterprise owes profit tax from that quarter, by fiscal year -/
-def microenterpriseExitRevenueCeiling : Schedule Nat :=
-  { name := "microenterpriseExitRevenueCeiling"
+def microEnterpriseExitRevenueCeiling : Schedule Nat :=
+  { name := "microEnterpriseExitRevenueCeiling"
     earliest := { first := ymd 2025 1 1, value := 250000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 5, art. 52 alin. (1)"⟩ }
     later := [
       { first := ymd 2026 1 1, value := 100000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 5, art. 52 alin. (1)"⟩ }
     ] }
 
-theorem microenterpriseExitRevenueCeiling_wellFormed : microenterpriseExitRevenueCeiling.wellFormed = true := by decide +kernel
+theorem microEnterpriseExitRevenueCeiling_wellFormed : microEnterpriseExitRevenueCeiling.wellFormed = true := by decide +kernel
 
 /-- Higher microenterprise tax rate of art. 51 alin. (1) lit. b), by fiscal year -/
-def microenterpriseHigherTaxRate : Schedule (Option Rate) :=
-  { name := "microenterpriseHigherTaxRate"
+def microEnterpriseHigherTaxRate : Schedule (Option Rate) :=
+  { name := "microEnterpriseHigherTaxRate"
     earliest := { first := ymd 2025 1 1, value := some { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 51 alin. (1) lit. b)"⟩ }
     later := [
       { first := ymd 2026 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 4, art. II alin. (1)"⟩ }
     ] }
 
-theorem microenterpriseHigherTaxRate_wellFormed : microenterpriseHigherTaxRate.wellFormed = true := by decide +kernel
+theorem microEnterpriseHigherTaxRate_wellFormed : microEnterpriseHigherTaxRate.wellFormed = true := by decide +kernel
 
 /-- Revenue up to which a microenterprise paid the 1% rate instead of the higher rate, by fiscal year -/
-def microenterpriseLowerRateRevenueLimit : Schedule (Option Nat) :=
-  { name := "microenterpriseLowerRateRevenueLimit"
+def microEnterpriseLowerRateRevenueLimit : Schedule (Option Nat) :=
+  { name := "microEnterpriseLowerRateRevenueLimit"
     earliest := { first := ymd 2025 1 1, value := some 60000, source := ⟨"Legea nr. 227/2015", "art. 51 alin. (1) lit. a)"⟩ }
     later := [
       { first := ymd 2026 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 4, art. II alin. (1)"⟩ }
     ] }
 
-theorem microenterpriseLowerRateRevenueLimit_wellFormed : microenterpriseLowerRateRevenueLimit.wellFormed = true := by decide +kernel
+theorem microEnterpriseLowerRateRevenueLimit_wellFormed : microEnterpriseLowerRateRevenueLimit.wellFormed = true := by decide +kernel
 
 /-- Tax rate on dividends paid to a Romanian company, by the date of distribution -/
 def companyDividendTaxRate : Schedule Rate :=

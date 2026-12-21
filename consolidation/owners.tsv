@@ -1611,7 +1611,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47	(1)(c)	RoFiscal.Examples.MethodologicalNormsBridge.metaEx17MicroStale500k	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
 47	(1^1)(d)	RoFiscal.Examples.MethodologicalNormsBridge.metaEx17MicroStale500k	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
 47	(1)(c)	RoFiscal.Examples.MethodologicalNormsBridge.statuteMicroEligible	RoFiscal.Examples.MethodologicalNormsBridge	foundation		0	no		doc	lead
-47		RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
+47		RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 48		RoFiscal.Articles.Art48.absenceFirstCoveredDay	RoFiscal.Articles.Art48	article	dependency	1	yes		doc	lead
 48	(3^1)	RoFiscal.Articles.Art48.absenceFirstCoveredDay	RoFiscal.Articles.Art48	article	dependency	1	yes		doc	lead
 48		RoFiscal.Articles.Art48.annualEntryFirstCoveredYear	RoFiscal.Articles.Art48	article	dependency	1	yes		doc	lead
@@ -1674,8 +1674,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 51		RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat	RoFiscal.Examples.Anaf	foundation	catalog	0	no		section	lead
 51		RoFiscal.Examples.Anaf.evalAnafMicroTaxRat	RoFiscal.Examples.Anaf	foundation	catalog	1	no		card	checked
 51	(4)(b)	RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact	RoFiscal.Findings.Z3Witnesses	foundation		0	no		doc	lead
-51		RoFiscal.Parameters.Companies.microenterpriseHigherTaxRate	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
-51		RoFiscal.Parameters.Companies.microenterpriseLowerRateRevenueLimit	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
+51		RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
+51		RoFiscal.Parameters.Companies.microEnterpriseLowerRateRevenueLimit	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 52		RoFiscal.Articles.Art46s1_57_Micro.evalArt52MicroMidYearExitTriggersAndSettlement	RoFiscal.Articles.Art46s1_57_Micro	article	catalog	0	yes		name	checked
 52	(5)	RoFiscal.Articles.Art46s1_57_Micro.evalPreviousYearEndEurRate	RoFiscal.Articles.Art46s1_57_Micro	article	dependency	1	yes		doc	lead
 52		RoFiscal.Articles.Art46s1_57_Micro.exits52	RoFiscal.Articles.Art46s1_57_Micro	article	internal	0	yes		doc	lead
@@ -1715,7 +1715,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 52		RoFiscal.Articles.TitleII_III.totalPartTimeFte	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
 52		RoFiscal.Articles.TitleII_III.validateActiveContracts	RoFiscal.Articles.TitleII_III	topic	dependency	3	no		section	lead
 52	(1)	RoFiscal.Calculations.CompanyPayout.evalMicroSrlBudget	RoFiscal.Calculations.CompanyPayout	calculation	dependency	1	no		doc	lead
-52		RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
+52		RoFiscal.Parameters.Companies.microEnterpriseExitRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 53	(1)(a)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(1)-(4)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(2)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
@@ -3798,7 +3798,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170	(4) lit. d)	RoFiscal.CrossCheck.D212_SpecB.v4	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 170	(3)	RoFiscal.CrossCheck.D212_SpecB.v5	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 170	(5)	RoFiscal.CrossCheck.D212_SpecB.v5	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
-170		RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages	RoFiscal.Parameters.Income	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
+170		RoFiscal.Parameters.Income.cassCeilingInMinimumWages	RoFiscal.Parameters.Income	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 173	(2)	RoFiscal.Procedure.ProcSanctions.evalCentralAccessories	RoFiscal.Procedure.ProcSanctions	procedure	catalog	0	yes	no article module implements Art. 173; the owner's rows are leads only	doc	lead
 173		RoFiscal.Procedure.CpfBridge.interestDueRat	RoFiscal.Procedure.CpfBridge	procedure	dependency	6	no		doc	lead
 174		RoFiscal.Articles.Art174.aggregateArt174PayersById	RoFiscal.Articles.Art174	article	dependency	2	yes		name	checked

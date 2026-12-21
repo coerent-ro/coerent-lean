@@ -20,7 +20,7 @@ def firstCoveredDay : Day := ymd firstCoveredFiscalYear 1 1
 
 /-- The first covered day is the day the first stored microenterprise revenue ceiling starts. -/
 theorem firstCoveredDay_is_first_ceiling_day :
-    firstCoveredDay = RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.earliest.first := by
+    firstCoveredDay = RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling.earliest.first := by
   decide +kernel
 
 /-!
@@ -260,7 +260,7 @@ def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
       .blocked (.beforeCoverage firstCoveredDay)
   | .transitional2025Vs2026CeilingAndConsultancyArt54_3 yr ownOpt lnkOpt =>
       Core.Verdict.bind
-          (RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
+          (RoFiscal.Parameters.Companies.microEnterpriseRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
         match ownOpt, lnkOpt with
         | some own, some lnk =>
             if decide (own < (0 : Rat) ∨ lnk < (0 : Rat)) then
@@ -403,7 +403,7 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
   | .unknown => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
   | .turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 yr q ownOpt lnkOpt normOpt faCntOpt faRevOpt ldCntOpt ldRevOpt rateOpt =>
       Core.Verdict.bind
-          (RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
+          (RoFiscal.Parameters.Companies.microEnterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
       if q < 1 || q > 4 then
         .blocked (.conflict 52101 52101)
       else
