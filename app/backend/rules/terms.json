@@ -14125,13 +14125,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ParticipantTaxTitle.titleII_corporateProfitTax": [
-    "Title II — Corporate profit tax participant",
-    "Titlul II — Participant plătitor de impozit pe profit",
+    "Title II: Corporate profit tax participant",
+    "Titlul II: Participant plătitor de impozit pe profit",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ParticipantTaxTitle.titleIV_personalIncomeTax": [
-    "Title IV — Personal income tax individual participant",
-    "Titlul IV — Participant persoana fizică (impozit pe venit)",
+    "Title IV: Personal income tax individual participant",
+    "Titlul IV: Participant persoana fizică (impozit pe venit)",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32PartyRolePair.acquiredAndAcquiringArt32s2c_d": [
@@ -14315,28 +14315,28 @@
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ShareDealKind.mergerArt32s6c": [
-    "Merger replacement shares — exact basis equality (Art. 32(4), (6)(c))",
-    "Titluri primite la fuziune — egalitate exactă a valorii fiscale (art. 32 alin. (4), (6) lit. c))",
+    "Merger replacement shares: exact basis equality (Art. 32(4), (6)(c))",
+    "Titluri primite la fuziune: egalitate exactă a valorii fiscale (art. 32 alin. (4), (6) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ShareDealKind.partialDivisionArt32s6b": [
-    "Partial division — proportional basis split (Art. 32(4), (6)(b))",
-    "Divizare parțială — alocare proportionala a valorii fiscale (art. 32 alin. (4), (6) lit. b))",
+    "Partial division: proportional basis split (Art. 32(4), (6)(b))",
+    "Divizare parțială: alocare proportionala a valorii fiscale (art. 32 alin. (4), (6) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ShareDealKind.shareExchangeArt32s6c": [
-    "Share exchange — exact basis equality (Art. 32(1)(e), (4), (6)(c))",
-    "Schimb de titluri — egalitate exactă a valorii fiscale (art. 32 alin. (1) lit. e), (4), (6) lit. c))",
+    "Share exchange: exact basis equality (Art. 32(1)(e), (4), (6)(c))",
+    "Schimb de titluri: egalitate exactă a valorii fiscale (art. 32 alin. (1) lit. e), (4), (6) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ShareDealKind.totalDivisionArt32s6b": [
-    "Total division — proportional basis allocation (Art. 32(4), (6)(b))",
-    "Divizare totală — alocare proportionala a valorii fiscale (art. 32 alin. (4), (6) lit. b))",
+    "Total division: proportional basis allocation (Art. 32(4), (6)(b))",
+    "Divizare totală: alocare proportionala a valorii fiscale (art. 32 alin. (4), (6) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art32.Art32ShareDealKind.transferOfAssetsCedentSharesArt32s6d": [
-    "Transfer of assets — transferor shares inherit transferred net-asset basis (Art. 32(1)(d), (6)(d))",
-    "Transfer de active — titlurile cedentei preiau valoarea fiscală a activelor/pasivelor transferate (art. 32 alin. (1) lit. d), (6) lit. d))",
+    "Transfer of assets: transferor shares inherit transferred net-asset basis (Art. 32(1)(d), (6)(d))",
+    "Transfer de active: titlurile cedentei preiau valoarea fiscală a activelor/pasivelor transferate (art. 32 alin. (1) lit. d), (6) lit. d))",
     "plain"
   ],
   "RoFiscal.Articles.Art32.evalArt32AssetTransferNeutrality.answer": [
@@ -14610,8 +14610,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art335.Art335ScopeStatus.nonHarmonizedChapterII": [
-    "Outside Art. 335 harmonized scope — subject to Chapter II non-harmonized excises (Art. 439)",
-    "În afara sferei accizelor armonizate art. 335 — supus accizelor nearmonizate din Capitolul II (art. 439)",
+    "Outside Art. 335 harmonized scope: subject to Chapter II non-harmonized excises (Art. 439)",
+    "În afara sferei accizelor armonizate art. 335: supus accizelor nearmonizate din Capitolul II (art. 439)",
     "plain"
   ],
   "RoFiscal.Articles.Art335.Art335ScopeStatus.outsideExciseScope": [
@@ -15140,13 +15140,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art340.Art340NaturalLossStatus.excessAboveThresholdReleased": [
-    "Loss exceeds common partial loss threshold — only excess above threshold is release for consumption",
-    "Pierderea depășește pragul comun — doar diferenta peste prag constituie eliberare pentru consum",
+    "Loss exceeds common partial loss threshold: only excess above threshold is release for consumption",
+    "Pierderea depășește pragul comun: doar diferenta peste prag constituie eliberare pentru consum",
     "plain"
   ],
   "RoFiscal.Articles.Art340.Art340NaturalLossStatus.fullyExcludedWithinThreshold": [
-    "Partial natural loss within common threshold — not release for consumption",
-    "Pierdere naturală parțială în limita pragului comun — nu constituie eliberare pentru consum",
+    "Partial natural loss within common threshold: not release for consumption",
+    "Pierdere naturală parțială în limita pragului comun: nu constituie eliberare pentru consum",
     "plain"
   ],
   "RoFiscal.Articles.Art340.Art340NaturalLossStatus.invalidInput": [
@@ -15585,8 +15585,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art340.Art340Ucc124ExtinguishmentGround.ucc124_1_hNonComplianceWithoutSignificantEffectNotArt340_1_d": [
-    "Extinguished solely under UCC Art. 124(1)(h) (non-compliance without significant effect — excluded from Art. 340(1)(d))",
-    "Stinsa exclusiv conform art. 124 alin. (1) lit. h) CVU (neconformitate fără efect semnificativ — neinclusa în art. 340 alin. (1) lit. d))",
+    "Extinguished solely under UCC Art. 124(1)(h) (non-compliance without significant effect; excluded from Art. 340(1)(d))",
+    "Stinsa exclusiv conform art. 124 alin. (1) lit. h) CVU (neconformitate fără efect semnificativ; neinclusa în art. 340 alin. (1) lit. d))",
     "plain"
   ],
   "RoFiscal.Articles.Art340.Art340Ucc124ExtinguishmentGround.ucc124_1_kArt79GoodsLeftEuUnusedUnconsumedNoDeception": [
@@ -16320,13 +16320,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.deflationBaseUnchanged": [
-    "Consumer prices fell — Annex 1 base rate kept unchanged under Art. 342(3)",
-    "Prețurile de consum au scăzut — nivelul din anexa nr. 1 rămâne nemodificat conform art. 342 alin. (3)",
+    "Consumer prices fell: Annex 1 base rate kept unchanged under Art. 342(3)",
+    "Prețurile de consum au scăzut: nivelul din anexa nr. 1 rămâne nemodificat conform art. 342 alin. (3)",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.exemptFromCpiAnnex1Direct": [
-    "Exempt from CPI indexation — Annex 1 schedule applies directly",
-    "Exceptat de la actualizarea cu IPC — se aplică direct nivelul din anexa nr. 1",
+    "Exempt from CPI indexation: Annex 1 schedule applies directly",
+    "Exceptat de la actualizarea cu IPC: se aplică direct nivelul din anexa nr. 1",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.frozenByLaw141_2025ArtV_1": [
@@ -16735,8 +16735,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342HouseholdStatus.notExempt": [
-    "Not exempt — full quantity is taxable",
-    "Nu beneficiază de scutire — intreaga cantitate este accizabila",
+    "Not exempt: full quantity is taxable",
+    "Nu beneficiază de scutire: intreaga cantitate este accizabila",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342HouseholdStatus.partiallyExemptOverCap": [
@@ -16820,8 +16820,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.beerArt342_1_8": [
-    "Beer — exempt from CPI indexation (Art. 342(1^8))",
-    "Bere — exceptata de la actualizarea cu IPC (art. 342 alin. (1^8))",
+    "Beer: exempt from CPI indexation (Art. 342(1^8))",
+    "Bere: exceptata de la actualizarea cu IPC (art. 342 alin. (1^8))",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.fuelRows10To12PetrolDiesel": [
@@ -16835,13 +16835,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.manufacturedTobaccoArt342_2": [
-    "Manufactured tobacco — 1 April Annex 1 schedule, exempt from CPI (Art. 342(2))",
-    "Tutun prelucrat — anexa nr. 1 aplicabilă de la 1 aprilie, exceptat de la IPC (art. 342 alin. (2))",
+    "Manufactured tobacco: 1 April Annex 1 schedule, exempt from CPI (Art. 342(2))",
+    "Tutun prelucrat: anexa nr. 1 aplicabilă de la 1 aprilie, exceptat de la IPC (art. 342 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.otherAlcoholArt342_1_9": [
-    "Wines, other fermented beverages, intermediate products, or ethyl alcohol — exempt from CPI (Art. 342(1^9))",
-    "Vinuri, alte băuturi fermentate, produse intermediare sau alcool etilic — exceptate de la IPC (art. 342 alin. (1^9))",
+    "Wines, other fermented beverages, intermediate products, or ethyl alcohol: exempt from CPI (Art. 342(1^9))",
+    "Vinuri, alte băuturi fermentate, produse intermediare sau alcool etilic: exceptate de la IPC (art. 342 alin. (1^9))",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342ReducedRateKind.annex1Point1_1Beer": [
@@ -17085,13 +17085,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342SmallWineStatus.notCommercialized": [
-    "Not yet commercialized — no release for consumption triggered under Art. 342(20)",
-    "Necomercializat încă — nu a intervenit eliberarea pentru consum conform art. 342 alin. (20)",
+    "Not yet commercialized: no release for consumption triggered under Art. 342(20)",
+    "Necomercializat încă: nu a intervenit eliberarea pentru consum conform art. 342 alin. (20)",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342SmallWineStatus.outsideArt342_20_21GeneralRulesApply": [
-    "Outside Art. 342(20)-(21) — general Art. 340 release rules apply",
-    "În afara art. 342 alin. (20)-(21) — se aplică regulile generale ale art. 340",
+    "Outside Art. 342(20)-(21): general Art. 340 release rules apply",
+    "În afara art. 342 alin. (20)-(21): se aplică regulile generale ale art. 340",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342SmallWineStatus.releaseForConsumptionArt342_20": [
@@ -17305,13 +17305,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art395.Art402To407Applicability.applicable": [
-    "Yes — Art. 402-407 procedures apply",
-    "Da — se aplică procedurile art. 402-407",
+    "Yes: Art. 402-407 procedures apply",
+    "Da: se aplică procedurile art. 402-407",
     "plain"
   ],
   "RoFiscal.Articles.Art395.Art402To407Applicability.excluded": [
-    "No — Art. 402-407 procedures are excluded under Art. 395(5)",
-    "Nu — procedurile art. 402-407 sunt excluse conform art. 395 alin. (5)",
+    "No: Art. 402-407 procedures are excluded under Art. 395(5)",
+    "Nu: procedurile art. 402-407 sunt excluse conform art. 395 alin. (5)",
     "plain"
   ],
   "RoFiscal.Articles.Art395.Art402To407Applicability.notApplicableOutsideScope": [
@@ -17320,8 +17320,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art395.Art402To407Applicability.undeterminedNeedsEvidenceOrReview": [
-    "Undetermined — requires missing evidence or ordinary-scope / agreement legal review",
-    "Nedeterminat — necesită informații suplimentare sau verificare juridică a acordului ori a regimului ordinar",
+    "Undetermined: requires missing evidence or ordinary-scope / agreement legal review",
+    "Nedeterminat: necesită informații suplimentare sau verificare juridică a acordului ori a regimului ordinar",
     "plain"
   ],
   "RoFiscal.Articles.Art395.Art402To407Status.applicableByArt395_6BilateralAgreement": [
@@ -17430,8 +17430,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art395.CertificateCopyCustody.roBeneficiaryTwoCopiesConsignorAndTransportBeneficiary": [
-    "Beneficiary in Romania: two copies — one kept by consignor in records; second accompanies transport and is kept by beneficiary (HG 1/2016 pt. 74(4))",
-    "Beneficiar în România: doua exemplare — unul pastrat de expeditor în evidențe; al doilea însoțește transportul și este pastrat de beneficiar (HG 1/2016 pct. 74 alin. (4))",
+    "Beneficiary in Romania: two copies, one kept by consignor in records; second accompanies transport and is kept by beneficiary (HG 1/2016 pt. 74(4))",
+    "Beneficiar în România: doua exemplare, unul pastrat de expeditor în evidențe; al doilea însoțește transportul și este pastrat de beneficiar (HG 1/2016 pct. 74 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art395.CertificateCopyCustody.utilityTwoCopiesBeneficiaryAndSupplier": [
@@ -18040,18 +18040,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art395.MinisterialOrderRequirement.notRequired": [
-    "No — outside Art. 395(7), so the Art. 395(8) ministerial order does not apply",
-    "Nu — în afara art. 395 alin. (7), deci ordinul prevăzut la art. 395 alin. (8) nu se aplică",
+    "No: outside Art. 395(7), so the Art. 395(8) ministerial order does not apply",
+    "Nu: în afara art. 395 alin. (7), deci ordinul prevăzut la art. 395 alin. (8) nu se aplică",
     "plain"
   ],
   "RoFiscal.Articles.Art395.MinisterialOrderRequirement.required": [
-    "Yes — requires verification under the Art. 395(8) ministerial order",
-    "Da — necesită verificare conform ordinului ministrului finanțelor prevăzut la art. 395 alin. (8)",
+    "Yes: requires verification under the Art. 395(8) ministerial order",
+    "Da: necesită verificare conform ordinului ministrului finanțelor prevăzut la art. 395 alin. (8)",
     "plain"
   ],
   "RoFiscal.Articles.Art395.MinisterialOrderRequirement.undeterminedNeedsEvidence": [
-    "Undetermined — requires missing import, origin, pathway, or third-country transit facts",
-    "Nedeterminat — necesită date suplimentare privind importul, originea, categoria sau tranzitul prin țară terță",
+    "Undetermined: requires missing import, origin, pathway, or third-country transit facts",
+    "Nedeterminat: necesită date suplimentare privind importul, originea, categoria sau tranzitul prin țară terță",
     "plain"
   ],
   "RoFiscal.Articles.Art395.NatoBuyerRole.armedForcesItself": [
@@ -18790,8 +18790,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art407.DestinationMovementKind.exportOrExternalTransitArt401_2_a_3_or_5": [
-    "Export or external transit exit route (Art. 401(2)(a)(3) or (5) — use export fallback)",
-    "Ruta de export sau tranzit extern (art. 401 alin. (2) lit. a) pct. 3 sau 5 — folosește procedura de export)",
+    "Export or external transit exit route (Art. 401(2)(a)(3) or (5); use export fallback)",
+    "Ruta de export sau tranzit extern (art. 401 alin. (2) lit. a) pct. 3 sau 5; folosește procedura de export)",
     "plain"
   ],
   "RoFiscal.Articles.Art407.DestinationMovementKind.fromImportPlaceArt401_2_b": [
@@ -19095,8 +19095,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art407.ExportMovementKind.destinationReceiptRouteArt407_1": [
-    "Destination receipt route (Art. 401(2)(a)(1),(2),(4), (2)(b), (3) — use destination fallback)",
-    "Ruta de primire la destinație (art. 401 alin. (2) lit. a) pct. 1, 2, 4, lit. b), alin. (3) — folosește procedura la destinație)",
+    "Destination receipt route (Art. 401(2)(a)(1),(2),(4), (2)(b), (3); use destination fallback)",
+    "Ruta de primire la destinație (art. 401 alin. (2) lit. a) pct. 1, 2, 4, lit. b), alin. (3); folosește procedura la destinație)",
     "plain"
   ],
   "RoFiscal.Articles.Art407.ExportMovementKind.euExitPlaceArt401_2_a_3": [
@@ -21560,8 +21560,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art45.Art45IfrsLeasingStatus.disputedLaw296EffectiveDateWindow2020Dec24To31": [
-    "Open statutory question (24-31 Dec 2020): Law 296/2020 Art. VII effective date is unpinned in the corpus — both readings shown",
-    "Întrebare deschisă în lege (24-31 dec. 2020): data intrării în vigoare din art. VII Legea 296/2020 nu este fixată în corpus — sunt afisate ambele interpretari",
+    "Open statutory question (24-31 Dec 2020): Law 296/2020 Art. VII effective date is unpinned in the corpus; both readings shown",
+    "Întrebare deschisă în lege (24-31 dec. 2020): data intrării în vigoare din art. VII Legea 296/2020 nu este fixată în corpus; sunt afisate ambele interpretari",
     "plain"
   ],
   "RoFiscal.Articles.Art45.Art45IfrsLeasingStatus.excludedPreLaw296Contract": [
@@ -22105,8 +22105,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art45.Art45TitleIIs1Status.retentionCompliantOrSafeHarborNoClawback": [
-    "Retention requirement met or statutory exception lit. a)-d) applies — no clawback",
-    "Obligația de pastrare este îndeplinită sau se aplică o excepție lit. a)-d) — fără recalculare",
+    "Retention requirement met or statutory exception lit. a)-d) applies: no clawback",
+    "Obligația de pastrare este îndeplinită sau se aplică o excepție lit. a)-d): fără recalculare",
     "plain"
   ],
   "RoFiscal.Articles.Art45.Art45TitleIIs1Status.subjectToGeneralImcaRulesMemberEvaluatedIndividually": [
@@ -26895,23 +26895,23 @@
     ""
   ],
   "RoFiscal.Articles.Art60.Art60EmploymentExemptionClaim.repealedAgriFoodArt60_7": [
-    "Agriculture and food industry (Art. 60 pct. 7 — repealed from 2025)",
-    "Agricultură și industria alimentara (art. 60 pct. 7 — abrogat din 2025)",
+    "Agriculture and food industry (Art. 60 pct. 7; repealed from 2025)",
+    "Agricultură și industria alimentara (art. 60 pct. 7; abrogat din 2025)",
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60EmploymentExemptionClaim.repealedConstructionArt60_5": [
-    "Construction sector (Art. 60 pct. 5 — repealed from 2025)",
-    "Sectorul construcțiilor (art. 60 pct. 5 — abrogat din 2025)",
+    "Construction sector (Art. 60 pct. 5; repealed from 2025)",
+    "Sectorul construcțiilor (art. 60 pct. 5; abrogat din 2025)",
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60EmploymentExemptionClaim.repealedItSoftwareArt60_2": [
-    "IT software creation (Art. 60 pct. 2 — repealed from 2025)",
-    "Creare de programe pentru calculator (art. 60 pct. 2 — abrogat din 2025)",
+    "IT software creation (Art. 60 pct. 2; repealed from 2025)",
+    "Creare de programe pentru calculator (art. 60 pct. 2; abrogat din 2025)",
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60EmploymentExemptionClaim.repealedSeasonalHorecaArt60_4": [
-    "Seasonal hospitality work (Art. 60 pct. 4 — repealed from 2023)",
-    "Activitate sezoniera în ospitalitate (art. 60 pct. 4 — abrogat din 2023)",
+    "Seasonal hospitality work (Art. 60 pct. 4; repealed from 2023)",
+    "Activitate sezoniera în ospitalitate (art. 60 pct. 4; abrogat din 2023)",
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60IncomeCategory.agricultureForestryPiscicultureArt60_1d": [
@@ -27160,8 +27160,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60RdSectorStatus.deniedMissingTimesheetsOrAllocationEvidence": [
-    "Denied — missing project timesheets or salary-allocation evidence (Joint Order 2326/2017)",
-    "Respins — lipsesc pontajele de proiect sau dovezile de alocare salariala (OMFP 2326/2017)",
+    "Denied: missing project timesheets or salary-allocation evidence (Joint Order 2326/2017)",
+    "Respins: lipsesc pontajele de proiect sau dovezile de alocare salariala (OMFP 2326/2017)",
     ""
   ],
   "RoFiscal.Articles.Art60.Art60RdSectorStatus.deniedNotArt76SalaryIncome": [
@@ -27185,8 +27185,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art60.Art60RdSectorStatus.deniedWorkOutsideRomaniaOrNonQualifyingInstitution": [
-    "Denied — work not performed in Romania or non-qualifying R&D engagement/institution",
-    "Respins — activitate în afara României sau instituție/angajament neeligibil",
+    "Denied: work not performed in Romania or non-qualifying R&D engagement/institution",
+    "Respins: activitate în afara României sau instituție/angajament neeligibil",
     ""
   ],
   "RoFiscal.Articles.Art60.Art60RdSectorStatus.deniedZeroRemainingProjectBudgetArt60_3b": [
@@ -28555,8 +28555,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art77.Art77EligibilityStatus.ineligibleSubsequentEmployerSameMonthTransfer": [
-    "Ineligible — subsequent main employer after same-month transfer (HG IV pct. 16(4))",
-    "Neeligibil — angajator ulterior după mutarea în cursul aceleiași luni (HG IV pct. 16 alin. (4))",
+    "Ineligible: subsequent main employer after same-month transfer (HG IV pct. 16(4))",
+    "Neeligibil: angajator ulterior după mutarea în cursul aceleiași luni (HG IV pct. 16 alin. (4))",
     ""
   ],
   "RoFiscal.Articles.Art77.Art77EnrolledChildSpec.birthDay": [
@@ -29090,8 +29090,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleDocumentsNotSubmittedInMonth": [
-    "Ineligible this month — complete supporting documents not submitted in payroll month",
-    "Neeligibil în luna curentă — documentele justificative complete nu au fost depuse în luna",
+    "Ineligible this month: complete supporting documents not submitted in payroll month",
+    "Neeligibil în luna curentă: documentele justificative complete nu au fost depuse în luna",
     ""
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleEmployedMinor": [
@@ -29115,13 +29115,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleMissingDependantDeclaration": [
-    "Ineligible — non-minor dependant's own self-declaration not submitted (HG IV pct. 13(10))",
-    "Neeligibil — declarația pe propria răspundere a persoanei intretinute majore nu a fost depusă",
+    "Ineligible: non-minor dependant's own self-declaration not submitted (HG IV pct. 13(10))",
+    "Neeligibil: declarația pe propria răspundere a persoanei intretinute majore nu a fost depusă",
     ""
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleNoLegalCustody": [
-    "Ineligible — minor from prior marriage not entrusted to taxpayer or new-family household",
-    "Neeligibil — minor din casatorie anterioară neincredintat contribuabilului sau noii familii",
+    "Ineligible: minor from prior marriage not entrusted to taxpayer or new-family household",
+    "Neeligibil: minor din casatorie anterioară neincredintat contribuabilului sau noii familii",
     ""
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleNotSupportedInMonth": [
@@ -29135,8 +29135,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligiblePriorMonthIncomeBreach": [
-    "Ineligible — prior-month income breach already reduced deduction starting this month",
-    "Neeligibil — depășirea venitului într-o luna anterioară reduce deducerea din această luna",
+    "Ineligible: prior-month income breach already reduced deduction starting this month",
+    "Neeligibil: depășirea venitului într-o luna anterioară reduce deducerea din această luna",
     ""
   ],
   "RoFiscal.Articles.Art77.DependantEligibilityStatus.ineligibleRelationship": [
@@ -29280,8 +29280,8 @@
     ""
   ],
   "RoFiscal.Articles.Art77.MinorCustodyStatus.priorMarriageNewFamilySpouse": [
-    "Minor from prior marriage — spouse in the new family (single-spouse allocation, HG IV pct. 13(6))",
-    "Minor din casatorie anterioară — sot în nouă familie (alocare la un singur sot, HG IV pct. 13 alin. (6))",
+    "Minor from prior marriage: spouse in the new family (single-spouse allocation, HG IV pct. 13(6))",
+    "Minor din casatorie anterioară: sot în nouă familie (alocare la un singur sot, HG IV pct. 13 alin. (6))",
     ""
   ],
   "RoFiscal.Articles.Art77.MinorCustodyStatus.priorMarriageNotEntrustedToHousehold": [
@@ -29305,13 +29305,13 @@
     ""
   ],
   "RoFiscal.Articles.Art77.SameMonthMainJobTransfer.transferredFirstEmployer": [
-    "Same-month transfer — first main employer (deduction allowed up to liquidation income)",
-    "Mutare în cursul lunii — primul angajator (deducere permisă în limita venitului până la lichidare)",
+    "Same-month transfer: first main employer (deduction allowed up to liquidation income)",
+    "Mutare în cursul lunii: primul angajator (deducere permisă în limita venitului până la lichidare)",
     ""
   ],
   "RoFiscal.Articles.Art77.SameMonthMainJobTransfer.transferredSubsequentEmployer": [
-    "Same-month transfer — subsequent main employer (no deduction allowed under HG IV pct. 16(4))",
-    "Mutare în cursul lunii — angajatorul următor (fără deducere conform HG IV pct. 16 alin. (4))",
+    "Same-month transfer: subsequent main employer (no deduction allowed under HG IV pct. 16(4))",
+    "Mutare în cursul lunii: angajatorul următor (fără deducere conform HG IV pct. 16 alin. (4))",
     ""
   ],
   "RoFiscal.Articles.Art77.SupportInterval.endDay": [
@@ -71090,8 +71090,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art316_317.Art317RegistrationStatus.notRequiredUseArt316Code": [
-    "Not required — use normal Art. 316 VAT code",
-    "Nu este necesară — se utilizează codul normal de TVA art. 316",
+    "Not required: use normal Art. 316 VAT code",
+    "Nu este necesară: se utilizează codul normal de TVA art. 316",
     "plain"
   ],
   "RoFiscal.Articles.Art316_317.Art317RegistrationStatus.optionalRegistrationAllowed": [
@@ -74700,8 +74700,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art349_353.Section4AnnualProducerStatus.clawbackDueForExcess": [
-    "Declaration exceeded above statutory ceiling — standard-rate clawback due (assessed 31 Dec, payable 15 Jan)",
-    "Depășirea cantității declarate peste plafon — regularizare la nivel standard (stabilită 31 dec, plată 15 ian)",
+    "Declaration exceeded above statutory ceiling: standard-rate clawback due (assessed 31 Dec, payable 15 Jan)",
+    "Depășirea cantității declarate peste plafon: regularizare la nivel standard (stabilită 31 dec, plată 15 ian)",
     "plain"
   ],
   "RoFiscal.Articles.Art349_353.Section4AnnualProducerStatus.disqualifiedPriorYearExcess": [
@@ -77790,8 +77790,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art41_46.Art41ReorganizationStatus.fallbackToAccountingProfitAdvancesArt41_7_10": [
-    "All relevant Romanian transferors had prior fiscal loss — apply Art. 41(7)/(10) accounting-profit advances",
-    "Toți cedentii români au avut pierdere fiscală în anul precedent — se aplică plăți anticipate din profit contabil art. 41 alin. (7)/(10)",
+    "All relevant Romanian transferors had prior fiscal loss: apply Art. 41(7)/(10) accounting-profit advances",
+    "Toți cedentii români au avut pierdere fiscală în anul precedent: se aplică plăți anticipate din profit contabil art. 41 alin. (7)/(10)",
     "plain"
   ],
   "RoFiscal.Articles.Art41_46.Art41ReorganizationStatus.invalidInput": [
@@ -78745,8 +78745,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2AncillaryEntryStatus.disputedMixedProductSalesOpenQuestion": [
-    "Open statutory question (Art. 46^2(1^3) & (1^4)): mixed sales of listed and other fuel products — both readings shown",
-    "Întrebare deschisă în lege (art. 46^2 alin. (1^3) și (1^4)): vânzări mixte de produse eligibile și alte produse — sunt afisate ambele interpretari",
+    "Open statutory question (Art. 46^2(1^3) & (1^4)): mixed sales of listed and other fuel products; both readings shown",
+    "Întrebare deschisă în lege (art. 46^2 alin. (1^3) și (1^4)): vânzări mixte de produse eligibile și alte produse; sunt afisate ambele interpretari",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2AncillaryEntryStatus.exemptUnderArt46s2Para1s3": [
@@ -79260,8 +79260,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.compliantNoSanction": [
-    "Compliant with Art. 46^2 non-resident obligations — no customs or excise ban",
-    "Conform cu obligațiile art. 46^2 pentru nerezidenți — fără interdictii vamale sau de accize",
+    "Compliant with Art. 46^2 non-resident obligations: no customs or excise ban",
+    "Conform cu obligațiile art. 46^2 pentru nerezidenți: fără interdictii vamale sau de accize",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.customsAndExciseBanLiftedUponCompliance": [
@@ -79360,8 +79360,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.compliantOrSafeHarborNoClawback": [
-    "Retention met or statutory exception lit. a)-d) applies — no ICAS recalculation",
-    "Obligația de pastrare este îndeplinită sau se aplică o excepție lit. a)-d) — fără recalculare ICAS",
+    "Retention met or statutory exception lit. a)-d) applies: no ICAS recalculation",
+    "Obligația de pastrare este îndeplinită sau se aplică o excepție lit. a)-d): fără recalculare ICAS",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.invalidInput": [
@@ -81870,8 +81870,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.b2cAnonymousNatureArt319_10_c": [
-    "B2C supply whose nature prevents buyer identification (vending, parking, prepaid cards — Art. 319(10)(c))",
-    "Operațiune B2C care prin natura ei nu permite identificarea beneficiarului (automate, parcări, cartele — art. 319 alin. (10) lit. c))",
+    "B2C supply whose nature prevents buyer identification (vending, parking, prepaid cards; Art. 319(10)(c))",
+    "Operațiune B2C care prin natura ei nu permite identificarea beneficiarului (automate, parcări, cartele; art. 319 alin. (10) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.b2cAnonymousNatureArt319_10_c.buyerIsNonTaxableIndividual": [
@@ -81880,8 +81880,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.b2cApprovedDocumentNoBuyerNameArt319_10_b": [
-    "B2C supply with legally approved anonymous document (tickets, passes — Art. 319(10)(b))",
-    "Operațiune B2C cu document legal aprobat fără nominalizarea cumpărătorului (bilete, abonamente — art. 319 alin. (10) lit. b))",
+    "B2C supply with legally approved anonymous document (tickets, passes; Art. 319(10)(b))",
+    "Operațiune B2C cu document legal aprobat fără nominalizarea cumpărătorului (bilete, abonamente; art. 319 alin. (10) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.b2cApprovedDocumentNoBuyerNameArt319_10_b.buyerIsNonTaxableIndividual": [
@@ -81895,8 +81895,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.prosumerElectricityIndividualArt319_10_d": [
-    "Individual prosumer electricity supply <= 27 kilowatts (non-OUG 44/2008 — Art. 319(10)(d))",
-    "Livrare energie electrică de prosumator persoana fizică <= 27 kilowati (neorganizat OUG 44/2008 — art. 319 alin. (10) lit. d))",
+    "Individual prosumer electricity supply <= 27 kilowatts (non-OUG 44/2008; Art. 319(10)(d))",
+    "Livrare energie electrică de prosumator persoana fizică <= 27 kilowati (neorganizat OUG 44/2008; art. 319 alin. (10) lit. d))",
     "plain"
   ],
   "RoFiscal.Articles.Art319.Art319_10ExemptionKind.prosumerElectricityIndividualArt319_10_d.installedPowerKw": [
@@ -83060,8 +83060,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art315s1.Art315s1CrossBorderStatus.disputedAsymmetricSingleYearThresholdArt315_1_9": [
-    "Open statutory dispute (Art. 315^1(9)): threshold exceeded in only one year — literal 'sau' wording exempts while Directive Art. 3(2) & HG pct. 87^1(7)-(8) tax",
-    "Disputa legislativa deschisă (art. 315^1 alin. (9)): plafon depășit într-un singur an — textul literal 'sau' scutește, iar Directiva art. 3 alin. (2) și HG pct. 87^1 alin. (7)-(8) taxeaza",
+    "Open statutory dispute (Art. 315^1(9)): threshold exceeded in only one year; literal 'sau' wording exempts while Directive Art. 3(2) & HG pct. 87^1(7)-(8) tax",
+    "Disputa legislativa deschisă (art. 315^1 alin. (9)): plafon depășit într-un singur an; textul literal 'sau' scutește, iar Directiva art. 3 alin. (2) și HG pct. 87^1 alin. (7)-(8) taxeaza",
     "plain"
   ],
   "RoFiscal.Articles.Art315s1.Art315s1EligibilityStatus.ineligibleFarmerCeilingAtExact395kArt315_1b": [
@@ -92190,18 +92190,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art11VatCancellationGround.art316_11_a_inactiveTaxpayer": [
-    "Art. 316(11)(a) — declared fiscally inactive under CPF (governed by Art. 11(6)-(7))",
-    "Art. 316 alin. (11) lit. a) — declarat inactiv fiscal conform CPF (reglementat de art. 11 alin. (6)-(7))",
+    "Art. 316(11)(a): declared fiscally inactive under CPF (governed by Art. 11(6)-(7))",
+    "Art. 316 alin. (11) lit. a): declarat inactiv fiscal conform CPF (reglementat de art. 11 alin. (6)-(7))",
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art11VatCancellationGround.art316_11_c_e_or_h_qualifyingGround": [
-    "Art. 316(11)(c), (d), (e), or (h) — fiscal record, missing/zero returns, or high fiscal risk (in scope of Art. 11(8)-(9))",
-    "Art. 316 alin. (11) lit. c), d), e) sau h) — cazier fiscal, lipsa deconturi/deconturi zero sau risc fiscal ridicat (în sfera art. 11 alin. (8)-(9))",
+    "Art. 316(11)(c), (d), (e), or (h): fiscal record, missing/zero returns, or high fiscal risk (in scope of Art. 11(8)-(9))",
+    "Art. 316 alin. (11) lit. c), d), e) sau h): cazier fiscal, lipsa deconturi/deconturi zero sau risc fiscal ridicat (în sfera art. 11 alin. (8)-(9))",
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art11VatCancellationGround.otherNonQualifyingArt316_11Ground": [
-    "Other Art. 316(11) ground outside (c)-(e) and (h) (e.g. (b), (f), or (g) — outside Art. 11(8)-(9))",
-    "Alt temei art. 316 alin. (11) în afara lit. c)-e) și h) (de ex. lit. b), f) sau g) — în afara art. 11 alin. (8)-(9))",
+    "Other Art. 316(11) ground outside (c)-(e) and (h) (e.g. (b), (f), or (g); outside Art. 11(8)-(9))",
+    "Alt temei art. 316 alin. (11) în afara lit. c)-e) și h) (de ex. lit. b), f) sau g); în afara art. 11 alin. (8)-(9))",
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art12MatchedBasis.invalidInput": [
@@ -92250,8 +92250,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art12SourceStatus.notCapturedBySelectedLetterReferResidualArt12": [
-    "Not captured by the selected Art. 12 letter; Art. 12 is illustrative (in special) — check other letters or residual nexus",
-    "Neincadrat pe literă art. 12 selectata; lista art. 12 este ilustrativa (în special) — verificati alte litere ori legătură reziduală",
+    "Not captured by the selected Art. 12 letter; Art. 12 is illustrative (in special); check other letters or residual nexus",
+    "Neincadrat pe literă art. 12 selectata; lista art. 12 este ilustrativa (în special); verificati alte litere ori legătură reziduală",
     "plain"
   ],
   "RoFiscal.Articles.Art9_12.Art12SourceStatus.pendingEvidence": [
@@ -98665,8 +98665,8 @@
     ""
   ],
   "RoFiscal.Articles.Art99_134.Art132ReportingRegime.d112NominalReturnExemptFromForm205": [
-    "Reported via nominal D112 — exempt from Form 205 (Art. 132(2))",
-    "Raportat prin declarația nominală D112 — scutit de D205 (art. 132 alin. (2))",
+    "Reported via nominal D112: exempt from Form 205 (Art. 132(2))",
+    "Raportat prin declarația nominală D112: scutit de D205 (art. 132 alin. (2))",
     ""
   ],
   "RoFiscal.Articles.Art99_134.Art132Result.annualForm205DueDay": [
@@ -98705,7 +98705,7 @@
     ""
   ],
   "RoFiscal.Articles.Art99_134.Art132WithholdingStream.agriculturalLease": [
-    "Agricultural land lease — arenda (D112)",
+    "Agricultural land lease - arenda (D112)",
     "Venituri din arenda (D112)",
     ""
   ],
@@ -100361,7 +100361,7 @@
   ],
   "RoFiscal.Articles.Art20_31.Art31CheckKind.liquidationCollapsedRecoveryYearArt31_6": [
     "Dissolution with liquidation single-year collapse (Art. 31(6))",
-    "Dizolvare cu lichidare — considerarea perioadei drept un singur an (art. 31 alin. (6))",
+    "Dizolvare cu lichidare: considerarea perioadei drept un singur an (art. 31 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.Art31CheckKind.reorganizationAndMicroHistoryTransferArt31_2_3": [
@@ -100540,8 +100540,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt20And20s1RdIncentivesAndTaxCredit.title": [
-    "Fiscal Code Arts. 20 & 20^1 — R&D 50% deduction, 10% tax credit, offset exclusions, 4-year prescription and fiscal group",
-    "Codul fiscal art. 20 și 20^1 — Deducere 50% C&D, credit fiscal 10%, excluderi compensare, prescripție 4 ani și grup fiscal",
+    "Fiscal Code Arts. 20 & 20^1: R&D 50% deduction, 10% tax credit, offset exclusions, 4-year prescription and fiscal group",
+    "Codul fiscal art. 20 și 20^1: Deducere 50% C&D, credit fiscal 10%, excluderi compensare, prescripție 4 ani și grup fiscal",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt21IfrsAndArt30Fiducie.answer": [
@@ -100555,8 +100555,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt21IfrsAndArt30Fiducie.title": [
-    "Fiscal Code Arts. 21 & 30 — IFRS retained-earnings & provision rules and fiducie contract tax treatment",
-    "Codul fiscal art. 21 și 30 — Reguli fiscale IFRS privind rezultatul reportat/provizioanele și contractele de fiducie",
+    "Fiscal Code Arts. 21 & 30: IFRS retained-earnings & provision rules and fiducie contract tax treatment",
+    "Codul fiscal art. 21 și 30: Reguli fiscale IFRS privind rezultatul reportat/provizioanele și contractele de fiducie",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt22ReinvestedProfitAndArt22s1Innovation.answer": [
@@ -100570,8 +100570,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt22ReinvestedProfitAndArt22s1Innovation.title": [
-    "Fiscal Code Arts. 22 & 22^1 — Reinvested profit exemption, 2026 accelerated depreciation exception, retention and 10-year innovation exemption",
-    "Codul fiscal art. 22 și 22^1 — Scutirea profitului reinvestit, excepția amortizării accelerate 2026, pastrare active și scutirea 10 ani inovare",
+    "Fiscal Code Arts. 22 & 22^1: Reinvested profit exemption, 2026 accelerated depreciation exception, retention and 10-year innovation exemption",
+    "Codul fiscal art. 22 și 22^1: Scutirea profitului reinvestit, excepția amortizării accelerate 2026, pastrare active și scutirea 10 ani inovare",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt23NonTaxableAndArt24EuDividends.answer": [
@@ -100585,8 +100585,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt23NonTaxableAndArt24EuDividends.title": [
-    "Fiscal Code Arts. 23 & 24 — Non-taxable corporate income and EU Parent-Subsidiary dividend exemption",
-    "Codul fiscal art. 23 și 24 — Venituri neimpozabile și regimul dividendelor primite din state membre UE",
+    "Fiscal Code Arts. 23 & 24: Non-taxable corporate income and EU Parent-Subsidiary dividend exemption",
+    "Codul fiscal art. 23 și 24: Venituri neimpozabile și regimul dividendelor primite din state membre UE",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt31FiscalLossRecoveryAndSpecialRegimes.answer": [
@@ -100600,8 +100600,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.evalArt31FiscalLossRecoveryAndSpecialRegimes.title": [
-    "Fiscal Code Art. 31 — Fiscal loss recovery (70% cap, 5/7-year horizon), reorganizations, micro history, foreign PE and liquidation",
-    "Codul fiscal art. 31 — Recuperarea pierderilor fiscale (plafon 70%, 5/7 ani), reorganizari, istoric micro, sedii permanente și lichidare",
+    "Fiscal Code Art. 31: Fiscal loss recovery (70% cap, 5/7-year horizon), reorganizations, micro history, foreign PE and liquidation",
+    "Codul fiscal art. 31: Recuperarea pierderilor fiscale (plafon 70%, 5/7 ani), reorganizari, istoric micro, sedii permanente și lichidare",
     "plain"
   ],
   "RoFiscal.Articles.Art20_31.Art22AssetCategory.cashControlAndInvoicingRegistersClass2_2_9": [
@@ -101780,8 +101780,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art58_72s1.Art69s1OptionStatus.noRealSystemOptionNormApplies": [
-    "No real-system option — income norms apply",
-    "Fără opțiune sistem real — se aplică norma de venit",
+    "No real-system option: income norms apply",
+    "Fără opțiune sistem real: se aplică norma de venit",
     "plain"
   ],
   "RoFiscal.Articles.Art58_72s1.Art69s1OptionStatus.initialTwoYearRealSystemCycle": [
@@ -102045,8 +102045,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art58_72s1.Art69s1OptionStatus.ineligibleForNormsMandatoryRealSystem": [
-    "Ineligible for income norms — mandatory Art. 68 real system applies",
-    "Neeligibil pentru norme de venit — se aplică obligatoriu sistemul real art. 68",
+    "Ineligible for income norms: mandatory Art. 68 real system applies",
+    "Neeligibil pentru norme de venit: se aplică obligatoriu sistemul real art. 68",
     "plain"
   ],
   "RoFiscal.Articles.Art58_72s1.Art69s1_69s2Result.midYearStarterUsesSameArt122_3DeadlineArt69s1_3": [
@@ -105670,8 +105670,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art220_5BenefitFundingSource.singleNationalHealthFundFnuassArt220_5": [
-    "Benefit funded from the Single National Health Insurance Fund — FNUASS (excluded under Art. 220^5)",
-    "Prestatie suportată din Fondul național unic de asigurări sociale de sănătate — FNUASS (exclusă conform art. 220^5)",
+    "Benefit funded from the Single National Health Insurance Fund - FNUASS (excluded under Art. 220^5)",
+    "Prestatie suportată din Fondul național unic de asigurări sociale de sănătate - FNUASS (exclusă conform art. 220^5)",
     "plain"
   ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art220_5BenefitFundingSource.stateSocialInsuranceBudgetArt220_5": [
@@ -106675,8 +106675,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s1_57_Micro.evalArt46s1BankTurnoverDeclarationAndH1Rectification.title": [
-    "Additional turnover tax for credit institutions — quarterly filing and H1 2025 rectification (Art. 46^1)",
-    "Impozit suplimentar pe cifra de afaceri pentru instituții de credit — declarare trimestrială și rectificare S1 2025 (Art. 46^1)",
+    "Additional turnover tax for credit institutions: quarterly filing and H1 2025 rectification (Art. 46^1)",
+    "Impozit suplimentar pe cifra de afaceri pentru instituții de credit: declarare trimestrială și rectificare S1 2025 (Art. 46^1)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s1_57_Micro.evalArt47And50MicroFiscalYearAndEligibilityRules.answer": [
@@ -110050,13 +110050,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art443_1SubsequentFlow.exportOutsideEuPct166": [
-    "Export outside the European Union (HG pct. 166 — 7 working days prior notice)",
-    "Export în afara Uniunii Europene (HG pct. 166 — notificare cu 7 zile lucrătoare înainte)",
+    "Export outside the European Union (HG pct. 166; 7 working days prior notice)",
+    "Export în afara Uniunii Europene (HG pct. 166; notificare cu 7 zile lucrătoare înainte)",
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art443_1SubsequentFlow.intraEuDispatchPct167": [
-    "Intra-EU dispatch to another Member State (HG pct. 167 — 2 working days prior notice)",
-    "Livrare intracomunitară în alt stat membru (HG pct. 167 — notificare cu 2 zile lucrătoare înainte)",
+    "Intra-EU dispatch to another Member State (HG pct. 167; 2 working days prior notice)",
+    "Livrare intracomunitară în alt stat membru (HG pct. 167; notificare cu 2 zile lucrătoare înainte)",
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art443_1SubsequentFlow.returnToSupplierArt443_1": [
@@ -110270,8 +110270,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art444_1ExemptionGround.noneTaxableForRoMarket": [
-    "None — taxable goods marketed in Romania (marking mandatory)",
-    "Niciuna — produse impozabile comercializate în România (marcare obligatorie)",
+    "None: taxable goods marketed in Romania (marking mandatory)",
+    "Niciuna: produse impozabile comercializate în România (marcare obligatorie)",
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art444_1ExemptionGround.unknown": [
@@ -110290,8 +110290,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art444_1MarkingProductKind.otherArt439ProductNotSubjectToArt444_1": [
-    "Other Art. 439 product (e-liquids, nicotine pouches, sugary drinks — not subject to Art. 444^1)",
-    "Alt produs art. 439 (lichide țigări electronice, pliculețe nicotină, băuturi cu zahăr — nesupus art. 444^1)",
+    "Other Art. 439 product (e-liquids, nicotine pouches, sugary drinks; not subject to Art. 444^1)",
+    "Alt produs art. 439 (lichide țigări electronice, pliculețe nicotină, băuturi cu zahăr; nesupus art. 444^1)",
     "plain"
   ],
   "RoFiscal.Articles.Art440_452.Art444_1MarkingProductKind.unknown": [
@@ -117375,18 +117375,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art420ComplianceStatus.compliantWithAlternativeNormDocumentPct142_143": [
-    "Compliant — accompanied by the required HG pct. 142/143 document with customs arrival notice and 24-hour retention",
-    "Conform — însoțit de documentul cerut de HG pct. 142/143 cu înștiințare vamală și reținere 24 ore",
+    "Compliant: accompanied by the required HG pct. 142/143 document with customs arrival notice and 24-hour retention",
+    "Conform: însoțit de documentul cerut de HG pct. 142/143 cu înștiințare vamală și reținere 24 ore",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art420ComplianceStatus.compliantWithProcessedArt402EadAndSection16Art420_1_3": [
-    "Compliant — covered by processed Art. 402 e-AD under Section 16 rules with customs arrival notice and 24-hour retention (Art. 420(1),(3))",
-    "Conform — acoperit de e-AD procesat art. 402 conform secțiunii a 16-a cu înștiințare vamală și reținere 24 ore (art. 420 alin. (1),(3))",
+    "Compliant: covered by processed Art. 402 e-AD under Section 16 rules with customs arrival notice and 24-hour retention (Art. 420(1),(3))",
+    "Conform: acoperit de e-AD procesat art. 402 conform secțiunii a 16-a cu înștiințare vamală și reținere 24 ore (art. 420 alin. (1),(3))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art420ComplianceStatus.exemptFromEadUsedInsideWarehouseArt420_2": [
-    "Exempt from Art. 420(1) e-AD coverage — products are used by end user inside the fiscal warehouse (Art. 420(2))",
-    "Exceptat de la e-AD art. 420 alin. (1) — produsele sunt utilizate de utilizatorul final în antrepozitul fiscal (art. 420 alin. (2))",
+    "Exempt from Art. 420(1) e-AD coverage: products are used by end user inside the fiscal warehouse (Art. 420(2))",
+    "Exceptat de la e-AD art. 420 alin. (1): produsele sunt utilizate de utilizatorul final în antrepozitul fiscal (art. 420 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art420ComplianceStatus.needsEvidence": [
@@ -117645,13 +117645,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.blockedBulkAlcoholOver3LitresProhibitedPct149_7": [
-    "Blocked — bulk release or holding outside duty suspension in containers exceeding 3 litres is prohibited (HG pct. 149(6)-(7))",
-    "Blocat — eliberarea în consum în vrac sau deținerea în recipiente peste 3 litri în afara regimului suspensiv sunt interzise (HG pct. 149 alin. (6)-(7))",
+    "Blocked: bulk release or holding outside duty suspension in containers exceeding 3 litres is prohibited (HG pct. 149(6)-(7))",
+    "Blocat: eliberarea în consum în vrac sau deținerea în recipiente peste 3 litri în afara regimului suspensiv sunt interzise (HG pct. 149 alin. (6)-(7))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.blockedOperatorLacksMarkingResponsibilityArt422Pct148_8": [
-    "Blocked — operator lacks Art. 422 marking right (or natural person excluded under HG pct. 148(8))",
-    "Blocat — operatorul nu are drept de marcare art. 422 (sau persoana fizică exclusă conform HG pct. 148 alin. (8))",
+    "Blocked: operator lacks Art. 422 marking right (or natural person excluded under HG pct. 148(8))",
+    "Blocat: operatorul nu are drept de marcare art. 422 (sau persoana fizică exclusă conform HG pct. 148 alin. (8))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.bulkHoldingUnderDutySuspensionPct149_7": [
@@ -117660,23 +117660,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.compliantBanderoleMarkingPermittedForReleaseOrImportArt421_3": [
-    "Compliant banderole marking — release for consumption or import into Romania permitted (Arts. 421-423)",
-    "Marcare conforma prin banderole — eliberarea pentru consum sau importul în România permise (art. 421-423)",
+    "Compliant banderole marking: release for consumption or import into Romania permitted (Arts. 421-423)",
+    "Marcare conforma prin banderole: eliberarea pentru consum sau importul în România permise (art. 421-423)",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.compliantTaxStampMarkingPermittedForReleaseOrImportArt421_3": [
-    "Compliant tax-stamp marking — release for consumption or import into Romania permitted (Arts. 421-423)",
-    "Marcare conforma prin timbre — eliberarea pentru consum sau importul în România permise (art. 421-423)",
+    "Compliant tax-stamp marking: release for consumption or import into Romania permitted (Arts. 421-423)",
+    "Marcare conforma prin timbre: eliberarea pentru consum sau importul în România permise (art. 421-423)",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.deemedUnmarkedDamagedOrNonCompliantArt423_4ReleaseBlockedArt421_3": [
-    "Deemed UNMARKED under Art. 423(4) (damaged or non-compliant placement/elements) — release for consumption or import blocked (Art. 421(3))",
-    "Considerat NEMARCAT conform art. 423 alin. (4) (marcaj deteriorat sau aplicat neconform) — eliberarea pentru consum sau importul interzise (art. 421 alin. (3))",
+    "Deemed UNMARKED under Art. 423(4) (damaged or non-compliant placement/elements): release for consumption or import blocked (Art. 421(3))",
+    "Considerat NEMARCAT conform art. 423 alin. (4) (marcaj deteriorat sau aplicat neconform): eliberarea pentru consum sau importul interzise (art. 421 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.exemptFromMarkingExciseExemptArt421_2": [
-    "Exempt from fiscal marking — product is exempt from excise duty payment (Art. 421(2))",
-    "Scutit de obligația marcării — produsul este scutit de la plată accizelor (art. 421 alin. (2))",
+    "Exempt from fiscal marking: product is exempt from excise duty payment (Art. 421(2))",
+    "Scutit de obligația marcării: produsul este scutit de la plată accizelor (art. 421 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art421To423MarkingStatus.exemptFromMarkingHgPct147OrOutsideArt421": [
@@ -117730,8 +117730,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424IssuanceStatus.blockedMissingOrderNoteOrExplanatoryMemoArt424_2Pct150_3": [
-    "Blocked — missing Annex 41 order note or mandatory explanatory memorandum for excess quantity (Art. 424(2) / HG pct. 150(3))",
-    "Blocat — lipsește nota de comanda Anexa 41 sau memoriul justificativ obligatoriu pentru cantitatea suplimentară (art. 424 alin. (2) / HG pct. 150 alin. (3))",
+    "Blocked: missing Annex 41 order note or mandatory explanatory memorandum for excess quantity (Art. 424(2) / HG pct. 150(3))",
+    "Blocat: lipsește nota de comanda Anexa 41 sau memoriul justificativ obligatoriu pentru cantitatea suplimentară (art. 424 alin. (2) / HG pct. 150 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424IssuanceStatus.eligibleForCustomsApprovalAndPrinterIssuanceArt424_1_3": [
@@ -117740,8 +117740,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424IssuanceStatus.ineligibleOperatorCannotReceiveMarkingsArt424_1": [
-    "Ineligible — only Art. 424(1)(a)-(d) operators may receive fiscal markings",
-    "Neeligibil — numai operatorii de la art. 424 alin. (1) lit. a)-d) pot primi marcaje fiscale",
+    "Ineligible: only Art. 424(1)(a)-(d) operators may receive fiscal markings",
+    "Neeligibil: numai operatorii de la art. 424 alin. (1) lit. a)-d) pot primi marcaje fiscale",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424IssuanceStatus.needsEvidence": [
@@ -117885,8 +117885,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424UnusedReturnStatus.mustReturnUnusedMarkingsForDestructionArt424_6": [
-    "Must return unused markings to Imprimeria Nationala for destruction — six-month use period expired (Art. 424(6) and HG point 152)",
-    "Marcajele neutilizate trebuie restituite Imprimeriei Naționale pentru distrugere — termenul de utilizare de sase luni a expirat (art. 424 alin. (6) și HG pct. 152)",
+    "Must return unused markings to Imprimeria Nationala for destruction: six-month use period expired (Art. 424(6) and HG point 152)",
+    "Marcajele neutilizate trebuie restituite Imprimeriei Naționale pentru distrugere: termenul de utilizare de sase luni a expirat (art. 424 alin. (6) și HG pct. 152)",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art424UnusedReturnStatus.noUnusedMarkingsRemaining": [
@@ -117975,8 +117975,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art425FuelMarkingRequirement.markingMandatorySupervisionNotMetArt425_2_a": [
-    "Exception lost — marking and coloring remain mandatory because Art. 425(2)(a) fiscal supervision procedures are not met",
-    "Excepție neaplicabila — marcarea și colorarea rămân obligatorii deoarece procedurile de supraveghere fiscală art. 425 alin. (2) lit. a) nu sunt respectate",
+    "Exception lost: marking and coloring remain mandatory because Art. 425(2)(a) fiscal supervision procedures are not met",
+    "Excepție neaplicabila: marcarea și colorarea rămân obligatorii deoarece procedurile de supraveghere fiscală art. 425 alin. (2) lit. a) nu sunt respectate",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art425FuelMarkingRequirement.needsEvidence": [
@@ -117985,8 +117985,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art425FuelMarkingRequirement.notCoveredOutsideArt355_3_gScope": [
-    "Not covered — outside Art. 355(3)(g) fuel oil and excise-assimilated products",
-    "Neacoperit — în afara produselor art. 355 alin. (3) lit. g) și produselor asimilate",
+    "Not covered: outside Art. 355(3)(g) fuel oil and excise-assimilated products",
+    "Neacoperit: în afara produselor art. 355 alin. (3) lit. g) și produselor asimilate",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art425FuelScopeFacts.exceptionGround": [
@@ -118020,13 +118020,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426DyeComplianceStatus.nonCompliantDyeOutOfTolerance10PctArt426_4": [
-    "Non-compliant — dye concentration outside 25 mg +/- 10% per litre (Art. 426(4))",
-    "Neconform — concentrația colorantului este în afara tolerantei de 25 mg +/- 10% pe litru (art. 426 alin. (4))",
+    "Non-compliant: dye concentration outside 25 mg +/- 10% per litre (Art. 426(4))",
+    "Neconform: concentrația colorantului este în afara tolerantei de 25 mg +/- 10% pe litru (art. 426 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426DyeComplianceStatus.prohibitedUnauthorizedDyeArt427_5": [
-    "Prohibited — unauthorized dye substance (Art. 427(5))",
-    "Interzis — colorant neautorizat (art. 427 alin. (5))",
+    "Prohibited: unauthorized dye substance (Art. 427(5))",
+    "Interzis: colorant neautorizat (art. 427 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426DyeMeasurement.solventBlue35OrEquivalentMgPerLitre": [
@@ -118070,18 +118070,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426MarkerComplianceStatus.nonCompliantMarkerOutOfTolerance10Pct": [
-    "Non-compliant — marker concentration outside +/- 10% statutory tolerance (Art. 426(2) / Art. 427(5^1))",
-    "Neconform — concentrația marcatorului este în afara tolerantei legale de +/- 10% (art. 426 alin. (2) / art. 427 alin. (5^1))",
+    "Non-compliant: marker concentration outside +/- 10% statutory tolerance (Art. 426(2) / Art. 427(5^1))",
+    "Neconform: concentrația marcatorului este în afara tolerantei legale de +/- 10% (art. 426 alin. (2) / art. 427 alin. (5^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426MarkerComplianceStatus.prohibitedSolventYellow124ExpiredFrom1June2024Art427_5_1": [
-    "Prohibited — transitional permission for Solvent Yellow 124 expired on 1 June 2024; ACCUTRACE PLUS is mandatory (Art. 427(5^1))",
-    "Interzis — excepția tranzitorie pentru Solvent Yellow 124 a expirat la 1 iunie 2024; ACCUTRACE PLUS este obligatoriu (art. 427 alin. (5^1))",
+    "Prohibited: transitional permission for Solvent Yellow 124 expired on 1 June 2024; ACCUTRACE PLUS is mandatory (Art. 427(5^1))",
+    "Interzis: excepția tranzitorie pentru Solvent Yellow 124 a expirat la 1 iunie 2024; ACCUTRACE PLUS este obligatoriu (art. 427 alin. (5^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426MarkerComplianceStatus.prohibitedUnauthorizedMarkerArt427_5": [
-    "Prohibited — unauthorized marker substance (Art. 427(5))",
-    "Interzis — substanță de marcare neautorizata (art. 427 alin. (5))",
+    "Prohibited: unauthorized marker substance (Art. 427(5))",
+    "Interzis: substanță de marcare neautorizata (art. 427 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426MarkerComplianceStatus.prohibitedUnregisteredSolventYellowSupplierArt427_5_1": [
@@ -118185,18 +118185,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426TraderRegStatus.blockedMissingRegistrationOrCoaArt426_5Pct154": [
-    "Blocked — trader cannot deliver markers/dyes without customs registration and manufacturer or accredited-lab certificate of analysis (Art. 426(5) / HG pct. 154(4))",
-    "Blocat — comerciantul nu poate livra marcatori/coloranți fără înregistrare vamală și certificat de analiza de la producător sau laborator acreditat (art. 426 alin. (5) / HG pct. 154 alin. (4))",
+    "Blocked: trader cannot deliver markers/dyes without customs registration and manufacturer or accredited-lab certificate of analysis (Art. 426(5) / HG pct. 154(4))",
+    "Blocat: comerciantul nu poate livra marcatori/coloranți fără înregistrare vamală și certificat de analiza de la producător sau laborator acreditat (art. 426 alin. (5) / HG pct. 154 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426TraderRegStatus.compliantRegisteredWithCoaArt426_5Pct154": [
-    "Compliant — trader registered at territorial customs with valid certificate of analysis (Art. 426(5) / HG pct. 154)",
-    "Conform — comerciant înregistrat la autoritatea vamală teritorială cu certificat de analiza valabil (art. 426 alin. (5) / HG pct. 154)",
+    "Compliant: trader registered at territorial customs with valid certificate of analysis (Art. 426(5) / HG pct. 154)",
+    "Conform: comerciant înregistrat la autoritatea vamală teritorială cu certificat de analiza valabil (art. 426 alin. (5) / HG pct. 154)",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art426TraderRegStatus.undeterminedNeedsEvidence": [
-    "Undetermined — confirm trader registration and certificate of analysis",
-    "Nedeterminat — confirmati înregistrarea comerciantului și certificatul de analiza",
+    "Undetermined: confirm trader registration and certificate of analysis",
+    "Nedeterminat: confirmati înregistrarea comerciantului și certificatul de analiza",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceFacts.exceptionGround": [
@@ -118260,8 +118260,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceStatus.breachMissingStrictUsageRecordsArt427_3": [
-    "Breach — missing strict records of marker and dye quantities used (Art. 427(3))",
-    "Încălcare — lipsesc evidențele stricte ale cantităților de marcatori și coloranți utilizate (art. 427 alin. (3))",
+    "Breach: missing strict records of marker and dye quantities used (Art. 427(3))",
+    "Încălcare: lipsesc evidențele stricte ale cantităților de marcatori și coloranți utilizate (art. 427 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceStatus.compliantArt427": [
@@ -118280,18 +118280,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceStatus.prohibitedNeutralizationUsedArt427_6": [
-    "Prohibited — use of substances or processes neutralizing marker/dye is strictly banned (Art. 427(6))",
-    "Interzis — utilizarea substanțelor sau procedeelor de neutralizare a marcatorului/colorantului este strict interzisă (art. 427 alin. (6))",
+    "Prohibited: use of substances or processes neutralizing marker/dye is strictly banned (Art. 427(6))",
+    "Interzis: utilizarea substanțelor sau procedeelor de neutralizare a marcatorului/colorantului este strict interzisă (art. 427 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceStatus.prohibitedUnauthorizedSubstanceOrSupplierArt427_5": [
-    "Prohibited — unauthorized marking/coloring substance or non-registered supplier (Art. 427(5))",
-    "Interzis — substanță neautorizata sau furnizor neinregistrat conform art. 426 alin. (5) (art. 427 alin. (5))",
+    "Prohibited: unauthorized marking/coloring substance or non-registered supplier (Art. 427(5))",
+    "Interzis: substanță neautorizata sau furnizor neinregistrat conform art. 426 alin. (5) (art. 427 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ComplianceStatus.prohibitedUnmarkedOrImproperlyMarkedArt427_4": [
-    "Prohibited — unmarked/uncolored or improperly marked/colored covered energy product (Art. 427(4))",
-    "Interzis — produs energetic nemarcat/necolorat sau marcat/colorat necorespunzător (art. 427 alin. (4))",
+    "Prohibited: unmarked/uncolored or improperly marked/colored covered energy product (Art. 427(4))",
+    "Interzis: produs energetic nemarcat/necolorat sau marcat/colorat necorespunzător (art. 427 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ExciseRateConsequence.dieselRateAlreadyPaidArt425_2_d": [
@@ -118310,8 +118310,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427ExciseRateConsequence.undeterminedNeedsEvidence": [
-    "Undetermined — establish Art. 427 compliance facts first",
-    "Nedeterminat — stabiliți mai intai datele de conformare art. 427",
+    "Undetermined: establish Art. 427 compliance facts first",
+    "Nedeterminat: stabiliți mai intai datele de conformare art. 427",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427OperationKind.circulationOrHoldingOutsideWarehouseArt427_4": [
@@ -118325,8 +118325,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427OperationKind.icaOrImportArt427_1": [
-    "Intra-EU acquisition or import — legal person responsible for concentration and homogenization (Art. 427(1))",
-    "Achiziție intracomunitară sau import — persoana juridică responsabilă de concentratii și omogenizare (art. 427 alin. (1))",
+    "Intra-EU acquisition or import: legal person responsible for concentration and homogenization (Art. 427(1))",
+    "Achiziție intracomunitară sau import: persoana juridică responsabilă de concentratii și omogenizare (art. 427 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.Art427OperationKind.unknown": [
@@ -118361,7 +118361,7 @@
   ],
   "RoFiscal.Articles.Art420_427.evalArt421To423MarkingScopeAndValidity.title": [
     "Alcohol and tobacco fiscal marking scope, responsibility and validity (Arts. 421-423)",
-    "Marcarea fiscală a alcoolului și tutunului — sfera, responsabilitate și valabilitate (art. 421-423)",
+    "Marcarea fiscală a alcoolului și tutunului: sfera, responsabilitate și valabilitate (art. 421-423)",
     "plain"
   ],
   "RoFiscal.Articles.Art420_427.evalArt424MarkingIssuanceAndReturn.answer": [
@@ -118425,23 +118425,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.blockedDeliveryBeforeMarkingAndColoringArt428_2": [
-    "Blocked — exempt motor diesel may be delivered only after marking and coloring (Art. 428(2))",
-    "Blocat — motorina scutită poate fi livrată beneficiarilor numai după marcare și colorare (art. 428 alin. (2))",
+    "Blocked: exempt motor diesel may be delivered only after marking and coloring (Art. 428(2))",
+    "Blocat: motorina scutită poate fi livrată beneficiarilor numai după marcare și colorare (art. 428 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.breachMissingStrictUsageRecordsArt430_3": [
-    "Breach — missing strict records of marker and dye quantities used (Art. 430(3))",
-    "Încălcare — lipsesc evidențele stricte privind cantitățile de marcatori și coloranți utilizate (art. 430 alin. (3))",
+    "Breach: missing strict records of marker and dye quantities used (Art. 430(3))",
+    "Încălcare: lipsesc evidențele stricte privind cantitățile de marcatori și coloranți utilizate (art. 430 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.breachWarehouseSupervisionOrHomogenizationArt430_1_2": [
-    "Breach — diesel marking/coloring must occur in a Romanian fiscal warehouse under fiscal supervision with full homogenization, prior customs notice, and marking minutes (Art. 430(1)-(2), HG pct. 157(3)-(4))",
-    "Încălcare — marcarea/colorarea motorinei trebuie realizată în antrepozit fiscal din România sub supraveghere fiscală, omogenizare, notificare prealabilă la vamă și proces-verbal (art. 430 alin. (1)-(2), HG pct. 157 alin. (3)-(4))",
+    "Breach: diesel marking/coloring must occur in a Romanian fiscal warehouse under fiscal supervision with full homogenization, prior customs notice, and marking minutes (Art. 430(1)-(2), HG pct. 157(3)-(4))",
+    "Încălcare: marcarea/colorarea motorinei trebuie realizată în antrepozit fiscal din România sub supraveghere fiscală, omogenizare, notificare prealabilă la vamă și proces-verbal (art. 430 alin. (1)-(2), HG pct. 157 alin. (3)-(4))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.compliantDirectExemptMarkedDieselArt428_430": [
-    "Compliant — diesel properly marked and colored (5 mg +/- 10% dye) under warehouse fiscal supervision for Art. 399(1)(b) direct exemption (Arts. 428-430)",
-    "Conform — motorina marcata și colorata corespunzător (colorant 5 mg +/- 10%) sub supraveghere fiscală pentru scutirea directă art. 399 alin. (1) lit. b) (art. 428-430)",
+    "Compliant: diesel properly marked and colored (5 mg +/- 10% dye) under warehouse fiscal supervision for Art. 399(1)(b) direct exemption (Arts. 428-430)",
+    "Conform: motorina marcata și colorata corespunzător (colorant 5 mg +/- 10%) sub supraveghere fiscală pentru scutirea directă art. 399 alin. (1) lit. b) (art. 428-430)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.needsEvidence": [
@@ -118450,18 +118450,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.nonCompliantMarkerOrDyeConcentrationArt429_2_4": [
-    "Non-compliant — marker or diesel dye concentration outside +/- 10% tolerance (14/10.64 mg/L marker; 5 mg/L dye) (Art. 429(2),(4))",
-    "Neconform — concentrația marcatorului sau colorantului în afara tolerantei +/- 10% (14/10,64 mg/L marcator; 5 mg/L colorant) (art. 429 alin. (2),(4))",
+    "Non-compliant: marker or diesel dye concentration outside +/- 10% tolerance (14/10.64 mg/L marker; 5 mg/L dye) (Art. 429(2),(4))",
+    "Neconform: concentrația marcatorului sau colorantului în afara tolerantei +/- 10% (14/10,64 mg/L marcator; 5 mg/L colorant) (art. 429 alin. (2),(4))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.prohibitedNeutralizationUsedArt430_5": [
-    "Prohibited — use of any substance or process neutralizing diesel marker and/or dye is strictly banned (Art. 430(5))",
-    "Interzis — utilizarea oricărei substanțe sau procedeu care neutralizeaza marcatorul și/sau colorantul motorinei este interzisă (art. 430 alin. (5))",
+    "Prohibited: use of any substance or process neutralizing diesel marker and/or dye is strictly banned (Art. 430(5))",
+    "Interzis: utilizarea oricărei substanțe sau procedeu care neutralizeaza marcatorul și/sau colorantul motorinei este interzisă (art. 430 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.prohibitedSolventYellow124ExpiredFrom1June2024Art430_4_1": [
-    "Prohibited — transitional Solvent Yellow 124 permission expired on 1 June 2024; ACCUTRACE PLUS is mandatory (Art. 430(4^1))",
-    "Interzis — permisiunea tranzitorie pentru Solvent Yellow 124 a expirat la 1 iunie 2024; ACCUTRACE PLUS este obligatoriu (art. 430 alin. (4^1))",
+    "Prohibited: transitional Solvent Yellow 124 permission expired on 1 June 2024; ACCUTRACE PLUS is mandatory (Art. 430(4^1))",
+    "Interzis: permisiunea tranzitorie pentru Solvent Yellow 124 a expirat la 1 iunie 2024; ACCUTRACE PLUS este obligatoriu (art. 430 alin. (4^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.prohibitedUnauthorizedSubstanceOrSupplierArt430_4": [
@@ -118470,13 +118470,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.prohibitedUseOutsideArt399_1_bExemptionArt428_3": [
-    "Prohibited — possessing, selling or using marked and colored diesel outside the Art. 399(1)(b) direct exemption is banned (Art. 428(3))",
-    "Interzis — deținerea, comercializarea sau utilizarea motorinei marcate și colorate în afara scutirii directe art. 399 alin. (1) lit. b) sunt interzise (art. 428 alin. (3))",
+    "Prohibited: possessing, selling or using marked and colored diesel outside the Art. 399(1)(b) direct exemption is banned (Art. 428(3))",
+    "Interzis: deținerea, comercializarea sau utilizarea motorinei marcate și colorate în afara scutirii directe art. 399 alin. (1) lit. b) sunt interzise (art. 428 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselMarkingFacts.dieselDye": [
-    "Diesel dye substance and measured concentration — 5 mg +/- 10% per litre (Art. 429(3)-(4))",
-    "Colorantul motorinei și concentrația măsurată — 5 mg +/- 10% pe litru (art. 429 alin. (3)-(4))",
+    "Diesel dye substance and measured concentration: 5 mg +/- 10% per litre (Art. 429(3)-(4))",
+    "Colorantul motorinei și concentrația măsurată: 5 mg +/- 10% pe litru (art. 429 alin. (3)-(4))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselMarkingFacts.markedAndColoredBeforeDeliveryArt428_2": [
@@ -118555,8 +118555,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431AllocationRule.undeterminedNeedsCatalogStatus": [
-    "Undetermined — confirm whether variety appears in an operator product catalog",
-    "Nedeterminat — confirmati dacă sortimentul apare în nomenclatorul unui operator",
+    "Undetermined: confirm whether variety appears in an operator product catalog",
+    "Nedeterminat: confirmati dacă sortimentul apare în nomenclatorul unui operator",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ConfiscatedTobaccoFacts.actualDestructionDate": [
@@ -118615,18 +118615,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.breachLateOrNonCompliantDestructionPct158_6_8": [
-    "Breach — destruction performed past 30-working-day limit or without police/customs commission and irreversible denaturation (HG pct. 158(6),(8))",
-    "Încălcare — distrugere după termenul de 30 zile lucrătoare sau fără comisia poliție/vamă și denaturare ireversibila (HG pct. 158 alin. (6),(8))",
+    "Breach: destruction performed past 30-working-day limit or without police/customs commission and irreversible denaturation (HG pct. 158(6),(8))",
+    "Încălcare: distrugere după termenul de 30 zile lucrătoare sau fără comisia poliție/vamă și denaturare ireversibila (HG pct. 158 alin. (6),(8))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.breachOperatorMustBearCustodyTransportStorageCostArt431_3": [
-    "Breach — operator must bear custody, transport and storage expenses for the allocated lot (Art. 431(3))",
-    "Încălcare — operatorul trebuie sa asigure pe cheltuiala proprie custodia, transportul și depozitarea lotului repartizat (art. 431 alin. (3))",
+    "Breach: operator must bear custody, transport and storage expenses for the allocated lot (Art. 431(3))",
+    "Încălcare: operatorul trebuie sa asigure pe cheltuiala proprie custodia, transportul și depozitarea lotului repartizat (art. 431 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.compliantPickupAndDestructionArt431Pct158": [
-    "Compliant — timely pickup at operator expense and compliant destruction within 30 working days (Art. 431 / HG pct. 158)",
-    "Conform — preluare în termen pe cheltuiala operatorului și distrugere conforma în 30 zile lucrătoare (art. 431 / HG pct. 158)",
+    "Compliant: timely pickup at operator expense and compliant destruction within 30 working days (Art. 431 / HG pct. 158)",
+    "Conform: preluare în termen pe cheltuiala operatorului și distrugere conforma în 30 zile lucrătoare (art. 431 / HG pct. 158)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.needsEvidence": [
@@ -118665,23 +118665,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.blockedMustImportPetrolDieselViaAvrBorderOfficeArt434": [
-    "Blocked — petrol and diesel import customs formalities must be carried out exclusively at border customs offices designated by AVR president order (Art. 434)",
-    "Blocat — formalitățile vamale de import pentru benzine și motorine trebuie efectuate exclusiv prin birourile vamale la frontiera desemnate prin ordin AVR (art. 434)",
+    "Blocked: petrol and diesel import customs formalities must be carried out exclusively at border customs offices designated by AVR president order (Art. 434)",
+    "Blocat: formalitățile vamale de import pentru benzine și motorine trebuie efectuate exclusiv prin birourile vamale la frontiera desemnate prin ordin AVR (art. 434)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.breachRefusedControlsOrSupervisionArt432": [
-    "Breach — refusal of designated authority controls or non-compliance with fiscal supervision (Art. 432)",
-    "Încălcare — refuzul controlului autorității competente sau nerespectarea supravegherii fiscale (art. 432)",
+    "Breach: refusal of designated authority controls or non-compliance with fiscal supervision (Art. 432)",
+    "Încălcare: refuzul controlului autorității competente sau nerespectarea supravegherii fiscale (art. 432)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.compliantBorderCustomsImportArt434": [
-    "Compliant — petrol/diesel import formalities carried out at an AVR-designated border customs office (Art. 434)",
-    "Conform — formalitățile de import benzine/motorine sunt efectuate la un birou vamal de frontiera stabilit prin ordin AVR (art. 434)",
+    "Compliant: petrol/diesel import formalities carried out at an AVR-designated border customs office (Art. 434)",
+    "Conform: formalitățile de import benzine/motorine sunt efectuate la un birou vamal de frontiera stabilit prin ordin AVR (art. 434)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.compliantControlsAndSupervisionArt432": [
-    "Compliant — controls accepted and HG fiscal supervision measures observed (Art. 432(1)-(2))",
-    "Conform — controale acceptate și măsuri de supraveghere fiscală respectate (art. 432 alin. (1)-(2))",
+    "Compliant: controls accepted and HG fiscal supervision measures observed (Art. 432(1)-(2))",
+    "Conform: controale acceptate și măsuri de supraveghere fiscală respectate (art. 432 alin. (1)-(2))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.needsEvidence": [
@@ -118690,8 +118690,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.noSuspensionArrearsNotOver15DaysArt433": [
-    "No Art. 433 authorization suspension triggered — payment delay does not exceed 15 days",
-    "Nu se dispune suspendarea autorizației art. 433 — intarzierea la plată nu depășește 15 zile",
+    "No Art. 433 authorization suspension triggered: payment delay does not exceed 15 days",
+    "Nu se dispune suspendarea autorizației art. 433: intarzierea la plată nu depășește 15 zile",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art432To434OutcomeStatus.suspensionLiftedCertificateOrGuaranteeReplenishedPct159_3": [
@@ -118760,13 +118760,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art436SettlementStatus.breachMustSettleEntirelyThroughBanksArt436_1": [
-    "Breach — settlements between excise-paying operators and business buyers must occur entirely via banking institutions (Art. 436(1))",
-    "Încălcare — decontările între operatorii plătitori de accize și cumpărători trebuie făcute integral prin unități bancare (art. 436 alin. (1))",
+    "Breach: settlements between excise-paying operators and business buyers must occur entirely via banking institutions (Art. 436(1))",
+    "Încălcare: decontările între operatorii plătitori de accize și cumpărători trebuie făcute integral prin unități bancare (art. 436 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art436SettlementStatus.compliantBankSettlementArt436_1": [
-    "Compliant — settlement completed entirely through banking institutions (Art. 436(1))",
-    "Conform — decontare efectuată integral prin unități bancare (art. 436 alin. (1))",
+    "Compliant: settlement completed entirely through banking institutions (Art. 436(1))",
+    "Conform: decontare efectuată integral prin unități bancare (art. 436 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art436SettlementStatus.compliantCompensationExceptionArt436_2_c_d": [
@@ -118775,8 +118775,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art436SettlementStatus.exemptFromBankRuleRetailArt436_2_a_b": [
-    "Exempt from mandatory bank-only settlement — retail sale or delivery to retail operator (Art. 436(2)(a)-(b))",
-    "Exceptat de la decontarea exclusiv bancară — vânzare en detail sau livrare către comerciant en detail (art. 436 alin. (2) lit. a)-b))",
+    "Exempt from mandatory bank-only settlement: retail sale or delivery to retail operator (Art. 436(2)(a)-(b))",
+    "Exceptat de la decontarea exclusiv bancară: vânzare en detail sau livrare către comerciant en detail (art. 436 alin. (2) lit. a)-b))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art436SettlementStatus.needsEvidence": [
@@ -118900,23 +118900,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.blockedBuyerFailsStatutoryConditionsArt437_5": [
-    "Blocked — acquirer does not satisfy Fiscal Code and implementing-norm conditions (Art. 437(5))",
-    "Blocat — dobanditorul nu îndeplinește condițiile Codului fiscal și ale normelor de aplicare (art. 437 alin. (5))",
+    "Blocked: acquirer does not satisfy Fiscal Code and implementing-norm conditions (Art. 437(5))",
+    "Blocat: dobanditorul nu îndeplinește condițiile Codului fiscal și ale normelor de aplicare (art. 437 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.blockedWrongBuyerOrWrongInvoicePricingArt437_1_2": [
-    "Blocked — buyer category or invoice excise pricing violates Art. 437(1)-(2)",
-    "Blocat — categoria cumpărătorului sau modul de facturare a accizei contravine art. 437 alin. (1)-(2)",
+    "Blocked: buyer category or invoice excise pricing violates Art. 437(1)-(2)",
+    "Blocat: categoria cumpărătorului sau modul de facturare a accizei contravine art. 437 alin. (1)-(2)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.compliantCommercialDisposalToTraderInclExciseArt437_2": [
-    "Compliant — marketable alcohol/beverages/energy products disposed of to commercial trader, invoiced including excise (Art. 437(2),(5))",
-    "Conform — alcool/băuturi/produse energetice comercializabile valorificate către operatori comerciali, facturate cu accize incluse (art. 437 alin. (2),(5))",
+    "Compliant: marketable alcohol/beverages/energy products disposed of to commercial trader, invoiced including excise (Art. 437(2),(5))",
+    "Conform: alcool/băuturi/produse energetice comercializabile valorificate către operatori comerciali, facturate cu accize incluse (art. 437 alin. (2),(5))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.compliantProcessingDisposalToProdWarehouseExclExciseArt437_1": [
-    "Compliant — non-marketable alcohol/beverages/energy products disposed of to production fiscal warehouse solely for processing, invoiced excluding excise (Art. 437(1),(5))",
-    "Conform — alcool/băuturi/produse energetice necomercializabile valorificate către antrepozit fiscal de producție numai pentru procesare, facturate fără accize (art. 437 alin. (1),(5))",
+    "Compliant: non-marketable alcohol/beverages/energy products disposed of to production fiscal warehouse solely for processing, invoiced excluding excise (Art. 437(1),(5))",
+    "Conform: alcool/băuturi/produse energetice necomercializabile valorificate către antrepozit fiscal de producție numai pentru procesare, facturate fără accize (art. 437 alin. (1),(5))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.mustDestroyUnderStatePropertyRegulationsArt437_4": [
@@ -118975,8 +118975,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437Section16Scope.notApplicableDestructionOnly": [
-    "Not applicable — mandatory destruction only under Art. 437(4)",
-    "Nu se aplică — distrugere obligatorie conform art. 437 alin. (4)",
+    "Not applicable: mandatory destruction only under Art. 437(4)",
+    "Nu se aplică: distrugere obligatorie conform art. 437 alin. (4)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437Section16Scope.undeterminedNeedsEvidence": [
@@ -119015,23 +119015,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.blockedNonMarketableMustGoToAuthorizedWarehouseForProcessingArt438_2": [
-    "Blocked — non-marketable bankruptcy goods may be disposed of only to authorized warehousekeepers exclusively for processing (Art. 438(2))",
-    "Blocat — produsele necomercializabile din faliment pot fi valorificate numai către antrepozitari autorizați exclusiv pentru procesare (art. 438 alin. (2))",
+    "Blocked: non-marketable bankruptcy goods may be disposed of only to authorized warehousekeepers exclusively for processing (Art. 438(2))",
+    "Blocat: produsele necomercializabile din faliment pot fi valorificate numai către antrepozitari autorizați exclusiv pentru procesare (art. 438 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.breachMissingFiscalSupervisionOrArt319InvoiceArt438_3": [
-    "Breach — Art. 438(2) delivery requires fiscal supervision and an invoice complying with Art. 319 (Art. 438(3))",
-    "Încălcare — livrarea art. 438 alin. (2) impune supraveghere fiscală și factura conforma art. 319 (art. 438 alin. (3))",
+    "Breach: Art. 438(2) delivery requires fiscal supervision and an invoice complying with Art. 319 (Art. 438(3))",
+    "Încălcare: livrarea art. 438 alin. (2) impune supraveghere fiscală și factura conforma art. 319 (art. 438 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.compliantNonMarketableProcessingToWarehouseArt438_2_3": [
-    "Compliant — non-marketable bankruptcy goods disposed of to authorized warehousekeeper for processing under fiscal supervision with Art. 319 invoice (Art. 438(2)-(3))",
-    "Conform — bunuri necomercializabile din faliment valorificate către antrepozitar autorizat pentru procesare sub supraveghere fiscală și factura art. 319 (art. 438 alin. (2)-(3))",
+    "Compliant: non-marketable bankruptcy goods disposed of to authorized warehousekeeper for processing under fiscal supervision with Art. 319 invoice (Art. 438(2)-(3))",
+    "Conform: bunuri necomercializabile din faliment valorificate către antrepozitar autorizat pentru procesare sub supraveghere fiscală și factura art. 319 (art. 438 alin. (2)-(3))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.marketableBankruptcyGoodsOutsideArt438_2Restriction": [
-    "Marketable bankruptcy goods — excluded from Section 16 (Art. 438(1)) and not restricted to Art. 438(2) processing-only disposal",
-    "Produse comercializabile din faliment — excluse din secțiunea a 16-a (art. 438 alin. (1)) și nesupuse restrictiei de procesare de la alin. (2)",
+    "Marketable bankruptcy goods: excluded from Section 16 (Art. 438(1)) and not restricted to Art. 438(2) processing-only disposal",
+    "Produse comercializabile din faliment: excluse din secțiunea a 16-a (art. 438 alin. (1)) și nesupuse restrictiei de procesare de la alin. (2)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.needsEvidence": [
@@ -119040,8 +119040,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438DisposalStatus.notApplicableOutsideLaw85_2014Bankruptcy": [
-    "Not applicable — owner is not in bankruptcy proceedings under Law 85/2014",
-    "Nu se aplică — proprietarul nu se află în procedura falimentului conform Legii nr. 85/2014",
+    "Not applicable: owner is not in bankruptcy proceedings under Law 85/2014",
+    "Nu se aplică: proprietarul nu se află în procedura falimentului conform Legii nr. 85/2014",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438Section16Scope.excludedFromSection16Art438_1": [
@@ -119055,8 +119055,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art438Section16Scope.undeterminedNeedsEvidence": [
-    "Undetermined — confirm whether owner is in Law 85/2014 bankruptcy",
-    "Nedeterminat — confirmati dacă proprietarul se află în faliment conform Legii nr. 85/2014",
+    "Undetermined: confirm whether owner is in Law 85/2014 bankruptcy",
+    "Nedeterminat: confirmati dacă proprietarul se află în faliment conform Legii nr. 85/2014",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.evalArt428To430MarineDieselMarking.answer": [
@@ -119150,8 +119150,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselComplianceStatus.notSubjectUnmarkedNonExemptDiesel": [
-    "Outside Art. 428(3) ban — ordinary unmarked and uncolored diesel used for non-exempt purposes is not prohibited by Art. 428(3)",
-    "În afara interdictiei art. 428 alin. (3) — motorina obișnuită nemarcata și necolorata utilizată în scopuri neexemptate nu este interzisă de art. 428 alin. (3)",
+    "Outside Art. 428(3) ban: ordinary unmarked and uncolored diesel used for non-exempt purposes is not prohibited by Art. 428(3)",
+    "În afara interdictiei art. 428 alin. (3): motorina obișnuită nemarcata și necolorata utilizată în scopuri neexemptate nu este interzisă de art. 428 alin. (3)",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art428To430DieselMarkingFacts.hasIso17025OrProducerCoaPct154_4": [
@@ -119165,13 +119165,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.breachPrematureDestructionBeforeCustomsApprovalPct158_8": [
-    "Breach — confiscated tobacco destroyed before central customs destruction approval was granted (HG pct. 158(8))",
-    "Încălcare — tutunul confiscat a fost distrus înainte de obținerea aprobării autorității vamale centrale (HG pct. 158 alin. (8))",
+    "Breach: confiscated tobacco destroyed before central customs destruction approval was granted (HG pct. 158(8))",
+    "Încălcare: tutunul confiscat a fost distrus înainte de obținerea aprobării autorității vamale centrale (HG pct. 158 alin. (8))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art431ProcedureComplianceStatus.compliantPickupAwaitingDestructionApprovalPct158": [
-    "Pickup stage compliant — timely custody at operator expense; destruction awaits central customs approval (Art. 431 / HG pct. 158(8))",
-    "Etapa de preluare conforma — preluare în termen pe cheltuiala operatorului; distrugerea asteapta aprobarea autorității vamale centrale (art. 431 / HG pct. 158 alin. (8))",
+    "Pickup stage compliant: timely custody at operator expense; destruction awaits central customs approval (Art. 431 / HG pct. 158(8))",
+    "Etapa de preluare conforma: preluare în termen pe cheltuiala operatorului; distrugerea asteapta aprobarea autorității vamale centrale (art. 431 / HG pct. 158 alin. (8))",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalFacts.ownershipRegime": [
@@ -119185,13 +119185,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.excludedManufacturedTobaccoGovernedByArt431": [
-    "Excluded from Art. 437 — confiscated or state-owned manufactured tobacco cannot be sold and is governed exclusively by Art. 431 destruction",
-    "Exclus din art. 437 — tutunul prelucrat confiscat sau proprietatea statului nu poate fi valorificat comercial și este supus exclusiv distrugerii conform art. 431",
+    "Excluded from Art. 437: confiscated or state-owned manufactured tobacco cannot be sold and is governed exclusively by Art. 431 destruction",
+    "Exclus din art. 437: tutunul prelucrat confiscat sau proprietatea statului nu poate fi valorificat comercial și este supus exclusiv distrugerii conform art. 431",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437DisposalStatus.outsideArt437_4MandatoryDestructionDebtorOwnedGoods": [
-    "Outside Art. 437(4) mandatory state-property destruction — goods remain debtor-owned under forced execution rather than state private property",
-    "În afara distrugerii obligatorii art. 437 alin. (4) — bunurile rămân în proprietatea debitorului în executare silită, nu în proprietatea privată a statului",
+    "Outside Art. 437(4) mandatory state-property destruction: goods remain debtor-owned under forced execution rather than state private property",
+    "În afara distrugerii obligatorii art. 437 alin. (4): bunurile rămân în proprietatea debitorului în executare silită, nu în proprietatea privată a statului",
     "plain"
   ],
   "RoFiscal.Articles.Art428_438.Art437OwnershipRegime.forcedExecutionDebtorPropertyArt437": [
@@ -122025,8 +122025,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art1_4StateAidStatus.standardMeasureNoSpecialStateAidRegime": [
-    "General fiscal measure — no special Art. 1(4) state-aid regime triggered",
-    "Masura fiscală generală — nu intră sub regimul special de ajutor de stat art. 1 alin. (4)",
+    "General fiscal measure: no special Art. 1(4) state-aid regime triggered",
+    "Masura fiscală generală: nu intră sub regimul special de ajutor de stat art. 1 alin. (4)",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art1_4StateAidStatus.undeterminedNeedsEvidence": [
@@ -122155,8 +122155,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art2TaxOrContributionKind.healthInsuranceContributionCassArt2_2_b": [
-    "Health insurance contribution — CASS (Art. 2(2)(b))",
-    "Contribuția de asigurări sociale de sănătate — CASS (art. 2 alin. (2) lit. b))",
+    "Health insurance contribution - CASS (Art. 2(2)(b))",
+    "Contribuția de asigurări sociale de sănătate - CASS (art. 2 alin. (2) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art2TaxOrContributionKind.localTaxesAndFeesArt2_1_h": [
@@ -122190,8 +122190,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art2TaxOrContributionKind.socialInsuranceContributionCasArt2_2_a": [
-    "Social insurance contributions — CAS (Art. 2(2)(a))",
-    "Contribuțiile de asigurări sociale — CAS (art. 2 alin. (2) lit. a))",
+    "Social insurance contributions - CAS (Art. 2(2)(a))",
+    "Contribuțiile de asigurări sociale - CAS (art. 2 alin. (2) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art2TaxOrContributionKind.specialHighValuePropertyTaxArt2_1_j": [
@@ -122215,8 +122215,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art2TaxOrContributionKind.workInsuranceContributionCamArt2_2_c": [
-    "Work insurance contribution — CAM (Art. 2(2)(c))",
-    "Contribuția asiguratorie pentru muncă — CAM (art. 2 alin. (2) lit. c))",
+    "Work insurance contribution - CAM (Art. 2(2)(c))",
+    "Contribuția asiguratorie pentru muncă - CAM (art. 2 alin. (2) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art4AmendmentFacts.exceptionGroundArt4_4": [
@@ -122360,8 +122360,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art4_4ExceptionGround.noneStandardAmendment": [
-    "None — standard Fiscal Code amendment",
-    "Niciuna — modificare standard a Codului fiscal",
+    "None: standard Fiscal Code amendment",
+    "Niciuna: modificare standard a Codului fiscal",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art4_4ExceptionGround.unknown": [
@@ -122530,8 +122530,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art7RoyaltyClassification.excludedNotRoyaltyArt7_2": [
-    "Not a royalty — expressly excluded under Art. 7 pct. 36 (2)",
-    "Nu se consideră redeventa — exclus expres conform art. 7 pct. 36 alin. (2)",
+    "Not a royalty: expressly excluded under Art. 7 pct. 36 (2)",
+    "Nu se consideră redeventa: exclus expres conform art. 7 pct. 36 alin. (2)",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art7RoyaltyClassification.needsEvidence": [
@@ -122540,8 +122540,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art7RoyaltyClassification.outsideArt7_1RoyaltyScope": [
-    "Not a royalty — outside the Art. 7 pct. 36 (1) statutory categories",
-    "Nu se consideră redeventa — în afara categoriilor art. 7 pct. 36 alin. (1)",
+    "Not a royalty: outside the Art. 7 pct. 36 (1) statutory categories",
+    "Nu se consideră redeventa: în afara categoriilor art. 7 pct. 36 alin. (1)",
     "plain"
   ],
   "RoFiscal.Articles.Art1_8s1_221_222.Art7RoyaltyClassification.qualifiesAsRoyaltyArt7_1": [
@@ -124925,8 +124925,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art386_393s1.Art391HighRiskStatus.notHighFiscalRisk": [
-    "No Art. 367(1^3) risk criterion triggered — importer is not classified as high fiscal risk",
-    "Niciun criteriu art. 367 alin. (1^3) îndeplinit — importatorul nu prezintă risc fiscal ridicat",
+    "No Art. 367(1^3) risk criterion triggered: importer is not classified as high fiscal risk",
+    "Niciun criteriu art. 367 alin. (1^3) îndeplinit: importatorul nu prezintă risc fiscal ridicat",
     "plain"
   ],
   "RoFiscal.Articles.Art386_393s1.Art391HighRiskResult.anyArt367_1_3CriterionTriggered": [
@@ -126395,8 +126395,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.blockedMissingApplicationAnnex37_2Art414_12_2": [
-    "Blocked — Annex 37^2 registration application must be filed at territorial customs (Art. 414^12(2))",
-    "Blocat — cererea de înregistrare Anexa 37^2 trebuie depusă la autoritatea vamală teritorială (art. 414^12 alin. (2))",
+    "Blocked: Annex 37^2 registration application must be filed at territorial customs (Art. 414^12(2))",
+    "Blocat: cererea de înregistrare Anexa 37^2 trebuie depusă la autoritatea vamală teritorială (art. 414^12 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.blockedMissingNotificationAnnex37_3Art415_6": [
@@ -126405,8 +126405,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.blockedOccasionalMissingConsigneeQtyOrPeriodPct136_6_3": [
-    "Blocked — occasional consignor application must specify consignee, agreed limit quantity and period (HG pct. 136^6(3))",
-    "Blocat — cererea de expeditor ocazional trebuie sa indice destinatarul, cantitatea-limita convenita și perioada (HG pct. 136^6 alin. (3))",
+    "Blocked: occasional consignor application must specify consignee, agreed limit quantity and period (HG pct. 136^6(3))",
+    "Blocat: cererea de expeditor ocazional trebuie sa indice destinatarul, cantitatea-limita convenita și perioada (HG pct. 136^6 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.eligibleForConsignorRegistrationArt414_13_3": [
@@ -126420,8 +126420,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.mustRejectApplicationMissingArt414_13ConditionsArt414_13_4": [
-    "Application must be rejected — mandatory Art. 414^13(3) condition not met (Art. 414^13(4))",
-    "Cererea se respinge obligatoriu — condiție cumulativa de la art. 414^13 alin. (3) neindeplinita (art. 414^13 alin. (4))",
+    "Application must be rejected: mandatory Art. 414^13(3) condition not met (Art. 414^13(4))",
+    "Cererea se respinge obligatoriu: condiție cumulativa de la art. 414^13 alin. (3) neindeplinita (art. 414^13 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_11To13RegistrationStatus.needsEvidence": [
@@ -126520,8 +126520,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14AmendmentRequestKind.consignorIdentificationChangePct136_8_4_b": [
-    "Change in consignor identification data — 30-day filing deadline (HG pct. 136^8(4)(b))",
-    "Modificarea datelor de identificare ale expeditorului — termen 30 de zile (HG pct. 136^8 alin. (4) lit. b))",
+    "Change in consignor identification data: 30-day filing deadline (HG pct. 136^8(4)(b))",
+    "Modificarea datelor de identificare ale expeditorului: termen 30 de zile (HG pct. 136^8 alin. (4) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14AmendmentRequestKind.consignorIdentificationChangePct136_8_4_b.addendumOrResolutionAttached": [
@@ -126560,8 +126560,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14AmendmentRequestKind.productTypeChangePct136_8_4_c": [
-    "Change in excisable product types — minimum 30 calendar days before dispatch (HG pct. 136^8(4)(c))",
-    "Modificarea tipului de produse accizabile — cu cel puțin 30 de zile calendaristice înainte de expediție (HG pct. 136^8 alin. (4) lit. c))",
+    "Change in excisable product types: minimum 30 calendar days before dispatch (HG pct. 136^8(4)(c))",
+    "Modificarea tipului de produse accizabile: cu cel puțin 30 de zile calendaristice înainte de expediție (HG pct. 136^8 alin. (4) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14AmendmentRequestKind.productTypeChangePct136_8_4_c.plannedDispatchDate": [
@@ -126585,13 +126585,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14HolderKind.occasionalCertifiedConsignorDelimitedPeriodArt414_12_3": [
-    "Occasional certified consignor — clearly delimited period (Art. 414^12(3))",
-    "Expeditor certificat ocazional — perioada de timp clar delimitată (art. 414^12 alin. (3))",
+    "Occasional certified consignor: clearly delimited period (Art. 414^12(3))",
+    "Expeditor certificat ocazional: perioada de timp clar delimitată (art. 414^12 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14HolderKind.regularCertifiedConsignorUnlimitedPct136_8_2": [
-    "Regular certified consignor — unlimited validity (HG pct. 136^8(2))",
-    "Expeditor certificat regulat — valabilitate nelimitata (HG pct. 136^8 alin. (2))",
+    "Regular certified consignor: unlimited validity (HG pct. 136^8(2))",
+    "Expeditor certificat regulat: valabilitate nelimitata (HG pct. 136^8 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14HolderKind.unknown": [
@@ -126675,8 +126675,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.amendmentRequestNonCompliantLateOrMissingDocsPct136_8_4": [
-    "Amendment request non-compliant — late filing or missing HG pct. 136^8(4) supporting documents",
-    "Cerere de modificare neconforma — depusă tardiv sau fără documentele cerute de HG pct. 136^8 alin. (4)",
+    "Amendment request non-compliant: late filing or missing HG pct. 136^8(4) supporting documents",
+    "Cerere de modificare neconforma: depusă tardiv sau fără documentele cerute de HG pct. 136^8 alin. (4)",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.blockedExOfficioRequiresMaterialErrorPct136_8_3": [
@@ -126685,18 +126685,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.blockedExOfficioRequiresPriorNoticeAndReasonsArt414_14_6": [
-    "Blocked — ex officio amendment requires prior notice with reasons to the certified consignor (Art. 414^14(6))",
-    "Blocat — modificarea din oficiu impune informarea prealabilă motivata a expeditorului certificat (art. 414^14 alin. (6))",
+    "Blocked: ex officio amendment requires prior notice with reasons to the certified consignor (Art. 414^14(6))",
+    "Blocat: modificarea din oficiu impune informarea prealabilă motivata a expeditorului certificat (art. 414^14 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.deficientMissingArt414_14_3MandatoryElements": [
-    "Deficient attestation — missing mandatory Art. 414^14(3)(a)-(e) element",
-    "Atestat neconform — lipsește un element obligatoriu de la art. 414^14 alin. (3) lit. a)-e)",
+    "Deficient attestation: missing mandatory Art. 414^14(3)(a)-(e) element",
+    "Atestat neconform: lipsește un element obligatoriu de la art. 414^14 alin. (3) lit. a)-e)",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.exOfficioAmendmentPermittedPreservesInitialValidityDatePct136_8_3": [
-    "Ex officio amendment permitted — preserves initial attestation validity start date (Art. 414^14(6) / HG pct. 136^8(3))",
-    "Modificare din oficiu permisă — păstrează data inițială de începere a valabilității (art. 414^14 alin. (6) / HG pct. 136^8 alin. (3))",
+    "Ex officio amendment permitted: preserves initial attestation validity start date (Art. 414^14(6) / HG pct. 136^8(3))",
+    "Modificare din oficiu permisă: păstrează data inițială de începere a valabilității (art. 414^14 alin. (6) / HG pct. 136^8 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.invalidAmendmentChronology": [
@@ -126710,13 +126710,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.issuedValidDelimitedPeriodFromIssuanceDateArt414_12_3": [
-    "Occasional certified consignor attestation — valid from issuance date for the delimited period stated (Art. 414^12(3), 414^14(4))",
-    "Atestat de expeditor certificat ocazional — valabil de la data emiterii pentru perioada delimitată aprobată (art. 414^12 alin. (3), art. 414^14 alin. (4))",
+    "Occasional certified consignor attestation: valid from issuance date for the delimited period stated (Art. 414^12(3), 414^14(4))",
+    "Atestat de expeditor certificat ocazional: valabil de la data emiterii pentru perioada delimitată aprobată (art. 414^12 alin. (3), art. 414^14 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.issuedValidUnlimitedFromIssuanceDateArt414_14_4": [
-    "Regular certified consignor attestation — valid for an unlimited period from issuance date (Art. 414^14(4) / HG pct. 136^8(2))",
-    "Atestat de expeditor certificat regulat — valabil pe durata nelimitata de la data emiterii (art. 414^14 alin. (4) / HG pct. 136^8 alin. (2))",
+    "Regular certified consignor attestation: valid for an unlimited period from issuance date (Art. 414^14(4) / HG pct. 136^8(2))",
+    "Atestat de expeditor certificat regulat: valabil pe durata nelimitata de la data emiterii (art. 414^14 alin. (4) / HG pct. 136^8 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.needsEvidence": [
@@ -126730,18 +126730,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.rejectedNoTacitApprovalArt414_14_2": [
-    "Rejected — certified consignor registration is excluded from tacit approval (Art. 414^14(2))",
-    "Respins — înregistrarea ca expeditor certificat nu intră sub incidența aprobării tacite (art. 414^14 alin. (2))",
+    "Rejected: certified consignor registration is excluded from tacit approval (Art. 414^14(2))",
+    "Respins: înregistrarea ca expeditor certificat nu intră sub incidența aprobării tacite (art. 414^14 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.rejectionCommunicatedAppealableUnderTitleViiiCpfArt414_15_2": [
-    "Rejection communicated in writing with reasons — appealable under Title VIII of Law 207/2015 (Art. 414^15(1)-(2))",
-    "Respingere comunicată în scris și motivat — contestabila conform Titlului VIII din Legea nr. 207/2015 (art. 414^15 alin. (1)-(2))",
+    "Rejection communicated in writing with reasons: appealable under Title VIII of Law 207/2015 (Art. 414^15(1)-(2))",
+    "Respingere comunicată în scris și motivat: contestabila conform Titlului VIII din Legea nr. 207/2015 (art. 414^15 alin. (1)-(2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15OutcomeStatus.rejectionDefectiveMustCommunicateInWritingWithReasonsArt414_15_1": [
-    "Procedurally defective rejection — must be communicated in writing together with reasons (Art. 414^15(1))",
-    "Respingere viciata procedural — trebuie comunicată în scris împreună cu motivele (art. 414^15 alin. (1))",
+    "Procedurally defective rejection: must be communicated in writing together with reasons (Art. 414^15(1))",
+    "Respingere viciata procedural: trebuie comunicată în scris împreună cu motivele (art. 414^15 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_14To15ProcedureFacts.action": [
@@ -126770,8 +126770,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ChangeCategory.consignorIdentificationChanged": [
-    "Consignor identification particulars changed — 30-day filing rule (HG pct. 136^8(4)(b))",
-    "Datele de identificare ale expeditorului s-au modificat — termen 30 de zile (HG pct. 136^8 alin. (4) lit. b))",
+    "Consignor identification particulars changed: 30-day filing rule (HG pct. 136^8(4)(b))",
+    "Datele de identificare ale expeditorului s-au modificat: termen 30 de zile (HG pct. 136^8 alin. (4) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ChangeCategory.consignorIdentificationChanged.addendumOrResolutionAttached": [
@@ -126815,8 +126815,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ChangeCategory.productTypesChanged": [
-    "Excisable product types changed — minimum 30 calendar days before dispatch (HG pct. 136^8(4)(c))",
-    "Tipurile de produse accizabile s-au modificat — cel puțin 30 de zile înainte de expediție (HG pct. 136^8 alin. (4) lit. c))",
+    "Excisable product types changed: minimum 30 calendar days before dispatch (HG pct. 136^8(4)(c))",
+    "Tipurile de produse accizabile s-au modificat: cel puțin 30 de zile înainte de expediție (HG pct. 136^8 alin. (4) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ChangeCategory.productTypesChanged.applicationFilingDate": [
@@ -126840,13 +126840,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ComplianceStatus.breachMissingAmendmentApplicationArt414_16": [
-    "Breach of Art. 414^16 — failed to file amendment application at territorial customs (revocation trigger under Art. 414^18(1)(a))",
-    "Încălcare art. 414^16 — nedepunerea cererii de modificare la autoritatea vamală teritorială (motiv de revocare art. 414^18 alin. (1) lit. a))",
+    "Breach of Art. 414^16: failed to file amendment application at territorial customs (revocation trigger under Art. 414^18(1)(a))",
+    "Încălcare art. 414^16: nedepunerea cererii de modificare la autoritatea vamală teritorială (motiv de revocare art. 414^18 alin. (1) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ComplianceStatus.breachNonCompliantDocsOrLateFilingPct136_8_4": [
-    "Breach of Art. 414^16 / HG pct. 136^8(4) — late filing or missing required supporting documents",
-    "Încălcare art. 414^16 / HG pct. 136^8 alin. (4) — depunere tardiva sau lipsa documentelor justificative",
+    "Breach of Art. 414^16 / HG pct. 136^8(4): late filing or missing required supporting documents",
+    "Încălcare art. 414^16 / HG pct. 136^8 alin. (4): depunere tardiva sau lipsa documentelor justificative",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ComplianceStatus.compliantArt414_16AndPct136_8_4": [
@@ -126865,8 +126865,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ComplianceStatus.noAmendmentObligationTriggered": [
-    "No amendment obligation triggered — attestation particulars unchanged",
-    "Nu s-a declansat obligația de modificare — datele din atestat sunt neschimbate",
+    "No amendment obligation triggered: attestation particulars unchanged",
+    "Nu s-a declansat obligația de modificare: datele din atestat sunt neschimbate",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ObligationFacts.applicationFiledAtTerritorialCustomsArt414_16": [
@@ -126915,8 +126915,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_17TransferStatus.transferProhibitedAttestationsNonTransferableArt414_17_1": [
-    "Transfer prohibited — certified consignor attestations are strictly non-transferable (Art. 414^17(1))",
-    "Transfer interzis — atestatele de expeditor certificat nu sunt transferabile (art. 414^17 alin. (1))",
+    "Transfer prohibited: certified consignor attestations are strictly non-transferable (Art. 414^17(1))",
+    "Transfer interzis: atestatele de expeditor certificat nu sunt transferabile (art. 414^17 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_17TransferStatus.transferProhibitedUponDispatchSiteSaleArt414_17_2": [
@@ -126935,8 +126935,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18AppealRightStatus.notApplicableNoRevocationDecision": [
-    "Not applicable — no revocation decision triggered",
-    "Nu se aplică — nu este declansata o decizie de revocare",
+    "Not applicable: no revocation decision triggered",
+    "Nu se aplică: nu este declansata o decizie de revocare",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18AppealRightStatus.undeterminedNeedsEvidence": [
@@ -127030,18 +127030,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationStatus.notRevocableArrearsNotOver30DaysArt414_18_1_b": [
-    "Not revocable under Art. 414^18(1)(b) — excise arrears do not exceed 30 days overdue",
-    "Nerevocabil conform art. 414^18 alin. (1) lit. b) — restantele la accize nu depășesc 30 de zile",
+    "Not revocable under Art. 414^18(1)(b): excise arrears do not exceed 30 days overdue",
+    "Nerevocabil conform art. 414^18 alin. (1) lit. b): restantele la accize nu depășesc 30 de zile",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationStatus.revocableBreachArt414_16Art414_18_1_a": [
-    "Attestation revocable — breach of Art. 414^16 data-change obligation (Art. 414^18(1)(a))",
-    "Atestat revocabil — nerespectarea obligației art. 414^16 (art. 414^18 alin. (1) lit. a))",
+    "Attestation revocable: breach of Art. 414^16 data-change obligation (Art. 414^18(1)(a))",
+    "Atestat revocabil: nerespectarea obligației art. 414^16 (art. 414^18 alin. (1) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationStatus.revocableExciseArrearsOver30DaysArt414_18_1_b": [
-    "Attestation revocable — state-budget excise arrears strictly older than 30 days (Art. 414^18(1)(b))",
-    "Atestat revocabil — restante la accize strict mai vechi de 30 de zile (art. 414^18 alin. (1) lit. b))",
+    "Attestation revocable: state-budget excise arrears strictly older than 30 days (Art. 414^18(1)(b))",
+    "Atestat revocabil: restante la accize strict mai vechi de 30 de zile (art. 414^18 alin. (1) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationStatus.voluntarySurrenderNoticeShortOf60DaysArt414_18_2": [
@@ -127050,8 +127050,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationStatus.voluntarySurrenderNoticeTimelyAtLeast60DaysArt414_18_2": [
-    "Voluntary surrender notice timely — filed at least 60 calendar days before surrender (Art. 414^18(1)(c),(2))",
-    "Notificare de renuntare în termen — depusă cu cel puțin 60 de zile calendaristice înainte (art. 414^18 alin. (1) lit. c), alin. (2))",
+    "Voluntary surrender notice timely: filed at least 60 calendar days before surrender (Art. 414^18(1)(c),(2))",
+    "Notificare de renuntare în termen: depusă cu cel puțin 60 de zile calendaristice înainte (art. 414^18 alin. (1) lit. c), alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceAndEffectStatus.effectiveOnCommunicationDay": [
@@ -127070,18 +127070,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceAndEffectStatus.notApplicableNoRevocation": [
-    "Not applicable — no revocation decision triggered",
-    "Nu se aplică — nu este declansata o decizie de revocare",
+    "Not applicable: no revocation decision triggered",
+    "Nu se aplică: nu este declansata o decizie de revocare",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceAndEffectStatus.notEffectiveUntilCommunicatedArt414_18_4_1": [
-    "Not yet effective — revocation takes effect only upon communication (Art. 414^18(4^1))",
-    "Nu produce încă efecte — revocarea produce efecte numai de la data comunicării (art. 414^18 alin. (4^1))",
+    "Not yet effective: revocation takes effect only upon communication (Art. 414^18(4^1))",
+    "Nu produce încă efecte: revocarea produce efecte numai de la data comunicării (art. 414^18 alin. (4^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceAndEffectStatus.undeterminedNeedsServiceDate": [
-    "Undetermined — supply communication or door-posting date",
-    "Nedeterminat — furnizati data comunicării sau a afișării pe usa",
+    "Undetermined: supply communication or door-posting date",
+    "Nedeterminat: furnizati data comunicării sau a afișării pe usa",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceAndEffectStatus.unlistedChannelDoesNotEstablishService": [
@@ -127115,8 +127115,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceMethod.refusedOrAbsentDoorPostingCpf47_9": [
-    "Refused receipt or absent at fiscal domicile — door-posting notice under CPF Art. 47(9)",
-    "Refuz primire sau lipsa la domiciliul fiscal — afisare înștiințare pe usa conform art. 47 alin. (9) CPF",
+    "Refused receipt or absent at fiscal domicile: door-posting notice under CPF Art. 47(9)",
+    "Refuz primire sau lipsa la domiciliul fiscal: afisare înștiințare pe usa conform art. 47 alin. (9) CPF",
     "plain"
   ],
   "RoFiscal.Articles.Art414s11_414s18.Art414_18ServiceMethod.refusedOrAbsentDoorPostingCpf47_9.postingDate": [
@@ -127495,43 +127495,43 @@
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterIIBuildingsArts455_462": [
-    "Title IX Chapter II — Buildings (Arts. 455-462)",
-    "Titlul IX Capitolul II — Clădiri (art. 455-462)",
+    "Title IX Chapter II: Buildings (Arts. 455-462)",
+    "Titlul IX Capitolul II: Clădiri (art. 455-462)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterIIILandArts463_467": [
-    "Title IX Chapter III — Land (Arts. 463-467)",
-    "Titlul IX Capitolul III — Terenuri (art. 463-467)",
+    "Title IX Chapter III: Land (Arts. 463-467)",
+    "Titlul IX Capitolul III: Terenuri (art. 463-467)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterIVVehiclesArts468_472": [
-    "Title IX Chapter IV — Vehicles (Arts. 468-472)",
-    "Titlul IX Capitolul IV — Mijloace de transport (art. 468-472)",
+    "Title IX Chapter IV: Vehicles (Arts. 468-472)",
+    "Titlul IX Capitolul IV: Mijloace de transport (art. 468-472)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterIXOtherLocalFeesArt486": [
-    "Title IX Chapter IX — Other local fees (Art. 486)",
-    "Titlul IX Capitolul IX — Alte taxe locale (art. 486)",
+    "Title IX Chapter IX: Other local fees (Art. 486)",
+    "Titlul IX Capitolul IX: Alte taxe locale (art. 486)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterVCertificatesPermitsArts473_476": [
-    "Title IX Chapter V — Certificates and permits (Arts. 473-476)",
-    "Titlul IX Capitolul V — Certificate, avize și autorizații (art. 473-476)",
+    "Title IX Chapter V: Certificates and permits (Arts. 473-476)",
+    "Titlul IX Capitolul V: Certificate, avize și autorizații (art. 473-476)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterVIAdvertisingArts477_479": [
-    "Title IX Chapter VI — Advertising (Arts. 477-479)",
-    "Titlul IX Capitolul VI — Reclamă și publicitate (art. 477-479)",
+    "Title IX Chapter VI: Advertising (Arts. 477-479)",
+    "Titlul IX Capitolul VI: Reclamă și publicitate (art. 477-479)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterVIIISpecialFeesArt484": [
-    "Title IX Chapter VIII — Special fees (Art. 484)",
-    "Titlul IX Capitolul VIII — Taxe speciale (art. 484)",
+    "Title IX Chapter VIII: Special fees (Art. 484)",
+    "Titlul IX Capitolul VIII: Taxe speciale (art. 484)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.chapterVIISpectaclesArts480_483": [
-    "Title IX Chapter VII — Spectacles (Arts. 480-483)",
-    "Titlul IX Capitolul VII — Spectacole (art. 480-483)",
+    "Title IX Chapter VII: Spectacles (Arts. 480-483)",
+    "Titlul IX Capitolul VII: Spectacole (art. 480-483)",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art454GoverningChapter.notApplicable": [
@@ -127785,13 +127785,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art469DisabilityGrade.accentuated25PctArt469_2_2": [
-    "Accentuated disability — 25% reduction (Art. 469(2^2))",
-    "Handicap accentuat — reducere 25% (art. 469 alin. (2^2))",
+    "Accentuated disability: 25% reduction (Art. 469(2^2))",
+    "Handicap accentuat: reducere 25% (art. 469 alin. (2^2))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art469DisabilityGrade.severe50PctArt469_2_1": [
-    "Severe disability — 50% reduction (Art. 469(2^1))",
-    "Handicap grav — reducere 50% (art. 469 alin. (2^1))",
+    "Severe disability: 50% reduction (Art. 469(2^1))",
+    "Handicap grav: reducere 50% (art. 469 alin. (2^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art469OptionalGround.agriculturalVehicle_a": [
@@ -128025,43 +128025,43 @@
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.combo2Plus1AxlesArt470_6": [
-    "Vehicle combination / road train — 2+1 axles (Art. 470(6))",
-    "Combinație de autovehicule / tren rutier — 2+1 axe (art. 470 alin. (6))",
+    "Vehicle combination / road train: 2+1 axles (Art. 470(6))",
+    "Combinație de autovehicule / tren rutier: 2+1 axe (art. 470 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.combo2Plus2AxlesArt470_6": [
-    "Vehicle combination / road train — 2+2 axles (Art. 470(6))",
-    "Combinație de autovehicule / tren rutier — 2+2 axe (art. 470 alin. (6))",
+    "Vehicle combination / road train: 2+2 axles (Art. 470(6))",
+    "Combinație de autovehicule / tren rutier: 2+2 axe (art. 470 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.combo2Plus3AxlesArt470_6": [
-    "Vehicle combination / road train — 2+3 axles (Art. 470(6))",
-    "Combinație de autovehicule / tren rutier — 2+3 axe (art. 470 alin. (6))",
+    "Vehicle combination / road train: 2+3 axles (Art. 470(6))",
+    "Combinație de autovehicule / tren rutier: 2+3 axe (art. 470 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.combo3Plus2AxlesArt470_6": [
-    "Vehicle combination / road train — 3+2 axles (Art. 470(6))",
-    "Combinație de autovehicule / tren rutier — 3+2 axe (art. 470 alin. (6))",
+    "Vehicle combination / road train: 3+2 axles (Art. 470(6))",
+    "Combinație de autovehicule / tren rutier: 3+2 axe (art. 470 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.combo3Plus3AxlesArt470_6": [
-    "Vehicle combination / road train — 3+3 axles (Art. 470(6))",
-    "Combinație de autovehicule / tren rutier — 3+3 axe (art. 470 alin. (6))",
+    "Vehicle combination / road train: 3+3 axles (Art. 470(6))",
+    "Combinație de autovehicule / tren rutier: 3+3 axe (art. 470 alin. (6))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.rigid2AxlesArt470_5": [
-    "Rigid freight vehicle — 2 axles (Art. 470(5))",
-    "Autovehicul de marfă — 2 axe (art. 470 alin. (5))",
+    "Rigid freight vehicle: 2 axles (Art. 470(5))",
+    "Autovehicul de marfă: 2 axe (art. 470 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.rigid3AxlesArt470_5": [
-    "Rigid freight vehicle — 3 axles (Art. 470(5))",
-    "Autovehicul de marfă — 3 axe (art. 470 alin. (5))",
+    "Rigid freight vehicle: 3 axles (Art. 470(5))",
+    "Autovehicul de marfă: 3 axe (art. 470 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyConfig.rigid4AxlesArt470_5": [
-    "Rigid freight vehicle — 4 axles (Art. 470(5))",
-    "Autovehicul de marfă — 4 axe (art. 470 alin. (5))",
+    "Rigid freight vehicle: 4 axles (Art. 470(5))",
+    "Autovehicul de marfă: 4 axe (art. 470 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art470HeavyFreightFacts.additionalQuotaPctArt489": [
@@ -128590,18 +128590,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art475HorecaCaenGroup.caen561Restaurants": [
-    "CAEN 561 — Restaurants",
-    "CAEN 561 — Restaurante",
+    "CAEN 561 - Restaurants",
+    "CAEN 561 - Restaurante",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art475HorecaCaenGroup.caen563BarsAndBeverages": [
-    "CAEN 563 — Bars and beverage serving",
-    "CAEN 563 — Baruri și servirea băuturilor",
+    "CAEN 563 - Bars and beverage serving",
+    "CAEN 563 - Baruri și servirea băuturilor",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art475HorecaCaenGroup.caen932AmusementAndRecreation": [
-    "CAEN 932 — Amusement and recreation activities",
-    "CAEN 932 — Alte activități recreative și distractive",
+    "CAEN 932 - Amusement and recreation activities",
+    "CAEN 932 - Alte activități recreative și distractive",
     "plain"
   ],
   "RoFiscal.Articles.Art453_476.Art475HorecaCaenGroup.otherCaenOutsideArt475_3": [
@@ -131245,13 +131245,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art19InventoryMethod.fifoStatutory": [
-    "FIFO (First-In, First-Out — legally established)",
-    "FIFO (primul intrat - primul ieșit — metoda legală)",
+    "FIFO (First-In, First-Out; legally established)",
+    "FIFO (primul intrat - primul ieșit; metoda legală)",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art19InventoryMethod.lifoStatutory": [
-    "LIFO (Last-In, First-Out — legally established)",
-    "LIFO (ultimul intrat - primul ieșit — metoda legală)",
+    "LIFO (Last-In, First-Out; legally established)",
+    "LIFO (ultimul intrat - primul ieșit; metoda legală)",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art19InventoryMethod.otherNonStatutoryMethod": [
@@ -131525,13 +131525,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.elGreeceAlternativeArt318_1": [
-    "EL — Greece authorized alternative prefix (Art. 318(1))",
-    "EL — prefix alternativ autorizat pentru Grecia (Art. 318(1))",
+    "EL: Greece authorized alternative prefix (Art. 318(1))",
+    "EL: prefix alternativ autorizat pentru Grecia (Art. 318(1))",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.gbUnitedKingdomNonEu": [
-    "GB — United Kingdom (non-EU prefix)",
-    "GB — Regatul Unit (prefix non-UE)",
+    "GB: United Kingdom (non-EU prefix)",
+    "GB: Regatul Unit (prefix non-UE)",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.otherNonEuOrInvalidPrefix": [
@@ -131540,8 +131540,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.roRomaniaIso3166Art318_1": [
-    "RO — Romania (ISO 3166-1 alpha-2, Arts. 316/317)",
-    "RO — România (ISO 3166-1 alpha-2, Art. 316/317)",
+    "RO: Romania (ISO 3166-1 alpha-2, Arts. 316/317)",
+    "RO: România (ISO 3166-1 alpha-2, Art. 316/317)",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.standardOtherEuMemberStateIso3166": [
@@ -131550,8 +131550,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art318VatPrefix.xiNorthernIrelandGoodsArt318_1": [
-    "XI — Northern Ireland goods protocol prefix (Art. 318(1))",
-    "XI — prefix pentru Irlanda de Nord (Art. 318(1))",
+    "XI: Northern Ireland goods protocol prefix (Art. 318(1))",
+    "XI: prefix pentru Irlanda de Nord (Art. 318(1))",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art320SelfInvoiceFacts.track": [
@@ -132120,13 +132120,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art325CounterpartyTerritory.northernIrelandGoodsTransportXiArt325_1_2_2_1": [
-    "Northern Ireland — transport of goods with XI prefix (reportable under Art. 325(1^2), (2^1))",
-    "Irlanda de Nord — transport de bunuri cu prefix XI (raportabil conform Art. 325(1^2), (2^1))",
+    "Northern Ireland: transport of goods with XI prefix (reportable under Art. 325(1^2), (2^1))",
+    "Irlanda de Nord: transport de bunuri cu prefix XI (raportabil conform Art. 325(1^2), (2^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art325CounterpartyTerritory.northernIrelandServicesNonGoods": [
-    "Northern Ireland — services without goods transport (excluded under Art. 325(1^2), (2^1))",
-    "Irlanda de Nord — servicii fără transport de bunuri (exclus conform Art. 325(1^2), (2^1))",
+    "Northern Ireland: services without goods transport (excluded under Art. 325(1^2), (2^1))",
+    "Irlanda de Nord: servicii fără transport de bunuri (exclus conform Art. 325(1^2), (2^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art325CounterpartyTerritory.otherNonEuThirdCountry": [
@@ -132135,8 +132135,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art325CounterpartyTerritory.unitedKingdomGreatBritainNonNi": [
-    "United Kingdom — Great Britain (excluded under Art. 325(1^2), (2^1))",
-    "Regatul Unit — Marea Britanie (exclus conform Art. 325(1^2), (2^1))",
+    "United Kingdom: Great Britain (excluded under Art. 325(1^2), (2^1))",
+    "Regatul Unit: Marea Britanie (exclus conform Art. 325(1^2), (2^1))",
     "plain"
   ],
   "RoFiscal.Articles.Art318_325_VatAdmin.Art325D390Facts.anafOrderFilingDayArt325_2": [
@@ -135400,8 +135400,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art402s1_411.Art408RouteEvidence.consigneeRouteArt408_3": [
-    "Consignee route (Art. 401(2)(a)(1),(2),(4), (2)(b), (3)) — Art. 408(3)-(4)",
-    "Ruta cu destinatar (art. 401 alin. (2) lit. a) pct. 1, 2, 4, lit. b), alin. (3)) — art. 408 alin. (3)-(4)",
+    "Consignee route (Art. 401(2)(a)(1),(2),(4), (2)(b), (3)): Art. 408(3)-(4)",
+    "Ruta cu destinatar (art. 401 alin. (2) lit. a) pct. 1, 2, 4, lit. b), alin. (3)): art. 408 alin. (3)-(4)",
     "plain"
   ],
   "RoFiscal.Articles.Art402s1_411.Art408RouteEvidence.consigneeRouteArt408_3.art406FallbackDocumentPresentedArt408_4": [
@@ -135420,8 +135420,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art402s1_411.Art408RouteEvidence.exportOrExternalTransitRouteArt408_5": [
-    "Export or external-transit route (Art. 401(2)(a)(3), (5)) — Art. 408(5)",
-    "Ruta export sau tranzit extern (art. 401 alin. (2) lit. a) pct. 3, 5) — art. 408 alin. (5)",
+    "Export or external-transit route (Art. 401(2)(a)(3), (5)): Art. 408(5)",
+    "Ruta export sau tranzit extern (art. 401 alin. (2) lit. a) pct. 3, 5): art. 408 alin. (5)",
     "plain"
   ],
   "RoFiscal.Articles.Art402s1_411.Art408RouteEvidence.exportOrExternalTransitRouteArt408_5.art408_5_bSecondaryEvidenceComboPresented": [
@@ -135805,18 +135805,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416DispatchStatus.blockedCarrierMissingSarcArt416_4": [
-    "Blocked — certified consignor must supply the unique reference code to the accompanying person or carrier (Art. 416(4))",
-    "Blocat — expeditorul certificat trebuie sa furnizeze codul unic persoanei însoțitoare sau transportatorului (art. 416 alin. (4))",
+    "Blocked: certified consignor must supply the unique reference code to the accompanying person or carrier (Art. 416(4))",
+    "Blocat: expeditorul certificat trebuie sa furnizeze codul unic persoanei însoțitoare sau transportatorului (art. 416 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416DispatchStatus.blockedMissingDraftEsadSubmissionArt416_1": [
-    "Blocked — draft e-SAD must be uploaded in EMCS before duty-paid dispatch (Art. 416(1))",
-    "Blocat — proiectul e-DAS trebuie incarcat în EMCS înaintea expedierii (art. 416 alin. (1))",
+    "Blocked: draft e-SAD must be uploaded in EMCS before duty-paid dispatch (Art. 416(1))",
+    "Blocat: proiectul e-DAS trebuie incarcat în EMCS înaintea expedierii (art. 416 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416DispatchStatus.blockedSubmittedOutside7WorkingDayWindowPct138_3": [
-    "Blocked — draft e-SAD submitted outside the maximum 7-working-day window before planned dispatch (HG pct. 138(3))",
-    "Blocat — proiectul e-DAS a fost incarcat în afara ferestrei de cel mult 7 zile lucrătoare înainte de expediție (HG pct. 138 alin. (3))",
+    "Blocked: draft e-SAD submitted outside the maximum 7-working-day window before planned dispatch (HG pct. 138(3))",
+    "Blocat: proiectul e-DAS a fost incarcat în afara ferestrei de cel mult 7 zile lucrătoare înainte de expediție (HG pct. 138 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416DispatchStatus.dispatchAuthorizedSarcAssignedForwardingRequiredArt416_2_3": [
@@ -135835,8 +135835,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416DispatchStatus.rejectedIncorrectDataNotifyConsignorArt416_2_a": [
-    "Rejected — e-SAD data incorrect; dispatch authority notifies certified consignor without delay (Art. 416(2)(a))",
-    "Respins — datele e-DAS sunt incorecte; autoritatea informează expeditorul certificat fără întârziere (art. 416 alin. (2) lit. a))",
+    "Rejected: e-SAD data incorrect; dispatch authority notifies certified consignor without delay (Art. 416(2)(a))",
+    "Respins: datele e-DAS sunt incorecte; autoritatea informează expeditorul certificat fără întârziere (art. 416 alin. (2) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416EsadFacts.destinationChangeDraftSubmittedInEmcsArt416_5": [
@@ -135920,8 +135920,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416RedirectionStatus.redirectionBlockedMissingEmcsDraftArt416_5": [
-    "Destination change blocked — electronic change-of-destination draft must be submitted in EMCS (Art. 416(5))",
-    "Modificarea destinației blocata — trebuie depus proiectul electronic de modificare în EMCS (art. 416 alin. (5))",
+    "Destination change blocked: electronic change-of-destination draft must be submitted in EMCS (Art. 416(5))",
+    "Modificarea destinației blocata: trebuie depus proiectul electronic de modificare în EMCS (art. 416 alin. (5))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416RedirectionStatus.redirectionBlockedNoAuthorizedDispatchArt416_5": [
@@ -135935,8 +135935,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416RedirectionStatus.redirectionProhibitedWrongConsigneeOrMsArt416_5": [
-    "Destination change prohibited — Art. 416(5) permits redirection only to another site of the same consignee in the same Member State or back to dispatch",
-    "Modificare de destinație interzisă — art. 416 alin. (5) permite doar alt loc al aceluiași destinatar din același stat membru sau înapoi la locul de expediere",
+    "Destination change prohibited: Art. 416(5) permits redirection only to another site of the same consignee in the same Member State or back to dispatch",
+    "Modificare de destinație interzisă: art. 416 alin. (5) permite doar alt loc al aceluiași destinatar din același stat membru sau înapoi la locul de expediere",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416RedirectionStatus.undeterminedNeedsEvidence": [
@@ -135945,8 +135945,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416ValidationStatus.dataIncorrectNotifyConsignorArt416_2_a": [
-    "Data incorrect — certified consignor notified without delay (Art. 416(2)(a))",
-    "Date incorecte — expeditorul certificat este informat fără întârziere (art. 416 alin. (2) lit. a))",
+    "Data incorrect: certified consignor notified without delay (Art. 416(2)(a))",
+    "Date incorecte: expeditorul certificat este informat fără întârziere (art. 416 alin. (2) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416ValidationStatus.pendingElectronicValidation": [
@@ -135960,13 +135960,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416ValidationStatus.verifiedCorrectSarcAssignedArt416_2_b": [
-    "Data verified correct — unique simplified administrative reference code (SARC) assigned (Art. 416(2)(b))",
-    "Date verificate ca fiind corecte — cod de referință administrativ simplificat unic atribuit (art. 416 alin. (2) lit. b))",
+    "Data verified correct: unique simplified administrative reference code (SARC) assigned (Art. 416(2)(b))",
+    "Date verificate ca fiind corecte: cod de referință administrativ simplificat unic atribuit (art. 416 alin. (2) lit. b))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1OriginRefundStatus.blockedMissingRegisteredReceiptReportArt416_1_4": [
-    "Reimbursement blocked — requires registered receipt report under Art. 416^1(1)-(2) (Art. 416^1(4))",
-    "Rambursare blocata — necesită raport de primire înregistrat conform art. 416^1 alin. (1)-(2) (art. 416^1 alin. (4))",
+    "Reimbursement blocked: requires registered receipt report under Art. 416^1(1)-(2) (Art. 416^1(4))",
+    "Rambursare blocata: necesită raport de primire înregistrat conform art. 416^1 alin. (1)-(2) (art. 416^1 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1OriginRefundStatus.eligibleForOriginMsReimbursementArt416_1_4": [
@@ -135995,8 +135995,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptComplianceStatus.compliantLateSubmissionDulyJustifiedArt416_1_1_c": [
-    "Compliant — late electronic receipt report accepted as duly justified and registered (Art. 416^1(1)(c) / HG pct. 138^1(1))",
-    "Conform — raport de primire depus cu întârziere acceptată ca temeinic justificata și înregistrat (art. 416^1 alin. (1) lit. c) / HG pct. 138^1 alin. (1))",
+    "Compliant: late electronic receipt report accepted as duly justified and registered (Art. 416^1(1)(c) / HG pct. 138^1(1))",
+    "Conform: raport de primire depus cu întârziere acceptată ca temeinic justificata și înregistrat (art. 416^1 alin. (1) lit. c) / HG pct. 138^1 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptComplianceStatus.compliantRegisteredAndForwardedToConsignorArt416_1_2_3": [
@@ -136015,18 +136015,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptComplianceStatus.nonCompliantLateUnjustifiedSubmissionArt416_1_1_c": [
-    "Non-compliant — receipt report submitted past the 5-working-day deadline without duly justified grounds (Art. 416^1(1)(c))",
-    "Neconform — raport de primire depus după termenul de 5 zile lucrătoare fără motive temeinic justificate (art. 416^1 alin. (1) lit. c))",
+    "Non-compliant: receipt report submitted past the 5-working-day deadline without duly justified grounds (Art. 416^1(1)(c))",
+    "Neconform: raport de primire depus după termenul de 5 zile lucrătoare fără motive temeinic justificate (art. 416^1 alin. (1) lit. c))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptComplianceStatus.nonCompliantMissingArrivalOrRetentionDutyArt416_1_1_a_b": [
-    "Non-compliant — failed arrival confirmation or retention of goods until excise payment (Art. 416^1(1)(a)-(b))",
-    "Neconform — neconfirmarea sosirii sau nepastrarea produselor până la plată accizei (art. 416^1 alin. (1) lit. a)-b))",
+    "Non-compliant: failed arrival confirmation or retention of goods until excise payment (Art. 416^1(1)(a)-(b))",
+    "Neconform: neconfirmarea sosirii sau nepastrarea produselor până la plată accizei (art. 416^1 alin. (1) lit. a)-b))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptComplianceStatus.rejectedIncorrectReportDataNotifyConsigneeArt416_1_2_a": [
-    "Rejected — receipt report data incorrect; destination authority notifies certified consignee without delay (Art. 416^1(2)(a))",
-    "Respins — datele raportului sunt incorecte; autoritatea informează destinatarul certificat fără întârziere (art. 416^1 alin. (2) lit. a))",
+    "Rejected: receipt report data incorrect; destination authority notifies certified consignee without delay (Art. 416^1(2)(a))",
+    "Respins: datele raportului sunt incorecte; autoritatea informează destinatarul certificat fără întârziere (art. 416^1 alin. (2) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReceiptReportFacts.arrivalConfirmedArt416_1_1_a": [
@@ -136080,8 +136080,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReportValidation.dataIncorrectNotifyConsigneeArt416_1_2_a": [
-    "Report data incorrect — certified consignee notified without delay (Art. 416^1(2)(a))",
-    "Date incorecte în raport — destinatarul certificat este informat fără întârziere (art. 416^1 alin. (2) lit. a))",
+    "Report data incorrect: certified consignee notified without delay (Art. 416^1(2)(a))",
+    "Date incorecte în raport: destinatarul certificat este informat fără întârziere (art. 416^1 alin. (2) lit. a))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_1ReportValidation.pendingValidation": [
@@ -136145,8 +136145,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2DispatchFallbackStatus.blockedEmcsAvailableMustUseStandardArt416": [
-    "Fallback blocked — EMCS is available; standard Art. 416 electronic e-SAD procedure must be used",
-    "Procedura de rezerva blocata — EMCS este disponibil; trebuie utilizată procedura electronică standard art. 416",
+    "Fallback blocked: EMCS is available; standard Art. 416 electronic e-SAD procedure must be used",
+    "Procedura de rezerva blocata: EMCS este disponibil; trebuie utilizată procedura electronică standard art. 416",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2DispatchFallbackStatus.blockedMissingAlternativeCommunicationOrNoticeArt416_2_4": [
@@ -136170,8 +136170,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2DispatchFallbackStatus.blockedProhibitedRedirectionTargetArt416_5": [
-    "Blocked — destination change target is prohibited under Art. 416(5) even during an EMCS outage",
-    "Blocat — tinta modificării destinației este interzisă conform art. 416 alin. (5) inclusiv în caz de indisponibilitate EMCS",
+    "Blocked: destination change target is prohibited under Art. 416(5) even during an EMCS outage",
+    "Blocat: tinta modificării destinației este interzisă conform art. 416 alin. (5) inclusiv în caz de indisponibilitate EMCS",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2DispatchFallbackStatus.fallbackDispatchPermittedUponCentralCustomsSarcPct138_2_1": [
@@ -136250,18 +136250,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecordKeepingStatus.breachMissingFallbackCopyInRecordsArt416_2_3": [
-    "Non-compliant — certified consignor must keep a copy of the fallback document in its records (Art. 416^2(3))",
-    "Neconform — expeditorul certificat trebuie sa păstreze o copie a documentului de rezerva în evidențe (art. 416^2 alin. (3))",
+    "Non-compliant: certified consignor must keep a copy of the fallback document in its records (Art. 416^2(3))",
+    "Neconform: expeditorul certificat trebuie sa păstreze o copie a documentului de rezerva în evidențe (art. 416^2 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecordKeepingStatus.compliantFallbackCopyKeptArt416_2_3": [
-    "Compliant — copy of fallback document retained in consignor records (Art. 416^2(3))",
-    "Conform — copia documentului de rezerva este păstrată în evidențele expeditorului (art. 416^2 alin. (3))",
+    "Compliant: copy of fallback document retained in consignor records (Art. 416^2(3))",
+    "Conform: copia documentului de rezerva este păstrată în evidențele expeditorului (art. 416^2 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecordKeepingStatus.notApplicableStandardEmcsActive": [
-    "Not applicable — standard EMCS is active",
-    "Nu se aplică — sistemul EMCS standard este activ",
+    "Not applicable: standard EMCS is active",
+    "Nu se aplică: sistemul EMCS standard este activ",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecordKeepingStatus.undeterminedNeedsEvidence": [
@@ -136275,23 +136275,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecoveryStatus.notApplicableStandardEmcsActive": [
-    "Not applicable — standard EMCS is active",
-    "Nu se aplică — sistemul EMCS standard este activ",
+    "Not applicable: standard EMCS is active",
+    "Nu se aplică: sistemul EMCS standard este activ",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecoveryStatus.recoveredEsadReplacesFallbackDocumentArt416_2_2": [
-    "Recovered — validated electronic e-SAD replaces the fallback document; Art. 416(3) and Art. 416^1 apply (Art. 416^2(2))",
-    "Recuperat — e-DAS verificat înlocuiește documentul de rezerva; art. 416 alin. (3) și art. 416^1 se aplică corespunzător (art. 416^2 alin. (2))",
+    "Recovered: validated electronic e-SAD replaces the fallback document; Art. 416(3) and Art. 416^1 apply (Art. 416^2(2))",
+    "Recuperat: e-DAS verificat înlocuiește documentul de rezerva; art. 416 alin. (3) și art. 416^1 se aplică corespunzător (art. 416^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecoveryStatus.recoveryPendingElectronicValidationArt416_2_2": [
-    "Recovery pending — submitted draft e-SAD has not yet passed Art. 416(2) verification",
-    "Recuperare în asteptare — proiectul e-DAS depus nu a trecut încă verificarea electronică art. 416 alin. (2)",
+    "Recovery pending: submitted draft e-SAD has not yet passed Art. 416(2) verification",
+    "Recuperare în asteptare: proiectul e-DAS depus nu a trecut încă verificarea electronică art. 416 alin. (2)",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecoveryStatus.recoveryPendingSubmitDraftEsadImmediatelyArt416_2_2": [
-    "Recovery pending — certified consignor must submit draft e-SAD immediately now that EMCS is available (Art. 416^2(2))",
-    "Recuperare în asteptare — expeditorul certificat trebuie sa depună imediat proiectul e-DAS acum ca EMCS este disponibil (art. 416^2 alin. (2))",
+    "Recovery pending: certified consignor must submit draft e-SAD immediately now that EMCS is available (Art. 416^2(2))",
+    "Recuperare în asteptare: expeditorul certificat trebuie sa depună imediat proiectul e-DAS acum ca EMCS este disponibil (art. 416^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_2RecoveryStatus.undeterminedNeedsEvidence": [
@@ -136365,8 +136365,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FallbackTrigger.neitherEmcsAvailableAndDispatchRecovered": [
-    "EMCS available and dispatch recovery complete — standard Art. 416^1 applies",
-    "EMCS disponibil și recuperarea la expediere finalizată — se aplică procedura standard art. 416^1",
+    "EMCS available and dispatch recovery complete: standard Art. 416^1 applies",
+    "EMCS disponibil și recuperarea la expediere finalizată: se aplică procedura standard art. 416^1",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FallbackTrigger.unknown": [
@@ -136375,8 +136375,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FilingStatus.fallbackReceiptFilingRequiredAnnex37_4Art416_3_1": [
-    "Filing required — certified consignee must submit Annex 37^4 fallback receipt report to Romanian authority (Art. 416^3(1))",
-    "Depunere obligatorie — destinatarul certificat trebuie sa depună raportul de primire de rezerva Anexa 37^4 la autoritatea din România (art. 416^3 alin. (1))",
+    "Filing required: certified consignee must submit Annex 37^4 fallback receipt report to Romanian authority (Art. 416^3(1))",
+    "Depunere obligatorie: destinatarul certificat trebuie sa depună raportul de primire de rezerva Anexa 37^4 la autoritatea din România (art. 416^3 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FilingStatus.fallbackReceiptFilingWaivedDulyJustifiedArt416_3_1": [
@@ -136385,8 +136385,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FilingStatus.fallbackReceiptReportFiledCompliantArt416_3_1": [
-    "Compliant — Annex 37^4 fallback receipt report submitted to Romanian competent authority (Art. 416^3(1))",
-    "Conform — raportul de primire de rezerva Anexa 37^4 a fost depus la autoritatea din România (art. 416^3 alin. (1))",
+    "Compliant: Annex 37^4 fallback receipt report submitted to Romanian competent authority (Art. 416^3(1))",
+    "Conform: raportul de primire de rezerva Anexa 37^4 a fost depus la autoritatea din România (art. 416^3 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FilingStatus.needsEvidence": [
@@ -136395,8 +136395,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3FilingStatus.standardElectronicArt416_1Applies": [
-    "Standard Art. 416^1 electronic receipt report applies — no Art. 416^3 outage trigger",
-    "Se aplică raportul de primire electronic standard art. 416^1 — nu există motiv de rezerva art. 416^3",
+    "Standard Art. 416^1 electronic receipt report applies: no Art. 416^3 outage trigger",
+    "Se aplică raportul de primire electronic standard art. 416^1: nu există motiv de rezerva art. 416^3",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3ForwardingStatus.forwardingWaivedDulyJustifiedCaseArt416_3_2": [
@@ -136405,8 +136405,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3ForwardingStatus.forwardingWaivedPromptElectronicReportPossibleArt416_3_2": [
-    "Authority forwarding waived — consignee can shortly submit electronic receipt report via EMCS (Art. 416^3(2))",
-    "Transmiterea copiei inlaturata — destinatarul certificat poate depune în scurt timp raportul electronic prin EMCS (art. 416^3 alin. (2))",
+    "Authority forwarding waived: consignee can shortly submit electronic receipt report via EMCS (Art. 416^3(2))",
+    "Transmiterea copiei inlaturata: destinatarul certificat poate depune în scurt timp raportul electronic prin EMCS (art. 416^3 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3ForwardingStatus.notApplicableNoFallbackReportToForward": [
@@ -136420,8 +136420,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3ForwardingStatus.undeterminedNeedsEvidence": [
-    "Undetermined — confirm fallback submission, prompt electronic submission ability, and Art. 416^3(2) waiver",
-    "Nedeterminat — confirmati depunerea raportului de rezerva, posibilitatea depunerii electronice rapide și derogarea art. 416^3 alin. (2)",
+    "Undetermined: confirm fallback submission, prompt electronic submission ability, and Art. 416^3(2) waiver",
+    "Nedeterminat: confirmati depunerea raportului de rezerva, posibilitatea depunerii electronice rapide și derogarea art. 416^3 alin. (2)",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3RecoveryStatus.awaitingRestorationOrDispatchRecovery": [
@@ -136435,8 +136435,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3RecoveryStatus.notApplicableStandardElectronicApplies": [
-    "Not applicable — standard Art. 416^1 electronic receipt procedure applies",
-    "Nu se aplică — se aplică procedura electronică standard art. 416^1",
+    "Not applicable: standard Art. 416^1 electronic receipt procedure applies",
+    "Nu se aplică: se aplică procedura electronică standard art. 416^1",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_3RecoveryStatus.postRecoveryReportAwaitingValidationArt416_3_3": [
@@ -136490,8 +136490,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_4DeliveryProofStatus.provedByAcceptedRoEndorsementSufficientForFormalitiesAndExciseArt416_4_3": [
-    "Delivery proved — accepted Romanian endorsement constitutes sufficient proof of completed formalities and Romanian excise payment (Art. 416^4(2)-(3))",
-    "Livrare dovedită — viza autorității din România acceptată de statul de expediție constituie dovada suficientă a formalităților și plății accizelor în România (art. 416^4 alin. (2)-(3))",
+    "Delivery proved: accepted Romanian endorsement constitutes sufficient proof of completed formalities and Romanian excise payment (Art. 416^4(2)-(3))",
+    "Livrare dovedită: viza autorității din România acceptată de statul de expediție constituie dovada suficientă a formalităților și plății accizelor în România (art. 416^4 alin. (2)-(3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_4DeliveryProofStatus.provedByElectronicReceiptReportArt416_4_1": [
@@ -136500,13 +136500,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_4DeliveryProofStatus.rejectedDispatchMsDidNotAcceptEndorsementArt416_4_3": [
-    "Alternative proof not accepted — dispatch Member State authorities rejected the endorsement (Art. 416^4(3))",
-    "Dovada alternativă neacceptata — autoritățile statului membru de expediție nu au acceptat viza (art. 416^4 alin. (3))",
+    "Alternative proof not accepted: dispatch Member State authorities rejected the endorsement (Art. 416^4(3))",
+    "Dovada alternativă neacceptata: autoritățile statului membru de expediție nu au acceptat viza (art. 416^4 alin. (3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_4DeliveryProofStatus.roEndorsementIssuedAwaitingDispatchMsAcceptanceArt416_4_2_3": [
-    "Romanian endorsement issued on appropriate evidence — awaiting acceptance by dispatch Member State authorities (Art. 416^4(2)-(3))",
-    "Viza autorității din România emisă pe baza dovezilor corespunzătoare — în așteptarea acceptării de către statul membru de expediție (art. 416^4 alin. (2)-(3))",
+    "Romanian endorsement issued on appropriate evidence: awaiting acceptance by dispatch Member State authorities (Art. 416^4(2)-(3))",
+    "Viza autorității din România emisă pe baza dovezilor corespunzătoare: în așteptarea acceptării de către statul membru de expediție (art. 416^4 alin. (2)-(3))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_4DeliveryProofStatus.routeToArt416_3FallbackReceiptProcedure": [
@@ -136575,13 +136575,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6ComplianceStatus.nonCompliantAgreementConditionsNotMet": [
-    "Non-compliant — conditions of the bilateral/mutual simplification agreement are not met",
-    "Neconform — condițiile acordului bilateral/comun de simplificare nu sunt îndeplinite",
+    "Non-compliant: conditions of the bilateral/mutual simplification agreement are not met",
+    "Neconform: condițiile acordului bilateral/comun de simplificare nu sunt îndeplinite",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6ComplianceStatus.nonCompliantMissingArt416_6_1TransitRequirements": [
-    "Non-compliant — missing e-SAD/itinerary, receipt attestation, or acceptance of controls under Art. 416^6(1)",
-    "Neconform — lipsește e-DAS/itinerarul, atestarea primirii sau acceptarea controalelor conform art. 416^6 alin. (1)",
+    "Non-compliant: missing e-SAD/itinerary, receipt attestation, or acceptance of controls under Art. 416^6(1)",
+    "Neconform: lipsește e-DAS/itinerarul, atestarea primirii sau acceptarea controalelor conform art. 416^6 alin. (1)",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6ComplianceStatus.roToRoFrequentSimplifiedPermittedArt416_6_2": [
@@ -136620,8 +136620,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6RouteScenario.roToRoViaOtherMsFrequentSimplifiedArt416_6_2": [
-    "Frequent and regular RO-to-RO transit via another Member State — simplified requirements (Art. 416^6(2))",
-    "Deplasări frecvente și regulate RO-RO prin alt stat membru — cerințe simplificate (art. 416^6 alin. (2))",
+    "Frequent and regular RO-to-RO transit via another Member State: simplified requirements (Art. 416^6(2))",
+    "Deplasări frecvente și regulate RO-RO prin alt stat membru: cerințe simplificate (art. 416^6 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6RouteScenario.roToRoViaOtherMsFrequentSimplifiedArt416_6_2.agreementConditionsMet": [
@@ -136640,8 +136640,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6RouteScenario.roToRoViaOtherMsStandardArt416_6_1": [
-    "RO-to-RO duty-paid movement transiting another Member State — standard requirements (Art. 416^6(1))",
-    "Deplasare RO-RO cu accize plătite prin teritoriul altui stat membru — cerințe standard (art. 416^6 alin. (1))",
+    "RO-to-RO duty-paid movement transiting another Member State: standard requirements (Art. 416^6(1))",
+    "Deplasare RO-RO cu accize plătite prin teritoriul altui stat membru: cerințe standard (art. 416^6 alin. (1))",
     "plain"
   ],
   "RoFiscal.Articles.Art416_416s6.Art416_5To6RouteScenario.roToRoViaOtherMsStandardArt416_6_1.consigneeAttestsReceiptPerDestAuthorityArt416_6_1_b": [
@@ -141625,18 +141625,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art394_400.Art396Paragraph.art396_1AirportOrPortDutyFree": [
-    "Art. 396(1) — Airport or port duty-free shop supply in personal luggage",
-    "Art. 396 alin. (1) — Livrare din magazin duty-free din aeroport sau port în bagajul personal",
+    "Art. 396(1): Airport or port duty-free shop supply in personal luggage",
+    "Art. 396 alin. (1): Livrare din magazin duty-free din aeroport sau port în bagajul personal",
     "plain"
   ],
   "RoFiscal.Articles.Art394_400.Art396Paragraph.art396_2OnboardAircraftOrShip": [
-    "Art. 396(2) — Supply aboard an aircraft or ship during an air or sea journey",
-    "Art. 396 alin. (2) — Livrare la bordul unei aeronave sau nave pe parcursul calatoriei",
+    "Art. 396(2): Supply aboard an aircraft or ship during an air or sea journey",
+    "Art. 396 alin. (2): Livrare la bordul unei aeronave sau nave pe parcursul calatoriei",
     "plain"
   ],
   "RoFiscal.Articles.Art394_400.Art396Paragraph.art396_3OffSiteAuthorizedRoDutyFree": [
-    "Art. 396(3) — Authorized Romanian duty-free shop outside an airport or port in personal luggage",
-    "Art. 396 alin. (3) — Magazin duty-free autorizat în România în afara aeroportului sau portului în bagajul personal",
+    "Art. 396(3): Authorized Romanian duty-free shop outside an airport or port in personal luggage",
+    "Art. 396 alin. (3): Magazin duty-free autorizat în România în afara aeroportului sau portului în bagajul personal",
     "plain"
   ],
   "RoFiscal.Articles.Art394_400.Art396Paragraph.notApplicable": [
@@ -146070,13 +146070,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312GoodsCategory.antiqueArt312_1_c": [
-    "Antique over 100 years old (NC 9706 — Art. 312(1)(c))",
-    "Antichitate cu vechime mai mare de 100 de ani (NC 9706 — Art. 312(1)(c))",
+    "Antique over 100 years old (NC 9706; Art. 312(1)(c))",
+    "Antichitate cu vechime mai mare de 100 de ani (NC 9706; Art. 312(1)(c))",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312GoodsCategory.collectibleArt312_1_b": [
-    "Collectible item (stamps NC 9704 or scientific/historical/numismatic collections NC 9705 — Art. 312(1)(b))",
-    "Obiect de colecție (timbre NC 9704 sau colecții științifice/istorice/numismatice NC 9705 — Art. 312(1)(b))",
+    "Collectible item (stamps NC 9704 or scientific/historical/numismatic collections NC 9705; Art. 312(1)(b))",
+    "Obiect de colecție (timbre NC 9704 sau colecții științifice/istorice/numismatice NC 9705; Art. 312(1)(b))",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312GoodsCategory.excludedPreciousStonesOrNormItem": [
@@ -146095,8 +146095,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312GoodsCategory.workOfArtArt312_1_a": [
-    "Work of art (NC 9701–9703, tapestries, signed ceramic, copper enamel, artist photos — Art. 312(1)(a))",
-    "Opera de arta (cod NC 9701–9703, tapiserii, ceramică semnată, emailuri pe cupru, fotografii — Art. 312(1)(a))",
+    "Work of art (NC 9701–9703, tapestries, signed ceramic, copper enamel, artist photos; Art. 312(1)(a))",
+    "Opera de arta (cod NC 9701–9703, tapiserii, ceramică semnată, emailuri pe cupru, fotografii; Art. 312(1)(a))",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312InvoiceVatRule.needsEvidence": [
@@ -146185,13 +146185,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art315_4RoundingDirection.roundedDownBelow50BaniArt315_4_2": [
-    "Rounded down to whole leu (fraction strictly below 50 bani — Art. 315^4(2))",
-    "Rotunjit prin reducere la leu (fracțiune mai mică de 50 bani — Art. 315^4(2))",
+    "Rounded down to whole leu (fraction strictly below 50 bani; Art. 315^4(2))",
+    "Rotunjit prin reducere la leu (fracțiune mai mică de 50 bani; Art. 315^4(2))",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art315_4RoundingDirection.roundedUpAtOrAbove50BaniArt315_4_2": [
-    "Rounded up to next whole leu (fraction equal to or above 50 bani — Art. 315^4(2))",
-    "Rotunjit prin majorare la leu (fracțiune egală sau mai mare de 50 bani — Art. 315^4(2))",
+    "Rounded up to next whole leu (fraction equal to or above 50 bani; Art. 315^4(2))",
+    "Rotunjit prin majorare la leu (fracțiune egală sau mai mare de 50 bani; Art. 315^4(2))",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art315_4RoundingDirection.undetermined": [
@@ -146495,8 +146495,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312WorkOfArtSubtype.paintingPrintSculptureOrCeramicNoCopyCapArt312_1_a_1_2_3_5": [
-    "Hand-made painting/drawing, original engraving/lithograph, sculpture, or signed individual ceramic (no statutory copy cap — Art. 312(1)(a) pts. 1–3, 5)",
-    "Tablou/desen manual, gravura/litografie originala, sculptură sau ceramică individuală semnată (fără plafon legal de copii — Art. 312(1)(a) pct. 1–3, 5)",
+    "Hand-made painting/drawing, original engraving/lithograph, sculpture, or signed individual ceramic (no statutory copy cap; Art. 312(1)(a) pts. 1–3, 5)",
+    "Tablou/desen manual, gravura/litografie originala, sculptură sau ceramică individuală semnată (fără plafon legal de copii; Art. 312(1)(a) pct. 1–3, 5)",
     "plain"
   ],
   "RoFiscal.Articles.Art311_315s6_SpecialVat.Art312WorkOfArtSubtype.tapestryOrCopperEnamelMax8CopiesArt312_1_a_4_6": [
@@ -148560,8 +148560,8 @@
     "year"
   ],
   "RoFiscal.Articles.Art322_326.Art324CustomerDeductionRule.generalRuleArt297_1NoPaymentDeferral": [
-    "General deduction (Art. 297(1)) — no payment-based deferral under Art. 297(2)",
-    "Deducere generală (art. 297 alin. (1)) — fără amânare la plată conform art. 297 alin. (2)",
+    "General deduction (Art. 297(1)): no payment-based deferral under Art. 297(2)",
+    "Deducere generală (art. 297 alin. (1)): fără amânare la plată conform art. 297 alin. (2)",
     "plain"
   ],
   "RoFiscal.Articles.Art322_326.Art324CustomerDeductionRule.paymentDeferralArt297_2DelayedUntilPublicationDay": [
@@ -149195,13 +149195,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art322_326.Art326SettlementMode.deferredImportD300BookEntryArt326_5": [
-    "No customs payment — report as collected and deductible VAT in Art. 323 D300 return (Art. 326(4)-(5), HG pct. 106)",
-    "Fără plată în vamă — evidentiere ca taxa colectată și deductibilă în D300 art. 323 (art. 326 alin. (4)-(5), HG pct. 106)",
+    "No customs payment: report as collected and deductible VAT in Art. 323 D300 return (Art. 326(4)-(5), HG pct. 106)",
+    "Fără plată în vamă: evidentiere ca taxa colectată și deductibilă în D300 art. 323 (art. 326 alin. (4)-(5), HG pct. 106)",
     "plain"
   ],
   "RoFiscal.Articles.Art322_326.Art326SettlementMode.exemptImportNoVatDue": [
-    "Exempt import — no import VAT due (note Art. 326(7) discretionary customs guarantee may apply for Art. 293(1)(m))",
-    "Import scutit — fără TVA de plată (nota: garanția vamală discretionara art. 326 alin. (7) poate fi ceruta la art. 293 alin. (1) lit. m))",
+    "Exempt import: no import VAT due (note Art. 326(7) discretionary customs guarantee may apply for Art. 293(1)(m))",
+    "Import scutit: fără TVA de plată (nota: garanția vamală discretionara art. 326 alin. (7) poate fi ceruta la art. 293 alin. (1) lit. m))",
     "plain"
   ],
   "RoFiscal.Articles.Art322_326.Art326SettlementMode.outsideArt326_6Decision": [
@@ -149550,23 +149550,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleOutcomeStatus.adjustPreAndPostUndeductedVatCappedAt5YearsAtMost20PctArt332_12": [
-    "Positive adjustment of VAT undeducted before and after accession under Art. 305 capped at 5 years (modernization at most 20% — Art. 332(12))",
-    "Ajustare pozitivă a TVA nededuse înainte și după aderare conform Art. 305 limitată la 5 ani (modernizare cel mult 20% — Art. 332(12))",
+    "Positive adjustment of VAT undeducted before and after accession under Art. 305 capped at 5 years (modernization at most 20%; Art. 332(12))",
+    "Ajustare pozitivă a TVA nededuse înainte și după aderare conform Art. 305 limitată la 5 ani (modernizare cel mult 20%; Art. 332(12))",
     "plain"
   ],
   "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleOutcomeStatus.adjustPreAndPostUndeductedVatFullArt305Over20PctArt332_13": [
-    "Positive adjustment of VAT undeducted before and after accession under full 20-year Art. 305 (modernization strictly over 20% — Art. 332(13))",
-    "Ajustare pozitivă a TVA nededuse înainte și după aderare conform Art. 305 pe 20 de ani (modernizare strict peste 20% — Art. 332(13))",
+    "Positive adjustment of VAT undeducted before and after accession under full 20-year Art. 305 (modernization strictly over 20%; Art. 332(13))",
+    "Ajustare pozitivă a TVA nededuse înainte și după aderare conform Art. 305 pe 20 de ani (modernizare strict peste 20%; Art. 332(13))",
     "plain"
   ],
   "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleOutcomeStatus.adjustPreAndPostVatCappedAt5YearsModernizationAtMost20PctArt332_10": [
-    "Adjust VAT deducted before and after accession under Art. 305 capped at 5 years (modernization at most 20% — Art. 332(10))",
-    "Ajustarea TVA deduse înainte și după aderare conform Art. 305 limitată la 5 ani (modernizare cel mult 20% — Art. 332(10))",
+    "Adjust VAT deducted before and after accession under Art. 305 capped at 5 years (modernization at most 20%; Art. 332(10))",
+    "Ajustarea TVA deduse înainte și după aderare conform Art. 305 limitată la 5 ani (modernizare cel mult 20%; Art. 332(10))",
     "plain"
   ],
   "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleOutcomeStatus.adjustPreAndPostVatFullArt305ModernizationOver20PctArt332_11": [
-    "Adjust VAT deducted before and after accession under full 20-year Art. 305 (modernization strictly over 20% — Art. 332(11))",
-    "Ajustarea TVA deduse înainte și după aderare conform Art. 305 pe 20 de ani (modernizare strict peste 20% — Art. 332(11))",
+    "Adjust VAT deducted before and after accession under full 20-year Art. 305 (modernization strictly over 20%; Art. 332(11))",
+    "Ajustarea TVA deduse înainte și după aderare conform Art. 305 pe 20 de ani (modernizare strict peste 20%; Art. 332(11))",
     "plain"
   ],
   "RoFiscal.Articles.Art332_334_VatTransition.Art332SaleOutcomeStatus.adjustUndeductedVatUnderArt305CappedAt5YearsArt332_9": [
@@ -162380,38 +162380,38 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art78_2s1_a_roEmployerMediated": [
-    "Art. 78(2^1)(a) — Romanian resident employer mediating third-party benefit",
-    "Art. 78 alin. (2^1) lit. a) — angajator rezident fiscal român prin care se face plată",
+    "Art. 78(2^1)(a): Romanian resident employer mediating third-party benefit",
+    "Art. 78 alin. (2^1) lit. a): angajator rezident fiscal român prin care se face plată",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art78_2s1_b_roThirdPartyDirect": [
-    "Art. 78(2^1)(b) — Romanian resident third-party payer paying directly",
-    "Art. 78 alin. (2^1) lit. b) — plătitor terț rezident fiscal român",
+    "Art. 78(2^1)(b): Romanian resident third-party payer paying directly",
+    "Art. 78 alin. (2^1) lit. b): plătitor terț rezident fiscal român",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art78_3_priorPeriodArrears": [
-    "Art. 78(3) — prior-period salary arrears taxed at payment date",
-    "Art. 78 alin. (3) — restante salariale impozitate la data plății",
+    "Art. 78(3): prior-period salary arrears taxed at payment date",
+    "Art. 78 alin. (3): restante salariale impozitate la data plății",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art78_4_courtAwardedSalaries": [
-    "Art. 78(4) — court-awarded salaries, interest and inflation taxed at payment date",
-    "Art. 78 alin. (4) — salarii, dobânzi și actualizare din hotărâri judecătorești",
+    "Art. 78(4): court-awarded salaries, interest and inflation taxed at payment date",
+    "Art. 78 alin. (4): salarii, dobânzi și actualizare din hotărâri judecătorești",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art82_2s1_foreignThirdPartyTaxpayer": [
-    "Art. 82(2^1) — foreign third-party benefit (taxpayer duty)",
-    "Art. 82 alin. (2^1) — avantaj de la terț nerezident (obligația contribuabilului)",
+    "Art. 82(2^1): foreign third-party benefit (taxpayer duty)",
+    "Art. 82 alin. (2^1): avantaj de la terț nerezident (obligația contribuabilului)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art82_2s2_foreignThirdPartyEmployerOptIn": [
-    "Art. 82(2^2) — foreign third-party benefit with resident employer opt-in",
-    "Art. 82 alin. (2^2) — avantaj de la terț nerezident cu opțiunea angajatorului rezident",
+    "Art. 82(2^2): foreign third-party benefit with resident employer opt-in",
+    "Art. 82 alin. (2^2): avantaj de la terț nerezident cu opțiunea angajatorului rezident",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialLegalBasis.art82_nonResidentEmployerException": [
-    "Art. 78(2^1)(b) exception & Art. 82 — non-resident employer (taxpayer duty)",
-    "Excepția art. 78 alin. (2^1) lit. b) și art. 82 — angajator nerezident (obligația contribuabilului)",
+    "Art. 78(2^1)(b) exception & Art. 82: non-resident employer (taxpayer duty)",
+    "Excepția art. 78 alin. (2^1) lit. b) și art. 82: angajator nerezident (obligația contribuabilului)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art78SpecialPaymentResult.declarationRequiredByDutyHolder": [
@@ -162695,18 +162695,18 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art80WithholdingCompliance.breachNotWithheldAtPayment": [
-    "Non-compliant — tax not withheld at salary payment date (Art. 80(1))",
-    "Neconform — impozitul nu a fost reținut la data plății salariului (art. 80 alin. (1))",
+    "Non-compliant: tax not withheld at salary payment date (Art. 80(1))",
+    "Neconform: impozitul nu a fost reținut la data plății salariului (art. 80 alin. (1))",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art80WithholdingCompliance.compliantWithheldAtLastPayment": [
-    "Compliant — tax calculated and withheld at last salary payment date",
-    "Conform — impozitul a fost calculat și reținut la data ultimei plăți salariale",
+    "Compliant: tax calculated and withheld at last salary payment date",
+    "Conform: impozitul a fost calculat și reținut la data ultimei plăți salariale",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art80WithholdingCompliance.unverifiedPaymentWithholding": [
-    "Unverified — payment-date withholding confirmation not supplied",
-    "Neverificat — confirmarea reținerii la data plății nu a fost furnizată",
+    "Unverified: payment-date withholding confirmation not supplied",
+    "Neverificat: confirmarea reținerii la data plății nu a fost furnizată",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art81CertificateChecklist.hasAnnualRealizedIncome": [
@@ -162735,18 +162735,18 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art81CertificateCompliance.compliant": [
-    "Compliant — contains all four statutory Art. 81(2) minimum elements",
-    "Conform — cuprinde toate cele patru elemente minime obligatorii din art. 81 alin. (2)",
+    "Compliant: contains all four statutory Art. 81(2) minimum elements",
+    "Conform: cuprinde toate cele patru elemente minime obligatorii din art. 81 alin. (2)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art81CertificateCompliance.missingMandatoryElements": [
-    "Non-compliant — missing one or more statutory Art. 81(2) minimum elements",
-    "Neconform — lipsesc unul sau mai multe elemente obligatorii din art. 81 alin. (2)",
+    "Non-compliant: missing one or more statutory Art. 81(2) minimum elements",
+    "Neconform: lipsesc unul sau mai multe elemente obligatorii din art. 81 alin. (2)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art81CertificateCompliance.unlawfulRefusalNoStandardFormRequired": [
-    "Unlawful refusal — Art. 81(2) document is not a standardized form and must be issued on request",
-    "Refuz nelegal — documentul din art. 81 alin. (2) nu este formular tipizat și trebuie eliberat la cerere",
+    "Unlawful refusal: Art. 81(2) document is not a standardized form and must be issued on request",
+    "Refuz nelegal: documentul din art. 81 alin. (2) nu este formular tipizat și trebuie eliberat la cerere",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art81CertificateCompliance.unverifiedChecklist": [
@@ -163030,18 +163030,18 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82HostNotificationStatus.exemptHostFulfillsArt82_4OptIn": [
-    "Exempt — host entity fulfills communicated Art. 82(4) withholding opt-in",
-    "Exceptat — entitatea gazdă îndeplinește opțiunea comunicată art. 82 alin. (4)",
+    "Exempt: host entity fulfills communicated Art. 82(4) withholding opt-in",
+    "Exceptat: entitatea gazdă îndeplinește opțiunea comunicată art. 82 alin. (4)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82HostNotificationStatus.notRequiredOutsideArt82_1Scope": [
-    "Not required — outside Art. 82(1) scope",
-    "Nu este necesar — în afara sferei art. 82 alin. (1)",
+    "Not required: outside Art. 82(1) scope",
+    "Nu este necesar: în afara sferei art. 82 alin. (1)",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82HostNotificationStatus.requiredWithin30ClearDays": [
-    "Required — host entity must notify tax authority within 30 clear days",
-    "Obligatoriu — entitatea gazdă trebuie sa notifice organul fiscal în 30 de zile libere",
+    "Required: host entity must notify tax authority within 30 clear days",
+    "Obligatoriu: entitatea gazdă trebuie sa notifice organul fiscal în 30 de zile libere",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82LiableParty.noneOutsideScope": [
@@ -163240,8 +163240,8 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82ScopeStatus.outsideArt82NotTaxableInRo": [
-    "Outside Art. 82 — income not taxable in Romania under Title IV or treaty",
-    "În afara art. 82 — venitul nu este impozabil în România potrivit Titlului IV sau convenției",
+    "Outside Art. 82: income not taxable in Romania under Title IV or treaty",
+    "În afara art. 82: venitul nu este impozabil în România potrivit Titlului IV sau convenției",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82ScopeStatus.outsideArt82Scope": [
@@ -163250,18 +163250,18 @@
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82ScopeStatus.withinArt82ForeignSalaryWorkInRo": [
-    "Within Art. 82(1) — foreign salary for activity performed in Romania",
-    "Încadrare în art. 82 alin. (1) — salariu din străinătate pentru activitate în România",
+    "Within Art. 82(1): foreign salary for activity performed in Romania",
+    "Încadrare în art. 82 alin. (1): salariu din străinătate pentru activitate în România",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82ScopeStatus.withinArt82ForeignThirdPartyBenefit": [
-    "Within Art. 82(2^1)-(2^2) — benefit from non-Romanian third party",
-    "Încadrare în art. 82 alin. (2^1)-(2^2) — avantaj de la terț nerezident",
+    "Within Art. 82(2^1)-(2^2): benefit from non-Romanian third party",
+    "Încadrare în art. 82 alin. (2^1)-(2^2): avantaj de la terț nerezident",
     ""
   ],
   "RoFiscal.Articles.Art78_82.Art82ScopeStatus.withinArt82RomanianMissionEmployee": [
-    "Within Art. 82(1) — Romanian natural person employed at accredited diplomatic/consular mission",
-    "Încadrare în art. 82 alin. (1) — persoana fizică română angajată la misiune diplomatica sau post consular acreditat",
+    "Within Art. 82(1): Romanian natural person employed at accredited diplomatic/consular mission",
+    "Încadrare în art. 82 alin. (1): persoana fizică română angajată la misiune diplomatica sau post consular acreditat",
     ""
   ],
   "RoFiscal.Articles.Art78_82.evalArt78AnnualTaxAndCertificate.answer": [
