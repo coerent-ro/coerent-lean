@@ -353,6 +353,55 @@ def test_corpus_sha_freshness_catches_sha_and_quote_drift(tmp_path: Path) -> Non
     assert law_lint.main(["--root", str(tmp_path), "--strict"]) == 1
 
 
+def test_blocker_coverage_catches_option_wrapped_and_helper_blockers_and_skips_crosscheck(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/WrappedBlockers.lean",
+        "-- ABOUTME: Exercise Option-wrapped, match-arm, if/else, and helper Blocker expressions.\n"
+        "-- ABOUTME: Regression coverage for static blocker extraction.\n"
+        "abbrev helperScope : Nat := 991\n"
+        "def helperConflict : Blocker := .conflict 255 229\n"
+        "def checkWrapped (flag : Bool) (n : Nat) : Option Blocker :=\n"
+        "  if flag then some (.conflict 229 224)\n"
+        "  else if n == 1 then some (.missing [.transitionalAct 50002])\n"
+        "  else if n == 2 then some (.disputed 161021)\n"
+        "  else if n == 3 then some (.outOfScope 131)\n"
+        "  else if n == 4 then some (.unresolvedRef 4562)\n"
+        "  else none\n"
+        "def checkArms (b : Bool) (v : Verdict Nat) : Verdict Nat :=\n"
+        "  match b, v with\n"
+        "  | true, _ => .blocked (.conflict 50001 50002)\n"
+        "  | false, .blocked (.conflict 888 889) => .value 0\n"
+        "  | false, _ => if b then .blocked (.outOfScope helperScope) else .value 1\n",
+    )
+    _write(
+        tmp_path / "lean/RoFiscal/CrossCheck/D212_SpecB.lean",
+        "-- ABOUTME: Non-runtime cross-check specification.\n"
+        "-- ABOUTME: Must not trigger runtime blocker-coverage or time-discipline checks.\n"
+        "def d212 (year : Nat) : Verdict Nat :=\n"
+        "  if year == 2025 then .value 1\n"
+        "  else .blocked (.missing [.historicalText 170 1])\n",
+    )
+    res = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(res["findings"])
+    for expected in (
+        "conflict:229:224",
+        "conflict:255:229",
+        "conflict:50001:50002",
+        "transitionalAct:50002",
+        "disputed:161021",
+        "outOfScope:131",
+        "outOfScope:991",
+        "unresolvedRef:4562",
+    ):
+        assert f"missing static Lean blocker {expected}" in joined, joined
+    assert "historicalText:170:1" not in joined
+    assert "conflict:888:889" not in joined
+
+    td = law_lint.check_time_discipline(tmp_path)
+    assert td["count"] == 0, td
+
+
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0

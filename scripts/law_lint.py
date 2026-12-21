@@ -15,6 +15,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 RULE_AREAS = ("Articles", "Calculations", "Procedure", "OtherActs")
+NON_RUNTIME_AREAS = ("CrossCheck", "Corpus")
 EM_DASH = "\u2014"
 
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
@@ -33,11 +34,18 @@ STRUCT_HDR_RE = re.compile(r"^(?:(private|protected)\s+)?structure\s+([A-Za-z0-9
 STRUCT_STOP_RE = re.compile(r"^(?:deriving|end|def|abbrev|theorem|lemma|inductive|structure|namespace|section|private|protected|open|instance|@\[)\b")
 OUTPUT_SUFFIXES = ("Result", "Assessment", "Breakdown", "Quote", "AuditSplit", "AllocatedFringeItem", "Consequence", "Sanction", "Recovery")
 ZERO_STRUCT_RE = re.compile(r"\{\s*paidBani\s*:=\s*0(?:\s*,\s*[A-Za-z0-9_']+\s*:=\s*none)*\s*\}")
-NAT_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?def\s+([A-Za-z_][\w.']*)\s*:\s*Nat\s*:=\s*(\d+)", re.M)
-FK_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?def\s+([A-Za-z_][\w.']*)\s*:\s*(?:RoFiscal\.Core\.)?FactKey\s*:=\s*([^\n]+)", re.M)
-BLOCKER_1_RE = re.compile(r"(?:\.blocked\s*\(\s*(?:Blocker\.|\.)|Blocker\.)(outOfScope|disputed|unresolvedRef)\s+([A-Za-z0-9_.']+)")
-BLOCKER_2_RE = re.compile(r"(?:\.blocked\s*\(\s*(?:Blocker\.|\.)|Blocker\.)conflict\s+([A-Za-z0-9_.']+)\s+([A-Za-z0-9_.']+)")
-BLOCKER_M_RE = re.compile(r"(?:\.blocked\s*\(\s*(?:Blocker\.|\.)|Blocker\.)missing\s*\[([^\]]+)\]")
+NAT_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?(?:def|abbrev)\s+([A-Za-z_][\w.']*)\s*:\s*Nat\s*:=\s*(\d+)", re.M)
+FK_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?(?:def|abbrev)\s+([A-Za-z_][\w.']*)\s*:\s*(?:RoFiscal\.Core\.)?FactKey\s*:=\s*([^\n]+)", re.M)
+_IDENT_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_'")
+_BLOCKER_DISALLOW_PREV = _IDENT_CHARS | frozenset(".)]")
+BLOCKER_ARG = r"(?:\(\s*)?([A-Za-z0-9_.']+)(?:\s*\))?"
+BLOCKER_1_RES = (
+    ("outOfScope", re.compile(rf"\.outOfScope\s+{BLOCKER_ARG}")),
+    ("disputed", re.compile(rf"\.disputed\s+{BLOCKER_ARG}")),
+    ("unresolvedRef", re.compile(rf"\.unresolvedRef\s+{BLOCKER_ARG}")),
+)
+BLOCKER_2_RE = re.compile(rf"\.conflict\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
+BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
 
 
 def strip_lean(text: str) -> str:
@@ -183,8 +191,14 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
             return f"historicalText:{a}:{b}" if a is not None and b is not None else None
         return fk_c.get(e, fk_c.get(e.rsplit(".", 1)[-1]))
 
-    for _, raw_lines, clean_lines in files:
-        body = "\n".join(c for _, c, _ in non_proof_lines(raw_lines, clean_lines))
+    for rel, raw_lines, clean_lines in files:
+        if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
+            continue
+        lines = [
+            c.split("=>", 1)[1] if ("=>" in c and c.lstrip().startswith("|")) else c
+            for _, c, _ in non_proof_lines(raw_lines, clean_lines)
+        ]
+        body = "\n".join(lines)
         bodies.append(body)
         for m in NAT_DEF_RE.finditer(body):
             nat_c[m.group(1)] = nat_c[m.group(1).rsplit(".", 1)[-1]] = int(m.group(2))
@@ -193,11 +207,23 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
         if val := parse_fk(expr):
             fk_c[name] = fk_c[name.rsplit(".", 1)[-1]] = val
 
+    def is_blocker_dot(body: str, pos: int) -> bool:
+        return (
+            pos == 0
+            or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
+            or (
+                pos >= 7
+                and body[pos - 7 : pos] == "Blocker"
+                and (pos == 7 or body[pos - 8] not in _IDENT_CHARS)
+            )
+        )
+
     ids: set[str] = set()
     for body in bodies:
-        ids.update(f"{m.group(1)}:{v}" for m in BLOCKER_1_RE.finditer(body) if (v := rnat(m.group(2))) is not None)
-        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
-        ids.update(fk for m in BLOCKER_M_RE.finditer(body) for item in m.group(1).split(",") if (fk := parse_fk(item)))
+        for kind, pat in BLOCKER_1_RES:
+            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if is_blocker_dot(body, m.start()) and (v := rnat(m.group(1))) is not None)
+        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if is_blocker_dot(body, m.start()) and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if is_blocker_dot(body, m.start()) for item in m.group(1).split(",") if (fk := parse_fk(item)))
     return ids
 
 
