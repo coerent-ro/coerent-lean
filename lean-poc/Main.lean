@@ -10,7 +10,6 @@ open RoFiscal.Generated.CF
 open RoFiscal.L1
 open RoFiscal.L1.Findings
 open RoFiscal.L2.CASS
-open RoFiscal.L2.Dividend
 open RoFiscal.L2.Rounding
 
 private def hexDigit (n : Nat) : Char :=

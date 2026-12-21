@@ -2,6 +2,7 @@
 -- ABOUTME: Keep substitute rates separate from Article 489 increases and round the final tax once.
 
 import RoFiscal.L2.MunicipalRates
+import RoFiscal.L2.TitleIX_X_Gold
 
 namespace RoFiscal.L2.LocalProperty
 

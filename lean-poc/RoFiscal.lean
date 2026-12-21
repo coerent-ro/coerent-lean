@@ -8,6 +8,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters
+import RoFiscal.Parameters.LocalTypes
 import RoFiscal.Corpus.Model
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance

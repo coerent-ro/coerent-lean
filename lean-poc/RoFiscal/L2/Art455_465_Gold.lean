@@ -10,6 +10,7 @@ import RoFiscal.L1.Resolve
 import RoFiscal.L2.Art489_495s2_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.LocalTaxes
+import RoFiscal.Parameters.LocalTypes
 
 namespace RoFiscal.L2.TitleIX_X_Gold
 
@@ -111,15 +112,6 @@ def rateResMin              : Rat := 8 / 10000     -- 0.08% (Arts. 457(1), 460(1
 def rateResMax              : Rat := 20 / 10000    -- 0.20% (Arts. 457(1), 460(1))
 def rateNonResMin           : Rat := 2 / 1000      -- 0.20% (Arts. 458(1), 460(2))
 def rateNonResMax           : Rat := 13 / 1000     -- 1.30% (Arts. 458(1), 460(2))
-
-/-- Local council rate evidence (exact rational ratios, e.g. `10 / 10000` for `0.10%`).
-    `prior2025Rate` holds the rate of the floor year: 2025 for a 2026 assessment, 2026 for a later one
-    (`buildingRateFloorYear`). For PF (`Arts. 457(1^1)` & `458(2)`) it is MANDATORY (`D01` fix): the rate
-    cannot be lower than the rate of the floor year. -/
-structure CouncilRate where
-  currentRate   : Option Rat
-  prior2025Rate : Option Rat := none
-deriving DecidableEq, Repr
 
 /-- Validate a local building tax rate against its statutory `[lo, hi]` band and the rate floor of
     `Art. 457(1^1)` / `Art. 458(2)` (`D01` fix) and, from `companyRateFloorFirstDay`, of `Art. 460(10)`.
