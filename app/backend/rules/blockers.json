@@ -7843,12 +7843,12 @@
       "ro": "Blocat. Este necesară cel puțin o tranzacție pentru stabilirea obligațiilor de raportare ale intermediarului sau ale entității care transferă aur de investiții conform art. 96^1."
     },
     "970201": {
-      "en": "This return produces a fraction of a ban. Check the gross interest credited by the bank before calculating tax.",
-      "ro": "Calculul dă o fracțiune de ban. Verifică dobânda brută creditată de bancă înainte de a calcula impozitul."
+      "en": "Blocked. This return produces a fraction of a ban. Check the gross interest credited by the bank before calculating tax.",
+      "ro": "Blocat. Calculul dă o fracțiune de ban. Verifică dobânda brută creditată de bancă înainte de a calcula impozitul."
     },
     "970202": {
-      "en": "Rounding the withholding can change the annual CASS band. Use the actual net interest on the bank statement to check the threshold.",
-      "ro": "Rotunjirea impozitului reținut poate schimba pragul anual de CASS. Verifică pragul folosind dobânda netă din extrasul bancar."
+      "en": "Blocked. Rounding the withholding can change the annual CASS band. Use the actual net interest on the bank statement to check the threshold.",
+      "ro": "Blocat. Rotunjirea impozitului reținut poate schimba pragul anual de CASS. Verifică pragul folosind dobânda netă din extrasul bancar."
     },
     "9700301": {
       "en": "Blocked: under Art. 97(3) and Art. 97(8), the payout date must fall during the securities lending period before the securities are returned.",
