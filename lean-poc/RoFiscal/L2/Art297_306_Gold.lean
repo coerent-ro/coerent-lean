@@ -101,30 +101,10 @@ private def firstCoveredDay : Day := VATSpecial_Gold.vatRateMinValidDay
 private def roEuAccessionDay : Day := ymd 2007 1 1
 private def art306CutoffDay : Day := ymd 2015 12 31
 
-/-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
+/-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day`. -/
 private def dayToDate297 (d : Day) : VatResidual_Gold.Date :=
-  let z : Int := d + 719468
-  let era : Int := z / 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let dayInt : Int := doy - (153 * mp + 2) / 5 + 1
-  let mInt : Int := mp + (if mp < 10 then 3 else -9)
-  let yr : Int := y + (if mInt ≤ 2 then 1 else 0)
-  { year := yr, month := mInt.toNat, day := dayInt.toNat }
-
-/-- Exact Gregorian calendar year of a civil `Day`. -/
-private def dayToYear297 (d : Day) : Int :=
-  (dayToDate297 d).year
-
-/-- Exact number of days in Gregorian month `m` (`1..12`) of calendar year `yr`. -/
-private def daysInMonth297 (yr : Int) (m : Nat) : Nat :=
-  if m == 2 then
-    if (yr % 4 == 0 && yr % 100 != 0) || yr % 400 == 0 then 29 else 28
-  else if m == 4 || m == 6 || m == 9 || m == 11 then 30
-  else 31
+  let (yr, m, dom) := Core.dayToYmd d
+  { year := yr, month := m, day := dom }
 
 /-- Exact T08 corpus pins for all 43 active leaves of `Arts. 297, 299, 301, 302, 303, 304, 305, 306`. -/
 def art297_306_gold_cites : List Cite := [
@@ -580,8 +560,8 @@ def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
       | .met | .metNeedsD300ReportingHG69_8 | .metD300ReportingUnknown => some true
       | .missingDoc => some false
       | .incomplete => none
-    let entYr := dayToYear297 f.entitlementDay
-    let filYr := dayToYear297 f.returnFilingDay
+    let entYr := yearOfDay f.entitlementDay
+    let filYr := yearOfDay f.returnFilingDay
     let over3Yrs : Bool := decide (entYr + 3 < filYr)
     let corrDayConflict : Bool :=
       (f.isCorrectiveInvoiceFromSupplierArt301_2 == some false && f.correctiveInvoiceReceivedDay.isSome) ||
@@ -822,7 +802,7 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
     | some refYr =>
         let yrEndDay : Day := ymd (refYr : Int) 12 31
         let sept30 : Day := ymd ((refYr + 1 : Nat) : Int) 9 30
-        if dayToYear297 f.operationDay < (refYr : Int) then .premature
+        if yearOfDay f.operationDay < (refYr : Int) then .premature
         else
           -- Determine whether the refund period has already ended by `f.operationDay`
           let periodEnded : Option Bool :=
@@ -831,14 +811,14 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
               | some (some (m, fullOrRemOpt, endMonthOpt)) =>
                   match endMonthOpt with
                   | some e =>
-                      let endDay : Day := ymd (refYr : Int) e (daysInMonth297 (refYr : Int) e)
+                      let endDay : Day := ymd (refYr : Int) e (daysInMonth (refYr : Int) e)
                       some (decide (endDay < f.operationDay))
                   | none =>
                       if fullOrRemOpt == some true then
                         some false -- remainder/full-year ends Dec 31, and operationDay <= yrEndDay
                       else
                         -- Earliest possible m-month period in refYr ends on the last day of month m
-                        let earliestEndDay : Day := ymd (refYr : Int) m (daysInMonth297 (refYr : Int) m)
+                        let earliestEndDay : Day := ymd (refYr : Int) m (daysInMonth (refYr : Int) m)
                         if f.operationDay ≤ earliestEndDay then some false
                         else none -- mid-year filing without claimEndMonth: need end month to verify chronology
               | _ => none
@@ -1570,7 +1550,7 @@ private def applyArt287Delta305 (period : Nat) (st : FoldState305) (d : Int) : E
 
 private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
     (st : FoldState305) (ev : CapitalAdjEvent305) : EventFold305 :=
-    let evYrInt := dayToYear297 ev.eventDay
+    let evYrInt := yearOfDay ev.eventDay
     if evYrInt < (startYr : Int) then
       .conflict
     else if st.terminated && ev.kind != .art287TaxableBaseAdjustmentArt305_4e_5e then

@@ -125,16 +125,6 @@ private def optOr : Option Bool → Option Bool → Option Bool
   | some false, some false => some false
   | _, _ => none
 
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonth (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear y then 29 else 28
-  | _ => 30
-
 /-- Adds exact calendar months to `d`, clamping month-end days (e.g. Feb 29 -> Feb 28 in non-leap years). -/
 private def addMonths (d : Day) (months : Nat) : Day :=
   let (y, m, dom) := Core.dayToYmd d

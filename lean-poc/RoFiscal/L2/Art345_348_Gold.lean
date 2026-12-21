@@ -141,16 +141,6 @@ theorem art345_348_cites_catch_mutation :
 ## 2. Private Calendar, Evidence & Exact 36-Month Helpers
 -/
 
-private def isLeapYearInt (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonthInt (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYearInt y then 29 else 28
-  | _ => 30
-
 /-- Exact calendar-month addition (`Art. 345(3^5)` 36 calendar months from first authorization).
     Clamps Feb 29 -> Feb 28 when the target year is non-leap. -/
 private def addCalendarMonths (d : Day) (months : Nat) : Day :=
@@ -158,7 +148,7 @@ private def addCalendarMonths (d : Day) (months : Nat) : Day :=
   let totalMonths : Nat := (m - 1) + months
   let y' : Int := y + (totalMonths / 12 : Int)
   let m' : Nat := (totalMonths % 12) + 1
-  let dom' : Nat := Nat.min dom (daysInMonthInt y' m')
+  let dom' : Nat := Nat.min dom (daysInMonth y' m')
   ymd y' m' dom'
 
 private def unwrapVerdictDay : Verdict Day → Option Day

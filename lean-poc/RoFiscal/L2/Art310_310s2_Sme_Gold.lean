@@ -158,18 +158,6 @@ private def quarterBoundsDay (y : Int) (q : Nat) : Day × Day :=
   | 3 => (ymd y 7 1, ymd y 9 30)
   | _ => (ymd y 10 1, ymd y 12 31)
 
-/-- Inverse of `ymd` returning the exact proleptic Gregorian calendar year (Howard Hinnant's algorithm). -/
-private def civilYearOfDay (z : Day) : Int :=
-  let z' : Int := z + 719468
-  let era : Int := z' / 146097
-  let doe : Int := z' - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let m : Int := mp + (if mp < 10 then 3 else -9)
-  if m ≤ 2 then y + 1 else y
-
 /-- Voluntary cessation effective date under BOTH `Art. 310^1(8)` and `Art. 310^2(3)(c)`:
     - 1st day of the next calendar quarter if notice received in months 1 or 2 of a quarter;
     - 1st day of the 2nd month of the next calendar quarter if received in the last month (Mar/Jun/Sep/Dec). -/
@@ -1210,7 +1198,7 @@ private def art310_2CessationDateCheck (cessationEvent : Art310_2CessationEvent)
       if bDay < og22EffectiveDay then .blocked (beforeOg22Blocker bDay) else .value (some bDay)
   | .bothCeilingsExceededArt310_2_3ab euDay roDay =>
       if euDay < og22EffectiveDay || roDay < og22EffectiveDay then .blocked (beforeOg22Blocker (min euDay roDay))
-      else if civilYearOfDay euDay != civilYearOfDay roDay then
+      else if yearOfDay euDay != yearOfDay roDay then
         -- F6 (EarlyBoth): both ceiling breaches under this current-year constructor must occur in the SAME calendar year;
         -- a prior-year breach contradicts the supplied prior-year turnover totals and triggers Art. 310^2(4) exclusion.
         .blocked (.conflict 310207 310207)
@@ -1596,9 +1584,9 @@ theorem art310_1_quarterly_breach_boundaries :
 /-- **T6 (Concrete Kernel Regression Suite Across All 4 Evaluators & Astra-3 Findings F1–F7)**. -/
 theorem art310_310s2_kernel_regressions :
     -- 0. Exact Gregorian calendar year inverse verification on leap/year-end boundaries
-    (civilYearOfDay (ymd 2025 1 1) == 2025 && civilYearOfDay (ymd 2025 12 31) == 2025 &&
-     civilYearOfDay (ymd 2026 1 1) == 2026 && civilYearOfDay (ymd 2026 12 31) == 2026 &&
-     civilYearOfDay (ymd 2028 2 29) == 2028 && civilYearOfDay (ymd 2028 3 1) == 2028) = true ∧
+    (yearOfDay (ymd 2025 1 1) == 2025 && yearOfDay (ymd 2025 12 31) == 2025 &&
+     yearOfDay (ymd 2026 1 1) == 2026 && yearOfDay (ymd 2026 12 31) == 2026 &&
+     yearOfDay (ymd 2028 2 29) == 2028 && yearOfDay (ymd 2028 3 1) == 2028) = true ∧
     -- 1. F1 (NewEq / startup 350k->395k / VehicleOver / Only41 / Only21): opening estimate required even for exclusive Art. 292 startups!
     (match evalArt310DomesticSmeExemptionAndTurnover true true none false false false 39500000 0 0 0 0 0 0,
            evalArt310DomesticSmeExemptionAndTurnover true true (some 35000000) false false false 39500000 0 0 0 0 0 0,

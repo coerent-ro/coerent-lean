@@ -99,16 +99,6 @@ inductive Art41_46DateOutcome where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonth (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear y then 29 else 28
-  | _ => 30
-
 /-- Adds `k` calendar months (signed) to `(y, m)` returning `(y', m')` with `1 ≤ m' ≤ 12`. -/
 private def addMonthsYM (y : Int) (m : Nat) (k : Int) : Int × Nat :=
   let total : Int := (m : Int) - 1 + k
