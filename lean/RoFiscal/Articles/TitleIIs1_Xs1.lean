@@ -769,7 +769,7 @@ def icasFirstCoveredDay : Day := ymd 2025 1 1
     - Any other FY starting before `2025` -> `.blocked (.beforeCoverage icasFirstCoveredDay)`.
     - Post-sunset FYs (`Art. 46^2(10)`) -> `.blocked (.outOfScope 4602)`. -/
 def icasTemporalApplicability (fiscalYear : FiscalYear) : Verdict IcasTemporalRegime :=
-  if fiscalYear.isModified && fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then
+  if fiscalYear.isModified && fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then -- statutory-date: OG nr. 3/2025 Art. IV
     .ask .priorScopeOg3 (.value .art18s3ThroughFiscalYearEndOg3) (.value .art46s2)
   else if fiscalYear.startYear < 2025 then
     .blocked (.beforeCoverage icasFirstCoveredDay)
@@ -906,8 +906,8 @@ def foreignNonPermanentEstablishmentVtBani (supplies : List ForeignSupplyRecord)
     - Modified FY starting in `2026` -> explicitly supplied `modFy2025StartDay` (blocking if omitted!). -/
 def icasIaCutoffDay (fiscalYear : FiscalYear) (modFiscalYear2025StartDay : Option Day := none) : Verdict Day :=
   if !fiscalYear.isModified then .value (ymd 2025 1 1)
-  else if fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then .value (ymd 2025 1 1)
-  else if fiscalYear.startYear == 2025 then .value fiscalYear.startDay
+  else if fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then .value (ymd 2025 1 1) -- statutory-date: OUG nr. 156/2024 Art. LXIV (Art. 46^2(2))
+  else if fiscalYear.startYear == 2025 then .value fiscalYear.startDay -- statutory-date: OUG nr. 156/2024 Art. LXIV (Art. 46^2(2))
   else match modFiscalYear2025StartDay with
     | some d => .value d
     | none => .blocked (.missing [.transitionalAct 460202])

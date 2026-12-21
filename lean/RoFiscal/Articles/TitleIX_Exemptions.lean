@@ -1304,7 +1304,7 @@ def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Optio
     (nonMedicalEconArea : AreaCarveOut) : Verdict Rat :=
   if taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
-  else if 2026 ≤ taxYear then .blocked (.outOfScope taxYear)
+  else if RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear ≤ taxYear then .blocked (.outOfScope taxYear)
   else
     Core.Verdict.bind (Ev.ofOption 45600 100 isPrivateHealthUnit).toVerdict fun ok =>
       if !ok then .value 1 else evalCarveOutTaxableFraction nonMedicalEconArea
@@ -1436,7 +1436,7 @@ def evalArt489SurchargedTax (fiscalYear : Nat) (baseTax : Rat) (isJudicialStampD
     force strictly downward (`0 ≤ proposed < original`, `DIV-13`). -/
 def evalOug9DownwardQuotaRevision (fiscalYear : Nat) (within15DayPeriod : Bool)
     (originalRate proposedRate : Rat) : Bool :=
-  fiscalYear == 2026 && within15DayPeriod && 0 ≤ proposedRate && proposedRate < originalRate
+  fiscalYear == 2026 && within15DayPeriod && 0 ≤ proposedRate && proposedRate < originalRate -- statutory-date: OUG nr. 9/2026 Art. VIII
 
 /-- Enumerated filing-obligation reference in `Art. 493(2)(a)–(b)` (`DIV-14`). Zero defaults. -/
 structure FilingReference493 where
@@ -1701,7 +1701,7 @@ def evalRegularization (fiscalYear : Nat) (coveredByAmendment : Bool)
     (alreadyPaid recalculatedDue arrears : Rat) : Verdict RegularizationResult :=
   if fiscalYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear 1 1))
-  else if fiscalYear != 2026 then
+  else if fiscalYear != 2026 then -- statutory-date: OUG nr. 9/2026 Art. IX, OUG nr. 26/2026 Art. III
     .blocked (.outOfScope fiscalYear)
   else if alreadyPaid < 0 || recalculatedDue < 0 || arrears < 0 then
     .blocked (.conflict 9 26)
@@ -1883,7 +1883,7 @@ theorem hp67_historical_rejects_2026_plus (fy : Nat) (hFy : 2026 ≤ fy)
   have hCov : ¬ (fy < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear) := by
     simp only [RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear]; omega
   unfold evalHP67HistoricalPrivateHealth
-  simp [hCov, hFy]
+  simp [hCov, hFy, RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear]
 
 /-- Universal invariant 12 (`DIV-10`): `HP 94/2026` does not establish a duty to accept when land is already in the Land Book. -/
 theorem hp94_registered_land_outside_holding (earlier : List EarlierLandDeclarationHP94) :

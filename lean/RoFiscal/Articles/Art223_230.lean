@@ -82,7 +82,7 @@ def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
     match dt.interimFiscalYearStartYear with
     | none => .blocked (.missing [fkDividendTransitionalRule])
     | some y =>
-        if y < 2024 then .blocked (.outOfScope 22401)
+        if y < 2024 then .blocked (.outOfScope 22401) -- statutory-date: OUG nr. 156/2024 Art. LXV(5)
         else nonresidentDividendRateOn (ymd y 1 1)
   else
     let d2026 := ymd 2026 1 1
@@ -352,7 +352,7 @@ def dividendTimingOf (d : DividendDistribution) : Option RoFiscal.Articles.Title
       isInterimDistribution := d.statementsBasis.interimYear.isSome
       interimFiscalYearStartYear := d.statementsBasis.interimYear
       firstDayOfModifiedFiscalYearStarting2026 :=
-        if sm != 1 && (startYear == 2025 || startYear == 2026) then some (ymd 2026 sm 1) else none
+        if sm != 1 && (startYear == 2025 || startYear == 2026) then some (ymd 2026 sm 1) else none -- statutory-date: Legea nr. 141/2025 Art. VII(1)(h)
     }
 
 /-- How the distribution facts affect the domestic rate and the tax point. -/

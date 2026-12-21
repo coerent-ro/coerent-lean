@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art68s1_73
 import RoFiscal.Articles.Art94_97
+import RoFiscal.Parameters.Income
 import RoFiscal.Procedure.CpfBridge
 
 namespace RoFiscal.Articles.PitSscResidual
@@ -467,7 +468,11 @@ private def isArt64CategoryRateYearValid (cat : Art61IncomeCategory) (rr : Art64
   match rr with
   | .general10PctArt64_1 => cat != .realEstateTransferArt111
   | .dividend8Pct2024 => cat == .investmentsArt91 && yr == 2024
-  | .dividend10Pct2025 => cat == .investmentsArt91 && yr == 2025
+  | .dividend10Pct2025 =>
+      cat == .investmentsArt91 &&
+      match RoFiscal.Parameters.Income.dividendTaxRate.on (ymd (yr : Int) 1 1) with
+      | .inForce r _ => r.toRat == (1 / 10 : Rat)
+      | _ => false
   | .dividend16Pct2026Plus => cat == .investmentsArt91 && decide (2026 ≤ yr)
   | .brokerCapitalGain1PctOver365dPre2026 => cat == .investmentsArt91 && decide (2023 ≤ yr && yr ≤ 2025)
   | .brokerCapitalGain3PctShortPre2026OrLong2026 => cat == .investmentsArt91 && decide (2023 ≤ yr)

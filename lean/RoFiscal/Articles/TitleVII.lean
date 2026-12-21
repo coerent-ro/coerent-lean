@@ -460,7 +460,7 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
         | none => .blocked (.missing [.historicalText 278 2, .historicalText 278 5])
         | some cs =>
             if cs.isB2B then .value f.beneficiaryLoc
-            else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 278 5])
+            else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 278 5]) -- statutory-date: OG nr. 22/2025 Art. I pct. 4-5, Art. II
             else
               let crossBorderEU : Bool :=
                 f.supplierLoc.isEU && f.beneficiaryLoc.isEU && (f.supplierLoc != f.beneficiaryLoc)
@@ -625,7 +625,7 @@ def evalCashAccountingStatus (evalDate : Core.Date) (f : CashAccountingEligibili
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value priorCap =>
                     if f.priorYearTurnoverBani ≤ priorCap then
-                      if cross.year == 2026 &&
+                      if cross.year == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
                          ymd 2026 1 1 ≤ cross.serial &&
                          cross.serial ≤ ymd 2026 2 28 &&
                          f.priorYearTurnoverBani ≤ cashCapPostReformBani then
@@ -639,7 +639,7 @@ def evalCashAccountingStatus (evalDate : Core.Date) (f : CashAccountingEligibili
                       else
                         .value (.exitedAfterPeriodEnd cross.serial lastDay)
               else if f.currentYearTurnoverBani ≤ curCap then
-                if evalDate.year == 2026 &&
+                if evalDate.year == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
                    ymd 2026 1 1 ≤ cross.serial &&
                    cross.serial ≤ ymd 2026 2 28 &&
                    f.currentYearTurnoverBani ≤ cashCapPostReformBani then
@@ -1415,7 +1415,7 @@ def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani
   -- document is needed to answer zero. None of these texts changed in 2025.
   else if alloc == .exemptNoDeductArt292 || alloc == .nonDeductAlcoholTobacco ||
       alloc == .passThroughDisbursement then .value 0
-  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
+  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4]) -- statutory-date: OG nr. 22/2025 Art. I pct. 8, Art. II
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0

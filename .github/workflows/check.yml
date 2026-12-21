@@ -41,3 +41,5 @@ jobs:
         run: python -m unittest scripts.test_import_lint scripts.test_wave5_tooling scripts.test_wave5_generators scripts.test_model_inputs
       - name: Enforce NAMING.md rules
         run: python -m scripts.naming_lint --strict
+      - name: Enforce law-change, blocker, catalog, hygiene, and corpus guardrails
+        run: python -m scripts.law_lint --ci

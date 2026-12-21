@@ -762,7 +762,7 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
       supplierRegime := .cashAccountingArt282_3_8
       customerDeductionRule := .paymentDeferralArt297_2FromEffectiveDay }
     -- OUG 8/2026 Art. 9 protects both months from removal. Only February waives notice.
-    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ cashAccountingCeilingForDay (ymd 2026 3 1)
+    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ cashAccountingCeilingForDay (ymd 2026 3 1) -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
     if turnover ≤ cap || (protectedBand && m == 2) then .value continuing
     else
       let (ny, nm) := addMonthsYM y m 1

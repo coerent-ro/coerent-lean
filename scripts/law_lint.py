@@ -1,5 +1,5 @@
 # ABOUTME: Fast static guardrail for law-change time discipline, blocker coverage, catalog metadata, Lean hygiene, and corpus freshness.
-# ABOUTME: Run as `python -m scripts.law_lint [--root DIR] [--json] [--strict]`; exits 1 under --strict when any check has findings.
+# ABOUTME: Run as `python -m scripts.law_lint [--root DIR] [--check NAME] [--all] [--json] [--strict | --ci]`.
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,20 @@ ROOT = Path(__file__).resolve().parents[1]
 RULE_AREAS = ("Articles", "Calculations", "Procedure", "OtherActs")
 NON_RUNTIME_AREAS = ("CrossCheck", "Corpus")
 EM_DASH = "\u2014"
+MAX_LEGACY_STRUCT_DEFAULTS = 204
+ALL_CHECKS = (
+    "time-discipline",
+    "blocker-coverage",
+    "catalog-metadata-integrity",
+    "lean-hygiene-and-defaults",
+    "corpus-sha-freshness",
+)
+STATUTORY_DATE_RE = re.compile(
+    r"^--\s*statutory-date:\s*"
+    r"(?=.*\b(?:Legea|OUG|OG|OMF|OMFP|HG|OPANAF|Codul fiscal|ÎCCJ|ANAF)\b)"
+    r"(?=.*\b(?:\d+/\d{4}|Art\.\s*\d+|art\.\s*\d+)\b)"
+    r".+$"
+)
 
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
 BLOCK_TOK_RE = re.compile(r"/-|-/")
@@ -135,6 +149,32 @@ def _iter_param_steps(root: Path):
         ]
 
 
+def _trailing_line_comment(line: str) -> str:
+    """Return the trailing Lean `-- ...` comment outside string literals, or ''."""
+    in_str, esc, i, n = False, False, 0, len(line)
+    while i < n:
+        ch = line[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "-" and i + 1 < n and line[i + 1] == "-":
+            return line[i:]
+        i += 1
+    return ""
+
+
+def has_valid_statutory_date_citation(raw_line: str) -> bool:
+    """Return True iff the line ends with `-- statutory-date: <Act citation>` naming an act and provision/number."""
+    comment = _trailing_line_comment(raw_line).strip()
+    return bool(comment and STATUTORY_DATE_RE.match(comment))
+
+
 def check_time_discipline(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
     files = _load_lean_files(root) if lean_files is None else lean_files
     findings: list[str] = []
@@ -143,7 +183,7 @@ def check_time_discipline(root: Path, lean_files: list[tuple[str, list[str], lis
     for rel, raw_lines, clean_lines in files:
         if rel.split("/", 1)[0] in RULE_AREAS:
             for lineno, clean, raw in non_proof_lines(raw_lines, clean_lines):
-                if "law-lint: allow-year" not in raw and TIME_SMELL_RE.search(clean):
+                if TIME_SMELL_RE.search(clean) and not has_valid_statutory_date_citation(raw):
                     findings.append(f"{rel}:{lineno}: {raw.strip()}")
 
     for fname, dups, steps in _iter_param_steps(root):
@@ -337,6 +377,11 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
             if isinstance(data, dict):
                 findings += [f"{opt_name}: orphan key {k}" for k in sorted(set(data) - catalog_ids)]
 
+    field_checked_em_dash = {"blockers.json", "cards.json", "terms.json"}
+    for jp in sorted(rules_dir.glob("*.json")):
+        if jp.name not in field_checked_em_dash and EM_DASH in jp.read_text(encoding="utf-8"):
+            findings.append(f"{jp.name}: contains em dash")
+
     return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
 
 
@@ -403,17 +448,25 @@ def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[str]:
 def check_lean_hygiene(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
     files = _load_lean_files(root) if lean_files is None else lean_files
     if not files and not (root / "lean" / "RoFiscal").is_dir():
-        return {"status": "skipped", "count": 0, "findings": []}
-    findings: list[str] = []
+        return {"status": "skipped", "count": 0, "hygiene_count": 0, "legacy_default_count": 0, "findings": []}
+    hygiene_findings: list[str] = []
+    legacy_default_findings: list[str] = []
     for rel, raw_lines, clean_lines in files:
         if not (len(raw_lines) >= 2 and raw_lines[0].startswith("-- ABOUTME:") and raw_lines[0][11:].strip()
                 and raw_lines[1].startswith("-- ABOUTME:") and raw_lines[1][11:].strip()):
-            findings.append(f"{rel}: missing two -- ABOUTME: header lines")
+            hygiene_findings.append(f"{rel}: missing two -- ABOUTME: header lines")
         for lineno, clean in enumerate(clean_lines, 1):
-            findings += [f"{rel}:{lineno}: forbidden token {m.group(1)!r}" for m in FORBIDDEN_RE.finditer(clean)]
+            hygiene_findings += [f"{rel}:{lineno}: forbidden token {m.group(1)!r}" for m in FORBIDDEN_RE.finditer(clean)]
         if rel.split("/", 1)[0] in RULE_AREAS:
-            findings.extend(_fact_asserting_defaults(clean_lines, rel))
-    return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
+            legacy_default_findings.extend(_fact_asserting_defaults(clean_lines, rel))
+    findings = hygiene_findings + legacy_default_findings
+    return {
+        "status": "findings" if findings else "ok",
+        "count": len(findings),
+        "hygiene_count": len(hygiene_findings),
+        "legacy_default_count": len(legacy_default_findings),
+        "findings": findings,
+    }
 
 
 def _text_fields(node: Any) -> list[str]:
@@ -465,36 +518,85 @@ def check_corpus_sha_freshness(root: Path) -> dict[str, Any]:
     return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
 
 
-def run_all(root: Path) -> dict[str, Any]:
+def run_checks(root: Path, selected: list[str] | None = None) -> dict[str, Any]:
     t0 = time.perf_counter()
-    lean_files = _load_lean_files(root)
-    checks = {
-        "time-discipline": check_time_discipline(root, lean_files),
-        "blocker-coverage": check_blocker_coverage(root, lean_files),
-        "catalog-metadata-integrity": check_catalog_metadata(root),
-        "lean-hygiene-and-defaults": check_lean_hygiene(root, lean_files),
-        "corpus-sha-freshness": check_corpus_sha_freshness(root),
+    names = list(dict.fromkeys(selected)) if selected else list(ALL_CHECKS)
+    needs_lean = any(n in ("time-discipline", "blocker-coverage", "lean-hygiene-and-defaults") for n in names)
+    lean_files = _load_lean_files(root) if needs_lean else None
+    runners = {
+        "time-discipline": lambda: check_time_discipline(root, lean_files),
+        "blocker-coverage": lambda: check_blocker_coverage(root, lean_files),
+        "catalog-metadata-integrity": lambda: check_catalog_metadata(root),
+        "lean-hygiene-and-defaults": lambda: check_lean_hygiene(root, lean_files),
+        "corpus-sha-freshness": lambda: check_corpus_sha_freshness(root),
     }
+    checks = {name: runners[name]() for name in names}
     return {"elapsed_seconds": round(time.perf_counter() - t0, 3), "total": sum(c["count"] for c in checks.values()), "checks": checks}
+
+
+def run_all(root: Path) -> dict[str, Any]:
+    return run_checks(root)
+
+
+def evaluate_ci(report: dict[str, Any], max_legacy_defaults: int = MAX_LEGACY_STRUCT_DEFAULTS) -> tuple[bool, list[str]]:
+    checks = report["checks"]
+    failures: list[str] = []
+    for name in ("time-discipline", "catalog-metadata-integrity", "corpus-sha-freshness"):
+        res = checks[name]
+        if res["count"] > 0:
+            failures.append(f"{name}: {res['count']} findings (expected 0)")
+    bc = checks["blocker-coverage"]
+    if bc["status"] != "ok" or bc["count"] > 0:
+        failures.append(f"blocker-coverage: status={bc['status']!r}, count={bc['count']} (expected ok/0)")
+    lh = checks["lean-hygiene-and-defaults"]
+    hygiene_cnt = lh.get("hygiene_count", 0)
+    legacy_cnt = lh.get("legacy_default_count", lh["count"])
+    if hygiene_cnt > 0:
+        failures.append(f"lean-hygiene-and-defaults: {hygiene_cnt} ABOUTME/forbidden-token findings (expected 0)")
+    if legacy_cnt > max_legacy_defaults:
+        failures.append(
+            f"lean-hygiene-and-defaults: {legacy_cnt} legacy struct defaults exceeds ratchet ceiling {max_legacy_defaults}"
+        )
+    return (not failures), failures
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Static law-change and drift guardrail for RoFiscal.")
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--check", action="append", choices=ALL_CHECKS, help="Run only the named check (repeatable).")
+    parser.add_argument("--all", action="store_true", help="Print all findings without truncation.")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--ci", action="store_true", help="Enforce CI gates (0 findings on 4 checks + legacy defaults ratchet <= 204).")
     parser.add_argument("--examples", type=int, default=5)
     args = parser.parse_args(argv)
-    report = run_all(args.root)
+    if args.ci and args.check:
+        parser.error("--ci runs all five checks and cannot be combined with --check")
+    report = run_checks(args.root, args.check)
+    ci_ok, ci_failures = evaluate_ci(report) if args.ci else (True, [])
+    if args.ci:
+        report["ci"] = {"ok": ci_ok, "max_legacy_defaults": MAX_LEGACY_STRUCT_DEFAULTS, "failures": ci_failures}
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
+        limit = None if args.all else args.examples
         for name, res in report["checks"].items():
             note = f" ({res['status']})" if res["status"] not in ("ok", "findings") else ""
+            if args.ci and name == "lean-hygiene-and-defaults":
+                note = f" (hygiene={res.get('hygiene_count', 0)}, legacy_defaults={res.get('legacy_default_count', res['count'])}/{MAX_LEGACY_STRUCT_DEFAULTS})"
             print(f"{res['count']:6d}  {name}{note}")
-            for item in res["findings"][: args.examples]:
+            for item in res["findings"][:limit]:
                 print(f"        {item}")
         print(f"{report['total']:6d}  total ({report['elapsed_seconds']:.2f}s)")
+        if args.ci:
+            if ci_ok:
+                print("CI OK")
+            else:
+                print("CI FAILED:")
+                for msg in ci_failures:
+                    print(f"  - {msg}")
+    if args.ci:
+        return 0 if ci_ok else 1
     return 1 if args.strict and report["total"] > 0 else 0
 
 

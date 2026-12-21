@@ -2079,7 +2079,8 @@ theorem pfa_capped_at_72_minimum_wage (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
     - `hasExempt = true` models `Art. 174 alin. (7)-(8)` floor exemptions; `false` applies the 6 MW floor. -/
 def pfaBaseForYear (incomeYear : Nat) (minimumWage : Nat) (netPfaBani : Bani) (hasExempt : Bool) : Bani :=
   let mwB : Bani := (minimumWage : Int)
-  let capMul : Bani := if incomeYear == 2025 then 60 else if incomeYear ≥ 2026 then 72 else 60
+  let capMul : Bani :=
+    ((RoFiscal.Parameters.Income.cassCeilingInMinimumWages.stepOn (ymd (incomeYear : Int) 1 1)).value : Int)
   if netPfaBani ≤ 0 then 0
   else if netPfaBani ≥ capMul * mwB then capMul * mwB
   else if hasExempt then netPfaBani

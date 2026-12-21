@@ -2292,7 +2292,7 @@ def evalBonusSettlement (refundRightLapsingUnoffset : Bool) : BonusSettlementMet
     - Exact unrounded `3% * eligibleBonusBase payer` (`Rat`); other years return `.outOfScope 70001`. -/
 def evalBonus3Pct (fiscalYearStartYear : Nat) (payer : BonusPayerProfile)
     (c2025 : BonusEligibilityConditions) (fiscalYear2024ConditionsMet : Option Bool) : Verdict Rat :=
-  if fiscalYearStartYear == 2025 then
+  if fiscalYearStartYear == 2025 then -- statutory-date: OUG nr. 8/2026 Art. 7, OMF nr. 987/2026
     if c2025.paidInFullOnTime == some false || c2025.noOtherArrearsAtDeadline == some false then
       .value 0
     else match evalBonusVectorFiling c2025 with
@@ -2355,7 +2355,7 @@ def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionActi
       inp.revisedGrossObligation < inp.revisedEligibleBase ||
       inp.grantedBonus < 0 then
     .blocked (.conflict 706 701)
-  else if inp.fiscalYearStartYear == 2025 then
+  else if inp.fiscalYearStartYear == 2025 then -- statutory-date: OUG nr. 8/2026 Art. 7(6)
     if inp.revisedGrossObligation == 0 && inp.instrument == .rectifyingReturn then
       .value (.cancelCompletely inp.grantedBonus)
     else if inp.revisedGrossObligation < inp.initialGrossObligation then

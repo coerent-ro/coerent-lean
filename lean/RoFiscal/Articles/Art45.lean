@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
 import RoFiscal.Procedure.CpfBridge
+import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.Articles.ProfitDeep
@@ -1011,7 +1012,10 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
                   | some y =>
                       let rate : Rat := match reg with
                         | .icasArt46s2 => (5 / 1000 : Rat)
-                        | .imcaArt18s1 => if y == 2026 then (5 / 1000 : Rat) else (1 / 100 : Rat)
+                        | .imcaArt18s1 =>
+                            match (RoFiscal.Parameters.Companies.minimumTurnoverTaxRate.stepOn (ymd (y : Int) 1 1)).value with
+                            | some r => r.toRat
+                            | none => (1 / 100 : Rat)
                       ⟨.retentionBreachedRecalculateAndFileRectifyingReturn,
                         some reqM, some dedVal, some (rate * dedVal), some true⟩
   | .para21s3_lowValueAsset2500To5000 entryV heldOpt remV remM =>

@@ -203,13 +203,13 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
           match f.annualFsFiledOnTimeByDec31 with
           | some true => some true
           | none =>
-              if f.requestedApplicationYear == 2026 then
+              if f.requestedApplicationYear == 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
                 match f.annualFsFiledDay with
                 | some d => some (decide (d ≤ ymd 2026 3 31))
                 | none => none
               else none
           | some false =>
-              if f.requestedApplicationYear == 2026 then
+              if f.requestedApplicationYear == 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
                 match f.annualFsFiledDay with
                 | some d => some (decide (d ≤ ymd 2026 3 31))
                 | none => none
@@ -551,7 +551,7 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
               let badFiledDay := match f.annualFsFiledDay with
                 | some d =>
                     assessDay < d ||
-                    (f.annualFsFiledOnTime == some true && resY == 2026 && decide (ymd 2025 12 31 < d))
+                    (f.annualFsFiledOnTime == some true && resY == 2026 && decide (ymd 2025 12 31 < d)) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
                 | none => false
               let badHireDay := match f.firstQualifyingHireDay with
                 | some h => h < resDay || assessDay < h
@@ -598,13 +598,13 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
                         match f.annualFsFiledOnTime with
                         | some true => some true
                         | some false =>
-                            if resY == 2026 then
+                            if resY == 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
                               match f.annualFsFiledDay with
                               | some d => some (decide (d ≤ ymd 2026 3 31))
                               | none => none
                             else some false
                         | none =>
-                            if resY == 2026 then
+                            if resY == 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
                               match f.annualFsFiledDay with
                               | some d => some (decide (d ≤ ymd 2026 3 31))
                               | none => none

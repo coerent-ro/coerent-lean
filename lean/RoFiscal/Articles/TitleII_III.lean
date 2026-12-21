@@ -1817,7 +1817,7 @@ def evalWindowedStaffing (limit routeCode : Nat)
     `2026-03-31` late-filing grace! -/
 def annualFilingSatisfied (taxYear : Nat) (hasOblig filedOnTime : Bool) (filedDay : Option Day) : Bool :=
   !hasOblig || filedOnTime ||
-  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false)
+  (taxYear == 2026 && match filedDay with | some d => decide (d ≤ ymd 2026 3 31) | none => false) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
 
 private def dedupDisqualifiersAux (seen : List MicroDisqualificationReason) :
     List MicroDisqualificationReason → List MicroDisqualificationReason
@@ -4037,7 +4037,7 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
               | none => inp.statementsFiledDay
             conflictingDays ||
             (!hasFilingObligation && effFiledDay.isSome) ||
-            (hasFilingObligation && taxYear == 2026 &&
+            (hasFilingObligation && taxYear == 2026 && -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
               match effFiledDay with
               | some fd => filedOnTime != decide (fd ≤ ymd 2026 3 31)
               | none => false)
@@ -4045,7 +4045,7 @@ def evalMicroEligibilitySummary (inp : MicroEligibilitySummaryFacts) : Verdict M
         | .resumeActivity filingConditionMet _ =>
             match inp.statementsFiledDay, f.registrationDay with
             | some fd, some rd =>
-                (Core.dayToYmd rd).1 == 2026 && filingConditionMet != decide (fd ≤ ymd 2026 3 31)
+                (Core.dayToYmd rd).1 == 2026 && filingConditionMet != decide (fd ≤ ymd 2026 3 31) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17 (Art. 48(2))
             | _, _ => false
       let staffingDay : Option Day :=
         match f.route with

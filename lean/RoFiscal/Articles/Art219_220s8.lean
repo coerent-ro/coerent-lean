@@ -788,7 +788,7 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
             mk .outsideTransitionalRuleScope (some false)
         | _, _, _ => mk .needsTransitionalEligibilityFact
   | .independentActivityCass2025Art220_8_7 =>
-      if f.incomeYear == 2025 then
+      if f.incomeYear == 2025 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 21 (Art. 220^8(7))
         mk .historicalRules2025IndependentCassArt220_8_7 (some true) (some 2025)
       else
         mk .outsideTransitionalRuleScope (some false)

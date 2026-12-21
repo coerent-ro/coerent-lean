@@ -462,7 +462,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
                 nextYearCarriedOwnNetBaseArt498_2Lei := carriedNextOpt
                 deductibleExpenseUnderTitleIIArt498_3 := true
                 deductibleAmountTitleIIArt498_3Lei := assessed
-                titleXRepealedForNextYearIfStart2026 := inp.startYear == 2026
+                titleXRepealedForNextYearIfStart2026 := inp.startYear == 2026 -- statutory-date: OUG nr. 89/2025 Art. I pct. 52
               }
 
 /-! ## 5. Rule 3 — Title X^1 Special Tax on High-Value Buildings & Cars, CPF Art. 47 Communication & Inter-Authority Duties (`Arts. 500^1–500^3`) -/

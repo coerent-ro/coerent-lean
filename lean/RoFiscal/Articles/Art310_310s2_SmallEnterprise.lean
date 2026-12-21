@@ -489,7 +489,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
           .blocked (beforeOg22Blocker reqDay)
         else if priorBani < 0 || curBani < 0 then
           .blocked (.conflict 310103 310103)
-        else if reqY == 2025 && cohortOpt == some .incorporatedIn2025RegBySep1For300kArtIII_3 && priorBani > 0 then
+        else if reqY == 2025 && cohortOpt == some .incorporatedIn2025RegBySep1For300kArtIII_3 && priorBani > 0 then -- statutory-date: OG nr. 22/2025 Art. III(3)
           -- A business incorporated in 2025 cannot have positive 2024 turnover.
           .blocked (.conflict 310103 310103)
         else
@@ -498,7 +498,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
           let ceilCheckV : Verdict Bool :=
             if priorBani > domesticSmallEnterpriseCeilingArt310Bani || curBani > domesticSmallEnterpriseCeilingArt310Bani then
               .value true
-            else if reqY == 2025 && priorBani > legacySmallEnterpriseCeiling300kBani then
+            else if reqY == 2025 && priorBani > legacySmallEnterpriseCeiling300kBani then -- statutory-date: OG nr. 22/2025 Art. III(2)
               match cohortOpt with
               | none => .blocked (.disputed 310107)
               | some .incorporatedBefore2025RegBySep1For300kArtIII_2 => .value true

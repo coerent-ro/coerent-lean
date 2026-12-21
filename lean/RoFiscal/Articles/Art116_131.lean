@@ -1088,11 +1088,13 @@ structure Art130ForeignIncomeResult where
   paymentDestination : Art116PaymentDestination
 deriving DecidableEq, Repr
 
-/-- Whether `Art. 157^6` pension CASS applies in `(incomeYear, month)` (Law 141/2025:
-    Aug 1, 2025 – Dec 31, 2027). -/
+private def pensionCassWindow : Window :=
+  { first := ymd 2025 8 1, stop := some (ymd 2028 1 1) }
+
+/-- Whether `Art. 157^6` pension CASS applies in `(incomeYear, month)` (`Legea nr. 141/2025` & `Art. 220^8(4)`:
+    `[2025-08-01, 2028-01-01)`). -/
 private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
-  (incomeYear == 2025 && 8 ≤ month && month ≤ 12) ||
-  ((incomeYear == 2026 || incomeYear == 2027) && 1 ≤ month && month ≤ 12)
+  1 ≤ month && month ≤ 12 && pensionCassWindow.contains (ymd (incomeYear : Int) month 1)
 
 /-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
     schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage

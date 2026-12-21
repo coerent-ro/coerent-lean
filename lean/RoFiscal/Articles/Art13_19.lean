@@ -533,9 +533,9 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
     imcaSponsorshipCreditLeiArt18s1_10 := if binding then .pendingEvidence else .notApplicable
     imcaRdCreditLeiArt18s1_11_1 := if binding then .pendingEvidence else .notApplicable }
   let some foreign := f.foreignTaxCreditArt39Lei | return pending
-  -- OUG 8/2026 Art. 10(2) and Art. 20^1(1),(3): annual election per taxpayer.
+  -- OUG 8/2026 Art. 6 pct. 2, Art. 10(2) and Art. 20^1(1),(3): annual election starting with FY 2026.
   let annual := f.paymentMode != .quarterlySystemArt18s1_1_8_a
-  let rdAvailable := annual && f.fiscalYearStartYear == 2026
+  let rdAvailable := annual && 2026 ≤ f.fiscalYearStartYear
   let rdClaim := if f.isFiscalGroup then some (members.map (·.annualRdCreditLei)).sum
                  else f.annualRdCreditArt20s1Lei
   if !rdAvailable && rdClaim.any (· != 0) then return invalid

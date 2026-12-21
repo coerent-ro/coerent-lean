@@ -1,6 +1,7 @@
 -- ABOUTME: Kernel-verified Gold evaluators for Legea 227/2015 Articles 28 and 29 (Titlul II - Fiscal Depreciation and Leasing).
 -- ABOUTME: Covers Art. 28(1)-(26) including 2026 superaccelerated 65%, intangibles, special/M1/conservation/natural-resource rules, and Art. 29(1)-(5) leasing.
 
+import RoFiscal.Core.Dated
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
@@ -407,6 +408,14 @@ deriving DecidableEq, Repr
     - Separates `Art. 28(2)` qualification from expense recovery (`lifeM ≤ 12` fails `(2)(c)` with
       `immediateDeductionAllowedLei = none`; `Art. 28(4)` carve-outs and non-applied `Art. 28(20)` elections
       return only the exclusion/election outcome with `isDepreciableAsset = none` pending `(2)` tests). -/
+private def fixedAssetEntryThresholdSchedule28 : Core.Schedule Rat :=
+  { name := "fixedAssetEntryThreshold"
+    earliest := { first := Core.ymd 2025 1 1, value := 2500, source := ⟨"Legea nr. 227/2015", "art. 28 alin. (2) lit. b); HG nr. 276/2013"⟩ }
+    later := [
+      { first := Core.ymd 2026 1 1, value := 5000, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 7, art. 10 alin. (2)"⟩ }
+    ]
+    publishedBefore := some (Core.ymd 2027 1 1) }
+
 def evalArt28AssetQualificationAndBasis (c : Art28AssetQualificationScenario) :
     Art28QualificationResult :=
   match c with
@@ -437,11 +446,13 @@ def evalArt28AssetQualificationAndBasis (c : Art28AssetQualificationScenario) :
           ⟨.unsupportedHistoricalThresholdPeriod, none, some basis, none, none⟩
         else
           let thrOpt : Option Rat :=
-            if fyStartY ≤ 2025 then some 2500
-            else if fyStartY == 2026 then some 5000
-            else match idxThr with
-              | some t => if 0 < t then some t else none
-              | none => none
+            match fixedAssetEntryThresholdSchedule28.on (Core.ymd (fyStartY : Int) 1 1) with
+            | .beforeCoverage _ => some 2500
+            | .inForce scheduled _ => some scheduled
+            | .pendingAct _ =>
+                match idxThr with
+                | some t => if 0 < t then some t else none
+                | none => none
           match bizUse with
           | none => ⟨.needsEvidence, none, some basis, thrOpt, none⟩
           | some false => ⟨.nonDepreciableOutsideArt28s2, some false, some basis, thrOpt, some 0⟩

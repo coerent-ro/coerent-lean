@@ -2718,7 +2718,7 @@ def evalArt220s8Art180OptionDue (optionDay : Day) : Verdict (Option Day) :=
 
 /-- `Art. 220^8(1), (5)-(7)`: Whether realization-year historical rules apply (requiring historical text). -/
 def isArt220s8HistoricalRealizationRulesApplied (incomeYear : Int) (touristRentalOrIndependentCass : Bool) : Bool :=
-  incomeYear == 2024 || (incomeYear == 2025 && touristRentalOrIndependentCass)
+  incomeYear == 2024 || (incomeYear == 2025 && touristRentalOrIndependentCass) -- statutory-date: Codul fiscal Art. 220^8(1),(5)-(7) (Legea nr. 239/2025)
 
 /-!
 ## 9. Deferred `Legea nr. 202/2026` CEI-S & CEI-D Accounts (Strictly Gated `≥ 2027-01-01`, **Div 13**)
@@ -4413,7 +4413,7 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
     .blocked (.beforeCoverage firstCoveredDay)
   else if facts.activities.isEmpty then
     .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906)
-  else if facts.evalYear == 2026 && facts.activities.any (fun a => a.scheduleSha256.isEmpty) then
+  else if facts.evalYear == 2026 && facts.activities.any (fun a => a.scheduleSha256.isEmpty) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
     .blocked (.conflict 690601 690601)
   else
     let eligibility : Art69EligibilityFacts := {
@@ -4435,9 +4435,9 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
         let expectedDays : Nat := if isLeapYear incomeYear then 366 else 365
         if facts.totalDaysInYear.any (· != expectedDays) then
           .blocked (.conflict 690501 690501)
-        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
           .blocked (.conflict 690601 690601)
-        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then
+        else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
           .blocked (.missing [.transitionalAct 69020001])
         else
           let confirmedNorms : List Art69ActivityNorm :=

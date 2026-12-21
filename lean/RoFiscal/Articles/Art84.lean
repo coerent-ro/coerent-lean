@@ -279,7 +279,7 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84UseAgriculturalLease)
   else if f.isShortTermRoomRental then
-    if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1])
+    if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1]) -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     else .blocked (.outOfScope scopeIdArt84ShortTermRoomExclusion)
   else if f.isIndependentActivity || f.fromPersonalPatrimony == some false then
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
@@ -681,7 +681,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84s1AgriculturalLeaseExcluded)
   else if f.isShortTermRoomRental then
-    if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1])
+    if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1]) -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b)
     else .blocked (.outOfScope scopeIdArt84s1ShortTermExcluded)
   else if f.payerKeepsAccountingRecords == some false then
     .blocked (.outOfScope scopeIdArt84s1NotAccountingEntity)

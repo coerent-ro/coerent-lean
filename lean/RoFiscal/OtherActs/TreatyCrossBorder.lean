@@ -4581,14 +4581,14 @@ def treatyCapForEntry (entry : TreatyEntry) (req : TreatyWithholdingRequest) :
     | some _ => .value (none, .domesticFallbackGermanProtocol)
   else if (iso == "AT" && cat == .interest) || (iso == "PL" && cat == .commissions) ||
           (iso == "CH" && cat == .royalties) || (iso == "HK" && cat == .interest) then
-    if req.paymentDate.year == 2026 then zero
+    if req.paymentDate.year == 2026 then zero -- statutory-date: ANAF InformareCEDI 2026 (Codul fiscal Art. 230)
     else .blocked (.missing [fkAnnualReciprocity])
   else if iso == "DE" && cat == .interest && req.beneficiaryKind == .legalPerson &&
           req.isSovereignOrCentralBankDebt != some true then
-    if req.paymentDate.year != 2026 then .blocked (.missing [fkAnnualReciprocity])
+    if req.paymentDate.year != 2026 then .blocked (.missing [fkAnnualReciprocity]) -- statutory-date: ANAF InformareCEDI 2026 (Codul fiscal Art. 230)
     else Core.Verdict.bind (requireBoolFact req.germanReciprocityDeclaration fkAnnualReciprocity)
       fun attested => if attested then zero else ordinary
-  else if iso == "NL" && (cat == .interest || cat == .royalties) && req.paymentDate.year != 2026 then
+  else if iso == "NL" && (cat == .interest || cat == .royalties) && req.paymentDate.year != 2026 then -- statutory-date: ANAF InformareCEDI 2026 (Codul fiscal Art. 230)
     .blocked (.missing [fkAnnualReciprocity])
   else ordinary
 

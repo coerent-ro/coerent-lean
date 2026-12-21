@@ -294,7 +294,7 @@ private def validateSourceCarriedLosses (fiscalYear : Nat) (s : Art118SourceEntr
       match s.annualResult with
       | .netProfit _ => .value ()
       | .currentYearFiscalLoss l isDefinitive =>
-          if isDefinitive && !(fiscalYear == 2025 && s.jurisdiction == .romania) then
+          if isDefinitive && !(fiscalYear == 2025 && s.jurisdiction == .romania) then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 17 (Art. 133(34))
             .blocked (.conflict clauseIdArt118InvalidDefinitiveLossFlag clauseIdArt118InvalidDefinitiveLossFlag)
           else if l > 0 && !isDefinitive then
             .blocked (.conflict clauseIdArt118RentalLossDisallowed clauseIdArt118RentalLossDisallowed)
@@ -302,7 +302,7 @@ private def validateSourceCarriedLosses (fiscalYear : Nat) (s : Art118SourceEntr
             .value ()
   else
     let allowsDefinitive133_34 : Bool :=
-      fiscalYear == 2025 && s.jurisdiction == .romania && s.category == .independentActivityRealArt61_a
+      fiscalYear == 2025 && s.jurisdiction == .romania && s.category == .independentActivityRealArt61_a -- statutory-date: Legea nr. 239/2025 Art. XII pct. 17 (Art. 133(34))
     let curUnmarkedPositiveLoss : Bool :=
       match s.annualResult with
       | .currentYearFiscalLoss l false => l > 0
@@ -667,7 +667,7 @@ def evalArt122D212Filing (inp : Art122D212FilingFacts) : Verdict Art122D212Filin
     -- Never let a voluntary Art. 180/182^1 election bypass unknown mandatory Title V liability;
     -- also clarify the 2025 election date because Art. 220^8(3) (Art. 180 only) vs Art. 182/182^1 split changes on 2025-08-01.
     let needElecDay2025 : Bool :=
-      inp.optedTitleVSscArt180Or182_1 && inp.incomeYear == 2025 && inp.voluntarySscElectionDay.isNone
+      inp.optedTitleVSscArt180Or182_1 && inp.incomeYear == 2025 && inp.voluntarySscElectionDay.isNone -- statutory-date: Codul fiscal Art. 220^8(3) (Legea nr. 141/2025)
     let missingKeys : List FactKey :=
       (if inp.owesTitleVCasOrCass.isNone then [factKeyArt122TitleVSscStatus] else []) ++
       (if needElecDay2025 then [factKeyArt122VoluntaryElectionDay] else [])

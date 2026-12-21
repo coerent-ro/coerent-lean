@@ -95,7 +95,7 @@ def _make_clean_repo(root: Path) -> None:
         "  else if f.amountBani == 1 then .blocked (.conflict 10 20)\n"
         "  else .value f.amountBani\n"
         "def transitionalOk (y : Nat) : Bool :=\n"
-        "  y == 2026 -- law-lint: allow-year\n"
+        "  y == 2026 -- statutory-date: OUG nr. 8/2026 Art. 9(1)\n"
         "theorem evalSample_2026 : (2026 == 2026) = true := by decide\n",
     )
     _write(
@@ -433,6 +433,82 @@ def test_blocker_coverage_catches_computed_factkey_lists(tmp_path: Path) -> None
     ):
         assert f"missing static Lean blocker {expected}" in joined, joined
     assert "transitionalAct:9999999" not in joined
+
+
+def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/StatutoryDates.lean",
+        "-- ABOUTME: Verifies -- statutory-date: act citation validation.\n"
+        "-- ABOUTME: Properly cited transitions pass; unannotated, empty, placeholder, or string-hidden ones fail.\n"
+        "def okLaw (y : Nat) : Bool := y == 2026 -- statutory-date: Legea nr. 141/2025 Art. V(1)\n"
+        "def okOug (y : Nat) : Bool := y != 2026 -- statutory-date: OUG nr. 9/2026 Art. IX\n"
+        "def okCf (y : Nat) : Bool := y == 2025 -- statutory-date: Codul fiscal Art. 220^8(3)\n"
+        "def okAnaf (y : Nat) : Bool := y == 2026 -- statutory-date: ANAF InformareCEDI 2026 (Codul fiscal Art. 230)\n"
+        "def badUnannotated (y : Nat) : Bool := y == 2026\n"
+        "def badEmpty (y : Nat) : Bool := y == 2026 -- statutory-date:\n"
+        "def badPlaceholder (y : Nat) : Bool := y == 2026 -- statutory-date: legacy hack\n"
+        "def badOldTag (y : Nat) : Bool := y == 2026 -- law-lint: allow-year\n"
+        'def badInString (y : Nat) : Bool := let _s := "-- statutory-date: OUG nr. 8/2026 Art. 9(1)"; y == 2026\n',
+    )
+    res = law_lint.check_time_discipline(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert res["count"] == 5, joined
+    for good in ("okLaw", "okOug", "okCf", "okAnaf"):
+        assert good not in joined, joined
+    for bad in ("badUnannotated", "badEmpty", "badPlaceholder", "badOldTag", "badInString"):
+        assert bad in joined, joined
+
+
+def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+    assert law_lint.main(["--root", str(tmp_path), "--check", "time-discipline", "--all", "--strict"]) == 0
+
+    # At exactly MAX_LEGACY_STRUCT_DEFAULTS (204) legacy struct defaults, --ci still passes.
+    fields_204 = "\n".join(f"  f{i} : Bool := false" for i in range(law_lint.MAX_LEGACY_STRUCT_DEFAULTS))
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
+        "-- ABOUTME: Synthetic legacy struct defaults at the ratchet ceiling.\n"
+        "-- ABOUTME: Ensures --ci permits <= 204 legacy defaults and blocks 205.\n"
+        "structure LegacyFacts where\n"
+        f"{fields_204}\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+
+    # Adding one more legacy struct default (205 > 204) must fail --ci.
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
+        "-- ABOUTME: Synthetic legacy struct defaults above the ratchet ceiling.\n"
+        "-- ABOUTME: Must trigger the --ci non-regression ratchet.\n"
+        "structure LegacyFacts where\n"
+        f"{fields_204}\n"
+        "  fExtra : Bool := true\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+    # Restore clean defaults, then verify a single forbidden token or missing ABOUTME fails --ci even at 0 defaults.
+    (tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean").unlink()
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/SorryCheck.lean",
+        "-- ABOUTME: Forbidden token regression.\n"
+        "-- ABOUTME: Must fail --ci even when legacy defaults are 0.\n"
+        "theorem bad : True := by sorry\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+    (tmp_path / "lean/RoFiscal/Articles/SorryCheck.lean").unlink()
+
+    # Any em dash in any app/backend/rules/*.json file (including summaries/sources/other json) must fail --ci.
+    _write(
+        tmp_path / "app/backend/rules/currencies.json",
+        json.dumps({"EUR": "Euro \u2014 European currency"}, ensure_ascii=False),
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+    (tmp_path / "app/backend/rules/currencies.json").unlink()
+
+    # Missing blockers.json must fail --ci.
+    (tmp_path / "app/backend/rules/blockers.json").unlink()
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
