@@ -169201,7 +169201,7 @@
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyTrade.netGain": [
     "Net gain",
-    "Net câștig",
+    "Câștig net",
     ""
   ],
   "RoFiscal.Articles.CapitalGains.VirtualCurrencyTrade.netGain.netGainBani": [
@@ -180531,12 +180531,12 @@
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.pocketGainBelowCliffRat": [
     "Pocket gain below cliff",
-    "Încasat net câștig sub prag",
+    "Câștig net sub prag",
     "signed_bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.retainedCompanyCashIfCappedRat": [
     "Retained company cash if capped",
-    "Reținut societate numerar dacă plafonat",
+    "Suma rămasă în firmă dacă limitezi distribuirea",
     "bani"
   ],
   "RoFiscal.Calculations.CompanyPayout.DividendCliffAnalysis.roundedWithholdingIncCassRat": [
