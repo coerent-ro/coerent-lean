@@ -8,16 +8,45 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.L2.Art84_Gold
-import RoFiscal.L2.CapGains_Gold
+import RoFiscal.L2.Art94_97_Gold
+import RoFiscal.L2.Art100_110_Gold
+import RoFiscal.L2.Art111_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
+
+namespace RoFiscal.L2.CapGains_Gold
+
+open RoFiscal.Core
+
+def fkOwnForestTimberQualifying : FactKey := .historicalText 114 206
+def fkOwnForestTimberMc : FactKey := .historicalText 114 205
+
+/-- Annual volume through this receipt, for this owner or member only. A payment
+    crossing the allowance needs its actual split, since unit prices can differ. -/
+def timberTaxableReceipt (gross cumulative : Nat) (prior excess : Option Nat) : Except Blocker Nat :=
+  let limit := ownForestTimberExemptLimitMc * 10
+  let established (base : Nat) : Except Blocker Nat :=
+    if excess.any (· != base) then .error (.conflict 114205 114206) else .ok base
+  if prior.any (· > cumulative) then .error (.conflict 114205 114206)
+  else if cumulative == 0 || prior == some cumulative then established gross
+  else if cumulative ≤ limit then established 0
+  else
+    match prior with
+    | none => .error (.missing [.transitionalAct 1142051])
+    | some before =>
+      if limit ≤ before then established gross
+      else match excess with
+        | none => .error (.missing [.transitionalAct 1142052])
+        | some amount =>
+          if amount > gross then .error (.conflict 114205 114206) else .ok amount
+
+end RoFiscal.L2.CapGains_Gold
 
 namespace RoFiscal.L2.Art99_134_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CapGains_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -422,7 +451,7 @@ private def art113TxComplete (t : Art113NotaryTransaction) : Bool :=
       validates all 5 mandatory statutory fields (`a)-e)`).
     - An authentication year before `art111CoveredFrom` blocks with `.beforeCoverage` first. -/
 def evalArt112_113NotaryRectificationAndReturn (inp : Art112_113Input) : Verdict Art112_113Result :=
-  if ymd inp.authenticationYear 12 31 < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom)
+  if ymd inp.authenticationYear 12 31 < CapGains_Gold.art111CoveredFrom then .blocked (.beforeCoverage CapGains_Gold.art111CoveredFrom)
   else if inp.authenticationMonth < 1 || 12 < inp.authenticationMonth then
     .blocked (.outOfScope scopeIdArt113InvalidMonth)
   else if (!inp.postActErrorOrOmissionDetected && inp.statutoryArt111TaxBani != inp.collectedArt111TaxBani) ||
@@ -571,7 +600,7 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
       taxIsFinal := none
       cecBankWithholdsOnAnrpDataArt115_1s2 := false
       stateBudgetRemittanceDueDayArt115_3 := none }
-  else if inp.category == .personalScrapMetalHandover_m2 && inp.paymentDay < dayLegea141Start then
+  else if inp.category == .personalScrapMetalHandover_m2 && inp.paymentDay < CapGains_Gold.dayLegea141Start then
     .blocked (.missing [.historicalText 114 222])
   else
     let inScope : Art114_115Result := {
@@ -608,10 +637,10 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
       else if inp.isOwnOrAssociativeForestProperty == some false then withhold inp.grossIncomeBani
       else if inp.annualTimberVolumeTenthsMc == some 0 then withhold inp.grossIncomeBani
       else match inp.isOwnOrAssociativeForestProperty, inp.annualTimberVolumeTenthsMc with
-        | none, _ => .blocked (.missing [fkOwnForestTimberQualifying])
-        | _, none => .blocked (.missing [fkOwnForestTimberMc])
+        | none, _ => .blocked (.missing [CapGains_Gold.fkOwnForestTimberQualifying])
+        | _, none => .blocked (.missing [CapGains_Gold.fkOwnForestTimberMc])
         | some _, some total =>
-          match timberTaxableReceipt inp.grossIncomeBani total inp.priorTimberVolumeTenthsMc inp.timberExcessValueBani with
+          match CapGains_Gold.timberTaxableReceipt inp.grossIncomeBani total inp.priorTimberVolumeTenthsMc inp.timberExcessValueBani with
           | .error b => .blocked b
           | .ok 0 => .value { inScope with
               collectionChannel := .nonTaxableTimberWithin20McLimit
@@ -1093,13 +1122,13 @@ def art126NonPeExcluded : List Art126PeFlowItem → Nat
 private def art129SourceTaxExact (capitalGainRate : Rate) (s : Art129SourceItem) : Rat :=
   let g : Rat := (s.grossAmountBani.getD 0 : Nat)
   match s.category with
-  | .ordinaryRental20PctFlat => (g - g * rate20Pct.toRat) * rate10Pct.toRat
-  | .shortTermRooms30PctFlat => (g - g * rate30Pct.toRat) * rate10Pct.toRat
-  | .intellectualProperty40PctFlat => (g - g * rate40Pct.toRat) * rate10Pct.toRat
+  | .ordinaryRental20PctFlat => (g - g * rate20Pct.toRat) * CapGains_Gold.rate10Pct.toRat
+  | .shortTermRooms30PctFlat => (g - g * rate30Pct.toRat) * CapGains_Gold.rate10Pct.toRat
+  | .intellectualProperty40PctFlat => (g - g * rate40Pct.toRat) * CapGains_Gold.rate10Pct.toRat
   | .directCapitalGainsAnnual => (s.taxableAnnualGainArt119Bani.getD 0 : Nat) * capitalGainRate.toRat
-  | .realEstateTransferLongTerm1Pct => g * rate1Pct.toRat
-  | .realEstateTransferShortTerm3Pct => g * rate3Pct.toRat
-  | .otherSource10Pct => g * rate10Pct.toRat
+  | .realEstateTransferLongTerm1Pct => g * CapGains_Gold.rate1Pct.toRat
+  | .realEstateTransferShortTerm3Pct => g * CapGains_Gold.rate3Pct.toRat
+  | .otherSource10Pct => g * CapGains_Gold.rate10Pct.toRat
   | .excludedArt126Or127OrTitleVI => 0
 
 private def sumArt129TaxExact (capitalGainRate : Rate) : List Art129SourceItem → Rat
@@ -1114,7 +1143,7 @@ private def realEstate129 (s : Art129SourceItem) : Bool :=
   s.category == .realEstateTransferLongTerm1Pct || s.category == .realEstateTransferShortTerm3Pct
 
 private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict Art126_129Result :=
-  Core.Verdict.bind (evalDirectCapGainsTaxRate year) fun capitalGainRate =>
+  Core.Verdict.bind (CapGains_Gold.evalDirectCapGainsTaxRate year) fun capitalGainRate =>
   if sources.isEmpty || sources.any (fun s => s.category == .excludedArt126Or127OrTitleVI) then
     .blocked (.outOfScope scopeIdArt129ExcludedScope)
   else if year < 2026 && sources.any (fun s => s.category == .shortTermRooms30PctFlat) then
@@ -1203,7 +1232,7 @@ def evalArt126_129NonResidentIndividuals (inp : Art126_129Input) : Verdict Art12
     match inp.dependentTaxableBaseBani, inp.dependentTaxWithheldByRomanianEmployerArt127 with
       | none, _ | _, none => .blocked (.missing [.transitionalAct 1270101])
       | some gross, some domestic =>
-        let pit := (gross : Rat) * rate10Pct.toRat
+        let pit := (gross : Rat) * CapGains_Gold.rate10Pct.toRat
         let result : Art126_129Result := {
           status := .computed
           taxableBaseExactBani := some (gross : Rat)
@@ -1322,8 +1351,8 @@ def evalArt132PayerWithholdingReturns (inp : Art132Input) : Verdict Art132Result
 /-- Universal conservation for `Art. 115(1)`: Art. 66 rounded withheld tax + net paid = gross income
     for both 10% and 16% rates. -/
 theorem art115_withholding_net_conservation (gross : Nat) :
-    let t10R : Bani := roundArt66HalfDownRat ((gross : Rat) * rate10Pct.toRat)
-    let t16R : Bani := roundArt66HalfDownRat ((gross : Rat) * rate16Pct.toRat)
+    let t10R : Bani := roundArt66HalfDownRat ((gross : Rat) * CapGains_Gold.rate10Pct.toRat)
+    let t16R : Bani := roundArt66HalfDownRat ((gross : Rat) * CapGains_Gold.rate16Pct.toRat)
     (t10R : Rat) + ((gross : Rat) - (t10R : Rat)) = (gross : Rat) ∧
     (t16R : Rat) + ((gross : Rat) - (t16R : Rat)) = (gross : Rat) := by
   constructor <;> grind
@@ -1341,8 +1370,8 @@ theorem art117_70pct_nonneg (base : Nat) :
 theorem art121_bonification_bounded_10pct (tax bps : Nat) (hbps : bps ≤ 1000) :
     let bonus : Rat := (tax : Rat) * ((bps : Rat) / 10000)
     bonus + ((tax : Rat) - bonus) = (tax : Rat) ∧
-    bonus ≤ (tax : Rat) * rate10Pct.toRat := by
-  dsimp [rate10Pct, Rate.toRat]
+    bonus ≤ (tax : Rat) * CapGains_Gold.rate10Pct.toRat := by
+  dsimp [CapGains_Gold.rate10Pct, Rate.toRat]
   constructor
   · grind
   · have htax : (0 : Rat) ≤ (tax : Rat) := by exact_mod_cast Nat.zero_le tax
@@ -1544,7 +1573,7 @@ theorem art99_134_kernel_regressions :
       | .value r => r.status == .forfeitedLateSubmission && !r.anafMustCalculateAndPayArt123s1_3 &&
           r.allocatedRedirectionExactBani == some 0
       | _ => false) = true ∧
-    (match timberTaxableReceipt 100000 210 (some 200) none with
+    (match CapGains_Gold.timberTaxableReceipt 100000 210 (some 200) none with
       | .ok base => base == 100000
       | _ => false) = true ∧
     -- 8. Art. 132: filing with no tax withheld and quarterly salary tax.

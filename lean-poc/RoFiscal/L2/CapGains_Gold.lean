@@ -9,6 +9,9 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L2.Art94_97_Gold
+import RoFiscal.L2.Art100_110_Gold
+import RoFiscal.L2.Art111_Gold
+import RoFiscal.L2.Art99_134_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
@@ -302,28 +305,14 @@ theorem capGains_gold_repealed_sentinels :
 /-- Repeal date of `Art. 101^1` progressive special-pension tiers (CCR Dec. 724/2024): `2025-03-13`. -/
 def dayArt101_1Repealed : Day := ymd 2025 3 13
 
-/-- First day of the flat rate of `Art. 101(2)`, as amended by `OUG nr. 11/2025 Art. I pct. 1`
-    (`amendment_events.jsonl`, `id_parA1000505399`: "la 13-03-2025, Articolul 101 ... a fost modificat"). -/
-def pensionFlatRateFrom : Day := ymd 2025 3 13
-
-/-- Sunset date of monthly pension CASS (`Art. 220^8(4)` & `Legea 141/2025 Art. VII(3)`): `2028-01-01`. -/
-def dayPensionCassSunset : Day := ymd 2028 1 1
-
-/-- Half-open validity window `[2025-08-01, 2028-01-01)` for monthly pension CASS (`Art. 157^6`). -/
-def pensionCassWindow : Window :=
-  { first := dayLegea141Start, stop := some dayPensionCassSunset }
-
 /-- Typed `FactKey` constants for missing facts (zero silent defaults). -/
 def fkLiquidationContribution : FactKey := .historicalText 94 1100
-def fkNotaryMarketGrid : FactKey := .historicalText 111 401
 def fkSuspensiveRecipient : FactKey := .historicalText 111 603
 def fkSuspensivePayerAccounts : FactKey := .historicalText 111 604
 def fkDareInPlata90DayApp : FactKey := .historicalText 111 208
 def fkDareInPlataRegistryCert : FactKey := .historicalText 111 204
 def fkDisabilityInheritanceEvidence : FactKey := .transitionalAct 11103060
 def fkLitGAffidavit : FactKey := .historicalText 115 101
-def fkOwnForestTimberQualifying : FactKey := .historicalText 114 206
-def fkOwnForestTimberMc : FactKey := .historicalText 114 205
 def fkAnrpNetAssessmentStatus : FactKey := .historicalText 115 201
 def fkDocumentedExpenses : FactKey := .historicalText 116 200
 def fkTotalClaimEntitlement : FactKey := .historicalText 116 302
@@ -346,120 +335,6 @@ def clauseDividendDualProtection : Nat := 9707
 /-- Nonnegative integer clamp `max(0, x)` on `Int`. -/
 def intMaxZero (x : Int) : Int :=
   if x ≤ 0 then 0 else x
-
-/-- Civil-calendar date tuple `(year, month, day)` for exact multi-year anniversary checks (`Art. 111(1),(3)`). -/
-structure CalDate where
-  year : Nat
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
-
-/-- True iff `d` is a valid civil Gregorian calendar date (`year ≥ 1`, `month ∈ 1..12`, `1 ≤ day ≤ daysInMonth`). -/
-def validCalDate (d : CalDate) : Bool :=
-  decide (1 ≤ d.year) && validDate (d.year : Int) d.month d.day
-
-/-- Exact lexicographic civil-calendar comparison `a ≤ b`. -/
-def calDateLe (a b : CalDate) : Bool :=
-  if a.year < b.year then true
-  else if b.year < a.year then false
-  else if a.month < b.month then true
-  else if b.month < a.month then false
-  else decide (a.day ≤ b.day)
-
-/-- Exact civil-calendar anniversary date (`startDate + years`), clamping leap day `Feb 29` to `Feb 28`
-    in non-leap years per Romanian Civil Code `Art. 2.552(2)`. -/
-def addYearsCivil (d : CalDate) (years : Nat) : CalDate :=
-  let y := d.year + years
-  let maxD := daysInMonth (y : Int) d.month
-  { year := y, month := d.month, day := min d.day maxD }
-
-/-- Standalone derogation from `Art. 111(3)` under `Legea nr. 170/2026 Art. III`:
-    no inheritance tax is due for successions finalized on or before `2026-09-30` inclusive whose
-    two-year statutory deadline from `deathDate` falls in `2026-07-14 .. 2026-09-30` inclusive. -/
-def isLegea170_2026ArtIIIExempt (deathDate finalizationDate : CalDate) : Bool :=
-  let deadline := addYearsCivil deathDate 2
-  let winStart : CalDate := { year := 2026, month := 7, day := 14 }
-  let winEnd   : CalDate := { year := 2026, month := 9, day := 30 }
-  calDateLe winStart deadline && calDateLe deadline winEnd && calDateLe finalizationDate winEnd
-
-/-- Exact civil-calendar anniversary predicate (`endDate ≤ startDate + years` inclusive),
-    respecting Romanian Civil Code `Art. 2.552(2)` (e.g. `2024-02-29 + 3y` expires on `2027-02-28`,
-    so `2027-03-01` is strictly `> 3` years). -/
-def withinYearsInclusive (startDate endDate : CalDate) (years : Nat) : Bool :=
-  let annivY := startDate.year + years
-  if endDate.year < annivY then true
-  else if annivY < endDate.year then false
-  else if endDate.month < startDate.month then true
-  else if startDate.month < endDate.month then false
-  else decide (endDate.day ≤ startDate.day)
-
-/-- Convert a `CalDate` to civil `Day` count since `1970-01-01`. -/
-def calDateToDay (d : CalDate) : Day :=
-  ymd (d.year : Int) d.month d.day
-
-/-- Exact inverse of `ymd` mapping a civil `Day` (year ≥ 1) to `CalDate`. -/
-def dayToCalDate (z : Day) : CalDate :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  { year := yFinal.toNat, month := m, day := d }
-
-/-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` / `Codul civil Arts. 2552-2554`
-    rolled two-year succession closing deadline (returns `some rolledDate` inside `2025-2032`,
-    `none` when safely outside without boundary ambiguity). -/
-def successionRolledDeadlineVerdict (death : CalDate) : Verdict (Option CalDate) :=
-  let nom := addYearsCivil death 2
-  let nomDay := calDateToDay nom
-  if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
-    match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict nomDay with
-    | .value rolledDay => .value (some (dayToCalDate rolledDay))
-    | .blocked b => .blocked b
-    | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
-  else
-    .value none
-
-/-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` succession-completion timeliness check:
-    distinguishes the 2-year closing deadline (which rolls forward from Saturday, Sunday or a Romanian
-    public holiday to the next working day) from elapsed inter-vivos holding. Blocks when a closing falls
-    within 14 days after a nominal expiry outside the `2025-2032` holiday calendar. -/
-def successionWithinTwoYearsVerdict (death fin : CalDate) : Verdict Bool :=
-  if withinYearsInclusive death fin 2 then
-    .value true
-  else
-    let nom := addYearsCivil death 2
-    let nomDay := calDateToDay nom
-    let finDay := calDateToDay fin
-    if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
-      match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict nomDay with
-      | .value rolledDay => .value (decide (finDay ≤ rolledDay))
-      | .blocked b => .blocked b
-      | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
-    else if finDay > nomDay + 14 then
-      .value false
-    else
-      .blocked (.missing [.historicalText 139 1])
-
-/-- Collection & payment channel for Title IV tax liabilities. -/
-inductive CollectionChannel where
-  | exemptZero
-  | withholdingMonthly25          -- Art. 97(1)-(3),(7),(8^4), Art. 101(1), Art. 110(6), Art. 111(6),(6^4), Art. 115(3)
-  | withholdingAtInterestPayment  -- Art. 97(2): civil-contract loan interest paid at the interest payment event
-  | withholdingJan25NextYear      -- Art. 97(7): dividends distributed but unpaid by Dec 31
-  | withholdingLiquidationONRC    -- Art. 97(5): corporate liquidation by final financial statement filing
-  | withholdingAdvanceD212        -- Art. 115(2^1) & Art. 116(1^1): ANRP lit. k^1) advance payment regularized in D212
-  | selfAssessmentD212            -- Art. 97^1(2), Art. 107(1)-(2), Art. 116(1)-(2^1), Art. 123(1^2)
-  | taxpayerSelfAssessmentRegistered -- Art. 115(1^1): payer withholding relieved (lit. g) affidavit); taxpayer self-assesses
-  | anafAssessment60Days          -- Art. 111(6): judicial/foreclosure/other real-estate transfer, 60 days from ANAF decision
-  | taxAuditDecision              -- Art. 117: ANAF assessment decision (decizie de impunere)
-  | quarterly25thSuspensive       -- Art. 111(6^1)-(6^3): 25th of month following quarter of receipt (payer has no accounts)
-deriving DecidableEq, Repr
 
 private theorem rat_sub_zero (x : Rat) : x - 0 = x := by
   rw [Rat.sub_eq_add_neg]
@@ -1150,12 +1025,6 @@ def evalDirectCapGainsPortfolio (incomeYear : Nat) (entries : List DirectGainEnt
 
 /-! ## 4. Pensions (`Arts. 99–101` & Title V `Art. 154(1)(h^2), 157^6, 168(1),(5), 220^8(4)`) — Div 8 Fixed -/
 
-/-- Monthly pension CASS threshold per pension right (`Art. 157^6`, active `[2025-08-01, 2028-01-01)`): `3,000.00 RON`. -/
-def pensionThresholdBani : Int := 300000
-
-/-- The first covered day of the pension rules, the first step of `pensionIncomeTaxRate`. -/
-def pensionCoveredFrom : Day := RoFiscal.Parameters.Investment.pensionIncomeTaxRate.earliest.first
-
 /-- The monthly non-taxable amount of `Art. 100(1)` in bani and the rate of `Art. 101(2)` in force on a
     day, read from the schedules `pensionNonTaxableMonthlyAmount` and `pensionIncomeTaxRate`. A day before
     `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
@@ -1163,56 +1032,6 @@ def evalPensionAllowanceAndRate (d : Day) : Verdict (Int × Rate) :=
   (RoFiscal.Parameters.Investment.pensionIncomeTaxRate.eval d).bind fun rate =>
     (RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.eval d).map fun (allowanceBani : Nat) =>
       ((allowanceBani : Int), rate)
-
-/-- The fact whether a pension taxed under the wording of `Art. 101(2)` before `pensionFlatRateFrom` has a
-    non-contributory part. -/
-def fkPensionNonContributoryPart : FactKey := .transitionalAct 10102001
-
-/-- A pension with a non-contributory part taxed under the wording of `Art. 101(2)` before
-    `pensionFlatRateFrom`. -/
-def scopePensionNonContributoryTiers : Nat := 10102
-
-/-- The regime of `Art. 101(2)` on `regimeDay`, the day whose law taxes the pension. Before
-    `pensionFlatRateFrom` the stored wording of `2025-01-01` taxes a pension "determinat ca urmare a
-    aplicării principiului contributivității" at `10%` (lit. a)), and its non-contributory part progressively
-    at `10%`, `15%` and `20%` against the average net and gross wage "utilizat la fundamentarea bugetului
-    asigurărilor sociale de stat" (lit. b) and c)). The corpus does not hold that budget law, so a
-    non-contributory part blocks, and a pension without one computes as on later days. That wording also
-    deducts "plafonul de venit neimpozabil lunar de 2.000 de lei", while `Art. 100(1)`, amended later on
-    `2024-10-01`, sets "sumei neimpozabile lunare de 3.000 lei", and `Art. 100(2)-(5)` call it the "plafon de
-    venit neimpozabil stabilit conform prevederilor alin. (1)". The rules deduct the `3,000 lei`. -/
-def pensionRegimeVerdict (regimeDay : Day) (nonContributoryPart : Option Bool) : Verdict Unit :=
-  if regimeDay < pensionFlatRateFrom then
-    match nonContributoryPart with
-    | some false => .value ()
-    | some true => .blocked (.outOfScope scopePensionNonContributoryTiers)
-    | none => .blocked (.missing [fkPensionNonContributoryPart])
-  else .value ()
-
-/-- On and after `pensionFlatRateFrom` no answer about a non-contributory part is needed. -/
-theorem pensionRegimeVerdict_flat (d : Day) (h : pensionFlatRateFrom ≤ d) (nc : Option Bool) :
-    pensionRegimeVerdict d nc = .value () := by
-  unfold pensionRegimeVerdict
-  simp [Int.not_lt.mpr h]
-
-/-- The "plafonul de venit neimpozabil lunar de 2.000 de lei" that the wording of `Art. 101(2)` stored for
-    `2025-01-01` deducts in each of its branches, in bani. It is read only before `pensionFlatRateFrom`. -/
-def pensionArt101NonTaxableCeilingBani : Rat := 200000
-
-/-- `pensionRegimeVerdict` on `regimeDay`, skipped only where the pension bears no income tax under both
-    allowances that the wording before `pensionFlatRateFrom` names, `2,000 lei` in `Art. 101(2)` and
-    `3,000 lei` in `Art. 100(1)`. `taxedMonthBani` is the monthly pension that `Art. 101(2)` taxes after CASS,
-    and `0` for a disability (`Art. 60 pct. 1(c)`). At most `pensionArt101NonTaxableCeilingBani` it owes no tax
-    under either allowance. Above it the tax depends on the regime and on which allowance applies, so the
-    regime is asked. From `pensionFlatRateFrom` nothing is asked. -/
-def pensionRegimeFor (regimeDay : Day) (taxedMonthBani : Rat) (nonContributoryPart : Option Bool) :
-    Verdict Unit :=
-  if taxedMonthBani ≤ pensionArt101NonTaxableCeilingBani then .value ()
-  else pensionRegimeVerdict regimeDay nonContributoryPart
-
-/-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/
-def pensionCassAppliesOn (monthDay : Day) : Bool :=
-  pensionCassWindow.contains monthDay
 
 /-- Monthly pension CASS (`Art. 157^6`, `Art. 156`, `Art. 168(5)`):
     `10% * max(0, grossPensionBani - 3,000 lei)` during `[2025-08-01, 2028-01-01)`, else `0`. -/
@@ -1520,62 +1339,6 @@ def evalPrivatePensionPayoutTax (f : PrivatePensionFacts) : Verdict PrivatePensi
 
 /-! ## 5. Agriculture, Forestry & Pisciculture (`Arts. 103–107`) — Div 9 Resolved -/
 
-/-- All 16 statutory plant categories from the `Art. 105(2)` non-taxable table. -/
-inductive PlantCategory where
-  | cereals | oilseeds | potatoes | sugarBeet | tobacco | hopsBearing | fieldVegetables
-  | protectedVegetables | grainLegumes | orchardsBearing | vineyardsBearing | fruitShrubs
-  | flowersOrnamentals | medicinalAromatic | strawberries | fodderCrops
-deriving DecidableEq, Repr
-
-/-- Exact `Art. 105(2)` non-taxable surface limits in ares (`1 ha = 100 ares`). -/
-def plantExemptLimitAres : PlantCategory → Nat
-  | .cereals             => 200
-  | .oilseeds            => 200
-  | .potatoes            => 200
-  | .sugarBeet           => 200
-  | .tobacco             => 100
-  | .hopsBearing         => 200
-  | .fieldVegetables     => 50
-  | .protectedVegetables => 20
-  | .grainLegumes        => 150
-  | .orchardsBearing     => 150
-  | .vineyardsBearing    => 100
-  | .fruitShrubs         => 100
-  | .flowersOrnamentals  => 30
-  | .medicinalAromatic   => 200
-  | .strawberries        => 100
-  | .fodderCrops         => 200
-
-/-- All 7 statutory livestock / beekeeping categories from the `Art. 105(2)` non-taxable table. -/
-inductive AnimalCategory where
-  | cows | buffaloes | sheep | goats | pigs | bees | poultry
-deriving DecidableEq, Repr
-
-/-- Exact `Art. 105(2)` non-taxable livestock / hive limits (`sheep = 50`, `goats = 25`). -/
-def animalExemptLimitCount : AnimalCategory → Nat
-  | .cows      => 2
-  | .buffaloes => 2
-  | .sheep     => 50
-  | .goats     => 25
-  | .pigs      => 6
-  | .bees      => 75
-  | .poultry   => 100
-
-/-- Statutory annual exemption cap for timber from own forests (`Art. 105(1)(a)`): `20 mc/yr`. -/
-def ownForestTimberExemptLimitMc : Nat := 20
-
-def isOwnForestTimberExempt (ownedByTaxpayer : Bool) (volumeMc : Nat) : Bool :=
-  ownedByTaxpayer && decide (volumeMc ≤ ownForestTimberExemptLimitMc)
-
-/-- Statutory disaster / epizootic damage threshold (`Art. 106(5)`): strictly `> 30%`. -/
-def agriCalamityThresholdPct : Nat := 30
-
-/-- Exact `Rat` calamity multiplier (`Art. 106(5),(9)`). -/
-def agriCalamityMultiplier (attestedDamagePct : Nat) : Rat :=
-  if agriCalamityThresholdPct < attestedDamagePct then
-    ((100 - min 100 attestedDamagePct : Nat) : Rat) / 100
-  else 1
-
 /-- Plant holding entry (`Art. 105(2),(4)` & `Art. 106`). Zero defaults! -/
 structure AgriPlantEntry where
   category : PlantCategory
@@ -1724,129 +1487,6 @@ def evalForestryPiscicultureReal (hasSevereOrPronouncedDisability : Bool) (netIn
   if hasSevereOrPronouncedDisability || netIncomeBani ≤ 0 then 0
   else rate10Pct.exactBani netIncomeBani
 
-/-! ## 6. Prizes & Gambling (`Arts. 108–110`, `Legea 141/2025 Art. II pct. 8`) — Div 10 Resolved -/
-
-/-- Input facts for a single prize (`Art. 108(1)-(2), 109, 110(1),(4)(a)`). Zero defaults!
-    `isArt108_2ExcludedMaterialOrDiscount` is `true` ONLY for `Art. 108(2)` promotional materials, leaflets,
-    samples, bonus points, or commercial price discounts (NOT taxable `Art. 108(1)` product-promotion cash/goods prizes).
-    `none` is asked after the income year has been tested. -/
-structure PrizeFacts where
-  isArt108_2ExcludedMaterialOrDiscount : Option Bool
-  grossPrizeBani : Int
-deriving DecidableEq, Repr
-
-/-- The fact whether a prize is a material or a discount that `Art. 108(2)` excludes. -/
-def fkPrizeArt108Exclusion : FactKey := .transitionalAct 10802002
-
-structure PrizeTaxResult where
-  taxableExcessBani : Int
-  taxExactBani : Rat
-  taxArt66RoundedBani : Bani
-  channel : CollectionChannel
-deriving DecidableEq, Repr
-
-/-- Gold entrypoint (`Div 10` resolved): prize withholding tax (`Art. 108(2)` exclusion), at the rate of
-    `prizeIncomeTaxRate` on the part above `prizeNonTaxableAmount` (`Art. 110(1)`, `(4)(a)`) for the income year.
-    A year before the schedules start blocks with `.beforeCoverage`, before the `Art. 108(2)` fact is asked.
-    A prize within the non-taxable amount bears no tax without that question. -/
-def evalPrize (incomeYear : Nat) (f : PrizeFacts) : Verdict PrizeTaxResult :=
-  let day := ymd incomeYear 1 1
-  (RoFiscal.Parameters.Investment.prizeIncomeTaxRate.eval day).bind fun rate =>
-  (RoFiscal.Parameters.Investment.prizeNonTaxableAmount.eval day).bind fun (threshold : Nat) =>
-  let untaxed : PrizeTaxResult :=
-    { taxableExcessBani := 0, taxExactBani := 0, taxArt66RoundedBani := 0, channel := .exemptZero }
-  if f.grossPrizeBani ≤ threshold then .value untaxed
-  else
-  match f.isArt108_2ExcludedMaterialOrDiscount with
-  | none => .blocked (.missing [fkPrizeArt108Exclusion])
-  | some excluded =>
-  .value <|
-  if excluded then untaxed
-  else
-    let excess := f.grossPrizeBani - threshold
-    let tax := rate.exactBani excess
-    { taxableExcessBani := excess
-      taxExactBani := tax
-      taxArt66RoundedBani := roundArt66HalfDownRat tax
-      channel := .withholdingMonthly25 }
-
-/-- Gambling income categories (`Art. 110(2), (2^1), (2^2), (4)(b)`). -/
-inductive GamblingKind where
-  | general
-  | onlineWithdrawal
-  | casinoPokerSlotScratch
-deriving DecidableEq, Repr
-
-def gamblingBracket1Bani : Int := 1000000
-def gamblingBracket2Bani : Int := 6675000
-/-- The barem of `Art. 110(2)` in force on a payment day: the rate of the first bracket and the fixed
-    amounts in bani of the second and the third bracket. -/
-structure GamblingBarem where
-  firstBracketRate : Rate
-  secondBracketBaseBani : Int
-  thirdBracketBaseBani : Int
-deriving DecidableEq
-
-/-- The barem of `Art. 110(2)` in force on `d`, read from `gamblingFirstBracketTaxRate`,
-    `gamblingSecondBracketBaseAmount` and `gamblingThirdBracketBaseAmount`. `Legea nr. 141/2025` art. VII
-    alin. (1) lit. b) applies its barem to payouts "plătite începând cu data de 1 august 2025". A day before
-    the first stored step blocks with `.beforeCoverage`. -/
-def evalGamblingBarem (d : Day) : Verdict GamblingBarem :=
-  (RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.eval d).bind fun rate =>
-  (RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount.eval d).bind fun (second : Nat) =>
-  (RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount.eval d).map fun (third : Nat) =>
-    { firstBracketRate := rate, secondBracketBaseBani := second, thirdBracketBaseBani := third }
-
-/-- General gambling tax of `Art. 110(2)` on one gross payout under the barem `b`. -/
-def gamblingGeneralTax (b : GamblingBarem) (grossBani : Int) : Rat :=
-  if grossBani ≤ 0 then 0
-  else if grossBani ≤ gamblingBracket1Bani then
-    b.firstBracketRate.exactBani grossBani
-  else if grossBani ≤ gamblingBracket2Bani then
-    (b.secondBracketBaseBani : Rat) + rate20Pct.exactBani (grossBani - gamblingBracket1Bani)
-  else
-    (b.thirdBracketBaseBani : Rat) + rate40Pct.exactBani (grossBani - gamblingBracket2Bani)
-
-/-- Input facts for a gambling payout (`Art. 110`). Zero defaults! `kind = none` is asked after the
-    payment day has been tested. -/
-structure GamblingFacts where
-  payDay : Day
-  kind : Option GamblingKind
-  grossPayoutBani : Int
-deriving DecidableEq, Repr
-
-/-- The fact which kind of gambling a payout comes from (`Art. 110(2), (2^1), (2^2)`). -/
-def fkGamblingKind : FactKey := .transitionalAct 11002001
-
-structure GamblingTaxResult where
-  taxExactBani : Rat
-  taxArt66RoundedBani : Bani
-  netExactBani : Rat
-  channel : CollectionChannel
-deriving DecidableEq, Repr
-
-/-- Exact `Rat` gambling withholding tax (`Art. 110(2),(2^1),(2^2),(4)(b)`) under the barem `b`. -/
-def gamblingTaxExact (b : GamblingBarem) (kind : GamblingKind) (grossBani : Int) : Rat :=
-  match kind with
-  | .general | .onlineWithdrawal => gamblingGeneralTax b grossBani
-  | .casinoPokerSlotScratch =>
-      if grossBani ≤ gamblingBracket2Bani then 0
-      else gamblingGeneralTax b grossBani - (b.thirdBracketBaseBani : Rat)
-
-/-- Gold entrypoint: gambling withholding tax & net payout (`Art. 110`) under the barem in force on the
-    payment day. A payment day before coverage blocks with `.beforeCoverage`. -/
-def evalGambling (f : GamblingFacts) : Verdict GamblingTaxResult :=
-  (evalGamblingBarem f.payDay).bind fun b =>
-  match f.kind with
-  | none => .blocked (.missing [fkGamblingKind])
-  | some kind =>
-  .value <|
-    let tax := gamblingTaxExact b kind f.grossPayoutBani
-    { taxExactBani := tax
-      taxArt66RoundedBani := roundArt66HalfDownRat tax
-      netExactBani := (f.grossPayoutBani : Rat) - tax
-      channel := if tax == 0 then .exemptZero else .withholdingMonthly25 }
-
 /-! ## 7. Real-Estate Transfer from Personal Patrimony (`Arts. 111–113`) — Div 11 & 12 Resolved -/
 
 inductive RealEstateRightKind where
@@ -1913,10 +1553,6 @@ def RealEstateTransferMode.hasChronologicalDates : RealEstateTransferMode → Bo
 def RealEstateTransferMode.transferDay : RealEstateTransferMode → Day
   | .interVivos _ tr => calDateToDay tr
   | .inheritance _ fin => calDateToDay fin
-
-/-- The first day with stored text of `Art. 111`: the first step of its rate schedules. -/
-def art111CoveredFrom : Day :=
-  RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.earliest.first
 
 /-- Statutory `Art. 111(1),(3)` & `Legea nr. 170/2026 Art. III` rate:
     - Inter vivos (`Art. 111(1)`): exact elapsed civil-calendar holding (`≤ 3y` = 3%, `> 3y` = 1%, no weekend rollover),
@@ -2150,25 +1786,6 @@ def Art114Letter.all : List Art114Letter :=
 def Art114Letter.isWithheldAtSource : Art114Letter → Bool
   | .l | .m | .m1 | .unlistedArt114_1 => false
   | _ => true
-
-/-- Annual volume through this receipt, for this owner or member only. A payment
-    crossing the allowance needs its actual split, since unit prices can differ. -/
-def timberTaxableReceipt (gross cumulative : Nat) (prior excess : Option Nat) : Except Blocker Nat :=
-  let limit := ownForestTimberExemptLimitMc * 10
-  let established (base : Nat) : Except Blocker Nat :=
-    if excess.any (· != base) then .error (.conflict 114205 114206) else .ok base
-  if prior.any (· > cumulative) then .error (.conflict 114205 114206)
-  else if cumulative == 0 || prior == some cumulative then established gross
-  else if cumulative ≤ limit then established 0
-  else
-    match prior with
-    | none => .error (.missing [.transitionalAct 1142051])
-    | some before =>
-      if limit ≤ before then established gross
-      else match excess with
-        | none => .error (.missing [.transitionalAct 1142052])
-        | some amount =>
-          if amount > gross then .error (.conflict 114205 114206) else .ok amount
 
 /-- Input facts for `Art. 114–116` other-source income (`Div 13`, `D10`, `D11`, `D12` closed). Zero defaults!
     - `hasLitGAffidavit` is required (`some`) for positive `lit. g)` (`Art. 115(1^1)`).

@@ -33,6 +33,21 @@ def rate40Pct : Rate := { num := 40, den := 100, den_pos := by omega }
 def rate70Pct : Rate := { num := 70, den := 100, den_pos := by omega }
 def rate80Pct : Rate := { num := 80, den := 100, den_pos := by omega }
 
+/-- Collection & payment channel for Title IV tax liabilities. -/
+inductive CollectionChannel where
+  | exemptZero
+  | withholdingMonthly25          -- Art. 97(1)-(3),(7),(8^4), Art. 101(1), Art. 110(6), Art. 111(6),(6^4), Art. 115(3)
+  | withholdingAtInterestPayment  -- Art. 97(2): civil-contract loan interest paid at the interest payment event
+  | withholdingJan25NextYear      -- Art. 97(7): dividends distributed but unpaid by Dec 31
+  | withholdingLiquidationONRC    -- Art. 97(5): corporate liquidation by final financial statement filing
+  | withholdingAdvanceD212        -- Art. 115(2^1) & Art. 116(1^1): ANRP lit. k^1) advance payment regularized in D212
+  | selfAssessmentD212            -- Art. 97^1(2), Art. 107(1)-(2), Art. 116(1)-(2^1), Art. 123(1^2)
+  | taxpayerSelfAssessmentRegistered -- Art. 115(1^1): payer withholding relieved (lit. g) affidavit); taxpayer self-assesses
+  | anafAssessment60Days          -- Art. 111(6): judicial/foreclosure/other real-estate transfer, 60 days from ANAF decision
+  | taxAuditDecision              -- Art. 117: ANAF assessment decision (decizie de impunere)
+  | quarterly25thSuspensive       -- Art. 111(6^1)-(6^3): 25th of month following quarter of receipt (payer has no accounts)
+deriving DecidableEq, Repr
+
 /-- `Art. 93(1)(e)`, in force from `ceiDWithdrawalTaxRate.earliest.first` (`Legea nr. 202/2026 Art. 20`):
     the fact is asked only for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
 def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool) : Option Bool :=
