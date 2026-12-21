@@ -314,7 +314,7 @@ structure PfaVsMicroResult where
   microCapBani : Nat
   comparisonStatus : ComparisonStatus
   winner : Option RegimeWinnerKind
-  d212TotalOwedExactBani : Option Rat
+  d212TotalOwedExactBani : Rat
 deriving DecidableEq, Repr
 
 private def regimeWinnerForDiff (diffExactBani : Rat) : RegimeWinnerKind :=
@@ -324,10 +324,12 @@ private def regimeWinnerForDiff (diffExactBani : Rat) : RegimeWinnerKind :=
 
 /-- Single-record catalog entrypoint for dated PFA vs Micro-SRL extraction comparison:
     validates coverage, published BNR previous-year-end EUR/RON rate (`Arts. 47(1)(c), 52(5)`),
-    January 1 statutory minimum wage (`Art. 135^1(3)`), and mandatory outside-salary evidence
+    January 1 statutory minimum wage (`Art. 135^1(3)`), dated microenterprise dual-rate schedule
+    and annual-vs-quarterly CAEN consistency (`Art. 51(1)`), and mandatory outside-salary evidence
     when positive PFA profit lies strictly below `6 * MW` (`Art. 174(6)-(7)`), then certifies
     PFA net kept (exact and `Art. 66`), Micro-SRL net kept, exact difference, turnover cap
-    eligibility, counterfactual status, winner, and `AnnualReturn` D212 total owed. -/
+    eligibility, counterfactual status, winner, and `AnnualReturn` D212 total owed while preserving
+    D212 `.ask` (rounding tie) and `.blocked` verdicts cleanly. -/
 def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
   Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalPayoutYearCoverage facts.taxYear facts.taxYear) fun ceilingEur =>
     let publishedRateConflict : Bool :=
@@ -336,7 +338,7 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
       | .value publishedRate, some suppliedRate => suppliedRate != publishedRate
       | _, _ => false
     if publishedRateConflict then
-      .blocked (.conflict 52102 52102)
+      .blocked (.conflict 520501 520502)
     else
       Core.Verdict.bind
         (RoFiscal.Calculations.CompanyPayout.evalPreviousYearEndEurRon4 facts.taxYear facts.givenPreviousYearEndEurRon4)
@@ -349,6 +351,14 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
                 | none => false
               if wageConflict then
                 .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage)
+              else if !RoFiscal.Calculations.CompanyPayout.hasMicroHigherRateTier facts.taxYear &&
+                  (facts.microTransitionalHasListedCaen.isSome ||
+                   facts.microTransitionalQuarterlyRevenuesBani.isSome ||
+                   facts.microTransitionalQuarterlyListedCaen.isSome) then
+                .blocked (.conflict 5101 5101)
+              else if facts.microTransitionalHasListedCaen.isSome &&
+                  facts.microTransitionalQuarterlyListedCaen.isSome then
+                .blocked (.conflict 5101 5102)
               else
                 let minimumWageInt : Bani := (statutoryMinimumWage : Int)
                 let revInt : Bani := (facts.annualRevenueBani : Int)
@@ -383,11 +393,7 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
                         { pfaGrossBani := facts.annualRevenueBani
                           pfaDeductibleBani := facts.annualExpensesBani
                           salaryBani := facts.outsideSalaryBani.getD 0 }
-                    let d212OwedOpt : Option Rat :=
-                      match d212Verdict with
-                      | .value r => some r.totalD212OwedExactBani
-                      | _ => none
-                    .value {
+                    d212Verdict.map fun d212Res => {
                       taxYear := facts.taxYear
                       minimumWageJan1Bani := statutoryMinimumWage
                       previousYearEndEurRon4 := eurRon4
@@ -401,7 +407,7 @@ def evalPfaVsMicro (facts : PfaVsMicroFacts) : Verdict PfaVsMicroResult :=
                       microCapBani := capBani
                       comparisonStatus := status
                       winner := winnerOpt
-                      d212TotalOwedExactBani := d212OwedOpt
+                      d212TotalOwedExactBani := d212Res.totalD212OwedExactBani
                     }
 
 /-- Winner/tie symmetry for `regimeWinnerForDiff`: positive favors PFA, negative favors Micro-SRL, zero ties. -/
@@ -411,9 +417,10 @@ theorem regime_winner_symmetry :
     regimeWinnerForDiff 0 = .tie := by
   decide +kernel
 
-/-- Sanity properties for `evalPfaVsMicro`: winner switch across the upper crossover, counterfactual
-    status above the EUR 100,000 turnover cap, mandatory outside salary below `6 * MW`, salary
-    independence at/above `6 * MW`, and statutory BNR/wage conflict guards. -/
+/-- Sanity and regression properties for `evalPfaVsMicro`: winner switch across the upper crossover,
+    counterfactual status above the EUR 100,000 turnover cap, mandatory outside salary below `6 * MW`,
+    salary independence at/above `6 * MW`, contradictory annual vs quarterly CAEN rejection at 67,000 lei
+    in 2025, preservation of D212 `.ask .roundingScopeArt66` ties, and statutory BNR/wage conflict guards. -/
 theorem pfa_vs_micro_winner_and_guards :
     (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 36009539, annualExpensesBani := 0 } with
      | .value r =>
@@ -423,17 +430,29 @@ theorem pfa_vs_micro_winner_and_guards :
     (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 36009540, annualExpensesBani := 0 } with
      | .value r =>
          r.winner == some .pfa && r.comparisonStatus == .comparable &&
-         r.differenceExactBani == (9 : Rat) / 250 && r.d212TotalOwedExactBani == some 8412400
+         r.differenceExactBani == (9 : Rat) / 250 && r.d212TotalOwedExactBani == 8412400
      | _ => false) = true ∧
     (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 50985001, annualExpensesBani := 0 } with
      | .value r =>
          !r.microEligibleTurnoverCap && r.comparisonStatus == .counterfactualOnlyMicroIneligible &&
          r.winner == none
      | _ => false) = true ∧
+    (match evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 2505000, annualExpensesBani := 0 } with
+     | .ask .roundingScopeArt66 (.value rArt66) (.value rHalfUp) =>
+         rArt66.d212TotalOwedExactBani == 475900 && rHalfUp.d212TotalOwedExactBani == 476000
+     | _ => false) = true ∧
+    evalPfaVsMicro {
+      taxYear := 2025
+      annualRevenueBani := 6700000
+      annualExpensesBani := 0
+      microTransitionalHasListedCaen := some false
+      microTransitionalQuarterlyRevenuesBani := some (1675000, 1675000, 1675000, 1675000)
+      microTransitionalQuarterlyListedCaen := some (true, true, true, true)
+    } = .blocked (.conflict 5101 5102) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 2000000, annualExpensesBani := 0 } =
       .blocked (.missing [.transitionalAct 17407001]) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 10000000, annualExpensesBani := 0, givenPreviousYearEndEurRon4 := some 50000 } =
-      .blocked (.conflict 52102 52102) ∧
+      .blocked (.conflict 520501 520502) ∧
     evalPfaVsMicro { taxYear := 2026, annualRevenueBani := 10000000, annualExpensesBani := 0, givenJanuaryWageBani := some 432500 } =
       .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage) := by
   decide +kernel

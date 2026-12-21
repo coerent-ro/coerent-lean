@@ -216,6 +216,13 @@ def microHigherRateTier (year previousYearEndEurRon4 : Nat) : Option (Rat × Nat
       some (higherRate.toRat, eurToBani limitEur previousYearEndEurRon4)
   | _, _ => none
 
+/-- True iff the fiscal year has a dated `Art. 51(1) lit. b)` higher microenterprise tax rate tier
+    in `RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate`. -/
+def hasMicroHigherRateTier (year : Nat) : Bool :=
+  match RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate.on (ymd year 1 1) with
+  | .inForce (some _) _ => true
+  | _ => false
+
 /-- Dividend withholding tax rate (`Art. 97(7)`) of the year whose rate applies to the distribution, read from
     its dated schedule. `dividendDistributionYear` is that year: the year of an ordinary distribution, or 2025
     for a 2026 interim distribution drawn from financial statements compiled during 2025 or a modified fiscal
@@ -1434,7 +1441,10 @@ def selectBestBudgetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Ra
 private def evalPaymentYearOtherIncomeBani (taxYear paymentYear fiscalYearOtherBani : Nat)
     (paymentYearOtherBani : Option Nat) (cassExempt : Bool) : Verdict Nat :=
   match paymentYearOtherBani with
-  | some bani => .value bani
+  | some bani =>
+      if paymentYear == taxYear && bani != fiscalYearOtherBani then
+        .blocked (.conflict 170021 174071)
+      else .value bani
   | none =>
       if paymentYear == taxYear || cassExempt then .value fiscalYearOtherBani
       else .blocked (.missing [factKeyPaymentYearOtherIncome])
@@ -3225,10 +3235,136 @@ structure TargetNetPayoutSummaryResult extends TargetNetPayoutResult where
   salaryCheaperThanProfitSrl : Option Bool
 deriving DecidableEq, Repr
 
+/-- Explicit default-free catalog input for `evalCompanyPayoutBudgetSummary`: every legal fact
+    (including `eligiblePersonalBonus`, `investmentCassExempt`, `primaryJob`, and `capAdditionsBani`)
+    must be supplied explicitly without fact-asserting defaults. -/
+structure CompanyPayoutBudgetSummaryFacts where
+  taxYear : Nat
+  dividendDistributionYear : Nat
+  annualRevenueBani : Nat
+  annualDeductibleExpensesBani : Nat
+  minimumWageJan1Bani : Nat
+  otherBucketBIncomeBani : Nat
+  hasQualifyingSalaryAtLeast6MinimumWage : Bool
+  isPensioner : Bool
+  hasArt174_7OtherExemption : Bool
+  linkedEnterpriseRevenueBani : Nat
+  eligibleBonus3Pct : Bool
+  eligiblePersonalBonus : Bool
+  investmentCassExempt : Bool
+  primaryJob : Bool
+  microTransitionalHasListedCaen : Option Bool := none
+  microTransitionalQuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat) := none
+  microTransitionalQuarterlyListedCaen : Option (Bool × Bool × Bool × Bool) := none
+  microUseEmploymentContractInsteadOfMandate : Bool
+  salarySliceEligible : Bool
+  workingDaysPerMonth : Nat
+  monthlyFringeBenefitsBani : Nat
+  mealVouchersMonthlyBani : Nat
+  reinvestedProfitBani : Nat
+  legalReserveAttributableBani : Nat
+  sponsorshipBani : Nat
+  accountingTurnoverBani : Option Nat := none
+  microTaxBaseBani : Option Nat := none
+  capAdditionsBani : Nat
+  sponsorshipNgoRegistered : Option Bool := none
+  previousYearEndEurRon4 : Option Nat := none
+  dividendPaymentYear : Option Nat := none
+  paymentYearOtherBucketBIncomeBani : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Explicit default-free catalog input for `evalTargetNetPayoutSummary`: every legal fact
+    (including `annualDeductibleExpensesBani`, `eligiblePersonalBonus`, `investmentCassExempt`,
+    and `primaryJob`) must be supplied explicitly without fact-asserting defaults. -/
+structure TargetNetPayoutSummaryFacts where
+  taxYear : Nat
+  dividendDistributionYear : Nat
+  targetNetBani : Nat
+  annualDeductibleExpensesBani : Nat
+  minimumWageJan1Bani : Nat
+  otherBucketBIncomeBani : Nat
+  hasQualifyingSalaryAtLeast6MinimumWage : Bool
+  isPensioner : Bool
+  hasArt174_7OtherExemption : Bool
+  linkedEnterpriseRevenueBani : Nat
+  priorMicroRevenueBani : Nat
+  eligibleBonus3Pct : Bool
+  eligiblePersonalBonus : Bool
+  investmentCassExempt : Bool
+  primaryJob : Bool
+  microTransitionalHasListedCaen : Option Bool := none
+  microUseEmploymentContractInsteadOfMandate : Bool
+  salarySliceEligible : Bool
+  previousYearEndEurRon4 : Option Nat := none
+  dividendPaymentYear : Option Nat := none
+  paymentYearOtherBucketBIncomeBani : Option Nat := none
+deriving DecidableEq, Repr
+
+private def CompanyPayoutBudgetSummaryFacts.toBudgetFacts
+    (facts : CompanyPayoutBudgetSummaryFacts) : CompanyPayoutBudgetFacts := {
+  taxYear := facts.taxYear
+  dividendDistributionYear := facts.dividendDistributionYear
+  annualRevenueBani := facts.annualRevenueBani
+  annualDeductibleExpensesBani := facts.annualDeductibleExpensesBani
+  minimumWageJan1Bani := facts.minimumWageJan1Bani
+  otherBucketBIncomeBani := facts.otherBucketBIncomeBani
+  hasQualifyingSalaryAtLeast6MinimumWage := facts.hasQualifyingSalaryAtLeast6MinimumWage
+  isPensioner := facts.isPensioner
+  hasArt174_7OtherExemption := facts.hasArt174_7OtherExemption
+  linkedEnterpriseRevenueBani := facts.linkedEnterpriseRevenueBani
+  eligibleBonus3Pct := facts.eligibleBonus3Pct
+  eligiblePersonalBonus := facts.eligiblePersonalBonus
+  investmentCassExempt := facts.investmentCassExempt
+  primaryJob := facts.primaryJob
+  micro2025HasListedCaen := facts.microTransitionalHasListedCaen
+  micro2025QuarterlyRevenuesBani := facts.microTransitionalQuarterlyRevenuesBani
+  micro2025QuarterlyListedCaen := facts.microTransitionalQuarterlyListedCaen
+  microUseEmploymentContractInsteadOfMandate := facts.microUseEmploymentContractInsteadOfMandate
+  salarySliceEligible := facts.salarySliceEligible
+  workingDaysPerMonth := facts.workingDaysPerMonth
+  monthlyFringeBenefitsBani := facts.monthlyFringeBenefitsBani
+  mealVouchersMonthlyBani := facts.mealVouchersMonthlyBani
+  reinvestedProfitBani := facts.reinvestedProfitBani
+  legalReserveAttributableBani := facts.legalReserveAttributableBani
+  sponsorshipBani := facts.sponsorshipBani
+  accountingTurnoverBani := facts.accountingTurnoverBani
+  microTaxBaseBani := facts.microTaxBaseBani
+  capAdditionsBani := facts.capAdditionsBani
+  sponsorshipNgoRegistered := facts.sponsorshipNgoRegistered
+  previousYearEndEurRon4 := facts.previousYearEndEurRon4
+  dividendPaymentYear := facts.dividendPaymentYear
+  paymentYearOtherBucketBIncomeBani := facts.paymentYearOtherBucketBIncomeBani
+}
+
+private def TargetNetPayoutSummaryFacts.toTargetFacts
+    (facts : TargetNetPayoutSummaryFacts) : TargetNetPayoutFacts := {
+  taxYear := facts.taxYear
+  dividendDistributionYear := facts.dividendDistributionYear
+  targetNetBani := facts.targetNetBani
+  annualDeductibleExpensesBani := facts.annualDeductibleExpensesBani
+  minimumWageJan1Bani := facts.minimumWageJan1Bani
+  otherBucketBIncomeBani := facts.otherBucketBIncomeBani
+  hasQualifyingSalaryAtLeast6MinimumWage := facts.hasQualifyingSalaryAtLeast6MinimumWage
+  isPensioner := facts.isPensioner
+  hasArt174_7OtherExemption := facts.hasArt174_7OtherExemption
+  linkedEnterpriseRevenueBani := facts.linkedEnterpriseRevenueBani
+  priorMicroRevenueBani := facts.priorMicroRevenueBani
+  eligibleBonus3Pct := facts.eligibleBonus3Pct
+  eligiblePersonalBonus := facts.eligiblePersonalBonus
+  investmentCassExempt := facts.investmentCassExempt
+  primaryJob := facts.primaryJob
+  micro2025HasListedCaen := facts.microTransitionalHasListedCaen
+  microUseEmploymentContractInsteadOfMandate := facts.microUseEmploymentContractInsteadOfMandate
+  salarySliceEligible := facts.salarySliceEligible
+  previousYearEndEurRon4 := facts.previousYearEndEurRon4
+  dividendPaymentYear := facts.dividendPaymentYear
+  paymentYearOtherBucketBIncomeBani := facts.paymentYearOtherBucketBIncomeBani
+}
+
 private def insertRouteDescNet (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
   | [] => [r]
   | x :: xs =>
-      if x.netInPocketRat < r.netInPocketRat then r :: x :: xs
+      if x.netInPocketRat ≤ r.netInPocketRat then r :: x :: xs
       else x :: insertRouteDescNet r xs
 
 private def sortRoutesDescNet (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
@@ -3237,7 +3373,7 @@ private def sortRoutesDescNet (routes : List RoutePayoutBreakdown) : List RouteP
 private def insertRouteAscBudget (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
   | [] => [r]
   | x :: xs =>
-      if r.companyBudgetRat < x.companyBudgetRat then r :: x :: xs
+      if r.companyBudgetRat ≤ x.companyBudgetRat then r :: x :: xs
       else x :: insertRouteAscBudget r xs
 
 private def sortRoutesAscBudget (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
@@ -3250,29 +3386,30 @@ private def routeCheaperThan (a b : RoutePayoutBreakdown) : Option Bool :=
   if a.eligible && b.eligible then some (decide (a.companyBudgetRat < b.companyBudgetRat)) else none
 
 /-- Single-record catalog entrypoint for `from_company_budget` payout comparison: enforces dividend
-    chronology, transitional micro-rate year bounds, `OUG 8/2026` cap-additions start year, and
-    primary-job salary slice consistency, then delegates to `evalCompanyPayoutBudget` and certifies
-    the full eligible ranking, ties, and exact pairwise `beats` flags. -/
-def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetFacts) :
+    chronology, dated parameter-schedule dual-rate micro bounds (`hasMicroHigherRateTier`),
+    `OUG 8/2026` cap-additions start year, primary-job salary slice consistency, and same-year
+    Bucket B consistency, then delegates to `evalCompanyPayoutBudget` and certifies the stable
+    deterministic eligible ranking, ties, and exact pairwise `beats` flags. -/
+def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetSummaryFacts) :
     Verdict CompanyPayoutBudgetSummaryResult :=
   Core.Verdict.bind (evalPayoutYearCoverage facts.taxYear facts.dividendDistributionYear) fun _ =>
     if facts.dividendDistributionYear < facts.taxYear then
       .blocked (.conflict 9707 4701)
     else if facts.dividendPaymentYear.any (· < facts.dividendDistributionYear) then
       .blocked (.conflict 9707 1704)
-    else if 2025 < facts.taxYear &&
-        (facts.micro2025HasListedCaen.isSome ||
-         facts.micro2025QuarterlyRevenuesBani.isSome ||
-         facts.micro2025QuarterlyListedCaen.isSome) then
+    else if !hasMicroHigherRateTier facts.taxYear &&
+        (facts.microTransitionalHasListedCaen.isSome ||
+         facts.microTransitionalQuarterlyRevenuesBani.isSome ||
+         facts.microTransitionalQuarterlyListedCaen.isSome) then
       .blocked (.conflict 5101 5101)
     else if facts.taxYear < turnoverCeilingTestFirstYear && 0 < facts.capAdditionsBani then
       .blocked (.conflict 4701 8006)
-    else if facts.micro2025HasListedCaen.isSome && facts.micro2025QuarterlyListedCaen.isSome then
+    else if facts.microTransitionalHasListedCaen.isSome && facts.microTransitionalQuarterlyListedCaen.isSome then
       .blocked (.conflict 5101 5102)
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (evalCompanyPayoutBudget facts).map fun res =>
+      (evalCompanyPayoutBudget facts.toBudgetFacts).map fun res =>
         let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
         let eligRoutes : List RoutePayoutBreakdown := sortRoutesDescNet (allRoutes.filter (·.eligible))
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
@@ -3296,22 +3433,23 @@ def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetFacts) :
           salaryBeatsProfitSrl := routeBeats res.salary res.profitSrl }
 
 /-- Single-record catalog entrypoint for `target_net_payout` reverse comparison: enforces dividend
-    chronology, transitional micro-rate year bounds, and primary-job salary slice consistency,
-    then delegates to `evalTargetNetPayout` and certifies the full eligible ranking (cheapest first),
+    chronology, dated parameter-schedule dual-rate micro bounds (`hasMicroHigherRateTier`),
+    primary-job salary slice consistency, and same-year Bucket B consistency, then delegates to
+    `evalTargetNetPayout` and certifies the stable deterministic eligible ranking (cheapest first),
     ties, and exact pairwise `cheaperThan` flags. -/
-def evalTargetNetPayoutSummary (facts : TargetNetPayoutFacts) :
+def evalTargetNetPayoutSummary (facts : TargetNetPayoutSummaryFacts) :
     Verdict TargetNetPayoutSummaryResult :=
   Core.Verdict.bind (evalPayoutYearCoverage facts.taxYear facts.dividendDistributionYear) fun _ =>
     if facts.dividendDistributionYear < facts.taxYear then
       .blocked (.conflict 9707 4701)
     else if facts.dividendPaymentYear.any (· < facts.dividendDistributionYear) then
       .blocked (.conflict 9707 1704)
-    else if 2025 < facts.taxYear && facts.micro2025HasListedCaen.isSome then
+    else if !hasMicroHigherRateTier facts.taxYear && facts.microTransitionalHasListedCaen.isSome then
       .blocked (.conflict 5101 5101)
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (evalTargetNetPayout facts).map fun res =>
+      (evalTargetNetPayout facts.toTargetFacts).map fun res =>
         let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
         let eligRoutes : List RoutePayoutBreakdown := sortRoutesAscBudget (allRoutes.filter (·.eligible))
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
@@ -3337,35 +3475,95 @@ def evalTargetNetPayoutSummary (facts : TargetNetPayoutFacts) :
           profitSrlCheaperThanSalary := routeCheaperThan res.profitSrl res.salary
           salaryCheaperThanProfitSrl := routeCheaperThan res.salary res.profitSrl }
 
-/-- Sanity properties for `evalCompanyPayoutBudgetSummary` and `evalTargetNetPayoutSummary`:
-    top-ranked eligible route matches `bestRoute` / cheapest route, pairwise comparisons are
-    antisymmetric, and chronology / secondary-job slice / cap-addition guards block cleanly. -/
+/-- Sanity and regression properties for `evalCompanyPayoutBudgetSummary` and `evalTargetNetPayoutSummary`:
+    top-ranked eligible route matches `bestRoute` / cheapest route, equal-ranked routes preserve
+    deterministic tie order (`profitSrl` before `pfa` on a zero-budget tie, never reversed),
+    conflicting same-year Bucket B income is rejected in both modes, dated micro rate schedule rejects
+    dual-rate facts in single-rate years, and chronology / secondary-job slice / cap-addition guards block. -/
 theorem payout_summary_ranking_and_guards :
-    (match evalCompanyPayoutBudgetSummary (mkCleanBudget 30000000 0) with
+    let mkBudgetSummary (rev exp : Nat) : CompanyPayoutBudgetSummaryFacts := {
+      taxYear := 2026
+      dividendDistributionYear := 2026
+      annualRevenueBani := rev
+      annualDeductibleExpensesBani := exp
+      minimumWageJan1Bani := 405000
+      otherBucketBIncomeBani := 0
+      hasQualifyingSalaryAtLeast6MinimumWage := false
+      isPensioner := false
+      hasArt174_7OtherExemption := false
+      linkedEnterpriseRevenueBani := 0
+      eligibleBonus3Pct := false
+      eligiblePersonalBonus := false
+      investmentCassExempt := false
+      primaryJob := true
+      microUseEmploymentContractInsteadOfMandate := false
+      salarySliceEligible := true
+      workingDaysPerMonth := 20
+      monthlyFringeBenefitsBani := 0
+      mealVouchersMonthlyBani := 0
+      reinvestedProfitBani := 0
+      legalReserveAttributableBani := 0
+      sponsorshipBani := 0
+      capAdditionsBani := 0
+    }
+    let mkTargetSummary (targetBani otherBBani : Nat) : TargetNetPayoutSummaryFacts := {
+      taxYear := 2026
+      dividendDistributionYear := 2026
+      targetNetBani := targetBani
+      annualDeductibleExpensesBani := 0
+      minimumWageJan1Bani := 405000
+      otherBucketBIncomeBani := otherBBani
+      hasQualifyingSalaryAtLeast6MinimumWage := false
+      isPensioner := false
+      hasArt174_7OtherExemption := false
+      linkedEnterpriseRevenueBani := 0
+      priorMicroRevenueBani := 0
+      eligibleBonus3Pct := false
+      eligiblePersonalBonus := false
+      investmentCassExempt := false
+      primaryJob := true
+      microUseEmploymentContractInsteadOfMandate := false
+      salarySliceEligible := true
+    }
+    (match evalCompanyPayoutBudgetSummary (mkBudgetSummary 30000000 0) with
      | .value r =>
          r.rankedEligibleRoutes.head? == some r.bestRoute &&
          r.tiedBestRoutes.contains r.bestRoute &&
          r.ineligibleRoutes.isEmpty &&
          (!(r.microBeatsSalary == some true) || r.salaryBeatsMicro == some false)
      | _ => false) = true ∧
-    (match evalTargetNetPayoutSummary (mkCleanTarget 10000000 0) with
+    (match evalCompanyPayoutBudgetSummary (mkBudgetSummary 0 0) with
+     | .value r =>
+         r.bestRoute == .profitSrl &&
+         r.rankedEligibleRoutes == [.profitSrl, .pfa] &&
+         r.tiedBestRoutes == [.profitSrl, .pfa]
+     | _ => false) = true ∧
+    (match evalTargetNetPayoutSummary (mkTargetSummary 10000000 0) with
      | .value r =>
          r.rankedEligibleRoutes.length == 4 &&
          !r.tiedCheapestRoutes.isEmpty &&
          r.ineligibleRoutes.isEmpty
      | _ => false) = true ∧
-    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with dividendDistributionYear := 2025 } =
+    evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with
+      paymentYearOtherBucketBIncomeBani := some 2500000 } =
+      .blocked (.conflict 170021 174071) ∧
+    evalTargetNetPayoutSummary { mkTargetSummary 4000000 0 with
+      paymentYearOtherBucketBIncomeBani := some 2500000 } =
+      .blocked (.conflict 170021 174071) ∧
+    evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with microTransitionalHasListedCaen := some false } =
+      .blocked (.conflict 5101 5101) ∧
+    evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with dividendDistributionYear := 2025 } =
       .blocked (.conflict 9707 4701) ∧
-    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with dividendPaymentYear := some 2025 } =
+    evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with dividendPaymentYear := some 2025 } =
       .blocked (.conflict 9707 1704) ∧
-    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with primaryJob := false, salarySliceEligible := true } =
+    evalCompanyPayoutBudgetSummary { mkBudgetSummary 10000000 0 with primaryJob := false, salarySliceEligible := true } =
       .blocked (.conflict 15666 7701) ∧
     evalCompanyPayoutBudgetSummary {
-      mkCleanBudget 10000000 0 with
-        taxYear := 2025, dividendDistributionYear := 2025, micro2025HasListedCaen := some false,
+      mkBudgetSummary 10000000 0 with
+        taxYear := 2025, dividendDistributionYear := 2025, microTransitionalHasListedCaen := some false,
         capAdditionsBani := 100000
     } = .blocked (.conflict 4701 8006) ∧
-    evalTargetNetPayoutSummary { mkCleanTarget 5000000 0 with primaryJob := false, salarySliceEligible := true } =
+    evalTargetNetPayoutSummary { mkTargetSummary 5000000 0 with primaryJob := false, salarySliceEligible := true } =
       .blocked (.conflict 15666 7701) := by
   decide +kernel
 
