@@ -84,7 +84,13 @@ def evalProperty (year siruta : Nat) (zone : LocalityZone) (eligible : Bool)
   Core.Verdict.bind (councilSupplementaryRate.eval (ymd year 1 1)) fun _ =>
   if !eligible then .blocked (.outOfScope 455)
   else if home.isNone && plotSqm.isNone then
-    .blocked (.missing [FactKey.inputFact "facts_home" [], FactKey.inputFact "facts_plot_sqm" []])
+    .blocked (.missing [
+      FactKey.inputFact "facts_home_fabric" [],
+      FactKey.inputFact "facts_home_all_utilities" [],
+      FactKey.inputFact "facts_home_area" [],
+      FactKey.inputFact "facts_home_effective_year" [],
+      FactKey.inputFact "facts_home_treatment" [],
+      FactKey.inputFact "facts_plot_sqm" []])
   else match municipalSchedule siruta with
     | none => .blocked (.outOfScope siruta)
     | some s =>
@@ -186,7 +192,13 @@ theorem local_property_tax_matches_eval_property :
         home := none
         plotSqm := none
         plotWithBuildings := none } =
-    .blocked (.missing [FactKey.inputFact "facts_home" [], FactKey.inputFact "facts_plot_sqm" []]) := by
+    .blocked (.missing [
+      FactKey.inputFact "facts_home_fabric" [],
+      FactKey.inputFact "facts_home_all_utilities" [],
+      FactKey.inputFact "facts_home_area" [],
+      FactKey.inputFact "facts_home_effective_year" [],
+      FactKey.inputFact "facts_home_treatment" [],
+      FactKey.inputFact "facts_plot_sqm" []]) := by
   decide +kernel
 
 end RoFiscal.Articles.LocalProperty

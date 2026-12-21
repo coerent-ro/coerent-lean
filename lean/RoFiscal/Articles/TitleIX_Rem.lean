@@ -444,7 +444,7 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
   else
     let anchorDay : Day := if completionDay ≤ permitExpiryDay then completionDay else permitExpiryDay
     let mapPermitMissing {α : Type} : Verdict α → Verdict α
-      | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "rel_opt" []])
+      | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []])
       | .blocked (.disputed 47407) => .blocked (.missing [FactKey.inputFact "art457_taxable_value_opt_lei" []])
       | v => v
     mapPermitMissing <|
@@ -1624,7 +1624,7 @@ theorem check_G16_permit_owner_contradiction_and_explicit_relief :
     evalBuildingPermitFeeExact .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) =
       .blocked blockerMissingArt476Relief ∧
     evalBuildingPermitRegularization .nonResidentialOrOther 2000 250000 (ymd 2026 5 1) (ymd 2026 6 1) =
-      .blocked (.missing [FactKey.inputFact "rel_opt" []]) ∧
+      .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []]) ∧
     -- Explicit noRelief / veteran relief work cleanly (including Coe ChapterVRelief -> Option ChapterVRelief!)
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) noRel = .value 1000 ∧
     evalBuildingPermitFee .residentialOrAnnex .naturalPerson .issuance 100000 (some 200000) veteranRel = .value 0 ∧
@@ -1734,7 +1734,7 @@ def evalBuildingPermit (facts : BuildingPermitFacts) : Verdict BuildingPermitRes
                 if paid < 0 then .blocked (.conflict 47407 47407)
                 else .value (roundHalfUpLei paid)
       let mapPermitFacts {α : Type} : Verdict α → Verdict α
-        | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "facts_relief" []])
+        | .blocked (.missing [.transitionalAct 47601]) => .blocked (.missing [FactKey.inputFact "facts_relief_mandatory" []])
         | .blocked (.disputed 47407) => .blocked (.missing [FactKey.inputFact "facts_art457_taxable_value_lei" []])
         | v => v
       mapPermitFacts <|
@@ -2201,7 +2201,7 @@ theorem titleIX_rem_missing_facts_checks :
     (evalSanitaryPermitFee { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := some true } none
       = .blocked (.missing [FactKey.inputFact "hcl_rate_opt_lei" []])) ∧
     (evalBuildingPermitRegularization .residentialOrAnnex 500 200000 (ymd 2026 6 1) (ymd 2026 9 1) none none
-      = .blocked (.missing [FactKey.inputFact "rel_opt" []])) ∧
+      = .blocked (.missing [FactKey.inputFact "rel_opt_mandatory" []])) ∧
     (evalBuildingPermitRegularization .residentialOrAnnex 500 200000 (ymd 2026 6 1) (ymd 2026 9 1) none (some .noRelief)
       = .blocked (.missing [FactKey.inputFact "art457_taxable_value_opt_lei" []])) ∧
     (evalDisplayFee .otherDisplayOrPanel 2 1 12 { fiscalYear := 2026, cumulativeIndexFactor := some 1, hclAdoptedIndexation := none } none

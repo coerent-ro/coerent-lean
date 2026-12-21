@@ -545,7 +545,11 @@ def evalArt345MayDispatch (d : Core.Date) (prod : AdvancePayProductClass) (site 
   | .value false => .value true
   | .value true =>
       match proofOpt with
-      | none => .blocked (.missing [FactKey.inputFact "proof_opt" []])
+      | none =>
+          .blocked (.missing [
+            FactKey.inputFact "proof_opt_transferred_lei" [],
+            FactKey.inputFact "proof_opt_credited_to_treasury" [],
+            FactKey.inputFact "proof_opt_available_before_dispatch" []])
       | some p =>
           .value (p.creditedToTreasury && p.availableBeforeDispatch &&
                   decide (dutyOnPlannedQty ≤ p.transferredLei))
@@ -1325,9 +1329,17 @@ def evalEnergyExciseLei (d : Core.Date) (op : HarmonizedOperation)
             else
               let rateV := match energyEffectiveUnitRate d prod cpiOpt market with
                 | .blocked b =>
-                    if b == blockerMissingCpiSeries then .blocked (.missing [FactKey.inputFact "cpi_opt" []])
+                    if b == blockerMissingCpiSeries then
+                      .blocked (.missing [
+                        FactKey.inputFact "cpi_opt_comparison_september_year" [],
+                        FactKey.inputFact "cpi_opt_factor" []])
                     else if b == blockerMissingDieselMarket then .blocked (.missing [FactKey.inputFact "market" []])
-                    else if b == blockerMissingPlattsPublication then .blocked (.missing [FactKey.inputFact "market_domestic_standard_platts_pub" []])
+                    else if b == blockerMissingPlattsPublication then
+                      .blocked (.missing [
+                        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+                        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []])
                     else .blocked b
                 | v => v
               Core.Verdict.bind rateV fun rate =>
@@ -2065,7 +2077,11 @@ theorem check_D4_diesel_crisis_window_no_heavy_oil_leak_and_law162 :
     evalEnergyExciseLei gSep01 .exitFromSuspension .dieselPerTonne 1 true .none .none none (.domesticStandard (some quote)) =
       .value ((248905 : Rat) / 100) ∧
     evalEnergyExciseLei gDec16 .exitFromSuspension .dieselPerTonne 1 true .none .none none (.domesticStandard none) =
-      .blocked (.missing [FactKey.inputFact "market_domestic_standard_platts_pub" []]) := by
+      .blocked (.missing [
+        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []]) := by
   decide +kernel
 
 /-- **REG-D5 & REG-D6**: Small producer startup `<` boundary (`200,000` denied vs `199,999` allowed),
@@ -2499,7 +2515,11 @@ theorem pinned_periods_and_mf_diesel :
     evalEnergyExciseLei g2026Dec15 .exitFromSuspension .dieselPer1000L 1 true .none .none none (.domesticStandard (some goodDieselDec15)) =
       .value ((210322 : Rat) / 100) ∧
     evalEnergyExciseLei g2026Dec16 .exitFromSuspension .dieselPer1000L 1 true .none .none none (.domesticStandard none) =
-      .blocked (.missing [FactKey.inputFact "market_domestic_standard_platts_pub" []]) := by
+      .blocked (.missing [
+        FactKey.inputFact "market_domestic_standard_platts_pub_window_first_date" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_unit" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_reduction_pct" [],
+        FactKey.inputFact "market_domestic_standard_platts_pub_published_reduction_lei" []]) := by
   decide +kernel
 
 /-- **AUDIT-LANE-E-BLOCKER-2**: `Art. 340(11^1)-(11^2)` cigarette partial natural loss prices specific,
@@ -2728,9 +2748,17 @@ def evalEnergyExciseUnitRate (facts : EnergyExciseUnitRateFacts) :
     Core.Verdict.bind (annex1BaseEnergyRate facts.evalDate.serial facts.product) fun baseRate =>
       let effRateV := match energyEffectiveUnitRate facts.evalDate facts.product facts.cpiEvidence facts.dieselMarket with
         | .blocked b =>
-            if b == blockerMissingCpiSeries then .blocked (.missing [FactKey.inputFact "facts_cpi_evidence" []])
+            if b == blockerMissingCpiSeries then
+              .blocked (.missing [
+                FactKey.inputFact "facts_cpi_evidence_comparison_september_year" [],
+                FactKey.inputFact "facts_cpi_evidence_factor" []])
             else if b == blockerMissingDieselMarket then .blocked (.missing [FactKey.inputFact "facts_diesel_market" []])
-            else if b == blockerMissingPlattsPublication then .blocked (.missing [FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub" []])
+            else if b == blockerMissingPlattsPublication then
+              .blocked (.missing [
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_window_first_date" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_unit" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_reduction_pct" [],
+                FactKey.inputFact "facts_diesel_market_domestic_standard_platts_pub_published_reduction_lei" []])
             else .blocked b
         | v => v
       Core.Verdict.bind effRateV fun effRate =>
@@ -2957,7 +2985,10 @@ theorem title8_combined_operations_verified :
 
 theorem titleVIII_missing_facts_checks :
     (evalArt345MayDispatch ⟨2026, 4, 1⟩ .ethylAlcohol .registeredConsignee 1000 none
-      = .blocked (.missing [FactKey.inputFact "proof_opt" []])) ∧
+      = .blocked (.missing [
+          FactKey.inputFact "proof_opt_transferred_lei" [],
+          FactKey.inputFact "proof_opt_credited_to_treasury" [],
+          FactKey.inputFact "proof_opt_available_before_dispatch" []])) ∧
     (evalEnergyExciseUnitRate {
       evalDate := ⟨2026, 5, 1⟩, product := .dieselPer1000L, cpiEvidence := none, dieselMarket := .unknown
     } = .blocked (.missing [FactKey.inputFact "facts_diesel_market" []])) ∧

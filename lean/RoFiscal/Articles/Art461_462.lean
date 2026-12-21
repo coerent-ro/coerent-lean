@@ -487,7 +487,7 @@ def evalArt461OwnershipAndEventLiability
     match scenario with
     | .ordinaryOwnership ownedOpt transferOpt =>
         match ownedOpt with
-        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval" []])
+        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])
         | some w =>
             if !w.wellFormed then
               .blocked (.conflict 461011 461011)
@@ -1806,7 +1806,7 @@ theorem art462_fee_contract_regimes_verified :
 
 theorem art461_462_missing_facts_checks :
     (evalArt461OwnershipAndEventLiability 2026 (.municipality 1) (.ordinaryOwnership none none)
-      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval" []])) ∧
+      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])) ∧
     (evalArt461OwnershipAndEventLiability 2026 (.municipality 1)
         (.officialFindingWithoutPermitArt461_1_1_b none (some true) (ymd 2025 10 1))
       = .blocked (.missing [FactKey.inputFact "scenario_official_finding_without_permit_art461_1_1_b_found_by_urbanism_or_mayor_designee" []])) ∧

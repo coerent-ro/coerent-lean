@@ -210,9 +210,20 @@ def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) 
 def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
     (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
     (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
-  Core.Verdict.bind
-    (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents)
-    fun exact => .value (roundHalfUpLei exact : Rat)
+  match evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents with
+  | .blocked (.missing [.transitionalAct 45628]) =>
+      .blocked (.missing [FactKey.inputFact "disability_timing" []])
+  | .blocked (.disputed 45611) =>
+      let m : List FactKey :=
+        (if documents.issued.isNone then [FactKey.inputFact "documents_issued_date" []] else []) ++
+        (if documents.lodged.isNone then [FactKey.inputFact "documents_lodged_date" []] else [])
+      .blocked (.missing m)
+  | .blocked (.disputed 4571) =>
+      let m : List FactKey :=
+        if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]
+        else [FactKey.inputFact "c_prior2025_rate_pct" []]
+      .blocked (.missing m)
+  | v => Core.Verdict.bind v fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`.
     An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
@@ -227,8 +238,20 @@ def evalBuildingTaxResPFExact (b : Building457Facts) (c : CouncilRate)
 /-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`. -/
 def evalBuildingTaxResPF (b : Building457Facts) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxResPFExact b c councilSupplement) fun exact =>
-    .value (roundHalfUpLei exact : Rat)
+  match evalBuildingTaxResPFExact b c councilSupplement with
+  | .blocked (.missing [.transitionalAct 45628]) =>
+      .blocked (.missing [FactKey.inputFact "b_disability_timing" []])
+  | .blocked (.disputed 45611) =>
+      let m : List FactKey :=
+        (if b.exemptionDocuments.issued.isNone then [FactKey.inputFact "b_exemption_documents_issued_date" []] else []) ++
+        (if b.exemptionDocuments.lodged.isNone then [FactKey.inputFact "b_exemption_documents_lodged_date" []] else [])
+      .blocked (.missing m)
+  | .blocked (.disputed 4571) =>
+      let m : List FactKey :=
+        if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]
+        else [FactKey.inputFact "c_prior2025_rate_pct" []]
+      .blocked (.missing m)
+  | v => Core.Verdict.bind v fun exact => .value (roundHalfUpLei exact : Rat)
 
 end RoFiscal.Articles.TitleIX_X
 
@@ -672,8 +695,8 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
     (missing : List FactKey) (zeroStartDispute : Bool) :
     List Art457RenovationRecord → Verdict (Nat × Option Nat × Nat)
   | [] =>
-      if !missing.isEmpty then .blocked (.missing missing)
-      else if zeroStartDispute then .blocked (.disputed 45762)
+      if zeroStartDispute then .blocked (.disputed 45762)
+      else if !missing.isEmpty then .blocked (.missing missing)
       else
         -- Withhold nextYearEffectiveCompletionYear ONLY when an unresolved candidate could exceed estNext.
         let effNextOpt : Option Nat := if maxUnresolvedNext ≤ estNext then some estNext else none
@@ -1235,7 +1258,12 @@ def evalArt457ResidentialTax
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
-                      Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
+                      let relMultV :=
+                        match RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming with
+                        | .blocked (.missing [.transitionalAct 45628]) =>
+                            .blocked (.missing [FactKey.inputFact "disability_timing" []])
+                        | v => v
+                      Core.Verdict.bind relMultV fun relMult =>
                         let uVal := RoFiscal.Articles.TitleIX_X.unitValue457 fab allUtil
                         let zc := RoFiscal.Articles.TitleIX_X.zoneCoeff457 zone rank
                         let ordVal := areaRes.ordinaryGrossSqm * uVal * zc * ageRes.ageTaxableMultiplier
@@ -1618,8 +1646,20 @@ theorem art457_missing_facts_checks :
       FactKey.inputFact "renovations_has_load_bearing_structure_works" [1],
       FactKey.inputFact "renovations_value_at_completion_lei" [2]
     ]) ∧
+    evalArt457EffectiveAge 2026 1925 [
+      { hasLoadBearingStructureWorks := some true, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2024 6 1), valueAtStartLei := some 0, valueAtCompletionLei := some 100000 },
+      { hasLoadBearingStructureWorks := none, structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2025 6 1), valueAtStartLei := none, valueAtCompletionLei := none }
+    ] = .blocked (.disputed 45762) ∧
     evalArt457RateAuthority 2026 .municipality (some .localCouncil) (some true) none none =
       .blocked (.missing [FactKey.inputFact "adopted_rate_opt_pct" []]) ∧
+    evalArt457ResidentialTax 2026 .naturalPerson .residential .municipality
+      (some .localCouncil) (some true) (some (10 / 10000)) none
+      (.directFabric .typeA) ⟨some true, some true, some true, some true, false⟩
+      (.documentedGrossArea 100 0 0 none none) .zoneA .rankI 2010 [] .domicileSevereDisability none 0 0
+      .surfaceOmissionBothReadings =
+      .blocked (.missing [FactKey.inputFact "disability_timing" []]) ∧
     evalArt457ResidentialTax 2026 .naturalPerson .residential .municipality
       (some .localCouncil) (some true) (some (10 / 10000)) none
       (.directFabric .typeA) ⟨some true, none, some true, some true, false⟩

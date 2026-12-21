@@ -213,7 +213,7 @@ def evalArt466LandOwnershipAndEventLiability
     match scenario with
     | .ordinaryOwnership ownedOpt transferOpt =>
         match ownedOpt with
-        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval" []])
+        | none => .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])
         | some w =>
             if !w.wellFormed then
               .blocked (.conflict 46601 46601)
@@ -514,7 +514,7 @@ def evalArt471VehicleAnnualLiability
           | some false, _ | _, some false => notLiable
           | none, _ | _, none =>
               let missing : List FactKey :=
-                (if ownedOpt.isNone then [FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval" []] else []) ++
+                (if ownedOpt.isNone then [FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval_first_date" []] else []) ++
                 (if regOpt.isNone then [FactKey.inputFact "scenario_ordinary_ownership_and_registration_registered_or_recorded_in_ro_on_dec31_prior" []] else [])
               .blocked (.missing missing)
           | some true, some true =>
@@ -1042,7 +1042,7 @@ theorem art471_effective_dates_and_leasing_boundaries_verified :
 
 theorem art466_471_missing_facts_checks :
     (evalArt466LandOwnershipAndEventLiability 2026 (.municipality 1) (.ordinaryOwnership none none)
-      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval" []])) ∧
+      = .blocked (.missing [FactKey.inputFact "scenario_ordinary_ownership_owned_interval_first_date" []])) ∧
     (evalArt466LandOwnershipAndEventLiability 2026 (.municipality 1)
         (.cadastralAreaDiscrepancyArt466_6 100 120 (some true) none)
       = .blocked (.missing [FactKey.inputFact "scenario_cadastral_area_discrepancy_art466_6_ocpi_registration_date" []])) ∧
@@ -1057,7 +1057,7 @@ theorem art466_471_missing_facts_checks :
     (evalArt471VehicleAnnualLiability 2026 (.municipality 1)
         (.ordinaryOwnershipAndRegistration none none false)
       = .blocked (.missing [
-          FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval" [],
+          FactKey.inputFact "scenario_ordinary_ownership_and_registration_owned_interval_first_date" [],
           FactKey.inputFact "scenario_ordinary_ownership_and_registration_registered_or_recorded_in_ro_on_dec31_prior" []])) ∧
     (evalArt471VehicleAnnualLiability 2026 (.municipality 1)
         (.voluntaryDeregistrationThenReregistrationArt471_4_1 none (ymd 2025 11 10) (ymd 2026 2 25))

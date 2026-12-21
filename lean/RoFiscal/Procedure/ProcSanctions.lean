@@ -2106,7 +2106,12 @@ def evalOmfp1802Consolidation (neverPreviouslyExceeded : Bool)
   if neverPreviouslyExceeded then return exceedsAtLeastTwo currentGroup omfpGroupLimits
   let (wasLarge, priorF) ← match priorGroup with
     | some p => .value p
-    | none => .blocked (.missing [FactKey.inputFact "prior_group" []])
+    | none =>
+        .blocked (.missing [
+          FactKey.inputFact "prior_group_first" [],
+          FactKey.inputFact "prior_group_second_total_assets_lei" [],
+          FactKey.inputFact "prior_group_second_net_turnover_lei" [],
+          FactKey.inputFact "prior_group_second_avg_employees" []])
   if !priorF.valid then return ← invalidArg 10
   return twoConsecutiveYearsTest wasLarge priorF currentGroup omfpGroupLimits
 
@@ -3112,7 +3117,11 @@ theorem proc_sanctions_missing_facts_checks :
     (evalArt291s4Dac6Window .intermediary none none none
       = .blocked (.missing [FactKey.inputFact "available_date" [], FactKey.inputFact "ready_date" [], FactKey.inputFact "first_step_date" []])) ∧
     (evalOmfp1802Consolidation false none ⟨130000000, 260000000, 300⟩
-      = .blocked (.missing [FactKey.inputFact "prior_group" []])) := by
+      = .blocked (.missing [
+          FactKey.inputFact "prior_group_first" [],
+          FactKey.inputFact "prior_group_second_total_assets_lei" [],
+          FactKey.inputFact "prior_group_second_net_turnover_lei" [],
+          FactKey.inputFact "prior_group_second_avg_employees" []])) := by
   decide +kernel
 
 end RoFiscal.Procedure.ProcSanctions

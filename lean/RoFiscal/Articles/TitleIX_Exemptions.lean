@@ -1388,7 +1388,16 @@ def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option 
         | some false => .value 1
         | some true =>
             match councilGrant2026 with
-            | none => .blocked (.missing [FactKey.inputFact "council_grant2026" []])
+            | none =>
+                .blocked (.missing [
+                  FactKey.inputFact "council_grant2026_hcl_adopted" [],
+                  FactKey.inputFact "council_grant2026_first_applicable_year" [],
+                  FactKey.inputFact "council_grant2026_grant_duration_years" [],
+                  FactKey.inputFact "council_grant2026_tax_year" [],
+                  FactKey.inputFact "council_grant2026_reduction_rate_pct" [],
+                  FactKey.inputFact "council_grant2026_programme_spend_lei" [],
+                  FactKey.inputFact "council_grant2026_prior_year_collected_revenue_lei" [],
+                  FactKey.inputFact "council_grant2026_is_apuseni_or_danube_delta_uat" []])
             | some g =>
                 -- I4 (`Arts. 456(2)(n),(4), 489^1(1)`): enforce outer assessment year at the grant boundary!
                 if g.taxYear != taxYear then
@@ -2511,7 +2520,15 @@ theorem titleIX_exemptions_missing_facts_checks :
     (evalPrivateHealthcareBuilding 2026 (some true) none ⟨100, 0⟩ none none
       = .blocked (.missing [FactKey.inputFact "is_family_medicine_cabinet" []])) ∧
     (evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ none none
-      = .blocked (.missing [FactKey.inputFact "council_grant2026" []])) ∧
+      = .blocked (.missing [
+        FactKey.inputFact "council_grant2026_hcl_adopted" [],
+        FactKey.inputFact "council_grant2026_first_applicable_year" [],
+        FactKey.inputFact "council_grant2026_grant_duration_years" [],
+        FactKey.inputFact "council_grant2026_tax_year" [],
+        FactKey.inputFact "council_grant2026_reduction_rate_pct" [],
+        FactKey.inputFact "council_grant2026_programme_spend_lei" [],
+        FactKey.inputFact "council_grant2026_prior_year_collected_revenue_lei" [],
+        FactKey.inputFact "council_grant2026_is_apuseni_or_danube_delta_uat" []])) ∧
     (evalIccjHp94DeFactoPossessor none (some true) (some false) []
       = .blocked (.missing [FactKey.inputFact "filed_in_own_name" []])) ∧
     (evalIccjHp94DeFactoPossessor (some true) (some true) none []

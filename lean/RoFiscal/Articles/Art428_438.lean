@@ -375,15 +375,16 @@ private def art431MissingFacts (f : Art431ConfiscatedTobaccoFacts) (alloc : Art4
         let step3 := step2 ++
           (if f.signedHandoverSealsAndInventoryPct158_4_5.isNone then
             [.inputFact "f_signed_handover_seals_and_inventory_pct158_4_5" []] else [])
-        if !step3.isEmpty then step3
-        else if f.centralCustomsDestructionApprovalDate.isNone then
-          [.inputFact "f_central_customs_destruction_approval_date" []]
-        else
-          (if f.destructionApplicationWithSitePct158_7.isNone then
-            [.inputFact "f_destruction_application_with_site_pct158_7" []] else []) ++
-          (if f.actualDestructionDate.isNone then [.inputFact "f_actual_destruction_date" []] else []) ++
-          (if f.actualDestructionDate.isSome && f.destructionCommissionPresentAndIrreversiblePct158_6_8.isNone then
-            [.inputFact "f_destruction_commission_present_and_irreversible_pct158_6_8" []] else [])
+        let step4 :=
+          if f.centralCustomsDestructionApprovalDate.isNone then
+            [.inputFact "f_central_customs_destruction_approval_date" []]
+          else
+            (if f.destructionApplicationWithSitePct158_7.isNone then
+              [.inputFact "f_destruction_application_with_site_pct158_7" []] else []) ++
+            (if f.actualDestructionDate.isNone then [.inputFact "f_actual_destruction_date" []] else []) ++
+            (if f.actualDestructionDate.isSome && f.destructionCommissionPresentAndIrreversiblePct158_6_8.isNone then
+              [.inputFact "f_destruction_commission_present_and_irreversible_pct158_6_8" []] else [])
+        step3 ++ step4
 
 private def eventBefore (event reference : Option Day) : Bool :=
   match event, reference with
@@ -1072,6 +1073,14 @@ theorem art428_438_missing_facts_checks :
         r.missingFacts ==
           [.inputFact "f_destruction_application_with_site_pct158_7" [],
            .inputFact "f_actual_destruction_date" []]
+    | _ => false) = true ∧
+    (match evalArt431ConfiscatedTobaccoDestruction
+      ⟨.inOperatorProductCatalogArt431_1_a, some (ymd 2026 6 2), some (ymd 2026 6 10),
+       none, none, none, none, some true, none, none⟩ with
+    | .value r => r.complianceStatus == .needsEvidence &&
+        r.missingFacts ==
+          [.inputFact "f_operator_covers_custody_transport_storage_cost_art431_3" [],
+           .inputFact "f_central_customs_destruction_approval_date" []]
     | _ => false) = true ∧
     (match evalArt438BankruptcyExciseDisposal ⟨some true, some false, none, none⟩ with
     | .value r => r.section16MovementScope == .bankruptcyMovementExcludedSalePending &&

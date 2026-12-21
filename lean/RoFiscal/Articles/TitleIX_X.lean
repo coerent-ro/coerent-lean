@@ -224,7 +224,7 @@ def rateTitleXBonus         : Rat := 10 / 100      -- 10% early declaration & pa
 /-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fiscalYear` depends strictly on
     ownership on Dec 31 of `fy - 1`. `Window.stop` is the first day no longer owned. -/
 def ownerLiableForYear (fiscalYear : Int) (owned : Option Window) : Verdict Bool :=
-  Core.Verdict.bind (requireInputFact (FactKey.inputFact "owned" []) owned) fun w =>
+  Core.Verdict.bind (requireInputFact (FactKey.inputFact "owned_first_date" []) owned) fun w =>
     if !w.wellFormed then .blocked (.conflict 4611 4612)
     else .value (w.contains (ymd (fiscalYear - 1) 12 31))
 
@@ -592,7 +592,17 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
               | .builtUpAreaConstruction cellOpt =>
                   if cat != .construction then .blocked (.conflict 4652 4653)
                   else
-                    Core.Verdict.bind (requireInputFact (FactKey.inputFact "regime_built_up_area_construction_cell" []) cellOpt) fun c =>
+                    match cellOpt with
+                    | none =>
+                        .blocked (.missing [
+                          FactKey.inputFact "regime_built_up_area_construction_cell_zone" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_rank" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_statutory_band_first_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_statutory_band_second_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_low_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_high_lei" [],
+                          FactKey.inputFact "regime_built_up_area_construction_cell_indexed_in2025" []])
+                    | some c =>
                       if c.zone != z || c.rank != r || c.statutoryBand != builtUpAreaConstrBand465_2 z r ||
                          c.indexedHigh < c.indexedLow || c.indexedLow == 0 ||
                          c.indexedLow < c.statutoryBand.1 || c.indexedHigh < c.statutoryBand.2 then
@@ -976,7 +986,7 @@ deriving DecidableEq, Repr
 
 /-- Exact `Art. 498(1)–(1^4)` annual construction tax for one asset (`D17` fix!):
     - Excludes territorial sea, outside Romania, non-Group-1, non-liable lease party -> `0`
-    - Requires `localStatus : Option LocalBuildingStatusX` (blocking `.disputed 49814` if `none`!)
+    - Requires `localStatus : Option LocalBuildingStatusX` (blocking `.missing [.inputFact "a_local_status" []]` if `none`)
     - Excludes `buildingTaxDue` and `buildingExempt` -> `0`
     - Own construction (`Art. 498(1)(a),(1^2)`): rejects `dep < 0 || gross < dep` as `.conflict 4981 49812`,
       computes exact `0.5% * (gross - dep)`
@@ -987,18 +997,26 @@ def evalConstructionAssetTax (a : ConstructionAssetX) : Verdict Rat :=
   | .romanianLandOrInland =>
       if !a.isGroup1 || !liableParty496 a.role then .value 0
       else
-        Core.Verdict.bind (requireDisputedFact 49814 a.localStatus) fun st =>
+        Core.Verdict.bind (requireInputFact (FactKey.inputFact "a_local_status" []) a.localStatus) fun st =>
           match st with
           | .buildingTaxDue | .buildingExempt => .value 0
           | .outsideBuildingTax =>
               match a.basis with
               | .own grossOpt depOpt =>
-                  Core.Verdict.bind (requireDisputedFact 49812 grossOpt) fun gross =>
-                    Core.Verdict.bind (requireDisputedFact 49812 depOpt) fun dep =>
+                  match grossOpt, depOpt with
+                  | none, none =>
+                      .blocked (.missing [
+                        FactKey.inputFact "a_basis_own_gross_book_val_lei" [],
+                        FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])
+                  | none, some _ =>
+                      .blocked (.missing [FactKey.inputFact "a_basis_own_gross_book_val_lei" []])
+                  | some _, none =>
+                      .blocked (.missing [FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])
+                  | some gross, some dep =>
                       if dep < 0 || gross < dep then .blocked (.conflict 4981 49812)
                       else .value ((gross - dep) * rateTitleXOwn)
               | .publicRight contractOpt =>
-                  Core.Verdict.bind (requireDisputedFact 4981 contractOpt) fun v =>
+                  Core.Verdict.bind (requireInputFact (FactKey.inputFact "a_basis_public_right_contract_val_lei" []) contractOpt) fun v =>
                     if v < 0 then .blocked (.conflict 4981 4981)
                     else .value (v * rateTitleXPublic)
 
@@ -1160,9 +1178,9 @@ theorem art498_titleX_exact_rates (gross dep contractVal : Rat)
   have hngd : ¬(gross < dep) := Rat.not_lt.mpr hgd
   have hnc : ¬(contractVal < 0) := Rat.not_lt.mpr hc
   constructor
-  · unfold evalConstructionAssetTax liableParty496 requireDisputedFact rateTitleXOwn
+  · unfold evalConstructionAssetTax liableParty496 requireInputFact rateTitleXOwn
     simp [Core.Verdict.bind, hnd, hngd]
-  · unfold evalConstructionAssetTax liableParty496 requireDisputedFact rateTitleXPublic
+  · unfold evalConstructionAssetTax liableParty496 requireInputFact rateTitleXPublic
     simp [Core.Verdict.bind, hnc]
 
 /-!
@@ -1188,7 +1206,8 @@ private def apr01 : Delivery := .onDay (ymd 2026 4 1)
       (exact `696.02` / `3480.1` -> whole-leu rounded `696` / `3480`). -/
 theorem check_D01_to_D04_pf_building_fixes :
     -- D01
-    evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ = .blocked (.disputed 4571) ∧
+    evalBuildingTaxResPF sampleApt ⟨some (10 / 10000), none⟩ =
+      .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
     evalBuildingTaxResPF sampleApt ⟨some (8 / 10000), some (9 / 10000)⟩ = .blocked (.conflict 4571 2025) ∧
     evalBuildingTaxNonResPF 2026 (.newBuild 2025 100000) 696020 .unknown ⟨some (50 / 10000), none⟩ =
       .blocked (.missing [FactKey.inputFact "c_prior2025_rate_pct" []]) ∧
@@ -1323,7 +1342,8 @@ theorem check_D17_to_D18_titleX_fixes :
     -- D17
     evalConstructionAssetTax { aOwn with basis := .own (some 100000) (some 150000) } =
       .blocked (.conflict 4981 49812) ∧
-    evalConstructionAssetTax { aOwn with localStatus := none } = .blocked (.disputed 49814) ∧
+    evalConstructionAssetTax { aOwn with localStatus := none } =
+      .blocked (.missing [FactKey.inputFact "a_local_status" []]) ∧
     -- VX-F5: Title X is repealed from fiscal year 2027, and the stored text starts with fiscal year 2025
     evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
     evalConstructionBill ⟨2024, 0⟩ .romanianCompany .ongoing none none =
@@ -1489,7 +1509,7 @@ theorem exemptions_ask_for_their_documents :
       ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩ = .blocked (.outOfScope 45611) ∧
     evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
     evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
-      .blocked (.disputed 45611) ∧
+      .blocked (.missing [FactKey.inputFact "b_exemption_documents_issued_date" [], FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
     evalBuildingTaxNonResPF 2027 .unknown 0 .unknown noCouncilRate .exemptArt456_1 =
       .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
@@ -1769,27 +1789,44 @@ def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBu
           | _ => .none
         let mapCompanyMissing {α : Type} : Verdict α → Verdict α
           | .blocked (.disputed 4606) => .blocked (.missing [FactKey.inputFact "facts_explicit_status" []])
-          | .blocked (.disputed 4608) => .blocked (.missing [FactKey.inputFact "facts_valuation_notice_received" []])
+          | .blocked (.disputed 4608) =>
+              if facts.valuationNoticeReceived == some true then
+                .blocked (.missing [FactKey.inputFact "facts_valuation_notice_date" []])
+              else
+                .blocked (.missing [FactKey.inputFact "facts_valuation_notice_received" []])
           | .blocked (.disputed 45611) =>
               let m : List FactKey :=
                 (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
                 (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
               .blocked (.missing m)
           | .blocked (.disputed 4601) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
               let m : List FactKey :=
-                (if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []] else []) ++
-                (if facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []] else [])
+                if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []]
+                else if needsFloor && facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []]
+                else []
               .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_home_rate_current_rate_pct" []] else m))
           | .blocked (.disputed 4602) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
               let m : List FactKey :=
-                (if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else []) ++
-                (if facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []] else [])
+                if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []]
+                else if needsFloor && facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []]
+                else []
               .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else m))
           | .blocked (.disputed 46010) =>
+              let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
               let m : List FactKey :=
-                (if 0 < base.home && facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []] else []) ++
-                (if 0 < base.nonres && facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []] else [])
-              .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []] else m))
+                (if 0 < base.home then
+                  if facts.homeRate.currentRate.isNone then [FactKey.inputFact "facts_home_rate_current_rate_pct" []]
+                  else if needsFloor && facts.homeRate.prior2025Rate.isNone then [FactKey.inputFact "facts_home_rate_prior2025_rate_pct" []]
+                  else []
+                else []) ++
+                (if 0 < base.nonres then
+                  if facts.businessRate.currentRate.isNone then [FactKey.inputFact "facts_business_rate_current_rate_pct" []]
+                  else if needsFloor && facts.businessRate.prior2025Rate.isNone then [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []]
+                  else []
+                else [])
+              .blocked (.missing (if m.isEmpty then [FactKey.inputFact "facts_business_rate_current_rate_pct" []] else m))
           | v => v
         mapCompanyMissing <|
           Core.Verdict.bind
@@ -2380,7 +2417,7 @@ theorem title_ix_x_bonus_and_conflict_checks :
 
 theorem titleIX_x_missing_facts_checks :
     (evalOwnerAnnualTax 2026 none (some 1) (.value 100)
-      = .blocked (.missing [FactKey.inputFact "owned" []])) ∧
+      = .blocked (.missing [FactKey.inputFact "owned_first_date" []])) ∧
     (evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) none (.value 100)
       = .blocked (.missing [FactKey.inputFact "liable_share_pct" []])) ∧
     (evalBuildingTaxNonResPF 2026 .unknown 100000 .unknown noCouncilRate
@@ -2391,6 +2428,46 @@ theorem titleIX_x_missing_facts_checks :
       = .blocked (.missing [FactKey.inputFact "extra_council_lei_ha_lei" []])) ∧
     (evalMotorcycleWithSidecarTaxFromSpec none (.combustion none) none
       = .blocked (.missing [FactKey.inputFact "exempt469" []])) ∧
+    (evalConstructionAssetTax
+      ⟨1, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .own none none⟩
+      = .blocked (.missing [
+        FactKey.inputFact "a_basis_own_gross_book_val_lei" [],
+        FactKey.inputFact "a_basis_own_accumulated_dep_lei" []])) ∧
+    (evalConstructionAssetTax
+      ⟨2, .ordinary, true, .romanianLandOrInland, some .outsideBuildingTax, .publicRight none⟩
+      = .blocked (.missing [FactKey.inputFact "a_basis_public_right_contract_val_lei" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2026, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .current, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := none, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := noCouncilRate,
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_business_rate_current_rate_pct" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2027, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .current, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := none, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := ⟨some (100 / 10000), none⟩,
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_business_rate_prior2025_rate_pct" []])) ∧
+    (evalCompanyBuildingTax
+      { taxYear := 2026, buildingUse := .nonResidential, totalBaseLei := 100000,
+        residentialShareLei := none, agriculturalShareLei := none,
+        explicitStatus := some .stale, priorEffectiveYear := none,
+        valuationReferenceYear := none, valuationFiledDay := none,
+        valuationNoticeReceived := some true, valuationNoticeDay := none,
+        homeRate := noCouncilRate, businessRate := fixedCouncilRate (100 / 10000),
+        exemptionDocuments := {} }
+      = .blocked (.missing [FactKey.inputFact "facts_valuation_notice_date" []])) ∧
+    (evalBuildingTaxResPF { sampleApt with relief := .domicileSevereDisability, disabilityTiming := none }
+      (fixedCouncilRate (10 / 10000))
+      = .blocked (.missing [FactKey.inputFact "b_disability_timing" []])) ∧
+    (evalBuildingTaxResPFFromBase 1200000 .domicileSevereDisability (fixedCouncilRate (10 / 10000)) 2026 none
+      = .blocked (.missing [FactKey.inputFact "disability_timing" []])) ∧
     (evalConstructionTaxBill
       { taxYear := 2026, taxpayerKind := .romanianCompany, entityLife := .ongoing,
         ordinaryGroup1Inventory := none, netConstructionValueLei := 1000000,
