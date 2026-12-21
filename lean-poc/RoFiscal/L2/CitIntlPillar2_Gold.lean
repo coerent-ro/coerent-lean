@@ -195,11 +195,11 @@ deriving DecidableEq, Repr
 
 /-- Whether a `CivilDate` is a valid Gregorian calendar date (`year > 0`). -/
 def CivilDate.valid (d : CivilDate) : Bool :=
-  decide (0 < d.year) && validDate (d.year : Int) d.month d.day
+  decide (0 < d.year) && Core.Date.isValid { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Exact serial `Day` (`ymd` since 1970-01-01). -/
 def CivilDate.serial (d : CivilDate) : Day :=
-  ymd (d.year : Int) d.month d.day
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Add `months` calendar months to a `CivilDate`, clamping day-of-month to target month length. -/
 def CivilDate.monthsLater (d : CivilDate) (months : Nat) : CivilDate :=

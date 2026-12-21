@@ -19,8 +19,11 @@ structure CivilDate where
   d : Nat
 deriving DecidableEq, Repr
 
-def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
-def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
+def CivilDate.day (c : CivilDate) : Day :=
+  Core.Date.serial { year := c.y, month := c.m, day := c.d }
+
+def CivilDate.valid (c : CivilDate) : Bool :=
+  Core.Date.isValid { year := c.y, month := c.m, day := c.d }
 
 namespace BlockId
 def invalidProRataPct           : Nat := 30008 -- Art. 300(8): pro-rata percentage outside 0..100

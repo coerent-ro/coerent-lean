@@ -262,15 +262,16 @@ def Ev.toVerdict : Ev → Verdict Bool
   | .unknown a p      => .blocked (blockerMissingFact a p)
   | .unresolvedRef id => .blocked (.unresolvedRef id)
 
-/-- Validated civil calendar date (year, month, day with `validDate = true`). Zero defaults. -/
+/-- Validated civil calendar date (year, month, day with `Core.Date.isValid = true`). Zero defaults. -/
 structure CivilDate where
   year  : Nat
   month : Nat
   day   : Nat
-  valid : validDate year month day = true
+  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
 deriving Repr
 
-def CivilDate.serial (d : CivilDate) : Day := ymd d.year d.month d.day
+def CivilDate.serial (d : CivilDate) : Day :=
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Co-ownership partition for domicile exemptions/reductions (`Arts. 456(2^7), 456(5), 464(2^7), 464(5)`).
     Zero defaults. All shares must be nonnegative and sum to `1`. -/

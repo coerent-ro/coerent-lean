@@ -18,8 +18,11 @@ structure CivilDate where
   d : Nat
 deriving DecidableEq, Repr
 
-def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
-def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
+def CivilDate.day (c : CivilDate) : Day :=
+  Core.Date.serial { year := c.y, month := c.m, day := c.d }
+
+def CivilDate.valid (c : CivilDate) : Bool :=
+  Core.Date.isValid { year := c.y, month := c.m, day := c.d }
 
 /-- Calendar quarter (`1..4`) of a valid `CivilDate` (`m ∈ 1..12`). -/
 def CivilDate.quarter (c : CivilDate) : Nat :=
@@ -98,10 +101,10 @@ private def firstDayNextQuarter (c : VATSpecial_Gold.CivilDate) : VATSpecial_Gol
   if q == 4 then { y := c.y + 1, m := 1, d := 1 }
   else { y := c.y, m := q * 3 + 1, d := 1 }
 
-/-- Add `n` calendar days to a `CivilDate` using `Core.Time` Gregorian civil date conversion. -/
+/-- Add `n` calendar days to a `CivilDate` using `Core.Date.ofDay`. -/
 private def addDaysCivil (c : VATSpecial_Gold.CivilDate) (n : Nat) : VATSpecial_Gold.CivilDate :=
-  let (year, month, day) := Core.dayToYmd (c.day + (n : Int))
-  { y := year, m := month, d := day }
+  let d := Core.Date.ofDay (c.day + (n : Int))
+  { y := d.year, m := d.month, d := d.day }
 
 /-!
 ## 1. Taxable Person Status, Real-Estate Individuals, Public Bodies & Unincorporated Associations

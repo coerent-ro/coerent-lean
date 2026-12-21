@@ -15,10 +15,11 @@ structure CivilDate where
   year : Int
   month : Nat
   day : Nat
-  valid : validDate year month day = true
+  valid : Core.Date.isValid { year := year, month := month, day := day } = true
 deriving DecidableEq, Repr
 
-def CivilDate.serial (x : CivilDate) : Day := ymd x.year x.month x.day
+def CivilDate.serial (x : CivilDate) : Day :=
+  Core.Date.serial { year := x.year, month := x.month, day := x.day }
 def CivilDate.monthIdx (x : CivilDate) : Int := 12 * x.year + x.month - 1
 def CivilDate.monthLast (x : CivilDate) : Day := ymd x.year x.month (daysInMonth x.year x.month)
 

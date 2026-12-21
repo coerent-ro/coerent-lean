@@ -117,10 +117,10 @@ structure AtadDate where
 deriving DecidableEq, Repr
 
 private def AtadDate.valid (d : AtadDate) : Bool :=
-  d.year ≥ 1900 && d.year ≤ 2100 && validDate d.year d.month d.day
+  d.year ≥ 1900 && d.year ≤ 2100 && Core.Date.isValid { year := d.year, month := d.month, day := d.day }
 
 private def AtadDate.toDay (d : AtadDate) : Day :=
-  ymd d.year d.month d.day
+  Core.Date.serial { year := d.year, month := d.month, day := d.day }
 
 private def addMonthsDay25 (startYear : Int) (startMonth addM : Nat) : AtadDate :=
   let total0 := (startMonth - 1) + addM

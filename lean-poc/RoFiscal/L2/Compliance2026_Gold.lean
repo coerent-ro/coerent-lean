@@ -64,9 +64,14 @@ structure CivilDate where
   valid : 1 ≤ day ∧ day ≤ daysInMonth month.year month.number
 deriving DecidableEq, Repr
 
+private theorem CivilDate.coreDate_isValid (d : CivilDate) :
+    Core.Date.isValid { year := d.month.year, month := d.month.number, day := d.day } = true := by
+  rw [Core.Date.isValid_iff]
+  exact ⟨d.month.valid.1, d.month.valid.2, d.valid.1, d.valid.2⟩
+
 /-- Converts a `CivilDate` to a `RoFiscal.Core.Day`. -/
 def CivilDate.toDay (d : CivilDate) : Day :=
-  ymd d.month.year d.month.number d.day
+  Core.Date.serial { year := d.month.year, month := d.month.number, day := d.day }
 
 /-- Exact 12-calendar-month anniversary day (clamping Feb 29 to Feb 28 in non-leap years). -/
 def CivilDate.anniversary (d : CivilDate) : Day :=

@@ -358,6 +358,60 @@ theorem dayOfMonth_ymd {y : Int} {m d : Nat} (hv : validDate y m d = true) :
     dayOfMonth (ymd y m d) = d := by
   simp [dayOfMonth, dayToYmd_ymd hv]
 
+/-- Canonical Gregorian civil calendar date `(year, month, day)`.
+    Qualified as `Core.Date` via `protected` so local boundary date records do not shadow or clash,
+    while keeping `Day` as the signed serial representation. -/
+protected structure Date where
+  year : Int
+  month : Nat
+  day : Nat
+deriving DecidableEq, Repr
+
+/-- Whether a `Core.Date` is a valid Gregorian calendar date (`1 <= month <= 12`, `1 <= day <= daysInMonth`). -/
+def Date.isValid (d : Core.Date) : Bool :=
+  validDate d.year d.month d.day
+
+/-- Signed civil `Day` count since `1970-01-01` for a `Core.Date`. -/
+def Date.serial (d : Core.Date) : Day :=
+  ymd d.year d.month d.day
+
+/-- Decode a signed civil `Day` into its canonical `Core.Date`. -/
+def Date.ofDay (z : Day) : Core.Date :=
+  let (y, m, dom) := RoFiscal.Core.dayToYmd z
+  { year := y, month := m, day := dom }
+
+@[simp] theorem Date.isValid_mk (y : Int) (m d : Nat) :
+    Core.Date.isValid { year := y, month := m, day := d } = validDate y m d := rfl
+
+@[simp] theorem Date.serial_mk (y : Int) (m d : Nat) :
+    Core.Date.serial { year := y, month := m, day := d } = ymd y m d := rfl
+
+theorem Date.isValid_iff (d : Core.Date) :
+    d.isValid = true ↔ 1 ≤ d.month ∧ d.month ≤ 12 ∧ 1 ≤ d.day ∧ d.day ≤ daysInMonth d.year d.month :=
+  validDate_iff d.year d.month d.day
+
+theorem Date.isValid_ofDay (z : Day) : (Core.Date.ofDay z).isValid = true :=
+  validDate_dayToYmd z
+
+theorem Date.serial_ofDay (z : Day) : (Core.Date.ofDay z).serial = z :=
+  ymd_dayToYmd z
+
+theorem Date.ofDay_serial {d : Core.Date} (hv : d.isValid = true) :
+    Core.Date.ofDay d.serial = d := by
+  cases d with
+  | mk y m dom =>
+    unfold Core.Date.ofDay Core.Date.serial
+    rw [dayToYmd_ymd hv]
+
+theorem Date.serial_injective {a b : Core.Date} (ha : a.isValid = true) (hb : b.isValid = true)
+    (h : a.serial = b.serial) : a = b := by
+  cases a with
+  | mk y₁ m₁ d₁ =>
+    cases b with
+    | mk y₂ m₂ d₂ =>
+      rcases ymd_injective ha hb h with ⟨rfl, rfl, rfl⟩
+      rfl
+
 theorem ymd_jan1_le_iff (y : Int) (z : Day) :
     ymd y 1 1 ≤ z ↔ y ≤ yearOfDay z := by
   have hz : ymd (yearOfDay z) (monthOfDay z) (dayOfMonth z) = z := ymd_dayToYmd z
