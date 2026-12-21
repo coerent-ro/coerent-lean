@@ -979,12 +979,9 @@ structure LocalTaxRoundingResult where
   accessoriesRoundedBani : Bani
 deriving DecidableEq, Repr
 
-/-- Standard half-up rounding of a non-negative `Rat` bani amount to the nearest single ban (2 decimals of leu). -/
+/-- Standard half-up rounding of a `Rat` bani amount to the nearest single ban (2 decimals of leu). -/
 def roundHalfUpToBan (q : Rat) : Bani :=
-  let d : Int := (q.den : Int)
-  let whole : Int := q.num / d
-  let rem : Int := q.num % d
-  if 2 * rem < d then whole else whole + 1
+  Core.roundHalfUpBan q
 
 /-- Floor of a non-negative `Rat` bani amount down to a whole leu (multiple of 100 bani),
     enforcing the `Art. 462(2)` rule that the early-payment bonus cannot exceed the statutory cap. -/

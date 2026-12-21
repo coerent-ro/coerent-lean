@@ -43,14 +43,6 @@ def inLocalFeeYear {α : Type} (fiscalYear : Nat) (result : Verdict α)
   if fiscalYear < firstYear then .blocked (.beforeCoverage (ymd firstYear 1 1))
   else result
 
-/-- Nonnegative helper for `HG 1/2016 Titlul IX pct. 11 lit. n)` whole-leu half-up rounding:
-    `< 50 bani` (`< 1/2` leu) rounds down, `≥ 50 bani` (`≥ 1/2` leu) rounds up. -/
-def roundHalfUpPosLei (q : Rat) : Int :=
-  let d : Int := (q.den : Int)
-  let leu : Int := q.num / d
-  let rem : Int := q.num % d
-  if 2 * rem < d then leu else leu + 1
-
 /-- `HG 1/2016 Titlul IX pct. 11 lit. n) (ii)–(iii)`: retain the first two decimal places of an
     intermediate local-tax calculation WITHOUT rounding (truncation toward zero). -/
 def trunc2Decimals (q : Rat) : Rat :=
@@ -68,7 +60,7 @@ def indexedLevel (fiscalYear : Nat) (level : Rat) : Rat :=
     NOTE (`pct. 11 lit. n) (ii)–(iv)`): apply `trunc2Decimals` at intermediate steps before an `Art. 489`
     surcharge, then apply `roundHalfUpLei` ONCE to the final payable claim. -/
 def roundHalfUpLei (q : Rat) : Int :=
-  if 0 ≤ q then roundHalfUpPosLei q else -roundHalfUpPosLei (-q)
+  Core.roundHalfUpUnit q
 
 /-- Apply `HG 1/2016 Titlul IX pct. 11 lit. n)` whole-leu half-up rounding to an exact `Verdict Rat`. -/
 def roundFinalClaimLei (v : Verdict Rat) : Verdict Int :=
@@ -274,11 +266,11 @@ open RoFiscal.L3.CPFBridge
 
 /-- Exact half-up percentage computation on natural amounts (`≥ 0.5` rounds up). -/
 def natPctHalfUp (base pct : Nat) : Nat :=
-  (base * pct + 50) / 100
+  Core.roundHalfUpDivNat (base * pct) 100
 
 /-- Exact half-up rounding of a non-negative `Rat` to `Nat` (`≥ 0.5` rounds up). -/
 def ratRoundHalfUpNat (r : Rat) : Nat :=
-  if r.num ≤ 0 then 0 else (2 * r.num.natAbs + r.den) / (2 * r.den)
+  Core.roundHalfUpNat r
 
 /-- First Mon-Fri working day of October in `year` (Art. 491(2) EU Official Journal EUR rate date). -/
 def firstWorkingDayOfOctober491 (year : Int) : Day :=
@@ -289,7 +281,7 @@ def firstWorkingDayOfOctober491 (year : Int) : Day :=
   else oct1
 
 /-- HG 1/2016, Title IX point 11(n): round the liability once, after the increase. -/
-private def wholeLeiBani (amount : Nat) : Nat := ((amount + 50) / 100) * 100
+private def wholeLeiBani (amount : Nat) : Nat := Core.roundHalfUpBani amount
 
 /-- A bonus rounded to whole lei cannot exceed 10% of the assessed tax. -/
 private def bonusBani495 (assessed : Nat) (pct : Rat) : Nat :=
@@ -1057,8 +1049,9 @@ theorem art494_5_heavy_vehicle_split_conserves_total (isBuch : Bool) (amt : Nat)
               else .split60Local40CountyRoadWorksOnlyArt494_5,
               some s60, some s40, none⟩ := by
   have hle : natPctHalfUp amt 60 ≤ amt := by
-    unfold natPctHalfUp
-    omega
+    unfold natPctHalfUp Core.roundHalfUpDivNat
+    simp only [show (100 : Nat) ≠ 0 by omega, ↓reduceIte]
+    split <;> omega
   constructor
   · omega
   · cases isBuch <;> rfl

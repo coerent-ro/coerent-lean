@@ -1385,7 +1385,7 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
   have hnetRat : (29160000 : Rat) ≤ (net : Rat) :=
     Rat.intCast_le_intCast.mpr hnet_ge
   have hloss0 : computeGoldLossUsed net inp.priorLossCarryforwardBani = 0 := by
-    simp only [computeGoldLossUsed, hnotle, ↓reduceIte, hloss, RoFiscal.L2.D212_Gold.ratMin, goldLossCapRate, Rate.toRat]
+    simp only [computeGoldLossUsed, hnotle, ↓reduceIte, hloss, RoFiscal.L2.D212_Gold.ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
     have h0le : ((0 : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat)) := by
       grind
     simp only [h0le, ↓reduceIte]
@@ -1430,7 +1430,7 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
                          (casApplicableMonthsArt151_3 inp) inp.casElectedBani : Int) * (net : Rat) / (computeGoldCasCumul net (ipForCasArt150_2 inp) : Rat))
                       (ratMaxZero (if net ≤ 0 then 0 else (net : Rat) - computeGoldLossUsed net inp.priorLossCarryforwardBani)))))) / 10 =
       ((net : Rat) - casDueVal - 2430000) / 10
-    simp only [hcass25_1, hnotle, hcum, hloss0, ↓reduceIte, ratMaxZero, RoFiscal.L2.D212_Gold.ratMin]
+    simp only [hcass25_1, hnotle, hcum, hloss0, ↓reduceIte, ratMaxZero, ← RatUtil.clampNonneg_eq_if_le, RoFiscal.L2.D212_Gold.ratMin, RatUtil.minRat]
     rw [hcass25_val]
     change (if (net : Rat) - 0 - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) -
       (if 2430000 ≤ (if (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) ≤ 0 then 0 else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0))) then 2430000 else (if (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) ≤ 0 then 0 else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)))) ≤ 0 then 0 else
@@ -1461,7 +1461,7 @@ theorem impact_2025_vs_2026_pfa_cass_cap_mw4050_universal (inp : D212GoldInput)
                          (casApplicableMonthsArt151_3 inp) inp.casElectedBani : Int) * (net : Rat) / (computeGoldCasCumul net (ipForCasArt150_2 inp) : Rat))
                       (ratMaxZero (if net ≤ 0 then 0 else (net : Rat) - computeGoldLossUsed net inp.priorLossCarryforwardBani)))))) / 10 =
       ((net : Rat) - casDueVal - 2916000) / 10
-    simp only [hcass26_1, hnotle, hcum, hloss0, ↓reduceIte, ratMaxZero, RoFiscal.L2.D212_Gold.ratMin]
+    simp only [hcass26_1, hnotle, hcum, hloss0, ↓reduceIte, ratMaxZero, ← RatUtil.clampNonneg_eq_if_le, RoFiscal.L2.D212_Gold.ratMin, RatUtil.minRat]
     rw [hcass26_val]
     change (if (net : Rat) - 0 - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) -
       (if 2916000 ≤ (if (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) ≤ 0 then 0 else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0))) then 2916000 else (if (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)) ≤ 0 then 0 else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) - (if casDueVal * (net : Rat) / (net : Rat) ≤ (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0) then casDueVal * (net : Rat) / (net : Rat) else (if (net : Rat) - 0 ≤ 0 then 0 else (net : Rat) - 0)))) ≤ 0 then 0 else

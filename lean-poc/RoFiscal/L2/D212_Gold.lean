@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Income
@@ -133,11 +134,11 @@ def dividendRateForDistributedYear (distributedYear : Nat) : Verdict Rate :=
 
 /-- Exact nonnegative clamp `max(0, q)` on core Lean `Rat`. -/
 def ratMaxZero (q : Rat) : Rat :=
-  if q ≤ 0 then 0 else q
+  RatUtil.clampNonneg q
 
 /-- Exact minimum of two `Rat` values. -/
 def ratMin (a b : Rat) : Rat :=
-  if a ≤ b then a else b
+  RatUtil.minRat a b
 
 /-- Total structural sum over `List Rat`. -/
 def sumRats : List Rat → Rat
@@ -998,7 +999,8 @@ theorem gold_loss_never_taxed (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInp
     r.cassAArt174_1ExactBani = 0 ∧
     r.cassATopUpExactBani = 0 := by
   simp only [evalGoldCore, computeGoldCassABaseArt170_1, computeGoldCassABaseEffective,
-             hle, ↓reduceIte, ratMaxZero, ratMin, goldCassRate, Rate.exactBani, Rate.toRat]
+             hle, ↓reduceIte, ratMaxZero, ratMin, ← RatUtil.clampNonneg_eq_if_le, RatUtil.minRat,
+             goldCassRate, Rate.exactBani, Rate.toRat]
   have h0le : (0 : Rat) ≤ 0 := by decide +kernel
   have hzeroSub : (0 : Rat) - 0 ≤ 0 := by decide +kernel
   have hzeroTax : (0 : Rat) - 0 - 0 ≤ 0 := by decide +kernel

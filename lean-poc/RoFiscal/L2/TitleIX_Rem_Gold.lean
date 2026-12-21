@@ -942,16 +942,9 @@ def evalShowTaxDeadline (showYear showMonth : Nat) : Verdict Day :=
     exact on integers, and symmetric on negatives (`roundHalfUpLei (-q) = -roundHalfUpLei q`). -/
 theorem gold_roundHalfUpLei_nonneg_and_int (z : Int) (hz : 0 ≤ z) :
     roundHalfUpLei (z : Rat) = z ∧ 0 ≤ roundHalfUpLei (z : Rat) := by
-  have hzR : (0 : Rat) ≤ (z : Rat) := Rat.intCast_le_intCast.mpr hz
-  have hden : ((z : Rat)).den = 1 := rfl
-  have hnum : ((z : Rat)).num = z := rfl
-  unfold roundHalfUpLei roundHalfUpPosLei
-  simp only [hzR, ↓reduceIte, hden, hnum, Int.ofNat_one]
-  have hmod : z % (1 : Int) = 0 := Int.emod_one z
-  have hdiv : z / (1 : Int) = z := Int.ediv_one z
-  rw [hmod, hdiv]
-  simp only [show 2 * (0 : Int) < 1 by omega, ↓reduceIte]
-  exact ⟨trivial, hz⟩
+  refine ⟨Core.roundHalfUpUnit_intCast z, ?_⟩
+  rw [roundHalfUpLei, Core.roundHalfUpUnit_intCast]
+  exact hz
 
 /-- **G-U2 (`Art. 473`)**: Every Chapter V certificate, endorsement, and authorization fee is due before issuance. -/
 theorem gold_art473_fee_always_before_issue :

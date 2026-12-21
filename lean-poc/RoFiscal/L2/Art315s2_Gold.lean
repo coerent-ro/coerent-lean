@@ -804,13 +804,7 @@ deriving DecidableEq, Repr
 /-- Standard half-up rounding of a nonnegative exact `Rat` already expressed in EUR cents to whole EUR cents.
     Applied once on the total positive net VAT payable (`< 0.5` cent down, `≥ 0.5` cent up). -/
 def roundHalfUpPosCents (q : Rat) : Nat :=
-  if q ≤ 0 then 0
-  else
-    let numNat : Nat := q.num.toNat
-    let denNat : Nat := q.den
-    let whole : Nat := numNat / denNat
-    let rem : Nat := numNat % denNat
-    if 2 * rem < denNat then whole else whole + 1
+  Core.roundHalfUpNat q
 
 private def lineBaseEurCents (periodEndIsWeekend : Bool) (l : IossReturnLine315_2) : Option Rat :=
   if l.currencyIsEur then

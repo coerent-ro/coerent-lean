@@ -370,22 +370,15 @@ private theorem bridge_extract_leaf (y : GoldTaxYear) (mw : Nat) (inp : D212Gold
   · simp [h, extractArt66Branch]
   · simp [h, extractArt66Branch]
 
-private theorem ratMaxZero_nonneg (q : Rat) : 0 ≤ ratMaxZero q := by
-  simp only [ratMaxZero]
-  by_cases hle : q ≤ 0
-  · simp [hle]
-  · simp only [hle, ↓reduceIte]; grind
+private theorem ratMaxZero_nonneg (q : Rat) : 0 ≤ ratMaxZero q :=
+  RatUtil.clampNonneg_nonneg q
 
 private theorem computeGoldCasBaseProrated_12 (mw : Nat) (casCumul : Int) (casElected : Option Nat) :
     computeGoldCasBaseProrated mw casCumul 12 casElected =
     computeGoldCasBase mw casCumul false casElected := rfl
 
-private theorem ratMaxZero_of_nonneg {q : Rat} (h : 0 ≤ q) : ratMaxZero q = q := by
-  simp only [ratMaxZero]
-  by_cases hle : q ≤ 0
-  · have h0 : q = 0 := by grind
-    simp [h0]
-  · simp [hle]
+private theorem ratMaxZero_of_nonneg {q : Rat} (h : 0 ≤ q) : ratMaxZero q = q :=
+  RatUtil.clampNonneg_of_nonneg h
 
 private theorem ratMaxZero_capped_deductions_eq (recalc dedCas dedCass : Rat)
     (hrecalc : 0 ≤ recalc) (hcass : 0 ≤ dedCass) :
@@ -395,7 +388,7 @@ private theorem ratMaxZero_capped_deductions_eq (recalc dedCas dedCass : Rat)
     ratMaxZero (recalc - c1 - c2) = ratMaxZero (recalc - dedCas - dedCass) := by
   dsimp only
   rw [ratMaxZero_of_nonneg hrecalc]
-  simp only [ratMin, ratMaxZero]
+  simp only [ratMin, ratMaxZero, RatUtil.minRat, ← RatUtil.clampNonneg_eq_if_le]
   by_cases h1 : dedCas ≤ recalc
   · have hsub : 0 ≤ recalc - dedCas := by grind
     have hsub_rmz : (if recalc - dedCas ≤ 0 then (0 : Rat) else recalc - dedCas) = recalc - dedCas := by
@@ -912,7 +905,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
             RoFiscal.L2.D212_SpecA.computePfaNetRecalculated ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int)) s.priorLossBani := rfl
         rw [hdef, hdefA, hnetEq, hnetEqA]
         simp only [computeGoldLossUsed, RoFiscal.L2.D212_SpecA.computePfaNetRecalculated,
-                   hle, ↓reduceIte, ratMin, RoFiscal.L2.D212_SpecA.ratMin,
+                   hle, ↓reduceIte, ratMin, RatUtil.minRat, RoFiscal.L2.D212_SpecA.ratMin,
                    RoFiscal.L2.D212_SpecA.applyRateRat, goldLossCapRate,
                    RoFiscal.L2.D212_SpecA.lossCarryforwardCapRate, Rate.toRat]
         rfl
@@ -922,7 +915,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
             else (effectivePfaNetBani (s.toD212Input y) 0 : Rat) -
                  computeGoldLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani := rfl
         rw [hdef, hnetEq]
-        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, goldLossCapRate, Rate.toRat]
+        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
         have hnet_pos : (0 : Rat) < (net : Rat) := Rat.intCast_lt_intCast.mpr hpos
         by_cases hm : ((s.priorLossBani : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat))
         · simp only [hm, ↓reduceIte]; grind
@@ -970,7 +963,8 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
                            else g.casDueExactBani * (effectivePfaNetBani (s.toD212Input y) 0 : Rat) / (g.casCumulBani : Rat))
                           (ratMaxZero g.recalcNetExactBani)))) =
         RoFiscal.L2.D212_SpecA.ratMaxZero (aA.netRecalculatedBani - aA.deductibleCasExactBani - aA.deductibleCassExactBani)
-      rw [hUncap, hRecalcEq, hRawCasEq, hRawCassEq]; rfl
+      rw [hUncap, hRecalcEq, hRawCasEq, hRawCassEq]
+      exact (RatUtil.clampNonneg_eq_if_le _).symm
   have hTaxableOpus : g.taxableBaseExactBani = rB.taxableBase := by
     have hnetEq : effectivePfaNetBani (s.toD212Input y) 0 = net := by
       simp only [effectivePfaNetBani, SharedCleanInput.toD212Input, List.isEmpty_nil,
@@ -1001,7 +995,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
           RoFiscal.BlindD212Opus.lossUsed net ⟨(s.priorLossBani : Int)⟩
         rw [hnetEq]
         simp only [computeGoldLossUsed, RoFiscal.BlindD212Opus.lossUsed, hle, ↓reduceIte,
-                   ratMin, min, goldLossCapRate, Rate.toRat, Rat.intCast_natCast]
+                   ratMin, RatUtil.minRat, min, goldLossCapRate, Rate.toRat, Rat.intCast_natCast]
         have h70 : (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat)) = (net : Rat) * 70 / 100 := by grind
         simp only [h70]
       have hRecalcEq : g.recalcNetExactBani = (net : Rat) - rB.lossUsed := by
@@ -1016,7 +1010,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
             else (effectivePfaNetBani (s.toD212Input y) 0 : Rat) -
                  computeGoldLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani := rfl
         rw [hdef, hnetEq]
-        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, goldLossCapRate, Rate.toRat]
+        simp only [hle, ↓reduceIte, computeGoldLossUsed, ratMin, RatUtil.minRat, goldLossCapRate, Rate.toRat]
         have hnet_pos : (0 : Rat) < (net : Rat) := Rat.intCast_lt_intCast.mpr hpos
         by_cases hm : ((s.priorLossBani : Nat) : Rat) ≤ (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat))
         · simp only [hm, ↓reduceIte]; grind
@@ -1065,7 +1059,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
           (if net ≤ 0 then 0 else (net : Rat) - rB.lossUsed)
       rw [hUncap, hRecalcEq, hRawCasEq, hRawCassEq, hCasCumOpus, hmax_net]
       simp only [hle, ↓reduceIte, RoFiscal.BlindD212Opus.deductibleContributions, hshare,
-                 ratMaxZero, min]
+                 ratMaxZero, ← RatUtil.clampNonneg_eq_if_le, min]
       by_cases hcmp : rB.cas * 1 + rB.cassB * 1 ≤ (net : Rat) - rB.lossUsed
       · have hnotle : ¬((net : Rat) - rB.lossUsed - rB.cas - rB.cassB ≤ 0) ∨
                       (net : Rat) - rB.lossUsed - rB.cas - rB.cassB = 0 := by grind
