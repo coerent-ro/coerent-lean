@@ -73004,21 +73004,6 @@
     "Domeniul regulilor hibride (prag 50% și acțiune împreună)",
     "plain"
   ],
-  "RoFiscal.Articles.Art40s1_40s10_Atad.AtadDate.day": [
-    "Day",
-    "Zi",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art40s1_40s10_Atad.AtadDate.month": [
-    "Month",
-    "Luna",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art40s1_40s10_Atad.AtadDate.year": [
-    "Year",
-    "An",
-    "year"
-  ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.AtadEvalStatus.disputedAllocation": [
     "Disputed cap allocation requires explicit breakdown",
     "Alocare disputata a plafonului necesită defalcare explicita",

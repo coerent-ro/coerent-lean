@@ -109,20 +109,11 @@ private def atadArt31LossCapRate : Rat := 70 / 100
 private def atadCpf197StandardDailyRate : Rat := 2 / 10000
 private def atadCpf197PreferentialDailyRate : Rat := 15 / 100000
 
-/-- Validated calendar date helper (`year`, `month`, `day`). -/
-structure AtadDate where
-  year : Int
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
+/-- Validated ATAD calendar date predicate (`1900 <= year <= 2100` and valid Gregorian date). -/
+private def isAtadDateValid (d : Core.Date) : Bool :=
+  d.year ≥ 1900 && d.year ≤ 2100 && d.isValid
 
-private def AtadDate.valid (d : AtadDate) : Bool :=
-  d.year ≥ 1900 && d.year ≤ 2100 && Core.Date.isValid { year := d.year, month := d.month, day := d.day }
-
-private def AtadDate.toDay (d : AtadDate) : Day :=
-  Core.Date.serial { year := d.year, month := d.month, day := d.day }
-
-private def addMonthsDay25 (startYear : Int) (startMonth addM : Nat) : AtadDate :=
+private def addMonthsDay25 (startYear : Int) (startMonth addM : Nat) : Core.Date :=
   let total0 := (startMonth - 1) + addM
   let y := startYear + Int.ofNat (total0 / 12)
   let m := (total0 % 12) + 1
@@ -787,7 +778,7 @@ structure Art40s3Facts where
   establishedReturnMonthsOpt : Option Nat
   -- Art. 40^3(2) declaration & payment deadline
   filingCadence : Art40s3FilingCadence
-  fiscalYearStart : AtadDate
+  fiscalYearStart : Core.Date
   quarterIndex : Nat
   -- Art. 40^3(4)-(5) 5-year instalment plan & EEA mutual assistance
   destinationClass : Art40s3JurisdictionClass
@@ -890,12 +881,12 @@ private def evalEeaMutualAssistance (cls : Art40s3JurisdictionClass)
       | _, _ => none
 
 private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
-    (fiscalYearStart : AtadDate) (q : Nat) : Option (Day × Option Day) :=
-  if !fiscalYearStart.valid then none
+    (fiscalYearStart : Core.Date) (q : Nat) : Option (Day × Option Day) :=
+  if !isAtadDateValid fiscalYearStart then none
   else
     -- Pinned Arts. 41(1) & 42(1)-(2): Q1-Q3 due day 25 of following month; Q4 and annual settlement
     -- due 25 June of the following year (calendar FY) or 25th of month 6 after modified FY close (+17 months).
-    let nomDateOpt : Option AtadDate :=
+    let nomDateOpt : Option Core.Date :=
       match cadence with
       | .quarterlyArt41_1 =>
           if q ≥ 1 && q ≤ 3 then some (addMonthsDay25 fiscalYearStart.year fiscalYearStart.month (3 * q))
@@ -910,7 +901,7 @@ private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
     | some nomD =>
         -- CPF Art. 155(2): obligations with statutory due date 25 December are pulled back to 21 December (prev working day)
         let effNomDay : Day :=
-          if nomD.month == 12 && nomD.day == 25 then ymd nomD.year 12 21 else nomD.toDay
+          if nomD.month == 12 && nomD.day == 25 then ymd nomD.year 12 21 else nomD.serial
         let adjOpt : Option Day :=
           if effNomDay < RoFiscal.Procedure.CpfBridge.holidayTableMinDay ||
              effNomDay > RoFiscal.Procedure.CpfBridge.holidayTableMaxDay then none
@@ -918,7 +909,7 @@ private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
             some (RoFiscal.Procedure.CpfBridge.prevWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan)
           else
             some (RoFiscal.Procedure.CpfBridge.nextWorkingDay effNomDay RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan)
-        some (nomD.toDay, adjOpt)
+        some (nomD.serial, adjOpt)
 
 /-- `Art. 40^3(1)-(7),(9),(11)`: Full exit-taxation and inbound-basis evaluator closing all open gaps:
     - `(1)` 16% CIT on exit gain, Art. 31 70%-capped same-nature exit loss recovery (gated to FY 2024+);
@@ -977,7 +968,7 @@ private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
                 needsPaidPrincipalEvidence := false }
         | _, _ => mkArt40s3Failure .needsEvidence false false true false false
     | _ =>
-        if !inp.fiscalYearStart.valid then
+        if !isAtadDateValid inp.fiscalYearStart then
           mkArt40s3Failure .invalidInput false false false false false
         else if inp.filingCadence == .specialRegimeArt41_5_16_17 then
           -- F3: Do not apply the current Art. 42(1)-(2) deadlines to Art. 41(5)/(16)/(17) special regimes.
@@ -1302,7 +1293,7 @@ def art40s3FirstCoveredYear : Nat := 2025
     whatever the other facts say. An inbound transfer (`Art. 40^3(9)`) names no fiscal year. Every other case
     is `art40s3Outcome`. -/
 def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Facts) : Verdict Art40s3Result :=
-  if inp.route != .inboundFromEuMemberState && inp.fiscalYearStart.valid &&
+  if inp.route != .inboundFromEuMemberState && isAtadDateValid inp.fiscalYearStart &&
       inp.fiscalYearStart.year < art40s3FirstCoveredYear then
     .blocked (.beforeCoverage (ymd art40s3FirstCoveredYear 1 1))
   else .value (art40s3Outcome inp)
@@ -1467,10 +1458,10 @@ structure Art40s5Facts where
   locatedInEuOrEea : Bool
   substantiveActivityStaffEquipAssetsPremisesOpt : Option Bool
   -- Art. 40^5(7) period attribution
-  taxpayerPeriodStart : AtadDate
-  taxpayerPeriodEnd : AtadDate
-  cfcPeriodStart : AtadDate
-  cfcPeriodEnd : AtadDate
+  taxpayerPeriodStart : Core.Date
+  taxpayerPeriodEnd : Core.Date
+  cfcPeriodStart : Core.Date
+  cfcPeriodEnd : Core.Date
   -- Art. 40^5(8) own foreign PE loss routing
   foreignPermanentEstablishmentFiscalLoss : Rat
   -- Art. 40^5(9)-(10) period-attributed double-taxation relief
@@ -1550,10 +1541,10 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
     inp.undistributedInterestFinAssets + inp.undistributedRoyaltiesIp +
     inp.undistributedDividendsDisposal + inp.undistributedFinancialLeasing +
     inp.undistributedInsuranceBankingFin + inp.undistributedLowValueAddInvoicing
-  if !inp.taxpayerPeriodStart.valid || !inp.taxpayerPeriodEnd.valid ||
-     !inp.cfcPeriodStart.valid || !inp.cfcPeriodEnd.valid ||
-     inp.taxpayerPeriodEnd.toDay < inp.taxpayerPeriodStart.toDay ||
-     inp.cfcPeriodEnd.toDay < inp.cfcPeriodStart.toDay ||
+  if !isAtadDateValid inp.taxpayerPeriodStart || !isAtadDateValid inp.taxpayerPeriodEnd ||
+     !isAtadDateValid inp.cfcPeriodStart || !isAtadDateValid inp.cfcPeriodEnd ||
+     inp.taxpayerPeriodEnd.serial < inp.taxpayerPeriodStart.serial ||
+     inp.cfcPeriodEnd.serial < inp.cfcPeriodStart.serial ||
      inp.taxpayerDirectVotingPct < 0 || inp.taxpayerIndirectVotingPct < 0 || inp.associatedVotingPct < 0 ||
      inp.taxpayerDirectCapitalPct < 0 || inp.taxpayerIndirectCapitalPct < 0 || inp.associatedCapitalPct < 0 ||
      inp.taxpayerDirectProfitPct < 0 || inp.taxpayerIndirectProfitPct < 0 || inp.associatedProfitPct < 0 ||
@@ -1604,8 +1595,8 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
     let dispRelief := RatUtil.minRat inp.currentPeriodDisposalProceedsFromCfc remAfterDist
     let totRelief := distRelief + dispRelief
     let remBalance := remAfterDist - dispRelief
-    let endsInPeriod := decide (inp.taxpayerPeriodStart.toDay ≤ inp.cfcPeriodEnd.toDay ∧
-                                inp.cfcPeriodEnd.toDay ≤ inp.taxpayerPeriodEnd.toDay)
+    let endsInPeriod := decide (inp.taxpayerPeriodStart.serial ≤ inp.cfcPeriodEnd.serial ∧
+                                inp.cfcPeriodEnd.serial ≤ inp.taxpayerPeriodEnd.serial)
     let shareFrac : Rat :=
       match inp.subjectKind with
       | .ownForeignPermanentEstablishmentExemptInRo => 1
@@ -1842,7 +1833,7 @@ structure Art40s6Facts where
   branch : Art40s6Branch
   role : Art40s6Role
   amount : Rat
-  paymentDate : AtadDate
+  paymentDate : Core.Date
   -- (1) Double deduction + subsequent-period dual-inclusion carryforward
   otherJurisdictionDeductsOpt : Option Bool
   priorUnabsorbedDoubleDeduction : Rat
@@ -1930,11 +1921,11 @@ private def evalBanking4bEligibility (pat : AtadHybridPattern) (payDay : Day)
     - `(6)` tests Romanian tax residence, foreign disregarded-PE activity, non-taxation in Romania, and DTT exemption;
     - `(7)` tests multi-party WHT-relief design and caps relief proportionally to `netTaxableIncome / grossPayment`. -/
 def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
-  if !inp.paymentDate.valid || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
+  if !isAtadDateValid inp.paymentDate || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
      inp.currentDualInclusionIncome < 0 || inp.claimedWithholdingRelief < 0 ||
      inp.netTaxableIncomeFromPayment < 0 then
     mkArt40s6Failure .invalidInput false false
-  else if inp.paymentDate.toDay < ymd 2020 2 3 then
+  else if inp.paymentDate.serial < ymd 2020 2 3 then
     -- F7: Art. 40^6 was introduced by OG 6/2020 effective 3 February 2020; refer pre-commencement payments!
     mkArt40s6Failure .outsideScope false false
   else
@@ -1996,7 +1987,7 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
             needsForeignTreatmentEvidence := false
             needsChainOrExclusionEvidence := false }
         else
-          let bankOpt := evalBanking4bEligibility inp.hybridPattern inp.paymentDate.toDay
+          let bankOpt := evalBanking4bEligibility inp.hybridPattern inp.paymentDate.serial
             inp.bankingInterestToAssociatedEnterpriseOpt
             inp.bankingProng1ConversionBailIn inp.bankingProng2SoleLossAbsorbingPurpose
             inp.bankingProng3ParentLinkRequiredLevelNonStructured inp.bankingProng4GroupNetDeductionNotExceedMarket
@@ -2625,9 +2616,9 @@ theorem art40s5_attribution_bounded_by_own_share (inp : Art40s5Facts) (incl : Ra
 theorem art40s6_double_deduction_conservation (inp : Art40s6Facts) (otherDed : Bool)
     (hBr : inp.branch = .doubleDeduction_40s6_1)
     (hPat : inp.hybridPattern = .doubleDeduction_11e_ii)
-    (hDate : ¬(inp.paymentDate.toDay < ymd 2020 2 3))
+    (hDate : ¬(inp.paymentDate.serial < ymd 2020 2 3))
     (hOther : inp.otherJurisdictionDeductsOpt = some otherDed)
-    (hValid : !(!inp.paymentDate.valid || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
+    (hValid : !(!isAtadDateValid inp.paymentDate || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
                 inp.currentDualInclusionIncome < 0 || inp.claimedWithholdingRelief < 0 ||
                 inp.netTaxableIncomeFromPayment < 0)) :
     ∃ dis all cf,
@@ -2638,10 +2629,10 @@ theorem art40s6_double_deduction_conservation (inp : Art40s6Facts) (otherDed : B
       all + cf = inp.priorUnabsorbedDoubleDeduction + inp.amount ∧
       all ≤ (if otherDed then 0 else inp.amount) + inp.currentDualInclusionIncome := by
   unfold evalArt40s6HybridMismatchesExtended
-  have hFalse : (!inp.paymentDate.valid || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
+  have hFalse : (!isAtadDateValid inp.paymentDate || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
                  inp.currentDualInclusionIncome < 0 || inp.claimedWithholdingRelief < 0 ||
                  inp.netTaxableIncomeFromPayment < 0) = false := by
-    cases h : (!inp.paymentDate.valid || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
+    cases h : (!isAtadDateValid inp.paymentDate || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
                inp.currentDualInclusionIncome < 0 || inp.claimedWithholdingRelief < 0 ||
                inp.netTaxableIncomeFromPayment < 0) <;> simp_all
   have hAmtGe : 0 ≤ inp.amount := by
