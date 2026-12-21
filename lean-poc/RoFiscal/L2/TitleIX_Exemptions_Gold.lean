@@ -9,7 +9,8 @@ import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
 import RoFiscal.BatchC.Provenance
 import RoFiscal.L3.CPFBridge
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art455_465_Gold
+import RoFiscal.L2.Art489_495s2_Gold
 
 namespace RoFiscal.L2.TitleIX_Exemptions_Gold
 

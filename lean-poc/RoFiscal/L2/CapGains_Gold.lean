@@ -1175,18 +1175,10 @@ structure PensionArrearsResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Exact inverse of `RoFiscal.Core.ymd` (Howard Hinnant's `civil_from_days`), returning `(year, month)`. -/
+/-- Exact inverse of `RoFiscal.Core.ymd`, returning `(year, month)`. -/
 def dayToYearMonth (z : Day) : Int × Nat :=
-  let z' : Int := z + 719468
-  let era : Int := z' / 146097
-  let doe : Int := z' - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let m : Int := mp + (if mp < 10 then 3 else -9)
-  let year : Int := y + (if m ≤ 2 then 1 else 0)
-  (year, m.toNat)
+  let (year, month, _) := RoFiscal.Core.dayToYmd z
+  (year, month)
 
 /-- Merge pension-arrears entries belonging to the same `(year, month)` into a single monthly total
     before applying the single `3,000 lei` monthly threshold (`Arts. 100(1), 101(3)-(4), 157^6`). -/

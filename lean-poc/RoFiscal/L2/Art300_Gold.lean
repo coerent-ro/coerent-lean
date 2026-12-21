@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.L2.Art297_306_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L3.VATDirectiveBridge
 
@@ -28,20 +29,8 @@ end BlockId
 def fkArt300ProRataEntitlement : FactKey := .transitionalAct 30001
 def fkProRataZeroTurnover      : FactKey := .transitionalAct 30010
 
-/-- Former `Art. 305(9)` de minimis threshold (`1,000 lei` = `100,000 bani`), repealed effective `2024-07-01`
-    (`HG 1/2016 Titlul VII pct. 79(4)` — F6 sync with `VATSpecial_Gold`). -/
-def art305DeMinimisRepealDay : Day := ymd 2024 7 1
-def art305FormerDeMinimisBani : Rat := 100000
-
-/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG VII pct. 79(4)`):
-    for events strictly prior to `2024-07-01`, an adjustment with `|adj| < 100,000 bani` (`1,000 lei`)
-    is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani` (and all events on/after `2024-07-01`)
-    remain due in full. -/
-def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
-  if eventDay < art305DeMinimisRepealDay then
-    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
-    else adjExactBani
-  else adjExactBani
+export RoFiscal.L2.VATSpecial_Gold
+  (art305DeMinimisRepealDay art305FormerDeMinimisBani applyArt305DeMinimis)
 
 end RoFiscal.L2.TitleVII_Gold
 

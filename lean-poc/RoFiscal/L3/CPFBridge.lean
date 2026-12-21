@@ -1843,20 +1843,9 @@ def addYears (y : Int) (m d : Nat) (years : Int) : Day :=
   let d' := if d ≤ maxD then d else maxD
   ymd y' m d'
 
-/-- Exact inverse of `RoFiscal.Core.ymd` (Howard Hinnant's civil-from-days algorithm using Euclidean floor
-    division `Int.ediv`, total for all `d : Day`). -/
+/-- Exact inverse of `RoFiscal.Core.ymd`, delegating to `RoFiscal.Core.dayToYmd`. -/
 def civilFromDays (d : Day) : Int × Nat × Nat :=
-  let z : Int := d + 719468
-  let era : Int := Int.ediv z 146097
-  let doe : Int := z - era * 146097
-  let yoe : Int := Int.ediv (doe - Int.ediv doe 1460 + Int.ediv doe 36524 - Int.ediv doe 146096) 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + Int.ediv yoe 4 - Int.ediv yoe 100)
-  let mp : Int := Int.ediv (5 * doy + 2) 153
-  let day : Nat := (doy - Int.ediv (153 * mp + 2) 5 + 1).toNat
-  let month : Nat := (mp + (if mp < 10 then 3 else -9)).toNat
-  let year : Int := y + (if month ≤ 2 then 1 else 0)
-  (year, month, day)
+  RoFiscal.Core.dayToYmd d
 
 /-- Adds `months` calendar months to `d : Day` following `CPC Art. 181(1) pct. 3` & `Codul civil Art. 2552`
     (month-end clamping when the target month has fewer days, e.g., `2026-08-31 + 6m = 2027-02-28`,

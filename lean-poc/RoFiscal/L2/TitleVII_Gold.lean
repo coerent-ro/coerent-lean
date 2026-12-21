@@ -169,17 +169,9 @@ theorem titleVII_gold_cites_fresh_catches_mutation :
 ## 2. `CivilDate` helpers, Typed Blocker IDs, & Tri-State Combinators
 -/
 
-/-- Exact calendar year inverse of Howard Hinnant's `ymd` (for `Art. 310` annual turnover reset). -/
+/-- Exact calendar year inverse of `ymd` (for `Art. 310` annual turnover reset). -/
 def civilYearOfDay (z : Day) : Int :=
-  let z' : Int := z + 719468
-  let era : Int := z' / 146097
-  let doe : Int := z' - era * 146097
-  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := yoe + era * 400
-  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Int := (5 * doy + 2) / 153
-  let m : Int := mp + (if mp < 10 then 3 else -9)
-  if m ≤ 2 then y + 1 else y
+  RoFiscal.Core.yearOfDay z
 
 inductive FiscalPeriod where
   | monthly
