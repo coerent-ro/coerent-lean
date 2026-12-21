@@ -112,7 +112,62 @@ inductive Art420ComplianceStatus where
 
 structure Art420EndUserMovementResult where
   complianceStatus : Art420ComplianceStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art420MissingFacts (f : Art420EndUserMovementFacts) (status : Art420ComplianceStatus) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else
+    let arrival := f.customsNotifiedAndHeldUpTo24hAtArrivalPct142_5
+    let arrivalMf : List FactKey :=
+      if arrival.isNone then [.inputFact "f_customs_notified_and_held_up_to24h_at_arrival_pct142_5" []]
+      else []
+    match f.channel with
+    | .unknown => [.inputFact "f_channel" []]
+    | .usedByEndUserInsideFiscalWarehouseArt420_2 => []
+    | .fromFiscalWarehouseToEndUserArt420_1 ead procedure =>
+        (if ead.isNone then
+          [.inputFact "f_channel_from_fiscal_warehouse_to_end_user_art420_1_covered_by_processed_art402_ead" []]
+        else []) ++
+        (if procedure.isNone then
+          [.inputFact "f_channel_from_fiscal_warehouse_to_end_user_art420_1_paper_copy_and_section16_met" []]
+        else []) ++ arrivalMf
+    | .fromEndUserOwnImportPct142_2 doc =>
+        (if doc.isNone then
+          [.inputFact "f_channel_from_end_user_own_import_pct142_2_covered_by_written_customs_sad" []]
+        else []) ++ arrivalMf
+    | .fromRegisteredConsigneeNonDirectPct142_3 doc =>
+        (if doc.isNone then
+          [.inputFact "f_channel_from_registered_consignee_non_direct_pct142_3_covered_by_annex33_commercial_doc" []]
+        else []) ++ arrivalMf
+    | .energyArt355_1Outside355_2Pct142_4 doc =>
+        (if doc.isNone then
+          [.inputFact "f_channel_energy_art355_1_outside355_2_pct142_4_covered_by_pct59_3_declaration_copy" []]
+        else []) ++ arrivalMf
+    | .aircraftFuelingPct144_4 doc =>
+        if doc.isNone then [.inputFact "f_channel_aircraft_fueling_pct144_4_dispatch_note" []] else []
+    | .vesselFuelingPct145_4 doc =>
+        if doc.isNone then [.inputFact "f_channel_vessel_fueling_pct145_4_dispatch_note_or_invoice" []] else []
+    | .ownEuAircraftSupplyPct144_5 doc =>
+        if doc.isNone then [.inputFact "f_channel_own_eu_aircraft_supply_pct144_5_annex33_without_arc" []] else []
+    | .remoteAirportOrPortPct144_145 doc authorized report =>
+        (if doc.isNone then
+          [.inputFact "f_channel_remote_airport_or_port_pct144_145_printed_ead_with_consignor_and_destination" []]
+        else []) ++
+        (if authorized.isNone then
+          [.inputFact "f_channel_remote_airport_or_port_pct144_145_direct_delivery_authorized" []]
+        else []) ++
+        (if report.isNone then
+          [.inputFact "f_channel_remote_airport_or_port_pct144_145_receipt_reported_within_five_working_days" []]
+        else [])
+    | .energyWarehousePct146_1 terms =>
+        (if terms.isNone then
+          [.inputFact "f_channel_energy_warehouse_pct146_1_excise_free_price_and_printed_ead" []]
+        else []) ++ arrivalMf
+    | .energyImportPct146_3 doc =>
+        (if doc.isNone then [.inputFact "f_channel_energy_import_pct146_3_customs_sad" []] else []) ++
+        arrivalMf
 
 /-- The arrival notice and hold concern points 142, 143 and 146. The remote airport/port
     movement has its own report, distinct from the final fueling run at points 144(4) and 145(4). -/
@@ -125,7 +180,8 @@ def evalArt420ExemptEndUserMovement (f : Art420EndUserMovementFacts) :
     else if doc.isSome && procedure.isSome && arrival.isSome then ok
     else .needsEvidence
   let arrival := f.customsNotifiedAndHeldUpTo24hAtArrivalPct142_5
-  .value ⟨match f.channel with
+  let status : Art420ComplianceStatus :=
+    match f.channel with
     | .usedByEndUserInsideFiscalWarehouseArt420_2 => .exemptFromEadUsedInsideWarehouseArt420_2
     | .unknown => .needsEvidence
     | .fromFiscalWarehouseToEndUserArt420_1 ead procedure =>
@@ -140,7 +196,8 @@ def evalArt420ExemptEndUserMovement (f : Art420EndUserMovementFacts) :
         if authorized == some false || report == some false then .nonCompliantMovementProcedureArt420
         else check doc (authorized.bind fun _ => report) (some true) .compliantFuelSupplyPct144_145
     | .energyWarehousePct146_1 terms => check (some true) terms arrival .compliantEnergyExemptionPct146
-    | .energyImportPct146_3 doc => check doc (some true) arrival .compliantEnergyExemptionPct146⟩
+    | .energyImportPct146_3 doc => check doc (some true) arrival .compliantEnergyExemptionPct146
+  .value ⟨status, art420MissingFacts f status⟩
 
 /-!
 ## 2. Articles 421, 422, 423 — Alcohol & Tobacco Marking Scope, Responsibility & Placement Validity
@@ -192,6 +249,7 @@ inductive Art421To423MarkingStatus where
 
 structure Art421To423MarkingResult where
   markingStatus : Art421To423MarkingStatus
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 private def checkArt423Placement (isTobacco : Bool) (op : Art422OperatorRole)
@@ -209,6 +267,43 @@ private def checkArt423Placement (isTobacco : Bool) (op : Art422OperatorRole)
       else
         .needsEvidence
 
+private def art421To423MissingFacts (f : Art421To423MarkingFacts)
+    (status : Art421To423MarkingStatus) : List FactKey :=
+  if status != .needsEvidence then []
+  else
+    let placementMissing : List FactKey :=
+      (if f.operatorRole == .unknown then [.inputFact "f_operator_role" []] else []) ++
+      (if f.markingAppliedVisiblyOnIndividualPackArt423_3.isNone then
+        [.inputFact "f_marking_applied_visibly_on_individual_pack_art423_3" []] else []) ++
+      (if f.openingOrRemovalDamagesMarkingArt423_3.isNone then
+        [.inputFact "f_opening_or_removal_damages_marking_art423_3" []] else []) ++
+      (if f.markingIntactAndConformsToNormsArt423_2_4.isNone then
+        [.inputFact "f_marking_intact_and_conforms_to_norms_art423_2_4" []] else [])
+    match f.productCategory with
+    | .unknown => [.inputFact "f_product_category" []]
+    | .intermediateOrEthylAlcoholArt421_1_a abvOpt volOpt suspended exempt =>
+        let alcMissing : List FactKey :=
+          (if abvOpt.isNone then
+            [.inputFact "f_product_category_intermediate_or_ethyl_alcohol_art421_1_a_abv_percent" []]
+          else []) ++
+          (if volOpt.isNone then
+            [.inputFact "f_product_category_intermediate_or_ethyl_alcohol_art421_1_a_container_litres" []]
+          else [])
+        if !alcMissing.isEmpty then alcMissing
+        else
+          match volOpt with
+          | none => []
+          | some vol =>
+              if vol > 3 then
+                (if suspended.isNone then
+                  [.inputFact "f_product_category_intermediate_or_ethyl_alcohol_art421_1_a_held_under_duty_suspension" []]
+                else []) ++
+                (if exempt.isNone then
+                  [.inputFact "f_product_category_intermediate_or_ethyl_alcohol_art421_1_a_art397_applies" []]
+                else [])
+              else placementMissing
+    | _ => placementMissing
+
 /-- `Art. 421(1)-(3), 422, 423(1)-(4)` & `HG 1/2016 pct. 147-149`: Evaluates mandatory fiscal
     marking via banderoles (intermediate products & ethyl alcohol ≤ 3L and > 10% ABV) or tax stamps
     (manufactured tobacco), Art. 421(2) and HG pct. 147 exemptions, Art. 422 operator marking
@@ -216,38 +311,40 @@ private def checkArt423Placement (isTobacco : Bool) (op : Art422OperatorRole)
     deemed-unmarked treatment blocking release for consumption or import under Art. 421(3). -/
 def evalArt421To423MarkingScopeAndValidity (f : Art421To423MarkingFacts) :
     Verdict Art421To423MarkingResult :=
-  match f.productCategory with
-  | .exciseExemptProductArt421_2 =>
-      .value ⟨.exemptFromMarkingExciseExemptArt421_2⟩
-  | .denaturedOrTechnicalAlcoholPct147_a_b
-  | .domesticDestinedForExportPct147_d
-  | .importedInTransitOrTempImportPct147_e
-  | .foodFlavoringsExtractsConcentratesPct147_f
-  | .otherExcisableProductOutsideArt421 =>
-      .value ⟨.exemptFromMarkingHgPct147OrOutsideArt421⟩
-  | .unknown =>
-      .value ⟨.needsEvidence⟩
-  | .manufacturedTobaccoArt421_1_b =>
-      .value ⟨checkArt423Placement true f.operatorRole
-        f.markingAppliedVisiblyOnIndividualPackArt423_3
-        f.openingOrRemovalDamagesMarkingArt423_3
-        f.markingIntactAndConformsToNormsArt423_2_4⟩
-  | .intermediateOrEthylAlcoholArt421_1_a abvOpt volOpt suspended exempt =>
-      if abvOpt.any (fun x => decide (x ≤ 0 ∨ x > 100)) || volOpt.any (fun x => decide (x ≤ 0)) then
-        .blocked (.conflict 42101 42101)
-      else if exempt == some true then .value ⟨.exemptFromMarkingExciseExemptArt421_2⟩
-      else match abvOpt, volOpt with
-        | some abv, some vol =>
-            if vol > 3 then
-              if suspended == some true then .value ⟨.bulkHoldingUnderDutySuspensionPct149_7⟩
-              else if suspended.isNone || exempt.isNone then .value ⟨.needsEvidence⟩
-              else .value ⟨.blockedBulkAlcoholOver3LitresProhibitedPct149_7⟩
-            else if abv ≤ 10 then .value ⟨.exemptFromMarkingHgPct147OrOutsideArt421⟩
-            else .value ⟨checkArt423Placement false f.operatorRole
-              f.markingAppliedVisiblyOnIndividualPackArt423_3
-              f.openingOrRemovalDamagesMarkingArt423_3
-              f.markingIntactAndConformsToNormsArt423_2_4⟩
-        | _, _ => .value ⟨.needsEvidence⟩
+  let vSt : Verdict Art421To423MarkingStatus :=
+    match f.productCategory with
+    | .exciseExemptProductArt421_2 =>
+        .value .exemptFromMarkingExciseExemptArt421_2
+    | .denaturedOrTechnicalAlcoholPct147_a_b
+    | .domesticDestinedForExportPct147_d
+    | .importedInTransitOrTempImportPct147_e
+    | .foodFlavoringsExtractsConcentratesPct147_f
+    | .otherExcisableProductOutsideArt421 =>
+        .value .exemptFromMarkingHgPct147OrOutsideArt421
+    | .unknown =>
+        .value .needsEvidence
+    | .manufacturedTobaccoArt421_1_b =>
+        .value (checkArt423Placement true f.operatorRole
+          f.markingAppliedVisiblyOnIndividualPackArt423_3
+          f.openingOrRemovalDamagesMarkingArt423_3
+          f.markingIntactAndConformsToNormsArt423_2_4)
+    | .intermediateOrEthylAlcoholArt421_1_a abvOpt volOpt suspended exempt =>
+        if abvOpt.any (fun x => decide (x ≤ 0 ∨ x > 100)) || volOpt.any (fun x => decide (x ≤ 0)) then
+          .blocked (.conflict 42101 42101)
+        else if exempt == some true then .value .exemptFromMarkingExciseExemptArt421_2
+        else match abvOpt, volOpt with
+          | some abv, some vol =>
+              if vol > 3 then
+                if suspended == some true then .value .bulkHoldingUnderDutySuspensionPct149_7
+                else if suspended.isNone || exempt.isNone then .value .needsEvidence
+                else .value .blockedBulkAlcoholOver3LitresProhibitedPct149_7
+              else if abv ≤ 10 then .value .exemptFromMarkingHgPct147OrOutsideArt421
+              else .value (checkArt423Placement false f.operatorRole
+                f.markingAppliedVisiblyOnIndividualPackArt423_3
+                f.openingOrRemovalDamagesMarkingArt423_3
+                f.markingIntactAndConformsToNormsArt423_2_4)
+          | _, _ => .value .needsEvidence
+  Core.Verdict.bind vSt fun status => .value ⟨status, art421To423MissingFacts f status⟩
 
 /-!
 ## 3. Article 424 — Issuance, use, dispatch, return and deduction (HG points 6 and 150-153)
@@ -303,6 +400,7 @@ structure Art424MarkingIssuanceResult where
   unusedReturnDeadline6Months : Option Day
   deductibleMarkingCostExVat : Option Rat
   calendarOutOfRange : Bool
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- An unavailable holiday calendar affects only the dependent date. -/
@@ -353,6 +451,54 @@ private def unusedStatus (f : Art424MarkingIssuanceFacts) (dispatchRequired : Bo
         else if usage.isNone then .calendarUnavailable
         else .withinSixMonthUsageWindowArt424_6
 
+private def art424MissingFacts (f : Art424MarkingIssuanceFacts) (issuance : Art424IssuanceStatus)
+    (unusedSt : Art424UnusedReturnStatus) : List FactKey :=
+  if f.operatorRole == .unknown then [.inputFact "f_operator_role" []]
+  else if issuance == .ineligibleOperatorCannotReceiveMarkingsArt424_1 then []
+  else
+    let countOpt := match f.operatorRole with
+      | .authorizedWarehousekeeper => f.markingsOnMonthlyReleases
+      | .authorizedImporter => f.markingsOnCurrentImport
+      | _ => f.markingsActuallyApplied
+    (if issuance == .needsEvidence then
+      (if f.orderNoteAnnex41FiledAtCustomsArt424_2.isNone then
+        [.inputFact "f_order_note_annex41_filed_at_customs_art424_2" []] else []) ++
+      (if f.operatorRole != .authorizedWarehousekeeper && f.purchaseContractCopyPct150_2.isNone then
+        [.inputFact "f_purchase_contract_copy_pct150_2" []] else []) ++
+      (if f.sixMonthDeliveryStatementAttachedOrNotApplicablePct150_2.isNone then
+        [.inputFact "f_six_month_delivery_statement_attached_or_not_applicable_pct150_2" []] else []) ++
+      (if f.orderExceedsSixMonthMonthlyAverage.isNone then
+        [.inputFact "f_order_exceeds_six_month_monthly_average" []] else []) ++
+      (if f.orderExceedsSixMonthMonthlyAverage == some true && f.explanatoryMemoAttachedPct150_3.isNone then
+        [.inputFact "f_explanatory_memo_attached_pct150_3" []] else [])
+    else if issuance == .eligibleForCustomsApprovalAndPrinterIssuanceArt424_1_3 then
+      (if f.completeOrderNoteDate.isNone then [.inputFact "f_complete_order_note_date" []] else []) ++
+      (if f.printerOrderReceiptDate.isNone then [.inputFact "f_printer_order_receipt_date" []] else [])
+    else []) ++
+    (if unusedSt == .undeterminedNeedsDates then
+      (if f.hasUnusedMarkingsRemaining.isNone then [.inputFact "f_has_unused_markings_remaining" []] else []) ++
+      (if f.hasUnusedMarkingsRemaining == some true then
+        (if f.operatorRole != .certifiedConsignee && f.printerReleaseDate.isNone then
+          [.inputFact "f_printer_release_date" []] else []) ++
+        (if f.markingsAcquisitionDate.isNone then [.inputFact "f_markings_acquisition_date" []] else []) ++
+        (if f.unusedMarkingsCheckDate.isNone then [.inputFact "f_unused_markings_check_date" []] else []) ++
+        (if (f.operatorRole == .registeredConsignee || f.operatorRole == .authorizedImporter) &&
+            f.printerReleaseDate.isSome && f.markingsAcquisitionDate.isSome &&
+            f.unusedMarkingsCheckDate.isSome && f.dispatchedInTimePct151.isNone then
+          [.inputFact "f_dispatched_in_time_pct151" []] else [])
+      else [])
+    else []) ++
+    (if f.unitCostExVat.isSome || countOpt.isSome then
+      (if f.unitCostExVat.isNone then [.inputFact "f_unit_cost_ex_vat_lei" []] else []) ++
+      (match f.operatorRole with
+      | .authorizedWarehousekeeper =>
+          if f.markingsOnMonthlyReleases.isNone then [.inputFact "f_markings_on_monthly_releases" []] else []
+      | .authorizedImporter =>
+          if f.markingsOnCurrentImport.isNone then [.inputFact "f_markings_on_current_import" []] else []
+      | _ =>
+          if f.markingsActuallyApplied.isNone then [.inputFact "f_markings_actually_applied" []] else [])
+    else [])
+
 /-- All dates concern one lot. Release by the printer precedes or coincides with acquisition.
     Thus the warehouse use period in point 152 expires no later than the general Art. 424(6)
     period. Its rolled expiry starts the separate six-month return period. Point 151 counts
@@ -363,7 +509,7 @@ def evalArt424MarkingIssuanceAndReturn (f : Art424MarkingIssuanceFacts) :
   let dates := [f.completeOrderNoteDate, f.printerOrderReceiptDate, f.printerReleaseDate,
                 f.markingsAcquisitionDate, f.unusedMarkingsCheckDate].filterMap id
   if issuance == .ineligibleOperatorCannotReceiveMarkingsArt424_1 then
-    .value ⟨issuance, none, none, .notEligibleForMarkings, none, none, none, none, false⟩
+    .value ⟨issuance, none, none, .notEligibleForMarkings, none, none, none, none, false, []⟩
   else if !(dates.zip (dates.drop 1)).all (fun (a, b) => decide (a ≤ b)) ||
           f.unitCostExVat.any (· < 0) then
     .blocked (.conflict 42402 42406)
@@ -387,8 +533,10 @@ def evalArt424MarkingIssuanceAndReturn (f : Art424MarkingIssuanceFacts) :
       | .authorizedImporter => f.markingsOnCurrentImport
       | _ => none
     let deduction := f.unitCostExVat.bind fun price => count.map fun n => price * n
-    .value ⟨issuance, customs, printer, unusedStatus f dispatchRequired usage dispatch restitution,
-            usage, dispatch, restitution, deduction, outOfRange⟩
+    let unusedSt := unusedStatus f dispatchRequired usage dispatch restitution
+    .value ⟨issuance, customs, printer, unusedSt,
+            usage, dispatch, restitution, deduction, outOfRange,
+            art424MissingFacts f issuance unusedSt⟩
 
 /-!
 ## 4. Article 425 — Energy Products (Art. 355(3)(g) & Assimilated) Marking/Coloring Scope & Exceptions
@@ -420,29 +568,45 @@ inductive Art425FuelMarkingRequirement where
 
 structure Art425FuelScopeResult where
   markingRequirement : Art425FuelMarkingRequirement
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art425MissingFacts (f : Art425FuelScopeFacts) (status : Art425FuelMarkingRequirement) :
+    List FactKey :=
+  if status != .needsEvidence then []
+  else if f.isArt355_3_gOrAssimilatedFuel.isNone then
+    [.inputFact "f_is_art355_3_g_or_assimilated_fuel" []]
+  else if f.isArt355_3_gOrAssimilatedFuel == some true then
+    match f.exceptionGround with
+    | .unknown => [.inputFact "f_exception_ground" []]
+    | .exportIntraEuOrTransitArt425_2_a none =>
+        [.inputFact "f_exception_ground_export_intra_eu_or_transit_art425_2_a_fiscal_supervision_procedures_met" []]
+    | _ => []
+  else []
 
 /-- `Art. 425(1)-(2)`: Determines whether Art. 355(3)(g) or excise-assimilated energy products
     must be marked and colored in Romania (including under duty suspension) or fall under one of
     the five statutory exceptions in Art. 425(2)(a)-(e). -/
 def evalArt425FuelMarkingScopeAndExceptions (f : Art425FuelScopeFacts) :
     Verdict Art425FuelScopeResult :=
-  match f.isArt355_3_gOrAssimilatedFuel with
-  | some false => .value ⟨.notCoveredOutsideArt355_3_gScope⟩
-  | none => .value ⟨.needsEvidence⟩
-  | some true =>
-      match f.exceptionGround with
-      | .noExceptionApplies => .value ⟨.markingAndColoringMandatoryArt425_1⟩
-      | .stateReservesAnrspsArt425_2_b
-      | .wasteOilsAuthorizedCollectorOrHeatingArt425_2_c
-      | .dieselRateExcisePaymentProvedArt425_2_d
-      | .transportedViaFixedPipelinesArt425_2_e => .value ⟨.exemptFromMarkingAndColoringArt425_2⟩
-      | .exportIntraEuOrTransitArt425_2_a supOpt =>
-          match supOpt with
-          | some true => .value ⟨.exemptFromMarkingAndColoringArt425_2⟩
-          | some false => .value ⟨.markingMandatorySupervisionNotMetArt425_2_a⟩
-          | none => .value ⟨.needsEvidence⟩
-      | .unknown => .value ⟨.needsEvidence⟩
+  let status : Art425FuelMarkingRequirement :=
+    match f.isArt355_3_gOrAssimilatedFuel with
+    | some false => .notCoveredOutsideArt355_3_gScope
+    | none => .needsEvidence
+    | some true =>
+        match f.exceptionGround with
+        | .noExceptionApplies => .markingAndColoringMandatoryArt425_1
+        | .stateReservesAnrspsArt425_2_b
+        | .wasteOilsAuthorizedCollectorOrHeatingArt425_2_c
+        | .dieselRateExcisePaymentProvedArt425_2_d
+        | .transportedViaFixedPipelinesArt425_2_e => .exemptFromMarkingAndColoringArt425_2
+        | .exportIntraEuOrTransitArt425_2_a supOpt =>
+            match supOpt with
+            | some true => .exemptFromMarkingAndColoringArt425_2
+            | some false => .markingMandatorySupervisionNotMetArt425_2_a
+            | none => .needsEvidence
+        | .unknown => .needsEvidence
+  .value ⟨status, art425MissingFacts f status⟩
 
 /-!
 ## 5. Article 426 & Article 427(5^1) — Marker/Dye Substances, Exact ±10% Tolerances & Trader Registration
@@ -502,6 +666,7 @@ structure Art426SubstanceAndRegResult where
   traderRegistrationStatus : Art426TraderRegStatus
   customsRegistrationDeadline2WorkingDays : Option Day
   calendarOutOfRange : Bool
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
 
 /-- Exact closed interval check `12.6 ≤ x ≤ 15.4` for ACCUTRACE™ PLUS (`14 mg ± 10%`). -/
@@ -573,7 +738,45 @@ def evalArt426FuelMarkerDyeAndSupplierReg (f : Art426SubstanceAndRegFacts) :
       .compliantRegisteredWithCoaArt426_5Pct154
     else
       .undeterminedNeedsEvidence
-  .value ⟨mkSt, dyeSt, trSt, regDue, outOfRange⟩
+  let baseMf : List FactKey :=
+    ((if mkSt == .needsEvidence then
+      match f.marker with
+      | .unknown => [FactKey.inputFact "f_marker" []]
+      | .accutracePlusMarkerMgPerLitre none =>
+          [FactKey.inputFact "f_marker_accutrace_plus_marker_mg_per_litre_mg_per_litre" []]
+      | .accutracePlusButoxybenzeneMgPerLitre none =>
+          [FactKey.inputFact "f_marker_accutrace_plus_butoxybenzene_mg_per_litre_mg_per_litre" []]
+      | .solventYellow124TransitionalArt427_5_1 mgOpt dateOpt =>
+          (if dateOpt.isNone then
+            [FactKey.inputFact "f_marker_solvent_yellow124_transitional_art427_5_1_marking_date" []]
+          else []) ++
+          (if f.traderRegisteredAtCustomsArt426_5.isNone then
+            [FactKey.inputFact "f_trader_registered_at_customs_art426_5" []]
+          else []) ++
+          (if mgOpt.isNone then
+            [FactKey.inputFact "f_marker_solvent_yellow124_transitional_art427_5_1_mg_per_litre" []]
+          else [])
+      | _ => []
+    else []) ++
+    (if dyeSt == .needsEvidence then
+      match f.dye with
+      | .unknown => [FactKey.inputFact "f_dye" []]
+      | .solventBlue35OrEquivalentMgPerLitre none =>
+          [FactKey.inputFact "f_dye_solvent_blue35_or_equivalent_mg_per_litre_mg_per_litre" []]
+      | _ => []
+    else []) ++
+    (if trSt == .undeterminedNeedsEvidence then
+      (if f.traderRegisteredAtCustomsArt426_5.isNone then
+        [FactKey.inputFact "f_trader_registered_at_customs_art426_5" []] else []) ++
+      (if f.hasIso17025OrManufacturerCoaPct154_4.isNone then
+        [FactKey.inputFact "f_has_iso17025_or_manufacturer_coa_pct154_4" []] else [])
+    else [])).eraseDups
+  let mf : List FactKey :=
+    if baseMf.isEmpty && f.hasIso17025OrManufacturerCoaPct154_4 == some true &&
+       f.traderRegistrationAppDate.isNone then
+      [.inputFact "f_trader_registration_app_date" []]
+    else baseMf
+  .value ⟨mkSt, dyeSt, trSt, regDue, outOfRange, mf⟩
 
 /-!
 ## 6. Article 427 — Marking Responsibility, Fiscal Supervision, Neutralization Ban & Diesel-Rate Liability
@@ -620,7 +823,38 @@ inductive Art427ExciseRateConsequence where
 structure Art427ComplianceResult where
   complianceStatus : Art427ComplianceStatus
   exciseRateConsequence : Art427ExciseRateConsequence
+  missingFacts : List FactKey
   deriving Repr, DecidableEq
+
+private def art427MissingFacts (f : Art427ComplianceFacts) (status : Art427ComplianceStatus)
+    (rate : Art427ExciseRateConsequence) : List FactKey :=
+  if status != .needsEvidence && rate != .undeterminedNeedsEvidence then []
+  else
+    (match f.exceptionGround with
+    | none | some .unknown => [.inputFact "f_exception_ground" []]
+    | some (.exportIntraEuOrTransitArt425_2_a none) =>
+        [.inputFact "f_exception_ground_export_intra_eu_or_transit_art425_2_a_fiscal_supervision_procedures_met" []]
+    | _ => []) ++
+    (if f.neutralizingSubstanceOrProcessUsedArt427_6.isNone then
+      [.inputFact "f_neutralizing_substance_or_process_used_art427_6" []] else []) ++
+    (if f.exceptionGround == some .noExceptionApplies then
+      (if f.operationKind == .unknown then [.inputFact "f_operation_kind" []] else []) ++
+      (if f.properlyMarkedColoredAndHomogenized.isNone then
+        [.inputFact "f_properly_marked_colored_and_homogenized" []] else []) ++
+      (if f.operationKind == .domesticFiscalWarehouseMarkingArt427_1_2 &&
+          f.fiscalSupervisionAndPct155ProceduresMetArt427_2.isNone then
+        [.inputFact "f_fiscal_supervision_and_pct155_procedures_met_art427_2" []] else []) ++
+      (if f.operationKind == .domesticFiscalWarehouseMarkingArt427_1_2 ||
+          f.operationKind == .icaOrImportArt427_1 then
+        (if f.substancesBoughtFromRegisteredTraderArt427_5.isNone then
+          [.inputFact "f_substances_bought_from_registered_trader_art427_5" []] else []) ++
+        (if f.purchasesMarkersAndDyesArt427_3.isNone then
+          [.inputFact "f_purchases_markers_and_dyes_art427_3" []] else []) ++
+        (if f.purchasesMarkersAndDyesArt427_3 == some true &&
+            f.strictMarkerDyeUsageRecordsKeptArt427_3.isNone then
+          [.inputFact "f_strict_marker_dye_usage_records_kept_art427_3" []] else [])
+      else [])
+    else [])
 
 /-- A records breach is independent of the marking and supervision triggers in Art. 427(7).
     A downstream holder supplies product conformity, not the warehouse's procedural facts. -/
@@ -631,41 +865,45 @@ private def evalMandatoryMarking (f : Art427ComplianceFacts) : Art427ComplianceR
   let supervision := f.fiscalSupervisionAndPct155ProceduresMetArt427_2
   let supplier := f.substancesBoughtFromRegisteredTraderArt427_5
   let records := f.strictMarkerDyeUsageRecordsKeptArt427_3
-  if f.properlyMarkedColoredAndHomogenized == some false then
-    ⟨.prohibitedUnmarkedOrImproperlyMarkedArt427_4, .dieselRateExciseDueArt427_7⟩
-  else if markingOperator && supplier == some false then
-    ⟨.prohibitedUnauthorizedSubstanceOrSupplierArt427_5, .dieselRateExciseDueArt427_7⟩
-  else if warehouse && supervision == some false then
-    ⟨.breachFiscalSupervisionOrPct155ProcedureArt427_2, .dieselRateExciseDueArt427_7⟩
-  else
-    let unresolved := f.operationKind == .unknown || f.properlyMarkedColoredAndHomogenized.isNone ||
-      f.neutralizingSubstanceOrProcessUsedArt427_6.isNone || (warehouse && supervision.isNone) ||
-      (markingOperator && supplier.isNone)
-    let rate := if unresolved then Art427ExciseRateConsequence.undeterminedNeedsEvidence
-      else .noDieselRateTriggerArt427_7
-    if buyer && records == some false then ⟨.breachMissingStrictUsageRecordsArt427_3, rate⟩
-    else if unresolved || (markingOperator && f.purchasesMarkersAndDyesArt427_3.isNone) ||
-            (buyer && records.isNone) then ⟨.needsEvidence, rate⟩
-    else ⟨.compliantArt427, rate⟩
+  let (status, rate) : Art427ComplianceStatus × Art427ExciseRateConsequence :=
+    if f.properlyMarkedColoredAndHomogenized == some false then
+      (.prohibitedUnmarkedOrImproperlyMarkedArt427_4, .dieselRateExciseDueArt427_7)
+    else if markingOperator && supplier == some false then
+      (.prohibitedUnauthorizedSubstanceOrSupplierArt427_5, .dieselRateExciseDueArt427_7)
+    else if warehouse && supervision == some false then
+      (.breachFiscalSupervisionOrPct155ProcedureArt427_2, .dieselRateExciseDueArt427_7)
+    else
+      let unresolved := f.operationKind == .unknown || f.properlyMarkedColoredAndHomogenized.isNone ||
+        f.neutralizingSubstanceOrProcessUsedArt427_6.isNone || (warehouse && supervision.isNone) ||
+        (markingOperator && supplier.isNone)
+      let r := if unresolved then Art427ExciseRateConsequence.undeterminedNeedsEvidence
+        else .noDieselRateTriggerArt427_7
+      if buyer && records == some false then (.breachMissingStrictUsageRecordsArt427_3, r)
+      else if unresolved || (markingOperator && f.purchasesMarkersAndDyesArt427_3.isNone) ||
+              (buyer && records.isNone) then (.needsEvidence, r)
+      else (.compliantArt427, r)
+  ⟨status, rate, art427MissingFacts f status rate⟩
 
 /-- Only point (a) of Art. 425(2) makes supervision a condition of the exception.
     Neutralization remains prohibited independently of the movement channel. -/
 def evalArt427FuelMarkingComplianceAndDieselRate (f : Art427ComplianceFacts) :
     Verdict Art427ComplianceResult :=
   if f.neutralizingSubstanceOrProcessUsedArt427_6 == some true then
-    .value ⟨.prohibitedNeutralizationUsedArt427_6, .dieselRateExciseDueArt427_7⟩
+    .value ⟨.prohibitedNeutralizationUsedArt427_6, .dieselRateExciseDueArt427_7, []⟩
   else match f.exceptionGround with
     | none | some .unknown | some (.exportIntraEuOrTransitArt425_2_a none) =>
-        .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
+        .value ⟨.needsEvidence, .undeterminedNeedsEvidence,
+          art427MissingFacts f .needsEvidence .undeterminedNeedsEvidence⟩
     | some (.exportIntraEuOrTransitArt425_2_a (some false)) =>
-        .value ⟨.breachExportOrTransitSupervisionArt425_2_a, .dieselRateExciseDueArt427_7⟩
+        .value ⟨.breachExportOrTransitSupervisionArt425_2_a, .dieselRateExciseDueArt427_7, []⟩
     | some .noExceptionApplies => .value (evalMandatoryMarking f)
     | some ground =>
         if f.neutralizingSubstanceOrProcessUsedArt427_6.isNone then
-          .value ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
+          .value ⟨.needsEvidence, .undeterminedNeedsEvidence,
+            art427MissingFacts f .needsEvidence .undeterminedNeedsEvidence⟩
         else if ground == .dieselRateExcisePaymentProvedArt425_2_d then
-          .value ⟨.exemptUnderArt425_2Exception, .dieselRateAlreadyPaidArt425_2_d⟩
-        else .value ⟨.exemptUnderArt425_2Exception, .noDieselRateTriggerArt427_7⟩
+          .value ⟨.exemptUnderArt425_2Exception, .dieselRateAlreadyPaidArt425_2_d, []⟩
+        else .value ⟨.exemptUnderArt425_2Exception, .noDieselRateTriggerArt427_7, []⟩
 
 /-!
 ## 7. Universal Lean Kernel Proofs (`∀`) & Concrete Regressions
@@ -675,14 +913,14 @@ def evalArt427FuelMarkingComplianceAndDieselRate (f : Art427ComplianceFacts) :
     universally exempt from the Art. 420(1) e-AD requirement. -/
 theorem art420_2_in_warehouse_use_exempt (holdOpt : Option Bool) :
     evalArt420ExemptEndUserMovement ⟨.usedByEndUserInsideFiscalWarehouseArt420_2, holdOpt⟩ =
-      .value ⟨.exemptFromEadUsedInsideWarehouseArt420_2⟩ := by
+      .value ⟨.exemptFromEadUsedInsideWarehouseArt420_2, []⟩ := by
   rfl
 
 /-- **U2 (`Art. 421(2)`)**: Any excise-exempt product is universally exempt from fiscal marking. -/
 theorem art421_2_excise_exempt_never_marked
     (op : Art422OperatorRole) (vis dmg intact : Option Bool) :
     evalArt421To423MarkingScopeAndValidity ⟨.exciseExemptProductArt421_2, op, vis, dmg, intact⟩ =
-      .value ⟨.exemptFromMarkingExciseExemptArt421_2⟩ := by
+      .value ⟨.exemptFromMarkingExciseExemptArt421_2, []⟩ := by
   rfl
 
 /-- **U3 (`Art. 423(4)`)**: Manufactured tobacco with a damaged or non-conforming stamp is universally
@@ -690,7 +928,7 @@ theorem art421_2_excise_exempt_never_marked
 theorem art423_4_damaged_tobacco_stamp_deemed_unmarked (op : Art422OperatorRole) (vis dmg : Option Bool) :
     evalArt421To423MarkingScopeAndValidity
       ⟨.manufacturedTobaccoArt421_1_b, op, vis, dmg, some false⟩ =
-      .value ⟨.deemedUnmarkedDamagedOrNonCompliantArt423_4ReleaseBlockedArt421_3⟩ := by
+      .value ⟨.deemedUnmarkedDamagedOrNonCompliantArt423_4ReleaseBlockedArt421_3, []⟩ := by
   rfl
 
 /-- **U4 (`Art. 426(2),(4)`)**: Exact nominal statutory concentrations (14 mg/L ACCUTRACE™ PLUS,
@@ -723,7 +961,7 @@ theorem art427_5_1_solvent_yellow_prohibited_from_june_2024
 theorem art427_6_neutralization_always_prohibited_with_diesel_rate
     (op : Art427OperationKind) (exc : Option Art425ExceptionGround) (buyer mk supv rec tr : Option Bool) :
     evalArt427FuelMarkingComplianceAndDieselRate ⟨op, exc, buyer, mk, tr, some true, supv, rec⟩ =
-      .value ⟨.prohibitedNeutralizationUsedArt427_6, .dieselRateExciseDueArt427_7⟩ := by
+      .value ⟨.prohibitedNeutralizationUsedArt427_6, .dieselRateExciseDueArt427_7, []⟩ := by
   rfl
 
 /-- Kernel-checked concrete regressions across Art. 421/424 deadlines, Art. 425 exceptions, and Art. 426 tolerances. -/
@@ -732,7 +970,7 @@ theorem art420_427_checks :
     (evalArt421To423MarkingScopeAndValidity
       ⟨.intermediateOrEthylAlcoholArt421_1_a (some (10 : Rat)) (some ((7 : Rat) / 10)) none none,
        .authorizedWarehousekeeper, none, none, none⟩ =
-      .value ⟨.exemptFromMarkingHgPct147OrOutsideArt421⟩) ∧
+      .value ⟨.exemptFromMarkingHgPct147OrOutsideArt421, []⟩) ∧
     -- Last day of use falls on Saturday 15 August. The return period runs from Monday 17 August.
     (sixMonths (some (ymd 2026 2 15)) = some (ymd 2026 8 17)) ∧
     (sixMonths (some (ymd 2026 8 17)) = some (ymd 2027 2 17)) ∧
@@ -742,15 +980,21 @@ theorem art420_427_checks :
     (evalArt427FuelMarkingComplianceAndDieselRate
       ⟨.domesticFiscalWarehouseMarkingArt427_1_2, some .noExceptionApplies, some true,
        none, none, none, none, some false⟩ =
-      .value ⟨.breachMissingStrictUsageRecordsArt427_3, .undeterminedNeedsEvidence⟩) ∧
+      .value ⟨.breachMissingStrictUsageRecordsArt427_3, .undeterminedNeedsEvidence,
+              [.inputFact "f_neutralizing_substance_or_process_used_art427_6" [],
+               .inputFact "f_properly_marked_colored_and_homogenized" [],
+               .inputFact "f_fiscal_supervision_and_pct155_procedures_met_art427_2" [],
+               .inputFact "f_substances_bought_from_registered_trader_art427_5" []]⟩) ∧
     (evalArt426FuelMarkerDyeAndSupplierReg
       ⟨.accutracePlusMarkerMgPerLitre (some (-1)), .solventBlue35OrEquivalentMgPerLitre (some (-1)),
        none, none, none⟩ =
       .value ⟨.invalidMarkerConcentration, .invalidDyeConcentration,
-              .undeterminedNeedsEvidence, none, false⟩) ∧
+              .undeterminedNeedsEvidence, none, false,
+              [.inputFact "f_trader_registered_at_customs_art426_5" [],
+               .inputFact "f_has_iso17025_or_manufacturer_coa_pct154_4" []]⟩) ∧
     -- 3. Art. 425(2)(e): fixed-pipeline fuel transport exempt from marking/coloring
     (evalArt425FuelMarkingScopeAndExceptions ⟨some true, .transportedViaFixedPipelinesArt425_2_e⟩ =
-      .value ⟨.exemptFromMarkingAndColoringArt425_2⟩) ∧
+      .value ⟨.exemptFromMarkingAndColoringArt425_2, []⟩) ∧
     -- 4. Art. 426(2),(4),(5): 12.5 mg/L ACCUTRACE (< 12.6) fails; 25 mg/L Solvent Blue 35 passes; 2-working-day reg from 2026-05-29 (Fri) skipping 2026-06-01 holiday -> 2026-06-03 (Wed)
     (evalArt426FuelMarkerDyeAndSupplierReg
       ⟨.accutracePlusMarkerMgPerLitre (some ((25 : Rat) / 2)),
@@ -759,7 +1003,7 @@ theorem art420_427_checks :
       .value ⟨.nonCompliantMarkerOutOfTolerance10Pct,
               .compliantSolventBlue35Art426_3_4,
               .compliantRegisteredWithCoaArt426_5Pct154,
-              some (ymd 2026 6 3), false⟩) ∧
+              some (ymd 2026 6 3), false, []⟩) ∧
     -- 5. Art. 427(5^1): Solvent Yellow 124 at 7 mg/L on 2024-05-31 compliant
     (evalArt426FuelMarkerDyeAndSupplierReg
       ⟨.solventYellow124TransitionalArt427_5_1 (some (7 : Rat)) (some (ymd 2024 5 31)),
@@ -768,7 +1012,30 @@ theorem art420_427_checks :
       .value ⟨.compliantTransitionalSolventYellow124PreJune2024Art427_5_1,
               .compliantSolventBlue35Art426_3_4,
               .compliantRegisteredWithCoaArt426_5Pct154,
-              none, true⟩) := by
+              none, true, []⟩) := by
+  decide +kernel
+
+theorem art420_427_missing_facts_checks :
+    (match evalArt420ExemptEndUserMovement
+      ⟨.fromEndUserOwnImportPct142_2 none, none⟩ with
+    | .value r => r.missingFacts ==
+        [.inputFact "f_channel_from_end_user_own_import_pct142_2_covered_by_written_customs_sad" [],
+         .inputFact "f_customs_notified_and_held_up_to24h_at_arrival_pct142_5" []]
+    | _ => false) = true ∧
+    (match evalArt424MarkingIssuanceAndReturn
+      ⟨.authorizedWarehousekeeper, some true, none, some true, some false, none,
+       none, none, none, none, none, some false, none, some 2, none, none, none⟩ with
+    | .value r => r.issuanceStatus == .eligibleForCustomsApprovalAndPrinterIssuanceArt424_1_3 &&
+        r.missingFacts ==
+          [.inputFact "f_complete_order_note_date" [],
+           .inputFact "f_printer_order_receipt_date" [],
+           .inputFact "f_markings_on_monthly_releases" []]
+    | _ => false) = true ∧
+    (match evalArt426FuelMarkerDyeAndSupplierReg
+      ⟨.accutracePlusMarkerMgPerLitre (some 14), .solventBlue35OrEquivalentMgPerLitre (some 25),
+       some true, some true, none⟩ with
+    | .value r => r.missingFacts == [.inputFact "f_trader_registration_app_date" []]
+    | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art420_427

@@ -137,6 +137,7 @@ structure Art435RegistrationResult where
   attestationStatus : Art435AttestationRequirementStatus
   buyerRestrictionArt435_3_16 : Art435BuyerRestrictionStatus
   changeNoticeStatus : Art435ChangeNoticeStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 435(3), (4), (5), (5^1) wholesale/retail attestation mandates and exemptions
@@ -218,6 +219,10 @@ def evalArt435WholesaleRetailRegistrationAndExemptions (f : Art435RegistrationFa
     attestationStatus := attestation
     buyerRestrictionArt435_3_16 := buyerRes
     changeNoticeStatus := noticeRes
+    missingFacts :=
+      if noticeRes == .changeNoticeRequiredWithin30DaysNeedsDates && f.changeDate.isNone then
+        [.inputFact "f_change_date" []]
+      else []
   }
 
 /-! ## 2. Art. 435(3^14), (3^15), (3^17) — Wholesale Guarantees, Fixed Assets & Anti-Stacking -/
@@ -265,6 +270,7 @@ structure Art435GuaranteeResult where
   guaranteeBand : Art435GuaranteeBandStatus
   replenishmentStatus : Art435ReplenishmentStatus
   fixedAssetRequirement : Art435FixedAssetStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 435(3^14) (2,500,000 lei guarantee + 2,500,000 lei owned appraised fixed assets),
@@ -281,12 +287,14 @@ def evalArt435WholesaleGuaranteesAndAssets (f : Art435GuaranteeFacts) : Verdict 
         guaranteeBand := .undeterminedNeedsEvidence
         replenishmentStatus := .undeterminedNeedsPrejudiceOrScopeEvidence
         fixedAssetRequirement := .undeterminedNeedsAssetOrValuationEvidence
+        missingFacts := []
       }
   | .wineOnlyExemptFrom3_14_and_3_15Guarantees =>
       .value {
         guaranteeBand := .noGuaranteeUnder3_14_or_3_15_WineOnly
         replenishmentStatus := .noGuaranteeRequired
         fixedAssetRequirement := .notRequiredOutsideArt435_3_14
+        missingFacts := []
       }
   | scope =>
       let large := scope != .lpgHeavyFuelOilNonWineAlcoholOrTobaccoOnlyArt435_3_15
@@ -317,7 +325,16 @@ def evalArt435WholesaleGuaranteesAndAssets (f : Art435GuaranteeFacts) : Verdict 
             else if f.hasValuationReport == .yes then .meets2500000LeiAppraisedFixedAssetRequirementArt435_3_14_b
             else .undeterminedNeedsAssetOrValuationEvidence
         | _, none => .undeterminedNeedsAssetOrValuationEvidence
-      .value { guaranteeBand := band, replenishmentStatus := repl, fixedAssetRequirement := assets }
+      let mf : List FactKey :=
+        (if repl == .undeterminedNeedsPrejudiceOrScopeEvidence && f.criminalPrejudiceAssessed == .yes &&
+            f.assessedPrejudiceLei.isNone then
+          [.inputFact "f_assessed_prejudice_lei" []]
+        else []) ++
+        (if assets == .undeterminedNeedsAssetOrValuationEvidence && f.hasValuationReport == .yes &&
+            f.ownedTangibleFixedAssetsAppraisedLei.isNone then
+          [.inputFact "f_owned_tangible_fixed_assets_appraised_lei" []]
+        else [])
+      .value { guaranteeBand := band, replenishmentStatus := repl, fixedAssetRequirement := assets, missingFacts := mf }
 
 /-! ## 3. Art. 435(3^1)-(3^8) & FC Art. 367(1^3) — High-Fiscal-Risk Wholesalers Without Storage -/
 
@@ -398,6 +415,7 @@ structure Art435HighRiskResult where
   guarantee120Pct : Art435HighRiskGuaranteeStatus
   exhaustionNoticeArt435_3_3 : Art435ExhaustionNoticeStatus
   extensionAndRelease : Art435GuaranteeExtensionAndReleaseStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 435(3^1)-(3^8) and incorporated Art. 367(1^3) criteria for wholesalers without
@@ -466,12 +484,24 @@ def evalArt435HighRiskWholesalerRegime (f : Art435HighRiskFacts) : Verdict Art43
                 | .yes => .guaranteeMayBeReleasedAnafComplianceVerifiedArt435_3_6
                 | .no => .guaranteeHeldPendingAnafComplianceVerificationArt435_3_6
                 | .unknown => .undeterminedNeedsEvidence
+    let mf : List FactKey :=
+      (if declaration == .declareIntendedReleaseQuantityToCustomsArt435_3_1 then
+        (if f.declaredReleaseExciseLei.isNone then [.inputFact "f_declared_release_excise_lei" []] else []) ++
+        (if f.assessedCriminalPrejudiceLei.isNone then [.inputFact "f_assessed_criminal_prejudice_lei" []] else []) ++
+        (if f.anafArrearsDaysOverdue.isNone then [.inputFact "f_anaf_arrears_days_overdue" []] else [])
+      else []) ++
+      (if notice == .needsMarketingScopeArt435_3_3 && f.marketingNoticeProductsArt435_3_3.isNone then
+        [.inputFact "f_marketing_notice_products_art435_3_3" []]
+      else if notice == .noticeRequired3DaysPriorNeedsDates && f.expectedExhaustionDay.isNone then
+        [.inputFact "f_expected_exhaustion_date" []]
+      else [])
     .value {
       highRiskStatus := risk
       selfDeclaration := declaration
       guarantee120Pct := guarantee
       exhaustionNoticeArt435_3_3 := notice
       extensionAndRelease := extension
+      missingFacts := mf
     }
 
 /-! ## 4. Art. 435(3^10)-(3^13) — High-Risk Revocation, Communication & Non-Suspensive Appeal -/
@@ -530,6 +560,7 @@ structure Art435RevocationResult where
   revocationOutcome : Art435RevocationDecisionStatus
   communicationStatus : Art435CommunicationStatus
   appealAndSuspensionEffect : Art435AppealEffectStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 435(3^10)-(3^13) mandatory registration revocation within max 3 calendar days of
@@ -542,12 +573,14 @@ def evalArt435HighRiskRevocationAndAppeal (f : Art435RevocationFacts) : Verdict 
         revocationOutcome := .noRevocationWithoutControlProposalOrGround
         communicationStatus := .notApplicableNoRevocation
         appealAndSuspensionEffect := .notApplicableNoRevocation
+        missingFacts := []
       }
   | .unknownGround, _ | _, .unknown =>
       .value {
         revocationOutcome := .undeterminedNeedsEvidence
         communicationStatus := .undeterminedNeedsDecisionEvidence
         appealAndSuspensionEffect := .undeterminedNeedsDecisionEvidence
+        missingFacts := []
       }
   | .breachOfArt435_3_1_to_3_3_ObligationsLitA, .yes
   | .exceededDeclaredQuantityArt435_3_1LitB, .yes =>
@@ -584,10 +617,23 @@ def evalArt435HighRiskRevocationAndAppeal (f : Art435RevocationFacts) : Verdict 
         | .yes => .appealAtMinistryOfFinanceCentralApparatusDoesNotSuspendRevocationArt435_3_12_3_13
         | .no => .noAdministrativeAppealFiled
         | .unknown => .undeterminedNeedsAppealStatus
+      let needsDecisionDay : Bool :=
+        match revOut with
+        | .revocationMandatoryNeedsProposalDate | .revocationMandatoryByDeadlineDay _ => true
+        | _ => false
+      let mf : List FactKey :=
+        (if revOut == .revocationMandatoryNeedsProposalDate && f.proposalReceivedDay.isNone then
+          [.inputFact "f_proposal_received_date" []]
+        else []) ++
+        (if needsDecisionDay && (f.serviceMode != .notYetServed || f.administrativeAppealFiled == .yes) &&
+            f.revocationDecisionDay.isNone then
+          [.inputFact "f_revocation_decision_date" []]
+        else [])
       .value {
         revocationOutcome := revOut
         communicationStatus := commOut
         appealAndSuspensionEffect := appOut
+        missingFacts := mf
       }
 
 /-! ## 5. Art. 435(1), (2), (6), (7), (11) & HG pt. 160 — Alcohol, Packaging, Provenance & Premium Sales -/
@@ -634,7 +680,21 @@ deriving DecidableEq, Repr
 
 structure Art435AlcoholAndMarkingResult where
   complianceOutcome : Art435PracticeComplianceStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art435AlcoholMissingFacts (f : Art435AlcoholAndMarkingFacts)
+    (outcome : Art435PracticeComplianceStatus) : List FactKey :=
+  if outcome != .undeterminedNeedsEvidence then []
+  else
+    match f.practice with
+    | .holdingAlcoholTobaccoOrEnergyByTraderArt435_7 =>
+        if f.illegalProvenanceEstablished.isNone then [.inputFact "f_illegal_provenance_established" []] else []
+    | .beerReleaseHg160_6 .yes none =>
+        [.inputFact "f_practice_beer_release_hg160_6_cereal_plato_percent" []]
+    | .fermentedBeverageReleaseHg160_6 .yes none =>
+        [.inputFact "f_practice_fermented_beverage_release_hg160_6_fruit_alcohol_percent" []]
+    | _ => []
 
 /-- Evaluates Art. 435(1) bulk sanitary alcohol ban (consumers per HG pt. 160(1)), Art. 435(2) <96.00% ABV
     ethyl alcohol ban (excluding distillates per HG pt. 160(1)), Art. 435(6) producer trademark/packaging
@@ -642,55 +702,53 @@ deriving DecidableEq, Repr
     prohibition on Art. 421 marked products. -/
 def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
     Verdict Art435AlcoholAndMarkingResult :=
-  match f.practice with
-  | .unknownPractice => .value { complianceOutcome := .undeterminedNeedsEvidence }
-  | .sanitaryAlcoholBulkSaleToConsumersArt435_1 =>
-      .value { complianceOutcome := .prohibitedSanitaryAlcoholBulkToConsumersArt435_1 }
-  | .sanitaryAlcoholNonConsumerOrPackagedSale =>
-      .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition }
-  | .ethylAlcoholBulkSaleOrBeverageRawMaterialArt435_2 abv isDist =>
-      if abv < 0 || abv > 100 then .blocked (.conflict 435 435)
-      else if isDist then
-        .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition }
-      else if abv < 96 then
-        .value { complianceOutcome := .prohibitedEthylAlcoholBelow96AbvArt435_2 }
-      else
-        .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition }
-  | .producerWineDeliveryHg160_5 .no =>
-      .value { complianceOutcome := .missingWineAnalysisCopyHg160_5 }
-  | .producerWineDeliveryHg160_5 .unknown =>
-      .value { complianceOutcome := if f.hasTrademarkOrLicenceProofAndProducerOnPackaging == .no then
-        .nonCompliantMissingTrademarkOrProducerInfoArt435_6 else .undeterminedNeedsEvidence }
-  | .producerWineDeliveryHg160_5 .yes | .producerAlcoholDeliveryToDistributorOrWholesalerArt435_6 =>
-      match f.hasTrademarkOrLicenceProofAndProducerOnPackaging with
-      | .yes => .value { complianceOutcome := .compliantProducerAlcoholDeliveryArt435_6 }
-      | .no => .value { complianceOutcome := .nonCompliantMissingTrademarkOrProducerInfoArt435_6 }
-      | .unknown => .value { complianceOutcome := .undeterminedNeedsEvidence }
-  | .beerReleaseHg160_6 evidence share => checkQuality evidence share 30
-  | .fermentedBeverageReleaseHg160_6 evidence share => checkQuality evidence share 50
-  | .holdingAlcoholTobaccoOrEnergyByTraderArt435_7 =>
-      match f.legalProvenanceDocumented, f.illegalProvenanceEstablished with
-      | .yes, some true => .blocked (.conflict 435 435)
-      | .yes, _ => .value { complianceOutcome := .compliantLegalProvenanceDocumentedArt435_7 }
-      | _, some true => .value { complianceOutcome := .traderLiableForIllegalProvenanceArt435_7 }
-      | _, some false => .value { complianceOutcome := .illegalProvenanceNotEstablishedArt435_7 }
-      | _, none => .value { complianceOutcome := .undeterminedNeedsEvidence }
-  | .premiumSaleToConsumerArt435_11 =>
-      match f.productSubjectToArt421Marking, f.buyerIsConsumerOg99_2000 with
-      | .yes, .yes => .value { complianceOutcome := .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11 }
-      | .no, _ | _, .no => .value { complianceOutcome := .permittedNotArt435_11ProhibitedPremiumSale }
-      | _, _ => .value { complianceOutcome := .undeterminedNeedsEvidence }
+  let vOut : Verdict Art435PracticeComplianceStatus :=
+    match f.practice with
+    | .unknownPractice => .value .undeterminedNeedsEvidence
+    | .sanitaryAlcoholBulkSaleToConsumersArt435_1 => .value .prohibitedSanitaryAlcoholBulkToConsumersArt435_1
+    | .sanitaryAlcoholNonConsumerOrPackagedSale => .value .permittedOutsideArt435_1_or_2_Prohibition
+    | .ethylAlcoholBulkSaleOrBeverageRawMaterialArt435_2 abv isDist =>
+        if abv < 0 || abv > 100 then .blocked (.conflict 435 435)
+        else if isDist then .value .permittedOutsideArt435_1_or_2_Prohibition
+        else if abv < 96 then .value .prohibitedEthylAlcoholBelow96AbvArt435_2
+        else .value .permittedOutsideArt435_1_or_2_Prohibition
+    | .producerWineDeliveryHg160_5 .no => .value .missingWineAnalysisCopyHg160_5
+    | .producerWineDeliveryHg160_5 .unknown =>
+        .value (if f.hasTrademarkOrLicenceProofAndProducerOnPackaging == .no then
+          .nonCompliantMissingTrademarkOrProducerInfoArt435_6 else .undeterminedNeedsEvidence)
+    | .producerWineDeliveryHg160_5 .yes | .producerAlcoholDeliveryToDistributorOrWholesalerArt435_6 =>
+        match f.hasTrademarkOrLicenceProofAndProducerOnPackaging with
+        | .yes => .value .compliantProducerAlcoholDeliveryArt435_6
+        | .no => .value .nonCompliantMissingTrademarkOrProducerInfoArt435_6
+        | .unknown => .value .undeterminedNeedsEvidence
+    | .beerReleaseHg160_6 evidence share => checkQuality evidence share 30
+    | .fermentedBeverageReleaseHg160_6 evidence share => checkQuality evidence share 50
+    | .holdingAlcoholTobaccoOrEnergyByTraderArt435_7 =>
+        match f.legalProvenanceDocumented, f.illegalProvenanceEstablished with
+        | .yes, some true => .blocked (.conflict 435 435)
+        | .yes, _ => .value .compliantLegalProvenanceDocumentedArt435_7
+        | _, some true => .value .traderLiableForIllegalProvenanceArt435_7
+        | _, some false => .value .illegalProvenanceNotEstablishedArt435_7
+        | _, none => .value .undeterminedNeedsEvidence
+    | .premiumSaleToConsumerArt435_11 =>
+        match f.productSubjectToArt421Marking, f.buyerIsConsumerOg99_2000 with
+        | .yes, .yes => .value .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11
+        | .no, _ | _, .no => .value .permittedNotArt435_11ProhibitedPremiumSale
+        | _, _ => .value .undeterminedNeedsEvidence
+  Core.Verdict.bind vOut fun outcome =>
+    .value { complianceOutcome := outcome, missingFacts := art435AlcoholMissingFacts f outcome }
 where
-  checkQuality (evidence : Art435TriStatus) (share : Option Rat) (limit : Rat) : Verdict Art435AlcoholAndMarkingResult :=
+  checkQuality (evidence : Art435TriStatus) (share : Option Rat) (limit : Rat) :
+      Verdict Art435PracticeComplianceStatus :=
     match share with
     | none =>
-        .value { complianceOutcome := if evidence == .no then .failsQualityEvidenceRequirementHg160_6
-                                     else .undeterminedNeedsEvidence }
+        .value (if evidence == .no then .failsQualityEvidenceRequirementHg160_6
+                else .undeterminedNeedsEvidence)
     | some pct =>
         if pct < 0 || pct > 100 then .blocked (.conflict 435 435)
-        else if pct ≤ limit || evidence == .no then .value { complianceOutcome := .failsQualityEvidenceRequirementHg160_6 }
-        else if evidence == .yes then .value { complianceOutcome := .meetsQualityEvidenceRequirementHg160_6 }
-        else .value { complianceOutcome := .undeterminedNeedsEvidence }
+        else if pct ≤ limit || evidence == .no then .value .failsQualityEvidenceRequirementHg160_6
+        else if evidence == .yes then .value .meetsQualityEvidenceRequirementHg160_6
+        else .value .undeterminedNeedsEvidence
 
 /-! ## 6. Art. 435(9), (9^1), (10) & HG pt. 162 — Raw / Partially Processed Tobacco & Sanction Excise -/
 
@@ -745,6 +803,7 @@ deriving DecidableEq, Repr
 structure Art435RawTobaccoResult where
   complianceStatus : Art435RawTobaccoComplianceStatus
   sanctionExciseArt435_10 : Art435RawTobaccoSanctionStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Bounded Annex 1 "other smoking tobacco" rate (`620 lei/kg` for 1 Aug 2025–31 Mar 2026;
@@ -755,72 +814,74 @@ def otherSmokingTobaccoRateBoundedOpt (d : Day) : Option Rat :=
   else if d < ymd 2027 4 1 then some 634
   else none
 
+private def art435RawTobaccoMissingFacts (f : Art435RawTobaccoFacts)
+    (comp : Art435RawTobaccoComplianceStatus) (sanction : Art435RawTobaccoSanctionStatus) : List FactKey :=
+  (match sanction with
+  | .sanctionDueNeedsBreachDate =>
+      if f.breachDay.isNone then [.inputFact "f_breach_date" []] else []
+  | .sanctionDueNeedsQuantity =>
+      if f.quantityKg.isNone then [.inputFact "f_quantity_kg" []] else []
+  | _ => []) ++
+  (if comp == .undeterminedNeedsEvidence &&
+      f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
+      f.accompaniedByDocWithAuthorizationNumber != .yes &&
+      f.material != .unknownMaterial &&
+      f.movementInRomaniaByArt435_9_aOperator.isNone then
+    [.inputFact "f_movement_in_romania_by_art435_9_a_operator" []]
+  else [])
+
 /-- Evaluates Art. 435(9)(a)-(c), Art. 435(9^1) unprocessed-leaf inclusion, HG pt. 162(2) production-warehouse
     carve-out, and Art. 435(10) sanction excise calculated at the bounded Annex 1 other-smoking-tobacco rate. -/
 def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict Art435RawTobaccoResult :=
   if f.quantityKg.getD 0 < 0 then
     .blocked (.conflict 435 435)
-  else match f.material with
-  | .otherNotRawOrPartiallyProcessedTobacco =>
-      .value {
-        complianceStatus := .outsideArt435_9NotRawOrPartiallyProcessedTobacco
-        sanctionExciseArt435_10 := .noSanctionExciseCompliantOrOutsideScope
-      }
-  | .unknownMaterial =>
-      .value {
-        complianceStatus := .undeterminedNeedsEvidence
-        sanctionExciseArt435_10 := .undeterminedNeedsEvidence
-      }
-  | .rawTobacco | .partiallyProcessedTobacco | .unprocessedTobaccoLeavesBeforeFermentationArt435_9_1 =>
-      let sanctionAmt : Art435RawTobaccoSanctionStatus :=
-        match f.breachDay with
-        | none => .sanctionDueNeedsBreachDate
-        | some day =>
-            match otherSmokingTobaccoRateBoundedOpt day, f.quantityKg with
-            | none, _ => .sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027
-            | some _, none => .sanctionDueNeedsQuantity
-            | some r, some qty => .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (qty * r)
-      let authOk : Art435TriStatus :=
-        if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes then .yes
-        else if f.sellerHoldsArt435_9_aCustomsAuthorization == .yes then .yes
-        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
-                f.sellerHoldsArt435_9_aCustomsAuthorization == .no then .no
-        else .unknown
-      if authOk == .no then
-        .value { complianceStatus := .breachMissingArt435_9_aAuthorization, sanctionExciseArt435_10 := sanctionAmt }
-      else
-        let recOk : Art435TriStatus :=
-          match f.recipient with
-          | .exportOrIntraEuRecipientOutsideRo => .yes
-          | .otherUnauthorizedRecipientInRo => .no
-          | .unknownRecipient => .unknown
-          | .authorizedTobaccoProductionTaxWarehouseInRo | .authorizedFirstProcessingUnitInRo =>
-              f.directTransportToAuthorizedFacility
-        if recOk == .no then
-          .value {
-            complianceStatus := .breachIneligibleRecipientOrNonDirectTransportArt435_9_b
-            sanctionExciseArt435_10 := sanctionAmt
-          }
-        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
-                f.movementInRomaniaByArt435_9_aOperator == some true &&
-                f.accompaniedByDocWithAuthorizationNumber == .no then
-          .value {
-            complianceStatus := .breachMissingAuthorizationNumberOnTransportDocArt435_9_c
-            sanctionExciseArt435_10 := sanctionAmt
-          }
-        else if authOk == .yes && recOk == .yes &&
-                (f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes ||
-                 f.movementInRomaniaByArt435_9_aOperator == some false ||
-                 f.accompaniedByDocWithAuthorizationNumber == .yes) then
-          .value {
-            complianceStatus := .compliantArt435_9
-            sanctionExciseArt435_10 := .noSanctionExciseCompliantOrOutsideScope
-          }
-        else
-          .value {
-            complianceStatus := .undeterminedNeedsEvidence
-            sanctionExciseArt435_10 := .undeterminedNeedsEvidence
-          }
+  else
+    let (comp, sanction) : Art435RawTobaccoComplianceStatus × Art435RawTobaccoSanctionStatus :=
+      match f.material with
+      | .otherNotRawOrPartiallyProcessedTobacco =>
+          (.outsideArt435_9NotRawOrPartiallyProcessedTobacco, .noSanctionExciseCompliantOrOutsideScope)
+      | .unknownMaterial => (.undeterminedNeedsEvidence, .undeterminedNeedsEvidence)
+      | .rawTobacco | .partiallyProcessedTobacco | .unprocessedTobaccoLeavesBeforeFermentationArt435_9_1 =>
+          let sanctionAmt : Art435RawTobaccoSanctionStatus :=
+            match f.breachDay with
+            | none => .sanctionDueNeedsBreachDate
+            | some day =>
+                match otherSmokingTobaccoRateBoundedOpt day, f.quantityKg with
+                | none, _ => .sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027
+                | some _, none => .sanctionDueNeedsQuantity
+                | some r, some qty => .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (qty * r)
+          let authOk : Art435TriStatus :=
+            if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes then .yes
+            else if f.sellerHoldsArt435_9_aCustomsAuthorization == .yes then .yes
+            else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
+                    f.sellerHoldsArt435_9_aCustomsAuthorization == .no then .no
+            else .unknown
+          if authOk == .no then (.breachMissingArt435_9_aAuthorization, sanctionAmt)
+          else
+            let recOk : Art435TriStatus :=
+              match f.recipient with
+              | .exportOrIntraEuRecipientOutsideRo => .yes
+              | .otherUnauthorizedRecipientInRo => .no
+              | .unknownRecipient => .unknown
+              | .authorizedTobaccoProductionTaxWarehouseInRo | .authorizedFirstProcessingUnitInRo =>
+                  f.directTransportToAuthorizedFacility
+            if recOk == .no then (.breachIneligibleRecipientOrNonDirectTransportArt435_9_b, sanctionAmt)
+            else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
+                    f.movementInRomaniaByArt435_9_aOperator == some true &&
+                    f.accompaniedByDocWithAuthorizationNumber == .no then
+              (.breachMissingAuthorizationNumberOnTransportDocArt435_9_c, sanctionAmt)
+            else if authOk == .yes && recOk == .yes &&
+                    (f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes ||
+                     f.movementInRomaniaByArt435_9_aOperator == some false ||
+                     f.accompaniedByDocWithAuthorizationNumber == .yes) then
+              (.compliantArt435_9, .noSanctionExciseCompliantOrOutsideScope)
+            else
+              (.undeterminedNeedsEvidence, .undeterminedNeedsEvidence)
+    .value {
+      complianceStatus := comp
+      sanctionExciseArt435_10 := sanction
+      missingFacts := art435RawTobaccoMissingFacts f comp sanction
+    }
 
 /-! ## 7. Art. 435(8), (12) & HG pts. 161, 163 — Energy Residues, Used Oils & Outside-Suspension Discrepancies -/
 
@@ -888,6 +949,7 @@ structure Art435EnergyResidueAndDiscrepancyResult where
   outcome : Art435EnergyRuleStatus
   inventoryNotice : Art435InventoryNoticeStatus
   discrepancyPayment : Art435DiscrepancyPaymentStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 435(8) and HG pt. 161 (energy residues/used oils transfers, customs countersignature,
@@ -974,7 +1036,26 @@ def evalArt435EnergyResiduesAndDiscrepancies (f : Art435EnergyResidueAndDiscrepa
       | .noExciseDueDiscrepancyWithinStudyOrMinusOrAdjustedHg163 => .noDiscrepancyExcise
       | _ => if annual || transport || f.scenario == .unknownScenario then .undeterminedNeedsEvidence
              else .outsideDiscrepancyScope
-    .value { outcome := outcome, inventoryNotice := notice, discrepancyPayment := payment }
+    let mf : List FactKey :=
+      ((if outcome == .needsDiscrepancyQuantities then
+        (if f.plusDiscrepancyQty.isNone then [FactKey.inputFact "f_plus_discrepancy_qty" []] else []) ++
+        (if annual && f.minusDiscrepancyQty.isNone then [FactKey.inputFact "f_minus_discrepancy_qty" []] else [])
+      else []) ++
+      (if outcome == .undeterminedNeedsEvidence && (transport || annual) &&
+          f.hasAuthorizedTechnicalStudyHg163 == .yes && f.studyToleranceLimitQty.isNone then
+        [FactKey.inputFact "f_study_tolerance_limit_qty" []]
+      else []) ++
+      (if notice == .needsInventoryNoticeDates ||
+          (f.scenario == .residueDestructionHandoverHg161_6 && outcome == .undeterminedNeedsEvidence) then
+        (if f.eventOrInventoryDay.isNone then [FactKey.inputFact "f_event_or_inventory_date" []] else []) ++
+        (if f.priorCustomsNoticeDay.isNone then [FactKey.inputFact "f_prior_customs_notice_date" []] else [])
+      else []) ++
+      (if payment == .needsReceiptDate && f.eventOrInventoryDay.isNone then
+        [FactKey.inputFact "f_event_or_inventory_date" []]
+      else if payment == .needsInventoryCompletionDate && f.inventoryCompletionDay.isNone then
+        [FactKey.inputFact "f_inventory_completion_date" []]
+      else [])).eraseDups
+    .value { outcome := outcome, inventoryNotice := notice, discrepancyPayment := payment, missingFacts := mf }
 
 /-! ## 8. Universal Lean Invariants & Concrete Regression Proofs -/
 
@@ -1047,8 +1128,8 @@ theorem art435_2_distillates_excluded_hg160_1 (abv : Rat) (h0 : ¬ abv < 0) (h10
         illegalProvenanceEstablished := none
         productSubjectToArt421Marking := m421
         buyerIsConsumerOg99_2000 := cons } =
-      .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition } := by
-  simp [evalArt435AlcoholAndMarkingRestrictions, h0, h100]
+      .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition, missingFacts := [] } := by
+  simp [evalArt435AlcoholAndMarkingRestrictions, art435AlcoholMissingFacts, Core.Verdict.bind, h0, h100]
 
 /-- Art. 435(11): consumer premium sales of Art. 421 marked excisable products are ALWAYS prohibited. -/
 theorem art435_11_consumer_premium_sales_marked_prohibited (tm prov : Art435TriStatus) :
@@ -1059,7 +1140,7 @@ theorem art435_11_consumer_premium_sales_marked_prohibited (tm prov : Art435TriS
         illegalProvenanceEstablished := none
         productSubjectToArt421Marking := .yes
         buyerIsConsumerOg99_2000 := .yes } =
-      .value { complianceOutcome := .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11 } := rfl
+      .value { complianceOutcome := .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11, missingFacts := [] } := rfl
 
 /-- Art. 435(10): unauthorized sale of raw tobacco in Romania triggers sanction excise at 634 lei/kg in April 2026. -/
 theorem art435_10_unauthorized_raw_tobacco_excise_apr2026 (q : Rat) (hq : ¬ q < 0)
@@ -1077,9 +1158,10 @@ theorem art435_10_unauthorized_raw_tobacco_excise_apr2026 (q : Rat) (hq : ¬ q <
       .value {
         complianceStatus := .breachMissingArt435_9_aAuthorization
         sanctionExciseArt435_10 := .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (q * 634)
+        missingFacts := []
       } := by
   have hr : otherSmokingTobaccoRateBoundedOpt (ymd 2026 4 15) = some 634 := by decide +kernel
-  simp [evalArt435RawTobaccoTradingAndSanction, hr, hq]
+  simp [evalArt435RawTobaccoTradingAndSanction, art435RawTobaccoMissingFacts, hr, hq]
 
 /-- Concrete kernel regression checks across all seven Art. 435 evaluators. -/
 theorem art435_kernel_checks :
@@ -1096,6 +1178,7 @@ theorem art435_kernel_checks :
         attestationStatus := .exemptWholesaleAttestationArt435_5_or_5_1
         buyerRestrictionArt435_3_16 := .notApplicableNotEnergyWithoutStorage
         changeNoticeStatus := .noChangeReportedOrNotRegisteredOperator
+        missingFacts := []
       }) ∧
     -- 2. Art. 435(3^15) LPG wholesaler with 300k criminal prejudice & 250k existing guarantee -> 50k top-up
     (evalArt435WholesaleGuaranteesAndAssets
@@ -1109,6 +1192,7 @@ theorem art435_kernel_checks :
         guaranteeBand := .tier250000LeiArt435_3_15 300000
         replenishmentStatus := .topUpRequiredLei 50000
         fixedAssetRequirement := .notRequiredOutsideArt435_3_14
+        missingFacts := []
       }) ∧
     -- 3. Art. 435(3^1)-(3^7) high-risk wholesaler: 100k declared excise -> 120k guarantee, 6 days overdue -> auto-extends
     (evalArt435HighRiskWholesalerRegime
@@ -1129,6 +1213,7 @@ theorem art435_kernel_checks :
         guarantee120Pct := .required120PctOrPrejudiceLei 120000
         exhaustionNoticeArt435_3_3 := .timelyNoticeAtLeast3CalendarDaysBeforeExhaustion (ymd 2026 5 17)
         extensionAndRelease := .guaranteeAutomaticallyExtendsToAnafArrearsOver5DaysArt435_3_7
+        missingFacts := []
       }) ∧
     -- 4. Art. 435(3^10)-(3^13) revocation: proposal 2026-06-01, decision 2026-06-04 (timely <= 3 days), door posted 2026-06-05
     (evalArt435HighRiskRevocationAndAppeal
@@ -1142,6 +1227,7 @@ theorem art435_kernel_checks :
         revocationOutcome := .revocationMandatoryWithin3CalendarDaysTimely (ymd 2026 6 4)
         communicationStatus := .deemedCommunicatedOnDoorPostingDayArt435_3_11 (ymd 2026 6 5)
         appealAndSuspensionEffect := .appealAtMinistryOfFinanceCentralApparatusDoesNotSuspendRevocationArt435_3_12_3_13
+        missingFacts := []
       }) ∧
     -- 5. HG pt. 163(4): the net surplus exceeds the study limit. Payment follows CPF Art. 155(2).
     (evalArt435EnergyResiduesAndDiscrepancies
@@ -1159,7 +1245,55 @@ theorem art435_kernel_checks :
         outcome := .exciseChargeableOnSurplusQtyHg163 500
         inventoryNotice := .timelyInventoryNoticeHg163_2_b
         discrepancyPayment := .payableArt345_1 (ymd 2026 11 21) (ymd 2026 12 21)
+        missingFacts := []
       }) := by
+  decide +kernel
+
+theorem art435_missing_facts_checks :
+    (match evalArt435WholesaleRetailRegistrationAndExemptions
+      { activityKind := .retailListedEnergyProducts
+        operatorExemptionStatus := .noneStandardOperator
+        energyWithoutStorageBuyer := .notApplicableNotEnergyWithoutStorage
+        relyingOnTacitApproval := .no
+        hasRegistrationDataChange := .yes
+        changeDate := none
+        changeNoticeDate := none } with
+    | .value r => r.missingFacts == [.inputFact "f_change_date" []]
+    | _ => false) = true ∧
+    (match evalArt435HighRiskWholesalerRegime
+      { wholesalerWithoutStorageHoldingInThirdPartyWarehouse := .yes
+        marketingNoticeProductsArt435_3_3 := none
+        riskCriterionArt367_1_3 := .fiscalDomicileAtLawOfficePt4
+        consecutiveCleanMonthsSinceFirstDeclaration := 0
+        noEnforcedAnafArrearsConfirmedByAuthority := .no
+        declaredReleaseExciseLei := none
+        assessedCriminalPrejudiceLei := none
+        expectedExhaustionDay := none
+        exhaustionNoticeDay := none
+        anafArrearsDaysOverdue := none
+        anafComplianceVerifiedForGuaranteeRelease := .unknown } with
+    | .value r => r.missingFacts ==
+        [.inputFact "f_declared_release_excise_lei" [],
+         .inputFact "f_assessed_criminal_prejudice_lei" [],
+         .inputFact "f_anaf_arrears_days_overdue" [],
+         .inputFact "f_marketing_notice_products_art435_3_3" []]
+    | _ => false) = true ∧
+    (match evalArt435EnergyResiduesAndDiscrepancies
+      { scenario := .annualInventoryDiscrepancyOutsideSuspensionHg163_2_b
+        customsCountersignedDocsPresentHg161 := .unknown
+        hasAuthorizedTechnicalStudyHg163 := .yes
+        warehousekeeperAdjustedSalesDocsHg163_6 := .no
+        plusDiscrepancyQty := some 800
+        minusDiscrepancyQty := some 300
+        studyToleranceLimitQty := none
+        eventOrInventoryDay := none
+        inventoryCompletionDay := none
+        priorCustomsNoticeDay := none } with
+    | .value r => r.missingFacts ==
+        [.inputFact "f_study_tolerance_limit_qty" [],
+         .inputFact "f_event_or_inventory_date" [],
+         .inputFact "f_prior_customs_notice_date" []]
+    | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art435
