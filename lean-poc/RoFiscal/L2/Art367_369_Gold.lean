@@ -6,14 +6,13 @@ import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.L2.Art349_353_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art367_369_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (standardAlcoholUnitRate)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
 /-!
@@ -778,7 +777,7 @@ private def excessCeilingFor : Art367SmallProducerExcessKind → Rat
 /-- Article 353(8) assesses at 31 December, at the Annex 1 ethyl alcohol level in force that day.
     A year that ends before the stored annex has no rate. -/
 private def distilleryRate (year : Nat) : Option Rat :=
-  match standardAlcoholUnitRate (ymd year 12 31) (.ethylAlcohol 100) with
+  match RoFiscal.L2.TitleVIII_Gold.standardAlcoholUnitRate (ymd year 12 31) (.ethylAlcohol 100) with
   | .value rate => some rate
   | _ => none
 

@@ -4,17 +4,81 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.TitleVIII_Gold
+
+/-- Production-warehouse minimum guarantee categories (`Art. 348(4)` & `HG 1/2016 pct. 8(9)`). -/
+inductive ProductionGuaranteeCategory where
+  | beerStandard
+  | beerSmallBrewery
+  | beerMicroBreweryMax5kHl
+  | wineMax5kHl
+  | wine5kTo10kHl
+  | wineOver10kHl
+  | fermentedMax1kHl
+  | fermented1kTo5kHl
+  | fermentedOver5kHl
+  | intermediateMax5kHl
+  | intermediateOver5kHl
+  | spiritsMax100HlPure
+  | spirits101To1kHlPure
+  | spirits1kTo5kHlPure
+  | spiritsOver5kHlPure
+  | smallDistillery
+  | manufacturedTobacco
+  | energyNonLpgMax10kTonnes
+  | energyNonLpg10kTo40kTonnes
+  | energyNonLpgOver40kTonnes
+  | lpgProduction
+  | biofuelsExclusive
+deriving DecidableEq, Repr
+
+def minProductionGuaranteeLei : ProductionGuaranteeCategory → Rat
+  | .beerStandard => 473801
+  | .beerSmallBrewery => 236901
+  | .beerMicroBreweryMax5kHl => 9476
+  | .wineMax5kHl => 11845
+  | .wine5kTo10kHl => 23690
+  | .wineOver10kHl => 47380
+  | .fermentedMax1kHl => 18952
+  | .fermented1kTo5kHl => 94760
+  | .fermentedOver5kHl => 236901
+  | .intermediateMax5kHl => 118450
+  | .intermediateOver5kHl => 355351
+  | .spiritsMax100HlPure => 23690
+  | .spirits101To1kHlPure => 118450
+  | .spirits1kTo5kHlPure => 473801
+  | .spiritsOver5kHlPure => 1184503
+  | .smallDistillery => 1185
+  | .manufacturedTobacco => 4738014
+  | .energyNonLpgMax10kTonnes => 1184503
+  | .energyNonLpg10kTo40kTonnes => 4738014
+  | .energyNonLpgOver40kTonnes => 9476027
+  | .lpgProduction => 47380
+  | .biofuelsExclusive => 23690
+
+def maxWarehouseGuaranteeLei : ProductionGuaranteeCategory → Rat
+  | .manufacturedTobacco => 47380137
+  | .energyNonLpgMax10kTonnes | .energyNonLpg10kTo40kTonnes
+  | .energyNonLpgOver40kTonnes | .lpgProduction | .biofuelsExclusive => 71070206
+  | _ => 9476027
+
+def guaranteeComplianceMultiplier (cleanConsecutiveMonths : Nat) : Rat :=
+  if 36 ≤ cleanConsecutiveMonths then (1 : Rat) / 4
+  else if 24 ≤ cleanConsecutiveMonths then (1 : Rat) / 2
+  else 1
+
+end RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art345_348_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (ProductionGuaranteeCategory minProductionGuaranteeLei maxWarehouseGuaranteeLei guaranteeComplianceMultiplier)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict prevWorkingDayVerdict)
 
 /-!
@@ -630,7 +694,7 @@ structure Art348GuaranteeFacts where
   isHighFiscalRisk : Bool
   annualOrMovementExciseBaseLei : Option Rat
   nonOwnWarehouseSuspendedExciseLei : Option Rat
-  productionFloorCategory : Option ProductionGuaranteeCategory
+  productionFloorCategory : Option RoFiscal.L2.TitleVIII_Gold.ProductionGuaranteeCategory
   storageAnnualizedQuarterlyLimitExciseLei : Option Rat
   cleanConsecutiveMonths : Option Nat
   reductionDecisionInForce : Option Bool
@@ -675,14 +739,14 @@ private def guaranteeNormsInForceDay : Day := ymd 2024 4 30
 private def approvedReductionMultiplier (cleanMonths : Option Nat) (decision : Option Bool) : Option Rat :=
   cleanMonths.bind fun months =>
     if months < 24 then some 1
-    else decision.map fun approved => if approved then guaranteeComplianceMultiplier months else 1
+    else decision.map fun approved => if approved then RoFiscal.L2.TitleVIII_Gold.guaranteeComplianceMultiplier months else 1
 
 /-- Statutory minimum of a warehousekeeper's guarantee. Production uses the `HG 1/2016 pct. 8(9)` category and
     storage uses 6% of the excise on the annualized quarterly limits (`8(11)`). Holding both adds the two minimums
     within the maximum (`8(13)`). The minimum of the operator's own role must be supplied. -/
 private def warehouseMinimum (role : Art348OperatorRole) (cap : Rat)
-    (production : Option ProductionGuaranteeCategory) (storageLimitExcise : Option Rat) : Option Rat :=
-  let productionMin := production.map minProductionGuaranteeLei
+    (production : Option RoFiscal.L2.TitleVIII_Gold.ProductionGuaranteeCategory) (storageLimitExcise : Option Rat) : Option Rat :=
+  let productionMin := production.map RoFiscal.L2.TitleVIII_Gold.minProductionGuaranteeLei
   let storageMin := storageLimitExcise.map (· * ((6 : Rat) / 100))
   let ownRoleSupplied : Bool :=
     match role with
@@ -744,7 +808,7 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
       annualReviewDeclarationTimely := none
       annualReviewUpdateRequiredArt348_8 := none }
   let cap := maxCapForGroup f.productGroupCap
-  let categoryOutsideGroup : Bool := f.productionFloorCategory.any (fun c => maxWarehouseGuaranteeLei c != cap)
+  let categoryOutsideGroup : Bool := f.productionFloorCategory.any (fun c => RoFiscal.L2.TitleVIII_Gold.maxWarehouseGuaranteeLei c != cap)
   let reviewFiledTooEarly : Bool := f.annualReviewDeclarationFiledDay.any (fun d => decide (d < ymd (y + 1) 1 1))
   if f.asOfDay < guaranteeNormsInForceDay then undetermined .outsideTemporalScope
   else if negative f.annualOrMovementExciseBaseLei || negative f.nonOwnWarehouseSuspendedExciseLei ||
